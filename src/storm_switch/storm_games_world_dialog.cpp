@@ -17,6 +17,7 @@
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/common/storm_design_engine.h"
 
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
@@ -1225,6 +1226,12 @@ StormGamesWorldDialog::StormGamesWorldDialog(QWidget* parent)
 void StormGamesWorldDialog::CancelAllNetworkRequests() {
     is_closing = true;
 
+    if (formats_reply) {
+        disconnect(formats_reply, nullptr, nullptr, nullptr);
+        formats_reply->abort();
+        formats_reply->deleteLater();
+        formats_reply = nullptr;
+    }
     if (catalog_reply) {
         disconnect(catalog_reply, nullptr, nullptr, nullptr);
         catalog_reply->abort();
@@ -2141,7 +2148,7 @@ void StormGamesWorldDialog::SetupUI() {
 
     // Connections
     connect(search_edit, &QLineEdit::textChanged, this, &StormGamesWorldDialog::OnSearchFilterChanged);
-    connect(refresh_btn, &QPushButton::clicked, this, &StormGamesWorldDialog::OnFetchCatalog);
+    connect(refresh_btn, &QPushButton::clicked, this, &StormGamesWorldDialog::OnManualRefreshCatalog);
     connect(browse_dir_btn, &QPushButton::clicked, this, &StormGamesWorldDialog::OnBrowseDownloadFolder);
     connect(open_folder_btn, &QPushButton::clicked, this, &StormGamesWorldDialog::OnOpenDownloadFolder);
     connect(games_tree, &QTreeWidget::itemSelectionChanged, this, &StormGamesWorldDialog::OnGameSelectionChanged);
@@ -2339,12 +2346,60 @@ void StormGamesWorldDialog::ApplyStormStyles() {
     StormDesign::PropagateFontToWidgetTree(this, ui_font);
 }
 
+void StormGamesWorldDialog::OnManualRefreshCatalog() {
+    manual_refresh_requested = true;
+    {
+        std::lock_guard<std::mutex> lock(s_global_cache_mutex);
+        s_cached_catalog_games = QJsonArray();
+    }
+    cloud_formats_map.clear();
+    StormCatalogCache::Instance().ClearCache();
+    OnFetchCatalog();
+}
+
 void StormGamesWorldDialog::OnFetchCatalog() {
     status_label->setText(tr("Загрузка каталога с stormgamesworld.ru..."));
     refresh_btn->setEnabled(false);
 
-    QNetworkRequest req(QUrl(QStringLiteral("https://stormgamesworld.ru/api/games/index")));
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/8.7.5 (Windows x64)"));
+    if (formats_reply) {
+        disconnect(formats_reply, nullptr, nullptr, nullptr);
+        formats_reply->abort();
+        formats_reply->deleteLater();
+        formats_reply = nullptr;
+    }
+    const qint64 ts = QDateTime::currentMSecsSinceEpoch();
+    QNetworkRequest fmt_req(QUrl(QStringLiteral("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=%1").arg(ts)));
+    fmt_req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.9 (Windows x64)"));
+    fmt_req.setRawHeader("Cache-Control", "no-cache");
+    formats_reply = network_mgr.get(fmt_req);
+    connect(formats_reply, &QNetworkReply::finished, this, &StormGamesWorldDialog::OnFormatsReplyFinished);
+}
+
+void StormGamesWorldDialog::OnFormatsReplyFinished() {
+    if (is_closing) return;
+    if (formats_reply) {
+        if (formats_reply->error() == QNetworkReply::NoError) {
+            const QJsonDocument fmt_doc = QJsonDocument::fromJson(formats_reply->readAll());
+            if (fmt_doc.isObject()) {
+                cloud_formats_map.clear();
+                const QJsonObject root_obj = fmt_doc.object();
+                for (auto it = root_obj.begin(); it != root_obj.end(); ++it) {
+                    bool ok_id = false;
+                    const int gid = it.key().toInt(&ok_id);
+                    if (ok_id && it.value().isArray()) {
+                        cloud_formats_map.insert(gid, it.value().toArray());
+                    }
+                }
+            }
+        }
+        formats_reply->deleteLater();
+        formats_reply = nullptr;
+    }
+
+    const qint64 ts = QDateTime::currentMSecsSinceEpoch();
+    QNetworkRequest req(QUrl(QStringLiteral("https://stormgamesworld.ru/api/games/index?refresh=1&t=%1").arg(ts)));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.9 (Windows x64)"));
+    req.setRawHeader("Cache-Control", "no-cache");
 
     if (catalog_reply) {
         catalog_reply->abort();
@@ -2415,7 +2470,25 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
             if (platform == QStringLiteral("Nintendo Switch") and
                 platform_type == QStringLiteral("CONSOLES") and
                 fe and hf and sz_ok and pos_bytes) {
-                filtered_arr.append(obj);
+                QJsonObject merged_obj = obj;
+                const int gid = merged_obj[QStringLiteral("id")].toInt();
+                if (!merged_obj.contains(QStringLiteral("variants")) && cloud_formats_map.contains(gid)) {
+                    const QJsonArray v_arr = cloud_formats_map.value(gid);
+                    if (!v_arr.isEmpty()) {
+                        merged_obj[QStringLiteral("variants")] = v_arr;
+                        const QJsonObject primary = v_arr.first().toObject();
+                        const QString p_fmt = primary[QStringLiteral("format")].toString();
+                        if (!p_fmt.isEmpty()) {
+                            merged_obj[QStringLiteral("format")] = p_fmt;
+                            merged_obj[QStringLiteral("extension")] = QString(QLatin1Char('.') + p_fmt.toLower());
+                        }
+                        const qint64 p_bytes = primary[QStringLiteral("sizeBytes")].toVariant().toLongLong();
+                        if (p_bytes > 0) {
+                            merged_obj[QStringLiteral("fileSizeBytes")] = p_bytes;
+                        }
+                    }
+                }
+                filtered_arr.append(merged_obj);
             }
         }
     }
@@ -2509,42 +2582,42 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
             g.file_exists = file_exists;
             g.has_file = has_file;
 
-            QString fmt_field = obj[QStringLiteral("format")].toString().trimmed().remove(QLatin1Char('.')).toUpper();
-            if (fmt_field.isEmpty()) {
-                const QString ft = (g.final_title + QLatin1Char(' ') + g.title).toUpper();
-                if (ft.contains(QStringLiteral(".NSZ")) || ft.contains(QStringLiteral("[NSZ]")) || ft.contains(QStringLiteral(" NSZ"))) {
-                    fmt_field = QStringLiteral("NSZ");
-                } else if (ft.contains(QStringLiteral(".XCZ")) || ft.contains(QStringLiteral("[XCZ]")) || ft.contains(QStringLiteral(" XCZ"))) {
-                    fmt_field = QStringLiteral("XCZ");
-                } else if (ft.contains(QStringLiteral(".XCI")) || ft.contains(QStringLiteral("[XCI]")) || ft.contains(QStringLiteral(" XCI"))) {
-                    fmt_field = QStringLiteral("XCI");
-                } else {
-                    fmt_field = QStringLiteral("NSP");
-                }
+            if (obj.contains(QStringLiteral("fileSizeBytes"))) {
+                const qint64 fsb = obj[QStringLiteral("fileSizeBytes")].toVariant().toLongLong();
+                if (fsb > 0) g.file_size_bytes = fsb;
             }
-            g.real_extension = QLatin1Char('.') + fmt_field.toLower();
-
             QString detected_ext;
             if (obj.contains(QStringLiteral("format"))) {
                 detected_ext = obj[QStringLiteral("format")].toString().trimmed().remove(QLatin1Char('.')).toLower();
+                if (!detected_ext.isEmpty()) g.extension_verified = true;
             } else if (obj.contains(QStringLiteral("extension"))) {
                 detected_ext = obj[QStringLiteral("extension")].toString().trimmed().remove(QLatin1Char('.')).toLower();
+                if (!detected_ext.isEmpty()) g.extension_verified = true;
             } else if (obj.contains(QStringLiteral("fileFormat"))) {
                 detected_ext = obj[QStringLiteral("fileFormat")].toString().trimmed().remove(QLatin1Char('.')).toLower();
+                if (!detected_ext.isEmpty()) g.extension_verified = true;
             } else if (obj.contains(QStringLiteral("fileName"))) {
                 detected_ext = QFileInfo(obj[QStringLiteral("fileName")].toString()).suffix().trimmed().toLower();
+                if (!detected_ext.isEmpty()) g.extension_verified = true;
             }
             if (detected_ext.isEmpty()) {
-                static const QRegularExpression ext_rx(QStringLiteral(R"(\b(nsp|nsz|xci|xcz)\b)"), QRegularExpression::CaseInsensitiveOption);
-                auto m_ext = ext_rx.match(g.final_title);
-                if (!m_ext.hasMatch()) m_ext = ext_rx.match(g.title);
-                if (m_ext.hasMatch()) {
-                    detected_ext = m_ext.captured(1).toLower();
+                const QString ft = (g.final_title + QLatin1Char(' ') + g.title).toUpper();
+                if (ft.contains(QStringLiteral(".NSZ")) || ft.contains(QStringLiteral("[NSZ]")) || ft.contains(QStringLiteral(" NSZ"))) {
+                    detected_ext = QStringLiteral("nsz");
+                } else if (ft.contains(QStringLiteral(".XCZ")) || ft.contains(QStringLiteral("[XCZ]")) || ft.contains(QStringLiteral(" XCZ"))) {
+                    detected_ext = QStringLiteral("xcz");
+                } else if (ft.contains(QStringLiteral(".XCI")) || ft.contains(QStringLiteral("[XCI]")) || ft.contains(QStringLiteral(" XCI"))) {
+                    detected_ext = QStringLiteral("xci");
+                } else {
+                    static const QRegularExpression ext_rx(QStringLiteral(R"(\b(nsp|nsz|xci|xcz)\b)"), QRegularExpression::CaseInsensitiveOption);
+                    auto m_ext = ext_rx.match(g.final_title);
+                    if (!m_ext.hasMatch()) m_ext = ext_rx.match(g.title);
+                    if (m_ext.hasMatch()) {
+                        detected_ext = m_ext.captured(1).toLower();
+                    }
                 }
             }
-            if (!detected_ext.isEmpty()) {
-                g.real_extension = QLatin1Char('.') + detected_ext;
-            }
+            g.real_extension = detected_ext.isEmpty() ? QStringLiteral(".nsp") : (QLatin1Char('.') + detected_ext);
 
             static const QRegularExpression ver_rx(QStringLiteral(R"(\(\s*([^-\)]+?)\s*-\s*(\d+)\s*-\s*([0-9A-Fa-f]{16})\s*\))"));
             auto m = ver_rx.match(g.final_title);
@@ -2590,22 +2663,48 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
 
             g.mod_count = ExtractModCount(g.title, g.final_title, g.text_langs);
 
-            const QString clean_tid = g.serial_id.trimmed().remove(QStringLiteral("0x"), Qt::CaseInsensitive).toUpper();
-            const auto& known_variants = GetKnownCloudVariants();
-            if (known_variants.contains(clean_tid)) {
-                const auto& variants = known_variants.value(clean_tid);
-                for (const auto& v : variants) {
+            const QJsonArray server_variants = obj[QStringLiteral("variants")].toArray();
+            if (!server_variants.isEmpty()) {
+                const int v_count = server_variants.size();
+                for (const auto& sv_val : server_variants) {
+                    const QJsonObject sv = sv_val.toObject();
+                    QString v_fmt = sv[QStringLiteral("format")].toString().trimmed().remove(QLatin1Char('.')).toLower();
+                    if (v_fmt.isEmpty()) continue;
                     StormWorldGame vg = g;
-                    vg.real_extension = v.ext;
-                    vg.size = v.size;
-                    vg.file_size_bytes = v.file_size_bytes;
-                    if (v.ext.compare(QStringLiteral(".nsz"), Qt::CaseInsensitive) == 0 && variants.size() > 1) {
+                    vg.real_extension = QLatin1Char('.') + v_fmt;
+                    vg.extension_verified = true;
+                    const qint64 v_bytes = sv[QStringLiteral("sizeBytes")].toVariant().toLongLong();
+                    if (v_bytes > 0) {
+                        vg.file_size_bytes = v_bytes;
+                        vg.size = StormFormat::ReadableByteSize(static_cast<qulonglong>(v_bytes));
+                    } else {
+                        const QString v_sz = LocalizeSizeString(sv[QStringLiteral("size")].toString());
+                        if (!v_sz.isEmpty()) vg.size = v_sz;
+                    }
+                    if (v_fmt == QStringLiteral("nsz") && v_count > 1) {
                         vg.id = 10000000 + g.id;
                     }
                     all_games.push_back(std::move(vg));
                 }
             } else {
-                all_games.push_back(g);
+                const QString clean_tid = g.serial_id.trimmed().remove(QStringLiteral("0x"), Qt::CaseInsensitive).toUpper();
+                const auto& known_variants = GetKnownCloudVariants();
+                if (known_variants.contains(clean_tid)) {
+                    const auto& variants = known_variants.value(clean_tid);
+                    for (const auto& v : variants) {
+                        StormWorldGame vg = g;
+                        vg.real_extension = v.ext;
+                        vg.extension_verified = true;
+                        vg.size = v.size;
+                        vg.file_size_bytes = v.file_size_bytes;
+                        if (v.ext.compare(QStringLiteral(".nsz"), Qt::CaseInsensitive) == 0 && variants.size() > 1) {
+                            vg.id = 10000000 + g.id;
+                        }
+                        all_games.push_back(std::move(vg));
+                    }
+                } else {
+                    all_games.push_back(g);
+                }
             }
         }
     }
@@ -3206,34 +3305,50 @@ void StormGamesWorldDialog::OnHeadReplyFinished() {
 
     if (head_reply->error() == QNetworkReply::NoError) {
         const QString disp = QString::fromUtf8(head_reply->rawHeader("Content-Disposition"));
-        QString real_ext = QStringLiteral(".nsp");
-        QString real_tag = QStringLiteral("NSP");
+        const QString x_fmt = QString::fromUtf8(head_reply->rawHeader("X-Format")).trimmed().remove(QLatin1Char('.')).toLower();
+        QString real_ext;
 
-        if (disp.contains(QLatin1String(".nsz"), Qt::CaseInsensitive)) {
+        if (x_fmt == QLatin1String("nsz") || disp.contains(QLatin1String(".nsz"), Qt::CaseInsensitive)) {
             real_ext = QStringLiteral(".nsz");
-            real_tag = QStringLiteral("NSZ");
-        } else if (disp.contains(QLatin1String(".xci"), Qt::CaseInsensitive)) {
+        } else if (x_fmt == QLatin1String("xcz") || disp.contains(QLatin1String(".xcz"), Qt::CaseInsensitive)) {
+            real_ext = QStringLiteral(".xcz");
+        } else if (x_fmt == QLatin1String("xci") || disp.contains(QLatin1String(".xci"), Qt::CaseInsensitive)) {
             real_ext = QStringLiteral(".xci");
-            real_tag = QStringLiteral("XCI");
-        } else if (disp.contains(QLatin1String(".nsp"), Qt::CaseInsensitive)) {
+        } else if (x_fmt == QLatin1String("nsp") || disp.contains(QLatin1String(".nsp"), Qt::CaseInsensitive)) {
             real_ext = QStringLiteral(".nsp");
-            real_tag = QStringLiteral("NSP");
         }
 
-        if (selected_game_index >= 0 && selected_game_index < static_cast<int>(filtered_games.size())) {
-            const QString current_ext = filtered_games[selected_game_index].real_extension;
-            if (current_ext.compare(QStringLiteral(".nsz"), Qt::CaseInsensitive) == 0 &&
-                real_ext.compare(QStringLiteral(".nsp"), Qt::CaseInsensitive) == 0) {
-                // Preserve verified NSZ variant
-            } else {
-                filtered_games[selected_game_index].real_extension = real_ext;
+        if (!real_ext.isEmpty() && selected_game_index >= 0 && selected_game_index < static_cast<int>(filtered_games.size())) {
+            auto& fgame = filtered_games[selected_game_index];
+            fgame.real_extension = real_ext;
+            fgame.extension_verified = true;
+            for (auto& ag : all_games) {
+                if (ag.id == fgame.id) {
+                    ag.real_extension = real_ext;
+                    ag.extension_verified = true;
+                    break;
+                }
             }
-            const auto& game = filtered_games[selected_game_index];
-            QString actual_tag = game.real_extension.isEmpty() ? QStringLiteral("NSP") : game.real_extension;
+            QString actual_tag = real_ext;
             actual_tag.remove(QLatin1Char('.'));
             actual_tag = actual_tag.toUpper();
+            const QString clean_ver = StormFormat::CleanVersion(fgame.version);
+            if (format_badge) {
+                format_badge->setText(tr("Формат: %1").arg(actual_tag));
+            }
+            if (auto* cur_item = games_tree ? games_tree->currentItem() : nullptr) {
+                if (cur_item->data(0, Qt::UserRole).toInt() == selected_game_index) {
+                    cur_item->setText(1, QStringLiteral("%1 [%2]").arg(clean_ver, actual_tag));
+                    if (fgame.is_recommended) {
+                        cur_item->setToolTip(1, tr("Рекомендуемая новейшая версия игры (%1)").arg(actual_tag));
+                    }
+                }
+            }
             version_combo->clear();
-            version_combo->addItem(tr("Основная версия (%1) [%2]").arg(game.version.isEmpty() ? QStringLiteral("1.0.0") : game.version).arg(actual_tag));
+            const QString ver_item_text = fgame.is_recommended
+                ? tr("Основная версия (%1) [%2] - Рекомендуемая").arg(fgame.version.isEmpty() ? QStringLiteral("1.0.0") : fgame.version).arg(actual_tag)
+                : tr("Основная версия (%1) [%2]").arg(fgame.version.isEmpty() ? QStringLiteral("1.0.0") : fgame.version).arg(actual_tag);
+            version_combo->addItem(ver_item_text);
         }
     }
 
@@ -3517,10 +3632,16 @@ void StormGamesWorldDialog::OnStartDownload() {
     }
 
     const int raw_id = (game.id >= 10000000) ? (game.id - 10000000) : game.id;
-    QString ext_param = game.real_extension.isEmpty() ? QStringLiteral("nsp") : game.real_extension;
-    ext_param.remove(QLatin1Char('.'));
-    ext_param = ext_param.toLower();
-    const QUrl download_url(QStringLiteral("https://stormgamesworld.ru/api/games/%1/download?format=%2").arg(raw_id).arg(ext_param));
+    QString dl_url_str = QStringLiteral("https://stormgamesworld.ru/api/games/%1/download").arg(raw_id);
+    if (game.extension_verified && !game.real_extension.isEmpty()) {
+        QString ext_param = game.real_extension;
+        ext_param.remove(QLatin1Char('.'));
+        ext_param = ext_param.toLower();
+        if (!ext_param.isEmpty()) {
+            dl_url_str += QStringLiteral("?format=%1").arg(ext_param);
+        }
+    }
+    const QUrl download_url(dl_url_str);
     QNetworkRequest req(download_url);
     req.setHeader(QNetworkRequest::UserAgentHeader,
                   QStringLiteral("STORM_SWITCH/%1 (Windows x64)")

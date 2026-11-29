@@ -66,6 +66,7 @@ private:
     const PresentFilters& filters;
 
     Settings::ScalingFilter current_window_adapt{};
+    bool current_depth_3d_active{false};
     std::unique_ptr<WindowAdaptPass> window_adapt;
 
     std::list<Layer> layers;

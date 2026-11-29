@@ -804,7 +804,12 @@ object GameHelper {
             val documentId = DocumentsContract.getDocumentId(uri)
             val separatorIndex = documentId.lastIndexOf('/')
             if (separatorIndex == -1) {
-                null
+                val colonIndex = documentId.indexOf(':')
+                if (colonIndex != -1 && colonIndex < documentId.length - 1) {
+                    DocumentsContract.buildDocumentUriUsingTree(uri, documentId.substring(0, colonIndex + 1))
+                } else {
+                    null
+                }
             } else {
                 val parentDocumentId = documentId.substring(0, separatorIndex)
                 DocumentsContract.buildDocumentUriUsingTree(uri, parentDocumentId)

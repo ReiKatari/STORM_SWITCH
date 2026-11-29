@@ -244,6 +244,10 @@ void GRenderWindow::leaveEvent(QEvent* event) {
         }
         event->accept();
     }
+    if (Settings::values.depth_3d_mode.GetValue() == Settings::Depth3DMode::GyroParallax) {
+        Settings::values.depth_3d_tilt_x.store(0.0f, std::memory_order_relaxed);
+        Settings::values.depth_3d_tilt_y.store(0.0f, std::memory_order_relaxed);
+    }
 }
 
 int GRenderWindow::QtKeyToSwitchKey(Qt::Key qt_key) {
@@ -528,6 +532,21 @@ void GRenderWindow::mouseMoveEvent(QMouseEvent* event) {
         const auto [clamped_mouse_x, clamped_mouse_y] = ClipToTouchScreen(x, y);
         QCursor::setPos(mapToGlobal(
             QPoint{static_cast<int>(clamped_mouse_x), static_cast<int>(clamped_mouse_y)}));
+    }
+
+    if (Settings::values.depth_3d_mode.GetValue() == Settings::Depth3DMode::GyroParallax &&
+        !Settings::values.mouse_panning && (event->buttons() == Qt::NoButton)) {
+        const auto now_ms = static_cast<u64>(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+        const u64 last_imu_ms = Settings::values.depth_3d_last_input_ms.load(std::memory_order_relaxed);
+        if (now_ms > last_imu_ms + 300ULL && width() > 0 && height() > 0) {
+            const f32 nx = std::clamp((static_cast<f32>(pos.x()) / static_cast<f32>(width())) * 2.0f - 1.0f, -1.0f, 1.0f);
+            const f32 ny = std::clamp((static_cast<f32>(pos.y()) / static_cast<f32>(height())) * 2.0f - 1.0f, -1.0f, 1.0f);
+            const f32 prev_x = Settings::values.depth_3d_tilt_x.load(std::memory_order_relaxed);
+            const f32 prev_y = Settings::values.depth_3d_tilt_y.load(std::memory_order_relaxed);
+            Settings::values.depth_3d_tilt_x.store(prev_x * 0.72f + (nx * 0.85f) * 0.28f, std::memory_order_relaxed);
+            Settings::values.depth_3d_tilt_y.store(prev_y * 0.72f + (ny * 0.85f) * 0.28f, std::memory_order_relaxed);
+        }
     }
 
     mouse_constrain_timer.stop();

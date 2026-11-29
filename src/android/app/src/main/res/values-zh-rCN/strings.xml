@@ -2417,4 +2417,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_speed_mbs_fmt">%.1f MB/s</string>
     <string name="storm_update_checked_via_fmt">检查来源: %1$s</string>
     <string name="storm_update_background_toast">正在后台下载更新</string>
+    <string name="depth_3d_category">3D 景深效果</string>
+    <string name="depth_3d_mode">3D 景深模式</string>
+    <string name="depth_3d_mode_description">选择立体 3D 或陀螺仪景深视窗显示模式（默认关闭）。</string>
+    <string name="depth_3d_strength">3D 景深强度</string>
+    <string name="depth_3d_strength_description">调节视差位移与立体分离强度（0-100%）。</string>
+    <string name="depth_3d_convergence">零视差平面（汇聚度）</string>
+    <string name="depth_3d_convergence_description">平衡前景突出与背景深景之间的焦平面。</string>
+    <string name="depth_3d_swap_eyes">交换左右眼 / 反转视差</string>
+    <string name="depth_3d_swap_eyes_description">交换左右眼视角或反转陀螺仪倾斜方向。</string>
+    <string name="depth_3d_off">关闭</string>
+    <string name="depth_3d_gyro_parallax">陀螺仪 3D 视差（景深视窗）</string>
+    <string name="depth_3d_anaglyph">红蓝立体 3D (Dubois)</string>
+    <string name="depth_3d_sbs">并排 3D (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">全宽并排 3D (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">隔行扫描 3D</string>
+    <string name="depth_3d_reverse_interlaced">反向隔行扫描 3D</string>
+    <string name="depth_3d_wiggle">摇摆立体 3D (Wiggle 3D)</string>
 </resources>

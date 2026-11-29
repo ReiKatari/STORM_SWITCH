@@ -142,6 +142,8 @@ void RendererOpenGL::Composite(std::span<const Tegra::FramebufferConfig> framebu
     RenderAppletCaptureLayer(framebuffers);
     RenderScreenshot(framebuffers);
 
+    gpu.UpdateDepth3DTiltFromHID();
+
     state_tracker.BindFramebuffer(0);
     blit_screen->DrawScreen(framebuffers, emu_window.GetFramebufferLayout(), false);
 

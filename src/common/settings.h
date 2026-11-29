@@ -73,6 +73,8 @@ SWITCHABLE(AstcRecompression, true);
 SWITCHABLE(AudioMode, true);
 SWITCHABLE(CpuBackend, true);
 SWITCHABLE(CpuAccuracy, true);
+SWITCHABLE(Depth3DMode, true);
+SWITCHABLE(Depth3DMode, true);
 SWITCHABLE(CpuClock, true);
 SWITCHABLE(FullscreenMode, true);
 SWITCHABLE(GpuAccuracy, true);
@@ -1085,6 +1087,45 @@ struct Values {
                                                         Specialization::Default,
                                                         true,
                                                         true};
+
+    // 3D Depth Effect (Off by default)
+    SwitchableSetting<Depth3DMode, true> depth_3d_mode{linkage,
+                                                       Depth3DMode::Off,
+                                                       "depth_3d_mode",
+                                                       Category::Renderer,
+                                                       Specialization::Default,
+                                                       true,
+                                                       true};
+    SwitchableSetting<int, true> depth_3d_strength{linkage,
+                                                   50,
+                                                   0,
+                                                   100,
+                                                   "depth_3d_strength",
+                                                   Category::Renderer,
+                                                   Specialization::Scalar,
+                                                   true,
+                                                   true};
+    SwitchableSetting<int, true> depth_3d_convergence{linkage,
+                                                      50,
+                                                      0,
+                                                      100,
+                                                      "depth_3d_convergence",
+                                                      Category::Renderer,
+                                                      Specialization::Scalar,
+                                                      true,
+                                                      true};
+    SwitchableSetting<bool> depth_3d_swap_eyes{linkage,
+                                               false,
+                                               "depth_3d_swap_eyes",
+                                               Category::Renderer,
+                                               Specialization::Default,
+                                               true,
+                                               true};
+
+    // Live gyro/accelerometer/mouse parallax state for 3D Depth Effect (non-serialized)
+    std::atomic<f32> depth_3d_tilt_x{0.0f};
+    std::atomic<f32> depth_3d_tilt_y{0.0f};
+    std::atomic<u64> depth_3d_last_input_ms{0};
 
     // Shader Pipeline Compiler Worker Threads (0 = Auto / Hardware Concurrency)
     SwitchableSetting<u32, true> pipeline_worker_threads{linkage,

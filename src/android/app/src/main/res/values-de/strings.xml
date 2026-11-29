@@ -2408,4 +2408,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_speed_mbs_fmt">%.1f MB/s</string>
     <string name="storm_update_checked_via_fmt">Geprüft über: %1$s</string>
     <string name="storm_update_background_toast">Update wird im Hintergrund heruntergeladen</string>
+    <string name="depth_3d_category">3D-Tiefeneffekt</string>
+    <string name="depth_3d_mode">3D-Tiefenmodus</string>
+    <string name="depth_3d_mode_description">Wählt einen stereoskopischen oder Fenster-in-die-Tiefe-3D-Modus (standardmäßig Aus).</string>
+    <string name="depth_3d_strength">3D-Tiefenstärke</string>
+    <string name="depth_3d_strength_description">Passt Parallaxe-Verschiebung und Stereoabstand an (0-100%).</string>
+    <string name="depth_3d_convergence">Nullebene (Konvergenz)</string>
+    <string name="depth_3d_convergence_description">Regelt die Fokusebene zwischen Vordergrund-Pop-out und Raumtiefe.</string>
+    <string name="depth_3d_swap_eyes">Augen tauschen / Parallaxe umkehren</string>
+    <string name="depth_3d_swap_eyes_description">Tauscht linke und rechte Ansicht oder kehrt die Neigungsrichtung um.</string>
+    <string name="depth_3d_off">Aus</string>
+    <string name="depth_3d_gyro_parallax">Gyroskopisches 3D-Parallaxe (Fenster in die Tiefe)</string>
+    <string name="depth_3d_anaglyph">Anaglyph 3D (Dubois)</string>
+    <string name="depth_3d_sbs">Side-by-Side (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">Side-by-Side Full (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">Interlaced 3D</string>
+    <string name="depth_3d_reverse_interlaced">Umgekehrtes Interlaced 3D</string>
+    <string name="depth_3d_wiggle">Wiggle 3D</string>
 </resources>

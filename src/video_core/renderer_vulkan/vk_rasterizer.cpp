@@ -1500,6 +1500,12 @@ std::optional<FramebufferTextureInfo> RasterizerVulkan::AccelerateDisplay(
     FramebufferTextureInfo info{};
     info.image = image_view->ImageHandle();
     info.image_view = image_view->Handle(Shader::TextureType::Color2D);
+    if (Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off) {
+        if (auto* depth_view = texture_cache.TryFindSceneDepthImageView()) {
+            info.depth_image = depth_view->ImageHandle();
+            info.depth_image_view = depth_view->Depth2DView();
+        }
+    }
     info.width = image_view->size.width;
     info.height = image_view->size.height;
     info.scaled_width = scaled ? resolution.ScaleUp(info.width) : info.width;

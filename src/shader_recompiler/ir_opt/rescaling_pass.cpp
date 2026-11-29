@@ -74,9 +74,10 @@ void VisitMark(IR::Block& block, IR::Inst& inst) {
                 inst.ReplaceUsesWith(converted);
             } else {
                 IR::Inst* const new_inst{&*block.PrependNewInst(it, inst)};
-                const IR::F32 new_bitcast{ir.ConvertUToF(32, 32, IR::Value{new_inst})};
+                const IR::F32 new_bitcast{ir.BitCast<IR::F32, IR::U32>(IR::U32{new_inst})};
                 const IR::F32 up_factor{ir.FPRecip(ir.ResolutionDownFactor())};
-                const IR::Value converted{ir.FPMul(new_bitcast, up_factor)};
+                const IR::F32 scaled{ir.FPMul(new_bitcast, up_factor)};
+                const IR::Value converted{ir.BitCast<IR::U32, IR::F32>(scaled)};
                 inst.ReplaceUsesWith(converted);
             }
         }
@@ -127,7 +128,10 @@ void PatchPointSize(IR::Block& block, IR::Inst& inst) {
     const IR::F32 frag_coord{ir.GetAttribute(attrib)};
     const IR::F32 down_factor{ir.Imm32(Settings::values.resolution_info.down_factor)};
     const IR::F32 floor{ir.FPMul(up_factor, ir.FPFloor(ir.FPMul(frag_coord, down_factor)))};
-    const IR::F16F32F64 deviation{ir.FPAdd(base, ir.FPAdd(frag_coord, ir.FPNeg(floor)))};
+    const f32 max_sub = (std::max)(0.0f, Settings::values.resolution_info.up_factor - 0.5f);
+    const IR::F32 sub_offset{ir.FPClamp(ir.FPAdd(frag_coord, ir.FPNeg(floor)),
+                                         ir.Imm32(0.0f), ir.Imm32(max_sub))};
+    const IR::F16F32F64 deviation{ir.FPAdd(base, sub_offset)};
     return IR::U32{ir.Select(is_scaled, ir.ConvertFToU(32, deviation), value)};
 }
 

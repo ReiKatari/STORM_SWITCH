@@ -62,7 +62,7 @@ class AddGameFolderDialogFragment : DialogFragment() {
             folderUriString
         }
         val displayPath = try {
-            Uri.decode(rawPath).replace("/tree/primary:", "")
+            Uri.decode(rawPath).replace(Regex("^/tree/[^:]+:"), "")
         } catch (_: Exception) {
             rawPath
         }

@@ -62,12 +62,13 @@ VkFormat GetFormat(const Tegra::FramebufferConfig& framebuffer) {
 
 } // Anonymous namespace
 
-Layer::Layer(const Device& device, MemoryAllocator& memory_allocator_, Scheduler& scheduler_, Tegra::MaxwellDeviceMemoryManager& device_memory_, size_t image_count_, VkExtent2D output_size, VkDescriptorSetLayout layout, const PresentFilters& filters_)
+Layer::Layer(const Device& device, MemoryAllocator& memory_allocator_, Scheduler& scheduler_, Tegra::MaxwellDeviceMemoryManager& device_memory_, size_t image_count_, VkExtent2D output_size, VkDescriptorSetLayout layout, const PresentFilters& filters_, bool has_depth_binding_)
     : memory_allocator(memory_allocator_)
     , scheduler(scheduler_)
     , device_memory(device_memory_)
     , filters(filters_)
     , image_count((std::max<size_t>)(1, image_count_))
+    , has_depth_binding(has_depth_binding_)
     , current_output_size{(std::max)(1u, output_size.width), (std::max)(1u, output_size.height)}
     , scaling_filter_setting(filters.get_scaling_filter())
 {
@@ -90,7 +91,7 @@ Layer::~Layer() {
 
 void Layer::ConfigureDraw(const Device& device, PresentPushConstants* out_push_constants,
                           VkDescriptorSet* out_descriptor_set, RasterizerVulkan& rasterizer,
-                          VkSampler sampler, size_t image_index,
+                          VkSampler sampler, VkSampler depth_sampler, size_t image_index,
                           const Tegra::FramebufferConfig& framebuffer,
                           const Layout::FramebufferLayout& layout) {
     const auto texture_info = rasterizer.AccelerateDisplay(
@@ -158,15 +159,49 @@ void Layer::ConfigureDraw(const Device& device, PresentPushConstants* out_push_c
         }
     }
 
-    SetMatrixData(device, *out_push_constants, layout);
+    const bool has_real_depth = has_depth_binding && texture_info &&
+                                texture_info->depth_image != VK_NULL_HANDLE &&
+                                texture_info->depth_image_view != VK_NULL_HANDLE;
+    if (has_real_depth) {
+        const VkImage d_img = texture_info->depth_image;
+        scheduler.RequestOutsideRenderPassOperationContext();
+        scheduler.Record([d_img](vk::CommandBuffer cmdbuf) {
+            const VkImageMemoryBarrier barrier{
+                .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+                .pNext = nullptr,
+                .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT,
+                .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+                .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
+                .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = d_img,
+                .subresourceRange = {
+                    .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
+                    .baseMipLevel = 0,
+                    .levelCount = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount = 1,
+                },
+            };
+            cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT |
+                                       VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+                                       VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, barrier);
+        });
+    }
+    SetMatrixData(device, *out_push_constants, layout, has_real_depth);
     SetVertexData(device, *out_push_constants, layout, crop_rect);
 
-    UpdateDescriptorSet(device, source_image_view, sampler, image_index);
+    const VkImageView d_view = has_real_depth ? texture_info->depth_image_view : source_image_view;
+    const VkSampler d_sampler = (depth_sampler != VK_NULL_HANDLE) ? depth_sampler : sampler;
+    UpdateDescriptorSet(device, source_image_view, sampler, d_view, d_sampler, image_index);
     *out_descriptor_set = descriptor_sets[image_index];
 }
 
 void Layer::CreateDescriptorPool(const Device& device) {
-    descriptor_pool = CreateWrappedDescriptorPool(device, image_count, image_count);
+    const size_t total_desc = has_depth_binding ? (image_count * 2) : image_count;
+    descriptor_pool = CreateWrappedDescriptorPool(device, total_desc, image_count);
 }
 
 void Layer::CreateDescriptorSets(const Device& device, VkDescriptorSetLayout layout) {
@@ -344,7 +379,7 @@ u64 Layer::GetRawImageOffset(const Tegra::FramebufferConfig& framebuffer,
     return GetSizeInBytes(framebuffer) * image_index;
 }
 
-void Layer::SetMatrixData(const Device& device, PresentPushConstants& data, const Layout::FramebufferLayout& layout) const {
+void Layer::SetMatrixData(const Device& device, PresentPushConstants& data, const Layout::FramebufferLayout& layout, bool has_real_depth) const {
     data.modelview_matrix = MakeOrthographicMatrix(f32(layout.width), static_cast<f32>(layout.height));
     static const auto s_start_time = std::chrono::steady_clock::now();
     const float elapsed_sec = std::chrono::duration<float>(std::chrono::steady_clock::now() - s_start_time).count();
@@ -352,6 +387,19 @@ void Layer::SetMatrixData(const Device& device, PresentPushConstants& data, cons
     data.modelview_matrix[9] = elapsed_sec;
     data.modelview_matrix[10] = static_cast<f32>(std::max(1u, layout.screen.GetWidth()));
     data.modelview_matrix[11] = static_cast<f32>(std::max(1u, layout.screen.GetHeight()));
+
+    const u32 mode_u = static_cast<u32>(Settings::values.depth_3d_mode.GetValue());
+    const u32 swap_bit = Settings::values.depth_3d_swap_eyes.GetValue() ? 16u : 0u;
+    const u32 depth_bit = has_real_depth ? 32u : 0u;
+    const int strength_pct = std::clamp(Settings::values.depth_3d_strength.GetValue(), 0, 100);
+    const int conv_pct = std::clamp(Settings::values.depth_3d_convergence.GetValue(), 0, 100);
+    const f32 tilt_x = std::clamp(Settings::values.depth_3d_tilt_x.load(std::memory_order_relaxed), -1.0f, 1.0f);
+    const f32 tilt_y = std::clamp(Settings::values.depth_3d_tilt_y.load(std::memory_order_relaxed), -1.0f, 1.0f);
+    // Pack into unused columns/elements of modelview_matrix[0].zw and [1].zw to fit within Vulkan's 128-byte limit
+    data.modelview_matrix[2] = static_cast<f32>(mode_u | swap_bit | depth_bit);
+    data.modelview_matrix[3] = tilt_x;
+    data.modelview_matrix[6] = tilt_y;
+    data.modelview_matrix[7] = static_cast<f32>(strength_pct * 256 + conv_pct);
 }
 
 void Layer::SetVertexData(const Device& device, PresentPushConstants& data, const Layout::FramebufferLayout& layout, const Common::Rectangle<f32>& crop) const {
@@ -368,27 +416,61 @@ void Layer::SetVertexData(const Device& device, PresentPushConstants& data, cons
     data.vertices[3] = ScreenRectVertex(x + w, y + h, crop.right, crop.bottom);
 }
 
-void Layer::UpdateDescriptorSet(const Device& device, VkImageView image_view, VkSampler sampler, size_t image_index) {
+void Layer::UpdateDescriptorSet(const Device& device, VkImageView image_view, VkSampler sampler, VkImageView depth_view, VkSampler depth_sampler, size_t image_index) {
     const VkDescriptorImageInfo image_info{
         .sampler = sampler,
         .imageView = image_view,
         .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
     };
-
-    const VkWriteDescriptorSet sampler_write{
-        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-        .pNext = nullptr,
-        .dstSet = descriptor_sets[image_index],
-        .dstBinding = 0,
-        .dstArrayElement = 0,
-        .descriptorCount = 1,
-        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .pImageInfo = &image_info,
-        .pBufferInfo = nullptr,
-        .pTexelBufferView = nullptr,
+    const VkDescriptorImageInfo depth_info{
+        .sampler = depth_sampler,
+        .imageView = depth_view,
+        .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
     };
 
-    device.GetLogical().UpdateDescriptorSets(std::array{sampler_write}, {});
+    if (has_depth_binding) {
+        const std::array<VkWriteDescriptorSet, 2> writes{{
+            {
+                .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                .pNext = nullptr,
+                .dstSet = descriptor_sets[image_index],
+                .dstBinding = 0,
+                .dstArrayElement = 0,
+                .descriptorCount = 1,
+                .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                .pImageInfo = &image_info,
+                .pBufferInfo = nullptr,
+                .pTexelBufferView = nullptr,
+            },
+            {
+                .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                .pNext = nullptr,
+                .dstSet = descriptor_sets[image_index],
+                .dstBinding = 1,
+                .dstArrayElement = 0,
+                .descriptorCount = 1,
+                .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                .pImageInfo = &depth_info,
+                .pBufferInfo = nullptr,
+                .pTexelBufferView = nullptr,
+            },
+        }};
+        device.GetLogical().UpdateDescriptorSets(writes, {});
+    } else {
+        const VkWriteDescriptorSet sampler_write{
+            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+            .pNext = nullptr,
+            .dstSet = descriptor_sets[image_index],
+            .dstBinding = 0,
+            .dstArrayElement = 0,
+            .descriptorCount = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .pImageInfo = &image_info,
+            .pBufferInfo = nullptr,
+            .pTexelBufferView = nullptr,
+        };
+        device.GetLogical().UpdateDescriptorSets(std::array{sampler_write}, {});
+    }
 }
 
 void Layer::UpdateRawImage(const Tegra::FramebufferConfig& framebuffer, size_t image_index) {

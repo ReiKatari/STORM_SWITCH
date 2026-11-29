@@ -30,7 +30,8 @@ class RasterizerVulkan;
 class WindowAdaptPass final {
 public:
     explicit WindowAdaptPass(const Device& device, VkFormat frame_format, vk::Sampler&& sampler,
-                             vk::ShaderModule&& fragment_shader);
+                             vk::ShaderModule&& fragment_shader,
+                             bool enable_depth_texture = false);
     ~WindowAdaptPass();
 
     void Draw(const Device& device, RasterizerVulkan& rasterizer, Scheduler& scheduler, size_t image_index,
@@ -39,6 +40,9 @@ public:
 
     VkDescriptorSetLayout GetDescriptorSetLayout();
     VkRenderPass GetRenderPass();
+    bool HasDepthTexture() const noexcept {
+        return has_depth_texture;
+    }
 
 private:
     void CreateDescriptorSetLayout(const Device& device);
@@ -49,7 +53,9 @@ private:
 
     vk::DescriptorSetLayout descriptor_set_layout;
     vk::PipelineLayout pipeline_layout;
+    bool has_depth_texture{false};
     vk::Sampler sampler;
+    vk::Sampler depth_sampler;
     vk::ShaderModule vertex_shader;
     vk::ShaderModule fragment_shader;
     vk::RenderPass render_pass;

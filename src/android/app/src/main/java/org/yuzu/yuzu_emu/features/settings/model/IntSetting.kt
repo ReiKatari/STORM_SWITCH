@@ -91,6 +91,9 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
     RENDERER_FSR2_QUALITY_MODE("fsr2_quality_mode"),
     RENDERER_ANTI_ALIASING("anti_aliasing"),
     RENDERER_POST_PROCESSING_SHADER("post_processing_shader"),
+    RENDERER_DEPTH_3D_MODE("depth_3d_mode"),
+    RENDERER_DEPTH_3D_STRENGTH("depth_3d_strength"),
+    RENDERER_DEPTH_3D_CONVERGENCE("depth_3d_convergence"),
     RENDERER_SCREEN_LAYOUT("screen_layout"),
     RENDERER_ASPECT_RATIO("aspect_ratio"),
 

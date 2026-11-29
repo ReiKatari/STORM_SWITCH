@@ -259,9 +259,14 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     temporal_con.display_size = {static_cast<f32>(extent.width),
                                  static_cast<f32>(extent.height),
                                  inv_out_w, inv_out_h};
-    temporal_con.jitter_params = {jitter.first * inv_input_w,
-                                  jitter.second * inv_input_h,
-                                  m_history_valid ? 0.88f : 0.0f, 1.25f};
+    const bool is_supersampled =
+        input_image_extent.width >= extent.width && input_image_extent.height >= extent.height;
+    temporal_con.jitter_params = {
+        is_supersampled ? 0.0f : (jitter.first * inv_input_w),
+        is_supersampled ? 0.0f : (jitter.second * inv_input_h),
+        (m_history_valid && !is_supersampled) ? 0.88f : 0.0f,
+        1.25f,
+    };
 
     const f32 crop_w = crop_rect.right - crop_rect.left;
     const f32 crop_h = crop_rect.bottom - crop_rect.top;

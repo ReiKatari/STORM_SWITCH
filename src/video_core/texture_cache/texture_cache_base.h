@@ -240,6 +240,9 @@ public:
     [[nodiscard]] std::pair<ImageView*, bool> TryFindFramebufferImageView(
         const Tegra::FramebufferConfig& config, DAddr cpu_addr);
 
+    /// Try to find the latest valid 3D scene depth image view for 3D Depth Effect
+    [[nodiscard]] ImageView* TryFindSceneDepthImageView();
+
     /// Return true when there are uncommitted images to be downloaded
     [[nodiscard]] bool HasUncommittedFlushes() const noexcept;
 
@@ -534,6 +537,7 @@ private:
 
     u64 modification_tick = 0;
     u64 frame_tick = 0;
+    ImageViewId last_scene_depth_view_id{};
     u32 last_res_up_scale = Settings::values.resolution_info.up_scale;
     u32 last_res_down_shift = Settings::values.resolution_info.down_shift;
 

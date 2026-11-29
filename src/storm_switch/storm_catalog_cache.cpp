@@ -63,6 +63,18 @@ void StormCatalogCache::SaveCache(const QByteArray& json_data) {
     emit CacheLoaded();
 }
 
+void StormCatalogCache::ClearCache() {
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_latest_versions.clear();
+    }
+    m_loaded = false;
+    const QString path = GetCacheFilePath();
+    if (QFile::exists(path)) {
+        QFile::remove(path);
+    }
+}
+
 QByteArray StormCatalogCache::GetRawCacheData() const {
     const QString path = GetCacheFilePath();
     QFile file(path);

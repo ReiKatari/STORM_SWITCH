@@ -89,6 +89,7 @@ public:
         stencil_reset = true;
         last_alpha_to_coverage = 2;
         rt_formats_valid = false;
+        last_color_write_count = 0;
     }
 
     void InvalidateViewports() {
@@ -307,6 +308,12 @@ public:
         return changed;
     }
 
+    bool ChangeColorWriteCount(u32 count) {
+        const bool changed = last_color_write_count != count;
+        last_color_write_count = count;
+        return changed;
+    }
+
     void SetupTables(Tegra::Control::ChannelState& channel_state);
 
     void ChangeChannel(Tegra::Control::ChannelState& channel_state);
@@ -338,6 +345,7 @@ private:
     bool stencil_reset = false;
     u8 last_alpha_to_coverage = 2;
     bool rt_formats_valid = false;
+    u32 last_color_write_count = 0;
     std::array<Tegra::RenderTargetFormat, Maxwell::NumRenderTargets> last_rt_formats{};
 };
 

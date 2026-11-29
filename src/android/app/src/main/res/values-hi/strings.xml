@@ -3079,4 +3079,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_speed_mbs_fmt">%.1f MB/s</string>
     <string name="storm_update_checked_via_fmt">स्रोत: %1$s</string>
     <string name="storm_update_background_toast">अपडेट पृष्ठभूमि में डाउनलोड हो रहा है</string>
+    <string name="depth_3d_category">3D गहराई प्रभाव</string>
+    <string name="depth_3d_mode">3D गहराई मोड</string>
+    <string name="depth_3d_mode_description">स्टीरियोस्कोपिक या विंडो-इन-डेप्थ 3D मोड चुनता है (डिफ़ॉल्ट: बंद)।</string>
+    <string name="depth_3d_strength">3D गहराई तीव्रता</string>
+    <string name="depth_3d_strength_description">पैरेलैक्स विस्थापन और स्टीरियो पृथक्करण समायोजित करता है (0-100%)।</string>
+    <string name="depth_3d_convergence">शून्य-गहराई तल (कन्वर्जेंस)</string>
+    <string name="depth_3d_convergence_description">अग्रभाग पॉप-आउट और गहरे दृश्य के बीच फ़ोकस तल नियंत्रित करता है।</string>
+    <string name="depth_3d_swap_eyes">आंखें बदलें / पैरेलैक्स उलटें</string>
+    <string name="depth_3d_swap_eyes_description">बाएं/दाएं दृश्य बदलता है या जायरोस्कोप झुकाव उलटता है।</string>
+    <string name="depth_3d_off">बंद</string>
+    <string name="depth_3d_gyro_parallax">जायरोस्कोपिक 3D पैरेलैक्स (गहराई की खिड़की)</string>
+    <string name="depth_3d_anaglyph">एनाग्लिफ़ 3D (Dubois)</string>
+    <string name="depth_3d_sbs">साइड-बाय-साइड (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">साइड-बाय-साइड पूर्ण (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">इंटरलेस्ड 3D</string>
+    <string name="depth_3d_reverse_interlaced">रिवर्स इंटरलेस्ड 3D</string>
+    <string name="depth_3d_wiggle">विगल 3D (Wiggle 3D)</string>
 </resources>

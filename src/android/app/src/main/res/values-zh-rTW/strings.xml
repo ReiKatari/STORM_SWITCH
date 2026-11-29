@@ -2356,4 +2356,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="open_in_browser">在瀏覽器中開啟</string>
     <string name="retry">重試</string>
     <string name="storm_sync_tooltip_refresh">重新整理清單</string>
+    <string name="depth_3d_category">3D 景深效果</string>
+    <string name="depth_3d_mode">3D 景深模式</string>
+    <string name="depth_3d_mode_description">選擇立體 3D 或陀螺儀景深視窗顯示模式（預設關閉）。</string>
+    <string name="depth_3d_strength">3D 景深強度</string>
+    <string name="depth_3d_strength_description">調整視差位移與立體分離強度（0-100%）。</string>
+    <string name="depth_3d_convergence">零視差平面（匯聚度）</string>
+    <string name="depth_3d_convergence_description">平衡前景突出與背景深景之間的焦平面。</string>
+    <string name="depth_3d_swap_eyes">交換左右眼 / 反轉視差</string>
+    <string name="depth_3d_swap_eyes_description">交換左右眼視角或反轉陀螺儀傾斜方向。</string>
+    <string name="depth_3d_off">關閉</string>
+    <string name="depth_3d_gyro_parallax">陀螺儀 3D 視差（景深視窗）</string>
+    <string name="depth_3d_anaglyph">紅藍立體 3D (Dubois)</string>
+    <string name="depth_3d_sbs">並排 3D (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">全寬並排 3D (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">隔行掃描 3D</string>
+    <string name="depth_3d_reverse_interlaced">反向隔行掃描 3D</string>
+    <string name="depth_3d_wiggle">搖擺立體 3D (Wiggle 3D)</string>
 </resources>

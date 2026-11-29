@@ -16,8 +16,13 @@
 #include "common/logging.h"
 #include "common/settings.h"
 #include "common/settings_enums.h"
+#include <algorithm>
+#include <cmath>
 #include "core/core.h"
 #include "core/core_timing.h"
+#include "hid_core/frontend/emulated_console.h"
+#include "hid_core/frontend/emulated_controller.h"
+#include "hid_core/hid_core.h"
 #include "core/frontend/emu_window.h"
 #include "core/frontend/graphics_context.h"
 #include "core/hle/service/nvdrv/nvdata.h"
@@ -671,6 +676,70 @@ bool GPU::MustFlushRegion(DAddr addr, u64 size) {
 
 void GPU::FlushAndInvalidateRegion(DAddr addr, u64 size) {
     impl->FlushAndInvalidateRegion(addr, size);
+}
+
+void GPU::UpdateDepth3DTiltFromHID() {
+    if (Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::GyroParallax) {
+        return;
+    }
+    f32 raw_x = 0.0f;
+    f32 raw_y = 0.0f;
+    bool has_imu = false;
+    auto& hid = impl->system.HIDCore();
+    if (const auto* console = hid.GetEmulatedConsole()) {
+        const auto motion = console->GetMotionValues();
+        const f32 ax = motion.raw_status.accel.x.value;
+        const f32 ay = motion.raw_status.accel.y.value;
+        const f32 az = motion.raw_status.accel.z.value;
+        const f32 mag2 = ax * ax + ay * ay + az * az;
+        if (mag2 > 0.16f && mag2 < 4.0f) {
+            raw_x = ax;
+            raw_y = ay;
+            has_imu = true;
+        }
+    }
+    if (!has_imu) {
+        if (const auto* p1 = hid.GetEmulatedController(Core::HID::NpadIdType::Player1)) {
+            const auto motions = p1->GetMotionValues();
+            for (const auto& m : motions) {
+                const f32 ax = m.raw_status.accel.x.value;
+                const f32 ay = m.raw_status.accel.y.value;
+                const f32 az = m.raw_status.accel.z.value;
+                const f32 mag2 = ax * ax + ay * ay + az * az;
+                if (mag2 > 0.16f && mag2 < 4.0f) {
+                    raw_x = ax;
+                    raw_y = ay;
+                    has_imu = true;
+                    break;
+                }
+            }
+        }
+    }
+    const auto now_ms = static_cast<u64>(std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count());
+    if (has_imu) {
+        static f32 s_center_x = 0.0f;
+        static f32 s_center_y = 0.0f;
+        static f32 s_smooth_x = 0.0f;
+        static f32 s_smooth_y = 0.0f;
+        static bool s_center_init = false;
+        if (!s_center_init) {
+            s_center_x = raw_x;
+            s_center_y = raw_y;
+            s_center_init = true;
+        } else {
+            s_center_x += (raw_x - s_center_x) * 0.005f;
+            s_center_y += (raw_y - s_center_y) * 0.005f;
+        }
+        // Accelerometer values in G (~1.0 G = 9.8 m/s^2); normalize +/-0.45 G tilt to [-1..1]
+        const f32 target_x = std::clamp((raw_x - s_center_x) / 0.45f, -1.0f, 1.0f);
+        const f32 target_y = std::clamp((raw_y - s_center_y) / 0.45f, -1.0f, 1.0f);
+        s_smooth_x = s_smooth_x * 0.78f + target_x * 0.22f;
+        s_smooth_y = s_smooth_y * 0.78f + target_y * 0.22f;
+        Settings::values.depth_3d_tilt_x.store(s_smooth_x, std::memory_order_relaxed);
+        Settings::values.depth_3d_tilt_y.store(s_smooth_y, std::memory_order_relaxed);
+        Settings::values.depth_3d_last_input_ms.store(now_ms, std::memory_order_relaxed);
+    }
 }
 
 std::vector<std::pair<DAddr, std::size_t>> GPU::SyncAndSnapshotForSaveState() {

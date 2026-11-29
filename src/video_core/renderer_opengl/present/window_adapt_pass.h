@@ -26,7 +26,7 @@ class ProgramManager;
 class WindowAdaptPass final {
 public:
     explicit WindowAdaptPass(const Device& device, OGLSampler&& sampler,
-                             std::string_view frag_source);
+                             std::string_view frag_source, bool is_depth_3d = false);
     ~WindowAdaptPass();
 
     void DrawToFramebuffer(ProgramManager& program_manager, std::list<Layer>& layers,
@@ -35,6 +35,7 @@ public:
 
 private:
     const Device& device;
+    bool depth_3d_enabled{false};
     OGLSampler sampler;
     OGLProgram vert;
     OGLProgram frag;

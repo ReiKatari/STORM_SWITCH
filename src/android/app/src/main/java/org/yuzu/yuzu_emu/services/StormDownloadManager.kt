@@ -433,7 +433,8 @@ object StormDownloadManager {
 
                 var existingBytes = currentTarget.existingBytes
 
-                val downloadUrl = "https://stormgamesworld.ru/api/games/${game.rawGameId}/download?format=${game.extensionClean.lowercase(Locale.ROOT)}"
+                val fmtQuery = if (game.extensionVerified && game.extensionClean.isNotEmpty()) "?format=${game.extensionClean.lowercase(Locale.ROOT)}" else ""
+                val downloadUrl = "https://stormgamesworld.ru/api/games/${game.rawGameId}/download$fmtQuery"
                 val reqBuilder = Request.Builder()
                     .url(downloadUrl)
                     .header("User-Agent", "STORM_SWITCH/9.1.0 (Android)")

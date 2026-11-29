@@ -28,5 +28,6 @@ std::unique_ptr<WindowAdaptPass> MakeArea(const Device& device);
 std::unique_ptr<WindowAdaptPass> MakeMmpx(const Device& device);
 std::unique_ptr<WindowAdaptPass> MakeCas(const Device& device);
 std::unique_ptr<WindowAdaptPass> MakeOmniScale(const Device& device);
+std::unique_ptr<WindowAdaptPass> Make3DDepthPass(const Device& device);
 
 } // namespace OpenGL

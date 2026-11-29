@@ -45,6 +45,9 @@
 #include "qt_common/titledb.h"
 
 #include <regex>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace {
 
@@ -817,9 +820,8 @@ static bool ShouldPruneDirectory(const std::filesystem::path& p) {
         "work", "romfs", "cheats", "mods", "load", "atmosphere", "layeredfs",
         ".git", ".svn", ".hg", ".vs", ".vscode", ".idea", ".cxx", ".gradle",
         "node_modules", "__pycache__", "venv", ".venv", "build", "build_ninja",
-        "out", "obj", "temp", "tmp", "cache", "shaders", "screenshots",
-        "backup", "backups", "logs", "textures", "fonts", "extracted",
-        "unpacked", "dump", "dumps", "nand", "sdmc"
+        "obj", "temp", "tmp", "cache", "shaders", "screenshots",
+        "logs", "textures", "fonts", "extracted", "unpacked", "nand"
     };
     return prune_dirs.contains(s);
 }
@@ -900,6 +902,9 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
 #ifdef _WIN32
     std::wstring w = root_fs_path.lexically_normal().native();
     for (auto& c : w) { if (c == L'/') c = L'\\'; }
+    if (w.size() == 2 && w[1] == L':') {
+        w.push_back(L'\\');
+    }
     if (!w.starts_with(L"\\\\?\\") && !w.starts_with(L"\\\\.\\")) {
         if (w.starts_with(L"\\\\")) {
             root_fs_path = std::filesystem::path(L"\\\\?\\UNC\\" + w.substr(2));
@@ -1151,9 +1156,20 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
         }
     }
 
-    // Step 2: Parallelized bounded processing of uncached games
+    // Step 2: Parallelized bounded processing of uncached games (cap to 2 threads on removable SD/USB)
+    bool is_removable_media = false;
+#ifdef _WIN32
+    {
+        std::wstring drv = Common::FS::ToU8String(dir_path).empty() ? std::wstring{} : std::filesystem::path(Common::FS::ToU8String(dir_path)).lexically_normal().native();
+        if (drv.size() >= 2 && drv[1] == L':') {
+            const std::wstring root_drv{drv[0], L':', L'\\', L'\0'};
+            is_removable_media = (GetDriveTypeW(root_drv.c_str()) == DRIVE_REMOVABLE);
+        }
+    }
+#endif
     const std::size_t hardware_threads = std::max(1u, std::thread::hardware_concurrency());
-    const std::size_t num_threads = std::min(std::size_t{8}, std::max(std::size_t{2}, hardware_threads));
+    const std::size_t max_scan_threads = is_removable_media ? std::size_t{2} : std::size_t{8};
+    const std::size_t num_threads = std::min(max_scan_threads, std::max(std::size_t{2}, hardware_threads));
     const std::size_t actual_threads = std::min(num_threads, uncached_files.size());
 
     std::mutex cache_mutex;

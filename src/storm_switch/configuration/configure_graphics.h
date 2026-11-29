@@ -121,7 +121,14 @@ private:
     QComboBox* aspect_ratio_combobox;
     QComboBox* resolution_combobox;
     void UpdateFsrSliderState();
+    void UpdateDepth3DState();
     QComboBox* scaling_filter_combobox{nullptr};
     QWidget* fsr_sharpening_widget{nullptr};
     QWidget* fsr2_quality_widget{nullptr};
+    QGroupBox* depth_3d_group{nullptr};
+    QComboBox* depth_3d_mode_combobox{nullptr};
+    QWidget* depth_3d_strength_widget{nullptr};
+    QWidget* depth_3d_convergence_widget{nullptr};
+    QWidget* depth_3d_swap_eyes_widget{nullptr};
+    QLabel* depth_3d_hint_label{nullptr};
 };

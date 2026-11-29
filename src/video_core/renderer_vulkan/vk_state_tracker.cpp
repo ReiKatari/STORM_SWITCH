@@ -267,6 +267,7 @@ void StateTracker::InvalidateState() {
     stencil_reset = true;
     last_alpha_to_coverage = 2;
     rt_formats_valid = false;
+    last_color_write_count = 0;
 }
 
 StateTracker::StateTracker()

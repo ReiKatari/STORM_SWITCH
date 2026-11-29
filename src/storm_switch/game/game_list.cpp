@@ -26,6 +26,9 @@
 #include <QScrollerProperties>
 #include <QToolButton>
 #include <QVariantAnimation>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <qlayoutitem.h>
 
 #include "common/cityhash.h"
@@ -528,9 +531,21 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
             watcher->removePaths(to_remove);
         }
 
-        // add any paths not in the old watch list
+        auto is_removable_win_path = [](const QString& p) -> bool {
+#ifdef _WIN32
+            if (p.size() >= 2 && p[1] == QLatin1Char(':')) {
+                const wchar_t drv[4] = {static_cast<wchar_t>(p[0].unicode()), L':', L'\\', L'\0'};
+                return GetDriveTypeW(drv) == DRIVE_REMOVABLE;
+            }
+#else
+            Q_UNUSED(p);
+#endif
+            return false;
+        };
+
+        // add any paths not in the old watch list (skip removable SD/USB drives so Safe Eject is never blocked)
         for (const auto& path : std::as_const(watch_list)) {
-            if (!current_watch_list.contains(path)) {
+            if (!current_watch_list.contains(path) && !is_removable_win_path(path)) {
                 to_add.emplaceBack(path);
             }
         }

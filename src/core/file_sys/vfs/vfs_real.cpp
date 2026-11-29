@@ -5,6 +5,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <array>
+#include <cstring>
+#include <limits>
 #include <cstddef>
 #include <iterator>
 #include <utility>
@@ -316,6 +319,31 @@ void RealVfsFilesystem::InvalidateCache() {
     cache.clear();
 }
 
+struct RealVfsFile::ReadCache {
+    static constexpr std::size_t BLOCK_SIZE = 128 * 1024;
+    static constexpr std::size_t NUM_SLOTS = 4;
+    struct Slot {
+        u64 block_offset = (std::numeric_limits<u64>::max)();
+        std::size_t valid_bytes = 0;
+        u64 tick = 0;
+        std::array<u8, BLOCK_SIZE> data{};
+    };
+    std::array<Slot, NUM_SLOTS> slots{};
+    u64 lru_tick = 0;
+    void Clear() {
+        for (auto& s : slots) {
+            s.block_offset = (std::numeric_limits<u64>::max)();
+            s.valid_bytes = 0;
+        }
+    }
+};
+
+void RealVfsFile::InvalidateReadCache() const {
+    if (read_cache) {
+        read_cache->Clear();
+    }
+}
+
 RealVfsFile::RealVfsFile(RealVfsFilesystem& base_, std::unique_ptr<FileReference> reference_,
                          const std::string& path_, OpenMode perms_, std::optional<u64> size_,
                          std::optional<std::string> parent_path_)
@@ -347,6 +375,7 @@ std::size_t RealVfsFile::GetSize() const {
 bool RealVfsFile::Resize(std::size_t new_size) {
     size.reset();
     std::lock_guard<std::mutex> lk_io(io_mutex);
+    InvalidateReadCache();
     auto lk = base.RefreshReference(path, perms, *reference);
     if (!reference->file) {
         return false;
@@ -368,17 +397,60 @@ bool RealVfsFile::IsReadable() const {
 }
 
 std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) const {
-    std::lock_guard<std::mutex> lk_io(io_mutex);
-    auto lk = base.RefreshReference(path, perms, *reference);
-    if (!reference->file || !reference->file->Seek(static_cast<s64>(offset))) {
+    if (length == 0) {
         return 0;
     }
-    return reference->file->ReadSpan(std::span{data, length});
+    std::lock_guard<std::mutex> lk_io(io_mutex);
+    auto lk = base.RefreshReference(path, perms, *reference);
+    if (!reference->file) {
+        return 0;
+    }
+    if (!IsWritable() && length <= 64 * 1024) {
+        if (!read_cache) {
+            read_cache = std::make_unique<ReadCache>();
+        }
+        std::size_t total_read = 0;
+        while (total_read < length) {
+            const u64 cur_off = static_cast<u64>(offset + total_read);
+            const u64 blk_base = (cur_off / ReadCache::BLOCK_SIZE) * ReadCache::BLOCK_SIZE;
+            const std::size_t blk_off = static_cast<std::size_t>(cur_off - blk_base);
+            ReadCache::Slot* hit = nullptr;
+            ReadCache::Slot* lru = &read_cache->slots[0];
+            for (auto& s : read_cache->slots) {
+                if (s.block_offset == blk_base) {
+                    hit = &s;
+                    break;
+                }
+                if (s.tick < lru->tick) {
+                    lru = &s;
+                }
+            }
+            if (!hit) {
+                hit = lru;
+                hit->block_offset = blk_base;
+                hit->valid_bytes = reference->file->ReadAt(hit->data.data(), ReadCache::BLOCK_SIZE, static_cast<size_t>(blk_base));
+            }
+            hit->tick = ++read_cache->lru_tick;
+            if (blk_off >= hit->valid_bytes) {
+                break;
+            }
+            const std::size_t avail = hit->valid_bytes - blk_off;
+            const std::size_t to_copy = (std::min)(avail, length - total_read);
+            std::memcpy(data + total_read, hit->data.data() + blk_off, to_copy);
+            total_read += to_copy;
+            if (total_read < length && hit->valid_bytes < ReadCache::BLOCK_SIZE) {
+                break;
+            }
+        }
+        return total_read;
+    }
+    return reference->file->ReadAt(data, length, offset);
 }
 
 std::size_t RealVfsFile::Write(const u8* data, std::size_t length, std::size_t offset) {
     size.reset();
     std::lock_guard<std::mutex> lk_io(io_mutex);
+    InvalidateReadCache();
     auto lk = base.RefreshReference(path, perms, *reference);
     if (!reference->file || !reference->file->Seek(static_cast<s64>(offset))) {
         return 0;
@@ -439,9 +511,21 @@ std::vector<VirtualDir> RealVfsDirectory::IterateEntries<RealVfsDirectory, VfsDi
     return out;
 }
 
+static std::string NormalizeVfsDirPath(const std::string& p) {
+#ifdef _WIN32
+    if (p.size() == 2 && p[1] == ':') {
+        return p + '/';
+    }
+    if (p.size() == 3 && p[1] == ':' && (p[2] == '/' || p[2] == '\\')) {
+        return std::string{p[0], ':', '/'};
+    }
+#endif
+    return std::string(FS::RemoveTrailingSlash(p));
+}
+
 RealVfsDirectory::RealVfsDirectory(RealVfsFilesystem& base_, const std::string& path_,
                                    OpenMode perms_)
-    : base(base_), path(FS::RemoveTrailingSlash(path_)), parent_path(FS::GetParentPath(path)),
+    : base(base_), path(NormalizeVfsDirPath(path_)), parent_path(FS::GetParentPath(path)),
       path_components(FS::SplitPathComponentsCopy(path)), perms(perms_) {
     if (!FS::Exists(path) && True(perms & OpenMode::Write)) {
         void(FS::CreateDirs(path));

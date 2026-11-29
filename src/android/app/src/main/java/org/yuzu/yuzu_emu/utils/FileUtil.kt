@@ -32,6 +32,48 @@ import kotlin.IllegalStateException
 import androidx.core.net.toUri
 
 object FileUtil {
+    class StormOpenDocumentTree : androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree() {
+        override fun createIntent(context: android.content.Context, input: Uri?): android.content.Intent {
+            val intent = super.createIntent(context, input)
+            intent.putExtra("android.content.extra.SHOW_ADVANCED", true)
+            intent.putExtra("android.content.extra.FANCY", true)
+            intent.addFlags(
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+            )
+            return intent
+        }
+    }
+
+    private fun rawPathToSafDocId(rawPath: String): String? {
+        val primaryPrefix = android.os.Environment.getExternalStorageDirectory().absolutePath.trimEnd('/') + "/"
+        if (rawPath.startsWith(primaryPrefix)) {
+            val rel = rawPath.removePrefix(primaryPrefix).trimStart('/')
+            return if (rel.isEmpty()) "primary:" else "primary:$rel"
+        }
+        if (rawPath.startsWith("/storage/emulated/0/")) {
+            val rel = rawPath.removePrefix("/storage/emulated/0/").trimStart('/')
+            return if (rel.isEmpty()) "primary:" else "primary:$rel"
+        }
+        if (rawPath.startsWith("/sdcard/")) {
+            val rel = rawPath.removePrefix("/sdcard/").trimStart('/')
+            return if (rel.isEmpty()) "primary:" else "primary:$rel"
+        }
+        for (prefix in listOf("/storage/", "/mnt/media_rw/")) {
+            if (rawPath.startsWith(prefix)) {
+                val rest = rawPath.removePrefix(prefix)
+                val slash = rest.indexOf('/')
+                val vol = if (slash >= 0) rest.substring(0, slash) else rest
+                if (vol.isNotEmpty() && vol != "emulated" && vol != "self") {
+                    val rel = if (slash >= 0) rest.substring(slash + 1).trimStart('/') else ""
+                    return if (rel.isEmpty()) "$vol:" else "$vol:$rel"
+                }
+            }
+        }
+        return null
+    }
     const val PATH_TREE = "tree"
     const val DECODE_METHOD = "UTF-8"
     const val APPLICATION_OCTET_STREAM = "application/octet-stream"
@@ -94,18 +136,13 @@ object FileUtil {
 
     private fun openRawPathViaSafTree(rawPath: String, openMode: String?): Int {
         try {
-            val rel = rawPath
-                .removePrefix("/storage/emulated/0/")
-                .removePrefix("/sdcard/")
-                .removePrefix("/")
-            if (rel.isEmpty()) return -1
+            val docId = rawPathToSafDocId(rawPath) ?: return -1
 
             val resolver = context.contentResolver
             val perms = resolver.persistedUriPermissions
             val extPerms = perms.filter {
                 it.uri.authority == "com.android.externalstorage.documents" && it.isReadPermission
             }
-            val docId = "primary:$rel"
             val mode = openMode ?: "r"
 
             for (p in extPerms) {
@@ -124,18 +161,13 @@ object FileUtil {
 
     private fun existsRawPathViaSafTree(rawPath: String): Boolean {
         try {
-            val rel = rawPath
-                .removePrefix("/storage/emulated/0/")
-                .removePrefix("/sdcard/")
-                .removePrefix("/")
-            if (rel.isEmpty()) return false
+            val docId = rawPathToSafDocId(rawPath) ?: return false
 
             val resolver = context.contentResolver
             val perms = resolver.persistedUriPermissions
             val extPerms = perms.filter {
                 it.uri.authority == "com.android.externalstorage.documents" && it.isReadPermission
             }
-            val docId = "primary:$rel"
             val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
 
             for (p in extPerms) {
@@ -158,18 +190,13 @@ object FileUtil {
 
     private fun getFileSizeRawPathViaSafTree(rawPath: String): Long {
         try {
-            val rel = rawPath
-                .removePrefix("/storage/emulated/0/")
-                .removePrefix("/sdcard/")
-                .removePrefix("/")
-            if (rel.isEmpty()) return 0L
+            val docId = rawPathToSafDocId(rawPath) ?: return 0L
 
             val resolver = context.contentResolver
             val perms = resolver.persistedUriPermissions
             val extPerms = perms.filter {
                 it.uri.authority == "com.android.externalstorage.documents" && it.isReadPermission
             }
-            val docId = "primary:$rel"
             val columns = arrayOf(DocumentsContract.Document.COLUMN_SIZE)
 
             for (p in extPerms) {
@@ -273,41 +300,37 @@ object FileUtil {
         val realPath = PathUtil.getPathFromUri(uri)
         if (realPath != null) {
             val file = File(realPath)
-            if (file.exists() && file.isDirectory) {
-                val isRoot = isRootTreeUri(uri)
-                val treeDocId = if (isRoot) {
-                    try { DocumentsContract.getTreeDocumentId(uri) } catch (_: Exception) { "" }
-                } else {
-                    try { DocumentsContract.getDocumentId(uri) } catch (_: Exception) { "" }
-                }
-                file.listFiles()?.forEach { f ->
-                    val mime = if (f.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream"
-                    val childUri = if (uri.scheme == "content" && treeDocId.isNotEmpty()) {
-                        val childDocId = if (treeDocId.contains(":")) {
-                            val prefix = treeDocId.substringBefore(":") + ":"
-                            val rel = f.absolutePath.substringAfter("/storage/emulated/0/").removePrefix("/")
-                            prefix + rel
+            if (file.exists() && file.isDirectory && file.canRead()) {
+                val directEntries = runCatching { file.listFiles() }.getOrNull()
+                if (directEntries != null) {
+                    directEntries.forEach { f ->
+                        val mime = if (f.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream"
+                        // Prefer direct POSIX file:// URIs when readable for native full-speed kernel I/O on MicroSD/USB
+                        val childUri = if (f.canRead()) {
+                            Uri.fromFile(f)
                         } else {
-                            "$treeDocId/${f.name}"
+                            val docId = rawPathToSafDocId(f.absolutePath)
+                            if (uri.scheme == "content" && docId != null) {
+                                runCatching {
+                                    val rootTree = DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri))
+                                    DocumentsContract.buildDocumentUriUsingTree(rootTree, docId)
+                                }.getOrDefault(Uri.fromFile(f))
+                            } else {
+                                Uri.fromFile(f)
+                            }
                         }
-                        runCatching {
-                            val rootTree = try { DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri)) } catch (_: Exception) { uri }
-                            DocumentsContract.buildDocumentUriUsingTree(rootTree, childDocId)
-                        }.getOrDefault(Uri.fromFile(f))
-                    } else {
-                        Uri.fromFile(f)
-                    }
-                    results.add(
-                        MinimalDocumentFile(
-                            filename = f.name,
-                            mimeType = mime,
-                            uri = childUri,
-                            lastModified = f.lastModified(),
-                            fileSize = if (f.isDirectory) 0L else f.length()
+                        results.add(
+                            MinimalDocumentFile(
+                                filename = f.name,
+                                mimeType = mime,
+                                uri = childUri,
+                                lastModified = f.lastModified(),
+                                fileSize = if (f.isDirectory) 0L else f.length()
+                            )
                         )
-                    )
+                    }
+                    return results.toTypedArray()
                 }
-                return results.toTypedArray()
             }
         }
 

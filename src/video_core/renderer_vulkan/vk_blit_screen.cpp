@@ -43,6 +43,12 @@ void BlitScreen::SetWindowAdaptPass(const Device& device) {
     layers.clear();
     scaling_filter = filters.get_scaling_filter();
     post_shader_id = Settings::values.post_processing_shader.GetValue();
+    depth_3d_active = Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off;
+
+    if (depth_3d_active) {
+        window_adapt = Make3DDepthPass(device, swapchain_view_format);
+        return;
+    }
 
     if (post_shader_id == 1) {
         window_adapt = MakeCrtRoyale(device, swapchain_view_format);
@@ -136,7 +142,9 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
     bool presentation_recreate_required = false;
 
     const int want_post_shader = Settings::values.post_processing_shader.GetValue();
-    if (!window_adapt || scaling_filter != active_scaling || post_shader_id != want_post_shader) {
+    const bool want_depth_3d = Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off;
+    if (!window_adapt || scaling_filter != active_scaling || post_shader_id != want_post_shader ||
+        depth_3d_active != want_depth_3d) {
         resource_update_required = true;
     }
 
@@ -182,7 +190,8 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
         layers.clear();
         for (size_t i = 0; i < framebuffers.size(); ++i) {
             layers.emplace_back(device, memory_allocator, scheduler, device_memory, image_count,
-                                window_size, window_adapt->GetDescriptorSetLayout(), filters);
+                                window_size, window_adapt->GetDescriptorSetLayout(), filters,
+                                window_adapt->HasDepthTexture());
         }
     }
 

@@ -307,6 +307,7 @@ void TextureCache<P>::HandleLiveResolutionChange() {
     rt_active_mask = 0;
     rt_image_id = {};
     rt_depth_image_id = {};
+    last_scene_depth_view_id = {};
     ++render_targets_serial;
     is_rescaling = false;
     for (size_t c : active_channel_ids) {
@@ -703,6 +704,22 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
     if (depth_buffer_id) {
         rt_active_mask |= (1u << NUM_RT);
         rt_depth_image_id = slot_image_views[depth_buffer_id].image_id;
+        if (!is_clear &&
+            Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off) {
+            const ImageViewId color0_id = render_targets.color_buffer_ids[0];
+            if (color0_id) {
+                const auto& dview = slot_image_views[depth_buffer_id];
+                const auto& cview = slot_image_views[color0_id];
+                const auto& dimg = slot_images[dview.image_id];
+                if (dimg.info.num_samples == 1 && dimg.info.type == ImageType::e2D &&
+                    (dview.type == ImageViewType::e2D || dview.type == ImageViewType::e2DArray) &&
+                    dview.size.width >= 480 && dview.size.height >= 270 &&
+                    dview.size.width > dview.size.height &&
+                    dview.size.width == cview.size.width && dview.size.height == cview.size.height) {
+                    last_scene_depth_view_id = depth_buffer_id;
+                }
+            }
+        }
     } else {
         rt_depth_image_id = ImageId{};
     }
@@ -1171,6 +1188,23 @@ bool TextureCache<P>::BlitImage(const Tegra::Engines::Fermi2D::Surface& dst,
                           copy.operation);
     }
     return true;
+}
+
+template <class P>
+typename P::ImageView* TextureCache<P>::TryFindSceneDepthImageView() {
+    if (!last_scene_depth_view_id) {
+        return nullptr;
+    }
+    ImageView& view = slot_image_views[last_scene_depth_view_id];
+    if (!view.image_id) {
+        last_scene_depth_view_id = {};
+        return nullptr;
+    }
+    const ImageBase& img = slot_images[view.image_id];
+    if (img.info.num_samples != 1 || img.info.type != ImageType::e2D) {
+        return nullptr;
+    }
+    return &view;
 }
 
 template <class P>
@@ -1839,6 +1873,9 @@ void TextureCache<P>::InvalidateScale(Image& image) {
         std::ranges::replace(render_targets.color_buffer_ids, image_view_id, ImageViewId{});
         if (render_targets.depth_buffer_id == image_view_id) {
             render_targets.depth_buffer_id = ImageViewId{};
+        }
+        if (last_scene_depth_view_id == image_view_id) {
+            last_scene_depth_view_id = {};
         }
     }
     RemoveImageViewReferences(image_view_ids);
@@ -2939,6 +2976,9 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
         if (render_targets.depth_buffer_id == image_view_id) {
             render_targets.depth_buffer_id = ImageViewId{};
         }
+        if (last_scene_depth_view_id == image_view_id) {
+            last_scene_depth_view_id = {};
+        }
     }
     RemoveImageViewReferences(image_view_ids);
     RemoveFramebuffers(image_view_ids);
@@ -2991,6 +3031,10 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
 
 template <class P>
 void TextureCache<P>::RemoveImageViewReferences(std::span<const ImageViewId> removed_views) {
+    if (last_scene_depth_view_id &&
+        std::ranges::find(removed_views, last_scene_depth_view_id) != removed_views.end()) {
+        last_scene_depth_view_id = {};
+    }
     for (size_t c : active_channel_ids) {
         auto& channel_info = channel_storage[c];
         auto it = channel_info.image_views.begin();

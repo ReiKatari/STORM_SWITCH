@@ -376,6 +376,19 @@ ConfigureGraphics::~ConfigureGraphics() {
     ConfigurationShared::UnregisterReloadCallback(reinterpret_cast<uintptr_t>(this));
 }
 
+void ConfigureGraphics::UpdateDepth3DState() {
+    bool enabled = Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off;
+    if (depth_3d_mode_combobox && depth_3d_mode_combobox->currentIndex() >= 0) {
+        const QVariant item_data = depth_3d_mode_combobox->currentData();
+        const u32 val = item_data.isValid() ? item_data.toUInt()
+                                            : static_cast<u32>(depth_3d_mode_combobox->currentIndex());
+        enabled = (val != static_cast<u32>(Settings::Depth3DMode::Off));
+    }
+    if (depth_3d_strength_widget) depth_3d_strength_widget->setEnabled(enabled);
+    if (depth_3d_convergence_widget) depth_3d_convergence_widget->setEnabled(enabled);
+    if (depth_3d_swap_eyes_widget) depth_3d_swap_eyes_widget->setEnabled(enabled);
+}
+
 void ConfigureGraphics::UpdateFsrSliderState() {
     if (!scaling_filter_combobox || !fsr_sharpening_widget) {
         return;
@@ -571,7 +584,15 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
 
     std::map<u32, QWidget*> hold_graphics;
     std::map<u32, QWidget*> hold_frame_gen;
+    std::map<u32, QWidget*> hold_depth_3d;
     std::vector<QWidget*> hold_api;
+
+    const auto is_depth_3d_setting = [](u32 id) {
+        return id == Settings::values.depth_3d_mode.Id() ||
+               id == Settings::values.depth_3d_strength.Id() ||
+               id == Settings::values.depth_3d_convergence.Id() ||
+               id == Settings::values.depth_3d_swap_eyes.Id();
+    };
 
     const auto is_frame_gen_setting = [](u32 id) {
         return id == Settings::values.frame_gen.Id() ||
@@ -594,6 +615,11 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                 return builder.BuildWidget(
                     setting, apply_funcs, ConfigurationShared::RequestType::ReverseSlider, true,
                     0.5f, nullptr, tr("%", "FSR/SGSR sharpening percentage (e.g. 50%)"));
+            } else if (setting->Id() == Settings::values.depth_3d_strength.Id() ||
+                       setting->Id() == Settings::values.depth_3d_convergence.Id()) {
+                return builder.BuildWidget(
+                    setting, apply_funcs, ConfigurationShared::RequestType::Slider, true,
+                    1.0f, nullptr, QStringLiteral("%"));
             } else {
                 return builder.BuildWidget(setting, apply_funcs);
             }
@@ -698,6 +724,17 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         } else if (setting->Id() == Settings::values.fsr_sharpening_slider.Id()) {
             fsr_sharpening_widget = widget;
             hold_graphics.emplace(setting->Id(), widget);
+        } else if (is_depth_3d_setting(setting->Id())) {
+            if (setting->Id() == Settings::values.depth_3d_mode.Id()) {
+                depth_3d_mode_combobox = widget->combobox;
+            } else if (setting->Id() == Settings::values.depth_3d_strength.Id()) {
+                depth_3d_strength_widget = widget;
+            } else if (setting->Id() == Settings::values.depth_3d_convergence.Id()) {
+                depth_3d_convergence_widget = widget;
+            } else if (setting->Id() == Settings::values.depth_3d_swap_eyes.Id()) {
+                depth_3d_swap_eyes_widget = widget;
+            }
+            hold_depth_3d.emplace(setting->Id(), widget);
         } else if (is_frame_gen_setting(setting->Id())) {
             hold_frame_gen.emplace(setting->Id(), widget);
         } else {
@@ -1015,6 +1052,45 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         }
     }
 
+    if (!hold_depth_3d.empty()) {
+        depth_3d_group = new QGroupBox(ui->scrollAreaWidgetContents ? ui->scrollAreaWidgetContents : this);
+        depth_3d_group->setObjectName(QStringLiteral("depth3dGroupBox"));
+        depth_3d_group->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
+        auto* d3d_layout = new QVBoxLayout(depth_3d_group);
+        d3d_layout->setSpacing(6);
+        d3d_layout->setContentsMargins(12, 16, 12, 12);
+
+        const std::array<u32, 4> d3d_order = {
+            Settings::values.depth_3d_mode.Id(),
+            Settings::values.depth_3d_strength.Id(),
+            Settings::values.depth_3d_convergence.Id(),
+            Settings::values.depth_3d_swap_eyes.Id(),
+        };
+        for (const u32 id : d3d_order) {
+            if (auto it = hold_depth_3d.find(id); it != hold_depth_3d.end()) {
+                d3d_layout->addWidget(it->second);
+            }
+        }
+        depth_3d_hint_label = new QLabel(depth_3d_group);
+        depth_3d_hint_label->setWordWrap(true);
+        depth_3d_hint_label->setStyleSheet(QStringLiteral(
+            "QLabel { background: rgba(139, 92, 246, 0.10); border: 1px solid rgba(139, 92, 246, 0.38); "
+            "border-radius: 6px; padding: 6px 10px; font-size: 11.5px; }"));
+        d3d_layout->addWidget(depth_3d_hint_label);
+
+        if (depth_3d_mode_combobox) {
+            connect(depth_3d_mode_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                    this, [this](int) { UpdateDepth3DState(); });
+        }
+        UpdateDepth3DState();
+
+        if (ui->verticalLayout_2) {
+            ui->verticalLayout_2->addWidget(depth_3d_group);
+        } else {
+            graphics_layout.addWidget(depth_3d_group);
+        }
+    }
+
     UpdateResolutionItems();
 
     for (auto widget : hold_api) {
@@ -1189,6 +1265,31 @@ void ConfigureGraphics::RetranslateUI() {
         QStringLiteral("API-Einstellungen"), QStringLiteral("Paramètres de l'API"),
         QStringLiteral("API 设置"), QStringLiteral("API 設定"),
         QStringLiteral("إعدادات API"), QStringLiteral("Configuración de API")));
+    if (depth_3d_group) {
+        depth_3d_group->setTitle(StormLang11(
+            QStringLiteral("Эффект 3D-глубины"), QStringLiteral("3D Depth Effect"),
+            QStringLiteral("3D-Tiefeneffekt"), QStringLiteral("Effet de profondeur 3D"),
+            QStringLiteral("Efecto de profundidad 3D"), QStringLiteral("Effetto profondità 3D"),
+            QStringLiteral("Efeito de profundidade 3D"), QStringLiteral("3D 景深效果"),
+            QStringLiteral("3D奥行き効果"), QStringLiteral("3D 깊이 효과"),
+            QStringLiteral("تأثير العمق ثلاثي الأبعاد"), QStringLiteral("3D गहराई प्रभाव")));
+    }
+    if (depth_3d_hint_label) {
+        depth_3d_hint_label->setText(StormLang11(
+            QStringLiteral("Гироскопический 3D-параллакс использует гироскоп геймпада или движение мыши как «окно в глубину» (при Выкл нагрузка на ГП 0%)."),
+            QStringLiteral("Gyroscopic 3D Parallax uses controller IMU gyro or mouse movement as a window into depth (0% GPU overhead when Off)."),
+            QStringLiteral("Gyroskopisches 3D-Parallaxe nutzt Controller-Gyro oder Maus als Fenster in die Tiefe (0% GPU-Last bei Aus)."),
+            QStringLiteral("Le parallaxe 3D gyroscopique utilise le gyroscope ou la souris comme fenêtre en profondeur (0% de charge GPU si désactivé)."),
+            QStringLiteral("El paralaje 3D giroscópico usa el giroscopio o el ratón como ventana en profundidad (0% de carga GPU apagado)."),
+            QStringLiteral("Il parallasse 3D giroscopico usa giroscopio o mouse come finestra di profondità (0% carico GPU se disattivato)."),
+            QStringLiteral("O paralaxe 3D giroscópico usa giroscópio ou mouse como janela de profundidade (0% de uso da GPU quando desligado)."),
+            QStringLiteral("陀螺仪 3D 视差利用手柄陀螺仪或鼠标打造景深视窗效果（关闭时零性能开销）。"),
+            QStringLiteral("ジャイロ3Dパララックスはコントローラーのジャイロまたはマウスで奥行き視差を描画します（オフ時はGPU負荷0%）。"),
+            QStringLiteral("자이로 3D 시차는 컨트롤러 자이로 또는 마우스로 깊이 창 효과를 구현합니다 (끄기 시 GPU 부하 0%)."),
+            QStringLiteral("يستخدم المنظار ثلاثي الأبعاد الجيروسكوب أو الماوس كنافذة إلى العمق (0% عبء عند الإيقاف)."),
+            QStringLiteral("जायरोस्कोपिक 3D पैरेलैक्स नियंत्रक जायरो या माउस से गहराई प्रभाव बनाता है (बंद होने पर 0% GPU भार)।")));
+    }
+
     ui->groupBox->setTitle(StormLang(
         QStringLiteral("Настройки графики"), QStringLiteral("Graphics Settings"),
         QStringLiteral("Grafikeinstellungen"), QStringLiteral("Paramètres graphiques"),

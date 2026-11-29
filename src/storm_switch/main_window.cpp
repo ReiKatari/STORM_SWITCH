@@ -26121,6 +26121,24 @@ bool MainWindow::ConfirmClose() {
 bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result) {
     if (message != nullptr) {
         const auto* msg = static_cast<const MSG*>(message);
+        // Hot-plug refresh when MicroSD / USB flash drives are inserted or removed
+        if (msg->message == WM_DEVICECHANGE &&
+            (msg->wParam == 0x8000 /* DBT_DEVICEARRIVAL */ ||
+             msg->wParam == 0x8004 /* DBT_DEVICEREMOVECOMPLETE */)) {
+            if (!m_is_closing_window && game_list != nullptr) {
+                static QTimer* s_hotplug_timer = nullptr;
+                if (!s_hotplug_timer) {
+                    s_hotplug_timer = new QTimer(this);
+                    s_hotplug_timer->setSingleShot(true);
+                    connect(s_hotplug_timer, &QTimer::timeout, this, [this]() {
+                        if (!m_is_closing_window && game_list != nullptr) {
+                            game_list->PopulateAsync(UISettings::values.game_dirs);
+                        }
+                    });
+                }
+                s_hotplug_timer->start(700);
+            }
+        }
         if (msg->message == WM_CLOSE) {
             const bool has_modal_applet =
                 controller_applet || profile_select_applet || cabinet_applet || error_applet;

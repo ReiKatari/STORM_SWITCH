@@ -895,4 +895,6 @@ object NativeLibrary {
     external fun loadStateSlot(slot: Int): Int
     external fun deleteSaveStateSlot(slot: Int): Boolean
     external fun getSaveStateSlotInfo(slot: Int): Array<String>
+
+    external fun setDepth3DTilt(tiltX: Float, tiltY: Float)
 }

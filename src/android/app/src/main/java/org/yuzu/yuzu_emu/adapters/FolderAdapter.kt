@@ -35,7 +35,7 @@ class FolderAdapter(val activity: FragmentActivity, val gamesViewModel: GamesVie
             binding.apply {
                 val rawPath = Uri.parse(model.uriString).path ?: model.uriString
                 val decodedPath = try {
-                    Uri.decode(rawPath).replace("/tree/primary:", "")
+                    Uri.decode(rawPath).replace(Regex("^/tree/[^:]+:"), "")
                 } catch (_: Exception) {
                     rawPath
                 }

@@ -2554,4 +2554,21 @@
     <string name="storm_update_speed_mbs_fmt">%.1f МБ/с</string>
     <string name="storm_update_checked_via_fmt">Источник проверки: %1$s</string>
     <string name="storm_update_background_toast">Загрузка обновления продолжается в фоне</string>
+    <string name="depth_3d_category">Эффект 3D-глубины</string>
+    <string name="depth_3d_mode">Режим 3D-глубины</string>
+    <string name="depth_3d_mode_description">Выбирает режим объёмной глубины или стерео-3D при выводе изображения (по умолчанию выключено).</string>
+    <string name="depth_3d_strength">Интенсивность 3D-глубины</string>
+    <string name="depth_3d_strength_description">Регулирует силу смещения параллакса и стереоскопического разделения (0-100%).</string>
+    <string name="depth_3d_convergence">Плоскость нулевой глубины (конвергенция)</string>
+    <string name="depth_3d_convergence_description">Определяет положение фокального стекла между выходом вперёд и глубиной сцены.</string>
+    <string name="depth_3d_swap_eyes">Поменять глаза / Инвертировать параллакс</string>
+    <string name="depth_3d_swap_eyes_description">Меняет местами ракурсы глаз или инвертирует направление гироскопического наклона.</string>
+    <string name="depth_3d_off">Выкл</string>
+    <string name="depth_3d_gyro_parallax">Гироскопический 3D-параллакс (окно в глубину)</string>
+    <string name="depth_3d_anaglyph">Анаглиф 3D (Dubois)</string>
+    <string name="depth_3d_sbs">Рядом (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">Рядом Полный (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">Чересстрочное 3D</string>
+    <string name="depth_3d_reverse_interlaced">Обратное чересстрочное 3D</string>
+    <string name="depth_3d_wiggle">Объёмное движение (Wiggle 3D)</string>
 </resources>

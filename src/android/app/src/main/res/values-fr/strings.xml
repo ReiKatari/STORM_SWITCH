@@ -2413,4 +2413,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_speed_mbs_fmt">%.1f Mo/s</string>
     <string name="storm_update_checked_via_fmt">Source : %1$s</string>
     <string name="storm_update_background_toast">Téléchargement de la mise à jour en arrière-plan</string>
+    <string name="depth_3d_category">Effet de profondeur 3D</string>
+    <string name="depth_3d_mode">Mode de profondeur 3D</string>
+    <string name="depth_3d_mode_description">Sélectionne un mode 3D stéréoscopique ou fenêtre en profondeur (désactivé par défaut).</string>
+    <string name="depth_3d_strength">Intensité de profondeur 3D</string>
+    <string name="depth_3d_strength_description">Règle le déplacement de parallaxe et la séparation stéréoscopique (0-100%).</string>
+    <string name="depth_3d_convergence">Plan de profondeur nulle (convergence)</string>
+    <string name="depth_3d_convergence_description">Contrôle le plan focal entre le relief au premier plan et la profondeur.</string>
+    <string name="depth_3d_swap_eyes">Inverser les yeux / la parallaxe</string>
+    <string name="depth_3d_swap_eyes_description">Inverse les vues gauche/droite ou le sens d\'inclinaison gyroscopique.</string>
+    <string name="depth_3d_off">Désactivé</string>
+    <string name="depth_3d_gyro_parallax">Parallaxe 3D gyroscopique (fenêtre en profondeur)</string>
+    <string name="depth_3d_anaglyph">Anaglyphe 3D (Dubois)</string>
+    <string name="depth_3d_sbs">Côte à côte (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">Côte à côte complet (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">Entrelacé 3D</string>
+    <string name="depth_3d_reverse_interlaced">Entrelacé inversé 3D</string>
+    <string name="depth_3d_wiggle">Wiggle 3D</string>
 </resources>

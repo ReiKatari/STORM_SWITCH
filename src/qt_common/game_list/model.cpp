@@ -100,12 +100,17 @@ bool GameListModel::LoadFromCache(const QVector<UISettings::GameDir>& game_dirs)
         const QString qpath = it.key();
         const QString clean_file_path = QDir::cleanPath(qpath);
         const int last_slash = clean_file_path.lastIndexOf(QLatin1Char('/'));
-        const QString parent_path = (last_slash != -1) ? clean_file_path.left(last_slash) : clean_file_path;
+        QString parent_path = (last_slash != -1) ? clean_file_path.left(last_slash) : clean_file_path;
+        if (parent_path.size() == 2 && parent_path[1] == QLatin1Char(':')) {
+            parent_path += QLatin1Char('/');
+        }
 
         bool in_active_dir = false;
         for (const auto& vd : valid_dirs) {
+            const QString vd_prefix =
+                vd.path.endsWith(QLatin1Char('/')) ? vd.path : (vd.path + QLatin1Char('/'));
             if (vd.deep_scan) {
-                if (clean_file_path.startsWith(vd.path + QLatin1Char('/'), Qt::CaseInsensitive) ||
+                if (clean_file_path.startsWith(vd_prefix, Qt::CaseInsensitive) ||
                     parent_path.compare(vd.path, Qt::CaseInsensitive) == 0) {
                     in_active_dir = true;
                     break;

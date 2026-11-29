@@ -24,6 +24,7 @@
 #include "video_core/host_shaders/present_omniscale_frag_spv.h"
 #include "video_core/host_shaders/present_mmpx_frag_spv.h"
 #include "video_core/host_shaders/vulkan_present_frag_spv.h"
+#include "video_core/host_shaders/vulkan_present_3d_depth_frag_spv.h"
 #include "video_core/host_shaders/vulkan_present_scaleforce_fp16_frag_spv.h"
 #include "video_core/host_shaders/vulkan_present_scaleforce_fp32_frag_spv.h"
 #include "video_core/renderer_vulkan/present/filters.h"
@@ -114,6 +115,11 @@ std::unique_ptr<WindowAdaptPass> MakeOmniScale(const Device& device, VkFormat fr
 std::unique_ptr<WindowAdaptPass> MakeCrtRoyale(const Device& device, VkFormat frame_format) {
     return std::make_unique<WindowAdaptPass>(device, frame_format, CreateBilinearSampler(device),
         BuildShader(device, PRESENT_CRT_ROYALE_FRAG_SPV));
+}
+
+std::unique_ptr<WindowAdaptPass> Make3DDepthPass(const Device& device, VkFormat frame_format) {
+    return std::make_unique<WindowAdaptPass>(device, frame_format, CreateBilinearSampler(device),
+        BuildShader(device, VULKAN_PRESENT_3D_DEPTH_FRAG_SPV), true);
 }
 
 } // namespace Vulkan

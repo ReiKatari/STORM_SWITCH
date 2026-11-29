@@ -29,6 +29,7 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
     RENDERER_ASYNCHRONOUS_SHADERS("use_asynchronous_shaders"),
     RENDERER_REACTIVE_FLUSHING("use_reactive_flushing"),
     RENDERER_BARRIER_FEEDBACK_LOOPS("barrier_feedback_loops"),
+    DEPTH_3D_SWAP_EYES("depth_3d_swap_eyes"),
     ENABLE_BUFFER_HISTORY("enable_buffer_history"),
     USE_OPTIMIZED_VERTEX_BUFFERS("use_optimized_vertex_buffers"),
     ENABLE_GPU_BUFFER_READBACK("enable_gpu_buffer_readback"),

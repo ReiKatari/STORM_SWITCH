@@ -402,6 +402,8 @@ public:
 
     [[nodiscard]] VkImageView DepthView();
 
+    [[nodiscard]] VkImageView Depth2DView();
+
     [[nodiscard]] VkImageView StencilView();
 
     [[nodiscard]] VkImageView ColorView();
@@ -471,6 +473,7 @@ private:
     std::optional<StorageViews> storage_views;
     vk::ImageView typeless_storage_view;
     vk::ImageView depth_view;
+    vk::ImageView depth_2d_view;
     vk::ImageView stencil_view;
     vk::ImageView color_view;
     vk::Image null_image;

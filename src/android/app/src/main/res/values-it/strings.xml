@@ -2369,4 +2369,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_speed_mbs_fmt">%.1f MB/s</string>
     <string name="storm_update_checked_via_fmt">Fonte: %1$s</string>
     <string name="storm_update_background_toast">Download aggiornamento in background</string>
+    <string name="depth_3d_category">Effetto profondità 3D</string>
+    <string name="depth_3d_mode">Modalità profondità 3D</string>
+    <string name="depth_3d_mode_description">Seleziona una modalità 3D stereoscopica o finestra di profondità (disattivata di default).</string>
+    <string name="depth_3d_strength">Intensità profondità 3D</string>
+    <string name="depth_3d_strength_description">Regola lo spostamento di parallasse e la separazione stereoscopica (0-100%).</string>
+    <string name="depth_3d_convergence">Piano di profondità zero (convergenza)</string>
+    <string name="depth_3d_convergence_description">Bilancia il rilievo in primo piano e la profondità dello sfondo.</string>
+    <string name="depth_3d_swap_eyes">Scambia occhi / Inverti parallasse</string>
+    <string name="depth_3d_swap_eyes_description">Scambia le viste destra/sinistra o inverte l\'inclinazione giroscopica.</string>
+    <string name="depth_3d_off">Disattivato</string>
+    <string name="depth_3d_gyro_parallax">Parallasse 3D giroscopico (finestra nella profondità)</string>
+    <string name="depth_3d_anaglyph">Anaglifo 3D (Dubois)</string>
+    <string name="depth_3d_sbs">Affiancato (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">Affiancato completo (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">Interlacciato 3D</string>
+    <string name="depth_3d_reverse_interlaced">Interlacciato inverso 3D</string>
+    <string name="depth_3d_wiggle">Wiggle 3D</string>
 </resources>

@@ -285,6 +285,7 @@ public:
         if (!IsOpen()) {
             return 0;
         }
+        cached_pos_valid = false;
         return std::fread(data.data(), sizeof(T), data.size(), file);
     }
 
@@ -311,6 +312,7 @@ public:
             return 0;
         }
 
+        cached_pos_valid = false;
         return std::fwrite(data.data(), sizeof(T), data.size(), file);
     }
 
@@ -443,6 +445,12 @@ public:
     [[nodiscard]] bool Seek(s64 offset, SeekOrigin origin = SeekOrigin::SetOrigin) const;
 
     /**
+     * Reads up to length bytes directly from byte offset.
+     * Uses positional pread() on POSIX/Android (zero fseeko overhead) and seek-elision on Windows.
+     */
+    [[nodiscard]] size_t ReadAt(u8* data, size_t length, size_t offset) const;
+
+    /**
      * Gets the current position of the file pointer.
      *
      * @returns The current position of the file pointer.
@@ -455,6 +463,8 @@ private:
     FileType file_type{};
 
     std::FILE* file = nullptr;
+    mutable s64 cached_pos{-1};
+    mutable bool cached_pos_valid{false};
 };
 
 } // namespace Common::FS

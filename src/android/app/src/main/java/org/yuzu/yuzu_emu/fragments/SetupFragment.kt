@@ -512,7 +512,7 @@ class SetupFragment : Fragment() {
         }
 
     val getGamesDirectory =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { result ->
+        registerForActivityResult(org.yuzu.yuzu_emu.utils.FileUtil.StormOpenDocumentTree()) { result ->
             if (result != null) {
                 try {
                     requireContext().contentResolver.takePersistableUriPermission(
@@ -570,7 +570,7 @@ class SetupFragment : Fragment() {
     }
 
     val getKeysFolder =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { result ->
+        registerForActivityResult(org.yuzu.yuzu_emu.utils.FileUtil.StormOpenDocumentTree()) { result ->
             if (result != null) {
                 mainActivity.processKeysFolder(result)
                 refreshAllButtonStates()
@@ -578,7 +578,7 @@ class SetupFragment : Fragment() {
         }
 
     val getFirmwareFolder =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { result ->
+        registerForActivityResult(org.yuzu.yuzu_emu.utils.FileUtil.StormOpenDocumentTree()) { result ->
             if (result != null) {
                 mainActivity.processFirmwareFolder(result) {
                     refreshAllButtonStates()

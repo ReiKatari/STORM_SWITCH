@@ -807,7 +807,12 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (!NativeLibrary.isRunning() || NativeLibrary.isPaused() || !BooleanSetting.USE_DEVICE_SENSORS.getBoolean()) {
+        if (!NativeLibrary.isRunning() || NativeLibrary.isPaused()) {
+            return
+        }
+        val depth3dGyroActive = org.yuzu.yuzu_emu.features.settings.model.IntSetting.RENDERER_DEPTH_3D_MODE.getInt() == 1
+        val useDeviceSensors = BooleanSetting.USE_DEVICE_SENSORS.getBoolean()
+        if (!useDeviceSensors && !depth3dGyroActive) {
             return
         }
 
@@ -878,6 +883,26 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
         // Only update state on accelerometer data
         if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) {
+            return
+        }
+        if (depth3dGyroActive) {
+            val ax = if (flipMotionOrientation) event.values[1] else -event.values[1]
+            val ay = if (flipMotionOrientation) -event.values[0] else event.values[0]
+            if (!depth3dCenterInit) {
+                depth3dCenterX = ax
+                depth3dCenterY = ay
+                depth3dCenterInit = true
+            } else {
+                depth3dCenterX += (ax - depth3dCenterX) * 0.004f
+                depth3dCenterY += (ay - depth3dCenterY) * 0.004f
+            }
+            val targetX = ((ax - depth3dCenterX) / 4.5f).coerceIn(-1f, 1f)
+            val targetY = ((ay - depth3dCenterY) / 4.5f).coerceIn(-1f, 1f)
+            depth3dSmoothX = depth3dSmoothX * 0.78f + targetX * 0.22f
+            depth3dSmoothY = depth3dSmoothY * 0.78f + targetY * 0.22f
+            NativeLibrary.setDepth3DTilt(depth3dSmoothX, depth3dSmoothY)
+        }
+        if (!useDeviceSensors) {
             return
         }
         val deltaTimestamp = (event.timestamp - motionTimestamp) / 1000
@@ -1282,6 +1307,12 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         const val EXTRA_SELECTED_GAME = "SelectedGame"
         const val EXTRA_OVERLAY_GAMELESS_EDIT_MODE = "overlayGamelessEditMode"
         private const val ROM_SWAP_STOP_TIMEOUT_MS = 5000L
+        private var depth3dCenterX = 0f
+        private var depth3dCenterY = 0f
+        private var depth3dSmoothX = 0f
+        private var depth3dSmoothY = 0f
+        private var depth3dCenterInit = false
+
         private const val GYRO_LPF_ALPHA = 0.3f
         private const val GYRO_STILL_THRESHOLD = 0.01f
         private const val GYRO_CALIB_FRAMES = 100

@@ -177,7 +177,8 @@ Device::Device(Core::Frontend::EmuWindow& emu_window) {
     const std::vector<std::string> extensions = GetExtensions();
 
     const bool is_nvidia = vendor_name == "NVIDIA Corporation";
-    const bool is_amd = vendor_name == "ATI Technologies Inc.";
+    const bool is_amd = vendor_name == "ATI Technologies Inc." || vendor_name == "AMD" ||
+                        vendor_name.starts_with("AMD ");
     const bool is_intel = vendor_name == "Intel";
 
     const bool has_slow_software_astc =
@@ -253,9 +254,9 @@ Device::Device(Core::Frontend::EmuWindow& emu_window) {
     has_lmem_perf_bug = is_nvidia;
 
     strict_context_required = emu_window.StrictContextRequired();
-    // Blocks Intel OpenGL drivers on Windows from using asynchronous shader compilation.
+    // Blocks Intel and AMD OpenGL drivers on Windows from using unstable multi-context async shader compilation.
     // Blocks EGL on Wayland from using asynchronous shader compilation.
-    const bool blacklist_async_shaders = (is_intel && !is_linux) || strict_context_required;
+    const bool blacklist_async_shaders = ((is_intel || is_amd) && !is_linux) || strict_context_required;
     use_asynchronous_shaders =
         Settings::values.use_asynchronous_shaders.GetValue() && !blacklist_async_shaders;
     use_driver_cache = is_nvidia;

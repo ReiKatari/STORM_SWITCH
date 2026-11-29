@@ -276,6 +276,8 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
     // Frame composition proceeds directly without skipping to preserve smooth VSync pacing
 
     RenderScreenshot(framebuffers);
+    gpu.UpdateDepth3DTiltFromHID();
+
     Frame* frame = present_manager.GetRenderFrame();
 
     scheduler.RequestOutsideRenderPassOperationContext();

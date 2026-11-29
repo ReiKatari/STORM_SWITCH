@@ -47,6 +47,7 @@ struct StormWorldGame {
     QStringList text_langs;
     bool file_exists{false};
     bool has_file{false};
+    bool extension_verified{false};
     QString real_extension{QStringLiteral(".nsp")};
     int dlc_count{0};
     int mod_count{0};
@@ -107,6 +108,8 @@ signals:
 
 private slots:
     void OnFetchCatalog();
+    void OnManualRefreshCatalog();
+    void OnFormatsReplyFinished();
     void OnCatalogReplyFinished();
     void OnGameDetailsReplyFinished();
     void OnHeadReplyFinished();
@@ -152,7 +155,10 @@ private:
     mutable std::map<QString, std::set<QString>> installed_title_formats_;
 
     QNetworkAccessManager network_mgr;
+    QNetworkReply* formats_reply{nullptr};
     QNetworkReply* catalog_reply{nullptr};
+    QHash<int, QJsonArray> cloud_formats_map;
+    bool manual_refresh_requested{false};
     QNetworkReply* details_reply{nullptr};
     QNetworkReply* head_reply{nullptr};
     QNetworkReply* download_reply{nullptr};

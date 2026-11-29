@@ -773,6 +773,12 @@ class SettingsFragmentPresenter(
 
 
 
+            add(HeaderSetting(R.string.depth_3d_category))
+            add(IntSetting.RENDERER_DEPTH_3D_MODE.key)
+            add(IntSetting.RENDERER_DEPTH_3D_STRENGTH.key)
+            add(IntSetting.RENDERER_DEPTH_3D_CONVERGENCE.key)
+            add(BooleanSetting.DEPTH_3D_SWAP_EYES.key)
+
             add(HeaderSetting(R.string.advanced))
 
 

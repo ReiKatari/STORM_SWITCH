@@ -755,6 +755,42 @@ abstract class SettingsItem(
                 )
             )
             put(
+                SingleChoiceSetting(
+                    IntSetting.RENDERER_DEPTH_3D_MODE,
+                    titleId = R.string.depth_3d_mode,
+                    descriptionId = R.string.depth_3d_mode_description,
+                    choicesId = R.array.depth3DModeNames,
+                    valuesId = R.array.depth3DModeValues
+                )
+            )
+            put(
+                SliderSetting(
+                    IntSetting.RENDERER_DEPTH_3D_STRENGTH,
+                    titleId = R.string.depth_3d_strength,
+                    descriptionId = R.string.depth_3d_strength_description,
+                    min = 0,
+                    max = 100,
+                    units = "%"
+                )
+            )
+            put(
+                SliderSetting(
+                    IntSetting.RENDERER_DEPTH_3D_CONVERGENCE,
+                    titleId = R.string.depth_3d_convergence,
+                    descriptionId = R.string.depth_3d_convergence_description,
+                    min = 0,
+                    max = 100,
+                    units = "%"
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.DEPTH_3D_SWAP_EYES,
+                    titleId = R.string.depth_3d_swap_eyes,
+                    descriptionId = R.string.depth_3d_swap_eyes_description
+                )
+            )
+            put(
                 SwitchSetting(
                     BooleanSetting.RENDERER_FRAME_GEN,
                     titleId = R.string.frame_gen,

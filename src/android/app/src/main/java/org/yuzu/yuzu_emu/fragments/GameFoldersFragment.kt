@@ -37,14 +37,14 @@ class GameFoldersFragment : Fragment() {
     private val gamesViewModel: GamesViewModel by activityViewModels()
 
     private val getGamesDirectory =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { result ->
+        registerForActivityResult(org.yuzu.yuzu_emu.utils.FileUtil.StormOpenDocumentTree()) { result ->
             if (result != null) {
                 processGamesDir(result)
             }
         }
 
     private val getExternalContentDirectory =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { result ->
+        registerForActivityResult(org.yuzu.yuzu_emu.utils.FileUtil.StormOpenDocumentTree()) { result ->
             if (result != null) {
                 processExternalContentDir(result)
             }

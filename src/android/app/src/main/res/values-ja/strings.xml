@@ -2465,4 +2465,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_speed_mbs_fmt">%.1f MB/s</string>
     <string name="storm_update_checked_via_fmt">確認元: %1$s</string>
     <string name="storm_update_background_toast">バックグラウンドでアップデートをダウンロード中</string>
+    <string name="depth_3d_category">3D奥行き効果</string>
+    <string name="depth_3d_mode">3D奥行きモード</string>
+    <string name="depth_3d_mode_description">立体視またはジャイロ奥行きウィンドウ3D表示を選択します（既定: オフ）。</string>
+    <string name="depth_3d_strength">3D奥行きの強さ</string>
+    <string name="depth_3d_strength_description">視差量と立体視の分離強度を調整します（0-100%）。</string>
+    <string name="depth_3d_convergence">ゼロ奥行き面（輻輳角）</string>
+    <string name="depth_3d_convergence_description">手前の飛び出しと奥の広がりの基準となる焦点面を調整します。</string>
+    <string name="depth_3d_swap_eyes">左右の目を入れ替え / 視差を反転</string>
+    <string name="depth_3d_swap_eyes_description">左右視点またはジャイロ傾き方向を反転します。</string>
+    <string name="depth_3d_off">オフ</string>
+    <string name="depth_3d_gyro_parallax">ジャイロ3Dパララックス（奥行きウィンドウ）</string>
+    <string name="depth_3d_anaglyph">アナグリフ 3D (Dubois)</string>
+    <string name="depth_3d_sbs">サイドバイサイド (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">サイドバイサイド フル (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">インターレース 3D</string>
+    <string name="depth_3d_reverse_interlaced">逆インターレース 3D</string>
+    <string name="depth_3d_wiggle">ウィグル 3D</string>
 </resources>

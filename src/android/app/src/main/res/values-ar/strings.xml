@@ -2379,4 +2379,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="open_in_browser">فتح في المتصفح</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="storm_sync_tooltip_refresh">تحديث القائمة</string>
+    <string name="depth_3d_category">تأثير العمق ثلاثي الأبعاد</string>
+    <string name="depth_3d_mode">وضع العمق ثلاثي الأبعاد</string>
+    <string name="depth_3d_mode_description">يختار وضع عرض ثلاثي الأبعاد للعمق أو المنظار (معطل افتراضيا).</string>
+    <string name="depth_3d_strength">قوة العمق ثلاثي الأبعاد</string>
+    <string name="depth_3d_strength_description">يضبط قوة إزاحة المنظور والفصل المجسم (0-100%).</string>
+    <string name="depth_3d_convergence">مستوى العمق الصفري (التقارب)</string>
+    <string name="depth_3d_convergence_description">يتحكم في التوازن بين بروز المقدمة وعمق المشهد.</string>
+    <string name="depth_3d_swap_eyes">تبديل العينين / عكس المنظور</string>
+    <string name="depth_3d_swap_eyes_description">يبدل بين منظوري العين اليسرى واليمنى أو يعكس اتجاه إمالة الجيروسكوب.</string>
+    <string name="depth_3d_off">إيقاف</string>
+    <string name="depth_3d_gyro_parallax">منظار ثلاثي الأبعاد بالجيروسكوب (نافذة إلى العمق)</string>
+    <string name="depth_3d_anaglyph">أناغليف 3D (Dubois)</string>
+    <string name="depth_3d_sbs">جنبا إلى جنب (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">جنبا إلى جنب كامل (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">متداخل 3D</string>
+    <string name="depth_3d_reverse_interlaced">متداخل معكوس 3D</string>
+    <string name="depth_3d_wiggle">اهتزاز 3D (Wiggle 3D)</string>
 </resources>

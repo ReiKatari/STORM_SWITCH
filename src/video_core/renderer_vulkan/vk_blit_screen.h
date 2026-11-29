@@ -43,6 +43,8 @@ struct Frame;
 struct FramebufferTextureInfo {
     VkImage image{};
     VkImageView image_view{};
+    VkImage depth_image{};
+    VkImageView depth_image_view{};
     u32 width{};
     u32 height{};
     u32 scaled_width{};
@@ -89,6 +91,7 @@ private:
     VkExtent2D current_window_size{};
     float current_up_factor{1.0f};
     Settings::AntiAliasing current_anti_aliasing{};
+    bool depth_3d_active{false};
 };
 
 } // namespace Vulkan

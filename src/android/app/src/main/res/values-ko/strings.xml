@@ -2352,4 +2352,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_speed_mbs_fmt">%.1f MB/s</string>
     <string name="storm_update_checked_via_fmt">확인 출처: %1$s</string>
     <string name="storm_update_background_toast">백그라운드에서 업데이트 다운로드 중</string>
+    <string name="depth_3d_category">3D 깊이 효과</string>
+    <string name="depth_3d_mode">3D 깊이 모드</string>
+    <string name="depth_3d_mode_description">입체 3D 또는 자이로 깊이 창 3D 표시 모드를 선택합니다 (기본값: 끔).</string>
+    <string name="depth_3d_strength">3D 깊이 강도</string>
+    <string name="depth_3d_strength_description">시차 이동 및 입체 분리 강도를 조절합니다 (0-100%).</string>
+    <string name="depth_3d_convergence">영깊이 평면 (수렴도)</string>
+    <string name="depth_3d_convergence_description">전경 돌출과 배경 깊이 사이의 초점 평면을 조절합니다.</string>
+    <string name="depth_3d_swap_eyes">좌우 눈 전환 / 시차 반전</string>
+    <string name="depth_3d_swap_eyes_description">좌우 시점을 바꾸거나 자이로 기울기 방향을 반전합니다.</string>
+    <string name="depth_3d_off">끔</string>
+    <string name="depth_3d_gyro_parallax">자이로 3D 시차 (깊이 창)</string>
+    <string name="depth_3d_anaglyph">애너글리프 3D (Dubois)</string>
+    <string name="depth_3d_sbs">사이드 바이 사이드 (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">사이드 바이 사이드 풀 (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">인터레이스 3D</string>
+    <string name="depth_3d_reverse_interlaced">역 인터레이스 3D</string>
+    <string name="depth_3d_wiggle">위글 3D</string>
 </resources>

@@ -25,11 +25,17 @@ static fs::path ToSafePlatformPath(const fs::path& path, bool force_long_prefix 
         }
     }
     if ((force_long_prefix || w.size() >= 240) && !w.starts_with(L"\\\\?\\") && !w.starts_with(L"\\\\.\\")) {
+        if (w.size() == 2 && w[1] == L':') {
+            w.push_back(L'\\');
+        }
         if (w.starts_with(L"\\\\")) {
             return fs::path(L"\\\\?\\UNC\\" + w.substr(2));
         } else if (w.size() >= 2 && w[1] == L':') {
             return fs::path(L"\\\\?\\" + w);
         }
+    }
+    if (w.size() == 2 && w[1] == L':') {
+        return fs::path(w + L'\\');
     }
     return path;
 }

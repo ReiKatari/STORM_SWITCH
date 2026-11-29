@@ -7,6 +7,8 @@
 // SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <chrono>
 #include "common/settings.h"
 #include "video_core/framebuffer_config.h"
 #include "video_core/host_shaders/opengl_present_vert.h"
@@ -20,8 +22,8 @@
 namespace OpenGL {
 
 WindowAdaptPass::WindowAdaptPass(const Device& device_, OGLSampler&& sampler_,
-                                 std::string_view frag_source)
-    : device(device_), sampler(std::move(sampler_)) {
+                                 std::string_view frag_source, bool is_depth_3d)
+    : device(device_), depth_3d_enabled(is_depth_3d), sampler(std::move(sampler_)) {
     vert = CreateProgram(HostShaders::OPENGL_PRESENT_VERT, GL_VERTEX_SHADER);
     frag = CreateProgram(frag_source, GL_FRAGMENT_SHADER);
 
@@ -65,6 +67,29 @@ void WindowAdaptPass::DrawToFramebuffer(ProgramManager& program_manager, std::li
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, old_draw_fb);
 
     program_manager.BindPresentPrograms(vert.handle, frag.handle);
+    if (depth_3d_enabled) {
+        static const auto s_gl_3d_start = std::chrono::steady_clock::now();
+        const f32 elapsed_sec =
+            std::chrono::duration<f32>(std::chrono::steady_clock::now() - s_gl_3d_start).count();
+        const u32 mode_u = static_cast<u32>(Settings::values.depth_3d_mode.GetValue());
+        const u32 swap_bit = Settings::values.depth_3d_swap_eyes.GetValue() ? 16u : 0u;
+        const int strength_pct = std::clamp(Settings::values.depth_3d_strength.GetValue(), 0, 100);
+        const int conv_pct = std::clamp(Settings::values.depth_3d_convergence.GetValue(), 0, 100);
+        const std::array<GLfloat, 4> d_params{{
+            static_cast<GLfloat>(mode_u | swap_bit),
+            static_cast<GLfloat>(std::clamp(Settings::values.depth_3d_tilt_x.load(std::memory_order_relaxed), -1.0f, 1.0f)),
+            static_cast<GLfloat>(std::clamp(Settings::values.depth_3d_tilt_y.load(std::memory_order_relaxed), -1.0f, 1.0f)),
+            static_cast<GLfloat>(strength_pct * 256 + conv_pct),
+        }};
+        const std::array<GLfloat, 4> d_meta{{
+            elapsed_sec,
+            static_cast<GLfloat>((std::max)(1u, layout.screen.GetWidth())),
+            static_cast<GLfloat>((std::max)(1u, layout.screen.GetHeight())),
+            0.0f,
+        }};
+        glProgramUniform4fv(frag.handle, 1, 1, d_params.data());
+        glProgramUniform4fv(frag.handle, 2, 1, d_meta.data());
+    }
 
     glDisable(GL_FRAMEBUFFER_SRGB);
     glViewportIndexedf(0, 0.0f, 0.0f, static_cast<GLfloat>(layout.width),

@@ -167,6 +167,9 @@ public:
     /// Request a host GPU memory flush from the CPU.
     [[nodiscard]] u64 RequestFlush(DAddr addr, std::size_t size);
 
+    /// Updates smoothed 3D Depth Effect gyro/accelerometer tilt from active host HID controllers.
+    void UpdateDepth3DTiltFromHID();
+
     /// Runs an action on the GPU thread between command lists (returns its sync fence).
     u64 RunOnGpuThread(std::function<void()>&& action);
 

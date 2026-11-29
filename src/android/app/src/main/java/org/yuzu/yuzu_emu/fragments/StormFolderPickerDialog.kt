@@ -70,6 +70,40 @@ class StormFolderPickerDialog : DialogFragment() {
         refreshDirectory()
     }
 
+    private val safTreeLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data ?: return@registerForActivityResult
+        runCatching {
+            requireContext().contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        }.onFailure {
+            runCatching {
+                requireContext().contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
+        if (allowMultiple) {
+            val ds = deepScanSwitch?.isChecked ?: true
+            val multiCb = onFoldersPicked
+            val singleCb = onFolderPicked
+            dismissAllowingStateLoss()
+            if (multiCb != null) {
+                multiCb.invoke(listOf(uri), ds)
+            } else {
+                singleCb?.invoke(uri)
+            }
+        } else {
+            val cb = onFolderPicked
+            dismissAllowingStateLoss()
+            cb?.invoke(uri)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         if (::adapter.isInitialized) {
@@ -84,10 +118,20 @@ class StormFolderPickerDialog : DialogFragment() {
             return p.trimEnd('/').ifEmpty { "/" }
         }
         val pathPart = parsed?.path?.let { runCatching { Uri.decode(it) }.getOrDefault(it) } ?: uriStr
-        if (pathPart.contains("/tree/primary:")) {
-            val rel = pathPart.substringAfter("/tree/primary:").trim('/')
-            val ext = Environment.getExternalStorageDirectory().absolutePath.trimEnd('/')
-            return if (rel.isEmpty()) ext else "$ext/$rel"
+        if (pathPart.contains("/tree/")) {
+            val treeId = pathPart.substringAfter("/tree/")
+            if (treeId.contains(":")) {
+                val vol = treeId.substringBefore(":")
+                val rel = treeId.substringAfter(":").trim('/')
+                val base = if (vol == "primary") {
+                    Environment.getExternalStorageDirectory().absolutePath.trimEnd('/')
+                } else {
+                    org.yuzu.yuzu_emu.utils.PathUtil.getRemovableStoragePath(vol)?.trimEnd('/')
+                }
+                if (base != null) {
+                    return if (rel.isEmpty()) base else "$base/$rel"
+                }
+            }
         }
         return pathPart.trimEnd('/').ifEmpty { uriStr }
     }
@@ -134,8 +178,8 @@ class StormFolderPickerDialog : DialogFragment() {
         }
         rootLayout.addView(titleView)
 
-        // Storage roots switcher row (Internal Storage + any SD cards)
-        val roots = discoverStorageRoots()
+        // Storage roots switcher row (Internal Storage + MicroSD + USB OTG)
+        val roots = org.yuzu.yuzu_emu.utils.PathUtil.getAllMountedStorageRoots(ctx)
         if (roots.isNotEmpty()) {
             val hsv = HorizontalScrollView(ctx).apply {
                 isHorizontalScrollBarEnabled = false
@@ -144,9 +188,16 @@ class StormFolderPickerDialog : DialogFragment() {
             val chipsRow = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
             }
-            roots.forEach { (label, rootFile) ->
+            roots.forEach { rootInfo ->
+                val chipLabel = if (!rootInfo.isRemovable && rootInfo.label.isEmpty()) {
+                    getString(R.string.storm_folder_picker_internal)
+                } else if (rootInfo.canDirectRead) {
+                    getString(R.string.storm_folder_picker_sd_card, rootInfo.label)
+                } else {
+                    getString(R.string.storm_folder_picker_sd_card, "${rootInfo.label} (SAF)")
+                }
                 val btn = MaterialButton(ctx).apply {
-                    text = label
+                    text = chipLabel
                     isAllCaps = false
                     strokeWidth = 0
                     insetTop = 0
@@ -163,9 +214,25 @@ class StormFolderPickerDialog : DialogFragment() {
                         dp(34f)
                     ).apply { marginEnd = dp(8f) }
                     setOnClickListener {
-                        rootMinDir = rootFile
-                        currentDir = rootFile
-                        refreshDirectory()
+                        if (rootInfo.dir != null && rootInfo.canDirectRead) {
+                            rootMinDir = rootInfo.dir
+                            currentDir = rootInfo.dir
+                            refreshDirectory()
+                        } else {
+                            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && rootInfo.volume != null) {
+                                rootInfo.volume.createOpenDocumentTreeIntent()
+                            } else {
+                                Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                            }
+                            intent.putExtra("android.content.extra.SHOW_ADVANCED", true)
+                            intent.putExtra("android.content.extra.FANCY", true)
+                            intent.addFlags(
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                            )
+                            runCatching { safTreeLauncher.launch(intent) }
+                        }
                     }
                 }
                 chipsRow.addView(btn)
@@ -629,22 +696,9 @@ class StormFolderPickerDialog : DialogFragment() {
     }
 
     private fun discoverStorageRoots(): List<Pair<String, File>> {
-        val result = mutableListOf<Pair<String, File>>()
-        val primary = Environment.getExternalStorageDirectory()
-        result.add(getString(R.string.storm_folder_picker_internal) to primary)
-
-        runCatching {
-            val storageParent = File("/storage")
-            storageParent.listFiles()?.forEach { vol ->
-                val name = vol.name
-                if (vol.isDirectory && vol.canRead() &&
-                    name != "emulated" && name != "self" && !name.startsWith(".")
-                ) {
-                    result.add(getString(R.string.storm_folder_picker_sd_card, name) to vol)
-                }
-            }
-        }
-        return result
+        val ctx = context ?: return listOf(getString(R.string.storm_folder_picker_internal) to Environment.getExternalStorageDirectory())
+        return org.yuzu.yuzu_emu.utils.PathUtil.getAllMountedStorageRoots(ctx)
+            .mapNotNull { info -> info.dir?.let { info.label to it } }
     }
 
     private fun detectRootFor(dir: File): File {

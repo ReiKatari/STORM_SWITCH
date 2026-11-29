@@ -3466,4 +3466,12 @@ JNIEXPORT jobjectArray JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_getSaveStat
     return result;
 }
 
+JNIEXPORT void JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_setDepth3DTilt(
+    JNIEnv* env, jobject obj, jfloat tilt_x, jfloat tilt_y) {
+    Settings::values.depth_3d_tilt_x.store(std::clamp(static_cast<f32>(tilt_x), -1.0f, 1.0f),
+                                           std::memory_order_relaxed);
+    Settings::values.depth_3d_tilt_y.store(std::clamp(static_cast<f32>(tilt_y), -1.0f, 1.0f),
+                                           std::memory_order_relaxed);
+}
+
 } // extern "C"

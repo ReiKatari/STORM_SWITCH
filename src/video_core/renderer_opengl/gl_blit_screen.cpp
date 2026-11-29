@@ -75,11 +75,19 @@ void BlitScreen::DrawScreen(std::span<const Tegra::FramebufferConfig> framebuffe
 }
 
 void BlitScreen::CreateWindowAdapt() {
-    if (window_adapt && filters.get_scaling_filter() == current_window_adapt) {
+    const bool want_depth_3d =
+        Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off;
+    if (window_adapt && filters.get_scaling_filter() == current_window_adapt &&
+        current_depth_3d_active == want_depth_3d) {
         return;
     }
 
     current_window_adapt = filters.get_scaling_filter();
+    current_depth_3d_active = want_depth_3d;
+    if (want_depth_3d) {
+        window_adapt = Make3DDepthPass(device);
+        return;
+    }
     switch (current_window_adapt) {
     case Settings::ScalingFilter::NearestNeighbor:
         window_adapt = MakeNearestNeighbor(device);

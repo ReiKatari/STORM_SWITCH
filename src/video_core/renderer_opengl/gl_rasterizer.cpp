@@ -1192,21 +1192,25 @@ void RasterizerOpenGL::SyncLogicOpState() {
 
     auto& regs = maxwell3d->regs;
 
-    if (device.IsAmd()) {
-        using namespace Tegra::Engines;
-
-        bool has_float = std::any_of(
-            regs.vertex_attrib_format.begin(),
-            regs.vertex_attrib_format.end(),
-            [](const auto& n) {
-                return n.type == Maxwell3D::Regs::VertexAttribute::Type::Float;
+    bool logic_op_enable = regs.logic_op.enable != 0;
+    if (logic_op_enable && device.IsAmd()) {
+        for (size_t i = 0; i < Maxwell::NumRenderTargets; ++i) {
+            if (regs.rt[i].format == Tegra::RenderTargetFormat::NONE) {
+                continue;
             }
-        );
-
-        regs.logic_op.enable = static_cast<u32>(!has_float);
+            const auto pf = VideoCore::Surface::PixelFormatFromRenderTargetFormat(regs.rt[i].format);
+            if (pf == PixelFormat::R16G16B16A16_FLOAT || pf == PixelFormat::B10G11R11_FLOAT ||
+                pf == PixelFormat::R32G32B32A32_FLOAT || pf == PixelFormat::R32G32_FLOAT ||
+                pf == PixelFormat::R32_FLOAT || pf == PixelFormat::R16_FLOAT ||
+                pf == PixelFormat::R16G16_FLOAT || pf == PixelFormat::R32G32B32_FLOAT ||
+                pf == PixelFormat::R16G16B16X16_FLOAT || pf == PixelFormat::E5B9G9R9_FLOAT) {
+                logic_op_enable = false;
+                break;
+            }
+        }
     }
 
-    if (regs.logic_op.enable) {
+    if (logic_op_enable) {
         glEnable(GL_COLOR_LOGIC_OP);
         glLogicOp(MaxwellToGL::LogicOp(regs.logic_op.op));
     } else {

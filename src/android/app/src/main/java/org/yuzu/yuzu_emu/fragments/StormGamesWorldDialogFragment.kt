@@ -90,6 +90,7 @@ data class StormWorldGameItem(
     var description: String = "",
     var fileSizeBytes: Long = 0L,
     var realExtension: String = ".nsp",
+    var extensionVerified: Boolean = false,
     var isDownloaded: Boolean = false,
     var dlcCount: Int = 0,
     var modCount: Int = 0,
@@ -122,6 +123,7 @@ data class StormWorldGameItem(
         obj.put("description", description)
         obj.put("fileSizeBytes", fileSizeBytes)
         obj.put("realExtension", realExtension)
+        obj.put("extensionVerified", extensionVerified)
         obj.put("dlcCount", dlcCount)
         obj.put("modCount", modCount)
         obj.put("isRecommended", isRecommended)
@@ -227,6 +229,7 @@ data class StormWorldGameItem(
                 },
                 fileSizeBytes = obj.optLong("fileSizeBytes"),
                 realExtension = obj.optString("realExtension", ".nsp"),
+                extensionVerified = obj.optBoolean("extensionVerified", false),
                 dlcCount = dlcCount,
                 modCount = modCount,
                 isRecommended = obj.optBoolean("isRecommended", false)
@@ -513,7 +516,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         }
 
         binding.btnRefresh.setOnClickListener {
-            fetchCatalog()
+            fetchCatalog(forceRefresh = true)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -698,9 +701,9 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         }
     }
 
-    private fun fetchCatalog() {
+    private fun fetchCatalog(forceRefresh: Boolean = false) {
         val appCtx = context?.applicationContext ?: return
-        if (allGames.isEmpty()) {
+        if (allGames.isEmpty() || forceRefresh) {
             binding.progressLoading.isVisible = true
             binding.textCatalogStatus.text = getString(R.string.storm_world_status_syncing)
         }
@@ -709,7 +712,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val freshGames = syncCatalogInBackground(appCtx)
+                val freshGames = syncCatalogInBackground(appCtx, forceRefresh)
 
                 withContext(Dispatchers.Main) {
                     if (_binding == null) return@withContext
@@ -1112,24 +1115,37 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                     }
                 }
 
-                // Check HEAD Content-Disposition only if current extension is completely empty
+                // Check HEAD X-Format & Content-Disposition when extension is not yet verified by server
                 var extChanged = false
-                if (game.realExtension.isEmpty()) {
+                if (!game.extensionVerified || game.realExtension.isEmpty()) {
                     try {
-                        val fmtParam = if (game.extensionClean.isNotEmpty()) "?format=${game.extensionClean.lowercase(Locale.ROOT)}" else ""
+                        val fmtParam = if (game.extensionVerified && game.extensionClean.isNotEmpty()) "?format=${game.extensionClean.lowercase(Locale.ROOT)}" else ""
                         val headReq = Request.Builder()
                             .url("https://stormgamesworld.ru/api/games/${game.rawGameId}/download$fmtParam")
                             .head()
-                            .header("User-Agent", "STORM_SWITCH/9.1.0 (Android)")
+                            .header("User-Agent", "STORM_SWITCH/18.4.9 (Android)")
                             .build()
                         val headResp = httpClient.newCall(headReq).execute()
+                        val xFmt = headResp.header("X-Format").orEmpty().trim().removePrefix(".").lowercase(Locale.ROOT)
                         val disp = headResp.header("Content-Disposition").orEmpty().lowercase(Locale.ROOT)
-                        if (disp.contains(".nsz")) game.realExtension = ".nsz"
-                        else if (disp.contains(".xcz")) game.realExtension = ".xcz"
-                        else if (disp.contains(".xci")) game.realExtension = ".xci"
-                        else if (disp.contains(".nsp")) game.realExtension = ".nsp"
-                        if (game.realExtension.isNotEmpty()) {
-                            extChanged = true
+                        val contentLen = headResp.header("Content-Length")?.toLongOrNull() ?: 0L
+                        headResp.close()
+                        val resolvedExt = when {
+                            xFmt == "nsz" || disp.contains(".nsz") -> ".nsz"
+                            xFmt == "xcz" || disp.contains(".xcz") -> ".xcz"
+                            xFmt == "xci" || disp.contains(".xci") -> ".xci"
+                            xFmt == "nsp" || disp.contains(".nsp") -> ".nsp"
+                            else -> ""
+                        }
+                        if (resolvedExt.isNotEmpty()) {
+                            if (!game.realExtension.equals(resolvedExt, ignoreCase = true) || !game.extensionVerified) {
+                                game.realExtension = resolvedExt
+                                game.extensionVerified = true
+                                extChanged = true
+                            }
+                            if (contentLen > 512L && game.fileSizeBytes <= 0L) {
+                                game.fileSizeBytes = contentLen
+                            }
                         }
                     } catch (e: Exception) {
                         Log.error("[StormGamesWorld] HEAD request error: ${e.message}")
@@ -2618,16 +2634,21 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         @Volatile
         private var activeSyncDeferred: kotlinx.coroutines.Deferred<List<StormWorldGameItem>>? = null
 
-        suspend fun syncCatalogInBackground(context: Context): List<StormWorldGameItem> {
+        suspend fun syncCatalogInBackground(context: Context, forceRefresh: Boolean = false): List<StormWorldGameItem> {
             val appCtx = context.applicationContext ?: context
+            if (forceRefresh) {
+                memoryCachedCatalog = null
+                catalogIndexBySerial = null
+                runCatching { File(appCtx.filesDir, CATALOG_CACHE_FILE).delete() }
+            }
             val deferred = synchronized(syncFlightLock) {
-                val current = activeSyncDeferred
+                val current = if (forceRefresh) null else activeSyncDeferred
                 if (current != null && current.isActive) {
                     current
                 } else {
                     val created = catalogSyncScope.async {
                         try {
-                            syncCatalogInternal(appCtx)
+                            syncCatalogInternal(appCtx, forceRefresh)
                         } finally {
                             synchronized(syncFlightLock) {
                                 activeSyncDeferred = null
@@ -2641,16 +2662,40 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             return deferred.await()
         }
 
-        private suspend fun syncCatalogInternal(context: Context): List<StormWorldGameItem> = withContext(Dispatchers.IO) {
+        private suspend fun syncCatalogInternal(context: Context, forceRefresh: Boolean = false): List<StormWorldGameItem> = withContext(Dispatchers.IO) {
             // Prewarm installed library index in background so opening SGW is 0 ms instant
             try {
                 prewarmInstalledLibraryIndex(context)
             } catch (_: Throwable) {}
 
             try {
+                val ts = System.currentTimeMillis()
+                val formatsMap = HashMap<Int, JSONArray>()
+                try {
+                    val fmtReq = Request.Builder()
+                        .url("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=$ts")
+                        .header("User-Agent", "STORM_SWITCH/18.4.9 (Android)")
+                        .header("Cache-Control", "no-cache")
+                        .build()
+                    val fmtResp = sharedHttpClient.newCall(fmtReq).execute()
+                    val fmtBody = if (fmtResp.isSuccessful) fmtResp.body?.string().orEmpty() else ""
+                    fmtResp.close()
+                    if (fmtBody.startsWith("{")) {
+                        val fmtRoot = JSONObject(fmtBody)
+                        val keys = fmtRoot.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val gid = k.toIntOrNull() ?: continue
+                            val arr = fmtRoot.optJSONArray(k) ?: continue
+                            if (arr.length() > 0) formatsMap[gid] = arr
+                        }
+                    }
+                } catch (_: Exception) {}
+
                 val req = Request.Builder()
-                    .url("https://stormgamesworld.ru/api/games/index")
-                    .header("User-Agent", "STORM_SWITCH/9.1.0 (Android)")
+                    .url("https://stormgamesworld.ru/api/games/index?refresh=1&t=$ts")
+                    .header("User-Agent", "STORM_SWITCH/18.4.9 (Android)")
+                    .header("Cache-Control", "no-cache")
                     .build()
 
                 val resp = sharedHttpClient.newCall(req).execute()
@@ -2659,12 +2704,12 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
                 val jsonArray = JSONArray(body)
                 val candidateList = mutableListOf<StormWorldGameItem>()
-                val cachedGames = try {
+                val cachedGames = if (forceRefresh) emptyList() else try {
                     getCachedCatalog(context)
                 } catch (_: Exception) {
                     emptyList()
                 }
-                val cachedBySerial = cachedGames.groupBy { it.serialId.uppercase(Locale.ROOT) }
+                val cachedById = cachedGames.groupBy { it.rawGameId }
 
                 for (i in 0 until jsonArray.length()) {
                     val obj = jsonArray.optJSONObject(i) ?: continue
@@ -2723,9 +2768,48 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                             continue
                         }
                         val cleanSerial = serialId.uppercase(Locale.ROOT)
+                        val serverVariants = obj.optJSONArray("variants") ?: formatsMap[gameId]
+                        val serverFormat = obj.optString("format", "").trim().removePrefix(".").lowercase(Locale.ROOT)
+                        val serverExtField = obj.optString("extension", "").trim().removePrefix(".").lowercase(Locale.ROOT)
+                        val resolvedServerFmt = serverFormat.ifEmpty { serverExtField }
                         val knownVariants = KNOWN_CLOUD_FORMAT_VARIANTS[cleanSerial]
 
-                        if (knownVariants != null && knownVariants.isNotEmpty()) {
+                        if (serverVariants != null && serverVariants.length() > 0) {
+                            val vCount = serverVariants.length()
+                            for (vi in 0 until vCount) {
+                                val vObj = serverVariants.optJSONObject(vi) ?: continue
+                                val vFmt = vObj.optString("format", "").trim().removePrefix(".").lowercase(Locale.ROOT)
+                                if (vFmt.isEmpty()) continue
+                                val vExt = ".$vFmt"
+                                val vBytes = vObj.optLong("sizeBytes", 0L)
+                                val vSize = localizeSizeString(vObj.optString("size", "").ifEmpty { sizeStr })
+                                val isNsz = vFmt == "nsz"
+                                val effectiveId = if (isNsz && vCount > 1) 10000000 + gameId else gameId
+                                candidateList.add(
+                                    StormWorldGameItem(
+                                        id = effectiveId,
+                                        title = rawTitle,
+                                        finalTitle = rawFinalTitle,
+                                        version = if (rawVersion.isNotEmpty()) rawVersion else "1.0.0",
+                                        internalVersion = internalVer,
+                                        serialId = serialId,
+                                        size = vSize,
+                                        fileSizeBytes = vBytes,
+                                        cover = obj.optString("cover").ifEmpty {
+                                            SWITCH_CDN_ICONS[cleanSerial] ?: ""
+                                        },
+                                        fileExists = fileExists,
+                                        hasFile = hasFile,
+                                        regions = regList,
+                                        textLangs = langList,
+                                        realExtension = vExt,
+                                        extensionVerified = true,
+                                        dlcCount = dlcNum,
+                                        modCount = modNum
+                                    )
+                                )
+                            }
+                        } else if (knownVariants != null && knownVariants.isNotEmpty()) {
                             // Known multiple formats or format override
                             for (v in knownVariants) {
                                 val isNsz = v.extension.equals(".nsz", ignoreCase = true)
@@ -2754,7 +2838,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                 )
                             }
                         } else {
-                            val cachedVariants = cachedBySerial[cleanSerial].orEmpty()
+                            val cachedVariants = if (forceRefresh || resolvedServerFmt.isNotEmpty()) emptyList() else cachedById[gameId].orEmpty().filter { it.extensionVerified }
                             if (cachedVariants.size > 1) {
                                 for (cv in cachedVariants) {
                                     val isNsz = cv.realExtension.equals(".nsz", ignoreCase = true)
@@ -2777,6 +2861,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                             regions = regList,
                                             textLangs = langList,
                                             realExtension = cv.realExtension,
+                                            extensionVerified = true,
                                             dlcCount = dlcNum,
                                             modCount = modNum
                                         )
@@ -2785,6 +2870,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                             } else {
                                 val fullTitleLower = "$rawFinalTitle $rawTitle".lowercase(Locale.ROOT)
                                 val detectedExt = when {
+                                    resolvedServerFmt.isNotEmpty() -> ".$resolvedServerFmt"
                                     fullTitleLower.contains(".nsz") || fullTitleLower.contains("[nsz]") || fullTitleLower.contains("(nsz)") -> ".nsz"
                                     fullTitleLower.contains(".xcz") || fullTitleLower.contains("[xcz]") || fullTitleLower.contains("(xcz)") -> ".xcz"
                                     fullTitleLower.contains(".xci") || fullTitleLower.contains("[xci]") || fullTitleLower.contains("(xci)") -> ".xci"
@@ -2792,6 +2878,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                     cachedVariants.isNotEmpty() && cachedVariants[0].realExtension.isNotEmpty() -> cachedVariants[0].realExtension
                                     else -> ".nsp"
                                 }
+                                val isVerified = resolvedServerFmt.isNotEmpty() || cachedVariants.isNotEmpty()
 
                                 candidateList.add(
                                     StormWorldGameItem(
@@ -2810,6 +2897,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                         regions = regList,
                                         textLangs = langList,
                                         realExtension = detectedExt,
+                                        extensionVerified = isVerified,
                                         dlcCount = dlcNum,
                                         modCount = modNum
                                     )

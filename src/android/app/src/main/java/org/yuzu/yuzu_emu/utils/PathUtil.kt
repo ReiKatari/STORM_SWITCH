@@ -211,16 +211,133 @@ object PathUtil {
         }
     }
 
-    fun getRemovableStoragePath(idString: String): String? {
-        val possibleMountPaths = listOf("/mnt/media_rw/$idString", "/storage/$idString")
+    data class StorageRootInfo(
+        val label: String,
+        val dir: File?,
+        val volume: android.os.storage.StorageVolume?,
+        val isRemovable: Boolean,
+        val canDirectRead: Boolean
+    )
 
-        for (mountPath in possibleMountPaths) {
-            val pathFile = File(mountPath);
-            if (pathFile.exists()) {
-                return pathFile.absolutePath
+    fun getRemovableStoragePath(idString: String): String? {
+        val candidates = LinkedHashSet<String>()
+        candidates.add("/storage/$idString")
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            runCatching {
+                val sm = YuzuApplication.appContext.getSystemService(android.content.Context.STORAGE_SERVICE) as? android.os.storage.StorageManager
+                sm?.storageVolumes?.forEach { vol ->
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                        val dir = vol.directory
+                        val uuid = vol.uuid
+                        if (dir != null && (uuid.equals(idString, ignoreCase = true) || dir.name.equals(idString, ignoreCase = true))) {
+                            candidates.add(dir.absolutePath)
+                        }
+                    }
+                }
+            }
+        }
+        runCatching {
+            YuzuApplication.appContext.getExternalFilesDirs(null).forEach { extDir ->
+                val abs = extDir?.absolutePath ?: return@forEach
+                val idx = abs.indexOf("/Android/data/")
+                if (idx > 0) {
+                    val root = abs.substring(0, idx)
+                    if (root.endsWith("/$idString", ignoreCase = true)) {
+                        candidates.add(root)
+                    }
+                }
+            }
+        }
+        candidates.add("/mnt/media_rw/$idString")
+        for (mountPath in candidates) {
+            val f = File(mountPath)
+            if (f.exists() && f.isDirectory && f.canRead() && runCatching { f.listFiles() != null }.getOrDefault(false)) {
+                return f.absolutePath
+            }
+        }
+        for (mountPath in candidates) {
+            val f = File(mountPath)
+            if (f.exists() && f.isDirectory) {
+                return f.absolutePath
+            }
+        }
+        return null
+    }
+
+    fun getAllMountedStorageRoots(context: android.content.Context): List<StorageRootInfo> {
+        val result = ArrayList<StorageRootInfo>()
+        val seenPaths = LinkedHashSet<String>()
+        val seenUuids = LinkedHashSet<String>()
+        val primary = android.os.Environment.getExternalStorageDirectory()
+        seenPaths.add(primary.absolutePath)
+        result.add(
+            StorageRootInfo(
+                label = "",
+                dir = primary,
+                volume = null,
+                isRemovable = false,
+                canDirectRead = primary.canRead()
+            )
+        )
+
+        fun isReadableDir(dir: File?): Boolean =
+            dir != null && dir.exists() && dir.isDirectory && dir.canRead() &&
+                runCatching { dir.listFiles() != null }.getOrDefault(false)
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            runCatching {
+                val sm = context.getSystemService(android.content.Context.STORAGE_SERVICE) as? android.os.storage.StorageManager
+                sm?.storageVolumes?.forEach { vol ->
+                    if (vol.isPrimary) return@forEach
+                    if (vol.state != android.os.Environment.MEDIA_MOUNTED && vol.state != android.os.Environment.MEDIA_MOUNTED_READ_ONLY) {
+                        return@forEach
+                    }
+                    var dir: File? = null
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                        dir = vol.directory
+                    }
+                    val uuid = vol.uuid ?: dir?.name
+                    if (dir == null && !uuid.isNullOrEmpty()) {
+                        getRemovableStoragePath(uuid)?.let { dir = File(it) }
+                    }
+                    val canRead = isReadableDir(dir)
+                    val desc = runCatching { vol.getDescription(context) }.getOrNull().orEmpty()
+                    val label = desc.ifBlank { uuid ?: "USB / SD" }
+                    if (!uuid.isNullOrEmpty()) seenUuids.add(uuid.lowercase())
+                    dir?.let { seenPaths.add(it.absolutePath) }
+                    result.add(StorageRootInfo(label, dir, vol, vol.isRemovable, canRead))
+                }
             }
         }
 
-        return null
+        runCatching {
+            context.getExternalFilesDirs(null).forEach { extDir ->
+                val abs = extDir?.absolutePath ?: return@forEach
+                val idx = abs.indexOf("/Android/data/")
+                if (idx > 0) {
+                    val root = File(abs.substring(0, idx))
+                    if (!seenPaths.contains(root.absolutePath) && !seenUuids.contains(root.name.lowercase()) && isReadableDir(root)) {
+                        seenPaths.add(root.absolutePath)
+                        seenUuids.add(root.name.lowercase())
+                        result.add(StorageRootInfo(root.name, root, null, true, true))
+                    }
+                }
+            }
+        }
+
+        for (scanRoot in listOf("/storage", "/mnt/media_rw")) {
+            runCatching {
+                File(scanRoot).listFiles()?.forEach { vol ->
+                    val name = vol.name
+                    if (name == "emulated" || name == "self" || name.startsWith(".")) return@forEach
+                    if (!seenPaths.contains(vol.absolutePath) && !seenUuids.contains(name.lowercase()) && isReadableDir(vol)) {
+                        seenPaths.add(vol.absolutePath)
+                        seenUuids.add(name.lowercase())
+                        result.add(StorageRootInfo(name, vol, null, true, true))
+                    }
+                }
+            }
+        }
+        return result
     }
 }

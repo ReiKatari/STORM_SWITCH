@@ -35,9 +35,10 @@ vec3 YCoCgToRGB(vec3 ycocg) {
     return vec3(r, g, b);
 }
 
-// Catmull-Rom 5-tap spatial filter for crisp subpixel upscale
-vec3 SampleCatmullRom(sampler2D tex, vec2 uv, vec2 inv_size) {
-    vec2 pos = uv / inv_size - 0.5;
+// Catmull-Rom 5-tap energy-preserving spatial filter with strict crop-bounds clamping
+vec3 SampleCatmullRom(sampler2D tex, vec2 uv, vec2 inv_size, vec2 uv_min, vec2 uv_max) {
+    vec2 clamped_uv = clamp(uv, uv_min, uv_max);
+    vec2 pos = clamped_uv / inv_size - 0.5;
     vec2 f = fract(pos);
     vec2 base = (floor(pos) + 0.5) * inv_size;
 
@@ -47,29 +48,38 @@ vec3 SampleCatmullRom(sampler2D tex, vec2 uv, vec2 inv_size) {
     vec2 w3 = f * f * (-0.5 + 0.5 * f);
 
     vec2 w12 = w1 + w2;
-    vec2 tc12 = base + (w2 / w12) * inv_size;
-    vec2 tc0 = base - inv_size;
-    vec2 tc3 = base + 2.0 * inv_size;
+    vec2 tc12 = clamp(base + (w2 / max(w12, vec2(1e-5))) * inv_size, uv_min, uv_max);
+    vec2 tc0 = clamp(base - inv_size, uv_min, uv_max);
+    vec2 tc3 = clamp(base + 2.0 * inv_size, uv_min, uv_max);
+
+    float wt_c = w12.x * w12.y;
+    float wt_w = w0.x * w12.y;
+    float wt_e = w3.x * w12.y;
+    float wt_n = w12.x * w0.y;
+    float wt_s = w12.x * w3.y;
+    float wt_sum = max(wt_c + wt_w + wt_e + wt_n + wt_s, 1e-4);
 
     vec3 s = vec3(0.0);
-    s += texture(tex, vec2(tc12.x, tc12.y)).rgb * (w12.x * w12.y);
-    s += texture(tex, vec2(tc0.x, tc12.y)).rgb * (w0.x * w12.y);
-    s += texture(tex, vec2(tc3.x, tc12.y)).rgb * (w3.x * w12.y);
-    s += texture(tex, vec2(tc12.x, tc0.y)).rgb * (w12.x * w0.y);
-    s += texture(tex, vec2(tc12.x, tc3.y)).rgb * (w12.x * w3.y);
-    return s;
+    s += texture(tex, vec2(tc12.x, tc12.y)).rgb * wt_c;
+    s += texture(tex, vec2(tc0.x, tc12.y)).rgb * wt_w;
+    s += texture(tex, vec2(tc3.x, tc12.y)).rgb * wt_e;
+    s += texture(tex, vec2(tc12.x, tc0.y)).rgb * wt_n;
+    s += texture(tex, vec2(tc12.x, tc3.y)).rgb * wt_s;
+    return clamp(s / wt_sum, 0.0, 1.0);
 }
 
 void main() {
     // Map output texcoord to cropped region of current frame
     vec2 crop_uv = crop_params.xy + texcoord * crop_params.zw;
     vec2 inv_render_size = render_size.zw;
+    vec2 uv_min = crop_params.xy + 0.5 * inv_render_size;
+    vec2 uv_max = max(uv_min, crop_params.xy + crop_params.zw - 0.5 * inv_render_size);
 
     // Apply subpixel phase offset for current frame sampling
-    vec2 uv_curr = crop_uv + jitter_params.xy;
+    vec2 uv_curr = clamp(crop_uv + jitter_params.xy, uv_min, uv_max);
 
     // Sample current frame using Catmull-Rom filtering
-    vec3 curr_rgb = SampleCatmullRom(current_frame, uv_curr, inv_render_size);
+    vec3 curr_rgb = SampleCatmullRom(current_frame, uv_curr, inv_render_size, uv_min, uv_max);
     vec3 curr_ycocg = RGBToYCoCg(curr_rgb);
 
     // 3x3 neighborhood sampling in YCoCg for variance clipping box
@@ -128,7 +138,7 @@ void main() {
 
     // Disocclusion gating: fast motion / luma changes drop temporal accumulation weight
     float disocclusion = clamp(luma_diff * 8.0, 0.0, 1.0);
-    float base_alpha = (jitter_params.z > 0.0) ? jitter_params.z : 0.88;
+    float base_alpha = (jitter_params.z >= 0.0) ? jitter_params.z : 0.88;
     float blend_weight = mix(base_alpha, 0.0, disocclusion);
 
     vec3 accumulated_ycocg = mix(curr_ycocg, clamped_hist_ycocg, blend_weight);

@@ -113,7 +113,7 @@ void WriteResults(uvec2 results[LOCAL_RESULTS]) {
 
 void main() {
     const uint subgroup_inv_id = gl_SubgroupInvocationID;
-    const uint subgroup_id = gl_SubgroupID + gl_WorkGroupID.x * gl_NumSubgroups;
+    const uint subgroup_id = gl_SubgroupID;
     const uint last_subgroup_id = subgroupMax(subgroup_inv_id);
     const uint current_id = gl_LocalInvocationID.x;
     const uint total_work = accumulation_limit;
@@ -159,7 +159,7 @@ void main() {
     // only if it's not the first subgroup
     if (subgroup_id != 0) {
         // get the results from some previous invocation
-        uvec2 tmp = shared_data[subgroup_inv_id];
+        uvec2 tmp = (subgroup_inv_id < gl_NumSubgroups) ? shared_data[subgroup_inv_id] : uvec2(0u, 0u);
         subgroupBarrier();
         subgroupMemoryBarrierShared();
         tmp = subgroupInclusiveAddUint64(tmp);

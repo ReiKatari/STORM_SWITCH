@@ -2879,6 +2879,18 @@ VkImageView ImageView::DepthView() {
     return *depth_view;
 }
 
+VkImageView ImageView::Depth2DView() {
+    if (!image_handle) {
+        return VK_NULL_HANDLE;
+    }
+    if (depth_2d_view) {
+        return *depth_2d_view;
+    }
+    const auto& info = MaxwellToVK::SurfaceFormat(*device, FormatType::Optimal, true, format);
+    depth_2d_view = MakeView(info.format, VK_IMAGE_ASPECT_DEPTH_BIT, Shader::TextureType::Color2D);
+    return *depth_2d_view;
+}
+
 VkImageView ImageView::StencilView() {
     if (!image_handle) {
         return VK_NULL_HANDLE;

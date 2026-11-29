@@ -181,6 +181,7 @@ ENUM(GpuLogLevel, Off, Errors, Standard, Verbose, All)
 ENUM(GameListMode, TreeView, GridView, CarouselView);
 ENUM(SpeedMode, Standard, Turbo, Slow);
 ENUM(SaveStatesMode, Off, VerifiedOnly, AllGames);
+ENUM(Depth3DMode, Off, GyroParallax, Anaglyph, SideBySide, SideBySideFull, Interlaced, ReverseInterlaced, Wiggle3D);
 
 template <typename Type>
 inline std::string_view CanonicalizeEnum(Type id) {

@@ -80,7 +80,7 @@ class GamesFragment : Fragment() {
 
     private lateinit var mainActivity: MainActivity
     private val getGamesDirectory =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { result ->
+        registerForActivityResult(org.yuzu.yuzu_emu.utils.FileUtil.StormOpenDocumentTree()) { result ->
             if (result != null) {
                 mainActivity.processGamesDir(result, true)
             }

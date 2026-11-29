@@ -18,10 +18,14 @@
 
 namespace Vulkan {
 
-WindowAdaptPass::WindowAdaptPass(const Device& device, VkFormat frame_format, vk::Sampler&& sampler_, vk::ShaderModule&& fragment_shader_)
-    : sampler(std::move(sampler_))
+WindowAdaptPass::WindowAdaptPass(const Device& device, VkFormat frame_format, vk::Sampler&& sampler_, vk::ShaderModule&& fragment_shader_, bool enable_depth_texture)
+    : has_depth_texture(enable_depth_texture)
+    , sampler(std::move(sampler_))
     , fragment_shader(std::move(fragment_shader_))
 {
+    if (has_depth_texture) {
+        depth_sampler = CreateWrappedSampler(device, VK_FILTER_NEAREST);
+    }
     CreateDescriptorSetLayout(device);
     CreatePipelineLayout(device);
     CreateVertexShader(device);
@@ -66,6 +70,7 @@ void WindowAdaptPass::Draw(const Device& device, RasterizerVulkan& rasterizer, S
         }
 
         layer_it->ConfigureDraw(device, &push_constants[i], &descriptor_sets[i], rasterizer, *sampler,
+                                has_depth_texture ? *depth_sampler : VK_NULL_HANDLE,
                                 image_index, configs[i], layout);
         layer_it++;
     }
@@ -118,8 +123,14 @@ VkRenderPass WindowAdaptPass::GetRenderPass() {
 }
 
 void WindowAdaptPass::CreateDescriptorSetLayout(const Device& device) {
-    descriptor_set_layout =
-        CreateWrappedDescriptorSetLayout(device, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER});
+    if (has_depth_texture) {
+        descriptor_set_layout = CreateWrappedDescriptorSetLayout(
+            device, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                     VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER});
+    } else {
+        descriptor_set_layout = CreateWrappedDescriptorSetLayout(
+            device, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER});
+    }
 }
 
 void WindowAdaptPass::CreatePipelineLayout(const Device& device) {

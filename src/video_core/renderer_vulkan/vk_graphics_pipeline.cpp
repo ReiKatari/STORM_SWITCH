@@ -1091,7 +1091,8 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass) {
     }
 
     // VK_EXT_color_write_enable fallback for fully on/off render targets when EDS3 blending is not available.
-    if (!key.state.extended_dynamic_state_3_blend && key.state.color_write_enable_dynamic) {
+    if (!key.state.extended_dynamic_state_3_blend && key.state.color_write_enable_dynamic &&
+        !cb_attachments.empty()) {
         dynamic_states.push_back(VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT);
     }
 

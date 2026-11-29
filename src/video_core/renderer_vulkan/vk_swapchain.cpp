@@ -215,7 +215,7 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
     }
     constexpr u64 timeout = 100'000'000ULL; // 100 ms timeout on Android
 #else
-    constexpr u64 timeout = (std::numeric_limits<u64>::max)();
+    constexpr u64 timeout = 500'000'000ULL; // 500 ms bounded timeout prevents AMD DXGI swapchain deadlock
 #endif
     const VkResult result = device.GetLogical().AcquireNextImageKHR(
         *swapchain, timeout, *present_semaphores[frame_index],

@@ -105,9 +105,12 @@ private:
     std::string path;
     std::string parent_path;
     std::vector<std::string> path_components;
+    struct ReadCache;
+    void InvalidateReadCache() const;
     std::optional<u64> size;
     OpenMode perms;
     mutable std::mutex io_mutex;
+    mutable std::unique_ptr<ReadCache> read_cache;
 };
 
 // An implementation of VfsDirectory that represents a directory on the user's computer.

@@ -8,6 +8,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "video_core/host_shaders/opengl_present_frag.h"
+#include "video_core/host_shaders/opengl_present_3d_depth_frag.h"
 #include "video_core/host_shaders/opengl_present_scaleforce_frag.h"
 #include "video_core/host_shaders/present_area_frag.h"
 #include "video_core/host_shaders/present_bicubic_frag.h"
@@ -94,6 +95,12 @@ std::unique_ptr<WindowAdaptPass> MakeCas(const Device& device) {
 std::unique_ptr<WindowAdaptPass> MakeOmniScale(const Device& device) {
     return std::make_unique<WindowAdaptPass>(device, CreateBilinearSampler(),
                                              HostShaders::PRESENT_OMNISCALE_FRAG);
+}
+
+std::unique_ptr<WindowAdaptPass> Make3DDepthPass(const Device& device) {
+    return std::make_unique<WindowAdaptPass>(device, CreateBilinearSampler(),
+                                             HostShaders::OPENGL_PRESENT_3D_DEPTH_FRAG,
+                                             true);
 }
 
 } // namespace OpenGL

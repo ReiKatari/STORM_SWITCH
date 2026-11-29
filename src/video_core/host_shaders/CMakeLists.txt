@@ -43,6 +43,7 @@ set(SHADER_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/opengl_fidelityfx_fsr_rcas.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/opengl_lmem_warmup.comp
     ${CMAKE_CURRENT_SOURCE_DIR}/opengl_present.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/opengl_present_3d_depth.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/opengl_present.vert
     ${CMAKE_CURRENT_SOURCE_DIR}/opengl_present_scaleforce.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/opengl_smaa.glsl
@@ -80,6 +81,7 @@ set(SHADER_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_fidelityfx_fsr_rcas_fp16.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_fidelityfx_fsr_rcas_fp32.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present_3d_depth.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present.vert
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present_scaleforce_fp16.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present_scaleforce_fp32.frag

@@ -2419,4 +2419,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_speed_mbs_fmt">%.1f MB/s</string>
     <string name="storm_update_checked_via_fmt">Fuente: %1$s</string>
     <string name="storm_update_background_toast">La descarga continúa en segundo plano</string>
+    <string name="depth_3d_category">Efecto de profundidad 3D</string>
+    <string name="depth_3d_mode">Modo de profundidad 3D</string>
+    <string name="depth_3d_mode_description">Selecciona un modo 3D estereoscópico o ventana en profundidad (desactivado por defecto).</string>
+    <string name="depth_3d_strength">Intensidad de profundidad 3D</string>
+    <string name="depth_3d_strength_description">Ajusta el paralaje y la separación estereoscópica (0-100%).</string>
+    <string name="depth_3d_convergence">Plano de profundidad cero (convergencia)</string>
+    <string name="depth_3d_convergence_description">Equilibra el relieve frontal frente a la profundidad del fondo.</string>
+    <string name="depth_3d_swap_eyes">Intercambiar ojos / Invertir paralaje</string>
+    <string name="depth_3d_swap_eyes_description">Intercambia las vistas izquierda y derecha o invierte la inclinación giroscópica.</string>
+    <string name="depth_3d_off">Desactivado</string>
+    <string name="depth_3d_gyro_parallax">Paralaje 3D giroscópico (ventana en profundidad)</string>
+    <string name="depth_3d_anaglyph">Anaglifo 3D (Dubois)</string>
+    <string name="depth_3d_sbs">Lado a lado (SBS 3D)</string>
+    <string name="depth_3d_sbs_full">Lado a lado completo (SBS Full 3D)</string>
+    <string name="depth_3d_interlaced">Entrelazado 3D</string>
+    <string name="depth_3d_reverse_interlaced">Entrelazado inverso 3D</string>
+    <string name="depth_3d_wiggle">Wiggle 3D</string>
 </resources>

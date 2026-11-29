@@ -1049,6 +1049,27 @@
         <item>2</item>
         <item>3</item>
     </integer-array>
+
+    <string-array name="depth3DModeNames">
+        <item>@string/depth_3d_off</item>
+        <item>@string/depth_3d_gyro_parallax</item>
+        <item>@string/depth_3d_anaglyph</item>
+        <item>@string/depth_3d_sbs</item>
+        <item>@string/depth_3d_sbs_full</item>
+        <item>@string/depth_3d_interlaced</item>
+        <item>@string/depth_3d_reverse_interlaced</item>
+        <item>@string/depth_3d_wiggle</item>
+    </string-array>
+    <integer-array name="depth3DModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </integer-array>
     <string-array name="performancePresetNames">
         <item>@string/performance_preset_battery</item>
         <item>@string/performance_preset_balanced</item>
