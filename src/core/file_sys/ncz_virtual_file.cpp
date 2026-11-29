@@ -753,20 +753,23 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                     std::memset(data + bytes_read + read, 0, copy_size - read);
                 }
             } else {
+#ifdef __ANDROID__
                 constexpr std::size_t MAX_CACHED_BLOCKS = 64;
+#else
+                constexpr std::size_t MAX_CACHED_BLOCKS = 256;
+#endif
                 bool hit = false;
                 {
                     std::unique_lock<std::mutex> cache_lock(cache_mutex);
-                    for (auto it = block_cache.begin(); it != block_cache.end(); ++it) {
-                        if (it->index == block_index && !it->data.empty()) {
-                            block_cache.splice(block_cache.begin(), block_cache, it);
-                            std::size_t available = (it->data.size() > block_offset) ? (it->data.size() - block_offset) : 0;
-                            copy_size = std::min<std::size_t>(copy_size, available);
-                            if (copy_size > 0) {
-                                std::memcpy(data + bytes_read, it->data.data() + block_offset, copy_size);
-                                hit = true;
-                            }
-                            break;
+                    if (auto map_it = block_cache_map.find(block_index);
+                        map_it != block_cache_map.end() && !map_it->second->data.empty()) {
+                        auto it = map_it->second;
+                        block_cache.splice(block_cache.begin(), block_cache, it);
+                        std::size_t available = (it->data.size() > block_offset) ? (it->data.size() - block_offset) : 0;
+                        copy_size = std::min<std::size_t>(copy_size, available);
+                        if (copy_size > 0) {
+                            std::memcpy(data + bytes_read, it->data.data() + block_offset, copy_size);
+                            hit = true;
                         }
                     }
                 }
@@ -787,6 +790,7 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                     {
                         std::unique_lock<std::mutex> cache_lock(cache_mutex);
                         if (block_cache.size() >= MAX_CACHED_BLOCKS) {
+                            block_cache_map.erase(block_cache.back().index);
                             decomp = std::move(block_cache.back().data);
                             block_cache.pop_back();
                         }
@@ -809,7 +813,17 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
 
                     {
                         std::unique_lock<std::mutex> cache_lock(cache_mutex);
-                        block_cache.push_front(BlockCacheEntry{block_index, std::move(decomp)});
+                        if (auto existing = block_cache_map.find(block_index); existing != block_cache_map.end()) {
+                            existing->second->data = std::move(decomp);
+                            block_cache.splice(block_cache.begin(), block_cache, existing->second);
+                        } else {
+                            if (block_cache.size() >= MAX_CACHED_BLOCKS) {
+                                block_cache_map.erase(block_cache.back().index);
+                                block_cache.pop_back();
+                            }
+                            block_cache.push_front(BlockCacheEntry{block_index, std::move(decomp)});
+                            block_cache_map.emplace(block_index, block_cache.begin());
+                        }
                         last_accessed_block = block_index;
                     }
                 }

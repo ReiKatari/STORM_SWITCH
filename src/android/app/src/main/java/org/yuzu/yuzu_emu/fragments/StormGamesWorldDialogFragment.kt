@@ -1123,7 +1123,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                         val headReq = Request.Builder()
                             .url("https://stormgamesworld.ru/api/games/${game.rawGameId}/download$fmtParam")
                             .head()
-                            .header("User-Agent", "STORM_SWITCH/18.4.9 (Android)")
+                            .header("User-Agent", "STORM_SWITCH/18.4.10 (Android)")
                             .build()
                         val headResp = httpClient.newCall(headReq).execute()
                         val xFmt = headResp.header("X-Format").orEmpty().trim().removePrefix(".").lowercase(Locale.ROOT)
@@ -1856,6 +1856,8 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             fun scanDoc(doc: DocumentFile?, depth: Int) {
                 if (doc == null || depth > 2) return
                 doc.listFiles()?.forEach { f ->
+                    val entryNameLower = f.name.orEmpty().lowercase(Locale.ROOT)
+                    if (entryNameLower.contains("rutracker_downloads")) return@forEach
                     if (f.isDirectory) {
                         scanDoc(f, depth + 1)
                     } else if (f.isFile) {
@@ -1925,6 +1927,8 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             fun scanFile(dir: File, depth: Int) {
                 if (depth > 2) return
                 dir.listFiles()?.forEach { f ->
+                    if (f.name.lowercase(Locale.ROOT).contains("rutracker_downloads") ||
+                        f.absolutePath.lowercase(Locale.ROOT).contains("rutracker_downloads")) return@forEach
                     if (f.isDirectory) {
                         scanFile(f, depth + 1)
                     } else if (f.isFile) {
@@ -2265,43 +2269,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             val fileSizeBytes: Long
         )
 
-        val KNOWN_CLOUD_FORMAT_VARIANTS = mapOf(
-            "0100FC001ACE0000" to listOf( // Anvil Saga
-                CloudFormatVariant(".nsp", "694.29 MB", 728016736L),
-                CloudFormatVariant(".nsz", "308.51 MB", 323499452L)
-            ),
-            "010004D00A9C0000" to listOf( // Aggelos
-                CloudFormatVariant(".nsp", "112.93 MB", 118411040L),
-                CloudFormatVariant(".nsz", "105.46 MB", 110581026L)
-            ),
-            "010040F01EC60000" to listOf( // Aggelos 2
-                CloudFormatVariant(".nsp", "107.12 MB", 112319264L),
-                CloudFormatVariant(".nsz", "89.56 MB", 93908837L)
-            ),
-            "010020D01AD24000" to listOf( // Animal Well
-                CloudFormatVariant(".nsp", "37.63 MB", 39457568L),
-                CloudFormatVariant(".nsz", "34.83 MB", 36522797L)
-            ),
-            "0100F3E024DFC000" to listOf( // Another Eden Begins
-                CloudFormatVariant(".nsp", "3.61 GB", 3876480288L),
-                CloudFormatVariant(".nsz", "3.29 GB", 3535621250L)
-            ),
-            "01006DD02868A000" to listOf( // Artis Impact
-                CloudFormatVariant(".nsp", "1.39 GB", 1496537888L),
-                CloudFormatVariant(".nsz", "970.82 MB", 1017977718L)
-            ),
-            "01008F1008DA6000" to listOf( // Darkest Dungeon [Ancestral Edition]
-                CloudFormatVariant(".nsp", "3.26 GB", 3497294656L),
-                CloudFormatVariant(".nsz", "1.16 GB", 1243524535L)
-            ),
-            "0100E5E01C098000" to listOf( // Darkest Dungeon II
-                CloudFormatVariant(".nsp", "4.00 GB", 4298739840L),
-                CloudFormatVariant(".nsz", "1.72 GB", 1844242747L)
-            ),
-            "0100F2C0115B6000" to listOf( // The Legend of Zelda: Tears of the Kingdom (ONLY NSZ in cloud)
-                CloudFormatVariant(".nsz", "15.45 GB", 16591941089L)
-            )
-        )
+        val KNOWN_CLOUD_FORMAT_VARIANTS: Map<String, List<CloudFormatVariant>> = emptyMap()
 
         val SWITCH_CDN_ICONS = mapOf(
             "01007F600B134000" to "https://www.nintendo.com/eu/media/images/11_square_images/games_18/nintendo_switch_5/SQ_NSwitch_AssassinsCreedIIIDefinitiveEdition_image500w.jpg",
@@ -2674,7 +2642,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 try {
                     val fmtReq = Request.Builder()
                         .url("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=$ts")
-                        .header("User-Agent", "STORM_SWITCH/18.4.9 (Android)")
+                        .header("User-Agent", "STORM_SWITCH/18.4.10 (Android)")
                         .header("Cache-Control", "no-cache")
                         .build()
                     val fmtResp = sharedHttpClient.newCall(fmtReq).execute()
@@ -2694,7 +2662,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
                 val req = Request.Builder()
                     .url("https://stormgamesworld.ru/api/games/index?refresh=1&t=$ts")
-                    .header("User-Agent", "STORM_SWITCH/18.4.9 (Android)")
+                    .header("User-Agent", "STORM_SWITCH/18.4.10 (Android)")
                     .header("Cache-Control", "no-cache")
                     .build()
 
@@ -2769,6 +2737,9 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                         }
                         val cleanSerial = serialId.uppercase(Locale.ROOT)
                         val serverVariants = obj.optJSONArray("variants") ?: formatsMap[gameId]
+                        if (formatsMap.isNotEmpty() && (serverVariants == null || serverVariants.length() == 0) && !formatsMap.containsKey(gameId)) {
+                            continue
+                        }
                         val serverFormat = obj.optString("format", "").trim().removePrefix(".").lowercase(Locale.ROOT)
                         val serverExtField = obj.optString("extension", "").trim().removePrefix(".").lowercase(Locale.ROOT)
                         val resolvedServerFmt = serverFormat.ifEmpty { serverExtField }

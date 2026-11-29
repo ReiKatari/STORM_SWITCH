@@ -17,6 +17,13 @@
 #ifdef _WIN32
 #include <io.h>
 #include <share.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
 #else
 #include <fcntl.h>
 #include <unistd.h>
@@ -282,9 +289,6 @@ void IOFile::Open(const fs::path& path, FileAccessMode mode, FileType type, File
         file = _wfsopen(win_open_path.c_str(), AccessModeToWStr(mode, type), ToWindowsFileShareFlag(flag));
     } else {
         _wfopen_s(&file, win_open_path.c_str(), AccessModeToWStr(mode, type));
-    }
-    if (file != nullptr && mode == FileAccessMode::Read) {
-        std::setvbuf(file, nullptr, _IOFBF, 256 * 1024);
     }
 #elif __ANDROID__
     auto decode_file_uri = [](std::string s) -> std::string {
@@ -574,7 +578,40 @@ size_t IOFile::ReadAt(u8* data, size_t length, size_t offset) const {
     if (!IsOpen() || length == 0) {
         return 0;
     }
-#if !defined(_WIN32)
+#if defined(_WIN32)
+    if (file_access_mode != FileAccessMode::Read && !Flush()) {
+        return 0;
+    }
+    const int fd = fileno(file);
+    if (fd >= 0) {
+        const HANDLE h = reinterpret_cast<HANDLE>(_get_osfhandle(fd));
+        if (h != INVALID_HANDLE_VALUE) {
+            cached_pos_valid = false;
+            size_t total = 0;
+            while (total < length) {
+                const u64 cur_off = static_cast<u64>(offset) + total;
+                OVERLAPPED ov{};
+                ov.Offset = static_cast<DWORD>(cur_off & 0xFFFFFFFFULL);
+                ov.OffsetHigh = static_cast<DWORD>(cur_off >> 32);
+                const DWORD to_read = static_cast<DWORD>(
+                    (std::min)(length - total, size_t{64u * 1024u * 1024u}));
+                DWORD bytes_read = 0;
+                if (!::ReadFile(h, data + total, to_read, &bytes_read, &ov)) {
+                    const DWORD err = ::GetLastError();
+                    if (err == ERROR_HANDLE_EOF) {
+                        total += bytes_read;
+                    }
+                    break;
+                }
+                if (bytes_read == 0) {
+                    break;
+                }
+                total += bytes_read;
+            }
+            return total;
+        }
+    }
+#else
     cached_pos_valid = false;
     const int fd = fileno(file);
     if (fd >= 0) {

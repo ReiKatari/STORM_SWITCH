@@ -1151,20 +1151,21 @@ public:
             {11, &INx2Vi2Session::ReturnEvent, "Unknown11"},
             {31, &INx2Vi2Session::GetVsyncEvent, "GetVsyncEvent (guessed)"},
             {32, &INx2Vi2Session::GetVsyncEvent, "GetDisplayVsyncEvent (guessed)"},
-            {51, &INx2Vi2Session::GetDisplayResolution, "GetDisplayResolution"},
+            {51, &INx2Vi2Session::GetDisplayResolution, "ConfigureRequestGroups"},
             {101, &INx2Vi2Session::OpenDisplay, "OpenDisplay"},
-            {111, &INx2Vi2Session::CloseDisplay, "CloseDisplay"},
-            {201, &INx2Vi2Session::CreateManagedLayer, "CreateManagedLayer"},
-            {212, &INx2Vi2Session::DestroyManagedLayer, "DestroyManagedLayer"},
-            {251, &INx2Vi2Session::SetLayerScalingMode, "SetLayerScalingMode"},
+            {111, &INx2Vi2Session::CloseDisplay, "OpenEndpoint"},
+            {201, &INx2Vi2Session::CreateManagedLayer, "RegisterClientState"},
+            {212, &INx2Vi2Session::GetClientAvailability, "GetClientAvailability"},
+            {251, &INx2Vi2Session::SetLayerScalingMode, "BindClientDisplay"},
             {261, &INx2Vi2Session::GetBufferQueueEvent, "GetBufferQueueEvent"},
             // Title 1 calls these ~75 times a second with the display name "default"; the
             // auto stub's empty success reply works, but logged two lines per call (a 50 MB log
             // in an 18 minute session).
-            {104, &INx2Vi2Session::SucceedQuietly, "Unknown104 (display \"default\")"},
+            {104, &INx2Vi2Session::GetHdrStatus, "GetHdrStatus"},
             {105, &INx2Vi2Session::SucceedQuietly, "Unknown105 (display \"default\")"},
             {106, &INx2Vi2Session::GetBufferMaxResolution, "GetBufferMaxResolution"},
             {107, &INx2Vi2Session::SucceedQuietly, "Unknown107 (display \"default\")"},
+            {269, &INx2Vi2Session::SucceedQuietly, "Unknown269 (display \"default\")"},
             {265, &INx2Vi2Session::SucceedQuietly, "Unknown265 (display \"default\")"},
             {267, &INx2Vi2Session::SucceedQuietly, "Unknown267 (display \"default\")"},
             {271, &INx2Vi2Session::SucceedQuietly, "Unknown271 (display \"default\")"},
@@ -1233,7 +1234,7 @@ private:
             WaitForFrame(~w[22], w[24]);
         }
         const auto waited = std::chrono::steady_clock::now();
-        Composite(w[5], ~w[22], w[24]);
+        Composite(w[5], ~w[22], w[24], w[7]);
         const auto composited = std::chrono::steady_clock::now();
         const auto release = PresentQueue() ? QueueRelease(w[12]) : std::array<u32, 4>{};
         if (!PresentQueue()) {
@@ -1401,9 +1402,12 @@ private:
     // Shows a presented native image: word 5 is the image id, ~word 22 / word 24 the GPU fence
     // (syncpoint, value) to wait for (layout from changes.patch). The image is a block-linear
     // RGBA8 surface in the console's native GOB layout at GPU address == CPU address.
-    void Composite(u32 image_id, u32 fence_id, u32 fence_value) {
+    // present_size: word 7 of the present, (height - 1) << 16 | (width - 1) of the frame drawn
+    // into the image's top-left corner (Fire Emblem: Fortune's Weave: 1280x720 in 3840x2160).
+    void Composite(u32 image_id, u32 fence_id, u32 fence_value, u32 present_size = 0) {
         u64 address{};
         Nx2ImageLayout layout{};
+        u32 image_format{};
         {
             std::scoped_lock lk{m_objects->mutex};
             const auto image = m_objects->images.find(image_id);
@@ -1416,6 +1420,7 @@ private:
             }
             address = memory->second.address;
             layout = Nx2CalculateImageLayout(image->second.preference.data());
+            image_format = image->second.preference[6];
         }
         const auto device = Nvidia::Devices::Nx2GpuMemoryRegistry::Get().DeviceAddressOf(address);
         if (!device) {
@@ -1425,6 +1430,11 @@ private:
         }
         u32 crop_width = layout.width;
         u32 crop_height = layout.height;
+        // Present word 7 holds the size of the frame drawn into the image's top-left corner.
+        if (present_size != 0) {
+            crop_width = (std::min)(crop_width, (present_size & 0xffffU) + 1);
+            crop_height = (std::min)(crop_height, (present_size >> 16) + 1);
+        }
         // Handheld titles keep their docked present images (up to 3840x2160) and draw the frame
         // into the top-left 1920x1080, the handheld panel's resolution; the console's display
         // scans out only that region. Showing whole images put the frame in a corner inside black
@@ -1463,7 +1473,9 @@ private:
             .width = layout.width,
             .height = layout.height,
             .stride = static_cast<u32>(layout.pitch / 4),
-            .pixel_format = android::PixelFormat::Rgba8888,
+            // Preference word 6: 1 = RGBA8, 4 = RGB10A2.
+            .pixel_format = image_format == 4 ? android::PixelFormat::Rgba1010102
+                                              : android::PixelFormat::Rgba8888,
             .transform_flags = android::BufferTransformFlags::Unset,
             .crop_rect = {0, 0, static_cast<int>(crop_width), static_cast<int>(crop_height)},
             .blending = Tegra::BlendMode::Opaque,
@@ -1614,10 +1626,14 @@ private:
         TipcReplyWords(ctx, {1, 0});
     }
 
-    void DestroyManagedLayer(HLERequestContext& ctx) {
-        LOG_INFO(Service, "nx2:vi2 212 DestroyManagedLayer");
-        IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
+    // 212(u64 token) -> (Result, u64 available_slots_mask): returns free swapchain slot mask
+    // (0x7fff) in TLS[2..3]. Returning only 2 words leaves TLS[2..3] holding the incoming token;
+    // when token low 15 bits are 0, games like Fire Emblem: Fortune's Weave see 0 free slots and
+    // spin in a 1s poll loop forever waiting for a notification event that never arrives.
+    void GetClientAvailability(HLERequestContext& ctx) {
+        constexpr u64 AvailableSlots = 0x7fff;
+        TipcReplyWords(ctx, {static_cast<u32>(AvailableSlots),
+                             static_cast<u32>(AvailableSlots >> 32)});
     }
 
     void SetLayerScalingMode(HLERequestContext& ctx) {
@@ -1634,6 +1650,27 @@ private:
         IPC::ResponseBuilder rb{ctx, 2, 1, 0};
         rb.Push(ResultSuccess);
         rb.PushCopyObjects(ctx, event->GetReadableEvent());
+    }
+
+    // 104(u64 display name): result, u64 output format, u32 0. Format 1 is SDR. A bare success
+    // left the format to stale reply words and a game could set up HDR output from them.
+    void GetHdrStatus(HLERequestContext& ctx) {
+        const auto* packet = ctx.CommandBuffer();
+        const u64 name = u64{packet[2]} | (u64{packet[3]} << 32);
+        constexpr u64 DefaultDisplay = 0x00746c7561666564ULL; // "default"
+        Result result = Kernel::ResultInvalidCombination;
+        u64 format{};
+        if (packet[0] == 0x78 && packet[1] == 2) {
+            result = Result{ErrorModule::VI, 7};
+            if (name == DefaultDisplay) {
+                format = 1;
+                result = ResultSuccess;
+            }
+        }
+        IPC::ResponseBuilder rb{ctx, 5};
+        rb.Push(result.raw);
+        rb.Push(format);
+        rb.Push<u32>(0);
     }
 
     // The same reply as the auto stub (success, no data), without its log lines.
@@ -2355,6 +2392,7 @@ public:
             {4, &INx2GraphicsSystemSession::Stub, "Boot (Switch 2, guessed)"},
             {5, &INx2GraphicsSystemSession::Stub, "Unknown5"},
             {101, &INx2GraphicsSystemSession::Stub, "Unknown101"},
+            {126, &INx2GraphicsSystemSession::Succeed, "Unknown126"},
             {202, &INx2GraphicsSystemSession::OpenSyncptSession, "OpenSyncptSession (guessed)"},
             {204, &INx2GraphicsSystemSession::AttachSyncptMemory, "AttachSyncptMemory (guessed)"},
             {305, &INx2GraphicsSystemSession::OpenViSession, "OpenViSession (guessed)"},
@@ -2769,6 +2807,11 @@ private:
         image.memory = w[19];
         std::copy_n(w + 2, image.preference.size(), image.preference.begin());
         image.size = Nx2CalculateImageLayout(w + 2).size;
+        for (u32 i = 1; i < image.count; ++i) {
+            auto& entry = m_objects->images[id + i];
+            entry = image;
+            entry.count = 1;
+        }
         LOG_INFO(Service, "nx2:gsv 429 CreateNativeImage memory={} count={} size={:#x} -> id {}",
                  w[19], w[18], image.size, id);
         TipcReplyWords(ctx, {id});

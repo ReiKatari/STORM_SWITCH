@@ -452,43 +452,7 @@ static QString LocalizeSizeString(QString size_str) {
 }
 
 static const QMap<QString, QVector<KnownCloudVariant>>& GetKnownCloudVariants() {
-    static const QMap<QString, QVector<KnownCloudVariant>> s_map = {
-        {QStringLiteral("0100FC001ACE0000"), { // Anvil Saga
-            {QStringLiteral(".nsp"), QStringLiteral("694,29 МБ"), 728016736LL},
-            {QStringLiteral(".nsz"), QStringLiteral("308,51 МБ"), 323499452LL}
-        }},
-        {QStringLiteral("010004D00A9C0000"), { // Aggelos
-            {QStringLiteral(".nsp"), QStringLiteral("112,93 МБ"), 118411040LL},
-            {QStringLiteral(".nsz"), QStringLiteral("105,46 МБ"), 110581026LL}
-        }},
-        {QStringLiteral("010040F01EC60000"), { // Aggelos 2
-            {QStringLiteral(".nsp"), QStringLiteral("107,12 МБ"), 112319264LL},
-            {QStringLiteral(".nsz"), QStringLiteral("89,56 МБ"), 93908837LL}
-        }},
-        {QStringLiteral("010020D01AD24000"), { // Animal Well
-            {QStringLiteral(".nsp"), QStringLiteral("37,63 МБ"), 39457568LL},
-            {QStringLiteral(".nsz"), QStringLiteral("34,83 МБ"), 36522797LL}
-        }},
-        {QStringLiteral("0100F3E024DFC000"), { // Another Eden Begins
-            {QStringLiteral(".nsp"), QStringLiteral("3,61 ГБ"), 3876480288LL},
-            {QStringLiteral(".nsz"), QStringLiteral("3,29 ГБ"), 3535621250LL}
-        }},
-        {QStringLiteral("01006DD02868A000"), { // Artis Impact
-            {QStringLiteral(".nsp"), QStringLiteral("1,39 ГБ"), 1496537888LL},
-            {QStringLiteral(".nsz"), QStringLiteral("970,82 МБ"), 1017977718LL}
-        }},
-        {QStringLiteral("01008F1008DA6000"), { // Darkest Dungeon [Ancestral Edition]
-            {QStringLiteral(".nsp"), QStringLiteral("3,26 ГБ"), 3497294656LL},
-            {QStringLiteral(".nsz"), QStringLiteral("1,16 ГБ"), 1243524535LL}
-        }},
-        {QStringLiteral("0100E5E01C098000"), { // Darkest Dungeon II
-            {QStringLiteral(".nsp"), QStringLiteral("4,00 ГБ"), 4298739840LL},
-            {QStringLiteral(".nsz"), QStringLiteral("1,72 ГБ"), 1844242747LL}
-        }},
-        {QStringLiteral("0100F2C0115B6000"), { // The Legend of Zelda: Tears of the Kingdom (ONLY NSZ)
-            {QStringLiteral(".nsz"), QStringLiteral("15,45 ГБ"), 16591941089LL}
-        }}
-    };
+    static const QMap<QString, QVector<KnownCloudVariant>> s_map;
     return s_map;
 }
 
@@ -1090,6 +1054,10 @@ void StormGamesWorldDialog::StartBackgroundScanner() {
                 it.next();
                 const QFileInfo fi = it.fileInfo();
                 const QString rel = QDir(scan_dir).relativeFilePath(fi.absoluteFilePath());
+                if (rel.toLower().contains(QStringLiteral("rutracker_downloads")) ||
+                    fi.absoluteFilePath().toLower().contains(QStringLiteral("rutracker_downloads"))) {
+                    continue;
+                }
                 if (rel.count(QLatin1Char('/')) > 2 || rel.count(QLatin1Char('\\')) > 2) {
                     continue;
                 }
@@ -1321,7 +1289,8 @@ static bool IsAuxiliarySubfolder(const QString& path_str) {
         lower == QStringLiteral("usernand") || lower == QStringLiteral("sysnand")) {
         return true;
     }
-    if (lower.endsWith(QStringLiteral("/cheats")) || lower.contains(QStringLiteral("/cheats/")) ||
+    if (lower.endsWith(QStringLiteral("/rutracker_downloads")) || lower.contains(QStringLiteral("/rutracker_downloads/")) ||
+        lower.endsWith(QStringLiteral("/cheats")) || lower.contains(QStringLiteral("/cheats/")) ||
         lower.endsWith(QStringLiteral("/mods")) || lower.contains(QStringLiteral("/mods/")) ||
         lower.endsWith(QStringLiteral("/patch")) || lower.contains(QStringLiteral("/patch/")) ||
         lower.endsWith(QStringLiteral("/60fps")) || lower.contains(QStringLiteral("/60fps/")) ||
@@ -1455,8 +1424,12 @@ void StormGamesWorldDialog::RefreshDownloadedFilesCache(const QString bitand dir
             it.next();
             const QFileInfo fi = it.fileInfo();
 
-            // Safe non-blocking depth check: limit to 2 levels of subdirectories
+            // Strictly ignore RuTracker_Downloads and limit depth to 2 levels of subdirectories
             const QString rel = QDir(scan_dir).relativeFilePath(fi.absoluteFilePath());
+            if (rel.toLower().contains(QStringLiteral("rutracker_downloads")) ||
+                fi.absoluteFilePath().toLower().contains(QStringLiteral("rutracker_downloads"))) {
+                continue;
+            }
             if (rel.count(QLatin1Char('/')) > 2 or rel.count(QLatin1Char('\\')) > 2) {
                 continue;
             }
@@ -1577,13 +1550,14 @@ void StormGamesWorldDialog::MergeLocalGamesIntoCatalog(const QString bitand dir_
     RefreshDownloadedFilesCache(dir_path);
     if (cached_dir_files.empty()) return;
 
-    // Remove previously merged local games (id < 0) so we never duplicate
+    // Remove any legacy merged local games (id < 0); only cloud catalog games belong in SGW
     all_games.erase(
         std::remove_if(all_games.begin(), all_games.end(), [](const StormWorldGame bitand g) {
             return g.id < 0;
         }),
         all_games.end()
     );
+    return;
 
     // Build sets of already cataloged Title IDs and names
     QSet<QString> catalog_tids;
@@ -2369,7 +2343,7 @@ void StormGamesWorldDialog::OnFetchCatalog() {
     }
     const qint64 ts = QDateTime::currentMSecsSinceEpoch();
     QNetworkRequest fmt_req(QUrl(QStringLiteral("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=%1").arg(ts)));
-    fmt_req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.9 (Windows x64)"));
+    fmt_req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.10 (Windows x64)"));
     fmt_req.setRawHeader("Cache-Control", "no-cache");
     formats_reply = network_mgr.get(fmt_req);
     connect(formats_reply, &QNetworkReply::finished, this, &StormGamesWorldDialog::OnFormatsReplyFinished);
@@ -2398,7 +2372,7 @@ void StormGamesWorldDialog::OnFormatsReplyFinished() {
 
     const qint64 ts = QDateTime::currentMSecsSinceEpoch();
     QNetworkRequest req(QUrl(QStringLiteral("https://stormgamesworld.ru/api/games/index?refresh=1&t=%1").arg(ts)));
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.9 (Windows x64)"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.10 (Windows x64)"));
     req.setRawHeader("Cache-Control", "no-cache");
 
     if (catalog_reply) {
@@ -2487,6 +2461,10 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
                             merged_obj[QStringLiteral("fileSizeBytes")] = p_bytes;
                         }
                     }
+                }
+                const QJsonArray check_variants = merged_obj[QStringLiteral("variants")].toArray();
+                if (!cloud_formats_map.isEmpty() && check_variants.isEmpty() && !cloud_formats_map.contains(gid)) {
+                    continue;
                 }
                 filtered_arr.append(merged_obj);
             }

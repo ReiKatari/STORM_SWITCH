@@ -320,8 +320,8 @@ void RealVfsFilesystem::InvalidateCache() {
 }
 
 struct RealVfsFile::ReadCache {
-    static constexpr std::size_t BLOCK_SIZE = 128 * 1024;
-    static constexpr std::size_t NUM_SLOTS = 4;
+    static constexpr std::size_t BLOCK_SIZE = 64 * 1024;
+    static constexpr std::size_t NUM_SLOTS = 16;
     struct Slot {
         u64 block_offset = (std::numeric_limits<u64>::max)();
         std::size_t valid_bytes = 0;
@@ -405,7 +405,8 @@ std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) 
     if (!reference->file) {
         return 0;
     }
-    if (!IsWritable() && length <= 64 * 1024) {
+#ifdef __ANDROID__
+    if (!IsWritable() && length <= 32 * 1024) {
         if (!read_cache) {
             read_cache = std::make_unique<ReadCache>();
         }
@@ -444,6 +445,7 @@ std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) 
         }
         return total_read;
     }
+#endif
     return reference->file->ReadAt(data, length, offset);
 }
 

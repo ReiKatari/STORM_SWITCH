@@ -6700,10 +6700,10 @@ GameFixProfile(
         GameFixProfile(
             0x040074A01BF12000L,
             "Donkey Kong Bananza",
-            "• Черный экран и падение FPS в 0 после экрана загрузки (дедлок межканальных семафоров NVN2)\n• Конфликт точности ГПУ и заборов на Switch 2",
-            "• Black screen and 0 FPS deadlock after loading screen (NVN2 cross-channel semaphore hang)\n• Switch 2 GPU accuracy and fence behavior conflict",
-            "✓ Точность ГПУ: Обычная (Normal)\n✓ Поведение заборов ГПУ: По умолчанию (Default)\n✓ Быстрое время ГПУ: Отключено\n✓ Ранний сброс заборов: Отключено",
-            "✓ GPU Accuracy: Normal\n✓ GPU Fence Behavior: Default\n✓ Fast GPU Time: Disabled\n✓ Early Release Fences: Disabled",
+            "• Черный экран и падение FPS в 0 после экрана загрузки (дедлок межканальных семафоров NVN2)\n• Пропущенные воксельные и bindless-текстуры туннелей / 3D ASTC на Switch 2",
+            "• Black screen and 0 FPS deadlock after loading screen (NVN2 cross-channel semaphore hang)\n• Missing tunnel voxel and bindless textures / 3D ASTC on Switch 2",
+            "✓ Точность ГПУ: Обычная (Normal)\n✓ Декодирование ASTC: Гибридный (ГПУ + асинхронный 2D)\n✓ Кэш шейдеров на диске и Fastmem: Включено",
+            "✓ GPU Accuracy: Normal\n✓ ASTC Decode: Hybrid (GPU + async 2D)\n✓ Disk Shader Cache & Fastmem: Enabled",
             mapOf(
                 "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\gpu_fence_behavior" to "0",
@@ -6713,9 +6713,45 @@ GameFixProfile(
                 "Renderer\\enable_frame_skipping" to "false",
                 "Renderer\\vram_budget_governor" to "false",
                 "Renderer\\use_reactive_flushing" to "false",
-                "Renderer\\use_asynchronous_shaders" to "false"
+                "Renderer\\use_asynchronous_shaders" to "false",
+                "Renderer\\use_disk_shader_cache" to "true",
+                "Renderer\\enable_gpu_buffer_readback" to "false",
+                "Renderer\\sync_memory_operations" to "false",
+                "Renderer\\accelerate_astc" to "3",
+                "Renderer\\nvdec_emulation" to "2",
+                "Cpu\\cpu_accuracy" to "1",
+                "Cpu\\cpuopt_fastmem" to "true",
+                "Cpu\\cpuopt_ignore_memory_aborts" to "true"
             ),
             emptyList()
+        ),
+        GameFixProfile(
+            0x04007EF01F8AE000L,
+            "Fire Emblem: Fortune's Weave",
+            "• Бесконечное ожидание буфера кадра в nx2:vi2 (Switch 2) при запуске\n• Конфликт точности ГПУ и асинхронного декодирования ASTC на Switch 2",
+            "• Infinite swapchain availability wait in nx2:vi2 (Switch 2) on startup\n• Switch 2 GPU accuracy and ASTC decode synchronization conflict",
+            "✓ Точность ГПУ: Обычная (Normal) для максимального FPS Switch 2\n✓ Декодирование ASTC: Гибридный режим\n✓ Кэш шейдеров на диске и Fastmem: Включено",
+            "✓ GPU Accuracy: Normal for maximum Switch 2 FPS\n✓ ASTC Decode: Hybrid mode\n✓ Disk Shader Cache & Fastmem: Enabled",
+            mapOf(
+                "Renderer\\gpu_accuracy" to "1",
+                "Renderer\\gpu_fence_behavior" to "0",
+                "Renderer\\use_fast_gpu_time" to "false",
+                "Renderer\\early_release_fences" to "false",
+                "Renderer\\dynamic_performance_scaler" to "false",
+                "Renderer\\enable_frame_skipping" to "false",
+                "Renderer\\vram_budget_governor" to "false",
+                "Renderer\\use_reactive_flushing" to "false",
+                "Renderer\\use_asynchronous_shaders" to "false",
+                "Renderer\\use_disk_shader_cache" to "true",
+                "Renderer\\enable_gpu_buffer_readback" to "false",
+                "Renderer\\sync_memory_operations" to "false",
+                "Renderer\\accelerate_astc" to "3",
+                "Renderer\\nvdec_emulation" to "2",
+                "Cpu\\cpu_accuracy" to "1",
+                "Cpu\\cpuopt_fastmem" to "true",
+                "Cpu\\cpuopt_ignore_memory_aborts" to "true"
+            ),
+            listOf(0x04007EF01F8AE800L)
         ),
         GameFixProfile(
             0x0400DB000C0DE000L,

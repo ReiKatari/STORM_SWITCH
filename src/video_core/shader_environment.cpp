@@ -12,9 +12,11 @@
 #include <cstring>
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <new>
 #include <optional>
 #include <stdexcept>
+#include <unordered_set>
 #include <utility>
 
 #include "common/assert.h"
@@ -412,14 +414,25 @@ void GenericEnvironment::InitializeNativeCode(u32 source_header_size) {
         }
     }
     if (!lowered) {
-        const size_t fail_idx = lowered.error_offset / sizeof(Shader::Ampere::Instruction);
-        if (fail_idx < native.size()) {
-            const auto& w = native[fail_idx].words;
-            LOG_WARNING(Shader, "Native shader lowering failed at {:#x}, instruction {:#x} ({:08x} {:08x} {:08x} {:08x}): {}",
-                        program_base, lowered.error_offset, w[0], w[1], w[2], w[3], lowered.error);
-        } else {
-            LOG_WARNING(Shader, "Native shader lowering failed at {:#x}, instruction {:#x}: {}",
-                        program_base, lowered.error_offset, lowered.error);
+        static std::mutex warn_mutex;
+        static std::unordered_set<u64> warned_programs;
+        bool should_log = false;
+        {
+            std::scoped_lock lock{warn_mutex};
+            should_log = warned_programs.insert(program_base).second;
+        }
+        if (should_log) {
+            const size_t fail_idx = lowered.error_offset / sizeof(Shader::Ampere::Instruction);
+            if (fail_idx < native.size()) {
+                const auto& w = native[fail_idx].words;
+                LOG_WARNING(Shader,
+                            "Native shader lowering failed at {:#x}, instruction {:#x} ({:08x} {:08x} {:08x} {:08x}): {}",
+                            program_base, lowered.error_offset, w[0], w[1], w[2], w[3],
+                            lowered.error);
+            } else {
+                LOG_WARNING(Shader, "Native shader lowering failed at {:#x}, instruction {:#x}: {}",
+                            program_base, lowered.error_offset, lowered.error);
+            }
         }
         throw Shader::RuntimeError("Native shader at {:#x}, instruction {:#x}: {}",
                                    program_base, lowered.error_offset, lowered.error);

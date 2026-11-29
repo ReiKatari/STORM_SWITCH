@@ -6,6 +6,7 @@
 #include <memory>
 #include <mutex>
 #include <list>
+#include <unordered_map>
 #include <vector>
 #include <filesystem>
 #include <future>
@@ -122,6 +123,7 @@ public:
         std::vector<u8> data;
     };
     mutable std::list<BlockCacheEntry> block_cache;
+    mutable std::unordered_map<std::size_t, std::list<BlockCacheEntry>::iterator> block_cache_map;
 
     mutable std::mutex cache_mutex;
     mutable std::mutex solid_mutex;

@@ -4,12 +4,19 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <bit>
 #include <bitset>
+#include <cmath>
+#include <cstdlib>
 #include <fstream>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
 #include "common/assert.h"
 #include "common/logging.h"
 #include "shader_recompiler/exception.h"
 #include "core/core.h"
+#include "video_core/engines/fermi_2d.h"
 #include "video_core/engines/kepler_compute.h"
 #include "video_core/engines/native_upscale.h"
 #include "video_core/engines/maxwell_3d.h"
@@ -389,35 +396,199 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
         return true;
     }
 
-    // Inspect Switch 2 DLSS / Tensor upscale passes
-    if (VideoCore::Nx2IsActive()) {
-        if (launch_description.const_buffer_enable_mask.Value() & 1) {
-            const GPUVAddr cbuf0_addr = (static_cast<GPUVAddr>(launch_description.const_buffer_config[0].address_high.Value()) << 32) |
-                                         launch_description.const_buffer_config[0].address_low;
-            const u32 cbuf0_size = launch_description.const_buffer_config[0].size.Value();
-            if (cbuf0_addr != 0 && cbuf0_size >= 0x300) {
-                constexpr u32 CameraJitterXOffset = 0x1b0;
-                constexpr u32 CameraJitterYOffset = 0x1b4;
-                float jitter_x = 0.0f;
-                float jitter_y = 0.0f;
-                memory_manager.ReadBlockUnsafe(cbuf0_addr + CameraJitterXOffset, &jitter_x, sizeof(float));
-                memory_manager.ReadBlockUnsafe(cbuf0_addr + CameraJitterYOffset, &jitter_y, sizeof(float));
-                if (std::abs(jitter_x) > 0.0f || std::abs(jitter_y) > 0.0f) {
-                    LOG_DEBUG(HW_GPU, "Switch 2 DLSS network pass detected: jitter=({}, {})", jitter_x, jitter_y);
-                }
+    const GPUVAddr program_addr = regs.code_loc.Address();
+    const u64 program_hdr = program_addr != 0 ? memory_manager.Read<u64>(program_addr) : 0ULL;
+    if (const auto it = rejected_native_compute.find(program_addr);
+        it != rejected_native_compute.end() && it->second.first == program_hdr) {
+        if (it->second.second) {
+            UpscaleInsteadOfNativeProgram();
+        } else {
+            RememberDlssMotionVectors();
+            if (UpscaleInsteadOfNativeProgram()) {
+                it->second.second = true;
             }
         }
+        return true;
     }
     try {
         rasterizer->DispatchCompute();
     } catch (const Shader::Exception& error) {
+        RememberDlssMotionVectors();
+        const bool upscaled = UpscaleInsteadOfNativeProgram();
+        if (program_addr != 0) {
+            rejected_native_compute[program_addr] = {program_hdr, upscaled};
+        }
         static u32 rejected_count{};
         if (rejected_count++ < 32) {
-            LOG_WARNING(HW_GPU, "Native compute dispatch skipped: {}", error.what());
+            LOG_WARNING(HW_GPU, "Native compute dispatch skipped at {:#x} (upscaled={}): {}",
+                        program_addr, upscaled, error.what());
         }
         return true;
     }
     return true;
+}
+
+void KeplerCompute::RememberDlssMotionVectors() {
+    if ((launch_description.const_buffer_enable_mask.Value() & 1U) == 0U) {
+        return;
+    }
+    const auto& cbuf = launch_description.const_buffer_config[0];
+    if (cbuf.size.Value() < 0x294) {
+        return;
+    }
+    const GPUVAddr cbuf_address = (GPUVAddr{cbuf.address_high.Value()} << 32) | cbuf.address_low;
+    if (cbuf_address == 0) {
+        return;
+    }
+    const auto image = [&](u32 offset) -> std::optional<Texture::TICEntry> {
+        const u32 tic_index = memory_manager.Read<u32>(cbuf_address + offset) & 0xfffffU;
+        if (tic_index > regs.tic.limit) {
+            return std::nullopt;
+        }
+        return GetTICEntry(tic_index);
+    };
+    const auto color = image(0x278), motion = image(0x290);
+    if (!color || !motion || color->format != Texture::TextureFormat::B10G11R11 ||
+        motion->format != Texture::TextureFormat::R16G16 || motion->Address() == 0 ||
+        motion->Width() != color->Width() || motion->Height() != color->Height() ||
+        !motion->IsBlockLinear()) {
+        return;
+    }
+    dlss_motion_vectors = *motion;
+    dlss_motion_color = color->Address();
+    dlss_jitter = {std::bit_cast<f32>(memory_manager.Read<u32>(cbuf_address + 0x1b0)),
+                   std::bit_cast<f32>(memory_manager.Read<u32>(cbuf_address + 0x1b4))};
+}
+
+bool KeplerCompute::UpscaleInsteadOfNativeProgram() {
+    if ((launch_description.const_buffer_enable_mask.Value() & 1U) == 0U) {
+        return false;
+    }
+    const auto& cbuf = launch_description.const_buffer_config[0];
+    const GPUVAddr cbuf_address = (GPUVAddr{cbuf.address_high.Value()} << 32) | cbuf.address_low;
+    if (cbuf_address == 0 || cbuf.size.Value() < 0xb0) {
+        return false;
+    }
+    const auto image = [&](u32 offset) -> std::optional<Texture::TICEntry> {
+        if (offset + sizeof(u32) > cbuf.size.Value()) {
+            return std::nullopt;
+        }
+        const u32 tic_index = memory_manager.Read<u32>(cbuf_address + offset) & 0xfffffU;
+        if (tic_index > regs.tic.limit) {
+            return std::nullopt;
+        }
+        return GetTICEntry(tic_index);
+    };
+    const auto usable = [](const std::optional<Texture::TICEntry>& input,
+                           const std::optional<Texture::TICEntry>& output) {
+        return input && output && input->format == output->format && input->Address() != 0 &&
+               output->Address() != 0 && output->Width() > input->Width() &&
+               input->IsBlockLinear() && output->IsBlockLinear();
+    };
+    auto input = image(0x90), output = image(0xa0);
+    bool fortunes_weave = false;
+    if (!usable(input, output)) {
+        input = image(0x328);
+        output = image(0x348);
+        if (!usable(input, output)) {
+            return false;
+        }
+        fortunes_weave = true;
+    }
+    using RTFormat = Tegra::RenderTargetFormat;
+    const auto blit_format = [](const Texture::TICEntry& tic) -> std::optional<RTFormat> {
+        switch (tic.format) {
+        case Texture::TextureFormat::A2B10G10R10:
+            return RTFormat::A2B10G10R10_UNORM;
+        case Texture::TextureFormat::A8B8G8R8:
+            return tic.r_type == Texture::ComponentType::UNORM && tic.srgb_conversion
+                       ? RTFormat::A8B8G8R8_SRGB
+                       : RTFormat::A8B8G8R8_UNORM;
+        case Texture::TextureFormat::B10G11R11:
+            return RTFormat::B10G11R11_FLOAT;
+        case Texture::TextureFormat::R16G16B16A16:
+            return RTFormat::R16G16B16A16_FLOAT;
+        default:
+            return std::nullopt;
+        }
+    };
+    if (!blit_format(*input) || !blit_format(*output)) {
+        return false;
+    }
+    const auto surface = [&](const Texture::TICEntry& tic) {
+        Fermi2D::Surface result{};
+        result.format = *blit_format(tic);
+        result.linear = Fermi2D::MemoryLayout::BlockLinear;
+        result.block_width.Assign(tic.block_width);
+        result.block_height.Assign(tic.block_height);
+        result.block_depth.Assign(tic.block_depth);
+        result.depth = 1;
+        result.width = tic.Width();
+        result.height = tic.Height();
+        result.addr_upper = static_cast<u32>(tic.Address() >> 32);
+        result.addr_lower = static_cast<u32>(tic.Address());
+        return result;
+    };
+    static std::unordered_map<GPUVAddr, bool> decodes_srgb;
+    const GPUVAddr program = regs.code_loc.Address();
+    const auto [known, inserted] = decodes_srgb.try_emplace(program, false);
+    if (inserted) {
+        bool threshold = false, exponent = false;
+        std::array<u32, 0x400> block{};
+        for (u64 offset = 0; offset < 0x20000 && !(threshold && exponent); offset += sizeof(block)) {
+            if (!memory_manager.IsFullyMappedRange(program + offset, sizeof(block))) {
+                break;
+            }
+            memory_manager.ReadBlock(program + offset, block.data(), sizeof(block));
+            for (size_t word = 0; word < block.size(); word += 4) {
+                const u32 opcode = block[word] & 0xfffU;
+                threshold |= opcode == 0x434U && block[word + 1] == 0x292d292dU;
+                exponent |= opcode == 0x832U && block[word + 1] == 0x40cc40ccU;
+            }
+        }
+        known->second = threshold && exponent;
+    }
+    const Fermi2D::Config config{
+        .operation = known->second ? Fermi2D::Operation::SrcCopySrgbToLinear
+                                   : Fermi2D::Operation::SrcCopy,
+        .filter = Fermi2D::Filter::Bilinear,
+        .must_accelerate = true,
+        .dst_x0 = 0,
+        .dst_y0 = 0,
+        .dst_x1 = static_cast<s32>(output->Width()),
+        .dst_y1 = static_cast<s32>(output->Height()),
+        .src_x0 = 0,
+        .src_y0 = 0,
+        .src_x1 = static_cast<s32>(input->Width()),
+        .src_y1 = static_cast<s32>(input->Height()),
+    };
+    auto source = surface(*input);
+    const auto upscale_temporally = [&] {
+        static const bool enabled = [] {
+            const char* value = std::getenv("EDEN_NX2_TEMPORAL_UPSCALE");
+            return value == nullptr || std::string_view{value} != "0";
+        }();
+        if (!fortunes_weave || !enabled || !dlss_motion_vectors ||
+            dlss_motion_color != input->Address()) {
+            return false;
+        }
+        Fermi2D::Surface motion = surface(*dlss_motion_vectors);
+        motion.format = RTFormat::R16G16_FLOAT;
+        return rasterizer->AccelerateTemporalUpscale(source, surface(*output), motion, dlss_jitter,
+                                                     {1.0f, 1.0f});
+    };
+    const bool temporal_used = upscale_temporally();
+    const bool done =
+        temporal_used || rasterizer->AccelerateSurfaceCopy(source, surface(*output), config);
+    if (done) {
+        static std::unordered_set<GPUVAddr> logged_upscale;
+        if (logged_upscale.insert(program).second) {
+            LOG_INFO(HW_GPU, "Upscale stand-in for native compute {:#x}: {}x{} -> {}x{} (temporal={}, srgb={})",
+                     program, input->Width(), input->Height(), output->Width(), output->Height(),
+                     temporal_used, known->second);
+        }
+    }
+    return done;
 }
 
 void KeplerCompute::ProcessLaunch() {

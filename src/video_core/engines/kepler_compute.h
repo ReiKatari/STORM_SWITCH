@@ -10,6 +10,8 @@
 #include <bitset>
 #include <cstddef>
 #include <optional>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 #include "common/bit_field.h"
 #include "common/common_funcs.h"
@@ -55,7 +57,10 @@ public:
     void BindRasterizer(VideoCore::RasterizerInterface* rasterizer);
 
     void SetNativeMacroMode(MacroEngine* shared_macro, std::span<u32> positions, NativeMacroContext* context = nullptr) {
-        if (native_context != context) native_compute_uploaded = false;
+        if (native_context != context) {
+            native_compute_uploaded = false;
+            rejected_native_compute.clear();
+        }
         native_context = context;
         native_mode = shared_macro != nullptr;
         upload_state.SetNativePartialTransfers(native_mode);
@@ -272,6 +277,13 @@ private:
         bool was_dirty;
     };
     std::vector<UploadInfo> uploads;
+    void RememberDlssMotionVectors();
+    bool UpscaleInsteadOfNativeProgram();
+
+    std::optional<Texture::TICEntry> dlss_motion_vectors;
+    GPUVAddr dlss_motion_color{};
+    std::array<f32, 2> dlss_jitter{};
+    std::unordered_map<GPUVAddr, std::pair<u64, bool>> rejected_native_compute;
     std::optional<GPUVAddr> indirect_compute{};
 };
 

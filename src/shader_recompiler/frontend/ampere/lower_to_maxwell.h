@@ -1312,12 +1312,14 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             // Lane t (group g = t/4, i = t%4): A regs hold rows g / g+8 at k 2i..2i+1 (a0, a1) and
             // 8+2i.. (a2, a3); B regs hold k 2i.. (b0) / 8+2i.. (b1) of column g; D holds rows
             // g / g+8 at columns 2i, 2i+1. Rebuilt from shuffles with HFMA2, accumulating in R252/R253.
-            // The expansion is correct but large: title 4's 372-HMMA network takes the host driver
-            // minutes to compile, so it stays opt-in (the QMD still completes when rejected).
-            // EDEN_NX2_TENSOR=stub keeps the rest of the program but makes every HMMA D = C.
-            // By default, full matrix multiply emulation via HFMA2 + shuffles is used.
+            // The expansion is correct but large: 372-HMMA DLSS networks take host drivers tens of
+            // seconds to compile and route better through the temporal upscale stand-in when rejected.
+            // Opt in with EDEN_NX2_TENSOR=emulate (full expansion) or EDEN_NX2_TENSOR=stub (D = C).
             static const char* const mode = std::getenv("EDEN_NX2_TENSOR");
+            const bool is_emulate = (mode != nullptr && std::string_view{mode} == "emulate");
             const bool is_stub = (mode != nullptr && std::string_view{mode} == "stub");
+            if (!is_emulate && !is_stub)
+                return fail(index, "native matrix multiply");
             const u32 a = insn.Bits(24, 8), b = insn.Bits(32, 8), c = insn.Bits(64, 8);
             if ((insn.words[1] & ~0xffU) || (insn.words[2] & ~0xffU) != 0x800 || dest + 2 > 246 ||
                 a + 4 > 246 || b + 2 > 246 || (c != 255 && c + 2 > 246))
