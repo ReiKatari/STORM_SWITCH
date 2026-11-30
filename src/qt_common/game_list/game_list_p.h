@@ -876,12 +876,21 @@ inline std::string ExtractGameListModVariant(std::string_view file_path) {
 }
 
 inline std::string BuildGameListDedupKey(u64 program_id, std::string_view file_type,
-                                         std::string_view file_path) {
+                                         std::string_view file_path,
+                                         std::string_view file_version = {}) {
     const std::string variant = ExtractGameListModVariant(file_path);
-    if (variant.empty()) {
+    if (file_version.empty() && variant.empty()) {
         return fmt::format("{:016X}_{}", program_id & 0xFFFFFFFFFFFFE000ULL, file_type);
     }
-    return fmt::format("{:016X}_{}_{}", program_id & 0xFFFFFFFFFFFFE000ULL, file_type, variant);
+    if (variant.empty()) {
+        return fmt::format("{:016X}_{}_ver_{}", program_id & 0xFFFFFFFFFFFFE000ULL, file_type,
+                           file_version);
+    }
+    if (file_version.empty()) {
+        return fmt::format("{:016X}_{}_{}", program_id & 0xFFFFFFFFFFFFE000ULL, file_type, variant);
+    }
+    return fmt::format("{:016X}_{}_ver_{}_{}", program_id & 0xFFFFFFFFFFFFE000ULL, file_type,
+                       file_version, variant);
 }
 
 inline QList<QStandardItem*> MakeCachedGameListEntry(

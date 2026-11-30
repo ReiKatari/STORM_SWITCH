@@ -284,11 +284,12 @@ struct FileBackend final : public Backend {
             enabled = false;
         file->Flush();
 #else
-        if (entry.log_level >= Level::Info || write_limit_exceeded) {
-            // Stop writing after the write limit is exceeded.
-            // Don't close the file so we can print a stacktrace if necessary
-            if (write_limit_exceeded)
-                enabled = false;
+        if (write_limit_exceeded) {
+            enabled = false;
+        }
+        if (entry.log_level >= Level::Error || write_limit_exceeded ||
+            Settings::values.log_flush_line.GetValue() || (++unflushed_entries >= 64)) {
+            unflushed_entries = 0;
             file->Flush();
         }
 #endif
@@ -303,6 +304,7 @@ struct FileBackend final : public Backend {
 private:
     std::optional<FS::IOFile> file;
     std::size_t bytes_written = 0;
+    u32 unflushed_entries = 0;
     bool enabled = true;
 };
 #endif

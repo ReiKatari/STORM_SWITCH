@@ -74,9 +74,14 @@ static Shader::TextureType ConvertTextureType(const Tegra::Texture::TICEntry& en
         return Shader::TextureType::Buffer;
     case Tegra::Texture::TextureType::TextureCubeArray:
         return Shader::TextureType::ColorArrayCube;
-    default:
-        LOG_ERROR(Shader, "Invalid texture_type={}. Falling back to texture_type={}", static_cast<int>(entry.texture_type.Value()), Shader::TextureType::Color2D);
+    default: {
+        static std::atomic<u32> invalid_tex_type_errs{0};
+        if (invalid_tex_type_errs.fetch_add(1, std::memory_order_relaxed) < 16) {
+            LOG_ERROR(Shader, "Invalid texture_type={}. Falling back to texture_type={}",
+                      static_cast<int>(entry.texture_type.Value()), Shader::TextureType::Color2D);
+        }
         return Shader::TextureType::Color2D;
+    }
     }
 }
 
@@ -466,8 +471,8 @@ void GenericEnvironment::InitializeNativeCode(
     Shader::Ampere::AppendNativeAddressMap(code, lowered.source_instruction_offsets);
     cached_lowest = 0;
     cached_highest = static_cast<u32>((code.size() - 1) * sizeof(u64));
-    LOG_INFO(Shader, "Lowered native shader at {:#x}: {} source bytes, {} instructions",
-             program_base, native_source_size, lowered.instructions.size());
+    LOG_DEBUG(Shader, "Lowered native shader at {:#x}: {} source bytes, {} instructions",
+              program_base, native_source_size, lowered.instructions.size());
 }
 
 GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,

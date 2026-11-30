@@ -4,6 +4,9 @@
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <mutex>
+#include <unordered_set>
+
 #include "common/common_types.h"
 #include "common/logging.h"
 #include "video_core/texture_cache/format_lookup_table.h"
@@ -44,7 +47,8 @@ constexpr u32 Hash(TextureFormat format, ComponentType component, bool is_srgb =
 PixelFormat PixelFormatFromTextureInfo(TextureFormat format, ComponentType red, ComponentType green,
                                        ComponentType blue, ComponentType alpha,
                                        bool is_srgb) noexcept {
-    switch (Hash(format, red, green, blue, alpha, is_srgb)) {
+    const u32 hash = Hash(format, red, green, blue, alpha, is_srgb);
+    switch (hash) {
     case Hash(TextureFormat::A8B8G8R8, UNORM):
         return PixelFormat::A8B8G8R8_UNORM;
     case Hash(TextureFormat::A8B8G8R8, SNORM):
@@ -148,7 +152,7 @@ PixelFormat PixelFormatFromTextureInfo(TextureFormat format, ComponentType red, 
     case Hash(TextureFormat::Z16, UNORM, UINT, UINT, UINT, LINEAR):
         return PixelFormat::D16_UNORM;
     case Hash(TextureFormat::X8Z24, UNORM):
-        return PixelFormat::X8_D24_UNORM;
+    case Hash(TextureFormat::X8Z24, UNORM, UINT, UNORM, UNORM, LINEAR):
     case Hash(TextureFormat::X8Z24, UNORM, UINT, UINT, UINT, LINEAR):
         return PixelFormat::X8_D24_UNORM;
     case Hash(TextureFormat::Z24S8, UINT, UNORM, UNORM, UNORM, LINEAR):
@@ -272,9 +276,16 @@ PixelFormat PixelFormatFromTextureInfo(TextureFormat format, ComponentType red, 
     case Hash(TextureFormat::ASTC_2D_6X5, UNORM, SRGB):
         return PixelFormat::ASTC_2D_6X5_SRGB;
     }
-    LOG_WARNING(Render, "Unknown texture format={} srgb={} components={{{} {} {} {}}}, falling back to A8B8G8R8_UNORM",
-                static_cast<int>(format), is_srgb, static_cast<int>(red),
-                static_cast<int>(green), static_cast<int>(blue), static_cast<int>(alpha));
+    {
+        static std::mutex warn_mutex;
+        static std::unordered_set<u32> warned_hashes;
+        std::scoped_lock lk{warn_mutex};
+        if (warned_hashes.size() < 64 && warned_hashes.insert(hash).second) {
+            LOG_WARNING(Render, "Unknown texture format={} srgb={} components={{{} {} {} {}}}, falling back to A8B8G8R8_UNORM",
+                        static_cast<int>(format), is_srgb, static_cast<int>(red),
+                        static_cast<int>(green), static_cast<int>(blue), static_cast<int>(alpha));
+        }
+    }
     return PixelFormat::A8B8G8R8_UNORM;
 }
 

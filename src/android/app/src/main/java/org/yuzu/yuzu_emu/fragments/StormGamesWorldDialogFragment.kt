@@ -2952,7 +2952,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 try {
                     val fmtReq = Request.Builder()
                         .url("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=$ts")
-                        .header("User-Agent", "STORM_SWITCH/18.4.10 (Android)")
+                        .header("User-Agent", "STORM_SWITCH/18.4.13 (Android)")
                         .header("Cache-Control", "no-cache")
                         .build()
                     val fmtResp = sharedHttpClient.newCall(fmtReq).execute()
@@ -2972,7 +2972,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
                 val req = Request.Builder()
                     .url("https://stormgamesworld.ru/api/games/index?refresh=1&t=$ts")
-                    .header("User-Agent", "STORM_SWITCH/18.4.10 (Android)")
+                    .header("User-Agent", "STORM_SWITCH/18.4.13 (Android)")
                     .header("Cache-Control", "no-cache")
                     .build()
 
@@ -2981,6 +2981,149 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 resp.close()
 
                 val jsonArray = JSONArray(body)
+
+                // Dynamically probe newly added Switch 1 games that are not yet listed in static
+                // switch-catalog-formats.json via bounded parallel HEAD /api/games/{id}/download
+                // requests so new games/MOD variants appear automatically while 404 ghosts stay hidden.
+                if (formatsMap.isNotEmpty()) {
+                    val probeCacheFile = File(context.filesDir, "storm_world_probe_cache.json")
+                    val probeCache = try {
+                        if (probeCacheFile.exists()) JSONObject(probeCacheFile.readText()) else JSONObject()
+                    } catch (_: Exception) {
+                        JSONObject()
+                    }
+                    val okTtlMs = 24L * 3600L * 1000L
+                    val errTtlMs = 6L * 3600L * 1000L
+                    val toProbe = mutableListOf<Triple<Int, String, String>>()
+                    val excludedIds = setOf(1305, 1306, 1342, 1343, 1344, 1345, 1349)
+
+                    fun makeVariantArray(fmtIn: String, fileName: String, sizeBytes: Long, sizeFallback: String): JSONArray {
+                        val fmt = fmtIn.ifEmpty { "nsz" }.lowercase(Locale.ROOT)
+                        val vObj = JSONObject().apply {
+                            put("format", fmt)
+                            put("extension", ".$fmt")
+                            if (fileName.isNotEmpty()) put("fileName", fileName)
+                            if (sizeBytes > 0L) put("sizeBytes", sizeBytes)
+                            if (sizeFallback.isNotEmpty()) put("size", sizeFallback)
+                        }
+                        return JSONArray().put(vObj)
+                    }
+
+                    for (i in 0 until jsonArray.length()) {
+                        val obj = jsonArray.optJSONObject(i) ?: continue
+                        if (obj.optString("platformName") != "Nintendo Switch") continue
+                        if (obj.optString("platformTypeName") != "CONSOLES") continue
+                        if (!obj.optBoolean("fileExists", false) || !obj.optBoolean("hasFile", false)) continue
+                        val sz = localizeSizeString(obj.optString("size", "").trim())
+                        if (sz.isEmpty() || sz == "-") continue
+                        val gid = obj.optInt("id")
+                        if (gid <= 0 || gid in excludedIds) continue
+                        val existingVariants = obj.optJSONArray("variants")
+                        if ((existingVariants != null && existingVariants.length() > 0) || formatsMap.containsKey(gid)) continue
+
+                        val titleMeta = obj.optString("finalTitle")
+                        val key = gid.toString()
+                        val cached = if (!forceRefresh) probeCache.optJSONObject(key) else null
+                        if (cached != null &&
+                            cached.optString("title") == titleMeta &&
+                            cached.optString("size") == sz
+                        ) {
+                            val st = cached.optInt("status", 0)
+                            val cachedTs = cached.optLong("ts", 0L)
+                            if (st == 200 && (ts - cachedTs) < okTtlMs) {
+                                formatsMap[gid] = makeVariantArray(
+                                    cached.optString("format", "nsz"),
+                                    cached.optString("fileName", ""),
+                                    cached.optLong("sizeBytes", 0L),
+                                    sz
+                                )
+                                continue
+                            } else if (st == 404 && (ts - cachedTs) < errTtlMs) {
+                                continue
+                            }
+                        }
+                        toProbe.add(Triple(gid, titleMeta, sz))
+                    }
+
+                    if (toProbe.isNotEmpty()) {
+                        var probeDirty = false
+                        val utf8Re = Regex("""filename\*\s*=\s*UTF-8''([^;]+)""", RegexOption.IGNORE_CASE)
+                        val plainRe = Regex("""filename\s*=\s*"?([^";]+)"?""", RegexOption.IGNORE_CASE)
+                        for (chunk in toProbe.chunked(8)) {
+                            val results = coroutineScope {
+                                chunk.map { (gid, titleMeta, sz) ->
+                                    async(Dispatchers.IO) {
+                                        try {
+                                            val headReq = Request.Builder()
+                                                .url("https://stormgamesworld.ru/api/games/$gid/download")
+                                                .head()
+                                                .header("User-Agent", "STORM_SWITCH/18.4.13 (Android)")
+                                                .header("Cache-Control", "no-cache")
+                                                .build()
+                                            sharedHttpClient.newCall(headReq).execute().use { headResp ->
+                                                val code = headResp.code
+                                                if (code == 200) {
+                                                    val disp = headResp.header("Content-Disposition").orEmpty()
+                                                    val fileName = utf8Re.find(disp)?.groupValues?.get(1)?.trim()?.let {
+                                                        try { java.net.URLDecoder.decode(it, "UTF-8") } catch (_: Exception) { it }
+                                                    } ?: plainRe.find(disp)?.groupValues?.get(1)?.trim().orEmpty()
+                                                    var fmt = headResp.header("X-Format").orEmpty().trim().removePrefix(".").lowercase(Locale.ROOT)
+                                                    if (fmt.isEmpty() && fileName.contains('.')) {
+                                                        val extCand = fileName.substringAfterLast('.').lowercase(Locale.ROOT)
+                                                        if (extCand == "nsz" || extCand == "nsp" || extCand == "xci" || extCand == "xcz") {
+                                                            fmt = extCand
+                                                        }
+                                                    }
+                                                    if (fmt.isEmpty()) fmt = "nsz"
+                                                    val sizeBytes = headResp.header("Content-Length")?.trim()?.toLongOrNull() ?: 0L
+                                                    Triple(gid, 200, Triple(fmt, fileName, sizeBytes))
+                                                } else if (code == 404 || code == 410) {
+                                                    Triple(gid, 404, Triple("", "", 0L))
+                                                } else {
+                                                    null
+                                                }
+                                            }
+                                        } catch (_: Exception) {
+                                            null
+                                        }
+                                    }
+                                }.awaitAll()
+                            }
+                            for (idxRes in results.indices) {
+                                val res = results[idxRes] ?: continue
+                                val (gid, code, meta) = res
+                                val (_, titleMeta, sz) = chunk[idxRes]
+                                if (code == 200) {
+                                    val (fmt, fileName, sizeBytes) = meta
+                                    formatsMap[gid] = makeVariantArray(fmt, fileName, sizeBytes, sz)
+                                    probeCache.put(gid.toString(), JSONObject().apply {
+                                        put("status", 200)
+                                        put("title", titleMeta)
+                                        put("size", sz)
+                                        put("format", fmt)
+                                        put("fileName", fileName)
+                                        put("sizeBytes", sizeBytes)
+                                        put("ts", ts)
+                                    })
+                                    probeDirty = true
+                                } else if (code == 404) {
+                                    probeCache.put(gid.toString(), JSONObject().apply {
+                                        put("status", 404)
+                                        put("title", titleMeta)
+                                        put("size", sz)
+                                        put("ts", ts)
+                                    })
+                                    probeDirty = true
+                                }
+                            }
+                        }
+                        if (probeDirty) {
+                            try {
+                                probeCacheFile.writeText(probeCache.toString())
+                            } catch (_: Exception) {}
+                        }
+                    }
+                }
                 val candidateList = mutableListOf<StormWorldGameItem>()
                 val cachedGames = if (forceRefresh) emptyList() else try {
                     getCachedCatalog(context)

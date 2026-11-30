@@ -52,6 +52,7 @@
 #include "core/save_state_whitelist.h"
 
 #include "updater/update_dialog.h"
+#include "storm_switch/game/game_cache.h"
 #include "storm_switch/util/runtime_cheat_menu.h"
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -11817,9 +11818,9 @@ void MainWindow::OnGameListRemoveInstalledEntry(u64 program_id,
 
     }
 
-    Common::FS::RemoveDirRecursively(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
-
-                                     "game_list");
+    game_list->CancelPopulate();
+    GameCoverLoader::Instance().Clear();
+    QtCommon::Game::ResetMetadata(false);
 
     game_list->PopulateAsync(UISettings::values.game_dirs);
 
@@ -12835,9 +12836,9 @@ void MainWindow::InstallFilesToNAND(const QStringList& filenames) {
 
     QMessageBox::information(this, tr("Install Results"), install_results);
 
-    Common::FS::RemoveDirRecursively(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
-
-                                     "game_list");
+    game_list->CancelPopulate();
+    GameCoverLoader::Instance().Clear();
+    QtCommon::Game::ResetMetadata(false);
 
     game_list->PopulateAsync(UISettings::values.game_dirs);
 
@@ -14072,13 +14073,8 @@ void MainWindow::OnConfigure() {
 
         }
 
-        if (!Common::FS::RemoveDirRecursively(
-
-                Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list")) {
-
-            LOG_WARNING(Frontend, "Failed to remove game metadata cache files");
-
-        }
+        GameCoverLoader::Instance().Clear();
+        QtCommon::Game::ResetMetadata(false);
 
 
 
@@ -20028,16 +20024,14 @@ void MainWindow::RefreshSaveStateMenus() {
 void MainWindow::OnGameListRefresh() {
     StormGamesWorldDialog::StartBackgroundScanner();
 
-    // Resets metadata cache and reloads
-
+    // Stop background workers and cover readers before resetting metadata cache once.
+    game_list->CancelPopulate();
+    GameCoverLoader::Instance().Clear();
     QtCommon::Game::ResetMetadata(false);
 
-    game_list->RefreshGameDirectory();
-
-    game_list->RefreshExternalContent();
+    game_list->PopulateAsync(UISettings::values.game_dirs);
 
     SetFirmwareVersion();
-
 }
 
 

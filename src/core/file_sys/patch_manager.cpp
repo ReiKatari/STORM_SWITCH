@@ -12,6 +12,7 @@
 #include <cstring>
 #include <set>
 #include <sstream>
+#include <unordered_set>
 #include <fstream>
 #include <filesystem>
 
@@ -55,6 +56,10 @@ struct CachedParsedControl {
 };
 std::mutex s_parsed_control_mutex;
 std::unordered_map<u64, CachedParsedControl> s_parsed_control_cache;
+
+std::mutex s_main_build_id_mutex;
+std::unordered_map<u64, std::string> s_loaded_main_build_ids;
+std::unordered_map<u64, std::unordered_set<std::string>> s_skipped_mismatched_program_mods;
 
 constexpr u32 SINGLE_BYTE_MODULUS = 0x100;
 
@@ -442,6 +447,23 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
         exefs = update->GetExeFS();
     }
 
+    if (exefs != nullptr) {
+        if (const auto main_nso = exefs->GetFile("main")) {
+            Loader::NSOHeader header{};
+            if (main_nso->ReadObject(&header) == sizeof(header) &&
+                header.magic == Common::MakeMagic('N', 'S', 'O', '0')) {
+                const auto build_id_raw = Common::HexToString(header.build_id);
+                const auto last_nz = build_id_raw.find_last_not_of('0');
+                if (last_nz != std::string::npos) {
+                    const auto trimmed = Common::ToUpper(build_id_raw.substr(0, last_nz + 1));
+                    std::scoped_lock lock{s_main_build_id_mutex};
+                    s_loaded_main_build_ids[title_id] = fmt::format("{:0<64}", trimmed);
+                    s_skipped_mismatched_program_mods.erase(title_id & ~0x1FFFULL);
+                }
+            }
+        }
+    }
+
     // LayeredExeFS
     const auto load_dir = fs_controller.GetModificationLoadRoot(title_id);
     const auto sdmc_load_dir = fs_controller.GetSDMCModificationLoadRoot(title_id);
@@ -469,15 +491,28 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
             continue;
 
         auto exefs_dir = FindSubdirectoryCaseless(subdir, "exefs");
-        if (exefs_dir != nullptr)
-            layers.push_back(std::move(exefs_dir));
+        if (exefs_dir != nullptr) {
+            bool has_exefs_replacement = false;
+            for (const auto& file : exefs_dir->GetFiles()) {
+                if (std::find(EXEFS_FILE_NAMES.begin(), EXEFS_FILE_NAMES.end(),
+                              file->GetName()) != EXEFS_FILE_NAMES.end()) {
+                    has_exefs_replacement = true;
+                    break;
+                }
+            }
+            if (has_exefs_replacement) {
+                layers.push_back(std::move(exefs_dir));
+            }
+        }
     }
-    layers.push_back(exefs);
+    if (!layers.empty()) {
+        layers.push_back(exefs);
 
-    auto layered = LayeredVfsDirectory::MakeLayeredDirectory(std::move(layers));
-    if (layered != nullptr) {
-        LOG_INFO(Loader, "    ExeFS: LayeredExeFS patches applied successfully");
-        exefs = std::move(layered);
+        auto layered = LayeredVfsDirectory::MakeLayeredDirectory(std::move(layers));
+        if (layered != nullptr) {
+            LOG_INFO(Loader, "    ExeFS: LayeredExeFS patches applied successfully");
+            exefs = std::move(layered);
+        }
     }
 
     if (Settings::values.dump_exefs) {
@@ -986,6 +1021,63 @@ static void ApplyLayeredFS(VirtualFile& romfs, u64 title_id, ContentRecordType t
     }
     SortPatchDirsByPriority(patch_dirs, load_dir);
 
+    std::string loaded_main_build_id;
+    if (type == ContentRecordType::Program) {
+        std::scoped_lock lock{s_main_build_id_mutex};
+        if (const auto it = s_loaded_main_build_ids.find(title_id);
+            it != s_loaded_main_build_ids.end()) {
+            loaded_main_build_id = it->second;
+        }
+    }
+
+    const auto has_monolith_arh_archive = [](const VirtualDir& dir) -> bool {
+        if (dir == nullptr) {
+            return false;
+        }
+        for (const auto& file : dir->GetFiles()) {
+            if (Common::ToLower(file->GetExtension()) == "arh") {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    const auto has_version_mismatched_ips_with_arh = [&](const VirtualDir& subdir) -> bool {
+        if (loaded_main_build_id.empty()) {
+            return false;
+        }
+        const auto exefs_dir = FindSubdirectoryCaseless(subdir, "exefs");
+        if (exefs_dir == nullptr) {
+            return false;
+        }
+        bool has_ips = false;
+        bool any_matches = false;
+        for (const auto& file : exefs_dir->GetFiles()) {
+            if (Common::ToLower(file->GetExtension()) != "ips") {
+                continue;
+            }
+            has_ips = true;
+            const auto name = file->GetName();
+            const auto this_build_id =
+                Common::ToUpper(fmt::format("{:0<64}", name.substr(0, name.find('.'))));
+            if (this_build_id == loaded_main_build_id) {
+                any_matches = true;
+                break;
+            }
+        }
+        if (!has_ips || any_matches) {
+            return false;
+        }
+        return has_monolith_arh_archive(FindSubdirectoryCaseless(subdir, "romfs")) ||
+               has_monolith_arh_archive(FindSubdirectoryCaseless(subdir, "romfslite"));
+    };
+
+    const u64 base_app_tid = title_id & ~0x1FFFULL;
+    const auto mod_skip_key = [&](const VirtualDir& subdir) -> std::string {
+        return (sdmc_load_dir != nullptr && subdir == sdmc_load_dir) ? std::string{"__SDMC__"}
+                                                                      : subdir->GetName();
+    };
+
     std::vector<VirtualDir> layers;
     std::vector<VirtualDir> layers_ext;
     layers.reserve(patch_dirs.size() + 1);
@@ -993,6 +1085,35 @@ static void ApplyLayeredFS(VirtualFile& romfs, u64 title_id, ContentRecordType t
     for (const auto& subdir : patch_dirs) {
         if (std::find(disabled.cbegin(), disabled.cend(), subdir->GetName()) != disabled.cend()) {
             continue;
+        }
+        const std::string skip_key = mod_skip_key(subdir);
+        if (type == ContentRecordType::Program && has_version_mismatched_ips_with_arh(subdir)) {
+            {
+                std::scoped_lock lock{s_main_build_id_mutex};
+                s_skipped_mismatched_program_mods[base_app_tid].insert(skip_key);
+            }
+            LOG_WARNING(Loader,
+                        "Skipping version-mismatched LayeredFS mod '{}' for title {:016X}: none "
+                        "of its ExeFS IPS patches match loaded main build_id {}",
+                        subdir->GetName(), title_id, loaded_main_build_id);
+            continue;
+        }
+        if (type == ContentRecordType::Data) {
+            bool parent_skipped = false;
+            {
+                std::scoped_lock lock{s_main_build_id_mutex};
+                if (const auto it = s_skipped_mismatched_program_mods.find(base_app_tid);
+                    it != s_skipped_mismatched_program_mods.end()) {
+                    parent_skipped = it->second.contains(skip_key);
+                }
+            }
+            if (parent_skipped) {
+                LOG_WARNING(Loader,
+                            "Skipping companion DLC LayeredFS mod '{}' for DLC {:016X} "
+                            "(base program {:016X} skipped version-mismatched mod)",
+                            subdir->GetName(), title_id, base_app_tid);
+                continue;
+            }
         }
 
         auto romfs_dir = FindSubdirectoryCaseless(subdir, "romfs");
@@ -1763,6 +1884,28 @@ PatchManager::Metadata PatchManager::ParseControlNCA(const NCA& nca) const {
 
     return {std::move(nacp), icon_file};
 
+}
+
+void PatchManager::ClearControlCache() {
+    {
+        std::scoped_lock lock{s_parsed_control_mutex};
+        s_parsed_control_cache.clear();
+    }
+    {
+        std::scoped_lock lock{s_main_build_id_mutex};
+        s_loaded_main_build_ids.clear();
+        s_skipped_mismatched_program_mods.clear();
+    }
+}
+
+bool PatchManager::IsModSkippedForCurrentBuild(u64 title_id, std::string_view mod_name) {
+    const u64 base_app_tid = title_id & ~0x1FFFULL;
+    std::scoped_lock lock{s_main_build_id_mutex};
+    const auto it = s_skipped_mismatched_program_mods.find(base_app_tid);
+    if (it == s_skipped_mismatched_program_mods.end()) {
+        return false;
+    }
+    return it->second.contains(std::string{mod_name});
 }
 
 [[nodiscard]] PatchManager::Metadata PatchManager::GetMetadataFromBaseOrUpdate(Core::System& system, u64 application_id) noexcept {

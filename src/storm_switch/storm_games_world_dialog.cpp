@@ -12,6 +12,8 @@
 #include <unordered_map>
 
 #include "storm_switch/storm_catalog_cache.h"
+#include "common/fs/fs.h"
+#include "common/fs/path_util.h"
 #include "common/scm_rev.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
@@ -1193,8 +1195,23 @@ StormGamesWorldDialog::StormGamesWorldDialog(QWidget* parent)
     StartBackgroundScanner();
 }
 
+void StormGamesWorldDialog::AbortMissingGameProbes() {
+    ++probe_generation;
+    const auto replies = active_probe_replies.values();
+    active_probe_replies.clear();
+    for (QNetworkReply* r : replies) {
+        if (!r) continue;
+        disconnect(r, nullptr, nullptr, nullptr);
+        r->abort();
+        r->deleteLater();
+    }
+    pending_probe_objects.clear();
+    pending_probe_by_id.clear();
+}
+
 void StormGamesWorldDialog::CancelAllNetworkRequests() {
     is_closing = true;
+    AbortMissingGameProbes();
 
     if (formats_reply) {
         disconnect(formats_reply, nullptr, nullptr, nullptr);
@@ -2486,6 +2503,8 @@ void StormGamesWorldDialog::ApplyStormStyles() {
 
 void StormGamesWorldDialog::OnManualRefreshCatalog() {
     manual_refresh_requested = true;
+    probe_bypass_cache = true;
+    AbortMissingGameProbes();
     {
         std::lock_guard<std::mutex> lock(s_global_cache_mutex);
         s_cached_catalog_games = QJsonArray();
@@ -2498,6 +2517,7 @@ void StormGamesWorldDialog::OnManualRefreshCatalog() {
 void StormGamesWorldDialog::OnFetchCatalog() {
     status_label->setText(tr("Загрузка каталога с stormgamesworld.ru..."));
     refresh_btn->setEnabled(false);
+    AbortMissingGameProbes();
 
     if (formats_reply) {
         disconnect(formats_reply, nullptr, nullptr, nullptr);
@@ -2507,7 +2527,7 @@ void StormGamesWorldDialog::OnFetchCatalog() {
     }
     const qint64 ts = QDateTime::currentMSecsSinceEpoch();
     QNetworkRequest fmt_req(QUrl(QStringLiteral("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=%1").arg(ts)));
-    fmt_req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.10 (Windows x64)"));
+    fmt_req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.13 (Windows x64)"));
     fmt_req.setRawHeader("Cache-Control", "no-cache");
     formats_reply = network_mgr.get(fmt_req);
     connect(formats_reply, &QNetworkReply::finished, this, &StormGamesWorldDialog::OnFormatsReplyFinished);
@@ -2536,7 +2556,7 @@ void StormGamesWorldDialog::OnFormatsReplyFinished() {
 
     const qint64 ts = QDateTime::currentMSecsSinceEpoch();
     QNetworkRequest req(QUrl(QStringLiteral("https://stormgamesworld.ru/api/games/index?refresh=1&t=%1").arg(ts)));
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.10 (Windows x64)"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.13 (Windows x64)"));
     req.setRawHeader("Cache-Control", "no-cache");
 
     if (catalog_reply) {
@@ -2545,6 +2565,75 @@ void StormGamesWorldDialog::OnFormatsReplyFinished() {
     }
     catalog_reply = network_mgr.get(req);
     connect(catalog_reply, &QNetworkReply::finished, this, &StormGamesWorldDialog::OnCatalogReplyFinished);
+}
+
+QString StormGamesWorldDialog::GetProbeCacheFilePath() const {
+    const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
+    const QString cache_dir_q = QString::fromStdString(Common::FS::PathToUTF8String(cache_dir));
+    return QDir(cache_dir_q).filePath(QStringLiteral("storm_games_world_probe_cache.json"));
+}
+
+void StormGamesWorldDialog::LoadProbeCache() {
+    if (probe_cache_loaded) return;
+    probe_cache_loaded = true;
+    QFile f(GetProbeCacheFilePath());
+    if (!f.exists() || !f.open(QIODevice::ReadOnly)) return;
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    if (doc.isObject()) {
+        probe_cache_obj = doc.object();
+    }
+}
+
+void StormGamesWorldDialog::SaveProbeCache() const {
+    const QString path = GetProbeCacheFilePath();
+    QFileInfo fi(path);
+    QDir().mkpath(fi.absolutePath());
+    QFile f(path);
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(QJsonDocument(probe_cache_obj).toJson(QJsonDocument::Compact));
+        f.close();
+    }
+}
+
+static void ApplyProbedVariantToObj(QJsonObject& obj, const QString& fmt_in,
+                                    const QString& file_name, qint64 size_bytes) {
+    const QString fmt = fmt_in.isEmpty() ? QStringLiteral("nsz") : fmt_in.toLower();
+    const QString ext = QString(QLatin1Char('.') + fmt);
+    const QString existing_sz = obj[QStringLiteral("size")].toString().trimmed();
+    QString size_str = existing_sz;
+    if (size_bytes > 0 && (size_str.isEmpty() || size_str == QStringLiteral("-"))) {
+        if (size_bytes >= 1024LL * 1024LL * 1024LL) {
+            size_str = QString::number(static_cast<double>(size_bytes) / (1024.0 * 1024.0 * 1024.0), 'f', 2)
+                           .replace(QLatin1Char('.'), QLatin1Char(',')) + QStringLiteral(" ГБ");
+        } else if (size_bytes >= 1024LL * 1024LL) {
+            size_str = QString::number(static_cast<double>(size_bytes) / (1024.0 * 1024.0), 'f', 2)
+                           .replace(QLatin1Char('.'), QLatin1Char(',')) + QStringLiteral(" МБ");
+        } else {
+            const qint64 kb = (size_bytes / 1024 > 1) ? (size_bytes / 1024) : 1;
+            size_str = QString::number(kb) + QStringLiteral(" КБ");
+        }
+    }
+    QJsonObject v_obj;
+    v_obj[QStringLiteral("format")] = fmt;
+    v_obj[QStringLiteral("extension")] = ext;
+    if (!file_name.isEmpty()) v_obj[QStringLiteral("fileName")] = file_name;
+    if (size_bytes > 0) v_obj[QStringLiteral("sizeBytes")] = size_bytes;
+    if (!size_str.isEmpty()) v_obj[QStringLiteral("size")] = size_str;
+    QJsonArray v_arr;
+    v_arr.append(v_obj);
+    obj[QStringLiteral("variants")] = v_arr;
+    obj[QStringLiteral("format")] = fmt;
+    obj[QStringLiteral("extension")] = ext;
+    if (!file_name.isEmpty()) obj[QStringLiteral("fileName")] = file_name;
+    if (size_bytes > 0) obj[QStringLiteral("fileSizeBytes")] = size_bytes;
+    if (!size_str.isEmpty()) obj[QStringLiteral("size")] = size_str;
+    obj[QStringLiteral("fileExists")] = true;
+    obj[QStringLiteral("hasFile")] = true;
+}
+
+static bool IsExcludedHomebrewCatalogId(int gid) {
+    return gid == 1305 || gid == 1306 || gid == 1342 || gid == 1343 ||
+           gid == 1344 || gid == 1345 || gid == 1349;
 }
 
 void StormGamesWorldDialog::OnCatalogReplyFinished() {
@@ -2565,6 +2654,14 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
     catalog_reply->deleteLater();
     catalog_reply = nullptr;
 
+    LoadProbeCache();
+    const bool bypass_probe = probe_bypass_cache || manual_refresh_requested;
+    probe_bypass_cache = false;
+    manual_refresh_requested = false;
+    const qint64 now_ms = QDateTime::currentMSecsSinceEpoch();
+    constexpr qint64 PROBE_OK_TTL_MS = 24LL * 3600LL * 1000LL;
+    constexpr qint64 PROBE_404_TTL_MS = 6LL * 3600LL * 1000LL;
+
     auto parse_bool_val = [](const QJsonValue bitand v) -> bool {
         if (v.isBool()) return v.toBool();
         if (v.isDouble()) return v.toInt() > 0;
@@ -2575,8 +2672,11 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
         return false;
     };
 
-    // Filter incoming catalog strictly so only Nintendo Switch games with real existing files are kept
+    // Filter incoming catalog so Nintendo Switch / Switch 2 games with real downloadable files are kept.
+    // Newly added games not yet present in static switch-catalog-formats.json are verified via
+    // bounded parallel HEAD /api/games/{id}/download probes instead of being silently dropped.
     QJsonArray filtered_arr;
+    QVector<QJsonObject> candidates_to_probe;
     const QJsonDocument incoming_doc = QJsonDocument::fromJson(raw_data);
     if (incoming_doc.isArray()) {
         for (const auto bitand val : incoming_doc.array()) {
@@ -2652,13 +2752,174 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
 
             if (is_valid) {
                 filtered_arr.append(merged_obj);
+            } else if (!is_sw2 && fe && hf && sz_ok && pos_bytes && gid > 0 &&
+                       !IsExcludedHomebrewCatalogId(gid)) {
+                const QString key = QString::number(gid);
+                const QString cur_title = merged_obj[QStringLiteral("finalTitle")].toString();
+                bool handled_by_cache = false;
+                if (!bypass_probe && probe_cache_obj.contains(key)) {
+                    const QJsonObject cached = probe_cache_obj[key].toObject();
+                    const int st = cached[QStringLiteral("status")].toInt();
+                    const qint64 ts_cached = cached[QStringLiteral("ts")].toVariant().toLongLong();
+                    const bool same_meta =
+                        cached[QStringLiteral("title")].toString() == cur_title &&
+                        cached[QStringLiteral("size")].toString() == sz;
+                    if (same_meta && st == 200 && (now_ms - ts_cached) < PROBE_OK_TTL_MS) {
+                        ApplyProbedVariantToObj(
+                            merged_obj,
+                            cached[QStringLiteral("format")].toString(),
+                            cached[QStringLiteral("fileName")].toString(),
+                            cached[QStringLiteral("sizeBytes")].toVariant().toLongLong());
+                        filtered_arr.append(merged_obj);
+                        handled_by_cache = true;
+                    } else if (same_meta && st == 404 && (now_ms - ts_cached) < PROBE_404_TTL_MS) {
+                        handled_by_cache = true;
+                    }
+                }
+                if (!handled_by_cache) {
+                    candidates_to_probe.append(merged_obj);
+                }
             }
         }
     }
 
+    active_filtered_arr = filtered_arr;
     const QByteArray filtered_bytes = QJsonDocument(filtered_arr).toJson(QJsonDocument::Compact);
     ParseCatalogData(filtered_bytes);
     StormCatalogCache::Instance().SaveCache(filtered_bytes);
+    int sw1_count = 0;
+    int sw2_count = 0;
+    for (const auto bitand g : all_games) {
+        if (g.is_switch2) ++sw2_count;
+        else ++sw1_count;
+    }
+
+    if (!candidates_to_probe.isEmpty()) {
+        pending_probe_objects = std::move(candidates_to_probe);
+        pending_probe_by_id.clear();
+        for (const QJsonObject& o : pending_probe_objects) {
+            pending_probe_by_id.insert(o[QStringLiteral("id")].toInt(), o);
+        }
+        probe_newly_verified = 0;
+        probe_cache_dirty = false;
+        status_label->setText(tr("Каталог загружен (%1). Проверка новых игр (%2)...")
+            .arg(all_games.size()).arg(pending_probe_objects.size()));
+        StartMissingGameProbes();
+    } else {
+        status_label->setText(tr("Каталог обновлен. Всего игр: %1 (Nintendo Switch: %2, Switch 2: %3)")
+            .arg(all_games.size()).arg(sw1_count).arg(sw2_count));
+    }
+}
+
+void StormGamesWorldDialog::StartMissingGameProbes() {
+    ++probe_generation;
+    DispatchNextMissingProbes();
+}
+
+void StormGamesWorldDialog::DispatchNextMissingProbes() {
+    if (is_closing) return;
+    constexpr int MAX_CONCURRENT_PROBES = 8;
+    const int gen = probe_generation;
+    while (active_probe_replies.size() < MAX_CONCURRENT_PROBES && !pending_probe_objects.isEmpty()) {
+        const QJsonObject obj = pending_probe_objects.takeFirst();
+        const int gid = obj[QStringLiteral("id")].toInt();
+        QNetworkRequest req(QUrl(QStringLiteral("https://stormgamesworld.ru/api/games/%1/download").arg(gid)));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.13 (Windows x64)"));
+        req.setRawHeader("Cache-Control", "no-cache");
+        req.setTransferTimeout(8000);
+        QNetworkReply* reply = network_mgr.head(req);
+        active_probe_replies.insert(reply);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, gid, gen]() {
+            OnMissingProbeFinished(reply, gid, gen);
+        });
+    }
+    if (active_probe_replies.isEmpty() && pending_probe_objects.isEmpty()) {
+        FinalizeMissingGameProbes();
+    }
+}
+
+void StormGamesWorldDialog::OnMissingProbeFinished(QNetworkReply* reply, int gid, int generation) {
+    active_probe_replies.remove(reply);
+    if (is_closing || generation != probe_generation) {
+        if (reply) reply->deleteLater();
+        return;
+    }
+
+    const int status_code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QJsonObject base_obj = pending_probe_by_id.take(gid);
+    const QString title_meta = base_obj[QStringLiteral("finalTitle")].toString();
+    const QString size_meta = base_obj[QStringLiteral("size")].toString().trimmed();
+    const qint64 now_ms = QDateTime::currentMSecsSinceEpoch();
+
+    if (status_code == 200) {
+        QString file_name;
+        const QString disp = QString::fromUtf8(reply->rawHeader("Content-Disposition"));
+        static const QRegularExpression re_utf8(QStringLiteral(R"re(filename\*\s*=\s*UTF-8''([^;]+))re"),
+                                                QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression re_plain(QStringLiteral(R"re(filename\s*=\s*"?([^";]+)"?)re"),
+                                                 QRegularExpression::CaseInsensitiveOption);
+        if (const auto m_utf8 = re_utf8.match(disp); m_utf8.hasMatch()) {
+            file_name = QUrl::fromPercentEncoding(m_utf8.captured(1).trimmed().toUtf8());
+        } else if (const auto m_plain = re_plain.match(disp); m_plain.hasMatch()) {
+            file_name = m_plain.captured(1).trimmed();
+        }
+        QString fmt = QString::fromUtf8(reply->rawHeader("X-Format")).trimmed().remove(QLatin1Char('.')).toLower();
+        if (fmt.isEmpty() && !file_name.isEmpty()) {
+            const int dot = file_name.lastIndexOf(QLatin1Char('.'));
+            if (dot > 0) {
+                const QString ext_cand = file_name.mid(dot + 1).toLower();
+                if (ext_cand == QStringLiteral("nsz") || ext_cand == QStringLiteral("nsp") ||
+                    ext_cand == QStringLiteral("xci") || ext_cand == QStringLiteral("xcz")) {
+                    fmt = ext_cand;
+                }
+            }
+        }
+        if (fmt.isEmpty()) fmt = QStringLiteral("nsz");
+
+        bool ok_len = false;
+        qint64 size_bytes = QString::fromUtf8(reply->rawHeader("Content-Length")).trimmed().toLongLong(&ok_len);
+        if (!ok_len || size_bytes < 0) size_bytes = 0;
+
+        QJsonObject verified_obj = base_obj;
+        ApplyProbedVariantToObj(verified_obj, fmt, file_name, size_bytes);
+        active_filtered_arr.append(verified_obj);
+        ++probe_newly_verified;
+
+        QJsonObject cache_entry;
+        cache_entry[QStringLiteral("status")] = 200;
+        cache_entry[QStringLiteral("title")] = title_meta;
+        cache_entry[QStringLiteral("size")] = size_meta;
+        cache_entry[QStringLiteral("format")] = fmt;
+        cache_entry[QStringLiteral("fileName")] = file_name;
+        cache_entry[QStringLiteral("sizeBytes")] = size_bytes;
+        cache_entry[QStringLiteral("ts")] = now_ms;
+        probe_cache_obj[QString::number(gid)] = cache_entry;
+        probe_cache_dirty = true;
+    } else if (status_code == 404 || status_code == 410) {
+        QJsonObject cache_entry;
+        cache_entry[QStringLiteral("status")] = 404;
+        cache_entry[QStringLiteral("title")] = title_meta;
+        cache_entry[QStringLiteral("size")] = size_meta;
+        cache_entry[QStringLiteral("ts")] = now_ms;
+        probe_cache_obj[QString::number(gid)] = cache_entry;
+        probe_cache_dirty = true;
+    }
+
+    reply->deleteLater();
+    DispatchNextMissingProbes();
+}
+
+void StormGamesWorldDialog::FinalizeMissingGameProbes() {
+    if (is_closing) return;
+    if (probe_cache_dirty) {
+        SaveProbeCache();
+        probe_cache_dirty = false;
+    }
+    if (probe_newly_verified > 0) {
+        const QByteArray updated_bytes = QJsonDocument(active_filtered_arr).toJson(QJsonDocument::Compact);
+        ParseCatalogData(updated_bytes);
+        StormCatalogCache::Instance().SaveCache(updated_bytes);
+    }
     int sw1_count = 0;
     int sw2_count = 0;
     for (const auto bitand g : all_games) {

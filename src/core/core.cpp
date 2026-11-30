@@ -605,21 +605,33 @@ struct System::Impl {
                 Settings::values.resolution_setup.SetValue(Settings::ResolutionSetup::Res1X);
                 Settings::UpdateRescalingInfo();
             }
-            // Xenoblade Chronicles X:DE has "ru" in its NSO language table (0x0186D348) but no
-            // bdat/ru or ui/ru assets on cartridge; under Russian without an IPS redirect, the game
-            // boots to a black screen at 30 FPS. Both vanilla (English) and MOD - M. RUS (romfs/bdat/us)
-            // render properly when language_index is session-locally set to EnglishAmerican.
-            if (monolith_base_tid == 0x0100453019AA8000ULL &&
+            // Xenoblade Chronicles X:DE -> EnglishAmerican, Xenoblade Chronicles 3 -> EnglishBritish
+            // session-locally (so XC3 keeps loading bdat/gb/ for MOD - M. RUS while unmodded 3.0.0 runs English).
+            if (monolith_base_tid == 0x010074F013262000ULL &&
                 Settings::values.language_index.GetValue() == Settings::Language::Russian) {
                 Settings::values.language_index.SetGlobal(false);
+                Settings::values.language_index.SetValue(Settings::Language::EnglishBritish);
+                LOG_INFO(Core, "Xenoblade {:016X}: remapped session language Russian -> EnglishBritish",
+                         monolith_base_tid);
+            } else if (monolith_base_tid == 0x0100453019AA8000ULL &&
+                       Settings::values.language_index.GetValue() == Settings::Language::Russian) {
+                Settings::values.language_index.SetGlobal(false);
                 Settings::values.language_index.SetValue(Settings::Language::EnglishAmerican);
-                LOG_INFO(Core, "Xenoblade Chronicles X:DE: remapped session language Russian -> EnglishAmerican to prevent missing-locale black screen");
+                LOG_INFO(Core, "Xenoblade {:016X}: remapped session language Russian -> EnglishAmerican",
+                         monolith_base_tid);
             }
             Settings::values.gpu_clock.SetGlobal(false);
             Settings::values.gpu_clock.SetValue(Settings::GpuClock::Normal);
             Settings::values.cpu_clock.SetGlobal(false);
             Settings::values.cpu_clock.SetValue(Settings::CpuClock::Normal);
             LOG_INFO(Core, "Applied Monolith Soft Xenoblade safe boot profile for {:016X}", params.program_id);
+        } else if ((params.program_id & ~0xFFFULL) == 0x0400D4201C6EA000ULL &&
+                   Settings::values.language_index.GetValue() == Settings::Language::Russian) {
+            // Mario Tennis Fever [US] Switch 2 NACP reports supported_languages=0 and lacks
+            // Russian assets, causing the game to fall back to Japanese when sent "ru".
+            Settings::values.language_index.SetGlobal(false);
+            Settings::values.language_index.SetValue(Settings::Language::EnglishAmerican);
+            LOG_INFO(Core, "Mario Tennis Fever: remapped session language Russian -> EnglishAmerican to prevent Japanese fallback");
         } else if (monolith_base_tid == 0x0100FF500E34A000ULL || monolith_base_tid == 0x0100E95004038000ULL) {
             // Xenoblade Chronicles: DE & Xenoblade Chronicles 2 (Monolith Soft engine):
             // Experimental fence/async/GC/DRS toggles cause stretched black polygons and missing geometry

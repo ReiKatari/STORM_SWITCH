@@ -45,8 +45,11 @@ bool GameCoverLoader::TryGetCover(u64 program_id, int size, QPixmap* out_pixmap)
 }
 
 void GameCoverLoader::Clear() {
-    std::scoped_lock lock(m_mutex);
-    m_pending_requests.clear();
+    {
+        std::scoped_lock lock(m_mutex);
+        m_pending_requests.clear();
+    }
+    QPixmapCache::clear();
 }
 
 void GameCoverLoader::RequestCover(u64 program_id, const QString& icon_path, int size,

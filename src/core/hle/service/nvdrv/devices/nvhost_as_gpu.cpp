@@ -15,7 +15,9 @@
 #include "common/common_types.h"
 #include "common/logging.h"
 #include "core/core.h"
+#include "core/hle/kernel/k_auto_object.h"
 #include "core/hle/kernel/k_process.h"
+#include "core/memory.h"
 #include "core/hle/service/nvdrv/core/container.h"
 #include "core/hle/service/nvdrv/core/heap_mapper.h"
 #include "core/hle/service/nvdrv/core/nvmap.h"
@@ -34,6 +36,41 @@
 #include "video_core/rasterizer_interface.h"
 
 namespace Service::Nvidia::Devices {
+
+namespace {
+// Reused Switch 2 SMMU device ranges keep the host pages that backed their CPU range when
+// mapped; refresh stale pages before mapping in the GMMU so freed/remapped buffers do not
+// feed old physical memory to the GPU.
+void Nx2RefreshBacking(Tegra::MaxwellDeviceMemoryManager& smmu, Core::Memory::Memory& memory,
+                       Core::Asid asid, DAddr device_address, u64 cpu_address, u64 size) {
+    constexpr u64 PageSize = Core::Memory::YUZU_PAGESIZE;
+    constexpr uintptr_t PageMask = static_cast<uintptr_t>(PageSize - 1);
+    if ((cpu_address & (PageSize - 1)) != 0 || (device_address & (PageSize - 1)) != 0) {
+        return;
+    }
+    u64 stale_pages = 0;
+    for (u64 offset = 0; offset < size; offset += PageSize) {
+        const auto device_page =
+            reinterpret_cast<uintptr_t>(smmu.GetPointer<u8>(device_address + offset));
+        const auto cpu_page = reinterpret_cast<uintptr_t>(
+            memory.GetPointerSilent(Common::ProcessAddress{cpu_address + offset}));
+        if ((device_page & ~PageMask) != (cpu_page & ~PageMask)) {
+            ++stale_pages;
+        }
+    }
+    if (stale_pages == 0) {
+        return;
+    }
+    static std::atomic<u32> reports{};
+    if (reports.fetch_add(1, std::memory_order_relaxed) < 64) {
+        LOG_WARNING(Service_NVDRV,
+                    "Switch 2 device range {:#x} of CPU {:#x}+{:#x}: {} stale pages refreshed",
+                    device_address, cpu_address, size, stale_pages);
+    }
+    smmu.Unmap(device_address, size);
+    smmu.Map(device_address, cpu_address, size, asid, true);
+}
+} // namespace
 
 nvhost_as_gpu::nvhost_as_gpu(Core::System& system_, Module& module_, NvCore::Container& core)
     : nvdevice{system_, Type::GpuAddressSpace}, module{module_}, container{core}, nvmap{core.GetNvMapFile()}, vm{},
@@ -159,6 +196,9 @@ void nvhost_as_gpu::OnOpen(NvCore::SessionId session_id, DeviceFD fd) {
 void nvhost_as_gpu::Nx2Map(u64 gpu_address, u64 cpu_address, u64 size) {
     Tegra::MemoryManager* target_gmmu{};
     DAddr device_address{};
+    bool fresh = false;
+    std::optional<Core::Asid> asid{};
+    Kernel::KProcess* process_owner{};
     {
         std::scoped_lock lock(mutex);
         auto* session = container.GetSession(nx2_session);
@@ -182,6 +222,7 @@ void nvhost_as_gpu::Nx2Map(u64 gpu_address, u64 cpu_address, u64 size) {
                 const DAddr address = smmu.Allocate(Common::AlignUp(size, 0x20000));
                 if (address != 0) {
                     smmu.Map(address, cpu_address, size, session->asid, true);
+                    fresh = true;
                 }
                 return address;
             };
@@ -205,10 +246,22 @@ void nvhost_as_gpu::Nx2Map(u64 gpu_address, u64 cpu_address, u64 size) {
         nx2_device_ranges[{cpu_address, size}] = range;
         Nx2GpuMemoryRegistry::Get().RecordDeviceRange(cpu_address, size, device_address);
         target_gmmu = gmmu.get();
+        asid = session->asid;
+        process_owner = session->process;
     }
     // Outside `mutex`: gmmu->Map takes texture_cache lock, while GPU thread may call Nx2BackSparse.
+    auto process = (fresh || !process_owner)
+                       ? nullptr
+                       : std::make_shared<Kernel::KScopedAutoObject<Kernel::KProcess>>(
+                             system.Kernel(), process_owner);
     target_gmmu->queued_maps.Add(gpu_address, size);
-    system.GPU().RunInOrder([gmmu = target_gmmu, gpu_address, device_address, size] {
+    system.GPU().RunInOrder([gmmu = target_gmmu, &smmu = system.Host1x().MemoryManager(),
+                             process = std::move(process), asid = *asid, gpu_address, cpu_address,
+                             device_address, size] {
+        if (process && process->IsNotNull()) {
+            Nx2RefreshBacking(smmu, process->GetPointerUnsafe()->GetMemory(), asid, device_address,
+                              cpu_address, size);
+        }
         gmmu->Map(gpu_address, device_address, size, Tegra::PTEKind::PITCH, false);
         gmmu->queued_maps.Remove(gpu_address, size);
     });

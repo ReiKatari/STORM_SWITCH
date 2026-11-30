@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 #include "common/bit_field.h"
@@ -291,6 +292,7 @@ private:
     VideoCommon::FireEmblemUpscale::FrameJitter fe_upscale_jitter;
     std::unordered_map<GPUVAddr, bool> decodes_srgb;
     std::unordered_map<GPUVAddr, std::pair<u64, bool>> rejected_native_compute;
+    std::unordered_set<GPUVAddr> fe_prepass_programs;
     std::optional<GPUVAddr> indirect_compute{};
 };
 

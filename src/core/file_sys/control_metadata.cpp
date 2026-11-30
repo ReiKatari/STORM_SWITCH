@@ -199,10 +199,7 @@ bool NACP::GetUserAccountSwitchLock() const {
 }
 
 u32 NACP::GetSupportedLanguages() const {
-    u32 supported = u32(raw.supported_languages);
-    const auto lang = GetCurrentSystemLanguage();
-    supported |= (1U << static_cast<u8>(lang));
-    return supported;
+    return u32(raw.supported_languages);
 }
 
 u64 NACP::GetDeviceSaveDataSize() const {
@@ -219,16 +216,7 @@ const std::array<u8, 0x20>& NACP::GetRatingAge() const {
 
 std::vector<u8> NACP::GetRawBytes() const {
     std::vector<u8> out(sizeof(RawNACP));
-    RawNACP modified_raw = raw;
-    modified_raw.supported_languages = static_cast<SupportedLanguage>(GetSupportedLanguages());
-    const auto lang = GetCurrentSystemLanguage();
-    const auto lang_idx = static_cast<size_t>(lang);
-    if (modified_raw.titles_data_format == TitleDataFormat::Uncompressed && lang_idx < 16) {
-        if (modified_raw.language_entries.language_entries[lang_idx].application_name[0] == '\0') {
-            modified_raw.language_entries.language_entries[lang_idx] = GetLanguageEntry();
-        }
-    }
-    std::memcpy(out.data(), &modified_raw, sizeof(RawNACP));
+    std::memcpy(out.data(), &raw, sizeof(RawNACP));
     return out;
 }
 } // namespace FileSys

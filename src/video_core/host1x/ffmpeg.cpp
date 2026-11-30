@@ -173,7 +173,7 @@ Decoder::Decoder(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
         case Tegra::Host1x::NvdecCommon::VideoCodec::VP9:
             return AV_CODEC_ID_VP9;
         case Tegra::Host1x::NvdecCommon::VideoCodec::AV1:
-#ifdef AV_CODEC_ID_AV1
+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(58, 9, 100)
             return AV_CODEC_ID_AV1;
 #else
             LOG_WARNING(Service_NVDRV, "FFmpeg built without AV1 support");
@@ -195,7 +195,7 @@ Decoder::Decoder(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
         // Disabled: causes crashes in Diablo II
         // case AV_CODEC_ID_VP8:  mc_name = "vp8_mediacodec";  break;
         case AV_CODEC_ID_VP9:  mc_name = "vp9_mediacodec";  break;
-#ifdef AV_CODEC_ID_AV1
+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(58, 9, 100)
         case AV_CODEC_ID_AV1:  mc_name = "av1_mediacodec";  break;
 #endif
         default: break;

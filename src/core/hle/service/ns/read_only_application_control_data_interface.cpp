@@ -20,7 +20,9 @@
 #include "core/file_sys/vfs/vfs.h"
 #include "core/hle/kernel/k_transfer_memory.h"
 #include "core/loader/loader.h"
+#include "core/file_sys/patch_manager.h"
 #include "core/hle/service/cmif_serialization.h"
+#include "core/hle/service/filesystem/filesystem.h"
 #include "core/hle/service/ns/language.h"
 #include "core/hle/service/ns/ns_types.h"
 #include "core/hle/service/ns/ns_results.h"
@@ -274,14 +276,38 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationDesiredLanguage(
         R_THROW(Service::NS::ResultApplicationLanguageNotFound);
     }
 
-    // Check if user's desired language is supported directly, or if the game is an international
-    // release / repack / LayeredFS translation (where English is in NACP but Russian/etc. was added
-    // to RomFS or GameMaker/Unity/UE4 tables without rebuilding the NACP supported_languages bitmask).
+    // Check if user's desired language is supported directly, or if an active LayeredFS RomFS
+    // translation mod / known unflagged release (Crypt Custodian) supplies it. Otherwise fall
+    // through to Horizon's priority list so unsupported games do not fall back to Japanese.
     const auto desired_flag = GetSupportedLanguageFlag(*application_language);
-    constexpr u32 english_flags = (1U << static_cast<u32>(ApplicationLanguage::AmericanEnglish)) |
-                                  (1U << static_cast<u32>(ApplicationLanguage::BritishEnglish));
+    const u64 prog_id = Settings::GetCurrentProgramID();
+    const u64 base_tid = prog_id & ~0xFFFULL;
+    const bool is_english_variant =
+        *application_language == ApplicationLanguage::AmericanEnglish ||
+        *application_language == ApplicationLanguage::BritishEnglish;
+    bool has_romfs_mod = false;
+    if (prog_id != 0 && !is_english_variant) {
+        if (const auto load_dir = system.GetFileSystemController().GetModificationLoadRoot(prog_id)) {
+            const auto& disabled = Settings::values.disabled_addons[prog_id];
+            for (const auto& subdir : load_dir->GetSubdirectories()) {
+                if (std::find(disabled.cbegin(), disabled.cend(), subdir->GetName()) !=
+                    disabled.cend()) {
+                    continue;
+                }
+                if (FileSys::PatchManager::IsModSkippedForCurrentBuild(prog_id, subdir->GetName())) {
+                    continue;
+                }
+                if (subdir->GetSubdirectory("romfs") != nullptr ||
+                    subdir->GetSubdirectory("romfslite") != nullptr) {
+                    has_romfs_mod = true;
+                    break;
+                }
+            }
+        }
+    }
+    const bool known_unflagged_rus = (base_tid == 0x0100A4601ECA8000ULL);
     if (supported_languages == 0 || (supported_languages & desired_flag) == desired_flag ||
-        (supported_languages & english_flags) != 0) {
+        has_romfs_mod || known_unflagged_rus) {
         *out_desired_language = *application_language;
         LOG_DEBUG(Service_NS, "Using user configured application language: {}", *application_language);
         R_SUCCEED();

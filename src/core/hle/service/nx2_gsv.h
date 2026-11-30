@@ -7,6 +7,7 @@
 #include <limits>
 #include "common/scratch_buffer.h"
 #include "video_core/gpu.h"
+#include "video_core/textures/decoders.h"
 #include <array>
 #include <bit>
 #include <thread>
@@ -1183,6 +1184,8 @@ struct Nx2NativeObjects {
         u64 offset{}; // into its memory (images of a decoder pool share one)
         bool window_pool{};
         bool decoder{}; // a video decoder output image (gsv 911)
+        bool gpu_read{};
+        bool pitch_frame{};
     };
     std::mutex mutex;
     std::map<u32, Memory> memories;
@@ -2563,16 +2566,42 @@ private:
             return {width, height};
         }
         DumpFrame(bytes, layout, width, height);
+        // Writes decoded RGBA/NV12 frame across full padded layout and converts GPU-read images to
+        // native block-linear layout when accessed via gsv 426/428.
         auto& gpu = system.GPU();
-        const u64 luma_size = layout.pitch * height;
-        const u64 chroma_size = layout.format == Tegra::Host1x::Nx2PictureFormat::Nv12
-                                    ? layout.pitch * ((height + 1) / 2)
+        const u64 luma_size = std::min<u64>(layout.chroma_offset, layout.size);
+        const u64 chroma_size = layout.format == Tegra::Host1x::Nx2PictureFormat::Nv12 &&
+                                        layout.chroma_offset < layout.size
+                                    ? layout.size - layout.chroma_offset
                                     : 0;
+        bool block_linear = false;
+        {
+            std::scoped_lock lk{m_objects->mutex};
+            if (const auto image = m_objects->images.find(image_id);
+                image != m_objects->images.end()) {
+                block_linear = image->second.gpu_read &&
+                               layout.format != Tegra::Host1x::Nx2PictureFormat::Nv12;
+                image->second.pitch_frame =
+                    !block_linear && layout.format != Tegra::Host1x::Nx2PictureFormat::Nv12;
+            }
+        }
+        auto payload = std::make_shared<std::vector<u8>>();
+        if (block_linear) {
+            if (layout.format == Tegra::Host1x::Nx2PictureFormat::Bgra8) {
+                for (size_t i = 0; i + 3 < bytes.size(); i += 4) {
+                    std::swap(bytes[i], bytes[i + 2]);
+                }
+            }
+            payload->resize(layout.size);
+            Tegra::Texture::SwizzleTexture(*payload, bytes, 4, static_cast<u32>(layout.pitch / 4),
+                                           layout.height, 1, 4, 0, 1, true);
+        } else {
+            *payload = bytes;
+        }
         // Serialize the guest DRAM write + GPU texture cache invalidation onto the GPU thread so
         // TextureCache::UploadImageContents can never read a partially overwritten frame mid-upload.
-        auto payload = std::make_shared<std::vector<u8>>(bytes);
         const u64 fence = gpu.RunOnGpuThread([&system = this->system, payload = std::move(payload),
-                                              address, layout, luma_size, chroma_size]() {
+                                              address, layout, luma_size, chroma_size, block_linear]() {
             if (!system.IsPoweredOn() || system.ApplicationProcess() == nullptr) {
                 return;
             }
@@ -2598,9 +2627,10 @@ private:
                     rem -= chunk;
                 }
             };
-            memory.WriteBlockUnsafe(address, payload->data(), luma_size);
-            invalidate_gpu_range(address, luma_size);
-            if (chroma_size > 0) {
+            const u64 write_size = block_linear ? payload->size() : luma_size;
+            memory.WriteBlockUnsafe(address, payload->data(), write_size);
+            invalidate_gpu_range(address, write_size);
+            if (!block_linear && chroma_size > 0) {
                 memory.WriteBlockUnsafe(address + layout.chroma_offset,
                                         payload->data() + layout.chroma_offset, chroma_size);
                 invalidate_gpu_range(address + layout.chroma_offset, chroma_size);
@@ -3152,6 +3182,8 @@ private:
         std::array<u32, 16> preference{};
         u64 image_offset = 0;
         u64 memory_address = 0;
+        u64 relayout_address = 0;
+        bool is_decoder = false;
         {
             std::scoped_lock lk{m_objects->mutex};
             auto it = m_objects->images.upper_bound(handle);
@@ -3159,13 +3191,48 @@ private:
                 --it;
                 if (handle - it->first < it->second.count) {
                     preference = it->second.preference;
+                    is_decoder = it->second.decoder;
                     image_offset =
                         it->second.decoder ? it->second.offset : (handle - it->first) * it->second.size;
                     if (const auto memory = m_objects->memories.find(it->second.memory);
                         memory != m_objects->memories.end()) {
                         memory_address = memory->second.address;
                     }
+                    if (is_decoder) {
+                        it->second.gpu_read = true;
+                        if (std::exchange(it->second.pitch_frame, false) && memory_address != 0) {
+                            relayout_address = memory_address + image_offset;
+                        }
+                    }
                 }
+            }
+        }
+        if (relayout_address != 0) {
+            const auto dec_layout = Nx2CalculateDecoderImageLayout(preference.data());
+            if (dec_layout.format != Tegra::Host1x::Nx2PictureFormat::Nv12 &&
+                system.ApplicationProcess() != nullptr) {
+                auto& gpu_ref = system.GPU();
+                const u64 fence = gpu_ref.RunOnGpuThread([&system = this->system, relayout_address,
+                                                          dec_layout]() {
+                    if (!system.IsPoweredOn() || system.ApplicationProcess() == nullptr) {
+                        return;
+                    }
+                    auto& memory = system.ApplicationMemory();
+                    std::vector<u8> linear(dec_layout.size);
+                    memory.ReadBlockUnsafe(relayout_address, linear.data(), linear.size());
+                    if (dec_layout.format == Tegra::Host1x::Nx2PictureFormat::Bgra8) {
+                        for (size_t i = 0; i + 3 < linear.size(); i += 4) {
+                            std::swap(linear[i], linear[i + 2]);
+                        }
+                    }
+                    std::vector<u8> tiled(dec_layout.size);
+                    Tegra::Texture::SwizzleTexture(tiled, linear, 4,
+                                                   static_cast<u32>(dec_layout.pitch / 4),
+                                                   dec_layout.height, 1, 4, 0, 1, true);
+                    memory.WriteBlockUnsafe(relayout_address, tiled.data(), tiled.size());
+                    system.GPU().InvalidateGPUCache();
+                });
+                gpu_ref.WaitForSyncOperation(fence);
             }
         }
         const auto layout = Nx2CalculateImageLayout(preference.data());
@@ -3184,9 +3251,12 @@ private:
         desc[8] = 1;
         desc[9] = 1;
         desc[11] = static_cast<u32>(layout.size);
-        LOG_WARNING(Service, "(STUBBED) nx2:gsv {} handle={} {}x{} size={:#x} gpu={:#x}",
-                    ctx.GetCommand(), handle, layout.width, layout.height, layout.size,
-                    gpu_address);
+        static std::atomic<u32> query_native_warns{0};
+        if (query_native_warns.fetch_add(1, std::memory_order_relaxed) < 32) {
+            LOG_WARNING(Service, "(STUBBED) nx2:gsv {} handle={} {}x{} size={:#x} gpu={:#x}",
+                        ctx.GetCommand(), handle, layout.width, layout.height, layout.size,
+                        gpu_address);
+        }
         IPC::ResponseBuilder rb{ctx, static_cast<u32>(2 + words.size())};
         rb.PushRaw<u32>(ResultSuccess.raw);
         for (const u32 w : words) {

@@ -126,8 +126,11 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
                 [&](u32 address) { return address < native_registers.size() ? native_registers[address] : 0U; },
                 emit);
             if (!result.success) {
-                LOG_WARNING(HW_GPU, "Native compute MME (JIT) skipped: start={:#x}, pc={:#x}, consumed={}/{}, error={}",
-                            start, result.pc, result.consumed, native_parameters.size(), result.error);
+                static u32 mme_jit_warns{};
+                if (mme_jit_warns++ < 16) {
+                    LOG_WARNING(HW_GPU, "Native compute MME (JIT) skipped: start={:#x}, pc={:#x}, consumed={}/{}, error={}",
+                                start, result.pc, result.consumed, native_parameters.size(), result.error);
+                }
             }
             native_parameters.clear();
             return true;
@@ -143,9 +146,12 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
                 std::ofstream dump("native-compute-mme.bin", std::ios::binary);
                 dump.write(reinterpret_cast<const char*>(native_macro->native_code.data()), sizeof(native_macro->native_code));
             }
-            LOG_WARNING(HW_GPU, "Native compute MME skipped: start={:#x}, pc={:#x}, consumed={}/{}, error={}, parameters={:08x}",
-                native_macro_positions[entry], result.pc, result.consumed, native_parameters.size(), result.error,
-                fmt::join(native_parameters, ","));
+            static u32 mme_interp_warns{};
+            if (mme_interp_warns++ < 16) {
+                LOG_WARNING(HW_GPU, "Native compute MME skipped: start={:#x}, pc={:#x}, consumed={}/{}, error={}, parameters={:08x}",
+                    native_macro_positions[entry], result.pc, result.consumed, native_parameters.size(), result.error,
+                    fmt::join(native_parameters, ","));
+            }
         }
         native_parameters.clear();
         return true;
@@ -281,7 +287,10 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
             LOG_DEBUG(HW_GPU, "Native QMD control action={:#x}, QMD={:#x}", argument, qmd_address);
             return true;
         }
-        LOG_WARNING(HW_GPU, "Native QMD skipped: {}", error);
+        static u32 native_qmd_warns{};
+        if (native_qmd_warns++ < 16) {
+            LOG_WARNING(HW_GPU, "Native QMD skipped: {}", error);
+        }
         static const bool native_draw_diag_skip = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
         if (native_draw_diag_skip) [[unlikely]] {
             std::array<u32, 128> qmd{};
@@ -418,6 +427,11 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
             : 0ULL;
     if (const auto it = rejected_native_compute.find(program_addr);
         it != rejected_native_compute.end() && it->second.first == program_hdr) {
+        if (fe_prepass_programs.contains(program_addr)) {
+            CaptureFireEmblemJitter();
+            RememberDlssMotionVectors();
+            return true;
+        }
         if (it->second.second) {
             UpscaleInsteadOfNativeProgram();
         } else {
@@ -481,6 +495,9 @@ void KeplerCompute::RememberDlssMotionVectors() {
 }
 
 void KeplerCompute::CaptureFireEmblemJitter() {
+    if (const GPUVAddr cur_prog = regs.code_loc.Address(); cur_prog != 0) {
+        fe_prepass_programs.insert(cur_prog);
+    }
     (void)fe_upscale_jitter.Take();
     const auto& cbuf = launch_description.const_buffer_config[0];
     const GPUVAddr address = (GPUVAddr{cbuf.address_high.Value()} << 32) | cbuf.address_low;
@@ -772,9 +789,12 @@ void KeplerCompute::ProcessLaunch() {
         rasterizer->DispatchCompute();
     } catch (const VideoCommon::FireEmblemUpscale::DispatchReplaced&) {
     } catch (const Shader::Exception& error) {
-        LOG_ERROR(HW_GPU, "Legacy compute launch rejected at program {:#x} (QMD {:#x}): {}",
-                  regs.code_loc.Address() + launch_description.program_start, launch_desc_loc,
-                  error.what());
+        static u32 legacy_comp_errs{};
+        if (legacy_comp_errs++ < 16) {
+            LOG_ERROR(HW_GPU, "Legacy compute launch rejected at program {:#x} (QMD {:#x}): {}",
+                      regs.code_loc.Address() + launch_description.program_start, launch_desc_loc,
+                      error.what());
+        }
     }
 }
 

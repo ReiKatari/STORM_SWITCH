@@ -59,6 +59,9 @@ public:
         stop_requested.store(true);
     }
 
+    /// Clears the process-wide in-memory game list metadata cache.
+    static void ClearMemoryCache();
+
 public:
     /**
      * Synchronously processes any events queued by the worker.

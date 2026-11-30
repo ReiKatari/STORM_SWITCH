@@ -138,7 +138,9 @@ bool GameListModel::LoadFromCache(const QVector<UISettings::GameDir>& game_dirs)
         }
 
         const QString file_type = obj.value(QStringLiteral("type")).toString();
-        const std::string dedup_key = BuildGameListDedupKey(program_id, file_type.toStdString(), qpath.toStdString());
+        const QString version = obj.value(QStringLiteral("version")).toString();
+        const std::string dedup_key = BuildGameListDedupKey(
+            program_id, file_type.toStdString(), qpath.toStdString(), version.toStdString());
         if (seen_keys.contains(dedup_key)) {
             continue;
         }
@@ -147,7 +149,6 @@ bool GameListModel::LoadFromCache(const QVector<UISettings::GameDir>& game_dirs)
         const u64 file_size = static_cast<u64>(obj.value(QStringLiteral("size")).toVariant().toULongLong());
         const std::string name = obj.value(QStringLiteral("name")).toString().toStdString();
         const QString patches = obj.value(QStringLiteral("patches")).toString();
-        const QString version = obj.value(QStringLiteral("version")).toString();
         const QString addons = obj.value(QStringLiteral("addons")).toString();
 
         const auto entry = MakeCachedGameListEntry(qpath.toStdString(), name, file_size, {}, file_type,

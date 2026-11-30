@@ -206,11 +206,21 @@ void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& rend
             Settings::values.resolution_setup.SetValue(Settings::ResolutionSetup::Res1X);
             Settings::UpdateRescalingInfo();
         }
-        if ((program_id == 0x0100453019AA8000ULL || base_tid == 0x0100453019AA8000ULL) &&
+        if ((program_id == 0x010074F013262000ULL || base_tid == 0x010074F013262000ULL) &&
             Settings::values.language_index.GetValue() == Settings::Language::Russian) {
+            Settings::values.language_index.SetGlobal(false);
+            Settings::values.language_index.SetValue(Settings::Language::EnglishBritish);
+        } else if ((program_id == 0x0100453019AA8000ULL || base_tid == 0x0100453019AA8000ULL) &&
+                   Settings::values.language_index.GetValue() == Settings::Language::Russian) {
             Settings::values.language_index.SetGlobal(false);
             Settings::values.language_index.SetValue(Settings::Language::EnglishAmerican);
         }
+    }
+
+    if ((program_id == 0x0400D4201C6EA000ULL || base_tid == 0x0400D4201C6EA000ULL) &&
+        Settings::values.language_index.GetValue() == Settings::Language::Russian) {
+        Settings::values.language_index.SetGlobal(false);
+        Settings::values.language_index.SetValue(Settings::Language::EnglishAmerican);
     }
 
     if (program_id == 0x0100FF500E34A000ULL || base_tid == 0x0100FF500E34A000ULL ||

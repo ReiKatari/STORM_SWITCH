@@ -457,6 +457,24 @@ struct CachedGameEntry {
 static std::mutex s_mem_cache_mutex;
 static std::unordered_map<std::string, CachedGameEntry> s_mem_cache;
 
+void GameListWorker::ClearMemoryCache() {
+    std::scoped_lock lk(s_mem_cache_mutex);
+    s_mem_cache.clear();
+}
+
+static bool HasCachedCoverOnDisk(const std::filesystem::path& cache_dir_base, u64 program_id) {
+    if (program_id == 0) {
+        return true;
+    }
+    std::error_code ec;
+    const auto thumb = cache_dir_base / "icons" / fmt::format("{:016X}.png", program_id);
+    if (std::filesystem::exists(thumb, ec) && std::filesystem::file_size(thumb, ec) > 0) {
+        return true;
+    }
+    const auto raw = cache_dir_base / fmt::format("{:016X}.jpeg", program_id);
+    return std::filesystem::exists(raw, ec) && std::filesystem::file_size(raw, ec) > 0;
+}
+
 static u64 GetGameModsMtime(u64 program_id) {
     if (program_id == 0) return 0;
     const auto load_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) /
@@ -623,27 +641,51 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
 
         // 1. In-memory cache hit
         bool handled_installed = false;
-        {
+        const auto cache_dir_base =
+            Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list";
+        if (UISettings::values.cache_game_list) {
             std::scoped_lock lk(s_mem_cache_mutex);
             const auto it = s_mem_cache.find(full_path);
             if (it != s_mem_cache.end()) {
                 const auto& mem_entry = it->second;
-                if (!mem_entry.is_bootable) {
-                    continue; // Negative cache hit!
-                }
-                if (mem_entry.program_id != 0 && (mem_entry.program_id & 0xFFF) == 0) {
-                    const std::string dedup_key = BuildGameListDedupKey(mem_entry.program_id, mem_entry.file_type_string, full_path);
-                    if (!emitted_entries.contains(full_path) && !emitted_entries.contains(dedup_key)) {
-                        installed_batch.push_back(MakeCachedGameListEntry(
-                            full_path, mem_entry.name, file_sz, mem_entry.icon,
-                            QString::fromStdString(mem_entry.file_type_string), mem_entry.program_id,
-                            play_time_manager, QString::fromStdString(mem_entry.patch_versions),
-                            QString::fromStdString(mem_entry.file_version),
-                            QString::fromStdString(mem_entry.addons_text)));
-                        emitted_entries.insert(full_path);
-                        emitted_entries.insert(dedup_key);
+                const bool cover_missing = mem_entry.is_bootable && mem_entry.program_id != 0 &&
+                                           mem_entry.icon.empty() &&
+                                           !HasCachedCoverOnDisk(cache_dir_base, mem_entry.program_id);
+                if (!cover_missing) {
+                    if (!mem_entry.is_bootable) {
+                        handled_installed = true;
+                    } else if (mem_entry.program_id != 0 && (mem_entry.program_id & 0xFFF) == 0) {
+                        const std::string dedup_key = BuildGameListDedupKey(
+                            mem_entry.program_id, mem_entry.file_type_string, full_path,
+                            mem_entry.file_version);
+                        if (!emitted_entries.contains(full_path) &&
+                            !emitted_entries.contains(dedup_key)) {
+                            installed_batch.push_back(MakeCachedGameListEntry(
+                                full_path, mem_entry.name, file_sz, mem_entry.icon,
+                                QString::fromStdString(mem_entry.file_type_string),
+                                mem_entry.program_id, play_time_manager,
+                                QString::fromStdString(mem_entry.patch_versions),
+                                QString::fromStdString(mem_entry.file_version),
+                                QString::fromStdString(mem_entry.addons_text)));
+                            emitted_entries.insert(full_path);
+                            emitted_entries.insert(dedup_key);
+                        }
+                        if (!metadata_cache.contains(full_path)) {
+                            CachedGameMetadata meta;
+                            meta.file_size = mem_entry.file_size;
+                            meta.mtime = mem_entry.mtime;
+                            meta.program_id = mem_entry.program_id;
+                            meta.name = mem_entry.name;
+                            meta.file_type_string = mem_entry.file_type_string;
+                            meta.patch_versions = mem_entry.patch_versions;
+                            meta.file_version = mem_entry.file_version;
+                            meta.addons_text = mem_entry.addons_text;
+                            meta.is_bootable = true;
+                            metadata_cache[full_path] = std::move(meta);
+                            metadata_cache_dirty = true;
+                        }
+                        handled_installed = true;
                     }
-                    handled_installed = true;
                 }
             }
         }
@@ -669,7 +711,8 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
                 continue; // SKIP in O(1)!
             }
 
-            const std::string dedup_key = BuildGameListDedupKey(cached.program_id, cached.file_type_string, full_path);
+            const std::string dedup_key = BuildGameListDedupKey(
+                cached.program_id, cached.file_type_string, full_path, cached.file_version);
             if (!emitted_entries.contains(full_path) && !emitted_entries.contains(dedup_key) &&
                 cached.program_id != 0 && (cached.program_id & 0xFFF) == 0) {
                 std::vector<u8> icon_bytes;
@@ -788,7 +831,8 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
             s_mem_cache[full_path] = std::move(me);
         }
 
-        const std::string dedup_key = BuildGameListDedupKey(program_id, ftype.toStdString(), full_path);
+        const std::string dedup_key =
+            BuildGameListDedupKey(program_id, ftype.toStdString(), full_path, fvers.toStdString());
         if (!emitted_entries.contains(full_path) && !emitted_entries.contains(dedup_key)) {
             installed_batch.push_back(entry);
             emitted_entries.insert(full_path);
@@ -1026,31 +1070,55 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
 
         // 1. Ultra-fast in-memory cache hit (< 0.001 ms, 0 disk I/O, no JSON parsing, no Base64/JPEG decoding)
         bool handled_by_mem = false;
-        {
+        if (UISettings::values.cache_game_list) {
             std::scoped_lock lk(s_mem_cache_mutex);
             const auto it = s_mem_cache.find(file_info.physical_name);
             if (it != s_mem_cache.end()) {
                 const auto& mem_entry = it->second;
-                if (mem_entry.file_size == file_info.file_sz && mem_entry.mtime == file_info.mtime_val) {
+                if (mem_entry.file_size == file_info.file_sz &&
+                    mem_entry.mtime == file_info.mtime_val) {
                     const u64 cur_mods_mtime = GetGameModsMtime(mem_entry.program_id);
-                    if (mem_entry.mods_mtime == cur_mods_mtime) {
+                    const bool cover_missing =
+                        mem_entry.is_bootable && mem_entry.program_id != 0 &&
+                        mem_entry.icon.empty() &&
+                        !HasCachedCoverOnDisk(cache_dir_base, mem_entry.program_id);
+                    if (mem_entry.mods_mtime == cur_mods_mtime && !cover_missing) {
                         handled_by_mem = true;
                         if (!mem_entry.is_bootable) {
                             if (Settings::values.ext_content_from_game_dirs.GetValue()) {
                                 deferred_provider_files.push_back(file_info.physical_name);
                             }
                         } else {
-                            const std::string dedup_key = BuildGameListDedupKey(mem_entry.program_id, mem_entry.file_type_string, file_info.physical_name);
-                            if (!emitted_entries.contains(file_info.physical_name) && !emitted_entries.contains(dedup_key) &&
-                                mem_entry.program_id != 0 && (mem_entry.program_id & 0xFFF) == 0) {
+                            const std::string dedup_key = BuildGameListDedupKey(
+                                mem_entry.program_id, mem_entry.file_type_string,
+                                file_info.physical_name, mem_entry.file_version);
+                            if (!emitted_entries.contains(file_info.physical_name) &&
+                                !emitted_entries.contains(dedup_key) && mem_entry.program_id != 0 &&
+                                (mem_entry.program_id & 0xFFF) == 0) {
                                 cached_batch.push_back(MakeCachedGameListEntry(
-                                    file_info.physical_name, mem_entry.name, mem_entry.file_size, mem_entry.icon,
-                                    QString::fromStdString(mem_entry.file_type_string), mem_entry.program_id,
-                                    play_time_manager, QString::fromStdString(mem_entry.patch_versions),
+                                    file_info.physical_name, mem_entry.name, mem_entry.file_size,
+                                    mem_entry.icon,
+                                    QString::fromStdString(mem_entry.file_type_string),
+                                    mem_entry.program_id, play_time_manager,
+                                    QString::fromStdString(mem_entry.patch_versions),
                                     QString::fromStdString(mem_entry.file_version),
                                     QString::fromStdString(mem_entry.addons_text)));
                                 emitted_entries.insert(file_info.physical_name);
                                 emitted_entries.insert(dedup_key);
+                            }
+                            if (!metadata_cache.contains(file_info.physical_name)) {
+                                CachedGameMetadata meta;
+                                meta.file_size = mem_entry.file_size;
+                                meta.mtime = mem_entry.mtime;
+                                meta.program_id = mem_entry.program_id;
+                                meta.name = mem_entry.name;
+                                meta.file_type_string = mem_entry.file_type_string;
+                                meta.patch_versions = mem_entry.patch_versions;
+                                meta.file_version = mem_entry.file_version;
+                                meta.addons_text = mem_entry.addons_text;
+                                meta.is_bootable = true;
+                                metadata_cache[file_info.physical_name] = std::move(meta);
+                                metadata_cache_dirty = true;
                             }
                         }
                     }
@@ -1066,6 +1134,12 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
         if (cache_it != metadata_cache.end() && cache_it->second.file_size == file_info.file_sz &&
             cache_it->second.mtime == file_info.mtime_val) {
             const auto& cached = cache_it->second;
+            const bool cover_missing = cached.is_bootable && cached.program_id != 0 &&
+                                       !HasCachedCoverOnDisk(cache_dir_base, cached.program_id);
+            if (cover_missing) {
+                uncached_files.push_back(file_info);
+                continue;
+            }
             if (!cached.is_bootable) {
                 if (Settings::values.ext_content_from_game_dirs.GetValue()) {
                     deferred_provider_files.push_back(file_info.physical_name);
@@ -1080,7 +1154,9 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                 continue;
             }
 
-            const std::string dedup_key = BuildGameListDedupKey(cached.program_id, cached.file_type_string, file_info.physical_name);
+            const std::string dedup_key = BuildGameListDedupKey(
+                cached.program_id, cached.file_type_string, file_info.physical_name,
+                cached.file_version);
             if (!emitted_entries.contains(file_info.physical_name) && !emitted_entries.contains(dedup_key) &&
                 cached.program_id != 0 && (cached.program_id & 0xFFF) == 0) {
                 // Do NOT synchronously open/read jpeg here - thumbnails are loaded lazily & async
@@ -1381,7 +1457,8 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                     std::scoped_lock lk(s_mem_cache_mutex);
                     s_mem_cache[file_info.physical_name] = std::move(me);
                 }
-                const std::string dedup_key = BuildGameListDedupKey(id, file_type_str.toStdString(), file_info.physical_name);
+                const std::string dedup_key = BuildGameListDedupKey(
+                    id, file_type_str.toStdString(), file_info.physical_name, fv_str.toStdString());
                 const bool already_emitted = emitted_entries.contains(file_info.physical_name) || emitted_entries.contains(dedup_key);
                 emitted_entries.insert(file_info.physical_name);
                 emitted_entries.insert(dedup_key);

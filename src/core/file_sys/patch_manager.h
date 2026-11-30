@@ -107,6 +107,12 @@ public:
     // Version of GetControlMetadata that takes an arbitrary NCA
     [[nodiscard]] Metadata ParseControlNCA(const NCA& nca) const;
 
+    /// @brief Clears cached parsed control NCA metadata and loaded NSO build IDs.
+    static void ClearControlCache();
+
+    /// @brief Returns true if a LayeredFS mod was skipped for the currently loaded main build ID.
+    [[nodiscard]] static bool IsModSkippedForCurrentBuild(u64 title_id, std::string_view mod_name);
+
     /// @brief Gets NACP metadata (accounting for any patches or updates)
     [[nodiscard]] static PatchManager::Metadata GetMetadataFromBaseOrUpdate(Core::System& system, u64 application_id) noexcept;
 

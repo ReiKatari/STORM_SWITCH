@@ -5,14 +5,17 @@
 
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
+#include "core/file_sys/patch_manager.h"
 #include "core/file_sys/savedata_factory.h"
 #include "core/hle/service/am/am_types.h"
 #include "frontend_common/content_manager.h"
 #include "qt_common/abstract/frontend.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/game_list/worker.h"
 #include "qt_common/qt_common.h"
 
 #include <QDesktopServices>
+#include <QPixmapCache>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -343,6 +346,10 @@ void RemoveCacheStorage(u64 program_id) {
 // Metadata //
 void ResetMetadata(bool show_message) {
     const QString title = tr("Reset Metadata Cache");
+
+    GameListWorker::ClearMemoryCache();
+    FileSys::PatchManager::ClearControlCache();
+    QPixmapCache::clear();
 
     if (!Common::FS::Exists(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
                             "game_list/")) {

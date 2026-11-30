@@ -11,8 +11,13 @@
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QSet>
+#include <QVector>
 
 #include "common/common_types.h"
 
@@ -144,6 +149,14 @@ private:
     void LoadCover(const StormWorldGame bitand game);
     void TryNextCoverCandidate();
     void CancelAllNetworkRequests();
+    void AbortMissingGameProbes();
+    void StartMissingGameProbes();
+    void DispatchNextMissingProbes();
+    void OnMissingProbeFinished(QNetworkReply* reply, int gid, int generation);
+    void FinalizeMissingGameProbes();
+    QString GetProbeCacheFilePath() const;
+    void LoadProbeCache();
+    void SaveProbeCache() const;
     bool IsGameQueued(int game_id) const;
     int QueuePosition(int game_id) const;
     void RemoveFromQueue(int game_id);
@@ -175,6 +188,16 @@ private:
     QNetworkReply* catalog_reply{nullptr};
     QHash<int, QJsonArray> cloud_formats_map;
     bool manual_refresh_requested{false};
+    bool probe_bypass_cache{false};
+    bool probe_cache_loaded{false};
+    bool probe_cache_dirty{false};
+    QJsonObject probe_cache_obj;
+    QJsonArray active_filtered_arr;
+    QVector<QJsonObject> pending_probe_objects;
+    QHash<int, QJsonObject> pending_probe_by_id;
+    QSet<QNetworkReply*> active_probe_replies;
+    int probe_generation{0};
+    int probe_newly_verified{0};
     QNetworkReply* details_reply{nullptr};
     QNetworkReply* head_reply{nullptr};
     QNetworkReply* download_reply{nullptr};

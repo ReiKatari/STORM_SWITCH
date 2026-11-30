@@ -7,6 +7,7 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <limits>
 #include <optional>
@@ -16,6 +17,8 @@
 #include "common/alignment.h"
 #include "common/settings.h"
 #include "common/slot_vector.h"
+#include "video_core/memory_manager.h"
+#include "video_core/nx2.h"
 #include "video_core/control/channel_state.h"
 #include "video_core/dirty_flags.h"
 #include "video_core/engines/kepler_compute.h"
@@ -1262,8 +1265,6 @@ bool TextureCache<P>::TemporalUpscale(const Tegra::Engines::Fermi2D::Surface& ds
                                   static_cast<f32>(1 << resolution.down_shift);
                 jitter[0] *= scale;
                 jitter[1] *= scale;
-            } else if (True(dst_image.flags & ImageFlagBits::Rescaled)) {
-                return false;
             }
         }
         const auto view = [&](ImageId id, const Tegra::Engines::Fermi2D::Surface& surface,
@@ -1771,6 +1772,11 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
 
     TrackImage(image, image_id);
 
+    if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
+        runtime.TransitionImageLayout(image);
+        return;
+    }
+
     if (image.info.num_samples > 1 && !runtime.CanUploadMSAA()) {
         LOG_WARNING(HW_GPU, "MSAA image uploads are not implemented");
         runtime.TransitionImageLayout(image);
@@ -1848,8 +1854,11 @@ ImageViewId TextureCache<P>::CreateImageView(const TICEntry& raw_config) {
     ImageBase& image = slot_images[image_id];
     const std::optional<SubresourceBase> found_base = image.TryFindBase(config.Address());
     if (!found_base) {
-        LOG_WARNING(HW_GPU, "No subresource of image {:#x} at {:#x}, dropping the view",
-                    image.gpu_addr, config.Address());
+        static std::atomic<u32> no_subresource_warns{0};
+        if (no_subresource_warns.fetch_add(1, std::memory_order_relaxed) < 16) {
+            LOG_WARNING(HW_GPU, "No subresource of image {:#x} at {:#x}, dropping the view",
+                        image.gpu_addr, config.Address());
+        }
         return NULL_IMAGE_VIEW_ID;
     }
     const SubresourceBase base = *found_base;
@@ -2024,7 +2033,7 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
     if (False(image.flags & ImageFlagBits::Converted)) {
         LOG_WARNING(HW_GPU, "Async decode called on unconverted image");
     }
-    LOG_INFO(HW_GPU, "Queuing async texture decode");
+    LOG_DEBUG(HW_GPU, "Queuing async texture decode");
 
     image.flags |= ImageFlagBits::IsDecoding;
     auto decode = std::make_unique<AsyncDecodeContext>();
@@ -2309,9 +2318,13 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
     if (can_rescale) {
         for (const auto& copy : join_copies_to_do) {
             Image& sibling = slot_images[copy.id];
-            ScaleUp(sibling);
+            if (!ScaleUp(sibling)) {
+                can_rescale = false;
+                break;
+            }
         }
-    } else {
+    }
+    if (!can_rescale) {
         for (const auto& copy : join_copies_to_do) {
             Image& sibling = slot_images[copy.id];
             ScaleDown(sibling);
@@ -2359,9 +2372,11 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
     // TODO: Only upload what we need
     RefreshContents(new_image, new_image_id);
 
-    if (can_rescale) {
-        ScaleUp(new_image);
-    } else {
+    if (can_rescale && !ScaleUp(new_image)) {
+        for (const auto& copy : join_copies_to_do) {
+            ScaleDown(slot_images[copy.id]);
+        }
+    } else if (!can_rescale) {
         ScaleDown(new_image);
     }
 
@@ -2462,8 +2477,7 @@ std::optional<typename TextureCache<P>::BlitImages> TextureCache<P>::GetBlitImag
     if (can_be_depth_blit) {
         try_options |= RelaxedOptions::Format;
     }
-    const bool try_padded = src_addr != dst_addr && UsePaddedTargetWidths() &&
-                            copy.filter == Tegra::Engines::Fermi2D::Filter::Point;
+    const bool try_padded = src_addr != dst_addr && UsePaddedTargetWidths();
     const auto find_image = [&](const ImageInfo& info, GPUVAddr addr, s32 x0, s32 x1) {
         const ImageId exact = FindImage(info, addr, try_options);
         if (exact || !try_padded || GetFormatType(info.format) != SurfaceType::ColorTexture) {
@@ -3212,8 +3226,11 @@ void TextureCache<P>::MarkModification(ImageBase& image) noexcept {
     const bool first_modification = False(image.flags & ImageFlagBits::EverGpuModified);
     image.flags |= ImageFlagBits::GpuModified | ImageFlagBits::EverGpuModified;
     image.modification_tick = ++modification_tick;
-    if (first_modification && VideoCore::Nx2IsActive() && image.cpu_addr != 0) [[unlikely]] {
-        Tegra::Nx2MarkGpuWritten(image.cpu_addr, image.guest_size_bytes);
+    if (first_modification && VideoCore::Nx2IsActive()) [[unlikely]] {
+        if (image.cpu_addr != 0) {
+            Tegra::Nx2MarkGpuWritten(image.cpu_addr, image.guest_size_bytes);
+        }
+        Tegra::Nx2SparseMarkWritten(image.gpu_addr, image.guest_size_bytes);
     }
 }
 
@@ -3236,10 +3253,10 @@ void TextureCache<P>::SynchronizeAliases(ImageId image_id) {
     if (aliased_images.empty()) {
         return;
     }
-    const bool can_rescale = ImageCanRescale(image);
+    bool can_rescale = ImageCanRescale(image);
     if (any_rescaled) {
         if (can_rescale) {
-            ScaleUp(image);
+            can_rescale = ScaleUp(image);
         } else {
             ScaleDown(image);
         }
@@ -3248,8 +3265,11 @@ void TextureCache<P>::SynchronizeAliases(ImageId image_id) {
     if (any_modified) {
         const bool first_mod = False(image.flags & ImageFlagBits::EverGpuModified);
         image.flags |= ImageFlagBits::GpuModified | ImageFlagBits::EverGpuModified;
-        if (first_mod && VideoCore::Nx2IsActive() && image.cpu_addr != 0) [[unlikely]] {
-            Tegra::Nx2MarkGpuWritten(image.cpu_addr, image.guest_size_bytes);
+        if (first_mod && VideoCore::Nx2IsActive()) [[unlikely]] {
+            if (image.cpu_addr != 0) {
+                Tegra::Nx2MarkGpuWritten(image.cpu_addr, image.guest_size_bytes);
+            }
+            Tegra::Nx2SparseMarkWritten(image.gpu_addr, image.guest_size_bytes);
         }
     }
     std::ranges::sort(aliased_images, [this](const AliasedImage* lhs, const AliasedImage* rhs) {
@@ -3269,7 +3289,10 @@ void TextureCache<P>::SynchronizeAliases(ImageId image_id) {
             CopyImage(image_id, aliased->id, aliased->copies);
             continue;
         }
-        ScaleUp(aliased_image);
+        if (!ScaleUp(aliased_image)) {
+            ScaleDown(image);
+            can_rescale = false;
+        }
         CopyImage(image_id, aliased->id, aliased->copies);
     }
 }
@@ -3320,9 +3343,25 @@ template <class P>
 void TextureCache<P>::CopyImage(ImageId dst_id, ImageId src_id, std::vector<ImageCopy> copies) {
     Image& dst = slot_images[dst_id];
     Image& src = slot_images[src_id];
-    const bool is_rescaled = True(src.flags & ImageFlagBits::Rescaled);
+    bool src_rescaled = True(src.flags & ImageFlagBits::Rescaled);
+    bool dst_rescaled = True(dst.flags & ImageFlagBits::Rescaled);
+    if (src_rescaled && !dst_rescaled) {
+        ScaleUp(dst);
+        dst_rescaled = True(dst.flags & ImageFlagBits::Rescaled);
+        if (!dst_rescaled) {
+            ScaleDown(src);
+            src_rescaled = false;
+        }
+    } else if (!src_rescaled && dst_rescaled) {
+        ScaleUp(src);
+        src_rescaled = True(src.flags & ImageFlagBits::Rescaled);
+        if (!src_rescaled) {
+            ScaleDown(dst);
+            dst_rescaled = false;
+        }
+    }
+    const bool is_rescaled = src_rescaled && dst_rescaled;
     if (is_rescaled) {
-        ASSERT(True(dst.flags & ImageFlagBits::Rescaled));
         const bool both_2d{src.info.type == ImageType::e2D && dst.info.type == ImageType::e2D};
         const auto& resolution = Settings::values.resolution_info;
         for (auto& copy : copies) {
@@ -3357,7 +3396,10 @@ void TextureCache<P>::CopyImage(ImageId dst_id, ImageId src_id, std::vector<Imag
     for (const ImageCopy& copy : copies) {
         if (copy.dst_subresource.num_layers != 1 || copy.src_subresource.num_layers != 1 ||
             copy.src_offset != Offset3D{} || copy.dst_offset != Offset3D{}) {
-            LOG_WARNING(HW_GPU, "Unsupported copy subresource or offset in conversion");
+            static std::atomic<u32> copy_subresource_warns{0};
+            if (copy_subresource_warns.fetch_add(1, std::memory_order_relaxed) < 16) {
+                LOG_WARNING(HW_GPU, "Unsupported copy subresource or offset in conversion");
+            }
         }
 
         const SubresourceBase dst_base{
