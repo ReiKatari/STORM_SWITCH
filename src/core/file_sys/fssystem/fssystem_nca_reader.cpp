@@ -3,6 +3,7 @@
 
 #include "core/file_sys/fssystem/fssystem_aes_xts_storage.h"
 #include "core/file_sys/fssystem/fssystem_nca_file_system_driver.h"
+#include "core/file_sys/ncz_virtual_file.h"
 #include "core/file_sys/vfs/vfs_offset.h"
 
 namespace FileSys {
@@ -193,6 +194,18 @@ Result NcaReader::Initialize(VirtualFile base_storage, const NcaCryptoConfigurat
 
     // Set our decompressor function getter.
     m_get_decompressor = compression_cfg.get_decompressor;
+
+    if (base_storage != nullptr && base_storage->IsNczFile()) {
+        if (auto* ncz = base_storage->GetNczFilePointer()) {
+            const std::size_t hdr_read_sz = std::min<std::size_t>(0xC00, base_storage->GetSize());
+            if (work_header_storage != nullptr && hdr_read_sz >= sizeof(NcaHeader) + sizeof(NcaFsHeader)) {
+                std::vector<u8> dec_hdr(hdr_read_sz);
+                if (work_header_storage->Read(dec_hdr.data(), dec_hdr.size(), 0) == dec_hdr.size()) {
+                    ncz->ConfigureBlockSectionCrypto(dec_hdr.data(), dec_hdr.size());
+                }
+            }
+        }
+    }
 
     // Set our storages.
     m_header_storage = std::move(work_header_storage);

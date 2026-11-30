@@ -245,6 +245,41 @@ void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& rend
         Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
     }
 
+    if (program_id == 0x010020D01AD24000ULL || base_tid == 0x010020D01AD24000ULL ||
+        program_id == 0x01002D001AD24000ULL || base_tid == 0x01002D001AD24000ULL ||
+        program_id == 0x0100650017170000ULL || base_tid == 0x0100650017170000ULL ||
+        program_id == 0x0100C9E01B854000ULL || base_tid == 0x0100C9E01B854000ULL) {
+        // Animal Well: eliminate blocking Normal/High reactive flushes & feedback barriers to lock 60 FPS
+        Settings::values.gpu_accuracy.SetGlobal(false);
+        Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::Low);
+        Settings::values.use_reactive_flushing.SetGlobal(false);
+        Settings::values.use_reactive_flushing.SetValue(false);
+        Settings::values.barrier_feedback_loops.SetGlobal(false);
+        Settings::values.barrier_feedback_loops.SetValue(false);
+        Settings::values.drs_resolution_lock.SetGlobal(false);
+        Settings::values.drs_resolution_lock.SetValue(false);
+        Settings::values.enable_frame_skipping.SetGlobal(false);
+        Settings::values.enable_frame_skipping.SetValue(false);
+        Settings::values.dynamic_performance_scaler.SetGlobal(false);
+        Settings::values.dynamic_performance_scaler.SetValue(false);
+        Settings::values.smart_shader_throttle.SetGlobal(false);
+        Settings::values.smart_shader_throttle.SetValue(false);
+        Settings::values.vram_budget_governor.SetGlobal(false);
+        Settings::values.vram_budget_governor.SetValue(false);
+        Settings::values.vram_garbage_collection.SetGlobal(false);
+        Settings::values.vram_garbage_collection.SetValue(false);
+        Settings::values.async_presentation.SetGlobal(false);
+        Settings::values.async_presentation.SetValue(true);
+        Settings::values.use_fast_gpu_time.SetGlobal(false);
+        Settings::values.use_fast_gpu_time.SetValue(true);
+        Settings::values.use_asynchronous_shaders.SetGlobal(false);
+        Settings::values.use_asynchronous_shaders.SetValue(true);
+        Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
+        Settings::values.enable_gpu_buffer_readback.SetValue(false);
+        Settings::values.cpu_accuracy.SetGlobal(false);
+        Settings::values.cpu_accuracy.SetValue(Settings::CpuAccuracy::Auto);
+    }
+
     if (program_id == 0x010015100B514000ULL || base_tid == 0x010015100B514000ULL) {
         // Super Mario Bros. Wonder (agl engine): toxic global experimental toggles deadlock fence/query timing
         Settings::values.early_release_fences.SetGlobal(false);

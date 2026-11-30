@@ -52,6 +52,7 @@ public:
     bool partitions_registered = false;
     void RegisterPartition(s32 fs_index, s64 virtual_offset, s64 virtual_size, s64 physical_offset, s64 physical_size);
     void SetDecryptedHeader(const u8* data, std::size_t size);
+    void ConfigureBlockSectionCrypto(const u8* dec_header_data, std::size_t size);
     bool HasDecryptedSections() const override;
     std::optional<std::array<u8, 16>> GetEmbeddedCryptoKey() const override;
 
@@ -98,6 +99,11 @@ public:
     std::size_t uncompressed_header_size = 0x4000;
 
     std::vector<NCZSection> sections;
+    struct NCZBlockSectionCrypto {
+        bool needs_ctr_xor{false};
+        std::array<u8, 16> key{};
+    };
+    std::vector<NCZBlockSectionCrypto> block_section_crypto;
     std::vector<s64> section_solid_offsets;
 
     bool is_solid_stream = false;

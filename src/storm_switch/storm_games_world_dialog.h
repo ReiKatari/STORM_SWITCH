@@ -6,6 +6,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <deque>
 #include <vector>
 #include <QDialog>
 #include <QElapsedTimer>
@@ -52,6 +53,8 @@ struct StormWorldGame {
     int dlc_count{0};
     int mod_count{0};
     bool is_recommended{false};
+    QString platform_name{QStringLiteral("Nintendo Switch")};
+    bool is_switch2{false};
     QVector<StormWorldDlc> dlcs;
 };
 
@@ -115,6 +118,8 @@ private slots:
     void OnHeadReplyFinished();
     void OnGameSelectionChanged();
     void OnSearchFilterChanged(const QString bitand query);
+    void OnResetAllFilters();
+    void OnCopyTitleId();
     void OnBrowseDownloadFolder();
     void OnStartDownload();
     void OnPauseResumeDownload();
@@ -139,6 +144,17 @@ private:
     void LoadCover(const StormWorldGame bitand game);
     void TryNextCoverCandidate();
     void CancelAllNetworkRequests();
+    bool IsGameQueued(int game_id) const;
+    int QueuePosition(int game_id) const;
+    void RemoveFromQueue(int game_id);
+    void StartDownloadForGame(const StormWorldGame bitand game);
+    void StartNextQueuedDownload();
+    void UpdatePlatformTabs();
+    void UpdateFilterPillsState();
+    void UpdateQueueStatusLabel();
+
+    enum class PlatformFilter { All, Switch1, Switch2 };
+    enum class SortMode { TitleAsc, TitleDesc, Switch2First, SizeAsc, SizeDesc, InstalledFirst };
 
     bool is_closing{false};
 
@@ -168,6 +184,14 @@ private:
     std::vector<StormWorldGame> filtered_games;
     int selected_game_index{-1};
     int current_download_game_id{-1};
+    std::deque<int> download_queue;
+    PlatformFilter active_platform_filter{PlatformFilter::All};
+    bool filter_installed_only{false};
+    bool filter_rus_only{false};
+    bool filter_dlc_only{false};
+    bool filter_mod_only{false};
+    QString filter_format;
+    SortMode active_sort_mode{SortMode::TitleAsc};
 
     // Cover resolution
     QStringList current_cover_candidates;
@@ -191,8 +215,20 @@ private:
     bool headers_inspected{false};
 
     // UI Widgets
+    QPushButton* plat_all_btn{nullptr};
+    QPushButton* plat_sw1_btn{nullptr};
+    QPushButton* plat_sw2_btn{nullptr};
     QLineEdit* search_edit{nullptr};
     QPushButton* refresh_btn{nullptr};
+    QPushButton* pill_all_btn{nullptr};
+    QPushButton* pill_installed_btn{nullptr};
+    QPushButton* pill_rus_btn{nullptr};
+    QPushButton* pill_dlc_btn{nullptr};
+    QPushButton* pill_mod_btn{nullptr};
+    QComboBox* format_filter_combo{nullptr};
+    QComboBox* sort_combo{nullptr};
+    QPushButton* clear_filters_btn{nullptr};
+    QLabel* filtered_count_label{nullptr};
     QTreeWidget* games_tree{nullptr};
     QLabel* status_label{nullptr};
 
@@ -204,6 +240,8 @@ private:
     QLabel* cover_label{nullptr};
     QLabel* title_label{nullptr};
     QLabel* tid_label{nullptr};
+    QPushButton* copy_tid_btn{nullptr};
+    QLabel* platform_badge{nullptr};
     QLabel* version_badge{nullptr};
     QLabel* internal_version_badge{nullptr};
     QLabel* format_badge{nullptr};
@@ -219,6 +257,7 @@ private:
     // Download Controls
     QProgressBar* progress_bar{nullptr};
     QLabel* download_status_label{nullptr};
+    QLabel* queue_status_label{nullptr};
     QPushButton* download_btn{nullptr};
     QPushButton* pause_btn{nullptr};
     QPushButton* cancel_btn{nullptr};

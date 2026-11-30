@@ -410,6 +410,45 @@ void NCZVirtualFile::SetDecryptedHeader(const u8* data, std::size_t size) {
     LOG_INFO(Service_FS, "NCZ: Cached decrypted header ({} bytes) for {}", size, GetName());
 }
 
+void NCZVirtualFile::ConfigureBlockSectionCrypto(const u8* dec_header_data, std::size_t size) {
+    std::lock_guard<std::mutex> lock(header_mutex);
+    if (!block_section_crypto.empty()) {
+        return;
+    }
+    if (!is_valid || is_raw_nca || is_solid_stream || sections.empty() ||
+        dec_header_data == nullptr || size < sizeof(NcaHeader) + sizeof(NcaFsHeader)) {
+        return;
+    }
+
+    NcaHeader nca_hdr{};
+    std::memcpy(&nca_hdr, dec_header_data, sizeof(NcaHeader));
+    block_section_crypto.assign(sections.size(), {});
+    for (std::size_t si = 0; si < sections.size(); ++si) {
+        const auto& sec = sections[si];
+        if (sec.crypto_type != 3 && sec.crypto_type != 4) {
+            continue;
+        }
+        for (std::size_t fs_idx = 0; fs_idx < NcaHeader::FsCountMax; ++fs_idx) {
+            const u64 fs_start = NcaHeader::SectorToByte(nca_hdr.fs_info[fs_idx].start_sector);
+            const u64 fs_end = NcaHeader::SectorToByte(nca_hdr.fs_info[fs_idx].end_sector);
+            const std::size_t fs_hdr_off = sizeof(NcaHeader) + fs_idx * sizeof(NcaFsHeader);
+            if (fs_end > fs_start && sec.offset >= fs_start && sec.offset < fs_end &&
+                fs_hdr_off + sizeof(NcaFsHeader) <= size) {
+                NcaFsHeader fs_hdr{};
+                std::memcpy(&fs_hdr, dec_header_data + fs_hdr_off, sizeof(NcaFsHeader));
+                if (fs_hdr.encryption_type == NcaFsHeader::EncryptionType::None) {
+                    block_section_crypto[si].needs_ctr_xor = true;
+                    block_section_crypto[si].key = ResolveNczSectionKey(sec, nca_hdr);
+                    LOG_INFO(Service_FS,
+                             "NCZ: Section {} (off=0x{:X}, crypto_type={}) on unencrypted NCA FS {} - enabled NCZBLOCK AES-CTR XOR for {}",
+                             si, sec.offset, sec.crypto_type, fs_idx, GetName());
+                }
+                break;
+            }
+        }
+    }
+}
+
 NCZVirtualFile::~NCZVirtualFile() {
     if (solid_dctx) {
         ZstdContextPool::Get().Release(static_cast<ZSTD_DCtx*>(solid_dctx));
@@ -827,6 +866,39 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                         last_accessed_block = block_index;
                     }
                 }
+            }
+        }
+
+        if (!is_solid_stream && copy_size > 0 && active_section != nullptr) {
+            bool apply_xor = false;
+            std::array<u8, 16> xor_key{};
+            {
+                std::lock_guard<std::mutex> hlock(header_mutex);
+                if (active_section_idx < block_section_crypto.size() &&
+                    block_section_crypto[active_section_idx].needs_ctr_xor) {
+                    apply_xor = true;
+                    xor_key = block_section_crypto[active_section_idx].key;
+                }
+            }
+            if (apply_xor) {
+                const u64 head_skip = virtual_offset_in_nca & 0xFULL;
+                const u64 aligned_off = virtual_offset_in_nca - head_skip;
+                const std::size_t aligned_len = static_cast<std::size_t>(((head_skip + copy_size + 15ULL) & ~0xFULL));
+                std::vector<u8> ctr_buf(aligned_len, 0);
+                std::memcpy(ctr_buf.data() + head_skip, data + bytes_read, copy_size);
+
+                u64 ctr_idx = aligned_off >> 4;
+                std::array<u8, 16> iv{};
+                std::memcpy(iv.data(), active_section->crypto_counter.data(), 8);
+                for (std::size_t b = 0; b < 8; ++b) {
+                    iv[15 - b] = static_cast<u8>(ctr_idx & 0xFF);
+                    ctr_idx >>= 8;
+                }
+
+                Core::Crypto::AESCipher<Core::Crypto::Key128> cipher(xor_key, Core::Crypto::Mode::CTR);
+                cipher.SetIV(iv);
+                cipher.Transcode(ctr_buf.data(), ctr_buf.size(), ctr_buf.data(), Core::Crypto::Op::Decrypt);
+                std::memcpy(data + bytes_read, ctr_buf.data() + head_skip, copy_size);
             }
         }
 

@@ -138,6 +138,78 @@
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
+            <!-- Platform Segmented Tabs (All / Nintendo Switch / Nintendo Switch 2) -->
+            <LinearLayout
+                android:id="@+id/layout_platform_tabs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingBottom="4dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_platform_all"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="30dp"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="0dp"
+                    android:text="Все (0)"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="8dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_platform_sw1"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="30dp"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="0dp"
+                    android:text="Switch (0)"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="8dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_platform_sw2"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="30dp"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="0dp"
+                    android:text="Switch 2 (0)"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="8dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
+            </LinearLayout>
+
             <!-- Language Filter Chips Bar -->
             <HorizontalScrollView
                 android:id="@+id/scroll_language_filters"
@@ -239,6 +311,27 @@
     android:maxLines="1"
     android:ellipsize="none"/>
 
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/chip_lang_installed"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="4dp"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="0dp"
+                        android:text="@string/storm_world_filter_installed"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="?attr/colorSurfaceVariant"
+                        app:cornerRadius="16dp"
+                        app:strokeColor="?attr/colorOutline"
+                        app:strokeWidth="1dp"
+                        android:breakStrategy="simple"
+                        android:hyphenationFrequency="none"
+                        android:maxLines="1"
+                        android:ellipsize="none"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/chip_with_dlc"
@@ -756,6 +849,20 @@
                                 android:textSize="11sp"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
+
+                            <TextView
+                                android:id="@+id/detail_badge_platform"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:background="@drawable/badge_pill_cyan"
+                                android:paddingHorizontal="5dp"
+                                android:paddingVertical="1dp"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                tools:text="Nintendo Switch 2"
+                                android:breakStrategy="simple"
+                                android:hyphenationFrequency="none" />
 
                             <TextView
                                 android:id="@+id/detail_game_id"

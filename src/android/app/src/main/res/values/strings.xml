@@ -2373,7 +2373,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_sync_badge_remote_only">Remote only</string>
     <string name="storm_sync_btn_download">Download</string>
     <string name="storm_sync_badge_unknown">Unknown</string>
-    <string name="storm_world_subtitle">Nintendo Switch Games Catalog</string>
+    <string name="storm_world_subtitle">Nintendo Switch &amp; Switch 2 Catalog</string>
     <string name="storm_world_search_hint">Search games by title or ID...</string>
     <string name="storm_world_filter_all_langs">All languages</string>
     <string name="storm_world_filter_russian">Russian</string>
@@ -2403,7 +2403,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_world_folder_label_fmt">Folder: %1$s</string>
     <string name="storm_world_toast_download_folder_fmt">Download folder: %1$s</string>
     <string name="storm_world_toast_bg_download">Game download continues in the background</string>
-    <string name="storm_world_status_available_fmt">Available Nintendo Switch games: %1$d</string>
+    <string name="storm_world_status_available_fmt">Available games: %1$d</string>
     <string name="storm_world_status_syncing">Syncing cloud catalog...</string>
     <string name="storm_world_empty_cloud">No games available in cloud</string>
     <string name="storm_world_error_network_default">Network error</string>
@@ -3091,4 +3091,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_interlaced">Interlaced 3D</string>
     <string name="depth_3d_reverse_interlaced">Reverse Interlaced 3D</string>
     <string name="depth_3d_wiggle">Wiggle 3D</string>
+<string name="game_badge_mods_count_fmt">Mods: %1$d</string>
+<string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
+<string name="storm_world_filter_installed">Installed</string>
+<string name="storm_world_sort_sw2_short">Switch 2</string>
+<string name="storm_world_sort_by_sw2">Switch 2 First</string>
+<string name="storm_world_btn_queue_add">Add to queue</string>
+<string name="storm_world_btn_queue_remove_fmt">Queued (#%1$d)</string>
+<string name="storm_world_platform_all_fmt">All (%1$d)</string>
+<string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
+<string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
 </resources>

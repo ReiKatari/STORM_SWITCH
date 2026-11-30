@@ -134,7 +134,9 @@ void StormCatalogCache::ParseCatalogJson(const QByteArray& data) {
             has_positive_bytes = (obj[QStringLiteral("fileSizeBytes")].toVariant().toLongLong() > 0);
         }
 
-        const bool platform_ok = platform.isEmpty() || platform.compare(QStringLiteral("Nintendo Switch"), Qt::CaseInsensitive) == 0;
+        const bool platform_ok = platform.isEmpty() ||
+            platform.compare(QStringLiteral("Nintendo Switch"), Qt::CaseInsensitive) == 0 ||
+            platform.compare(QStringLiteral("Nintendo Switch 2"), Qt::CaseInsensitive) == 0;
         const bool platform_type_ok = platform_type.isEmpty() || platform_type.compare(QStringLiteral("CONSOLES"), Qt::CaseInsensitive) == 0;
 
         if (platform_ok && platform_type_ok &&

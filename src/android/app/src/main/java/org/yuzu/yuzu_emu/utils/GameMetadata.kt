@@ -22,6 +22,8 @@ object GameMetadata {
 
     external fun getAddonCount(path: String): Int
 
+    external fun getModCount(path: String): Int
+
     external fun getIcon(path: String): ByteArray
 
     external fun getIsHomebrew(path: String): Boolean

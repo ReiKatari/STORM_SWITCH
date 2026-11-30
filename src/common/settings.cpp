@@ -97,6 +97,143 @@ SWITCHABLE(ConfirmStop, true);
 
 Values values;
 
+Language ResolveLanguageFromLocaleTag(std::string_view locale_tag) {
+    std::string norm;
+    norm.reserve(locale_tag.size());
+    for (unsigned char ch : locale_tag) {
+        if (ch == '.' || ch == '@' || ch == ';') {
+            break;
+        }
+        if (ch == '_') {
+            norm.push_back('-');
+        } else if (ch >= 'A' && ch <= 'Z') {
+            norm.push_back(static_cast<char>(ch - 'A' + 'a'));
+        } else {
+            norm.push_back(static_cast<char>(ch));
+        }
+    }
+    const std::string_view s(norm);
+    if (s.starts_with("ru") || s.starts_with("be") || s.starts_with("uk") || s.starts_with("kk")) {
+        return Language::Russian;
+    }
+    if (s.starts_with("ja")) {
+        return Language::Japanese;
+    }
+    if (s.starts_with("en-gb")) {
+        return Language::EnglishBritish;
+    }
+    if (s.starts_with("en")) {
+        return Language::EnglishAmerican;
+    }
+    if (s.starts_with("fr-ca")) {
+        return Language::FrenchCanadian;
+    }
+    if (s.starts_with("fr")) {
+        return Language::French;
+    }
+    if (s.starts_with("de")) {
+        return Language::German;
+    }
+    if (s.starts_with("it")) {
+        return Language::Italian;
+    }
+    if (s.starts_with("es-419") || s.starts_with("es-mx") || s.starts_with("es-ar") ||
+        s.starts_with("es-co") || s.starts_with("es-cl") || s.starts_with("es-pe") ||
+        s.starts_with("es-us")) {
+        return Language::SpanishLatin;
+    }
+    if (s.starts_with("es")) {
+        return Language::Spanish;
+    }
+    if (s.starts_with("zh-tw") || s.starts_with("zh-hk") || s.starts_with("zh-mo") ||
+        s.find("hant") != std::string_view::npos) {
+        return Language::ChineseTraditional;
+    }
+    if (s.starts_with("zh")) {
+        return Language::ChineseSimplified;
+    }
+    if (s.starts_with("ko")) {
+        return Language::Korean;
+    }
+    if (s.starts_with("nl")) {
+        return Language::Dutch;
+    }
+    if (s.starts_with("pt-br")) {
+        return Language::PortugueseBrazilian;
+    }
+    if (s.starts_with("pt")) {
+        return Language::Portuguese;
+    }
+    if (s.starts_with("pl")) {
+        return Language::Polish;
+    }
+    if (s.starts_with("th")) {
+        return Language::Thai;
+    }
+    return Language::EnglishAmerican;
+}
+
+Region ResolveRegionFromLanguage(Language lang, std::string_view locale_tag) {
+    std::string norm;
+    norm.reserve(locale_tag.size());
+    for (unsigned char ch : locale_tag) {
+        if (ch == '.' || ch == '@' || ch == ';') {
+            break;
+        }
+        if (ch == '_') {
+            norm.push_back('-');
+        } else if (ch >= 'A' && ch <= 'Z') {
+            norm.push_back(static_cast<char>(ch - 'A' + 'a'));
+        } else {
+            norm.push_back(static_cast<char>(ch));
+        }
+    }
+    const std::string_view s(norm);
+    if (s.ends_with("-au")) {
+        return Region::Australia;
+    }
+    if (s.ends_with("-gb")) {
+        return Region::Europe;
+    }
+    if (s.ends_with("-jp")) {
+        return Region::Japan;
+    }
+    if (s.ends_with("-kr")) {
+        return Region::Korea;
+    }
+    if (s.ends_with("-tw") || s.ends_with("-hk") || s.ends_with("-mo")) {
+        return Region::Taiwan;
+    }
+    if (s.ends_with("-cn")) {
+        return Region::China;
+    }
+
+    switch (lang) {
+    case Language::Japanese:
+        return Region::Japan;
+    case Language::Russian:
+    case Language::German:
+    case Language::French:
+    case Language::Italian:
+    case Language::Spanish:
+    case Language::Dutch:
+    case Language::Portuguese:
+    case Language::Polish:
+    case Language::EnglishBritish:
+        return Region::Europe;
+    case Language::Chinese:
+    case Language::ChineseSimplified:
+        return Region::China;
+    case Language::Korean:
+        return Region::Korea;
+    case Language::Taiwanese:
+    case Language::ChineseTraditional:
+        return Region::Taiwan;
+    default:
+        return Region::Usa;
+    }
+}
+
 Language GetDefaultSystemLanguage() {
 #ifdef _WIN32
     LANGID lang_id = GetUserDefaultUILanguage();
@@ -150,84 +287,51 @@ Language GetDefaultSystemLanguage() {
         return Language::EnglishAmerican;
     }
 #else
-#ifdef __ANDROID__
-    char prop_buf[PROP_VALUE_MAX] = {};
-    if (__system_property_get("persist.sys.locale", prop_buf) <= 0 &&
-        __system_property_get("ro.product.locale", prop_buf) <= 0 &&
-        __system_property_get("persist.sys.language", prop_buf) <= 0) {
-        prop_buf[0] = '\0';
-    }
-    const char* lang_env = (prop_buf[0] != '\0') ? prop_buf : std::getenv("LC_ALL");
-#else
     const char* lang_env = std::getenv("LC_ALL");
-#endif
+    if (!lang_env || !*lang_env) {
+        lang_env = std::getenv("LC_MESSAGES");
+    }
+    if (!lang_env || !*lang_env) {
+        lang_env = std::getenv("LANGUAGE");
+    }
     if (!lang_env || !*lang_env) {
         lang_env = std::getenv("LANG");
     }
-    if (lang_env) {
-        std::string_view lang_str(lang_env);
-        if (lang_str.starts_with("ru") || lang_str.starts_with("be") ||
-            lang_str.starts_with("uk") || lang_str.starts_with("kk")) {
-            return Language::Russian;
-        } else if (lang_str.starts_with("de")) {
-            return Language::German;
-        } else if (lang_str.starts_with("fr")) {
-            return Language::French;
-        } else if (lang_str.starts_with("it")) {
-            return Language::Italian;
-        } else if (lang_str.starts_with("es")) {
-            return Language::Spanish;
-        } else if (lang_str.starts_with("zh_TW") || lang_str.starts_with("zh-TW") ||
-                   lang_str.starts_with("zh_HK") || lang_str.starts_with("zh-HK") ||
-                   lang_str.starts_with("zh-Hant")) {
-            return Language::ChineseTraditional;
-        } else if (lang_str.starts_with("zh")) {
-            return Language::ChineseSimplified;
-        } else if (lang_str.starts_with("ja")) {
-            return Language::Japanese;
-        } else if (lang_str.starts_with("ko")) {
-            return Language::Korean;
-        } else if (lang_str.starts_with("pt_BR") || lang_str.starts_with("pt-BR")) {
-            return Language::PortugueseBrazilian;
-        } else if (lang_str.starts_with("pt")) {
-            return Language::Portuguese;
-        } else if (lang_str.starts_with("pl")) {
-            return Language::Polish;
-        } else if (lang_str.starts_with("nl")) {
-            return Language::Dutch;
-        } else if (lang_str.starts_with("th")) {
-            return Language::Thai;
+#ifdef __ANDROID__
+    char prop_buf[PROP_VALUE_MAX] = {};
+    if (!lang_env || !*lang_env) {
+        if (__system_property_get("persist.sys.locale", prop_buf) > 0 ||
+            __system_property_get("ro.product.locale", prop_buf) > 0 ||
+            __system_property_get("persist.sys.language", prop_buf) > 0) {
+            lang_env = prop_buf;
         }
+    }
+#endif
+    if (lang_env && *lang_env) {
+        return ResolveLanguageFromLocaleTag(lang_env);
     }
     return Language::EnglishAmerican;
 #endif
 }
 
 Region GetDefaultSystemRegion() {
-    switch (GetDefaultSystemLanguage()) {
-    case Language::Japanese:
-        return Region::Japan;
-    case Language::Russian:
-    case Language::German:
-    case Language::French:
-    case Language::Italian:
-    case Language::Spanish:
-    case Language::Dutch:
-    case Language::Portuguese:
-    case Language::Polish:
-    case Language::EnglishBritish:
-        return Region::Europe;
-    case Language::Chinese:
-    case Language::ChineseSimplified:
-        return Region::China;
-    case Language::Korean:
-        return Region::Korea;
-    case Language::Taiwanese:
-    case Language::ChineseTraditional:
-        return Region::Taiwan;
-    default:
-        return Region::Usa;
+#ifdef _WIN32
+    const LANGID lang_id = GetUserDefaultUILanguage();
+    if (PRIMARYLANGID(lang_id) == LANG_ENGLISH && SUBLANGID(lang_id) == SUBLANG_ENGLISH_AUS) {
+        return Region::Australia;
     }
+#endif
+    return ResolveRegionFromLanguage(GetDefaultSystemLanguage());
+}
+
+void ApplySystemLocaleDefaults(std::string_view locale_tag) {
+    if (locale_tag.empty()) {
+        return;
+    }
+    const Language lang = ResolveLanguageFromLocaleTag(locale_tag);
+    const Region reg = ResolveRegionFromLanguage(lang, locale_tag);
+    values.language_index.SetDefaultValue(lang);
+    values.region_index.SetDefaultValue(reg);
 }
 
 std::string GetTimeZoneString(TimeZone time_zone) {

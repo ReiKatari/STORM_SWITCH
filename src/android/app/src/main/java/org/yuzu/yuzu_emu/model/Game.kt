@@ -33,6 +33,7 @@ class Game(
     var internalVersion: String = "",
     val isHomebrew: Boolean = false,
     var addonCount: Int = 0,
+    var modCount: Int = 0,
     var lastModified: Long = 0L,
     var fileSize: Long = 0L
 ) : Parcelable {

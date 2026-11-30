@@ -17,6 +17,8 @@
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/common/storm_design_engine.h"
 
+#include <algorithm>
+#include <QClipboard>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
@@ -1628,6 +1630,9 @@ void StormGamesWorldDialog::MergeLocalGamesIntoCatalog(const QString bitand dir_
             }
             local_g.real_extension = file.extension.isEmpty() ? QStringLiteral(".nsp") : (QLatin1Char('.') + file.extension);
             local_g.is_recommended = false;
+            local_g.is_switch2 = file.file_path.contains(QStringLiteral("Nintendo Switch 2"), Qt::CaseInsensitive) ||
+                                 ftid.startsWith(QStringLiteral("0400"));
+            local_g.platform_name = local_g.is_switch2 ? QStringLiteral("Nintendo Switch 2") : QStringLiteral("Nintendo Switch");
 
             all_games.push_back(std::move(local_g));
 
@@ -1849,35 +1854,42 @@ void StormGamesWorldDialog::SetupUI() {
     root_layout->setContentsMargins(14, 14, 14, 14);
     root_layout->setSpacing(10);
 
-    // --- Top Bar: Search, Pills and Refresh ---
+    // --- Top Bar: Platform Switcher, Search and Refresh ---
     auto* top_bar = new QHBoxLayout();
     top_bar->setSpacing(8);
 
-    search_edit = new QLineEdit(this);
-    search_edit->setPlaceholderText(tr("Поиск доступных игр по названию или Title ID..."));
-    search_edit->setClearButtonEnabled(true);
-    top_bar->addWidget(search_edit, 1);
+    auto* platform_bar = new QHBoxLayout();
+    platform_bar->setSpacing(4);
 
-    auto make_pill = [this](const QString& label, const QString& filter_token) {
+    auto make_plat_btn = [this](const QString& label, const QString& obj_name, PlatformFilter pf) {
         auto* btn = new QPushButton(label, this);
-        btn->setObjectName(QStringLiteral("FilterPill"));
+        btn->setObjectName(obj_name);
+        btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setMinimumHeight(28);
-        connect(btn, &QPushButton::clicked, this, [this, filter_token]() {
-            if (!search_edit) return;
-            if (search_edit->text() == filter_token) {
-                search_edit->clear();
-            } else {
-                search_edit->setText(filter_token);
-            }
+        btn->setMinimumHeight(30);
+        btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+        connect(btn, &QPushButton::clicked, this, [this, pf]() {
+            active_platform_filter = pf;
+            UpdatePlatformTabs();
+            PopulateGameList();
         });
         return btn;
     };
-    top_bar->addWidget(make_pill(tr("Все"), QString()));
-    top_bar->addWidget(make_pill(tr("Имеющиеся"), QStringLiteral("installed")));
-    top_bar->addWidget(make_pill(tr("RUS"), QStringLiteral("ru")));
-    top_bar->addWidget(make_pill(tr("DLC"), QStringLiteral("dlc")));
-    top_bar->addWidget(make_pill(tr("MOD"), QStringLiteral("mod")));
+    plat_all_btn = make_plat_btn(tr("Все (0)"), QStringLiteral("PlatformTab"), PlatformFilter::All);
+    plat_sw1_btn = make_plat_btn(tr("Nintendo Switch (0)"), QStringLiteral("PlatformTab"), PlatformFilter::Switch1);
+    plat_sw2_btn = make_plat_btn(tr("Nintendo Switch 2 (0)"), QStringLiteral("PlatformTabSwitch2"), PlatformFilter::Switch2);
+    plat_all_btn->setChecked(true);
+
+    platform_bar->addWidget(plat_all_btn);
+    platform_bar->addWidget(plat_sw1_btn);
+    platform_bar->addWidget(plat_sw2_btn);
+    top_bar->addLayout(platform_bar);
+
+    search_edit = new QLineEdit(this);
+    search_edit->setPlaceholderText(tr("Поиск по названию, Title ID или формату..."));
+    search_edit->setClearButtonEnabled(true);
+    search_edit->setMinimumHeight(30);
+    top_bar->addWidget(search_edit, 1);
 
     refresh_btn = new QPushButton(tr("Обновить каталог"), this);
     refresh_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Refresh, QColor(pal.accent), 16));
@@ -1887,6 +1899,105 @@ void StormGamesWorldDialog::SetupUI() {
     top_bar->addWidget(refresh_btn);
 
     root_layout->addLayout(top_bar);
+
+    // --- Secondary Filter & Sort Bar (independent filters, never overwrites search) ---
+    auto* filter_bar = new QHBoxLayout();
+    filter_bar->setSpacing(6);
+
+    auto make_filter_toggle = [this](const QString& label) {
+        auto* btn = new QPushButton(label, this);
+        btn->setObjectName(QStringLiteral("FilterPill"));
+        btn->setCheckable(true);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setMinimumHeight(28);
+        return btn;
+    };
+
+    pill_all_btn = make_filter_toggle(tr("Все"));
+    pill_all_btn->setChecked(true);
+    pill_installed_btn = make_filter_toggle(tr("Имеющиеся"));
+    pill_rus_btn = make_filter_toggle(tr("RUS"));
+    pill_dlc_btn = make_filter_toggle(tr("DLC"));
+    pill_mod_btn = make_filter_toggle(tr("MOD"));
+
+    connect(pill_all_btn, &QPushButton::clicked, this, [this]() {
+        filter_installed_only = false;
+        filter_rus_only = false;
+        filter_dlc_only = false;
+        filter_mod_only = false;
+        UpdateFilterPillsState();
+        PopulateGameList();
+    });
+    connect(pill_installed_btn, &QPushButton::clicked, this, [this](bool checked) {
+        filter_installed_only = checked;
+        UpdateFilterPillsState();
+        PopulateGameList();
+    });
+    connect(pill_rus_btn, &QPushButton::clicked, this, [this](bool checked) {
+        filter_rus_only = checked;
+        UpdateFilterPillsState();
+        PopulateGameList();
+    });
+    connect(pill_dlc_btn, &QPushButton::clicked, this, [this](bool checked) {
+        filter_dlc_only = checked;
+        UpdateFilterPillsState();
+        PopulateGameList();
+    });
+    connect(pill_mod_btn, &QPushButton::clicked, this, [this](bool checked) {
+        filter_mod_only = checked;
+        UpdateFilterPillsState();
+        PopulateGameList();
+    });
+
+    filter_bar->addWidget(pill_all_btn);
+    filter_bar->addWidget(pill_installed_btn);
+    filter_bar->addWidget(pill_rus_btn);
+    filter_bar->addWidget(pill_dlc_btn);
+    filter_bar->addWidget(pill_mod_btn);
+
+    format_filter_combo = new QComboBox(this);
+    format_filter_combo->setMinimumHeight(28);
+    format_filter_combo->addItem(tr("Формат: Все"), QString());
+    format_filter_combo->addItem(tr("Формат: NSZ"), QStringLiteral("nsz"));
+    format_filter_combo->addItem(tr("Формат: NSP"), QStringLiteral("nsp"));
+    format_filter_combo->addItem(tr("Формат: XCI"), QStringLiteral("xci"));
+    format_filter_combo->addItem(tr("Формат: XCZ"), QStringLiteral("xcz"));
+    connect(format_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
+        filter_format = format_filter_combo->itemData(idx).toString();
+        UpdateFilterPillsState();
+        PopulateGameList();
+    });
+    filter_bar->addWidget(format_filter_combo);
+
+    sort_combo = new QComboBox(this);
+    sort_combo->setMinimumHeight(28);
+    sort_combo->addItem(tr("Сортировка: По названию (А-Я)"), static_cast<int>(SortMode::TitleAsc));
+    sort_combo->addItem(tr("Сортировка: По названию (Я-А)"), static_cast<int>(SortMode::TitleDesc));
+    sort_combo->addItem(tr("Сортировка: Сначала Switch 2"), static_cast<int>(SortMode::Switch2First));
+    sort_combo->addItem(tr("Сортировка: Размер (меньше)"), static_cast<int>(SortMode::SizeAsc));
+    sort_combo->addItem(tr("Сортировка: Размер (больше)"), static_cast<int>(SortMode::SizeDesc));
+    sort_combo->addItem(tr("Сортировка: Сначала имеющиеся"), static_cast<int>(SortMode::InstalledFirst));
+    connect(sort_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
+        active_sort_mode = static_cast<SortMode>(sort_combo->itemData(idx).toInt());
+        PopulateGameList();
+    });
+    filter_bar->addWidget(sort_combo);
+
+    clear_filters_btn = new QPushButton(tr("Сбросить"), this);
+    clear_filters_btn->setObjectName(QStringLiteral("FilterPill"));
+    clear_filters_btn->setCursor(Qt::PointingHandCursor);
+    clear_filters_btn->setMinimumHeight(28);
+    clear_filters_btn->setVisible(false);
+    connect(clear_filters_btn, &QPushButton::clicked, this, &StormGamesWorldDialog::OnResetAllFilters);
+    filter_bar->addWidget(clear_filters_btn);
+
+    filter_bar->addStretch(1);
+
+    filtered_count_label = new QLabel(tr("Показано: 0"), this);
+    filtered_count_label->setStyleSheet(QStringLiteral("color: %1; font-size: 12px; font-weight: bold;").arg(pal.textSecondary));
+    filter_bar->addWidget(filtered_count_label);
+
+    root_layout->addLayout(filter_bar);
 
     // --- Download Directory Bar ---
     auto* dir_bar = new QHBoxLayout();
@@ -1922,11 +2033,11 @@ void StormGamesWorldDialog::SetupUI() {
     games_tree = new QTreeWidget(splitter);
     games_tree->setHeaderLabels({
         tr("Название игры"),
+        tr("Платформа"),
         tr("Версия"),
         tr("Размер"),
         tr("Дополнения и моды"),
         tr("Язык"),
-        tr("Title ID"),
         tr("Статус")
     });
     games_tree->setRootIsDecorated(false);
@@ -1935,27 +2046,27 @@ void StormGamesWorldDialog::SetupUI() {
     games_tree->setIconSize(QSize(28, 28));
 
     for (int col = 0; col < games_tree->columnCount(); ++col) {
-        games_tree->headerItem()->setTextAlignment(col, Qt::AlignCenter);
+        games_tree->headerItem()->setTextAlignment(col, col == 0 ? Qt::AlignLeft | Qt::AlignVCenter : Qt::AlignCenter);
     }
     games_tree->header()->setDefaultAlignment(Qt::AlignCenter);
 
     games_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    games_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    games_tree->header()->setSectionResizeMode(1, QHeaderView::Fixed);
     games_tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    games_tree->header()->setSectionResizeMode(3, QHeaderView::Interactive);
-    games_tree->header()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
-    games_tree->header()->setSectionResizeMode(5, QHeaderView::Interactive);
+    games_tree->header()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+    games_tree->header()->setSectionResizeMode(4, QHeaderView::Interactive);
+    games_tree->header()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
     games_tree->header()->setSectionResizeMode(6, QHeaderView::Interactive);
 
-    games_tree->setColumnWidth(1, 140);
-    games_tree->setColumnWidth(2, 130);
-    games_tree->setColumnWidth(3, 160);
-    games_tree->setColumnWidth(4, 130);
-    games_tree->setColumnWidth(5, 160);
-    games_tree->setColumnWidth(6, 130);
+    games_tree->setColumnWidth(1, 88);
+    games_tree->setColumnWidth(2, 118);
+    games_tree->setColumnWidth(3, 96);
+    games_tree->setColumnWidth(4, 145);
+    games_tree->setColumnWidth(5, 92);
+    games_tree->setColumnWidth(6, 118);
 
     connect(games_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item, int column) {
-        if (column == 3) {
+        if (column == 4) {
             ShowDlcListForCurrentGame();
         }
     });
@@ -1991,9 +2102,27 @@ void StormGamesWorldDialog::SetupUI() {
     title_label->setStyleSheet(QStringLiteral("font-size: 15px; font-weight: bold; color: %1;").arg(pal.textPrimary));
     meta_layout->addWidget(title_label);
 
+    auto* tid_row = new QHBoxLayout();
+    tid_row->setSpacing(8);
+
+    platform_badge = new QLabel(tr("Nintendo Switch"), details_panel);
+    platform_badge->setStyleSheet(QStringLiteral("background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(59, 130, 246, 0.45); border-radius: 4px; padding: 2px 8px; color: %1; font-size: 11px; font-weight: bold;").arg(pal.accent));
+    tid_row->addWidget(platform_badge);
+
     tid_label = new QLabel(tr("Title ID: -"), details_panel);
     tid_label->setStyleSheet(QStringLiteral("font-family: monospace; color: %1; font-size: 12px; font-weight: bold;").arg(pal.accent));
-    meta_layout->addWidget(tid_label);
+    tid_row->addWidget(tid_label);
+
+    copy_tid_btn = new QPushButton(tr("Копировать"), details_panel);
+    copy_tid_btn->setObjectName(QStringLiteral("FilterPill"));
+    copy_tid_btn->setCursor(Qt::PointingHandCursor);
+    copy_tid_btn->setFixedHeight(22);
+    copy_tid_btn->setEnabled(false);
+    connect(copy_tid_btn, &QPushButton::clicked, this, &StormGamesWorldDialog::OnCopyTitleId);
+    tid_row->addWidget(copy_tid_btn);
+    tid_row->addStretch(1);
+
+    meta_layout->addLayout(tid_row);
 
     // Multi-row grid layout for metadata badges that NEVER clip
     auto* badges_grid = new QGridLayout();
@@ -2070,6 +2199,11 @@ void StormGamesWorldDialog::SetupUI() {
     download_status_label = new QLabel(tr("Готов к скачиванию"), download_box);
     download_status_label->setStyleSheet(QStringLiteral("color: %1; font-size: 12px; font-weight: 500;").arg(pal.textPrimary));
     dl_box_layout->addWidget(download_status_label);
+
+    queue_status_label = new QLabel(download_box);
+    queue_status_label->setVisible(false);
+    queue_status_label->setStyleSheet(QStringLiteral("color: #38BDF8; font-size: 11px; font-weight: bold;"));
+    dl_box_layout->addWidget(queue_status_label);
 
     auto* dl_buttons = new QHBoxLayout();
     dl_buttons->setSpacing(10);
@@ -2260,8 +2394,38 @@ void StormGamesWorldDialog::ApplyStormStyles() {
         "}"
         "QPushButton#FilterPill:hover, QPushButton#FilterPill:checked {"
         "    background: %8;"
-        "    border: none;"
+        "    border: 1px solid %7;"
         "    color: %7;"
+        "}"
+        "QPushButton#PlatformTab {"
+        "    background: %5;"
+        "    color: %2;"
+        "    border: 1px solid %4;"
+        "    border-radius: 6px;"
+        "    padding: 4px 16px;"
+        "    font-size: 11px;"
+        "    font-weight: bold;"
+        "    min-height: 28px;"
+        "}"
+        "QPushButton#PlatformTab:hover, QPushButton#PlatformTab:checked {"
+        "    background: %8;"
+        "    border: 1px solid %7;"
+        "    color: %7;"
+        "}"
+        "QPushButton#PlatformTabSwitch2 {"
+        "    background: %5;"
+        "    color: %2;"
+        "    border: 1px solid rgba(230, 0, 18, 0.35);"
+        "    border-radius: 6px;"
+        "    padding: 4px 16px;"
+        "    font-size: 11px;"
+        "    font-weight: bold;"
+        "    min-height: 28px;"
+        "}"
+        "QPushButton#PlatformTabSwitch2:hover, QPushButton#PlatformTabSwitch2:checked {"
+        "    background: rgba(230, 0, 18, 0.22);"
+        "    border: 1px solid #FF3B4E;"
+        "    color: #FF4D5E;"
         "}"
         "QProgressBar {"
         "    border: none;"
@@ -2441,31 +2605,52 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
                 pos_bytes = (obj[QStringLiteral("fileSizeBytes")].toVariant().toLongLong() > 0);
             }
 
-            if (platform == QStringLiteral("Nintendo Switch") and
-                platform_type == QStringLiteral("CONSOLES") and
-                fe and hf and sz_ok and pos_bytes) {
-                QJsonObject merged_obj = obj;
-                const int gid = merged_obj[QStringLiteral("id")].toInt();
-                if (!merged_obj.contains(QStringLiteral("variants")) && cloud_formats_map.contains(gid)) {
-                    const QJsonArray v_arr = cloud_formats_map.value(gid);
-                    if (!v_arr.isEmpty()) {
+            const bool is_sw1 = (platform == QStringLiteral("Nintendo Switch"));
+            const bool is_sw2 = (platform == QStringLiteral("Nintendo Switch 2"));
+            if (!(is_sw1 || is_sw2) || platform_type != QStringLiteral("CONSOLES")) {
+                continue;
+            }
+
+            QJsonObject merged_obj = obj;
+            const int gid = merged_obj[QStringLiteral("id")].toInt();
+            bool has_manifest_variant = false;
+            if (cloud_formats_map.contains(gid)) {
+                const QJsonArray v_arr = cloud_formats_map.value(gid);
+                if (!v_arr.isEmpty()) {
+                    if (!merged_obj.contains(QStringLiteral("variants"))) {
                         merged_obj[QStringLiteral("variants")] = v_arr;
-                        const QJsonObject primary = v_arr.first().toObject();
-                        const QString p_fmt = primary[QStringLiteral("format")].toString();
-                        if (!p_fmt.isEmpty()) {
-                            merged_obj[QStringLiteral("format")] = p_fmt;
-                            merged_obj[QStringLiteral("extension")] = QString(QLatin1Char('.') + p_fmt.toLower());
-                        }
-                        const qint64 p_bytes = primary[QStringLiteral("sizeBytes")].toVariant().toLongLong();
-                        if (p_bytes > 0) {
-                            merged_obj[QStringLiteral("fileSizeBytes")] = p_bytes;
-                        }
+                    }
+                    const QJsonObject primary = v_arr.first().toObject();
+                    const QString p_fmt = primary[QStringLiteral("format")].toString();
+                    if (!p_fmt.isEmpty()) {
+                        merged_obj[QStringLiteral("format")] = p_fmt;
+                        merged_obj[QStringLiteral("extension")] = QString(QLatin1Char('.') + p_fmt.toLower());
+                    }
+                    const QString p_file = primary[QStringLiteral("fileName")].toString();
+                    if (!p_file.isEmpty()) {
+                        merged_obj[QStringLiteral("fileName")] = p_file;
+                    }
+                    const qint64 p_bytes = primary[QStringLiteral("sizeBytes")].toVariant().toLongLong();
+                    if (p_bytes > 0) {
+                        merged_obj[QStringLiteral("fileSizeBytes")] = p_bytes;
+                        merged_obj[QStringLiteral("fileExists")] = true;
+                        merged_obj[QStringLiteral("hasFile")] = true;
+                        has_manifest_variant = true;
+                    }
+                    const QString p_size_str = primary[QStringLiteral("size")].toString().trimmed();
+                    if (!p_size_str.isEmpty() && (!sz_ok)) {
+                        merged_obj[QStringLiteral("size")] = p_size_str;
                     }
                 }
-                const QJsonArray check_variants = merged_obj[QStringLiteral("variants")].toArray();
-                if (!cloud_formats_map.isEmpty() && check_variants.isEmpty() && !cloud_formats_map.contains(gid)) {
-                    continue;
-                }
+            }
+
+            const QJsonArray check_variants = merged_obj[QStringLiteral("variants")].toArray();
+            const bool is_valid = is_sw2
+                ? (has_manifest_variant || (fe && hf && sz_ok && pos_bytes))
+                : (fe && hf && sz_ok && pos_bytes &&
+                   (cloud_formats_map.isEmpty() || !check_variants.isEmpty() || cloud_formats_map.contains(gid)));
+
+            if (is_valid) {
                 filtered_arr.append(merged_obj);
             }
         }
@@ -2474,7 +2659,14 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
     const QByteArray filtered_bytes = QJsonDocument(filtered_arr).toJson(QJsonDocument::Compact);
     ParseCatalogData(filtered_bytes);
     StormCatalogCache::Instance().SaveCache(filtered_bytes);
-    status_label->setText(tr("Каталог обновлен. Доступно для загрузки игр Nintendo Switch: %1").arg(all_games.size()));
+    int sw1_count = 0;
+    int sw2_count = 0;
+    for (const auto bitand g : all_games) {
+        if (g.is_switch2) ++sw2_count;
+        else ++sw1_count;
+    }
+    status_label->setText(tr("Каталог обновлен. Всего игр: %1 (Nintendo Switch: %2, Switch 2: %3)")
+        .arg(all_games.size()).arg(sw1_count).arg(sw2_count));
 }
 
 void StormGamesWorldDialog::ParseCatalogData(const QByteArray bitand raw_data) {
@@ -2537,8 +2729,9 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
             has_positive_bytes = (obj[QStringLiteral("fileSizeBytes")].toVariant().toLongLong() > 0);
         }
 
-        // Strict requirement: Nintendo Switch CONSOLES only, and ONLY games with verified existing files!
-        if (platform == QStringLiteral("Nintendo Switch") and
+        const bool is_sw1_plat = (platform == QStringLiteral("Nintendo Switch"));
+        const bool is_sw2_plat = (platform == QStringLiteral("Nintendo Switch 2"));
+        if ((is_sw1_plat || is_sw2_plat) and
             platform_type == QStringLiteral("CONSOLES") and
             file_exists and
             has_file and
@@ -2546,6 +2739,8 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
             has_positive_bytes) {
 
             StormWorldGame g;
+            g.platform_name = platform;
+            g.is_switch2 = is_sw2_plat || obj[QStringLiteral("serialId")].toString().trimmed().startsWith(QStringLiteral("0400"), Qt::CaseInsensitive);
             g.id = obj[QStringLiteral("id")].toInt();
             if (g.id == 1305 || g.id == 1306 || g.id == 1342 || g.id == 1343 ||
                 g.id == 1344 || g.id == 1345 || g.id == 1349) {
@@ -2788,74 +2983,136 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
     int prev_selected_game_id = -1;
     if (selected_game_index >= 0 && selected_game_index < static_cast<int>(filtered_games.size())) {
         prev_selected_game_id = filtered_games[selected_game_index].id;
-    }
-    if ((is_downloading || is_paused) && current_download_game_id != -1) {
+    } else if ((is_downloading || is_paused) && current_download_game_id != -1) {
         prev_selected_game_id = current_download_game_id;
     }
     games_tree->setUpdatesEnabled(false);
     games_tree->clear();
     filtered_games.clear();
 
-    const QString lower_filter = filter.trimmed().toLower();
-    const QString current_dir = download_dir_edit ? download_dir_edit->text() : QString();
+    QString lower_filter = filter.trimmed().toLower();
+    if (lower_filter.isEmpty() and search_edit) {
+        lower_filter = search_edit->text().trimmed().toLower();
+    }
+    const QString current_dir = download_dir_edit ? download_dir_edit->text().trimmed() : GetDefaultDownloadDir();
 
     MergeLocalGamesIntoCatalog(current_dir);
 
+    UpdatePlatformTabs();
+    UpdateFilterPillsState();
+    UpdateQueueStatusLabel();
     const QString eden_cache_path = QString::fromStdString(Common::FS::PathToUTF8String(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir)));
     const QString gl_dir = QDir(eden_cache_path).filePath(QStringLiteral("game_list"));
 
-    // Precalculate group counts in O(N)
     QMap<QString, int> group_counts;
+    int valid_catalog_total = 0;
     for (const auto bitand g : all_games) {
+        if (g.id >= 0 and (!g.file_exists or !g.has_file or g.size.trimmed().isEmpty() or g.size.trimmed() == QStringLiteral("-"))) {
+            continue;
+        }
+        ++valid_catalog_total;
         const QString tid = g.serial_id.trimmed().toLower();
         const QString clean_title = SanitizeFileName(g.title).toLower();
         const QString key = (!tid.isEmpty() and tid != QStringLiteral("-")) ? tid : clean_title;
         group_counts[key]++;
     }
 
-    QList<QTreeWidgetItem*> items_to_add;
-    items_to_add.reserve(all_games.size());
-
     for (const auto bitand g : all_games) {
         if (g.id >= 0 and (!g.file_exists or !g.has_file or g.size.trimmed().isEmpty() or g.size.trimmed() == QStringLiteral("-"))) {
             continue;
         }
 
+        if (active_platform_filter == PlatformFilter::Switch1 && g.is_switch2) continue;
+        if (active_platform_filter == PlatformFilter::Switch2 && !g.is_switch2) continue;
+
+        if (filter_installed_only && !IsGameDownloaded(g, current_dir, group_counts)) continue;
+        if (filter_dlc_only && g.dlc_count <= 0) continue;
+        if (filter_mod_only && g.mod_count <= 0) continue;
+        if (filter_rus_only) {
+            const bool has_ru = g.text_langs.contains(QStringLiteral("RU"), Qt::CaseInsensitive) ||
+                                g.text_langs.contains(QStringLiteral("RUS"), Qt::CaseInsensitive) ||
+                                g.title.contains(QStringLiteral("рус"), Qt::CaseInsensitive) ||
+                                g.final_title.contains(QStringLiteral("рус"), Qt::CaseInsensitive);
+            if (!has_ru) continue;
+        }
+        if (!filter_format.isEmpty()) {
+            const QString ext_clean = g.real_extension.trimmed().remove(QLatin1Char('.')).toLower();
+            if (ext_clean != filter_format) continue;
+        }
+
         if (!lower_filter.isEmpty()) {
-            if (lower_filter == QStringLiteral("dlc")) {
-                if (g.dlc_count <= 0) continue;
-            } else if (lower_filter == QStringLiteral("mod")) {
-                if (g.mod_count <= 0) continue;
-            } else if (lower_filter == QStringLiteral("ru")) {
-                const bool has_ru = g.text_langs.contains(QStringLiteral("RU"), Qt::CaseInsensitive) ||
-                                    g.title.contains(QStringLiteral("рус"), Qt::CaseInsensitive) ||
-                                    g.final_title.contains(QStringLiteral("рус"), Qt::CaseInsensitive);
-                if (!has_ru) continue;
-            } else if (lower_filter == QStringLiteral("installed") || lower_filter == QStringLiteral("скачано") ||
-                       lower_filter == QStringLiteral("имеющиеся") || lower_filter == QStringLiteral("установленные")) {
-                if (!IsGameDownloaded(g, current_dir, group_counts)) continue;
-            } else {
-                const bool match_title = g.title.toLower().contains(lower_filter);
-                const bool match_final = g.final_title.toLower().contains(lower_filter);
-                const bool match_tid = g.serial_id.toLower().contains(lower_filter);
-                QString ext_clean = g.real_extension;
-                ext_clean.remove(QLatin1Char('.'));
-                ext_clean = ext_clean.toLower();
-                const bool match_ext = ext_clean.contains(lower_filter) || g.real_extension.toLower().contains(lower_filter);
-                if (!match_title and !match_final and !match_tid and !match_ext) {
-                    continue;
-                }
+            const bool match_title = g.title.toLower().contains(lower_filter);
+            const bool match_final = g.final_title.toLower().contains(lower_filter);
+            const bool match_tid = g.serial_id.toLower().contains(lower_filter);
+            const bool match_plat = g.platform_name.toLower().contains(lower_filter);
+            QString ext_clean = g.real_extension;
+            ext_clean.remove(QLatin1Char('.'));
+            ext_clean = ext_clean.toLower();
+            const bool match_ext = ext_clean.contains(lower_filter) || g.real_extension.toLower().contains(lower_filter);
+            if (!match_title and !match_final and !match_tid and !match_ext and !match_plat) {
+                continue;
             }
         }
 
         filtered_games.push_back(g);
+    }
 
+    auto effective_bytes = [](const StormWorldGame& g) -> qint64 {
+        if (g.file_size_bytes > 0) return g.file_size_bytes;
+        const QString s = g.size.trimmed().toUpper();
+        QString num_str;
+        for (const QChar ch : s) {
+            if (ch.isDigit()) num_str.append(ch);
+            else if (ch == QLatin1Char('.') || ch == QLatin1Char(',')) num_str.append(QLatin1Char('.'));
+        }
+        const double val = num_str.toDouble();
+        if (s.contains(QStringLiteral("GB")) || s.contains(QStringLiteral("ГБ"))) return static_cast<qint64>(val * 1024.0 * 1024.0 * 1024.0);
+        if (s.contains(QStringLiteral("MB")) || s.contains(QStringLiteral("МБ"))) return static_cast<qint64>(val * 1024.0 * 1024.0);
+        if (s.contains(QStringLiteral("KB")) || s.contains(QStringLiteral("КБ"))) return static_cast<qint64>(val * 1024.0);
+        return static_cast<qint64>(val);
+    };
+
+    std::stable_sort(filtered_games.begin(), filtered_games.end(), [&](const StormWorldGame& a, const StormWorldGame& b) {
+        const QString ta = (a.final_title.isEmpty() ? a.title : a.final_title);
+        const QString tb = (b.final_title.isEmpty() ? b.title : b.final_title);
+        switch (active_sort_mode) {
+            case SortMode::TitleAsc:
+                return QString::compare(ta, tb, Qt::CaseInsensitive) < 0;
+            case SortMode::TitleDesc:
+                return QString::compare(ta, tb, Qt::CaseInsensitive) > 0;
+            case SortMode::Switch2First:
+                if (a.is_switch2 != b.is_switch2) return a.is_switch2 > b.is_switch2;
+                return QString::compare(ta, tb, Qt::CaseInsensitive) < 0;
+            case SortMode::SizeAsc:
+                return effective_bytes(a) < effective_bytes(b);
+            case SortMode::SizeDesc:
+                return effective_bytes(a) > effective_bytes(b);
+            case SortMode::InstalledFirst: {
+                const bool ia = IsGameDownloaded(a, current_dir, group_counts);
+                const bool ib = IsGameDownloaded(b, current_dir, group_counts);
+                if (ia != ib) return ia > ib;
+                return QString::compare(ta, tb, Qt::CaseInsensitive) < 0;
+            }
+        }
+        return false;
+    });
+
+    if (filtered_count_label) {
+        filtered_count_label->setText(tr("Показано: %1 / %2").arg(filtered_games.size()).arg(valid_catalog_total));
+    }
+
+    QList<QTreeWidgetItem*> items_to_add;
+    items_to_add.reserve(static_cast<int>(filtered_games.size()));
+
+    for (size_t idx = 0; idx < filtered_games.size(); ++idx) {
+        const auto bitand g = filtered_games[idx];
         const QString disp_title = g.final_title.isEmpty() ? g.title : g.final_title;
         const QString langs = g.text_langs.isEmpty() ? tr("Multi") : g.text_langs.join(QStringLiteral(", "));
 
         auto* item = new QTreeWidgetItem();
         item->setText(0, disp_title);
-        item->setForeground(0, QBrush(QColor(QStringLiteral("#FFFFFF"))));
+        item->setForeground(0, QBrush(QColor(pal.textPrimary)));
+        item->setSizeHint(0, QSize(0, 34));
 
         const QString item_tid = g.serial_id.trimmed().remove(QStringLiteral("0x"), Qt::CaseInsensitive).toUpper();
         if (!item_tid.isEmpty() and item_tid != QStringLiteral("-")) {
@@ -2865,26 +3122,43 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
             }
         }
 
+        // Column 1: Platform
+        if (g.is_switch2) {
+            item->setText(1, QStringLiteral("Switch 2"));
+            item->setForeground(1, QBrush(QColor(QStringLiteral("#FF4D5E"))));
+            QFont pf = item->font(1);
+            pf.setBold(true);
+            item->setFont(1, pf);
+            item->setToolTip(1, QStringLiteral("Nintendo Switch 2"));
+        } else {
+            item->setText(1, QStringLiteral("Switch"));
+            item->setForeground(1, QBrush(QColor(pal.accent)));
+            item->setToolTip(1, QStringLiteral("Nintendo Switch"));
+        }
+
+        // Column 2: Version + Extension
         QString ext_tag = g.real_extension.isEmpty() ? QStringLiteral("NSP") : g.real_extension;
         ext_tag.remove(QLatin1Char('.'));
         ext_tag = ext_tag.toUpper();
         const QString clean_ver = StormFormat::CleanVersion(g.version);
 
         if (g.is_recommended) {
-            item->setText(1, QStringLiteral("%1 [%2]").arg(clean_ver, ext_tag));
-            item->setForeground(1, QBrush(QColor(QStringLiteral("#10B981"))));
-            item->setToolTip(1, tr("Рекомендуемая новейшая версия игры (%1)").arg(ext_tag));
+            item->setText(2, QStringLiteral("%1 [%2]").arg(clean_ver, ext_tag));
+            item->setForeground(2, QBrush(QColor(QStringLiteral("#10B981"))));
+            item->setToolTip(2, tr("Рекомендуемая новейшая версия игры (%1)").arg(ext_tag));
         } else {
-            item->setText(1, QStringLiteral("%1 [%2]").arg(clean_ver, ext_tag));
-            item->setForeground(1, QBrush(QColor(pal.textPrimary)));
+            item->setText(2, QStringLiteral("%1 [%2]").arg(clean_ver, ext_tag));
+            item->setForeground(2, QBrush(QColor(pal.textPrimary)));
         }
 
+        // Column 3: Size
         const QString sz_str = (g.file_size_bytes > 0)
             ? StormFormat::ReadableByteSize(static_cast<qulonglong>(g.file_size_bytes))
             : (g.size.isEmpty() ? tr("-") : LocalizeSizeString(g.size));
-        item->setText(2, sz_str);
-        item->setForeground(2, QBrush(QColor(pal.textPrimary)));
+        item->setText(3, sz_str);
+        item->setForeground(3, QBrush(QColor(pal.textPrimary)));
 
+        // Column 4: DLC / MOD
         auto format_dlc_label = [](int n) -> QString {
             const int mod10 = n % 10;
             const int mod100 = n % 100;
@@ -2899,49 +3173,47 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
                 QStringLiteral("%1 DLC").arg(n));
         };
         if (g.dlc_count > 0 && g.mod_count > 0) {
-            item->setText(3, QStringLiteral("%1  •  +%2 MOD").arg(format_dlc_label(g.dlc_count)).arg(g.mod_count));
-            item->setForeground(3, QBrush(QColor(pal.accent)));
-            item->setToolTip(3, tr("Дополнений: %1, Модификаций: %2 (нажмите для списка дополнений)").arg(g.dlc_count).arg(g.mod_count));
+            item->setText(4, QStringLiteral("%1  |  +%2 MOD").arg(format_dlc_label(g.dlc_count)).arg(g.mod_count));
+            item->setForeground(4, QBrush(QColor(pal.accent)));
+            item->setToolTip(4, tr("Дополнений: %1, Модификаций: %2 (нажмите для списка дополнений)").arg(g.dlc_count).arg(g.mod_count));
         } else if (g.dlc_count > 0) {
-            item->setText(3, format_dlc_label(g.dlc_count));
-            item->setForeground(3, QBrush(QColor(pal.accent)));
-            item->setToolTip(3, tr("Нажмите для просмотра списка дополнений"));
+            item->setText(4, format_dlc_label(g.dlc_count));
+            item->setForeground(4, QBrush(QColor(pal.accent)));
+            item->setToolTip(4, tr("Нажмите для просмотра списка дополнений"));
         } else if (g.mod_count > 0) {
-            item->setText(3, tr("+%1 MOD").arg(g.mod_count));
-            item->setForeground(3, QBrush(QColor(QStringLiteral("#C084FC"))));
-            item->setToolTip(3, tr("Вшита модификация / русификатор (%1 MOD)").arg(g.mod_count));
+            item->setText(4, tr("+%1 MOD").arg(g.mod_count));
+            item->setForeground(4, QBrush(QColor(QStringLiteral("#C084FC"))));
+            item->setToolTip(4, tr("Вшита модификация / русификатор (%1 MOD)").arg(g.mod_count));
         } else {
-            item->setText(3, QStringLiteral("-"));
-            item->setForeground(3, QBrush(QColor(pal.textSecondary)));
+            item->setText(4, QStringLiteral("-"));
+            item->setForeground(4, QBrush(QColor(pal.textSecondary)));
         }
 
-        item->setText(4, langs);
-        item->setForeground(4, QBrush(QColor(pal.textPrimary)));
+        // Column 5: Languages
+        item->setText(5, langs);
+        item->setForeground(5, QBrush(QColor(pal.textPrimary)));
 
-        item->setText(5, g.serial_id.isEmpty() ? tr("-") : g.serial_id);
-        item->setForeground(5, QBrush(QColor(pal.accent)));
+        for (int col = 1; col <= 6; ++col) {
+            item->setTextAlignment(col, Qt::AlignCenter);
+        }
 
-        // Center align columns 1 to 6
-        item->setTextAlignment(1, Qt::AlignCenter);
-        item->setTextAlignment(2, Qt::AlignCenter);
-        item->setTextAlignment(3, Qt::AlignCenter);
-        item->setTextAlignment(4, Qt::AlignCenter);
-        item->setTextAlignment(5, Qt::AlignCenter);
-        item->setTextAlignment(6, Qt::AlignCenter);
-
-        // Check download status fast
+        // Column 6: Status
+        const int qpos = QueuePosition(g.id);
         if (IsGameDownloaded(g, current_dir, group_counts)) {
             item->setText(6, tr("Скачано"));
             item->setForeground(6, QBrush(QColor(QStringLiteral("#10B981"))));
         } else if (is_downloading && current_download_game_id == g.id) {
-            item->setText(6, tr("Загрузка"));
+            item->setText(6, tr("Загрузка..."));
             item->setForeground(6, QBrush(QColor(QStringLiteral("#F59E0B"))));
+        } else if (qpos > 0) {
+            item->setText(6, tr("В очереди #%1").arg(qpos));
+            item->setForeground(6, QBrush(QColor(QStringLiteral("#38BDF8"))));
         } else {
             item->setText(6, tr("Доступно"));
             item->setForeground(6, QBrush(QColor(pal.textSecondary)));
         }
 
-        item->setData(0, Qt::UserRole, static_cast<int>(filtered_games.size() - 1));
+        item->setData(0, Qt::UserRole, static_cast<int>(idx));
         items_to_add.append(item);
     }
 
@@ -2968,6 +3240,8 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
     } else {
         selected_game_index = -1;
         download_btn->setEnabled(false);
+        if (copy_tid_btn) copy_tid_btn->setEnabled(false);
+        if (platform_badge) platform_badge->setVisible(false);
         title_label->setText(tr("Игры не найдены"));
         tid_label->setText(tr("Title ID: -"));
         description_browser->clear();
@@ -3009,6 +3283,16 @@ void StormGamesWorldDialog::OnGameSelectionChanged() {
                 download_btn->setEnabled(false);
                 download_btn->setText(tr("Идет скачивание..."));
                 download_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Download, Qt::white, 16));
+            } else if (is_downloading) {
+                if (IsGameQueued(game.id)) {
+                    download_btn->setEnabled(true);
+                    download_btn->setText(tr("Убрать из очереди (#%1)").arg(QueuePosition(game.id)));
+                    download_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Cancel, Qt::white, 16));
+                } else {
+                    download_btn->setEnabled(true);
+                    download_btn->setText(tr("Добавить в очередь"));
+                    download_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Download, Qt::white, 16));
+                }
             } else {
                 const QString dir_path = download_dir_edit ? download_dir_edit->text().trimmed() : QString();
                 QString base_fn = SanitizeFileName(game.final_title.isEmpty() ? game.title : game.final_title);
@@ -3024,21 +3308,17 @@ void StormGamesWorldDialog::OnGameSelectionChanged() {
                 if (part_fi.exists() && part_fi.size() > 0) {
                     download_btn->setText(tr("Докачать игру (%1)").arg(StormFormat::ReadableByteSize(part_fi.size())));
                     download_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Play, Qt::white, 16));
-                    if (!is_downloading) {
-                        download_status_label->setText(tr("Найден незавершенный файл (%1) - доступна докачка").arg(StormFormat::ReadableByteSize(part_fi.size())));
-                        if (game.file_size_bytes > 0) {
-                            progress_bar->setValue(static_cast<int>(std::min<qint64>(99, (part_fi.size() * 100) / game.file_size_bytes)));
-                        }
+                    download_status_label->setText(tr("Найден незавершенный файл (%1) - доступна докачка").arg(StormFormat::ReadableByteSize(part_fi.size())));
+                    if (game.file_size_bytes > 0) {
+                        progress_bar->setValue(static_cast<int>(std::min<qint64>(99, (part_fi.size() * 100) / game.file_size_bytes)));
                     }
                 } else {
                     download_btn->setText(tr("Скачать игру"));
                     download_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Download, Qt::white, 16));
-                    if (!is_downloading) {
-                        progress_bar->setValue(0);
-                        download_status_label->setText(tr("Готов к скачиванию"));
-                    }
+                    progress_bar->setValue(0);
+                    download_status_label->setText(tr("Готов к скачиванию"));
                 }
-                download_btn->setEnabled(!is_downloading);
+                download_btn->setEnabled(true);
             }
         }
     }
@@ -3091,11 +3371,29 @@ static QString ExtractInternalVersion(const QString& title, const QString& versi
 void StormGamesWorldDialog::DisplayGameDetails(const StormWorldGame& game) {
     const auto pal = StormTheme::GetThemePalette();
     title_label->setText(game.final_title.isEmpty() ? game.title : game.final_title);
-    tid_label->setText(tr("Title ID: %1").arg(game.serial_id.isEmpty() ? tr("Не указан") : game.serial_id));
+    const QString tid_clean = game.serial_id.trimmed();
+    tid_label->setText(tr("Title ID: %1").arg(tid_clean.isEmpty() ? tr("Не указан") : tid_clean));
 
     const QString clean_gv = StormFormat::CleanVersion(game.version);
     const QColor acc_col(pal.accent);
     const QString acc_15 = QStringLiteral("rgba(%1, %2, %3, 0.15)").arg(acc_col.red()).arg(acc_col.green()).arg(acc_col.blue());
+
+    if (copy_tid_btn) {
+        copy_tid_btn->setEnabled(!tid_clean.isEmpty() && tid_clean != QStringLiteral("-"));
+        copy_tid_btn->setText(tr("Копировать"));
+    }
+    if (platform_badge) {
+        platform_badge->setVisible(true);
+        if (game.is_switch2) {
+            platform_badge->setText(QStringLiteral("Nintendo Switch 2"));
+            platform_badge->setStyleSheet(QStringLiteral(
+                "background: rgba(230, 0, 18, 0.22); border: 1px solid #FF3B4E; border-radius: 4px; padding: 2px 8px; color: #FF4D5E; font-size: 11px; font-weight: bold;"));
+        } else {
+            platform_badge->setText(QStringLiteral("Nintendo Switch"));
+            platform_badge->setStyleSheet(QStringLiteral(
+                "background: %1; border: 1px solid %2; border-radius: 4px; padding: 2px 8px; color: %2; font-size: 11px; font-weight: bold;").arg(acc_15, pal.accent));
+        }
+    }
 
     if (game.is_recommended) {
         version_badge->setText(tr("Версия: %1 (Рекомендуемая)").arg(clean_gv));
@@ -3167,8 +3465,10 @@ void StormGamesWorldDialog::DisplayGameDetails(const StormWorldGame& game) {
         }
     }
 
-    description_browser->setHtml(tr("<p style='color: #FFFFFF;'>%1<br><br><b>Платформа:</b> Nintendo Switch (CONSOLES)<br><b>Идентификатор:</b> %2<br><b>Размер пакета:</b> %3</p>")
+    description_browser->setHtml(tr("<p style='color: %1;'>%2<br><br><b>Платформа:</b> %3 (CONSOLES)<br><b>Идентификатор:</b> %4<br><b>Размер пакета:</b> %5</p>")
+        .arg(pal.textPrimary)
         .arg(tr("Информация о пакете и файлах получена с сервера stormgamesworld.ru."))
+        .arg(game.platform_name.isEmpty() ? QStringLiteral("Nintendo Switch") : game.platform_name)
         .arg(game.serial_id)
         .arg(LocalizeSizeString(game.size)));
 }
@@ -3316,9 +3616,9 @@ void StormGamesWorldDialog::OnHeadReplyFinished() {
             }
             if (auto* cur_item = games_tree ? games_tree->currentItem() : nullptr) {
                 if (cur_item->data(0, Qt::UserRole).toInt() == selected_game_index) {
-                    cur_item->setText(1, QStringLiteral("%1 [%2]").arg(clean_ver, actual_tag));
+                    cur_item->setText(2, QStringLiteral("%1 [%2]").arg(clean_ver, actual_tag));
                     if (fgame.is_recommended) {
-                        cur_item->setToolTip(1, tr("Рекомендуемая новейшая версия игры (%1)").arg(actual_tag));
+                        cur_item->setToolTip(2, tr("Рекомендуемая новейшая версия игры (%1)").arg(actual_tag));
                     }
                 }
             }
@@ -3455,9 +3755,11 @@ void StormGamesWorldDialog::LoadCover(const StormWorldGame bitand game) {
 
     // B. Storm Games World Cover URL
     if (!game.cover_url.isEmpty()) {
-        current_cover_candidates.append(game.cover_url.startsWith(QLatin1String("http"))
+        QString full_cover = game.cover_url.startsWith(QLatin1String("http"))
             ? game.cover_url
-            : QStringLiteral("https://stormgamesworld.ru") + game.cover_url);
+            : QStringLiteral("https://stormgamesworld.ru") + game.cover_url;
+        full_cover.replace(QLatin1Char(' '), QStringLiteral("%20"));
+        current_cover_candidates.append(full_cover);
     }
 
     // C. LibRetro Switch Boxart CDN
@@ -3557,15 +3859,163 @@ void StormGamesWorldDialog::OnOpenDownloadFolder() {
     }
 }
 
+void StormGamesWorldDialog::UpdatePlatformTabs() {
+    int total_cnt = 0;
+    int sw1_cnt = 0;
+    int sw2_cnt = 0;
+    for (const auto bitand g : all_games) {
+        if (g.id >= 0 and (!g.file_exists or !g.has_file or g.size.trimmed().isEmpty() or g.size.trimmed() == QStringLiteral("-"))) {
+            continue;
+        }
+        ++total_cnt;
+        if (g.is_switch2) ++sw2_cnt;
+        else ++sw1_cnt;
+    }
+    auto apply_tab_width = [](QPushButton* b) {
+        QFont bf = b->font();
+        bf.setBold(true);
+        b->setMinimumWidth(QFontMetrics(bf).horizontalAdvance(b->text()) + 44);
+    };
+    if (plat_all_btn) {
+        plat_all_btn->setText(tr("Все (%1)").arg(total_cnt));
+        plat_all_btn->setChecked(active_platform_filter == PlatformFilter::All);
+        apply_tab_width(plat_all_btn);
+    }
+    if (plat_sw1_btn) {
+        plat_sw1_btn->setText(tr("Nintendo Switch (%1)").arg(sw1_cnt));
+        plat_sw1_btn->setChecked(active_platform_filter == PlatformFilter::Switch1);
+        apply_tab_width(plat_sw1_btn);
+    }
+    if (plat_sw2_btn) {
+        const bool sw2_active = (active_platform_filter == PlatformFilter::Switch2);
+        plat_sw2_btn->setText(tr("Nintendo Switch 2 (%1)").arg(sw2_cnt));
+        plat_sw2_btn->setChecked(sw2_active);
+        plat_sw2_btn->setStyleSheet(sw2_active
+            ? QStringLiteral(
+                "QPushButton { background: rgba(230, 0, 18, 0.30); border: 1px solid #FF3B4E; "
+                "color: #FFFFFF; font-weight: bold; font-size: 11px; border-radius: 6px; padding: 4px 16px; min-height: 28px; }")
+            : QStringLiteral(
+                "QPushButton { background: rgba(230, 0, 18, 0.10); border: 1px solid rgba(230, 0, 18, 0.45); "
+                "color: #FF6B7A; font-weight: bold; font-size: 11px; border-radius: 6px; padding: 4px 16px; min-height: 28px; } "
+                "QPushButton:hover { background: rgba(230, 0, 18, 0.24); border: 1px solid #FF3B4E; color: #FFFFFF; }"));
+        apply_tab_width(plat_sw2_btn);
+    }
+}
+
+void StormGamesWorldDialog::UpdateFilterPillsState() {
+    const bool any_attr = filter_installed_only || filter_rus_only || filter_dlc_only || filter_mod_only;
+    if (pill_all_btn) pill_all_btn->setChecked(!any_attr);
+    if (pill_installed_btn) pill_installed_btn->setChecked(filter_installed_only);
+    if (pill_rus_btn) pill_rus_btn->setChecked(filter_rus_only);
+    if (pill_dlc_btn) pill_dlc_btn->setChecked(filter_dlc_only);
+    if (pill_mod_btn) pill_mod_btn->setChecked(filter_mod_only);
+
+    const bool has_any_filter = any_attr ||
+        !filter_format.isEmpty() ||
+        active_platform_filter != PlatformFilter::All ||
+        (search_edit && !search_edit->text().trimmed().isEmpty());
+    if (clear_filters_btn) {
+        clear_filters_btn->setVisible(has_any_filter);
+    }
+}
+
+void StormGamesWorldDialog::OnResetAllFilters() {
+    active_platform_filter = PlatformFilter::All;
+    filter_installed_only = false;
+    filter_rus_only = false;
+    filter_dlc_only = false;
+    filter_mod_only = false;
+    filter_format.clear();
+    if (format_filter_combo) format_filter_combo->setCurrentIndex(0);
+    if (search_edit) search_edit->clear();
+    UpdatePlatformTabs();
+    UpdateFilterPillsState();
+    PopulateGameList();
+}
+
+void StormGamesWorldDialog::OnCopyTitleId() {
+    if (selected_game_index < 0 || selected_game_index >= static_cast<int>(filtered_games.size())) return;
+    const QString tid = filtered_games[selected_game_index].serial_id.trimmed();
+    if (tid.isEmpty() || tid == QStringLiteral("-")) return;
+    if (auto* cb = QGuiApplication::clipboard()) {
+        cb->setText(tid);
+        if (copy_tid_btn) {
+            copy_tid_btn->setText(tr("Скопировано!"));
+            QTimer::singleShot(1400, this, [this]() {
+                if (!is_closing && copy_tid_btn) {
+                    copy_tid_btn->setText(tr("Копировать"));
+                }
+            });
+        }
+    }
+}
+
+bool StormGamesWorldDialog::IsGameQueued(int game_id) const {
+    return std::find(download_queue.begin(), download_queue.end(), game_id) != download_queue.end();
+}
+
+int StormGamesWorldDialog::QueuePosition(int game_id) const {
+    for (size_t i = 0; i < download_queue.size(); ++i) {
+        if (download_queue[i] == game_id) return static_cast<int>(i) + 1;
+    }
+    return 0;
+}
+
+void StormGamesWorldDialog::RemoveFromQueue(int game_id) {
+    download_queue.erase(std::remove(download_queue.begin(), download_queue.end(), game_id), download_queue.end());
+    UpdateQueueStatusLabel();
+}
+
+void StormGamesWorldDialog::UpdateQueueStatusLabel() {
+    if (!queue_status_label) return;
+    if (download_queue.empty()) {
+        queue_status_label->setVisible(false);
+        queue_status_label->clear();
+    } else {
+        queue_status_label->setVisible(true);
+        queue_status_label->setText(tr("В очереди на скачивание: %1").arg(download_queue.size()));
+    }
+}
+
+void StormGamesWorldDialog::StartNextQueuedDownload() {
+    while (!download_queue.empty()) {
+        const int next_id = download_queue.front();
+        download_queue.pop_front();
+        UpdateQueueStatusLabel();
+        for (const auto bitand g : all_games) {
+            if (g.id == next_id) {
+                StartDownloadForGame(g);
+                return;
+            }
+        }
+    }
+}
+
 void StormGamesWorldDialog::OnStartDownload() {
     if (selected_game_index < 0 or selected_game_index >= static_cast<int>(filtered_games.size())) {
         return;
     }
 
-    const auto bitand game = filtered_games[selected_game_index];
+    const auto game = filtered_games[selected_game_index];
     if (game.id < 0) {
         return;
     }
+
+    if (is_downloading && game.id != current_download_game_id) {
+        if (IsGameQueued(game.id)) {
+            RemoveFromQueue(game.id);
+        } else {
+            download_queue.push_back(game.id);
+            UpdateQueueStatusLabel();
+        }
+        PopulateGameList();
+        return;
+    }
+
+    StartDownloadForGame(game);
+}
+
+void StormGamesWorldDialog::StartDownloadForGame(const StormWorldGame bitand game) {
 
     QString dir_path = download_dir_edit->text().trimmed();
     if (IsAuxiliarySubfolder(dir_path)) {
@@ -3679,6 +4129,14 @@ void StormGamesWorldDialog::OnPauseResumeDownload() {
         download_reply->abort();
     } else if (is_paused) {
         download_retry_count = 0;
+        if (current_download_game_id > 0) {
+            for (const auto bitand g : all_games) {
+                if (g.id == current_download_game_id) {
+                    StartDownloadForGame(g);
+                    return;
+                }
+            }
+        }
         OnStartDownload();
     }
 }
@@ -3848,6 +4306,7 @@ void StormGamesWorldDialog::OnDownloadReplyFinished() {
         return;
     }
 
+    const int finished_game_id = current_download_game_id;
     current_download_game_id = -1;
     pause_btn->setEnabled(false);
     pause_btn->setText(tr("Пауза"));
@@ -3857,6 +4316,8 @@ void StormGamesWorldDialog::OnDownloadReplyFinished() {
     refresh_btn->setEnabled(true);
 
     if (err == QNetworkReply::OperationCanceledError) {
+        download_queue.clear();
+        UpdateQueueStatusLabel();
         download_status_label->setText(tr("Загрузка отменена пользователем"));
         if (output_file) {
             output_file->remove();
@@ -3873,8 +4334,14 @@ void StormGamesWorldDialog::OnDownloadReplyFinished() {
             download_status_label->setText(
                 tr("Сбой соединения (%1). Авто-докачка (попытка %2/5) через %3 сек...")
                     .arg(err_str).arg(download_retry_count).arg(delay_sec));
-            QTimer::singleShot(delay_sec * 1000, this, [this]() {
+            QTimer::singleShot(delay_sec * 1000, this, [this, finished_game_id]() {
                 if (!is_closing && !is_downloading && !is_paused) {
+                    for (const auto bitand g : all_games) {
+                        if (g.id == finished_game_id) {
+                            StartDownloadForGame(g);
+                            return;
+                        }
+                    }
                     OnStartDownload();
                 }
             });
@@ -3895,6 +4362,12 @@ void StormGamesWorldDialog::OnDownloadReplyFinished() {
         download_status_label->setText(tr("Загрузка успешно завершена! Файл сохранен в: %1").arg(current_download_path));
 
         emit GameDownloaded(current_download_path);
+
+        if (!download_queue.empty()) {
+            PopulateGameList(search_edit->text());
+            StartNextQueuedDownload();
+            return;
+        }
 
         QMessageBox::information(this, tr("Загрузка завершена"),
             tr("Игра успешно скачана в папку:\n%1\n\nВы можете запустить её прямо сейчас или открыть папку с файлом.")

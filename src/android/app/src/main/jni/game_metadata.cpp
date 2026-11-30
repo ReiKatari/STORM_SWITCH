@@ -746,6 +746,39 @@ jint Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getAddonCount(JNIEnv* env, jobje
     return jint(GetRomMetadata(Common::Android::GetJString(env, jpath)).addon_count);
 }
 
+jint Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getModCount(JNIEnv* env, jobject obj, jstring jpath) {
+    const auto meta = GetRomMetadata(Common::Android::GetJString(env, jpath));
+    if (meta.programId == 0) {
+        return 0;
+    }
+    const u64 base_tid = FileSys::GetBaseTitleID(meta.programId);
+    if (base_tid == 0) {
+        return 0;
+    }
+    try {
+        auto& instance = EmulationSession::GetInstance();
+        FileSys::PatchManager pm(base_tid, instance.System().GetFileSystemController(),
+                                 instance.System().GetContentProvider());
+        const auto patches = pm.GetPatches();
+        std::set<std::string> unique_mods;
+        for (const auto& patch : patches) {
+            if (patch.type == FileSys::PatchType::Mod && patch.enabled) {
+                unique_mods.insert(patch.name);
+            }
+        }
+        if (unique_mods.empty()) {
+            for (const auto& patch : patches) {
+                if (patch.type == FileSys::PatchType::Mod) {
+                    unique_mods.insert(patch.name);
+                }
+            }
+        }
+        return jint(unique_mods.size());
+    } catch (...) {
+        return 0;
+    }
+}
+
 jbyteArray Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIcon(JNIEnv* env, jobject obj, jstring jpath) {
     auto icon_data = GetRomMetadata(Common::Android::GetJString(env, jpath)).icon;
     jbyteArray icon = env->NewByteArray(jsize(icon_data.size()));

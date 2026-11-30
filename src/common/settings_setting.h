@@ -272,9 +272,17 @@ public:
         return ranged;
     }
 
+    void SetDefaultValue(const Type& new_default) {
+        const Type clamped = ranged ? std::clamp(new_default, minimum, maximum) : new_default;
+        if (value == default_value) {
+            value = clamped;
+        }
+        default_value = clamped;
+    }
+
 protected:
-    Type value{};               ///< The setting
-    const Type default_value{}; ///< The default value
+    Type value{};         ///< The setting
+    Type default_value{}; ///< The default value
     const Type maximum{};       ///< Maximum allowed value of the setting
     const Type minimum{};       ///< Minimum allowed value of the setting
 };

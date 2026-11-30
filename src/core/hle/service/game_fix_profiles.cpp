@@ -348,9 +348,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Renderer\\use_disk_shader_cache", "true"},
             {"Cpu\\cpu_accuracy", "0"},
             {"Cpu\\cpuopt_fastmem", "true"},
-            {"Cpu\\cpuopt_ignore_memory_aborts", "true"},
-            {"System\\language_index", "10"},
-            {"System\\region_index", "2"}
+            {"Cpu\\cpuopt_ignore_memory_aborts", "true"}
         },
         {0x0100B1100C4D0000ULL, 0x0100D76008684000ULL}
     },
@@ -740,7 +738,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (плавные 60 FPS, устранение задержек 200 ms)\n✓ Фиксация разрешения DRS: Отключено (устранение смещения и обрезки экрана 320x180)\n✓ Динамический оптимизатор: Отключено (стабильный буфер 320x180)\n✓ Разрешение: Родное 1X (720p/1080p, чистый пиксель-арт)\n✓ Сглаживание: Отключено (сохранение пиксель-арта)\n✓ Фильтр масштабирования: Билинейный\n✓ Соотношение сторон: 16:9 (без искажений)\n✓ Режим консоли: Док-станция\n✓ Реактивная очистка: Отключено (устранение просадок кадровой частоты 4 FPS и задержек 200 ms)\n✓ Асинхронный вывод: Включено (плавные 60 FPS)\n✓ Барьеры ГПУ: По умолчанию\n✓ Точность DMA: По умолчанию\n✓ Барьеры обратной связи: Отключено (устранение черных тайлов)\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Асинхронные шейдеры: Включено (плавный геймплей)\n✓ Обратное чтение буферов ГПУ: Отключено\n✓ Вычислительные конвейеры: Включено\n✓ Быстрая память Fastmem: Включено\n✓ Быстрое время ГПУ: Включено\n✓ Сжатие ASTC: Без сжатия",
         "✓ GPU Accuracy: Normal (Smooth 60 FPS, eliminates 200 ms latency)\n✓ DRS Resolution Lock: Disabled (Fixes 320x180 viewport offset and clipping)\n✓ Dynamic Performance Scaler: Disabled (Stable 320x180 buffer)\n✓ Resolution: Native 1X (720p/1080p, pristine pixel art)\n✓ Anti-Aliasing: None (Pixel-art preservation)\n✓ Scaling Filter: Bilinear\n✓ Aspect Ratio: 16:9\n✓ Console Mode: Docked\n✓ Reactive Flushing: Disabled (Eliminates 4 FPS / 200 ms latency stalls)\n✓ Async Presentation: Enabled (Smooth 60 FPS)\n✓ GPU Fence Behavior: Default\n✓ DMA Accuracy: Default\n✓ Barrier Feedback Loops: Disabled (Eliminates black tiles)\n✓ Dynamic State: Basic (EDS 1)\n✓ Async Shaders: Enabled (Smooth gameplay)\n✓ GPU Buffer Readback: Disabled\n✓ Compute Pipelines: Enabled\n✓ Fastmem: Enabled\n✓ Fast GPU Time: Enabled\n✓ ASTC Recompression: Uncompressed",
         {
-            {"Renderer\\gpu_accuracy", "1"},
+            {"Renderer\\gpu_accuracy", "0"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\vram_budget_governor", "false"},
             {"Renderer\\sync_memory_operations", "false"},
@@ -749,6 +747,8 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Renderer\\async_presentation", "true"},
             {"Renderer\\drs_resolution_lock", "false"},
             {"Renderer\\dynamic_performance_scaler", "false"},
+            {"Renderer\\enable_frame_skipping", "false"},
+            {"Renderer\\smart_shader_throttle", "false"},
             {"Renderer\\barrier_feedback_loops", "false"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_asynchronous_shaders", "true"},
@@ -769,7 +769,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\use_docked_mode", "1"},
             {"System\\memory_layout_mode", "0"}
         },
-        {0x01002D001AD24000ULL, 0x0100650017170000ULL, 0x0100C9E01B854000ULL, 0x0100E5E01C098000ULL}
+        {0x01002D001AD24000ULL, 0x0100650017170000ULL, 0x0100C9E01B854000ULL}
     },
     {
         0x0100C6000EEA8000ULL,
@@ -4102,15 +4102,13 @@ const std::vector<GameFixProfile> s_profiles = {
         "Brotato",
         "• Просадки FPS при спавне волн врагов\n• Микрофризы расчёта физики снарядов",
         "• Framerate drops during massive horde waves\n• Projectile physics calculation micro-stutters",
-        "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Точность ГПУ: Обычная\n✓ Язык: Русский (Регион Европа)",
-        "✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ GPU Accuracy: Normal\n✓ Language: Russian (Region Europe)",
+        "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Точность ГПУ: Обычная",
+        "✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ GPU Accuracy: Normal",
         {
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
-            {"Renderer\\gpu_accuracy", "2"},
-            {"System\\language_index", "10"},
-            {"System\\region_index", "2"}
+            {"Renderer\\gpu_accuracy", "2"}
         }
     },
     {

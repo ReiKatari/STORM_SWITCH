@@ -17,7 +17,7 @@ if (-not $sha1) {
     if ($cert) { $sha1 = $cert.Thumbprint }
 }
 
-$version = '18.4.10'
+$version = '18.4.11'
 if (Test-Path "$PSScriptRoot\GIT-RELEASE") {
     $v = (Get-Content "$PSScriptRoot\GIT-RELEASE" -Raw).Trim()
     if ($v) { $version = $v }
@@ -27,20 +27,29 @@ Write-Host "Bundling MSVC CRT libraries into Assembling..."
 Copy-Item "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.51.36231\x64\Microsoft.VC145.CRT\*.dll" "$assemblingDir\" -Force
 Copy-Item "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.51.36231\x64\Microsoft.VC145.OpenMP\*.dll" "$assemblingDir\" -Force
 
-Get-ChildItem -Path $assemblingDir -Recurse | Unblock-File -ErrorAction SilentlyContinue
+Get-ChildItem -Path $assemblingDir -File | Unblock-File -ErrorAction SilentlyContinue
 
 Write-Host "Copying freshly compiled $version binaries from build_ninja\bin to Assembling..."
 Copy-Item "$PSScriptRoot\build_ninja\bin\STORM_SWITCH*.exe" "$assemblingDir\" -Force
 Remove-Item "$assemblingDir\*.pdb" -Force -ErrorAction SilentlyContinue
 
+function Sign-StormExe([string]$filePath) {
+    if (-not (Test-Path $filePath)) { return }
+    $tsaServers = @('http://timestamp.sectigo.com', 'http://time.certum.pl', 'http://timestamp.digicert.com')
+    foreach ($tsa in $tsaServers) {
+        & $signtool sign /sha1 $sha1 /fd SHA256 /d "STORM SWITCH" /tr $tsa /td SHA256 "$filePath"
+        if ($LASTEXITCODE -eq 0) {
+            return
+        }
+        Write-Warning "TSA $tsa failed for $filePath (rc=$LASTEXITCODE), trying next..."
+    }
+    throw "Failed to sign $filePath with any TSA server"
+}
+
 Write-Host "Signing Assembling executables with unified STORM SERTIFICATE..."
-& $signtool sign /sha1 $sha1 /fd SHA256 /d "STORM SWITCH" /tr http://timestamp.digicert.com /td SHA256 "$assemblingDir\STORM_SWITCH.exe"
-if (Test-Path "$assemblingDir\STORM_SWITCH-cli.exe") {
-    & $signtool sign /sha1 $sha1 /fd SHA256 /d "STORM SWITCH" /tr http://timestamp.digicert.com /td SHA256 "$assemblingDir\STORM_SWITCH-cli.exe"
-}
-if (Test-Path "$assemblingDir\STORM_SWITCH-room.exe") {
-    & $signtool sign /sha1 $sha1 /fd SHA256 /d "STORM SWITCH" /tr http://timestamp.digicert.com /td SHA256 "$assemblingDir\STORM_SWITCH-room.exe"
-}
+Sign-StormExe "$assemblingDir\STORM_SWITCH.exe"
+Sign-StormExe "$assemblingDir\STORM_SWITCH-cli.exe"
+Sign-StormExe "$assemblingDir\STORM_SWITCH-room.exe"
 
 $sevenZip = "$assemblingDir\7z.exe"
 if (-not (Test-Path $sevenZip)) {
@@ -120,7 +129,7 @@ if (Test-Path $installerDir) {
 $setupExe = Join-Path $filesDir "STORM_SWITCH_${version}_Setup.exe"
 if (Test-Path $setupExe) {
     Write-Host "Signing Installer Setup with unified STORM SERTIFICATE..."
-    & $signtool sign /sha1 $sha1 /fd SHA256 /d "STORM SWITCH" /tr http://timestamp.digicert.com /td SHA256 "$setupExe"
+    Sign-StormExe "$setupExe"
 }
 
 Write-Host "All Windows $version executables signed and packaged successfully into $filesDir!"

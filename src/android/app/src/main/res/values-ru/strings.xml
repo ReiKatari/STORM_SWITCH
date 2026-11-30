@@ -1814,7 +1814,7 @@
     <string name="storm_sync_badge_remote_only">Только на удалённом</string>
     <string name="storm_sync_btn_download">Скачать</string>
     <string name="storm_sync_badge_unknown">Неизвестно</string>
-    <string name="storm_world_subtitle">Каталог игр Nintendo Switch</string>
+    <string name="storm_world_subtitle">Каталог игр Nintendo Switch и Switch 2</string>
     <string name="storm_world_search_hint">Поиск игры по названию или ID...</string>
     <string name="storm_world_filter_all_langs">Все языки</string>
     <string name="storm_world_filter_russian">Русский</string>
@@ -1844,7 +1844,7 @@
     <string name="storm_world_folder_label_fmt">Каталог: %1$s</string>
     <string name="storm_world_toast_download_folder_fmt">Каталог загрузки: %1$s</string>
     <string name="storm_world_toast_bg_download">Загрузка игры продолжается в фоновом режиме</string>
-    <string name="storm_world_status_available_fmt">Доступно игр Nintendo Switch: %1$d</string>
+    <string name="storm_world_status_available_fmt">Доступно игр: %1$d</string>
     <string name="storm_world_status_syncing">Синхронизация каталога облака...</string>
     <string name="storm_world_empty_cloud">Нет доступных игр в облаке</string>
     <string name="storm_world_error_network_default">Сбой сети</string>
@@ -2571,4 +2571,14 @@
     <string name="depth_3d_interlaced">Чересстрочное 3D</string>
     <string name="depth_3d_reverse_interlaced">Обратное чересстрочное 3D</string>
     <string name="depth_3d_wiggle">Объёмное движение (Wiggle 3D)</string>
+<string name="game_badge_mods_count_fmt">Моды: %1$d</string>
+<string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
+<string name="storm_world_filter_installed">Имеющиеся</string>
+<string name="storm_world_sort_sw2_short">Switch 2</string>
+<string name="storm_world_sort_by_sw2">Сначала Switch 2</string>
+<string name="storm_world_btn_queue_add">В очередь</string>
+<string name="storm_world_btn_queue_remove_fmt">В очереди (#%1$d)</string>
+<string name="storm_world_platform_all_fmt">Все (%1$d)</string>
+<string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
+<string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
 </resources>

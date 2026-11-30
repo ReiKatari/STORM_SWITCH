@@ -65,7 +65,44 @@ static Settings::BasicSetting* getBasicSetting(JNIEnv* env, jstring jkey) {
 
 extern "C" {
 
+static std::string DetectAndroidSystemLocaleTag(JNIEnv* env) {
+    if (!env) {
+        return {};
+    }
+    jclass locale_cls = env->FindClass("java/util/Locale");
+    if (!locale_cls) {
+        env->ExceptionClear();
+        return {};
+    }
+    std::string result;
+    jmethodID get_default = env->GetStaticMethodID(locale_cls, "getDefault", "()Ljava/util/Locale;");
+    jmethodID to_tag = env->GetMethodID(locale_cls, "toLanguageTag", "()Ljava/lang/String;");
+    if (get_default && to_tag) {
+        jobject locale_obj = env->CallStaticObjectMethod(locale_cls, get_default);
+        if (locale_obj) {
+            jstring tag_jstr = static_cast<jstring>(env->CallObjectMethod(locale_obj, to_tag));
+            if (tag_jstr) {
+                result = Common::Android::GetJString(env, tag_jstr);
+                env->DeleteLocalRef(tag_jstr);
+            }
+            env->DeleteLocalRef(locale_obj);
+        }
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+    }
+    env->DeleteLocalRef(locale_cls);
+    return result;
+}
+
 void Java_org_yuzu_yuzu_1emu_utils_NativeConfig_initializeGlobalConfig(JNIEnv* env, jobject obj) {
+    const std::string locale_tag = DetectAndroidSystemLocaleTag(env);
+    if (!locale_tag.empty()) {
+        Settings::ApplySystemLocaleDefaults(locale_tag);
+        LOG_INFO(Config, "[Android Native] System locale {} -> default language_index={}, region_index={}",
+                 locale_tag, static_cast<int>(Settings::values.language_index.GetDefault()),
+                 static_cast<int>(Settings::values.region_index.GetDefault()));
+    }
     global_config = std::make_unique<AndroidConfig>();
     FrontendCommon::GenerateSettings();
 }

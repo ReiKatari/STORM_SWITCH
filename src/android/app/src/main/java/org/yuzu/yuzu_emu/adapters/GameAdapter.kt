@@ -179,21 +179,46 @@ class GameAdapter(private val activity: AppCompatActivity) :
                 val catGame = org.yuzu.yuzu_emu.fragments.StormGamesWorldDialogFragment.getCachedCatalogItem(binding.root.context, model.programIdHex)
                 if (catGame != null) {
                     val catVerStr = catGame.version.removePrefix("v").removePrefix("V").trim()
-                    val modVerStr = model.version.removePrefix("v").removePrefix("V").trim()
-                    if (catVerStr.equals(modVerStr, ignoreCase = true)) {
+                    if (catVerStr.isEmpty() || catVerStr == "0") {
                         return false
                     }
-                    val p1 = catVerStr.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
-                    val p2 = modVerStr.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
-                    for (i in 0 until maxOf(p1.size, p2.size)) {
-                        val n1 = p1.getOrElse(i) { 0 }
-                        val n2 = p2.getOrElse(i) { 0 }
-                        if (n1 > n2) return true
-                        if (n1 < n2) return false
-                    }
+                    val modVerStr = formatVersion(model)
+                    val semCmp = org.yuzu.yuzu_emu.fragments.StormGamesWorldDialogFragment.compareVersions(catVerStr, modVerStr)
+                    if (semCmp > 0) return true
+                    if (semCmp < 0) return false
+                    val catIntVer = catGame.internalVersion.trim().toLongOrNull() ?: 0L
+                    val modIntVer = model.internalVersion.trim().toLongOrNull() ?: 0L
+                    if (catIntVer > 0L && catIntVer > modIntVer) return true
                 }
             } catch (_: Exception) {}
             return false
+        }
+
+        private fun bindBadgeMods(badge: android.widget.TextView?, model: Game) {
+            if (badge == null) return
+            val installedMods = model.modCount
+            var catalogMods = 0
+            try {
+                val catGame = org.yuzu.yuzu_emu.fragments.StormGamesWorldDialogFragment.getCachedCatalogItem(binding.root.context, model.programIdHex)
+                if (catGame != null && catGame.modCount > 0) {
+                    catalogMods = catGame.modCount
+                }
+            } catch (_: Exception) {}
+            when {
+                installedMods > 0 -> {
+                    badge.visibility = android.view.View.VISIBLE
+                    badge.text = badge.context.getString(R.string.game_badge_mods_count_fmt, installedMods)
+                    badge.setTextColor(0xFF10B981.toInt())
+                }
+                catalogMods > 0 -> {
+                    badge.visibility = android.view.View.VISIBLE
+                    badge.text = badge.context.getString(R.string.game_badge_mods_catalog_fmt, catalogMods)
+                    badge.setTextColor(0xFFC084FC.toInt())
+                }
+                else -> {
+                    badge.visibility = android.view.View.GONE
+                }
+            }
         }
 
         private fun bindVersionBadge(badge: android.widget.TextView?, model: Game) {
@@ -260,6 +285,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
             bindVersionBadge(listBinding.badgeGameVersion, model)
             bindBadgeInternalVersion(listBinding.badgeGameInternalVersion, model)
             bindBadgeAddons(listBinding.textGameAddons, model)
+            bindBadgeMods(listBinding.badgeGameMods, model)
 
             listBinding.cardGameList.setOnClickListener { onClick(model) }
             listBinding.cardGameList.setOnLongClickListener { onLongClick(model) }
@@ -280,6 +306,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
             bindVersionBadge(gridBinding.badgeGameVersion, model)
             bindBadgeInternalVersion(gridBinding.badgeGameInternalVersion, model)
             bindBadgeAddons(gridBinding.badgeGameAddons, model)
+            bindBadgeMods(gridBinding.badgeGameMods, model)
 
             gridBinding.cardGameGrid.setOnClickListener { onClick(model) }
             gridBinding.cardGameGrid.setOnLongClickListener { onLongClick(model) }
@@ -300,6 +327,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
             bindVersionBadge(gridCompactBinding.badgeGameVersion, model)
             bindBadgeInternalVersion(gridCompactBinding.badgeGameInternalVersion, model)
             bindBadgeAddons(gridCompactBinding.textGameAddonsCompact, model)
+            bindBadgeMods(gridCompactBinding.badgeGameMods, model)
 
             gridCompactBinding.cardGameGridCompact.setOnClickListener { onClick(model) }
             gridCompactBinding.cardGameGridCompact.setOnLongClickListener { onLongClick(model) }
@@ -319,6 +347,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
             bindVersionBadge(carouselBinding.badgeGameVersion, model)
             bindBadgeInternalVersion(carouselBinding.badgeGameInternalVersion, model)
             bindBadgeAddons(carouselBinding.badgeGameAddons, model)
+            bindBadgeMods(carouselBinding.badgeGameMods, model)
 
             carouselBinding.textGameTitle.text = model.title.replace(TITLE_WS_REGEX, " ")
             carouselBinding.textGameTitle.marquee()

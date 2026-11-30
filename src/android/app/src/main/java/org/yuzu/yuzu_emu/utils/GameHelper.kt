@@ -243,17 +243,21 @@ object GameHelper {
             val wasCached = cachedMapByPath.containsKey(game.path)
             if (!wasCached) {
                 upgradeGameVersionIfNeeded(game)
-                val freshAddons = runCatching { GameMetadata.getAddonCount(game.path) }.getOrDefault(0)
-                if (freshAddons > game.addonCount) {
-                    game.addonCount = freshAddons
-                }
-                val freshVer = runCatching { GameMetadata.getVersion(game.path, true) }.getOrDefault("")
-                val freshIntVer = runCatching { GameMetadata.getInternalVersion(game.path) }.getOrDefault("")
-                if (compareVersionStrings(freshVer, freshIntVer, game.version, game.internalVersion) > 0) {
-                    if (!isBaseVersion(freshVer)) game.version = freshVer
-                    if ((freshIntVer.toLongOrNull() ?: 0L) > (game.internalVersion.toLongOrNull() ?: 0L)) {
-                        game.internalVersion = freshIntVer
-                    }
+            }
+            val freshMods = runCatching { GameMetadata.getModCount(game.path) }.getOrDefault(0)
+            if (freshMods != game.modCount) {
+                game.modCount = freshMods
+            }
+            val freshAddons = runCatching { GameMetadata.getAddonCount(game.path) }.getOrDefault(0)
+            if (freshAddons > game.addonCount) {
+                game.addonCount = freshAddons
+            }
+            val freshVer = runCatching { GameMetadata.getVersion(game.path, !wasCached) }.getOrDefault("")
+            val freshIntVer = runCatching { GameMetadata.getInternalVersion(game.path) }.getOrDefault("")
+            if (compareVersionStrings(freshVer, freshIntVer, game.version, game.internalVersion) > 0) {
+                if (!isBaseVersion(freshVer)) game.version = freshVer
+                if ((freshIntVer.toLongOrNull() ?: 0L) > (game.internalVersion.toLongOrNull() ?: 0L)) {
+                    game.internalVersion = freshIntVer
                 }
             }
             val basePid = getBaseProgramIdHex(game.programIdHex)
@@ -627,6 +631,7 @@ object GameHelper {
                                         internalVersion = old.internalVersion,
                                         isHomebrew = old.isHomebrew,
                                         addonCount = old.addonCount,
+                                        modCount = old.modCount,
                                         lastModified = old.lastModified,
                                         fileSize = old.fileSize
                                     )
@@ -929,31 +934,7 @@ object GameHelper {
             cachedGameList.firstOrNull { it.path == filePath || it.programId == programId }?.addonCount ?: 0
         }
 
-        var resolvedVersion = cleanVersion
-        var resolvedInternalVersion = cleanInternalVersion
-        var resolvedAddonCount = finalAddonCount
-
-        if (isBaseVersion(resolvedVersion) || resolvedAddonCount == 0) {
-            try {
-                val catalog = org.yuzu.yuzu_emu.fragments.StormGamesWorldDialogFragment.getCachedCatalog(org.yuzu.yuzu_emu.YuzuApplication.appContext)
-                val cleanHex = programId.toULongOrNull(16)?.let { String.format(java.util.Locale.ROOT, "%016X", it.toLong()) } ?: programId
-                val matchedGame = catalog.firstOrNull { cat ->
-                    (cat.serialId.isNotEmpty() && cat.serialId.equals(cleanHex, ignoreCase = true)) ||
-                    (cat.finalTitle.isNotEmpty() && filename.contains(cat.finalTitle.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim(), ignoreCase = true))
-                }
-                if (matchedGame != null) {
-                    if (isBaseVersion(resolvedVersion) && matchedGame.version.isNotEmpty() && !isBaseVersion(matchedGame.version)) {
-                        resolvedVersion = matchedGame.version
-                        if (matchedGame.internalVersion.isNotEmpty()) {
-                            resolvedInternalVersion = matchedGame.internalVersion
-                        }
-                    }
-                    if (resolvedAddonCount == 0 && matchedGame.dlcCount > 0) {
-                        resolvedAddonCount = matchedGame.dlcCount
-                    }
-                }
-            } catch (_: Throwable) {}
-        }
+        val resolvedModCount = runCatching { GameMetadata.getModCount(filePath) }.getOrDefault(0)
 
         val actualFileSize = if (fileSize > 0L) fileSize else FileUtil.getFileSize(filePath)
         val newGame = Game(
@@ -961,10 +942,11 @@ object GameHelper {
             path = filePath,
             programId = programId,
             developer = GameMetadata.getDeveloper(filePath),
-            version = resolvedVersion,
-            internalVersion = resolvedInternalVersion,
+            version = cleanVersion,
+            internalVersion = cleanInternalVersion,
             isHomebrew = GameMetadata.getIsHomebrew(filePath),
-            addonCount = resolvedAddonCount,
+            addonCount = finalAddonCount,
+            modCount = resolvedModCount,
             lastModified = lastModified,
             fileSize = actualFileSize
         )

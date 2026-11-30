@@ -12,6 +12,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -142,8 +143,11 @@ struct TouchFromButtonMap {
     std::vector<std::string> buttons;
 };
 
+Language ResolveLanguageFromLocaleTag(std::string_view locale_tag);
+Region ResolveRegionFromLanguage(Language lang, std::string_view locale_tag = {});
 Language GetDefaultSystemLanguage();
 Region GetDefaultSystemRegion();
+void ApplySystemLocaleDefaults(std::string_view locale_tag);
 
 struct Values {
     Linkage linkage{};

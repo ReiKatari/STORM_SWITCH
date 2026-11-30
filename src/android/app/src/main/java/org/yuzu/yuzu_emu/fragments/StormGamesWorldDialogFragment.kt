@@ -95,8 +95,12 @@ data class StormWorldGameItem(
     var dlcCount: Int = 0,
     var modCount: Int = 0,
     var isRecommended: Boolean = false,
-    val dlcs: MutableList<StormWorldDlcItem> = mutableListOf()
+    val dlcs: MutableList<StormWorldDlcItem> = mutableListOf(),
+    val platformName: String = "Nintendo Switch"
 ) {
+    val isSwitch2: Boolean
+        get() = platformName.equals("Nintendo Switch 2", ignoreCase = true) ||
+                serialId.trim().startsWith("0400", ignoreCase = true)
     val extensionClean: String
         get() = realExtension.removePrefix(".").trim().uppercase(Locale.ROOT).ifEmpty { "NSP" }
 
@@ -127,6 +131,7 @@ data class StormWorldGameItem(
         obj.put("dlcCount", dlcCount)
         obj.put("modCount", modCount)
         obj.put("isRecommended", isRecommended)
+        obj.put("platformName", platformName)
         return obj
     }
 
@@ -232,7 +237,10 @@ data class StormWorldGameItem(
                 extensionVerified = obj.optBoolean("extensionVerified", false),
                 dlcCount = dlcCount,
                 modCount = modCount,
-                isRecommended = obj.optBoolean("isRecommended", false)
+                isRecommended = obj.optBoolean("isRecommended", false),
+                platformName = obj.optString("platformName", "").ifBlank {
+                    if (serialId.trim().startsWith("0400", ignoreCase = true)) "Nintendo Switch 2" else "Nintendo Switch"
+                }
             )
         }
     }
@@ -270,9 +278,16 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             Toast.makeText(ctx, ctx.getString(R.string.storm_world_toast_download_folder_fmt, friendlyName), Toast.LENGTH_SHORT).show()
         }
 
+    enum class PlatformFilter {
+        ALL,
+        SWITCH_1,
+        SWITCH_2
+    }
+
     enum class SortMode(val titleRes: Int, val shortLabelRes: Int) {
         TITLE_ASC(R.string.sort_by_title_asc, R.string.storm_world_sort_az_short),
         TITLE_DESC(R.string.sort_by_title_desc, R.string.storm_world_sort_za_short),
+        SWITCH2_FIRST(R.string.storm_world_sort_by_sw2, R.string.storm_world_sort_sw2_short),
         SIZE_DESC(R.string.sort_by_size_desc, R.string.storm_world_sort_size_desc_short),
         SIZE_ASC(R.string.sort_by_size_asc, R.string.storm_world_sort_size_asc_short),
         RECOMMENDED(R.string.sort_by_addons_mods, R.string.storm_world_sort_dlc_mods_short);
@@ -287,6 +302,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         RUS,
         ENG,
         MULTI,
+        INSTALLED,
         DLC_OR_MODS
     }
 
@@ -302,6 +318,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
     private val filteredAndSortedGames = mutableListOf<StormWorldGameItem>()
     private val pagedGames = mutableListOf<StormWorldGameItem>()
     private var currentSortMode = SortMode.TITLE_ASC
+    private var selectedPlatformFilter = PlatformFilter.ALL
     private var selectedLanguageFilter = LanguageFilter.ALL
     private var selectedFormatFilter = FormatFilter.ALL
     private var currentPage = 1
@@ -331,11 +348,12 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             return
         }
 
-        val url = if (item.cover.isNotBlank() && item.cover.startsWith("http")) {
-            item.cover
-        } else {
-            SWITCH_CDN_ICONS[tid] ?: dynamicCoverCache[tid]
+        val rawCover = when {
+            item.cover.isNotBlank() && item.cover.startsWith("http") -> item.cover
+            item.cover.isNotBlank() && item.cover.startsWith("/") -> "https://stormgamesworld.ru" + item.cover
+            else -> SWITCH_CDN_ICONS[tid] ?: dynamicCoverCache[tid]
         }
+        val url = rawCover?.replace(" ", "%20")
         if (!url.isNullOrBlank()) {
             imageView.load(url) {
                 crossfade(true)
@@ -537,11 +555,40 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
+        val platMappings = listOfNotNull(
+            binding.btnPlatformAll?.let { it to PlatformFilter.ALL },
+            binding.btnPlatformSw1?.let { it to PlatformFilter.SWITCH_1 },
+            binding.btnPlatformSw2?.let { it to PlatformFilter.SWITCH_2 }
+        )
+        for ((btn, pFilter) in platMappings) {
+            btn.setOnClickListener {
+                if (selectedPlatformFilter != pFilter) {
+                    selectedPlatformFilter = pFilter
+                    updatePlatformTabsUi()
+                    filterGames(binding.editSearch.text?.toString().orEmpty())
+                    binding.recyclerGames.scrollToPosition(0)
+                }
+            }
+        }
+        updatePlatformTabsUi()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                StormDownloadManager.queueVersion.collect {
+                    if (_binding != null) {
+                        binding.recyclerGames.adapter?.notifyDataSetChanged()
+                        updateDownloadUi(StormDownloadManager.state.value)
+                    }
+                }
+            }
+        }
+
         val chipMappings = listOfNotNull(
             binding.chipLangAll?.let { it to LanguageFilter.ALL },
             binding.chipLangRus?.let { it to LanguageFilter.RUS },
             binding.chipLangEng?.let { it to LanguageFilter.ENG },
             binding.chipLangMulti?.let { it to LanguageFilter.MULTI },
+            binding.chipLangInstalled?.let { it to LanguageFilter.INSTALLED },
             binding.chipWithDlc?.let { it to LanguageFilter.DLC_OR_MODS }
         )
         for ((chip, filter) in chipMappings) {
@@ -612,6 +659,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             val sortOptions = arrayOf(
                 getString(R.string.sort_by_title_asc),
                 getString(R.string.sort_by_title_desc),
+                getString(R.string.storm_world_sort_by_sw2),
                 getString(R.string.sort_by_size_desc),
                 getString(R.string.sort_by_size_asc),
                 getString(R.string.sort_by_addons_mods)
@@ -619,9 +667,10 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             val selectedIndex = when (currentSortMode) {
                 SortMode.TITLE_ASC -> 0
                 SortMode.TITLE_DESC -> 1
-                SortMode.SIZE_DESC -> 2
-                SortMode.SIZE_ASC -> 3
-                SortMode.RECOMMENDED -> 4
+                SortMode.SWITCH2_FIRST -> 2
+                SortMode.SIZE_DESC -> 3
+                SortMode.SIZE_ASC -> 4
+                SortMode.RECOMMENDED -> 5
             }
             val themeContext = androidx.appcompat.view.ContextThemeWrapper(
                 requireContext(),
@@ -633,9 +682,10 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                     currentSortMode = when (which) {
                         0 -> SortMode.TITLE_ASC
                         1 -> SortMode.TITLE_DESC
-                        2 -> SortMode.SIZE_DESC
-                        3 -> SortMode.SIZE_ASC
-                        4 -> SortMode.RECOMMENDED
+                        2 -> SortMode.SWITCH2_FIRST
+                        3 -> SortMode.SIZE_DESC
+                        4 -> SortMode.SIZE_ASC
+                        5 -> SortMode.RECOMMENDED
                         else -> SortMode.TITLE_ASC
                     }
                     applySortAndPagination(resetPage = true)
@@ -720,10 +770,13 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                         allGames.clear()
                         allGames.addAll(freshGames)
                     }
+                    updatePlatformTabsUi()
                     filterGames(binding.editSearch.text?.toString().orEmpty())
                     binding.progressLoading.isVisible = false
                     binding.btnRefresh.isEnabled = true
-                    binding.textCatalogStatus.text = getString(R.string.storm_world_status_available_fmt, allGames.size)
+                    val sw2Cnt = allGames.count { it.isSwitch2 }
+                    val sw1Cnt = allGames.size - sw2Cnt
+                    binding.textCatalogStatus.text = "${getString(R.string.storm_world_status_available_fmt, allGames.size)} (Switch: $sw1Cnt | Switch 2: $sw2Cnt)"
                     if (allGames.isEmpty()) {
                         binding.textEmpty.isVisible = true
                         binding.textEmpty.text = getString(R.string.storm_world_empty_cloud)
@@ -779,7 +832,13 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 }
             }
             LanguageFilter.MULTI -> {
-                true
+                g.textLangs.size >= 2 || g.textLangs.any {
+                    val l = it.lowercase(Locale.ROOT).trim()
+                    l == "multi" || l.contains(",")
+                }
+            }
+            LanguageFilter.INSTALLED -> {
+                g.isDownloaded
             }
             LanguageFilter.DLC_OR_MODS -> {
                 val full = "${g.title} ${g.finalTitle}".lowercase(Locale.ROOT)
@@ -805,6 +864,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             binding.chipLangRus?.let { it to LanguageFilter.RUS },
             binding.chipLangEng?.let { it to LanguageFilter.ENG },
             binding.chipLangMulti?.let { it to LanguageFilter.MULTI },
+            binding.chipLangInstalled?.let { it to LanguageFilter.INSTALLED },
             binding.chipWithDlc?.let { it to LanguageFilter.DLC_OR_MODS }
         )
 
@@ -821,6 +881,60 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 chip.setTextColor(onSurfaceColor)
                 chip.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
                 chip.strokeWidth = (1f * density).toInt()
+            }
+        }
+    }
+
+    private fun updatePlatformTabsUi() {
+        val binding = _binding ?: return
+        val ctx = context ?: return
+        val totalCnt = allGames.size
+        val sw2Cnt = allGames.count { it.isSwitch2 }
+        val sw1Cnt = totalCnt - sw2Cnt
+
+        binding.btnPlatformAll?.text = ctx.getString(R.string.storm_world_platform_all_fmt, totalCnt)
+        binding.btnPlatformSw1?.text = ctx.getString(R.string.storm_world_platform_sw1_fmt, sw1Cnt)
+        binding.btnPlatformSw2?.text = ctx.getString(R.string.storm_world_platform_sw2_fmt, sw2Cnt)
+
+        val primaryColor = ThemeHelper.getColor(ctx, com.google.android.material.R.attr.colorPrimary)
+        val onPrimaryColor = ThemeHelper.getColor(ctx, com.google.android.material.R.attr.colorOnPrimary)
+        val surfaceVariantColor = ThemeHelper.getColor(ctx, com.google.android.material.R.attr.colorSurfaceVariant)
+        val onSurfaceColor = ThemeHelper.getColor(ctx, com.google.android.material.R.attr.colorOnSurface)
+        val outlineColor = ThemeHelper.getColor(ctx, com.google.android.material.R.attr.colorOutline)
+        val sw2Red = 0xFFE60012.toInt()
+        val sw2RedTint = 0x33E60012
+        val sw2RedText = 0xFFFF4D5E.toInt()
+        val density = resources.displayMetrics.density
+
+        val btns = listOfNotNull(
+            binding.btnPlatformAll?.let { it to PlatformFilter.ALL },
+            binding.btnPlatformSw1?.let { it to PlatformFilter.SWITCH_1 },
+            binding.btnPlatformSw2?.let { it to PlatformFilter.SWITCH_2 }
+        )
+        for ((btn, pFilter) in btns) {
+            val isSel = (pFilter == selectedPlatformFilter)
+            if (pFilter == PlatformFilter.SWITCH_2) {
+                if (isSel) {
+                    btn.backgroundTintList = android.content.res.ColorStateList.valueOf(sw2RedTint)
+                    btn.setTextColor(sw2RedText)
+                    btn.strokeColor = android.content.res.ColorStateList.valueOf(sw2Red)
+                    btn.strokeWidth = (1.5f * density).toInt()
+                } else {
+                    btn.backgroundTintList = android.content.res.ColorStateList.valueOf(surfaceVariantColor)
+                    btn.setTextColor(sw2RedText)
+                    btn.strokeColor = android.content.res.ColorStateList.valueOf(0x66E60012)
+                    btn.strokeWidth = (1f * density).toInt()
+                }
+            } else if (isSel) {
+                btn.backgroundTintList = android.content.res.ColorStateList.valueOf(primaryColor)
+                btn.setTextColor(onPrimaryColor)
+                btn.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
+                btn.strokeWidth = (1.5f * density).toInt()
+            } else {
+                btn.backgroundTintList = android.content.res.ColorStateList.valueOf(surfaceVariantColor)
+                btn.setTextColor(onSurfaceColor)
+                btn.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
+                btn.strokeWidth = (1f * density).toInt()
             }
         }
     }
@@ -873,15 +987,19 @@ class StormGamesWorldDialogFragment : DialogFragment() {
     private fun filterGames(query: String) {
         val q = query.trim().lowercase(Locale.ROOT)
         filteredAndSortedGames.clear()
+        updatePlatformTabsUi()
         for (g in allGames) {
+            if (selectedPlatformFilter == PlatformFilter.SWITCH_1 && g.isSwitch2) continue
+            if (selectedPlatformFilter == PlatformFilter.SWITCH_2 && !g.isSwitch2) continue
             if (!matchesLanguage(g, selectedLanguageFilter)) continue
             if (!matchesFormat(g, selectedFormatFilter)) continue
             if (q.isNotEmpty()) {
                 val matchTitle = g.title.lowercase(Locale.ROOT).contains(q)
                 val matchFinal = g.finalTitle.lowercase(Locale.ROOT).contains(q)
                 val matchTid = g.serialId.lowercase(Locale.ROOT).contains(q)
+                val matchPlat = g.platformName.lowercase(Locale.ROOT).contains(q)
                 val matchExt = g.extensionClean.lowercase(Locale.ROOT) == q || g.realExtension.lowercase(Locale.ROOT) == q
-                if (!matchTitle && !matchFinal && !matchTid && !matchExt) continue
+                if (!matchTitle && !matchFinal && !matchTid && !matchExt && !matchPlat) continue
             }
             filteredAndSortedGames.add(g)
         }
@@ -893,6 +1011,10 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         when (currentSortMode) {
             SortMode.TITLE_ASC -> filteredAndSortedGames.sortBy { (if (it.title.isNotBlank()) it.title else it.finalTitle).lowercase(Locale.ROOT) }
             SortMode.TITLE_DESC -> filteredAndSortedGames.sortByDescending { (if (it.title.isNotBlank()) it.title else it.finalTitle).lowercase(Locale.ROOT) }
+            SortMode.SWITCH2_FIRST -> filteredAndSortedGames.sortWith(
+                compareByDescending<StormWorldGameItem> { it.isSwitch2 }
+                    .thenBy { (if (it.title.isNotBlank()) it.title else it.finalTitle).lowercase(Locale.ROOT) }
+            )
             SortMode.SIZE_DESC -> filteredAndSortedGames.sortByDescending { parseSizeToBytes(it.size) }
             SortMode.SIZE_ASC -> filteredAndSortedGames.sortBy { parseSizeToBytes(it.size) }
             SortMode.RECOMMENDED -> filteredAndSortedGames.sortByDescending { (it.dlcCount * 2 + it.modCount * 3) }
@@ -1028,6 +1150,18 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         val langsStr = if (game.textLangs.isNotEmpty()) game.textLangs.joinToString(", ") else "Multi"
         binding.detailGameLangs.text = langsStr
         binding.detailGameId.text = if (game.serialId.isNotEmpty()) "ID: ${game.serialId}" else ""
+        binding.detailBadgePlatform?.let { badge ->
+            if (game.isSwitch2) {
+                badge.text = "Nintendo Switch 2"
+                badge.backgroundTintList = android.content.res.ColorStateList.valueOf(0x33E60012)
+                badge.setTextColor(0xFFFF4D5E.toInt())
+            } else {
+                badge.text = "Nintendo Switch"
+                val pColor = ThemeHelper.getColor(requireContext(), com.google.android.material.R.attr.colorPrimary)
+                badge.backgroundTintList = android.content.res.ColorStateList.valueOf(0x2200D2FF)
+                badge.setTextColor(pColor)
+            }
+        }
 
         if (game.dlcCount > 0) {
             binding.detailGameDlc.isVisible = true
@@ -1299,6 +1433,44 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             return
         }
 
+        if (game != null && game.id != progress.game.id && StormDownloadManager.isDownloading()) {
+            binding.layoutDownloadProgress.isVisible = true
+            binding.progressDownload.isIndeterminate = (progress.status == StormDownloadStatus.CONNECTING)
+            if (progress.status != StormDownloadStatus.CONNECTING) {
+                binding.progressDownload.progress = progress.progressPercent
+            }
+            binding.textDownloadStats.text = "${progress.game.title}: ${progress.statsText}"
+            val ctx = requireContext()
+            val primaryColor = ThemeHelper.getColor(ctx, com.google.android.material.R.attr.colorPrimary)
+            if (game.isDownloaded) {
+                binding.btnStartDownload.text = getString(R.string.storm_world_btn_downloaded)
+                binding.btnStartDownload.setIconResource(R.drawable.ic_check)
+                binding.btnStartDownload.isEnabled = false
+                binding.btnStartDownload.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF10B981.toInt())
+                binding.btnStartDownload.strokeColor = android.content.res.ColorStateList.valueOf(0xFF10B981.toInt())
+                binding.btnStartDownload.setTextColor(0xFFFFFFFF.toInt())
+                binding.btnStartDownload.iconTint = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            } else if (StormDownloadManager.isQueued(game)) {
+                val qPos = StormDownloadManager.queuePosition(game)
+                binding.btnStartDownload.text = getString(R.string.storm_world_btn_queue_remove_fmt, qPos)
+                binding.btnStartDownload.setIconResource(R.drawable.ic_clear)
+                binding.btnStartDownload.isEnabled = true
+                binding.btnStartDownload.backgroundTintList = android.content.res.ColorStateList.valueOf(0x2238BDF8)
+                binding.btnStartDownload.strokeColor = android.content.res.ColorStateList.valueOf(0xFF38BDF8.toInt())
+                binding.btnStartDownload.setTextColor(0xFF38BDF8.toInt())
+                binding.btnStartDownload.iconTint = android.content.res.ColorStateList.valueOf(0xFF38BDF8.toInt())
+            } else {
+                binding.btnStartDownload.text = getString(R.string.storm_world_btn_queue_add)
+                binding.btnStartDownload.setIconResource(R.drawable.ic_install)
+                binding.btnStartDownload.isEnabled = true
+                binding.btnStartDownload.backgroundTintList = android.content.res.ColorStateList.valueOf(0x00000000)
+                binding.btnStartDownload.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
+                binding.btnStartDownload.setTextColor(primaryColor)
+                binding.btnStartDownload.iconTint = android.content.res.ColorStateList.valueOf(primaryColor)
+            }
+            return
+        }
+
         if (game?.id == progress.game.id) {
             when (progress.status) {
                 StormDownloadStatus.CONNECTING -> {
@@ -1400,6 +1572,46 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         ((b.btnPagePrev.parent as? ViewGroup)?.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
             lp.topMargin = if (isLandscape) (2 * density).toInt() else (8 * density).toInt()
         }
+
+        val splitContainer = b.layoutContentSplit
+        val gamesContainer = b.layoutGamesContainer
+        if (splitContainer != null && gamesContainer != null) {
+            splitContainer.orientation = if (isLandscape) {
+                android.widget.LinearLayout.HORIZONTAL
+            } else {
+                android.widget.LinearLayout.VERTICAL
+            }
+            (b.cardDetailsPanel.layoutParams as? android.widget.LinearLayout.LayoutParams)?.let { lp ->
+                if (isLandscape) {
+                    lp.width = 0
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.weight = 0.85f
+                    lp.marginStart = (12 * density).toInt()
+                    lp.marginEnd = (4 * density).toInt()
+                    lp.bottomMargin = (4 * density).toInt()
+                } else {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    lp.weight = 0f
+                    lp.marginStart = (12 * density).toInt()
+                    lp.marginEnd = (12 * density).toInt()
+                    lp.bottomMargin = (8 * density).toInt()
+                }
+                b.cardDetailsPanel.layoutParams = lp
+            }
+            (gamesContainer.layoutParams as? android.widget.LinearLayout.LayoutParams)?.let { lp ->
+                if (isLandscape) {
+                    lp.width = 0
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.weight = 1.15f
+                } else {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.height = 0
+                    lp.weight = 1f
+                }
+                gamesContainer.layoutParams = lp
+            }
+        }
     }
 
     override fun onDestroyView() {
@@ -1425,6 +1637,14 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             val outlineColor = ThemeHelper.getColor(context, com.google.android.material.R.attr.colorOutline)
 
             holder.b.textGameTitle.text = dispTitle
+            if (item.isSwitch2) {
+                holder.b.badgePlatform.isVisible = true
+                holder.b.badgePlatform.text = "Switch 2"
+                holder.b.badgePlatform.backgroundTintList = android.content.res.ColorStateList.valueOf(0x33E60012)
+                holder.b.badgePlatform.setTextColor(0xFFFF4D5E.toInt())
+            } else {
+                holder.b.badgePlatform.isVisible = false
+            }
             holder.b.badgeGameExtension.text = item.extensionClean
             holder.b.textGameVersion.text = item.version.trim().removePrefix("v").removePrefix("V").trim()
             holder.b.textGameVersion.setTextColor(primaryColor)
@@ -1460,27 +1680,62 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
             loadCoverForGame(item, holder.b.imageGameCover)
 
-            if (item.isDownloaded) {
-                holder.b.btnGameAction.text = context.getString(R.string.storm_world_btn_downloaded)
-                holder.b.btnGameAction.setIconResource(R.drawable.ic_check)
-                holder.b.btnGameAction.isEnabled = false
-                holder.b.btnGameAction.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF10B981.toInt())
-                holder.b.btnGameAction.strokeColor = android.content.res.ColorStateList.valueOf(0xFF10B981.toInt())
-                holder.b.btnGameAction.setTextColor(0xFFFFFFFF.toInt())
-                holder.b.btnGameAction.iconTint = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
-            } else {
-                holder.b.btnGameAction.text = context.getString(R.string.storm_world_btn_download_short)
-                holder.b.btnGameAction.setIconResource(R.drawable.ic_install)
-                holder.b.btnGameAction.isEnabled = !StormDownloadManager.isDownloading()
-                holder.b.btnGameAction.backgroundTintList = android.content.res.ColorStateList.valueOf(0x00000000)
-                holder.b.btnGameAction.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
-                holder.b.btnGameAction.setTextColor(primaryColor)
-                holder.b.btnGameAction.iconTint = android.content.res.ColorStateList.valueOf(primaryColor)
+            val activeDlGame = StormDownloadManager.getCurrentGame()
+            val isDownloadingThis = StormDownloadManager.isDownloading() &&
+                activeDlGame?.id == item.id && activeDlGame.extensionClean == item.extensionClean
+            val qPos = StormDownloadManager.queuePosition(item)
+
+            when {
+                item.isDownloaded -> {
+                    holder.b.btnGameAction.text = context.getString(R.string.storm_world_btn_downloaded)
+                    holder.b.btnGameAction.setIconResource(R.drawable.ic_check)
+                    holder.b.btnGameAction.isEnabled = false
+                    holder.b.btnGameAction.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF10B981.toInt())
+                    holder.b.btnGameAction.strokeColor = android.content.res.ColorStateList.valueOf(0xFF10B981.toInt())
+                    holder.b.btnGameAction.setTextColor(0xFFFFFFFF.toInt())
+                    holder.b.btnGameAction.iconTint = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                }
+                isDownloadingThis -> {
+                    holder.b.btnGameAction.text = context.getString(R.string.storm_world_btn_downloading)
+                    holder.b.btnGameAction.setIconResource(R.drawable.ic_install)
+                    holder.b.btnGameAction.isEnabled = false
+                    holder.b.btnGameAction.backgroundTintList = android.content.res.ColorStateList.valueOf(0x22F59E0B)
+                    holder.b.btnGameAction.strokeColor = android.content.res.ColorStateList.valueOf(0xFFF59E0B.toInt())
+                    holder.b.btnGameAction.setTextColor(0xFFF59E0B.toInt())
+                    holder.b.btnGameAction.iconTint = android.content.res.ColorStateList.valueOf(0xFFF59E0B.toInt())
+                }
+                qPos > 0 -> {
+                    holder.b.btnGameAction.text = context.getString(R.string.storm_world_btn_queue_remove_fmt, qPos)
+                    holder.b.btnGameAction.setIconResource(R.drawable.ic_clear)
+                    holder.b.btnGameAction.isEnabled = true
+                    holder.b.btnGameAction.backgroundTintList = android.content.res.ColorStateList.valueOf(0x2238BDF8)
+                    holder.b.btnGameAction.strokeColor = android.content.res.ColorStateList.valueOf(0xFF38BDF8.toInt())
+                    holder.b.btnGameAction.setTextColor(0xFF38BDF8.toInt())
+                    holder.b.btnGameAction.iconTint = android.content.res.ColorStateList.valueOf(0xFF38BDF8.toInt())
+                }
+                StormDownloadManager.isDownloading() -> {
+                    holder.b.btnGameAction.text = context.getString(R.string.storm_world_btn_queue_add)
+                    holder.b.btnGameAction.setIconResource(R.drawable.ic_install)
+                    holder.b.btnGameAction.isEnabled = true
+                    holder.b.btnGameAction.backgroundTintList = android.content.res.ColorStateList.valueOf(0x00000000)
+                    holder.b.btnGameAction.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
+                    holder.b.btnGameAction.setTextColor(primaryColor)
+                    holder.b.btnGameAction.iconTint = android.content.res.ColorStateList.valueOf(primaryColor)
+                }
+                else -> {
+                    holder.b.btnGameAction.text = context.getString(R.string.storm_world_btn_download_short)
+                    holder.b.btnGameAction.setIconResource(R.drawable.ic_install)
+                    holder.b.btnGameAction.isEnabled = true
+                    holder.b.btnGameAction.backgroundTintList = android.content.res.ColorStateList.valueOf(0x00000000)
+                    holder.b.btnGameAction.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
+                    holder.b.btnGameAction.setTextColor(primaryColor)
+                    holder.b.btnGameAction.iconTint = android.content.res.ColorStateList.valueOf(primaryColor)
+                }
             }
 
             holder.b.btnGameAction.setOnClickListener {
                 onGameSelected(item)
-                if (!item.isDownloaded && !StormDownloadManager.isDownloading()) {
+                if (!item.isDownloaded) {
                     StormDownloadManager.startDownload(holder.itemView.context, item)
                 }
             }
@@ -1490,8 +1745,18 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             holder.b.root.strokeWidth = if (isSelected) 2 else 1
 
             holder.b.root.setOnClickListener {
+                val prevSelected = selectedGame
+                val prevPos = if (prevSelected != null) {
+                    pagedGames.indexOfFirst { it.id == prevSelected.id && it.realExtension == prevSelected.realExtension }
+                } else -1
                 onGameSelected(item)
-                notifyDataSetChanged()
+                val newPos = holder.bindingAdapterPosition
+                if (prevPos >= 0 && prevPos != newPos) {
+                    notifyItemChanged(prevPos)
+                }
+                if (newPos >= 0) {
+                    notifyItemChanged(newPos)
+                }
             }
         }
 
@@ -2429,6 +2694,52 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         @Volatile
         private var isWarmingCatalog = false
 
+        fun compareVersions(v1: String, v2: String): Int {
+            val clean1 = v1.trim().removePrefix("v").removePrefix("V").split(" ").firstOrNull().orEmpty()
+            val clean2 = v2.trim().removePrefix("v").removePrefix("V").split(" ").firstOrNull().orEmpty()
+            val p1 = clean1.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
+            val p2 = clean2.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
+            for (idx in 0 until maxOf(p1.size, p2.size)) {
+                val n1 = p1.getOrElse(idx) { 0 }
+                val n2 = p2.getOrElse(idx) { 0 }
+                if (n1 > n2) return 1
+                if (n1 < n2) return -1
+            }
+            return 0
+        }
+
+        private fun buildCatalogSerialIndex(list: List<StormWorldGameItem>): Map<String, StormWorldGameItem> {
+            val map = HashMap<String, StormWorldGameItem>(list.size * 2)
+            fun putPreferred(key: String, item: StormWorldGameItem) {
+                if (key.isEmpty()) return
+                val existing = map[key]
+                if (existing == null) {
+                    map[key] = item
+                    return
+                }
+                val cmp = compareVersions(item.version, existing.version)
+                val takeNew = cmp > 0 || (cmp == 0 && (item.modCount > existing.modCount || item.dlcCount > existing.dlcCount))
+                val mergedDlc = maxOf(existing.dlcCount, item.dlcCount)
+                val mergedMod = maxOf(existing.modCount, item.modCount)
+                val chosen = if (takeNew) item else existing
+                map[key] = chosen.copy(dlcCount = mergedDlc, modCount = mergedMod)
+            }
+            for (item in list) {
+                val k = item.serialId.trim().removePrefix("0x").removePrefix("0X").uppercase(Locale.ROOT)
+                if (k.isNotEmpty() && k != "-") {
+                    putPreferred(k, item)
+                    val tidVal = k.toULongOrNull(16)
+                    if (tidVal != null && tidVal != 0uL) {
+                        val baseTid = (tidVal and 0xFFFFFFFFFFFFF7FFuL).toString(16).padStart(16, '0').uppercase(Locale.ROOT)
+                        if (baseTid != k) {
+                            putPreferred(baseTid, item)
+                        }
+                    }
+                }
+            }
+            return map
+        }
+
         fun prewarmCatalogCache(context: Context, onReady: (() -> Unit)? = null) {
             if (catalogIndexBySerial != null) {
                 onReady?.invoke()
@@ -2439,14 +2750,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                 try {
                     val list = getCachedCatalog(context.applicationContext)
-                    val map = HashMap<String, StormWorldGameItem>(list.size)
-                    for (item in list) {
-                        val k = item.serialId.trim().uppercase(Locale.ROOT)
-                        if (k.isNotEmpty() && !map.containsKey(k)) {
-                            map[k] = item
-                        }
-                    }
-                    catalogIndexBySerial = map
+                    catalogIndexBySerial = buildCatalogSerialIndex(list)
                     if (onReady != null) {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                             onReady()
@@ -2460,14 +2764,20 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         }
 
         fun getCachedCatalogItem(context: Context, serialIdHex: String): StormWorldGameItem? {
-            val key = serialIdHex.trim().uppercase(Locale.ROOT)
+            val key = serialIdHex.trim().removePrefix("0x").removePrefix("0X").uppercase(Locale.ROOT)
             if (key.isEmpty()) return null
-            val index = catalogIndexBySerial
+            var index = catalogIndexBySerial
             if (index == null) {
                 prewarmCatalogCache(context)
                 return null
             }
-            return index[key]
+            index[key]?.let { return it }
+            val tidVal = key.toULongOrNull(16)
+            if (tidVal != null && tidVal != 0uL) {
+                val baseTid = (tidVal and 0xFFFFFFFFFFFFF7FFuL).toString(16).padStart(16, '0').uppercase(Locale.ROOT)
+                index[baseTid]?.let { return it }
+            }
+            return null
         }
 
         fun getCachedCatalog(context: Context): List<StormWorldGameItem> {
@@ -2574,7 +2884,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                     "$k|$cleanVer|${item.internalVersion}|$langs|${item.dlcCount}|${item.modCount}|$ext|$rawId"
                 }
                 memoryCachedCatalog = result
-                catalogIndexBySerial = null
+                catalogIndexBySerial = buildCatalogSerialIndex(result)
                 result
             } catch (e: Exception) {
                 Log.error("[StormGamesWorld] Failed to read cached catalog: ${e.message}")
@@ -2584,7 +2894,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
         fun saveCatalogCache(context: Context, games: List<StormWorldGameItem>) {
             memoryCachedCatalog = games
-            catalogIndexBySerial = null
+            catalogIndexBySerial = buildCatalogSerialIndex(games)
             try {
                 val jsonArr = JSONArray()
                 for (g in games) {
@@ -2687,8 +2997,17 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                     val hasFile = obj.optBoolean("hasFile", false)
                     val sizeStr = localizeSizeString(obj.optString("size", "").trim())
 
-                    // Exclude any game with missing flags or placeholder size
-                    if (platform == "Nintendo Switch" && platformType == "CONSOLES" && fileExists && hasFile && sizeStr.isNotEmpty() && sizeStr != "-") {
+                    val isSw1 = (platform == "Nintendo Switch")
+                    val isSw2 = (platform == "Nintendo Switch 2")
+                    val gameIdCheck = obj.optInt("id")
+                    val fmtVariants = formatsMap[gameIdCheck]
+                    val hasFmtVariant = fmtVariants != null && fmtVariants.length() > 0 && fmtVariants.optJSONObject(0)?.optLong("sizeBytes", 0L) ?: 0L > 0L
+                    val effectiveFileExists = fileExists || hasFmtVariant
+                    val effectiveHasFile = hasFile || hasFmtVariant
+                    val effectiveSizeStr = if (sizeStr.isNotEmpty() && sizeStr != "-") sizeStr else {
+                        localizeSizeString(fmtVariants?.optJSONObject(0)?.optString("size", "").orEmpty().trim())
+                    }
+                    if ((isSw1 || isSw2) && platformType == "CONSOLES" && effectiveFileExists && effectiveHasFile && effectiveSizeStr.isNotEmpty() && effectiveSizeStr != "-") {
                         val regList = mutableListOf<String>()
                         val regArr = obj.optJSONArray("regions")
                         if (regArr != null) {
@@ -2737,7 +3056,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                         }
                         val cleanSerial = serialId.uppercase(Locale.ROOT)
                         val serverVariants = obj.optJSONArray("variants") ?: formatsMap[gameId]
-                        if (formatsMap.isNotEmpty() && (serverVariants == null || serverVariants.length() == 0) && !formatsMap.containsKey(gameId)) {
+                        if (!isSw2 && formatsMap.isNotEmpty() && (serverVariants == null || serverVariants.length() == 0) && !formatsMap.containsKey(gameId)) {
                             continue
                         }
                         val serverFormat = obj.optString("format", "").trim().removePrefix(".").lowercase(Locale.ROOT)
@@ -2753,7 +3072,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                 if (vFmt.isEmpty()) continue
                                 val vExt = ".$vFmt"
                                 val vBytes = vObj.optLong("sizeBytes", 0L)
-                                val vSize = localizeSizeString(vObj.optString("size", "").ifEmpty { sizeStr })
+                                val vSize = localizeSizeString(vObj.optString("size", "").ifEmpty { effectiveSizeStr })
                                 val isNsz = vFmt == "nsz"
                                 val effectiveId = if (isNsz && vCount > 1) 10000000 + gameId else gameId
                                 candidateList.add(
@@ -2769,14 +3088,15 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                         cover = obj.optString("cover").ifEmpty {
                                             SWITCH_CDN_ICONS[cleanSerial] ?: ""
                                         },
-                                        fileExists = fileExists,
-                                        hasFile = hasFile,
+                                        fileExists = effectiveFileExists,
+                                        hasFile = effectiveHasFile,
                                         regions = regList,
                                         textLangs = langList,
                                         realExtension = vExt,
                                         extensionVerified = true,
                                         dlcCount = dlcNum,
-                                        modCount = modNum
+                                        modCount = modNum,
+                                        platformName = platform
                                     )
                                 )
                             }
@@ -2798,13 +3118,14 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                         cover = obj.optString("cover").ifEmpty {
                                             SWITCH_CDN_ICONS[cleanSerial] ?: ""
                                         },
-                                        fileExists = fileExists,
-                                        hasFile = hasFile,
+                                        fileExists = effectiveFileExists,
+                                        hasFile = effectiveHasFile,
                                         regions = regList,
                                         textLangs = langList,
                                         realExtension = v.extension,
                                         dlcCount = dlcNum,
-                                        modCount = modNum
+                                        modCount = modNum,
+                                        platformName = platform
                                     )
                                 )
                             }
@@ -2822,13 +3143,13 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                             version = if (rawVersion.isNotEmpty()) rawVersion else "1.0.0",
                                             internalVersion = internalVer,
                                             serialId = serialId,
-                                            size = cv.size.ifEmpty { sizeStr },
+                                            size = cv.size.ifEmpty { effectiveSizeStr },
                                             fileSizeBytes = cv.fileSizeBytes,
                                             cover = obj.optString("cover").ifEmpty {
                                                 SWITCH_CDN_ICONS[cleanSerial] ?: ""
                                             },
-                                            fileExists = fileExists,
-                                            hasFile = hasFile,
+                                            fileExists = effectiveFileExists,
+                                            hasFile = effectiveHasFile,
                                             regions = regList,
                                             textLangs = langList,
                                             realExtension = cv.realExtension,
@@ -2859,18 +3180,19 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                         version = if (rawVersion.isNotEmpty()) rawVersion else "1.0.0",
                                         internalVersion = internalVer,
                                         serialId = serialId,
-                                        size = sizeStr,
+                                        size = effectiveSizeStr,
                                         cover = obj.optString("cover").ifEmpty {
                                             SWITCH_CDN_ICONS[cleanSerial] ?: ""
                                         },
-                                        fileExists = fileExists,
-                                        hasFile = hasFile,
+                                        fileExists = effectiveFileExists,
+                                        hasFile = effectiveHasFile,
                                         regions = regList,
                                         textLangs = langList,
                                         realExtension = detectedExt,
                                         extensionVerified = isVerified,
                                         dlcCount = dlcNum,
-                                        modCount = modNum
+                                        modCount = modNum,
+                                        platformName = platform
                                     )
                                 )
                             }

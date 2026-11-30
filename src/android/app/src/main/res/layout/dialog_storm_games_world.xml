@@ -127,6 +127,78 @@
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
+    <!-- Platform Segmented Tabs (All / Nintendo Switch / Nintendo Switch 2) -->
+    <LinearLayout
+        android:id="@+id/layout_platform_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="6dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_platform_all"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="34dp"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="0dp"
+            android:text="Все (0)"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:cornerRadius="10dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_platform_sw1"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="34dp"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="0dp"
+            android:text="Switch (0)"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:cornerRadius="10dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_platform_sw2"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="34dp"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="0dp"
+            android:text="Switch 2 (0)"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:cornerRadius="10dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none" />
+    </LinearLayout>
+
     <!-- Unified Filter Chips Strip (Ultra-compact Single Row) -->
     <HorizontalScrollView
         android:id="@+id/scroll_language_filters"
@@ -245,6 +317,31 @@
     android:maxLines="1"
     android:ellipsize="none"/>
 
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/chip_lang_installed"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="34dp"
+                android:minWidth="0dp"
+                android:layout_marginEnd="6dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="0dp"
+                android:text="@string/storm_world_filter_installed"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:backgroundTint="?attr/colorSurfaceVariant"
+                app:cornerRadius="17dp"
+                app:strokeColor="?attr/colorOutline"
+                app:strokeWidth="0dp"
+    android:breakStrategy="simple"
+    android:hyphenationFrequency="none"
+    android:maxLines="1"
+    android:ellipsize="none"/>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/chip_with_dlc"
@@ -403,6 +500,14 @@
         </LinearLayout>
     </HorizontalScrollView>
 
+    <!-- Responsive Split Container (Vertical in Portrait, 2-Pane Horizontal in Landscape) -->
+    <LinearLayout
+        android:id="@+id/layout_content_split"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
     <!-- Selected Game Details / Download Card -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_details_panel"
@@ -418,6 +523,10 @@
         app:strokeWidth="0dp"
         tools:visibility="visible">
 
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fadeScrollbars="false">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -616,8 +725,29 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
-                    <TextView
-                        android:id="@+id/detail_game_id"
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/detail_badge_platform"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/badge_pill_cyan"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="1dp"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            tools:text="Nintendo Switch 2"
+                            android:breakStrategy="simple"
+                            android:hyphenationFrequency="none" />
+
+                        <TextView
+                            android:id="@+id/detail_game_id"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
@@ -626,6 +756,7 @@
                         tools:text="ID: 01001B700A654000"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
@@ -778,10 +909,12 @@
             </LinearLayout>
 
         </LinearLayout>
+        </ScrollView>
     </com.google.android.material.card.MaterialCardView>
 
     <!-- Content Area: Games List -->
     <FrameLayout
+        android:id="@+id/layout_games_container"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
@@ -814,6 +947,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
     </FrameLayout>
+    </LinearLayout>
 
     <!-- Bottom Pagination Bar -->
     <LinearLayout

@@ -87,6 +87,11 @@ object StormDownloadManager {
     private val _state = MutableStateFlow<StormDownloadProgress?>(null)
     val state: StateFlow<StormDownloadProgress?> = _state.asStateFlow()
 
+    private val queueLock = Any()
+    private val downloadQueue = ArrayDeque<StormWorldGameItem>()
+    private val _queueVersion = MutableStateFlow(0)
+    val queueVersion: StateFlow<Int> = _queueVersion.asStateFlow()
+
     @Volatile
     var isPaused: Boolean = false
         private set
@@ -125,8 +130,53 @@ object StormDownloadManager {
 
     fun getCurrentGame(): StormWorldGameItem? = _state.value?.game
 
+    fun isQueued(game: StormWorldGameItem): Boolean {
+        synchronized(queueLock) {
+            return downloadQueue.any { it.id == game.id && it.extensionClean == game.extensionClean }
+        }
+    }
+
+    fun queuePosition(game: StormWorldGameItem): Int {
+        synchronized(queueLock) {
+            val idx = downloadQueue.indexOfFirst { it.id == game.id && it.extensionClean == game.extensionClean }
+            return if (idx >= 0) idx + 1 else 0
+        }
+    }
+
+    fun getQueueSize(): Int {
+        synchronized(queueLock) {
+            return downloadQueue.size
+        }
+    }
+
+    fun toggleQueue(context: Context, game: StormWorldGameItem) {
+        if (!isDownloading()) {
+            startDownload(context, game)
+            return
+        }
+        val cur = getCurrentGame()
+        if (cur != null && cur.id == game.id && cur.extensionClean == game.extensionClean) {
+            return
+        }
+        synchronized(queueLock) {
+            val idx = downloadQueue.indexOfFirst { it.id == game.id && it.extensionClean == game.extensionClean }
+            if (idx >= 0) {
+                downloadQueue.removeAt(idx)
+            } else {
+                downloadQueue.addLast(game)
+            }
+        }
+        _queueVersion.value = _queueVersion.value + 1
+    }
+
     fun startDownload(context: Context, game: StormWorldGameItem) {
-        if (isDownloading()) return
+        if (isDownloading()) {
+            val cur = getCurrentGame()
+            if (cur == null || cur.id != game.id || cur.extensionClean != game.extensionClean) {
+                toggleQueue(context, game)
+            }
+            return
+        }
 
         isCancelled = false
         isPaused = false
@@ -206,6 +256,10 @@ object StormDownloadManager {
     }
 
     fun cancelDownload(context: Context? = null) {
+        synchronized(queueLock) {
+            downloadQueue.clear()
+        }
+        _queueVersion.value = _queueVersion.value + 1
         isCancelled = true
         isPaused = false
         activeCall?.cancel()
@@ -626,6 +680,16 @@ object StormDownloadManager {
             try {
                 appContext.startService(serviceIntent)
             } catch (_: Exception) {}
+
+            val nextQueued = synchronized(queueLock) {
+                if (downloadQueue.isNotEmpty()) downloadQueue.removeFirst() else null
+            }
+            if (nextQueued != null) {
+                _queueVersion.value = _queueVersion.value + 1
+                scope.launch {
+                    startDownload(appContext, nextQueued)
+                }
+            }
 
         } else if (isPaused) {
             val curr = _state.value
