@@ -8,6 +8,7 @@
 
 #include <array>
 #include <filesystem>
+#include <functional>
 #include <iosfwd>
 #include <limits>
 #include <memory>
@@ -63,6 +64,10 @@ public:
         return native_source_size;
     }
 
+    [[nodiscard]] u64 NativeProgramKey() const noexcept {
+        return native_program_key;
+    }
+
     [[nodiscard]] bool CanBeSerialized() const noexcept;
 
     [[nodiscard]] u64 CalculateHash() const;
@@ -78,8 +83,10 @@ public:
 protected:
     std::optional<u64> TryFindSize();
 
-    void InitializeNativeCode(u32 source_header_size = 128);
+    void InitializeNativeCode(u32 source_header_size = 128,
+                              const std::function<bool(u64)>& on_native_key = {});
     size_t native_source_size{};
+    u64 native_program_key{};
 
     Tegra::Texture::TICEntry ReadTextureInfo(GPUVAddr tic_addr, u32 tic_limit,
                                              bool via_header_index, u32 raw);
@@ -143,7 +150,8 @@ public:
     explicit ComputeEnvironment() = default;
     explicit ComputeEnvironment(Tegra::Engines::KeplerCompute& kepler_compute_,
                                 Tegra::MemoryManager& gpu_memory_, GPUVAddr program_base_,
-                                u32 start_address_);
+                                u32 start_address_,
+                                const std::function<bool(u64)>& on_native_key = {});
 
     ~ComputeEnvironment() override = default;
 

@@ -195,6 +195,14 @@ try
         LOG_INFO(Render_Vulkan, "Device does not support optimal BCn textures; safely defaulting ASTC recompression to Uncompressed");
         Settings::values.astc_recompression.SetValue(Settings::AstcRecompression::Uncompressed);
     }
+    if (!device.IsOptimalAstcSupported() && device.IsOptimalBcnSupported() &&
+        Settings::IsCurrentProgramSwitch2() &&
+        Settings::GetCurrentProgramID() == 0x0400C3F00006E000ULL &&
+        Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Uncompressed) {
+        LOG_INFO(Render_Vulkan,
+                 "Mario Kart World on non-ASTC GPU: enabling BC3/BC1 ASTC recompression to prevent giant terrain atlas VRAM exhaustion");
+        Settings::values.astc_recompression.SetValue(Settings::AstcRecompression::Bc3);
+    }
 
     if (Settings::values.renderer_force_max_clock.GetValue() && device.ShouldBoostClocks()) {
         turbo_mode.emplace(instance, dld);

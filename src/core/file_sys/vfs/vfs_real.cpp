@@ -405,7 +405,6 @@ std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) 
     if (!reference->file) {
         return 0;
     }
-#ifdef __ANDROID__
     if (!IsWritable() && length <= 32 * 1024) {
         if (!read_cache) {
             read_cache = std::make_unique<ReadCache>();
@@ -445,7 +444,6 @@ std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) 
         }
         return total_read;
     }
-#endif
     return reference->file->ReadAt(data, length, offset);
 }
 

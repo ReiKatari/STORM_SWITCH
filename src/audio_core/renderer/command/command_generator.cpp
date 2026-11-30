@@ -719,6 +719,9 @@ void CommandGenerator::GenerateSinkCommands() {
 
     for (u32 i = 0; i < sink_count; i++) {
         auto sink_info{sink_context.GetInfo(i)};
+        if (sink_info == nullptr) {
+            continue;
+        }
         if (sink_info->IsUsed() && sink_info->GetType() == SinkInfoBase::Type::DeviceSink) {
             auto state{reinterpret_cast<DeviceSinkInfo::DeviceState*>(sink_info->GetState())};
             if (command_header.sample_rate != TargetSampleRate &&
@@ -742,6 +745,9 @@ void CommandGenerator::GenerateSinkCommands() {
 
     for (u32 i = 0; i < sink_count; i++) {
         auto sink_info{sink_context.GetInfo(i)};
+        if (sink_info == nullptr) {
+            continue;
+        }
         if (sink_info->IsUsed() && sink_info->GetType() == SinkInfoBase::Type::CircularBufferSink) {
             EntryAspect circular_buffer_entry(*this, PerformanceEntryType::Sink,
                                               sink_info->GetNodeId());

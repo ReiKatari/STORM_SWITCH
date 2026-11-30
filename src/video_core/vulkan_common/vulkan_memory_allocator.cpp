@@ -250,17 +250,27 @@ namespace Vulkan {
         VmaAllocation allocation{};
         VmaAllocationInfo alloc_info{};
         VkResult res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci, &handle, &allocation, &alloc_info);
-        if (res_image != VK_SUCCESS && !is_giant_rt) {
+        if (res_image != VK_SUCCESS) {
             auto alloc_ci_relax = alloc_ci;
             alloc_ci_relax.flags &= ~VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
+            alloc_ci_relax.requiredFlags = 0;
             res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_relax, &handle, &allocation, &alloc_info);
         }
-        if (res_image != VK_SUCCESS && !is_giant_rt) {
+        if (res_image != VK_SUCCESS) {
             auto alloc_ci_spill = alloc_ci;
             alloc_ci_spill.flags &= ~VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
             alloc_ci_spill.usage = VMA_MEMORY_USAGE_AUTO;
+            alloc_ci_spill.requiredFlags = 0;
             alloc_ci_spill.preferredFlags = 0;
             res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_spill, &handle, &allocation, &alloc_info);
+        }
+        if (res_image != VK_SUCCESS) {
+            LOG_CRITICAL(Render_Vulkan,
+                         "Image allocation failed: {}x{}x{} mips={} layers={} fmt={} usage={:#x} result={}",
+                         safe_image_ci.extent.width, safe_image_ci.extent.height,
+                         safe_image_ci.extent.depth, safe_image_ci.mipLevels,
+                         safe_image_ci.arrayLayers, static_cast<u32>(safe_image_ci.format),
+                         safe_image_ci.usage, static_cast<s32>(res_image));
         }
         vk::Check(res_image);
 

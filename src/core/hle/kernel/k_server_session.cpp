@@ -5,9 +5,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <tuple>
+#include <chrono>
+#include <cstdlib>
+#include <thread>
 #include <utility>
 
 #include "common/assert.h"
+#include "common/settings.h"
 #include "common/common_types.h"
 #include "common/logging.h"
 #include "common/scope_exit.h"
@@ -1215,6 +1219,31 @@ Result KServerSession::ReceiveRequest(KernelCore& kernel, uintptr_t server_messa
     R_RETURN(result);
 }
 
+namespace {
+void HoldHleReply(KernelCore& kernel, KThread* client_thread) {
+    static const auto hold = std::chrono::microseconds{[] {
+        const char* text = std::getenv("EDEN_NX2_IPC_MIN_US");
+        return text ? std::strtoll(text, nullptr, 10) : 0LL;
+    }()};
+    if (hold.count() <= 0) {
+        return;
+    }
+    const s32 core = client_thread->GetActiveCore();
+    if (core < 0 || core >= static_cast<s32>(Core::Hardware::NUM_CPU_CORES)) {
+        return;
+    }
+    const auto& scheduler = kernel.Scheduler(core);
+    const auto deadline = std::chrono::steady_clock::now() + hold;
+    while (std::chrono::steady_clock::now() < deadline) {
+        const KThread* running = scheduler.GetSchedulerCurrentThread();
+        if (running == client_thread || running == scheduler.GetIdleThread()) {
+            return;
+        }
+        std::this_thread::yield();
+    }
+}
+} // namespace
+
 Result KServerSession::SendReply(KernelCore& kernel, uintptr_t server_message, uintptr_t server_buffer_size,
                                  KPhysicalAddress server_message_paddr, bool is_hle, bool session_closed) {
     // Lock the session.
@@ -1309,6 +1338,10 @@ Result KServerSession::SendReply(KernelCore& kernel, uintptr_t server_message, u
             // Signal the event.
             event->Signal(kernel);
         } else {
+            if (is_hle && Settings::IsCurrentProgramSwitch2()) {
+                HoldHleReply(kernel, client_thread);
+            }
+
             // End the client thread's wait.
             KScopedSchedulerLock sl{kernel};
 

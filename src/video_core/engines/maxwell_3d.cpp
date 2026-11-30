@@ -680,6 +680,9 @@ void Maxwell3D::StampQueryResult(Core::System& system, u64 payload, bool long_qu
         }
     };
     stamp_at(sequence_address);
+    if (const u64 mirror = Tegra::Nx2SemaphoreMirror(sequence_address); mirror != 0) {
+        stamp_at(mirror);
+    }
 }
 
 void Maxwell3D::ProcessQueryGet() {
@@ -698,6 +701,9 @@ void Maxwell3D::ProcessQueryGet() {
             flags |= VideoCommon::QueryPropertiesFlags::IsAFence;
         }
         rasterizer->Query(sequence_address, query_type, flags, payload, subreport);
+        if (const u64 mirror = Tegra::Nx2SemaphoreMirror(sequence_address); mirror != 0) {
+            rasterizer->Query(mirror, query_type, flags, payload, subreport);
+        }
         break;
     case Regs::ReportSemaphore::Operation::Acquire:
         // TODO(Blinkhawk): Under this operation, the GPU waits for the CPU to write a value that
@@ -706,6 +712,9 @@ void Maxwell3D::ProcessQueryGet() {
         break;
     case Regs::ReportSemaphore::Operation::ReportOnly:
         rasterizer->Query(sequence_address, query_type, flags, payload, subreport);
+        if (const u64 mirror = Tegra::Nx2SemaphoreMirror(sequence_address); mirror != 0) {
+            rasterizer->Query(mirror, query_type, flags, payload, subreport);
+        }
         break;
     case Regs::ReportSemaphore::Operation::Trap:
         LOG_WARNING(HW_GPU, "Unimplemented query operation TRAP");

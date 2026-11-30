@@ -41,6 +41,7 @@ private:
     Result SetRenderingTimeLimit(u32 rendering_time_limit);
     Result GetRenderingTimeLimit(Out<u32> out_rendering_time_limit);
     Result SetVoiceDropParameter(f32 voice_drop_parameter);
+    Result SetAsyncMemoryPoolControlEnabled(bool enabled);
     Result GetVoiceDropParameter(Out<f32> out_voice_drop_parameter);
 
     KernelHelpers::ServiceContext service_context;

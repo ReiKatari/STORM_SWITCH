@@ -31,6 +31,8 @@
 
 namespace VideoCommon {
 
+inline constexpr u64 DkbProgramId = 0x040074A01BF12000ULL;
+
 using Tegra::Texture::TICEntry;
 using Tegra::Texture::TSCEntry;
 using VideoCore::Surface::GetFormatType;
@@ -535,6 +537,9 @@ bool TextureCache<P>::RescaleRenderTargets() {
     bool rescaled = false;
     std::array<ImageId, NUM_RT> tmp_color_images{};
     ImageId tmp_depth_image{};
+    const auto& clip = maxwell3d->regs.surface_clip;
+    const bool clip_moved = UsePaddedTargetWidths() &&
+                            render_target_clip.Update(clip.x.Value() + clip.width.Value());
     do {
         flags[Dirty::RenderTargets] = false;
 
@@ -569,13 +574,14 @@ bool TextureCache<P>::RescaleRenderTargets() {
         };
         for (size_t index = 0; index < NUM_RT; ++index) {
             ImageViewId& color_buffer_id = render_targets.color_buffer_ids[index];
-            if (flags[Dirty::ColorBuffer0 + index] || force) {
+            if (flags[Dirty::ColorBuffer0 + index] || force || clip_moved) {
                 flags[Dirty::ColorBuffer0 + index] = false;
                 BindRenderTarget(&color_buffer_id, FindColorBuffer(index));
             }
             check_rescale(color_buffer_id, tmp_color_images[index]);
         }
-        if (flags[Dirty::ZetaBuffer] || force) {
+        // The surface clip, which a padded target's size depends on, has no flag of its own.
+        if (flags[Dirty::ZetaBuffer] || force || clip_moved) {
             flags[Dirty::ZetaBuffer] = false;
             BindRenderTarget(&render_targets.depth_buffer_id, FindDepthBuffer());
         }
@@ -960,7 +966,7 @@ void TextureCache<P>::SnapshotGpuSurfaces(std::vector<std::pair<DAddr, std::size
 
 template <class P>
 void TextureCache<P>::InvalidateForLoadState(std::span<const std::pair<DAddr, std::size_t>> sequences) {
-    static constexpr DAddr kMaxTrackableDAddr = 1ULL << 34;
+    static constexpr DAddr kMaxTrackableDAddr = 1ULL << 36;
     for (const auto& [cpu_addr, size] : sequences) {
         if (cpu_addr == 0 || size == 0 || cpu_addr >= kMaxTrackableDAddr) {
             continue;
@@ -1194,7 +1200,8 @@ template <class P>
 bool TextureCache<P>::TemporalUpscale(const Tegra::Engines::Fermi2D::Surface& dst,
                                       const Tegra::Engines::Fermi2D::Surface& src,
                                       const Tegra::Engines::Fermi2D::Surface& motion_vectors,
-                                      std::array<f32, 2> jitter, std::array<f32, 2> motion_scale) {
+                                      std::array<f32, 2> jitter, std::array<f32, 2> motion_scale,
+                                      bool use_history) {
     if constexpr (FRAMEBUFFER_BLITS) {
         return false;
     } else {
@@ -1215,21 +1222,47 @@ bool TextureCache<P>::TemporalUpscale(const Tegra::Engines::Fermi2D::Surface& ds
         if (!result) {
             return false;
         }
-        const ImageInfo motion_info(motion_vectors);
-        has_deleted_images = false;
-        const ImageId motion_id =
-            FindOrInsertImage(motion_info, motion_vectors.Address(), RelaxedOptions{});
-        if (has_deleted_images || !motion_id) {
-            return false; // the colour and output ids may be stale; the caller blits instead
-        }
         const ImageId dst_id = result->dst_id;
         const ImageId src_id = result->src_id;
+        const ImageInfo motion_info(motion_vectors);
+        ImageId motion_id = src_id;
+        if (use_history || motion_vectors.Address() != src.Address()) {
+            has_deleted_images = false;
+            motion_id =
+                FindOrInsertImage(motion_info, motion_vectors.Address(), RelaxedOptions{});
+            if (has_deleted_images || !motion_id) {
+                return false; // the colour and output ids may be stale; the caller blits instead
+            }
+        }
         PrepareImage(src_id, false, false);
-        PrepareImage(motion_id, false, false);
+        if (motion_id != src_id) {
+            PrepareImage(motion_id, false, false);
+        }
         PrepareImage(dst_id, true, false);
         for (const ImageId id : {src_id, motion_id, dst_id}) {
-            if (True(slot_images[id].flags & ImageFlagBits::Rescaled) ||
-                slot_images[id].info.num_samples != 1) {
+            if (slot_images[id].info.num_samples != 1) {
+                return false;
+            }
+        }
+        if (use_history) {
+            for (const ImageId id : {src_id, motion_id, dst_id}) {
+                if (True(slot_images[id].flags & ImageFlagBits::Rescaled)) {
+                    return false;
+                }
+            }
+        } else {
+            Image& src_image = slot_images[src_id];
+            Image& dst_image = slot_images[dst_id];
+            if (True(src_image.flags & ImageFlagBits::Rescaled)) {
+                if (False(dst_image.flags & ImageFlagBits::Rescaled)) {
+                    ScaleUp(dst_image);
+                }
+                const auto& resolution = Settings::values.resolution_info;
+                const f32 scale = static_cast<f32>(resolution.up_scale) /
+                                  static_cast<f32>(1 << resolution.down_shift);
+                jitter[0] *= scale;
+                jitter[1] *= scale;
+            } else if (True(dst_image.flags & ImageFlagBits::Rescaled)) {
                 return false;
             }
         }
@@ -1243,7 +1276,8 @@ bool TextureCache<P>::TemporalUpscale(const Tegra::Engines::Fermi2D::Surface& ds
             return RenderTargetFromImage(id, ImageViewInfo(ImageViewType::e2D, format, range));
         };
         const auto src_view = view(src_id, src, result->src_format);
-        const auto motion_view = view(motion_id, motion_vectors, motion_info.format);
+        const auto motion_view =
+            motion_id == src_id ? src_view : view(motion_id, motion_vectors, motion_info.format);
         const auto dst_view = view(dst_id, dst, result->dst_format);
         if (!src_view || !motion_view || !dst_view) {
             return false;
@@ -1253,7 +1287,7 @@ bool TextureCache<P>::TemporalUpscale(const Tegra::Engines::Fermi2D::Surface& ds
         return runtime.TemporalUpscale(dst_framebuffer, slot_image_views[dst_view->second],
                                        slot_image_views[src_view->second],
                                        slot_image_views[motion_view->second], jitter,
-                                       motion_scale);
+                                       motion_scale, use_history);
     }
 }
 
@@ -1812,7 +1846,13 @@ ImageViewId TextureCache<P>::CreateImageView(const TICEntry& raw_config) {
         return NULL_IMAGE_VIEW_ID;
     }
     ImageBase& image = slot_images[image_id];
-    const SubresourceBase base = image.TryFindBase(config.Address()).value();
+    const std::optional<SubresourceBase> found_base = image.TryFindBase(config.Address());
+    if (!found_base) {
+        LOG_WARNING(HW_GPU, "No subresource of image {:#x} at {:#x}, dropping the view",
+                    image.gpu_addr, config.Address());
+        return NULL_IMAGE_VIEW_ID;
+    }
+    const SubresourceBase base = *found_base;
     ASSERT(base.level == 0);
     const ImageViewInfo view_info(config, base.layer);
     const ImageViewId image_view_id = FindOrEmplaceImageView(image_id, view_info);
@@ -2422,10 +2462,25 @@ std::optional<typename TextureCache<P>::BlitImages> TextureCache<P>::GetBlitImag
     if (can_be_depth_blit) {
         try_options |= RelaxedOptions::Format;
     }
+    const bool try_padded = src_addr != dst_addr && UsePaddedTargetWidths() &&
+                            copy.filter == Tegra::Engines::Fermi2D::Filter::Point;
+    const auto find_image = [&](const ImageInfo& info, GPUVAddr addr, s32 x0, s32 x1) {
+        const ImageId exact = FindImage(info, addr, try_options);
+        if (exact || !try_padded || GetFormatType(info.format) != SurfaceType::ColorTexture) {
+            return exact;
+        }
+        const u32 width = PaddedBlitWidth(info, x0, x1);
+        if (width == info.size.width) {
+            return ImageId{};
+        }
+        ImageInfo narrow = info;
+        narrow.size.width = width;
+        return FindImage(narrow, addr, RelaxedOptions::RequireBlockLayout);
+    };
     do {
         has_deleted_images = false;
-        src_id = FindImage(src_info, src_addr, try_options);
-        dst_id = FindImage(dst_info, dst_addr, try_options);
+        src_id = find_image(src_info, src_addr, copy.src_x0, copy.src_x1);
+        dst_id = find_image(dst_info, dst_addr, copy.dst_x0, copy.dst_x1);
         if (!copy.must_accelerate) {
             do {
                 if (!src_id && !dst_id) {
@@ -2588,8 +2643,24 @@ ImageViewId TextureCache<P>::FindColorBuffer(size_t index) {
     if (rt.format == Tegra::RenderTargetFormat::NONE) {
         return ImageViewId{};
     }
-    const ImageInfo info(regs.rt[index], regs.anti_alias_samples_mode);
+    ImageInfo info(regs.rt[index], regs.anti_alias_samples_mode);
+    ClipPaddedTarget(info);
     return FindRenderTargetView(info, gpu_addr);
+}
+
+template <class P>
+bool TextureCache<P>::UsePaddedTargetWidths() const {
+    return gpu_memory->UsesNativeTiling() &&
+           (Settings::GetCurrentProgramID() & ~0x1FFFULL) == DkbProgramId;
+}
+
+template <class P>
+void TextureCache<P>::ClipPaddedTarget(ImageInfo& info) const {
+    if (!UsePaddedTargetWidths()) {
+        return;
+    }
+    const auto& clip = maxwell3d->regs.surface_clip;
+    info.size.width = PaddedTargetWidth(info, clip.x.Value() + clip.width.Value());
 }
 
 template <class P>
@@ -2602,7 +2673,8 @@ ImageViewId TextureCache<P>::FindDepthBuffer() {
     if (gpu_addr == 0) {
         return ImageViewId{};
     }
-    const ImageInfo info(regs.zeta, regs.zeta_size, regs.anti_alias_samples_mode);
+    ImageInfo info(regs.zeta, regs.zeta_size, regs.anti_alias_samples_mode);
+    ClipPaddedTarget(info);
     return FindRenderTargetView(info, gpu_addr);
 }
 

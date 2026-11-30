@@ -372,7 +372,8 @@ private:
 
     template <typename Func>
     void ForEachBufferInRange(DAddr device_addr, u64 size, Func&& func) {
-        const u64 page_end = Common::DivCeil(device_addr + size, CACHING_PAGESIZE);
+        const u64 page_end = (std::min)(Common::DivCeil(device_addr + size, CACHING_PAGESIZE),
+                                        static_cast<u64>(page_table.size()));
         for (u64 page = device_addr >> CACHING_PAGEBITS; page < page_end;) {
             const BufferId buffer_id = page_table[page];
             if (!buffer_id) {
@@ -588,7 +589,7 @@ private:
     bool immediately_free = false;
 #endif
 
-    std::array<BufferId, ((1ULL << 34) >> CACHING_PAGEBITS)> page_table;
+    std::vector<BufferId> page_table{((1ULL << 36) >> CACHING_PAGEBITS), BufferId{}};
     Common::ScratchBuffer<u8> tmp_buffer;
 
     /// A command list page (Nx2CopyListPages): the GPU writes noted to it and the last copy.

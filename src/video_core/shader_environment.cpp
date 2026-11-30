@@ -33,6 +33,8 @@
 #include "shader_recompiler/frontend/ampere/lower_to_maxwell.h"
 #include "shader_recompiler/frontend/ampere/program_override.h"
 #include "shader_recompiler/frontend/ampere/program_capture.h"
+#include "video_core/fire_emblem_upscale.h"
+#include "video_core/fire_emblem_upscale.h"
 #include "shader_recompiler/frontend/ampere/program_address_map.h"
 #include "video_core/engines/kepler_compute.h"
 #include "video_core/memory_manager.h"
@@ -340,7 +342,8 @@ Tegra::Texture::TICEntry GenericEnvironment::ReadTextureInfo(GPUVAddr tic_addr, 
     return entry;
 }
 
-void GenericEnvironment::InitializeNativeCode(u32 source_header_size) {
+void GenericEnvironment::InitializeNativeCode(
+    u32 source_header_size, const std::function<bool(u64)>& on_native_key) {
     using Shader::Ampere::Instruction;
     const u32 native_header_size = source_header_size;
     constexpr u32 maximum_instructions = Shader::Ampere::ProgramCaptureState::MaximumInstructions;
@@ -358,7 +361,14 @@ void GenericEnvironment::InitializeNativeCode(u32 source_header_size) {
             throw Shader::RuntimeError("Native shader branch outside capture bounds");
         if (status == Shader::Ampere::ProgramCaptureState::Result::Complete) break;
     }
-    auto lowered = Shader::Ampere::LowerToMaxwell(native);
+    native_program_key = Shader::Ampere::NativeProgramKey(native);
+    if (on_native_key && on_native_key(native_program_key)) {
+        native_source_size = native_header_size + native.size() * sizeof(Instruction);
+        return;
+    }
+    const bool emulate_tensor_by_default =
+        !VideoCommon::FireEmblemUpscale::IsFireEmblemProgram(Settings::GetCurrentProgramID());
+    auto lowered = Shader::Ampere::LowerToMaxwell(native, emulate_tensor_by_default);
     if (!lowered) {
         static const char* const override_dir = std::getenv("EDEN_NATIVE_SHADER_OVERRIDE_DIR");
         if (override_dir != nullptr) [[unlikely]] {
@@ -606,7 +616,8 @@ u32 GraphicsEnvironment::ReadViewportTransformState() {
 
 ComputeEnvironment::ComputeEnvironment(Tegra::Engines::KeplerCompute& kepler_compute_,
                                        Tegra::MemoryManager& gpu_memory_, GPUVAddr program_base_,
-                                       u32 start_address_)
+                                       u32 start_address_,
+                                       const std::function<bool(u64)>& on_native_key)
     : GenericEnvironment{gpu_memory_, program_base_, start_address_}, kepler_compute{
                                                                           &kepler_compute_} {
     const auto& qmd{kepler_compute->launch_description};
@@ -619,7 +630,7 @@ ComputeEnvironment::ComputeEnvironment(Tegra::Engines::KeplerCompute& kepler_com
     if (kepler_compute->IsNativeMode()) {
         initial_offset = sizeof(sph);
         is_proprietary_driver = true;
-        InitializeNativeCode(0);
+        InitializeNativeCode(0, on_native_key);
         start_address = sizeof(sph);
     }
 }

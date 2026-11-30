@@ -106,6 +106,12 @@ inline void TipcReplyWords(HLERequestContext& ctx, std::initializer_list<u32> wo
     TipcReplyWords(ctx, std::span<const u32>{words.begin(), words.size()});
 }
 
+inline void TipcHandshake(HLERequestContext& ctx, std::string_view session) {
+    const auto* w = ctx.CommandBuffer();
+    LOG_INFO(Service, "{} TIPC 0 handshake {:#x}", session, u64{w[2]} | (u64{w[3]} << 32));
+    TipcReplyWords(ctx, {w[2], w[3]});
+}
+
 // Replies with success and a copied handle to a new session served by `iface`.
 template <class T>
 inline void ReturnRawSession(Core::System& system, HLERequestContext& ctx, std::shared_ptr<T> iface) {
@@ -138,12 +144,12 @@ public:
         : ServiceFramework{system_, "nx2:syncpt"}, m_context{system_, "nx2:syncpt"} {
         RegisterHandlersTipc({
             {0, &INx2SyncptSession::Handshake, "Handshake"},
-            {1, &INx2SyncptSession::GetCount, "GetCount (guessed)"},
-            {21, &INx2SyncptSession::StubReplyZeroed, "Unknown21"},
-            {22, &INx2SyncptSession::GetSlotEvent, "GetSlotEvent (guessed)"},
+            {1, &INx2SyncptSession::GetCount, "GetEventSlotCount"},
+            {21, &INx2SyncptSession::Succeed, "ReserveEventSlots"},
+            {22, &INx2SyncptSession::GetSlotEvent, "GetSyncPointEvent"},
             {103, &INx2SyncptSession::QueryCounter, "QueryCounter"},
-            {201, &INx2SyncptSession::RequestSlotEvent, "RequestSlotEvent (guessed)"},
-            {202, &INx2SyncptSession::CancelSlotEvent, "CancelSlotEvent (guessed)"},
+            {201, &INx2SyncptSession::RequestSlotEvent, "RequestSyncPointEvent"},
+            {202, &INx2SyncptSession::CancelSlotEvent, "CancelSyncPointEvent"},
         });
     }
 
@@ -163,8 +169,8 @@ public:
     }
 
 private:
-    void StubReplyZeroed(HLERequestContext& ctx) {
-        TipcReplyWords(ctx, {0});
+    void Succeed(HLERequestContext& ctx) {
+        TipcReplyWords(ctx, {});
     }
 
     // Newer SDKs (title 1) open with TIPC 0(u64 token) and abort unless the reply echoes it.
@@ -308,6 +314,7 @@ public:
     explicit INx2GpuSession(Core::System& system_)
         : ServiceFramework{system_, "nx2:gpu"}, m_context{system_, "nx2:gpu"} {
         RegisterHandlersTipc({
+            {0, &INx2GpuSession::Handshake, "Handshake"},
             {11, &INx2GpuSession::GetIdRange, "GetIdRange (guessed)"},
             {12, &INx2GpuSession::GetIdEvent, "GetIdEvent (guessed)"},
             {21, &INx2GpuSession::Start, "Start (guessed)"},
@@ -327,17 +334,35 @@ public:
             {215, &INx2GpuSession::SubDestroySparseRegion, "DestroySparseRegion"},
             {216, &INx2GpuSession::SubExecuteSparseMapRequests, "ExecuteSparseMapRequests"},
         });
-        if (LazySparseRegions()) {
+        if (LazySparseRegions() || LazyGpuOnlyRegions()) {
             Tegra::Nx2SetSparseBacking(
                 [this](u64 gpu_address, u64 size) { BackSparseWrite(gpu_address, size); });
+            m_reserve_thread =
+                system.Kernel().RunOnHostCoreThread("nx2:GpuBacking", [this] { FillReserve(); });
         }
     }
 
     ~INx2GpuSession() override {
         m_closing->store(true, std::memory_order_release);
-        m_region_cv.notify_all();
+        m_reserve_stop.request_stop();
+        m_reserve_cv.notify_all();
         // Waits for a backing the GPU thread may be doing.
         Tegra::Nx2SetSparseBacking({});
+        if (m_reserve_thread.joinable()) {
+            m_reserve_thread.join();
+        }
+        auto* const process = system.ApplicationProcess();
+        for (auto& backing : m_reserve) {
+            if (process != nullptr && backing.pages) {
+                process->GetPageTable().UnmapPageGroup(Common::ProcessAddress{backing.address},
+                                                       *backing.pages,
+                                                       Kernel::KMemoryState::IoMemory);
+            }
+            if (backing.pages) {
+                backing.pages->Close(system.Kernel());
+            }
+        }
+        m_reserve.clear();
         for (auto* event : m_events) {
             if (event != nullptr) {
                 m_context.CloseEvent(event);
@@ -346,6 +371,10 @@ public:
     }
 
 private:
+    void Handshake(HLERequestContext& ctx) {
+        TipcHandshake(ctx, "nx2:gpu");
+    }
+
     static constexpr u32 NumIds = 32;
 
     Kernel::KEvent* EventFor(u32 id) {
@@ -536,7 +565,9 @@ private:
             LOG_DEBUG(Service, "nx2:gpu 102 destroy handle={} [{:#x}, +{:#x}] slot={}", handle,
                       address, size, w[3]);
             if (size != 0) {
-                Nvidia::Devices::Nx2GpuMemoryRegistry::Get().Unmap(address, size);
+                auto& registry = Nvidia::Devices::Nx2GpuMemoryRegistry::Get();
+                registry.Unmap(address, size);
+                registry.ReleaseBacking(address, size);
             }
             if (size == 0x2000) {
                 Tegra::Nx2RemoveSemaphoreRegion(address);
@@ -563,24 +594,64 @@ private:
                  w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], w[10], w[11], w[12]);
         if (last > start && ((last + 1 - start) % Core::Memory::YUZU_PAGESIZE) == 0) {
             const u64 size = last + 1 - start;
+            const bool is_sparse = (w[7] & SparseRegionFlag) != 0;
+            const bool lazy_sparse = is_sparse && LazySparseRegions();
+            const bool back_whole =
+                !lazy_sparse && (!LazyGpuOnlyRegions() || KeepsConstantsInGpuOnlyRegions());
             std::scoped_lock lk{m_region_mutex};
             FreeReleasedRegions();
-            if ((w[7] & SparseRegionFlag) != 0 && LazySparseRegions()) {
-                // Title 1's terrain texture arrays and layer pools (170 MB-5.8 GB, mostly empty):
-                // backed whole, they ran the pool dry and the later ones got no memory at all.
-                // The region gets a device range of its own, unbacked pages read zero, and
-                // BackSparseWrite gives a block memory before the GPU writes into it.
-                m_sparse_regions[start] = {size, std::vector<u8>(Common::DivCeil(size, SparseBlockSize))};
+            // A title may re-create a region at the same start with a different size without 215
+            // (e.g. Mario Kart World growing 300 MB -> 600 MB -> 1 GB): drop the old one first.
+            u64 old_size = 0;
+            if (const auto old = m_sparse_regions.find(start); old != m_sparse_regions.end()) {
+                old_size = old->second.size;
+            } else if (const auto whole = m_gpu_only_regions.find(start);
+                       whole != m_gpu_only_regions.end()) {
+                old_size = whole->second.size;
+            }
+            if (old_size != 0) {
+                DestroyRegionLocked(start, start + old_size - 1);
+            }
+            if (!is_sparse) {
+                m_gpu_only_ranges[start] = size;
+            }
+            if (lazy_sparse) {
+                // Terrain texture arrays and layer pools (170 MB-5.8 GB, mostly empty):
+                // backed whole, they run the pool dry. Give the region a device range of its own,
+                // unbacked pages read zero, and BackSparseWrite gives a block memory on write.
+                m_sparse_regions[start] = {
+                    .gpu_only = false,
+                    .size = size,
+                    .blocks = std::vector<u8>(Common::DivCeil(size, SparseBlockSize)),
+                };
                 Nvidia::Devices::Nx2GpuMemoryRegistry::Get().CreateSparse(start, size);
                 Tegra::Nx2SparseRegionCreated(start, size, SparseBlockSize);
                 Tegra::Nx2AddSparseSpan(start, size);
+                WantReserve();
                 LOG_INFO(Service, "nx2:gpu 214 sparse region [{:#x}, {:#x}] backed as the GPU writes it",
                          start, last);
-            } else if (const auto address = BackGpuOnlyRegion(start, size)) {
-                Nvidia::Devices::Nx2GpuMemoryRegistry::Get().MapAt(start, *address, size);
-                LOG_INFO(Service, "nx2:gpu 214 GPU-only region [{:#x}, {:#x}] backed at {:#x} "
-                                  "({} MiB of GPU-only memory in use, peak {} MiB)",
-                         start, last, *address, m_gpu_only_bytes >> 20, m_gpu_only_peak >> 20);
+            } else {
+                const auto address = back_whole ? BackGpuOnlyRegion(start, size) : std::nullopt;
+                if (address) {
+                    Nvidia::Devices::Nx2GpuMemoryRegistry::Get().MapAt(start, *address, size);
+                    LOG_INFO(Service, "nx2:gpu 214 GPU-only region [{:#x}, {:#x}] backed at {:#x} "
+                                      "({} MiB of GPU-only memory in use, peak {} MiB)",
+                             start, last, *address, m_gpu_only_bytes >> 20, m_gpu_only_peak >> 20);
+                } else {
+                    // Back lazily block-by-block on first GPU write (avoids exhausting SystemNonSecure
+                    // pool on multi-GB render-target / GPU-only regions like Mario Kart World).
+                    m_sparse_regions[start] = {
+                        .gpu_only = true,
+                        .size = size,
+                        .blocks = std::vector<u8>(Common::DivCeil(size, SparseBlockSize)),
+                    };
+                    Nvidia::Devices::Nx2GpuMemoryRegistry::Get().CreateSparse(start, size);
+                    Tegra::Nx2SparseRegionCreated(start, size, SparseBlockSize);
+                    Tegra::Nx2AddSparseSpan(start, size);
+                    WantReserve();
+                    LOG_INFO(Service, "nx2:gpu 214 GPU-only region [{:#x}, {:#x}] backed as it is written",
+                             start, last);
+                }
             }
         } else {
             LOG_WARNING(Service, "nx2:gpu 214 unexpected region [{:#x}, {:#x}]", start, last);
@@ -638,19 +709,33 @@ private:
                 // GPU-only regions (created by Sub 214 without sparse flag) already hold private
                 // SMMU backing; remapping multiple render-target pools onto the same shared Sub 101
                 // memory handle aliases them and corrupts active render targets.
-                auto go_it = m_gpu_only_regions.upper_bound(req.gpu_address);
-                if (go_it != m_gpu_only_regions.begin()) {
-                    --go_it;
-                    if (req.size <= go_it->second.size &&
-                        req.gpu_address - go_it->first <= go_it->second.size - req.size) {
-                        LOG_DEBUG(Service, "nx2:gpu 216 keeping private Sub 214 backing for GPU-only [{:#x}, +{:#x}]",
-                                  req.gpu_address, req.size);
-                        continue;
+                bool in_gpu_only = false;
+                if (auto gr_it = m_gpu_only_ranges.upper_bound(req.gpu_address);
+                    gr_it != m_gpu_only_ranges.begin()) {
+                    --gr_it;
+                    if (req.size <= gr_it->second &&
+                        req.gpu_address - gr_it->first <= gr_it->second - req.size) {
+                        in_gpu_only = true;
                     }
                 }
+                if (!in_gpu_only) {
+                    auto go_it = m_gpu_only_regions.upper_bound(req.gpu_address);
+                    if (go_it != m_gpu_only_regions.begin()) {
+                        --go_it;
+                        if (req.size <= go_it->second.size &&
+                            req.gpu_address - go_it->first <= go_it->second.size - req.size) {
+                            in_gpu_only = true;
+                        }
+                    }
+                }
+                if (in_gpu_only) {
+                    LOG_DEBUG(Service, "nx2:gpu 216 keeping private Sub 214 backing for GPU-only [{:#x}, +{:#x}]",
+                              req.gpu_address, req.size);
+                    continue;
+                }
                 const u64 cpu_address = mem_it->second.address + req.offset;
-                LOG_INFO(Service, "nx2:gpu 216 map [{:#x}, +{:#x}] -> mem {} cpu {:#x} kind {:#x}",
-                         req.gpu_address, req.size, req.memory_handle, cpu_address, req.kind);
+                LOG_DEBUG(Service, "nx2:gpu 216 map [{:#x}, +{:#x}] -> mem {} cpu {:#x} kind {:#x}",
+                          req.gpu_address, req.size, req.memory_handle, cpu_address, req.kind);
                 // If this maps into a lazy sparse region, mark its blocks written so TextureCache loads it.
                 auto sp_it = m_sparse_regions.upper_bound(req.gpu_address);
                 if (sp_it != m_sparse_regions.begin()) {
@@ -689,6 +774,15 @@ private:
                  first, last, w[1], w[2], w[7], w[8]);
         std::scoped_lock lk{m_region_mutex};
         FreeReleasedRegions();
+        DestroyRegionLocked(first, last);
+        SignalAfterGpu(w[8]);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    // Needs m_region_mutex.
+    void DestroyRegionLocked(u64 first, u64 last) {
+        m_gpu_only_ranges.erase(first);
         if (last > first) {
             if (m_sparse_regions.erase(first) != 0) {
                 Tegra::Nx2SparseRegionDestroyed(first);
@@ -714,14 +808,12 @@ private:
                 region = m_gpu_only_regions.erase(region);
             }
         }
-        SignalAfterGpu(w[8]);
-        IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
     }
 
     // Returns the pages of destroyed regions the GPU thread is done with to the kernel.
     void FreeReleasedRegions() {
         auto* const process = system.ApplicationProcess();
+        u64 freed = 0;
         std::erase_if(m_released_regions, [&](ReleasedRegion& released) {
             if (!released.done->load(std::memory_order_acquire)) {
                 return false;
@@ -736,8 +828,13 @@ private:
             }
             region.pages->Close(system.Kernel());
             m_gpu_only_bytes -= region.size;
+            freed += region.size;
             return true;
         });
+        if (freed != 0) {
+            m_reserve_exhausted = false;
+            m_reserve_cv.notify_all();
+        }
     }
 
     struct MappedBacking {
@@ -824,116 +921,36 @@ private:
 
     // Runs before a GPU-side write that may land in a sparse region (Tegra::Nx2BackSparseWrite,
     // usually on the GPU thread): the blocks the write touches get memory, cleared, behind the
-    // region's device pages. The GPU mapping stays as it is, so the images over the region keep
-    // their storage and only see the write.
+    // region's device pages. Memory comes from m_reserve without waiting on kernel/page-table locks
+    // on the GPU thread (prevents AB-BA deadlock while loading races in Mario Kart World).
     void BackSparseWrite(u64 gpu_address, u64 size) {
-        if (m_closing->load(std::memory_order_acquire)) {
+        if (m_closing->load(std::memory_order_acquire) || size == 0) {
             return;
         }
-        struct Pending {
-            u64 region;
-            u64 block;
-        };
-        std::vector<Pending> todo;
         const u64 end = gpu_address + size;
-        // Calls fn(region_start, region, first_block, last_block) for each region the write touches.
-        auto for_regions = [&](auto&& fn) {
-            auto it = m_sparse_regions.upper_bound(gpu_address);
-            if (it != m_sparse_regions.begin()) {
-                --it;
+        bool touched = false;
+        std::scoped_lock lk{m_region_mutex};
+        auto it = m_sparse_regions.upper_bound(gpu_address);
+        if (it != m_sparse_regions.begin()) {
+            --it;
+        }
+        for (; it != m_sparse_regions.end() && it->first < end; ++it) {
+            auto& [start, region] = *it;
+            if (start + region.size <= gpu_address) {
+                continue;
             }
-            for (; it != m_sparse_regions.end() && it->first < end; ++it) {
-                auto& [start, region] = *it;
-                if (start + region.size <= gpu_address) {
+            const u64 first = ((std::max)(gpu_address, start) - start) / SparseBlockSize;
+            const u64 last = ((std::min)(end, start + region.size) - 1 - start) / SparseBlockSize;
+            for (u64 block = first; block <= last; ++block) {
+                if (region.blocks[block] != BlockEmpty) {
                     continue;
                 }
-                fn(start, region, ((std::max)(gpu_address, start) - start) / SparseBlockSize,
-                   ((std::min)(end, start + region.size) - 1 - start) / SparseBlockSize);
-            }
-        };
-        bool waits_for_other = false;
-        {
-            std::unique_lock lk{m_region_mutex};
-            for_regions([&](u64 start, SparseRegion& region, u64 first, u64 last) {
-                for (u64 block = first; block <= last; ++block) {
-                    if (region.blocks[block] == BlockEmpty) {
-                        region.blocks[block] = BlockPending;
-                        todo.push_back({start, block});
-                    } else if (region.blocks[block] == BlockPending) {
-                        waits_for_other = true;
-                    }
-                }
-            });
-        }
-        // Allocating and mapping happens outside the lock (see AllocateGpuOnlyBacking).
-        for (const auto& [start, block] : todo) {
-            u64 block_size = SparseBlockSize;
-            {
-                std::scoped_lock lk{m_region_mutex};
-                const auto it = m_sparse_regions.find(start);
-                if (it != m_sparse_regions.end()) {
-                    block_size = (std::min)(SparseBlockSize, it->second.size - block * SparseBlockSize);
-                }
-            }
-            auto backing = AllocateGpuOnlyBacking(block_size, false, true);
-            bool stale = false;
-            {
-                std::scoped_lock lk{m_region_mutex};
-                const auto it = m_sparse_regions.find(start);
-                if (it == m_sparse_regions.end() || block >= it->second.blocks.size()) {
-                    stale = true; // the region was destroyed while its block was being backed
-                } else if (!backing) {
-                    auto& region = it->second;
-                    region.blocks[block] = BlockFailed; // out of memory: not again for every write
-                    if (!region.warned) {
-                        region.warned = true;
-                        LOG_WARNING(Service, "nx2:gpu sparse region at {:#x}: pool exhausted, GPU writes "
-                                             "to its unbacked blocks are dropped",
-                                    start);
-                    }
-                } else {
-                    const u64 block_address = start + block * SparseBlockSize;
-                    const u64 address = backing->address;
-                    it->second.blocks[block] = BlockBacked;
-                    RegisterGpuOnlyBacking(block_address, std::move(*backing));
-                    Nvidia::Devices::Nx2GpuMemoryRegistry::Get().BackSparse(block_address, address,
-                                                                            block_size);
-                    Tegra::Nx2SparseBlockWritten(start, block);
-                    m_sparse_backed_bytes += block_size;
-                    if (++m_sparse_blocks == 1 || (m_sparse_blocks % 64) == 0) {
-                        LOG_INFO(Service, "nx2:gpu {} sparse blocks backed ({} MiB); {} MiB of GPU-only "
-                                          "memory in use, peak {} MiB",
-                                 m_sparse_blocks, m_sparse_backed_bytes >> 20, m_gpu_only_bytes >> 20,
-                                 m_gpu_only_peak >> 20);
-                    }
-                }
-            }
-            m_region_cv.notify_all();
-            if (stale && backing) {
-                // Never handed to the GPU: unmap and free right away.
-                if (auto* const process = system.ApplicationProcess(); process != nullptr) {
-                    process->GetPageTable().UnmapPageGroup(Common::ProcessAddress{backing->address},
-                                                           *backing->pages,
-                                                           Kernel::KMemoryState::IoMemory);
-                }
-                backing->pages->Close(system.Kernel());
+                BackBlock(start, region, block);
+                touched = true;
             }
         }
-        if (waits_for_other) {
-            // Another thread is backing a block this write needs: wait until it is done.
-            std::unique_lock lk{m_region_mutex};
-            m_region_cv.wait(lk, [&] {
-                if (m_closing->load(std::memory_order_acquire)) {
-                    return true;
-                }
-                bool pending = false;
-                for_regions([&](u64, SparseRegion& region, u64 first, u64 last) {
-                    for (u64 block = first; block <= last; ++block) {
-                        pending |= region.blocks[block] == BlockPending;
-                    }
-                });
-                return !pending;
-            });
+        if (touched) {
+            m_reserve_cv.notify_all();
         }
     }
 
@@ -946,27 +963,186 @@ private:
         return lazy;
     }
 
+    // EDEN_NX2_GPU_ONLY_LAZY=0 backs GPU-only regions whole, as before.
+    bool KeepsConstantsInGpuOnlyRegions() const {
+        const auto* const process = system.ApplicationProcess();
+        return process != nullptr && process->GetProgramId() == 0x0400D1D02399A000ULL;
+    }
+
+    static bool LazyGpuOnlyRegions() {
+        static const bool lazy = [] {
+            const char* value = std::getenv("EDEN_NX2_GPU_ONLY_LAZY");
+            return value == nullptr || value[0] != '0';
+        }();
+        return lazy;
+    }
+
     static constexpr u32 SparseRegionFlag = 0x200; ///< Word 7 of 214 (0x60c arrays, 0xa0c pools)
     static constexpr u64 SparseBlockSize = 4ULL << 20;
+    static constexpr size_t ReserveBlocks = 16; ///< Whole blocks FillReserve keeps ready (64 MiB)
     static constexpr u8 BlockEmpty = 0;
     static constexpr u8 BlockBacked = 1;
     static constexpr u8 BlockFailed = 2;
-    static constexpr u8 BlockPending = 3; ///< Being allocated and mapped by BackSparseWrite
+    static constexpr u8 BlockDeferred = 3; ///< Waiting for host-thread FillReserve
     struct SparseRegion {
+        bool gpu_only{};        ///< A GPU-only region (no sparse flag), backed lazily as well
         u64 size;
-        std::vector<u8> blocks; ///< BlockEmpty / Backed / Failed / Pending per SparseBlockSize
+        std::vector<u8> blocks; ///< BlockEmpty / Backed / Failed / Deferred per SparseBlockSize
         bool warned{};          ///< Logged that the pool ran out for its blocks
     };
+
+    // Gives a sparse block memory from m_reserve, or defers it to FillReserve without waiting on kernel locks.
+    // Needs m_region_mutex.
+    void BackBlock(u64 start, SparseRegion& region, u64 block) {
+        const u64 block_address = start + block * SparseBlockSize;
+        const u64 block_size = (std::min)(SparseBlockSize, region.size - block * SparseBlockSize);
+        if (auto backing = TakeBacking(block_size)) {
+            MapBlock(start, region, block, std::move(*backing));
+            return;
+        }
+        if (m_reserve_exhausted && !region.warned) {
+            region.warned = true;
+            LOG_WARNING(Service, "nx2:gpu sparse region at {:#x}: reserve exhausted, deferring block",
+                        start);
+        }
+        m_reserve_exhausted = false;
+        region.blocks[block] = BlockDeferred;
+        m_deferred_blocks.push_back({start, block});
+        if (++m_deferred_count <= 16 || (m_deferred_count % 1000) == 0) {
+            LOG_WARNING(Service, "nx2:gpu sparse block {:#x}: deferred to reserve thread ({} blocks)",
+                        block_address, m_deferred_count);
+        }
+    }
+
+    // Needs m_region_mutex.
+    void MapBlock(u64 start, SparseRegion& region, u64 block, MappedBacking&& backing) {
+        const u64 block_address = start + block * SparseBlockSize;
+        const u64 address = backing.address;
+        const u64 block_size = backing.size;
+        region.blocks[block] = BlockBacked;
+        RegisterGpuOnlyBacking(block_address, std::move(backing));
+        Nvidia::Devices::Nx2GpuMemoryRegistry::Get().BackSparse(block_address, address, block_size);
+        Tegra::Nx2SparseBlockWritten(start, block);
+        m_sparse_backed_bytes += block_size;
+        if (++m_sparse_blocks == 1 || (m_sparse_blocks % 64) == 0) {
+            LOG_INFO(Service, "nx2:gpu {} sparse blocks backed ({} MiB); {} MiB of GPU-only "
+                              "memory in use, peak {} MiB",
+                     m_sparse_blocks, m_sparse_backed_bytes >> 20, m_gpu_only_bytes >> 20,
+                     m_gpu_only_peak >> 20);
+        }
+    }
+
+    // Maps reserve memory behind the blocks waiting for it, oldest first. Needs m_region_mutex.
+    void BackDeferredBlocks() {
+        while (!m_deferred_blocks.empty()) {
+            const auto [start, block] = m_deferred_blocks.front();
+            const auto it = m_sparse_regions.find(start);
+            if (it == m_sparse_regions.end() || block >= it->second.blocks.size() ||
+                it->second.blocks[block] != BlockDeferred) {
+                m_deferred_blocks.pop_front();
+                continue;
+            }
+            auto& region = it->second;
+            auto backing =
+                TakeBacking((std::min)(SparseBlockSize, region.size - block * SparseBlockSize));
+            if (!backing) {
+                return;
+            }
+            m_deferred_blocks.pop_front();
+            MapBlock(start, region, block, std::move(*backing));
+        }
+    }
+
+    // Takes size bytes from m_reserve (splitting a whole block when a region tail is shorter).
+    // Needs m_region_mutex.
+    std::optional<MappedBacking> TakeBacking(u64 size) {
+        using Core::Memory::YUZU_PAGESIZE;
+        auto best = m_reserve.end();
+        for (auto it = m_reserve.begin(); it != m_reserve.end(); ++it) {
+            if (it->size >= size && (best == m_reserve.end() || it->size < best->size)) {
+                best = it;
+            }
+        }
+        if (best == m_reserve.end()) {
+            return std::nullopt;
+        }
+        if (best->size == size) {
+            MappedBacking backing = std::move(*best);
+            m_reserve.erase(best);
+            return backing;
+        }
+        auto& kernel_core = system.Kernel();
+        auto* const block_infos =
+            std::addressof(kernel_core.GetSystemSystemResource().GetBlockInfoManager());
+        auto front = std::make_unique<Kernel::KPageGroup>(kernel_core, block_infos);
+        auto rest = std::make_unique<Kernel::KPageGroup>(kernel_core, block_infos);
+        u64 front_pages = size / YUZU_PAGESIZE;
+        for (const auto& block : *best->pages) {
+            const u64 pages = block.GetNumPages();
+            const u64 taken = (std::min)(front_pages, pages);
+            front_pages -= taken;
+            if (taken > 0 && R_FAILED(front->AddBlock(block.GetAddress(), taken))) {
+                return std::nullopt;
+            }
+            if (pages > taken &&
+                R_FAILED(rest->AddBlock(block.GetAddress() + taken * YUZU_PAGESIZE, pages - taken))) {
+                return std::nullopt;
+            }
+        }
+        MappedBacking backing{best->address, size, std::move(front)};
+        best->address += size;
+        best->size -= size;
+        best->pages = std::move(rest);
+        return backing;
+    }
+
+    // Needs m_region_mutex.
+    void WantReserve() {
+        m_reserve_wanted = true;
+        m_reserve_cv.notify_all();
+    }
+
+    // Allocates and maps spare blocks ahead of GPU writes on a host thread.
+    void FillReserve() {
+        const auto stop = m_reserve_stop.get_token();
+        const auto needs_block = [this] {
+            const auto whole = std::ranges::count_if(
+                m_reserve, [](const MappedBacking& backing) { return backing.size == SparseBlockSize; });
+            return m_reserve_wanted && !m_reserve_exhausted &&
+                   static_cast<size_t>(whole) < ReserveBlocks;
+        };
+        std::unique_lock lk{m_region_mutex};
+        while (m_reserve_cv.wait(lk, stop, needs_block) && !stop.stop_requested()) {
+            lk.unlock();
+            auto backing = AllocateGpuOnlyBacking(SparseBlockSize, false, true);
+            lk.lock();
+            if (backing) {
+                m_reserve.push_back(std::move(*backing));
+                BackDeferredBlocks();
+            } else {
+                m_reserve_exhausted = true;
+            }
+        }
+    }
+
     std::map<u64, SparseRegion> m_sparse_regions; ///< By GPU address
+    std::map<u64, u64> m_gpu_only_ranges;         ///< GPU-only regions (kept private out of 216)
     u64 m_sparse_blocks{};       ///< Sparse blocks backed so far
     u64 m_sparse_backed_bytes{}; ///< Sparse region memory given out so far
     u64 m_gpu_only_bytes{};      ///< Backing of GPU-only regions and sparse blocks right now
     u64 m_gpu_only_peak{};
     std::atomic<u64> m_alias_hint{}; ///< 2 MiB slot after the last backing in the alias code region
-    /// Regions are created and destroyed on the service thread and backed on the GPU thread.
+    /// Regions are created/destroyed on the service thread and backed from m_reserve on GPU thread.
     std::recursive_mutex m_region_mutex;
-    std::condition_variable_any m_region_cv; ///< Signalled when a pending sparse block resolves
+    std::condition_variable_any m_reserve_cv; ///< Wakes FillReserve
+    std::vector<MappedBacking> m_reserve;     ///< Pre-allocated cleared blocks for sparse writes
+    bool m_reserve_wanted{};
+    bool m_reserve_exhausted{};
+    std::deque<std::pair<u64, u64>> m_deferred_blocks;
+    u64 m_deferred_count{};
     std::shared_ptr<std::atomic<bool>> m_closing{std::make_shared<std::atomic<bool>>(false)};
+    std::stop_source m_reserve_stop;
+    std::jthread m_reserve_thread;
 
     struct GpuOnlyRegion {
         u64 cpu_address;
@@ -1059,6 +1235,8 @@ public:
         RegisterHandlersTipc({
             {1, &INx2ChatGsvSession::GetEventId, "GetEventId (guessed)"},
             {11, &INx2ChatGsvSession::GetEvent, "GetEvent (guessed)"},
+            {103, &INx2ChatGsvSession::OpenVirtualDisplay, "OpenVirtualDisplay"},
+            {121, &INx2ChatGsvSession::StubZero, "Stub121"},
         });
     }
 
@@ -1086,8 +1264,75 @@ private:
         rb.PushCopyObjects(ctx, event->GetReadableEvent());
     }
 
+    void OpenVirtualDisplay(HLERequestContext& ctx) {
+        LOG_DEBUG(Service, "nx2:chat:gsv TIPC 103 [2]={:#x} [3]={:#x} [4]={:#x}",
+                  ctx.CommandBuffer()[2], ctx.CommandBuffer()[3], ctx.CommandBuffer()[4]);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void StubZero(HLERequestContext& ctx) {
+        LOG_DEBUG(Service, "nx2:chat:gsv TIPC 121 stubbed");
+        TipcReplyWords(ctx, {0});
+    }
+
     KernelHelpers::ServiceContext m_context;
     std::map<u32, Kernel::KEvent*> m_events;
+};
+
+// nn::camera::sdk camera context (gsv 602). GameChat builds its local camera video storage from it
+// and polls it every frame. 3(char name[16]) opens "Default" and returns a u64 camera id,
+// 21(u64 id) returns a copy handle attached as the camera's system event, and 29 checks preference.
+class INx2CameraSession final : public ServiceFramework<INx2CameraSession> {
+public:
+    explicit INx2CameraSession(Core::System& system_)
+        : ServiceFramework{system_, "nx2:camera"}, m_context{system_, "nx2:camera"} {
+        static const FunctionInfo functions[] = {
+            {3, &INx2CameraSession::OpenCamera, "OpenCamera"},
+            {21, &INx2CameraSession::GetCameraEvent, "GetCameraEvent"},
+            {29, &INx2CameraSession::CheckImagePreference, "CheckImagePreference"},
+        };
+        RegisterHandlers(functions);
+        m_event = m_context.CreateEvent("nx2:camera:Event");
+    }
+
+    ~INx2CameraSession() override {
+        m_context.CloseEvent(m_event);
+    }
+
+private:
+    void OpenCamera(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const auto name = rp.PopRaw<std::array<char, 16>>();
+        const std::string_view name_view{name.data(), name.size()};
+        LOG_WARNING(Service, "(STUBBED) nx2:camera 3 name={}, returning camera id 0",
+                    name_view.substr(0, name_view.find('\0')));
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u64>(0);
+    }
+
+    void GetCameraEvent(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        LOG_WARNING(Service, "(STUBBED) nx2:camera 21 id={}, returning an event", rp.Pop<u64>());
+        IPC::ResponseBuilder rb{ctx, 2, 1};
+        rb.Push(ResultSuccess);
+        rb.PushCopyObjects(ctx, m_event->GetReadableEvent());
+    }
+
+    void CheckImagePreference(HLERequestContext& ctx) {
+        if (!m_logged_29) {
+            m_logged_29 = true;
+            LOG_WARNING(Service, "(STUBBED) nx2:camera 29 [8]={:#x}, returning success",
+                        ctx.CommandBuffer()[8]);
+        }
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    KernelHelpers::ServiceContext m_context;
+    Kernel::KEvent* m_event;
+    bool m_logged_29 = false;
 };
 
 // Video decoder output images (nn::codec image pools, gsv 991/911/961). The preference
@@ -1144,34 +1389,59 @@ public:
         : ServiceFramework{system_, "nx2:vi2"}, m_context{system_, "nx2:vi2"},
           m_objects{std::move(objects_)} {
         RegisterHandlersTipc({
+            {0, &INx2Vi2Session::Handshake, "Handshake"},
             {1, &INx2Vi2Session::ReturnOne, "Unknown1"},
             {3, &INx2Vi2Session::ReturnOne, "GetDisplayCount (guessed)"},
             {5, &INx2Vi2Session::GetTimestampRecorderCount, "GetTimestampRecorderCount (guessed)"},
             {53, &INx2Vi2Session::GetRecordedTimestamps, "GetRecordedTimestamps"},
             {11, &INx2Vi2Session::ReturnEvent, "Unknown11"},
-            {31, &INx2Vi2Session::GetVsyncEvent, "GetVsyncEvent (guessed)"},
-            {32, &INx2Vi2Session::GetVsyncEvent, "GetDisplayVsyncEvent (guessed)"},
-            {51, &INx2Vi2Session::GetDisplayResolution, "ConfigureRequestGroups"},
-            {101, &INx2Vi2Session::OpenDisplay, "OpenDisplay"},
-            {111, &INx2Vi2Session::CloseDisplay, "OpenEndpoint"},
-            {201, &INx2Vi2Session::CreateManagedLayer, "RegisterClientState"},
-            {212, &INx2Vi2Session::GetClientAvailability, "GetClientAvailability"},
-            {251, &INx2Vi2Session::SetLayerScalingMode, "BindClientDisplay"},
-            {261, &INx2Vi2Session::GetBufferQueueEvent, "GetBufferQueueEvent"},
-            // Title 1 calls these ~75 times a second with the display name "default"; the
-            // auto stub's empty success reply works, but logged two lines per call (a 50 MB log
-            // in an 18 minute session).
-            {104, &INx2Vi2Session::GetHdrStatus, "GetHdrStatus"},
-            {105, &INx2Vi2Session::SucceedQuietly, "Unknown105 (display \"default\")"},
+            {31, &INx2Vi2Session::AcquireNativeEvent, "AcquireNativeEvent"},
+            {32, &INx2Vi2Session::DuplicateNativeEvent, "DuplicateNativeEvent"},
+            {261, &INx2Vi2Session::BindVsync, "BindDisplayVsyncEvent"},
+            {262, &INx2Vi2Session::UnbindNativeEvent, "UnbindDisplayVsyncEvent"},
+            {263, &INx2Vi2Session::BindChange, "BindDisplayRefreshRateEvent"},
+            {264, &INx2Vi2Session::UnbindNativeEvent, "UnbindDisplayRefreshRateEvent"},
+            {265, &INx2Vi2Session::BindChange, "BindDisplayHdrStatusEvent"},
+            {266, &INx2Vi2Session::UnbindNativeEvent, "UnbindDisplayHdrStatusEvent"},
+            {267, &INx2Vi2Session::BindChange, "BindDisplayHdrPaperWhiteEvent"},
+            {268, &INx2Vi2Session::UnbindNativeEvent, "UnbindDisplayHdrPaperWhiteEvent"},
+            {269, &INx2Vi2Session::BindChange, "BindDisplayBufferMaxResolutionEvent"},
+            {270, &INx2Vi2Session::UnbindNativeEvent, "UnbindDisplayBufferMaxResolutionEvent"},
+            {271, &INx2Vi2Session::BindChange, "BindDisplayModeCapabilityEvent"},
+            {272, &INx2Vi2Session::UnbindNativeEvent, "UnbindDisplayModeCapabilityEvent"},
+            {103, &INx2Vi2Session::QueryDisplayRefreshRate, "QueryDisplayRefreshRate"},
+            {104, &INx2Vi2Session::GetHdrStatus, "QueryDisplayHdrStatus"},
+            {105, &INx2Vi2Session::QueryDisplayHdrPaperWhite, "QueryDisplayHdrPaperWhite"},
             {106, &INx2Vi2Session::GetBufferMaxResolution, "GetBufferMaxResolution"},
-            {107, &INx2Vi2Session::SucceedQuietly, "Unknown107 (display \"default\")"},
-            {269, &INx2Vi2Session::SucceedQuietly, "Unknown269 (display \"default\")"},
-            {265, &INx2Vi2Session::SucceedQuietly, "Unknown265 (display \"default\")"},
-            {267, &INx2Vi2Session::SucceedQuietly, "Unknown267 (display \"default\")"},
-            {271, &INx2Vi2Session::SucceedQuietly, "Unknown271 (display \"default\")"},
-            {351, &INx2Vi2Session::SucceedQuietly, "Unknown351"},
+            {212, &INx2Vi2Session::GetClientAvailability, "GetLayerBufferBits"},
             {228, &INx2Vi2Session::CancelClientBuffer, "CancelClientBuffer"},
             {229, &INx2Vi2Session::PresentClientBuffer, "PresentClientBuffer"},
+            {13, &INx2Vi2Session::SucceedQuietly, "Unknown13"},
+            {51, &INx2Vi2Session::SucceedQuietly, "Unknown51"},
+            {101, &INx2Vi2Session::SucceedQuietly, "Unknown101"},
+            {102, &INx2Vi2Session::SucceedQuietly, "Unknown102"},
+            {107, &INx2Vi2Session::SucceedQuietly, "Unknown107"},
+            {108, &INx2Vi2Session::SucceedQuietly, "Unknown108"},
+            {111, &INx2Vi2Session::SucceedQuietly, "Unknown111"},
+            {112, &INx2Vi2Session::SucceedQuietly, "Unknown112"},
+            {113, &INx2Vi2Session::SucceedQuietly, "Unknown113"},
+            {201, &INx2Vi2Session::SucceedQuietly, "Unknown201"},
+            {202, &INx2Vi2Session::SucceedQuietly, "Unknown202"},
+            {230, &INx2Vi2Session::SucceedQuietly, "Unknown230"},
+            {231, &INx2Vi2Session::SucceedQuietly, "Unknown231"},
+            {232, &INx2Vi2Session::SucceedQuietly, "Unknown232"},
+            {251, &INx2Vi2Session::SucceedQuietly, "Unknown251"},
+            {252, &INx2Vi2Session::SucceedQuietly, "Unknown252"},
+            {301, &INx2Vi2Session::SucceedQuietly, "Unknown301"},
+            {302, &INx2Vi2Session::SucceedQuietly, "Unknown302"},
+            {351, &INx2Vi2Session::SucceedQuietly, "Unknown351"},
+            {352, &INx2Vi2Session::SucceedQuietly, "Unknown352"},
+            {353, &INx2Vi2Session::SucceedQuietly, "Unknown353"},
+            {354, &INx2Vi2Session::SucceedQuietly, "Unknown354"},
+            {355, &INx2Vi2Session::SucceedQuietly, "Unknown355"},
+            {356, &INx2Vi2Session::SucceedQuietly, "Unknown356"},
+            {358, &INx2Vi2Session::SucceedQuietly, "Unknown358"},
+            {359, &INx2Vi2Session::SucceedQuietly, "Unknown359"},
         });
     }
 
@@ -1431,9 +1701,13 @@ private:
         u32 crop_width = layout.width;
         u32 crop_height = layout.height;
         // Present word 7 holds the size of the frame drawn into the image's top-left corner.
-        if (present_size != 0) {
-            crop_width = (std::min)(crop_width, (present_size & 0xffffU) + 1);
-            crop_height = (std::min)(crop_height, (present_size >> 16) + 1);
+        const u32 shown_width = (present_size & 0xFFFFU) + 1;
+        const u32 shown_height = (present_size >> 16) + 1;
+        const bool has_shown_size = present_size != 0 && shown_width <= layout.width &&
+                                    shown_height <= layout.height;
+        if (has_shown_size) {
+            crop_width = shown_width;
+            crop_height = shown_height;
         }
         // Handheld titles keep their docked present images (up to 3840x2160) and draw the frame
         // into the top-left 1920x1080, the handheld panel's resolution; the console's display
@@ -1442,7 +1716,8 @@ private:
         if (!Settings::IsDockedMode()) {
             crop_width = (std::min)(crop_width, 1920U);
             crop_height = (std::min)(crop_height, 1080U);
-        } else if (system.GetApplicationProcessProgramID() == 0x0400C3F00006E000ULL &&
+        } else if (!has_shown_size &&
+                   system.GetApplicationProcessProgramID() == 0x0400C3F00006E000ULL &&
                    layout.width == 3840 && layout.height == 2160) {
             // Mario Kart World docked draws 2560x1440 into the top-left of its 4K images.
             crop_width = 2560;
@@ -1464,8 +1739,10 @@ private:
                           (u64{crop_width} << 16) | crop_height;
         if (shown != m_shown_layout) {
             m_shown_layout = shown;
-            LOG_INFO(Service, "nx2:vi2 composite image {} layout {}x{}, crop {}x{}",
-                     image_id, layout.width, layout.height, crop_width, crop_height);
+            LOG_INFO(Service,
+                     "nx2:vi2 composite image {} layout {}x{}, drawn area {:#x}, crop {}x{}, docked={}",
+                     image_id, layout.width, layout.height, present_size, crop_width, crop_height,
+                     Settings::IsDockedMode());
         }
         std::vector<Tegra::FramebufferConfig> layers{Tegra::FramebufferConfig{
             .address = *device,
@@ -1605,25 +1882,18 @@ private:
     }
 
 
-    void GetDisplayResolution(HLERequestContext& ctx) {
-        LOG_INFO(Service, "nx2:vi2 51 GetDisplayResolution");
-        TipcReplyWords(ctx, {1920, 1080});
+    void Handshake(HLERequestContext& ctx) {
+        TipcHandshake(ctx, "nx2:vi2");
     }
 
-    void OpenDisplay(HLERequestContext& ctx) {
-        LOG_INFO(Service, "nx2:vi2 101 OpenDisplay");
-        TipcReplyWords(ctx, {1, 0});
+    // nn::vi2::QueryDisplayRefreshRate(display name): u32 refresh rate in Hz, then a bool.
+    void QueryDisplayRefreshRate(HLERequestContext& ctx) {
+        TipcReplyWords(ctx, {60, 0});
     }
 
-    void CloseDisplay(HLERequestContext& ctx) {
-        LOG_INFO(Service, "nx2:vi2 111 CloseDisplay");
-        IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
-    }
-
-    void CreateManagedLayer(HLERequestContext& ctx) {
-        LOG_INFO(Service, "nx2:vi2 201 CreateManagedLayer");
-        TipcReplyWords(ctx, {1, 0});
+    // nn::vi2::QueryDisplayHdrPaperWhite(display name): u16 reference white in nits.
+    void QueryDisplayHdrPaperWhite(HLERequestContext& ctx) {
+        TipcReplyWords(ctx, {203});
     }
 
     // 212(u64 token) -> (Result, u64 available_slots_mask): returns free swapchain slot mask
@@ -1636,47 +1906,14 @@ private:
                              static_cast<u32>(AvailableSlots >> 32)});
     }
 
-    void SetLayerScalingMode(HLERequestContext& ctx) {
-        LOG_INFO(Service, "nx2:vi2 251 SetLayerScalingMode");
-        IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
-    }
-
-    void GetBufferQueueEvent(HLERequestContext& ctx) {
-        LOG_INFO(Service, "nx2:vi2 261 GetBufferQueueEvent, returning signalled buffer event");
-        auto* event = m_context.CreateEvent(fmt::format("nx2:vi2:BufferQueueEvent{}", m_events.size()));
-        event->Signal(system.Kernel());
-        m_events.push_back(event);
-        IPC::ResponseBuilder rb{ctx, 2, 1, 0};
-        rb.Push(ResultSuccess);
-        rb.PushCopyObjects(ctx, event->GetReadableEvent());
-    }
-
-    // 104(u64 display name): result, u64 output format, u32 0. Format 1 is SDR. A bare success
-    // left the format to stale reply words and a game could set up HDR output from them.
+    // 104(u64 display name): u64 output format (1 = SDR, 2 = HDR), u16 peak luminance in nits.
     void GetHdrStatus(HLERequestContext& ctx) {
-        const auto* packet = ctx.CommandBuffer();
-        const u64 name = u64{packet[2]} | (u64{packet[3]} << 32);
-        constexpr u64 DefaultDisplay = 0x00746c7561666564ULL; // "default"
-        Result result = Kernel::ResultInvalidCombination;
-        u64 format{};
-        if (packet[0] == 0x78 && packet[1] == 2) {
-            result = Result{ErrorModule::VI, 7};
-            if (name == DefaultDisplay) {
-                format = 1;
-                result = ResultSuccess;
-            }
-        }
-        IPC::ResponseBuilder rb{ctx, 5};
-        rb.Push(result.raw);
-        rb.Push(format);
-        rb.Push<u32>(0);
+        TipcReplyWords(ctx, {1, 0, 0});
     }
 
-    // The same reply as the auto stub (success, no data), without its log lines.
+    // Zeroed success reply for unknown firmware commands.
     void SucceedQuietly(HLERequestContext& ctx) {
-        IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
+        TipcReplyWords(ctx, {0, 0, 0, 0});
     }
 
     // Must be < 8; nn::vi::detail::LayerHistory creates 7 timestamp recorders per layer.
@@ -1719,17 +1956,97 @@ private:
         rb.PushCopyObjects(ctx, event->GetReadableEvent());
     }
 
-    // 31(u32 kind) and 32(u32 display): events signalled on every vblank. Title 1's main thread
-    // waits on the 32 event until it has fired twice before it submits any GPU work, and hung
-    // there while it never fired.
-    void GetVsyncEvent(HLERequestContext& ctx) {
-        LOG_INFO(Service, "nx2:vi2 {} vsync event, [2]={:#x}", ctx.GetCommand(), ctx.CommandBuffer()[2]);
-        auto* event = m_context.CreateEvent(fmt::format("nx2:vi2:Vsync{}", m_events.size()));
-        m_events.push_back(event);
-        {
-            std::scoped_lock lk{m_vsync->mutex};
-            m_vsync->events.push_back(event);
+    // 31(u32 index < 8): the session's event for that slot. The 261..272 commands bind/unbind
+    // a slot to vsync or display change notifications.
+    void AcquireNativeEvent(HLERequestContext& ctx) {
+        const u32 index = ctx.CommandBuffer()[2];
+        if (index >= m_native_events.size()) {
+            LOG_ERROR(Service, "nx2:vi2 31 index {} out of range", index);
+            IPC::ResponseBuilder rb{ctx, 2};
+            rb.Push(ResultUnknown);
+            return;
         }
+        LOG_INFO(Service, "nx2:vi2 31 native event {}", index);
+        ReplyNativeEvent(ctx, index);
+    }
+
+    // 32(u32 index, copy handle): duplicate an already-acquired native event slot.
+    void DuplicateNativeEvent(HLERequestContext& ctx) {
+        const u32* words = ctx.CommandBuffer();
+        u32 data = 2;
+        if (words[1] >> 31) {
+            const u32 descriptor = words[2];
+            data = 3 + ((descriptor >> 1) & 0xf) + ((descriptor >> 5) & 0xf) +
+                   (descriptor & 1 ? 2 : 0);
+        }
+        const u32 index = words[data];
+        if (index >= m_native_events.size()) {
+            LOG_ERROR(Service, "nx2:vi2 32 index {} out of range", index);
+            IPC::ResponseBuilder rb{ctx, 2};
+            rb.Push(ResultUnknown);
+            return;
+        }
+        LOG_INFO(Service, "nx2:vi2 32 native event {}", index);
+        ReplyNativeEvent(ctx, index);
+    }
+
+    // 261(u64 display name, u32 index): fire the slot on every vblank.
+    void BindVsync(HLERequestContext& ctx) {
+        const u32 index = ctx.CommandBuffer()[4];
+        LOG_INFO(Service, "nx2:vi2 261 native event {} -> vsync", index);
+        if (index < m_native_events.size() && m_native_events[index]) {
+            SetVsyncSlot(index, true);
+        }
+        TipcReplyWords(ctx, {});
+    }
+
+    // 263/265/267/269/271(u64 display name, u32 index): fire once for current state, then quiet.
+    void BindChange(HLERequestContext& ctx) {
+        const u32 index = ctx.CommandBuffer()[4];
+        LOG_INFO(Service, "nx2:vi2 {} native event {} -> change notification", ctx.GetCommand(), index);
+        if (index < m_native_events.size() && m_native_events[index]) {
+            SetVsyncSlot(index, false);
+            m_native_events[index]->Signal(system.Kernel());
+        }
+        TipcReplyWords(ctx, {});
+    }
+
+    // 262..272 even (u64 display name, u32 index): detach the slot from its source.
+    void UnbindNativeEvent(HLERequestContext& ctx) {
+        const u32 index = ctx.CommandBuffer()[4];
+        LOG_INFO(Service, "nx2:vi2 {} native event {} unbound", ctx.GetCommand(), index);
+        if (index < m_native_events.size() && m_native_events[index]) {
+            SetVsyncSlot(index, false);
+        }
+        TipcReplyWords(ctx, {});
+    }
+
+    void ReplyNativeEvent(HLERequestContext& ctx, u32 index) {
+        auto*& event = m_native_events[index];
+        if (!event) {
+            event = m_context.CreateEvent(fmt::format("nx2:vi2:Native{}", index));
+            m_events.push_back(event);
+            SetVsyncSlot(index, true);
+            StartVsyncTimer();
+        }
+        IPC::ResponseBuilder rb{ctx, 2, 1, 0};
+        rb.Push(ResultSuccess);
+        rb.PushCopyObjects(ctx, event->GetReadableEvent());
+    }
+
+    void SetVsyncSlot(u32 index, bool on) {
+        auto* event = m_native_events[index];
+        std::scoped_lock lk{m_vsync->mutex};
+        auto& list = m_vsync->events;
+        const auto it = std::find(list.begin(), list.end(), event);
+        if (on && it == list.end()) {
+            list.push_back(event);
+        } else if (!on && it != list.end()) {
+            list.erase(it);
+        }
+    }
+
+    void StartVsyncTimer() {
         if (!m_vsync_timer) {
             m_vsync_timer = Core::Timing::CreateEvent(
                 "nx2:vi2 vsync",
@@ -1741,8 +2058,6 @@ private:
                     }
                     return std::nullopt;
                 });
-            // EDEN_NX2_VSYNC_HZ=<rate> (experiment): the game starts frames on this event, so a
-            // frame that misses a 60 Hz tick idles until the next one.
             static const std::chrono::nanoseconds VblankInterval{[] {
                 const char* text = std::getenv("EDEN_NX2_VSYNC_HZ");
                 const long long hz = text ? (std::max)(std::strtoll(text, nullptr, 10), 1LL) : 60LL;
@@ -1750,14 +2065,12 @@ private:
             }()};
             system.CoreTiming().ScheduleLoopingEvent(VblankInterval, VblankInterval, m_vsync_timer);
         }
-        IPC::ResponseBuilder rb{ctx, 2, 1, 0};
-        rb.Push(ResultSuccess);
-        rb.PushCopyObjects(ctx, event->GetReadableEvent());
     }
 
     KernelHelpers::ServiceContext m_context;
     std::shared_ptr<Nx2NativeObjects> m_objects;
     std::vector<Kernel::KEvent*> m_events;
+    std::array<Kernel::KEvent*, 8> m_native_events{}; ///< 31's slots, also listed in m_events
     // Shared with the vsync timer callback, which can outlive the session by one call.
     struct VsyncState {
         std::mutex mutex;
@@ -2546,9 +2859,7 @@ private:
     // through to the nx2 auto stub.
     void OpenCameraSession(HLERequestContext& ctx) {
         LOG_WARNING(Service, "(STUBBED) nx2:gsv TIPC 602, returning a nx2:camera session");
-        ReturnRawSession(system, ctx,
-                         std::make_shared<INx2StubInterface>(
-                             system, INx2StubInterface::InternName("nx2:camera")));
+        ReturnRawSession(system, ctx, std::make_shared<INx2CameraSession>(system));
     }
 
     // nn::chat::gsv::Initialize sends 1201 then 1202, the same pair as 901/902 and 1001/1002.
@@ -2611,7 +2922,7 @@ private:
             memory.Write32(m_syncpt_ro + 0x14, SyncptRoSummaryOffset);
             memory.Write32(m_syncpt_ro + 0x18, SyncptRwBitsOffset);
             memory.Write32(m_syncpt_ro + 0x1c, SyncptRoBitsOffset);
-            UpdateSyncptValues();
+            // The mirror fills every slot when set and tracks increments, so PollSyncpts won't overwrite it.
             // Mirror each guest increment as it happens, before the waits it meets are answered:
             // the client's TryWaitNativeSync reads this page, and a client woken by an answered
             // wait (nx2:syncpt 201) before the next poll read the old value. Yoshi and the
@@ -2667,14 +2978,12 @@ private:
         return changed;
     }
 
-    // Answers every armed wait: the value page is current, so the client rechecks its threshold
-    // and rearms if it still has to wait. Also signals when values change, when client signals
-    // request event[0], or periodically to prevent lost wakeups across concurrent guest threads.
+    // Answers every armed wait whose bit moved or syncpoint incremented since the last poll.
     void PollSyncpts() {
         if (m_syncpt_memory == nullptr || m_syncpt_events[1] == nullptr) {
             return;
         }
-        const bool changed = UpdateSyncptValues();
+        auto& manager = system.Host1x().GetSyncpointManager();
         const bool req_signaled =
             m_syncpt_events[0] != nullptr &&
             m_syncpt_events[0]->GetReadableEvent().Reset(system.Kernel()).IsSuccess();
@@ -2687,13 +2996,16 @@ private:
                 m_syncpt_memory->Write64(ro_address, rw_bits);
                 acked = true;
             }
+            if (w < HostSyncpoints / 64 && (rw_bits & manager.TakeMovedGuest(w)) != 0) {
+                acked = true;
+            }
         }
         const u64 rw_summary = m_syncpt_memory->Read64(m_syncpt_rw + SyncptRwSummaryOffset);
         if (m_syncpt_memory->Read64(m_syncpt_ro + SyncptRoSummaryOffset) != rw_summary) {
             m_syncpt_memory->Write64(m_syncpt_ro + SyncptRoSummaryOffset, rw_summary);
             acked = true;
         }
-        if (acked || changed || req_signaled || ((++m_syncpt_keepalive & 3u) == 0u)) {
+        if (acked || req_signaled || ((++m_syncpt_keepalive & 3u) == 0u)) {
             m_syncpt_events[1]->Signal(system.Kernel());
         }
     }
@@ -2807,11 +3119,6 @@ private:
         image.memory = w[19];
         std::copy_n(w + 2, image.preference.size(), image.preference.begin());
         image.size = Nx2CalculateImageLayout(w + 2).size;
-        for (u32 i = 1; i < image.count; ++i) {
-            auto& entry = m_objects->images[id + i];
-            entry = image;
-            entry.count = 1;
-        }
         LOG_INFO(Service, "nx2:gsv 429 CreateNativeImage memory={} count={} size={:#x} -> id {}",
                  w[19], w[18], image.size, id);
         TipcReplyWords(ctx, {id});
@@ -2852,7 +3159,8 @@ private:
                 --it;
                 if (handle - it->first < it->second.count) {
                     preference = it->second.preference;
-                    image_offset = (handle - it->first) * it->second.size;
+                    image_offset =
+                        it->second.decoder ? it->second.offset : (handle - it->first) * it->second.size;
                     if (const auto memory = m_objects->memories.find(it->second.memory);
                         memory != m_objects->memories.end()) {
                         memory_address = memory->second.address;

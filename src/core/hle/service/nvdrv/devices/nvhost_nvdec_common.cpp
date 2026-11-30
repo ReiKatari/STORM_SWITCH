@@ -83,6 +83,10 @@ NvResult nvhost_nvdec_common::SetNVMAPfd(IoctlSetNvmapFD& params) {
 
 NvResult nvhost_nvdec_common::Submit(IoctlSubmit& params, std::span<u8> data, DeviceFD fd) {
     LOG_DEBUG(Service_NVDRV, "called NVDEC Submit, cmd_buffer_count={}", params.cmd_buffer_count);
+    if (!host1x.ValidFd(fd)) {
+        LOG_ERROR(Service_NVDRV, "No host1x device for fd {}: submit refused", fd);
+        return NvResult::BadParameter;
+    }
 
     // Instantiate param buffers
     std::vector<CommandBuffer> command_buffers(params.cmd_buffer_count);
@@ -101,10 +105,20 @@ NvResult nvhost_nvdec_common::Submit(IoctlSubmit& params, std::span<u8> data, De
 
     auto* session = core.GetSession(sessions[fd]);
 
+    for (const SyncptIncr& syncpt_incr : syncpt_increments) {
+        if (syncpt_incr.id >= MaxSyncPoints) {
+            LOG_ERROR(Service_NVDRV, "Submit refused: syncpoint {} past max syncpoints", syncpt_incr.id);
+            return NvResult::BadParameter;
+        }
+    }
+
     for (std::size_t i = 0; i < syncpt_increments.size(); i++) {
         const SyncptIncr& syncpt_incr = syncpt_increments[i];
-        fence_thresholds[i] =
+        const u32 threshold =
             syncpoint_manager.IncrementSyncpointMaxExt(syncpt_incr.id, syncpt_incr.increments);
+        if (i < fence_thresholds.size()) {
+            fence_thresholds[i] = threshold;
+        }
     }
 
     for (const auto& cmd_buffer : command_buffers) {

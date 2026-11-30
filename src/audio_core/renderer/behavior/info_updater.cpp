@@ -474,16 +474,19 @@ Result InfoUpdater::UpdateSinks(SinkContext& sink_context, std::span<MemoryPoolI
     PoolMapper pool_mapper(process_handle, memory_pools, memory_pool_count,
                            behaviour.IsMemoryForceMappingEnabled());
 
-    std::span<const SinkInfoBase::InParameter> in_params{
-        reinterpret_cast<const SinkInfoBase::InParameter*>(input), memory_pool_count};
-    std::span<SinkInfoBase::OutStatus> out_params{
-        reinterpret_cast<SinkInfoBase::OutStatus*>(output), memory_pool_count};
-
     const auto sink_count{sink_context.GetCount()};
+
+    std::span<const SinkInfoBase::InParameter> in_params{
+        reinterpret_cast<const SinkInfoBase::InParameter*>(input), sink_count};
+    std::span<SinkInfoBase::OutStatus> out_params{
+        reinterpret_cast<SinkInfoBase::OutStatus*>(output), sink_count};
 
     for (u32 i = 0; i < sink_count; i++) {
         const auto& params{in_params[i]};
         auto sink_info{sink_context.GetInfo(i)};
+        if (sink_info == nullptr) {
+            return Service::Audio::ResultInvalidUpdateInfo;
+        }
 
         if (sink_info->GetType() != params.type) {
             sink_info->CleanUp();

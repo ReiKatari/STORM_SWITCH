@@ -102,17 +102,23 @@ void main() {
             nearest_weight = max(nearest_weight, weight);
             sum += sample_color;
             squares += sample_color * sample_color;
-            // The longest motion around the pixel, so that an edge follows the object in front.
-            const vec2 candidate =
-                texelFetch(motion_vectors, clamp(texel, ivec2(0), motion_size - 1), 0).rg;
-            const float length_squared = dot(candidate, candidate);
-            if (length_squared > longest) {
-                longest = length_squared;
-                motion = candidate;
+            if (current_weight < 1.0) {
+                // The longest motion around the pixel, so that an edge follows the object in front.
+                const vec2 candidate =
+                    texelFetch(motion_vectors, clamp(texel, ivec2(0), motion_size - 1), 0).rg;
+                const float length_squared = dot(candidate, candidate);
+                if (length_squared > longest) {
+                    longest = length_squared;
+                    motion = candidate;
+                }
             }
         }
     }
     const vec3 current = filtered / total_weight;
+    if (current_weight >= 1.0) {
+        color = vec4(Expand(YCoCgToRgb(current)), 1.0);
+        return;
+    }
     const vec3 mean = sum / 9.0;
     const vec3 deviation = sqrt(max(squares / 9.0 - mean * mean, vec3(0.0)));
     const vec3 low = mean - deviation;

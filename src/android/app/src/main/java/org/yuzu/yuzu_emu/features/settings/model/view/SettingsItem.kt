@@ -247,7 +247,7 @@ abstract class SettingsItem(
                     titleId = R.string.slow_speed_limit,
                     descriptionId = R.string.slow_speed_limit_description,
                     min = 1,
-                    max = 400,
+                    max = 1000,
                     units = "%"
                 )
             )

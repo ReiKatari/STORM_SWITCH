@@ -18,6 +18,7 @@
 #include "common/common_types.h"
 #include "video_core/engines/engine_interface.h"
 #include "video_core/engines/engine_upload.h"
+#include "video_core/fire_emblem_upscale.h"
 #include "video_core/macro.h"
 #include "video_core/native_qmd.h"
 #include "video_core/textures/texture.h"
@@ -237,6 +238,10 @@ public:
 
     bool IsNativeMode() const { return native_mode; }
 
+    // Called only for the identified Fire Emblem final DLSS pass and its prepass.
+    bool TryFireEmblemSpatialUpscale();
+    void CaptureFireEmblemJitter();
+
 private:
     bool DispatchNativeCompute(const NativeQmdScheduler::Descriptor& descriptor);
     bool ProcessNativeMethod(Core::System& system, u32 method, u32 argument, bool is_last_call);
@@ -278,11 +283,13 @@ private:
     };
     std::vector<UploadInfo> uploads;
     void RememberDlssMotionVectors();
-    bool UpscaleInsteadOfNativeProgram();
+    bool UpscaleInsteadOfNativeProgram(bool fire_emblem_only = false);
 
     std::optional<Texture::TICEntry> dlss_motion_vectors;
     GPUVAddr dlss_motion_color{};
     std::array<f32, 2> dlss_jitter{};
+    VideoCommon::FireEmblemUpscale::FrameJitter fe_upscale_jitter;
+    std::unordered_map<GPUVAddr, bool> decodes_srgb;
     std::unordered_map<GPUVAddr, std::pair<u64, bool>> rejected_native_compute;
     std::optional<GPUVAddr> indirect_compute{};
 };

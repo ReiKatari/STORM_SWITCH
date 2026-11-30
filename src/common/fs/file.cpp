@@ -373,12 +373,12 @@ void IOFile::Open(const fs::path& path, FileAccessMode mode, FileType type, File
     } else {
         file = std::fopen(resolved_path.c_str(), AccessModeToStr(mode, type));
     }
-    if (file != nullptr && mode == FileAccessMode::Read) {
-        std::setvbuf(file, nullptr, _IOFBF, 256 * 1024);
-    }
 #else
     file = std::fopen(path.c_str(), AccessModeToStr(mode, type));
 #endif
+    if (file != nullptr && mode == FileAccessMode::Read) {
+        std::setvbuf(file, nullptr, _IOFBF, 256 * 1024);
+    }
 
     if (!IsOpen()) {
         const auto ec = std::error_code{errno, std::generic_category()};

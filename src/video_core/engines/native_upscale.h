@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -6,6 +7,7 @@
 #include <optional>
 #include <span>
 #include "common/common_types.h"
+#include "video_core/textures/texture.h"
 
 namespace Tegra::Engines {
 
@@ -13,6 +15,18 @@ struct NativeUpscaleRegions {
     std::array<u32, 4> source;      // x0, y0, x1, y1
     std::array<u32, 4> destination; // x0, y0, x1, y1
 };
+
+inline bool IsNativeUpscaleFormat(Texture::TextureFormat format) {
+    switch (format) {
+    case Texture::TextureFormat::A2B10G10R10:
+    case Texture::TextureFormat::A8B8G8R8:
+    case Texture::TextureFormat::B10G11R11:
+    case Texture::TextureFormat::R16G16B16A16:
+        return true;
+    default:
+        return false;
+    }
+}
 
 inline std::optional<NativeUpscaleRegions> DecodeNativeUpscaleRegions(
     std::span<const u32> words, const std::array<u32, 4>& dispatch,
@@ -35,6 +49,17 @@ inline std::optional<NativeUpscaleRegions> DecodeNativeUpscaleRegions(
         return std::nullopt;
     }
     return NativeUpscaleRegions{*source, *destination};
+}
+
+inline std::optional<NativeUpscaleRegions> DecodeNativeUpscaleRegions(
+    std::span<const u32> words, const std::array<u32, 3>& dispatch,
+    const std::array<u32, 2>& source_size, const std::array<u32, 2>& destination_size) {
+    if (words.size() < 12) {
+        return std::nullopt;
+    }
+    return DecodeNativeUpscaleRegions(
+        words, std::array<u32, 4>{dispatch[0], dispatch[1], dispatch[2], words[3]},
+        source_size, destination_size);
 }
 
 } // namespace Tegra::Engines

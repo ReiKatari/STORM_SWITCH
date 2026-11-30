@@ -42,6 +42,7 @@
 #include "video_core/texture_cache/image_view_base.h"
 #include "video_core/texture_cache/render_targets.h"
 #include "video_core/texture_cache/types.h"
+#include "video_core/texture_cache/util.h"
 #include "video_core/texture_cache/storm_mvcc_radix.h"
 #include "video_core/textures/texture.h"
 
@@ -241,7 +242,8 @@ public:
     bool TemporalUpscale(const Tegra::Engines::Fermi2D::Surface& dst,
                          const Tegra::Engines::Fermi2D::Surface& src,
                          const Tegra::Engines::Fermi2D::Surface& motion_vectors,
-                         std::array<f32, 2> jitter, std::array<f32, 2> motion_scale);
+                         std::array<f32, 2> jitter, std::array<f32, 2> motion_scale,
+                         bool use_history = true);
 
     /// Try to find a cached image view in the given CPU address
     [[nodiscard]] std::pair<ImageView*, bool> TryFindFramebufferImageView(
@@ -376,6 +378,9 @@ private:
 
     /// Find or create an image view for the depth buffer
     [[nodiscard]] ImageViewId FindDepthBuffer();
+
+    [[nodiscard]] bool UsePaddedTargetWidths() const;
+    void ClipPaddedTarget(ImageInfo& info) const;
 
     /// Find or create a view for a render target with the given image parameters
     [[nodiscard]] ImageViewId FindRenderTargetView(const ImageInfo& info, GPUVAddr gpu_addr);
@@ -547,6 +552,7 @@ private:
     ImageViewId last_scene_depth_view_id{};
     u32 last_res_up_scale = Settings::values.resolution_info.up_scale;
     u32 last_res_down_shift = Settings::values.resolution_info.down_shift;
+    RenderTargetClip render_target_clip;
 
     Common::ThreadWorker texture_decode_worker{
         std::clamp<size_t>(static_cast<size_t>(std::thread::hardware_concurrency() > 2 ? std::thread::hardware_concurrency() - 2 : 4), size_t{4}, size_t{8}),

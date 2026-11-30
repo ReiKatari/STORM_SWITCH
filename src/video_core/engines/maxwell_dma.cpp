@@ -15,6 +15,7 @@
 #include "video_core/engines/maxwell_dma.h"
 #include "video_core/guest_memory.h"
 #include "video_core/memory_manager.h"
+#include "video_core/nx2.h"
 #include "video_core/native_query_trace.h"
 #include "video_core/renderer_base.h"
 #include "video_core/textures/decoders.h"
@@ -423,11 +424,17 @@ void MaxwellDMA::ReleaseSemaphore() {
         break;
     case LaunchDMA::SemaphoreType::RELEASE_ONE_WORD_SEMAPHORE: {
         rasterizer->Query(address, VideoCommon::QueryType::Payload, flags, payload, 0);
+        if (const u64 mirror = Tegra::Nx2SemaphoreMirror(address); mirror != 0) {
+            rasterizer->Query(mirror, VideoCommon::QueryType::Payload, flags, payload, 0);
+        }
         break;
     }
     case LaunchDMA::SemaphoreType::RELEASE_FOUR_WORD_SEMAPHORE: {
-        rasterizer->Query(address, VideoCommon::QueryType::Payload,
-                          flags | VideoCommon::QueryPropertiesFlags::HasTimeout, payload, 0);
+        const auto four_word_flags = flags | VideoCommon::QueryPropertiesFlags::HasTimeout;
+        rasterizer->Query(address, VideoCommon::QueryType::Payload, four_word_flags, payload, 0);
+        if (const u64 mirror = Tegra::Nx2SemaphoreMirror(address); mirror != 0) {
+            rasterizer->Query(mirror, VideoCommon::QueryType::Payload, four_word_flags, payload, 0);
+        }
         break;
     }
     default:

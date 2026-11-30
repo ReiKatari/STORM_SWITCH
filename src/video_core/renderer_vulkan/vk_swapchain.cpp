@@ -233,12 +233,15 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
         is_outdated = true;
         throw vk::Exception(VK_ERROR_OUT_OF_DATE_KHR);
     case VK_ERROR_OUT_OF_DATE_KHR:
+    case VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT:
         is_outdated = true;
-        break;
+        return true;
     case VK_ERROR_SURFACE_LOST_KHR:
         LOG_WARNING(Render_Vulkan, "Surface lost during acquire, recreating swapchain");
         is_outdated = true;
-        break;
+        return true;
+    case VK_ERROR_DEVICE_LOST:
+        throw vk::Exception(result);
     default:
         LOG_ERROR(Render_Vulkan, "vkAcquireNextImageKHR returned {}", string_VkResult(result));
         break;

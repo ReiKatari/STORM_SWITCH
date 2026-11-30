@@ -3,11 +3,13 @@
 
 #pragma once
 
+#include "core/core.h"
 #include "core/hle/service/audio/audio_in_manager.h"
 #include "core/hle/service/audio/audio_out_manager.h"
 #include "core/hle/service/audio/audio_renderer_manager.h"
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/service.h"
+#include "core/hle/service/sm/sm.h"
 
 namespace Service::Audio {
 
@@ -31,24 +33,34 @@ public:
     }
 
 private:
+    template <typename T>
+    std::shared_ptr<T> SharedManager(const char* name) {
+        auto manager = system.ServiceManager().GetService<T>(name);
+        if (!manager) {
+            LOG_ERROR(Service_Audio, "Switch 2 aud:u: {} not registered, using private manager",
+                      name);
+            manager = std::make_shared<T>(system);
+        }
+        return manager;
+    }
+
     void GetAudioOutManager(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
         const u32 arg = rp.Pop<u32>();
-        LOG_WARNING(Service_Audio, "(STUBBED) Switch 2 aud:u 1 arg={}, returning IAudioOutManager",
-                    arg);
+        LOG_INFO(Service_Audio, "Switch 2 aud:u 1 arg={}, returning shared audout:u", arg);
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(ResultSuccess);
-        rb.PushIpcInterface<IAudioOutManager>(ctx, system);
+        rb.PushIpcInterface<IAudioOutManager>(ctx, SharedManager<IAudioOutManager>("audout:u"));
     }
 
     void GetAudioRendererManager(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
         const u32 arg = rp.Pop<u32>();
-        LOG_WARNING(Service_Audio, "(STUBBED) Switch 2 aud:u 2 arg={}, returning IAudioRendererManager",
-                    arg);
+        LOG_INFO(Service_Audio, "Switch 2 aud:u 2 arg={}, returning shared audren:u", arg);
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(ResultSuccess);
-        rb.PushIpcInterface<IAudioRendererManager>(ctx, system);
+        rb.PushIpcInterface<IAudioRendererManager>(
+            ctx, SharedManager<IAudioRendererManager>("audren:u"));
     }
 };
 

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cstdlib>
 #include <functional>
 #include <map>
 #include <mutex>
@@ -31,6 +32,47 @@ inline bool Nx2IsActive() {
 
 namespace Tegra {
 
+inline std::atomic<u64> g_nx2_program_id{};
+
+inline bool Nx2CheckCommandPagesFirst() {
+    static const int forced = [] {
+        const char* value = std::getenv("EDEN_NX2_CMD_DRAIN");
+        return value == nullptr ? -1 : (value[0] == '0' ? 1 : 0);
+    }();
+    if (forced >= 0) {
+        return forced == 1;
+    }
+    switch (g_nx2_program_id.load(std::memory_order_relaxed)) {
+    case 0x0400D4201C6EA000ULL: // Mario Tennis Fever
+        return true;
+    default:
+        return false;
+    }
+}
+
+class Nx2QueuedMaps {
+public:
+    void Add(GPUVAddr address, u64 size) {
+        std::scoped_lock lk{mutex};
+        ranges.emplace_back(address, size);
+    }
+    void Remove(GPUVAddr address, u64 size) {
+        std::scoped_lock lk{mutex};
+        if (const auto it = std::ranges::find(ranges, std::pair{address, size}); it != ranges.end()) {
+            ranges.erase(it);
+        }
+    }
+    [[nodiscard]] bool Overlaps(GPUVAddr address, u64 size) const {
+        std::scoped_lock lk{mutex};
+        return std::ranges::any_of(ranges, [&](const auto& range) {
+            return address < range.first + range.second && range.first < address + size;
+        });
+    }
+private:
+    mutable std::mutex mutex;
+    std::vector<std::pair<GPUVAddr, u64>> ranges;
+};
+
 // Device pages the GPU has written through the buffer cache (shader stores, copies), ever. Title 1
 // runs command lists the GPU writes each frame (20-byte entries its culling fills in); read
 // without a flush they are stale and the draws behind them (trees) go missing. The bits never
@@ -38,6 +80,7 @@ namespace Tegra {
 // reads the command list. One bit per 4 KiB of the 36-bit device address space (2 MiB).
 inline constexpr u64 Nx2WrittenPageBits = 12;
 inline std::array<std::atomic<u64>, (u64{1} << (36 - Nx2WrittenPageBits)) / 64> g_nx2_gpu_written_pages{};
+inline std::atomic<u64> g_nx2_gpu_written_generation{};
 
 [[nodiscard]] inline bool Nx2MayBeGpuWritten(u64 device_address, u64 size) {
     if (size == 0) return false;
@@ -77,7 +120,9 @@ inline void Nx2MarkGpuWritten(u64 device_address, u64 size) {
     }
     const auto set_word = [](std::atomic<u64>& word, u64 mask) {
         if ((word.load(std::memory_order_relaxed) & mask) != mask) [[unlikely]] {
-            word.fetch_or(mask, std::memory_order_relaxed);
+            if ((word.fetch_or(mask, std::memory_order_relaxed) & mask) != mask) {
+                g_nx2_gpu_written_generation.fetch_add(1, std::memory_order_relaxed);
+            }
         }
     };
     const u64 first_word = first >> 6;

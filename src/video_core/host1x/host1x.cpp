@@ -24,6 +24,10 @@ Host1x::~Host1x() {
 }
 
 void Host1x::StartDevice(s32 fd, ChannelType type, u32 syncpt) {
+    if (!ValidFd(fd)) {
+        LOG_ERROR(HW_GPU, "No host1x device for fd {} past {} devices", fd, devices.size());
+        return;
+    }
     switch (type) {
     case ChannelType::NvDec:
 #ifdef YUZU_LEGACY
@@ -44,6 +48,9 @@ void Host1x::StartDevice(s32 fd, ChannelType type, u32 syncpt) {
 }
 
 void Host1x::StopDevice(s32 fd, ChannelType type) {
+    if (!ValidFd(fd)) {
+        return;
+    }
     devices[fd].emplace<std::monostate>();
     frame_queue.Close(fd);
 }

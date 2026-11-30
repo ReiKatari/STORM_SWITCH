@@ -138,6 +138,9 @@ public:
     bool IsGpuWrittenCommands(GPUVAddr address, size_t size);
     bool ReadGpuWrittenCommands(GPUVAddr address, u32 count);
     void FlushGpuWrittenCommands(GPUVAddr address, size_t size);
+    static constexpr u32 CommandChecksBeforeBitsFirst = 2048;
+    u64 command_check_generation{~u64{0}};
+    u32 command_checks_since_mark{};
     [[nodiscard]] bool HasPendingNativeAcquire() const { return puller.HasPendingNativeAcquire(); }
     [[nodiscard]] bool CanResumeNativeAcquire() { return !HasFailedNativeWork() && puller.CanResumeNativeAcquire(*this); }
 

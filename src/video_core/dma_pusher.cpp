@@ -352,7 +352,23 @@ void DmaPusher::FlushGpuWrittenCommands(GPUVAddr address, size_t size) {
     // the GPU has written are, or their draws run with an older frame's words (trees vanish).
     // These are the lists ReadGpuWrittenCommands can't take from a copy or guest memory (a page's
     // first list, or pages draws write too).
-    if (!VideoCore::Nx2IsActive() || !IsGpuWrittenCommands(address, size)) {
+    if (!VideoCore::Nx2IsActive() || size == 0) {
+        return;
+    }
+    if (Tegra::Nx2CheckCommandPagesFirst()) {
+        const u64 generation = Tegra::g_nx2_gpu_written_generation.load(std::memory_order_relaxed);
+        if (generation != command_check_generation) {
+            command_check_generation = generation;
+            command_checks_since_mark = 0;
+        }
+        if (command_checks_since_mark >= CommandChecksBeforeBitsFirst && !IsGpuWrittenCommands(address, size)) {
+            return;
+        }
+        if (command_checks_since_mark < CommandChecksBeforeBitsFirst) {
+            ++command_checks_since_mark;
+        }
+    }
+    if (!IsGpuWrittenCommands(address, size)) {
         return;
     }
     // The caches belong to the split's back: it first runs what the front queued.

@@ -73,6 +73,11 @@ void SyncpointManager::IncrementGuest(u32 syncpoint_id) {
 void SyncpointManager::SetGuestMirror(GuestMirror mirror) {
     std::scoped_lock lk(guard);
     guest_mirror = std::move(mirror);
+    if (guest_mirror) {
+        for (u32 id = 0; id < NUM_MAX_SYNCPOINTS; ++id) {
+            guest_mirror(id, syncpoints_guest[id].load(std::memory_order_acquire));
+        }
+    }
 }
 
 void SyncpointManager::IncrementHost(u32 syncpoint_id) {
@@ -130,9 +135,13 @@ void SyncpointManager::Increment(std::atomic<u32>& syncpoint, std::condition_var
     std::vector<std::function<void()>> ready_actions;
     {
         std::scoped_lock lk(guard);
-        if (mirrored_id && guest_mirror) {
-            // Mirror before publishing the increment so lock-free readers do not observe it ahead of the page.
-            guest_mirror(*mirrored_id, syncpoint.load(std::memory_order_relaxed) + 1);
+        if (mirrored_id) {
+            if (guest_mirror) {
+                // Mirror before publishing the increment so lock-free readers do not observe it ahead of the page.
+                guest_mirror(*mirrored_id, syncpoint.load(std::memory_order_relaxed) + 1);
+            }
+            guest_moved[*mirrored_id / 64].fetch_or(u64{1} << (*mirrored_id % 64),
+                                                    std::memory_order_acq_rel);
         }
         const u32 new_value{syncpoint.fetch_add(1, std::memory_order_acq_rel) + 1};
         auto it = action_storage.begin();

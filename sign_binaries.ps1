@@ -17,7 +17,7 @@ if (-not $sha1) {
     if ($cert) { $sha1 = $cert.Thumbprint }
 }
 
-$version = '18.4.11'
+$version = '18.4.12'
 if (Test-Path "$PSScriptRoot\GIT-RELEASE") {
     $v = (Get-Content "$PSScriptRoot\GIT-RELEASE" -Raw).Trim()
     if ($v) { $version = $v }
@@ -35,7 +35,7 @@ Remove-Item "$assemblingDir\*.pdb" -Force -ErrorAction SilentlyContinue
 
 function Sign-StormExe([string]$filePath) {
     if (-not (Test-Path $filePath)) { return }
-    $tsaServers = @('http://timestamp.sectigo.com', 'http://time.certum.pl', 'http://timestamp.digicert.com')
+    $tsaServers = @('http://time.certum.pl', 'http://timestamp.sectigo.com', 'http://timestamp.digicert.com')
     foreach ($tsa in $tsaServers) {
         & $signtool sign /sha1 $sha1 /fd SHA256 /d "STORM SWITCH" /tr $tsa /td SHA256 "$filePath"
         if ($LASTEXITCODE -eq 0) {

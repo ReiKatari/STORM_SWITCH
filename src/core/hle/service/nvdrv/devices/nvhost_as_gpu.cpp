@@ -157,107 +157,142 @@ void nvhost_as_gpu::OnOpen(NvCore::SessionId session_id, DeviceFD fd) {
 }
 
 void nvhost_as_gpu::Nx2Map(u64 gpu_address, u64 cpu_address, u64 size) {
-    std::scoped_lock lock(mutex);
-    auto* session = container.GetSession(nx2_session);
-    if (!gmmu || session == nullptr) {
-        LOG_ERROR(Service_NVDRV, "Switch 2 GPU mapping {:#x}+{:#x}: no address space or session",
-                  gpu_address, size);
-        return;
-    }
-    // The same CPU range is often mapped twice (at its own address and in a sparse region), so
-    // reuse its SMMU mapping.
-    Nx2DeviceRange range{};
-    if (const auto it = nx2_device_ranges.find({cpu_address, size}); it != nx2_device_ranges.end()) {
-        range = it->second;
-    } else if (session->has_preallocated_area && session->mapper->IsInBounds(cpu_address, size)) {
-        range = {session->mapper->Map(cpu_address, size), true};
-    } else {
-        const auto allocate = [&]() -> u64 {
-            auto& smmu = system.Host1x().MemoryManager();
-            const DAddr address = smmu.Allocate(Common::AlignUp(size, 0x20000));
-            if (address != 0) {
-                smmu.Map(address, cpu_address, size, session->asid, true);
-            }
-            return address;
-        };
-        // EDEN_NX2_PRIVATE_DEVICE_RANGES=1 (A/B aid): a range per address space.
-        static const bool private_ranges = std::getenv("EDEN_NX2_PRIVATE_DEVICE_RANGES") != nullptr;
-        if (private_ranges) {
-            range = {allocate(), false};
-        } else {
-            range = {Nx2GpuMemoryRegistry::Get().AcquireDeviceRange(session->asid.id, cpu_address,
-                                                                    size, allocate),
-                     false, true, session->asid.id};
-        }
-        if (range.address == 0) {
-            LOG_CRITICAL(Service_NVDRV, "Switch 2 GPU memory {:#x}+{:#x}: out of SMMU space",
-                         cpu_address, size);
+    Tegra::MemoryManager* target_gmmu{};
+    DAddr device_address{};
+    {
+        std::scoped_lock lock(mutex);
+        auto* session = container.GetSession(nx2_session);
+        if (!gmmu || session == nullptr) {
+            LOG_ERROR(Service_NVDRV,
+                      "Switch 2 GPU mapping {:#x}+{:#x}: no address space or session", gpu_address,
+                      size);
             return;
         }
+        // The same CPU range is often mapped twice (at its own address and in a sparse region), so
+        // reuse its SMMU mapping.
+        Nx2DeviceRange range{};
+        if (const auto it = nx2_device_ranges.find({cpu_address, size});
+            it != nx2_device_ranges.end()) {
+            range = it->second;
+        } else if (session->has_preallocated_area && session->mapper->IsInBounds(cpu_address, size)) {
+            range = {session->mapper->Map(cpu_address, size), true};
+        } else {
+            const auto allocate = [&]() -> u64 {
+                auto& smmu = system.Host1x().MemoryManager();
+                const DAddr address = smmu.Allocate(Common::AlignUp(size, 0x20000));
+                if (address != 0) {
+                    smmu.Map(address, cpu_address, size, session->asid, true);
+                }
+                return address;
+            };
+            // EDEN_NX2_PRIVATE_DEVICE_RANGES=1 (A/B aid): a range per address space.
+            static const bool private_ranges =
+                std::getenv("EDEN_NX2_PRIVATE_DEVICE_RANGES") != nullptr;
+            if (private_ranges) {
+                range = {allocate(), false};
+            } else {
+                range = {Nx2GpuMemoryRegistry::Get().AcquireDeviceRange(session->asid.id,
+                                                                        cpu_address, size, allocate),
+                         false, true, session->asid.id};
+            }
+            if (range.address == 0) {
+                LOG_CRITICAL(Service_NVDRV, "Switch 2 GPU memory {:#x}+{:#x}: out of SMMU space",
+                             cpu_address, size);
+                return;
+            }
+        }
+        device_address = range.address;
+        nx2_device_ranges[{cpu_address, size}] = range;
+        Nx2GpuMemoryRegistry::Get().RecordDeviceRange(cpu_address, size, device_address);
+        target_gmmu = gmmu.get();
     }
-    const DAddr device_address = range.address;
-    nx2_device_ranges[{cpu_address, size}] = range;
-    Nx2GpuMemoryRegistry::Get().RecordDeviceRange(cpu_address, size, device_address);
-    gmmu->Map(gpu_address, device_address, size, Tegra::PTEKind::PITCH, false);
+    // Outside `mutex`: gmmu->Map takes texture_cache lock, while GPU thread may call Nx2BackSparse.
+    target_gmmu->queued_maps.Add(gpu_address, size);
+    system.GPU().RunInOrder([gmmu = target_gmmu, gpu_address, device_address, size] {
+        gmmu->Map(gpu_address, device_address, size, Tegra::PTEKind::PITCH, false);
+        gmmu->queued_maps.Remove(gpu_address, size);
+    });
     LOG_DEBUG(Service_NVDRV, "Switch 2 GPU mapping {:#x}+{:#x} -> CPU {:#x}", gpu_address, size,
               cpu_address);
 }
 
 void nvhost_as_gpu::Nx2Unmap(u64 gpu_address, u64 size) {
-    std::scoped_lock lock(mutex);
-    if (!gmmu) {
-        return;
+    Tegra::MemoryManager* target_gmmu{};
+    {
+        std::scoped_lock lock(mutex);
+        if (!gmmu) {
+            return;
+        }
+        target_gmmu = gmmu.get();
     }
     // The GPU thread may still be running command lists that use the range.
-    system.GPU().RunInOrder([gmmu = gmmu.get(), gpu_address, size] { gmmu->Unmap(gpu_address, size); });
+    system.GPU().RunInOrder([gmmu = target_gmmu, gpu_address, size] { gmmu->Unmap(gpu_address, size); });
     LOG_DEBUG(Service_NVDRV, "Switch 2 GPU unmapping {:#x}+{:#x}", gpu_address, size);
 }
 
 void nvhost_as_gpu::Nx2Release(u64 cpu_address, u64 size) {
-    std::scoped_lock lock(mutex);
-    const auto it = nx2_device_ranges.find({cpu_address, size});
-    if (it == nx2_device_ranges.end()) {
-        return;
-    }
-    const Nx2DeviceRange range = it->second;
-    nx2_device_ranges.erase(it);
-    if (range.shared &&
-        !Nx2GpuMemoryRegistry::Get().ReleaseDeviceRange(range.asid, cpu_address, size)) {
-        return; // another address space of the process still maps it
-    }
-    auto* session = container.GetSession(nx2_session);
-    auto* const mapper = range.heap && session != nullptr ? session->mapper.get() : nullptr;
-    auto& smmu = system.Host1x().MemoryManager();
-    // Queued after the GPU unmaps of the range, so the GPU thread is done with it.
-    system.GPU().RunInOrder([&smmu, mapper, range, cpu_address, size] {
-        if (range.heap) {
-            if (mapper != nullptr) {
-                mapper->Unmap(cpu_address, size);
+    NvCore::HeapMapper* mapper{};
+    std::vector<std::pair<std::pair<u64, u64>, Nx2DeviceRange>> released{};
+    {
+        std::scoped_lock lock(mutex);
+        auto* session = container.GetSession(nx2_session);
+        mapper = session != nullptr ? session->mapper.get() : nullptr;
+        const u64 end = cpu_address + size;
+        for (auto it = nx2_device_ranges.lower_bound({cpu_address, 0});
+             it != nx2_device_ranges.end() && it->first.first < end;) {
+            const auto [range_cpu, range_size] = it->first;
+            if (range_size <= end - range_cpu) {
+                const Nx2DeviceRange range = it->second;
+                it = nx2_device_ranges.erase(it);
+                if (!range.shared ||
+                    Nx2GpuMemoryRegistry::Get().ReleaseDeviceRange(range.asid, range_cpu,
+                                                                   range_size)) {
+                    released.emplace_back(std::make_pair(range_cpu, range_size), range);
+                }
+            } else {
+                ++it;
             }
-            return;
         }
-        smmu.Unmap(range.address, size);
-        smmu.Free(range.address, Common::AlignUp(size, 0x20000));
-    });
-    LOG_DEBUG(Service_NVDRV, "Switch 2 released backing {:#x}+{:#x}", cpu_address, size);
+    }
+    auto& smmu = system.Host1x().MemoryManager();
+    for (const auto& [cpu_range, range] : released) {
+        const auto [range_cpu, range_size] = cpu_range;
+        // Queued after the GPU unmaps of the range, so the GPU thread is done with it.
+        system.GPU().RunInOrder([&smmu, mapper, range, range_cpu, range_size] {
+            if (range.heap) {
+                if (mapper != nullptr) {
+                    mapper->Unmap(range_cpu, range_size);
+                }
+                return;
+            }
+            smmu.Unmap(range.address, range_size);
+            smmu.Free(range.address, Common::AlignUp(range_size, 0x20000));
+        });
+        LOG_DEBUG(Service_NVDRV, "Switch 2 released backing {:#x}+{:#x}", range_cpu, range_size);
+    }
 }
 
 void nvhost_as_gpu::Nx2Sparse(u64 gpu_address, u64 size, bool create) {
-    std::scoped_lock lock(mutex);
-    if (!gmmu) {
-        return;
-    }
     auto& smmu = system.Host1x().MemoryManager();
     const u64 device_size = Common::AlignUp(size, 0x20000);
     if (!create) {
-        const auto it = nx2_sparse_ranges.find(gpu_address);
-        if (it == nx2_sparse_ranges.end()) {
-            return;
+        Tegra::MemoryManager* target_gmmu{};
+        DAddr device_address{};
+        {
+            std::scoped_lock lock(mutex);
+            if (!gmmu) {
+                return;
+            }
+            const auto it = nx2_sparse_ranges.find(gpu_address);
+            if (it == nx2_sparse_ranges.end()) {
+                return;
+            }
+            target_gmmu = gmmu.get();
+            device_address = it->second.second;
+            nx2_sparse_ranges.erase(it);
         }
-        const DAddr device_address = it->second.second;
-        nx2_sparse_ranges.erase(it);
         // After the command lists that may still use it.
-        system.GPU().RunInOrder([gmmu = gmmu.get(), &smmu, gpu_address, size, device_address,
+        system.GPU().RunInOrder([gmmu = target_gmmu, &smmu, gpu_address, size, device_address,
                                  device_size] {
             gmmu->Unmap(gpu_address, size);
             smmu.Unmap(device_address, size);
@@ -265,14 +300,28 @@ void nvhost_as_gpu::Nx2Sparse(u64 gpu_address, u64 size, bool create) {
         });
         return;
     }
-    const DAddr device_address = smmu.Allocate(device_size);
-    if (device_address == 0) {
-        LOG_CRITICAL(Service_NVDRV, "Switch 2 sparse region {:#x}+{:#x}: out of SMMU space",
-                     gpu_address, size);
-        return;
+    Tegra::MemoryManager* target_gmmu{};
+    DAddr device_address{};
+    {
+        std::scoped_lock lock(mutex);
+        if (!gmmu) {
+            return;
+        }
+        device_address = smmu.Allocate(device_size);
+        if (device_address == 0) {
+            LOG_CRITICAL(Service_NVDRV, "Switch 2 sparse region {:#x}+{:#x}: out of SMMU space",
+                         gpu_address, size);
+            return;
+        }
+        nx2_sparse_ranges[gpu_address] = {size, device_address};
+        target_gmmu = gmmu.get();
     }
-    nx2_sparse_ranges[gpu_address] = {size, device_address};
-    gmmu->Map(gpu_address, device_address, size, Tegra::PTEKind::PITCH, false);
+    // Outside `mutex` in GPU-thread order to avoid AB-BA with texture_cache / Nx2BackSparse.
+    target_gmmu->queued_maps.Add(gpu_address, size);
+    system.GPU().RunInOrder([gmmu = target_gmmu, gpu_address, device_address, size] {
+        gmmu->Map(gpu_address, device_address, size, Tegra::PTEKind::PITCH, false);
+        gmmu->queued_maps.Remove(gpu_address, size);
+    });
     LOG_DEBUG(Service_NVDRV, "Switch 2 sparse region {:#x}+{:#x} -> device {:#x}", gpu_address,
               size, device_address);
 }

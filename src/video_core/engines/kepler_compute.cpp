@@ -19,12 +19,15 @@
 #include "video_core/engines/fermi_2d.h"
 #include "video_core/engines/kepler_compute.h"
 #include "video_core/engines/native_upscale.h"
+#include "video_core/fire_emblem_upscale.h"
 #include "video_core/engines/maxwell_3d.h"
 #include "video_core/memory_manager.h"
 #ifdef ARCHITECTURE_x86_64
 #include "video_core/macro_turing_jit.h"
 #endif
 #include "video_core/native_query_trace.h"
+#include "video_core/nx2.h"
+#include "video_core/nx2.h"
 #include "video_core/rasterizer_interface.h"
 #include "video_core/textures/decoders.h"
 
@@ -248,6 +251,13 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
                         if (cpu_addr) {
                             Tegra::Nx2SemaphoreWaiters::Get().OnWrite(*cpu_addr, value);
                         }
+                        if (const u64 mirror = Tegra::Nx2SemaphoreMirror(address);
+                            mirror != 0 && memory_manager.IsFullyMappedRange(mirror, sizeof(value))) {
+                            memory_manager.Write<u32>(mirror, value);
+                            if (const auto mirror_cpu = memory_manager.GpuToCpuAddress(mirror)) {
+                                Tegra::Nx2SemaphoreWaiters::Get().OnWrite(*mirror_cpu, value);
+                            }
+                        }
 
                         VideoCommon::TraceNativeQuery(1, memory_manager.GetID(), address,
                             cpu_addr.value_or(0), 0, value, 1U << 26);
@@ -259,6 +269,11 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
                     }
                     rasterizer->Query(address, VideoCommon::QueryType::Payload,
                         query_flags, payload, 0);
+                    if (const u64 mirror = Tegra::Nx2SemaphoreMirror(address);
+                        mirror != 0 && memory_manager.IsFullyMappedRange(mirror, sizeof(payload))) {
+                        rasterizer->Query(mirror, VideoCommon::QueryType::Payload,
+                            query_flags, payload, 0);
+                    }
                 }
                 return true;
             }, [&](const auto& descriptor) { return DispatchNativeCompute(descriptor); });
@@ -397,7 +412,10 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
     }
 
     const GPUVAddr program_addr = regs.code_loc.Address();
-    const u64 program_hdr = program_addr != 0 ? memory_manager.Read<u64>(program_addr) : 0ULL;
+    const u64 program_hdr =
+        (program_addr != 0 && memory_manager.IsFullyMappedRange(program_addr, sizeof(u64)))
+            ? memory_manager.Read<u64>(program_addr)
+            : 0ULL;
     if (const auto it = rejected_native_compute.find(program_addr);
         it != rejected_native_compute.end() && it->second.first == program_hdr) {
         if (it->second.second) {
@@ -412,6 +430,8 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
     }
     try {
         rasterizer->DispatchCompute();
+    } catch (const VideoCommon::FireEmblemUpscale::DispatchReplaced&) {
+        return true;
     } catch (const Shader::Exception& error) {
         RememberDlssMotionVectors();
         const bool upscaled = UpscaleInsteadOfNativeProgram();
@@ -460,40 +480,161 @@ void KeplerCompute::RememberDlssMotionVectors() {
                    std::bit_cast<f32>(memory_manager.Read<u32>(cbuf_address + 0x1b4))};
 }
 
-bool KeplerCompute::UpscaleInsteadOfNativeProgram() {
+void KeplerCompute::CaptureFireEmblemJitter() {
+    (void)fe_upscale_jitter.Take();
+    const auto& cbuf = launch_description.const_buffer_config[0];
+    const GPUVAddr address = (GPUVAddr{cbuf.address_high.Value()} << 32) | cbuf.address_low;
+    if ((launch_description.const_buffer_enable_mask.Value() & 1U) == 0U ||
+        cbuf.size.Value() < 0x27c || address == 0 ||
+        !memory_manager.IsFullyMappedRange(address, 0x27c)) {
+        return;
+    }
+    const u32 index = memory_manager.Read<u32>(address + 0x278) & 0xfffffU;
+    if (index > regs.tic.limit ||
+        !memory_manager.IsFullyMappedRange(
+            regs.tic.Address() + u64{index} * sizeof(Texture::TICEntry),
+            sizeof(Texture::TICEntry))) {
+        return;
+    }
+    const auto color = GetTICEntry(index);
+    if (color.format != Texture::TextureFormat::B10G11R11 || !color.IsBlockLinear()) {
+        return;
+    }
+    fe_upscale_jitter.Capture(
+        color.Address(), color.Width(), color.Height(),
+        {std::bit_cast<f32>(memory_manager.Read<u32>(address + 0x1b0)),
+         std::bit_cast<f32>(memory_manager.Read<u32>(address + 0x1b4))});
+}
+
+bool KeplerCompute::TryFireEmblemSpatialUpscale() {
+    const bool done = UpscaleInsteadOfNativeProgram(true);
+    static u32 logged{};
+    if (logged++ < 4) {
+        LOG_INFO(HW_GPU, "Fire Emblem DLSS output: spatial stand-in {} (no temporal history)",
+                 done ? "applied" : "unavailable; retaining native dispatch");
+    }
+    return done;
+}
+
+bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
+    const auto frame_jitter = fire_emblem_only ? fe_upscale_jitter.Take() : std::nullopt;
     if ((launch_description.const_buffer_enable_mask.Value() & 1U) == 0U) {
         return false;
     }
     const auto& cbuf = launch_description.const_buffer_config[0];
     const GPUVAddr cbuf_address = (GPUVAddr{cbuf.address_high.Value()} << 32) | cbuf.address_low;
-    if (cbuf_address == 0 || cbuf.size.Value() < 0xb0) {
+    if (cbuf_address == 0 || cbuf.size.Value() < (fire_emblem_only ? 0x34cU : 0x74U) ||
+        !memory_manager.IsFullyMappedRange(cbuf_address, fire_emblem_only ? 0x34cU : 0x74U)) {
         return false;
     }
     const auto image = [&](u32 offset) -> std::optional<Texture::TICEntry> {
-        if (offset + sizeof(u32) > cbuf.size.Value()) {
+        if (offset + sizeof(u32) > cbuf.size.Value() ||
+            !memory_manager.IsFullyMappedRange(cbuf_address + offset, sizeof(u32))) {
             return std::nullopt;
         }
-        const u32 tic_index = memory_manager.Read<u32>(cbuf_address + offset) & 0xfffffU;
-        if (tic_index > regs.tic.limit) {
+        const u32 raw = memory_manager.Read<u32>(cbuf_address + offset);
+        if (raw == 0) {
+            return std::nullopt;
+        }
+        const u32 tic_index = raw & 0xfffffU;
+        if (tic_index > regs.tic.limit ||
+            !memory_manager.IsFullyMappedRange(
+                regs.tic.Address() + u64{tic_index} * sizeof(Texture::TICEntry),
+                sizeof(Texture::TICEntry))) {
             return std::nullopt;
         }
         return GetTICEntry(tic_index);
     };
-    const auto usable = [](const std::optional<Texture::TICEntry>& input,
-                           const std::optional<Texture::TICEntry>& output) {
-        return input && output && input->format == output->format && input->Address() != 0 &&
-               output->Address() != 0 && output->Width() > input->Width() &&
-               input->IsBlockLinear() && output->IsBlockLinear();
+    const auto plain_2d = [](const Texture::TICEntry& tic) {
+        return (tic.texture_type == Texture::TextureType::Texture2D ||
+                tic.texture_type == Texture::TextureType::Texture2DNoMipmap) &&
+               tic.IsBlockLinear() && tic.Depth() == 1 && tic.BaseLayer() == 0 &&
+               tic.Address() != 0;
     };
-    auto input = image(0x90), output = image(0xa0);
+    const auto valid_aspect_and_scale = [](const Texture::TICEntry& in,
+                                           const Texture::TICEntry& out) {
+        if (in.Width() < 320 || in.Height() < 180 || out.Width() <= in.Width() ||
+            out.Height() <= in.Height()) {
+            return false;
+        }
+        const double lhs = static_cast<double>(in.Width()) * static_cast<double>(out.Height());
+        const double rhs = static_cast<double>(out.Width()) * static_cast<double>(in.Height());
+        return std::abs(lhs - rhs) <= 0.05 * rhs;
+    };
+    const auto usable = [&](const std::optional<Texture::TICEntry>& input,
+                            const std::optional<Texture::TICEntry>& output) {
+        return input && output && input->format == output->format &&
+               IsNativeUpscaleFormat(input->format) && input->Address() != output->Address() &&
+               plain_2d(*input) && plain_2d(*output) && valid_aspect_and_scale(*input, *output);
+    };
+    const auto converting_pair = [&](const std::optional<Texture::TICEntry>& input,
+                                     const std::optional<Texture::TICEntry>& output) {
+        return input && output && input->format != output->format &&
+               IsNativeUpscaleFormat(input->format) && IsNativeUpscaleFormat(output->format) &&
+               input->Address() != output->Address() && plain_2d(*input) && plain_2d(*output) &&
+               valid_aspect_and_scale(*input, *output);
+    };
+    std::optional<Texture::TICEntry> input, output;
     bool fortunes_weave = false;
-    if (!usable(input, output)) {
+    if (fire_emblem_only) {
         input = image(0x328);
         output = image(0x348);
-        if (!usable(input, output)) {
+        if (!input || !output || !VideoCommon::FireEmblemUpscale::ValidPair(*input, *output) ||
+            !memory_manager.IsFullyMappedRange(input->Address(), 1) ||
+            !memory_manager.IsFullyMappedRange(output->Address(), 1)) {
             return false;
         }
         fortunes_weave = true;
+    } else {
+        // Donkey Kong Bananza's upscale passes bind cbuf0+0x60 / +0x70 before generic slots.
+        input = image(0x60);
+        output = image(0x70);
+        if (!usable(input, output) && !converting_pair(input, output)) {
+            input = image(0x90);
+            output = image(0xa0);
+            if (!usable(input, output) && !converting_pair(input, output)) {
+                input = image(0x328);
+                output = image(0x348);
+                if (usable(input, output)) {
+                    fortunes_weave = true;
+                } else {
+                    input.reset();
+                    output.reset();
+                    const u32 scan_limit = (std::min)(cbuf.size.Value(), 0x120U);
+                    u64 best_out_area = 0;
+                    u64 best_in_area = 0;
+                    for (u32 src_off = 0x80; src_off + sizeof(u32) <= scan_limit;
+                         src_off += sizeof(u32)) {
+                        const auto cand_in = image(src_off);
+                        if (!cand_in || !plain_2d(*cand_in) ||
+                            !IsNativeUpscaleFormat(cand_in->format)) {
+                            continue;
+                        }
+                        for (u32 dst_off = 0x80; dst_off + sizeof(u32) <= scan_limit;
+                             dst_off += sizeof(u32)) {
+                            if (dst_off == src_off) {
+                                continue;
+                            }
+                            const auto cand_out = image(dst_off);
+                            if (usable(cand_in, cand_out) || converting_pair(cand_in, cand_out)) {
+                                const u64 out_area = u64{cand_out->Width()} * cand_out->Height();
+                                const u64 in_area = u64{cand_in->Width()} * cand_in->Height();
+                                if (out_area > best_out_area ||
+                                    (out_area == best_out_area && in_area > best_in_area)) {
+                                    best_out_area = out_area;
+                                    best_in_area = in_area;
+                                    input = cand_in;
+                                    output = cand_out;
+                                }
+                            }
+                        }
+                    }
+                    if (!input || !output) {
+                        return false;
+                    }
+                }
+            }
+        }
     }
     using RTFormat = Tegra::RenderTargetFormat;
     const auto blit_format = [](const Texture::TICEntry& tic) -> std::optional<RTFormat> {
@@ -529,7 +670,6 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram() {
         result.addr_lower = static_cast<u32>(tic.Address());
         return result;
     };
-    static std::unordered_map<GPUVAddr, bool> decodes_srgb;
     const GPUVAddr program = regs.code_loc.Address();
     const auto [known, inserted] = decodes_srgb.try_emplace(program, false);
     if (inserted) {
@@ -548,19 +688,33 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram() {
         }
         known->second = threshold && exponent;
     }
+    std::optional<NativeUpscaleRegions> regions;
+    if (!fire_emblem_only && cbuf.size.Value() >= 12 * sizeof(u32) &&
+        memory_manager.IsFullyMappedRange(cbuf_address, 12 * sizeof(u32))) {
+        std::array<u32, 12> cbuf_words{};
+        memory_manager.ReadBlock(cbuf_address, cbuf_words.data(), sizeof(cbuf_words));
+        const std::array<u32, 3> dispatch{
+            launch_description.grid_dim_x.Value(),
+            launch_description.grid_dim_y.Value(),
+            launch_description.grid_dim_z.Value(),
+        };
+        regions = DecodeNativeUpscaleRegions(cbuf_words, dispatch,
+                                             {input->Width(), input->Height()},
+                                             {output->Width(), output->Height()});
+    }
     const Fermi2D::Config config{
         .operation = known->second ? Fermi2D::Operation::SrcCopySrgbToLinear
                                    : Fermi2D::Operation::SrcCopy,
         .filter = Fermi2D::Filter::Bilinear,
         .must_accelerate = true,
-        .dst_x0 = 0,
-        .dst_y0 = 0,
-        .dst_x1 = static_cast<s32>(output->Width()),
-        .dst_y1 = static_cast<s32>(output->Height()),
-        .src_x0 = 0,
-        .src_y0 = 0,
-        .src_x1 = static_cast<s32>(input->Width()),
-        .src_y1 = static_cast<s32>(input->Height()),
+        .dst_x0 = static_cast<s32>(regions ? regions->destination[0] : 0U),
+        .dst_y0 = static_cast<s32>(regions ? regions->destination[1] : 0U),
+        .dst_x1 = static_cast<s32>(regions ? regions->destination[2] : output->Width()),
+        .dst_y1 = static_cast<s32>(regions ? regions->destination[3] : output->Height()),
+        .src_x0 = static_cast<s32>(regions ? regions->source[0] : 0U),
+        .src_y0 = static_cast<s32>(regions ? regions->source[1] : 0U),
+        .src_x1 = static_cast<s32>(regions ? regions->source[2] : input->Width()),
+        .src_y1 = static_cast<s32>(regions ? regions->source[3] : input->Height()),
     };
     auto source = surface(*input);
     const auto upscale_temporally = [&] {
@@ -568,7 +722,7 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram() {
             const char* value = std::getenv("EDEN_NX2_TEMPORAL_UPSCALE");
             return value == nullptr || std::string_view{value} != "0";
         }();
-        if (!fortunes_weave || !enabled || !dlss_motion_vectors ||
+        if (fire_emblem_only || !fortunes_weave || !enabled || !dlss_motion_vectors ||
             dlss_motion_color != input->Address()) {
             return false;
         }
@@ -577,7 +731,23 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram() {
         return rasterizer->AccelerateTemporalUpscale(source, surface(*output), motion, dlss_jitter,
                                                      {1.0f, 1.0f});
     };
-    const bool temporal_used = upscale_temporally();
+    const auto upscale_without_history = [&] {
+        if (!fire_emblem_only || !frame_jitter || frame_jitter->color != input->Address() ||
+            frame_jitter->width != input->Width() || frame_jitter->height != input->Height()) {
+            return false;
+        }
+        // Reuse the upscale renderer without allocating, sampling, or updating temporal history.
+        const bool corrected = rasterizer->AccelerateTemporalUpscale(
+            source, surface(*output), source, frame_jitter->offset, {0.0f, 0.0f}, false);
+        static u32 logged{};
+        if (logged++ < 8) {
+            LOG_INFO(HW_GPU, "Fire Emblem jitter compensation: {}, {} pixels: {}",
+                     frame_jitter->offset[0], frame_jitter->offset[1],
+                     corrected ? "applied without history" : "unavailable");
+        }
+        return corrected;
+    };
+    const bool temporal_used = upscale_without_history() || upscale_temporally();
     const bool done =
         temporal_used || rasterizer->AccelerateSurfaceCopy(source, surface(*output), config);
     if (done) {
@@ -598,7 +768,14 @@ void KeplerCompute::ProcessLaunch() {
     }
     memory_manager.ReadBlockUnsafe(launch_desc_loc, &launch_description,
                                    LaunchParams::NUM_LAUNCH_PARAMETERS * sizeof(u32));
-    rasterizer->DispatchCompute();
+    try {
+        rasterizer->DispatchCompute();
+    } catch (const VideoCommon::FireEmblemUpscale::DispatchReplaced&) {
+    } catch (const Shader::Exception& error) {
+        LOG_ERROR(HW_GPU, "Legacy compute launch rejected at program {:#x} (QMD {:#x}): {}",
+                  regs.code_loc.Address() + launch_description.program_start, launch_desc_loc,
+                  error.what());
+    }
 }
 
 Texture::TICEntry KeplerCompute::GetTICEntry(u32 tic_index) const {

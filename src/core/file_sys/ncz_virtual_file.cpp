@@ -884,8 +884,18 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                 const u64 head_skip = virtual_offset_in_nca & 0xFULL;
                 const u64 aligned_off = virtual_offset_in_nca - head_skip;
                 const std::size_t aligned_len = static_cast<std::size_t>(((head_skip + copy_size + 15ULL) & ~0xFULL));
-                std::vector<u8> ctr_buf(aligned_len, 0);
+                thread_local std::vector<u8> ctr_buf;
+                if (ctr_buf.size() < aligned_len) {
+                    ctr_buf.resize(aligned_len);
+                }
+                if (head_skip > 0) {
+                    std::memset(ctr_buf.data(), 0, static_cast<std::size_t>(head_skip));
+                }
                 std::memcpy(ctr_buf.data() + head_skip, data + bytes_read, copy_size);
+                const std::size_t tail_off = static_cast<std::size_t>(head_skip) + copy_size;
+                if (tail_off < aligned_len) {
+                    std::memset(ctr_buf.data() + tail_off, 0, aligned_len - tail_off);
+                }
 
                 u64 ctr_idx = aligned_off >> 4;
                 std::array<u8, 16> iv{};
@@ -897,7 +907,7 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
 
                 Core::Crypto::AESCipher<Core::Crypto::Key128> cipher(xor_key, Core::Crypto::Mode::CTR);
                 cipher.SetIV(iv);
-                cipher.Transcode(ctr_buf.data(), ctr_buf.size(), ctr_buf.data(), Core::Crypto::Op::Decrypt);
+                cipher.Transcode(ctr_buf.data(), aligned_len, ctr_buf.data(), Core::Crypto::Op::Decrypt);
                 std::memcpy(data + bytes_read, ctr_buf.data() + head_skip, copy_size);
             }
         }

@@ -454,6 +454,7 @@ NvResult nvhost_gpu::SubmitGPFIFOImpl(IoctlSubmitGpfifo& params, Tegra::CommandL
             }
             const size_t bytes = static_cast<size_t>(count) * sizeof(u32);
             if (entry.addr == 0 || total_words + count > 0x400000 ||
+                channel_state->memory_manager->queued_maps.Overlaps(entry.addr, bytes) ||
                 !channel_state->memory_manager->GpuToCpuAddress(entry.addr).has_value() ||
                 !channel_state->memory_manager->IsFullyMappedRange(entry.addr, bytes)) {
                 can_snapshot = false;

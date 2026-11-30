@@ -1138,6 +1138,27 @@ bool IsBlockLinearSizeCompatible(const ImageInfo& lhs, const ImageInfo& rhs, u32
     }
 }
 
+bool IsPaddedWidth(const ImageInfo& info, u32 width) noexcept {
+    if (info.type != ImageType::e2D || info.num_samples != 1 || width == 0 ||
+        info.size.width <= width) {
+        return false;
+    }
+    ImageInfo narrow = info;
+    narrow.size.width = width;
+    return IsBlockLinearSizeCompatible(info, narrow, 0, 0, false);
+}
+
+u32 PaddedTargetWidth(const ImageInfo& info, u32 clip_right) noexcept {
+    return IsPaddedWidth(info, clip_right) ? clip_right : info.size.width;
+}
+
+u32 PaddedBlitWidth(const ImageInfo& info, s32 x0, s32 x1) noexcept {
+    if (x0 < 0 || x0 >= x1 || !IsPaddedWidth(info, static_cast<u32>(x1))) {
+        return info.size.width;
+    }
+    return static_cast<u32>(x1);
+}
+
 bool IsBlockLinearSizeCompatibleBPPRelaxed(const ImageInfo& lhs, const ImageInfo& rhs,
                                            u32 lhs_level, u32 rhs_level) noexcept {
     ASSERT(lhs.type != ImageType::Linear);
@@ -1261,7 +1282,15 @@ std::optional<SubresourceBase> FindSubresource(const ImageInfo& candidate, const
     if (!IsBlockLinearSizeCompatible(existing, candidate, base->level, 0, strict_size)) {
         return std::nullopt;
     }
-    // TODO: compare block sizes
+    if (True(options & RelaxedOptions::RequireBlockLayout)) {
+        const LevelInfo existing_layout = MakeLevelInfo(existing);
+        const LevelInfo candidate_layout = MakeLevelInfo(candidate);
+        if (existing.format != candidate.format ||
+            TileShift(existing_layout, base->level) != TileShift(candidate_layout, 0) ||
+            NumGobs(existing_layout, base->level) != NumGobs(candidate_layout, 0)) {
+            return std::nullopt;
+        }
+    }
     return base;
 }
 

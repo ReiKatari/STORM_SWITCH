@@ -23,6 +23,7 @@
 #include "common/settings.h"
 #include "video_core/nx2.h"
 #include "video_core/shader_cache.h"
+#include "video_core/fire_emblem_upscale.h"
 #include "video_core/shader_environment.h"
 #include "video_core/texture_cache/util.h"
 
@@ -136,7 +137,7 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
     return false;
 }
 
-const ShaderInfo* ShaderCache::ComputeShader() try {
+const ShaderInfo* ShaderCache::ComputeShader() {
     const GPUVAddr program_base{kepler_compute->regs.code_loc.Address()};
     const auto& qmd{kepler_compute->launch_description};
     const GPUVAddr shader_addr{program_base + qmd.program_start};
@@ -145,20 +146,86 @@ const ShaderInfo* ShaderCache::ComputeShader() try {
         LOG_ERROR(HW_GPU, "Invalid GPU address for shader {:#016x}", shader_addr);
         return nullptr;
     }
+    const bool native = kepler_compute->IsNativeMode();
+    static const char* const fe_option = std::getenv("EDEN_NX2_FE_SPATIAL_UPSCALE");
+    const u64 current_program_id = Settings::GetCurrentProgramID();
+    if (native) {
+        u64 known_key{};
+        {
+            std::scoped_lock lock{lookup_mutex};
+            if (const auto it = native_compute_keys.find(*cpu_shader_addr);
+                it != native_compute_keys.end()) {
+                known_key = it->second;
+            }
+        }
+        if (known_key != 0) {
+            if (VideoCommon::FireEmblemUpscale::IsPrepass(current_program_id, known_key)) {
+                kepler_compute->CaptureFireEmblemJitter();
+            } else if (VideoCommon::FireEmblemUpscale::UseSpatialStandIn(current_program_id, known_key,
+                                                                        fe_option)) {
+                if (kepler_compute->TryFireEmblemSpatialUpscale()) {
+                    throw VideoCommon::FireEmblemUpscale::DispatchReplaced{};
+                }
+            }
+        }
+    }
     if (const ShaderInfo* const shader = TryGet(*cpu_shader_addr)) {
         return shader;
     }
-    ComputeEnvironment env{*kepler_compute, *gpu_memory, program_base, qmd.program_start};
-    return MakeShaderInfo(env, *cpu_shader_addr);
-} catch (const Shader::Exception& error) {
-    if (!VideoCore::Nx2IsActive() && !Settings::IsCurrentProgramSwitch2()) {
-        throw;
+    if (native && has_failed_native_shaders.load(std::memory_order_relaxed)) {
+        std::scoped_lock lock{lookup_mutex};
+        if (failed_native_shaders.contains(*cpu_shader_addr)) {
+            return nullptr;
+        }
     }
-    static std::atomic<u32> rejected_comp_shaders{0};
-    if (rejected_comp_shaders.fetch_add(1, std::memory_order_relaxed) < 32) {
-        LOG_WARNING(HW_GPU, "Native compute shader skipped: {}", error.what());
+    bool replaced = false;
+    u64 captured_key = 0;
+    const auto on_native_key = [&](u64 key) -> bool {
+        captured_key = key;
+        if (VideoCommon::FireEmblemUpscale::IsPrepass(current_program_id, key)) {
+            kepler_compute->CaptureFireEmblemJitter();
+            return false;
+        }
+        if (VideoCommon::FireEmblemUpscale::UseSpatialStandIn(current_program_id, key, fe_option)) {
+            if (kepler_compute->TryFireEmblemSpatialUpscale()) {
+                replaced = true;
+                return true;
+            }
+        }
+        return false;
+    };
+    try {
+        ComputeEnvironment env{*kepler_compute, *gpu_memory, program_base, qmd.program_start,
+                               native ? on_native_key : std::function<bool(u64)>{}};
+        if (native && captured_key != 0) {
+            std::scoped_lock lock{lookup_mutex};
+            native_compute_keys[*cpu_shader_addr] = captured_key;
+        }
+        if (replaced) {
+            throw VideoCommon::FireEmblemUpscale::DispatchReplaced{};
+        }
+        return MakeShaderInfo(env, *cpu_shader_addr);
+    } catch (const Shader::Exception& error) {
+        if (!native && !VideoCore::Nx2IsActive() && !Settings::IsCurrentProgramSwitch2()) {
+            throw;
+        }
+        if (native) {
+            std::scoped_lock lock{lookup_mutex};
+            if (captured_key != 0) {
+                native_compute_keys[*cpu_shader_addr] = captured_key;
+            }
+            if (!VideoCommon::FireEmblemUpscale::UseSpatialStandIn(current_program_id, captured_key,
+                                                                   fe_option)) {
+                failed_native_shaders.insert(*cpu_shader_addr);
+                has_failed_native_shaders.store(true, std::memory_order_relaxed);
+            }
+        }
+        static std::atomic<u32> rejected_comp_shaders{0};
+        if (rejected_comp_shaders.fetch_add(1, std::memory_order_relaxed) < 32) {
+            LOG_WARNING(HW_GPU, "Native compute shader skipped: {}", error.what());
+        }
+        return nullptr;
     }
-    return nullptr;
 }
 
 void ShaderCache::GetGraphicsEnvironments(GraphicsEnvironments& result,
@@ -222,6 +289,16 @@ void ShaderCache::InvalidatePagesInRegion(VAddr addr, size_t size) {
         }
         if (failed_native_shaders.empty()) {
             has_failed_native_shaders.store(false, std::memory_order_relaxed);
+        }
+    }
+    if (!native_compute_keys.empty()) {
+        std::scoped_lock lock{lookup_mutex};
+        for (auto it = native_compute_keys.begin(); it != native_compute_keys.end();) {
+            if (it->first >= addr && it->first < addr_end) {
+                it = native_compute_keys.erase(it);
+            } else {
+                ++it;
+            }
         }
     }
     const u64 page_end = (addr_end + YUZU_PAGESIZE - 1) >> YUZU_PAGEBITS;
@@ -321,6 +398,7 @@ const ShaderInfo* ShaderCache::MakeShaderInfo(GenericEnvironment& env, VAddr cpu
         info->unique_hash = env.CalculateHash();
         info->size_bytes = env.ReadSizeBytes();
     }
+    info->native_program_key = env.NativeProgramKey();
     const size_t size_bytes{env.SourceSizeBytes() ? env.SourceSizeBytes() : info->size_bytes};
     const ShaderInfo* const result{info.get()};
     Register(std::move(info), cpu_addr, size_bytes);

@@ -152,7 +152,7 @@ void BufferCache<P>::TickFrame() {
         const u64 gc_threshold = vram_gc ? minimum_memory : critical_memory;
         if (buffer_bytes >= gc_threshold) {
             RunGarbageCollector(buffer_bytes >= critical_memory);
-        } else if (vram_gc) {
+        } else if (vram_gc && (frame_tick % 60) == 0) {
             RunGarbageCollector(false, 3600);
         }
 #else
@@ -160,7 +160,7 @@ void BufferCache<P>::TickFrame() {
         if (buffer_bytes >= gc_threshold ||
             (total_used_memory >= critical_memory && buffer_bytes >= minimum_memory)) {
             RunGarbageCollector(total_used_memory >= critical_memory);
-        } else {
+        } else if ((frame_tick % 60) == 0) {
             RunGarbageCollector(false, 3600);
         }
 #endif
@@ -271,7 +271,7 @@ void BufferCache<P>::DownloadAllGpuModified() {
 
 template <class P>
 void BufferCache<P>::InvalidateForLoadState(std::span<const std::pair<DAddr, std::size_t>> sequences) {
-    static constexpr DAddr kMaxTrackableDAddr = 1ULL << 34;
+    static constexpr DAddr kMaxTrackableDAddr = 1ULL << 36;
     for (const auto& [addr, size] : sequences) {
         if (addr == 0 || size == 0 || addr >= kMaxTrackableDAddr) {
             continue;
@@ -902,7 +902,8 @@ bool BufferCache<P>::IsRegionGpuModified(DAddr addr, size_t size) {
 template <class P>
 bool BufferCache<P>::IsRegionRegistered(DAddr addr, size_t size) {
     const DAddr end_addr = addr + size;
-    const u64 page_end = Common::DivCeil(end_addr, CACHING_PAGESIZE);
+    const u64 page_end = (std::min)(Common::DivCeil(end_addr, CACHING_PAGESIZE),
+                                    static_cast<u64>(page_table.size()));
     for (u64 page = addr >> CACHING_PAGEBITS; page < page_end;) {
         const BufferId buffer_id = page_table[page];
         if (!buffer_id) {
@@ -1829,7 +1830,9 @@ typename BufferCache<P>::OverlapResult BufferCache<P>::ResolveOverlaps(DAddr dev
             .has_stream_leap = has_stream_leap,
         };
     }
-    for (; device_addr >> CACHING_PAGEBITS < Common::DivCeil(end, CACHING_PAGESIZE);
+    for (;
+         device_addr >> CACHING_PAGEBITS <
+         (std::min)(Common::DivCeil(end, CACHING_PAGESIZE), static_cast<u64>(page_table.size()));
          device_addr += CACHING_PAGESIZE) {
         const BufferId overlap_id = page_table[device_addr >> CACHING_PAGEBITS];
         if (!overlap_id) {
@@ -1942,9 +1945,10 @@ void BufferCache<P>::ChangeRegister(BufferId buffer_id) {
     }
     const DAddr device_addr_begin = buffer.CpuAddr();
     const DAddr device_addr_end = device_addr_begin + size;
-    const u64 page_begin = device_addr_begin / CACHING_PAGESIZE;
-    const u64 page_end = Common::DivCeil(device_addr_end, CACHING_PAGESIZE);
-    for (u64 page = page_begin; page != page_end; ++page) {
+    const u64 max_pages = static_cast<u64>(page_table.size());
+    const u64 page_begin = (std::min)(device_addr_begin / CACHING_PAGESIZE, max_pages);
+    const u64 page_end = (std::min)(Common::DivCeil(device_addr_end, CACHING_PAGESIZE), max_pages);
+    for (u64 page = page_begin; page < page_end; ++page) {
         if constexpr (insert) {
             page_table[page] = buffer_id;
         } else {

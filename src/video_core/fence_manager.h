@@ -155,7 +155,23 @@ protected:
 
     virtual ~FenceManager() {
         if constexpr (can_async_check) {
-            fence_thread.request_stop();
+            if (fence_thread.joinable()) {
+                LOG_ERROR(HW_GPU, "The fencing thread outlived the derived fence manager's "
+                                  "destructor, which must call StopFenceThread first");
+            }
+        }
+        StopFenceThread();
+    }
+
+    void StopFenceThread() {
+        if constexpr (can_async_check) {
+            if (!fence_thread.joinable()) {
+                return;
+            }
+            {
+                std::scoped_lock lock{guard};
+                fence_thread.request_stop();
+            }
             cv.notify_all();
             fence_thread.join();
         }

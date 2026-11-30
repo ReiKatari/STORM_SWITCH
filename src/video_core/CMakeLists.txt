@@ -51,6 +51,8 @@ add_library(video_core STATIC
     engines/fermi_2d.h
     engines/kepler_compute.cpp
     engines/kepler_compute.h
+    engines/native_upscale.h
+    fire_emblem_upscale.h
     engines/kepler_memory.cpp
     engines/kepler_memory.h
     engines/maxwell_3d.cpp
@@ -194,6 +196,7 @@ add_library(video_core STATIC
     renderer_vulkan/vk_shader_util.h
     renderer_vulkan/vk_staging_buffer_pool.cpp
     renderer_vulkan/vk_staging_buffer_pool.h
+    renderer_vulkan/vk_stream_ring.h
     renderer_vulkan/vk_state_tracker.cpp
     renderer_vulkan/vk_state_tracker.h
     renderer_vulkan/vk_swapchain.cpp

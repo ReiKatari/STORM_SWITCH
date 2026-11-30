@@ -573,7 +573,12 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
         RecreateSwapchain(frame);
     }
 
+    u32 acquire_attempts = 0;
     while (swapchain.AcquireNextImage(!use_present_thread)) {
+        if (++acquire_attempts >= 3) {
+            DrainSkippedFrame(frame);
+            return;
+        }
         RecreateSwapchain(frame);
     }
 

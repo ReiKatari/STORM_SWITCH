@@ -140,6 +140,7 @@ Module::Module(Core::System& system)
     const bool is_nx2_session = Settings::IsCurrentProgramSwitch2();
     Devices::g_nx2_driver = is_nx2_session;
     Tegra::g_nx2_ampere = is_nx2_session;
+    Tegra::g_nx2_program_id.store(is_nx2_session ? system.GetApplicationProcessProgramID() : 0ULL, std::memory_order_relaxed);
     Core::g_nx2_present_count = 0;
     nx2_stub_builder = [this, &system](DeviceFD fd, const std::string& name) {
         auto device = std::make_shared<Devices::nx2_stub_device>(system, name);

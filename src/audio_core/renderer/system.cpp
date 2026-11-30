@@ -47,8 +47,9 @@ u64 System::GetWorkBufferSize(const AudioRendererParameterInternal& params) {
 
     u64 size{0};
 
-    size += Common::AlignUp(params.mixes * sizeof(s32), 0x40);
-    size += params.sub_mixes * MaxEffects * sizeof(s32);
+    size += Common::AlignUp(params.mixes, 0x40) * sizeof(s32);
+    size += (std::max)(params.sub_mixes * MaxEffects, params.effects * (params.sub_mixes + 1)) *
+            sizeof(s32);
     size += (params.sub_mixes + 1) * sizeof(MixInfo);
     size += params.voices * (sizeof(VoiceInfo) + sizeof(VoiceChannelResource) + sizeof(VoiceState));
     size += Common::AlignUp((params.sub_mixes + 1) * sizeof(MixInfo*), 0x10);

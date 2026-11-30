@@ -37,6 +37,7 @@ class GenericEnvironment;
 struct ShaderInfo {
     u64 unique_hash{};
     size_t size_bytes{};
+    u64 native_program_key{};
 };
 
 class ShaderCache : public VideoCommon::ChannelSetupCaches<VideoCommon::ChannelInfo> {
@@ -154,6 +155,7 @@ private:
     std::vector<std::unique_ptr<ShaderInfo>> storage;
     std::vector<Entry*> marked_for_removal;
     ankerl::unordered_dense::set<VAddr> failed_native_shaders;
+    ankerl::unordered_dense::map<VAddr, u64> native_compute_keys;
     std::atomic<bool> has_failed_native_shaders{false};
 };
 

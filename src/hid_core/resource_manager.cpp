@@ -109,6 +109,14 @@ void ResourceManager::Initialize() {
     InitializeConsoleSixAxisSampler();
     InitializeAHidSampler();
 
+    system.CoreTiming().ScheduleLoopingEvent(npad_update_ns, npad_update_ns, npad_update_event);
+    system.CoreTiming().ScheduleLoopingEvent(default_update_ns, default_update_ns,
+                                             default_update_event);
+    system.CoreTiming().ScheduleLoopingEvent(mouse_keyboard_update_ns, mouse_keyboard_update_ns,
+                                             mouse_keyboard_update_event);
+    system.CoreTiming().ScheduleLoopingEvent(motion_update_ns, motion_update_ns,
+                                             motion_update_event);
+
     is_initialized = true;
 }
 
@@ -258,14 +266,6 @@ void ResourceManager::InitializeHidCommonSampler() {
     home_button->SetAppletResource(applet_resource, &shared_mutex);
     sleep_button->SetAppletResource(applet_resource, &shared_mutex);
     capture_button->SetAppletResource(applet_resource, &shared_mutex);
-
-    system.CoreTiming().ScheduleLoopingEvent(npad_update_ns, npad_update_ns, npad_update_event);
-    system.CoreTiming().ScheduleLoopingEvent(default_update_ns, default_update_ns,
-                                             default_update_event);
-    system.CoreTiming().ScheduleLoopingEvent(mouse_keyboard_update_ns, mouse_keyboard_update_ns,
-                                             mouse_keyboard_update_event);
-    system.CoreTiming().ScheduleLoopingEvent(motion_update_ns, motion_update_ns,
-                                             motion_update_event);
 }
 
 void ResourceManager::InitializeTouchScreenSampler() {
@@ -488,32 +488,32 @@ Result ResourceManager::GetTouchScreenFirmwareVersion(Core::HID::FirmwareVersion
 
 void ResourceManager::UpdateControllers(std::chrono::nanoseconds ns_late) {
     auto& core_timing = system.CoreTiming();
-    debug_pad->OnUpdate(core_timing);
-    digitizer->OnUpdate(core_timing);
-    unique_pad->OnUpdate(core_timing);
-    palma->OnUpdate(core_timing);
-    home_button->OnUpdate(core_timing);
-    sleep_button->OnUpdate(core_timing);
-    capture_button->OnUpdate(core_timing);
+    if (debug_pad) debug_pad->OnUpdate(core_timing);
+    if (digitizer) digitizer->OnUpdate(core_timing);
+    if (unique_pad) unique_pad->OnUpdate(core_timing);
+    if (palma) palma->OnUpdate(core_timing);
+    if (home_button) home_button->OnUpdate(core_timing);
+    if (sleep_button) sleep_button->OnUpdate(core_timing);
+    if (capture_button) capture_button->OnUpdate(core_timing);
 }
 
 void ResourceManager::UpdateNpad(std::chrono::nanoseconds ns_late) {
     auto& core_timing = system.CoreTiming();
-    npad->OnUpdate(system.Kernel(), core_timing);
+    if (npad) npad->OnUpdate(system.Kernel(), core_timing);
 }
 
 void ResourceManager::UpdateMouseKeyboard(std::chrono::nanoseconds ns_late) {
     auto& core_timing = system.CoreTiming();
-    mouse->OnUpdate(core_timing);
-    debug_mouse->OnUpdate(core_timing);
-    keyboard->OnUpdate(core_timing);
+    if (mouse) mouse->OnUpdate(core_timing);
+    if (debug_mouse) debug_mouse->OnUpdate(core_timing);
+    if (keyboard) keyboard->OnUpdate(core_timing);
 }
 
 void ResourceManager::UpdateMotion(std::chrono::nanoseconds ns_late) {
     auto& core_timing = system.CoreTiming();
-    six_axis->OnUpdate(core_timing);
-    seven_six_axis->OnUpdate(core_timing);
-    console_six_axis->OnUpdate(core_timing);
+    if (six_axis) six_axis->OnUpdate(core_timing);
+    if (seven_six_axis) seven_six_axis->OnUpdate(core_timing);
+    if (console_six_axis) console_six_axis->OnUpdate(core_timing);
 }
 
 } // namespace Service::HID

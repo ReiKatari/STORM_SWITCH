@@ -7,6 +7,7 @@
 #include <array>
 #include <bit>
 
+#include "common/logging.h"
 #include "common/scratch_buffer.h"
 #include "common/settings.h"
 #include "video_core/host1x/codecs/h264.h"
@@ -23,7 +24,20 @@ H264::H264(Host1x::Host1x& host1x_, const Host1x::NvdecCommon::NvdecRegisters& r
 
 H264::~H264() = default;
 
+bool H264::ValidPictureIndex() const {
+    const u32 pic_idx{static_cast<u32>(current_context.h264_parameter_set.curr_pic_idx.Value())};
+    if (pic_idx < regs.surface_luma_offsets.size()) {
+        return true;
+    }
+    LOG_ERROR(HW_GPU, "H264 picture index {} past {} surfaces", pic_idx,
+              regs.surface_luma_offsets.size());
+    return false;
+}
+
 std::tuple<u64, u64> H264::GetProgressiveOffsets() {
+    if (!ValidPictureIndex()) {
+        return {0, 0};
+    }
     auto pic_idx{current_context.h264_parameter_set.curr_pic_idx};
     auto luma{regs.surface_luma_offsets[pic_idx].Address() +
               current_context.h264_parameter_set.luma_frame_offset.Address()};
@@ -33,6 +47,9 @@ std::tuple<u64, u64> H264::GetProgressiveOffsets() {
 }
 
 std::tuple<u64, u64, u64, u64> H264::GetInterlacedOffsets() {
+    if (!ValidPictureIndex()) {
+        return {0, 0, 0, 0};
+    }
     auto pic_idx{current_context.h264_parameter_set.curr_pic_idx};
     auto luma_top{regs.surface_luma_offsets[pic_idx].Address() +
                   current_context.h264_parameter_set.luma_top_offset.Address()};
