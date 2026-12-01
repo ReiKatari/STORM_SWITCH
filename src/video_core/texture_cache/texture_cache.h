@@ -67,6 +67,7 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
 
     if constexpr (HAS_DEVICE_MEMORY_INFO) {
         const s64 device_local_memory = static_cast<s64>(runtime.GetDeviceLocalMemory());
+        device_local_memory_bytes = static_cast<u64>((std::max)(device_local_memory, s64{0}));
         const s64 min_spacing_expected = device_local_memory - 1_GiB;
         const s64 min_spacing_critical = device_local_memory - 512_MiB;
         const s64 mem_threshold = (std::min)(device_local_memory, TARGET_THRESHOLD);
@@ -141,13 +142,23 @@ template <class P>
 void TextureCache<P>::RunGarbageCollector() {
     const bool is_s2 = Settings::IsCurrentProgramSwitch2();
     if (is_s2) {
+#ifdef __ANDROID__
+        const u64 avail = device_local_memory_bytes > 0 ? device_local_memory_bytes : 4_GiB;
+        expected_memory = std::clamp<u64>((avail * 45) / 100, 1024_MiB, 2048_MiB);
+        critical_memory = std::clamp<u64>((avail * 65) / 100, 1536_MiB, 3072_MiB);
+        minimum_memory = expected_memory / 2;
+#else
         constexpr u64 WonderSwitch2ProgramId = 0x010015100B514000ULL;
         const bool is_wonder_s2 = (Settings::GetCurrentProgramID() & ~0x1FFFULL) == (WonderSwitch2ProgramId & ~0x1FFFULL);
+        const u64 s2_expected = (std::min<u64>)(expected_memory, 6_GiB);
+        const u64 s2_critical = (std::min<u64>)(critical_memory, 10_GiB);
+        const u64 s2_minimum = (std::min<u64>)(minimum_memory, 4_GiB);
         const auto limits = ClampTextureCacheThresholds(
-            {expected_memory, critical_memory, minimum_memory}, is_wonder_s2 || is_s2, 4_GiB);
+            {s2_expected, s2_critical, s2_minimum}, is_wonder_s2 || is_s2, 4_GiB);
         expected_memory = limits.expected;
         critical_memory = limits.critical;
         minimum_memory = limits.minimum;
+#endif
     }
 
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
@@ -180,7 +191,8 @@ void TextureCache<P>::RunGarbageCollector() {
         }
         --num_iterations;
         auto& image = slot_images[image_id];
-        if (True(image.flags & ImageFlagBits::IsDecoding)) {
+        if (True(image.flags & ImageFlagBits::IsDecoding) ||
+            frame_tick < image.last_frame_tick + 4) {
             lru_cache.Touch(image.lru_index, frame_tick);
             return false;
         }
@@ -349,9 +361,11 @@ void TextureCache<P>::TickFrame() {
 #endif
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
     const bool budget_gov = Settings::values.vram_budget_governor.GetValue();
+    const u64 gc_cadence = Settings::IsCurrentProgramSwitch2() ? 15ULL : 60ULL;
     if (used_memory > critical_memory) {
         RunGarbageCollector();
-    } else if ((budget_gov || vram_gc) && used_memory > expected_memory && (frame_tick % 60 == 0)) {
+    } else if ((budget_gov || vram_gc) && used_memory > expected_memory &&
+               (frame_tick % gc_cadence == 0)) {
         RunGarbageCollector();
     }
     sentenced_images.Tick();
@@ -1782,6 +1796,16 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
         runtime.TransitionImageLayout(image);
         return;
     }
+    if (False(image.flags & ImageFlagBits::AcceleratedUpload) &&
+        MapSizeBytes(image) > 64_MiB &&
+        image.info.type != ImageType::Buffer &&
+        image.info.type != ImageType::Linear &&
+        (True(image.flags & ImageFlagBits::Converted) ||
+         image.info.resources.layers > 1 ||
+         image.info.resources.levels > 1)) {
+        UploadLargeImage(image);
+        return;
+    }
     if (True(image.flags & ImageFlagBits::AsynchronousDecode)) {
         QueueAsyncDecode(image, image_id);
         return;
@@ -1831,6 +1855,121 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
     } else {
         const auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, mapped_span));
         image.UploadMemory(staging, copies);
+    }
+}
+
+template <class P>
+void TextureCache<P>::UploadLargeImage(Image& image) {
+    const ImageInfo& info = image.info;
+    const auto level_offsets = CalculateMipLevelOffsets(info);
+    const auto level_sizes = CalculateMipLevelSizes(info);
+    const u32 layer_stride = CalculateLayerStride(info);
+    const bool is_converted = True(image.flags & ImageFlagBits::Converted);
+    const bool is_astc = VideoCore::Surface::IsPixelFormatASTC(info.format);
+    const s32 num_levels = (std::min)(info.resources.levels, static_cast<s32>(MAX_MIP_LEVELS));
+
+    ImageInfo single_layer_info = info;
+    single_layer_info.resources.layers = 1;
+
+    bool any_uploaded = false;
+    u64 uploaded_since_flush = 0;
+
+    for (s32 level = 0; level < num_levels; ++level) {
+        const u64 guest_level_size = level_sizes[level];
+        if (guest_level_size == 0) {
+            continue;
+        }
+        const Extent3D level_size = MipSize(info.size, static_cast<u32>(level));
+        const size_t host_bytes_per_layer =
+            static_cast<size_t>(CalculateSliceUnswizzledSizeBytes(info, level));
+        const size_t out_bytes_per_layer =
+            is_converted ? static_cast<size_t>(CalculateSliceConvertedSizeBytes(info, level))
+                         : host_bytes_per_layer;
+
+        for (s32 layer = 0; layer < info.resources.layers; ++layer) {
+            const GPUVAddr slice_gpu =
+                image.gpu_addr + level_offsets[level] + u64{static_cast<u32>(layer)} * layer_stride;
+            if (Tegra::Nx2SparseUnwritten(slice_gpu, guest_level_size)) {
+                continue;
+            }
+
+            Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead>
+                slice_swizzle(*gpu_memory, slice_gpu, guest_level_size, &swizzle_data_buffer);
+
+            bool all_zero = false;
+            if (is_astc || !is_converted) {
+                const std::span<const u8> raw{slice_swizzle.data(), slice_swizzle.size()};
+                all_zero = true;
+                const size_t qwords = raw.size() / sizeof(u64);
+                for (size_t q = 0; q < qwords; ++q) {
+                    u64 val{};
+                    std::memcpy(&val, raw.data() + q * sizeof(u64), sizeof(u64));
+                    if (val != 0) {
+                        all_zero = false;
+                        break;
+                    }
+                }
+                if (all_zero) {
+                    for (size_t b = qwords * sizeof(u64); b < raw.size(); ++b) {
+                        if (raw[b] != 0) {
+                            all_zero = false;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            auto staging = runtime.UploadStagingBuffer(out_bytes_per_layer);
+            if (staging.mapped_span.size() < out_bytes_per_layer) {
+                LOG_WARNING(HW_GPU,
+                            "StreamUpload staging failed ({} < {} bytes) at level={} layer={}",
+                            staging.mapped_span.size(), out_bytes_per_layer, level, layer);
+                continue;
+            }
+            const std::span<u8> dst_span = staging.mapped_span.subspan(0, out_bytes_per_layer);
+            BufferImageCopy copy{};
+            if (all_zero) {
+                std::memset(dst_span.data(), 0, dst_span.size());
+                copy = is_converted ? BufferImageCopy{
+                                          .buffer_offset = 0,
+                                          .buffer_size = out_bytes_per_layer,
+                                          .buffer_row_length = level_size.width,
+                                          .buffer_image_height = level_size.height,
+                                          .image_subresource =
+                                              {
+                                                  .base_level = level,
+                                                  .base_layer = layer,
+                                                  .num_layers = 1,
+                                              },
+                                          .image_offset = {0, 0, 0},
+                                          .image_extent = level_size,
+                                      }
+                                    : MakeUnswizzledSliceCopy(info, level, layer);
+            } else if (is_converted) {
+                unswizzle_data_buffer.resize_destructive(host_bytes_per_layer);
+                copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, unswizzle_data_buffer);
+                ConvertImage(unswizzle_data_buffer, single_layer_info, dst_span, std::span{&copy, 1});
+                copy.image_subresource.base_layer = layer;
+            } else {
+                copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, dst_span);
+                copy.image_subresource.base_layer = layer;
+            }
+            image.UploadMemory(staging, std::span{&copy, 1});
+            any_uploaded = true;
+            uploaded_since_flush += out_bytes_per_layer;
+
+            if (uploaded_since_flush >= 32_MiB) {
+                runtime.InsertUploadMemoryBarrier();
+                runtime.Finish();
+                uploaded_since_flush = 0;
+            }
+        }
+    }
+
+    if (any_uploaded) {
+        runtime.InsertUploadMemoryBarrier();
+    } else {
+        runtime.TransitionImageLayout(image);
     }
 }
 
@@ -2033,28 +2172,64 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
     if (False(image.flags & ImageFlagBits::Converted)) {
         LOG_WARNING(HW_GPU, "Async decode called on unconverted image");
     }
+    if (True(image.flags & ImageFlagBits::IsDecoding)) {
+        return;
+    }
+
+    const size_t out_size = MapSizeBytes(image);
+    const size_t est_bytes = static_cast<size_t>(image.unswizzled_size_bytes) + out_size;
+#ifdef __ANDROID__
+    constexpr size_t MAX_ASYNC_DECODE_BYTES = 256ULL * 1024 * 1024;
+    constexpr size_t MAX_ASYNC_DECODE_COUNT = 64;
+#else
+    constexpr size_t MAX_ASYNC_DECODE_BYTES = 512ULL * 1024 * 1024;
+    constexpr size_t MAX_ASYNC_DECODE_COUNT = 128;
+#endif
+    if (async_decode_pending_bytes + est_bytes > MAX_ASYNC_DECODE_BYTES ||
+        async_decodes.size() >= MAX_ASYNC_DECODE_COUNT) {
+        // Bound async decode heap pressure on heavy Switch 2 bursts (e.g. MKW World Map)
+        // by decoding overflow textures directly into staging using shared scratch buffers.
+        auto staging = runtime.UploadStagingBuffer(out_size);
+        UploadImageContents(image, staging);
+        runtime.InsertUploadMemoryBarrier();
+        return;
+    }
+
     LOG_DEBUG(HW_GPU, "Queuing async texture decode");
 
     image.flags |= ImageFlagBits::IsDecoding;
     auto decode = std::make_unique<AsyncDecodeContext>();
     auto* decode_ptr = decode.get();
     decode->image_id = image_id;
+    decode->estimated_bytes = est_bytes;
+    async_decode_pending_bytes += est_bytes;
     async_decodes.push_back(std::move(decode));
 
     std::vector<u8> local_unswizzle_data_buffer(image.unswizzled_size_bytes, 0);
     Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead> swizzle_data(*gpu_memory, image.gpu_addr, image.guest_size_bytes, &swizzle_data_buffer);
     auto copies = UnswizzleImage(*gpu_memory, image.gpu_addr, image.info, swizzle_data, local_unswizzle_data_buffer);
-    const size_t out_size = MapSizeBytes(image);
 
     auto func = [out_size, copies, info = image.info,
                  input = std::move(local_unswizzle_data_buffer),
                  async_decode = decode_ptr]() mutable {
+        if (async_decode->cancelled.load(std::memory_order_acquire)) {
+            input = {};
+            std::unique_lock lock{async_decode->mutex};
+            async_decode->complete = true;
+            return;
+        }
         async_decode->decoded_data.resize_destructive(out_size);
         std::span copies_span{copies.data(), copies.size()};
         ConvertImage(input, info, async_decode->decoded_data, copies_span);
+        // Release intermediate unswizzle copy immediately once conversion completes
+        input = {};
 
-        // TODO: Do we need this lock?
         std::unique_lock lock{async_decode->mutex};
+        if (async_decode->cancelled.load(std::memory_order_acquire)) {
+            async_decode->decoded_data = {};
+            async_decode->complete = true;
+            return;
+        }
         async_decode->copies = std::move(copies);
         async_decode->complete = true;
     };
@@ -2077,7 +2252,20 @@ void TextureCache<P>::QueueAsyncUnswizzle(Image& image, ImageId image_id) {
 
 template <class P>
 void TextureCache<P>::TickAsyncDecode() {
+#ifdef __ANDROID__
+    constexpr size_t MAX_UPLOAD_BYTES_PER_TICK = 16ULL * 1024 * 1024;
+#else
+    constexpr size_t MAX_UPLOAD_BYTES_PER_TICK = 32ULL * 1024 * 1024;
+#endif
+    size_t uploaded_bytes = 0;
     bool has_uploads{};
+    auto erase_decode = [this](auto it) {
+        const size_t est = (*it)->estimated_bytes;
+        async_decode_pending_bytes = (async_decode_pending_bytes > est)
+                                         ? (async_decode_pending_bytes - est)
+                                         : 0;
+        return async_decodes.erase(it);
+    };
     auto i = async_decodes.begin();
     while (i != async_decodes.end()) {
         auto* async_decode = i->get();
@@ -2086,14 +2274,39 @@ void TextureCache<P>::TickAsyncDecode() {
             ++i;
             continue;
         }
+        if (async_decode->cancelled.load(std::memory_order_acquire)) {
+            lock.unlock();
+            i = erase_decode(i);
+            continue;
+        }
         Image& image = slot_images[async_decode->image_id];
+        if (False(image.flags & ImageFlagBits::IsDecoding)) {
+            lock.unlock();
+            i = erase_decode(i);
+            continue;
+        }
+        if (has_uploads && uploaded_bytes >= MAX_UPLOAD_BYTES_PER_TICK) {
+            ++i;
+            continue;
+        }
         auto staging = runtime.UploadStagingBuffer(MapSizeBytes(image));
+        if (staging.mapped_span.empty() ||
+            staging.mapped_span.size() < async_decode->decoded_data.size()) {
+            LOG_WARNING(HW_GPU, "Async decode staging allocation insufficient ({} vs {} bytes); skipping image",
+                        staging.mapped_span.size(), async_decode->decoded_data.size());
+            image.flags &= ~ImageFlagBits::IsDecoding;
+            lock.unlock();
+            i = erase_decode(i);
+            continue;
+        }
         std::memcpy(staging.mapped_span.data(), async_decode->decoded_data.data(),
                     async_decode->decoded_data.size());
+        uploaded_bytes += async_decode->decoded_data.size();
         image.UploadMemory(staging, FixSmallVectorADL(async_decode->copies));
         image.flags &= ~ImageFlagBits::IsDecoding;
         has_uploads = true;
-        i = async_decodes.erase(i);
+        lock.unlock();
+        i = erase_decode(i);
     }
     if (has_uploads) {
         runtime.InsertUploadMemoryBarrier();
@@ -3088,6 +3301,14 @@ void TextureCache<P>::UntrackImage(ImageBase& image, ImageId image_id) {
 template <class P>
 void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
     ImageBase& image = slot_images[image_id];
+    if (True(image.flags & ImageFlagBits::IsDecoding)) {
+        for (auto& decode : async_decodes) {
+            if (decode && decode->image_id == image_id) {
+                decode->cancelled.store(true, std::memory_order_release);
+            }
+        }
+        image.flags &= ~ImageFlagBits::IsDecoding;
+    }
     const auto sub_sat = [](u64& value, u64 delta) {
         value = (value > delta) ? (value - delta) : 0ULL;
     };

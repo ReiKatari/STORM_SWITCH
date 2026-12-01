@@ -69,8 +69,10 @@ struct AsyncDecodeContext {
     ImageId image_id;
     Common::ScratchBuffer<u8> decoded_data;
     boost::container::small_vector<BufferImageCopy, 16> copies;
+    size_t estimated_bytes{0};
     std::mutex mutex;
-    std::atomic_bool complete;
+    std::atomic_bool complete{false};
+    std::atomic_bool cancelled{false};
 };
 
 using TextureCacheGPUMap = ankerl::unordered_dense::map<u64, std::vector<ImageId>, Common::IdentityHash<u64>>;
@@ -464,6 +466,8 @@ private:
     void QueueAsyncUnswizzle(Image& image, ImageId image_id);
     void TickAsyncUnswizzle();
 
+    void UploadLargeImage(Image& image);
+
     Runtime& runtime;
 
     Tegra::MaxwellDeviceMemoryManager& device_memory;
@@ -494,6 +498,7 @@ private:
     bool is_rescaling = false;
     u64 total_used_memory = 0;
     u64 image_bytes = 0;
+    u64 device_local_memory_bytes = 0;
     u64 minimum_memory;
     u64 expected_memory;
     u64 critical_memory;
@@ -559,6 +564,7 @@ private:
         "TextureDecoder", {},
         Common::ThreadPlacement::Default};
     std::vector<std::unique_ptr<AsyncDecodeContext>> async_decodes;
+    size_t async_decode_pending_bytes{0};
 
     std::deque<PendingUnswizzle> unswizzle_queue;
     u8 current_unswizzle_frame{};

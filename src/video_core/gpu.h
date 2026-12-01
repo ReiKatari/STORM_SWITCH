@@ -269,6 +269,9 @@ public:
     /// Synchronously invalidates a region directly on the calling (GPU) thread.
     void InvalidateRegionImmediate(DAddr addr, u64 size);
 
+    /// Synchronously flushes query cache writes directly on the calling (GPU) thread.
+    void FlushQueryCacheImmediate(DAddr addr, u64 size);
+
     /// Notify rasterizer that CPU is trying to write this area. It returns true if the area is
     /// sensible, false otherwise, addr and size must be a valid combination
     bool OnCPUWrite(DAddr addr, u64 size);

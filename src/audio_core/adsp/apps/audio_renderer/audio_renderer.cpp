@@ -12,6 +12,7 @@
 #include "audio_core/common/common.h"
 #include "audio_core/sink/sink.h"
 #include "common/logging.h"
+#include "common/settings.h"
 #include "common/thread.h"
 #include "core/core.h"
 #include "core/core_timing.h"
@@ -147,7 +148,11 @@ void AudioRenderer::CreateSinkStreams() {
         std::string name{fmt::format("ADSP_RenderStream-{}", i)};
         streams[i] =
             sink.AcquireSinkStream(system, channels, name, ::AudioCore::Sink::StreamType::Render);
+#ifdef __ANDROID__
+        streams[i]->SetRingSize(Settings::IsCurrentProgramSwitch2() ? 16 : 8);
+#else
         streams[i]->SetRingSize(8);
+#endif
     }
 }
 

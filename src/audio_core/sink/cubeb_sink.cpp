@@ -12,6 +12,7 @@
 #include "common/alignment.h"
 #include "audio_core/sink/sink_stream.h"
 #include "common/logging.h"
+#include "common/settings.h"
 #include "common/scope_exit.h"
 #include "core/core.h"
 
@@ -113,7 +114,13 @@ public:
             minimum_latency = TargetSampleCount * 2;
         }
 
-        minimum_latency = (std::max)(minimum_latency, TargetSampleCount * 2);
+        u32 latency_floor = TargetSampleCount * 2;
+#ifdef __ANDROID__
+        if (Settings::IsCurrentProgramSwitch2()) {
+            latency_floor = (std::max)(latency_floor, 1440U);
+        }
+#endif
+        minimum_latency = (std::max)(minimum_latency, latency_floor);
         // Align latency to integer multiple of TargetSampleCount (240 frames / 5ms) to prevent jitter and underruns
         minimum_latency = Common::AlignUp(minimum_latency, TargetSampleCount);
 

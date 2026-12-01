@@ -422,12 +422,7 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
       use_vulkan_pipeline_cache{Settings::values.use_vulkan_driver_pipeline_cache.GetValue()},
       workers(GetTotalPipelineWorkers(device),
               "VkPipelineBuilder", {},
-#ifdef __ANDROID__
-              Common::ThreadPlacement::Background
-#else
-              Common::ThreadPlacement::Default
-#endif
-              ),
+              Common::ThreadPlacement::Default),
       serialization_thread(1, "VkPipelineSerialization", {},
                            Common::ThreadPlacement::Background) {
     const auto& float_control{device.FloatControlProperties()};
@@ -625,10 +620,11 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
         dynamic_features.has_extended_dynamic_state_3_enables &&
         device.SupportsDynamicState3LineStippleEnable();
 
-    // VIDS: Independent toggle (not affected by dyna_state levels)
+    // VIDS: Independent toggle (not affected by dyna_state levels), auto-enabled for Switch 2
     dynamic_features.has_dynamic_vertex_input =
         device.IsExtVertexInputDynamicStateSupported() &&
-        Settings::values.vertex_input_dynamic_state.GetValue();
+        (Settings::values.vertex_input_dynamic_state.GetValue() ||
+         Settings::IsCurrentProgramSwitch2());
 
     dynamic_features.has_provoking_vertex = device.IsExtProvokingVertexSupported();
     dynamic_features.has_provoking_vertex_first_mode =
@@ -791,7 +787,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         tag.write(reinterpret_cast<const char*>(current_uuid.data()), current_uuid.size());
     }
     if ((title_id >> 52) == 0x040ULL) {
-        constexpr u32 CURRENT_NX2_CACHE_VER = 3;
+        constexpr u32 CURRENT_NX2_CACHE_VER = 4;
         const auto nx2_ver_file = base_dir / "nx2_cache.ver";
         u32 saved_nx2_ver{};
         if (std::ifstream nf{nx2_ver_file, std::ios::binary}) {
@@ -1050,7 +1046,7 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
     if (pipeline->IsBuilt()) {
         return pipeline;
     }
-    if (!use_asynchronous_shaders || maxwell3d->GetNativeMacroEngine().native_turing) {
+    if (!use_asynchronous_shaders) {
         return pipeline;
     }
     // Draws into small off-screen targets often build something used for a long time (lookup

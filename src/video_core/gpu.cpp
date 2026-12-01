@@ -666,6 +666,12 @@ void GPU::InvalidateRegionImmediate(DAddr addr, u64 size) {
     }
 }
 
+void GPU::FlushQueryCacheImmediate(DAddr addr, u64 size) {
+    if (impl->renderer && impl->renderer->ReadRasterizer()) {
+        impl->renderer->ReadRasterizer()->FlushRegion(addr, size, VideoCommon::CacheType::QueryCache);
+    }
+}
+
 bool GPU::OnCPUWrite(DAddr addr, u64 size) {
     return impl->OnCPUWrite(addr, size);
 }

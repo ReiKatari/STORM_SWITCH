@@ -39,6 +39,10 @@ struct OverlapResult {
 
 [[nodiscard]] u64 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept;
 
+[[nodiscard]] u64 CalculateSliceUnswizzledSizeBytes(const ImageInfo& info, s32 level) noexcept;
+
+[[nodiscard]] u64 CalculateSliceConvertedSizeBytes(const ImageInfo& info, s32 level) noexcept;
+
 [[nodiscard]] u32 CalculateLayerStride(const ImageInfo& info) noexcept;
 
 [[nodiscard]] u32 CalculateLayerSize(const ImageInfo& info) noexcept;
@@ -71,6 +75,13 @@ struct OverlapResult {
 [[nodiscard]] boost::container::small_vector<BufferImageCopy, 16> UnswizzleImage(
     Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr, const ImageInfo& info,
     std::span<const u8> input, std::span<u8> output);
+
+[[nodiscard]] BufferImageCopy MakeUnswizzledSliceCopy(const ImageInfo& info, s32 level,
+                                                     s32 layer) noexcept;
+
+[[nodiscard]] BufferImageCopy UnswizzleSlice(const Tegra::MemoryManager& gpu_memory,
+                                             const ImageInfo& info, s32 level,
+                                             std::span<const u8> src, std::span<u8> dst);
 
 void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
                   std::span<BufferImageCopy> copies);

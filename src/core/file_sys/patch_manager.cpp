@@ -60,6 +60,47 @@ std::unordered_map<u64, CachedParsedControl> s_parsed_control_cache;
 std::mutex s_main_build_id_mutex;
 std::unordered_map<u64, std::string> s_loaded_main_build_ids;
 std::unordered_map<u64, std::unordered_set<std::string>> s_skipped_mismatched_program_mods;
+std::unordered_map<u64, std::vector<VirtualFile>> s_embedded_exefs_patches;
+
+std::vector<VirtualFile> CollectEmbeddedExeFSPatches(u64 title_id, const std::string& build_id) {
+    const u64 base_tid = title_id & ~0x1FFFULL;
+    std::vector<VirtualFile> candidates;
+    {
+        std::scoped_lock lock{s_main_build_id_mutex};
+        if (const auto it = s_embedded_exefs_patches.find(base_tid);
+            it != s_embedded_exefs_patches.end()) {
+            candidates = it->second;
+        }
+    }
+    if (candidates.empty()) {
+        return {};
+    }
+    const auto nso_build_id = fmt::format("{:0<64}", build_id);
+    std::vector<VirtualFile> matched;
+    for (const auto& file : candidates) {
+        if (!file) {
+            continue;
+        }
+        const auto ext = Common::ToLower(file->GetExtension());
+        if (ext == "ips") {
+            const auto name = file->GetName();
+            const auto this_build_id = fmt::format("{:0<64}", name.substr(0, name.find('.')));
+            if (Common::ToUpper(nso_build_id) == Common::ToUpper(this_build_id)) {
+                matched.push_back(file);
+            }
+        } else if (ext == "pchtxt") {
+            IPSwitchCompiler compiler{file};
+            if (!compiler.IsValid()) {
+                continue;
+            }
+            const auto this_build_id = Common::HexToString(compiler.GetBuildID());
+            if (Common::ToUpper(nso_build_id) == Common::ToUpper(this_build_id)) {
+                matched.push_back(file);
+            }
+        }
+    }
+    return matched;
+}
 
 constexpr u32 SINGLE_BYTE_MODULUS = 0x100;
 
@@ -322,14 +363,16 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
     const auto update_tid = GetUpdateTitleID(title_id);
 
     if (content_union) {
-        // First, check ExternalContentProvider
-        const auto* external_provider = content_union->GetExternalProvider();
-        if (external_provider) {
-            const auto update_versions = external_provider->ListUpdateVersions(update_tid);
+        // First, check FrontendManual (NSZ/XCI container explicitly booted by the user)
+        // so standalone (1G+1U+1M) containers override any library Update/base entries.
+        const auto* manual_provider = static_cast<const ManualContentProvider*>(
+            content_union->GetSlotProvider(ContentProviderUnionSlot::FrontendManual));
+        if (manual_provider) {
+            const auto manual_update_versions = manual_provider->ListUpdateVersions(update_tid);
 
-            if (!update_versions.empty()) {
-                checked_external = true;
-                for (const auto& update_entry : update_versions) {
+            if (!manual_update_versions.empty()) {
+                checked_manual = true;
+                for (const auto& update_entry : manual_update_versions) {
                     if (!IsVersionedExternalUpdateDisabled(disabled, update_entry.version)) {
                         update_disabled = false;
                         enabled_version = update_entry.version;
@@ -339,16 +382,15 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
             }
         }
 
-        // Also check ManualContentProvider (for Android)
-        if (!checked_external) {
-            const auto* manual_provider = static_cast<const ManualContentProvider*>(
-                content_union->GetSlotProvider(ContentProviderUnionSlot::FrontendManual));
-            if (manual_provider) {
-                const auto manual_update_versions = manual_provider->ListUpdateVersions(update_tid);
+        // Fall back to ExternalContentProvider when the booted container did not register an update
+        if (!checked_manual) {
+            const auto* external_provider = content_union->GetExternalProvider();
+            if (external_provider) {
+                const auto update_versions = external_provider->ListUpdateVersions(update_tid);
 
-                if (!manual_update_versions.empty()) {
-                    checked_manual = true;
-                    for (const auto& update_entry : manual_update_versions) {
+                if (!update_versions.empty()) {
+                    checked_external = true;
+                    for (const auto& update_entry : update_versions) {
                         if (!IsVersionedExternalUpdateDisabled(disabled, update_entry.version)) {
                             update_disabled = false;
                             enabled_version = update_entry.version;
@@ -405,22 +447,21 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
     auto base_nca = content_provider.GetEntry(title_id, ContentRecordType::Program);
     std::unique_ptr<NCA> update = nullptr;
 
-    // If we have a specific enabled version from external provider, use it
+    // If we have a specific enabled version from manual or external provider, prefer FrontendManual first
     if (enabled_version.has_value() && content_union) {
-        const auto* external_provider = content_union->GetExternalProvider();
-        if (external_provider) {
-            auto file = external_provider->GetEntryForVersion(update_tid, ContentRecordType::Program, *enabled_version);
+        const auto* manual_provider = static_cast<const ManualContentProvider*>(
+            content_union->GetSlotProvider(ContentProviderUnionSlot::FrontendManual));
+        if (manual_provider) {
+            auto file = manual_provider->GetEntryForVersion(update_tid, ContentRecordType::Program, *enabled_version);
             if (file != nullptr) {
                 update = std::make_unique<NCA>(file, base_nca.get());
             }
         }
 
-        // Also try ManualContentProvider
         if (update == nullptr) {
-            const auto* manual_provider = static_cast<const ManualContentProvider*>(
-                content_union->GetSlotProvider(ContentProviderUnionSlot::FrontendManual));
-            if (manual_provider) {
-                auto file = manual_provider->GetEntryForVersion(update_tid, ContentRecordType::Program, *enabled_version);
+            const auto* external_provider = content_union->GetExternalProvider();
+            if (external_provider) {
+                auto file = external_provider->GetEntryForVersion(update_tid, ContentRecordType::Program, *enabled_version);
                 if (file != nullptr) {
                     update = std::make_unique<NCA>(file, base_nca.get());
                 }
@@ -469,49 +510,71 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
     const auto sdmc_load_dir = fs_controller.GetSDMCModificationLoadRoot(title_id);
     const bool has_load_mods = load_dir != nullptr && (!load_dir->GetFiles().empty() || !load_dir->GetSubdirectories().empty());
     const bool has_sdmc_mods = sdmc_load_dir != nullptr && (!sdmc_load_dir->GetFiles().empty() || !sdmc_load_dir->GetSubdirectories().empty());
-    if (!has_load_mods && !has_sdmc_mods) {
-        return exefs;
-    }
+    if (has_load_mods || has_sdmc_mods) {
+        std::vector<VirtualDir> patch_dirs;
+        if (sdmc_load_dir != nullptr) {
+            patch_dirs.push_back(sdmc_load_dir);
+        }
+        if (load_dir != nullptr) {
+            const auto load_patch_dirs = load_dir->GetSubdirectories();
+            patch_dirs.insert(patch_dirs.end(), load_patch_dirs.begin(), load_patch_dirs.end());
+        }
 
-    std::vector<VirtualDir> patch_dirs;
-    if (sdmc_load_dir != nullptr) {
-        patch_dirs.push_back(sdmc_load_dir);
-    }
-    if (load_dir != nullptr) {
-        const auto load_patch_dirs = load_dir->GetSubdirectories();
-        patch_dirs.insert(patch_dirs.end(), load_patch_dirs.begin(), load_patch_dirs.end());
-    }
+        SortPatchDirsByPriority(patch_dirs, load_dir);
 
-    SortPatchDirsByPriority(patch_dirs, load_dir);
+        std::vector<VirtualDir> layers;
+        layers.reserve(patch_dirs.size() + 1);
+        for (const auto& subdir : patch_dirs) {
+            if (std::find(disabled.begin(), disabled.end(), subdir->GetName()) != disabled.end())
+                continue;
 
-    std::vector<VirtualDir> layers;
-    layers.reserve(patch_dirs.size() + 1);
-    for (const auto& subdir : patch_dirs) {
-        if (std::find(disabled.begin(), disabled.end(), subdir->GetName()) != disabled.end())
-            continue;
-
-        auto exefs_dir = FindSubdirectoryCaseless(subdir, "exefs");
-        if (exefs_dir != nullptr) {
-            bool has_exefs_replacement = false;
-            for (const auto& file : exefs_dir->GetFiles()) {
-                if (std::find(EXEFS_FILE_NAMES.begin(), EXEFS_FILE_NAMES.end(),
-                              file->GetName()) != EXEFS_FILE_NAMES.end()) {
-                    has_exefs_replacement = true;
-                    break;
+            auto exefs_dir = FindSubdirectoryCaseless(subdir, "exefs");
+            if (exefs_dir != nullptr) {
+                bool has_exefs_replacement = false;
+                for (const auto& file : exefs_dir->GetFiles()) {
+                    if (std::find(EXEFS_FILE_NAMES.begin(), EXEFS_FILE_NAMES.end(),
+                                  file->GetName()) != EXEFS_FILE_NAMES.end()) {
+                        has_exefs_replacement = true;
+                        break;
+                    }
+                }
+                if (has_exefs_replacement) {
+                    layers.push_back(std::move(exefs_dir));
                 }
             }
-            if (has_exefs_replacement) {
-                layers.push_back(std::move(exefs_dir));
+        }
+        if (!layers.empty()) {
+            layers.push_back(exefs);
+
+            auto layered = LayeredVfsDirectory::MakeLayeredDirectory(std::move(layers));
+            if (layered != nullptr) {
+                LOG_INFO(Loader, "    ExeFS: LayeredExeFS patches applied successfully");
+                exefs = std::move(layered);
             }
         }
     }
-    if (!layers.empty()) {
-        layers.push_back(exefs);
 
-        auto layered = LayeredVfsDirectory::MakeLayeredDirectory(std::move(layers));
-        if (layered != nullptr) {
-            LOG_INFO(Loader, "    ExeFS: LayeredExeFS patches applied successfully");
-            exefs = std::move(layered);
+    std::vector<VirtualFile> embedded_patches;
+    if (exefs != nullptr) {
+        for (const auto& file : exefs->GetFiles()) {
+            if (!file) {
+                continue;
+            }
+            const auto ext = Common::ToLower(file->GetExtension());
+            if (ext == "ips" || ext == "pchtxt") {
+                embedded_patches.push_back(file);
+            }
+        }
+    }
+    {
+        std::scoped_lock lock{s_main_build_id_mutex};
+        const u64 base_tid = title_id & ~0x1FFFULL;
+        if (embedded_patches.empty()) {
+            s_embedded_exefs_patches.erase(base_tid);
+        } else {
+            LOG_INFO(Loader, "    ExeFS: Found {} embedded NSO patch file(s) for {:016X}",
+                     embedded_patches.size(), base_tid);
+            s_embedded_exefs_patches[base_tid] = std::move(embedded_patches);
         }
     }
 
@@ -640,30 +703,49 @@ std::vector<u8> PatchManager::PatchNSO(const std::vector<u8>& nso, const std::st
     LOG_INFO(Loader, "Patching NSO for name={}, build_id={}", name, build_id);
 
     auto out = nso;
+    auto patches = CollectEmbeddedExeFSPatches(title_id, build_id);
     const auto patch_dirs = GetPatchDirs();
-
     if (!patch_dirs.empty()) {
-        const auto patches = CollectPatches(patch_dirs, build_id);
+        const auto ext_patches = CollectPatches(patch_dirs, build_id);
+        patches.insert(patches.end(), ext_patches.begin(), ext_patches.end());
+    } else if (patches.empty()) {
+        LOG_DEBUG(Loader, "No mod directories found for title_id={:016X}", title_id);
+    }
 
-        for (const auto& patch_file : patches) {
-            const auto ext = Common::ToLower(patch_file->GetExtension());
-            if (ext == "ips") {
-                LOG_INFO(Loader, "    - Applying IPS patch from mod \"{}\"",
-                         patch_file->GetContainingDirectory()->GetParentDirectory()->GetName());
-                const auto patched = PatchIPS(std::make_shared<VectorVfsFile>(out), patch_file);
-                if (patched != nullptr)
-                    out = patched->ReadAllBytes();
-            } else if (ext == "pchtxt") {
-                LOG_INFO(Loader, "    - Applying IPSwitch patch from mod \"{}\"",
-                         patch_file->GetContainingDirectory()->GetParentDirectory()->GetName());
-                const IPSwitchCompiler compiler{patch_file};
-                const auto patched = compiler.Apply(std::make_shared<VectorVfsFile>(out));
-                if (patched != nullptr)
-                    out = patched->ReadAllBytes();
+    const auto mod_source_name = [](const VirtualFile& patch_file) -> std::string {
+        const auto dir = patch_file ? patch_file->GetContainingDirectory() : nullptr;
+        const auto parent = dir ? dir->GetParentDirectory() : nullptr;
+        return parent ? parent->GetName() : "Embedded ExeFS";
+    };
+    std::vector<std::vector<u8>> seen_patch_blobs;
+    for (const auto& patch_file : patches) {
+        if (!patch_file) {
+            continue;
+        }
+        auto blob = patch_file->ReadAllBytes();
+        if (std::find(seen_patch_blobs.begin(), seen_patch_blobs.end(), blob) !=
+            seen_patch_blobs.end()) {
+            continue;
+        }
+        seen_patch_blobs.push_back(std::move(blob));
+
+        const auto ext = Common::ToLower(patch_file->GetExtension());
+        if (ext == "ips") {
+            LOG_INFO(Loader, "    - Applying IPS patch from mod \"{}\"",
+                     mod_source_name(patch_file));
+            const auto patched = PatchIPS(std::make_shared<VectorVfsFile>(out), patch_file);
+            if (patched != nullptr) {
+                out = patched->ReadAllBytes();
+            }
+        } else if (ext == "pchtxt") {
+            LOG_INFO(Loader, "    - Applying IPSwitch patch from mod \"{}\"",
+                     mod_source_name(patch_file));
+            const IPSwitchCompiler compiler{patch_file};
+            const auto patched = compiler.Apply(std::make_shared<VectorVfsFile>(out));
+            if (patched != nullptr) {
+                out = patched->ReadAllBytes();
             }
         }
-    } else {
-        LOG_DEBUG(Loader, "No mod directories found for title_id={:016X}", title_id);
     }
 
 
@@ -752,12 +834,17 @@ bool PatchManager::HasNSOPatch(const BuildID& build_id_, std::string_view name) 
         }
     }
 
+    const auto build_id_raw = Common::HexToString(build_id_);
+    const auto build_id = build_id_raw.substr(0, build_id_raw.find_last_not_of('0') + 1);
+
+    if (!CollectEmbeddedExeFSPatches(title_id, build_id).empty()) {
+        LOG_INFO(Loader, "Found embedded ExeFS NSO patch for build_id={}, name={}", build_id, name);
+        return true;
+    }
+
     if (!has_load_mods && !has_sdmc_mods) {
         return false;
     }
-
-    const auto build_id_raw = Common::HexToString(build_id_);
-    const auto build_id = build_id_raw.substr(0, build_id_raw.find_last_not_of('0') + 1);
 
     LOG_INFO(Loader, "Querying NSO patch existence for build_id={}, name={}", build_id, name);
 
@@ -1895,6 +1982,7 @@ void PatchManager::ClearControlCache() {
         std::scoped_lock lock{s_main_build_id_mutex};
         s_loaded_main_build_ids.clear();
         s_skipped_mismatched_program_mods.clear();
+        s_embedded_exefs_patches.clear();
     }
 }
 

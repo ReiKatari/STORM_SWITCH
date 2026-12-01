@@ -133,6 +133,13 @@ void StagingBufferPool::TickFrame() {
     ReleaseCache(MemoryUsage::Upload);
     ReleaseCache(MemoryUsage::Download);
 
+    // Reclaim large (> 4 MiB) completed host staging buffers every frame instead of waiting
+    // 32 frames, preventing burst uploads from pinning gigabytes of RAM.
+    for (size_t i = 23; i < NUM_LEVELS; ++i) {
+        ReleaseLevel(upload_cache, i, true, false);
+        ReleaseLevel(download_cache, i, true, false);
+    }
+
     // Trim idle buffers periodically across all levels to prevent unbounded growth
     if (current_delete_level == 0) {
         TrimUnusedBuffers();
@@ -195,11 +202,12 @@ std::optional<StagingBufferRef> StagingBufferPool::TryGetReservedBuffer(size_t s
 }
 
 StagingBufferRef StagingBufferPool::CreateStagingBuffer(size_t size, MemoryUsage usage, bool deferred) {
-    auto const log2_size = Common::Log2Ceil<u32>(u32(size));
-    if (log2_size >= NUM_LEVELS) {
+    auto const log2_size_64 = Common::Log2Ceil<u64>(static_cast<u64>((std::max<size_t>)(size, 1)));
+    if (log2_size_64 >= NUM_LEVELS) {
         LOG_ERROR(Render_Vulkan, "Requested staging buffer size exceeds max levels: {}", size);
         return StagingBufferRef{};
     }
+    auto const log2_size = static_cast<u32>(log2_size_64);
     VkBufferCreateInfo buffer_ci = {
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .pNext = nullptr,

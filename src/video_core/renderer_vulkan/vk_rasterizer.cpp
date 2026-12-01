@@ -1531,18 +1531,18 @@ void RasterizerVulkan::LoadDiskResources(u64 title_id, std::stop_token stop_load
 void RasterizerVulkan::FlushWork() {
     VideoCommon::Nx2Profile::Scope flush_scope{VideoCommon::Nx2Profile::Zone::FlushWork};
 #ifdef __ANDROID__
-    static constexpr u32 DRAWS_TO_DISPATCH = 1024;
-    static constexpr u32 CHECK_MASK = 7;
+    const bool is_s2 = Settings::IsCurrentProgramSwitch2();
+    const u32 draws_to_dispatch = is_s2 ? 2048U : 1024U;
+    const u32 check_mask = is_s2 ? 15U : 7U;
 #else
-    static constexpr u32 DRAWS_TO_DISPATCH = 4096;
-    static constexpr u32 CHECK_MASK = 63;
+    static constexpr u32 draws_to_dispatch = 4096U;
+    static constexpr u32 check_mask = 63U;
 #endif // __ANDROID__
 
-    static_assert(DRAWS_TO_DISPATCH % (CHECK_MASK + 1) == 0);
-    if ((++draw_counter & CHECK_MASK) != CHECK_MASK) {
+    if ((++draw_counter & check_mask) != check_mask) {
         return;
     }
-    if (draw_counter < DRAWS_TO_DISPATCH) {
+    if (draw_counter < draws_to_dispatch) {
         scheduler.DispatchWork();
         return;
     }
@@ -2522,12 +2522,16 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
         if (attribute.constant || binding >= max_bindings) {
             continue;
         }
+        const VkFormat fmt = MaxwellToVK::VertexFormat(device, attribute.type, attribute.size);
+        if (fmt == VK_FORMAT_UNDEFINED) {
+            continue;
+        }
         attributes.push_back({
             .sType = VK_STRUCTURE_TYPE_VERTEX_INPUT_ATTRIBUTE_DESCRIPTION_2_EXT,
             .pNext = nullptr,
             .location = index,
             .binding = binding,
-            .format = MaxwellToVK::VertexFormat(device, attribute.type, attribute.size),
+            .format = fmt,
             .offset = attribute.offset,
         });
     }
@@ -2541,7 +2545,7 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
             .binding = binding,
             .stride = input_binding.stride,
             .inputRate = is_instanced ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX,
-            .divisor = is_instanced ? input_binding.frequency : 1,
+            .divisor = is_instanced ? (std::max<u32>)(1u, input_binding.frequency) : 1u,
         });
     }
 

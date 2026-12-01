@@ -915,8 +915,11 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         break;
     }
 
-    // VK_EXT_vertex_input_dynamic_state - broken on Adreno 5xx/6xx/8xx/X1, Qualcomm proprietary, Mali, Xclipse, PowerVR
-    if (!Settings::values.vertex_input_dynamic_state.GetValue() || is_adreno_5xx || is_adreno_6xx || is_adreno_8xx || is_adreno_x1 || is_qualcomm || is_mali || is_xclipse || is_powervr) {
+    // VK_EXT_vertex_input_dynamic_state - auto-enable for Switch 2 on supported GPUs, broken on Adreno 5xx/6xx/8xx/X1, Qualcomm proprietary, Mali, Xclipse, PowerVR
+    const bool enable_vids =
+        Settings::values.vertex_input_dynamic_state.GetValue() ||
+        Settings::IsCurrentProgramSwitch2();
+    if (!enable_vids || is_adreno_5xx || is_adreno_6xx || is_adreno_8xx || is_adreno_x1 || is_qualcomm || is_mali || is_xclipse || is_powervr) {
         RemoveExtensionFeature(extensions.vertex_input_dynamic_state, features.vertex_input_dynamic_state, VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
     }
 
@@ -1651,14 +1654,16 @@ bool Device::GetSuitability(bool requires_swapchain) {
         features.extended_dynamic_state3.extendedDynamicState3ColorBlendEquation = false;
     }
 
-    // Disable VertexInputDynamicState on Intel (< 27.20.100.0), all NVIDIA Windows drivers, Qualcomm, Mali, Xclipse, PowerVR
+    // Disable VertexInputDynamicState on Intel (< 27.20.100.0), old NVIDIA (< 550), Qualcomm, Mali, Xclipse, PowerVR
     if (extensions.vertex_input_dynamic_state) {
         bool is_broken = false;
         if (driver_id == VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS) {
             const u32 version = (properties.properties.driverVersion << 3) >> 3;
             is_broken = version < VK_MAKE_API_VERSION(0, 27, 20, 100);
-        } else if (driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY ||
-                   is_qualcomm_suit || is_xclipse_suit || is_mali_suitability || is_powervr_suit) {
+        } else if (driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY) {
+            const u32 major_ver = properties.properties.driverVersion >> 22;
+            is_broken = major_ver < 550;
+        } else if (is_qualcomm_suit || is_xclipse_suit || is_mali_suitability || is_powervr_suit) {
             is_broken = true;
         }
         if (is_broken) {

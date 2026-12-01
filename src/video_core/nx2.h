@@ -342,7 +342,7 @@ inline void Nx2SparseMarkWritten(u64 gpu_address, u64 size) {
     }
 }
 
-/// True when [gpu_address, +size) lies in one sparse region and none of it has been written.
+/// True when [gpu_address, +size) is covered by contiguous sparse regions and none of it has been written.
 inline bool Nx2SparseUnwritten(u64 gpu_address, u64 size) {
     if (!VideoCore::Nx2IsActive() || size == 0 || gpu_address + size <= g_nx2_sparse_low.load(std::memory_order_relaxed) ||
         gpu_address >= g_nx2_sparse_high.load(std::memory_order_relaxed)) [[likely]] {
@@ -354,15 +354,27 @@ inline bool Nx2SparseUnwritten(u64 gpu_address, u64 size) {
         return false;
     }
     --it;
-    const auto& [start, region] = *it;
-    if (gpu_address + size > start + region.size) {
-        return false;
-    }
-    const u64 last = (gpu_address + size - 1 - start) / region.block_size;
-    for (u64 block = (gpu_address - start) / region.block_size; block <= last; ++block) {
-        if (region.written[block]) {
+    u64 cursor = gpu_address;
+    const u64 range_end = gpu_address + size;
+    while (cursor < range_end) {
+        if (it == g_nx2_sparse_state.end()) {
             return false;
         }
+        const auto& [start, region] = *it;
+        const u64 region_end = start + region.size;
+        if (start > cursor || region_end <= cursor) {
+            return false;
+        }
+        const u64 slice_end = (std::min)(range_end, region_end);
+        const u64 first = (cursor - start) / region.block_size;
+        const u64 last = (slice_end - 1 - start) / region.block_size;
+        for (u64 block = first; block <= last; ++block) {
+            if (region.written[block]) {
+                return false;
+            }
+        }
+        cursor = slice_end;
+        ++it;
     }
     return true;
 }

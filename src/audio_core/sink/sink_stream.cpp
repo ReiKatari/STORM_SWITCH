@@ -190,8 +190,13 @@ void SinkStream::ProcessAudioOutAndRender(std::span<s16> output_buffer, std::siz
 
             if (!queue.TryPop(playing_buffer)) {
                 lk.unlock();
-                for (size_t i = frames_written; i < num_frames; i++)
+                // Fade held last_frame gently toward zero during underrun to avoid clicks/DC buzz.
+                for (size_t i = frames_written; i < num_frames; i++) {
                     std::memcpy(&output_buffer[i * frame_size], last_frame.data(), frame_size_bytes);
+                    for (u32 ch = 0; ch < frame_size; ++ch) {
+                        last_frame[ch] = static_cast<s16>((static_cast<s32>(last_frame[ch]) * 7) / 8);
+                    }
+                }
                 frames_written = num_frames;
                 continue;
             }

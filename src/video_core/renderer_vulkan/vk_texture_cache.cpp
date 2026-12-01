@@ -1420,6 +1420,16 @@ bool TextureCacheRuntime::TemporalUpscale(Framebuffer* dst_framebuffer, ImageVie
                                       dst_region, jitter, motion_scale,
                                       (!use_history || reset) ? 1.0f : current_weight);
     if (!use_history) {
+        scheduler.RequestOutsideRenderPassOperationContext();
+        scheduler.Record([output, output_layers, barrier](vk::CommandBuffer cmdbuf) {
+            const VkImageMemoryBarrier after = barrier(
+                output, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                    VK_ACCESS_TRANSFER_READ_BIT,
+                VK_IMAGE_LAYOUT_GENERAL, output_layers);
+            cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                                   VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, {}, {}, after);
+        });
         return true;
     }
     scheduler.RequestOutsideRenderPassOperationContext();
@@ -2126,6 +2136,8 @@ Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu
         case Settings::AstcDecodeMode::Gpu:
             if (WillUseAcceleratedAstcDecode(runtime->device, info)) {
                 flags |= VideoCommon::ImageFlagBits::AcceleratedUpload;
+            } else if (info.size.depth == 1) {
+                flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
             }
             break;
         case Settings::AstcDecodeMode::Hybrid: {

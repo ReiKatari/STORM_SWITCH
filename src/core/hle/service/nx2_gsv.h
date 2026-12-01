@@ -809,6 +809,8 @@ private:
                 region = m_gpu_only_regions.erase(region);
             }
         }
+        m_reserve_exhausted = false;
+        m_reserve_cv.notify_all();
     }
 
     // Returns the pages of destroyed regions the GPU thread is done with to the kernel.
@@ -2635,7 +2637,6 @@ private:
                                         payload->data() + layout.chroma_offset, chroma_size);
                 invalidate_gpu_range(address + layout.chroma_offset, chroma_size);
             }
-            gpu_ref.InvalidateGPUCache();
         });
         gpu.WaitForSyncOperation(fence);
         return {width, height};

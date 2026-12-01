@@ -290,6 +290,7 @@ private:
     GPUVAddr dlss_motion_color{};
     std::array<f32, 2> dlss_jitter{};
     VideoCommon::FireEmblemUpscale::FrameJitter fe_upscale_jitter;
+    std::optional<VideoCommon::FireEmblemUpscale::JitterSample> fe_last_frame_jitter;
     std::unordered_map<GPUVAddr, bool> decodes_srgb;
     std::unordered_map<GPUVAddr, std::pair<u64, bool>> rejected_native_compute;
     std::unordered_set<GPUVAddr> fe_prepass_programs;

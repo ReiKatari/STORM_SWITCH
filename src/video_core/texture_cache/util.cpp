@@ -640,6 +640,36 @@ u64 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
            ConvertedBytesPerBlock(info.format);
 }
 
+u64 CalculateSliceUnswizzledSizeBytes(const ImageInfo& info, s32 level) noexcept {
+    if (info.type == ImageType::Buffer) {
+        return u64{info.size.width} * BytesPerBlock(info.format);
+    }
+    const Extent2D tile_size = DefaultBlockSize(info.format);
+    const Extent3D level_size = AdjustMipSize(info.size, level);
+    return u64{NumBlocks(level_size, tile_size)} * BytesPerBlock(info.format);
+}
+
+u64 CalculateSliceConvertedSizeBytes(const ImageInfo& info, s32 level) noexcept {
+    if (info.type == ImageType::Buffer) {
+        return u64{info.size.width} * BytesPerBlock(info.format);
+    }
+    const auto recompression_setting = Settings::values.astc_recompression.GetValue();
+    const Extent3D mip_size = AdjustMipSize(info.size, level);
+    if (IsPixelFormatASTC(info.format) &&
+        recompression_setting != Settings::AstcRecompression::Uncompressed) {
+        const u64 bpp_div =
+            recompression_setting == Settings::AstcRecompression::Bc1 ||
+                    (recompression_setting == Settings::AstcRecompression::Bc3 && info.astc_opaque)
+                ? 2
+                : 1;
+        const u64 plane_dim =
+            u64{Common::AlignUp(mip_size.width, 4U)} * Common::AlignUp(mip_size.height, 4U);
+        return (plane_dim * mip_size.depth) / bpp_div;
+    }
+    return u64{mip_size.width} * mip_size.height * mip_size.depth *
+           ConvertedBytesPerBlock(info.format);
+}
+
 u32 CalculateLayerStride(const ImageInfo& info) noexcept {
     ASSERT(info.type != ImageType::Linear);
     const u32 layer_size = CalculateLayerSize(info);
@@ -933,6 +963,44 @@ boost::container::small_vector<BufferImageCopy, 16> UnswizzleImage(Tegra::Memory
         guest_offset += level_sizes[level];
     }
     return copies;
+}
+
+BufferImageCopy MakeUnswizzledSliceCopy(const ImageInfo& info, s32 level, s32 layer) noexcept {
+    const Extent2D tile_size = DefaultBlockSize(info.format);
+    const Extent3D level_size = AdjustMipSize(info.size, level);
+    const size_t host_bytes_per_layer =
+        static_cast<size_t>(CalculateSliceUnswizzledSizeBytes(info, level));
+    return BufferImageCopy{
+        .buffer_offset = 0,
+        .buffer_size = host_bytes_per_layer,
+        .buffer_row_length = Common::AlignUp(level_size.width, tile_size.width),
+        .buffer_image_height = Common::AlignUp(level_size.height, tile_size.height),
+        .image_subresource =
+            {
+                .base_level = level,
+                .base_layer = layer,
+                .num_layers = 1,
+            },
+        .image_offset = {0, 0, 0},
+        .image_extent = level_size,
+    };
+}
+
+BufferImageCopy UnswizzleSlice(const Tegra::MemoryManager& gpu_memory, const ImageInfo& info,
+                               s32 level, std::span<const u8> src, std::span<u8> dst) {
+    const u32 bpp_log2 = BytesPerBlockLog2(info.format);
+    const Extent2D tile_size = DefaultBlockSize(info.format);
+    const LevelInfo level_info = MakeLevelInfo(info);
+    const Extent2D gob = GobSize(bpp_log2, info.block.height, info.tile_width_spacing);
+    const Extent3D level_size = AdjustMipSize(info.size, level);
+    const Extent3D num_tiles = AdjustTileSize(level_size, tile_size);
+    const Extent3D block =
+        AdjustMipBlockSize(num_tiles, level_info.block, level, level_info.num_levels);
+    const u32 stride_alignment = StrideAlignment(num_tiles, info.block, gob, bpp_log2);
+    UnswizzleTexture(dst, src, 1U << bpp_log2, num_tiles.width, num_tiles.height,
+                     num_tiles.depth, block.height, block.depth, stride_alignment,
+                     gpu_memory.UsesNativeTiling());
+    return MakeUnswizzledSliceCopy(info, level, 0);
 }
 
 void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
