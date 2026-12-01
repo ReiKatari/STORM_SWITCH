@@ -2962,9 +2962,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">क्वालकॉम प्रोप्राइटरी</string>
-    <string name="install_storm_driver_10">STORM DRIVER 12.0.0 डाउनलोड करें</string>
+    <string name="install_storm_driver_10">STORM DRIVER 13.0.0 डाउनलोड करें</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • अनुशंसित: %2$s</string>
-    <string name="storm_driver_downloading">STORM DRIVER 12.0.0 डाउनलोड हो रहा है...</string>
+    <string name="storm_driver_downloading">STORM DRIVER 13.0.0 डाउनलोड हो रहा है...</string>
     <string name="apply_driver_msg">चयनित GPU ड्राइवर लागू करें?</string>
     <string name="apply_driver_negative">रद्द करें</string>
     <string name="apply_driver_positive">लागू करें</string>
@@ -3020,8 +3020,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">स्लॉट %1$d पुनर्स्थापित करें</string>
     <string name="save_state_restore_slot_message">क्या बैकअप (.undo.bak) से स्लॉट %1$d के लिए सेव स्टेट पुनर्स्थापित करें?</string>
     <string name="save_state_restore_button">पुनर्स्थापित करें</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (सक्रिय)</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 पहले से ही सक्रिय है!</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (सक्रिय)</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 पहले से ही सक्रिय है!</string>
     <string name="added">जोड़ा गया</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -3096,4 +3096,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_interlaced">इंटरलेस्ड 3D</string>
     <string name="depth_3d_reverse_interlaced">रिवर्स इंटरलेस्ड 3D</string>
     <string name="depth_3d_wiggle">विगल 3D (Wiggle 3D)</string>
+    <string name="filter_platform_all">All</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

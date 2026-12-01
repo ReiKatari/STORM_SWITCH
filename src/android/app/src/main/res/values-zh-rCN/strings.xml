@@ -2274,8 +2274,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">恢复槽位 %1$d</string>
     <string name="save_state_restore_slot_message">是否从备份 (.undo.bak) 恢复槽位 %1$d 的存档？</string>
     <string name="save_state_restore_button">恢复</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (已激活)</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 已经处于激活状态！</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (已激活)</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 已经处于激活状态！</string>
     <string name="added">已添加</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2299,7 +2299,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="install_mod_from_archive">从压缩包安装 (.zip / .7z / .rar)</string>
     <string name="install_mod_from_folder">从文件夹安装</string>
     <string name="install_mod_title">安装 Mod 或金手指</string>
-    <string name="install_storm_driver_10">下载 STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">下载 STORM DRIVER 13.0.0</string>
     <string name="log_filter">日志过滤器</string>
     <string name="log_filter_description">控制模拟器日志类别。示例：*:Info Service.LM:Debug</string>
     <string name="menu_quick_load">快速读取（槽位 1）</string>
@@ -2341,7 +2341,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_saved_toast">快速保存（槽位 %1$d）创建成功！</string>
     <string name="save_state_slot_fmt">槽位 %1$d</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • 推荐: %2$s</string>
-    <string name="storm_driver_downloading">正在下载 STORM DRIVER 12.0.0…</string>
+    <string name="storm_driver_downloading">正在下载 STORM DRIVER 13.0.0…</string>
     <string name="storm_folder_picker_add_current">+ 当前文件夹</string>
     <string name="storm_folder_picker_added_count">已添加游戏文件夹: %1$d</string>
     <string name="storm_folder_picker_deep_scan">自动扫描子文件夹</string>
@@ -2434,4 +2434,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_interlaced">隔行扫描 3D</string>
     <string name="depth_3d_reverse_interlaced">反向隔行扫描 3D</string>
     <string name="depth_3d_wiggle">摇摆立体 3D (Wiggle 3D)</string>
+    <string name="filter_platform_all">全部</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

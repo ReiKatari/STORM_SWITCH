@@ -2119,7 +2119,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_cheat_active_in_game">فعال در بازی</string>
     <string name="storm_cheat_value_btn">مقدار</string>
     <string name="storm_prof_ram_placeholder">رم: ۴ گیگابایت</string>
-    <string name="storm_driver_already_active">درایور STORM DRIVER 12.0.0 هم‌اکنون فعال است!</string>
+    <string name="storm_driver_already_active">درایور STORM DRIVER 13.0.0 هم‌اکنون فعال است!</string>
     <string name="storm_error_fmt">خطا: %1$s</string>
     <string name="storm_invalid_request_missing_tid">درخواست نامعتبر: شناسه عنوان وجود ندارد</string>
     <string name="storm_qlaunch_failed_fmt">اجرای منوی HOME ناموفق بود: %1$s</string>
@@ -2287,9 +2287,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">اختصاصی Qualcomm</string>
-    <string name="install_storm_driver_10">دانلود STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">دانلود STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • پیشنهادی: %2$s</string>
-    <string name="storm_driver_downloading">در حال دانلود STORM DRIVER 12.0.0…</string>
+    <string name="storm_driver_downloading">در حال دانلود STORM DRIVER 13.0.0…</string>
     <string name="apply_driver_msg">درایور GPU انتخاب‌شده اعمال شود؟</string>
     <string name="apply_driver_positive">اعمال</string>
     <string name="game_fix_launch_method">روش اجرا</string>
@@ -2344,7 +2344,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">بازیابی اسلات %1$d</string>
     <string name="save_state_restore_slot_message">وضعیت ذخیره اسلات %1$d از نسخه پشتیبان (.undo.bak) بازیابی شود؟</string>
     <string name="save_state_restore_button">بازیابی</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (فعال)</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (فعال)</string>
     <string name="added">اضافه شد</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2357,4 +2357,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="retry">تلاش مجدد</string>
     <string name="storm_sync_tooltip_refresh">به‌روزرسانی فهرست</string>
     <string name="storm_world_tooltip_download">دانلود بازی</string>
+    <string name="filter_platform_all">All</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

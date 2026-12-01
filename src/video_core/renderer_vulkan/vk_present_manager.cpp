@@ -535,6 +535,11 @@ void PresentManager::CopyToSwapchain(Frame* frame) {
                 LOG_CRITICAL(Render_Vulkan, "STORM Vulkan Device Recovery: Device lost detected, stopping present thread safely...");
                 return;
             }
+            if (res == VK_TIMEOUT || res == VK_NOT_READY) {
+                LOG_DEBUG(Render_Vulkan, "Swapchain acquire timed out during GPU busy burst; skipping present frame without teardown");
+                DrainSkippedFrame(frame);
+                return;
+            }
             requires_recreation = true;
             surface_was_lost = true;
             if (++retry_count >= 3) {

@@ -1954,7 +1954,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_cheat_active_in_game">ใช้งานอยู่ในเกม</string>
     <string name="storm_cheat_value_btn">ค่า</string>
     <string name="storm_prof_ram_placeholder">RAM: 4 GB</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 เปิดใช้งานอยู่แล้ว!</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 เปิดใช้งานอยู่แล้ว!</string>
     <string name="storm_error_fmt">ข้อผิดพลาด: %1$s</string>
     <string name="storm_invalid_request_missing_tid">คำขอไม่ถูกต้อง: ไม่มี Title ID</string>
     <string name="storm_qlaunch_failed_fmt">เปิดเมนู HOME ไม่สำเร็จ: %1$s</string>
@@ -2124,9 +2124,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">Qualcomm Proprietary</string>
-    <string name="install_storm_driver_10">ดาวน์โหลด STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">ดาวน์โหลด STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • แนะนำ: %2$s</string>
-    <string name="storm_driver_downloading">กำลังดาวน์โหลด STORM DRIVER 12.0.0…</string>
+    <string name="storm_driver_downloading">กำลังดาวน์โหลด STORM DRIVER 13.0.0…</string>
     <string name="apply_driver_msg">ใช้ไดรเวอร์ GPU ที่เลือกหรือไม่?</string>
     <string name="apply_driver_positive">ใช้</string>
     <string name="game_fix_launch_method">วิธีการเปิดเกม</string>
@@ -2181,7 +2181,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">กู้คืนช่อง %1$d</string>
     <string name="save_state_restore_slot_message">กู้คืนสถานะบันทึกสำหรับช่อง %1$d จากไฟล์สำรอง (.undo.bak) หรือไม่?</string>
     <string name="save_state_restore_button">กู้คืน</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (ใช้งานอยู่)</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (ใช้งานอยู่)</string>
     <string name="added">เพิ่มแล้ว</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2192,4 +2192,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="open_in_browser">เปิดในเบราว์เซอร์</string>
     <string name="retry">ลองอีกครั้ง</string>
     <string name="storm_sync_tooltip_refresh">รีเฟรชรายการ</string>
+    <string name="filter_platform_all">All</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

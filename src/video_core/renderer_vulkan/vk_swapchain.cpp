@@ -213,7 +213,7 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
             SetRenderThreadTid(gettid());
         }
     }
-    constexpr u64 timeout = 100'000'000ULL; // 100 ms timeout on Android
+    constexpr u64 timeout = 500'000'000ULL; // 500 ms timeout on Android avoids spurious teardown during shader bursts
 #else
     constexpr u64 timeout = 500'000'000ULL; // 500 ms bounded timeout prevents AMD DXGI swapchain deadlock
 #endif
@@ -228,10 +228,9 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
         break;
     case VK_TIMEOUT:
     case VK_NOT_READY:
-        // Skip frame safely without deadlocking on unsignaled present semaphore
+        // Skip frame safely without deadlocking or forcing full swapchain/surface teardown
         LOG_DEBUG(Render_Vulkan, "vkAcquireNextImageKHR timed out or not ready; skipping frame");
-        is_outdated = true;
-        throw vk::Exception(VK_ERROR_OUT_OF_DATE_KHR);
+        throw vk::Exception(result);
     case VK_ERROR_OUT_OF_DATE_KHR:
     case VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT:
         is_outdated = true;

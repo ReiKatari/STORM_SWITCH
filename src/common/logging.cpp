@@ -282,7 +282,11 @@ struct FileBackend final : public Backend {
 #ifdef __ANDROID__
         if (write_limit_exceeded)
             enabled = false;
-        file->Flush();
+        if (entry.log_level >= Level::Error || write_limit_exceeded ||
+            Settings::values.log_flush_line.GetValue() || (++unflushed_entries >= 64)) {
+            unflushed_entries = 0;
+            file->Flush();
+        }
 #else
         if (write_limit_exceeded) {
             enabled = false;

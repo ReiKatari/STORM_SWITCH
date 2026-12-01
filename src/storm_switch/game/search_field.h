@@ -4,8 +4,10 @@
 #pragma once
 
 #include <QWidget>
+#include "storm_switch/game/common.h"
 
 class GameList;
+class QButtonGroup;
 class QHBoxLayout;
 class QTreeView;
 class QLabel;
@@ -20,6 +22,7 @@ public:
     explicit GameListSearchField(GameList* parent = nullptr);
 
     QString filterText() const;
+    Yuzu::PlatformFilter platformFilter() const;
     void setFilterResult(int visible_, int total_);
 
     void clear();
@@ -30,6 +33,7 @@ public:
 signals:
     void SortModeChanged(int mode);
     void ToggleViewModeRequested();
+    void PlatformFilterChanged(int mode);
 
 private:
     void changeEvent(QEvent*) override;
@@ -55,6 +59,10 @@ private:
     QLineEdit* edit_filter = nullptr;
     QLabel* label_filter_result = nullptr;
     QComboBox* sort_combobox = nullptr;
+    QButtonGroup* platform_filter_group = nullptr;
+    QToolButton* btn_platform_all = nullptr;
+    QToolButton* btn_platform_switch1 = nullptr;
+    QToolButton* btn_platform_switch2 = nullptr;
     QToolButton* view_mode_toggle = nullptr;
     QToolButton* button_filter_close = nullptr;
 };

@@ -132,6 +132,7 @@ public slots:
 
 private slots:
     void OnTextChanged(const QString& new_text);
+    void OnFilterChanged();
     void OnFilterCloseClicked();
     void OnPopulatingCompleted(const QStringList& watch_list);
 

@@ -5879,10 +5879,10 @@ GameFixProfile(
         GameFixProfile(
             0x0100317013770000L,
             "Mario + Rabbids - Sparks of Hope",
-            "• Мерцание экрана, пропавшие текстуры и просадки FPS на движке Snowdrop\n• Сбои динамического освещения и тонемаппинга HDR на планетах\n• Зависания при сетевом опросе серверов Ubisoft Connect",
-            "• Screen flickering, missing textures, and FPS drops on Snowdrop Engine\n• Planet lighting and HDR tonemapping corruption\n• Hangs caused by Ubisoft Connect server network polling",
-            "✓ Точность ГПУ: Высокая + DMA Accuracy: Безопасная (Safe=3)\n✓ Синхронные шейдеры и вывод + Обратные циклы барьеров + Реактивная очистка\n✓ Обратное чтение буферов и Sync Memory Ops: Включено\n✓ Отключение пропуска кадров, дросселирования шейдеров, VRAM GC и Eco-режима\n✓ Режим полета + Память 4GB DRAM",
-            "✓ GPU Accuracy: High + DMA Accuracy: Safe (3)\n✓ Synchronous Shaders & Presentation + Barrier Feedback Loops + Reactive Flushing\n✓ GPU Buffer Readback & Sync Memory Ops: Enabled\n✓ Disabled Frame Skipping, Smart Shader Throttle, VRAM GC, and Eco Thermal Mode\n✓ Airplane Mode + 4GB DRAM",
+            "• Мерцание и красные вспышки экрана, пропавшие текстуры и просадки FPS на движке Snowdrop\n• Сбои динамического освещения и тонемаппинга HDR/FP16 на планетах\n• Зависания при сетевом опросе серверов Ubisoft Connect",
+            "• Screen flickering, red flashes, missing textures, and FPS drops on Snowdrop Engine\n• Planet lighting and HDR/FP16 tonemapping blowout corruption\n• Hangs caused by Ubisoft Connect server network polling",
+            "✓ Точность ГПУ: Высокая + DMA Accuracy: Безопасная (Safe=3) + Фикс эффектов HDR/Bloom\n✓ Синхронные шейдеры и вывод + Обратные циклы барьеров + Реактивная очистка\n✓ Обратное чтение буферов и Sync Memory Ops: Включено\n✓ Отключение пропуска кадров, дросселирования шейдеров, VRAM GC и Eco-режима\n✓ Режим полета + Память 4GB DRAM",
+            "✓ GPU Accuracy: High + DMA Accuracy: Safe (3) + HDR/Bloom NaN Sanitizer\n✓ Synchronous Shaders & Presentation + Barrier Feedback Loops + Reactive Flushing\n✓ GPU Buffer Readback & Sync Memory Ops: Enabled\n✓ Disabled Frame Skipping, Smart Shader Throttle, VRAM GC, and Eco Thermal Mode\n✓ Airplane Mode + 4GB DRAM",
             mapOf(
                 "Core\\memory_layout_mode" to "0",
                 "System\\memory_layout_mode" to "0",
@@ -5893,6 +5893,7 @@ GameFixProfile(
                 "Renderer\\gpu_accuracy" to "2",
                 "Renderer\\dma_accuracy" to "3",
                 "Renderer\\gpu_fence_behavior" to "0",
+                "Renderer\\fix_bloom_effects" to "true",
                 "Renderer\\use_asynchronous_shaders" to "false",
                 "Renderer\\async_presentation" to "false",
                 "Renderer\\use_fast_gpu_time" to "false",
@@ -5910,7 +5911,7 @@ GameFixProfile(
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\vram_budget_governor" to "false"
             ),
-            listOf(0x0100317013770800L, 0x01005CA00F966000L, 0x010068D01440C000L)
+            listOf(0x0100317013770800L, 0x01005CA00F966000L, 0x010068D01440C000L, 0x010032C00AC58000L)
         ),
         GameFixProfile(
             0x0100C9C00E25C000L,
@@ -6755,6 +6756,7 @@ GameFixProfile(
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_disk_shader_cache" to "true",
                 "Renderer\\enable_gpu_buffer_readback" to "false",
+                "Renderer\\vertex_input_dynamic_state" to "false",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\nvdec_emulation" to "2",
                 "Cpu\\cpu_accuracy" to "1",
@@ -6816,6 +6818,7 @@ GameFixProfile(
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_disk_shader_cache" to "true",
                 "Renderer\\enable_gpu_buffer_readback" to "false",
+                "Renderer\\vertex_input_dynamic_state" to "false",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\nvdec_emulation" to "2",
                 "Cpu\\cpu_accuracy" to "1",

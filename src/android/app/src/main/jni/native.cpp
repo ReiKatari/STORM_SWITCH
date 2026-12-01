@@ -810,6 +810,36 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
         LOG_INFO(Frontend, "Guaranteed Mario + Rabbids: Kingdom Battle overrides (4GB DRAM, FixBloom ON, Airplane ON, GPU High, DMA Safe, AsyncShaders/AsyncPresent OFF, Readback/Sync ON)");
     }
 
+    // 5b) Mario + Rabbids: Sparks of Hope
+    if (title_id == 0x0100317013770000ULL || title_id == 0x0100317013770800ULL ||
+        title_id == 0x01005CA00F966000ULL || title_id == 0x010068D01440C000ULL ||
+        title_id == 0x010032C00AC58000ULL ||
+        base_tid == 0x0100317013770000ULL || base_tid == 0x01005CA00F966000ULL ||
+        base_tid == 0x010068D01440C000ULL || base_tid == 0x010032C00AC58000ULL) {
+        auto force_soh = [](auto& setting, auto val) {
+            setting.SetGlobal(false);
+            setting.SetValue(val);
+        };
+        force_soh(Settings::values.memory_layout_mode, Settings::MemoryLayout::Memory_4Gb);
+        force_soh(Settings::values.fix_bloom_effects, true);
+        force_soh(Settings::values.airplane_mode, true);
+        force_soh(Settings::values.enable_gpu_buffer_readback, true);
+        force_soh(Settings::values.sync_memory_operations, true);
+        force_soh(Settings::values.gpu_accuracy, Settings::GpuAccuracy::High);
+        force_soh(Settings::values.dma_accuracy, Settings::DmaAccuracy::Safe);
+        force_soh(Settings::values.use_asynchronous_shaders, false);
+        force_soh(Settings::values.async_presentation, false);
+        force_soh(Settings::values.use_fast_gpu_time, false);
+        force_soh(Settings::values.barrier_feedback_loops, true);
+        force_soh(Settings::values.use_reactive_flushing, true);
+        force_soh(Settings::values.vram_garbage_collection, false);
+        force_soh(Settings::values.vram_budget_governor, false);
+        force_soh(Settings::values.early_release_fences, false);
+        force_soh(Settings::values.enable_frame_skipping, false);
+        force_soh(Settings::values.smart_shader_throttle, false);
+        LOG_INFO(Frontend, "Guaranteed Mario + Rabbids: Sparks of Hope Snowdrop overrides (4GB DRAM, FixBloom ON, Airplane ON, GPU High, DMA Safe, Async OFF, Readback/Sync ON)");
+    }
+
     // 6) Absolum
     if (title_id == 0x0100A83022A22000ULL || base_tid == 0x0100A83022A22000ULL) {
         auto force_abs = [](auto& setting, auto val) {

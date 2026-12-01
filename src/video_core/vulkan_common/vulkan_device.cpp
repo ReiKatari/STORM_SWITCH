@@ -915,10 +915,14 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         break;
     }
 
-    // VK_EXT_vertex_input_dynamic_state - auto-enable for Switch 2 on supported GPUs, broken on Adreno 5xx/6xx/8xx/X1, Qualcomm proprietary, Mali, Xclipse, PowerVR
+    // VK_EXT_vertex_input_dynamic_state - auto-enable for Switch 2 on desktop; disabled by default on Android mobile GPUs unless explicitly enabled
+#ifdef __ANDROID__
+    const bool enable_vids = Settings::values.vertex_input_dynamic_state.GetValue();
+#else
     const bool enable_vids =
         Settings::values.vertex_input_dynamic_state.GetValue() ||
         Settings::IsCurrentProgramSwitch2();
+#endif
     if (!enable_vids || is_adreno_5xx || is_adreno_6xx || is_adreno_8xx || is_adreno_x1 || is_qualcomm || is_mali || is_xclipse || is_powervr) {
         RemoveExtensionFeature(extensions.vertex_input_dynamic_state, features.vertex_input_dynamic_state, VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
     }

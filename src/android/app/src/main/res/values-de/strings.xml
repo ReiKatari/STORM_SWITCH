@@ -2265,8 +2265,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">Slot %1$d wiederherstellen</string>
     <string name="save_state_restore_slot_message">Spielstand für Slot %1$d aus Sicherung (.undo.bak) wiederherstellen?</string>
     <string name="save_state_restore_button">Wiederherstellen</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (Aktiv)</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 ist bereits aktiv!</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (Aktiv)</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 ist bereits aktiv!</string>
     <string name="added">Hinzugefügt</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2322,9 +2322,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">Qualcomm Proprietär</string>
-    <string name="install_storm_driver_10">STORM DRIVER 12.0.0 herunterladen</string>
+    <string name="install_storm_driver_10">STORM DRIVER 13.0.0 herunterladen</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Empfohlen: %2$s</string>
-    <string name="storm_driver_downloading">STORM DRIVER 12.0.0 wird heruntergeladen…</string>
+    <string name="storm_driver_downloading">STORM DRIVER 13.0.0 wird heruntergeladen…</string>
     <string name="game_fix_launch_method">Startmethode</string>
     <string name="storm_folder_picker_title">Ordner auswählen</string>
     <string name="storm_folder_picker_select_current">Diesen Ordner auswählen</string>
@@ -2425,4 +2425,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_interlaced">Interlaced 3D</string>
     <string name="depth_3d_reverse_interlaced">Umgekehrtes Interlaced 3D</string>
     <string name="depth_3d_wiggle">Wiggle 3D</string>
+    <string name="filter_platform_all">Alle</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

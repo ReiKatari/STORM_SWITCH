@@ -5261,10 +5261,10 @@ const std::vector<GameFixProfile> s_profiles = {
     {
         0x0100317013770000ULL,
         "Mario + Rabbids - Sparks of Hope",
-        "• Мерцание экрана, пропавшие текстуры и просадки FPS на движке Snowdrop\n• Сбои динамического освещения и тонемаппинга HDR на планетах\n• Зависания при сетевом опросе серверов Ubisoft Connect",
-        "• Screen flickering, missing textures, and FPS drops on Snowdrop Engine\n• Planet lighting and HDR tonemapping corruption\n• Hangs caused by Ubisoft Connect server network polling",
-        "✓ Точность ГПУ: Высокая + DMA Accuracy: Безопасная (Safe=3)\n✓ Синхронные шейдеры и вывод + Обратные циклы барьеров + Реактивная очистка\n✓ Обратное чтение буферов и Sync Memory Ops: Включено\n✓ Отключение пропуска кадров, дросселирования шейдеров, VRAM GC и Eco-режима\n✓ Режим полета + Память 4GB DRAM",
-        "✓ GPU Accuracy: High + DMA Accuracy: Safe (3)\n✓ Synchronous Shaders & Presentation + Barrier Feedback Loops + Reactive Flushing\n✓ GPU Buffer Readback & Sync Memory Ops: Enabled\n✓ Disabled Frame Skipping, Smart Shader Throttle, VRAM GC, and Eco Thermal Mode\n✓ Airplane Mode + 4GB DRAM",
+        "• Мерцание и красные вспышки экрана, пропавшие текстуры и просадки FPS на движке Snowdrop\n• Сбои динамического освещения и тонемаппинга HDR/FP16 на планетах\n• Зависания при сетевом опросе серверов Ubisoft Connect",
+        "• Screen flickering, red flashes, missing textures, and FPS drops on Snowdrop Engine\n• Planet lighting and HDR/FP16 tonemapping blowout corruption\n• Hangs caused by Ubisoft Connect server network polling",
+        "✓ Точность ГПУ: Высокая + DMA Accuracy: Безопасная (Safe=3) + Фикс эффектов HDR/Bloom\n✓ Синхронные шейдеры и вывод + Обратные циклы барьеров + Реактивная очистка\n✓ Обратное чтение буферов и Sync Memory Ops: Включено\n✓ Отключение пропуска кадров, дросселирования шейдеров, VRAM GC и Eco-режима\n✓ Режим полета + Память 4GB DRAM",
+        "✓ GPU Accuracy: High + DMA Accuracy: Safe (3) + HDR/Bloom NaN Sanitizer\n✓ Synchronous Shaders & Presentation + Barrier Feedback Loops + Reactive Flushing\n✓ GPU Buffer Readback & Sync Memory Ops: Enabled\n✓ Disabled Frame Skipping, Smart Shader Throttle, VRAM GC, and Eco Thermal Mode\n✓ Airplane Mode + 4GB DRAM",
         {
             {"Core\\memory_layout_mode", "0"},
             {"System\\memory_layout_mode", "0"},
@@ -5275,6 +5275,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Renderer\\gpu_accuracy", "2"},
             {"Renderer\\dma_accuracy", "3"},
             {"Renderer\\gpu_fence_behavior", "0"},
+            {"Renderer\\fix_bloom_effects", "true"},
             {"Renderer\\use_asynchronous_shaders", "false"},
             {"Renderer\\async_presentation", "false"},
             {"Renderer\\use_fast_gpu_time", "false"},
@@ -5292,7 +5293,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\vram_budget_governor", "false"}
         },
-        {0x0100317013770800ULL, 0x01005CA00F966000ULL, 0x010068D01440C000ULL}
+        {0x0100317013770800ULL, 0x01005CA00F966000ULL, 0x010068D01440C000ULL, 0x010032C00AC58000ULL}
     },
     {
         0x0100C9C00E25C000ULL,

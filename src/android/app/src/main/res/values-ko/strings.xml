@@ -2135,8 +2135,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">슬롯 %1$d 복원</string>
     <string name="save_state_restore_slot_message">슬롯 %1$d 세이브 상태를 백업 (.undo.bak)에서 복원하시겠습니까?</string>
     <string name="save_state_restore_button">복원</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (활성)</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0이 이미 활성화되어 있습니다!</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (활성)</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0이 이미 활성화되어 있습니다!</string>
     <string name="added">추가됨</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2160,7 +2160,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="install_mod_from_archive">압축 파일에서 설치 (.zip / .7z / .rar)</string>
     <string name="install_mod_from_folder">폴더에서 설치</string>
     <string name="install_mod_title">모드 또는 치트 설치</string>
-    <string name="install_storm_driver_10">STORM DRIVER 12.0.0 다운로드</string>
+    <string name="install_storm_driver_10">STORM DRIVER 13.0.0 다운로드</string>
     <string name="log_filter">로그 필터</string>
     <string name="log_filter_description">에뮬레이터 로그 카테고리를 제어합니다. 예시: *:Info Service.LM:Debug</string>
     <string name="menu_quick_load">빠른 불러오기 (슬롯 1)</string>
@@ -2202,7 +2202,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_saved_toast">빠른 저장 (슬롯 %1$d) 성공!</string>
     <string name="save_state_slot_fmt">슬롯 %1$d</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • 권장: %2$s</string>
-    <string name="storm_driver_downloading">STORM DRIVER 12.0.0 다운로드 중…</string>
+    <string name="storm_driver_downloading">STORM DRIVER 13.0.0 다운로드 중…</string>
     <string name="storm_folder_picker_add_current">+ 현재 폴더</string>
     <string name="storm_folder_picker_added_count">추가된 게임 폴더: %1$d</string>
     <string name="storm_folder_picker_deep_scan">하위 폴더 자동 스캔</string>
@@ -2369,4 +2369,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_interlaced">인터레이스 3D</string>
     <string name="depth_3d_reverse_interlaced">역 인터레이스 3D</string>
     <string name="depth_3d_wiggle">위글 3D</string>
+    <string name="filter_platform_all">전체</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

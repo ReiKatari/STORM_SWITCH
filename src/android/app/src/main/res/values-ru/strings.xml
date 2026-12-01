@@ -2417,7 +2417,7 @@
     <string name="freedreno_reset_recommended">Сбросить к рекомендуемым</string>
     <string name="freedreno_reset_recommended_desc">Сбросить все отладочные переменные Freedreno к настройкам максимальной производительности</string>
     <string name="freedreno_reset_done_toast">Настройки Freedreno сброшены к рекомендуемым</string>
-    <!-- PanVK & STORM DRIVER 12.0.0 additions -->
+    <!-- PanVK & STORM DRIVER 13.0.0 additions -->
     <string name="tab_driver_all">Все драйверы</string>
     <string name="tab_driver_storm">STORM DRIVER</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
@@ -2427,9 +2427,9 @@
     <string name="adreno_mali_incompatible_warning">Этот драйвер (malisx2 / PanVK) создан исключительно для ГПУ Arm Mali и не подходит для Qualcomm Adreno. Всё равно скачать?</string>
     <string name="malisx2_min_api_warning">Для драйвера malisx2 требуется Android 10 (API 29) или новее.</string>
     <string name="tab_driver_qualcomm">Проприетарный Qualcomm</string>
-    <string name="install_storm_driver_10">Скачать STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">Скачать STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">ГПУ: %1$s • Рекомендуется: %2$s</string>
-    <string name="storm_driver_downloading">Загрузка STORM DRIVER 12.0.0…</string>
+    <string name="storm_driver_downloading">Загрузка STORM DRIVER 13.0.0…</string>
 
     <!-- UI Design Styles -->
     <string name="ui_design_style">Дизайн интерфейса</string>
@@ -2491,8 +2491,8 @@
     <string name="save_state_restore_slot_title">Восстановление слота %1$d</string>
     <string name="save_state_restore_slot_message">Восстановить сохранение слота %1$d из резервной копии (.undo.bak)?</string>
     <string name="save_state_restore_button">Восстановить</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (Активен)</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 уже активен!</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (Активен)</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 уже активен!</string>
     <string name="added">Добавлено</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2581,4 +2581,7 @@
 <string name="storm_world_platform_all_fmt">Все (%1$d)</string>
 <string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
 <string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
+    <string name="filter_platform_all">Все</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

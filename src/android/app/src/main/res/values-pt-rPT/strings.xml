@@ -2127,7 +2127,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_cheat_active_in_game">ATIVO NO JOGO</string>
     <string name="storm_cheat_value_btn">Valor</string>
     <string name="storm_prof_ram_placeholder">RAM: 4 GB</string>
-    <string name="storm_driver_already_active">O STORM DRIVER 12.0.0 já está ativo!</string>
+    <string name="storm_driver_already_active">O STORM DRIVER 13.0.0 já está ativo!</string>
     <string name="storm_error_fmt">Erro: %1$s</string>
     <string name="storm_invalid_request_missing_tid">Pedido inválido: Title ID em falta</string>
     <string name="storm_qlaunch_failed_fmt">Falha ao iniciar o menu HOME: %1$s</string>
@@ -2251,9 +2251,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="freedreno_reset_done_toast">Configurações do Freedreno redefinidas para os padrões recomendados</string>
     <string name="tab_driver_all">Todos os drivers</string>
     <string name="tab_driver_qualcomm">Proprietário Qualcomm</string>
-    <string name="install_storm_driver_10">Baixar STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">Baixar STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Recomendado: %2$s</string>
-    <string name="storm_driver_downloading">Baixando STORM DRIVER 12.0.0...</string>
+    <string name="storm_driver_downloading">Baixando STORM DRIVER 13.0.0...</string>
     <string name="storm_folder_picker_title">Selecionar pasta</string>
     <string name="storm_folder_picker_select_current">Selecionar esta pasta</string>
     <string name="storm_folder_picker_system_saf">Seletor do sistema</string>
@@ -2303,7 +2303,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">Restaurar Slot %1$d</string>
     <string name="save_state_restore_slot_message">Restaurar o estado do slot %1$d a partir do backup (.undo.bak)?</string>
     <string name="save_state_restore_button">Restaurar</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (Ativo)</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (Ativo)</string>
     <string name="added">Adicionado</string>
     <string name="copy">Copiar</string>
     <string name="allow_install_unknown_apps_title">Permitir instalação de atualizações</string>
@@ -2374,4 +2374,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_interlaced">Entrelaçado 3D</string>
     <string name="depth_3d_reverse_interlaced">Entrelaçado inverso 3D</string>
     <string name="depth_3d_wiggle">Wiggle 3D</string>
+    <string name="filter_platform_all">Todos</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

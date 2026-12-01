@@ -1637,13 +1637,15 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             val outlineColor = ThemeHelper.getColor(context, com.google.android.material.R.attr.colorOutline)
 
             holder.b.textGameTitle.text = dispTitle
+            holder.b.badgePlatform.isVisible = true
+            holder.b.badgePlatform.backgroundTintList = null
+            holder.b.badgePlatform.setTextColor(0xFFFFFFFF.toInt())
             if (item.isSwitch2) {
-                holder.b.badgePlatform.isVisible = true
-                holder.b.badgePlatform.text = "Switch 2"
-                holder.b.badgePlatform.backgroundTintList = android.content.res.ColorStateList.valueOf(0x33E60012)
-                holder.b.badgePlatform.setTextColor(0xFFFF4D5E.toInt())
+                holder.b.badgePlatform.text = "Nintendo Switch 2"
+                holder.b.badgePlatform.setBackgroundResource(R.drawable.badge_platform_switch2)
             } else {
-                holder.b.badgePlatform.isVisible = false
+                holder.b.badgePlatform.text = "Nintendo Switch"
+                holder.b.badgePlatform.setBackgroundResource(R.drawable.badge_platform_switch1)
             }
             holder.b.badgeGameExtension.text = item.extensionClean
             holder.b.textGameVersion.text = item.version.trim().removePrefix("v").removePrefix("V").trim()
@@ -1655,7 +1657,21 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 holder.b.textInternalVersion.isVisible = false
             }
             holder.b.textGameSize.text = localizeSizeString(item.size)
-            holder.b.textGameLangs.text = if (item.textLangs.isNotEmpty()) item.textLangs.joinToString(", ") else "Multi"
+            val catalogModLabel = item.textLangs
+                .firstOrNull { it.contains("MOD", ignoreCase = true) }
+                ?.let { org.yuzu.yuzu_emu.model.Game.extractModTag(it).ifBlank { org.yuzu.yuzu_emu.model.Game.normalizeDashAscii(it) } }
+                ?.ifBlank { org.yuzu.yuzu_emu.model.Game.extractModTag(item.finalTitle) }
+                ?: org.yuzu.yuzu_emu.model.Game.extractModTag(item.finalTitle)
+            val nonModLangs = item.textLangs.filterNot { it.contains("MOD", ignoreCase = true) }
+            if (nonModLangs.isNotEmpty()) {
+                holder.b.textGameLangs.isVisible = true
+                holder.b.textGameLangs.text = nonModLangs.joinToString(", ")
+            } else if (catalogModLabel.isEmpty()) {
+                holder.b.textGameLangs.isVisible = true
+                holder.b.textGameLangs.text = "Multi"
+            } else {
+                holder.b.textGameLangs.isVisible = false
+            }
             holder.b.textGameSerial.text = item.serialId
 
             if (item.dlcCount > 0) {
@@ -1669,7 +1685,10 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 holder.b.textGameDlc.setOnClickListener(null)
             }
 
-            if (item.modCount > 0) {
+            if (catalogModLabel.isNotEmpty()) {
+                holder.b.badgeMod.isVisible = true
+                holder.b.badgeMod.text = catalogModLabel
+            } else if (item.modCount > 0) {
                 holder.b.badgeMod.isVisible = true
                 holder.b.badgeMod.text = "+${item.modCount} MOD"
             } else {
@@ -2722,7 +2741,20 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 val mergedDlc = maxOf(existing.dlcCount, item.dlcCount)
                 val mergedMod = maxOf(existing.modCount, item.modCount)
                 val chosen = if (takeNew) item else existing
-                map[key] = chosen.copy(dlcCount = mergedDlc, modCount = mergedMod)
+                val other = if (takeNew) existing else item
+                val mergedLangs = if (chosen.textLangs.any { it.contains("MOD", ignoreCase = true) }) {
+                    chosen.textLangs
+                } else {
+                    (chosen.textLangs + other.textLangs.filter { it.contains("MOD", ignoreCase = true) }).distinct()
+                }
+                val mergedFinalTitle = if (org.yuzu.yuzu_emu.model.Game.extractModTag(chosen.finalTitle).isNotEmpty()) {
+                    chosen.finalTitle
+                } else if (org.yuzu.yuzu_emu.model.Game.extractModTag(other.finalTitle).isNotEmpty()) {
+                    other.finalTitle
+                } else {
+                    chosen.finalTitle
+                }
+                map[key] = chosen.copy(dlcCount = mergedDlc, modCount = mergedMod, textLangs = mergedLangs, finalTitle = mergedFinalTitle)
             }
             for (item in list) {
                 val k = item.serialId.trim().removePrefix("0x").removePrefix("0X").uppercase(Locale.ROOT)
@@ -2952,7 +2984,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 try {
                     val fmtReq = Request.Builder()
                         .url("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=$ts")
-                        .header("User-Agent", "STORM_SWITCH/18.4.15 (Android)")
+                        .header("User-Agent", "STORM_SWITCH/18.5.0 (Android)")
                         .header("Cache-Control", "no-cache")
                         .build()
                     val fmtResp = sharedHttpClient.newCall(fmtReq).execute()
@@ -2972,7 +3004,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
                 val req = Request.Builder()
                     .url("https://stormgamesworld.ru/api/games/index?refresh=1&t=$ts")
-                    .header("User-Agent", "STORM_SWITCH/18.4.15 (Android)")
+                    .header("User-Agent", "STORM_SWITCH/18.5.0 (Android)")
                     .header("Cache-Control", "no-cache")
                     .build()
 
@@ -3057,7 +3089,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                             val headReq = Request.Builder()
                                                 .url("https://stormgamesworld.ru/api/games/$gid/download")
                                                 .head()
-                                                .header("User-Agent", "STORM_SWITCH/18.4.15 (Android)")
+                                                .header("User-Agent", "STORM_SWITCH/18.5.0 (Android)")
                                                 .header("Cache-Control", "no-cache")
                                                 .build()
                                             sharedHttpClient.newCall(headReq).execute().use { headResp ->

@@ -133,6 +133,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:background="@drawable/badge_pill_purple"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:paddingLeft="5dp"
                         android:paddingRight="5dp"
                         android:paddingTop="1dp"
@@ -142,33 +144,59 @@
                         android:textStyle="bold"
                         android:visibility="gone"
                         tools:visibility="visible"
-                        tools:text="+1 MOD"
+                        tools:text="MOD - M. RUS"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
                 </LinearLayout>
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/text_game_title_compact"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="bottom"
+                    android:layout_gravity="bottom|start"
                     android:layout_margin="6dp"
-                    android:gravity="start|bottom"
-                    android:textAlignment="viewStart"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:textColor="@android:color/white"
-                    android:shadowColor="#CC000000"
-                    android:shadowDx="1"
-                    android:shadowDy="1"
-                    android:shadowRadius="4"
-                    android:maxLines="3"
-                    android:minLines="1"
-                    android:ellipsize="end"
-                    tools:text="The Legend of Zelda: Tears of the Kingdom"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/text_game_title_compact"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="start|bottom"
+                        android:textAlignment="viewStart"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@android:color/white"
+                        android:shadowColor="#CC000000"
+                        android:shadowDx="1"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
+                        android:maxLines="3"
+                        android:minLines="1"
+                        android:ellipsize="end"
+                        tools:text="The Legend of Zelda: Tears of the Kingdom"
+                        android:breakStrategy="simple"
+                        android:hyphenationFrequency="none" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/badge_game_platform"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:background="@drawable/badge_platform_switch1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingLeft="5dp"
+                        android:paddingTop="1dp"
+                        android:paddingRight="5dp"
+                        android:paddingBottom="1dp"
+                        android:textColor="#FFFFFF"
+                        android:textSize="8sp"
+                        android:textStyle="bold"
+                        tools:text="Nintendo Switch"
+                        android:breakStrategy="simple"
+                        android:hyphenationFrequency="none" />
+
+                </LinearLayout>
 
             </FrameLayout>
 

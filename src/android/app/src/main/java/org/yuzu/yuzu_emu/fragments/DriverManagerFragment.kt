@@ -443,11 +443,11 @@ class DriverManagerFragment : Fragment() {
             }
             modelLower.contains("adreno") -> {
                 val name = if (model.isNotEmpty()) model else "Qualcomm Adreno"
-                name to "Turnip / STORM DRIVER 12.0.0"
+                name to "Turnip / STORM DRIVER 13.0.0"
             }
             else -> {
                 val name = if (model.isNotEmpty()) model else "Universal GPU"
-                name to "STORM DRIVER 12.0.0"
+                name to "STORM DRIVER 13.0.0"
             }
         }
         binding.textGpuVendorRecommendation.text = getString(R.string.storm_driver_10_recommendation, vendor, rec)
@@ -471,12 +471,12 @@ class DriverManagerFragment : Fragment() {
         }
 
         binding.buttonInstallStormDriver.isEnabled = true
-        val is12Active = customMeta.version?.contains("12.0") == true ||
-                         customMeta.name?.contains("12.0") == true ||
-                         activePath.contains("12.0", ignoreCase = true)
+        val is13Active = customMeta.version?.contains("13.0") == true ||
+                         customMeta.name?.contains("13.0") == true ||
+                         activePath.contains("13.0", ignoreCase = true)
 
-        if (is12Active) {
-            binding.buttonInstallStormDriver.text = "STORM DRIVER 12.0.0 (Активен)"
+        if (is13Active) {
+            binding.buttonInstallStormDriver.text = getString(R.string.storm_driver_10_active)
         } else {
             binding.buttonInstallStormDriver.text = getString(R.string.install_storm_driver_10)
         }
@@ -621,7 +621,7 @@ class DriverManagerFragment : Fragment() {
             return
         }
 
-        val fileName = "STORM_DRIVER_12.0.0.zip"
+        val fileName = "STORM_DRIVER_13.0.0.zip"
         val storagePath = "${GpuDriverHelper.driverStoragePath}$fileName"
         val existingFile = File(storagePath)
 
@@ -652,10 +652,10 @@ class DriverManagerFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
             val downloadMirrors = listOf(
-                "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_12.0.0.zip",
-                "https://github.com/ReiKatari/STORM_DRIVER/releases/download/12.0.0/STORM_DRIVER_12.0.0.zip",
-                "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/STORM_DRIVER_12.0.0.zip",
-                "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/STORM_DRIVER_12.0.0.zip"
+                "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_13.0.0.zip",
+                "https://github.com/ReiKatari/STORM_DRIVER/releases/download/13.0.0/STORM_DRIVER_13.0.0.zip",
+                "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/STORM_DRIVER_13.0.0.zip",
+                "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/STORM_DRIVER_13.0.0.zip"
             )
 
             var downloadedFile: File? = null

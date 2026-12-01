@@ -323,6 +323,10 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
         cmdbuf.Draw(3, 1, 0, 0);
         cmdbuf.EndRenderPass();
 
+        // Restore source image back to GENERAL layout for subsequent texture cache / SMAA reuse
+        TransitionImageLayout(cmdbuf, source_image, VK_IMAGE_LAYOUT_GENERAL,
+                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
         // 5. Transition newly accumulated history to SHADER_READ_ONLY_OPTIMAL for Pass 2 sampling
         TransitionImageLayout(cmdbuf, history_write_image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);

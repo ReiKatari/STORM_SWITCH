@@ -201,11 +201,16 @@ QString GameTree::GetLastFilterResultItem() const {
 int GameTree::FilterClosedResultCount(GameListModel* model) {
     int children_total = 0;
 
+    const QModelIndex root_index = model->invisibleRootItem()->index();
     auto hide_favorites_row = UISettings::values.favorited_ids.size() == 0;
-    setRowHidden(0, model->invisibleRootItem()->index(), hide_favorites_row);
+    setRowHidden(0, root_index, hide_favorites_row);
 
     for (int i = 1; i < model->rowCount() - 1; ++i) {
         auto* folder = model->item(i, 0);
+        if (!folder) {
+            continue;
+        }
+        setRowHidden(i, root_index, false);
         const QModelIndex folder_index = folder->index();
         const int children_count = folder->rowCount();
         for (int j = 0; j < children_count; ++j) {
@@ -217,35 +222,46 @@ int GameTree::FilterClosedResultCount(GameListModel* model) {
     return children_total;
 }
 
-void GameTree::ApplyFilter(const QString& edit_filter_text, GameListModel* model) {
+void GameTree::ApplyFilter(const QString& edit_filter_text, GameListModel* model,
+                           Yuzu::PlatformFilter platform_filter) {
+    if (!model) {
+        return;
+    }
     int children_total = 0;
     int result_count = 0;
 
-    if (edit_filter_text.isEmpty()) {
+    if (edit_filter_text.isEmpty() && platform_filter == Yuzu::PlatformFilter::All) {
         children_total = FilterClosedResultCount(model);
         emit FilterResultReady(children_total, children_total);
         return;
     }
 
-    setRowHidden(0, model->invisibleRootItem()->index(), true);
+    const QModelIndex root_index = model->invisibleRootItem()->index();
+    setRowHidden(0, root_index, true);
 
     for (int i = 1; i < model->rowCount() - 1; ++i) {
         auto* folder = model->item(i, 0);
+        if (!folder) {
+            continue;
+        }
         const QModelIndex folder_index = folder->index();
         const int children_count = folder->rowCount();
+        int folder_visible = 0;
 
         for (int j = 0; j < children_count; ++j) {
             ++children_total;
 
             const QStandardItem* child = folder->child(j, 0);
 
-            if (Yuzu::FilterMatches(edit_filter_text, child)) {
+            if (Yuzu::FilterMatches(edit_filter_text, child, platform_filter)) {
                 setRowHidden(j, folder_index, false);
                 ++result_count;
+                ++folder_visible;
             } else {
                 setRowHidden(j, folder_index, true);
             }
         }
+        setRowHidden(i, root_index, folder_visible == 0);
     }
 
     emit FilterResultReady(result_count, children_total);

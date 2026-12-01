@@ -2067,7 +2067,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_cheat_active_in_game">AKTIV I SPILLET</string>
     <string name="storm_cheat_value_btn">Verdi</string>
     <string name="storm_prof_ram_placeholder">RAM: 4 GB</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 er allerede aktiv!</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 er allerede aktiv!</string>
     <string name="storm_error_fmt">Feil: %1$s</string>
     <string name="storm_invalid_request_missing_tid">Ugyldig forespørsel: mangler Title ID</string>
     <string name="storm_qlaunch_failed_fmt">Kunne ikke starte HOME-menyen: %1$s</string>
@@ -2235,9 +2235,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">Qualcomm proprietær</string>
-    <string name="install_storm_driver_10">Last ned STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">Last ned STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Anbefalt: %2$s</string>
-    <string name="storm_driver_downloading">Laster ned STORM DRIVER 12.0.0…</string>
+    <string name="storm_driver_downloading">Laster ned STORM DRIVER 13.0.0…</string>
     <string name="apply_driver_msg">Vil du bruke den valgte GPU-driveren?</string>
     <string name="apply_driver_positive">Bruk</string>
     <string name="game_fix_launch_method">Oppstartsmetode</string>
@@ -2292,7 +2292,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">Gjenopprett spor %1$d</string>
     <string name="save_state_restore_slot_message">Vil du gjenopprette lagret tilstand for spor %1$d fra sikkerhetskopi (.undo.bak)?</string>
     <string name="save_state_restore_button">Gjenopprett</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (Aktiv)</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (Aktiv)</string>
     <string name="added">Lagt til</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2305,4 +2305,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="retry">Prøv på nytt</string>
     <string name="storm_sync_tooltip_refresh">Oppdater liste</string>
     <string name="storm_world_tooltip_download">Last ned spill</string>
+    <string name="filter_platform_all">All</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

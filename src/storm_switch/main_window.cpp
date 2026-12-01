@@ -60,6 +60,7 @@
 #endif
 #include <windows.h>
 #include <psapi.h>
+#include "storm_switch/single_instance_win.h"
 #endif
 
 
@@ -2429,6 +2430,14 @@ MainWindow::~MainWindow() {
 
 
 #ifdef _WIN32
+
+    if (m_restore_timer) {
+        m_restore_timer->stop();
+    }
+    if (m_restore_event) {
+        CloseHandle(static_cast<HANDLE>(m_restore_event));
+        m_restore_event = nullptr;
+    }
 
     RemoveTitlebarFilter();
 
@@ -10319,6 +10328,35 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
                 Settings::values.cpuopt_ignore_memory_aborts.SetGlobal(false);
                 Settings::values.cpuopt_ignore_memory_aborts.SetValue(true);
                 LOG_INFO(Frontend, "Guaranteed Unravel Two safety overrides on Desktop");
+            }
+
+            if (title_id == 0x0100317013770000ULL || title_id == 0x0100317013770800ULL ||
+                title_id == 0x01005CA00F966000ULL || title_id == 0x010068D01440C000ULL ||
+                title_id == 0x010032C00AC58000ULL ||
+                desktop_base_tid == 0x0100317013770000ULL || desktop_base_tid == 0x01005CA00F966000ULL ||
+                desktop_base_tid == 0x010068D01440C000ULL || desktop_base_tid == 0x010032C00AC58000ULL) {
+                auto force_soh_desktop = [](auto& setting, auto val) {
+                    setting.SetGlobal(false);
+                    setting.SetValue(val);
+                };
+                force_soh_desktop(Settings::values.memory_layout_mode, Settings::MemoryLayout::Memory_4Gb);
+                force_soh_desktop(Settings::values.fix_bloom_effects, true);
+                force_soh_desktop(Settings::values.airplane_mode, true);
+                force_soh_desktop(Settings::values.gpu_accuracy, Settings::GpuAccuracy::High);
+                force_soh_desktop(Settings::values.dma_accuracy, Settings::DmaAccuracy::Safe);
+                force_soh_desktop(Settings::values.use_asynchronous_shaders, false);
+                force_soh_desktop(Settings::values.async_presentation, false);
+                force_soh_desktop(Settings::values.use_fast_gpu_time, false);
+                force_soh_desktop(Settings::values.barrier_feedback_loops, true);
+                force_soh_desktop(Settings::values.use_reactive_flushing, true);
+                force_soh_desktop(Settings::values.sync_memory_operations, true);
+                force_soh_desktop(Settings::values.enable_gpu_buffer_readback, true);
+                force_soh_desktop(Settings::values.early_release_fences, false);
+                force_soh_desktop(Settings::values.enable_frame_skipping, false);
+                force_soh_desktop(Settings::values.smart_shader_throttle, false);
+                force_soh_desktop(Settings::values.vram_garbage_collection, false);
+                force_soh_desktop(Settings::values.vram_budget_governor, false);
+                LOG_INFO(Frontend, "Guaranteed Mario + Rabbids: Sparks of Hope Snowdrop overrides on Desktop (FixBloom ON, GPU High, DMA Safe, Async OFF, Readback/Sync ON)");
             }
 
             QtCommon::system->ApplySettings();
@@ -25282,7 +25320,8 @@ void MainWindow::InitializeSystemTray() {
 
     if (!m_restore_event) {
 
-        m_restore_event = CreateEventW(nullptr, FALSE, FALSE, L"Global\\STORM_SWITCH_RestoreEvent");
+        const std::wstring scoped_restore_name = StormWin::GetScopedRestoreEventName();
+        m_restore_event = CreateEventW(nullptr, FALSE, FALSE, scoped_restore_name.c_str());
 
         if (m_restore_event) {
 

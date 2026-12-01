@@ -34,6 +34,7 @@ class Game(
     val isHomebrew: Boolean = false,
     var addonCount: Int = 0,
     var modCount: Int = 0,
+    var modLabel: String = "",
     var lastModified: Long = 0L,
     var fileSize: Long = 0L
 ) : Parcelable {
@@ -76,6 +77,27 @@ class Game(
             }
         }
 
+    val isSwitch2: Boolean
+        get() {
+            val parsed = programIdHex.toULongOrNull(16) ?: 0uL
+            if (parsed != 0uL) {
+                if ((parsed shr 48) == 0x0400uL || (parsed shr 40) == 0x040000uL ||
+                    (parsed and 0x000F000000000000uL) != 0uL
+                ) {
+                    return true
+                }
+            }
+            if (extension.equals("NUP", ignoreCase = true)) {
+                return true
+            }
+            val lowerPath = path.lowercase(java.util.Locale.ROOT)
+            val lowerTitle = title.lowercase(java.util.Locale.ROOT)
+            return lowerPath.endsWith(".nup") ||
+                lowerPath.contains("switch 2") || lowerPath.contains("switch2") ||
+                lowerPath.contains("nx2") ||
+                lowerTitle.contains("switch 2") || lowerTitle.contains("switch2")
+        }
+
     val saveZipName: String
         get() = "$title ${YuzuApplication.appContext.getString(R.string.save_data).lowercase()} - ${
         LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
@@ -111,6 +133,8 @@ class Game(
         if (internalVersion != other.internalVersion) return false
         if (isHomebrew != other.isHomebrew) return false
         if (addonCount != other.addonCount) return false
+        if (modCount != other.modCount) return false
+        if (modLabel != other.modLabel) return false
 
         return true
     }
@@ -124,6 +148,8 @@ class Game(
         result = 31 * result + internalVersion.hashCode()
         result = 31 * result + isHomebrew.hashCode()
         result = 31 * result + addonCount.hashCode()
+        result = 31 * result + modCount.hashCode()
+        result = 31 * result + modLabel.hashCode()
         return result
     }
 
@@ -131,5 +157,39 @@ class Game(
         val extensions: Set<String> = HashSet(
             listOf("xci", "nsp", "nca", "nro", "nsz", "xcz", "nup", "npdm", "edenpack", "epk")
         )
+
+        private val BRACKET_MOD_REGEX = Regex("""\[([^\]]*\bMOD\b[^\]]*)\]""", RegexOption.IGNORE_CASE)
+        private val INLINE_MOD_REGEX = Regex("""\b(MOD\s*-\s*[^\[\]()]+)""", RegexOption.IGNORE_CASE)
+
+        fun normalizeDashAscii(value: String): String =
+            value.replace('\u2014', '-')
+                .replace('\u2013', '-')
+                .replace('\u2012', '-')
+                .replace('\u2015', '-')
+                .trim()
+
+        fun extractModTag(vararg sources: String?): String {
+            for (raw in sources) {
+                if (raw.isNullOrBlank()) continue
+                val decoded = runCatching { Uri.decode(raw) }.getOrDefault(raw)
+                for (candidate in listOf(decoded, raw)) {
+                    val norm = normalizeDashAscii(candidate)
+                    val bracketMatch = BRACKET_MOD_REGEX.find(norm)
+                    if (bracketMatch != null) {
+                        return bracketMatch.groupValues[1].trim()
+                    }
+                    if (norm.startsWith("MOD", ignoreCase = true) &&
+                        (norm.contains("-") || norm.length <= 32)
+                    ) {
+                        return norm
+                    }
+                    val inlineMatch = INLINE_MOD_REGEX.find(norm)
+                    if (inlineMatch != null) {
+                        return inlineMatch.groupValues[1].trim()
+                    }
+                }
+            }
+            return ""
+        }
     }
 }

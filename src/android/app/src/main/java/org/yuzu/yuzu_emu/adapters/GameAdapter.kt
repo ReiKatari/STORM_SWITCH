@@ -194,21 +194,56 @@ class GameAdapter(private val activity: AppCompatActivity) :
             return false
         }
 
+        private fun bindPlatformBadge(badge: android.widget.TextView?, model: Game) {
+            if (badge == null) return
+            badge.visibility = android.view.View.VISIBLE
+            if (model.isSwitch2) {
+                badge.text = "Nintendo Switch 2"
+                badge.setBackgroundResource(R.drawable.badge_platform_switch2)
+            } else {
+                badge.text = "Nintendo Switch"
+                badge.setBackgroundResource(R.drawable.badge_platform_switch1)
+            }
+            badge.setTextColor(0xFFFFFFFF.toInt())
+        }
+
         private fun bindBadgeMods(badge: android.widget.TextView?, model: Game) {
             if (badge == null) return
             val installedMods = model.modCount
+            val localModLabel = model.modLabel.ifBlank { Game.extractModTag(model.path, model.title) }
             var catalogMods = 0
+            var catalogModLabel = ""
             try {
                 val catGame = org.yuzu.yuzu_emu.fragments.StormGamesWorldDialogFragment.getCachedCatalogItem(binding.root.context, model.programIdHex)
-                if (catGame != null && catGame.modCount > 0) {
-                    catalogMods = catGame.modCount
+                if (catGame != null) {
+                    if (catGame.modCount > 0) {
+                        catalogMods = catGame.modCount
+                    }
+                    catalogModLabel = catGame.textLangs
+                        .firstOrNull { it.contains("MOD", ignoreCase = true) }
+                        ?.let { Game.extractModTag(it).ifBlank { Game.normalizeDashAscii(it) } }
+                        ?: Game.extractModTag(catGame.finalTitle)
                 }
             } catch (_: Exception) {}
             when {
+                localModLabel.isNotEmpty() -> {
+                    badge.visibility = android.view.View.VISIBLE
+                    badge.text = localModLabel
+                    badge.setTextColor(0xFF10B981.toInt())
+                }
                 installedMods > 0 -> {
                     badge.visibility = android.view.View.VISIBLE
-                    badge.text = badge.context.getString(R.string.game_badge_mods_count_fmt, installedMods)
+                    badge.text = if (catalogModLabel.isNotEmpty()) {
+                        catalogModLabel
+                    } else {
+                        badge.context.getString(R.string.game_badge_mods_count_fmt, installedMods)
+                    }
                     badge.setTextColor(0xFF10B981.toInt())
+                }
+                catalogModLabel.isNotEmpty() -> {
+                    badge.visibility = android.view.View.VISIBLE
+                    badge.text = catalogModLabel
+                    badge.setTextColor(0xFFC084FC.toInt())
                 }
                 catalogMods > 0 -> {
                     badge.visibility = android.view.View.VISIBLE
@@ -275,6 +310,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
             GameIconUtils.loadGameIcon(model, listBinding.imageGameScreen)
 
             listBinding.badgeGameExtension.text = model.extension
+            bindPlatformBadge(listBinding.badgeGamePlatform, model)
             listBinding.textGameTitle.text = model.title.replace(TITLE_WS_REGEX, " ")
             val devText = if (model.developer.isNotEmpty()) {
                 "${model.developer} • ${model.programIdHex}"
@@ -302,6 +338,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
             GameIconUtils.loadGameIcon(model, gridBinding.imageGameScreen)
 
             gridBinding.badgeGameExtension.text = model.extension
+            bindPlatformBadge(gridBinding.badgeGamePlatform, model)
             gridBinding.textGameTitle.text = model.title.replace(TITLE_WS_REGEX, " ")
             bindVersionBadge(gridBinding.badgeGameVersion, model)
             bindBadgeInternalVersion(gridBinding.badgeGameInternalVersion, model)
@@ -323,6 +360,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
             GameIconUtils.loadGameIcon(model, gridCompactBinding.imageGameScreenCompact)
 
             gridCompactBinding.badgeGameExtension.text = model.extension
+            bindPlatformBadge(gridCompactBinding.badgeGamePlatform, model)
             gridCompactBinding.textGameTitleCompact.text = model.title.replace(TITLE_WS_REGEX, " ")
             bindVersionBadge(gridCompactBinding.badgeGameVersion, model)
             bindBadgeInternalVersion(gridCompactBinding.badgeGameInternalVersion, model)
@@ -344,6 +382,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
             GameIconUtils.loadGameIcon(model, carouselBinding.imageGameScreen)
 
             carouselBinding.badgeGameExtension?.text = model.extension
+            bindPlatformBadge(carouselBinding.badgeGamePlatform, model)
             bindVersionBadge(carouselBinding.badgeGameVersion, model)
             bindBadgeInternalVersion(carouselBinding.badgeGameInternalVersion, model)
             bindBadgeAddons(carouselBinding.badgeGameAddons, model)

@@ -59,7 +59,8 @@ void GameGrid::SetModel(GameListModel* model) {
     UpdateIconSize();
 }
 
-void GameGrid::ApplyFilter(const QString& edit_filter_text, GameListModel* model) {
+void GameGrid::ApplyFilter(const QString& edit_filter_text, GameListModel* model,
+                           Yuzu::PlatformFilter platform_filter) {
     if (!model) return;
 
     setUpdatesEnabled(false);
@@ -75,7 +76,7 @@ void GameGrid::ApplyFilter(const QString& edit_filter_text, GameListModel* model
         const auto type = item->data(GameListItem::TypeRole).value<GameListItemType>();
         if (type == GameListItemType::Game || !item->data(GameListItemPath::FullPathRole).toString().isEmpty()) {
             total_count++;
-            if (Yuzu::FilterMatches(edit_filter_text, item)) {
+            if (Yuzu::FilterMatches(edit_filter_text, item, platform_filter)) {
                 setRowHidden(i, false);
                 visible_count++;
             } else {
@@ -88,7 +89,7 @@ void GameGrid::ApplyFilter(const QString& edit_filter_text, GameListModel* model
                 auto* child = item->child(j, 0);
                 if (!child) continue;
                 total_count++;
-                if (Yuzu::FilterMatches(edit_filter_text, child)) {
+                if (Yuzu::FilterMatches(edit_filter_text, child, platform_filter)) {
                     visible_count++;
                     folder_has_match = true;
                 }
@@ -96,7 +97,7 @@ void GameGrid::ApplyFilter(const QString& edit_filter_text, GameListModel* model
             setRowHidden(i, !folder_has_match);
         } else {
             // Add directory or placeholder
-            setRowHidden(i, true);
+            setRowHidden(i, !(edit_filter_text.isEmpty() && platform_filter == Yuzu::PlatformFilter::All));
         }
     }
     setUpdatesEnabled(true);

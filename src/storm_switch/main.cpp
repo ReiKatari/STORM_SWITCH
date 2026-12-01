@@ -35,6 +35,7 @@
 #include "common/logging.h"
 
 #include <atomic>
+#include "storm_switch/single_instance_win.h"
 
 static LONG WINAPI StormCrashHandler(EXCEPTION_POINTERS* exception_info) {
     if (!exception_info || !exception_info->ExceptionRecord) {
@@ -237,16 +238,22 @@ int main(int argc, char* argv[]) {
     }
 
 #ifdef _WIN32
-    HANDLE hSingleInstanceMutex = CreateMutexW(nullptr, TRUE, L"Global\\STORM_SWITCH_SingleInstanceMutex");
+    const std::wstring scoped_mutex_name = StormWin::GetScopedSingleInstanceMutexName();
+    HANDLE hSingleInstanceMutex = CreateMutexW(nullptr, TRUE, scoped_mutex_name.c_str());
     if (hSingleInstanceMutex && GetLastError() == ERROR_ALREADY_EXISTS) {
         AllowSetForegroundWindow(ASFW_ANY);
-        HANDLE hRestoreEvent = OpenEventW(EVENT_MODIFY_STATE, FALSE, L"Global\\STORM_SWITCH_RestoreEvent");
+        const std::wstring scoped_restore_name = StormWin::GetScopedRestoreEventName();
+        HANDLE hRestoreEvent = OpenEventW(EVENT_MODIFY_STATE, FALSE, scoped_restore_name.c_str());
         if (hRestoreEvent) {
             SetEvent(hRestoreEvent);
             CloseHandle(hRestoreEvent);
         }
-        HWND existingWnd = nullptr;
+        struct RestoreSearchContext {
+            HWND existingWnd{nullptr};
+            std::wstring targetDir;
+        } search_ctx{nullptr, StormWin::GetCurrentInstallDirLower()};
         EnumWindows([](HWND hwnd, LPARAM lParam) -> BOOL {
+            auto* ctx = reinterpret_cast<RestoreSearchContext*>(lParam);
             wchar_t className[256];
             if (GetClassNameW(hwnd, className, 256) > 0) {
                 if (wcsstr(className, L"Qt") == nullptr && wcsstr(className, L"QWindow") == nullptr) {
@@ -255,13 +262,15 @@ int main(int argc, char* argv[]) {
             }
             wchar_t title[256];
             if (GetWindowTextW(hwnd, title, 256) > 0) {
-                if (wcsstr(title, L"STORM SWITCH") != nullptr) {
-                    *reinterpret_cast<HWND*>(lParam) = hwnd;
+                if (wcsstr(title, L"STORM SWITCH") != nullptr &&
+                    StormWin::DoesWindowBelongToInstallDir(hwnd, ctx->targetDir)) {
+                    ctx->existingWnd = hwnd;
                     return FALSE;
                 }
             }
             return TRUE;
-        }, reinterpret_cast<LPARAM>(&existingWnd));
+        }, reinterpret_cast<LPARAM>(&search_ctx));
+        HWND existingWnd = search_ctx.existingWnd;
 
         if (existingWnd) {
             if (IsIconic(existingWnd)) {

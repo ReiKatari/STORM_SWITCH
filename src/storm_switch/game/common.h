@@ -10,13 +10,34 @@
 
 namespace Yuzu {
 
+enum class PlatformFilter : int {
+    All = 0,
+    Switch1 = 1,
+    Switch2 = 2,
+};
+
 inline bool ContainsAllWords(const QString& haystack, const QString& userinput) {
     const QStringList userinput_split = userinput.split(QLatin1Char{' '}, Qt::SkipEmptyParts);
     return std::all_of(userinput_split.begin(), userinput_split.end(),
                        [&haystack](const QString& s) { return haystack.contains(s); });
 }
 
-inline bool FilterMatches(const QString& filter, const QStandardItem* item) {
+inline bool FilterMatches(const QString& filter, const QStandardItem* item,
+                          PlatformFilter platform_filter = PlatformFilter::All) {
+    if (!item) {
+        return false;
+    }
+
+    if (platform_filter != PlatformFilter::All) {
+        const bool is_switch2 = item->data(GameListItemPath::PlatformRole).toInt() == 1;
+        if (platform_filter == PlatformFilter::Switch1 && is_switch2) {
+            return false;
+        }
+        if (platform_filter == PlatformFilter::Switch2 && !is_switch2) {
+            return false;
+        }
+    }
+
     if (filter.isEmpty())
         return true;
 

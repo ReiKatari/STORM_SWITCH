@@ -4,6 +4,7 @@
 #include "game/game_list.h"
 #include "game/search_field.h"
 
+#include <QButtonGroup>
 #include <QComboBox>
 #include <QKeyEvent>
 #include <QToolButton>
@@ -70,8 +71,25 @@ QString GameListSearchField::filterText() const {
     return edit_filter->text();
 }
 
+Yuzu::PlatformFilter GameListSearchField::platformFilter() const {
+    if (!platform_filter_group) {
+        return Yuzu::PlatformFilter::All;
+    }
+    const int id = platform_filter_group->checkedId();
+    if (id == static_cast<int>(Yuzu::PlatformFilter::Switch1)) {
+        return Yuzu::PlatformFilter::Switch1;
+    }
+    if (id == static_cast<int>(Yuzu::PlatformFilter::Switch2)) {
+        return Yuzu::PlatformFilter::Switch2;
+    }
+    return Yuzu::PlatformFilter::All;
+}
+
 void GameListSearchField::clear() {
     edit_filter->clear();
+    if (btn_platform_all && !btn_platform_all->isChecked()) {
+        btn_platform_all->setChecked(true);
+    }
 }
 
 void GameListSearchField::setFocus() {
@@ -96,6 +114,32 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
     label_filter_result = new QLabel(this);
     label_filter_result->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 8.5pt; font-weight: 500;"));
 
+    platform_filter_group = new QButtonGroup(this);
+    platform_filter_group->setExclusive(true);
+
+    const QString pill_qss = QStringLiteral(
+        "QToolButton { padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.35); "
+        "font-size: 8.5pt; font-weight: 600; background: transparent; }"
+        "QToolButton:hover { border: 1px solid #06B6D4; }"
+        "QToolButton:checked { color: #FFFFFF; border: 1px solid #06B6D4; "
+        "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #6366F1, stop:1 #06B6D4); }");
+
+    auto make_pill = [&](const QString& text, Yuzu::PlatformFilter mode, bool checked) -> QToolButton* {
+        auto* btn = new QToolButton(this);
+        btn->setText(text);
+        btn->setCheckable(true);
+        btn->setChecked(checked);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setStyleSheet(pill_qss);
+        platform_filter_group->addButton(btn, static_cast<int>(mode));
+        return btn;
+    };
+
+    btn_platform_all = make_pill(QStringLiteral("Все"), Yuzu::PlatformFilter::All, true);
+    btn_platform_switch1 = make_pill(QStringLiteral("Nintendo Switch"), Yuzu::PlatformFilter::Switch1, false);
+    btn_platform_switch2 = make_pill(QStringLiteral("Nintendo Switch 2"), Yuzu::PlatformFilter::Switch2, false);
+    connect(platform_filter_group, &QButtonGroup::idClicked, this, &GameListSearchField::PlatformFilterChanged);
+
     // Visible sort selector
     sort_combobox = new QComboBox(this);
     connect(sort_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
@@ -117,6 +161,9 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
 
     layout_filter->addWidget(label_filter);
     layout_filter->addWidget(edit_filter, 1);
+    layout_filter->addWidget(btn_platform_all);
+    layout_filter->addWidget(btn_platform_switch1);
+    layout_filter->addWidget(btn_platform_switch2);
     layout_filter->addWidget(label_filter_result);
     layout_filter->addWidget(sort_combobox);
     layout_filter->addWidget(view_mode_toggle);
@@ -149,6 +196,15 @@ void GameListSearchField::changeEvent(QEvent* event) {
 void GameListSearchField::RetranslateUI() {
     label_filter->setText(StormLang(QStringLiteral("Фильтр:"), QStringLiteral("Filter:"), QStringLiteral("Filter:"), QStringLiteral("Filtre :"), QStringLiteral("筛选:"), QStringLiteral("フィルター:")));
     edit_filter->setPlaceholderText(StormLang(QStringLiteral("Поиск по названию или Title ID..."), QStringLiteral("Search by title or Title ID..."), QStringLiteral("Nach Titel oder Title ID suchen..."), QStringLiteral("Rechercher par titre ou Title ID..."), QStringLiteral("按名称或 Title ID 搜索..."), QStringLiteral("タイトルまたは Title ID で検索...")));
+    if (btn_platform_all) {
+        btn_platform_all->setText(StormLang(QStringLiteral("Все"), QStringLiteral("All"), QStringLiteral("Alle"), QStringLiteral("Tous"), QStringLiteral("全部"), QStringLiteral("すべて")));
+    }
+    if (btn_platform_switch1) {
+        btn_platform_switch1->setText(QStringLiteral("Nintendo Switch"));
+    }
+    if (btn_platform_switch2) {
+        btn_platform_switch2->setText(QStringLiteral("Nintendo Switch 2"));
+    }
 
     if (total > 0) {
         const QString ru_tpl = (total % 10 == 1 && total % 100 != 11)

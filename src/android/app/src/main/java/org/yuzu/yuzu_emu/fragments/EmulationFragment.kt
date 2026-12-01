@@ -764,11 +764,13 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
     private fun sanitizeDriverForHud(raw: String): String {
         var d = raw.trim()
-        if (d.contains("STORM_DRIVER_12", ignoreCase = true) ||
-            d.contains("STORM DRIVER 12", ignoreCase = true) ||
-            d.contains("26.99.99")
-        ) {
-            return "STORM DRIVER 12.0.0"
+        val stormMatch = Regex("""STORM[_\s]+DRIVER(?:[_\s]+v?(\d+\.\d+\.\d+))?""", RegexOption.IGNORE_CASE).find(d)
+        if (stormMatch != null) {
+            val ver = stormMatch.groupValues[1]
+            return if (ver.isNotEmpty()) "STORM DRIVER $ver" else "STORM DRIVER"
+        }
+        if (d.contains("26.99.99")) {
+            return "STORM DRIVER 13.0.0"
         }
         d = d.replace("(Turnip)", "", ignoreCase = true)
              .replace("Turnip", "", ignoreCase = true)
@@ -2986,8 +2988,8 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                         val cleanDriver = sanitizeDriverForHud(effectiveDriver)
                         if (cleanDriver.isNotEmpty()) {
                             val line1 = sb.toString()
-                            if (line1.contains("STORM DRIVER 12.0.0") &&
-                                (cleanDriver == "STORM DRIVER 12.0.0" || cleanDriver.contains("26.99.99"))
+                            if (line1.contains("STORM DRIVER") &&
+                                (cleanDriver.startsWith("STORM DRIVER") || cleanDriver.contains("26.99.99"))
                             ) {
                                 // Omit redundant driver name or Mesa internal number if already displayed on line 1
                             } else {

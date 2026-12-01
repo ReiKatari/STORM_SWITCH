@@ -2084,7 +2084,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_cheat_active_in_game">AKTIVNÍ VE HŘE</string>
     <string name="storm_cheat_value_btn">Hodnota</string>
     <string name="storm_prof_ram_placeholder">RAM: 4 GB</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 je již aktivní!</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 je již aktivní!</string>
     <string name="storm_error_fmt">Chyba: %1$s</string>
     <string name="storm_invalid_request_missing_tid">Neplatný požadavek: chybí Title ID</string>
     <string name="storm_qlaunch_failed_fmt">Nepodařilo se spustit nabídku HOME: %1$s</string>
@@ -2252,9 +2252,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">Proprietární Qualcomm</string>
-    <string name="install_storm_driver_10">Stáhnout STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">Stáhnout STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Doporučeno: %2$s</string>
-    <string name="storm_driver_downloading">Stahování STORM DRIVER 12.0.0…</string>
+    <string name="storm_driver_downloading">Stahování STORM DRIVER 13.0.0…</string>
     <string name="apply_driver_msg">Použít vybraný ovladač GPU?</string>
     <string name="apply_driver_positive">Použít</string>
     <string name="game_fix_launch_method">Způsob spuštění</string>
@@ -2309,7 +2309,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">Obnovit Slot %1$d</string>
     <string name="save_state_restore_slot_message">Obnovit uložený stav pro slot %1$d ze zálohy (.undo.bak)?</string>
     <string name="save_state_restore_button">Obnovit</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (Aktivní)</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (Aktivní)</string>
     <string name="added">Přidáno</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2322,4 +2322,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="retry">Opakovat</string>
     <string name="storm_sync_tooltip_refresh">Obnovit seznam</string>
     <string name="storm_world_tooltip_download">Stáhnout hru</string>
+    <string name="filter_platform_all">All</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

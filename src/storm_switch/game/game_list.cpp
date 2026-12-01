@@ -206,7 +206,8 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
                     }
                 }
 
-                if (search_field && search_field->filterText().isEmpty()) {
+                if (search_field && search_field->filterText().isEmpty() &&
+                    search_field->platformFilter() == Yuzu::PlatformFilter::All) {
                     int total = 0;
                     for (int i = 0; i < item_model->rowCount(); ++i) {
                         const auto* item = item_model->item(i, 0);
@@ -221,6 +222,8 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
                     if (total > 0) {
                         search_field->setFilterResult(total, total);
                     }
+                } else {
+                    OnFilterChanged();
                 }
             });
 
@@ -230,6 +233,7 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
             [this](int visible, int total) { search_field->setFilterResult(visible, total); });
     connect(search_field, &GameListSearchField::SortModeChanged, this, &GameList::OnSortChanged);
     connect(search_field, &GameListSearchField::ToggleViewModeRequested, this, &GameList::OnToggleViewMode);
+    connect(search_field, &GameListSearchField::PlatformFilterChanged, this, &GameList::OnFilterChanged);
     connect(item_model, &GameListModel::StatusMessage, this, &GameList::StatusMessage);
     connect(grid_view, &QListView::doubleClicked, this, &GameList::ValidateEntry);
 
@@ -288,6 +292,7 @@ QString GameList::GetLastFilterResultItem() const {
 
 void GameList::ClearFilter() {
     search_field->clear();
+    OnFilterChanged();
 }
 
 void GameList::SetFilterFocus() {
@@ -441,6 +446,7 @@ void GameList::ResetViewMode() {
 void GameList::OnSortChanged(int mode) {
     if (item_model) {
         item_model->SortGames(mode);
+        OnFilterChanged();
     }
 }
 
@@ -456,15 +462,23 @@ void GameList::OnToggleViewMode() {
     if (search_field) {
         search_field->UpdateViewMode(current_mode == Settings::GameListMode::GridView);
     }
+    OnFilterChanged();
 }
 
-void GameList::OnTextChanged(const QString& new_text) {
-    const QString edit_filter_text = new_text.toLower();
+void GameList::OnTextChanged(const QString& /*new_text*/) {
+    OnFilterChanged();
+}
+
+void GameList::OnFilterChanged() {
+    const QString edit_filter_text = search_field ? search_field->filterText().toLower() : QString{};
+    const auto platform_filter = search_field ? search_field->platformFilter() : Yuzu::PlatformFilter::All;
 
     if (m_isTreeMode) {
-        tree_view->ApplyFilter(edit_filter_text, item_model);
+        tree_view->ApplyFilter(edit_filter_text, item_model, platform_filter);
+    } else if (game_list_mode == Settings::GameListMode::CarouselView && carousel_view) {
+        carousel_view->ApplyFilter(edit_filter_text, item_model, platform_filter);
     } else {
-        grid_view->ApplyFilter(edit_filter_text, item_model);
+        grid_view->ApplyFilter(edit_filter_text, item_model, platform_filter);
     }
 }
 
@@ -477,10 +491,6 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
         tree_view->setSortingEnabled(true);
     }
     emit ShowList(!item_model->IsEmpty());
-
-    if (!m_isTreeMode && grid_view) {
-        grid_view->ApplyFilter(search_field ? search_field->filterText() : QString{}, item_model);
-    }
 
     // favorites row
     if (m_isTreeMode) {
@@ -562,7 +572,6 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
         children_total += item_model->item(i, 0)->rowCount();
     }
 
-    search_field->setFilterResult(children_total, children_total);
     if (children_total > 0) {
         search_field->setFocus();
     }
@@ -570,6 +579,15 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
     // TODO: carousel/grid impl.
     item_model->sort(tree_view->header()->sortIndicatorSection(),
                      tree_view->header()->sortIndicatorOrder());
+
+    const bool filter_active = search_field &&
+        (!search_field->filterText().isEmpty() ||
+         search_field->platformFilter() != Yuzu::PlatformFilter::All);
+    if (filter_active) {
+        OnFilterChanged();
+    } else {
+        search_field->setFilterResult(children_total, children_total);
+    }
 
     // Law 21: Scroll & Selection Persistence + 1st-Game Auto-Select in 1st Second
     QSettings settings;
@@ -665,8 +683,10 @@ void GameList::ToggleFavorite(u64 program_id) {
     item_model->ToggleFavorite(program_id);
 
     if (UISettings::values.favorited_ids.contains(program_id)) {
-        tree_view->setRowHidden(0, item_model->invisibleRootItem()->index(),
-                                !search_field->filterText().isEmpty());
+        const bool filter_active = search_field &&
+            (!search_field->filterText().isEmpty() ||
+             search_field->platformFilter() != Yuzu::PlatformFilter::All);
+        tree_view->setRowHidden(0, item_model->invisibleRootItem()->index(), filter_active);
         item_model->sort(tree_view->header()->sortIndicatorSection(),
                          tree_view->header()->sortIndicatorOrder());
     } else {

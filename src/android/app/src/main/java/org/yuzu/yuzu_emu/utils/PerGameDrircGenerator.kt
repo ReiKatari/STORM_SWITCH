@@ -43,6 +43,7 @@ object PerGameDrircGenerator {
         MARIO_RABBIDS,
         ABSOLUM,
         MARIO_WONDER_JAMBOREE,
+        SWITCH_2,
         UNIVERSAL_DEFAULT
     }
 
@@ -57,6 +58,10 @@ object PerGameDrircGenerator {
             rawId
         }
         val cleanTitle = title.trim().lowercase()
+
+        if (cleanId.startsWith("0400")) {
+            return GameProfileType.SWITCH_2
+        }
 
         // 1. Zelda Series (LunchPack / KingSystem - Zero strobing, crystal water, intact shrines)
         if (cleanId.startsWith("01007EF00011E") || // BotW
@@ -502,7 +507,8 @@ object PerGameDrircGenerator {
                 optionsBuilder.append("            <option name=\"tu_enable_d24s8_border_color_workaround\" value=\"true\" />\n")
                 optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")
             }
-            GameProfileType.MARIO_RABBIDS -> {
+            GameProfileType.MARIO_RABBIDS,
+            GameProfileType.SWITCH_2 -> {
                 optionsBuilder.append("            <option name=\"tu_allow_concurrent_binning\" value=\"false\" />\n")
                 optionsBuilder.append("            <option name=\"tu_enable_d24s8_border_color_workaround\" value=\"true\" />\n")
                 optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")

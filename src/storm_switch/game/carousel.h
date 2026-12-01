@@ -5,6 +5,7 @@
 
 #include <QListView>
 #include <QString>
+#include "storm_switch/game/common.h"
 
 class GameCard;
 class GameListModel;
@@ -17,7 +18,8 @@ public:
     explicit GameCarousel(QWidget* parent = nullptr);
 
     void SetModel(GameListModel* model);
-    void ApplyFilter(const QString& edit_filter_text, GameListModel* model);
+    void ApplyFilter(const QString& edit_filter_text, GameListModel* model,
+                     Yuzu::PlatformFilter platform_filter = Yuzu::PlatformFilter::All);
     void UpdateIconSize();
 
     QModelIndex indexAt(const QPoint& point) const override;

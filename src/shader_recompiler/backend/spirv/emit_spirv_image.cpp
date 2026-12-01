@@ -749,6 +749,7 @@ Id EmitImageFetch(EmitContext& ctx, IR::Inst* inst, const IR::Value& index, Id c
     Id color{Emit(&EmitContext::OpImageSparseFetch, &EmitContext::OpImageFetch, ctx, inst,
                   result_type, TextureImage(ctx, info, index), coords,
                   operands.MaskOptional(), operands.Span())};
+    color = SanitizeBloomSample(ctx, color, is_integer);
     return is_integer ? ctx.OpBitcast(ctx.F32[4], color) : color;
 }
 
@@ -819,6 +820,7 @@ Id EmitImageRead(EmitContext& ctx, IR::Inst* inst, const IR::Value& index, Id co
     Id color{Emit(&EmitContext::OpImageSparseRead, &EmitContext::OpImageRead, ctx, inst,
                   result_type, image, coords, std::nullopt, std::span<const Id>{})};
     if (!is_integer) {
+        color = SanitizeBloomSample(ctx, color, false);
         color = ctx.OpBitcast(ctx.U32[4], color);
     }
     return color;
@@ -829,6 +831,7 @@ void EmitImageWrite(EmitContext& ctx, IR::Inst* inst, const IR::Value& index, Id
     const auto [image, is_integer] = Image(ctx, index, info);
     if (!is_integer) {
         color = ctx.OpBitcast(ctx.F32[4], color);
+        color = SanitizeBloomSample(ctx, color, false);
     }
     ctx.OpImageWrite(image, coords, color);
 }

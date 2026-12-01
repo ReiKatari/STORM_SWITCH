@@ -142,7 +142,9 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
         }
     }};
     if (thread_worker) {
-        thread_worker->QueueWork(std::move(func), Common::ThreadWorker::Priority::Low);
+        const auto priority = shader_notify ? Common::ThreadWorker::Priority::High
+                                            : Common::ThreadWorker::Priority::Low;
+        thread_worker->QueueWork(std::move(func), priority);
     } else {
         func();
     }

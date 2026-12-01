@@ -2072,7 +2072,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_cheat_active_in_game">פעיל במשחק</string>
     <string name="storm_cheat_value_btn">ערך</string>
     <string name="storm_prof_ram_placeholder">זיכרון: 4 GB</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 כבר פעיל!</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 כבר פעיל!</string>
     <string name="storm_error_fmt">שגיאה: %1$s</string>
     <string name="storm_invalid_request_missing_tid">בקשה לא حוקית: חסר Title ID</string>
     <string name="storm_qlaunch_failed_fmt">הפעלת תפריט HOME נכשלה: %1$s</string>
@@ -2240,9 +2240,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">Qualcomm קנייני</string>
-    <string name="install_storm_driver_10">הורד את STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">הורד את STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • מומלץ: %2$s</string>
-    <string name="storm_driver_downloading">מוריד את STORM DRIVER 12.0.0…</string>
+    <string name="storm_driver_downloading">מוריד את STORM DRIVER 13.0.0…</string>
     <string name="apply_driver_msg">להחיל את מנהל ההתקן של ה-GPU שנבחר?</string>
     <string name="apply_driver_positive">החל</string>
     <string name="game_fix_launch_method">שיטת הפעלה</string>
@@ -2297,7 +2297,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">שחזור חריץ %1$d</string>
     <string name="save_state_restore_slot_message">לשחזר את מצב השמירה עבור חריץ %1$d מהגיבוי (.undo.bak)?</string>
     <string name="save_state_restore_button">שחזר</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (פעיל)</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (פעיל)</string>
     <string name="added">נוסף</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2310,4 +2310,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="retry">נסה שוב</string>
     <string name="storm_sync_tooltip_refresh">רענן רשימה</string>
     <string name="storm_world_tooltip_download">הורד משחק</string>
+    <string name="filter_platform_all">All</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

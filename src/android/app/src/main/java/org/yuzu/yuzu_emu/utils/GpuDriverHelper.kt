@@ -25,7 +25,7 @@ import org.yuzu.yuzu_emu.features.settings.utils.SettingsFile
 object GpuDriverHelper {
     private const val META_JSON_FILENAME = "meta.json"
     private const val ACTIVE_DRIVER_MARKER = "active_driver_zip.txt"
-    private const val PREF_DRIVER_MIGRATED_12_V1 = "storm_driver_migrated_12_v3"
+    private const val PREF_DRIVER_MIGRATED_13_V1 = "storm_driver_migrated_13_v1"
     const val PREF_USER_EXPLICIT_SYSTEM_DRIVER = "storm_user_explicit_system_driver"
     private val driverLock = Any()
     @Volatile
@@ -113,6 +113,18 @@ object GpuDriverHelper {
         val verNum = regex.find(ver)?.value ?: regex.find(name)?.value ?: "0"
         val major = verNum.split(".").firstOrNull()?.toIntOrNull() ?: 0
         return major >= 12
+    }
+
+    fun isStormDriver13OrNewer(): Boolean {
+        val meta = installedCustomDriverData
+        val name = meta.name ?: ""
+        val ver = meta.version ?: ""
+        val isStorm = name.contains("STORM", ignoreCase = true) || ver.contains("STORM", ignoreCase = true)
+        if (!isStorm) return false
+        val regex = Regex("""\d+(\.\d+)*""")
+        val verNum = regex.find(ver)?.value ?: regex.find(name)?.value ?: "0"
+        val major = verNum.split(".").firstOrNull()?.toIntOrNull() ?: 0
+        return major >= 13
     }
 
     fun isAdreno8xx(): Boolean {
@@ -1079,7 +1091,7 @@ object GpuDriverHelper {
     }
 
     /**
-     * Checks if STORM_DRIVER_12.0.0.zip is present or if user had 10.0.0/11.0.0 selected,
+     * Checks if STORM_DRIVER_13.0.0.zip is present or if user had 10.0.0/11.0.0/12.0.0 selected,
      * running at most once per device migration so manual driver selection is never overridden.
      */
     fun checkAndAutoUpgradeStormDriver(context: Context = YuzuApplication.appContext) = synchronized(driverLock) {
@@ -1089,15 +1101,15 @@ object GpuDriverHelper {
                 return@synchronized
             }
             val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-            val migratedV3 = prefs.getBoolean(PREF_DRIVER_MIGRATED_12_V1, false)
-            if (!migratedV3 && !isMaliGpu() && !isXclipseGpu()) {
+            val migratedV13 = prefs.getBoolean(PREF_DRIVER_MIGRATED_13_V1, false)
+            if (!migratedV13 && !isMaliGpu() && !isXclipseGpu()) {
                 val storageDirCheck = File(driverStoragePath)
-                val driver12Present = listOf(
-                    File("/storage/emulated/0/STORM SWITCH/gpu_drivers", "STORM_DRIVER_12.0.0.zip"),
-                    File("/sdcard/STORM SWITCH/gpu_drivers", "STORM_DRIVER_12.0.0.zip"),
-                    File(storageDirCheck, "STORM_DRIVER_12.0.0.zip")
+                val driver13Present = listOf(
+                    File("/storage/emulated/0/STORM SWITCH/gpu_drivers", "STORM_DRIVER_13.0.0.zip"),
+                    File("/sdcard/STORM SWITCH/gpu_drivers", "STORM_DRIVER_13.0.0.zip"),
+                    File(storageDirCheck, "STORM_DRIVER_13.0.0.zip")
                 ).any { it.exists() && it.length() > 1024L }
-                if (driver12Present) {
+                if (driver13Present) {
                     clearDriverBlacklist()
                     prefs.edit().putBoolean(PREF_USER_EXPLICIT_SYSTEM_DRIVER, false).apply()
                 }
@@ -1105,28 +1117,30 @@ object GpuDriverHelper {
             if (prefs.getBoolean(PREF_USER_EXPLICIT_SYSTEM_DRIVER, false)) {
                 return@synchronized
             }
-            if (migratedV3) {
+            if (migratedV13) {
                 return@synchronized
             }
 
             // Guard against Mali / Samsung Xclipse devices - never activate Turnip custom drivers
             if (isMaliGpu() || isXclipseGpu()) {
                 Log.info("[GpuDriverHelper] Mali or Samsung Xclipse GPU detected; skipping Turnip custom driver auto-upgrade.")
-                prefs.edit().putBoolean(PREF_DRIVER_MIGRATED_12_V1, true).apply()
+                prefs.edit().putBoolean(PREF_DRIVER_MIGRATED_13_V1, true).apply()
                 return
             }
 
             initializeDirectories()
             val storagePathStr = driverStoragePath
             val storageDir = File(storagePathStr)
-            val driver12FileName = "STORM_DRIVER_12.0.0.zip"
-            val targetDriver12 = File(storageDir, driver12FileName)
+            val driver13FileName = "STORM_DRIVER_13.0.0.zip"
+            val targetDriver13 = File(storageDir, driver13FileName)
 
             val currentSelectedPath = try { StringSetting.DRIVER_PATH.getString() } catch (_: Throwable) { "" }
             val hadOlderStormSelected = currentSelectedPath.contains("10.0.0", ignoreCase = true) ||
                 currentSelectedPath.contains("11.0.0", ignoreCase = true) ||
+                currentSelectedPath.contains("12.0.0", ignoreCase = true) ||
                 currentSelectedPath.contains("STORM_DRIVER_10", ignoreCase = true) ||
-                currentSelectedPath.contains("STORM_DRIVER_11", ignoreCase = true)
+                currentSelectedPath.contains("STORM_DRIVER_11", ignoreCase = true) ||
+                currentSelectedPath.contains("STORM_DRIVER_12", ignoreCase = true)
 
             // Check if device is Qualcomm / Adreno OR user previously had a STORM_DRIVER_*.zip installed
             val kgslExists = File("/sys/class/kgsl/kgsl-3d0/gpu_model").exists()
@@ -1149,16 +1163,16 @@ object GpuDriverHelper {
                 return@synchronized
             }
 
-            // If /storage/emulated/0/STORM SWITCH/gpu_drivers/STORM_DRIVER_12.0.0.zip exists, sync to internal storage
+            // If /storage/emulated/0/STORM SWITCH/gpu_drivers/STORM_DRIVER_13.0.0.zip exists, sync to internal storage
             val primaryExternalDir = File("/storage/emulated/0/STORM SWITCH/gpu_drivers")
-            val primaryDriver12 = File(primaryExternalDir, driver12FileName)
+            val primaryDriver13 = File(primaryExternalDir, driver13FileName)
 
-            if (!targetDriver12.exists() || targetDriver12.length() < 1024L) {
-                if (primaryDriver12.exists() && primaryDriver12.length() > 1024L) {
+            if (!targetDriver13.exists() || targetDriver13.length() < 1024L) {
+                if (primaryDriver13.exists() && primaryDriver13.length() > 1024L) {
                     try {
                         if (!storageDir.exists()) storageDir.mkdirs()
-                        primaryDriver12.copyTo(targetDriver12, overwrite = true)
-                        Log.info("[GpuDriverHelper] Synced existing $driver12FileName from external storage to internal storage")
+                        primaryDriver13.copyTo(targetDriver13, overwrite = true)
+                        Log.info("[GpuDriverHelper] Synced existing $driver13FileName from external storage to internal storage")
                     } catch (_: Throwable) {}
                 }
             }
@@ -1170,44 +1184,44 @@ object GpuDriverHelper {
                 File("/sdcard/STORM SWITCH/gpu_drivers")
             ).distinct()
 
-            var foundDriver12: File? = null
+            var foundDriver13: File? = null
             for (dir in candidateDirs) {
                 if (!dir.exists() || !dir.isDirectory) continue
-                val candidate = File(dir, driver12FileName)
+                val candidate = File(dir, driver13FileName)
                 if (candidate.exists() && candidate.length() > 1024L) {
-                    foundDriver12 = candidate
+                    foundDriver13 = candidate
                     break
                 }
-                val any12 = dir.listFiles { f -> f.isFile && f.name.startsWith("STORM_DRIVER_12", ignoreCase = true) && f.name.endsWith(".zip", ignoreCase = true) }
-                if (!any12.isNullOrEmpty()) {
-                    foundDriver12 = any12.first()
+                val any13 = dir.listFiles { f -> f.isFile && f.name.startsWith("STORM_DRIVER_13", ignoreCase = true) && f.name.endsWith(".zip", ignoreCase = true) }
+                if (!any13.isNullOrEmpty()) {
+                    foundDriver13 = any13.first()
                     break
                 }
             }
 
             val isSystemDefault = currentSelectedPath.isEmpty() || !File(currentSelectedPath).exists()
             val installedMeta = installedCustomDriverData
-            val is12Installed = (installedMeta.version?.contains("12.0") == true || installedMeta.name?.contains("12.0") == true) &&
+            val is13Installed = (installedMeta.version?.contains("13.0") == true || installedMeta.name?.contains("13.0") == true) &&
                 File(driverInstallationPath!!, "meta.json").exists()
 
-            if (foundDriver12 != null) {
-                if (isDriverBlacklisted(foundDriver12.absolutePath) ||
-                    isDriverBlacklisted("STORM_DRIVER_12") ||
+            if (foundDriver13 != null) {
+                if (isDriverBlacklisted(foundDriver13.absolutePath) ||
+                    isDriverBlacklisted("STORM_DRIVER_13") ||
                     isDriverBlacklisted("vulkan.adreno_gen8.so")
                 ) {
-                    Log.warning("[GpuDriverHelper] Skipping auto-upgrade to STORM DRIVER 12.0.0 because it previously crashed and is blacklisted")
+                    Log.warning("[GpuDriverHelper] Skipping auto-upgrade to STORM DRIVER 13.0.0 because it previously crashed and is blacklisted")
                     return@synchronized
                 }
-                val shouldActivate = hadOlderStormSelected || isSystemDefault || !is12Installed
+                val shouldActivate = hadOlderStormSelected || isSystemDefault || !is13Installed
                 if (shouldActivate) {
-                    val finalDriverFile = if (foundDriver12.canonicalPath == targetDriver12.canonicalPath) {
-                        foundDriver12
+                    val finalDriverFile = if (foundDriver13.canonicalPath == targetDriver13.canonicalPath) {
+                        foundDriver13
                     } else {
                         try {
-                            foundDriver12.copyTo(targetDriver12, overwrite = true)
-                            targetDriver12
+                            foundDriver13.copyTo(targetDriver13, overwrite = true)
+                            targetDriver13
                         } catch (_: Throwable) {
-                            foundDriver12
+                            foundDriver13
                         }
                     }
 
@@ -1223,13 +1237,13 @@ object GpuDriverHelper {
                                 .edit()
                                 .putString("driver_path", finalDriverFile.absolutePath)
                                 .putString("driver_data", finalDriverFile.absolutePath)
-                                .putBoolean(PREF_DRIVER_MIGRATED_12_V1, true)
+                                .putBoolean(PREF_DRIVER_MIGRATED_13_V1, true)
                                 .apply()
                         } catch (_: Throwable) {}
-                        Log.info("[GpuDriverHelper] Auto-upgraded to STORM DRIVER 12.0.0 at ${finalDriverFile.absolutePath}")
+                        Log.info("[GpuDriverHelper] Auto-upgraded to STORM DRIVER 13.0.0 at ${finalDriverFile.absolutePath}")
                     }
-                } else if (is12Installed && !isSystemDefault) {
-                    prefs.edit().putBoolean(PREF_DRIVER_MIGRATED_12_V1, true).apply()
+                } else if (is13Installed && !isSystemDefault) {
+                    prefs.edit().putBoolean(PREF_DRIVER_MIGRATED_13_V1, true).apply()
                 }
             }
         } catch (e: Throwable) {
@@ -1251,7 +1265,7 @@ object GpuDriverHelper {
             var currentPath = try { StringSetting.DRIVER_PATH.getString() } catch (_: Throwable) { "" }
             if (currentPath.isBlank() &&
                 (!prefs.getBoolean(PREF_USER_EXPLICIT_SYSTEM_DRIVER, false) ||
-                    !prefs.getBoolean(PREF_DRIVER_MIGRATED_12_V1, false)) &&
+                    !prefs.getBoolean(PREF_DRIVER_MIGRATED_13_V1, false)) &&
                 !isMaliGpu() && !isXclipseGpu()
             ) {
                 checkAndAutoUpgradeStormDriver(context)

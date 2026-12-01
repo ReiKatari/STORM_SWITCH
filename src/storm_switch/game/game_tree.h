@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QTreeView>
+#include "storm_switch/game/common.h"
 
 class GameListModel;
 
@@ -17,7 +18,8 @@ public:
 
     QString GetLastFilterResultItem() const;
     int FilterClosedResultCount(GameListModel* model);
-    void ApplyFilter(const QString& edit_filter_text, GameListModel* model);
+    void ApplyFilter(const QString& edit_filter_text, GameListModel* model,
+                     Yuzu::PlatformFilter platform_filter = Yuzu::PlatformFilter::All);
 
     void SaveInterfaceLayout();
     void LoadInterfaceLayout();

@@ -2061,7 +2061,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_cheat_active_in_game">ĐANG BẬT TRONG GAME</string>
     <string name="storm_cheat_value_btn">Giá trị</string>
     <string name="storm_prof_ram_placeholder">RAM: 4 GB</string>
-    <string name="storm_driver_already_active">STORM DRIVER 12.0.0 đã được kích hoạt!</string>
+    <string name="storm_driver_already_active">STORM DRIVER 13.0.0 đã được kích hoạt!</string>
     <string name="storm_error_fmt">Lỗi: %1$s</string>
     <string name="storm_invalid_request_missing_tid">Yêu cầu không hợp lệ: thiếu Title ID</string>
     <string name="storm_qlaunch_failed_fmt">Không thể mở Menu HOME: %1$s</string>
@@ -2229,9 +2229,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_turnip">Turnip (Adreno)</string>
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">Qualcomm độc quyền</string>
-    <string name="install_storm_driver_10">Tải xuống STORM DRIVER 12.0.0</string>
+    <string name="install_storm_driver_10">Tải xuống STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Khuyên dùng: %2$s</string>
-    <string name="storm_driver_downloading">Đang tải xuống STORM DRIVER 12.0.0…</string>
+    <string name="storm_driver_downloading">Đang tải xuống STORM DRIVER 13.0.0…</string>
     <string name="apply_driver_msg">Áp dụng trình điều khiển GPU đã chọn?</string>
     <string name="apply_driver_positive">Áp dụng</string>
     <string name="game_fix_launch_method">Phương thức khởi chạy</string>
@@ -2286,7 +2286,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_restore_slot_title">Khôi phục Ô %1$d</string>
     <string name="save_state_restore_slot_message">Khôi phục trạng thái lưu cho ô %1$d từ bản sao lưu (.undo.bak)?</string>
     <string name="save_state_restore_button">Khôi phục</string>
-    <string name="storm_driver_10_active">STORM DRIVER 12.0.0 (Đang hoạt động)</string>
+    <string name="storm_driver_10_active">STORM DRIVER 13.0.0 (Đang hoạt động)</string>
     <string name="added">Đã thêm</string>
     <string name="pagination_first">&lt;&lt;</string>
     <string name="pagination_prev">&lt;</string>
@@ -2299,4 +2299,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="retry">Thử lại</string>
     <string name="storm_sync_tooltip_refresh">Làm mới danh sách</string>
     <string name="storm_world_tooltip_download">Tải xuống trò chơi</string>
+    <string name="filter_platform_all">All</string>
+    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
+    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
 </resources>

@@ -632,6 +632,7 @@ object GameHelper {
                                         isHomebrew = old.isHomebrew,
                                         addonCount = old.addonCount,
                                         modCount = old.modCount,
+                                        modLabel = old.modLabel.ifBlank { Game.extractModTag(filePath, old.path, old.title) },
                                         lastModified = old.lastModified,
                                         fileSize = old.fileSize
                                     )
@@ -935,6 +936,27 @@ object GameHelper {
         }
 
         val resolvedModCount = runCatching { GameMetadata.getModCount(filePath) }.getOrDefault(0)
+        var resolvedModLabel = Game.extractModTag(decodedFilename, filename, decodedFilePath, filePath, name)
+        if (resolvedModLabel.isEmpty() && resolvedModCount > 0) {
+            resolvedModLabel = runCatching {
+                val userDir = DirectoryInitialization.userDirectory
+                val cleanTid = programId.trim().uppercase(Locale.ROOT)
+                if (!userDir.isNullOrEmpty() && cleanTid.length == 16) {
+                    val modParent = File("$userDir/load/$cleanTid")
+                    val firstModDir = modParent.listFiles { f -> f.isDirectory && !f.name.startsWith(".") }
+                        ?.sortedBy { it.name.lowercase(Locale.ROOT) }
+                        ?.firstOrNull()
+                    val dirName = Game.normalizeDashAscii(firstModDir?.name.orEmpty())
+                    when {
+                        dirName.isEmpty() -> ""
+                        dirName.contains("MOD", ignoreCase = true) -> dirName.take(28)
+                        else -> "MOD - $dirName".take(28)
+                    }
+                } else {
+                    ""
+                }
+            }.getOrDefault("")
+        }
 
         val actualFileSize = if (fileSize > 0L) fileSize else FileUtil.getFileSize(filePath)
         val newGame = Game(
@@ -947,6 +969,7 @@ object GameHelper {
             isHomebrew = GameMetadata.getIsHomebrew(filePath),
             addonCount = finalAddonCount,
             modCount = resolvedModCount,
+            modLabel = resolvedModLabel,
             lastModified = lastModified,
             fileSize = actualFileSize
         )

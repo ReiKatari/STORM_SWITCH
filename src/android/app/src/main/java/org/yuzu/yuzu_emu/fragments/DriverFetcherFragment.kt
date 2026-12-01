@@ -509,19 +509,19 @@ class DriverFetcherFragment : Fragment() {
 
                     Release(
 
-                        tagName = "12.0.0",
+                        tagName = "13.0.0",
 
-                        titleName = "STORM DRIVER 12.0.0 (Unified Mesa Turnip Adreno 6xx/7xx/8xx)",
+                        titleName = "STORM DRIVER 13.0.0 (Unified Turnip 27.0.0-R3 Vulkan 1.4.368)",
 
-                        title = "STORM DRIVER 12.0.0 (Unified Mesa Turnip Adreno 6xx/7xx/8xx)",
+                        title = "STORM DRIVER 13.0.0 (Unified Turnip 27.0.0-R3 Vulkan 1.4.368)",
 
-                        body = "Official STORM DRIVER 12.0.0 release with unified Vulkan 1.4 Mesa Turnip architecture for Adreno 6xx/7xx/8xx.",
+                        body = "Official STORM DRIVER 13.0.0 release built on Mesa Turnip 27.0.0-R3 (Vulkan 1.4.368) with KGSL Context Recovery, AIMapper5 gralloc, OneUI UBWC, A8xx/A7xx/A6xx fixes and Switch 2 Tier 9 profiles.",
 
                         artifacts = listOf(
 
-                            Artifact(URL("https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_12.0.0.zip"), "STORM_DRIVER_12.0.0.zip"),
+                            Artifact(URL("https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_13.0.0.zip"), "STORM_DRIVER_13.0.0.zip"),
 
-                            Artifact(URL("https://github.com/ReiKatari/STORM_DRIVER/releases/download/12.0.0/STORM_DRIVER_12.0.0.zip"), "STORM_DRIVER_12.0.0_GitHub.zip")
+                            Artifact(URL("https://github.com/ReiKatari/STORM_DRIVER/releases/download/13.0.0/STORM_DRIVER_13.0.0.zip"), "STORM_DRIVER_13.0.0_GitHub.zip")
 
                         ),
 

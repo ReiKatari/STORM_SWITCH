@@ -68,6 +68,7 @@ class GamesFragment : Fragment() {
     companion object {
         private const val SEARCH_TEXT = "SearchText"
         private const val PREF_SORT_TYPE = "GamesSortType"
+        private const val PREF_PLATFORM_FILTER = "PlatformFilter"
         const val PREF_GLOBAL_GAME_VIEW_TYPE = "game_view_type_global"
     }
 
@@ -319,18 +320,22 @@ class GamesFragment : Fragment() {
 
     private var lastSearchText: String = ""
     private var lastFilter: Int = preferences.getInt(PREF_SORT_TYPE, View.NO_ID)
+    private var lastPlatformFilter: Int = -1
 
     private fun setAdapter(games: List<Game>) {
         val currentSearchText = binding.searchText.text.toString()
-        val currentFilter = binding.filterButton.id
 
         val searchChanged = currentSearchText != lastSearchText
         val filterChanged = currentFilter != lastFilter
+        val platformChanged = currentPlatformFilter != lastPlatformFilter
 
-        if (searchChanged || filterChanged) {
+        if (searchChanged || filterChanged || platformChanged ||
+            currentPlatformFilter != 0 || currentSearchText.isNotEmpty() || currentFilter != View.NO_ID
+        ) {
             filterAndSearch(games)
             lastSearchText = currentSearchText
             lastFilter = currentFilter
+            lastPlatformFilter = currentPlatformFilter
         } else {
             val adapter = ((binding.gridGames as? RecyclerView)?.adapter as? GameAdapter) ?: gameAdapter
             adapter.submitList(ArrayList(games)) {
@@ -346,6 +351,27 @@ class GamesFragment : Fragment() {
     }
 
     private fun setupTopView() {
+        currentPlatformFilter = preferences.getInt(PREF_PLATFORM_FILTER, 0)
+        val initialChipId = when (currentPlatformFilter) {
+            1 -> R.id.chip_platform_switch1
+            2 -> R.id.chip_platform_switch2
+            else -> R.id.chip_platform_all
+        }
+        binding.platformFilterGroup.check(initialChipId)
+        binding.platformFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            val checkedId = checkedIds.firstOrNull() ?: R.id.chip_platform_all
+            val newPlatformFilter = when (checkedId) {
+                R.id.chip_platform_switch1 -> 1
+                R.id.chip_platform_switch2 -> 2
+                else -> 0
+            }
+            if (currentPlatformFilter != newPlatformFilter) {
+                currentPlatformFilter = newPlatformFilter
+                preferences.edit { putInt(PREF_PLATFORM_FILTER, currentPlatformFilter) }
+                filterAndSearch()
+            }
+        }
+
         binding.searchText.doOnTextChanged() { text: CharSequence?, _: Int, _: Int, _: Int ->
             if (text.toString().isNotEmpty()) {
                 binding.clearButton.visibility = View.VISIBLE
@@ -470,47 +496,59 @@ class GamesFragment : Fragment() {
 
     // Track current filter
     private var currentFilter = View.NO_ID
+    private var currentPlatformFilter = 0
 
     private fun filterAndSearch(baseList: List<Game> = gamesViewModel.games.value) {
+        val platformFilteredList: List<Game> = when (currentPlatformFilter) {
+            1 -> baseList.filter { !it.isSwitch2 }
+            2 -> baseList.filter { it.isSwitch2 }
+            else -> baseList
+        }
+
         val filteredList: List<Game> = when (currentFilter) {
-            R.id.alphabetical -> baseList.sortedBy { it.title }
+            R.id.alphabetical -> platformFilteredList.sortedBy { it.title }
             R.id.filter_recently_played -> {
-                baseList.filter {
+                platformFilteredList.filter {
                     val lastPlayedTime = preferences.getLong(it.keyLastPlayedTime, 0L)
                     lastPlayedTime > (System.currentTimeMillis() - 24 * 60 * 60 * 1000)
                 }.sortedByDescending { preferences.getLong(it.keyLastPlayedTime, 0L) }
             }
             R.id.filter_recently_added -> {
-                baseList.filter {
+                platformFilteredList.filter {
                     val addedTime = preferences.getLong(it.keyAddedToLibraryTime, 0L)
                     addedTime > (System.currentTimeMillis() - 24 * 60 * 60 * 1000)
                 }.sortedByDescending { preferences.getLong(it.keyAddedToLibraryTime, 0L) }
             }
-            else -> baseList
+            else -> platformFilteredList
         }
 
         val searchTerm = binding.searchText.text.toString().lowercase(Locale.getDefault())
-        if (searchTerm.isEmpty()) {
-            ((binding.gridGames as? RecyclerView)?.adapter as? GameAdapter)?.submitList(
-                filteredList
-            )
-            gamesViewModel.setFilteredGames(filteredList)
-            return
+        val finalList: List<Game> = if (searchTerm.isEmpty()) {
+            filteredList
+        } else {
+            val searchAlgorithm = if (searchTerm.length > 1) Jaccard(2) else JaroWinkler()
+            filteredList.mapNotNull { game ->
+                val title = game.title.lowercase(Locale.getDefault())
+                val pid = game.programIdHex.lowercase(Locale.getDefault())
+                val pidMatch = pid.length == 16 && pid.contains(searchTerm)
+                val score = if (pidMatch) 1.0 else searchAlgorithm.similarity(searchTerm, title)
+                if (score > 0.03) {
+                    ScoredGame(score, game)
+                } else {
+                    null
+                }
+            }.sortedByDescending { it.score }.map { it.item }
         }
 
-        val searchAlgorithm = if (searchTerm.length > 1) Jaccard(2) else JaroWinkler()
-        val sortedList = filteredList.mapNotNull { game ->
-            val title = game.title.lowercase(Locale.getDefault())
-            val score = searchAlgorithm.similarity(searchTerm, title)
-            if (score > 0.03) {
-                ScoredGame(score, game)
-            } else {
-                null
+        ((binding.gridGames as? RecyclerView)?.adapter as? GameAdapter)?.submitList(finalList) {
+            if (_binding != null) {
+                binding.noticeText.setVisible(
+                    visible = finalList.isEmpty() && !gamesViewModel.isReloading.value,
+                    gone = false
+                )
             }
-        }.sortedByDescending { it.score }.map { it.item }
-
-        ((binding.gridGames as? RecyclerView)?.adapter as? GameAdapter)?.submitList(sortedList)
-        gamesViewModel.setFilteredGames(sortedList)
+        }
+        gamesViewModel.setFilteredGames(finalList)
     }
 
     private inner class ScoredGame(val score: Double, val item: Game)

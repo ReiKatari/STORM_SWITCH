@@ -620,11 +620,16 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
         dynamic_features.has_extended_dynamic_state_3_enables &&
         device.SupportsDynamicState3LineStippleEnable();
 
-    // VIDS: Independent toggle (not affected by dyna_state levels), auto-enabled for Switch 2
+    // VIDS: Independent toggle (not affected by dyna_state levels), auto-enabled for Switch 2 on desktop
+#ifdef __ANDROID__
+    const bool enable_vids = Settings::values.vertex_input_dynamic_state.GetValue();
+#else
+    const bool enable_vids =
+        Settings::values.vertex_input_dynamic_state.GetValue() ||
+        Settings::IsCurrentProgramSwitch2();
+#endif
     dynamic_features.has_dynamic_vertex_input =
-        device.IsExtVertexInputDynamicStateSupported() &&
-        (Settings::values.vertex_input_dynamic_state.GetValue() ||
-         Settings::IsCurrentProgramSwitch2());
+        device.IsExtVertexInputDynamicStateSupported() && enable_vids;
 
     dynamic_features.has_provoking_vertex = device.IsExtProvokingVertexSupported();
     dynamic_features.has_provoking_vertex_first_mode =
@@ -1069,6 +1074,15 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
     if (side_effects) {
         return pipeline;
     }
+#ifdef __ANDROID__
+    // On Android Switch 2 titles (e.g. Fire Emblem: Fortune's Weave PLAYER/ENEMY PHASE),
+    // scene-sized 2D overlay/banner draws without side effects are redrawn every frame.
+    // Skipping them for 1-2 frames while compiling avoids stalling VulkanWorker inside
+    // scheduler execution_mutex and prevents swapchain timeouts / ANRs.
+    if (Settings::IsCurrentProgramSwitch2()) {
+        return nullptr;
+    }
+#endif
     // If games are using a small index count, we can assume these are full screen quads.
     // Usually these shaders are only used once for building textures so we can assume they
     // can't be built async
