@@ -2952,7 +2952,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 try {
                     val fmtReq = Request.Builder()
                         .url("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=$ts")
-                        .header("User-Agent", "STORM_SWITCH/18.4.14 (Android)")
+                        .header("User-Agent", "STORM_SWITCH/18.4.15 (Android)")
                         .header("Cache-Control", "no-cache")
                         .build()
                     val fmtResp = sharedHttpClient.newCall(fmtReq).execute()
@@ -2972,7 +2972,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
                 val req = Request.Builder()
                     .url("https://stormgamesworld.ru/api/games/index?refresh=1&t=$ts")
-                    .header("User-Agent", "STORM_SWITCH/18.4.14 (Android)")
+                    .header("User-Agent", "STORM_SWITCH/18.4.15 (Android)")
                     .header("Cache-Control", "no-cache")
                     .build()
 
@@ -3057,7 +3057,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                             val headReq = Request.Builder()
                                                 .url("https://stormgamesworld.ru/api/games/$gid/download")
                                                 .head()
-                                                .header("User-Agent", "STORM_SWITCH/18.4.14 (Android)")
+                                                .header("User-Agent", "STORM_SWITCH/18.4.15 (Android)")
                                                 .header("Cache-Control", "no-cache")
                                                 .build()
                                             sharedHttpClient.newCall(headReq).execute().use { headResp ->

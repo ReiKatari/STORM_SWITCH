@@ -49,13 +49,58 @@
 namespace FileSys {
 namespace {
 
+struct ParsedControlCacheKey {
+    u64 title_id = 0;
+    u64 nca_size = 0;
+    u64 header_hash = 0;
+    std::string nca_name;
+
+    bool operator==(const ParsedControlCacheKey&) const = default;
+};
+
+struct ParsedControlCacheKeyHash {
+    size_t operator()(const ParsedControlCacheKey& key) const noexcept {
+        u64 h = 14695981039346656037ULL;
+        const auto mix = [&](u64 v) {
+            h ^= v;
+            h *= 1099511628211ULL;
+        };
+        mix(key.title_id);
+        mix(key.nca_size);
+        mix(key.header_hash);
+        mix(std::hash<std::string>{}(key.nca_name));
+        return static_cast<size_t>(h);
+    }
+};
+
+ParsedControlCacheKey MakeParsedControlCacheKey(const NCA& nca) {
+    ParsedControlCacheKey key{
+        .title_id = nca.GetTitleId(),
+        .nca_name = nca.GetName(),
+    };
+    const auto base = nca.GetBaseFile() != nullptr ? nca.GetBaseFile() : nca.GetRomFS();
+    if (base != nullptr) {
+        key.nca_size = static_cast<u64>(base->GetSize());
+        std::array<u8, 4096> hdr{};
+        const size_t bytes_read = base->Read(hdr.data(), hdr.size(), 0);
+        u64 fnv = 14695981039346656037ULL;
+        for (size_t i = 0; i < bytes_read; ++i) {
+            fnv ^= hdr[i];
+            fnv *= 1099511628211ULL;
+        }
+        key.header_hash = fnv;
+    }
+    return key;
+}
+
 struct CachedParsedControl {
     std::vector<u8> nacp_bytes;
     std::string nacp_name;
     VirtualFile icon_file;
 };
 std::mutex s_parsed_control_mutex;
-std::unordered_map<u64, CachedParsedControl> s_parsed_control_cache;
+std::unordered_map<ParsedControlCacheKey, CachedParsedControl, ParsedControlCacheKeyHash>
+    s_parsed_control_cache;
 
 std::mutex s_main_build_id_mutex;
 std::unordered_map<u64, std::string> s_loaded_main_build_ids;
@@ -1867,10 +1912,10 @@ PatchManager::Metadata PatchManager::GetControlMetadata() const {
 }
 
 PatchManager::Metadata PatchManager::ParseControlNCA(const NCA& nca) const {
-    const u64 nca_title_id = nca.GetTitleId();
+    const auto cache_key = MakeParsedControlCacheKey(nca);
     {
         std::scoped_lock lock{s_parsed_control_mutex};
-        const auto it = s_parsed_control_cache.find(nca_title_id);
+        const auto it = s_parsed_control_cache.find(cache_key);
         if (it != s_parsed_control_cache.end()) {
             std::unique_ptr<NACP> cached_nacp;
             if (!it->second.nacp_bytes.empty()) {
@@ -1966,7 +2011,7 @@ PatchManager::Metadata PatchManager::ParseControlNCA(const NCA& nca) const {
 
     {
         std::scoped_lock lock{s_parsed_control_mutex};
-        s_parsed_control_cache[nca_title_id] = std::move(cached_entry);
+        s_parsed_control_cache[cache_key] = std::move(cached_entry);
     }
 
     return {std::move(nacp), icon_file};

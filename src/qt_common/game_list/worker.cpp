@@ -4,13 +4,18 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <cstring>
 #include <filesystem>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <thread>
 #include <vector>
 
+#include <QBuffer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -23,6 +28,7 @@
 #include "common/cityhash.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
+#include "common/scope_exit.h"
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/file_sys/card_image.h"
@@ -82,6 +88,86 @@ QString GetGameListCachedObject(const std::string& filename, const std::string& 
     return generator();
 }
 
+static std::mutex s_icon_cache_mutex;
+
+static bool AtomicWriteBytes(const std::filesystem::path& dst_path, const char* data, size_t size) {
+    if (data == nullptr) {
+        return false;
+    }
+    void(Common::FS::CreateParentDirs(dst_path));
+    auto tmp_path = dst_path;
+    tmp_path += ".tmp";
+    {
+        QFile tmp_file(QString::fromStdString(Common::FS::PathToUTF8String(tmp_path)));
+        if (!tmp_file.open(QFile::WriteOnly | QFile::Truncate)) {
+            return false;
+        }
+        const qint64 written = tmp_file.write(data, static_cast<qint64>(size));
+        if (written != static_cast<qint64>(size) || !tmp_file.flush()) {
+            tmp_file.close();
+            std::error_code rm_ec;
+            std::filesystem::remove(tmp_path, rm_ec);
+            return false;
+        }
+        tmp_file.close();
+    }
+    std::error_code ec;
+    std::filesystem::rename(tmp_path, dst_path, ec);
+    if (ec) {
+        std::filesystem::remove(dst_path, ec);
+        ec.clear();
+        std::filesystem::rename(tmp_path, dst_path, ec);
+        if (ec) {
+            std::error_code rm_ec;
+            std::filesystem::remove(tmp_path, rm_ec);
+            return false;
+        }
+    }
+    return true;
+}
+
+static void SaveCachedCoverAtomic(const std::filesystem::path& cache_dir_base,
+                                  const std::string& hex_id, const std::vector<u8>& icon) {
+    if (icon.empty() || hex_id.empty() || hex_id == "0000000000000000") {
+        return;
+    }
+    std::scoped_lock lk(s_icon_cache_mutex);
+    const auto jpeg_path = cache_dir_base / fmt::format("{}.jpeg", hex_id);
+    bool jpeg_changed = true;
+    {
+        QFile existing(QString::fromStdString(Common::FS::PathToUTF8String(jpeg_path)));
+        if (existing.exists() && static_cast<size_t>(existing.size()) == icon.size() &&
+            existing.open(QFile::ReadOnly)) {
+            const QByteArray cur = existing.readAll();
+            if (static_cast<size_t>(cur.size()) == icon.size() &&
+                std::memcmp(cur.constData(), icon.data(), icon.size()) == 0) {
+                jpeg_changed = false;
+            }
+        }
+    }
+    if (jpeg_changed) {
+        AtomicWriteBytes(jpeg_path, reinterpret_cast<const char*>(icon.data()), icon.size());
+    }
+
+    const auto thumb_path = cache_dir_base / "icons" / fmt::format("{}.png", hex_id);
+    std::error_code sz_ec;
+    const bool thumb_missing =
+        !Common::FS::Exists(thumb_path) || std::filesystem::file_size(thumb_path, sz_ec) == 0 || sz_ec;
+    if (jpeg_changed || thumb_missing) {
+        QImage img;
+        if (img.loadFromData(icon.data(), static_cast<u32>(icon.size()))) {
+            img = img.scaled(256, 256, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            QByteArray png_bytes;
+            QBuffer buf(&png_bytes);
+            if (buf.open(QIODevice::WriteOnly) && img.save(&buf, "PNG", 90) &&
+                !png_bytes.isEmpty()) {
+                AtomicWriteBytes(thumb_path, png_bytes.constData(),
+                                 static_cast<size_t>(png_bytes.size()));
+            }
+        }
+    }
+}
+
 std::pair<std::vector<u8>, std::string> GetGameListCachedObject(
     const std::string& filename, const std::string& ext,
     const std::function<std::pair<std::vector<u8>, std::string>()>& generator) {
@@ -99,25 +185,26 @@ std::pair<std::vector<u8>, std::string> GetGameListCachedObject(
 
     void(Common::FS::CreateParentDirs(path1));
 
-    if (!Common::FS::Exists(path1) || !Common::FS::Exists(path2)) {
+    bool cache_exists = false;
+    {
+        std::scoped_lock lk(s_icon_cache_mutex);
+        cache_exists = Common::FS::Exists(path1) && Common::FS::Exists(path2);
+    }
+
+    if (!cache_exists) {
         const auto [icon, nacp] = generator();
 
-        if (!icon.empty()) {
-            QFile file1{QString::fromStdString(path1)};
-            if (file1.open(QFile::WriteOnly)) {
-                file1.resize(icon.size());
-                file1.write(reinterpret_cast<const char*>(icon.data()), icon.size());
-            }
-        }
+        SaveCachedCoverAtomic(game_list_dir, filename, icon);
 
-        QFile file2{QString::fromStdString(path2)};
-        if (file2.open(QFile::WriteOnly)) {
-            file2.write(nacp.data(), nacp.size());
+        {
+            std::scoped_lock lk(s_icon_cache_mutex);
+            AtomicWriteBytes(game_list_dir / app_name, nacp.data(), nacp.size());
         }
 
         return std::make_pair(icon, nacp);
     }
 
+    std::scoped_lock lk(s_icon_cache_mutex);
     QFile file1(QString::fromStdString(path1));
     QFile file2(QString::fromStdString(path2));
 
@@ -1053,6 +1140,15 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
         return;
     }
 
+    // Prefer newer files first so deduplication and cover cache always keep the latest build/dump
+    std::stable_sort(found_files.begin(), found_files.end(),
+                     [](const FoundFileInfo& a, const FoundFileInfo& b) {
+                         if (a.mtime_val != b.mtime_val) {
+                             return a.mtime_val > b.mtime_val;
+                         }
+                         return a.physical_name < b.physical_name;
+                     });
+
     // Step 1: Instant emission of all cached games (0 disk seeks, single batched UI update)
     std::vector<FoundFileInfo> uncached_files;
     uncached_files.reserve(found_files.size());
@@ -1248,11 +1344,112 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
     const std::size_t num_threads = std::min(max_scan_threads, std::max(std::size_t{2}, hardware_threads));
     const std::size_t actual_threads = std::min(num_threads, uncached_files.size());
 
+    struct PendingUncachedEntry {
+        std::string physical_name;
+        u64 file_sz = 0;
+        u64 mtime_val = 0;
+        u64 id = 0;
+        std::string name;
+        std::vector<u8> icon;
+        QList<QStandardItem*> entry;
+        QString file_type_str;
+        QString pv_str;
+        QString fv_str;
+        QString addons_str;
+        bool is_bootable = true;
+    };
+
     std::mutex cache_mutex;
     std::vector<QList<QStandardItem*>> uncached_batch;
     std::atomic<std::size_t> next_file_idx{0};
+    std::size_t next_emit_idx{0};
+    std::map<std::size_t, std::vector<PendingUncachedEntry>> ready_results;
 
-    auto process_file = [&](const FoundFileInfo& file_info) {
+    auto process_file = [&](const std::size_t file_idx, const FoundFileInfo& file_info) {
+        std::vector<PendingUncachedEntry> file_results;
+        SCOPE_EXIT {
+            std::scoped_lock cache_lock(cache_mutex);
+            ready_results.emplace(file_idx, std::move(file_results));
+            while (ready_results.contains(next_emit_idx)) {
+                auto entries = std::move(ready_results[next_emit_idx]);
+                ready_results.erase(next_emit_idx);
+                ++next_emit_idx;
+                for (auto& item : entries) {
+                    if (!item.is_bootable) {
+                        CachedGameMetadata meta;
+                        meta.file_size = item.file_sz;
+                        meta.mtime = item.mtime_val;
+                        meta.is_bootable = false;
+                        metadata_cache[item.physical_name] = std::move(meta);
+                        metadata_cache_dirty = true;
+                        CachedGameEntry me;
+                        me.file_size = item.file_sz;
+                        me.mtime = item.mtime_val;
+                        me.is_bootable = false;
+                        std::scoped_lock lk(s_mem_cache_mutex);
+                        s_mem_cache[item.physical_name] = std::move(me);
+                        continue;
+                    }
+                    CachedGameMetadata meta;
+                    meta.file_size = item.file_sz;
+                    meta.mtime = item.mtime_val;
+                    meta.program_id = item.id;
+                    meta.name = item.name;
+                    meta.file_type_string = item.file_type_str.toStdString();
+                    meta.patch_versions = item.pv_str.toStdString();
+                    meta.file_version = item.fv_str.toStdString();
+                    meta.addons_text = item.addons_str.toStdString();
+                    meta.is_bootable = true;
+                    metadata_cache[item.physical_name] = std::move(meta);
+                    metadata_cache_dirty = true;
+
+                    CachedGameEntry me;
+                    me.file_size = item.file_sz;
+                    me.mtime = item.mtime_val;
+                    me.program_id = item.id;
+                    me.name = item.name;
+                    me.file_type_string = item.file_type_str.toStdString();
+                    me.patch_versions = item.pv_str.toStdString();
+                    me.file_version = item.fv_str.toStdString();
+                    me.addons_text = item.addons_str.toStdString();
+                    me.icon = item.icon;
+                    me.is_bootable = true;
+                    me.mods_mtime = GetGameModsMtime(item.id);
+                    {
+                        std::scoped_lock lk(s_mem_cache_mutex);
+                        s_mem_cache[item.physical_name] = std::move(me);
+                    }
+
+                    const std::string dedup_key = BuildGameListDedupKey(
+                        item.id, item.file_type_str.toStdString(), item.physical_name,
+                        item.fv_str.toStdString());
+                    const bool already_emitted = emitted_entries.contains(item.physical_name) ||
+                                                 emitted_entries.contains(dedup_key);
+                    emitted_entries.insert(item.physical_name);
+                    emitted_entries.insert(dedup_key);
+
+                    if (!already_emitted) {
+                        if (!item.icon.empty()) {
+                            SaveCachedCoverAtomic(cache_dir_base, fmt::format("{:016X}", item.id),
+                                                  item.icon);
+                        }
+                        uncached_batch.push_back(std::move(item.entry));
+                        if (uncached_batch.size() >= 32) {
+                            RecordEvent([batch = std::move(uncached_batch), parent_dir](GameListModel* model) mutable {
+                                for (auto& e : batch) {
+                                    model->AddEntry(e, parent_dir);
+                                }
+                                emit model->ShowList(true);
+                            });
+                            uncached_batch.clear();
+                        }
+                    } else {
+                        qDeleteAll(item.entry);
+                    }
+                }
+            }
+        };
+
         if (stop_requested) {
             return;
         }
@@ -1337,25 +1534,16 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
             }
 
             if (!has_base_game) {
-                std::scoped_lock cache_lock(cache_mutex);
-                CachedGameMetadata meta;
-                meta.file_size = file_info.file_sz;
-                meta.mtime = file_info.mtime_val;
-                meta.is_bootable = false;
-                metadata_cache[file_info.physical_name] = std::move(meta);
-                metadata_cache_dirty = true;
-                CachedGameEntry me;
-                me.file_size = file_info.file_sz;
-                me.mtime = file_info.mtime_val;
-                me.is_bootable = false;
-                {
-                    std::scoped_lock lk(s_mem_cache_mutex);
-                    s_mem_cache[file_info.physical_name] = std::move(me);
-                }
+                PendingUncachedEntry non_bootable;
+                non_bootable.physical_name = file_info.physical_name;
+                non_bootable.file_sz = file_info.file_sz;
+                non_bootable.mtime_val = file_info.mtime_val;
+                non_bootable.is_bootable = false;
+                file_results.push_back(std::move(non_bootable));
                 return;
             }
 
-            const auto addEntry = [this, &file_info, parent_dir, &cache_mutex, &uncached_batch, &cache_dir_base](
+            const auto addEntry = [this, &file_info, &cache_dir_base, &file_results](
                                       std::unique_ptr<Loader::AppLoader>& app_loader,
                                       const u64 id) {
                 if (id == 0 || (id & 0xFFF) != 0) {
@@ -1395,30 +1583,11 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                 if (icon.empty()) {
                     const auto icon_file_path = Common::FS::PathToUTF8String(
                         cache_dir_base / fmt::format("{:016X}.jpeg", id));
+                    std::scoped_lock lk(s_icon_cache_mutex);
                     QFile ifile(QString::fromStdString(icon_file_path));
                     if (ifile.open(QFile::ReadOnly)) {
                         const auto qdata = ifile.readAll();
                         icon.assign(qdata.begin(), qdata.end());
-                    }
-                }
-
-                if (!icon.empty()) {
-                    const auto icon_file_path = Common::FS::PathToUTF8String(
-                        cache_dir_base / fmt::format("{:016X}.jpeg", id));
-                    void(Common::FS::CreateParentDirs(icon_file_path));
-                    QFile ifile(QString::fromStdString(icon_file_path));
-                    if (ifile.open(QFile::WriteOnly)) {
-                        ifile.write(reinterpret_cast<const char*>(icon.data()), icon.size());
-                    }
-
-                    const auto thumb_file_path = cache_dir_base / "icons" / fmt::format("{:016X}.png", id);
-                    if (!Common::FS::Exists(thumb_file_path)) {
-                        void(Common::FS::CreateParentDirs(thumb_file_path));
-                        QImage img;
-                        if (img.loadFromData(icon.data(), static_cast<u32>(icon.size()))) {
-                            img = img.scaled(256, 256, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-                            img.save(QString::fromStdString(Common::FS::PathToUTF8String(thumb_file_path)), "PNG", 90);
-                        }
                     }
                 }
 
@@ -1428,53 +1597,20 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                     id, play_time_manager, patch,
                     &file_type_str, &pv_str, &fv_str, &addons_str);
 
-                std::scoped_lock cache_lock(cache_mutex);
-                CachedGameMetadata meta;
-                meta.file_size = file_info.file_sz;
-                meta.mtime = file_info.mtime_val;
-                meta.program_id = id;
-                meta.name = name;
-                meta.file_type_string = file_type_str.toStdString();
-                meta.patch_versions = pv_str.toStdString();
-                meta.file_version = fv_str.toStdString();
-                meta.addons_text = addons_str.toStdString();
-                meta.is_bootable = true;
-                metadata_cache[file_info.physical_name] = std::move(meta);
-                metadata_cache_dirty = true;
-                CachedGameEntry me;
-                me.file_size = file_info.file_sz;
-                me.mtime = file_info.mtime_val;
-                me.program_id = id;
-                me.name = name;
-                me.file_type_string = file_type_str.toStdString();
-                me.patch_versions = pv_str.toStdString();
-                me.file_version = fv_str.toStdString();
-                me.addons_text = addons_str.toStdString();
-                me.icon = icon;
-                me.is_bootable = true;
-                me.mods_mtime = GetGameModsMtime(id);
-                {
-                    std::scoped_lock lk(s_mem_cache_mutex);
-                    s_mem_cache[file_info.physical_name] = std::move(me);
-                }
-                const std::string dedup_key = BuildGameListDedupKey(
-                    id, file_type_str.toStdString(), file_info.physical_name, fv_str.toStdString());
-                const bool already_emitted = emitted_entries.contains(file_info.physical_name) || emitted_entries.contains(dedup_key);
-                emitted_entries.insert(file_info.physical_name);
-                emitted_entries.insert(dedup_key);
-
-                if (!already_emitted) {
-                    uncached_batch.push_back(entry);
-                    if (uncached_batch.size() >= 32) {
-                        RecordEvent([batch = std::move(uncached_batch), parent_dir](GameListModel* model) mutable {
-                            for (auto& e : batch) {
-                                model->AddEntry(e, parent_dir);
-                            }
-                            emit model->ShowList(true);
-                        });
-                        uncached_batch.clear();
-                    }
-                }
+                PendingUncachedEntry pending;
+                pending.physical_name = file_info.physical_name;
+                pending.file_sz = file_info.file_sz;
+                pending.mtime_val = file_info.mtime_val;
+                pending.id = id;
+                pending.name = std::move(name);
+                pending.icon = std::move(icon);
+                pending.entry = std::move(entry);
+                pending.file_type_str = std::move(file_type_str);
+                pending.pv_str = std::move(pv_str);
+                pending.fv_str = std::move(fv_str);
+                pending.addons_str = std::move(addons_str);
+                pending.is_bootable = true;
+                file_results.push_back(std::move(pending));
             };
 
             if (program_ids.size() > 1 &&
@@ -1506,11 +1642,11 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
     };
 
     if (actual_threads <= 1) {
-        for (const auto& file_info : uncached_files) {
+        for (std::size_t idx = 0; idx < uncached_files.size(); ++idx) {
             if (stop_requested) {
                 break;
             }
-            process_file(file_info);
+            process_file(idx, uncached_files[idx]);
         }
     } else {
         std::vector<std::thread> workers;
@@ -1522,7 +1658,7 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                     if (idx >= uncached_files.size()) {
                         break;
                     }
-                    process_file(uncached_files[idx]);
+                    process_file(idx, uncached_files[idx]);
                 }
             });
         }

@@ -2527,7 +2527,7 @@ void StormGamesWorldDialog::OnFetchCatalog() {
     }
     const qint64 ts = QDateTime::currentMSecsSinceEpoch();
     QNetworkRequest fmt_req(QUrl(QStringLiteral("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=%1").arg(ts)));
-    fmt_req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.14 (Windows x64)"));
+    fmt_req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.15 (Windows x64)"));
     fmt_req.setRawHeader("Cache-Control", "no-cache");
     formats_reply = network_mgr.get(fmt_req);
     connect(formats_reply, &QNetworkReply::finished, this, &StormGamesWorldDialog::OnFormatsReplyFinished);
@@ -2556,7 +2556,7 @@ void StormGamesWorldDialog::OnFormatsReplyFinished() {
 
     const qint64 ts = QDateTime::currentMSecsSinceEpoch();
     QNetworkRequest req(QUrl(QStringLiteral("https://stormgamesworld.ru/api/games/index?refresh=1&t=%1").arg(ts)));
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.14 (Windows x64)"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.15 (Windows x64)"));
     req.setRawHeader("Cache-Control", "no-cache");
 
     if (catalog_reply) {
@@ -2824,7 +2824,7 @@ void StormGamesWorldDialog::DispatchNextMissingProbes() {
         const QJsonObject obj = pending_probe_objects.takeFirst();
         const int gid = obj[QStringLiteral("id")].toInt();
         QNetworkRequest req(QUrl(QStringLiteral("https://stormgamesworld.ru/api/games/%1/download").arg(gid)));
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.14 (Windows x64)"));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH/18.4.15 (Windows x64)"));
         req.setRawHeader("Cache-Control", "no-cache");
         req.setTransferTimeout(8000);
         QNetworkReply* reply = network_mgr.head(req);
