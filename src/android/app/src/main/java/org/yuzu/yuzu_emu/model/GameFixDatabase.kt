@@ -5890,8 +5890,9 @@ GameFixProfile(
                 "Network\\airplane_mode" to "true",
                 "Services\\airplane_mode" to "true",
                 "System\\eco_thermal_mode" to "false",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\dma_accuracy" to "3",
+                "Renderer\\nvdec_emulation" to "1",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\fix_bloom_effects" to "true",
                 "Renderer\\use_asynchronous_shaders" to "false",
@@ -6707,8 +6708,8 @@ GameFixProfile(
         GameFixProfile(
             0x040074A01BF12000L,
             "Donkey Kong Bananza",
-            "• Фиолетовый 3D-рендер и пропущенные воксельные / bindless-текстуры туннелей на Switch 2\n• Долгие загрузки и дедлок межканальных семафоров NVN2",
-            "• Solid purple 3D scene and missing tunnel voxel / bindless textures on Switch 2\n• Slow level loads and NVN2 cross-channel semaphore deadlock",
+            "• Черная или отсутствующая геометрия/текстуры воксельных туннелей (GS OUTFINAL/stream/exit-handler)\n• Просадки FPS из-за лишних ожиданий split-потоков на Switch 2",
+            "• Black or missing voxel tunnel surfaces/textures (GS OUTFINAL/stream/exit-handler)\n• FPS drops from extra split stalls on Switch 2",
             "✓ Точность ГПУ: Обычная (Normal)\n✓ Реактивный сброс кэша: Включено\n✓ Декодирование ASTC: ГПУ\n✓ Кэш шейдеров на диске и Fastmem: Включено",
             "✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Enabled\n✓ ASTC Decode: GPU\n✓ Disk Shader Cache & Fastmem: Enabled",
             mapOf(
@@ -6726,19 +6727,20 @@ GameFixProfile(
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_disk_shader_cache" to "true",
                 "Renderer\\enable_gpu_buffer_readback" to "true",
+                "Renderer\\skip_cpu_inner_invalidation" to "false",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\nvdec_emulation" to "2",
                 "Cpu\\cpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true"
             ),
-            emptyList()
+            listOf(0x040074A018F32000L)
         ),
         GameFixProfile(
             0x04007EF01F8AE000L,
             "Fire Emblem: Fortune's Weave",
-            "• Дрожание изображения (jitter) на 1X/2X/3X и зависания после начальных диалогов\n• Долгие загрузки уровней и ожидание буфера кадра в nx2:vi2 (Switch 2)",
-            "• Screen jitter at 1X/2X/3X and freezes after opening dialogues\n• Slow loading and swapchain wait stalls in nx2:vi2 (Switch 2)",
+            "• Черный экран и 0-2 FPS при появлении PLAYER PHASE / ENEMY PHASE (Switch 2)\n• Треск звука в ресемплере и вытеснение GPU-текстур при переходах меню",
+            "• Black screen and 0-2 FPS collapse on PLAYER PHASE / ENEMY PHASE overlays (Switch 2)\n• Audio crackle in resampler and evicted GPU textures on menu transitions",
             "✓ Точность ГПУ: Обычная (Normal) для максимального FPS Switch 2\n✓ Пространственная компенсация дрожания DLSS (1X/2X/3X)\n✓ Декодирование ASTC: ГПУ\n✓ Кэш шейдеров на диске и Fastmem: Включено",
             "✓ GPU Accuracy: Normal for maximum Switch 2 FPS\n✓ Spatial DLSS de-jitter compensation (1X/2X/3X)\n✓ ASTC Decode: GPU\n✓ Disk Shader Cache & Fastmem: Enabled",
             mapOf(
@@ -6756,7 +6758,6 @@ GameFixProfile(
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_disk_shader_cache" to "true",
                 "Renderer\\enable_gpu_buffer_readback" to "false",
-                "Renderer\\vertex_input_dynamic_state" to "false",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\nvdec_emulation" to "2",
                 "Cpu\\cpu_accuracy" to "1",
@@ -6768,8 +6769,8 @@ GameFixProfile(
         GameFixProfile(
             0x0400C3F00006E000L,
             "Mario Kart World",
-            "• Зависание и ошибка 2162-0001 при запуске (службы chat:u / nx2:chat:gsv и native image)\n• Просадки FPS при переключении динамического разрешения на Switch 2",
-            "• Boot hang and 2162-0001 panic on startup (chat:u / nx2:chat:gsv and native image queries)\n• FPS drops from dynamic resolution thrashing on Switch 2",
+            "• Пропажа текстур при частичных очистках и пропуске тесселяционных шейдеров Stage 2/3\n• Медленная загрузка и просадки FPS на Switch 2",
+            "• Missing textures from partial clears and skipped Stage 2/3 tessellation shaders\n• Slow loading and low FPS stalls on Switch 2",
             "✓ Точность ГПУ: Обычная (Normal) с сохранением GPU tick-меток времени\n✓ Декодирование ASTC: Гибридный режим + рекомпрессия BC3/BC1 для массивов ландшафта\n✓ Кэш шейдеров на диске и Fastmem: Включено",
             "✓ GPU Accuracy: Normal with Switch 2 GPU tick timestamps\n✓ ASTC Decode: Hybrid + BC3/BC1 recompression for giant terrain atlases\n✓ Disk Shader Cache & Fastmem: Enabled",
             mapOf(
@@ -6790,11 +6791,11 @@ GameFixProfile(
                 "Renderer\\accelerate_astc" to "3",
                 "Renderer\\astc_recompression" to "2",
                 "Renderer\\nvdec_emulation" to "2",
-                "Cpu\\cpu_accuracy" to "1",
+                "Cpu\\cpu_accuracy" to "0",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true"
             ),
-            emptyList()
+            listOf(0x0400C3F00895E000L)
         ),
         GameFixProfile(
             0x0400D4201C6EA000L,
@@ -6818,7 +6819,35 @@ GameFixProfile(
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_disk_shader_cache" to "true",
                 "Renderer\\enable_gpu_buffer_readback" to "false",
-                "Renderer\\vertex_input_dynamic_state" to "false",
+                "Renderer\\accelerate_astc" to "1",
+                "Renderer\\nvdec_emulation" to "2",
+                "Cpu\\cpu_accuracy" to "1",
+                "Cpu\\cpuopt_fastmem" to "true",
+                "Cpu\\cpuopt_ignore_memory_aborts" to "true"
+            ),
+            emptyList()
+        ),
+        GameFixProfile(
+            0x0400486024DEC000L,
+            "The Legend of Zelda: Ocarina of Time",
+            "• Ошибка завершения 2001-0120 при запуске (64-битный арбитраж адресов WaitIfEqual64)\n• Пропуск task/mesh-шейдеров и искажение теней солнца в замке Хайрула (Switch 2)",
+            "• Startup abort 2001-0120 (64-bit address arbitration WaitIfEqual64)\n• Skipped task/mesh shaders and sun shadow corruption in Hyrule Castle Town (Switch 2)",
+            "✓ Точность ГПУ: Обычная (Normal) для высокой скорости и стабильности Switch 2\n✓ Полная поддержка task/mesh-шейдеров (VK_EXT_mesh_shader) и root-таблиц 1-7\n✓ Реактивный сброс кэша и асинхронные шейдеры: Включено\n✓ Кэш шейдеров на диске и Fastmem: Включено",
+            "✓ GPU Accuracy: Normal for high speed and Switch 2 stability\n✓ Native task/mesh shader pipeline (VK_EXT_mesh_shader) and root tables 1-7\n✓ Reactive Flushing & Asynchronous Shaders: Enabled\n✓ Disk Shader Cache & Fastmem: Enabled",
+            mapOf(
+                "System\\eco_thermal_mode" to "false",
+                "Renderer\\gpu_accuracy" to "1",
+                "Renderer\\gpu_fence_behavior" to "0",
+                "Renderer\\use_fast_gpu_time" to "false",
+                "Renderer\\early_release_fences" to "false",
+                "Renderer\\dynamic_performance_scaler" to "false",
+                "Renderer\\enable_frame_skipping" to "false",
+                "Renderer\\smart_shader_throttle" to "false",
+                "Renderer\\vram_garbage_collection" to "true",
+                "Renderer\\use_reactive_flushing" to "true",
+                "Renderer\\use_asynchronous_shaders" to "true",
+                "Renderer\\use_disk_shader_cache" to "true",
+                "Renderer\\enable_gpu_buffer_readback" to "false",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\nvdec_emulation" to "2",
                 "Cpu\\cpu_accuracy" to "1",

@@ -515,6 +515,21 @@ struct System::Impl {
             return value != nullptr ? std::strtoull(value, nullptr, 10) : 0ULL;
         }();
         if (switch2_program) {
+            const u64 s2_base_tid = params.program_id & ~0x1FFFULL;
+            const bool is_dkb = (s2_base_tid == 0x040074A01BF12000ULL ||
+                                 s2_base_tid == 0x040074A018F32000ULL);
+#ifndef __ANDROID__
+            Settings::values.eco_thermal_mode.SetGlobal(false);
+            Settings::values.eco_thermal_mode.SetValue(false);
+#endif
+            if (Settings::values.resolution_setup.UsingGlobal() &&
+                Settings::values.resolution_setup.GetValue() > Settings::ResolutionSetup::Res1X) {
+                Settings::values.resolution_setup.SetGlobal(false);
+                Settings::values.resolution_setup.SetValue(Settings::ResolutionSetup::Res1X);
+                Settings::UpdateRescalingInfo();
+                LOG_INFO(Core, "Switch 2 program ({:016X}): keeping native 1X internal resolution instead of global scaling",
+                         params.program_id);
+            }
             Settings::values.early_release_fences.SetGlobal(false);
             Settings::values.early_release_fences.SetValue(false);
             Settings::values.enable_frame_skipping.SetGlobal(false);
@@ -527,18 +542,29 @@ struct System::Impl {
             Settings::values.use_fast_gpu_time.SetValue(false);
             Settings::values.dynamic_performance_scaler.SetGlobal(false);
             Settings::values.dynamic_performance_scaler.SetValue(false);
+#ifdef __ANDROID__
+            constexpr bool enable_vram_governor = true;
+#else
+            const bool enable_vram_governor =
+                Common::GetMemInfo().TotalPhysicalMemory < (16ULL * 1024ULL * 1024ULL * 1024ULL);
+#endif
             Settings::values.vram_budget_governor.SetGlobal(false);
-            Settings::values.vram_budget_governor.SetValue(false);
+            Settings::values.vram_budget_governor.SetValue(enable_vram_governor);
             Settings::values.smart_shader_throttle.SetGlobal(false);
             Settings::values.smart_shader_throttle.SetValue(false);
             Settings::values.use_video_framerate.SetGlobal(false);
             Settings::values.use_video_framerate.SetValue(false);
-            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-            Settings::values.enable_gpu_buffer_readback.SetValue(false);
-            Settings::values.use_reactive_flushing.SetGlobal(false);
-            Settings::values.use_reactive_flushing.SetValue(false);
+            if (is_dkb) {
+                Settings::values.skip_cpu_inner_invalidation.SetGlobal(false);
+                Settings::values.skip_cpu_inner_invalidation.SetValue(false);
+            } else {
+                Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
+                Settings::values.enable_gpu_buffer_readback.SetValue(false);
+                Settings::values.use_reactive_flushing.SetGlobal(false);
+                Settings::values.use_reactive_flushing.SetValue(false);
+            }
             Settings::values.use_asynchronous_shaders.SetGlobal(false);
-            Settings::values.use_asynchronous_shaders.SetValue(false);
+            Settings::values.use_asynchronous_shaders.SetValue(true);
             Settings::values.gpu_fence_behavior.SetGlobal(false);
             Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
             if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Hybrid) {

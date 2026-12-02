@@ -146,6 +146,7 @@ add_library(video_core STATIC
     renderer_vulkan/present/util.h
     renderer_vulkan/present/window_adapt_pass.cpp
     renderer_vulkan/present/window_adapt_pass.h
+    renderer_vulkan/async_draw_policy.h
     renderer_vulkan/blit_image.cpp
     renderer_vulkan/blit_image.h
     renderer_vulkan/fixed_pipeline_state.cpp

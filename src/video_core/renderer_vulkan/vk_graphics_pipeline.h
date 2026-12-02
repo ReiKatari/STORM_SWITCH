@@ -103,6 +103,11 @@ public:
         return key.state.extended_dynamic_state != 0;
     }
 
+    /// Switch 2 task/mesh pipeline: drawn with vkCmdDrawMeshTasksEXT.
+    [[nodiscard]] bool IsMeshPipeline() const noexcept {
+        return stage_infos[0].is_task || stage_infos[0].is_mesh;
+    }
+
     bool IsBound() const noexcept {
         return static_cast<bool>(pipeline);
     }
@@ -138,7 +143,17 @@ public:
     }
 
     [[nodiscard]] bool IsBuilt() const noexcept {
-        return is_built.load(std::memory_order::relaxed);
+        return is_built.load(std::memory_order_acquire);
+    }
+
+    [[nodiscard]] bool WaitBuilt(std::chrono::microseconds timeout) noexcept {
+        if (IsBuilt()) {
+            return true;
+        }
+        std::unique_lock lock{build_mutex};
+        return build_condvar.wait_for(lock, timeout, [this] {
+            return is_built.load(std::memory_order_acquire);
+        });
     }
 
     /// A stage writes memory (storage buffers, images, global memory)

@@ -1230,7 +1230,8 @@ inline bool IsEglantineProgram() {
         return false;
     }
     const u64 tid = GetCurrentProgramID();
-    return tid == 0x040000B00006C000ULL || tid == 0x0400C3F00006E000ULL;
+    return tid == 0x040000B00006C000ULL || tid == 0x0400C3F00006E000ULL ||
+           tid == 0x0400C3F00895E000ULL;
 }
 inline bool IsBananaNativeProgram() {
     return CurrentProgramIsSwitch2() && !IsEglantineProgram();

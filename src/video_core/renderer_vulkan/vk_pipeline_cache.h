@@ -122,6 +122,15 @@ public:
 
     void HandleLiveResolutionChange();
 
+    void ResetNativeWaitBudget() noexcept {
+#ifdef __ANDROID__
+        native_wait_budget_us = 4000;
+#else
+        native_wait_budget_us = 8000;
+#endif
+        native_wait_used_us = 0;
+    }
+
 private:
     [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipelineSlowPath();
 
@@ -194,6 +203,8 @@ private:
     DynamicFeatures dynamic_features;
     u32 last_res_up_scale{Settings::values.resolution_info.up_scale};
     u32 last_res_down_shift{Settings::values.resolution_info.down_shift};
+    mutable s64 native_wait_budget_us{8000};
+    mutable s64 native_wait_used_us{0};
 };
 
 } // namespace Vulkan

@@ -130,6 +130,7 @@ public:
     };
     mutable std::list<BlockCacheEntry> block_cache;
     mutable std::unordered_map<std::size_t, std::list<BlockCacheEntry>::iterator> block_cache_map;
+    mutable std::size_t block_cache_bytes = 0;
 
     mutable std::mutex cache_mutex;
     mutable std::mutex solid_mutex;

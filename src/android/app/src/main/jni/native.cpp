@@ -827,6 +827,7 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
         force_soh(Settings::values.sync_memory_operations, true);
         force_soh(Settings::values.gpu_accuracy, Settings::GpuAccuracy::High);
         force_soh(Settings::values.dma_accuracy, Settings::DmaAccuracy::Safe);
+        force_soh(Settings::values.nvdec_emulation, Settings::NvdecEmulation::Cpu);
         force_soh(Settings::values.use_asynchronous_shaders, false);
         force_soh(Settings::values.async_presentation, false);
         force_soh(Settings::values.use_fast_gpu_time, false);

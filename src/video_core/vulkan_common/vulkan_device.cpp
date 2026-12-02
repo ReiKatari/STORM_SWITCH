@@ -915,14 +915,10 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         break;
     }
 
-    // VK_EXT_vertex_input_dynamic_state - auto-enable for Switch 2 on desktop; disabled by default on Android mobile GPUs unless explicitly enabled
-#ifdef __ANDROID__
-    const bool enable_vids = Settings::values.vertex_input_dynamic_state.GetValue();
-#else
+    // VK_EXT_vertex_input_dynamic_state - auto-enable for Switch 2 on supported GPUs, broken on Adreno 5xx/6xx/8xx/X1, Qualcomm proprietary, Mali, Xclipse, PowerVR
     const bool enable_vids =
         Settings::values.vertex_input_dynamic_state.GetValue() ||
         Settings::IsCurrentProgramSwitch2();
-#endif
     if (!enable_vids || is_adreno_5xx || is_adreno_6xx || is_adreno_8xx || is_adreno_x1 || is_qualcomm || is_mali || is_xclipse || is_powervr) {
         RemoveExtensionFeature(extensions.vertex_input_dynamic_state, features.vertex_input_dynamic_state, VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
     }
@@ -1811,6 +1807,15 @@ void Device::RemoveUnsuitableExtensions() {
     RemoveExtensionFeatureIfUnsuitable(extensions.extended_dynamic_state3,
                                        features.extended_dynamic_state3,
                                        VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
+
+    // VK_EXT_mesh_shader: Switch 2 titles draw some geometry with task and mesh programs. Only
+    // the two stages are used; the multiview, shading rate and query features need more.
+    features.mesh_shader.multiviewMeshShader = VK_FALSE;
+    features.mesh_shader.primitiveFragmentShadingRateMeshShader = VK_FALSE;
+    features.mesh_shader.meshShaderQueries = VK_FALSE;
+    extensions.mesh_shader = features.mesh_shader.taskShader && features.mesh_shader.meshShader;
+    RemoveExtensionFeatureIfUnsuitable(extensions.mesh_shader, features.mesh_shader,
+                                       VK_EXT_MESH_SHADER_EXTENSION_NAME);
 
     // Enforce user and per-game dyna_state level limits
     const auto dyna_setting = Settings::values.dyna_state.GetValue();

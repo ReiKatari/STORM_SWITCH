@@ -210,6 +210,9 @@ public:
     /// @param is_clear True when the render targets are being used for clears
     void UpdateRenderTargets(bool is_clear);
 
+    /// True if the bound color target was first written in a frame before the current one.
+    [[nodiscard]] bool ColorTargetWrittenBeforeThisFrame(u32 rt_index) const noexcept;
+
     /// Find a framebuffer with the currently bound render targets
     /// UpdateRenderTargets should be called before this
     Framebuffer* GetFramebuffer();
@@ -488,7 +491,11 @@ private:
 
     ankerl::unordered_dense::map<RenderTargets, FramebufferId> framebuffers;
     ankerl::unordered_dense::map<u64, std::vector<ImageMapId>, Common::IdentityHash<u64>> page_table;
-    static constexpr u64 RT_PROTECTION_WINDOW = 720;
+#ifdef __ANDROID__
+    static constexpr u64 RT_PROTECTION_WINDOW = 180;
+#else
+    static constexpr u64 RT_PROTECTION_WINDOW = 600;
+#endif
     StormMvccRadixDirectory mvcc_radix_directory;
     ankerl::unordered_dense::map<ImageId, boost::container::small_vector<ImageViewId, 16>> sparse_views;
 

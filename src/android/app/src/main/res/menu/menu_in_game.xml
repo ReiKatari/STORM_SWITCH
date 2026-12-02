@@ -88,7 +88,7 @@
         <item
             android:id="@+id/menu_toggle_quick_settings"
             android:checkable="true"
-            android:icon="@drawable/ic_tune"
+            android:icon="@drawable/ic_storm_lightning"
             android:title="@string/enable_quick_settings" />
 
         <item

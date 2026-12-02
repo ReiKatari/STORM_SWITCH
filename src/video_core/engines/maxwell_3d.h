@@ -2536,6 +2536,15 @@ public:
             return IsShaderConfigEnabled(static_cast<std::size_t>(type));
         }
 
+        static constexpr std::size_t MeshControl = 0x114c / 4;
+        static constexpr std::size_t MeshShaderA = 0x1150 / 4;
+        static constexpr std::size_t MeshShaderB = 0x1154 / 4;
+        static constexpr std::size_t MeshInitShader = 0x1158 / 4;
+
+        bool IsMeshEnabled() const {
+            return (reg_array[MeshControl] & 1) != 0;
+        }
+
         struct ConstantBuffer {
             u32 size;
             u32 address_high;
@@ -3151,7 +3160,8 @@ public:
 
     /// Root tables: eight 256-byte tables written inline (method 0x504 selects a table, bits 0-2,
     /// and a byte offset, bits 8-15; each 0x508 writes the next word) that shaders read as constant
-    /// banks 24-31. NVN2 keeps push constants in bank 24, which the Ampere lowering reads as bank 17.
+    /// banks 24-31. NVN2 keeps push constants in bank 24. The Ampere lowering reads them all from
+    /// bank 17, table n at byte n * 256.
     struct RootTables {
         static constexpr u32 SelectMethod = 0x504 / 4;
         static constexpr u32 LoadMethod = 0x508 / 4;

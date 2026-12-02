@@ -279,9 +279,9 @@ static void ResampleNormalQuality(std::span<s32> output, std::span<const s16> in
 
     const auto get_lut = [&]() -> std::span<const f32> {
         if (sample_rate_ratio <= 1.0f) {
-            return std::span<const f32>(lut2.data(), lut2.size());
-        } else if (sample_rate_ratio < 1.3f) {
             return std::span<const f32>(lut1.data(), lut1.size());
+        } else if (sample_rate_ratio < 1.3f) {
+            return std::span<const f32>(lut2.data(), lut2.size());
         } else {
             return std::span<const f32>(lut0.data(), lut0.size());
         }

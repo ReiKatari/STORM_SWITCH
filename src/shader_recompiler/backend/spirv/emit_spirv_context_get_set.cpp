@@ -497,15 +497,15 @@ void EmitSetPatch(EmitContext& ctx, IR::Patch patch, Id value) {
     ctx.OpStore(pointer, value);
 }
 
-static Id SanitizeFragColor(EmitContext& ctx, Id value) {
-    return SanitizeFiniteF32(ctx, value);
+static Id SanitizeFragColor(EmitContext& ctx, Id value, u32 index) {
+    return SanitizeFiniteF32(ctx, value, 65000.0f, std::nullopt, index == 0);
 }
 
 void EmitSetFragColor(EmitContext& ctx, u32 index, u32 component, Id value) {
     const Id component_id{ctx.Const(component)};
     const AttributeType type{ctx.runtime_info.color_output_types[index]};
     if (type == AttributeType::Float) {
-        value = SanitizeFragColor(ctx, value);
+        value = SanitizeFragColor(ctx, value, index);
         const Id pointer{ctx.OpAccessChain(ctx.output_f32, ctx.frag_color.at(index), component_id)};
         ctx.OpStore(pointer, value);
     } else if (type == AttributeType::UnsignedInt) {
@@ -517,7 +517,7 @@ void EmitSetFragColor(EmitContext& ctx, u32 index, u32 component, Id value) {
         ctx.OpStore(pointer, ctx.OpBitcast(ctx.S32[1], value));
     } else {
         // Disabled or unknown, treat as float
-        value = SanitizeFragColor(ctx, value);
+        value = SanitizeFragColor(ctx, value, index);
         const Id pointer{ctx.OpAccessChain(ctx.output_f32, ctx.frag_color.at(index), component_id)};
         ctx.OpStore(pointer, value);
     }

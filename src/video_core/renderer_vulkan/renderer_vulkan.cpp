@@ -197,7 +197,8 @@ try
     }
     if (!device.IsOptimalAstcSupported() && device.IsOptimalBcnSupported() &&
         Settings::IsCurrentProgramSwitch2() &&
-        Settings::GetCurrentProgramID() == 0x0400C3F00006E000ULL &&
+        (Settings::GetCurrentProgramID() == 0x0400C3F00006E000ULL ||
+         Settings::GetCurrentProgramID() == 0x0400C3F00895E000ULL) &&
         Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Uncompressed) {
         LOG_INFO(Render_Vulkan,
                  "Mario Kart World on non-ASTC GPU: enabling BC3/BC1 ASTC recompression to prevent giant terrain atlas VRAM exhaustion");

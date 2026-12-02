@@ -151,7 +151,7 @@ void AudioRenderer::CreateSinkStreams() {
 #ifdef __ANDROID__
         streams[i]->SetRingSize(Settings::IsCurrentProgramSwitch2() ? 16 : 8);
 #else
-        streams[i]->SetRingSize(8);
+        streams[i]->SetRingSize(Settings::IsCurrentProgramSwitch2() ? 12 : 8);
 #endif
     }
 }

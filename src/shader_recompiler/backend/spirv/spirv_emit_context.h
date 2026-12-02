@@ -378,6 +378,29 @@ public:
     std::vector<Id> interfaces;
     std::vector<std::pair<u32, spv::Op>> opcode_rewrites;
 
+    struct MeshLineTarget {
+        Id variable;
+        u32 element;
+        bool is_float;
+    };
+    Id mesh_payload{};
+    Id mesh_payload_u32{};
+    Id mesh_attributes{};
+    Id mesh_map{};
+    Id mesh_primitive_count{};
+    Id mesh_shared_u32{};
+    Id mesh_primitive_indices{};
+    Id mesh_point_size{};
+    MeshInfo mesh_info{};
+    u32 mesh_threads{};
+    u32 mesh_attribute_words{};
+    u32 mesh_map_bytes{};
+    u32 mesh_primitive_base{};
+    std::vector<MeshLineTarget> mesh_vertex_targets;
+    std::vector<MeshLineTarget> mesh_primitive_targets;
+    std::array<Id, 2> mesh_outputs_marker{};
+    std::array<Id, 4> mesh_tasks_marker{};
+
     Id load_const_func_u8{};
     Id load_const_func_u16{};
     Id load_const_func_u32{};
@@ -386,6 +409,7 @@ public:
     Id load_const_func_u32x4{};
 
     Id atomic_add_global_func_u32{};
+    Id atomic_umax_global_func_u32{};
 
     // Sirit::Id doesn't play nice with *::set<>
     ::Common::unordered_set<u32> non_uniform_ids;
@@ -420,10 +444,12 @@ private:
 
     void DefineInputs(const IR::Program& program);
     void DefineOutputs(const IR::Program& program);
+    void DefineMesh(const IR::Program& program);
 };
 
 /// Flushes NaN/Inf to zero (or neg_inf_fallback for -Inf) and clamps signed F32 values to [-max_abs, max_abs] when fix_bloom_effects is enabled.
 Id SanitizeFiniteF32(EmitContext& ctx, Id value, f32 max_abs = 65000.0f,
-                     std::optional<f32> neg_inf_fallback = std::nullopt);
+                     std::optional<f32> neg_inf_fallback = std::nullopt,
+                     bool clamp_non_negative = false);
 
 } // namespace Shader::Backend::SPIRV

@@ -35,6 +35,7 @@
 namespace VideoCommon {
 
 inline constexpr u64 DkbProgramId = 0x040074A01BF12000ULL;
+inline constexpr u64 DkbAltProgramId = 0x040074A018F32000ULL;
 
 using Tegra::Texture::TICEntry;
 using Tegra::Texture::TSCEntry;
@@ -685,16 +686,31 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
         return regs.stencil_front_mask != 0 ||
                (regs.stencil_two_side_enable != 0 && regs.stencil_back_mask != 0);
     };
+    const auto& clear_surface = maxwell3d->regs.clear_surface;
+    const bool clear_full_rgba =
+        clear_surface.R && clear_surface.G && clear_surface.B && clear_surface.A;
+    const u32 clear_rt_index = clear_surface.RT;
+    const auto zeta_fmt = maxwell3d->regs.zeta.format;
+    const bool zeta_has_stencil =
+        zeta_fmt != Tegra::DepthFormat::Z32_FLOAT && zeta_fmt != Tegra::DepthFormat::Z16_UNORM &&
+        zeta_fmt != Tegra::DepthFormat::X8Z24_UNORM;
+    const bool clear_full_depth =
+        clear_surface.Z && (!zeta_has_stencil || clear_surface.S);
+    const auto color_invalidated = [&](size_t index, ImageViewId id) {
+        return is_clear && clear_full_rgba && index == clear_rt_index && IsFullClear(id);
+    };
+    const auto depth_invalidated = [&](ImageViewId id) {
+        return is_clear && clear_full_depth && IsFullClear(id);
+    };
     if (!flags[Dirty::RenderTargets]) {
         for (u32 m = rt_active_mask & ((1u << NUM_RT) - 1); m != 0; m &= m - 1) {
             const size_t index = static_cast<size_t>(std::countr_zero(m));
             ImageViewId& color_buffer_id = render_targets.color_buffer_ids[index];
-            PrepareImageView(color_buffer_id, true, is_clear && IsFullClear(color_buffer_id));
+            PrepareImageView(color_buffer_id, true, color_invalidated(index, color_buffer_id));
         }
         if ((rt_active_mask & (1u << NUM_RT)) != 0) {
             const ImageViewId depth_buffer_id = render_targets.depth_buffer_id;
-            PrepareImageView(depth_buffer_id, true,
-                             is_clear && IsFullClear(depth_buffer_id));
+            PrepareImageView(depth_buffer_id, true, depth_invalidated(depth_buffer_id));
         }
         return;
     }
@@ -709,12 +725,11 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
 
     for (size_t index = 0; index < NUM_RT; ++index) {
         ImageViewId& color_buffer_id = render_targets.color_buffer_ids[index];
-        PrepareImageView(color_buffer_id, true, is_clear && IsFullClear(color_buffer_id));
+        PrepareImageView(color_buffer_id, true, color_invalidated(index, color_buffer_id));
     }
     const ImageViewId depth_buffer_id = render_targets.depth_buffer_id;
 
-    PrepareImageView(depth_buffer_id, true,
-                     is_clear && IsFullClear(depth_buffer_id));
+    PrepareImageView(depth_buffer_id, true, depth_invalidated(depth_buffer_id));
 
     rt_active_mask = 0;
     rt_image_id = {};
@@ -769,6 +784,23 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
     if (render_targets.depth_buffer_id != previous_render_targets.depth_buffer_id) {
         flags[Dirty::DepthBiasGlobal] = true;
     }
+}
+
+template <class P>
+bool TextureCache<P>::ColorTargetWrittenBeforeThisFrame(u32 rt_index) const noexcept {
+    if (rt_index >= NUM_RT) {
+        return false;
+    }
+    const ImageViewId view_id = render_targets.color_buffer_ids[rt_index];
+    if (!view_id) {
+        return false;
+    }
+    const ImageId image_id = slot_image_views[view_id].image_id;
+    if (!image_id) {
+        return false;
+    }
+    const u64 first_written = slot_images[image_id].first_written_frame;
+    return first_written != 0 && first_written < frame_tick;
 }
 
 template <class P>
@@ -2570,9 +2602,23 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
         new_image.flags |= ImageFlagBits::Sparse;
     }
 
+    const bool writeback_fe_overlaps =
+        (Settings::GetCurrentProgramID() & ~0x1FFFULL) == 0x04007EF01F8AE000ULL &&
+        Settings::values.renderer_backend.GetValue() == Settings::RendererBackend::Vulkan;
     for (const ImageId overlap_id : join_ignore_textures) {
         Image& overlap = slot_images[overlap_id];
         if (True(overlap.flags & ImageFlagBits::GpuModified)) {
+            if (writeback_fe_overlaps && overlap.IsSafeDownload() &&
+                overlap.info.type == ImageType::e2D &&
+                GetFormatType(overlap.info.format) == SurfaceType::ColorTexture) {
+                auto map = runtime.DownloadStagingBuffer(overlap.unswizzled_size_bytes);
+                const auto copies = FixSmallVectorADL(FullDownloadCopies(overlap.info));
+                overlap.DownloadMemory(map, copies);
+                runtime.Finish();
+                SwizzleImage(*gpu_memory, overlap.gpu_addr, overlap.info, copies, map.mapped_span,
+                             swizzle_data_buffer);
+                new_image.flags &= ~ImageFlagBits::BadOverlap;
+            }
             overlap.flags &= ~ImageFlagBits::GpuModified;
         }
         if (True(overlap.flags & ImageFlagBits::Tracked)) {
@@ -2878,7 +2924,8 @@ ImageViewId TextureCache<P>::FindColorBuffer(size_t index) {
 template <class P>
 bool TextureCache<P>::UsePaddedTargetWidths() const {
     return gpu_memory->UsesNativeTiling() &&
-           (Settings::GetCurrentProgramID() & ~0x1FFFULL) == DkbProgramId;
+           ((Settings::GetCurrentProgramID() & ~0x1FFFULL) == DkbProgramId ||
+            (Settings::GetCurrentProgramID() & ~0x1FFFULL) == DkbAltProgramId);
 }
 
 template <class P>
@@ -3095,8 +3142,15 @@ void TextureCache<P>::ForEachSparseSegment(ImageBase& image, Func&& func) {
     constexpr bool RETURNS_BOOL = std::is_same_v<FuncReturn, bool>;
     const auto segments = gpu_memory->GetSubmappedRange(image.gpu_addr, image.guest_size_bytes);
     for (const auto& [gpu_addr, size] : segments) {
-        std::optional<DAddr> cpu_addr = gpu_memory->GpuToCpuAddress(gpu_addr);
-        ASSERT(cpu_addr);
+        const std::optional<DAddr> cpu_addr = gpu_memory->GpuToCpuAddress(gpu_addr);
+        if (!cpu_addr) {
+            static std::atomic<u32> sparse_skip_logged{};
+            if (sparse_skip_logged.fetch_add(1, std::memory_order_relaxed) < 8) {
+                LOG_WARNING(HW_GPU, "Skipping sparse texture segment {:#x}+{:#x}: no device address",
+                            gpu_addr, size);
+            }
+            continue;
+        }
         if constexpr (RETURNS_BOOL) {
             if (func(gpu_addr, *cpu_addr, size)) {
                 break;
@@ -3447,6 +3501,9 @@ void TextureCache<P>::MarkModification(ImageBase& image) noexcept {
     const bool first_modification = False(image.flags & ImageFlagBits::EverGpuModified);
     image.flags |= ImageFlagBits::GpuModified | ImageFlagBits::EverGpuModified;
     image.modification_tick = ++modification_tick;
+    if (image.first_written_frame == 0) {
+        image.first_written_frame = frame_tick > 0 ? frame_tick : 1;
+    }
     if (first_modification && VideoCore::Nx2IsActive()) [[unlikely]] {
         if (image.cpu_addr != 0) {
             Tegra::Nx2MarkGpuWritten(image.cpu_addr, image.guest_size_bytes);

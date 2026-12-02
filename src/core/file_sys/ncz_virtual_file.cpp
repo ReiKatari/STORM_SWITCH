@@ -794,8 +794,10 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
             } else {
 #ifdef __ANDROID__
                 constexpr std::size_t MAX_CACHED_BLOCKS = 64;
+                constexpr std::size_t MAX_CACHED_BYTES = 192ULL * 1024ULL * 1024ULL;
 #else
                 constexpr std::size_t MAX_CACHED_BLOCKS = 256;
+                constexpr std::size_t MAX_CACHED_BYTES = 512ULL * 1024ULL * 1024ULL;
 #endif
                 bool hit = false;
                 {
@@ -828,9 +830,14 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                     std::vector<u8> decomp;
                     {
                         std::unique_lock<std::mutex> cache_lock(cache_mutex);
-                        if (block_cache.size() >= MAX_CACHED_BLOCKS) {
+                        while (!block_cache.empty() &&
+                               (block_cache.size() >= MAX_CACHED_BLOCKS ||
+                                block_cache_bytes >= MAX_CACHED_BYTES)) {
+                            block_cache_bytes -= block_cache.back().data.size();
                             block_cache_map.erase(block_cache.back().index);
-                            decomp = std::move(block_cache.back().data);
+                            if (decomp.empty()) {
+                                decomp = std::move(block_cache.back().data);
+                            }
                             block_cache.pop_back();
                         }
                     }
@@ -852,14 +859,21 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
 
                     {
                         std::unique_lock<std::mutex> cache_lock(cache_mutex);
+                        const std::size_t new_entry_bytes = decomp.size();
                         if (auto existing = block_cache_map.find(block_index); existing != block_cache_map.end()) {
+                            block_cache_bytes -= existing->second->data.size();
                             existing->second->data = std::move(decomp);
+                            block_cache_bytes += new_entry_bytes;
                             block_cache.splice(block_cache.begin(), block_cache, existing->second);
                         } else {
-                            if (block_cache.size() >= MAX_CACHED_BLOCKS) {
+                            while (!block_cache.empty() &&
+                                   (block_cache.size() >= MAX_CACHED_BLOCKS ||
+                                    block_cache_bytes + new_entry_bytes > MAX_CACHED_BYTES)) {
+                                block_cache_bytes -= block_cache.back().data.size();
                                 block_cache_map.erase(block_cache.back().index);
                                 block_cache.pop_back();
                             }
+                            block_cache_bytes += new_entry_bytes;
                             block_cache.push_front(BlockCacheEntry{block_index, std::move(decomp)});
                             block_cache_map.emplace(block_index, block_cache.begin());
                         }

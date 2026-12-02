@@ -540,6 +540,11 @@ void PresentManager::CopyToSwapchain(Frame* frame) {
                 DrainSkippedFrame(frame);
                 return;
             }
+            if (res == VK_ERROR_OUT_OF_DEVICE_MEMORY || res == VK_ERROR_OUT_OF_HOST_MEMORY) {
+                LOG_WARNING(Render_Vulkan, "Present skipped frame on transient {} without terminating present thread", except.what());
+                DrainSkippedFrame(frame);
+                return;
+            }
             requires_recreation = true;
             surface_was_lost = true;
             if (++retry_count >= 3) {

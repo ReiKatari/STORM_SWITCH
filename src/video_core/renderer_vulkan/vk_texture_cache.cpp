@@ -1477,8 +1477,16 @@ void TextureCacheRuntime::BlitImage(Framebuffer* dst_framebuffer, ImageView& dst
         LOG_WARNING(Render_Vulkan, "Incompatible blit from format {} to {}", src.format, dst.format);
         return;
     }
+    const bool sanitize_float_blit =
+        Settings::values.fix_bloom_effects.GetValue() &&
+        (src.format == VideoCore::Surface::PixelFormat::B10G11R11_FLOAT ||
+         src.format == VideoCore::Surface::PixelFormat::R16G16B16A16_FLOAT ||
+         dst.format == VideoCore::Surface::PixelFormat::B10G11R11_FLOAT ||
+         dst.format == VideoCore::Surface::PixelFormat::R16G16B16A16_FLOAT);
+    const Tegra::Engines::Fermi2D::Filter effective_filter =
+        sanitize_float_blit ? Tegra::Engines::Fermi2D::Filter::Point : filter;
     if (aspect_mask == VK_IMAGE_ASPECT_COLOR_BIT && !is_src_msaa && !is_dst_msaa) {
-        blit_image_helper.BlitColor(dst_framebuffer, src, dst_region, src_region, filter,
+        blit_image_helper.BlitColor(dst_framebuffer, src, dst_region, src_region, effective_filter,
                                     operation);
         return;
     }
@@ -1542,7 +1550,7 @@ void TextureCacheRuntime::BlitImage(Framebuffer* dst_framebuffer, ImageView& dst
     const VkImageLayout dst_layout =
         src_image == dst_image ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     scheduler.RequestOutsideRenderPassOperationContext();
-    scheduler.Record([filter, dst_region, src_region, dst_image, src_image, dst_layers, src_layers,
+    scheduler.Record([filter = effective_filter, dst_region, src_region, dst_image, src_image, dst_layers, src_layers,
                       aspect_mask, is_resolve, dst_layout](vk::CommandBuffer cmdbuf) {
         const std::array read_barriers{
             VkImageMemoryBarrier{

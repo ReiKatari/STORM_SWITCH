@@ -98,6 +98,28 @@ object SettingsFile {
                 if (rFences != text) { text = rFences; modified = true }
             }
 
+            // Mario + Rabbids: Sparks of Hope (0100317013770*, 010032C00AC58*, 01005CA00F966*, 010068D01440C*)
+            if (cleanProg.startsWith("0100317013770") ||
+                cleanProg.startsWith("010032C00AC58") ||
+                cleanProg.startsWith("01005CA00F966") ||
+                cleanProg.startsWith("010068D01440C")
+            ) {
+                val rMem = text.replace(Regex("(?m)^\\s*memory_layout_mode\\s*=\\s*[12]\\s*$"), "memory_layout_mode=0")
+                if (rMem != text) { text = rMem; modified = true }
+                val rBloom = text.replace(Regex("(?m)^\\s*fix_bloom_effects\\s*=\\s*false\\s*$", RegexOption.IGNORE_CASE), "fix_bloom_effects=true")
+                if (rBloom != text) { text = rBloom; modified = true }
+                val rGpu = text.replace(Regex("(?m)^\\s*gpu_accuracy\\s*=\\s*[023]\\s*$"), "gpu_accuracy=1")
+                if (rGpu != text) { text = rGpu; modified = true }
+                val rNvdec = text.replace(Regex("(?m)^\\s*nvdec_emulation\\s*=\\s*[023]\\s*$"), "nvdec_emulation=1")
+                if (rNvdec != text) { text = rNvdec; modified = true }
+                val rAsyncSh = text.replace(Regex("(?m)^\\s*use_asynchronous_shaders\\s*=\\s*true\\s*$", RegexOption.IGNORE_CASE), "use_asynchronous_shaders=false")
+                if (rAsyncSh != text) { text = rAsyncSh; modified = true }
+                val rBfl = text.replace(Regex("(?m)^\\s*barrier_feedback_loops\\s*=\\s*false\\s*$", RegexOption.IGNORE_CASE), "barrier_feedback_loops=true")
+                if (rBfl != text) { text = rBfl; modified = true }
+                val rFlush = text.replace(Regex("(?m)^\\s*use_reactive_flushing\\s*=\\s*false\\s*$", RegexOption.IGNORE_CASE), "use_reactive_flushing=true")
+                if (rFlush != text) { text = rFlush; modified = true }
+            }
+
             // Diablo II: Resurrected (0100726014352*, 01002A801458A*, 0100916014D8C*)
             if (cleanProg.startsWith("0100726014352") ||
                 cleanProg.startsWith("01002A801458A") ||

@@ -877,7 +877,7 @@
     <string name="preferences_graphics">ग्राफिक्स</string>
     <string name="preferences_graphics_description">सटीकता level, रिज़ॉल्यूशन, shader cache</string>
     <string name="quick_settings">Quick settings</string>
-    <string name="enable_quick_settings">Quick settings</string>
+    <string name="enable_quick_settings">त्वरित सेटिंग्स सक्षम करें</string>
     <string name="enable_quick_settings_description">Access quick settings during gameplay via three-finger upward swipe or in-game menu</string>
     <string name="quick_settings_gesture_hint">Quick settings: 3-finger swipe up</string>
     <string name="preferences_audio">ऑडियो</string>

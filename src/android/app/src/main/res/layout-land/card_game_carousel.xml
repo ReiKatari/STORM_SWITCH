@@ -55,6 +55,26 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/badge_game_platform"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="6dp"
+                android:background="@drawable/badge_platform_switch1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingLeft="6dp"
+                android:paddingTop="2dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="2dp"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                tools:text="Nintendo Switch"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none" />
+
             <LinearLayout
                 android:id="@+id/version_container"
                 android:layout_width="wrap_content"
@@ -111,6 +131,27 @@
                     tools:text="Дополнений: 5"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/badge_game_mods"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:background="@drawable/badge_mod_catalog"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:textColor="#F5F3FF"
+                    android:textSize="9sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:visibility="visible"
+                    tools:text="MOD - M. RUS"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none"/>
 
             </LinearLayout>
 

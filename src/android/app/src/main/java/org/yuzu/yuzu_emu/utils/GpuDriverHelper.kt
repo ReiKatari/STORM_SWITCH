@@ -1245,9 +1245,69 @@ object GpuDriverHelper {
                 } else if (is13Installed && !isSystemDefault) {
                     prefs.edit().putBoolean(PREF_DRIVER_MIGRATED_13_V1, true).apply()
                 }
+            } else if ((hadOlderStormSelected || hadStormInstalled) &&
+                !isDriverBlacklisted("STORM_DRIVER_13") &&
+                !isDriverBlacklisted("vulkan.adreno_gen8.so")
+            ) {
+                triggerAsyncStormDriver13Fetch(context, targetDriver13)
             }
         } catch (e: Throwable) {
             Log.warning("[GpuDriverHelper] checkAndAutoUpgradeStormDriver failed: ${e.message}")
+        }
+    }
+
+    @Volatile
+    private var driver13FetchStarted = false
+
+    private fun triggerAsyncStormDriver13Fetch(context: Context, targetDriver13: File) {
+        if (driver13FetchStarted) return
+        driver13FetchStarted = true
+        Thread {
+            try {
+                val urls = listOf(
+                    "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_13.0.0.zip",
+                    "https://github.com/ReiKatari/STORM_DRIVER/releases/download/13.0.0/STORM_DRIVER_13.0.0.zip"
+                )
+                targetDriver13.parentFile?.mkdirs()
+                val tmpFile = File(targetDriver13.parentFile, "STORM_DRIVER_13.0.0.zip.tmp")
+                var fetched = false
+                for (urlStr in urls) {
+                    try {
+                        val conn = java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection
+                        conn.connectTimeout = 8000
+                        conn.readTimeout = 25000
+                        conn.instanceFollowRedirects = true
+                        conn.setRequestProperty("User-Agent", "STORM_SWITCH/18.6.0")
+                        if (conn.responseCode in 200..299) {
+                            conn.inputStream.use { inp ->
+                                tmpFile.outputStream().use { out -> inp.copyTo(out) }
+                            }
+                            if (tmpFile.exists() && tmpFile.length() > 1_000_000L) {
+                                ZipFile(tmpFile).use { zf ->
+                                    if (zf.getEntry(META_JSON_FILENAME) != null) {
+                                        fetched = true
+                                    }
+                                }
+                            }
+                        }
+                        conn.disconnect()
+                        if (fetched) break
+                    } catch (_: Throwable) {}
+                }
+                if (fetched) {
+                    if (targetDriver13.exists()) targetDriver13.delete()
+                    if (tmpFile.renameTo(targetDriver13) || try { tmpFile.copyTo(targetDriver13, overwrite = true); tmpFile.delete(); true } catch (_: Throwable) { false }) {
+                        Log.info("[GpuDriverHelper] Background fetched STORM_DRIVER_13.0.0.zip; activating...")
+                        checkAndAutoUpgradeStormDriver(context)
+                    }
+                } else {
+                    tmpFile.delete()
+                }
+            } catch (_: Throwable) {}
+        }.apply {
+            name = "StormDriver13Fetch"
+            isDaemon = true
+            start()
         }
     }
 

@@ -115,11 +115,13 @@ public:
         }
 
         u32 latency_floor = TargetSampleCount * 2;
-#ifdef __ANDROID__
         if (Settings::IsCurrentProgramSwitch2()) {
+#ifdef __ANDROID__
             latency_floor = (std::max)(latency_floor, 1440U);
-        }
+#else
+            latency_floor = (std::max)(latency_floor, 960U);
 #endif
+        }
         minimum_latency = (std::max)(minimum_latency, latency_floor);
         // Align latency to integer multiple of TargetSampleCount (240 frames / 5ms) to prevent jitter and underruns
         minimum_latency = Common::AlignUp(minimum_latency, TargetSampleCount);

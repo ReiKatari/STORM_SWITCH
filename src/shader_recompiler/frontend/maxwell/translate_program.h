@@ -25,6 +25,8 @@ namespace Shader::Maxwell {
 
 void ConvertLegacyToGeneric(IR::Program& program, const RuntimeInfo& runtime_info);
 
+void TrimGeometryPassthrough(IR::Program& program, const VaryingState& previous_stores);
+
 void AddNVNStorageBuffers(IR::Program& program);
 
 // Maxwell v1 and older Nvidia cards don't support setting gl_Layer from non-geometry stages.

@@ -10344,6 +10344,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
                 force_soh_desktop(Settings::values.airplane_mode, true);
                 force_soh_desktop(Settings::values.gpu_accuracy, Settings::GpuAccuracy::High);
                 force_soh_desktop(Settings::values.dma_accuracy, Settings::DmaAccuracy::Safe);
+                force_soh_desktop(Settings::values.nvdec_emulation, Settings::NvdecEmulation::Cpu);
                 force_soh_desktop(Settings::values.use_asynchronous_shaders, false);
                 force_soh_desktop(Settings::values.async_presentation, false);
                 force_soh_desktop(Settings::values.use_fast_gpu_time, false);

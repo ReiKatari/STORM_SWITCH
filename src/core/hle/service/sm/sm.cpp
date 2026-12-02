@@ -38,6 +38,7 @@ constexpr Result ResultInvalidClient(ErrorModule::SM, 2);
 constexpr Result ResultAlreadyRegistered(ErrorModule::SM, 4);
 constexpr Result ResultInvalidServiceName(ErrorModule::SM, 6);
 constexpr Result ResultNotRegistered(ErrorModule::SM, 7);
+constexpr Result ResultNotAllowed(ErrorModule::SM, 8);
 
 ServiceManager::ServiceManager(Kernel::KernelCore& kernel_) : kernel{kernel_} {
     controller_interface = std::make_unique<Controller>(kernel.System());
@@ -239,6 +240,13 @@ Result SM::GetServiceImpl(Kernel::KClientSession** out_client_session, HLEReques
 
     IPC::RequestParser rp{ctx};
     std::string name(PopServiceName(rp));
+
+    const auto* const requester = ctx.GetThread().GetOwnerProcess();
+    if ((name == "bsd:s" || name == "bsd:a") && requester != nullptr &&
+        requester->IsApplication()) {
+        LOG_INFO(Service_SM, "Refusing {} to the application, as its access control does", name);
+        return ResultNotAllowed;
+    }
 
     // Find the named port.
     Kernel::KClientPort* client_port{};

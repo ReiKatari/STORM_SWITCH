@@ -68,7 +68,8 @@ Id EmitFPAdd16(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
 }
 
 Id EmitFPAdd32(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
-    return Decorate(ctx, inst, ctx.OpFAdd(ctx.F32[1], a, b));
+    const Id res{Decorate(ctx, inst, ctx.OpFAdd(ctx.F32[1], a, b))};
+    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF32(ctx, res) : res;
 }
 
 Id EmitFPAdd64(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
@@ -80,7 +81,8 @@ Id EmitFPFma16(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
 }
 
 Id EmitFPFma32(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
-    return Decorate(ctx, inst, ctx.OpFma(ctx.F32[1], a, b, c));
+    const Id res{Decorate(ctx, inst, ctx.OpFma(ctx.F32[1], a, b, c))};
+    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF32(ctx, res) : res;
 }
 
 Id EmitFPFma64(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
@@ -114,7 +116,8 @@ Id EmitFPMul16(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
 }
 
 Id EmitFPMul32(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
-    return Decorate(ctx, inst, ctx.OpFMul(ctx.F32[1], a, b));
+    const Id res{Decorate(ctx, inst, ctx.OpFMul(ctx.F32[1], a, b))};
+    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF32(ctx, res) : res;
 }
 
 Id EmitFPMul64(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
@@ -146,7 +149,11 @@ Id EmitFPExp2(EmitContext& ctx, Id value) {
 }
 
 Id EmitFPLog2(EmitContext& ctx, Id value) {
-    return SanitizeFiniteF32(ctx, ctx.OpLog2(ctx.F32[1], value), 65000.0f, -65000.0f);
+    if (Settings::values.fix_bloom_effects.GetValue()) {
+        value = ctx.OpFMax(ctx.F32[1], ctx.Const(1e-6f), value);
+        return SanitizeFiniteF32(ctx, ctx.OpLog2(ctx.F32[1], value));
+    }
+    return ctx.OpLog2(ctx.F32[1], value);
 }
 
 Id EmitFPRecip32(EmitContext& ctx, Id value) {
@@ -166,6 +173,10 @@ Id EmitFPRecipSqrt64(EmitContext& ctx, Id value) {
 }
 
 Id EmitFPSqrt(EmitContext& ctx, Id value) {
+    if (Settings::values.fix_bloom_effects.GetValue()) {
+        value = ctx.OpFMax(ctx.F32[1], ctx.f32_zero_value, value);
+        return SanitizeFiniteF32(ctx, ctx.OpSqrt(ctx.F32[1], value));
+    }
     return ctx.OpSqrt(ctx.F32[1], value);
 }
 

@@ -16,6 +16,7 @@
 #include <vector>
 #include "common/common_types.h"
 #include "common/logging.h"
+#include "shader_recompiler/frontend/ampere/geometry_exit.h"
 
 namespace Shader::Ampere {
 
@@ -49,8 +50,19 @@ struct LoweredProgram {
 // Lower only operations whose semantics are representable by the existing
 // Maxwell frontend. These are new instructions, not reinterpretations of the
 // native bytes. Scheduling/control words are added by the environment adapter.
+enum class TessellationStage : u8 { None, Control, Evaluation };
+
+struct LowerToMaxwellOptions {
+    bool geometry{};
+    bool tensor = true;
+    TessellationStage tessellation{};
+};
+
 inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 high_uniforms,
-                                         bool emulate_tensor_by_default = true) {
+                                         LowerToMaxwellOptions options) {
+    const bool geometry_stage = options.geometry;
+    const bool emulate_tensor_by_default = options.tensor;
+    const TessellationStage tessellation_stage = options.tessellation;
     LoweredProgram result;
     // UR28 and up (when used) live just below R216: UR28 at R(216 - high_uniforms).
     const u32 high_uniform_base = 216 - high_uniforms;
@@ -89,14 +101,28 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
         return result;
     };
     if (code.empty() || code.size() > 65536) return fail(0, "invalid native program size");
+    std::optional<GeometryExitEnvelope> geometry_exit;
+    if (code[0].Bits(0, 12) == 0x34e) {
+        if (!geometry_stage) {
+            return fail(0, "native program counter load outside geometry stage");
+        }
+        geometry_exit = AnalyzeGeometryExit(code);
+        if (!*geometry_exit) {
+            return fail(geometry_exit->error_offset / sizeof(Instruction), geometry_exit->error);
+        }
+    }
     for (u32 index = 0; index < code.size(); ++index) {
         auto insn = code[index];
         result.source_instruction_offsets.push_back(static_cast<u32>(result.instructions.size()));
         u32 opcode = insn.Bits(0, 12);
         if (insn.Bits(12, 4) == 15) continue; // @!PT: never executes (compiler padding)
+        if (geometry_exit && (index < GeometryExitSetupInstructions ||
+                              index * sizeof(Instruction) == geometry_exit->handler + sizeof(Instruction))) {
+            continue; // Dead exit-trap setup or handler terminator already handled by AnalyzeGeometryExit
+        }
         std::optional<u32> active_link;
         u32 active_entry = 0;
-        if (main_exited) {
+        if (main_exited && (!geometry_exit || index * sizeof(Instruction) < geometry_exit->handler)) {
             for (size_t call = 0; call < call_targets.size(); ++call) {
                 if (call_targets[call] <= index && call_targets[call] >= active_entry) {
                     active_entry = call_targets[call];
@@ -107,6 +133,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             // are not a write to R0. IMAD.WIDE writes a register pair.
             const bool no_destination = opcode == 0x950 || opcode == 0x947 || opcode == 0x918 ||
                                         opcode == 0x324 || opcode == 0x924 || opcode == 0x357 ||
+                                        opcode == 0x957 ||
                                         (opcode & 0x1ff) == 0x00c || (opcode & 0x1ff) == 0x00b;
             const bool pair = opcode == 0x225 || opcode == 0x625 || opcode == 0x825 || opcode == 0x34e;
             if (active_link && !no_destination &&
@@ -116,7 +143,8 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
         // Scratch values and emulated uniform state occupy reserved high GPRs.
         // Reject native accesses that could alias that state.
         for (u32 bit : {16U, 24U, 32U, 64U}) {
-            if (bit == 32 && insn.Bits(9, 3) != 1 && opcode != 0xb60 && opcode != 0xb66) continue;
+            // Bits 32-39 name a register in register forms and TEX/TLD/stores/ISBEWR/RED/SURED.
+            if (bit == 32 && insn.Bits(9, 3) != 1 && opcode != 0xb60 && opcode != 0xb66 && opcode != 0x927 && opcode != 0x98e && opcode != 0x59f) continue;
             const u32 reg = insn.Bits(bit, 8);
             if (reg >= (uses_uniform_bank ? high_uniform_base : 246U) && reg < 255) return fail(index, "native program uses lowering scratch registers");
         }
@@ -182,17 +210,22 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
         u64 predicate = u64{guarded_uniform ? ((native_predicate & 8) | guard_slot) : native_predicate} << 16;
         const u64 dest = insn.Bits(16, 8);
         const auto base = [&](u64 opcode_bits) { return opcode_bits | predicate | dest; };
-        // NVN2 fullscreen vertex shaders read bank 24, which the game never binds (the console reads
-        // zeros from an unbound bank); Maxwell has 18, so read it from bank 17, also never bound.
-        const auto bank = [&]() -> u32 {
-            const u32 value = insn.Bits(54, 5);
-            return value == 24 ? 17U : value;
+        // Banks 24-31 are NVN2's 256-byte root tables (Maxwell3D::RootTables). Maxwell has 18 banks,
+        // so they are read from bank 17, which games never bind, one after another: bank 24 + n at
+        // byte n * 256. An indexed form's offset is a signed displacement, so the sum wraps at 16
+        // bits; a direct offset past its table is rejected.
+        const auto root_bank = [&] { return insn.Bits(54, 5) >= 24; };
+        const auto bank = [&]() -> u32 { return root_bank() ? 17U : insn.Bits(54, 5); };
+        const auto cbuf_offset = [&]() -> u32 {
+            const u32 table_base = root_bank() ? (insn.Bits(54, 5) - 24) * 256 : 0U;
+            return (insn.Bits(38, 16) + table_base) & 0xffff;
         };
+        const auto direct_cbuf_in_table = [&] { return !root_bank() || insn.Bits(38, 16) < 256; };
         const auto cbuf = [&]() -> u64 {
-            return (u64{insn.Bits(38, 16) / 4} << 20) | (u64{bank()} << 34);
+            return (u64{cbuf_offset() / 4} << 20) | (u64{bank()} << 34);
         };
         const auto valid_cbuf = [&] {
-            return !insn.Bits(91, 1) && bank() < 18 &&
+            return !insn.Bits(91, 1) && bank() < 18 && direct_cbuf_in_table() &&
                    (insn.Bits(38, 16) % 4) == 0;
         };
         std::string_view operand_error;
@@ -846,7 +879,8 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             if (target == ~0U || target == 255 || (!subword && width != 4 && width != 5) ||
                 (subword && insn.Bits(38, 16) >= 0x8000) ||
                 (width == 5 && ((uniform_dest & 1) || uniform_register(uniform_dest + 1) != target + 1)) ||
-                bank() >= 18 || insn.Bits(38, 16) % alignment || insn.Bits(62, 2) ||
+                bank() >= 18 || insn.Bits(62, 2) ||
+                (opcode == 0xab9 && (insn.Bits(38, 16) % alignment || !direct_cbuf_in_table())) ||
                 (insn.words[2] & ~0xe00U) != (opcode == 0xab9 ? 0U : 0x08000000U) ||
                 index_target == ~0U)
                 return fail(index, "native uniform constant load mode");
@@ -854,7 +888,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 emit(0x4c98000000000000ULL | predicate | target | (u64{15} << 39) | cbuf());
             } else {
                 emit(0xef90000000000000ULL | predicate | target |
-                     (u64{index_target} << 8) | (u64{insn.Bits(38, 16)} << 20) |
+                     (u64{index_target} << 8) | (u64{cbuf_offset()} << 20) |
                      (u64{bank()} << 36) | (u64{width} << 48));
             }
             break;
@@ -896,7 +930,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 bank() >= 18 ||
                 (width == 5 && ((dest & 1) || dest >= 254))) return fail(index, "native indexed constant load mode");
             emit(base(0xef90000000000000ULL) | (u64{insn.Bits(24, 8)} << 8) |
-                 (u64{insn.Bits(38, 16)} << 20) | (u64{bank()} << 36) | (u64{mode} << 44) | (u64{width} << 48));
+                 (u64{cbuf_offset()} << 20) | (u64{bank()} << 36) | (u64{mode} << 44) | (u64{width} << 48));
             break;
         }
         case 0xf89: { // SHFL with immediate lane and segmentation/clamp mask, any mode.
@@ -2152,9 +2186,20 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
         }
         case 0x321: // ALD
         case 0x322: { // AST
-            if (insn.Bits(76, 2) || insn.Bits(79, 1)) return fail(index, "native indexed/patch attribute access");
+            const bool patch = insn.Bits(76, 1) != 0;
+            const bool output = insn.Bits(79, 1) != 0;
             const u32 address = insn.Bits(40, 10);
             const u32 components = insn.Bits(74, 2) + 1;
+            const bool tessellation_coordinates =
+                tessellation_stage == TessellationStage::Evaluation && opcode == 0x321 &&
+                !patch && address >= 0x2f0 && address + components * 4 <= 0x2f8;
+            if (insn.Bits(77, 1) || (patch && tessellation_stage == TessellationStage::None) ||
+                (output && ((!patch && !tessellation_coordinates) || opcode != 0x321)) ||
+                (patch && opcode == 0x321 &&
+                 output != (tessellation_stage == TessellationStage::Control)) ||
+                (patch && opcode == 0x322 && tessellation_stage != TessellationStage::Control)) {
+                return fail(index, "native indexed/patch attribute access");
+            }
             if (address % 4 || address + components * 4 > 0x400 || insn.Bits(24, 8) != 255) {
                 return fail(index, "native attribute address or indexing");
             }
@@ -2172,21 +2217,18 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             const u32 vertex = opcode == 0x321 ? insn.Bits(32, 8) : insn.Bits(64, 8);
             const u64 translated = (opcode == 0x321 ? 0xefd8000000000000ULL : 0xeff0000000000000ULL) |
                 predicate | value_reg | (u64{255} << 8) | (u64{address} << 20) |
+                (u64{patch} << 31) | (u64{output} << 32) |
                 (u64{vertex} << 39) | (u64{components - 1} << 47);
             result.instructions.push_back(translated);
             break;
         }
         case 0x324:
-        case 0x924: { // OUT (geometry emit/cut), register (0x324) or immediate (0x924) stream
+        case 0x924: { // OUT (geometry emit/cut/final), register (0x324) or immediate (0x924) stream
             const u32 type = insn.Bits(78, 2);
-            if (!type || (insn.words[2] & ~0x3c000U)) {
+            if (insn.words[2] & ~0x3c000U) {
                 return fail(index, "native geometry output mode");
             }
-            // Real Maxwell OUT opcodes (maxwell.inc):
-            //   OUT_imm = 0xf6e0 (1111 011- 1110 0---), stream via GetImm20 at bits 20..38 (bit 56 = 0)
-            //   OUT_reg = 0xfbe0 (1111 1011 1110 0---), stream via GetReg20 at bits 20..27
-            // Both write 0 to dest_reg [7:0] (output_geometry.cpp:28), read output_reg [15:8],
-            // emit at bit 39, cut at bit 40. Use RZ (255) when dest is unset so R0 is never clobbered.
+            // Standalone OUTFINAL (type == 0) finalizes without emit or cut (45bd8157).
             const u64 emit_bit = (type & 1) ? (1ULL << 39) : 0ULL;
             const u64 cut_bit  = (type & 2) ? (1ULL << 40) : 0ULL;
             const u64 out_dst  = dest;
@@ -2195,15 +2237,16 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 const u64 stream_reg = u64{insn.Bits(32, 8)} << 20;
                 emit(0xfbe0000000000000ULL | predicate | out_dst | out_ra | stream_reg | emit_bit | cut_bit);
             } else {
-                const u64 stream_imm = u64{insn.Bits(80, 2)} << 20;
+                if (type && insn.words[1] > 3) {
+                    return fail(index, "native geometry output stream");
+                }
+                const u64 stream_imm = u64{type ? (insn.words[1] & 3U) : 0U} << 20;
                 emit(0xf6e0000000000000ULL | predicate | out_dst | out_ra | stream_imm | emit_bit | cut_bit);
             }
             break;
         }
         case 0x34e: { // LEPC: 64-bit address of the next instruction
-            // In geometry shader prologues, consumed immediately by 0x357.
-            // Native instruction addresses do not map directly in lowered Maxwell code.
-            // Emit dummy zero write to target register pair so register liveness analysis passes.
+            // Standalone LEPC outside a geometry exit envelope writes a zeroed pair.
             const u32 dst = insn.Bits(16, 8);
             if (dst < 255) {
                 emit(0x5c10000000000000ULL | predicate | dst | (255ULL << 8) | (255ULL << 20));
@@ -2213,8 +2256,9 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             }
             break;
         }
-        case 0x357: {
-            // Takes LEPC-derived address in geometry shader prologues; no Maxwell counterpart needed.
+        case 0x357:
+        case 0x957: {
+            // Takes LEPC-derived address in geometry shader prologues/epilogues; no Maxwell counterpart needed.
             if (insn.Bits(16, 8) || insn.Bits(32, 32) || insn.words[2] || native_predicate != 7) {
                 return fail(index, "native geometry prologue mode");
             }
@@ -2921,7 +2965,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             if (s64{index} * 16 + 16 + relative != 0)
                 return fail(index, "native return relative base");
             emit(0xe32000000007000fULL);
-            bool complete = !computed_branch;
+            bool complete = !computed_branch && !geometry_exit;
             for (u32 target : call_targets) complete &= target <= index;
             if (complete) return finish(index);
             break;
@@ -3001,26 +3045,35 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 if (dest == 255) {
                     break; // ISBERD into RZ is a no-op
                 }
-                // Lower to real Maxwell ISBERD (0xefd0, internal_stage_buffer_entry_read.cpp):
-                // [7:0] dest, [15:8] src, [19:16] pred, [30:24] imm, [31] skew,
-                // [32] o, [34:33] mode (0=Default, 1=Patch, 2=Prim, 3=Attr), [39:36] sz (2=U32, 0=U8).
-                u32 src = ra;
-                u32 imm = offset;
-                const u32 max_imm = (region == 0 && !output) ? 0U : 0x7fU;
-                if (offset > max_imm) {
-                    if (ra == 255) {
-                        mov_imm(250, offset);
-                    } else {
-                        // Maxwell IADD32I R250, Ra, offset
-                        emit(0x1c00000000000000ULL | predicate | 250ULL | (u64{ra} << 8) |
-                             (u64{offset} << 20));
+                if (geometry_stage || tessellation_stage != TessellationStage::None) {
+                    // Lower to real Maxwell ISBERD (0xefd0) or plain MOV in GS when no region/offset/skew.
+                    if (!output && region == 0 && offset == 0 && !skew) {
+                        emit(0x5c98000000000000ULL | predicate | dest | (u64{15} << 39) |
+                             (u64{ra} << 20));
+                        break;
                     }
-                    src = 250;
-                    imm = 0;
+                    u32 src = ra;
+                    u32 imm = offset;
+                    const u32 max_imm = (region == 0 && !output) ? 0U : 0x7fU;
+                    if (offset > max_imm) {
+                        if (ra == 255) {
+                            mov_imm(250, offset);
+                        } else {
+                            emit(0x1c00000000000000ULL | predicate | 250ULL | (u64{ra} << 8) |
+                                 (u64{offset} << 20));
+                        }
+                        src = 250;
+                        imm = 0;
+                    }
+                    emit(0xefd0000000000000ULL | predicate | dest | (u64{src} << 8) |
+                         (u64{imm & 0x7fU} << 24) | (u64{skew} << 31) | (u64{output ? 1ULL : 0ULL} << 32) |
+                         (u64{region} << 33) | (u64{size32 ? 2ULL : 0ULL} << 36));
+                } else {
+                    // Task/Mesh ISBERD: emit ISBE_nx2 (0xefc0, write = 0) so ISBE reads route cleanly.
+                    emit(0xefc0000000000000ULL | predicate | dest | (u64{ra} << 8) |
+                         (u64{offset} << 20) | (u64{size32} << 44) | (u64{region == 3} << 45) |
+                         (u64{skew} << 46) | (u64{output ? 1ULL : 0ULL} << 47));
                 }
-                emit(0xefd0000000000000ULL | predicate | dest | (u64{src} << 8) |
-                     (u64{imm & 0x7fU} << 24) | (u64{skew} << 31) | (u64{output ? 1ULL : 0ULL} << 32) |
-                     (u64{region} << 33) | (u64{size32 ? 2ULL : 0ULL} << 36));
                 break;
             }
             if ((insn.words[2] & ~0xf800U) != 0 || (region != 0 && region != 3) || !output) {
@@ -3035,6 +3088,20 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
         case 0x94d: { // EXIT
             if (insn.Bits(84, 2)) {
                 return fail(index, "native conditional/special EXIT");
+            }
+            if (geometry_exit && index * sizeof(Instruction) < geometry_exit->handler) {
+                u64 exit_pred = predicate;
+                if (insn.Bits(87, 4) != 7) {
+                    if (native_predicate != 7) {
+                        relocations.push_back({static_cast<u32>(result.instructions.size()), index + 1});
+                        emit(0xe24000000000000fULL | (u64{native_predicate ^ 8U} << 16));
+                    }
+                    exit_pred = u64{insn.Bits(87, 4)} << 16;
+                }
+                relocations.push_back({static_cast<u32>(result.instructions.size()),
+                                       static_cast<s64>(geometry_exit->handler / sizeof(Instruction))});
+                emit(0xe24000000000000fULL | exit_pred);
+                break;
             }
             if (insn.Bits(87, 4) != 7) {
                 // @Pg EXIT Pc: exits when both hold; skip over a Pc-predicated EXIT unless Pg.
@@ -3110,6 +3177,7 @@ struct LoweredProgramCacheEntry {
     u32 source_size{};
     u32 required_texture_buffer = ~0U;
     u32 high_uniform_registers{};
+    u8 options_key{};
 };
 
 inline u64 HashAmpereCodeSpan(std::span<const Instruction> code) {
@@ -3136,7 +3204,8 @@ struct LoweringCacheShard {
     std::deque<u64> fifo_keys;
     size_t total_entries{0};
 
-    std::optional<LoweredProgram> Find(u64 hash, std::span<const Instruction> code) const {
+    std::optional<LoweredProgram> Find(u64 hash, std::span<const Instruction> code,
+                                       u8 options_key) const {
         std::scoped_lock lk(mutex);
         auto it = buckets.find(hash);
         if (it == buckets.end()) {
@@ -3144,7 +3213,8 @@ struct LoweringCacheShard {
         }
         const size_t expected_bytes = code.size_bytes();
         for (const auto& entry : it->second) {
-            if (entry.key.size() * sizeof(u64) == expected_bytes &&
+            if (entry.options_key == options_key &&
+                entry.key.size() * sizeof(u64) == expected_bytes &&
                 std::memcmp(entry.key.data(), code.data(), expected_bytes) == 0) {
                 LoweredProgram cached;
                 cached.instructions = entry.instructions;
@@ -3163,7 +3233,7 @@ struct LoweringCacheShard {
         entry.key = std::move(key);
         auto& bucket = buckets[hash];
         for (auto& existing : bucket) {
-            if (existing.key == entry.key) {
+            if (existing.options_key == entry.options_key && existing.key == entry.key) {
                 existing = std::move(entry);
                 return;
             }
@@ -3208,15 +3278,19 @@ void ClearLoweringCache();
 size_t GetLoweringCacheSize();
 
 inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
-                                     bool emulate_tensor_by_default = true) {
+                                     LowerToMaxwellOptions options) {
     if (code.empty()) {
         LoweredProgram empty_res;
         empty_res.error = "invalid native program size";
         return empty_res;
     }
-    const u64 code_hash = HashAmpereCodeSpan(code);
+    const u8 options_key = static_cast<u8>((options.geometry ? 1U : 0U) |
+                                           (static_cast<u32>(options.tessellation) << 1) |
+                                           (options.tensor ? 8U : 0U));
+    const u64 code_hash =
+        HashAmpereCodeSpan(code) ^ (static_cast<u64>(options_key) * 0x9e3779b97f4a7c15ULL);
     {
-        auto cached = GetLoweringShard(code_hash).Find(code_hash, code);
+        auto cached = GetLoweringShard(code_hash).Find(code_hash, code, options_key);
         if (cached) {
             return std::move(*cached);
         }
@@ -3225,7 +3299,7 @@ inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
     u32 high_uniforms = 0;
     LoweredProgram result;
     for (;;) {
-        result = LowerToMaxwellWith(code, high_uniforms, emulate_tensor_by_default);
+        result = LowerToMaxwellWith(code, high_uniforms, options);
         if (result || result.high_uniform_registers <= high_uniforms) {
             break;
         }
@@ -3239,9 +3313,15 @@ inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
             .source_size = result.source_size,
             .required_texture_buffer = result.required_texture_buffer,
             .high_uniform_registers = result.high_uniform_registers,
+            .options_key = options_key,
         });
     }
     return result;
+}
+
+inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
+                                     bool emulate_tensor_by_default = true) {
+    return LowerToMaxwell(code, LowerToMaxwellOptions{.tensor = emulate_tensor_by_default});
 }
 
 inline LoweredProgram LowerToMaxwellImpl(std::span<const Instruction> code) {

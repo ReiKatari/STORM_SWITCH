@@ -285,6 +285,15 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
     if (!pipeline) {
         return;
     }
+    // Task/mesh pipelines: the draw's vertex count is the number of task workgroups.
+    mesh_draw = pipeline->IsMeshPipeline();
+    if (mesh_draw && !device.IsExtMeshShaderSupported()) {
+        static std::atomic<bool> logged_no_mesh{false};
+        if (!logged_no_mesh.exchange(true, std::memory_order_relaxed)) {
+            LOG_WARNING(Render_Vulkan, "Task/mesh draw skipped: device lacks VK_EXT_mesh_shader");
+        }
+        return;
+    }
     std::scoped_lock lock{buffer_cache.mutex, texture_cache.mutex};
     // update engine as channel may be different.
     pipeline->SetEngine(maxwell3d, gpu_memory);
@@ -444,6 +453,15 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
         const auto& draw_state = maxwell3d->draw_manager.draw_state;
         const u32 num_instances{instance_count};
         const DrawParams draw_params{MakeDrawParams(draw_state, num_instances, is_indexed)};
+        if (mesh_draw) {
+            scheduler.Record([current_pipeline, groups = draw_params.num_vertices](vk::CommandBuffer cmdbuf) {
+                if (!current_pipeline || !current_pipeline->IsBound()) {
+                    return;
+                }
+                cmdbuf.DrawMeshTasksEXT(groups, 1, 1);
+            });
+            return;
+        }
         const VkPipelineLayout gs_layout{current_pipeline && current_pipeline->UsesGsScratch()
                                              ? current_pipeline->Layout()
                                              : VK_NULL_HANDLE};
@@ -527,6 +545,14 @@ void RasterizerVulkan::DrawIndirect() {
     buffer_cache.SetDrawIndirect(&params);
     PrepareDraw(params.is_indexed, [this, &params](GraphicsPipeline* const current_pipeline) {
         if (!current_pipeline || !current_pipeline->IsBound()) {
+            return;
+        }
+        if (mesh_draw) {
+            // Indirect task/mesh draws would need vkCmdDrawMeshTasksIndirectEXT's layout.
+            static std::atomic<bool> logged_indirect_mesh{false};
+            if (!logged_indirect_mesh.exchange(true, std::memory_order_relaxed)) {
+                LOG_WARNING(Render_Vulkan, "Indirect task/mesh draw skipped");
+            }
             return;
         }
         const auto indirect_buffer = buffer_cache.GetDrawIndirectBuffer();
@@ -1404,6 +1430,7 @@ bool RasterizerVulkan::ApplyPendingResolutionChange() {
 
 void RasterizerVulkan::TickFrame() {
     ApplyPendingResolutionChange();
+    pipeline_cache.ResetNativeWaitBudget();
     draw_counter = 0;
     guest_descriptor_queue.TickFrame();
     compute_pass_descriptor_queue.TickFrame();
@@ -2500,7 +2527,17 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
     auto& dirty{maxwell3d->dirty.flags};
     const bool vertex_input_dirty = dirty[Dirty::VertexInput];
     const bool vertex_buffers_dirty = dirty[VideoCommon::Dirty::VertexBuffers];
-    if (!vertex_input_dirty && !vertex_buffers_dirty) {
+    bool record = vertex_input_dirty || vertex_buffers_dirty;
+    if (!record) {
+        for (u32 streams = input_stride_streams; streams != 0; streams &= streams - 1) {
+            const u32 stream = static_cast<u32>(std::countr_zero(streams));
+            if (regs.vertex_streams[stream].stride.Value() != input_strides[stream]) {
+                record = true;
+                break;
+            }
+        }
+    }
+    if (!record) {
         return;
     }
     dirty[Dirty::VertexInput] = false;
@@ -2561,6 +2598,11 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
         dirty[Dirty::VertexBinding0 + index] = false;
     }
 
+    input_stride_streams = used_bindings_mask;
+    for (u32 streams = used_bindings_mask; streams != 0; streams &= streams - 1) {
+        const u32 stream = static_cast<u32>(std::countr_zero(streams));
+        input_strides[stream] = regs.vertex_streams[stream].stride.Value();
+    }
     scheduler.Record([bindings, attributes](vk::CommandBuffer cmdbuf) {
         cmdbuf.SetVertexInputEXT(bindings, attributes);
     });

@@ -174,8 +174,8 @@ private:
     bool front_macros{};
     std::unique_ptr<u64[]> ring;
 
-    // Front side.
-    u64 write_position{};
+    // Front side (own 128B block avoids x86 paired-line false sharing with back_engine).
+    alignas(128) u64 write_position{};
     u64 last_writer_position{};
     u64 published_local{};
     u64 consumed_cache{};
@@ -186,7 +186,7 @@ private:
     std::unordered_map<GPUVAddr, u64> sent_releases;
 
     // Back side.
-    Tegra::Engines::EngineInterface* back_engine{};
+    alignas(128) Tegra::Engines::EngineInterface* back_engine{};
 
     static GpuSplit instance;
 

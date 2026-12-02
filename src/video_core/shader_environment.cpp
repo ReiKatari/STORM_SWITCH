@@ -348,7 +348,8 @@ Tegra::Texture::TICEntry GenericEnvironment::ReadTextureInfo(GPUVAddr tic_addr, 
 }
 
 void GenericEnvironment::InitializeNativeCode(
-    u32 source_header_size, const std::function<bool(u64)>& on_native_key) {
+    u32 source_header_size, const std::function<bool(u64)>& on_native_key,
+    bool geometry_stage, u8 tessellation_stage) {
     using Shader::Ampere::Instruction;
     const u32 native_header_size = source_header_size;
     constexpr u32 maximum_instructions = Shader::Ampere::ProgramCaptureState::MaximumInstructions;
@@ -373,7 +374,12 @@ void GenericEnvironment::InitializeNativeCode(
     }
     const bool emulate_tensor_by_default =
         !VideoCommon::FireEmblemUpscale::IsFireEmblemProgram(Settings::GetCurrentProgramID());
-    auto lowered = Shader::Ampere::LowerToMaxwell(native, emulate_tensor_by_default);
+    auto lowered = Shader::Ampere::LowerToMaxwell(
+        native, Shader::Ampere::LowerToMaxwellOptions{
+                    .geometry = geometry_stage,
+                    .tensor = emulate_tensor_by_default,
+                    .tessellation = static_cast<Shader::Ampere::TessellationStage>(tessellation_stage),
+                });
     if (!lowered) {
         static const char* const override_dir = std::getenv("EDEN_NATIVE_SHADER_OVERRIDE_DIR");
         if (override_dir != nullptr) [[unlikely]] {
@@ -483,21 +489,34 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
     gpu_memory->ReadBlock(program_base + start_address, &sph, sizeof(sph));
     initial_offset = sizeof(sph);
     texture_bound = maxwell3d->regs.bindless_texture_const_buffer_slot;
-    if (maxwell3d->GetNativeMacroEngine().native_turing) {
+    const auto& regs{maxwell3d->regs};
+    const bool native{maxwell3d->GetNativeMacroEngine().native_turing};
+    // Task and mesh programs: the task in the vertex slot, its mesh program in the tessellation
+    // slot (without a task, the mesh program is in the vertex slot).
+    const bool mesh_slot{native && regs.IsMeshEnabled() &&
+                         (program == Maxwell::ShaderType::VertexB ||
+                          program == Maxwell::ShaderType::Tessellation)};
+    if (native) {
         static const bool enable_native_gs = [] {
             const char* v = std::getenv("EDEN_NX2_ENABLE_GS");
-            return v != nullptr && v[0] == '1';
+            return v == nullptr || v[0] != '0';
         }();
-        if (program != Maxwell::ShaderType::VertexB &&
-            (!enable_native_gs || program != Maxwell::ShaderType::Geometry) &&
-            program != Maxwell::ShaderType::Pixel) {
+        const bool allowed_native_stage =
+            program == Maxwell::ShaderType::VertexB ||
+            program == Maxwell::ShaderType::TessellationInit ||
+            program == Maxwell::ShaderType::Tessellation ||
+            (enable_native_gs && program == Maxwell::ShaderType::Geometry) ||
+            program == Maxwell::ShaderType::Pixel || mesh_slot;
+        if (!allowed_native_stage) {
             throw Shader::RuntimeError("Unsupported native graphics shader stage {}", static_cast<u32>(program));
         }
         static const bool native_draw_diag = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
         if (native_draw_diag) [[unlikely]] {
-            const u32 native_stage = program == Maxwell::ShaderType::Pixel    ? 4
-                                   : program == Maxwell::ShaderType::Geometry ? 3
-                                                                              : 0;
+            const u32 native_stage = program == Maxwell::ShaderType::Pixel            ? 4
+                                   : program == Maxwell::ShaderType::Geometry         ? 3
+                                   : program == Maxwell::ShaderType::Tessellation     ? 2
+                                   : program == Maxwell::ShaderType::TessellationInit ? 1
+                                                                                      : 0;
             const auto& table = maxwell3d->state.shader_stages[native_stage].const_buffers[1];
             if (table.enabled && table.size && table.size <= Tegra::Engines::Maxwell3D::Regs::MaxConstBufferSize) {
                 std::vector<u8> bytes(table.size);
@@ -506,7 +525,15 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
                 dump.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
             }
         }
-        InitializeNativeCode();
+        const bool geometry_stage = !mesh_slot && program == Maxwell::ShaderType::Geometry;
+        const u8 tess_stage =
+            mesh_slot ? 0
+            : program == Maxwell::ShaderType::TessellationInit
+                ? static_cast<u8>(Shader::Ampere::TessellationStage::Control)
+            : program == Maxwell::ShaderType::Tessellation
+                ? static_cast<u8>(Shader::Ampere::TessellationStage::Evaluation)
+                : 0;
+        InitializeNativeCode(128, {}, geometry_stage, tess_stage);
     }
     gp_passthrough_mask = maxwell3d->regs.post_vtg_shader_attrib_skip_mask;
     switch (program) {
@@ -538,6 +565,19 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
         ASSERT_MSG(false, "Invalid program={}", program);
         break;
     }
+    if (mesh_slot) {
+        const bool has_task{regs.IsShaderConfigEnabled(Maxwell::ShaderType::Tessellation)};
+        stage = program == Maxwell::ShaderType::VertexB && has_task ? Shader::Stage::Task
+                                                                    : Shader::Stage::Mesh;
+        mesh_registers = {regs.reg_array[Maxwell::MeshShaderA], regs.reg_array[Maxwell::MeshShaderB],
+                          regs.reg_array[Maxwell::MeshInitShader]};
+        if (stage == Shader::Stage::Mesh && regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)) {
+            const auto& geometry{regs.pipelines[static_cast<size_t>(Maxwell::ShaderType::Geometry)]};
+            const GPUVAddr address{(static_cast<u64>(geometry.reserved[0] & 0x1ffff) << 32) |
+                                   geometry.reserved[1]};
+            gpu_memory->ReadBlock(address, &mesh_primitive_header, sizeof(mesh_primitive_header));
+        }
+    }
     const u64 local_size{sph.LocalMemorySize()};
     const u64 crs_size{sph.common3.shader_local_memory_crs_size};
     const u64 max_allowed_local = static_cast<u64>((std::numeric_limits<u32>::max)()) - crs_size;
@@ -553,6 +593,12 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
 
 u32 GraphicsEnvironment::ReadCbufValue(u32 cbuf_index, u32 cbuf_offset) {
     const auto& cbuf{maxwell3d->state.shader_stages[stage_index].const_buffers[cbuf_index]};
+    // Root tables 1-7 (banks 25-31) are read from an unbound bank 17 at byte 256 and up, which only
+    // the buffer cache streams: a pointer or handle there can't be resolved, so reject the program.
+    if (cbuf_index == 17 && !cbuf.enabled && cbuf_offset >= 256) {
+        throw Shader::RuntimeError("Root table {} offset {:#x} resolves a resource (unsupported)",
+                                   cbuf_offset / 256, cbuf_offset % 256);
+    }
     ASSERT(cbuf.enabled);
     u32 value{};
     if (cbuf_offset < cbuf.size) {

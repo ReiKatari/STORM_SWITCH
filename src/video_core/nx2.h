@@ -42,7 +42,7 @@ inline bool Nx2CheckCommandPagesFirst() {
     if (forced >= 0) {
         return forced == 1;
     }
-    switch (g_nx2_program_id.load(std::memory_order_relaxed)) {
+    switch (g_nx2_program_id.load(std::memory_order_relaxed) & ~0x1FFFULL) {
     case 0x0400D4201C6EA000ULL: // Mario Tennis Fever
         return true;
     default:

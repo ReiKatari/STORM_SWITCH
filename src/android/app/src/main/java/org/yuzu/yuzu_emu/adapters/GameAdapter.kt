@@ -229,7 +229,8 @@ class GameAdapter(private val activity: AppCompatActivity) :
                 localModLabel.isNotEmpty() -> {
                     badge.visibility = android.view.View.VISIBLE
                     badge.text = localModLabel
-                    badge.setTextColor(0xFF10B981.toInt())
+                    badge.setBackgroundResource(R.drawable.badge_mod_local)
+                    badge.setTextColor(0xFFECFDF5.toInt())
                 }
                 installedMods > 0 -> {
                     badge.visibility = android.view.View.VISIBLE
@@ -238,17 +239,20 @@ class GameAdapter(private val activity: AppCompatActivity) :
                     } else {
                         badge.context.getString(R.string.game_badge_mods_count_fmt, installedMods)
                     }
-                    badge.setTextColor(0xFF10B981.toInt())
+                    badge.setBackgroundResource(R.drawable.badge_mod_local)
+                    badge.setTextColor(0xFFECFDF5.toInt())
                 }
                 catalogModLabel.isNotEmpty() -> {
                     badge.visibility = android.view.View.VISIBLE
                     badge.text = catalogModLabel
-                    badge.setTextColor(0xFFC084FC.toInt())
+                    badge.setBackgroundResource(R.drawable.badge_mod_catalog)
+                    badge.setTextColor(0xFFF5F3FF.toInt())
                 }
                 catalogMods > 0 -> {
                     badge.visibility = android.view.View.VISIBLE
                     badge.text = badge.context.getString(R.string.game_badge_mods_catalog_fmt, catalogMods)
-                    badge.setTextColor(0xFFC084FC.toInt())
+                    badge.setBackgroundResource(R.drawable.badge_mod_catalog)
+                    badge.setTextColor(0xFFF5F3FF.toInt())
                 }
                 else -> {
                     badge.visibility = android.view.View.GONE

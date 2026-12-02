@@ -84,7 +84,8 @@ protected:
     std::optional<u64> TryFindSize();
 
     void InitializeNativeCode(u32 source_header_size = 128,
-                              const std::function<bool(u64)>& on_native_key = {});
+                              const std::function<bool(u64)>& on_native_key = {},
+                              bool geometry_stage = false, u8 tessellation_stage = 0);
     size_t native_source_size{};
     u64 native_program_key{};
 

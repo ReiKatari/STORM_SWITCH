@@ -1251,7 +1251,7 @@
     <string name="active_driver">Active Driver</string>
     <string name="menu_driver_use_global">Use global driver</string>
     <string name="quick_settings">Quick settings</string>
-    <string name="enable_quick_settings">Quick settings</string>
+    <string name="enable_quick_settings">Włącz szybkie ustawienia</string>
     <string name="enable_quick_settings_description">Access quick settings during gameplay via three-finger upward swipe or in-game menu</string>
     <string name="quick_settings_gesture_hint">Quick settings: 3-finger swipe up</string>
     <string name="verifying">Verifying...</string>

@@ -213,7 +213,7 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
             SetRenderThreadTid(gettid());
         }
     }
-    constexpr u64 timeout = 500'000'000ULL; // 500 ms timeout on Android avoids spurious teardown during shader bursts
+    constexpr u64 timeout = 100'000'000ULL; // 100 ms bounded timeout avoids blocking present thread on busy GPU bursts
 #else
     constexpr u64 timeout = 500'000'000ULL; // 500 ms bounded timeout prevents AMD DXGI swapchain deadlock
 #endif

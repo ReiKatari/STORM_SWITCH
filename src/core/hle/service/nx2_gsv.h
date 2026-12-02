@@ -1722,7 +1722,8 @@ private:
             crop_width = (std::min)(crop_width, 1920U);
             crop_height = (std::min)(crop_height, 1080U);
         } else if (!has_shown_size &&
-                   system.GetApplicationProcessProgramID() == 0x0400C3F00006E000ULL &&
+                   (system.GetApplicationProcessProgramID() == 0x0400C3F00006E000ULL ||
+                    system.GetApplicationProcessProgramID() == 0x0400C3F00895E000ULL) &&
                    layout.width == 3840 && layout.height == 2160) {
             // Mario Kart World docked draws 2560x1440 into the top-left of its 4K images.
             crop_width = 2560;
