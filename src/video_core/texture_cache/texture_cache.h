@@ -29,6 +29,7 @@
 #include "video_core/texture_cache/texture_cache_base.h"
 #include "video_core/texture_cache/memory_budget.h"
 #include "video_core/texture_cache/storm_mvcc_radix.h"
+#include "video_core/texture_cache/clear_targets.h"
 #include "video_core/texture_cache/util.h"
 #include "video_core/textures/decoders.h"
 
@@ -409,6 +410,24 @@ void TextureCache<P>::MarkModification(ImageId id) noexcept {
 }
 
 template <class P>
+void TextureCache<P>::MarkStorageWrite(ImageViewId id) noexcept {
+    const ImageViewBase& view = slot_image_views[id];
+    if (!view.image_id) {
+        return;
+    }
+    ImageBase& image = slot_images[view.image_id];
+    const u32 levels_before = image.storage_written_levels;
+    MarkModification(image);
+    NoteStorageWrite(image, levels_before, view.range);
+}
+
+template <class P>
+bool TextureCache<P>::StorageViewHoldsShaderWrites(ImageViewId id) const noexcept {
+    const ImageViewBase& view = slot_image_views[id];
+    return !view.image_id || HoldsStorageWrites(slot_images[view.image_id], view.range);
+}
+
+template <class P>
 void TextureCache<P>::FillImageViews(std::span<ImageViewInOut> views, bool compute, bool blacklist) {
     bool has_blacklisted = false;
     do {
@@ -672,8 +691,9 @@ bool TextureCache<P>::RescaleRenderTargets() {
 }
 
 template <class P>
-void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
+void TextureCache<P>::UpdateRenderTargets(bool is_clear, u32 clear_layers) {
     using namespace VideoCommon::Dirty;
+    clear_layer_count = clear_layers;
     auto& flags = maxwell3d->dirty.flags;
     const auto is_depth_stencil_writable = [&]() -> bool {
         const auto& regs = maxwell3d->regs;
@@ -686,9 +706,9 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
         return regs.stencil_front_mask != 0 ||
                (regs.stencil_two_side_enable != 0 && regs.stencil_back_mask != 0);
     };
+    const bool is_nx2 = VideoCore::Nx2IsActive();
     const auto& clear_surface = maxwell3d->regs.clear_surface;
-    const bool clear_full_rgba =
-        clear_surface.R && clear_surface.G && clear_surface.B && clear_surface.A;
+    const bool clear_rgb = clear_surface.R && clear_surface.G && clear_surface.B;
     const u32 clear_rt_index = clear_surface.RT;
     const auto zeta_fmt = maxwell3d->regs.zeta.format;
     const bool zeta_has_stencil =
@@ -697,10 +717,31 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
     const bool clear_full_depth =
         clear_surface.Z && (!zeta_has_stencil || clear_surface.S);
     const auto color_invalidated = [&](size_t index, ImageViewId id) {
-        return is_clear && clear_full_rgba && index == clear_rt_index && IsFullClear(id);
+        if (!is_clear) {
+            return false;
+        }
+        if (!is_nx2) {
+            return IsFullClear(id, static_cast<u32>(index));
+        }
+        if (!id || !clear_rgb || index != clear_rt_index) {
+            return false;
+        }
+        const auto raw_fmt = maxwell3d->regs.rt[index].format;
+        if (raw_fmt == Tegra::RenderTargetFormat::NONE) {
+            return false;
+        }
+        const auto rt_fmt = VideoCore::Surface::PixelFormatFromRenderTargetFormat(raw_fmt);
+        const bool has_alpha = VideoCore::Surface::HasAlpha(rt_fmt);
+        return (!has_alpha || clear_surface.A) && IsFullClear(id, static_cast<u32>(index));
     };
     const auto depth_invalidated = [&](ImageViewId id) {
-        return is_clear && clear_full_depth && IsFullClear(id);
+        if (!is_clear) {
+            return false;
+        }
+        if (!is_nx2) {
+            return IsFullClear(id, ClearDepthSlot);
+        }
+        return clear_full_depth && IsFullClear(id, ClearDepthSlot);
     };
     if (!flags[Dirty::RenderTargets]) {
         for (u32 m = rt_active_mask & ((1u << NUM_RT) - 1); m != 0; m &= m - 1) {
@@ -2064,6 +2105,7 @@ ImageId TextureCache<P>::FindImage(const ImageInfo& info, GPUVAddr gpu_addr,
     const bool broken_views =
         runtime.HasBrokenTextureViewFormats() || True(options & RelaxedOptions::ForceBrokenViews);
     const bool native_bgr = runtime.HasNativeBgr();
+    const bool native_tiling = gpu_memory->UsesNativeTiling() && !info.maxwell_gob_layout;
     const bool flexible_formats = True(options & RelaxedOptions::Format);
     ImageId image_id{};
     boost::container::small_vector<ImageId, 8> image_ids;
@@ -2084,7 +2126,8 @@ ImageId TextureCache<P>::FindImage(const ImageInfo& info, GPUVAddr gpu_addr,
                 image_ids.push_back(existing_image_id);
                 return !flexible_formats && existing.format == info.format;
             }
-        } else if (IsSubresource(info, existing_image, gpu_addr, options, broken_views,
+        } else if (existing_image.info.native_tiling == native_tiling &&
+                   IsSubresource(info, existing_image, gpu_addr, options, broken_views,
                                  native_bgr)) {
             image_id = existing_image_id;
             image_ids.push_back(existing_image_id);
@@ -2108,6 +2151,12 @@ template <class P>
 bool TextureCache<P>::ImageCanRescale(ImageBase& image) {
     if (!image.info.rescaleable) {
         return false;
+    }
+    if constexpr (requires { runtime.GetMaxScaledExtent(); }) {
+        if (!ScaledImageFits(image.info, Settings::values.resolution_info,
+                             runtime.GetMaxScaledExtent())) {
+            return false;
+        }
     }
     if (image.info.num_samples > 1 &&
         GetFormatType(image.info.format) != VideoCore::Surface::SurfaceType::ColorTexture) {
@@ -2463,7 +2512,7 @@ ImageId TextureCache<P>::InsertImage(const ImageInfo& info, GPUVAddr gpu_addr,
     }
     ASSERT_MSG(cpu_addr, "Tried to insert an image to an invalid gpu_addr={:#x}", gpu_addr);
     ImageInfo storage_info = info;
-    storage_info.native_tiling = gpu_memory->UsesNativeTiling();
+    storage_info.native_tiling = gpu_memory->UsesNativeTiling() && !info.maxwell_gob_layout;
     const ImageId image_id = JoinImages(storage_info, gpu_addr, *cpu_addr);
     const Image& image = slot_images[image_id];
     // Using "image.gpu_addr" instead of "gpu_addr" is important because it might be different
@@ -2507,6 +2556,10 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
             return;
         }
         join_overlaps_found.insert(overlap_id);
+        if (new_info.native_tiling != overlap.info.native_tiling) {
+            join_bad_overlap_ids.push_back(overlap_id);
+            return;
+        }
         constexpr bool strict_size = true;
         const std::optional<OverlapResult> solution = ResolveOverlap(
             new_info, gpu_addr, cpu_addr, overlap, strict_size, broken_views, native_bgr);
@@ -2539,7 +2592,8 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
             if (True(overlap.flags & ImageFlagBits::Remapped)) {
                 join_ignore_textures.insert(overlap_id);
             }
-            if (overlap.gpu_addr == gpu_addr && overlap.guest_size_bytes == size_bytes) {
+            if (overlap.gpu_addr == gpu_addr && overlap.guest_size_bytes == size_bytes &&
+                new_info.native_tiling == overlap.info.native_tiling) {
                 join_ignore_textures.insert(overlap_id);
             }
         }
@@ -2602,23 +2656,9 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
         new_image.flags |= ImageFlagBits::Sparse;
     }
 
-    const bool writeback_fe_overlaps =
-        (Settings::GetCurrentProgramID() & ~0x1FFFULL) == 0x04007EF01F8AE000ULL &&
-        Settings::values.renderer_backend.GetValue() == Settings::RendererBackend::Vulkan;
     for (const ImageId overlap_id : join_ignore_textures) {
         Image& overlap = slot_images[overlap_id];
         if (True(overlap.flags & ImageFlagBits::GpuModified)) {
-            if (writeback_fe_overlaps && overlap.IsSafeDownload() &&
-                overlap.info.type == ImageType::e2D &&
-                GetFormatType(overlap.info.format) == SurfaceType::ColorTexture) {
-                auto map = runtime.DownloadStagingBuffer(overlap.unswizzled_size_bytes);
-                const auto copies = FixSmallVectorADL(FullDownloadCopies(overlap.info));
-                overlap.DownloadMemory(map, copies);
-                runtime.Finish();
-                SwizzleImage(*gpu_memory, overlap.gpu_addr, overlap.info, copies, map.mapped_span,
-                             swizzle_data_buffer);
-                new_image.flags &= ~ImageFlagBits::BadOverlap;
-            }
             overlap.flags &= ~ImageFlagBits::GpuModified;
         }
         if (True(overlap.flags & ImageFlagBits::Tracked)) {
@@ -3500,6 +3540,7 @@ template <class P>
 void TextureCache<P>::MarkModification(ImageBase& image) noexcept {
     const bool first_modification = False(image.flags & ImageFlagBits::EverGpuModified);
     image.flags |= ImageFlagBits::GpuModified | ImageFlagBits::EverGpuModified;
+    image.storage_written_levels = 0;
     image.modification_tick = ++modification_tick;
     if (image.first_written_frame == 0) {
         image.first_written_frame = frame_tick > 0 ? frame_tick : 1;
@@ -3773,7 +3814,7 @@ std::pair<FramebufferId, ImageViewId> TextureCache<P>::RenderTargetFromImage(
 }
 
 template <class P>
-bool TextureCache<P>::IsFullClear(ImageViewId id) {
+bool TextureCache<P>::IsFullClear(ImageViewId id, u32 slot) {
     if (!id) {
         return true;
     }
@@ -3782,15 +3823,18 @@ bool TextureCache<P>::IsFullClear(ImageViewId id) {
     const Extent3D size = image_view.size;
     const auto& regs = maxwell3d->regs;
     const auto& scissor = regs.scissor_test[0];
-    if (image.info.resources.levels > 1 || image.info.resources.layers > 1) {
-        // Images with multiple resources can't be cleared in a single call
+    if (image.info.resources.levels > 1 || image.info.resources.layers > 1 ||
+        image.info.type == ImageType::e3D) {
+        return false;
+    }
+    if (VideoCore::Nx2IsActive() &&
+        (!ClearWritesFirstLayer(regs, clear_layer_count) ||
+         !ClearWritesTarget(regs, image.info.format, image_view.gpu_addr, slot))) {
         return false;
     }
     if (regs.clear_control.use_scissor == 0) {
-        // If scissor testing is disabled, the clear is always full
         return true;
     }
-    // Make sure the clear covers all texels in the subresource
     return scissor.min_x == 0 && scissor.min_y == 0 && scissor.max_x >= size.width &&
            scissor.max_y >= size.height;
 }

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <iostream>
 #include <span>
@@ -24,6 +25,7 @@
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_texture_cache.h"
 #include "video_core/renderer_vulkan/vk_update_descriptor.h"
+#include "video_core/nx2.h"
 #include "video_core/nx2_profile.h"
 #include "video_core/shader_notify.h"
 #include "video_core/texture_cache/texture_cache.h"
@@ -405,7 +407,8 @@ bool GraphicsPipeline::ConfigureImpl(bool is_indexed) {
             for (const auto& desc : info.storage_buffers_descriptors) {
                 ASSERT(desc.count == 1);
                 buffer_cache.BindGraphicsStorageBuffer(stage, ssbo_index, desc.cbuf_index,
-                                                       desc.cbuf_offset, desc.is_written);
+                                                       desc.cbuf_offset, desc.is_written,
+                                                       desc.indirect_offset);
                 ++ssbo_index;
             }
         }
@@ -637,7 +640,7 @@ bool GraphicsPipeline::ConfigureImpl(bool is_indexed) {
     if (IsBuilt() && !pipeline) {
         return false;
     }
-    if (scheduler.CurrentTick() != geometry_tick) {
+    if (VideoCore::Nx2IsActive() && scheduler.CurrentTick() != geometry_tick) {
         buffer_cache.BindHostGeometryBuffers(is_indexed);
         if (buffer_cache.any_buffer_uploaded) {
             buffer_cache.runtime.PostCopyBarrier();
@@ -656,9 +659,13 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
 
     VkDeviceSize descriptor_buffer_offset{};
     u32 descriptor_buffer_chunk{};
+    const u64 current_resource_epoch = DescriptorResourceEpoch();
     if (descriptor_set_layout && uses_descriptor_buffer) {
         const auto* const entries = static_cast<const DescriptorUpdateEntry*>(descriptor_data);
+        const bool is_turnip = device.GetDriverID() == VK_DRIVER_ID_MESA_TURNIP;
         const bool reuse_allocation =
+            !is_turnip &&
+            last_descriptor_resource_epoch == current_resource_epoch &&
             last_descriptor_buffer_generation == descriptor_buffer_ring.CurrentGeneration() &&
             last_descriptor_payload.size() == num_descriptor_entries &&
             std::memcmp(last_descriptor_payload.data(), entries,
@@ -680,6 +687,7 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
             last_descriptor_buffer_offset = alloc.offset;
             last_descriptor_buffer_chunk = alloc.chunk;
             last_descriptor_buffer_generation = alloc.generation;
+            last_descriptor_resource_epoch = current_resource_epoch;
             last_descriptor_payload.assign(entries, entries + num_descriptor_entries);
         }
     }
@@ -716,18 +724,8 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
         GPU::Logging::GPULogger::GetInstance().LogPipelineBind(false, pipeline_info);
     }
 
-    bool update_descriptors = true;
-    if (descriptor_set_layout && !uses_descriptor_buffer) {
-        const auto* const entries = static_cast<const DescriptorUpdateEntry*>(descriptor_data);
-        update_descriptors =
-            bind_pipeline || last_descriptor_payload.size() != num_descriptor_entries ||
-            std::memcmp(last_descriptor_payload.data(), entries,
-                        num_descriptor_entries * sizeof(DescriptorUpdateEntry)) != 0;
-        if (update_descriptors) {
-            last_descriptor_payload.assign(entries, entries + num_descriptor_entries);
-        }
-    }
-    scheduler.Record([this, descriptor_data, bind_pipeline, update_descriptors,
+    constexpr bool update_descriptors = true;
+    scheduler.Record([this, descriptor_data, bind_pipeline,
                       descriptor_buffer_offset, descriptor_buffer_chunk, bind_descriptor_buffer,
                       rescaling_data = rescaling.Data(), is_rescaling, update_rescaling,
                       uses_render_area = render_area.uses_render_area,
@@ -854,8 +852,11 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass) {
         if (has_tess_stages) {
             // The Vulkan spec requires patch list IA topology be used with tessellation
             // shader stages. Forcing it fixes a crash on some drivers
-            LOG_WARNING(Render_Vulkan,
-                        "Patch topology not used with tessellation, using patch list");
+            static std::atomic<u32> patch_warn_count{0};
+            if (patch_warn_count.fetch_add(1, std::memory_order_relaxed) < 4) {
+                LOG_DEBUG(Render_Vulkan,
+                          "Patch topology not used with tessellation, using patch list");
+            }
             input_assembly_topology = VK_PRIMITIVE_TOPOLOGY_PATCH_LIST;
         }
     }
@@ -1045,8 +1046,13 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass) {
         for (size_t i = 0; i < mask_table.size(); ++i) {
             write_mask |= mask[i] ? mask_table[i] : 0;
         }
+        const PixelFormat rt_format{DecodeFormat(key.state.color_formats[index])};
+        const bool blend_enabled{
+            blend.enable != 0 &&
+            !(rt_format != PixelFormat::Invalid &&
+              VideoCore::Surface::IsPixelFormatInteger(rt_format))};
         cb_attachments.push_back({
-            .blendEnable = blend.enable != 0,
+            .blendEnable = blend_enabled,
             .srcColorBlendFactor = MaxwellToVK::BlendFactor(blend.SourceRGBFactor()),
             .dstColorBlendFactor = MaxwellToVK::BlendFactor(blend.DestRGBFactor()),
             .colorBlendOp = MaxwellToVK::BlendEquation(blend.EquationRGB()),

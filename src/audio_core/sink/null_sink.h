@@ -3,9 +3,11 @@
 
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include "audio_core/common/common.h"
@@ -25,6 +27,18 @@ public:
         : SinkStream{system_, type_}, start_time{system_.CoreTiming().GetGlobalTimeNs()} {}
     ~NullSinkStreamImpl() override = default;
 
+    void Start(bool resume = false) override {
+        paused = false;
+    }
+
+    void Stop() override {
+        SignalPause();
+    }
+
+    void Finalize() override {
+        SignalPause();
+    }
+
     void AppendBuffer(SinkBuffer& buffer, std::span<s16>) override {
         buffer.consumed = true;
         played_sample_count += buffer.frames;
@@ -42,8 +56,28 @@ public:
         return std::max<u64>(time_based_samples, played_sample_count) + TargetSampleCount * 5;
     }
 
+    void WaitFreeSpace(std::stop_token stop_token) override {
+        if (stop_token.stop_requested() || system.IsShuttingDown()) {
+            return;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (next_frame_time == std::chrono::steady_clock::time_point{} ||
+            now > next_frame_time + std::chrono::milliseconds(50)) {
+            next_frame_time = now + std::chrono::milliseconds(5);
+        } else {
+            next_frame_time += std::chrono::milliseconds(5);
+        }
+        if (next_frame_time > now) {
+            const auto max_wait = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                std::chrono::milliseconds(10));
+            const auto wait_dur = (std::min)(next_frame_time - now, max_wait);
+            std::this_thread::sleep_for(wait_dur);
+        }
+    }
+
 private:
     std::chrono::nanoseconds start_time{};
+    std::chrono::steady_clock::time_point next_frame_time{};
     u64 played_sample_count{0};
 };
 

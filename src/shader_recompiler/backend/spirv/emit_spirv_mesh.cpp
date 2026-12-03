@@ -109,7 +109,8 @@ void ConvertDepth(EmitContext& ctx, Id vertex) {
 
 void TaskEpilogue(EmitContext& ctx) {
     Barrier(ctx);
-    const Id count{ctx.OpLoad(ctx.U32[1], PayloadWord(ctx, ctx.Const(1U)))};
+    const Id raw_count{ctx.OpLoad(ctx.U32[1], PayloadWord(ctx, ctx.Const(1U)))};
+    const Id count{ctx.OpUMin(ctx.U32[1], raw_count, ctx.Const(65535U))};
     const Id one{ctx.Const(1U)};
     // Marker for OpEmitMeshTasksEXT count, 1, 1, payload (PatchMeshInstructions).
     ctx.OpStore(count, one);
@@ -163,9 +164,16 @@ void MeshEpilogue(EmitContext& ctx) {
                 ctx.U32[1], ctx.OpIMul(ctx.U32[1], primitive, ctx.Const(primitive_vertices)),
                 ctx.Const(4U))};
             std::array<Id, 3> indices;
+            Id out_of_bounds{ctx.false_value};
             for (u32 element = 0; element < primitive_vertices; ++element) {
                 const Id address{ctx.OpIAdd(ctx.U32[1], byte, ctx.Const(element))};
                 indices[element] = ctx.OpLoad(ctx.U32[1], SharedWord(ctx, ctx.mesh_map, address));
+                const Id invalid{ctx.OpUGreaterThanEqual(ctx.U1, indices[element], max_vertices)};
+                out_of_bounds = ctx.OpLogicalOr(ctx.U1, out_of_bounds, invalid);
+            }
+            for (u32 element = 0; element < primitive_vertices; ++element) {
+                indices[element] =
+                    ctx.OpSelect(ctx.U32[1], out_of_bounds, ctx.u32_zero_value, indices[element]);
             }
             const Id index_type{ctx.U32[primitive_vertices]};
             const Id output_indices{ctx.TypePointer(spv::StorageClass::Output, index_type)};
@@ -175,6 +183,9 @@ void MeshEpilogue(EmitContext& ctx) {
                             : ctx.OpCompositeConstruct(
                                   index_type,
                                   std::span<const Id>(indices.data(), primitive_vertices)));
+            const Id output_bool{ctx.TypePointer(spv::StorageClass::Output, ctx.U1)};
+            ctx.OpStore(ctx.OpAccessChain(output_bool, ctx.mesh_cull_primitive, primitive),
+                        out_of_bounds);
             CopyLines(ctx, primitive, ctx.mesh_primitive_base, primitive_lines,
                       ctx.mesh_primitive_targets);
         });

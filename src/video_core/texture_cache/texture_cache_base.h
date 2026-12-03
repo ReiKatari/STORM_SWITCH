@@ -178,6 +178,12 @@ public:
     /// Mark an image as modified from the GPU
     void MarkModification(ImageId id) noexcept;
 
+    /// Mark the image behind a view a shader writes through as a storage image
+    void MarkStorageWrite(ImageViewId id) noexcept;
+
+    /// Whether a view's image is absent or holds a shader's storage writes over every level
+    [[nodiscard]] bool StorageViewHoldsShaderWrites(ImageViewId id) const noexcept;
+
     /// Fill image_view_ids with the graphics/compute images in indices
     void FillImageViews(std::span<ImageViewInOut> views, bool compute, bool blacklist = true);
 
@@ -208,7 +214,7 @@ public:
 
     /// Update bound render targets and upload memory if necessary
     /// @param is_clear True when the render targets are being used for clears
-    void UpdateRenderTargets(bool is_clear);
+    void UpdateRenderTargets(bool is_clear, u32 clear_layers = 1);
 
     /// True if the bound color target was first written in a frame before the current one.
     [[nodiscard]] bool ColorTargetWrittenBeforeThisFrame(u32 rt_index) const noexcept;
@@ -448,7 +454,7 @@ private:
         ImageId, const ImageViewInfo& view_info);
 
     /// Returns true if the current clear parameters clear the whole image of a given image view
-    [[nodiscard]] bool IsFullClear(ImageViewId id);
+    [[nodiscard]] bool IsFullClear(ImageViewId id, u32 slot);
 
     [[nodiscard]] std::pair<u32, u32> PrepareDmaImage(ImageId dst_id, GPUVAddr base_addr,
                                                       bool mark_as_modified);
@@ -501,6 +507,7 @@ private:
 
     DAddr virtual_invalid_space{};
 
+    u32 clear_layer_count = 1;
     bool has_deleted_images = false;
     bool is_rescaling = false;
     u64 total_used_memory = 0;

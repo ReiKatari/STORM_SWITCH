@@ -122,7 +122,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "System\\airplane_mode" to "true",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_fast_gpu_time" to "false",
                 "Renderer\\astc_recompression" to "0",
@@ -146,7 +146,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Режим «В самолете»: Включено",
             "✓ GPU Accuracy: Normal\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Airplane Mode: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -171,7 +171,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Режим «В самолете»: Включено",
             "✓ GPU Accuracy: Normal\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Airplane Mode: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -197,10 +197,12 @@ GameFixProfile(
             "✓ NVDEC Video Emulation: Hybrid (Hybrid 3) - stable video playback\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Airplane Mode: Enabled\n✓ GPU Accuracy: Normal",
             mapOf(
                 "Renderer\\nvdec_emulation" to "3",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
+                "Renderer\\use_reactive_flushing" to "false",
+                "Renderer\\dyna_state" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
-                "Renderer\\dma_accuracy" to "0",
+                "Renderer\\dma_accuracy" to "1",
                 "Renderer\\async_presentation" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_fast_gpu_time" to "true",
@@ -221,10 +223,12 @@ GameFixProfile(
             "✓ NVDEC Video Emulation: Hybrid (Hybrid 3) - stable video playback\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Airplane Mode: Enabled\n✓ GPU Accuracy: Normal",
             mapOf(
                 "Renderer\\nvdec_emulation" to "3",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
+                "Renderer\\use_reactive_flushing" to "false",
+                "Renderer\\dyna_state" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
-                "Renderer\\dma_accuracy" to "0",
+                "Renderer\\dma_accuracy" to "1",
                 "Renderer\\async_presentation" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_fast_gpu_time" to "true",
@@ -245,10 +249,12 @@ GameFixProfile(
             "✓ NVDEC Video Emulation: Hybrid (Hybrid 3) - stable video playback\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Airplane Mode: Enabled\n✓ GPU Accuracy: Normal",
             mapOf(
                 "Renderer\\nvdec_emulation" to "3",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
+                "Renderer\\use_reactive_flushing" to "false",
+                "Renderer\\dyna_state" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
-                "Renderer\\dma_accuracy" to "0",
+                "Renderer\\dma_accuracy" to "1",
                 "Renderer\\async_presentation" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_fast_gpu_time" to "true",
@@ -303,7 +309,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (стабильные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Очистка VRAM: Отключено (устраняет микрофризы анимаций)\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Игнорирование сбоев памяти: Включено",
             "✓ GPU Accuracy: Normal (Stable 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ VRAM Garbage Collection: Disabled (Prevents animation stutter)\n✓ Memory Layout: 6GB DRAM\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -335,7 +341,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (идеальные 60 FPS)\n✓ Раннее освобождение барьеров: Включено\n✓ Быстрое время ГПУ: Включено\n✓ Циклы обратной связи: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Сжатие ASTC: Без сжатия",
             "✓ GPU Accuracy: Normal (Perfect 60 FPS)\n✓ Early Release Fences: Enabled\n✓ Fast GPU Time: Enabled\n✓ Barrier Feedback Loops: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ ASTC Recompression: Uncompressed",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -367,7 +373,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (устраняет мерцание и графические артефакты)\n✓ Точность DMA: Безопасно (0)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Циклы обратной связи: Включено (корректные тени Unreal Engine)\n✓ Синхронизация памяти ГПУ: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Конфигурация памяти: 6 ГБ DRAM",
             "✓ GPU Accuracy: Normal (Eliminates flickering and visual glitches)\n✓ DMA Accuracy: Safe (0)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Barrier Feedback Loops: Enabled (Correct Unreal Engine shadows)\n✓ Sync Memory Operations: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 6GB DRAM",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -522,7 +528,7 @@ GameFixProfile(
                 "System\\airplane_mode" to "false",
                 "Network\\airplane_mode" to "false",
                 "Services\\airplane_mode" to "false",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false",
                 "Renderer\\use_fast_gpu_time" to "false",
@@ -555,7 +561,7 @@ GameFixProfile(
                     "Renderer\\use_fast_gpu_time" to "false"
                 ),
                 "adreno" to mapOf(
-                    "Renderer\\gpu_accuracy" to "2",
+                    "Renderer\\gpu_accuracy" to "1",
                     "Renderer\\use_reactive_flushing" to "true",
                     "Renderer\\barrier_feedback_loops" to "true",
                     "Renderer\\astc_recompression" to "0"
@@ -585,7 +591,7 @@ GameFixProfile(
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\gpu_fence_behavior" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true",
                 "Cpu\\cpu_accuracy" to "0",
@@ -616,7 +622,7 @@ GameFixProfile(
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\gpu_fence_behavior" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true",
                 "Cpu\\cpu_accuracy" to "0",
@@ -647,7 +653,7 @@ GameFixProfile(
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\gpu_fence_behavior" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true",
                 "Cpu\\cpu_accuracy" to "0",
@@ -678,7 +684,7 @@ GameFixProfile(
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\gpu_fence_behavior" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true",
                 "Cpu\\cpu_accuracy" to "0",
@@ -983,7 +989,7 @@ GameFixProfile(
             mapOf(
                 "Cpu\\cpu_backend" to "1",
                 "Renderer\\nvdec_emulation" to "2",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_fast_gpu_time" to "false",
                 "Renderer\\barrier_feedback_loops" to "false",
                 "Renderer\\early_release_fences" to "false",
@@ -1351,7 +1357,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "System\\airplane_mode" to "true",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false",
                 "Renderer\\use_fast_gpu_time" to "false",
@@ -1543,7 +1549,7 @@ GameFixProfile(
             "✓ Memory Layout: 4GB DRAM\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "System\\memory_layout_mode" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_fast_gpu_time" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Cpu\\cpuopt_fastmem" to "true"
@@ -1692,7 +1698,7 @@ GameFixProfile(
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_fastmem_exclusives" to "false",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\barrier_feedback_loops" to "true",
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\use_fast_gpu_time" to "false",
@@ -1723,7 +1729,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "System\\airplane_mode" to "true",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false",
                 "Renderer\\use_fast_gpu_time" to "false",
@@ -2617,7 +2623,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (стабильные 60 FPS на Snapdragon 8 Gen 3 / Adreno 750)\n✓ Реактивная очистка: Отключено\n✓ Быстрое время ГПУ: Включено\n✓ Обратные циклы барьеров: Включено\n✓ Сжатие текстур ASTC: Отключено",
             "✓ GPU Accuracy: Normal (Stable 60 FPS on Snapdragon 8 Gen 3 / Adreno 750)\n✓ Reactive Flushing: Disabled\n✓ Fast GPU Time: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ ASTC Recompression: Uncompressed",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -2648,7 +2654,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (стабильные 60 FPS на Snapdragon 8 Gen 3 / Adreno 750)\n✓ Реактивная очистка: Отключено\n✓ Быстрое время ГПУ: Включено\n✓ Обратные циклы барьеров: Включено\n✓ Сжатие текстур ASTC: Отключено",
             "✓ GPU Accuracy: Normal (Stable 60 FPS on Snapdragon 8 Gen 3 / Adreno 750)\n✓ Reactive Flushing: Disabled\n✓ Fast GPU Time: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ ASTC Recompression: Uncompressed",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -2913,7 +2919,7 @@ GameFixProfile(
             "✓ Memory Layout: 4GB DRAM\n✓ GPU Accuracy: Normal\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Disabled",
             mapOf(
                 "System\\memory_layout_mode" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false"
             )
@@ -3802,7 +3808,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Maximum CPU throughput for 200+ mobs)\n✓ GPU Accuracy: Normal (Locked 60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Disabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false",
@@ -3818,7 +3824,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false"
@@ -3834,7 +3840,7 @@ GameFixProfile(
             "✓ GPU Accuracy: Normal (Smooth performance)\n✓ ASTC Recompression: Uncompressed\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
             mapOf(
                 "System\\memory_layout_mode" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "true",
                 "Renderer\\use_fast_gpu_time" to "false",
@@ -3854,7 +3860,7 @@ GameFixProfile(
             "✓ GPU Accuracy: Normal\n✓ ASTC Recompression: Uncompressed\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
             mapOf(
                 "System\\memory_layout_mode" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "true",
                 "Renderer\\use_fast_gpu_time" to "false",
@@ -3872,7 +3878,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
             "✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -3885,7 +3891,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная\n✓ Память: 8GB DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
             "✓ GPU Accuracy: Normal\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "System\\memory_layout_mode" to "0",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
@@ -3899,7 +3905,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Память: 8GB DRAM",
             "✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "System\\memory_layout_mode" to "0"
@@ -3915,7 +3921,7 @@ GameFixProfile(
             mapOf(
                 "System\\airplane_mode" to "true",
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true"
             )
         ),
@@ -3928,7 +3934,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Maximum JIT performance)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -3943,7 +3949,7 @@ GameFixProfile(
             "✓ GPU Accuracy: Normal (Smooth 30 FPS)\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "System\\memory_layout_mode" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "true",
                 "Renderer\\use_fast_gpu_time" to "true",
@@ -3962,7 +3968,7 @@ GameFixProfile(
             "✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "System\\memory_layout_mode" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false",
                 "Renderer\\use_fast_gpu_time" to "true",
@@ -3981,7 +3987,7 @@ GameFixProfile(
             "✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "System\\memory_layout_mode" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false",
                 "Renderer\\use_fast_gpu_time" to "true",
@@ -3999,7 +4005,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false"
@@ -4015,7 +4021,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\use_fast_gpu_time" to "true",
                 "Renderer\\gpu_fence_behavior" to "2",
@@ -4032,7 +4038,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4046,7 +4052,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4060,7 +4066,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4074,7 +4080,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4088,7 +4094,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4103,7 +4109,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4117,7 +4123,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4131,7 +4137,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4145,7 +4151,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4159,7 +4165,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4173,7 +4179,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4187,7 +4193,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4202,7 +4208,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4216,7 +4222,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4231,7 +4237,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4245,7 +4251,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4259,7 +4265,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4273,7 +4279,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4287,7 +4293,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4301,7 +4307,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4315,7 +4321,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4330,7 +4336,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4344,7 +4350,7 @@ GameFixProfile(
             "✓ CPU Accuracy: Auto / Unsafe (Unsafe JIT)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "Cpu\\cpu_accuracy" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4391,7 +4397,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (идеальные 60 FPS)\n✓ Фиксация разрешения DRS: Отключено\n✓ Реактивная очистка: Отключено\n✓ Асинхронный вывод: Включено\n✓ Барьеры ГПУ: По умолчанию\n✓ Точность DMA: По умолчанию (Безопасно)\n✓ Барьеры обратной связи: Отключено\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Сглаживание: Отключено\n✓ Фильтр масштабирования: Билинейный\n✓ Асинхронные шейдеры: Включено (плавный геймплей)\n✓ Обратное чтение буферов ГПУ: Отключено\n✓ Вычислительные конвейеры: Включено\n✓ Синхронизация памяти ГПУ: Отключено\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Сжатие ASTC: Без сжатия\n✓ Очистка VRAM: Отключено\n✓ Декодирование видео NVDEC: Гибридное\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Точность ЦП: Авто\n✓ Режим «В самолете»: Включено\n✓ Конфигурация памяти: 6 ГБ DRAM",
             "✓ GPU Accuracy: Normal (Perfect 60 FPS)\n✓ DRS Resolution Lock: Disabled\n✓ Reactive Flushing: Disabled\n✓ Async Presentation: Enabled\n✓ GPU Fence Behavior: Default\n✓ DMA Accuracy: Default (Safe)\n✓ Barrier Feedback Loops: Disabled\n✓ Dynamic State: Basic (EDS 1)\n✓ Anti-Aliasing: None\n✓ Scaling Filter: Bilinear\n✓ Async Shaders: Enabled (Smooth gameplay)\n✓ GPU Buffer Readback: Disabled\n✓ Compute Pipelines: Enabled\n✓ Sync Memory Operations: Disabled\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ ASTC Recompression: Uncompressed\n✓ VRAM Garbage Collection: Disabled\n✓ NVDEC Video Emulation: Hybrid\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ CPU Accuracy: Auto\n✓ Airplane Mode: Enabled\n✓ Memory Layout: 6GB DRAM",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4424,7 +4430,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (стабильные 60 FPS)\n✓ Фиксация разрешения DRS: Отключено\n✓ Реактивная очистка: Отключено\n✓ Асинхронный вывод: Включено\n✓ Барьеры ГПУ: По умолчанию\n✓ Точность DMA: По умолчанию (Безопасно)\n✓ Барьеры обратной связи: Отключено\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Сглаживание: Отключено\n✓ Фильтр масштабирования: Билинейный\n✓ Асинхронные шейдеры: Включено\n✓ Обратное чтение буферов ГПУ: Отключено\n✓ Вычислительные конвейеры: Включено\n✓ Синхронизация памяти ГПУ: Отключено\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Сжатие ASTC: Без сжатия\n✓ Очистка VRAM: Отключено\n✓ Декодирование видео NVDEC: Гибридное\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Точность ЦП: Авто\n✓ Режим «В самолете»: Включено\n✓ Конфигурация памяти: 6 ГБ DRAM",
             "✓ GPU Accuracy: Normal (Stable 60 FPS)\n✓ DRS Resolution Lock: Disabled\n✓ Reactive Flushing: Disabled\n✓ Async Presentation: Enabled\n✓ GPU Fence Behavior: Default\n✓ DMA Accuracy: Default (Safe)\n✓ Barrier Feedback Loops: Disabled\n✓ Dynamic State: Basic (EDS 1)\n✓ Anti-Aliasing: None\n✓ Scaling Filter: Bilinear\n✓ Async Shaders: Enabled\n✓ GPU Buffer Readback: Disabled\n✓ Compute Pipelines: Enabled\n✓ Sync Memory Operations: Disabled\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ ASTC Recompression: Uncompressed\n✓ VRAM Garbage Collection: Disabled\n✓ NVDEC Video Emulation: Hybrid\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ CPU Accuracy: Auto\n✓ Airplane Mode: Enabled\n✓ Memory Layout: 6GB DRAM",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4493,7 +4499,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "System\\airplane_mode" to "true",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false",
                 "Renderer\\use_fast_gpu_time" to "true",
@@ -4523,7 +4529,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (стабильные 60 FPS на Snapdragon 8 Gen 3 / Adreno 750)\n✓ Реактивная очистка: Отключено\n✓ Быстрое время ГПУ: Включено\n✓ Обратные циклы барьеров: Включено\n✓ Асинхронные шейдеры: Включено",
             "✓ GPU Accuracy: Normal (Stable 60 FPS on Snapdragon 8 Gen 3 / Adreno 750)\n✓ Reactive Flushing: Disabled\n✓ Fast GPU Time: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4555,7 +4561,7 @@ GameFixProfile(
             "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
                 "System\\memory_layout_mode" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true"
             )
@@ -4583,7 +4589,7 @@ GameFixProfile(
             mapOf(
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
-                "Renderer\\gpu_accuracy" to "2"
+                "Renderer\\gpu_accuracy" to "1"
             )
         ),
         GameFixProfile(
@@ -4594,7 +4600,7 @@ GameFixProfile(
             "✓ Конфигурация памяти: 6 ГБ DRAM (устранение вылетов UE4)\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Циклы обратной связи: Включено (тени и освещение UE4)\n✓ Реактивная очистка: Отключено\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
             "✓ Memory Layout: 6GB DRAM (Fixes UE4 crashes)\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Barrier Feedback Loops: Enabled (UE4 lighting and shadows)\n✓ Reactive Flushing: Disabled\n✓ Dynamic State: Basic (EDS 1)\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4626,7 +4632,7 @@ GameFixProfile(
             "✓ Конфигурация памяти: 6 ГБ DRAM (устранение вылетов памяти)\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Циклы обратной связи: Включено\n✓ Реактивная очистка: Отключено\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
             "✓ Memory Layout: 6GB DRAM (Fixes memory exhaustion crashes)\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ Reactive Flushing: Disabled\n✓ Dynamic State: Basic (EDS 1)\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4658,7 +4664,7 @@ GameFixProfile(
             "✓ Конфигурация памяти: 6 ГБ DRAM (устранение сбоев UE5)\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Циклы обратной связи: Включено\n✓ Реактивная очистка: Отключено\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
             "✓ Memory Layout: 6GB DRAM (Fixes UE5 crashes)\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ Reactive Flushing: Disabled\n✓ Dynamic State: Basic (EDS 1)\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4690,7 +4696,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Точность ЦП: Авто\n✓ Игнорирование сбоев памяти: Включено",
             "✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ CPU Accuracy: Auto\n✓ Ignore Memory Aborts: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4722,7 +4728,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Точность ЦП: Авто\n✓ Игнорирование сбоев памяти: Включено",
             "✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ CPU Accuracy: Auto\n✓ Ignore Memory Aborts: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4754,7 +4760,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
             "✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4786,7 +4792,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Режим полёта: Включено (пропуск Ubisoft Connect)\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
             "✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Airplane Mode: Enabled (Bypasses Ubisoft Connect)\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4818,7 +4824,7 @@ GameFixProfile(
             "✓ Конфигурация памяти: 6 ГБ DRAM (устранение краша виртуальной машины)\n✓ Игнорирование сбоев памяти: Включено (устранение Userspace PANIC)\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
             "✓ Memory Layout: 6GB DRAM (Eliminates VM crash)\n✓ Ignore Memory Aborts: Enabled (Fixes Userspace PANIC)\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4850,7 +4856,7 @@ GameFixProfile(
             "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
             "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4882,7 +4888,7 @@ GameFixProfile(
             "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
             "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\vram_garbage_collection" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\dma_accuracy" to "0",
@@ -4946,7 +4952,7 @@ GameFixProfile(
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\accelerate_astc" to "1",
                 "Renderer\\gpu_fence_behavior" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true",
                 "Cpu\\cpu_accuracy" to "0",
@@ -4996,7 +5002,7 @@ GameFixProfile(
                 "System\\memory_layout_mode" to "0",
                 "Cpu\\cpuopt_fastmem" to "true",
                 "Cpu\\cpuopt_ignore_memory_aborts" to "true",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\dma_accuracy" to "1",
                 "Renderer\\dyna_state" to "1",
                 "Renderer\\barrier_feedback_loops" to "true",
@@ -5027,7 +5033,7 @@ GameFixProfile(
             mapOf(
                 "System\\memory_layout_mode" to "0",
                 "System\\airplane_mode" to "true",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\use_reactive_flushing" to "false",
                 "Renderer\\use_fast_gpu_time" to "false",
@@ -5344,7 +5350,7 @@ GameFixProfile(
             "✓ Барьеры ГПУ: Стандартный режим (ликвидация мерцания объектов)\n✓ Обратное чтение буферов ГПУ: Включено\n✓ Синхронизация операций памяти: Включено\n✓ Реактивный сброс памяти: Включено\n✓ Асинхронный вывод кадров: Включено\n✓ Сборщик мусора VRAM: Отключено\n✓ Точность ГПУ: Обычная\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
             "✓ GPU Fences: Standard mode (fixes flickering objects)\n✓ GPU Buffer Readback: Enabled\n✓ Sync Memory Operations: Enabled\n✓ Reactive Flushing: Enabled\n✓ Async Presentation: Enabled\n✓ VRAM Garbage Collection: Disabled\n✓ GPU Accuracy: Normal\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\enable_gpu_buffer_readback" to "true",
                 "Renderer\\async_presentation" to "true",
                 "Renderer\\vram_garbage_collection" to "false",
@@ -5372,7 +5378,7 @@ GameFixProfile(
             "✓ Барьеры ГПУ: Стандартный режим (устранение мерцания моделей)\n✓ Обратное чтение буферов ГПУ: Включено\n✓ Синхронизация операций памяти: Включено\n✓ Реактивный сброс памяти: Включено\n✓ Асинхронный вывод кадров: Включено (стабильные 60 FPS)\n✓ Сборщик мусора VRAM: Отключено\n✓ Точность ГПУ: Обычная\n✓ Игнорировать прерывания памяти: Включено\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
             "✓ GPU Fences: Standard mode (fixes mesh flickering)\n✓ GPU Buffer Readback: Enabled\n✓ Sync Memory Operations: Enabled\n✓ Reactive Flushing: Enabled\n✓ Async Presentation: Enabled (Stable 60 FPS)\n✓ VRAM Garbage Collection: Disabled\n✓ GPU Accuracy: Normal\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\enable_gpu_buffer_readback" to "true",
                 "Renderer\\async_presentation" to "true",
                 "Renderer\\vram_garbage_collection" to "false",
@@ -6515,7 +6521,7 @@ GameFixProfile(
             mapOf(
                 "Renderer\\nvdec_emulation" to "1",
                 "Renderer\\astc_recompression" to "0",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_reactive_flushing" to "true"
             ),
             listOf(0x010067B01CD68000L, 0x0100826003994000L, 0x01001B301CD6A000L, 0x010045801CD6C000L)
@@ -6528,7 +6534,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (Normal / устранение задержек)\n✓ Сжатие ASTC: Отключено (Uncompressed / исправление текстур на Mali)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
             "✓ GPU Accuracy: Normal (Eliminates sync stalls)\n✓ ASTC Recompression: Uncompressed (Fixes textures on Mali)\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\use_fast_gpu_time" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
@@ -6546,7 +6552,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (Normal / устранение задержек выборки глубины)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
             "✓ GPU Accuracy: Normal (Eliminates depth readback latency)\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_fast_gpu_time" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Cpu\\cpuopt_fastmem" to "true",
@@ -6563,7 +6569,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (Normal / неблокирующая синхронизация)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
             "✓ GPU Accuracy: Normal (Non-blocking fence pacing)\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_fast_gpu_time" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Cpu\\cpuopt_fastmem" to "true",
@@ -6580,7 +6586,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (Normal / оптимизированный конвейер)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
             "✓ GPU Accuracy: Normal (Optimized pipeline throughput)\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_fast_gpu_time" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Cpu\\cpuopt_fastmem" to "true",
@@ -6597,7 +6603,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (Normal / устранение зависаний очереди)\n✓ Сжатие ASTC: Отключено (Uncompressed / исправление текстур на Mali)\n✓ Асинхронные шейдеры: Отключено (устранение черного экрана на Mali)\n✓ Реактивная очистка: Отключено (стабильный FPS на Mali)\n✓ Масштабирование: Bilinear\n✓ Разрешение: 1X (720p/1080p)",
             "✓ GPU Accuracy: Normal (Eliminates queue stalls)\n✓ ASTC Recompression: Uncompressed (Fixes textures on Mali)\n✓ Asynchronous Shaders: Disabled (Fixes black screen on Mali)\n✓ Reactive Flushing: Disabled (Stable FPS on Mali)\n✓ Scaling: Bilinear\n✓ Resolution: 1X (720p/1080p)",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\use_asynchronous_shaders" to "false",
                 "Renderer\\use_reactive_flushing" to "false",
@@ -6613,7 +6619,7 @@ GameFixProfile(
             "✓ Точность ГПУ: Обычная (Normal / синхронизация очередей)\n✓ Сжатие ASTC: Отключено (Uncompressed / устранение битых текстур)\n✓ Асинхронные шейдеры: Отключено (синхронная сборка пайплайнов)\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
             "✓ GPU Accuracy: Normal (Sync queue pacing)\n✓ ASTC Recompression: Uncompressed (Fixes texture corruption)\n✓ Asynchronous Shaders: Disabled (Synchronous pipeline build)\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\astc_recompression" to "0",
                 "Renderer\\use_asynchronous_shaders" to "false",
                 "Renderer\\use_reactive_flushing" to "false",
@@ -6632,7 +6638,7 @@ GameFixProfile(
             "✓ Буфер индексов: Адаптивная выборка подсеток (устранение пропажи лиц)\n✓ Точность ГПУ: Обычная (Normal)\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Масштабирование: Bilinear",
             "✓ Index Buffer: Adaptive submesh bounds (Restores facial meshes)\n✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Scaling: Bilinear",
             mapOf(
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_reactive_flushing" to "false",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\resolution_setup" to "2",
@@ -6649,7 +6655,7 @@ GameFixProfile(
             mapOf(
                 "Core\\memory_layout_mode" to "1",
                 "System\\memory_layout_mode" to "1",
-                "Renderer\\gpu_accuracy" to "2",
+                "Renderer\\gpu_accuracy" to "1",
                 "Renderer\\use_fast_gpu_time" to "true",
                 "Renderer\\use_asynchronous_shaders" to "true",
                 "Renderer\\barrier_feedback_loops" to "true",

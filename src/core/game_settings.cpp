@@ -129,14 +129,17 @@ void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& rend
 
     const u64 base_tid = program_id & ~0x1FFFULL;
     if (Settings::IsCurrentProgramSwitch2() || ((program_id >> 56) == 0x04ULL)) {
-        // Switch 2 (Ounce / NVN2) requires clean GPU syncpoints and native pipeline compilation;
-        // Switch-1 experimental throttles/frame-skipping/readback toggles stall NX2 presentation.
+        const bool is_dkb = (base_tid == 0x040074A01BF12000ULL ||
+                             base_tid == 0x040074A018F32000ULL);
+        const bool is_oot = (base_tid == 0x0400486024DEC000ULL);
         Settings::values.enable_frame_skipping.SetGlobal(false);
         Settings::values.enable_frame_skipping.SetValue(false);
         Settings::values.dynamic_performance_scaler.SetGlobal(false);
         Settings::values.dynamic_performance_scaler.SetValue(false);
         Settings::values.vram_budget_governor.SetGlobal(false);
         Settings::values.vram_budget_governor.SetValue(false);
+        Settings::values.optimize_spirv_output.SetGlobal(false);
+        Settings::values.optimize_spirv_output.SetValue(Settings::SpirvOptimizeMode::Never);
         Settings::values.smart_shader_throttle.SetGlobal(false);
         Settings::values.smart_shader_throttle.SetValue(false);
         Settings::values.drs_resolution_lock.SetGlobal(false);
@@ -147,12 +150,19 @@ void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& rend
         Settings::values.use_fast_gpu_time.SetValue(false);
         Settings::values.sync_memory_operations.SetGlobal(false);
         Settings::values.sync_memory_operations.SetValue(false);
-        Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-        Settings::values.enable_gpu_buffer_readback.SetValue(false);
-        Settings::values.use_reactive_flushing.SetGlobal(false);
-        Settings::values.use_reactive_flushing.SetValue(false);
+        if (is_dkb) {
+            Settings::values.skip_cpu_inner_invalidation.SetGlobal(false);
+            Settings::values.skip_cpu_inner_invalidation.SetValue(false);
+        } else {
+            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
+            Settings::values.enable_gpu_buffer_readback.SetValue(false);
+            if (!is_oot) {
+                Settings::values.use_reactive_flushing.SetGlobal(false);
+                Settings::values.use_reactive_flushing.SetValue(false);
+            }
+        }
         Settings::values.use_asynchronous_shaders.SetGlobal(false);
-        Settings::values.use_asynchronous_shaders.SetValue(false);
+        Settings::values.use_asynchronous_shaders.SetValue(true);
         Settings::values.gpu_fence_behavior.SetGlobal(false);
         Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
         if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Hybrid) {
@@ -335,6 +345,10 @@ void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& rend
         Settings::values.use_fast_gpu_time.SetValue(false);
         Settings::values.dynamic_performance_scaler.SetGlobal(false);
         Settings::values.dynamic_performance_scaler.SetValue(false);
+        Settings::values.vram_budget_governor.SetGlobal(false);
+        Settings::values.vram_budget_governor.SetValue(false);
+        Settings::values.optimize_spirv_output.SetGlobal(false);
+        Settings::values.optimize_spirv_output.SetValue(Settings::SpirvOptimizeMode::Never);
         Settings::values.smart_shader_throttle.SetGlobal(false);
         Settings::values.smart_shader_throttle.SetValue(false);
         Settings::values.use_video_framerate.SetGlobal(false);

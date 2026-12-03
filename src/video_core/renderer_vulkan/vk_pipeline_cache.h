@@ -117,6 +117,9 @@ public:
 
     [[nodiscard]] ComputePipeline* CurrentComputePipeline();
 
+    [[nodiscard]] bool SkipUnbuiltDispatch(ComputePipeline& pipeline,
+                                           bool outputs_hold_gpu_data) noexcept;
+
     void LoadDiskResources(u64 title_id, std::stop_token stop_loading,
                            const VideoCore::DiskResourceLoadCallback& callback);
 
@@ -129,6 +132,7 @@ public:
         native_wait_budget_us = 8000;
 #endif
         native_wait_used_us = 0;
+        has_presented_native_frame = true;
     }
 
 private:
@@ -205,6 +209,7 @@ private:
     u32 last_res_down_shift{Settings::values.resolution_info.down_shift};
     mutable s64 native_wait_budget_us{8000};
     mutable s64 native_wait_used_us{0};
+    bool has_presented_native_frame{false};
 };
 
 } // namespace Vulkan

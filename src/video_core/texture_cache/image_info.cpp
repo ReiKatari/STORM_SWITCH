@@ -44,6 +44,9 @@ ImageInfo::ImageInfo(const TICEntry& config) noexcept {
             .height = config.block_height,
             .depth = config.block_depth,
         };
+        maxwell_gob_layout = config.load_store_hint != 0 &&
+                             config.texture_type != TextureType::Texture3D &&
+                             (format == PixelFormat::BC7_UNORM || format == PixelFormat::BC7_SRGB);
     }
     rescaleable = false;
     is_sparse = config.is_sparse != 0;
@@ -104,7 +107,7 @@ ImageInfo::ImageInfo(const TICEntry& config) noexcept {
         resources.layers = config.BaseLayer() + 6;
         break;
     case TextureType::TextureCubeArray:
-        if (config.load_store_hint != 0) {
+        if (config.load_store_hint != 0 && !maxwell_gob_layout) {
             LOG_WARNING(HW_GPU, "Unhandled load_store_hint={}", config.load_store_hint);
         }
         type = ImageType::e2D;

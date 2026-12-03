@@ -7,6 +7,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <mutex>
 
@@ -28,6 +29,7 @@ class ShaderNotify;
 namespace Vulkan {
 
 class Device;
+class PipelineCache;
 class PipelineStatistics;
 class Scheduler;
 
@@ -48,9 +50,30 @@ public:
     ComputePipeline& operator=(const ComputePipeline&) = delete;
     ComputePipeline(const ComputePipeline&) = delete;
 
-    [[nodiscard]] bool Configure(Tegra::Engines::KeplerCompute& kepler_compute,
-                                 Tegra::MemoryManager& gpu_memory, Scheduler& scheduler,
-                                 BufferCache& buffer_cache, TextureCache& texture_cache);
+    enum class ConfigureResult {
+        Ready,
+        Failed,
+        Skipped,
+    };
+
+    [[nodiscard]] ConfigureResult Configure(Tegra::Engines::KeplerCompute& kepler_compute,
+                                            Tegra::MemoryManager& gpu_memory, Scheduler& scheduler,
+                                            BufferCache& buffer_cache, TextureCache& texture_cache,
+                                            PipelineCache& pipelines);
+
+    [[nodiscard]] bool IsBuilt() const noexcept {
+        return is_built.load(std::memory_order_acquire);
+    }
+
+    [[nodiscard]] bool WaitBuilt(std::chrono::microseconds timeout) noexcept {
+        if (IsBuilt()) {
+            return true;
+        }
+        std::unique_lock lock{build_mutex};
+        return build_condvar.wait_for(lock, timeout, [this] {
+            return is_built.load(std::memory_order_acquire);
+        });
+    }
 
     bool IsBound() const noexcept {
         return static_cast<bool>(pipeline);

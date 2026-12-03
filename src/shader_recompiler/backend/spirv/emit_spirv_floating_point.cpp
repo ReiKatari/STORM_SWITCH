@@ -49,6 +49,11 @@ Id FPUnordCompare(Id (EmitContext::*comp_func)(Id, Id, Id), EmitContext& ctx, Id
         return (ctx.*comp_func)(ctx.U1, lhs, rhs);
     }
 }
+
+Id SanitizeFiniteF16(EmitContext& ctx, Id value) {
+    const Id as_f32{ctx.OpFConvert(ctx.F32[1], value)};
+    return ctx.OpFConvert(ctx.F16[1], SanitizeFiniteF32(ctx, as_f32, 65000.0f));
+}
 } // Anonymous namespace
 
 Id EmitFPAbs16(EmitContext& ctx, Id value) {
@@ -64,7 +69,8 @@ Id EmitFPAbs64(EmitContext& ctx, Id value) {
 }
 
 Id EmitFPAdd16(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
-    return Decorate(ctx, inst, ctx.OpFAdd(ctx.F16[1], a, b));
+    const Id res{Decorate(ctx, inst, ctx.OpFAdd(ctx.F16[1], a, b))};
+    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF16(ctx, res) : res;
 }
 
 Id EmitFPAdd32(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
@@ -77,7 +83,8 @@ Id EmitFPAdd64(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
 }
 
 Id EmitFPFma16(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
-    return Decorate(ctx, inst, ctx.OpFma(ctx.F16[1], a, b, c));
+    const Id res{Decorate(ctx, inst, ctx.OpFma(ctx.F16[1], a, b, c))};
+    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF16(ctx, res) : res;
 }
 
 Id EmitFPFma32(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
@@ -112,7 +119,8 @@ Id EmitFPMin64(EmitContext& ctx, Id a, Id b) {
 }
 
 Id EmitFPMul16(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
-    return Decorate(ctx, inst, ctx.OpFMul(ctx.F16[1], a, b));
+    const Id res{Decorate(ctx, inst, ctx.OpFMul(ctx.F16[1], a, b))};
+    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF16(ctx, res) : res;
 }
 
 Id EmitFPMul32(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {

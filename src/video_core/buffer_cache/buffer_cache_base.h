@@ -255,7 +255,7 @@ public:
     void UnbindGraphicsStorageBuffers(size_t stage);
 
     bool BindGraphicsStorageBuffer(size_t stage, size_t ssbo_index, u32 cbuf_index, u32 cbuf_offset,
-                                   bool is_written);
+                                   bool is_written, u32 indirect_offset = ~0U);
 
     void UnbindGraphicsTextureBuffers(size_t stage);
 
@@ -265,7 +265,7 @@ public:
     void UnbindComputeStorageBuffers();
 
     void BindComputeStorageBuffer(size_t ssbo_index, u32 cbuf_index, u32 cbuf_offset,
-                                  bool is_written);
+                                  bool is_written, u32 indirect_offset = ~0U);
 
     void UnbindComputeTextureBuffers();
 
@@ -331,6 +331,12 @@ public:
 
     /// Return true when a CPU region is modified from the GPU
     [[nodiscard]] bool IsRegionGpuModified(DAddr addr, size_t size);
+
+    /// Whether every byte of [addr, addr + size) currently holds GPU writes.
+    [[nodiscard]] bool IsRegionFullyGpuModified(DAddr addr, size_t size);
+
+    /// Whether every byte the bound compute storage and texture buffers mark written already holds GPU writes.
+    [[nodiscard]] bool ComputeWritesHoldGpuData();
 
     /// Return true when a region is registered on the cache
     [[nodiscard]] bool IsRegionRegistered(DAddr addr, size_t size);
@@ -587,6 +593,15 @@ private:
     std::array<TouchMemo, NUM_VERTEX_BUFFERS> vertex_touches{};
     std::array<std::array<TouchMemo, NUM_GRAPHICS_UNIFORM_BUFFERS>, NUM_STAGES> uniform_touches{};
     void TouchBufferOnce(TouchMemo& memo, Buffer& buffer, BufferId buffer_id) noexcept;
+    /// FindBuffer's recent results by caching page.
+    struct FindMemo {
+        u64 page{~u64{0}};
+        u64 deletions{};
+        DAddr begin{};
+        DAddr end{};
+        BufferId buffer_id{};
+    };
+    std::array<FindMemo, 256> find_memos{};
     u64 buffer_deletions = 0;
     u64 frame_tick = 0;
     u64 total_used_memory = 0;

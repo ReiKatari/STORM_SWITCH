@@ -6,11 +6,23 @@
 
 #pragma once
 
+#include <atomic>
+#include <cstring>
 #include <variant>
 #include <vector>
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
 namespace Vulkan {
+
+inline std::atomic<u64> g_descriptor_resource_epoch{1};
+
+inline void BumpDescriptorResourceEpoch() noexcept {
+    g_descriptor_resource_epoch.fetch_add(1, std::memory_order_relaxed);
+}
+
+[[nodiscard]] inline u64 DescriptorResourceEpoch() noexcept {
+    return g_descriptor_resource_epoch.load(std::memory_order_relaxed);
+}
 
 class Device;
 class Scheduler;
@@ -22,12 +34,22 @@ struct DescriptorAddress {
 };
 
 union DescriptorUpdateEntry {
-    DescriptorUpdateEntry() = default;
-    DescriptorUpdateEntry(VkDescriptorImageInfo image_) : image{image_} {}
-    DescriptorUpdateEntry(VkDescriptorBufferInfo buffer_) : buffer{buffer_} {}
-    DescriptorUpdateEntry(VkBufferView texel_buffer_) : texel_buffer{texel_buffer_} {}
-    DescriptorUpdateEntry(DescriptorAddress address_) : address{address_} {}
-    std::monostate empty{};
+    DescriptorUpdateEntry() noexcept {
+        std::memset(this, 0, sizeof(*this));
+    }
+    DescriptorUpdateEntry(VkDescriptorImageInfo image_) noexcept : DescriptorUpdateEntry() {
+        image = image_;
+    }
+    DescriptorUpdateEntry(VkDescriptorBufferInfo buffer_) noexcept : DescriptorUpdateEntry() {
+        buffer = buffer_;
+    }
+    DescriptorUpdateEntry(VkBufferView texel_buffer_) noexcept : DescriptorUpdateEntry() {
+        texel_buffer = texel_buffer_;
+    }
+    DescriptorUpdateEntry(DescriptorAddress address_) noexcept : DescriptorUpdateEntry() {
+        address = address_;
+    }
+    std::monostate empty;
     VkDescriptorImageInfo image;
     VkDescriptorBufferInfo buffer;
     VkBufferView texel_buffer;

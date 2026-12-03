@@ -27,13 +27,17 @@ public:
         return region_size;
     }
 
+    [[nodiscard]] size_t MaxRequestSize() const noexcept {
+        return region_size * 4;
+    }
+
     /// The offset of `bytes` for writes in `tick`, or none when a region it needs may still be
     /// read: `is_free(region_tick)` says whether the GPU is past a tick. Then the caller takes a
     /// separate buffer and the cursor stays where it is, so the next request asks again. Requests
-    /// larger than a region always get none.
+    /// larger than MaxRequestSize() get none.
     template <typename IsFree>
     [[nodiscard]] std::optional<size_t> Allocate(size_t bytes, u64 tick, IsFree&& is_free) {
-        if (bytes > region_size) {
+        if (bytes > MaxRequestSize()) {
             return std::nullopt;
         }
         std::fill(sync_ticks.begin() + Region(used_iterator), sync_ticks.begin() + Region(iterator),
@@ -42,7 +46,7 @@ public:
         const bool wraps = iterator + bytes >= size;
         // Check first region before moving cursor back to start so subsequent requests cannot
         // overwrite still-in-flight uploads.
-        if (wraps && AreRegionsActive(0, Region(bytes) + 1, is_free)) {
+        if (wraps && AreRegionsActive(0, (std::min)(Region(bytes) + 1, NumRegions), is_free)) {
             return std::nullopt;
         }
         if (AreRegionsActive(Region(free_iterator) + 1,

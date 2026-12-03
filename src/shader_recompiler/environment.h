@@ -86,6 +86,18 @@ public:
 
     [[nodiscard]] virtual u32 TranslateProgramAddress(u32 address) const { return address; }
 
+    [[nodiscard]] virtual bool IsNativeProgram() const {
+        return false;
+    }
+
+    [[nodiscard]] virtual bool IsCbufStorageBufferPointer(u32, u32) {
+        return true;
+    }
+
+    [[nodiscard]] virtual bool IsCbufIndirectStorageBufferPointer(u32, u32, u32) {
+        return true;
+    }
+
     [[nodiscard]] virtual u32 ReadCbufValue(u32 cbuf_index, u32 cbuf_offset) = 0;
 
     [[nodiscard]] virtual TextureType ReadTextureType(u32 raw_handle) = 0;

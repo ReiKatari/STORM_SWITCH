@@ -11,6 +11,12 @@ class ShaderNotify {
 public:
     [[nodiscard]] int ShadersBuilding() noexcept;
 
+    [[nodiscard]] int InFlightCount() const noexcept {
+        const int b = num_building.load(std::memory_order_relaxed);
+        const int c = num_complete.load(std::memory_order_relaxed);
+        return b > c ? b - c : 0;
+    }
+
     void MarkShaderComplete() noexcept {
         ++num_complete;
     }

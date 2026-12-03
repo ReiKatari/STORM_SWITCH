@@ -49,6 +49,18 @@ public:
     [[nodiscard]] u64 ReadInstruction(u32 address) final;
 
     [[nodiscard]] u32 TranslateProgramAddress(u32 address) const override;
+    [[nodiscard]] bool IsNativeProgram() const override {
+        return native_source_size != 0;
+    }
+
+    [[nodiscard]] bool IsCbufStorageBufferPointer(u32 index, u32 offset) override;
+
+    [[nodiscard]] bool IsCbufIndirectStorageBufferPointer(u32 index, u32 offset,
+                                                          u32 indirect) override;
+
+    [[nodiscard]] virtual std::optional<u32> ReadTrapGuardConstant(u32 bank, u32 offset) const {
+        return std::nullopt;
+    }
 
     [[nodiscard]] std::optional<u64> Analyze();
 
@@ -85,7 +97,8 @@ protected:
 
     void InitializeNativeCode(u32 source_header_size = 128,
                               const std::function<bool(u64)>& on_native_key = {},
-                              bool geometry_stage = false, u8 tessellation_stage = 0);
+                              bool geometry_stage = false, u8 tessellation_stage = 0,
+                              bool is_compute = false);
     size_t native_source_size{};
     u64 native_program_key{};
 
@@ -99,6 +112,7 @@ protected:
     ankerl::unordered_dense::map<u32, Shader::TextureType> texture_types;
     ankerl::unordered_dense::map<u32, Shader::TexturePixelFormat> texture_pixel_formats;
     ankerl::unordered_dense::map<u64, u32> cbuf_values;
+    ankerl::unordered_dense::map<u64, u8> storage_pointer_types;
     ankerl::unordered_dense::map<u64, Shader::ReplaceConstant> cbuf_replacements;
 
     u32 local_memory_size{};
@@ -139,6 +153,8 @@ public:
 
     u32 ReadViewportTransformState() override;
 
+    [[nodiscard]] std::optional<u32> ReadTrapGuardConstant(u32 bank, u32 offset) const final;
+
     std::optional<Shader::ReplaceConstant> GetReplaceConstBuffer(u32 bank, u32 offset) override;
 
 private:
@@ -165,6 +181,8 @@ public:
     bool IsTexturePixelFormatInteger(u32 handle) override;
 
     u32 ReadViewportTransformState() override;
+
+    [[nodiscard]] std::optional<u32> ReadTrapGuardConstant(u32 bank, u32 offset) const final;
 
     std::optional<Shader::ReplaceConstant> GetReplaceConstBuffer(
         [[maybe_unused]] u32 bank, [[maybe_unused]] u32 offset) override {
@@ -213,6 +231,15 @@ public:
     [[nodiscard]] std::optional<Shader::ReplaceConstant> GetReplaceConstBuffer(u32 bank,
                                                                                u32 offset) override;
 
+    [[nodiscard]] bool IsNativeProgram() const override {
+        return native_program;
+    }
+
+    [[nodiscard]] bool IsCbufStorageBufferPointer(u32 index, u32 offset) override;
+
+    [[nodiscard]] bool IsCbufIndirectStorageBufferPointer(u32 index, u32 offset,
+                                                          u32 indirect) override;
+
     [[nodiscard]] bool HasHLEMacroState() const override {
         return cbuf_replacements.size() != 0;
     }
@@ -224,8 +251,10 @@ private:
     ankerl::unordered_dense::map<u32, Shader::TextureType> texture_types;
     ankerl::unordered_dense::map<u32, Shader::TexturePixelFormat> texture_pixel_formats;
     ankerl::unordered_dense::map<u64, u32> cbuf_values;
+    ankerl::unordered_dense::map<u64, u8> storage_pointer_types;
     ankerl::unordered_dense::map<u64, Shader::ReplaceConstant> cbuf_replacements;
     std::array<u32, 3> workgroup_size{};
+    bool native_program{};
     u32 local_memory_size{};
     u32 shared_memory_size{};
     u32 texture_bound{};

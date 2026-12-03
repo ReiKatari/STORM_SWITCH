@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <optional>
 #include <set>
+#include <thread>
 
 #include "common/logging.h"
 #include "common/settings.h"
@@ -42,6 +44,12 @@ std::optional<NvdecCommon::VideoCodec> CodecFromMime(std::string_view mime) {
         return NvdecCommon::VideoCodec::H264;
     }
     return std::nullopt;
+}
+
+// dav1d defaults to a thread per host thread. A 1080p60 movie needs a few, and the emulator's
+// own threads need the rest.
+int Dav1dThreads() {
+    return static_cast<int>(std::clamp(std::thread::hardware_concurrency() / 2, 2U, 8U));
 }
 
 } // namespace
@@ -98,6 +106,10 @@ Nx2VideoDecoder::Nx2VideoDecoder(std::string_view mime) : impl{std::make_unique<
         return;
     }
     impl->context.emplace(*impl->decoder);
+    if (impl->decoder->GetCodec() && impl->decoder->GetCodec()->name != nullptr &&
+        std::string_view{impl->decoder->GetCodec()->name} == "libdav1d") {
+        impl->context->GetCodecContext()->thread_count = Dav1dThreads();
+    }
     // For Switch 2 VP8/VP9 video streams (e.g. looping 960x540 tutorial videos), Windows D3D11VA
     // hardware decode frequently corrupts DPB reference frames across avcodec_flush_buffers() loops
     // (causing black macroblocks & missing timestamps). FFmpeg software VP8/VP9 runs on the dedicated

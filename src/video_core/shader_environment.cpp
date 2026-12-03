@@ -33,9 +33,9 @@
 #include "shader_recompiler/frontend/ampere/lower_to_maxwell.h"
 #include "shader_recompiler/frontend/ampere/program_override.h"
 #include "shader_recompiler/frontend/ampere/program_capture.h"
-#include "video_core/fire_emblem_upscale.h"
-#include "video_core/fire_emblem_upscale.h"
 #include "shader_recompiler/frontend/ampere/program_address_map.h"
+#include "shader_recompiler/frontend/ampere/trap_guards.h"
+#include "video_core/fire_emblem_upscale.h"
 #include "video_core/engines/kepler_compute.h"
 #include "video_core/memory_manager.h"
 #include "video_core/shader_environment.h"
@@ -52,6 +52,11 @@ using Maxwell = Tegra::Engines::Maxwell3D::Regs;
 
 static u64 MakeCbufKey(u32 index, u32 offset) {
     return (static_cast<u64>(index) << 32) | offset;
+}
+
+static u64 MakeIndirectCbufKey(u32 index, u32 offset, u32 indirect) {
+    return (u64{1} << 63) | (static_cast<u64>(indirect & 0x3fffff) << 40) |
+           MakeCbufKey(index, offset);
 }
 
 static Shader::TextureType ConvertTextureType(const Tegra::Texture::TICEntry& entry) {
@@ -148,6 +153,45 @@ GenericEnvironment::~GenericEnvironment() = default;
 
 u32 GenericEnvironment::TextureBoundBuffer() const {
     return texture_bound;
+}
+
+bool GenericEnvironment::IsCbufStorageBufferPointer(u32 index, u32 offset) {
+    const u64 key = MakeCbufKey(index, offset);
+    if (const auto it = storage_pointer_types.find(key); it != storage_pointer_types.end()) {
+        return it->second != 0;
+    }
+    bool mapped = false;
+    if (const auto lo = ReadTrapGuardConstant(index, offset),
+        hi = ReadTrapGuardConstant(index, offset + 4);
+        lo && hi) {
+        const u64 address = u64{*lo} | (u64{*hi} << 32);
+        mapped = address != 0 && gpu_memory->IsWithinGPUAddressRange(address) &&
+                 gpu_memory->IsFullyMappedRange(address, 1);
+    }
+    storage_pointer_types.emplace(key, static_cast<u8>(mapped));
+    return mapped;
+}
+
+bool GenericEnvironment::IsCbufIndirectStorageBufferPointer(u32 index, u32 offset, u32 indirect) {
+    const u64 key = MakeIndirectCbufKey(index, offset, indirect);
+    if (const auto it = storage_pointer_types.find(key); it != storage_pointer_types.end()) {
+        return it->second != 0;
+    }
+    bool mapped = false;
+    if (IsCbufStorageBufferPointer(index, offset)) {
+        const auto lo = ReadTrapGuardConstant(index, offset);
+        const auto hi = ReadTrapGuardConstant(index, offset + 4);
+        if (lo && hi) {
+            const u64 holder = u64{*lo} | (u64{*hi} << 32);
+            if (gpu_memory->IsFullyMappedRange(holder + indirect, sizeof(u64))) {
+                const u64 address = gpu_memory->Read<u64>(holder + indirect);
+                mapped = address != 0 && gpu_memory->IsWithinGPUAddressRange(address) &&
+                         gpu_memory->IsFullyMappedRange(address, 1);
+            }
+        }
+    }
+    storage_pointer_types.emplace(key, static_cast<u8>(mapped));
+    return mapped;
 }
 
 u32 GenericEnvironment::LocalMemorySize() const {
@@ -287,6 +331,14 @@ void GenericEnvironment::Serialize(std::ofstream& file) const {
                        sizeof(gp_passthrough_mask));
         }
     }
+    const u8 is_native{static_cast<u8>(native_source_size != 0 ? 1 : 0)};
+    const u64 num_storage_pointers{static_cast<u64>(storage_pointer_types.size())};
+    file.write(reinterpret_cast<const char*>(&is_native), sizeof(is_native))
+        .write(reinterpret_cast<const char*>(&num_storage_pointers), sizeof(num_storage_pointers));
+    for (const auto& [key, val] : storage_pointer_types) {
+        file.write(reinterpret_cast<const char*>(&key), sizeof(key))
+            .write(reinterpret_cast<const char*>(&val), sizeof(val));
+    }
 }
 
 std::optional<u64> GenericEnvironment::TryFindSize() {
@@ -349,7 +401,7 @@ Tegra::Texture::TICEntry GenericEnvironment::ReadTextureInfo(GPUVAddr tic_addr, 
 
 void GenericEnvironment::InitializeNativeCode(
     u32 source_header_size, const std::function<bool(u64)>& on_native_key,
-    bool geometry_stage, u8 tessellation_stage) {
+    bool geometry_stage, u8 tessellation_stage, bool is_compute) {
     using Shader::Ampere::Instruction;
     const u32 native_header_size = source_header_size;
     constexpr u32 maximum_instructions = Shader::Ampere::ProgramCaptureState::MaximumInstructions;
@@ -364,7 +416,11 @@ void GenericEnvironment::InitializeNativeCode(
         gpu_memory->ReadBlock(address, &instruction, sizeof(instruction));
         const auto status = capture.Observe(instruction, index);
         if (status == Shader::Ampere::ProgramCaptureState::Result::InvalidTarget)
-            throw Shader::RuntimeError("Native shader branch outside capture bounds");
+            throw Shader::RuntimeError("Native shader branch outside capture bounds at {:#x} +{:#x} [{:08x} {:08x} {:08x} {:08x}] (farthest branch {:#x}, call {:#x}{})",
+                                       program_base + native_header_size, index * 16,
+                                       instruction.words[0], instruction.words[1], instruction.words[2], instruction.words[3],
+                                       capture.LastForwardTarget() * 16, capture.LastCallTarget() * 16,
+                                       capture.ComputedBranch() ? ", computed branch" : "");
         if (status == Shader::Ampere::ProgramCaptureState::Result::Complete) break;
     }
     native_program_key = Shader::Ampere::NativeProgramKey(native);
@@ -372,12 +428,25 @@ void GenericEnvironment::InitializeNativeCode(
         native_source_size = native_header_size + native.size() * sizeof(Instruction);
         return;
     }
-    const bool emulate_tensor_by_default =
-        !VideoCommon::FireEmblemUpscale::IsFireEmblemProgram(Settings::GetCurrentProgramID());
+    const std::vector<u32> verified_traps = Shader::Ampere::NativeTrapOffsets(native);
+    const size_t trap_count =
+        verified_traps.empty() ? 0 : verified_traps.back() / sizeof(Instruction) + 1;
+    if (trap_count &&
+        (!is_compute ||
+         !Shader::Ampere::VerifyTrapGuards(std::span{native}.first(trap_count),
+                                           [this](u32 bank, u32 offset) {
+                                               return ReadTrapGuardConstant(bank, offset);
+                                           }))) {
+        throw Shader::Ampere::TrapGuardError{};
+    }
+    const bool reject_tensor =
+        VideoCommon::FireEmblemUpscale::IsFireEmblemProgram(Settings::GetCurrentProgramID());
     auto lowered = Shader::Ampere::LowerToMaxwell(
         native, Shader::Ampere::LowerToMaxwellOptions{
                     .geometry = geometry_stage,
-                    .tensor = emulate_tensor_by_default,
+                    .tensor = true,
+                    .reject_tensor = reject_tensor,
+                    .verified_traps = verified_traps,
                     .tessellation = static_cast<Shader::Ampere::TessellationStage>(tessellation_stage),
                 });
     if (!lowered) {
@@ -489,6 +558,35 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
     gpu_memory->ReadBlock(program_base + start_address, &sph, sizeof(sph));
     initial_offset = sizeof(sph);
     texture_bound = maxwell3d->regs.bindless_texture_const_buffer_slot;
+    switch (program) {
+    case Maxwell::ShaderType::VertexA:
+        stage = Shader::Stage::VertexA;
+        stage_index = 0;
+        break;
+    case Maxwell::ShaderType::VertexB:
+        stage = Shader::Stage::VertexB;
+        stage_index = 0;
+        break;
+    case Maxwell::ShaderType::TessellationInit:
+        stage = Shader::Stage::TessellationControl;
+        stage_index = 1;
+        break;
+    case Maxwell::ShaderType::Tessellation:
+        stage = Shader::Stage::TessellationEval;
+        stage_index = 2;
+        break;
+    case Maxwell::ShaderType::Geometry:
+        stage = Shader::Stage::Geometry;
+        stage_index = 3;
+        break;
+    case Maxwell::ShaderType::Pixel:
+        stage = Shader::Stage::Fragment;
+        stage_index = 4;
+        break;
+    default:
+        ASSERT_MSG(false, "Invalid program={}", program);
+        break;
+    }
     const auto& regs{maxwell3d->regs};
     const bool native{maxwell3d->GetNativeMacroEngine().native_turing};
     // Task and mesh programs: the task in the vertex slot, its mesh program in the tessellation
@@ -536,35 +634,6 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
         InitializeNativeCode(128, {}, geometry_stage, tess_stage);
     }
     gp_passthrough_mask = maxwell3d->regs.post_vtg_shader_attrib_skip_mask;
-    switch (program) {
-    case Maxwell::ShaderType::VertexA:
-        stage = Shader::Stage::VertexA;
-        stage_index = 0;
-        break;
-    case Maxwell::ShaderType::VertexB:
-        stage = Shader::Stage::VertexB;
-        stage_index = 0;
-        break;
-    case Maxwell::ShaderType::TessellationInit:
-        stage = Shader::Stage::TessellationControl;
-        stage_index = 1;
-        break;
-    case Maxwell::ShaderType::Tessellation:
-        stage = Shader::Stage::TessellationEval;
-        stage_index = 2;
-        break;
-    case Maxwell::ShaderType::Geometry:
-        stage = Shader::Stage::Geometry;
-        stage_index = 3;
-        break;
-    case Maxwell::ShaderType::Pixel:
-        stage = Shader::Stage::Fragment;
-        stage_index = 4;
-        break;
-    default:
-        ASSERT_MSG(false, "Invalid program={}", program);
-        break;
-    }
     if (mesh_slot) {
         const bool has_task{regs.IsShaderConfigEnabled(Maxwell::ShaderType::Tessellation)};
         stage = program == Maxwell::ShaderType::VertexB && has_task ? Shader::Stage::Task
@@ -665,6 +734,22 @@ u32 GraphicsEnvironment::ReadViewportTransformState() {
     return viewport_transform_state;
 }
 
+std::optional<u32> GraphicsEnvironment::ReadTrapGuardConstant(u32 bank, u32 offset) const {
+    if (stage_index >= maxwell3d->state.shader_stages.size()) {
+        return std::nullopt;
+    }
+    const auto& cbufs{maxwell3d->state.shader_stages[stage_index].const_buffers};
+    if (bank >= cbufs.size()) {
+        return std::nullopt;
+    }
+    const auto& cbuf{cbufs[bank]};
+    if (!cbuf.enabled || offset + sizeof(u32) > cbuf.size ||
+        !gpu_memory->IsFullyMappedRange(cbuf.address + offset, sizeof(u32))) {
+        return std::nullopt;
+    }
+    return gpu_memory->Read<u32>(cbuf.address + offset);
+}
+
 ComputeEnvironment::ComputeEnvironment(Tegra::Engines::KeplerCompute& kepler_compute_,
                                        Tegra::MemoryManager& gpu_memory_, GPUVAddr program_base_,
                                        u32 start_address_,
@@ -681,7 +766,7 @@ ComputeEnvironment::ComputeEnvironment(Tegra::Engines::KeplerCompute& kepler_com
     if (kepler_compute->IsNativeMode()) {
         initial_offset = sizeof(sph);
         is_proprietary_driver = true;
-        InitializeNativeCode(0, on_native_key);
+        InitializeNativeCode(0, on_native_key, false, 0, true);
         start_address = sizeof(sph);
     }
 }
@@ -723,6 +808,20 @@ bool ComputeEnvironment::IsTexturePixelFormatInteger(u32 handle) {
 
 u32 ComputeEnvironment::ReadViewportTransformState() {
     return viewport_transform_state;
+}
+
+std::optional<u32> ComputeEnvironment::ReadTrapGuardConstant(u32 bank, u32 offset) const {
+    const auto& qmd{kepler_compute->launch_description};
+    if (bank >= qmd.const_buffer_config.size() ||
+        ((qmd.const_buffer_enable_mask.Value() >> bank) & 1) == 0) {
+        return std::nullopt;
+    }
+    const auto& cbuf{qmd.const_buffer_config[bank]};
+    if (offset + sizeof(u32) > cbuf.size ||
+        !gpu_memory->IsFullyMappedRange(cbuf.Address() + offset, sizeof(u32))) {
+        return std::nullopt;
+    }
+    return gpu_memory->Read<u32>(cbuf.Address() + offset);
 }
 
 void FileEnvironment::Deserialize(std::ifstream& file) {
@@ -786,7 +885,35 @@ void FileEnvironment::Deserialize(std::ifstream& file) {
             file.read(reinterpret_cast<char*>(&gp_passthrough_mask), sizeof(gp_passthrough_mask));
         }
     }
-    is_proprietary_driver = texture_bound == 2;
+    u8 is_native{};
+    u64 num_storage_pointers{};
+    file.read(reinterpret_cast<char*>(&is_native), sizeof(is_native))
+        .read(reinterpret_cast<char*>(&num_storage_pointers), sizeof(num_storage_pointers));
+    native_program = is_native != 0;
+    for (size_t i = 0; i < num_storage_pointers; ++i) {
+        u64 key{};
+        u8 val{};
+        file.read(reinterpret_cast<char*>(&key), sizeof(key))
+            .read(reinterpret_cast<char*>(&val), sizeof(val));
+        storage_pointer_types.emplace(key, val);
+    }
+    is_proprietary_driver = native_program || texture_bound == 2;
+}
+
+bool FileEnvironment::IsCbufStorageBufferPointer(u32 index, u32 offset) {
+    const auto it = storage_pointer_types.find(MakeCbufKey(index, offset));
+    if (it == storage_pointer_types.end()) {
+        return false;
+    }
+    return it->second != 0;
+}
+
+bool FileEnvironment::IsCbufIndirectStorageBufferPointer(u32 index, u32 offset, u32 indirect) {
+    const auto it = storage_pointer_types.find(MakeIndirectCbufKey(index, offset, indirect));
+    if (it == storage_pointer_types.end()) {
+        return false;
+    }
+    return it->second != 0;
 }
 
 void FileEnvironment::Dump(u64 pipeline_hash, u64 shader_hash) {

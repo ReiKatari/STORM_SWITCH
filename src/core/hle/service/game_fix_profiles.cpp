@@ -13,7 +13,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"System\\airplane_mode", "true"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_fast_gpu_time", "false"},
             {"Renderer\\astc_recompression", "0"},
@@ -38,7 +38,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Режим «В самолете»: Включено",
         "✓ GPU Accuracy: Normal\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Airplane Mode: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -64,7 +64,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Режим «В самолете»: Включено",
         "✓ GPU Accuracy: Normal\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Airplane Mode: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -176,10 +176,12 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ NVDEC Video Emulation: Hybrid (Hybrid 3) - stable video playback\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Airplane Mode: Enabled\n✓ GPU Accuracy: Normal",
         {
             {"Renderer\\nvdec_emulation", "3"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
+            {"Renderer\\use_reactive_flushing", "false"},
+            {"Renderer\\dyna_state", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
-            {"Renderer\\dma_accuracy", "0"},
+            {"Renderer\\dma_accuracy", "1"},
             {"Renderer\\async_presentation", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_fast_gpu_time", "true"},
@@ -200,7 +202,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (стабильные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Очистка VRAM: Отключено (устраняет микрофризы анимаций)\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Игнорирование сбоев памяти: Включено",
         "✓ GPU Accuracy: Normal (Stable 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ VRAM Garbage Collection: Disabled (Prevents animation stutter)\n✓ Memory Layout: 6GB DRAM\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -233,7 +235,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (идеальные 60 FPS)\n✓ Раннее освобождение барьеров: Включено\n✓ Быстрое время ГПУ: Включено\n✓ Циклы обратной связи: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Сжатие ASTC: Без сжатия",
         "✓ GPU Accuracy: Normal (Perfect 60 FPS)\n✓ Early Release Fences: Enabled\n✓ Fast GPU Time: Enabled\n✓ Barrier Feedback Loops: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ ASTC Recompression: Uncompressed",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -266,7 +268,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (устраняет мерцание и графические артефакты)\n✓ Точность DMA: Безопасно (0)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Циклы обратной связи: Включено (корректные тени Unreal Engine)\n✓ Синхронизация памяти ГПУ: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Конфигурация памяти: 6 ГБ DRAM",
         "✓ GPU Accuracy: Normal (Eliminates flickering and visual glitches)\n✓ DMA Accuracy: Safe (0)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Barrier Feedback Loops: Enabled (Correct Unreal Engine shadows)\n✓ Sync Memory Operations: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 6GB DRAM",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -361,7 +363,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Hardware GPU/MediaCodec NVDEC Video Decoding\n✓ GPU Accuracy: Normal\n✓ Barrier Feedback Loops: Disabled (Preserves PhyreEngine 3D render pass)\n✓ Early Release Fences: Disabled\n✓ Ignore Memory Aborts: Enabled",
         {
             {"Renderer\\nvdec_emulation", "2"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_fast_gpu_time", "false"},
             {"Renderer\\barrier_feedback_loops", "false"},
             {"Renderer\\early_release_fences", "false"},
@@ -421,7 +423,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\memory_layout_mode", "0"},
             {"System\\airplane_mode", "false"},
             {"Network\\airplane_mode", "false"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_fast_gpu_time", "false"},
@@ -454,7 +456,7 @@ const std::vector<GameFixProfile> s_profiles = {
                 {"Renderer\\use_fast_gpu_time", "false"}
             }},
             {"adreno", {
-                {"Renderer\\gpu_accuracy", "2"},
+                {"Renderer\\gpu_accuracy", "1"},
                 {"Renderer\\use_reactive_flushing", "true"},
                 {"Renderer\\barrier_feedback_loops", "true"},
                 {"Renderer\\astc_recompression", "0"}
@@ -973,7 +975,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"System\\airplane_mode", "true"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_fast_gpu_time", "false"},
@@ -1059,7 +1061,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"System\\airplane_mode", "true"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_fast_gpu_time", "false"},
@@ -1153,7 +1155,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Memory Layout: 4GB DRAM\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"System\\memory_layout_mode", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_fast_gpu_time", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Cpu\\cpuopt_fastmem", "true"}
@@ -1201,7 +1203,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\memory_layout_mode", "0"},
             {"Renderer\\astc_recompression", "0"},
             {"Renderer\\accelerate_astc", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\enable_compute_pipelines", "true"},
             {"Renderer\\fix_bloom_effects", "true"},
@@ -1224,7 +1226,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\memory_layout_mode", "0"},
             {"Renderer\\astc_recompression", "0"},
             {"Renderer\\accelerate_astc", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\enable_compute_pipelines", "true"},
             {"Renderer\\fix_bloom_effects", "true"},
@@ -1247,7 +1249,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\memory_layout_mode", "0"},
             {"Renderer\\astc_recompression", "0"},
             {"Renderer\\accelerate_astc", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\enable_compute_pipelines", "true"},
             {"Renderer\\fix_bloom_effects", "true"},
@@ -1396,7 +1398,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Cpu\\cpuopt_fastmem_exclusives", "false"},
             {"Cpu\\cpuopt_ignore_memory_aborts", "true"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\barrier_feedback_loops", "true"},
             {"Renderer\\astc_recompression", "0"},
             {"Renderer\\use_fast_gpu_time", "false"},
@@ -1894,7 +1896,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"System\\airplane_mode", "true"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_fast_gpu_time", "false"},
@@ -1949,7 +1951,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Cpu\\cpuopt_ignore_memory_aborts", "true"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\dma_accuracy", "1"},
             {"Renderer\\dyna_state", "1"},
             {"Renderer\\barrier_feedback_loops", "true"},
@@ -2323,7 +2325,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (стабильные 60 FPS на Snapdragon 8 Gen 3 / Adreno 750)\n✓ Реактивная очистка: Отключено\n✓ Быстрое время ГПУ: Включено\n✓ Обратные циклы барьеров: Включено\n✓ Асинхронные шейдеры: Включено",
         "✓ GPU Accuracy: Normal (Stable 60 FPS on Snapdragon 8 Gen 3 / Adreno 750)\n✓ Reactive Flushing: Disabled\n✓ Fast GPU Time: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -2354,7 +2356,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (стабильные 60 FPS на Snapdragon 8 Gen 3 / Adreno 750)\n✓ Реактивная очистка: Отключено\n✓ Быстрое время ГПУ: Включено\n✓ Обратные циклы барьеров: Включено\n✓ Сжатие ASTC: Отключено",
         "✓ GPU Accuracy: Normal (Stable 60 FPS on Snapdragon 8 Gen 3 / Adreno 750)\n✓ Reactive Flushing: Disabled\n✓ Fast GPU Time: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ ASTC Recompression: Uncompressed",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -2614,7 +2616,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Memory Layout: 4GB DRAM\n✓ GPU Accuracy: Normal (Normal 60 FPS)\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Disabled\n✓ Barrier Feedback Loops: Enabled\n✓ ASTC Recompression: Uncompressed",
         {
             {"System\\memory_layout_mode", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\astc_recompression", "0"},
@@ -3494,7 +3496,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe (Maximum CPU throughput for 200+ mobs)\n✓ GPU Accuracy: Normal (Locked 60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Disabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"},
@@ -3510,7 +3512,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"}
@@ -3526,7 +3528,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Backend: Dynarmic JIT (Required for engine code stability)\n✓ GPU Accuracy: Normal\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_backend", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\astc_recompression", "0"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
@@ -3544,7 +3546,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ GPU Accuracy: Normal\n✓ ASTC Recompression: Uncompressed\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
         {
             {"System\\memory_layout_mode", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "true"},
             {"Renderer\\use_fast_gpu_time", "false"},
@@ -3562,7 +3564,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
         "✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3575,7 +3577,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная\n✓ Память: 8GB DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
         "✓ GPU Accuracy: Normal\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
@@ -3589,7 +3591,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Память: 8GB DRAM",
         "✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"System\\memory_layout_mode", "0"}
@@ -3605,7 +3607,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\airplane_mode", "true"},
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"}
         }
     },
@@ -3618,7 +3620,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe (Maximum JIT performance)\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3633,7 +3635,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ GPU Accuracy: Normal (Smooth 30 FPS)\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"System\\memory_layout_mode", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "true"},
             {"Renderer\\use_fast_gpu_time", "true"},
@@ -3652,7 +3654,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"System\\memory_layout_mode", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_fast_gpu_time", "true"},
@@ -3671,7 +3673,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"System\\memory_layout_mode", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_fast_gpu_time", "true"},
@@ -3689,7 +3691,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"}
@@ -3705,7 +3707,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\astc_recompression", "0"},
             {"Renderer\\use_fast_gpu_time", "true"},
             {"Renderer\\gpu_fence_behavior", "2"},
@@ -3722,7 +3724,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3736,7 +3738,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3750,7 +3752,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3764,7 +3766,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3778,7 +3780,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3793,7 +3795,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3807,7 +3809,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3821,7 +3823,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3835,7 +3837,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3849,7 +3851,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3863,7 +3865,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3877,7 +3879,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3892,7 +3894,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3906,7 +3908,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3925,7 +3927,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Network\\airplane_mode", "true"},
             {"Services\\airplane_mode", "true"},
             {"Cpu\\cpu_accuracy", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Cpu\\cpuopt_ignore_memory_aborts", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
@@ -3941,7 +3943,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3955,7 +3957,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3969,7 +3971,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3983,7 +3985,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -3997,7 +3999,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -4011,7 +4013,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -4026,7 +4028,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -4040,7 +4042,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"Cpu\\cpu_accuracy", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -4090,7 +4092,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
-            {"Renderer\\gpu_accuracy", "2"}
+            {"Renderer\\gpu_accuracy", "1"}
         }
     },
     {
@@ -4104,7 +4106,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\memory_layout_mode", "0"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
-            {"Renderer\\gpu_accuracy", "2"}
+            {"Renderer\\gpu_accuracy", "1"}
         }
     },
     {
@@ -4132,7 +4134,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"System\\memory_layout_mode", "0"},
             {"System\\airplane_mode", "true"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_fast_gpu_time", "true"},
@@ -4164,7 +4166,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
             {"System\\memory_layout_mode", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"}
         }
@@ -4179,7 +4181,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ CPU Accuracy: Auto (Dynarmic JIT)\n✓ GPU Accuracy: Normal\n✓ ASTC Decode: GPU (Accelerated)\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Fast GPU Time: Enabled",
         {
             {"Cpu\\cpu_accuracy", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\accelerate_astc", "1"},
             {"Renderer\\astc_recompression", "0"},
             {"Renderer\\use_asynchronous_shaders", "true"},
@@ -4200,7 +4202,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
-            {"Renderer\\gpu_accuracy", "2"}
+            {"Renderer\\gpu_accuracy", "1"}
         }
     },
     {
@@ -4211,7 +4213,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Конфигурация памяти: 6 ГБ DRAM (устранение вылетов UE4)\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Циклы обратной связи: Включено (тени и освещение UE4)\n✓ Реактивная очистка: Отключено\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
         "✓ Memory Layout: 6GB DRAM (Fixes UE4 crashes)\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Barrier Feedback Loops: Enabled (UE4 lighting and shadows)\n✓ Reactive Flushing: Disabled\n✓ Dynamic State: Basic (EDS 1)\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4243,7 +4245,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Конфигурация памяти: 6 ГБ DRAM (устранение вылетов памяти)\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Циклы обратной связи: Включено\n✓ Реактивная очистка: Отключено\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
         "✓ Memory Layout: 6GB DRAM (Fixes memory exhaustion crashes)\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ Reactive Flushing: Disabled\n✓ Dynamic State: Basic (EDS 1)\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4275,7 +4277,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Конфигурация памяти: 6 ГБ DRAM (устранение сбоев UE5)\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Циклы обратной связи: Включено\n✓ Реактивная очистка: Отключено\n✓ Динамическое состояние: Базовое (EDS 1)\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
         "✓ Memory Layout: 6GB DRAM (Fixes UE5 crashes)\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Barrier Feedback Loops: Enabled\n✓ Reactive Flushing: Disabled\n✓ Dynamic State: Basic (EDS 1)\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4307,7 +4309,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Точность ЦП: Авто\n✓ Игнорирование сбоев памяти: Включено",
         "✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ CPU Accuracy: Auto\n✓ Ignore Memory Aborts: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4339,7 +4341,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Точность ЦП: Авто\n✓ Игнорирование сбоев памяти: Включено",
         "✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ CPU Accuracy: Auto\n✓ Ignore Memory Aborts: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4371,7 +4373,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
         "✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4403,7 +4405,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Режим полёта: Включено (пропуск Ubisoft Connect)\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
         "✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Airplane Mode: Enabled (Bypasses Ubisoft Connect)\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4435,7 +4437,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Конфигурация памяти: 6 ГБ DRAM (устранение краша виртуальной машины)\n✓ Игнорирование сбоев памяти: Включено (устранение Userspace PANIC)\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
         "✓ Memory Layout: 6GB DRAM (Eliminates VM crash)\n✓ Ignore Memory Aborts: Enabled (Fixes Userspace PANIC)\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4467,7 +4469,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
         "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4499,7 +4501,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ГПУ: Обычная (плавные 60 FPS)\n✓ Быстрое время ГПУ: Включено\n✓ Раннее освобождение барьеров: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Быстрая память: Включено",
         "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: Normal (Smooth 60 FPS)\n✓ Fast GPU Time: Enabled\n✓ Early Release Fences: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\vram_garbage_collection", "false"},
             {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\dma_accuracy", "0"},
@@ -4653,7 +4655,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Барьеры ГПУ: Стандартный режим (ликвидация мерцания объектов)\n✓ Обратное чтение буферов ГПУ: Включено\n✓ Синхронизация операций памяти: Включено\n✓ Реактивный сброс памяти: Включено\n✓ Асинхронный вывод кадров: Включено\n✓ Сборщик мусора VRAM: Отключено\n✓ Точность ГПУ: Обычная\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
         "✓ GPU Fences: Standard mode (fixes flickering objects)\n✓ GPU Buffer Readback: Enabled\n✓ Sync Memory Operations: Enabled\n✓ Reactive Flushing: Enabled\n✓ Async Presentation: Enabled\n✓ VRAM Garbage Collection: Disabled\n✓ GPU Accuracy: Normal\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\enable_gpu_buffer_readback", "true"},
             {"Renderer\\async_presentation", "true"},
             {"Renderer\\vram_garbage_collection", "false"},
@@ -4681,7 +4683,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Барьеры ГПУ: Стандартный режим (устранение мерцания моделей)\n✓ Обратное чтение буферов ГПУ: Включено\n✓ Синхронизация операций памяти: Включено\n✓ Реактивный сброс памяти: Включено\n✓ Асинхронный вывод кадров: Включено (стабильные 60 FPS)\n✓ Сборщик мусора VRAM: Отключено\n✓ Точность ГПУ: Обычная\n✓ Игнорировать прерывания памяти: Включено\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
         "✓ GPU Fences: Standard mode (fixes mesh flickering)\n✓ GPU Buffer Readback: Enabled\n✓ Sync Memory Operations: Enabled\n✓ Reactive Flushing: Enabled\n✓ Async Presentation: Enabled (Stable 60 FPS)\n✓ VRAM Garbage Collection: Disabled\n✓ GPU Accuracy: Normal\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\enable_gpu_buffer_readback", "true"},
             {"Renderer\\async_presentation", "true"},
             {"Renderer\\vram_garbage_collection", "false"},
@@ -5885,7 +5887,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ 6GB Extended DRAM Memory (Prevents memory exhaustion crashes with 13 DLCs)\n✓ CPU NVDEC Video Decoding\n✓ Asynchronous Shaders\n✓ GPU Accuracy: Normal",
         {
             {"System\\memory_layout_mode", "1"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_fast_gpu_time", "true"},
             {"Cpu\\cpuopt_fastmem", "true"},
@@ -5903,7 +5905,7 @@ const std::vector<GameFixProfile> s_profiles = {
         {
             {"Renderer\\nvdec_emulation", "1"},
             {"Renderer\\astc_recompression", "0"},
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_reactive_flushing", "true"}
         },
         {0x010067B01CD68000ULL, 0x0100826003994000ULL, 0x01001B301CD6A000ULL, 0x010045801CD6C000ULL}
@@ -5916,7 +5918,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Быстрая память (Fastmem): Включено\n✓ Точность ГПУ: Обычная (Normal)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено",
         "✓ Fastmem: Enabled\n✓ GPU Accuracy: Normal\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_fast_gpu_time", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Cpu\\cpuopt_fastmem", "true"},
@@ -5933,7 +5935,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (Normal / устранение зависаний очереди)\n✓ Реактивная очистка: Отключено (стабильный FPS на Mali)\n✓ Асинхронные шейдеры: Отключено (устранение черного экрана на Mali)\n✓ ASTC рекомпрессия: Без сжатия\n✓ Масштабирование: Bilinear\n✓ Разрешение: 1X (720p/1080p)",
         "✓ GPU Accuracy: Normal (Eliminates queue stalls)\n✓ Reactive Flushing: Disabled (Stable FPS on Mali)\n✓ Asynchronous Shaders: Disabled (Fixes black screen on Mali)\n✓ ASTC Recompression: Uncompressed\n✓ Scaling: Bilinear\n✓ Resolution: 1X (720p/1080p)",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_asynchronous_shaders", "false"},
             {"Renderer\\astc_recompression", "0"},
@@ -5949,7 +5951,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (Normal)\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Отключено\n✓ ASTC рекомпрессия: Без сжатия\n✓ Масштабирование: Bilinear\n✓ Разрешение: 1X (720p/1080p)",
         "✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Disabled\n✓ ASTC Recompression: Uncompressed\n✓ Scaling: Bilinear\n✓ Resolution: 1X (720p/1080p)",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_asynchronous_shaders", "false"},
             {"Renderer\\astc_recompression", "0"},
@@ -5965,7 +5967,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Буфер индексов: Адаптивная выборка подсеток (устранение пропажи лиц)\n✓ Точность ГПУ: Обычная (Normal)\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Масштабирование: Bilinear",
         "✓ Index Buffer: Adaptive submesh bounds (Restores facial meshes)\n✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled\n✓ Scaling: Bilinear",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_reactive_flushing", "false"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\resolution_setup", "2"},
@@ -5980,7 +5982,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (Normal / устранение задержек выборки глубины)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
         "✓ GPU Accuracy: Normal (Eliminates depth readback latency)\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_fast_gpu_time", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Cpu\\cpuopt_fastmem", "true"},
@@ -5997,7 +5999,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (Normal / неблокирующая синхронизация)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
         "✓ GPU Accuracy: Normal (Non-blocking fence pacing)\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_fast_gpu_time", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Cpu\\cpuopt_fastmem", "true"},
@@ -6014,7 +6016,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (Normal / устранение задержек)\n✓ Сжатие ASTC: Отключено (Uncompressed / исправление текстур на Mali)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
         "✓ GPU Accuracy: Normal (Eliminates sync stalls)\n✓ ASTC Recompression: Uncompressed (Fixes textures on Mali)\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\astc_recompression", "0"},
             {"Renderer\\use_fast_gpu_time", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
@@ -6032,7 +6034,7 @@ const std::vector<GameFixProfile> s_profiles = {
         "✓ Точность ГПУ: Обычная (Normal / оптимизированный конвейер)\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
         "✓ GPU Accuracy: Normal (Optimized pipeline throughput)\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
         {
-            {"Renderer\\gpu_accuracy", "2"},
+            {"Renderer\\gpu_accuracy", "1"},
             {"Renderer\\use_fast_gpu_time", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Cpu\\cpuopt_fastmem", "true"},

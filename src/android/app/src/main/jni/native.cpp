@@ -1059,6 +1059,7 @@ void EmulationSession::ShutdownEmulation() {
     // Shutdown the main emulated process
     m_system.DetachDebugger();
     m_system.ShutdownMainProcess();
+    Settings::SetCurrentProgramID(0);
     if (per_game_config != nullptr) {
         per_game_config.reset();
     }

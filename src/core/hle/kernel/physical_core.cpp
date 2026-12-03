@@ -228,14 +228,20 @@ void PhysicalCore::LogBacktrace(KernelCore& kernel) {
     }
 }
 
-void PhysicalCore::Idle() {
+void PhysicalCore::Idle(KernelCore& kernel) {
     // Guest job systems hand work between cores many times per frame; blocking at once adds the
     // host's thread wake-up latency to every handoff. EDEN_NX2_IDLE_SPIN_US=<n>: poll for that
-    // many microseconds before blocking.
-    static const auto spin = std::chrono::microseconds{[] {
+    // many microseconds before blocking. Switch 2 titles poll 100 us by default on desktop.
+    static const long long spin_setting = [] {
         const char* text = std::getenv("EDEN_NX2_IDLE_SPIN_US");
-        return text ? std::clamp(std::strtoll(text, nullptr, 10), 0LL, 50LL) : 0LL;
-    }()};
+        return text ? std::clamp(std::strtoll(text, nullptr, 10), 0LL, 200LL) : -1LL;
+    }();
+    long long spin_us = spin_setting;
+    if (spin_us < 0) {
+        (void)kernel;
+        spin_us = 0;
+    }
+    const auto spin = std::chrono::microseconds{spin_us};
     if (spin.count() > 0) {
         const auto deadline = std::chrono::steady_clock::now() + spin;
         while (!m_is_interrupted &&

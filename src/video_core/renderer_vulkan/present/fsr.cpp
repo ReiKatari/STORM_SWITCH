@@ -60,7 +60,7 @@ void FSR::CreateRenderPasses(const Device& device) {
 }
 
 void FSR::CreateSampler(const Device& device) {
-    m_sampler = CreateBilinearSampler(device);
+    m_sampler = CreateBilinearSampler(device, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
 }
 
 void FSR::CreateShaders(const Device& device) {

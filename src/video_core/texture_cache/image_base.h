@@ -108,6 +108,7 @@ struct ImageBase {
     size_t lru_index = SIZE_MAX;
     u64 last_frame_tick = 0;
     u64 first_written_frame = 0;
+    u32 storage_written_levels = 0;
 
     std::array<u32, MAX_MIP_LEVELS> mip_level_offsets{};
 
@@ -149,5 +150,10 @@ struct ImageAllocBase {
 };
 
 bool AddImageAlias(ImageBase& lhs, ImageBase& rhs, ImageId lhs_id, ImageId rhs_id);
+
+void NoteStorageWrite(ImageBase& image, u32 levels_before, const SubresourceRange& range) noexcept;
+
+[[nodiscard]] bool HoldsStorageWrites(const ImageBase& image,
+                                      const SubresourceRange& range) noexcept;
 
 } // namespace VideoCommon

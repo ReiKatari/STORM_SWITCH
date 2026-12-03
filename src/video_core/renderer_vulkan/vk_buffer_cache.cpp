@@ -10,6 +10,7 @@
 #include <span>
 #include <vector>
 
+#include "common/alignment.h"
 #include "video_core/buffer_cache/buffer_cache_base.h"
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
 
@@ -113,6 +114,12 @@ Buffer::Buffer(BufferCacheRuntime& runtime, DAddr cpu_addr_, u64 size_bytes_)
     }
     if (device->IsBufferDeviceAddressSupported()) {
         device_address = device->GetLogical().GetBufferDeviceAddress(*buffer);
+    }
+}
+
+Buffer::~Buffer() {
+    if (*buffer != VK_NULL_HANDLE) {
+        BumpDescriptorResourceEpoch();
     }
 }
 
@@ -622,6 +629,84 @@ void BufferCacheRuntime::TickFrame(Common::SlotVector<Buffer>& slot_buffers) noe
             it->ResetUsageTracking();
         }
     }
+    if (aligned_texel_bounces.size() > 16) {
+        std::erase_if(aligned_texel_bounces, [this](const AlignedTexelBounce& entry) {
+            return aligned_texel_bounces.size() > 16 && scheduler.IsFree(entry.tick);
+        });
+    }
+}
+
+VkBufferView BufferCacheRuntime::TexelBufferView(Buffer& buffer, u32 offset, u32 size,
+                                                 VideoCore::Surface::PixelFormat format) {
+    const VkBuffer src_handle = buffer.Handle();
+    if (src_handle == VK_NULL_HANDLE || size == 0) {
+        return buffer.View(offset, size, format);
+    }
+    const u32 align = (std::max)(1u, static_cast<u32>(device.GetTexelBufferAlignment()));
+    if ((offset % align) == 0) {
+        return buffer.View(offset, size, format);
+    }
+    AlignedTexelBounce* target = nullptr;
+    for (auto& entry : aligned_texel_bounces) {
+        if (scheduler.IsFree(entry.tick)) {
+            target = &entry;
+            if (entry.capacity >= size) {
+                break;
+            }
+        }
+    }
+    if (!target) {
+        aligned_texel_bounces.emplace_back();
+        target = &aligned_texel_bounces.back();
+    }
+    if (!target->buffer || target->capacity < size) {
+        target->view.reset();
+        target->format.reset();
+        target->view_size = 0;
+        target->capacity = Common::AlignUp<u64>((std::max<u64>)(size, 4096), 4096);
+        target->buffer = CreateBuffer(device, memory_allocator, target->capacity);
+    }
+    if (!target->view || target->view_size != size || target->format != format) {
+        target->view = device.GetLogical().CreateBufferView({
+            .sType = VK_STRUCTURE_TYPE_BUFFER_VIEW_CREATE_INFO,
+            .pNext = nullptr,
+            .flags = 0,
+            .buffer = *target->buffer,
+            .format = MaxwellToVK::SurfaceFormat(device, FormatType::Buffer, false, format).format,
+            .offset = 0,
+            .range = static_cast<VkDeviceSize>(size),
+        });
+        target->format = format;
+        target->view_size = size;
+    }
+    static constexpr VkMemoryBarrier READ_BARRIER{
+        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+        .pNext = nullptr,
+        .srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT,
+        .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT,
+    };
+    static constexpr VkMemoryBarrier WRITE_BARRIER{
+        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+        .pNext = nullptr,
+        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+        .dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_MEMORY_READ_BIT,
+    };
+    const VkBuffer dst_handle = *target->buffer;
+    const VkBufferCopy copy{
+        .srcOffset = offset,
+        .dstOffset = 0,
+        .size = size,
+    };
+    scheduler.RequestOutsideRenderPassOperationContext();
+    scheduler.Record([src_handle, dst_handle, copy](vk::CommandBuffer cmdbuf) {
+        cmdbuf.PipelineBarrier(vk::PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER,
+                               VK_PIPELINE_STAGE_TRANSFER_BIT, 0, READ_BARRIER);
+        cmdbuf.CopyBuffer(src_handle, dst_handle, copy);
+        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT,
+                               vk::PIPELINE_STAGE_GRAPHICS_COMPUTE, 0, WRITE_BARRIER);
+    });
+    target->tick = scheduler.CurrentTick();
+    return *target->view;
 }
 
 u64 BufferCacheRuntime::CurrentTick() {
@@ -648,17 +733,21 @@ void BufferCacheRuntime::Finish() {
     scheduler.Finish();
 }
 
-bool BufferCacheRuntime::CanReorderUpload(const Buffer& buffer,
+bool BufferCacheRuntime::CanReorderUpload(Buffer& buffer,
                                           std::span<const VideoCommon::BufferCopy> copies) {
-    if (Settings::values.disable_buffer_reorder || Settings::IsCurrentProgramSwitch2() ||
-        IsDiablo2ResurrectedProgram()) {
+    if (Settings::values.disable_buffer_reorder || Settings::IsCurrentProgramSwitch2() || IsDiablo2ResurrectedProgram()) {
         return false;
     }
-    const bool can_use_upload_cmdbuf =
-        std::ranges::all_of(copies, [&](const VideoCommon::BufferCopy& copy) {
-            return !buffer.IsRegionUsed(copy.dst_offset, copy.size);
-        });
-    return can_use_upload_cmdbuf;
+    bool reorder = std::ranges::all_of(copies, [&](const VideoCommon::BufferCopy& copy) {
+        return !buffer.IsRegionUsed(copy.dst_offset, copy.size);
+    });
+    if (!reorder) {
+        reorder = scheduler.IsFree(buffer.LastUsageTick());
+    }
+    for (const VideoCommon::BufferCopy& copy : copies) {
+        buffer.MarkUsage(copy.dst_offset, copy.size);
+    }
+    return reorder;
 }
 
 void BufferCacheRuntime::CopyBuffer(VkBuffer dst_buffer, VkBuffer src_buffer,

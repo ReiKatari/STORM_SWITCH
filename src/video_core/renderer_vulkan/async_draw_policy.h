@@ -25,7 +25,7 @@ constexpr bool CanDiscardPendingDraw(bool native, bool depth_enabled, u32 index_
     if (native) {
         return discard_native && depth_enabled;
     }
-    return depth_enabled || (index_count > 6 && vertex_count > 6);
+    return depth_enabled || (index_count > 6 || vertex_count > 6);
 }
 
 /// Whether a draw writes color, and only into render targets first written in an earlier frame,

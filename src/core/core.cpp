@@ -522,14 +522,17 @@ struct System::Impl {
             Settings::values.eco_thermal_mode.SetGlobal(false);
             Settings::values.eco_thermal_mode.SetValue(false);
 #endif
-            if (Settings::values.resolution_setup.UsingGlobal() &&
+#ifdef __ANDROID__
+            if (Common::GetMemInfo().TotalPhysicalMemory < (10ULL * 1024ULL * 1024ULL * 1024ULL) &&
+                Settings::values.resolution_setup.UsingGlobal() &&
                 Settings::values.resolution_setup.GetValue() > Settings::ResolutionSetup::Res1X) {
                 Settings::values.resolution_setup.SetGlobal(false);
                 Settings::values.resolution_setup.SetValue(Settings::ResolutionSetup::Res1X);
                 Settings::UpdateRescalingInfo();
-                LOG_INFO(Core, "Switch 2 program ({:016X}): keeping native 1X internal resolution instead of global scaling",
+                LOG_INFO(Core, "Switch 2 program ({:016X}): keeping 1X scaling on <10 GiB Android host",
                          params.program_id);
             }
+#endif
             Settings::values.early_release_fences.SetGlobal(false);
             Settings::values.early_release_fences.SetValue(false);
             Settings::values.enable_frame_skipping.SetGlobal(false);
@@ -866,6 +869,7 @@ struct System::Impl {
 
         // Reset all glue registrations
         arp_manager.ResetAll();
+        Settings::SetCurrentProgramID(0);
         SetShuttingDown(false);
 
         LOG_DEBUG(Core, "ShutdownMainProcess: DONE");

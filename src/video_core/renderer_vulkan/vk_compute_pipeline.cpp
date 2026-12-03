@@ -117,7 +117,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                          exception.what());
             std::scoped_lock lock{build_mutex};
             is_built = true;
-            build_condvar.notify_one();
+            build_condvar.notify_all();
             if (shader_notify) {
                 shader_notify->MarkShaderComplete();
             }
@@ -136,7 +136,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
         }
         std::scoped_lock lock{build_mutex};
         is_built = true;
-        build_condvar.notify_one();
+        build_condvar.notify_all();
         if (shader_notify) {
             shader_notify->MarkShaderComplete();
         }
@@ -150,9 +150,10 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
     }
 }
 
-bool ComputePipeline::Configure(Tegra::Engines::KeplerCompute& kepler_compute,
-                                Tegra::MemoryManager& gpu_memory, Scheduler& scheduler,
-                                BufferCache& buffer_cache, TextureCache& texture_cache) {
+ComputePipeline::ConfigureResult ComputePipeline::Configure(
+    Tegra::Engines::KeplerCompute& kepler_compute, Tegra::MemoryManager& gpu_memory,
+    Scheduler& scheduler, BufferCache& buffer_cache, TextureCache& texture_cache,
+    PipelineCache& pipelines) {
     guest_descriptor_queue.Acquire(scheduler, num_descriptor_entries, uses_descriptor_buffer);
 
     buffer_cache.SetComputeUniformBufferState(info.constant_buffer_mask, &uniform_buffer_sizes);
@@ -161,7 +162,7 @@ bool ComputePipeline::Configure(Tegra::Engines::KeplerCompute& kepler_compute,
     for (const auto& desc : info.storage_buffers_descriptors) {
         ASSERT(desc.count == 1);
         buffer_cache.BindComputeStorageBuffer(ssbo_index, desc.cbuf_index, desc.cbuf_offset,
-                                              desc.is_written);
+                                              desc.is_written, desc.indirect_offset);
         ++ssbo_index;
     }
 
@@ -263,6 +264,45 @@ bool ComputePipeline::Configure(Tegra::Engines::KeplerCompute& kepler_compute,
     std::ranges::for_each(info.texture_buffer_descriptors, add_buffer);
     std::ranges::for_each(info.image_buffer_descriptors, add_buffer);
 
+    if (kepler_compute.IsNativeMode() && !IsBuilt()) {
+        bool outputs_hold_gpu_data = !info.stores_global_memory &&
+                                     buffer_cache.ComputeWritesHoldGpuData();
+        bool has_written_output = false;
+        for (const auto& desc : info.storage_buffers_descriptors) {
+            if (desc.is_written) {
+                has_written_output = true;
+                break;
+            }
+        }
+        if (!has_written_output) {
+            for (const auto& desc : info.image_buffer_descriptors) {
+                if (desc.is_written) {
+                    has_written_output = true;
+                    break;
+                }
+            }
+        }
+        const size_t img_view_base =
+            Shader::NumDescriptors(info.texture_buffer_descriptors) +
+            Shader::NumDescriptors(info.image_buffer_descriptors) +
+            Shader::NumDescriptors(info.texture_descriptors);
+        size_t img_offset = 0;
+        for (const auto& desc : info.image_descriptors) {
+            if (desc.is_written) {
+                has_written_output = true;
+                for (u32 i = 0; i < desc.count; ++i) {
+                    outputs_hold_gpu_data &=
+                        texture_cache.StorageViewHoldsShaderWrites(views[img_view_base + img_offset + i].id);
+                }
+            }
+            img_offset += desc.count;
+        }
+        outputs_hold_gpu_data &= has_written_output;
+        if (pipelines.SkipUnbuiltDispatch(*this, outputs_hold_gpu_data)) {
+            return ConfigureResult::Skipped;
+        }
+    }
+
     buffer_cache.UpdateComputeBuffers();
     buffer_cache.BindHostComputeBuffers();
     if (buffer_cache.any_buffer_uploaded) {
@@ -298,7 +338,7 @@ bool ComputePipeline::Configure(Tegra::Engines::KeplerCompute& kepler_compute,
             descriptor_buffer_ring.Allocate(scheduler, descriptor_buffer_layout.size)};
         if (!alloc.host) {
             LOG_DEBUG(Render_Vulkan, "Failed to reserve descriptor memory, skipping dispatch");
-            return false;
+            return ConfigureResult::Failed;
         }
         WriteDescriptorBuffer(device, descriptor_buffer_layout, descriptor_data, alloc.host);
         descriptor_buffer_offset = alloc.offset;
@@ -344,7 +384,7 @@ bool ComputePipeline::Configure(Tegra::Engines::KeplerCompute& kepler_compute,
                                       descriptor_set, nullptr);
         }
     });
-    return true;
+    return ConfigureResult::Ready;
 }
 
 } // namespace Vulkan

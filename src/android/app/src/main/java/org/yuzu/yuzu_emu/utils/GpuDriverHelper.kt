@@ -578,7 +578,11 @@ object GpuDriverHelper {
         "0100916014D8C000" to listOf("nolrz"), // Diablo II: Resurrected (EU)
         "0100A83022A22000" to listOf("nolrz"), // Absolum (nolrz fixes Gen8 coarse LRZ cutouts; GMEM preserved)
         "010067300059A000" to listOf("nolrz", "noubwc"), // Mario + Rabbids: Kingdom Battle
-        "010067300B762000" to listOf("nolrz", "noubwc")  // Mario + Rabbids: Kingdom Battle (EU)
+        "010067300B762000" to listOf("nolrz", "noubwc"), // Mario + Rabbids: Kingdom Battle (EU)
+        "0100317013770000" to listOf("nolrz", "noubwc"), // Mario + Rabbids: Sparks of Hope (US/WW)
+        "010032C00AC58000" to listOf("nolrz", "noubwc"), // Mario + Rabbids: Sparks of Hope (EU)
+        "01005CA00F966000" to listOf("nolrz", "noubwc"), // Mario + Rabbids: Sparks of Hope (JP)
+        "010068D01440C000" to listOf("nolrz", "noubwc")  // Mario + Rabbids: Sparks of Hope (KR/HK)
     )
 
     private fun resolvePerTidTurnipHints(programIdHex: String, isStorm8: Boolean): List<String> {
@@ -1277,7 +1281,7 @@ object GpuDriverHelper {
                         conn.connectTimeout = 8000
                         conn.readTimeout = 25000
                         conn.instanceFollowRedirects = true
-                        conn.setRequestProperty("User-Agent", "STORM_SWITCH/18.6.0")
+                        conn.setRequestProperty("User-Agent", "STORM_SWITCH/18.7.0")
                         if (conn.responseCode in 200..299) {
                             conn.inputStream.use { inp ->
                                 tmpFile.outputStream().use { out -> inp.copyTo(out) }

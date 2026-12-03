@@ -141,7 +141,12 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
                 if (!native) throw;
                 {
                     std::scoped_lock lock{lookup_mutex};
-                    failed_native_shaders.insert(*cpu_shader_addr);
+                    if (failed_native_shaders.insert(*cpu_shader_addr).second) {
+                        const u64 page = (*cpu_shader_addr) >> YUZU_PAGEBITS;
+                        if (++failed_native_page_refs[page] == 1) {
+                            device_memory.UpdatePagesCachedCount(page << YUZU_PAGEBITS, YUZU_PAGESIZE, 1);
+                        }
+                    }
                     has_failed_native_shaders.store(true, std::memory_order_relaxed);
                 }
                 last_shaders_valid = false;
@@ -199,6 +204,7 @@ const ShaderInfo* ShaderCache::ComputeShader() {
         if (known_key != 0) {
             if (VideoCommon::FireEmblemUpscale::IsPrepass(current_program_id, known_key)) {
                 kepler_compute->CaptureFireEmblemJitter();
+                kepler_compute->RememberDlssMotionVectors();
             } else if (VideoCommon::FireEmblemUpscale::UseSpatialStandIn(current_program_id, known_key,
                                                                         fe_option)) {
                 if (kepler_compute->TryFireEmblemSpatialUpscale()) {
@@ -222,6 +228,7 @@ const ShaderInfo* ShaderCache::ComputeShader() {
         captured_key = key;
         if (VideoCommon::FireEmblemUpscale::IsPrepass(current_program_id, key)) {
             kepler_compute->CaptureFireEmblemJitter();
+            kepler_compute->RememberDlssMotionVectors();
             return false;
         }
         if (VideoCommon::FireEmblemUpscale::UseSpatialStandIn(current_program_id, key, fe_option)) {
@@ -254,7 +261,12 @@ const ShaderInfo* ShaderCache::ComputeShader() {
             }
             if (!VideoCommon::FireEmblemUpscale::UseSpatialStandIn(current_program_id, captured_key,
                                                                    fe_option)) {
-                failed_native_shaders.insert(*cpu_shader_addr);
+                if (failed_native_shaders.insert(*cpu_shader_addr).second) {
+                    const u64 page = (*cpu_shader_addr) >> YUZU_PAGEBITS;
+                    if (++failed_native_page_refs[page] == 1) {
+                        device_memory.UpdatePagesCachedCount(page << YUZU_PAGEBITS, YUZU_PAGESIZE, 1);
+                    }
+                }
                 has_failed_native_shaders.store(true, std::memory_order_relaxed);
             }
         }
@@ -320,6 +332,13 @@ void ShaderCache::InvalidatePagesInRegion(VAddr addr, size_t size) {
         std::scoped_lock lock{lookup_mutex};
         for (auto it = failed_native_shaders.begin(); it != failed_native_shaders.end();) {
             if (*it >= addr && *it < addr_end) {
+                const u64 page = (*it) >> YUZU_PAGEBITS;
+                if (auto pit = failed_native_page_refs.find(page); pit != failed_native_page_refs.end()) {
+                    if (--pit->second == 0) {
+                        failed_native_page_refs.erase(pit);
+                        device_memory.UpdatePagesCachedCount(page << YUZU_PAGEBITS, YUZU_PAGESIZE, -1);
+                    }
+                }
                 it = failed_native_shaders.erase(it);
             } else {
                 ++it;

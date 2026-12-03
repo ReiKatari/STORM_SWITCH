@@ -16,7 +16,7 @@
 #include "common/common_types.h"
 #include "common/literals.h"
 #include "common/logging.h"
-#include "video_core/renderer_vulkan/storm_hft_staging_ring.h"
+#include "common/settings.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_staging_buffer_pool.h"
 #include "video_core/vulkan_common/vulkan_device.h"
@@ -108,7 +108,7 @@ StagingBufferRef StagingBufferPool::Request(size_t size, MemoryUsage usage, bool
     if (size == 0) {
         return StagingBufferRef{};
     }
-    if (!deferred && usage == MemoryUsage::Upload && size <= stream_ring.RegionSize()) {
+    if (!deferred && usage == MemoryUsage::Upload && size <= stream_ring.MaxRequestSize()) {
         return GetStreamBuffer(size);
     }
     return GetStagingBuffer(size, usage, deferred);
@@ -133,11 +133,18 @@ void StagingBufferPool::TickFrame() {
     ReleaseCache(MemoryUsage::Upload);
     ReleaseCache(MemoryUsage::Download);
 
-    // Reclaim large (> 4 MiB) completed host staging buffers every frame instead of waiting
-    // 32 frames, preventing burst uploads from pinning gigabytes of RAM.
-    for (size_t i = 23; i < NUM_LEVELS; ++i) {
-        ReleaseLevel(upload_cache, i, true, false);
-        ReleaseLevel(download_cache, i, true, false);
+    // Reclaim large completed host staging buffers on Switch 2 bursts so Switch 1 keeps
+    // 4-32 MiB upload buffers warm across frames without per-frame VMA alloc/free thrashing.
+    if (Settings::IsCurrentProgramSwitch2()) {
+#ifdef __ANDROID__
+        constexpr size_t reclaim_start_level = 23;
+#else
+        constexpr size_t reclaim_start_level = 25;
+#endif
+        for (size_t i = reclaim_start_level; i < NUM_LEVELS; ++i) {
+            ReleaseLevel(upload_cache, i, true, false);
+            ReleaseLevel(download_cache, i, true, false);
+        }
     }
 
     // Trim idle buffers periodically across all levels to prevent unbounded growth

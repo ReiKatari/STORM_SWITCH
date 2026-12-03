@@ -75,4 +75,64 @@ auto BreadthFirstSearch(Value value, Pred&& pred, Resolve&& resolve = {})
     return std::nullopt;
 }
 
+template <typename Pred, typename Resolve = std::identity>
+auto BreadthFirstSearchPruned(Value value, Pred&& pred,
+                              std::unordered_set<const Inst*>& exhausted,
+                              Resolve&& resolve = {})
+    -> std::invoke_result_t<Pred, const Inst*> {
+    value = resolve(value);
+    if (value.IsImmediate()) {
+        return std::nullopt;
+    }
+    const Inst* const root{value.InstRecursive()};
+    if (exhausted.contains(root)) {
+        return std::nullopt;
+    }
+    boost::container::small_vector<const Inst*, 2> visited;
+    std::unordered_set<const Inst*> visited_set;
+    const auto first_visit = [&](const Inst* inst) {
+        if (exhausted.contains(inst)) {
+            return false;
+        }
+        if (!visited_set.empty()) {
+            return visited_set.insert(inst).second;
+        }
+        if (std::ranges::find(visited, inst) != visited.end()) {
+            return false;
+        }
+        visited.push_back(inst);
+        if (visited.size() > 64) {
+            visited_set.insert(visited.begin(), visited.end());
+        }
+        return true;
+    };
+    std::queue<const Inst*> queue;
+    first_visit(root);
+    queue.push(root);
+
+    while (!queue.empty()) {
+        const Inst* const inst{queue.front()};
+        queue.pop();
+        if (const std::optional result = pred(inst)) {
+            return result;
+        }
+        for (size_t arg = inst->NumArgs(); arg--;) {
+            const Value arg_value{resolve(inst->Arg(arg))};
+            if (arg_value.IsImmediate()) {
+                continue;
+            }
+            const Inst* const arg_inst{arg_value.InstRecursive()};
+            if (first_visit(arg_inst)) {
+                queue.push(arg_inst);
+            }
+        }
+    }
+    if (!visited_set.empty()) {
+        exhausted.insert(visited_set.begin(), visited_set.end());
+    } else {
+        exhausted.insert(visited.begin(), visited.end());
+    }
+    return std::nullopt;
+}
+
 } // namespace Shader::IR

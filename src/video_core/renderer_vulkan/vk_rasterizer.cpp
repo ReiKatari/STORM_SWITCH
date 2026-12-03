@@ -735,7 +735,7 @@ void RasterizerVulkan::Clear(u32 layer_count) {
     }
 
     std::scoped_lock lock{texture_cache.mutex};
-    texture_cache.UpdateRenderTargets(true);
+    texture_cache.UpdateRenderTargets(true, layer_count);
     const Framebuffer* const framebuffer = texture_cache.GetFramebuffer();
     if (!framebuffer) {
         return;
@@ -951,9 +951,14 @@ void RasterizerVulkan::DispatchCompute() {
             buffer_cache.Nx2CollectListCopies(false);
         }
     };
-    if (!pipeline->Configure(*kepler_compute, *gpu_memory, scheduler, buffer_cache,
-                             texture_cache)) {
+    switch (pipeline->Configure(*kepler_compute, *gpu_memory, scheduler, buffer_cache,
+                                texture_cache, pipeline_cache)) {
+    case ComputePipeline::ConfigureResult::Ready:
+        break;
+    case ComputePipeline::ConfigureResult::Failed:
         if (kepler_compute->IsNativeMode()) throw Shader::RuntimeError("Native compute resources unavailable");
+        return;
+    case ComputePipeline::ConfigureResult::Skipped:
         return;
     }
 
@@ -1955,9 +1960,13 @@ void RasterizerVulkan::UpdateDepthBias(Tegra::Engines::Maxwell3D::Regs& regs) {
         return false;
     })();
 
+    float factor = regs.slope_scale_depth_bias;
+    if (texture_cache.IsRescaling()) {
+        factor *= Settings::values.resolution_info.up_factor;
+    }
     const bool exact = device.HasExactDepthBiasControl();
     scheduler.Record([constant = units, clamp = regs.depth_bias_clamp,
-                      factor = regs.slope_scale_depth_bias, force_unorm, exact](vk::CommandBuffer cmdbuf) {
+                      factor, force_unorm, exact](vk::CommandBuffer cmdbuf) {
         if (force_unorm) {
             VkDepthBiasRepresentationInfoEXT representation_info{
                 .sType = VK_STRUCTURE_TYPE_DEPTH_BIAS_REPRESENTATION_INFO_EXT,

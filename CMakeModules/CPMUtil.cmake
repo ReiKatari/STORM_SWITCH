@@ -245,6 +245,10 @@ endmacro()
 
 # Apply patches to a directory.
 function(apply_patches patches dir)
+    if (NOT patches)
+        return()
+    endif()
+
     cpm_find_program(PATCH_EXE patch)
     if (NOT PATCH_EXE)
         fatal("Could not find patch executable")
@@ -1052,8 +1056,9 @@ function(AddCIPackage)
 
         # download sha512sum file
         # TODO: CI pkgs
+        set(_ci_tag "v${ARTIFACT_VERSION}")
         set(sha512sum_url
-            "https://${ARTIFACT_GIT_HOST}/${ARTIFACT_REPO}/releases/download/v${ARTIFACT_VERSION}/${ARTIFACT}.sha512sum")
+            "https://${ARTIFACT_GIT_HOST}/${ARTIFACT_REPO}/releases/download/${_ci_tag}/${ARTIFACT}.sha512sum")
         set(sha512sum_file
             "${CMAKE_CURRENT_BINARY_DIR}/.cpmutil_${ARTIFACT}_sha512sum")
 
@@ -1068,8 +1073,18 @@ function(AddCIPackage)
             list(GET sha512sum_status 0 sha512sum_error)
 
             if(sha512sum_error)
+                set(_ci_tag "${ARTIFACT_VERSION}")
+                set(sha512sum_url_nov
+                    "https://${ARTIFACT_GIT_HOST}/${ARTIFACT_REPO}/releases/download/${_ci_tag}/${ARTIFACT}.sha512sum")
+                file(DOWNLOAD "${sha512sum_url_nov}" "${sha512sum_file}"
+                    STATUS sha512sum_status)
+                list(GET sha512sum_status 0 sha512sum_error)
+            endif()
+
+            if(sha512sum_error)
+                set(_ci_tag "v${ARTIFACT_VERSION}")
                 message(WARNING "[CPMUtil] Failed to download sha512sum "
-                    "for ${ARTIFACT_NAME} from ${sha512sum_url}")
+                    "for ${ARTIFACT_NAME} from ${sha512sum_url} or ${sha512sum_url_nov}")
             else()
                 file(READ "${sha512sum_file}" sha512sum_hash)
                 string(STRIP "${sha512sum_hash}" sha512sum_hash)
@@ -1086,7 +1101,7 @@ function(AddCIPackage)
         AddPackage(
             NAME ${ARTIFACT_PACKAGE}
             REPO ${ARTIFACT_REPO}
-            VERSION "v${ARTIFACT_VERSION}"
+            VERSION "${_ci_tag}"
             ARTIFACT ${ARTIFACT}
             CUSTOM_KEY "${ARTIFACT_VERSION}-${pkgname}"
             ${_pkg_hash_arg}

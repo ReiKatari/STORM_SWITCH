@@ -1067,6 +1067,36 @@ void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
                     }
                 }
             }
+            if (ssbo.indirect_offset != ~0U) {
+                const auto holder{std::ranges::find_if(
+                    info.storage_buffers_descriptors, [&ssbo](const auto& desc) {
+                        return desc.cbuf_index == ssbo.cbuf_index &&
+                               desc.cbuf_offset == ssbo.cbuf_offset &&
+                               desc.indirect_offset == ~0U;
+                    })};
+                if (holder == info.storage_buffers_descriptors.end()) {
+                    continue;
+                }
+                const size_t holder_index{static_cast<size_t>(
+                    std::distance(info.storage_buffers_descriptors.begin(), holder))};
+                const Id holder_low{OpCompositeExtract(U32[1], addr_u32x2, 0U)};
+                const Id byte{OpIAdd(
+                    U32[1],
+                    OpBitwiseAnd(U32[1], holder_low,
+                                 Const(static_cast<u32>(profile.min_ssbo_alignment - 1))),
+                    Const(ssbo.indirect_offset))};
+                const Id word_index{OpShiftRightLogical(U32[1], byte, Const(2U))};
+                const Id storage{ssbos[holder_index].U32};
+                const auto load_word{[&](Id word) {
+                    return OpLoad(U32[1],
+                                  OpAccessChain(storage_types.U32.element, storage, zero, word));
+                }};
+                addr_u32x2 = OpCompositeConstruct(
+                    U32[2], load_word(word_index),
+                    load_word(OpIAdd(U32[1], word_index, Const(1U))));
+                size_u32 = Id{};
+                size_hi_u32 = Id{};
+            }
             const u64 ssbo_align_mask{~(profile.min_ssbo_alignment - 1U)};
             const Id unaligned_addr{OpBitcast(U64, addr_u32x2)};
             const Id ssbo_addr{OpBitwiseAnd(U64, unaligned_addr, Constant(U64, ssbo_align_mask))};
@@ -1945,6 +1975,10 @@ void EmitContext::DefineMesh(const IR::Program& program) {
         : primitive_vertices == 2 ? spv::BuiltIn::PrimitiveLineIndicesEXT
                                   : spv::BuiltIn::PrimitiveTriangleIndicesEXT,
         spv::StorageClass::Output);
+    mesh_cull_primitive =
+        DefineVariable(*this, TypeArray(U1, primitive_count), spv::BuiltIn::CullPrimitiveEXT,
+                       spv::StorageClass::Output);
+    Decorate(mesh_cull_primitive, spv::Decoration::PerPrimitiveEXT);
     std::array<Id, IR::NUM_GENERICS> generics[2]{};
     Id& point_size{mesh_point_size};
     Id primitive_layer{}, primitive_viewport{}, primitive_id_output{};

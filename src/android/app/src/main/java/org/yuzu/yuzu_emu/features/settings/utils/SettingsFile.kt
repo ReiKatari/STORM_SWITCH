@@ -258,7 +258,7 @@ object SettingsFile {
 
     fun sanitizePoisonedConfigs(context: Context = YuzuApplication.appContext) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val PREF_SANITIZED_KEY = "storm_config_sanitized_18_0_9"
+        val PREF_SANITIZED_KEY = "storm_config_sanitized_18_7_0"
         if (prefs.getBoolean(PREF_SANITIZED_KEY, false)) {
             return
         }
@@ -275,46 +275,111 @@ object SettingsFile {
             for (cfgDir in configDirs) {
                 if (!cfgDir.exists() || !cfgDir.isDirectory) continue
 
-                // 1. Global config.ini
+                // 1. Global config.ini: heal previously poisoned Safe/Immediate/High/EDS0/SyncCore/current_program_id values
                 val globalConfigFile = File(cfgDir, FILE_NAME_CONFIG)
                 if (globalConfigFile.exists() && globalConfigFile.isFile) {
                     try {
                         val lines = globalConfigFile.readLines(Charsets.UTF_8)
                         val newLines = mutableListOf<String>()
                         var modified = false
-                        var hasDynaState = false
-                        var hasDynaDefault = false
-                        var hasSyncMem = false
-                        var hasSyncMemDefault = false
 
                         for (line in lines) {
                             val trimmed = line.trim()
-                            if (trimmed.startsWith("dyna_state", ignoreCase = true) && !trimmed.startsWith("dyna_state\\default", ignoreCase = true)) {
-                                hasDynaState = true
+                            if (trimmed.startsWith("current_program_id", ignoreCase = true)) {
+                                modified = true
+                                continue
+                            } else if (trimmed.startsWith("dyna_state=", ignoreCase = true)) {
                                 val parts = trimmed.split("=", limit = 2)
-                                if (parts.size == 2 && parts[1].trim() != "0") {
-                                    newLines.add("dyna_state=0")
+                                if (parts.size == 2 && parts[1].trim() == "0") {
+                                    newLines.add("dyna_state=1")
                                     modified = true
                                     continue
                                 }
-                            } else if (trimmed.startsWith("dyna_state\\default", ignoreCase = true)) {
-                                hasDynaDefault = true
+                            } else if (trimmed.startsWith("dyna_state\\default=", ignoreCase = true)) {
                                 val parts = trimmed.split("=", limit = 2)
                                 if (parts.size == 2 && parts[1].trim().equals("false", ignoreCase = true)) {
                                     newLines.add("dyna_state\\default=true")
                                     modified = true
                                     continue
                                 }
-                            } else if (trimmed.startsWith("sync_memory_operations", ignoreCase = true) && !trimmed.startsWith("sync_memory_operations\\default", ignoreCase = true)) {
-                                hasSyncMem = true
+                            } else if (trimmed.startsWith("dma_accuracy=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim() == "3") {
+                                    newLines.add("dma_accuracy=1")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("dma_accuracy\\default=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim().equals("false", ignoreCase = true)) {
+                                    newLines.add("dma_accuracy\\default=true")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("gpu_fence_behavior=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim() == "1") {
+                                    newLines.add("gpu_fence_behavior=0")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("gpu_fence_behavior\\default=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim().equals("false", ignoreCase = true)) {
+                                    newLines.add("gpu_fence_behavior\\default=true")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("gpu_accuracy=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim() == "2") {
+                                    newLines.add("gpu_accuracy=1")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("gpu_accuracy\\default=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim().equals("false", ignoreCase = true)) {
+                                    newLines.add("gpu_accuracy\\default=true")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("use_reactive_flushing=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim().equals("true", ignoreCase = true)) {
+                                    newLines.add("use_reactive_flushing=false")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("use_reactive_flushing\\default=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim().equals("false", ignoreCase = true)) {
+                                    newLines.add("use_reactive_flushing\\default=true")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("sync_core_speed=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim().equals("true", ignoreCase = true)) {
+                                    newLines.add("sync_core_speed=false")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("sync_core_speed\\default=", ignoreCase = true)) {
+                                val parts = trimmed.split("=", limit = 2)
+                                if (parts.size == 2 && parts[1].trim().equals("false", ignoreCase = true)) {
+                                    newLines.add("sync_core_speed\\default=true")
+                                    modified = true
+                                    continue
+                                }
+                            } else if (trimmed.startsWith("sync_memory_operations=", ignoreCase = true)) {
                                 val parts = trimmed.split("=", limit = 2)
                                 if (parts.size == 2 && parts[1].trim().equals("true", ignoreCase = true)) {
                                     newLines.add("sync_memory_operations=false")
                                     modified = true
                                     continue
                                 }
-                            } else if (trimmed.startsWith("sync_memory_operations\\default", ignoreCase = true)) {
-                                hasSyncMemDefault = true
+                            } else if (trimmed.startsWith("sync_memory_operations\\default=", ignoreCase = true)) {
                                 val parts = trimmed.split("=", limit = 2)
                                 if (parts.size == 2 && parts[1].trim().equals("false", ignoreCase = true)) {
                                     newLines.add("sync_memory_operations\\default=true")
@@ -325,27 +390,9 @@ object SettingsFile {
                             newLines.add(line)
                         }
 
-                        if (!hasDynaState) {
-                            newLines.add("dyna_state=0")
-                            newLines.add("dyna_state\\default=true")
-                            modified = true
-                        } else if (!hasDynaDefault) {
-                            newLines.add("dyna_state\\default=true")
-                            modified = true
-                        }
-
-                        if (!hasSyncMem) {
-                            newLines.add("sync_memory_operations=false")
-                            newLines.add("sync_memory_operations\\default=true")
-                            modified = true
-                        } else if (!hasSyncMemDefault) {
-                            newLines.add("sync_memory_operations\\default=true")
-                            modified = true
-                        }
-
                         if (modified) {
-                            globalConfigFile.writeText(newLines.joinToString("\n"), Charsets.UTF_8)
-                            Log.info("[SettingsFile] Sanitized global config.ini for 18.0.2: dyna_state=0, sync_memory_operations=false (bloom preserved)")
+                            globalConfigFile.writeText(newLines.joinToString("\n") + "\n", Charsets.UTF_8)
+                            Log.info("[SettingsFile] Healed poisoned global config.ini for 18.7.0 (EDS1, Normal GPU/DMA, Default fence)")
                         }
                     } catch (e: Exception) {
                         Log.warning("[SettingsFile] Failed to sanitize global config: ${e.message}")
@@ -373,9 +420,19 @@ object SettingsFile {
                         if (isTargetGame) {
                             try {
                                 customFile.delete()
-                                Log.info("[SettingsFile] Deleted stale per-game config $nameLower for clean 17.9.4 regeneration")
+                                Log.info("[SettingsFile] Deleted stale per-game config $nameLower for clean 18.7.0 regeneration")
                             } catch (e: Exception) {
                                 Log.warning("[SettingsFile] Failed to sanitize target game profile $nameLower: ${e.message}")
+                            }
+                        } else if (nameLower.contains("01008f1008da6000") || nameLower.contains("01008f1008da6800")) {
+                            try {
+                                val ddText = customFile.readText(Charsets.UTF_8)
+                                if (Regex("(?m)^\\s*gpu_accuracy\\s*=\\s*2\\s*$").containsMatchIn(ddText)) {
+                                    customFile.delete()
+                                    Log.info("[SettingsFile] Deleted stale Darkest Dungeon per-game config $nameLower with gpu_accuracy=2 for clean regeneration")
+                                }
+                            } catch (e: Exception) {
+                                Log.warning("[SettingsFile] Failed to check Darkest Dungeon config $nameLower: ${e.message}")
                             }
                         }
                     }
@@ -392,13 +449,13 @@ object SettingsFile {
                     }
                 }
             } catch (e: Throwable) {
-                Log.warning("[SettingsFile] Cache/drirc cleanup during 18_0_3 migration failed: ${e.message}")
+                Log.warning("[SettingsFile] Cache/drirc cleanup during 18_7_0 migration failed: ${e.message}")
             }
 
             prefs.edit().putBoolean(PREF_SANITIZED_KEY, true).apply()
-            Log.info("[SettingsFile] Successfully completed storm_config_sanitized_18_0_3 migration")
+            Log.info("[SettingsFile] Successfully completed storm_config_sanitized_18_7_0 migration")
         } catch (e: Exception) {
-            Log.warning("[SettingsFile] Migration storm_config_sanitized_18_0_3 failed: ${e.message}")
+            Log.warning("[SettingsFile] Migration storm_config_sanitized_18_7_0 failed: ${e.message}")
         }
     }
 

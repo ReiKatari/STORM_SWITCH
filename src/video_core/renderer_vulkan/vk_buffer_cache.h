@@ -7,6 +7,7 @@
 #pragma once
 
 #include <limits>
+#include <optional>
 
 #include "video_core/buffer_cache/buffer_cache_base.h"
 #include "video_core/buffer_cache/memory_tracker_base.h"
@@ -32,6 +33,13 @@ class Buffer : public VideoCommon::BufferBase {
 public:
     explicit Buffer(BufferCacheRuntime&, VideoCommon::NullBufferParams null_params);
     explicit Buffer(BufferCacheRuntime& runtime, VAddr cpu_addr_, u64 size_bytes_);
+    ~Buffer();
+
+    Buffer(const Buffer&) = delete;
+    Buffer& operator=(const Buffer&) = delete;
+
+    Buffer(Buffer&&) = default;
+    Buffer& operator=(Buffer&&) = default;
 
     [[nodiscard]] VkBufferView View(u32 offset, u32 size, VideoCore::Surface::PixelFormat format);
 
@@ -124,7 +132,7 @@ public:
 
     [[nodiscard]] StagingBufferRef DownloadStagingBuffer(size_t size, bool deferred = false);
 
-    bool CanReorderUpload(const Buffer& buffer, std::span<const VideoCommon::BufferCopy> copies);
+    bool CanReorderUpload(Buffer& buffer, std::span<const VideoCommon::BufferCopy> copies);
 
     void FreeDeferredStagingBuffer(StagingBufferRef& ref);
 
@@ -209,7 +217,7 @@ public:
             const VkFormat vk_format = address == 0 ? VK_FORMAT_UNDEFINED : TexelBufferFormat(format);
             guest_descriptor_queue.AddTexelBuffer(VK_NULL_HANDLE, address, offset, size, vk_format);
         } else {
-            guest_descriptor_queue.AddTexelBuffer(buffer.View(offset, size, format));
+            guest_descriptor_queue.AddTexelBuffer(TexelBufferView(buffer, offset, size, format));
         }
     }
 
@@ -233,6 +241,18 @@ private:
     }
 
     VkFormat TexelBufferFormat(VideoCore::Surface::PixelFormat format) const;
+    VkBufferView TexelBufferView(Buffer& buffer, u32 offset, u32 size,
+                                 VideoCore::Surface::PixelFormat format);
+
+    struct AlignedTexelBounce {
+        u64 tick{};
+        u64 capacity{};
+        vk::Buffer buffer;
+        std::optional<VideoCore::Surface::PixelFormat> format;
+        u32 view_size{};
+        vk::BufferView view;
+    };
+    std::vector<AlignedTexelBounce> aligned_texel_bounces;
 
     void ReserveNullBuffer();
     vk::Buffer CreateNullBuffer();

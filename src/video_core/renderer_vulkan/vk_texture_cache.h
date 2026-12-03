@@ -75,6 +75,8 @@ public:
 
     bool CanReportMemoryUsage() const;
 
+    u32 GetMaxScaledExtent() const noexcept;
+
     [[nodiscard]] bool UseOpaqueAstcFormat() const;
 
     bool CanDownloadMsaa(const VideoCommon::ImageInfo& info) const;

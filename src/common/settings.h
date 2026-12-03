@@ -1152,8 +1152,9 @@ struct Values {
                                                        true,
                                                        true};
 
-    // Current Program ID for runtime per-game quirks
-    Setting<u64> current_program_id{linkage, 0, "current_program_id", Category::Core};
+    // Current Program ID for runtime per-game quirks (not persisted to INI)
+    Setting<u64> current_program_id{linkage, 0, "current_program_id", Category::Core,
+                                    Specialization::Default, false, true};
 };
 
 extern Values values;

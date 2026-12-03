@@ -18,6 +18,7 @@
 #include "common/cityhash.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
+#include "common/settings.h"
 #include "common/thread_worker.h"
 #include "core/core.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
@@ -71,9 +72,9 @@ using VideoCommon::FileEnvironment;
 using VideoCommon::GenericEnvironment;
 using VideoCommon::GraphicsEnvironment;
 
-constexpr u32 CACHE_VERSION = 37;
-constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 512;
-constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 90;
+constexpr u32 CACHE_VERSION = 38;
+constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 128;
+constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 20;
 constexpr std::array<char, 8> VULKAN_CACHE_MAGIC_NUMBER{'y', 'u', 'z', 'u', 'v', 'k', 'c', 'h'};
 
 #pragma pack(push, 1)
@@ -574,7 +575,11 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
         .max_descriptor_set_storage_images = device.GetMaxDescriptorSetStorageImages(),
         .max_descriptor_set_input_attachements = device.GetMaxDescriptorSetInputAttachments(),
         .support_float64 = device.IsFloat64Supported(),
-        .support_float16 = device.IsFloat16Supported() && !device.IsMali(),
+        .support_float16 = device.IsFloat16Supported() && !device.IsMali() &&
+                           !(Settings::values.fix_bloom_effects.GetValue() &&
+                             (device.IsQualcomm() || device.IsTurnip() ||
+                              driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
+                              driver_id == VK_DRIVER_ID_MESA_TURNIP)),
         .support_int64 = device.IsShaderInt64Supported(),
         .needs_demote_reorder = driver_id == VK_DRIVER_ID_AMD_PROPRIETARY ||
                                 driver_id == VK_DRIVER_ID_AMD_OPEN_SOURCE ||
@@ -677,6 +682,9 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipeline() {
         graphics_key.state.attributes.fill({});
         graphics_key.state.binding_divisors.fill(0);
         graphics_key.state.vertex_strides.fill(0);
+    } else if ((graphics_key.unique_hashes[2] != 0 || graphics_key.unique_hashes[3] != 0) &&
+               graphics_key.state.topology.Value() != Maxwell::PrimitiveTopology::Patches) {
+        graphics_key.state.topology.Assign(Maxwell::PrimitiveTopology::Patches);
     }
     graphics_key.state.depth_range_scale = 0;
     graphics_key.state.depth_range_offset = 0;
@@ -723,6 +731,34 @@ ComputePipeline* PipelineCache::CurrentComputePipeline() {
         }
     }
     return raw_pipeline;
+}
+
+bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
+                                          bool outputs_hold_gpu_data) noexcept {
+    if (pipeline.IsBuilt()) {
+        return false;
+    }
+    if (!use_asynchronous_shaders || !outputs_hold_gpu_data || !has_presented_native_frame) {
+        return false;
+    }
+    if (native_wait_budget_us <= 0) {
+        return true;
+    }
+    const bool burst = shader_notify.InFlightCount() > 4;
+#ifdef __ANDROID__
+    const s64 slice_cap = burst ? 1000 : native_wait_budget_us;
+#else
+    const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
+#endif
+    s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
+    const s64 prev_step = step_budget;
+    const bool built = WaitWithinBudget(
+        step_budget, native_wait_used_us,
+        [&pipeline](std::chrono::microseconds timeout) {
+            return pipeline.WaitBuilt(timeout);
+        });
+    native_wait_budget_us -= (prev_step - step_budget);
+    return !built;
 }
 
 void PipelineCache::HandleLiveResolutionChange() {
@@ -820,7 +856,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         tag.write(reinterpret_cast<const char*>(&current_bloom_flag), sizeof(current_bloom_flag));
     }
     if ((title_id >> 52) == 0x040ULL) {
-        constexpr u32 CURRENT_NX2_CACHE_VER = 6;
+        constexpr u32 CURRENT_NX2_CACHE_VER = 9;
         const auto nx2_ver_file = base_dir / "nx2_cache.ver";
         u32 saved_nx2_ver{};
         if (std::ifstream nf{nx2_ver_file, std::ios::binary}) {
@@ -889,7 +925,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
             PipelineStatistics* stats = state ? state->statistics.get() : nullptr;
             auto pipeline{CreateComputePipeline(pools, key, env_, stats, false)};
             {
-                std::scoped_lock lock{cache_mutex};
+                std::scoped_lock lock{compute_cache_mutex};
                 if (pipeline) {
                     compute_cache.emplace(key, std::move(pipeline));
                 }
@@ -1025,7 +1061,7 @@ void PipelineCache::QueueVulkanPipelineCacheFlush() {
     const std::chrono::seconds interval{
         std::max<size_t>(VULKAN_CACHE_FLUSH_MIN_SECONDS, megabytes)};
     const bool count_threshold = (++pipelines_since_flush >= VULKAN_CACHE_FLUSH_PIPELINES);
-    const bool time_threshold = (pipelines_since_flush >= 32 && last_flush.time_since_epoch().count() != 0 && now - last_flush >= std::chrono::seconds(180));
+    const bool time_threshold = (pipelines_since_flush >= 16 && last_flush.time_since_epoch().count() != 0 && now - last_flush >= std::chrono::seconds(30));
     if (!count_threshold && !time_threshold) {
         return;
     }
@@ -1107,8 +1143,12 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
     }
     const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
     if (native) {
+        if (!has_presented_native_frame) {
+            return pipeline;
+        }
         if (pipeline->IsMeshPipeline() &&
-            !NativeMeshAllowsSkip(false, side_effects, regs.zpass_pixel_count_enable != 0)) {
+            !NativeMeshAllowsSkip(!device.IsExtMeshShaderSupported(), side_effects,
+                                  regs.zpass_pixel_count_enable != 0)) {
             return pipeline;
         }
         const auto writes_color = [&regs](u32 rt_index) {
@@ -1136,11 +1176,20 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         case NativeDrawAction::Skip:
             return nullptr;
         case NativeDrawAction::WaitTimed: {
+            const bool burst = shader_notify.InFlightCount() > 4;
+#ifdef __ANDROID__
+            const s64 slice_cap = burst ? 1000 : native_wait_budget_us;
+#else
+            const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
+#endif
+            s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
+            const s64 prev_step = step_budget;
             const bool built = WaitWithinBudget(
-                native_wait_budget_us, native_wait_used_us,
+                step_budget, native_wait_used_us,
                 [pipeline](std::chrono::microseconds timeout) {
                     return pipeline->WaitBuilt(timeout);
                 });
+            native_wait_budget_us -= (prev_step - step_budget);
             return built ? pipeline : nullptr;
         }
         }
@@ -1152,10 +1201,10 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
             return pipeline;
         }
     }
-    // If games are using a small index count, we can assume these are full screen quads.
+    // If games are using a small index count AND small vertex count, we can assume these are full screen quads.
     // Usually these shaders are only used once for building textures so we can assume they
     // can't be built async
-    if (draw_state.index_buffer.count <= 6 || draw_state.vertex_buffer.count <= 6) {
+    if (draw_state.index_buffer.count <= 6 && draw_state.vertex_buffer.count <= 6) {
         return pipeline;
     }
     // 2D UI & Font Atlas pass: do not skip draw calls when rendering into a 2D color target without depth

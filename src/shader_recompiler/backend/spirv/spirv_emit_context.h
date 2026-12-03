@@ -390,6 +390,7 @@ public:
     Id mesh_primitive_count{};
     Id mesh_shared_u32{};
     Id mesh_primitive_indices{};
+    Id mesh_cull_primitive{};
     Id mesh_point_size{};
     MeshInfo mesh_info{};
     u32 mesh_threads{};

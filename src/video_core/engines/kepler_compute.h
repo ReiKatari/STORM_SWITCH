@@ -58,6 +58,8 @@ public:
     /// Binds a rasterizer to this engine.
     void BindRasterizer(VideoCore::RasterizerInterface* rasterizer);
 
+    void RememberDlssMotionVectors();
+
     void SetNativeMacroMode(MacroEngine* shared_macro, std::span<u32> positions, NativeMacroContext* context = nullptr) {
         if (native_context != context) {
             native_compute_uploaded = false;
@@ -283,8 +285,13 @@ private:
         bool was_dirty;
     };
     std::vector<UploadInfo> uploads;
-    void RememberDlssMotionVectors();
     bool UpscaleInsteadOfNativeProgram(bool fire_emblem_only = false);
+    std::pair<std::vector<u32>, std::vector<u32>> NativeImageHandles(GPUVAddr program);
+    void RememberNativeUpscaleInput();
+
+    std::optional<Texture::TICEntry> native_upscale_input;
+    u32 network_skip_remaining{};
+    bool native_upscale_disabled{};
 
     std::optional<Texture::TICEntry> dlss_motion_vectors;
     GPUVAddr dlss_motion_color{};

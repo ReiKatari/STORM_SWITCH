@@ -62,4 +62,19 @@ inline std::optional<NativeUpscaleRegions> DecodeNativeUpscaleRegions(
         source_size, destination_size);
 }
 
+template <typename Image, typename ReadImage, typename IsUpscalePair>
+inline std::optional<u32> FindNativeUpscaleOutput(const std::optional<Image>& input,
+                                                  std::span<const u32> stores, ReadImage&& image,
+                                                  IsUpscalePair&& upscale_pair) {
+    if (!input) {
+        return std::nullopt;
+    }
+    for (const u32 store : stores) {
+        if (upscale_pair(input, image(store), false)) {
+            return store;
+        }
+    }
+    return std::nullopt;
+}
+
 } // namespace Tegra::Engines

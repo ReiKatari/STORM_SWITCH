@@ -57,7 +57,9 @@ inline bool IsPrepass(u64 program_id, u64 native_key) {
 
 inline bool UseSpatialStandIn(u64 program_id, u64 native_key, const char* option) {
     return IsFireEmblemProgram(program_id) && native_key == OutputProgramKey &&
-           (option == nullptr || std::string_view{option} == "1");
+           (option == nullptr || std::string_view{option} == "1" ||
+            std::string_view{option} == "fsr" || std::string_view{option} == "dlss" ||
+            std::string_view{option} == "spatial");
 }
 
 inline bool ValidPair(const Tegra::Texture::TICEntry& input,
