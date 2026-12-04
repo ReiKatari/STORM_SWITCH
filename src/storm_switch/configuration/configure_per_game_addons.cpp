@@ -148,6 +148,7 @@ void ConfigurePerGameAddons::ApplyConfiguration() {
     }
 
     // Preserve existing cheat entries in Settings::values.disabled_addons[title_id]
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     const auto& current_entries = Settings::values.disabled_addons[title_id];
     for (const auto& entry : current_entries) {
         if (entry.starts_with("__ENABLED__:")) {
@@ -235,6 +236,7 @@ void ConfigurePerGameAddons::InstallModFolder() {
         target_mod_dir);
 
     if (organized) {
+        std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
         auto& disabled = Settings::values.disabled_addons[title_id];
         disabled.erase(std::remove(disabled.begin(), disabled.end(), name.toStdString()), disabled.end());
         item_model->removeRows(0, item_model->rowCount());
@@ -285,6 +287,7 @@ void ConfigurePerGameAddons::InstallModZip() {
     std::filesystem::remove_all(std::filesystem::path(extracted.toStdString()), ec);
 
     if (organized) {
+        std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
         auto& disabled = Settings::values.disabled_addons[title_id];
         disabled.erase(std::remove(disabled.begin(), disabled.end(), name.toStdString()), disabled.end());
         item_model->removeRows(0, item_model->rowCount());
@@ -398,7 +401,7 @@ void ConfigurePerGameAddons::LoadConfiguration() {
     FileSys::VirtualFile update_raw;
     loader->ReadUpdateRaw(update_raw);
 
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
 
     update_items.clear();
     list_items.clear();

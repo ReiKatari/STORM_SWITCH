@@ -454,7 +454,10 @@ void Config::ReadDisabledAddOnValues() {
             out.push_back(ReadStringSetting(std::string("d"), std::string("")));
         }
         EndArray(); // d
-        Settings::values.disabled_addons.insert_or_assign(title_id, out);
+        {
+            std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
+            Settings::values.disabled_addons.insert_or_assign(title_id, out);
+        }
     }
     EndArray(); // Base disabled addons array - Has no base key
 
@@ -754,6 +757,7 @@ void Config::SaveDisabledAddOnValues() {
 
     int i = 0;
     BeginArray(std::string(""));
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     for (const auto& elem : Settings::values.disabled_addons) {
         SetArrayIndex(i);
         WriteIntegerSetting(std::string("title_id"), elem.first, std::make_optional(u64(0)));

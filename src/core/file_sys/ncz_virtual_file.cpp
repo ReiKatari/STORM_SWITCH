@@ -628,8 +628,13 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
         }
 
         if (is_solid_stream) {
-            if (disk_cache_file) {
-                std::size_t r = disk_cache_file->Read(data + bytes_read, copy_size, virtual_offset_in_nca);
+            std::shared_ptr<VfsFile> cached_file;
+            {
+                std::lock_guard<std::mutex> solid_lock(solid_mutex);
+                cached_file = disk_cache_file;
+            }
+            if (cached_file) {
+                std::size_t r = cached_file->Read(data + bytes_read, copy_size, virtual_offset_in_nca);
                 if (r < copy_size) {
                     std::memset(data + bytes_read + r, 0, copy_size - r);
                     r = copy_size;
@@ -643,8 +648,16 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
             // Fast in-memory prefix cache for Section 0 / ExeFS metadata reads (<= 64 MiB)
             if (virtual_offset_in_nca + copy_size <= SOLID_PREFIX_MAX_SIZE) {
                 if (EnsureSolidPrefixCached(virtual_offset_in_nca + copy_size)) {
-                    if (virtual_offset_in_nca + copy_size <= solid_prefix_cached_size) {
-                        std::memcpy(data + bytes_read, solid_prefix_buffer.data() + virtual_offset_in_nca, copy_size);
+                    bool copied_from_prefix = false;
+                    {
+                        std::lock_guard<std::mutex> solid_lock(solid_mutex);
+                        if (virtual_offset_in_nca + copy_size <= solid_prefix_cached_size &&
+                            virtual_offset_in_nca + copy_size <= solid_prefix_buffer.size()) {
+                            std::memcpy(data + bytes_read, solid_prefix_buffer.data() + virtual_offset_in_nca, copy_size);
+                            copied_from_prefix = true;
+                        }
+                    }
+                    if (copied_from_prefix) {
                         bytes_read += copy_size;
                         current_offset += copy_size;
                         remaining -= copy_size;

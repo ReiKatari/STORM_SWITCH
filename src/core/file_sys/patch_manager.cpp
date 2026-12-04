@@ -397,7 +397,7 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
     if (exefs == nullptr)
         return exefs;
 
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
 
     bool update_disabled = true;
     std::optional<u32> enabled_version;
@@ -677,7 +677,7 @@ std::vector<VirtualFile> PatchManager::CollectPatches(const std::vector<VirtualD
         }
     }
 
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
     const auto nso_build_id = fmt::format("{:0<64}", build_id);
 
     std::vector<VirtualFile> out;
@@ -909,7 +909,7 @@ Core::Memory::CheatList PatchManager::CreateCheatList(const BuildID& build_id_) 
         return {};
     }
 
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
 
     auto NormalizeCheatName = [](std::string_view s) -> std::string {
         while (!s.empty() && (s.front() == ' ' || s.front() == '\t' || s.front() == '[')) {
@@ -1140,7 +1140,7 @@ static void ApplyLayeredFS(VirtualFile& romfs, u64 title_id, ContentRecordType t
         return;
     }
 
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
     std::vector<VirtualDir> patch_dirs;
     if (load_dir != nullptr) {
         patch_dirs = load_dir->GetSubdirectories();
@@ -1320,7 +1320,7 @@ VirtualFile PatchManager::PatchRomFS(const NCA* base_nca, VirtualFile base_romfs
     // Game Updates (only apply to Program content)
     if (type == ContentRecordType::Program) {
         const auto update_tid = GetUpdateTitleID(title_id);
-        const auto& disabled = Settings::values.disabled_addons[title_id];
+        const auto disabled = Settings::GetDisabledAddons(title_id);
 
         bool update_disabled = true;
         std::optional<u32> enabled_version;
@@ -1475,7 +1475,7 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
     }
 
     std::vector<Patch> out;
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
 
     // Game Updates
     const auto update_tid = GetUpdateTitleID(title_id);

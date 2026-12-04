@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <mutex>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -1158,6 +1159,8 @@ struct Values {
 };
 
 extern Values values;
+extern std::mutex disabled_addons_mutex;
+std::vector<std::string> GetDisabledAddons(u64 title_id);
 
 constexpr u32 MIN_FRAME_GEN_MULTIPLIER = 2;
 constexpr u32 MAX_FRAME_GEN_MULTIPLIER = 4;

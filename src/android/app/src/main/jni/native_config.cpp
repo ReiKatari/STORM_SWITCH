@@ -465,6 +465,7 @@ void Java_org_yuzu_yuzu_1emu_utils_NativeConfig_addGameDir(JNIEnv* env, jobject 
 jobjectArray Java_org_yuzu_yuzu_1emu_utils_NativeConfig_getDisabledAddons(JNIEnv* env, jobject obj,
                                                                           jstring jprogramId) {
     auto program_id = EmulationSession::GetProgramId(env, jprogramId);
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     auto& disabledAddons = Settings::values.disabled_addons[program_id];
     jobjectArray jdisabledAddonsArray =
         env->NewObjectArray(disabledAddons.size(), Common::Android::GetStringClass(),
@@ -481,6 +482,7 @@ void Java_org_yuzu_yuzu_1emu_utils_NativeConfig_setDisabledAddons(JNIEnv* env, j
                                                                   jobjectArray jdisabledAddons) {
     auto program_id = EmulationSession::GetProgramId(env, jprogramId);
     std::vector<std::string> preserved_cheats;
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     for (const auto& entry : Settings::values.disabled_addons[program_id]) {
         if (entry.starts_with("__ENABLED__:") || entry.starts_with("__DISABLED__:")) {
             preserved_cheats.push_back(entry);

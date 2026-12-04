@@ -1195,6 +1195,7 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
         }
 
         // Enable the mod in settings if it was disabled
+        std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
         auto& disabled = Settings::values.disabled_addons[title_id];
         disabled.erase(std::remove(disabled.begin(), disabled.end(), clean_mod_name.toStdString()), disabled.end());
 
@@ -1242,7 +1243,7 @@ void ConfigureGameBananaMods::RefreshInstalledMods() {
     installed_tree->clear();
 
     const auto load_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) / fmt::format("{:016X}", title_id);
-    const auto& disabled_entries = Settings::values.disabled_addons[title_id];
+    const auto disabled_entries = Settings::GetDisabledAddons(title_id);
 
     int total_count = 0;
     int enabled_count = 0;
@@ -1328,6 +1329,7 @@ void ConfigureGameBananaMods::OnInstalledItemChanged(QTreeWidgetItem* item, int 
 
     const bool is_checked = (item->checkState(0) == Qt::Checked);
     const std::string mod_str = mod_name.toStdString();
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     auto& disabled_entries = Settings::values.disabled_addons[title_id];
 
     if (is_checked) {
@@ -1378,6 +1380,7 @@ void ConfigureGameBananaMods::OnDeleteSelectedInstalledMod() {
     std::error_code ec;
     std::filesystem::remove_all(mod_path, ec);
 
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     auto& disabled_entries = Settings::values.disabled_addons[title_id];
     std::erase(disabled_entries, mod_name.toStdString());
 

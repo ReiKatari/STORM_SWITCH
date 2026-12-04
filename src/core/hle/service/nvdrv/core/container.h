@@ -47,7 +47,7 @@ struct Session {
     Kernel::KProcess* process;
     Core::Asid asid;
     bool has_preallocated_area{};
-    std::unique_ptr<HeapMapper> mapper{};
+    std::shared_ptr<HeapMapper> mapper{};
     bool is_active{};
     s32 ref_count{};
 };

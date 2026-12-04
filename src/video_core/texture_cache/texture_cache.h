@@ -141,6 +141,18 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
 }
 
 template <class P>
+TextureCache<P>::~TextureCache() {
+    for (auto& decode : async_decodes) {
+        if (decode) {
+            decode->cancelled.store(true, std::memory_order_release);
+        }
+    }
+    texture_decode_worker.WaitForRequests();
+    async_decodes.clear();
+    async_decode_pending_bytes = 0;
+}
+
+template <class P>
 void TextureCache<P>::RunGarbageCollector() {
     const bool is_s2 = Settings::IsCurrentProgramSwitch2();
     if (is_s2) {
@@ -2251,7 +2263,16 @@ u64 TextureCache<P>::GetScaledImageSizeBytes(const ImageBase& image) {
 template <class P>
 void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
     if (False(image.flags & ImageFlagBits::Converted)) {
-        LOG_WARNING(HW_GPU, "Async decode called on unconverted image");
+        LOG_WARNING(HW_GPU, "Async decode called on unconverted image, falling back to synchronous upload");
+        const size_t fallback_size = MapSizeBytes(image);
+        auto staging = runtime.UploadStagingBuffer(fallback_size);
+        if (staging.mapped_span.size() < fallback_size) {
+            UploadLargeImage(image);
+        } else {
+            UploadImageContents(image, staging);
+            runtime.InsertUploadMemoryBarrier();
+        }
+        return;
     }
     if (True(image.flags & ImageFlagBits::IsDecoding)) {
         return;
@@ -2271,8 +2292,12 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
         // Bound async decode heap pressure on heavy Switch 2 bursts (e.g. MKW World Map)
         // by decoding overflow textures directly into staging using shared scratch buffers.
         auto staging = runtime.UploadStagingBuffer(out_size);
-        UploadImageContents(image, staging);
-        runtime.InsertUploadMemoryBarrier();
+        if (staging.mapped_span.size() < out_size) {
+            UploadLargeImage(image);
+        } else {
+            UploadImageContents(image, staging);
+            runtime.InsertUploadMemoryBarrier();
+        }
         return;
     }
 
@@ -2373,11 +2398,17 @@ void TextureCache<P>::TickAsyncDecode() {
         auto staging = runtime.UploadStagingBuffer(MapSizeBytes(image));
         if (staging.mapped_span.empty() ||
             staging.mapped_span.size() < async_decode->decoded_data.size()) {
-            LOG_WARNING(HW_GPU, "Async decode staging allocation insufficient ({} vs {} bytes); skipping image",
+            if (has_uploads) {
+                ++i;
+                continue;
+            }
+            LOG_WARNING(HW_GPU, "Async decode staging allocation insufficient ({} vs {} bytes); falling back to UploadLargeImage",
                         staging.mapped_span.size(), async_decode->decoded_data.size());
             image.flags &= ~ImageFlagBits::IsDecoding;
             lock.unlock();
             i = erase_decode(i);
+            UploadLargeImage(image);
+            has_uploads = true;
             continue;
         }
         std::memcpy(staging.mapped_span.data(), async_decode->decoded_data.data(),

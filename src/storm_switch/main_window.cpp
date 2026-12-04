@@ -14127,7 +14127,10 @@ void MainWindow::OnConfigure() {
 
 
 
-        Settings::values.disabled_addons.clear();
+        {
+            std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
+            Settings::values.disabled_addons.clear();
+        }
 
 
 

@@ -488,7 +488,7 @@ void ConfigurePerGameCheats::LoadCheats() {
     QDir dir(dir_path);
     dir.mkpath(dir_path);
 
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
     const bool has_explicit_enabled_tags = std::any_of(disabled.cbegin(), disabled.cend(), [](const std::string& s) {
         return s.starts_with("__ENABLED__:");
     });
@@ -988,6 +988,7 @@ void ConfigurePerGameCheats::ApplyConfiguration() {
     SaveCheatsToFile();
 
     std::vector<std::string> new_disabled;
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     const auto& current_disabled = Settings::values.disabled_addons[title_id];
     for (const auto& entry : current_disabled) {
         if (!entry.starts_with("__ENABLED__:")) {

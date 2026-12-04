@@ -373,7 +373,7 @@ void ModManagerDialog::RefreshModsList() {
         }
     }
 
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
 
     // Scan mods in load/<TitleID>/
     QDir dir(game_load_dir);
@@ -674,6 +674,7 @@ void ModManagerDialog::SavePriorities() {
 void ModManagerDialog::OnApplyAndClose() {
     SavePriorities();
 
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     auto& disabled = Settings::values.disabled_addons[title_id];
     for (const auto& m : mods_list) {
         const std::string name_std = m.name.toStdString();
@@ -940,6 +941,7 @@ void ModManagerDialog::OnGenerateAutoPatch() {
     }
 
     // Ensure the new mod is enabled
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     auto& disabled = Settings::values.disabled_addons[title_id];
     disabled.erase(std::remove(disabled.begin(), disabled.end(), mod_folder_name.toStdString()), disabled.end());
 
@@ -1307,6 +1309,7 @@ void ModManagerDialog::OnCnxBuildInstaller() {
             if (cnx_progress_bar) {
                 cnx_progress_bar->setVisible(false);
             }
+            std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
             auto& disabled = Settings::values.disabled_addons[cur_title_id];
             disabled.erase(std::remove(disabled.begin(), disabled.end(), safe_folder_name.toStdString()), disabled.end());
 

@@ -1961,7 +1961,7 @@ void RasterizerVulkan::UpdateDepthBias(Tegra::Engines::Maxwell3D::Regs& regs) {
     })();
 
     float factor = regs.slope_scale_depth_bias;
-    if (texture_cache.IsRescaling()) {
+    if (VideoCore::Nx2IsActive() && texture_cache.IsRescaling()) {
         factor *= Settings::values.resolution_info.up_factor;
     }
     const bool exact = device.HasExactDepthBiasControl();
@@ -2537,6 +2537,22 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
     const bool vertex_input_dirty = dirty[Dirty::VertexInput];
     const bool vertex_buffers_dirty = dirty[VideoCommon::Dirty::VertexBuffers];
     bool record = vertex_input_dirty || vertex_buffers_dirty;
+    if (!record) {
+        for (size_t index = 0; index < Maxwell::NumVertexAttributes; ++index) {
+            if (dirty[Dirty::VertexAttribute0 + index]) {
+                record = true;
+                break;
+            }
+        }
+    }
+    if (!record) {
+        for (size_t index = 0; index < Maxwell::NumVertexArrays; ++index) {
+            if (dirty[Dirty::VertexBinding0 + index]) {
+                record = true;
+                break;
+            }
+        }
+    }
     if (!record) {
         for (u32 streams = input_stride_streams; streams != 0; streams &= streams - 1) {
             const u32 stream = static_cast<u32>(std::countr_zero(streams));

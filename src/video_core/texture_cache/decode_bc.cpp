@@ -90,7 +90,7 @@ void DecompressBlocks(std::span<const u8> input, std::span<u8> output, BufferIma
                 src_offset += block_size;
                 dst_offset += block_width * out_bpp;
             }
-            input_offset += copy.buffer_row_length * block_size / block_width;
+            input_offset += copy.buffer_row_length * block_size / BLOCK_SIZE;
             output_offset += block_height * pitch;
         }
     }

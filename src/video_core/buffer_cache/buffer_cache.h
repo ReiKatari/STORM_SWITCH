@@ -17,6 +17,7 @@
 #include "video_core/buffer_cache/buffer_cache_base.h"
 #include "video_core/guest_memory.h"
 #include "video_core/host1x/gpu_device_memory_manager.h"
+#include "video_core/nx2.h"
 #include "video_core/texture_cache/util.h"
 
 namespace VideoCommon {
@@ -1836,9 +1837,10 @@ BufferId BufferCache<P>::FindBuffer(DAddr device_addr, u32 size) {
         return NULL_BUFFER_ID;
     }
     const bool should_sync = Settings::IsGPUFenceBehaviorAccurate();
+    const bool use_find_memo = VideoCore::Nx2IsActive() && !should_sync;
     const DAddr end = device_addr + size;
     FindMemo& memo = find_memos[page % find_memos.size()];
-    if (!should_sync && memo.page == page && memo.deletions == buffer_deletions &&
+    if (use_find_memo && memo.page == page && memo.deletions == buffer_deletions &&
         memo.buffer_id && device_addr >= memo.begin && end <= memo.end) {
         return memo.buffer_id;
     }
@@ -1848,7 +1850,7 @@ BufferId BufferCache<P>::FindBuffer(DAddr device_addr, u32 size) {
         if (buffer.IsInBounds(device_addr, size)) {
             if (should_sync) {
                 SynchronizeBufferWrites(buffer);
-            } else {
+            } else if (use_find_memo) {
                 const DAddr buf_begin = buffer.CpuAddr();
                 memo = {page, buffer_deletions, buf_begin, buf_begin + buffer.SizeBytes(),
                         buffer_id};

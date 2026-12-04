@@ -249,7 +249,9 @@ NCA::NCA(VirtualFile file_, const NCA* base_nca)
                 has_sparse_layer = true;
             }
 
-            if (header_reader.GetEncryptionType() == NcaFsHeader::EncryptionType::AesCtrEx) {
+            if (header_reader.GetEncryptionType() == NcaFsHeader::EncryptionType::AesCtrEx ||
+                header_reader.GetEncryptionType() ==
+                    NcaFsHeader::EncryptionType::AesCtrExSkipLayerHash) {
                 is_update = true;
             }
 

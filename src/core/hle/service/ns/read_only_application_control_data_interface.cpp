@@ -288,7 +288,7 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationDesiredLanguage(
     bool has_romfs_mod = false;
     if (prog_id != 0 && !is_english_variant) {
         if (const auto load_dir = system.GetFileSystemController().GetModificationLoadRoot(prog_id)) {
-            const auto& disabled = Settings::values.disabled_addons[prog_id];
+            const auto disabled = Settings::GetDisabledAddons(prog_id);
             for (const auto& subdir : load_dir->GetSubdirectories()) {
                 if (std::find(disabled.cbegin(), disabled.cend(), subdir->GetName()) !=
                     disabled.cend()) {

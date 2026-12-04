@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <mutex>
 #include <span>
 #include <vector>
 #include <boost/container/static_vector.hpp>
@@ -298,6 +299,8 @@ IPlatformServiceManager::~IPlatformServiceManager() {
 void IPlatformServiceManager::GetBuiltInFontSharedMemory(HLERequestContext& ctx) {
     LOG_INFO(Service_NS, "Switch 2 GetBuiltInFontSharedMemory, {:#x} bytes",
              impl->builtin_font_memory_size);
+    static std::mutex s_builtin_font_mutex;
+    std::scoped_lock lock{s_builtin_font_mutex};
     if (impl->builtin_font_memory == nullptr) {
         auto* const memory = Kernel::KSharedMemory::Create(kernel);
         if (const Result result = memory->Initialize(kernel, system.DeviceMemory(), nullptr,

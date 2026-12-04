@@ -274,9 +274,6 @@ GraphicsPipeline::GraphicsPipeline(
       pipeline_cache(pipeline_cache_), scheduler{scheduler_},
       guest_descriptor_queue{guest_descriptor_queue_},
       descriptor_buffer_ring{descriptor_buffer_ring_}, spv_modules{std::move(stages)} {
-    if (shader_notify) {
-        shader_notify->MarkShaderBuilding();
-    }
     for (size_t stage = 0; stage < NUM_STAGES; ++stage) {
         const Shader::Info* const info{infos[stage]};
         if (!info) {
@@ -335,12 +332,12 @@ GraphicsPipeline::GraphicsPipeline(
     }
 
     auto func{[this, shader_notify, &render_pass_cache, pipeline_statistics] {
-        const VkRenderPass render_pass{render_pass_cache.Get(MakeRenderPassKey(key.state, device))};
-        Validate();
-        try {
-            MakePipeline(render_pass);
-        } catch (const vk::Exception& exception) {
-            LOG_CRITICAL(Render_Vulkan, "Graphics pipeline build failed: {}", exception.what());
+        bool completed_notified = false;
+        auto finish_build = [&] {
+            if (completed_notified) {
+                return;
+            }
+            completed_notified = true;
             {
                 std::scoped_lock lock{build_mutex};
                 is_built.store(true, std::memory_order_release);
@@ -349,23 +346,40 @@ GraphicsPipeline::GraphicsPipeline(
             if (shader_notify) {
                 shader_notify->MarkShaderComplete();
             }
-            return;
+        };
+        try {
+            const VkRenderPass render_pass{render_pass_cache.Get(MakeRenderPassKey(key.state, device))};
+            Validate();
+            MakePipeline(render_pass);
+            if (pipeline_statistics) {
+                pipeline_statistics->Collect(device, *pipeline);
+            }
+        } catch (const vk::Exception& exception) {
+            LOG_CRITICAL(Render_Vulkan, "Graphics pipeline build failed: {}", exception.what());
+        } catch (const std::exception& exception) {
+            LOG_CRITICAL(Render_Vulkan, "Graphics pipeline build exception: {}", exception.what());
+        } catch (...) {
+            LOG_CRITICAL(Render_Vulkan, "Graphics pipeline build unknown exception");
         }
-        if (pipeline_statistics) {
-            pipeline_statistics->Collect(device, *pipeline);
-        }
-
-        {
-            std::scoped_lock lock{build_mutex};
-            is_built.store(true, std::memory_order_release);
-        }
-        build_condvar.notify_all();
-        if (shader_notify) {
-            shader_notify->MarkShaderComplete();
-        }
+        finish_build();
     }};
+    if (shader_notify) {
+        shader_notify->MarkShaderBuilding();
+    }
     if (worker_thread) {
-        worker_thread->QueueWork(std::move(func), Common::ThreadWorker::Priority::High);
+        try {
+            worker_thread->QueueWork(std::move(func), Common::ThreadWorker::Priority::High);
+        } catch (...) {
+            {
+                std::scoped_lock lock{build_mutex};
+                is_built.store(true, std::memory_order_release);
+            }
+            build_condvar.notify_all();
+            if (shader_notify) {
+                shader_notify->MarkShaderComplete();
+            }
+            throw;
+        }
     } else {
         func();
     }
@@ -640,7 +654,7 @@ bool GraphicsPipeline::ConfigureImpl(bool is_indexed) {
     if (IsBuilt() && !pipeline) {
         return false;
     }
-    if (VideoCore::Nx2IsActive() && scheduler.CurrentTick() != geometry_tick) {
+    if (scheduler.CurrentTick() != geometry_tick) {
         buffer_cache.BindHostGeometryBuffers(is_indexed);
         if (buffer_cache.any_buffer_uploaded) {
             buffer_cache.runtime.PostCopyBarrier();

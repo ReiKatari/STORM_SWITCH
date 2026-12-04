@@ -671,9 +671,9 @@ void PatchPhiNodes(IR::Program& program, EmitContext& ctx) {
                     ++phi_index;
                 }
                 IR::Inst* phi = phi_instructions[phi_index];
-                const Id value{ctx.Def(phi->Arg(phi_arg))};
+                Id value{ctx.Def(phi->Arg(phi_arg))};
                 if (!Sirit::ValidId(value)) {
-                    throw LogicError("Phi operand {} has no definition", phi_arg);
+                    value = ctx.OpUndef(TypeId(ctx, phi->Flags<IR::Type>()));
                 }
                 return {value, parent};
             });

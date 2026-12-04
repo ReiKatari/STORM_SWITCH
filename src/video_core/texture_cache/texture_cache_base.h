@@ -159,6 +159,7 @@ class TextureCache : public VideoCommon::ChannelSetupCaches<TextureCacheChannelI
 
 public:
     explicit TextureCache(Runtime&, Tegra::MaxwellDeviceMemoryManager&);
+    ~TextureCache();
 
     /// Discards GPU-modified image state for snapshot/restore and invalidation
     void DiscardGpuModifiedImages();
@@ -573,12 +574,12 @@ private:
     u32 last_res_down_shift = Settings::values.resolution_info.down_shift;
     RenderTargetClip render_target_clip;
 
+    std::vector<std::unique_ptr<AsyncDecodeContext>> async_decodes;
+    size_t async_decode_pending_bytes{0};
     Common::ThreadWorker texture_decode_worker{
         std::clamp<size_t>(static_cast<size_t>(std::thread::hardware_concurrency() > 2 ? std::thread::hardware_concurrency() - 2 : 4), size_t{4}, size_t{8}),
         "TextureDecoder", {},
         Common::ThreadPlacement::Default};
-    std::vector<std::unique_ptr<AsyncDecodeContext>> async_decodes;
-    size_t async_decode_pending_bytes{0};
 
     std::deque<PendingUnswizzle> unswizzle_queue;
     u8 current_unswizzle_frame{};

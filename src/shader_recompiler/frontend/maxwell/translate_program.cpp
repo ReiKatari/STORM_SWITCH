@@ -459,9 +459,11 @@ IR::Program TranslateProgram(ObjectPool<IR::Inst>& inst_pool, ObjectPool<IR::Blo
         program.is_geometry_passthrough = sph.common0.geometry_passthrough != 0;
         if (program.is_geometry_passthrough) {
             const auto& mask{env.GpPassthroughMask()};
+            const bool native_passthrough = normalized_host_info.support_geometry_shader_passthrough;
             for (size_t i = 0; i < mask.size() * 32; ++i) {
                 const auto attribute = static_cast<IR::Attribute>(i);
-                const bool allowed = (attribute >= IR::Attribute::PositionX &&
+                const bool allowed = native_passthrough ||
+                                     (attribute >= IR::Attribute::PositionX &&
                                       attribute <= IR::Attribute::PositionW) ||
                                      IR::IsGeneric(attribute);
                 program.info.passthrough.mask[i] = allowed && ((mask[i / 32] >> (i % 32)) & 1) == 0;

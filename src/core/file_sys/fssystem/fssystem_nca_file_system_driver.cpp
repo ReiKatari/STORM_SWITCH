@@ -1384,10 +1384,16 @@ Result NcaFileSystemDriver::CreateIntegrityVerificationStorageForMeta(
     R_UNLESS(meta_data_hash_data_info.size == sizeof(NcaMetaDataHashData),
              ResultInvalidNcaMetaDataHashDataSize);
 
-    // Read the meta data hash data.
-    NcaMetaDataHashData meta_data_hash_data;
-    base_storage->ReadObject(std::addressof(meta_data_hash_data),
-                             meta_data_hash_data_info.offset - offset);
+    // Read and validate the meta data hash data.
+    NcaMetaDataHashData meta_data_hash_data{};
+    R_UNLESS(base_storage->ReadObject(std::addressof(meta_data_hash_data),
+                                      meta_data_hash_data_info.offset - offset) ==
+                 sizeof(meta_data_hash_data),
+             ResultNcaBaseStorageOutOfRangeD);
+    R_UNLESS(meta_data_hash_data.layer_info_offset >= offset &&
+                 meta_data_hash_data.layer_info_offset <=
+                     meta_data_hash_data_info.offset + meta_data_hash_data_info.size,
+             ResultRomNcaInvalidIntegrityLayerInfoOffset);
 
     // Set the out layer info storage, if necessary.
     if (out_layer_info_storage != nullptr) {
@@ -1420,7 +1426,7 @@ Result NcaFileSystemDriver::CreateIntegrityVerificationStorageImpl(
     // Preconditions
     ASSERT(out != nullptr);
     ASSERT(base_storage != nullptr);
-    ASSERT(layer_info_offset >= 0);
+    R_UNLESS(layer_info_offset >= 0, ResultRomNcaInvalidIntegrityLayerInfoOffset);
 
     // Define storage types.
     using VerificationStorage = HierarchicalIntegrityVerificationStorage;

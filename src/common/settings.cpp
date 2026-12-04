@@ -44,6 +44,16 @@
 #endif
 
 namespace Settings {
+std::mutex disabled_addons_mutex;
+
+std::vector<std::string> GetDisabledAddons(u64 title_id) {
+    std::scoped_lock lock{disabled_addons_mutex};
+    if (const auto it = values.disabled_addons.find(title_id);
+        it != values.disabled_addons.end()) {
+        return it->second;
+    }
+    return {};
+}
 
 // Clang 14 and earlier have errors when explicitly instantiating these classes
 #ifndef CANNOT_EXPLICITLY_INSTANTIATE

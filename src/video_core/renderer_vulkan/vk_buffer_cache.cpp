@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "common/alignment.h"
+#include "video_core/nx2.h"
 #include "video_core/buffer_cache/buffer_cache_base.h"
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
 
@@ -30,6 +31,14 @@ bool IsDiablo2ResurrectedProgram() noexcept {
     return base_tid == 0x0100726014352000ULL ||
            base_tid == 0x01002A801458A000ULL ||
            base_tid == 0x0100916014D8C000ULL;
+}
+
+bool IsXenobladeProgram() noexcept {
+    const u64 base_tid = Settings::GetCurrentProgramID() & ~0x1FFFULL;
+    return base_tid == 0x0100FF500E34A000ULL || // Xenoblade Chronicles: Definitive Edition
+           base_tid == 0x0100E95004038000ULL || // Xenoblade Chronicles 2
+           base_tid == 0x010074F013262000ULL || // Xenoblade Chronicles 3
+           base_tid == 0x0100453019AA8000ULL;   // Xenoblade Chronicles X: Definitive Edition
 }
 
 VkBufferCopy MakeBufferCopy(const VideoCommon::BufferCopy& copy) {
@@ -108,7 +117,8 @@ Buffer::Buffer(BufferCacheRuntime& runtime, DAddr cpu_addr_, u64 size_bytes_)
     : VideoCommon::BufferBase(cpu_addr_, size_bytes_), device{&runtime.device},
       scheduler{&runtime.scheduler},
       buffer{CreateBuffer(*device, runtime.memory_allocator, SizeBytes())}, tracker{SizeBytes()},
-      track_usage{!Settings::values.disable_buffer_reorder && !Settings::IsCurrentProgramSwitch2() && !IsDiablo2ResurrectedProgram()} {
+      track_usage{!Settings::values.disable_buffer_reorder && !Settings::IsCurrentProgramSwitch2() &&
+                  !IsDiablo2ResurrectedProgram() && !IsXenobladeProgram()} {
     if (runtime.device.HasDebuggingToolAttached()) {
         buffer.SetObjectNameEXT(fmt::format("Buffer {:#x}", CpuAddr()).c_str());
     }
@@ -639,7 +649,7 @@ void BufferCacheRuntime::TickFrame(Common::SlotVector<Buffer>& slot_buffers) noe
 VkBufferView BufferCacheRuntime::TexelBufferView(Buffer& buffer, u32 offset, u32 size,
                                                  VideoCore::Surface::PixelFormat format) {
     const VkBuffer src_handle = buffer.Handle();
-    if (src_handle == VK_NULL_HANDLE || size == 0) {
+    if (src_handle == VK_NULL_HANDLE || size == 0 || !VideoCore::Nx2IsActive()) {
         return buffer.View(offset, size, format);
     }
     const u32 align = (std::max)(1u, static_cast<u32>(device.GetTexelBufferAlignment()));
@@ -735,19 +745,13 @@ void BufferCacheRuntime::Finish() {
 
 bool BufferCacheRuntime::CanReorderUpload(Buffer& buffer,
                                           std::span<const VideoCommon::BufferCopy> copies) {
-    if (Settings::values.disable_buffer_reorder || Settings::IsCurrentProgramSwitch2() || IsDiablo2ResurrectedProgram()) {
+    if (Settings::values.disable_buffer_reorder || Settings::IsCurrentProgramSwitch2() ||
+        IsDiablo2ResurrectedProgram() || IsXenobladeProgram()) {
         return false;
     }
-    bool reorder = std::ranges::all_of(copies, [&](const VideoCommon::BufferCopy& copy) {
+    return std::ranges::all_of(copies, [&](const VideoCommon::BufferCopy& copy) {
         return !buffer.IsRegionUsed(copy.dst_offset, copy.size);
     });
-    if (!reorder) {
-        reorder = scheduler.IsFree(buffer.LastUsageTick());
-    }
-    for (const VideoCommon::BufferCopy& copy : copies) {
-        buffer.MarkUsage(copy.dst_offset, copy.size);
-    }
-    return reorder;
 }
 
 void BufferCacheRuntime::CopyBuffer(VkBuffer dst_buffer, VkBuffer src_buffer,

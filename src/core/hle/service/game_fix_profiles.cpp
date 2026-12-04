@@ -1279,13 +1279,14 @@ const std::vector<GameFixProfile> s_profiles = {
         "Xenoblade Chronicles: Definitive Edition",
         "• Черные полигоны, пропадание геометрии и зеленые артефакты текстур\n• Черный экран и 0 FPS при запуске под NCE на Android",
         "• Black stretched polygons, missing geometry, and green texture artifacts\n• Black screen and 0 FPS boot hang under NCE on Android",
-        "✓ Память: 6 ГБ DRAM\n✓ Точность ГПУ: Высокая + Реактивная очистка\n✓ Синхронные шейдеры (устраняет пропадание геометрии)\n✓ Безопасные барьеры и кэш VRAM (без раннего сброса fence/GC)\n✓ Динамическое состояние: EDS2, ASTC: ГПУ без сжатия",
-        "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High + Reactive Flushing\n✓ Synchronous Shaders (prevents missing geometry)\n✓ Safe GPU fences & VRAM cache (disables early fence release / aggressive GC)\n✓ Dynamic State: EDS2, ASTC: GPU Uncompressed",
+        "✓ Память: 6 ГБ DRAM\n✓ Точность ГПУ: Высокая + Реактивная очистка\n✓ Синхронные шейдеры (устраняет пропадание геометрии)\n✓ Отключена перестановка буферов (disable_buffer_reorder)\n✓ Безопасные барьеры и кэш VRAM (без раннего сброса fence/GC)\n✓ Динамическое состояние: EDS2, ASTC: ГПУ без сжатия",
+        "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High + Reactive Flushing\n✓ Synchronous Shaders (prevents missing geometry)\n✓ Buffer Reorder Disabled (prevents terrain geometry corruption)\n✓ Safe GPU fences & VRAM cache (disables early fence release / aggressive GC)\n✓ Dynamic State: EDS2, ASTC: GPU Uncompressed",
         {
             {"System\\memory_layout_mode", "1"},
             {"Renderer\\gpu_accuracy", "2"},
             {"Renderer\\use_asynchronous_shaders", "false"},
             {"Renderer\\use_reactive_flushing", "true"},
+            {"Renderer\\disable_buffer_reorder", "true"},
             {"Renderer\\use_fast_gpu_time", "false"},
             {"Renderer\\early_release_fences", "false"},
             {"Renderer\\enable_frame_skipping", "false"},
@@ -1302,19 +1303,28 @@ const std::vector<GameFixProfile> s_profiles = {
         }
     },
         // src: https://github.com/Ryujinx/Ryujinx-Games-List/issues/39
-{
+    {
         0x0100E95004038000ULL,
         "Xenoblade Chronicles 2",
-        "• Просадки кадровой частоты в густонаселенных локациях (Гула, Мор Ардайн)",
-        "• Heavy frame drops in dense titan areas (Gormott, Mor Ardain)",
-        "✓ Динамическое состояние: Расширенное\n✓ Сжатие ASTC: Отключено\n✓ Память: 6GB DRAM\n✓ Быстрое время ГПУ: Включено",
-        "✓ Dynamic State: EDS2\n✓ ASTC Recompression: BC3\n✓ Memory Layout: 6GB DRAM\n✓ Fast GPU Time: Enabled",
+        "• Пропадание текстур и зависания при компиляции шейдеров и DRS-блокировке\n• Утечки VRAM и просадки FPS в густонаселенных локациях (Гула, Мор Ардайн)",
+        "• Missing textures and stalls during shader compilation or DRS lock\n• VRAM leaks and frame drops in dense titan areas (Gormott, Mor Ardain)",
+        "✓ Память: 6 ГБ DRAM\n✓ Точность ГПУ: Высокая + Реактивная очистка\n✓ Синхронные шейдеры (без пропадания текстур и HUD)\n✓ Отключена перестановка буферов (disable_buffer_reorder)\n✓ Безопасные барьеры и кэш VRAM (без раннего сброса fence/GC)\n✓ Динамическое состояние: EDS2, ASTC: ГПУ без сжатия",
+        "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High + Reactive Flushing\n✓ Synchronous Shaders (prevents missing textures and HUD)\n✓ Buffer Reorder Disabled (prevents terrain geometry corruption)\n✓ Safe GPU fences & VRAM cache (disables early fence release / aggressive GC)\n✓ Dynamic State: EDS2, ASTC: GPU Uncompressed",
         {
-            {"System\\memory_layout_mode", "0"},
+            {"System\\memory_layout_mode", "1"},
             {"Renderer\\gpu_accuracy", "2"},
             {"Renderer\\use_asynchronous_shaders", "false"},
             {"Renderer\\use_reactive_flushing", "true"},
-            {"Renderer\\use_fast_gpu_time", "true"},
+            {"Renderer\\disable_buffer_reorder", "true"},
+            {"Renderer\\use_fast_gpu_time", "false"},
+            {"Renderer\\early_release_fences", "false"},
+            {"Renderer\\enable_frame_skipping", "false"},
+            {"Renderer\\drs_resolution_lock", "false"},
+            {"Renderer\\dynamic_performance_scaler", "false"},
+            {"Renderer\\vram_budget_governor", "false"},
+            {"Renderer\\vram_garbage_collection", "false"},
+            {"Renderer\\smart_shader_throttle", "false"},
+            {"Renderer\\gpu_fence_behavior", "0"},
             {"Renderer\\accelerate_astc", "1"},
             {"Renderer\\astc_recompression", "0"},
             {"Renderer\\dyna_state", "2"}
@@ -1326,14 +1336,15 @@ const std::vector<GameFixProfile> s_profiles = {
         "Xenoblade Chronicles 3",
         "• Зависания на 0 FPS при синхронной компиляции шейдеров и DRS-блокировке\n• Утечки VRAM и микростаттеры в битвах с 7 персонажами",
         "• 0 FPS shader compilation stalls and DRS GPU-tick stalls\n• VRAM leaks and micro-stutters during full 7-character battle parties",
-        "✓ Память: 6 ГБ DRAM\n✓ Асинхронные шейдеры: Включено\n✓ Быстрое время ГПУ / DRS Lock / Пропуск кадров: Отключено\n✓ Динамическое состояние: EDS2\n✓ Точность ГПУ: Высокая",
-        "✓ Memory Layout: 6GB DRAM\n✓ Asynchronous Shaders: Enabled\n✓ Fast GPU Time / DRS Lock / Frame Skipping: Disabled\n✓ Dynamic State: EDS2\n✓ GPU Accuracy: High",
+        "✓ Память: 6 ГБ DRAM\n✓ Синхронные шейдеры (стабильная геометрия и частицы)\n✓ Отключена перестановка буферов (disable_buffer_reorder)\n✓ Быстрое время ГПУ / DRS Lock / Пропуск кадров: Отключено\n✓ Динамическое состояние: EDS2\n✓ Точность ГПУ: Высокая",
+        "✓ Memory Layout: 6GB DRAM\n✓ Synchronous Shaders (stable geometry and particles)\n✓ Buffer Reorder Disabled\n✓ Fast GPU Time / DRS Lock / Frame Skipping: Disabled\n✓ Dynamic State: EDS2\n✓ GPU Accuracy: High",
         {
             {"System\\memory_layout_mode", "1"},
             {"Renderer\\dyna_state", "2"},
             {"Renderer\\gpu_accuracy", "2"},
             {"Renderer\\use_asynchronous_shaders", "false"},
             {"Renderer\\use_reactive_flushing", "true"},
+            {"Renderer\\disable_buffer_reorder", "true"},
             {"Renderer\\enable_gpu_buffer_readback", "false"},
             {"Renderer\\dynamic_performance_scaler", "false"},
             {"Renderer\\vram_budget_governor", "false"},
@@ -1358,8 +1369,8 @@ const std::vector<GameFixProfile> s_profiles = {
         "Xenoblade Chronicles X: Definitive Edition",
         "• Черный экран и бесконечная загрузка на EDS1 / при DRS-блокировке и быстром времени ГПУ\n• Нехватка памяти на 4 ГБ DRAM",
         "• Black screen and infinite loading under EDS1 / DRS lock and fast GPU time\n• Out-of-memory stalls on 4GB DRAM",
-        "✓ Память: 6 ГБ DRAM\n✓ Динамическое состояние: EDS2\n✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Быстрое время ГПУ / DRS Lock / Пропуск кадров: Отключено",
-        "✓ Memory Layout: 6GB DRAM\n✓ Dynamic State: EDS2\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Fast GPU Time / DRS Lock / Frame Skipping: Disabled",
+        "✓ Память: 6 ГБ DRAM\n✓ Динамическое состояние: EDS2\n✓ Точность ГПУ: Высокая\n✓ Синхронные шейдеры + отключение перестановки буферов\n✓ Быстрое время ГПУ / DRS Lock / Пропуск кадров: Отключено",
+        "✓ Memory Layout: 6GB DRAM\n✓ Dynamic State: EDS2\n✓ GPU Accuracy: High\n✓ Synchronous Shaders + Buffer Reorder Disabled\n✓ Fast GPU Time / DRS Lock / Frame Skipping: Disabled",
         {
             {"System\\memory_layout_mode", "1"},
             {"Renderer\\dyna_state", "2"},
@@ -1367,6 +1378,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Renderer\\gpu_accuracy", "2"},
             {"Renderer\\use_asynchronous_shaders", "false"},
             {"Renderer\\use_reactive_flushing", "true"},
+            {"Renderer\\disable_buffer_reorder", "true"},
             {"Renderer\\enable_gpu_buffer_readback", "false"},
             {"Renderer\\dynamic_performance_scaler", "false"},
             {"Renderer\\vram_budget_governor", "false"},
@@ -3535,26 +3547,6 @@ const std::vector<GameFixProfile> s_profiles = {
             {"System\\memory_layout_mode", "0"}
         },
         {0x010066E012594000ULL}
-    },
-        // src: https://github.com/Ryujinx/Ryujinx-Games-List/issues/39
-{
-        0x0100E95004038000ULL,
-        "Xenoblade Chronicles 2",
-        "• Размытие динамического разрешения и нехватка VRAM в провинции Гормотт\n• Просадки частоты кадров в битвах",
-        "• Dynamic resolution blur and VRAM memory buildup in Gormott\n• Combat framerate drops",
-        "✓ Точность ГПУ: Обычная\n✓ Сжатие ASTC: Отключено\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Память: 8GB DRAM",
-        "✓ GPU Accuracy: Normal\n✓ ASTC Recompression: Uncompressed\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
-        {
-            {"System\\memory_layout_mode", "0"},
-            {"Renderer\\gpu_accuracy", "1"},
-            {"Renderer\\use_asynchronous_shaders", "true"},
-            {"Renderer\\use_reactive_flushing", "true"},
-            {"Renderer\\use_fast_gpu_time", "false"},
-            {"Renderer\\accelerate_astc", "1"},
-            {"Renderer\\astc_recompression", "0"},
-            {"Renderer\\dyna_state", "2"},
-            {"Cpu\\cpuopt_fastmem", "true"}
-        }
     },
     {
         0x01008D3017B4C000ULL,

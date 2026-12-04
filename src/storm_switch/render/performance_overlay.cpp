@@ -855,7 +855,7 @@ void PerformanceOverlay::RefreshCheats() {
     m_cheat_list->blockSignals(true);
     m_cheat_list->clear();
 
-    const auto& disabled = Settings::values.disabled_addons[title_id];
+    const auto disabled = Settings::GetDisabledAddons(title_id);
     const bool has_explicit_enabled = std::any_of(disabled.begin(), disabled.end(), [](const std::string& s) {
         return s.rfind("__ENABLED__:", 0) == 0;
     });
@@ -939,6 +939,7 @@ void PerformanceOverlay::OnCheatToggled(int row) {
     const u64 title_id = QtCommon::system->GetApplicationProcessProgramID();
     if (title_id == 0) return;
 
+    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     auto& disabled = Settings::values.disabled_addons[title_id];
     std::vector<std::string> new_disabled;
     for (const auto& entry : disabled) {

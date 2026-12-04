@@ -161,7 +161,7 @@ Result IAddOnContentManager::CountAddOnContentByApplicationId(Out<u32> out_count
     }
     const auto base_id = FileSys::GetBaseTitleID(application_id);
 
-    const auto& disabled = Settings::values.disabled_addons[base_id];
+    const auto disabled = Settings::GetDisabledAddons(base_id);
     if (std::find(disabled.begin(), disabled.end(), "DLC") != disabled.end()) {
         *out_count = 0;
         LOG_INFO(Service_AOC, "CountAddOnContentByApplicationId: DLC disabled in settings for {:016X}", base_id);
@@ -222,7 +222,7 @@ Result IAddOnContentManager::ListAddOnContentByApplicationId(
     }
 
     std::vector<u32> out;
-    const auto& disabled = Settings::values.disabled_addons[base_id];
+    const auto disabled = Settings::GetDisabledAddons(base_id);
     if (std::find(disabled.begin(), disabled.end(), "DLC") == disabled.end()) {
         for (u64 content_id : add_on_content) {
             if (FileSys::GetBaseTitleID(content_id) != base_id) {
@@ -315,7 +315,7 @@ Result IAddOnContentManager::CountAddOnContent(Out<u32> out_count, ClientProcess
     const auto current = GetCallerAOCBaseTitleID(system, process_id);
     const auto base_id = FileSys::GetBaseTitleID(current);
 
-    const auto& disabled = Settings::values.disabled_addons[base_id];
+    const auto disabled = Settings::GetDisabledAddons(base_id);
     if (std::find(disabled.begin(), disabled.end(), "DLC") != disabled.end()) {
         *out_count = 0;
         LOG_INFO(Service_AOC, "CountAddOnContent: DLC disabled in settings, returned count=0 (process_id={})", process_id.pid);
@@ -371,7 +371,7 @@ Result IAddOnContentManager::ListAddOnContent(Out<u32> out_count,
     }
 
     std::vector<u32> out;
-    const auto& disabled = Settings::values.disabled_addons[current];
+    const auto disabled = Settings::GetDisabledAddons(current);
     if (std::find(disabled.begin(), disabled.end(), "DLC") == disabled.end()) {
         for (u64 content_id : add_on_content) {
             if (!CheckAOCTitleIDMatchesBase(content_id, current)) {

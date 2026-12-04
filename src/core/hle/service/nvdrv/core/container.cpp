@@ -105,7 +105,7 @@ SessionId Container::OpenSession(Kernel::KProcess* process) {
         session.has_preallocated_area = false;
         auto start_region = region_size >= 32_MiB ? smmu.Allocate(region_size) : 0;
         if (start_region != 0) {
-            session.mapper = std::make_unique<HeapMapper>(region_start, start_region, region_size,
+            session.mapper = std::make_shared<HeapMapper>(region_start, start_region, region_size,
                                                           asid, impl->host1x);
             smmu.TrackContinuity(start_region, region_start, region_size, asid);
             session.has_preallocated_area = true;
