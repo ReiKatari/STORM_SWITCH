@@ -154,7 +154,7 @@ bool NPadData::IsNpadStyleIndexSupported(Core::HID::NpadStyleIndex style_index) 
     case Core::HID::NpadStyleIndex::Handheld:
         return bool(style.handheld);
     case Core::HID::NpadStyleIndex::JoyconDual:
-        return bool(style.joycon_dual);
+        return style.SupportsJoyDual();
     case Core::HID::NpadStyleIndex::JoyconLeft:
         return bool(style.joycon_left);
     case Core::HID::NpadStyleIndex::JoyconRight:

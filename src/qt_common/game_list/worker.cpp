@@ -368,6 +368,8 @@ QList<QStandardItem*> MakeGameListEntry(const std::string& path, const std::stri
         file_type_string = QStringLiteral("XCZ");
     } else if (ext == "nup") {
         file_type_string = QStringLiteral("NSP");
+    } else if (ext == "nx") {
+        file_type_string = QStringLiteral("NX");
     }
 
     const u64 file_path_hash = Common::CityHash64(path.data(), path.size());
@@ -959,6 +961,10 @@ static bool ShouldPruneDirectory(const std::filesystem::path& p) {
 
 static bool HasSupportedFileExtensionFast(const std::filesystem::path& p) {
     const auto ext = p.extension().native();
+    if (ext.size() == 3) {
+        return (ext[0] == '.' && (ext[1] == 'n' || ext[1] == 'N') &&
+                (ext[2] == 'x' || ext[2] == 'X'));
+    }
     if (ext.size() != 4) {
         return false;
     }

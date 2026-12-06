@@ -935,6 +935,13 @@ FramebufferId TextureCache<P>::GetFramebufferId(const RenderTargets& key) {
 template <class P>
 void TextureCache<P>::WriteMemory(DAddr cpu_addr, size_t size) {
     ForEachImageInRegion(cpu_addr, size, [this](ImageId image_id, Image& image) {
+        if (True(image.flags & ImageFlagBits::UnwrittenSparse)) {
+            image.flags |= ImageFlagBits::CpuModified | ImageFlagBits::Remapped;
+            if (True(image.flags & ImageFlagBits::Tracked)) {
+                UntrackImage(image, image_id);
+            }
+            return;
+        }
         if (True(image.flags & ImageFlagBits::CpuModified)) {
             return;
         }
@@ -1871,7 +1878,8 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
 
     TrackImage(image, image_id);
 
-    if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
+    if (True(image.flags & ImageFlagBits::Unbacked) ||
+        Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
         runtime.TransitionImageLayout(image);
         return;
     }
@@ -1909,9 +1917,46 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
         QueueAsyncUnswizzle(image, image_id);
         return;
     }
-    auto staging = runtime.UploadStagingBuffer(MapSizeBytes(image));
-    UploadImageContents(image, staging);
+    if (!UploadInChunks(image)) {
+        auto staging = runtime.UploadStagingBuffer(MapSizeBytes(image));
+        UploadImageContents(image, staging);
+        runtime.InsertUploadMemoryBarrier();
+    }
+}
+
+template <class P>
+bool TextureCache<P>::UploadInChunks(Image& image) {
+    constexpr u64 min_size = 64_MiB;
+    constexpr u64 chunk_size = 32_MiB;
+    constexpr ImageFlagBits excluded = ImageFlagBits::Sparse | ImageFlagBits::Converted |
+                                       ImageFlagBits::AcceleratedUpload | ImageFlagBits::Unbacked |
+                                       ImageFlagBits::UnwrittenSparse;
+    if (True(image.flags & excluded) || image.info.type != ImageType::e2D ||
+        MapSizeBytes(image) < min_size) {
+        return false;
+    }
+    for (u64 offset = 0; offset < image.guest_size_bytes; offset += chunk_size) {
+        const std::array range{
+            std::pair<u64, u64>{offset, (std::min<u64>)(offset + chunk_size, image.guest_size_bytes)}};
+        const auto plan = PlanUnswizzleImageRows(image.gpu_addr, image.info, range);
+        if (!plan.layout_valid) {
+            if (offset == 0) {
+                return false;
+            }
+            continue;
+        }
+        if (plan.copies.empty()) {
+            continue;
+        }
+        auto staging = runtime.UploadStagingBuffer(plan.total_host_bytes);
+        ExecuteUnswizzlePlan(*gpu_memory, plan, staging.mapped_span);
+        image.UploadMemory(staging, plan.copies);
+        if (offset + chunk_size < image.guest_size_bytes) {
+            runtime.Finish();
+        }
+    }
     runtime.InsertUploadMemoryBarrier();
+    return true;
 }
 
 template <class P>
@@ -1946,6 +1991,11 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
 template <class P>
 void TextureCache<P>::UploadLargeImage(Image& image) {
     const ImageInfo& info = image.info;
+    if (info.type == ImageType::Buffer || info.type == ImageType::Linear ||
+        True(image.flags & ImageFlagBits::Unbacked)) {
+        runtime.TransitionImageLayout(image);
+        return;
+    }
     const auto level_offsets = CalculateMipLevelOffsets(info);
     const auto level_sizes = CalculateMipLevelSizes(info);
     const u32 layer_stride = CalculateLayerStride(info);
@@ -2267,7 +2317,12 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
         const size_t fallback_size = MapSizeBytes(image);
         auto staging = runtime.UploadStagingBuffer(fallback_size);
         if (staging.mapped_span.size() < fallback_size) {
-            UploadLargeImage(image);
+            if (image.info.type != ImageType::Buffer && image.info.type != ImageType::Linear) {
+                UploadLargeImage(image);
+            } else {
+                UploadImageContents(image, staging);
+                runtime.InsertUploadMemoryBarrier();
+            }
         } else {
             UploadImageContents(image, staging);
             runtime.InsertUploadMemoryBarrier();
@@ -2293,7 +2348,12 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
         // by decoding overflow textures directly into staging using shared scratch buffers.
         auto staging = runtime.UploadStagingBuffer(out_size);
         if (staging.mapped_span.size() < out_size) {
-            UploadLargeImage(image);
+            if (image.info.type != ImageType::Buffer && image.info.type != ImageType::Linear) {
+                UploadLargeImage(image);
+            } else {
+                UploadImageContents(image, staging);
+                runtime.InsertUploadMemoryBarrier();
+            }
         } else {
             UploadImageContents(image, staging);
             runtime.InsertUploadMemoryBarrier();
@@ -2407,7 +2467,9 @@ void TextureCache<P>::TickAsyncDecode() {
             image.flags &= ~ImageFlagBits::IsDecoding;
             lock.unlock();
             i = erase_decode(i);
-            UploadLargeImage(image);
+            if (image.info.type != ImageType::Buffer && image.info.type != ImageType::Linear) {
+                UploadLargeImage(image);
+            }
             has_uploads = true;
             continue;
         }
@@ -3245,6 +3307,9 @@ ImageViewId TextureCache<P>::FindOrEmplaceImageView(ImageId image_id, const Imag
 
 template <class P>
 u64 TextureCache<P>::ImageMemoryBytes(const ImageBase& image) const {
+    if (True(image.flags & ImageFlagBits::Unbacked)) {
+        return 0;
+    }
     u64 tentative_size = (std::max)(image.guest_size_bytes, image.unswizzled_size_bytes);
     if ((IsPixelFormatASTC(image.info.format) &&
          True(image.flags & ImageFlagBits::AcceleratedUpload)) ||
@@ -3667,6 +3732,13 @@ void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool 
         }
     }
     if (is_modification) {
+        if (True(image.flags & ImageFlagBits::UnwrittenSparse) &&
+            False(image.flags & ImageFlagBits::Remapped)) {
+            LOG_WARNING(HW_GPU, "GPU write into unwritten sparse image {:#x}; replacing it",
+                        image.gpu_addr);
+            Tegra::Nx2SparseMarkWritten(image.gpu_addr, image.guest_size_bytes);
+            image.flags |= ImageFlagBits::CpuModified | ImageFlagBits::Remapped;
+        }
         MarkModification(image);
     }
     if (image.last_frame_tick != frame_tick) [[unlikely]] {

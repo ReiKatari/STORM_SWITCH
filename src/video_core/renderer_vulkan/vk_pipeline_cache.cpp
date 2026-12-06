@@ -73,7 +73,7 @@ using VideoCommon::FileEnvironment;
 using VideoCommon::GenericEnvironment;
 using VideoCommon::GraphicsEnvironment;
 
-constexpr u32 CACHE_VERSION = 39;
+constexpr u32 CACHE_VERSION = 40;
 constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 128;
 constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 20;
 constexpr std::array<char, 8> VULKAN_CACHE_MAGIC_NUMBER{'y', 'u', 'z', 'u', 'v', 'k', 'c', 'h'};
@@ -420,7 +420,12 @@ size_t GraphicsPipelineCacheKey::Hash() const noexcept {
 }
 
 bool GraphicsPipelineCacheKey::operator==(const GraphicsPipelineCacheKey& rhs) const noexcept {
-    return std::memcmp(&rhs, this, Size()) == 0;
+    if (unique_hashes != rhs.unique_hashes) {
+        return false;
+    }
+    return std::memcmp(reinterpret_cast<const char*>(this) + sizeof(unique_hashes),
+                       reinterpret_cast<const char*>(&rhs) + sizeof(unique_hashes),
+                       Size() - sizeof(unique_hashes)) == 0;
 }
 
 PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
@@ -440,6 +445,7 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
       workers(GetTotalPipelineWorkers(device),
               "VkPipelineBuilder", {},
               Common::ThreadPlacement::Default),
+      base_worker_count{GetTotalPipelineWorkers(device)},
       serialization_thread(1, "VkPipelineSerialization", {},
                            Common::ThreadPlacement::Background) {
     const auto& float_control{device.FloatControlProperties()};
@@ -760,6 +766,37 @@ bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
         });
     native_wait_budget_us -= (prev_step - step_budget);
     return !built;
+}
+
+void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
+    if (base_worker_count <= 1) {
+        base_worker_count = GetTotalPipelineWorkers(device);
+    }
+    if (!Settings::values.adaptive_pipeline_workers.GetValue()) {
+        if (workers.MaxActiveWorkers() != base_worker_count) {
+            workers.SetMaxActiveWorkers(base_worker_count);
+        }
+        return;
+    }
+    const double clamped = std::clamp(frame_time_ms, 1.0, 200.0);
+    ema_frame_time_ms = ema_frame_time_ms * 0.85 + clamped * 0.15;
+
+    const auto now = std::chrono::steady_clock::now();
+    if (last_worker_adjust_time.time_since_epoch().count() != 0 &&
+        now - last_worker_adjust_time < std::chrono::milliseconds(250)) {
+        return;
+    }
+    last_worker_adjust_time = now;
+
+    size_t target = base_worker_count;
+    if (ema_frame_time_ms > 28.0) {
+        target = 1;
+    } else if (ema_frame_time_ms > 20.0) {
+        target = (std::max<size_t>)(1, base_worker_count / 2);
+    }
+    if (workers.MaxActiveWorkers() != target) {
+        workers.SetMaxActiveWorkers(target);
+    }
 }
 
 void PipelineCache::HandleLiveResolutionChange() {
@@ -1238,6 +1275,7 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
     // Layer passthrough generation for devices without VK_EXT_shader_viewport_index_layer
     Shader::IR::Program* layer_source_program{};
     const bool allow_geometry_shaders = device.UseGeometryShaders();
+    bool has_native_program = false;
 
     for (size_t index = 0; index < Maxwell::MaxShaderProgram; ++index) {
         if (index == static_cast<u32>(Maxwell::ShaderType::Geometry) && !allow_geometry_shaders) {
@@ -1257,7 +1295,17 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
         if (key.unique_hashes[index] == 0) {
             continue;
         }
+        if (index == static_cast<size_t>(Maxwell::ShaderType::Geometry) &&
+            !device.IsGeometryShaderSupported() && maxwell3d != nullptr &&
+            maxwell3d->GetNativeMacroEngine().native_turing) {
+            static std::atomic<bool> logged{};
+            if (!logged.exchange(true)) {
+                LOG_WARNING(Render_Vulkan, "Skipping native geometry shader pipelines: device lacks geometry shaders");
+            }
+            return nullptr;
+        }
         Shader::Environment& env{*envs[env_index]};
+        has_native_program |= env.IsNativeProgram();
         ++env_index;
 
         const u32 cfg_offset{static_cast<u32>(env.StartAddress() + sizeof(Shader::ProgramHeader))};
@@ -1311,7 +1359,8 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
         }
         const auto runtime_info{MakeRuntimeInfo(programs, key, program, previous_stage, device)};
         ConvertLegacyToGeneric(program, runtime_info);
-        if (VideoCore::Nx2IsActive() && index == static_cast<size_t>(Maxwell::ShaderType::Geometry)) {
+        if ((VideoCore::Nx2IsActive() || Settings::IsCurrentProgramSwitch2() || has_native_program) &&
+            index == static_cast<size_t>(Maxwell::ShaderType::Geometry)) {
             PruneUnreadGeometryOutputs(
                 program, programs[static_cast<size_t>(Maxwell::ShaderType::Pixel)], key,
                 device.IsNvGeometryShaderPassthroughSupported());

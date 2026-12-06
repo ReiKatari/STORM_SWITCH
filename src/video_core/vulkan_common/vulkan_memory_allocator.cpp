@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <limits>
 #include <optional>
@@ -18,6 +19,7 @@
 #include "common/literals.h"
 #include "common/logging.h"
 #include <ranges>
+#include "video_core/vulkan_common/unbacked_fallback.h"
 #include "video_core/vulkan_common/vma.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_memory_allocator.h"
@@ -224,6 +226,21 @@ namespace Vulkan {
 
     MemoryAllocator::~MemoryAllocator() = default;
 
+    vk::Image MemoryAllocator::CreateUnbackedImage(const VkImageCreateInfo &ci) const {
+        if (ci.imageType == VK_IMAGE_TYPE_1D || !device.IsSparseResidencyImage2DSupported()) {
+            return vk::Image{};
+        }
+        VkImageCreateInfo sparse_ci = ci;
+        sparse_ci.flags |= VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT;
+        VkImage sparse{};
+        if (device.GetDispatchLoader().vkCreateImage(*device.GetLogical(), &sparse_ci, nullptr,
+                                                     &sparse) != VK_SUCCESS) {
+            return vk::Image{};
+        }
+        return vk::Image(sparse, ci.usage, *device.GetLogical(), allocator, VK_NULL_HANDLE,
+                         device.GetDispatchLoader());
+    }
+
     vk::Image MemoryAllocator::CreateImage(const VkImageCreateInfo &ci) const
     {
         VkImageCreateInfo safe_image_ci = ci;
@@ -233,7 +250,47 @@ namespace Vulkan {
 
         const u64 img_pixels = static_cast<u64>(safe_image_ci.extent.width) *
                                static_cast<u64>(safe_image_ci.extent.height);
+        const u64 texels = img_pixels * static_cast<u64>(safe_image_ci.extent.depth) *
+                           static_cast<u64>(safe_image_ci.arrayLayers);
         const bool is_giant_rt = img_pixels > 4096ULL * 4096ULL;
+
+        if (texels > MaxBackedImageTexels && safe_image_ci.imageType != VK_IMAGE_TYPE_1D) {
+            u64 req_bytes = 0;
+            VkImage probe{};
+            const auto& dld = device.GetDispatchLoader();
+            if (dld.vkCreateImage(*device.GetLogical(), &safe_image_ci, nullptr, &probe) == VK_SUCCESS) {
+                VkMemoryRequirements req{};
+                dld.vkGetImageMemoryRequirements(*device.GetLogical(), probe, &req);
+                req_bytes = req.size;
+                dld.vkDestroyImage(*device.GetLogical(), probe, nullptr);
+            }
+            if (IsTooLargeToBack(texels, req_bytes)) {
+                const u64 budget = device.GetDeviceMemoryBudget();
+                const u64 usage = budget != 0 ? device.GetDeviceMemoryUsage() : 0;
+                const LargeImageAdmission admission{
+                    .texels = texels,
+                    .bytes = req_bytes,
+                    .max_allocation_size = device.GetMaxMemoryAllocationSize(),
+                    .free_bytes = budget > usage ? budget - usage : device.GetDeviceLocalHeapSize(),
+                    .unified_memory = device.IsIntegrated(),
+                    .sparse_residency = device.IsSparseResidencyImage2DSupported(),
+                };
+                if (AdmitLargeImage(admission) == LargeImagePlan::Reject) {
+                    if (vk::Image sparse = CreateUnbackedImage(safe_image_ci)) {
+                        static std::atomic<u32> rejected{};
+                        if (rejected.fetch_add(1, std::memory_order_relaxed) < 32) {
+                            LOG_WARNING(Render_Vulkan,
+                                        "Image {}x{}x{} ({} levels, {} layers, format {}) {} MiB exceeds dense budget; using unbacked sparse image",
+                                        safe_image_ci.extent.width, safe_image_ci.extent.height,
+                                        safe_image_ci.extent.depth, safe_image_ci.mipLevels,
+                                        safe_image_ci.arrayLayers, static_cast<u32>(safe_image_ci.format),
+                                        req_bytes >> 20);
+                        }
+                        return sparse;
+                    }
+                }
+            }
+        }
 
         const VmaAllocationCreateInfo alloc_ci = {
                 .flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT,
@@ -272,6 +329,20 @@ namespace Vulkan {
             alloc_ci_host.requiredFlags = 0;
             alloc_ci_host.preferredFlags = 0;
             res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_host, &handle, &allocation, &alloc_info);
+        }
+        if (res_image != VK_SUCCESS && safe_image_ci.imageType != VK_IMAGE_TYPE_1D) {
+            if (vk::Image sparse = CreateUnbackedImage(safe_image_ci)) {
+                static std::atomic<u32> fallback_logged{};
+                if (fallback_logged.fetch_add(1, std::memory_order_relaxed) < 32) {
+                    LOG_WARNING(Render_Vulkan,
+                                "Image {}x{}x{} ({} levels, {} layers, format {}) out of memory ({}); using unbacked sparse image",
+                                safe_image_ci.extent.width, safe_image_ci.extent.height,
+                                safe_image_ci.extent.depth, safe_image_ci.mipLevels,
+                                safe_image_ci.arrayLayers, static_cast<u32>(safe_image_ci.format),
+                                static_cast<s32>(res_image));
+                }
+                return sparse;
+            }
         }
         if (res_image != VK_SUCCESS) {
             LOG_CRITICAL(Render_Vulkan,

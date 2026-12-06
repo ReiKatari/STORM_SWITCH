@@ -87,10 +87,11 @@ u32 GetJitterPhaseCount(Settings::Fsr2QualityMode mode) {
 }
 
 Pipeline::Pipeline(const Device& device, MemoryAllocator& memory_allocator, size_t image_count,
-                   VkExtent2D extent)
+                   VkExtent2D extent, bool enhanced_fsr31)
     : m_memory_allocator{memory_allocator}
     , m_image_count{image_count}
     , m_extent{extent}
+    , m_enhanced_fsr31{enhanced_fsr31}
 {
     CreateImages(device);
     CreateRenderPasses(device);
@@ -261,11 +262,13 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
                                  inv_out_w, inv_out_h};
     const bool is_supersampled =
         input_image_extent.width >= extent.width && input_image_extent.height >= extent.height;
+    const f32 blend_alpha = m_enhanced_fsr31 ? 0.91f : 0.88f;
+    const f32 variance_gamma = m_enhanced_fsr31 ? 1.05f : 1.25f;
     temporal_con.jitter_params = {
         is_supersampled ? 0.0f : (jitter.first * inv_input_w),
         is_supersampled ? 0.0f : (jitter.second * inv_input_h),
-        (m_history_valid && !is_supersampled) ? 0.88f : 0.0f,
-        1.25f,
+        (m_history_valid && !is_supersampled) ? blend_alpha : 0.0f,
+        variance_gamma,
     };
 
     const f32 crop_w = crop_rect.right - crop_rect.left;

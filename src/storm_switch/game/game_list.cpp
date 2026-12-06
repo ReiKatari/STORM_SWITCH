@@ -33,6 +33,7 @@
 
 #include "common/cityhash.h"
 #include "common/common_types.h"
+#include "storm_switch/common/storm_lang.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "core/core.h"
@@ -790,7 +791,8 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
         if (cur_lang.rfind("fr", 0) == 0) return fr;
         if (cur_lang.rfind("es", 0) == 0) return es;
         if (cur_lang.rfind("ar", 0) == 0) return ar;
-        if (cur_lang.rfind("pt", 0) == 0) return en;
+        const QString ml = StormLookupMultiLang(en, cur_lang);
+        if (!ml.isEmpty()) return ml;
         return en;
     };
 
@@ -1082,6 +1084,47 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
     QAction* open_transferable_shader_cache =
         context_menu.addAction(item_tr(QString(), "Open Transferable Pipeline Cache", QStringLiteral("Открыть кэш шейдеров")));
     open_transferable_shader_cache->setIcon(make_vector_icon(ContextVectorIcon::Bolt));
+    QMenu* nxspack_menu = context_menu.addMenu(storm_tr(
+        QStringLiteral("Пакет шейдеров Vulkan (.nxspack)"),
+        QStringLiteral("Portable Shader Pack (.nxspack)"),
+        QStringLiteral("便携着色器包 (.nxspack)"),
+        QStringLiteral("ポータブルシェーダーパック (.nxspack)"),
+        QStringLiteral("포터블 셰이더 팩 (.nxspack)"),
+        QStringLiteral("Portables Shader-Paket (.nxspack)"),
+        QStringLiteral("Pack de shaders portable (.nxspack)"),
+        QStringLiteral("Paquete portátil de shaders (.nxspack)"),
+        QStringLiteral("حزمة المظللات المحمولة (.nxspack)")));
+    nxspack_menu->setIcon(make_vector_icon(ContextVectorIcon::Bolt));
+    QAction* export_nxspack = nxspack_menu->addAction(storm_tr(
+        QStringLiteral("Экспортировать .nxspack..."),
+        QStringLiteral("Export .nxspack..."),
+        QStringLiteral("导出 .nxspack..."),
+        QStringLiteral(".nxspack をエクスポート..."),
+        QStringLiteral(".nxspack 내보내기..."),
+        QStringLiteral(".nxspack exportieren..."),
+        QStringLiteral("Exporter .nxspack..."),
+        QStringLiteral("Exportar .nxspack..."),
+        QStringLiteral("تصدير .nxspack...")));
+    QAction* import_nxspack = nxspack_menu->addAction(storm_tr(
+        QStringLiteral("Импортировать .nxspack (заменить)..."),
+        QStringLiteral("Import .nxspack (Replace)..."),
+        QStringLiteral("导入 .nxspack (替换)..."),
+        QStringLiteral(".nxspack をインポート (置換)..."),
+        QStringLiteral(".nxspack 가져오기 (교체)..."),
+        QStringLiteral(".nxspack importieren (Ersetzen)..."),
+        QStringLiteral("Importer .nxspack (Remplacer)..."),
+        QStringLiteral("Importar .nxspack (Reemplazar)..."),
+        QStringLiteral("استيراد .nxspack (استبدال)...")));
+    QAction* merge_nxspack = nxspack_menu->addAction(storm_tr(
+        QStringLiteral("Объединить с .nxspack..."),
+        QStringLiteral("Merge with .nxspack..."),
+        QStringLiteral("合并 .nxspack..."),
+        QStringLiteral(".nxspack と統合..."),
+        QStringLiteral(".nxspack 병합..."),
+        QStringLiteral("Mit .nxspack zusammenführen..."),
+        QStringLiteral("Fusionner avec .nxspack..."),
+        QStringLiteral("Combinar con .nxspack..."),
+        QStringLiteral("دمج مع .nxspack...")));
     QAction* ryujinx = context_menu.addAction(item_tr(QString(), "Link to Ryujinx", QStringLiteral("Связать с Ryujinx")));
     ryujinx->setIcon(make_vector_icon(ContextVectorIcon::Link));
     context_menu.addSeparator();
@@ -1173,6 +1216,7 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
     sync_save->setVisible(program_id != 0);
     open_mod_location->setVisible(program_id != 0);
     open_transferable_shader_cache->setVisible(program_id != 0);
+    nxspack_menu->menuAction()->setVisible(program_id != 0);
     remove_update->setVisible(program_id != 0);
     remove_dlc->setVisible(program_id != 0);
     remove_gl_shader_cache->setVisible(program_id != 0);
@@ -1233,6 +1277,12 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
     });
     connect(open_transferable_shader_cache, &QAction::triggered, this,
             [this, program_id]() { emit OpenTransferableShaderCacheRequested(program_id); });
+    connect(export_nxspack, &QAction::triggered, this,
+            [this, program_id]() { emit ExportNxspackRequested(program_id); });
+    connect(import_nxspack, &QAction::triggered, this,
+            [this, program_id]() { emit ImportNxspackRequested(program_id, false); });
+    connect(merge_nxspack, &QAction::triggered, this,
+            [this, program_id]() { emit ImportNxspackRequested(program_id, true); });
     connect(remove_all_content, &QAction::triggered, this, [this, program_id]() {
         emit RemoveInstalledEntryRequested(program_id, QtCommon::Game::InstalledEntryType::Game);
     });

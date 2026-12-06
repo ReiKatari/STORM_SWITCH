@@ -3,8 +3,15 @@
 // SPDX-FileCopyrightText: 2018 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
 #include <array>
 #include <numbers>
+#include <string_view>
+#include <vector>
+#ifdef _WIN32
+#include <windows.h>
+#include <cfgmgr32.h>
+#endif
 #include "common/logging.h"
 #include "common/math_util.h"
 #include "common/param_package.h"
@@ -16,6 +23,40 @@
 namespace InputCommon {
 
 namespace {
+#ifdef _WIN32
+bool HasXInput360UsbDevice() {
+    constexpr wchar_t enumerator[] = L"USB";
+    constexpr ULONG flags = CM_GETIDLIST_FILTER_ENUMERATOR | CM_GETIDLIST_FILTER_PRESENT;
+    constexpr std::wstring_view device_id = L"USB\\VID_045E&PID_028E";
+
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        ULONG size{};
+        if (CM_Get_Device_ID_List_SizeW(&size, enumerator, flags) != CR_SUCCESS || size == 0) {
+            return false;
+        }
+        std::vector<wchar_t> ids(size);
+        const auto result = CM_Get_Device_ID_ListW(enumerator, ids.data(), size, flags);
+        if (result == CR_BUFFER_SMALL) {
+            continue;
+        }
+        if (result != CR_SUCCESS) {
+            return false;
+        }
+        for (auto* id = ids.data(); *id != L'\0';) {
+            const std::wstring_view instance_id{id};
+            if (instance_id.size() > device_id.size() &&
+                (instance_id[device_id.size()] == L'\\' || instance_id[device_id.size()] == L'&') &&
+                CompareStringOrdinal(id, static_cast<int>(device_id.size()), device_id.data(),
+                                     static_cast<int>(device_id.size()), TRUE) == CSTR_EQUAL) {
+                return true;
+            }
+            id += instance_id.size() + 1;
+        }
+        return false;
+    }
+    return false;
+}
+#endif
 Common::UUID GetGUID(SDL_Joystick* joystick) {
     const SDL_GUID guid = SDL_GetJoystickGUID(joystick);
     std::array<u8, 16> data{};
@@ -207,6 +248,13 @@ public:
         f32 high_amplitude = vibration.high_amplitude * high_frequency_scale;
 
         if (sdl_controller) {
+            if (SDL_GetGamepadType(sdl_controller.get()) == SDL_GAMEPAD_TYPE_PS5) {
+                SDL_RumbleGamepadTriggers(
+                    sdl_controller.get(),
+                    static_cast<u16>(std::min<u32>(0xFFFFu, static_cast<u32>(low_amplitude * 0.45f))),
+                    static_cast<u16>(std::min<u32>(0xFFFFu, static_cast<u32>(high_amplitude * 0.45f))),
+                    rumble_max_duration_ms);
+            }
             return SDL_RumbleGamepad(sdl_controller.get(), static_cast<u16>(low_amplitude),
                                      static_cast<u16>(high_amplitude), rumble_max_duration_ms);
         } else if (sdl_joystick) {
@@ -662,6 +710,8 @@ SDLDriver::SDLDriver(std::string input_engine_) : InputEngine(std::move(input_en
 
     // Enable HIDAPI rumble. This prevents SDL from disabling motion on PS4 and PS5 controllers
     SDL_SetHint(SDL_HINT_JOYSTICK_ENHANCED_REPORTS, "1");
+    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5, "1");
+    SDL_SetHint("SDL_JOYSTICK_HIDAPI_PS5_RUMBLE", "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
 
     // Disable hidapi drivers for joycon controllers when the custom joycon driver is enabled
@@ -689,9 +739,17 @@ SDLDriver::SDLDriver(std::string input_engine_) : InputEngine(std::move(input_en
 
     // If the frontend is going to manage the event loop, then we don't start one here
     start_thread = SDL_WasInit(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD) == 0;
-    if (start_thread && !SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD)) {
-        LOG_CRITICAL(Input, "SDL_Init failed with: {}", SDL_GetError());
-        return;
+    if (start_thread) {
+#ifdef _WIN32
+        if (HasXInput360UsbDevice()) {
+            SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_XBOX_360, "0");
+            SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_XBOX_360_WIRELESS, "0");
+        }
+#endif
+        if (!SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD)) {
+            LOG_CRITICAL(Input, "SDL_Init failed with: {}", SDL_GetError());
+            return;
+        }
     }
 
     SDL_AddEventWatch(&SDLEventWatcher, this);

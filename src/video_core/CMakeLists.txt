@@ -53,6 +53,7 @@ add_library(video_core STATIC
     engines/kepler_compute.h
     engines/native_upscale.h
     fire_emblem_upscale.h
+    oot_network.h
     engines/kepler_memory.cpp
     engines/kepler_memory.h
     engines/maxwell_3d.cpp
@@ -85,6 +86,7 @@ add_library(video_core STATIC
     host1x/nvdec.cpp
     host1x/nvdec.h
     host1x/nvdec_common.h
+    host1x/h264_packet.h
     host1x/nx2_video_decoder.cpp
     host1x/nx2_video_decoder.h
     host1x/syncpoint_manager.cpp
@@ -151,6 +153,7 @@ add_library(video_core STATIC
     renderer_vulkan/blit_image.h
     renderer_vulkan/fixed_pipeline_state.cpp
     renderer_vulkan/fixed_pipeline_state.h
+    renderer_vulkan/framebuffer_clear_layers.h
     renderer_vulkan/maxwell_to_vk.cpp
     renderer_vulkan/maxwell_to_vk.h
     renderer_vulkan/pipeline_helper.h
@@ -217,6 +220,7 @@ add_library(video_core STATIC
     vulkan_common/vulkan_instance.h
     vulkan_common/vulkan_library.cpp
     vulkan_common/vulkan_library.h
+    vulkan_common/unbacked_fallback.h
     vulkan_common/vulkan_memory_allocator.cpp
     vulkan_common/vulkan_memory_allocator.h
     vulkan_common/vulkan_surface.cpp
@@ -283,6 +287,8 @@ add_library(video_core STATIC
     shader_speculator.h
     renderer_vulkan/adaptive_scaler.cpp
     renderer_vulkan/adaptive_scaler.h
+    renderer_vulkan/nxspack.cpp
+    renderer_vulkan/nxspack.h
     renderer_vulkan/mipmap_generator.cpp
     renderer_vulkan/mipmap_generator.h
     renderer_vulkan/ui_layer_detector.cpp

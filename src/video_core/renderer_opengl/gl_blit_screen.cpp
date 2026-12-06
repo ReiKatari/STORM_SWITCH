@@ -130,6 +130,7 @@ void BlitScreen::CreateWindowAdapt() {
         break;
     case Settings::ScalingFilter::Fsr:
     case Settings::ScalingFilter::Fsr3:
+    case Settings::ScalingFilter::Fsr31:
     case Settings::ScalingFilter::Sgsr:
     case Settings::ScalingFilter::SgsrEdge:
     case Settings::ScalingFilter::Bilinear:

@@ -2584,4 +2584,23 @@
     <string name="filter_platform_all">Все</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">Адаптивные потоки компиляции конвейеров</string>
+    <string name="adaptive_pipeline_workers_description">Автоматически изменяет число фоновых потоков компиляции Vulkan-конвейеров по текущей частоте кадров для устранения микрофризов.</string>
+    <string name="skip_pipeline_optimization">Пропускать оптимизацию конвейеров Vulkan</string>
+    <string name="skip_pipeline_optimization_description">Использует VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT для ускорения компиляции на 25-30% ценой небольшой нагрузки на графический процессор.</string>
+    <string name="nx2_frames_ahead">Опережающий вывод кадров Switch 2</string>
+    <string name="nx2_frames_ahead_description">Управляет очередью опережающих кадров Switch 2 (Авто выбирает для игры, Включено повышает частоту кадров ценой 1 кадра задержки, Выключено снижает задержку ввода).</string>
+    <string name="nx2_frames_ahead_auto">Автоматически (Рекомендуется)</string>
+    <string name="nx2_frames_ahead_off">Выключено (Минимальная задержка)</string>
+    <string name="nx2_frames_ahead_on">Включено (Больше кадров в секунду)</string>
+    <string name="game_engine_mode">Движок запуска</string>
+    <string name="game_engine_mode_description">Выбор между встроенной эмуляцией STORM SWITCH и нативным слоем Banana Native (nxnative) для этой игры.</string>
+    <string name="game_engine_standard">Стандартная эмуляция STORM SWITCH</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Приложение Banana Native (dev.nxnative.android) не установлено; запуск в стандартном режиме эмуляции.</string>
+    <string name="nxspack_shader_pack">Переносимый пакет шейдеров (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">Экспорт, импорт и объединение переносимых кэшей шейдеров Vulkan (.nxspack) между устройствами.</string>
+    <string name="nxspack_export">Экспортировать .nxspack</string>
+    <string name="nxspack_import_replace">Импортировать .nxspack (заменить)</string>
+    <string name="nxspack_import_merge">Объединить с .nxspack</string>
 </resources>

@@ -67,6 +67,7 @@ VK_DEFINE_HANDLE(VmaAllocator)
     FEATURE(EXT, ExtendedDynamicState2, EXTENDED_DYNAMIC_STATE_2, extended_dynamic_state2)         \
     FEATURE(EXT, ExtendedDynamicState3, EXTENDED_DYNAMIC_STATE_3, extended_dynamic_state3)         \
     FEATURE(EXT, 4444Formats, 4444_FORMATS, format_a4b4g4r4)                                       \
+    FEATURE(EXT, ImageCompressionControl, IMAGE_COMPRESSION_CONTROL, image_compression_control)  \
     FEATURE(EXT, IndexTypeUint8, INDEX_TYPE_UINT8, index_type_uint8)                               \
     FEATURE(EXT, LineRasterization, LINE_RASTERIZATION, line_rasterization)                        \
     FEATURE(EXT, MeshShader, MESH_SHADER, mesh_shader)                                             \
@@ -973,6 +974,10 @@ FN_MAX_LIMIT_LIST
         return extensions.astc_decode_mode;
     }
 
+    bool IsExtImageCompressionControlSupported() const {
+        return extensions.image_compression_control;
+    }
+
     /// Returns true if descriptor bindings is partially bound.
     bool IsDescriptorBindingPartiallyBoundSupported() const {
         return features.descriptor_indexing.descriptorBindingPartiallyBound;
@@ -1032,6 +1037,27 @@ FN_MAX_LIMIT_LIST
 
     u64 GetDevicePhysicalMemory() const {
         return device_physical_memory;
+    }
+
+    u64 GetDeviceLocalHeapSize() const {
+        return device_physical_memory;
+    }
+
+    u64 GetMaxMemoryAllocationSize() const {
+        return properties.maintenance3.maxMemoryAllocationSize;
+    }
+
+    bool IsIntegrated() const noexcept {
+        return is_integrated;
+    }
+
+    bool IsSparseResidencyImage2DSupported() const noexcept {
+        return features.features.sparseBinding != VK_FALSE &&
+               features.features.sparseResidencyImage2D != VK_FALSE;
+    }
+
+    bool IsGeometryShaderSupported() const noexcept {
+        return features.features.geometryShader != VK_FALSE;
     }
 
     bool CanReportMemoryUsage() const {
@@ -1385,6 +1411,7 @@ private:
         VkPhysicalDeviceSubgroupSizeControlProperties subgroup_size_control{};
         VkPhysicalDeviceTransformFeedbackPropertiesEXT transform_feedback{};
         VkPhysicalDeviceMaintenance5PropertiesKHR maintenance5{};
+        VkPhysicalDeviceMaintenance3Properties maintenance3{};
         VkPhysicalDeviceDepthStencilResolveProperties depth_stencil_resolve{};
         VkPhysicalDeviceCustomBorderColorPropertiesEXT custom_border_color{};
         VkPhysicalDeviceTexelBufferAlignmentProperties texel_buffer_alignment{};

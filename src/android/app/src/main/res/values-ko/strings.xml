@@ -2372,4 +2372,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">전체</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">적응형 파이프라인 컴파일 스레드</string>
+    <string name="adaptive_pipeline_workers_description">실시간 FPS에 맞춰 백그라운드 Vulkan 파이프라인 컴파일 스레드 수를 자동 조절해 미세 끊김을 방지합니다.</string>
+    <string name="skip_pipeline_optimization">Vulkan 파이프라인 최적화 건너뛰기</string>
+    <string name="skip_pipeline_optimization_description">VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT를 사용해 파이프라인 컴파일 시간을 25-30% 단축합니다.</string>
+    <string name="nx2_frames_ahead">Switch 2 프레임 선행 출력</string>
+    <string name="nx2_frames_ahead_description">Switch 2 선행 대기 프레임을 제어합니다 (자동은 게임별, 켜기는 높은 FPS, 끄기는 최소 지연).</string>
+    <string name="nx2_frames_ahead_auto">자동 (권장)</string>
+    <string name="nx2_frames_ahead_off">끄기 (최소 지연)</string>
+    <string name="nx2_frames_ahead_on">켜기 (높은 프레임률)</string>
+    <string name="game_engine_mode">실행 엔진</string>
+    <string name="game_engine_mode_description">이 게임에 대해 기본 STORM SWITCH 에뮬레이션 또는 Banana Native (nxnative) 실행을 선택합니다.</string>
+    <string name="game_engine_standard">STORM SWITCH 표준 에뮬레이션</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android)가 설치되어 있지 않아 표준 에뮬레이션으로 시작합니다.</string>
+    <string name="nxspack_shader_pack">포터블 셰이더 팩 (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">기기 간에 포터블 Vulkan 셰이더 캐시 (.nxspack)를 내보내고 가져오거나 병합합니다.</string>
+    <string name="nxspack_export">.nxspack 내보내기</string>
+    <string name="nxspack_import_replace">.nxspack 가져오기 (교체)</string>
+    <string name="nxspack_import_merge">.nxspack 병합</string>
 </resources>

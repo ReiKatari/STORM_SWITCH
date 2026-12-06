@@ -2389,4 +2389,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">Tutti</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">Thread adattivi di compilazione pipeline</string>
+    <string name="adaptive_pipeline_workers_description">Regola automaticamente i thread in background per la compilazione delle pipeline Vulkan in base agli FPS reali.</string>
+    <string name="skip_pipeline_optimization">Salta ottimizzazione pipeline Vulkan</string>
+    <string name="skip_pipeline_optimization_description">Usa VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT per ridurre i tempi di compilazione del 25-30%.</string>
+    <string name="nx2_frames_ahead">Presentazione anticipata Switch 2</string>
+    <string name="nx2_frames_ahead_description">Controlla i fotogrammi anticipati Switch 2 (Auto per gioco, Attivo aumenta gli FPS, Disattivato riduce la latenza).</string>
+    <string name="nx2_frames_ahead_auto">Automatico (Consigliato)</string>
+    <string name="nx2_frames_ahead_off">Disattivato (Latenza minima)</string>
+    <string name="nx2_frames_ahead_on">Attivato (FPS più elevati)</string>
+    <string name="game_engine_mode">Motore di esecuzione</string>
+    <string name="game_engine_mode_description">Scegli tra emulazione standard STORM SWITCH o Banana Native (nxnative) per questo gioco.</string>
+    <string name="game_engine_standard">Emulazione standard STORM SWITCH</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) non installato; avvio in emulazione standard.</string>
+    <string name="nxspack_shader_pack">Pacchetto shader portatile (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">Esporta, importa o unisci cache portatili di shader Vulkan (.nxspack) tra dispositivi.</string>
+    <string name="nxspack_export">Esporta .nxspack</string>
+    <string name="nxspack_import_replace">Importa .nxspack (Sostituisci)</string>
+    <string name="nxspack_import_merge">Unisci con .nxspack</string>
 </resources>

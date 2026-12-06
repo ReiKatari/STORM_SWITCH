@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include "video_core/renderer_vulkan/nxspack.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include <dlfcn.h>
 #include <unistd.h>
@@ -3504,6 +3505,26 @@ JNIEXPORT void JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_setDepth3DTilt(
                                            std::memory_order_relaxed);
     Settings::values.depth_3d_tilt_y.store(std::clamp(static_cast<f32>(tilt_y), -1.0f, 1.0f),
                                            std::memory_order_relaxed);
+}
+
+JNIEXPORT jstring JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_exportNxspack(
+    JNIEnv* env, jclass clazz, jstring jprogramId, jstring jpath) {
+    const auto program_id = EmulationSession::GetProgramId(env, jprogramId);
+    const auto path = Common::Android::GetJString(env, jpath);
+    const auto res = Vulkan::Nxspack::ExportNxspack(
+        program_id, std::filesystem::path{Common::FS::ToU8String(path)});
+    return Common::Android::ToJString(
+        env, fmt::format("{}|{}", res.ok ? 1 : 0, res.message));
+}
+
+JNIEXPORT jstring JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_importNxspack(
+    JNIEnv* env, jclass clazz, jstring jprogramId, jstring jpath, jboolean jmerge) {
+    const auto program_id = EmulationSession::GetProgramId(env, jprogramId);
+    const auto path = Common::Android::GetJString(env, jpath);
+    const auto res = Vulkan::Nxspack::ImportNxspack(
+        program_id, std::filesystem::path{Common::FS::ToU8String(path)}, jmerge != JNI_FALSE);
+    return Common::Android::ToJString(
+        env, fmt::format("{}|{}", res.ok ? 1 : 0, res.message));
 }
 
 } // extern "C"

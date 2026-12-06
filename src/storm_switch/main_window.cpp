@@ -54,6 +54,7 @@
 #include "updater/update_dialog.h"
 #include "storm_switch/game/game_cache.h"
 #include "storm_switch/util/runtime_cheat_menu.h"
+#include "video_core/renderer_vulkan/nxspack.h"
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -3778,7 +3779,7 @@ void MainWindow::InitializeWidgets() {
 
         }
 
-        if (cur_filter == Settings::ScalingFilter::Fsr || cur_filter == Settings::ScalingFilter::Fsr3) {
+        if (cur_filter == Settings::ScalingFilter::Fsr || cur_filter == Settings::ScalingFilter::Fsr3 || cur_filter == Settings::ScalingFilter::Fsr31) {
             context_menu.addSeparator();
             auto* mode_header = context_menu.addAction(StormLang11(
                 QStringLiteral("Режим качества FSR 2.0 / 3:"),
@@ -8028,6 +8029,20 @@ void MainWindow::InitializeHotkeys() {
     shortcut_sidebar_f3->setContext(Qt::ApplicationShortcut);
     connect(shortcut_sidebar_f3, &QShortcut::activated, this, &MainWindow::OnToggleInGameSidebar);
 
+    if (auto* p1 = QtCommon::system->HIDCore().GetEmulatedController(Core::HID::NpadIdType::Player1)) {
+        auto* sc_plus = new ControllerShortcut(p1);
+        sc_plus->SetKey("L+R+Plus");
+        sc_plus->setParent(this);
+        connect(sc_plus, &ControllerShortcut::Activated, this, &MainWindow::OnToggleInGameSidebar,
+                Qt::QueuedConnection);
+
+        auto* sc_r3 = new ControllerShortcut(p1);
+        sc_r3->SetKey("L+R+Right_Stick");
+        sc_r3->setParent(this);
+        connect(sc_r3, &ControllerShortcut::Activated, this, &MainWindow::OnToggleInGameSidebar,
+                Qt::QueuedConnection);
+    }
+
 
 
 
@@ -8378,6 +8393,57 @@ void MainWindow::ConnectWidgetEvents() {
     connect(game_list, &GameList::OpenTransferableShaderCacheRequested, this,
 
             [this](u64 program_id) { QtCommon::Path::OpenShaderCache(program_id, this); });
+
+    connect(game_list, &GameList::ExportNxspackRequested, this, [this](u64 program_id) {
+        const QString default_name = QStringLiteral("%1.nxspack").arg(program_id, 16, 16, QLatin1Char('0')).toUpper();
+        const QString out_path = QFileDialog::getSaveFileName(
+            this,
+            StormLang(QStringLiteral("Экспорт переносимых шейдеров Vulkan (.nxspack)"),
+                      QStringLiteral("Export Portable Vulkan Shaders (.nxspack)")),
+            default_name,
+            QStringLiteral("STORM Vulkan Shader Pack (*.nxspack)"));
+        if (out_path.isEmpty()) {
+            return;
+        }
+        const auto res = Vulkan::Nxspack::ExportNxspack(
+            program_id, std::filesystem::path{Common::FS::ToU8String(out_path.toStdString())});
+        if (res.ok) {
+            QMessageBox::information(this, StormLang(QStringLiteral("Экспорт .nxspack"), QStringLiteral("Export .nxspack")),
+                                     StormLang(QStringLiteral("Экспортировано шейдеров: %1."),
+                                               QStringLiteral("Exported %1 shaders.")).arg(res.imported_entries));
+        } else {
+            QMessageBox::warning(this, StormLang(QStringLiteral("Экспорт .nxspack"), QStringLiteral("Export .nxspack")),
+                                 QString::fromStdString(res.message));
+        }
+    });
+
+    connect(game_list, &GameList::ImportNxspackRequested, this, [this](u64 program_id, bool merge) {
+        const QString in_path = QFileDialog::getOpenFileName(
+            this,
+            merge ? StormLang(QStringLiteral("Объединить с пакетом шейдеров (.nxspack)"),
+                              QStringLiteral("Merge Portable Vulkan Shaders (.nxspack)"))
+                  : StormLang(QStringLiteral("Импортировать пакет шейдеров (.nxspack)"),
+                              QStringLiteral("Import Portable Vulkan Shaders (.nxspack)")),
+            QString{},
+            QStringLiteral("STORM Vulkan Shader Pack (*.nxspack)"));
+        if (in_path.isEmpty()) {
+            return;
+        }
+        const auto res = Vulkan::Nxspack::ImportNxspack(
+            program_id, std::filesystem::path{Common::FS::ToU8String(in_path.toStdString())}, merge);
+        if (res.ok) {
+            const QString msg = merge
+                ? StormLang(QStringLiteral("Добавлено новых шейдеров: %1 (дубликатов пропущено: %2)."),
+                            QStringLiteral("Merged %1 new shaders (%2 duplicates skipped)."))
+                      .arg(res.imported_entries)
+                      .arg(res.skipped_entries)
+                : StormLang(QStringLiteral("Импортировано шейдеров: %1."),
+                            QStringLiteral("Imported %1 shaders.")).arg(res.imported_entries);
+            QMessageBox::information(this, QStringLiteral(".nxspack"), msg);
+        } else {
+            QMessageBox::warning(this, QStringLiteral(".nxspack"), QString::fromStdString(res.message));
+        }
+    });
 
     connect(game_list, &GameList::RemoveInstalledEntryRequested, this,
 
@@ -21352,6 +21418,12 @@ void MainWindow::UpdateFilterText() {
 
         break;
 
+    case Settings::ScalingFilter::Fsr31:
+
+        filter_text = QStringLiteral("FSR 3.1");
+
+        break;
+
     case Settings::ScalingFilter::Area:
 
         filter_text = QStringLiteral("Area");
@@ -24373,7 +24445,7 @@ void MainWindow::ShowGroupMenu(int group_index, QWidget* group_widget) {
 
         }
 
-        if (cur_filter == Settings::ScalingFilter::Fsr || cur_filter == Settings::ScalingFilter::Fsr3) {
+        if (cur_filter == Settings::ScalingFilter::Fsr || cur_filter == Settings::ScalingFilter::Fsr3 || cur_filter == Settings::ScalingFilter::Fsr31) {
             filter_menu->addSeparator();
             auto* mode_header = filter_menu->addAction(StormLang11(
                 QStringLiteral("Режим качества FSR 2.0 / 3:"),

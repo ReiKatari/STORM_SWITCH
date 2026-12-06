@@ -62,7 +62,7 @@ class StormFolderPickerDialog : DialogFragment() {
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: FolderEntryAdapter
 
-    private val romExtensions = setOf("nsp", "nsz", "xci", "xcz", "nro", "nca", "kip", "nup")
+    private val romExtensions = setOf("nsp", "nsz", "xci", "xcz", "nro", "nca", "kip", "nup", "nx")
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()

@@ -2439,4 +2439,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">Todos</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">Hilos adaptativos de compilación de pipelines</string>
+    <string name="adaptive_pipeline_workers_description">Ajusta automáticamente los hilos de compilación Vulkan en segundo plano según los FPS para evitar tirones.</string>
+    <string name="skip_pipeline_optimization">Omitir optimización de pipelines Vulkan</string>
+    <string name="skip_pipeline_optimization_description">Usa VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT para acelerar la compilación entre un 25% y un 30%.</string>
+    <string name="nx2_frames_ahead">Presentación adelantada Switch 2</string>
+    <string name="nx2_frames_ahead_description">Controla los fotogramas adelantados de Switch 2 (Automático por juego, Activado sube FPS, Desactivado minimiza latencia).</string>
+    <string name="nx2_frames_ahead_auto">Automático (Recomendado)</string>
+    <string name="nx2_frames_ahead_off">Desactivado (Menor latencia)</string>
+    <string name="nx2_frames_ahead_on">Activado (Mayor tasa de fotogramas)</string>
+    <string name="game_engine_mode">Motor de ejecución</string>
+    <string name="game_engine_mode_description">Elige entre la emulación estándar de STORM SWITCH o Banana Native (nxnative) para este juego.</string>
+    <string name="game_engine_standard">Emulación estándar STORM SWITCH</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) no está instalado; iniciando con emulación estándar.</string>
+    <string name="nxspack_shader_pack">Paquete portátil de sombreadores (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">Exporta, importa o combina cachés portátiles de sombreadores Vulkan (.nxspack) entre dispositivos.</string>
+    <string name="nxspack_export">Exportar .nxspack</string>
+    <string name="nxspack_import_replace">Importar .nxspack (Reemplazar)</string>
+    <string name="nxspack_import_merge">Combinar con .nxspack</string>
 </resources>

@@ -737,6 +737,10 @@ object NativeLibrary {
      */
     external fun validateLosslessDll(): Int
 
+    external fun exportNxspack(programId: String, path: String): String
+
+    external fun importNxspack(programId: String, path: String, merge: Boolean): String
+
     /**
      * Translates the frame generation shaders out of the installed Lossless Scaling library
      * and writes them to the SPIR-V cache. Slow, so call it off the main thread.

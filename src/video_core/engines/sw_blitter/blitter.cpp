@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <mutex>
+#include <set>
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -193,8 +195,26 @@ bool SoftwareBlitEngine::Blit(Fermi2D::Surface& src, Fermi2D::Surface& dst,
 
     const u32 dst_extent_x = config.dst_x1 - config.dst_x0;
     const u32 dst_extent_y = config.dst_y1 - config.dst_y0;
-    const auto src_bytes_per_pixel = BytesPerBlock(PixelFormatFromRenderTargetFormat(src.format));
-    const auto dst_bytes_per_pixel = BytesPerBlock(PixelFormatFromRenderTargetFormat(dst.format));
+    const auto src_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(src.format);
+    const auto dst_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(dst.format);
+    if (!src_pixel_format || !dst_pixel_format) {
+        static std::mutex mutex;
+        static std::set<u32> logged;
+        bool should_log = false;
+        {
+            const std::scoped_lock lock{mutex};
+            const u32 undecoded = src_pixel_format ? static_cast<u32>(dst.format)
+                                                  : static_cast<u32>(src.format);
+            should_log = logged.size() < 8 && logged.emplace(undecoded).second;
+        }
+        if (should_log) {
+            LOG_CRITICAL(HW_GPU, "SoftwareBlit: undecodable {} format, skipping copy",
+                         src_pixel_format ? "destination" : "source");
+        }
+        return false;
+    }
+    const auto src_bytes_per_pixel = BytesPerBlock(*src_pixel_format);
+    const auto dst_bytes_per_pixel = BytesPerBlock(*dst_pixel_format);
     if (src_bytes_per_pixel == 0 || dst_bytes_per_pixel == 0) {
         return false;
     }

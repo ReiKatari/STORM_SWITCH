@@ -426,11 +426,11 @@ void EmitIsHelperInvocation(EmitContext& ctx, IR::Inst& inst) {
 }
 
 void EmitSR_WScaleFactorXY(EmitContext& ctx, IR::Inst& inst) {
-    LOG_WARNING(Shader, "(STUBBED) called");
+    ctx.Add("MOV.U {}.x,1065353216;", inst);
 }
 
 void EmitSR_WScaleFactorZ(EmitContext& ctx, IR::Inst& inst) {
-    LOG_WARNING(Shader, "(STUBBED) called");
+    ctx.Add("MOV.U {}.x,1065353216;", inst);
 }
 
 void EmitYDirection(EmitContext& ctx, IR::Inst& inst) {

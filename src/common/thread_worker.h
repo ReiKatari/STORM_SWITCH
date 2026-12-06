@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <condition_variable>
 #include <functional>
@@ -44,7 +45,8 @@ public:
 
     explicit StatefulThreadWorker(size_t num_workers, std::string name, StateMaker func = {},
                                   ThreadPlacement placement = ThreadPlacement::Default)
-        : workers_queued{num_workers}, thread_name{std::move(name)} {
+        : workers_queued{num_workers}, max_active_workers{(std::max<size_t>)(1, num_workers)},
+          thread_name{std::move(name)} {
         const auto lambda = [this, func, placement](std::stop_token stop_token) {
             Common::SetCurrentThreadName(thread_name.c_str());
             if (placement != ThreadPlacement::Default) {
@@ -72,7 +74,8 @@ public:
                             wait_condition.notify_all();
                         }
                         condition.wait(lock, stop_token, [this] {
-                            return !high_requests.empty() || !low_requests.empty();
+                            return (!high_requests.empty() || !low_requests.empty()) &&
+                                   active_workers < max_active_workers;
                         });
                         if (stop_token.stop_requested()) {
                             break;
@@ -85,18 +88,37 @@ public:
                             task = std::move(low_requests.front());
                             low_requests.pop();
                         }
+                        ++active_workers;
                     }
-                    if (is_high_priority) {
-                        Common::SetCurrentThreadPriority(ThreadPriority::Normal);
-                    } else if (placement != ThreadPlacement::Default) {
-                        Common::SetCurrentThreadPriority(ThreadPriority::Low);
+                    try {
+                        if (is_high_priority) {
+                            Common::SetCurrentThreadPriority(ThreadPriority::Normal);
+                        } else if (placement != ThreadPlacement::Default) {
+                            Common::SetCurrentThreadPriority(ThreadPriority::Low);
+                        }
+                        if constexpr (with_state) {
+                            task(&state);
+                        } else {
+                            task();
+                        }
+                    } catch (...) {
+                        {
+                            std::scoped_lock lock{queue_mutex};
+                            if (active_workers > 0) {
+                                --active_workers;
+                            }
+                        }
+                        condition.notify_one();
+                        throw;
                     }
-                    if constexpr (with_state) {
-                        task(&state);
-                    } else {
-                        task();
+                    {
+                        std::scoped_lock lock{queue_mutex};
+                        if (active_workers > 0) {
+                            --active_workers;
+                        }
+                        ++work_done;
                     }
-                    ++work_done;
+                    condition.notify_one();
                 }
             }
             ++workers_stopped;
@@ -127,6 +149,18 @@ public:
         condition.notify_one();
     }
 
+    void SetMaxActiveWorkers(size_t count) {
+        {
+            std::scoped_lock lock{queue_mutex};
+            max_active_workers = (std::clamp<size_t>)(count, 1, (std::max<size_t>)(1, threads.size()));
+        }
+        condition.notify_all();
+    }
+
+    size_t MaxActiveWorkers() const {
+        return max_active_workers;
+    }
+
     void WaitForRequests(std::stop_token stop_token = {}) {
         std::stop_callback callback(stop_token, [this] {
             for (auto& thread : threads) {
@@ -149,6 +183,8 @@ private:
     std::atomic<size_t> work_done{};
     std::atomic<size_t> workers_stopped{};
     std::atomic<size_t> workers_queued{};
+    size_t max_active_workers{1};
+    size_t active_workers{0};
     std::string thread_name;
     std::vector<std::jthread> threads;
 };

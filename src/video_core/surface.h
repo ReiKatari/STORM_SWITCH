@@ -7,6 +7,7 @@
 
 #undef PIXEL_FORMAT_LIST
 
+#include <optional>
 #include <climits>
 #include <utility>
 #include "common/assert.h"
@@ -209,6 +210,8 @@ SurfaceTarget SurfaceTargetFromTextureType(Tegra::Texture::TextureType texture_t
 bool SurfaceTargetIsLayered(SurfaceTarget target);
 bool SurfaceTargetIsArray(SurfaceTarget target);
 PixelFormat PixelFormatFromDepthFormat(Tegra::DepthFormat format);
+[[nodiscard]] std::optional<PixelFormat> TryPixelFormatFromRenderTargetFormat(
+    Tegra::RenderTargetFormat format);
 PixelFormat PixelFormatFromRenderTargetFormat(Tegra::RenderTargetFormat format);
 PixelFormat PixelFormatFromGPUPixelFormat(Service::android::PixelFormat format);
 SurfaceType GetFormatType(PixelFormat pixel_format);

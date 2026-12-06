@@ -22,7 +22,8 @@ enum class VoteOp : u64 {
     case VoteOp::EQ:
         return ir.VoteEqual(pred);
     default:
-        throw NotImplementedException("Invalid VOTE op {}", vote_op);
+        LOG_DEBUG(Shader, "VOTE reserved op {}, returning identity predicate", static_cast<u32>(vote_op));
+        return pred;
     }
 }
 
@@ -46,8 +47,8 @@ void TranslatorVisitor::VOTE(u64 insn) {
     Vote(*this, insn);
 }
 
-void TranslatorVisitor::VOTE_vtg(u64) {
-    LOG_DEBUG(Shader, "(STUBBED) called");
+void TranslatorVisitor::VOTE_vtg(u64 insn) {
+    Vote(*this, insn);
 }
 
 } // namespace Shader::Maxwell

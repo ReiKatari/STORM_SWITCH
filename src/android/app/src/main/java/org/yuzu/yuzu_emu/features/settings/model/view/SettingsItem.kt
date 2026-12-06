@@ -1414,6 +1414,29 @@ abstract class SettingsItem(
             )
             put(
                 SwitchSetting(
+                    BooleanSetting.ADAPTIVE_PIPELINE_WORKERS,
+                    titleId = R.string.adaptive_pipeline_workers,
+                    descriptionId = R.string.adaptive_pipeline_workers_description
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.SKIP_PIPELINE_OPTIMIZATION,
+                    titleId = R.string.skip_pipeline_optimization,
+                    descriptionId = R.string.skip_pipeline_optimization_description
+                )
+            )
+            put(
+                SingleChoiceSetting(
+                    IntSetting.NX2_FRAMES_AHEAD,
+                    titleId = R.string.nx2_frames_ahead,
+                    descriptionId = R.string.nx2_frames_ahead_description,
+                    choicesId = R.array.nx2FramesAheadNames,
+                    valuesId = R.array.nx2FramesAheadValues
+                )
+            )
+            put(
+                SwitchSetting(
                     BooleanSetting.VRAM_GARBAGE_COLLECTION,
                     titleId = R.string.vram_garbage_collection,
                     descriptionId = R.string.vram_garbage_collection_description

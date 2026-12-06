@@ -477,6 +477,7 @@ private:
     void TickAsyncUnswizzle();
 
     void UploadLargeImage(Image& image);
+    bool UploadInChunks(Image& image);
 
     Runtime& runtime;
 

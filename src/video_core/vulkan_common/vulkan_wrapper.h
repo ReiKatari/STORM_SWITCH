@@ -730,6 +730,10 @@ public:
         return usage;
     }
 
+    [[nodiscard]] bool IsUnbacked() const noexcept {
+        return handle != VkImage{} && allocation == nullptr;
+    }
+
 private:
     void Release() const noexcept;
 

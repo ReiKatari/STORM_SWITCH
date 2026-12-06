@@ -49,6 +49,8 @@ static const std::map<Settings::ScalingFilter, QString> scaling_filter_texts_map
     {Settings::ScalingFilter::Spline1, QStringLiteral("Spline-1")},
     {Settings::ScalingFilter::Sgsr, QStringLiteral("SGSR")},
     {Settings::ScalingFilter::SgsrEdge, QStringLiteral("SGSR EdgeDir")},
+    {Settings::ScalingFilter::Fsr3, QStringLiteral("AMD FSR 3")},
+    {Settings::ScalingFilter::Fsr31, QStringLiteral("AMD FSR 3.1")},
 };
 
 static const std::map<Settings::ConsoleMode, QString> use_docked_mode_texts_map = {

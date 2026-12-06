@@ -68,6 +68,76 @@ class GamePropertiesFragment : Fragment() {
     private val driverViewModel: DriverViewModel by activityViewModels()
 
     private val args by navArgs<GamePropertiesFragmentArgs>()
+    private var pendingNxspackMerge = false
+
+    private val exportNxspackLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { resultUri ->
+        if (resultUri == null) {
+            return@registerForActivityResult
+        }
+        val appContext = requireContext().applicationContext
+        val programIdHex = args.game.programIdHex
+        viewLifecycleOwner.lifecycleScope.launch {
+            val statusMsg = withContext(Dispatchers.IO) {
+                val tmpFile = File(appContext.cacheDir, "${programIdHex}_export.nxspack")
+                try {
+                    val res = NativeLibrary.exportNxspack(programIdHex, tmpFile.absolutePath)
+                    val ok = res.startsWith("1|")
+                    val msg = res.substringAfter("|", res)
+                    if (!ok || !tmpFile.exists()) {
+                        return@withContext "${getString(R.string.export_failed)}: $msg"
+                    }
+                    appContext.contentResolver.openOutputStream(resultUri)?.use { out ->
+                        tmpFile.inputStream().use { inp -> inp.copyTo(out) }
+                    } ?: return@withContext getString(R.string.export_failed)
+                    msg.ifEmpty { getString(R.string.export_success) }
+                } catch (e: Exception) {
+                    "${getString(R.string.export_failed)}: ${e.message}"
+                } finally {
+                    tmpFile.delete()
+                }
+            }
+            if (isAdded) {
+                Toast.makeText(requireContext(), statusMsg, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private val importNxspackLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { resultUri ->
+        if (resultUri == null) {
+            return@registerForActivityResult
+        }
+        val appContext = requireContext().applicationContext
+        val programIdHex = args.game.programIdHex
+        val mergeMode = pendingNxspackMerge
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (ok, statusMsg) = withContext(Dispatchers.IO) {
+                val tmpFile = File(appContext.cacheDir, "${programIdHex}_import.nxspack")
+                try {
+                    appContext.contentResolver.openInputStream(resultUri)?.use { inp ->
+                        tmpFile.outputStream().use { out -> inp.copyTo(out) }
+                    } ?: return@withContext false to getString(R.string.import_failed)
+                    val res = NativeLibrary.importNxspack(programIdHex, tmpFile.absolutePath, mergeMode)
+                    val isOk = res.startsWith("1|")
+                    val msg = res.substringAfter("|", res)
+                    isOk to (if (isOk) msg.ifEmpty { getString(R.string.import_success) } else "${getString(R.string.import_failed)}: $msg")
+                } catch (e: Exception) {
+                    false to "${getString(R.string.import_failed)}: ${e.message}"
+                } finally {
+                    tmpFile.delete()
+                }
+            }
+            if (isAdded) {
+                Toast.makeText(requireContext(), statusMsg, Toast.LENGTH_LONG).show()
+                if (ok) {
+                    homeViewModel.reloadPropertiesList(true)
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -586,6 +656,73 @@ class GamePropertiesFragment : Fragment() {
                         0L
                     }
                 }
+                add(
+                    SubmenuProperty(
+                        R.string.game_engine_mode,
+                        R.string.game_engine_mode_description,
+                        R.drawable.ic_settings_outline,
+                        details = {
+                            if (org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(requireContext(), args.game.programIdHex) ==
+                                org.yuzu.yuzu_emu.utils.GameEngine.ENGINE_BANANA_NATIVE) {
+                                getString(R.string.game_engine_banana_native)
+                            } else {
+                                getString(R.string.game_engine_standard)
+                            }
+                        },
+                        action = {
+                            val currentMode = org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(
+                                requireContext(), args.game.programIdHex
+                            )
+                            val options = arrayOf(
+                                getString(R.string.game_engine_standard),
+                                getString(R.string.game_engine_banana_native)
+                            )
+                            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                                .setTitle(R.string.game_engine_mode)
+                                .setSingleChoiceItems(options, currentMode) { dlg, which ->
+                                    org.yuzu.yuzu_emu.utils.GameEngine.setGameEngine(
+                                        requireContext(), args.game.programIdHex, which
+                                    )
+                                    dlg.dismiss()
+                                    homeViewModel.reloadPropertiesList(true)
+                                }
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .show()
+                        }
+                    )
+                )
+
+                add(
+                    SubmenuProperty(
+                        R.string.nxspack_shader_pack,
+                        R.string.nxspack_shader_pack_description,
+                        R.drawable.ic_save,
+                        action = {
+                            val actions = arrayOf(
+                                getString(R.string.nxspack_export),
+                                getString(R.string.nxspack_import_replace),
+                                getString(R.string.nxspack_import_merge)
+                            )
+                            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                                .setTitle(R.string.nxspack_shader_pack)
+                                .setItems(actions) { _, which ->
+                                    when (which) {
+                                        0 -> exportNxspackLauncher.launch("${args.game.programIdHex}.nxspack")
+                                        1 -> {
+                                            pendingNxspackMerge = false
+                                            importNxspackLauncher.launch(arrayOf("*/*"))
+                                        }
+                                        2 -> {
+                                            pendingNxspackMerge = true
+                                            importNxspackLauncher.launch(arrayOf("*/*"))
+                                        }
+                                    }
+                                }
+                                .show()
+                        }
+                    )
+                )
+
                 if (shaderDirs.isNotEmpty() && totalShaderBytes > 0L) {
                     add(
                         SubmenuProperty(

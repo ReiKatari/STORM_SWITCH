@@ -17,6 +17,10 @@
 #include "video_core/query_cache/types.h"
 #include "video_core/rasterizer_download_area.h"
 
+namespace VideoCommon::OotNetwork {
+struct BypassState;
+}
+
 namespace Tegra {
 class MemoryManager;
 namespace Engines {
@@ -214,6 +218,11 @@ public:
 
     /// Register the address as a Transform Feedback Object
     virtual void RegisterTransformFeedback(GPUVAddr tfb_object_addr) {}
+
+    /// State of the Ocarina of Time anti-aliasing network bypass (oot_network.h).
+    [[nodiscard]] virtual VideoCommon::OotNetwork::BypassState* OotNetworkBypass() {
+        return nullptr;
+    }
 
     /// Returns true when the rasterizer has Draw Transform Feedback capabilities
     virtual bool HasDrawTransformFeedback() {

@@ -287,12 +287,13 @@ private:
 
     /// Returns true if the request was still pending.
     bool Cancel(SlotRequest& request) {
-        if (request.pending.exchange(false)) {
+        const bool pending = request.pending.exchange(false);
+        if (request.handle != 0) {
             system.Host1x().GetSyncpointManager().DeregisterGuestAction(request.syncpoint,
                                                                         request.handle);
-            return true;
+            request.handle = {};
         }
-        return false;
+        return pending;
     }
 
     static constexpr u32 HostSyncpoints = 192; // Tegra::Host1x::SyncpointManager
@@ -906,6 +907,16 @@ private:
 
     // Records a mapped backing for the region at gpu_address. Needs m_region_mutex.
     void RegisterGpuOnlyBacking(u64 gpu_address, MappedBacking&& backing) {
+        if (const auto it = m_gpu_only_regions.find(gpu_address); it != m_gpu_only_regions.end()) {
+            Nvidia::Devices::Nx2GpuMemoryRegistry::Get().Unmap(gpu_address, it->second.size);
+            Nvidia::Devices::Nx2GpuMemoryRegistry::Get().ReleaseBacking(it->second.cpu_address,
+                                                                        it->second.size);
+            auto done = std::make_shared<std::atomic<bool>>(false);
+            system.GPU().RunInOrder([done] { done->store(true, std::memory_order_release); });
+            m_gpu_only_bytes -= it->second.size;
+            m_released_regions.push_back({std::move(it->second), done});
+            m_gpu_only_regions.erase(it);
+        }
         m_gpu_only_regions[gpu_address] = {backing.address, backing.size, std::move(backing.pages)};
         m_gpu_only_bytes += backing.size;
         m_gpu_only_peak = (std::max)(m_gpu_only_peak, m_gpu_only_bytes);
@@ -1229,6 +1240,25 @@ inline Nx2ImageLayout Nx2CalculateImageLayout(const u32* preference) {
     return layout;
 }
 
+inline Nx2ImageLayout Nx2CalculateNativeImageRequirements(const u32* preference, u32 count) {
+    auto layout = Nx2CalculateImageLayout(preference);
+    bool tail_zero = true;
+    for (size_t i = 8; i < 16; ++i) {
+        if (preference[i] != 0) {
+            tail_zero = false;
+            break;
+        }
+    }
+    if (count != 1 || preference[0] != 0 || preference[1] != 2 || preference[3] != 0 ||
+        preference[4] < 3 || preference[4] > 8 || (preference[6] != 1 && preference[6] != 4) ||
+        (preference[7] != 1 && preference[7] != 2) ||
+        layout.pitch != u64{preference[5]} * 64 || !tail_zero) {
+        return layout;
+    }
+    layout.alignment = 0x1000;
+    return layout;
+}
+
 // GameChat's graphics side (nn::chat::gsv), handed out by gsv 1202. Read from the SDK's
 // nn::chat::gsv::Initialize: TIPC 1() returns a u32 id at word 3 (it aborts with 2162-0001 if
 // the id is over 0x3ff), then TIPC 11(u32 id) returns an event (copy handle at word 3, result at
@@ -1493,10 +1523,33 @@ private:
         // for this frame serialized the two: 8-56 ms of every 34-105 ms frame on title 1.
         // EDEN_NX2_FRAMES_AHEAD=1 always waits for previous frame, =0 always for current frame.
         static const int frames_ahead_setting = [] {
-            const char* value = std::getenv("EDEN_NX2_FRAMES_AHEAD");
+            const char* value = std::getenv("NX2_FRAMES_AHEAD");
+            if (value == nullptr) value = std::getenv("EDEN_NX2_FRAMES_AHEAD");
             return value == nullptr ? -1 : (value[0] == '0' ? 0 : 1);
         }();
-        const bool frames_ahead = frames_ahead_setting != 0;
+        bool frames_ahead = true;
+        if (frames_ahead_setting >= 0) {
+            frames_ahead = frames_ahead_setting != 0;
+        } else {
+            switch (Settings::values.nx2_frames_ahead.GetValue()) {
+            case Settings::FrameAheadMode::Off:
+                frames_ahead = false;
+                break;
+            case Settings::FrameAheadMode::On:
+                frames_ahead = true;
+                break;
+            case Settings::FrameAheadMode::Auto:
+            default: {
+                const u64 base_pid = system.GetApplicationProcessProgramID() & ~0x1FFFULL;
+                if (base_pid == 0x040074A01BF12000ULL || base_pid == 0x0400380020056000ULL) {
+                    frames_ahead = false;
+                } else if (base_pid == 0x0400486024DEC000ULL) {
+                    frames_ahead = true;
+                }
+                break;
+            }
+            }
+        }
         const auto entered = std::chrono::steady_clock::now();
         if (frames_ahead) {
             LOG_DEBUG(Service, "nx2:vi2 present #{} fence ({}, {:#x}), waiting for ({}, {:#x}); now {:#x}",
@@ -2136,7 +2189,7 @@ public:
             {8, &INx2VideoSession::Flush, "Flush"},
             {101, &INx2VideoSession::Configure, "Configure"},
             {109, &INx2VideoSession::SubmitInput, "SubmitInputBuffer"},
-            {115, &INx2VideoSession::Succeed, "Finalize"},
+            {115, &INx2VideoSession::Finalize, "Finalize"},
             {200, &INx2VideoSession::Succeed, "Initialize"},
             {207, &INx2VideoSession::Flush, "Stop"},
             {212, &INx2VideoSession::UnregisterBuffer, "UnregisterBuffer"},
@@ -2305,7 +2358,20 @@ private:
             if (release_fence) {
                 m_release_fences[image] = *release_fence;
             }
-            value = m_sync_base + ++m_handed;
+            static const bool release_now = [] {
+                const char* value = std::getenv("EDEN_NX2_VDEC_EOS_RELEASE_NOW");
+                return value == nullptr || value[0] != '0';
+            }();
+            if (release_now && release_fence && m_stream_ended && m_inputs.empty() &&
+                m_decoded.empty()) {
+                const u32 reached = static_cast<u32>(
+                    system.Host1x().GetSyncpointManager().GetGuestSyncpointValue(m_syncpoint));
+                m_sync_base = reached;
+                m_handed = 0;
+                value = reached;
+            } else {
+                value = m_sync_base + ++m_handed;
+            }
         }
         m_cv.notify_one();
         return {~m_syncpoint, 0, value, 0};
@@ -2358,7 +2424,8 @@ private:
         {
             std::scoped_lock lk{m_mutex};
             m_inputs.push_back(std::move(input));
-            m_ready->room.store(m_inputs.size() < MaxQueuedInputs, std::memory_order_relaxed);
+            m_stream_ended = false;
+            m_ready->room.store(!end && m_inputs.size() < MaxQueuedInputs, std::memory_order_relaxed);
         }
         m_cv.notify_one();
         const u64 id = ++m_submitted;
@@ -2374,13 +2441,39 @@ private:
             m_inputs.clear();
             m_outputs.clear();
             m_flush = true;
+            m_stream_ended = false;
             m_ready->room.store(true, std::memory_order_relaxed);
+            if (ctx.GetCommand() == 207) {
+                CompleteHandedFences();
+            }
             m_cv.notify_one();
             m_flush_cv.wait_for(lk, std::chrono::milliseconds{250},
                                 [&] { return !m_flush || m_quit; });
             m_outputs.clear();
         }
         TipcReplyWords(ctx, {});
+    }
+
+    void Finalize(HLERequestContext& ctx) {
+        Log(ctx, "finalize");
+        {
+            std::scoped_lock lk{m_mutex};
+            CompleteHandedFences();
+        }
+        TipcReplyWords(ctx, {});
+    }
+
+    void CompleteHandedFences() {
+        if (m_syncpoint == NoSyncpoint) {
+            return;
+        }
+        auto& syncpoints = system.Host1x().GetSyncpointManager();
+        const u32 target = m_sync_base + m_handed;
+        u32 current = static_cast<u32>(syncpoints.GetGuestSyncpointValue(m_syncpoint));
+        while (static_cast<s32>(target - current) > 0) {
+            syncpoints.IncrementGuest(m_syncpoint);
+            ++current;
+        }
     }
 
     void GetOutputInfo(HLERequestContext& ctx) {
@@ -2455,6 +2548,10 @@ private:
                 lk.lock();
                 // Even an image written during a flush counts: the client waits for its value.
                 m_outputs.push_back({image, width, height, frame.pts, frame.end});
+                if (frame.end) {
+                    m_stream_ended = true;
+                    m_ready->room.store(false, std::memory_order_relaxed);
+                }
                 system.Host1x().GetSyncpointManager().IncrementGuest(m_syncpoint);
                 ++m_frames_out;
                 if (m_frames_out == 1 || (m_frames_out % 600) == 0 || frame.end) {
@@ -2466,7 +2563,9 @@ private:
             }
             Input input = std::move(m_inputs.front());
             m_inputs.pop_front();
-            m_ready->room.store(m_inputs.size() < MaxQueuedInputs, std::memory_order_relaxed);
+            if (!m_stream_ended) {
+                m_ready->room.store(m_inputs.size() < MaxQueuedInputs, std::memory_order_relaxed);
+            }
             const std::string codec = m_codec;
             lk.unlock();
             if (!decoder || decoder->Name() != codec) {
@@ -2715,6 +2814,7 @@ private:
     std::deque<u32> m_free;            ///< Output images, in the order the client acquires them
     std::map<u32, Fence> m_release_fences;
     std::deque<Output> m_outputs;      ///< Finished, for 213
+    bool m_stream_ended{};             ///< End-of-stream frame handed out, nothing submitted since
     bool m_flush{};
     bool m_quit{};
     std::atomic<bool> m_quit_flag{false};
@@ -3049,7 +3149,7 @@ private:
     // size, u64 alignment; the client raises the alignment to at least 4 KiB and rounds the size.
     void CalculateRequirements(HLERequestContext& ctx) {
         const auto* w = ctx.CommandBuffer();
-        const auto layout = Nx2CalculateImageLayout(w + 2);
+        const auto layout = Nx2CalculateNativeImageRequirements(w + 2, w[18]);
         LOG_DEBUG(Service, "nx2:gsv 1510 kind={} {}x{} block={} pitch={:#x} format={} -> size={:#x} align={:#x}",
                   w[3], layout.width, layout.height, layout.block_height_log2, layout.pitch, w[8],
                   layout.size, layout.alignment);

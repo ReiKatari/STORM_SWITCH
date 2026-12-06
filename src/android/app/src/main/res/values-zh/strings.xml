@@ -2436,4 +2436,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">All</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">自适应管线编译线程</string>
+    <string name="adaptive_pipeline_workers_description">根据实时帧率自动缩放后台 Vulkan 管线编译线程数，减少微卡顿。</string>
+    <string name="skip_pipeline_optimization">跳过 Vulkan 管线优化</string>
+    <string name="skip_pipeline_optimization_description">启用 VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT 以换取约 25-30% 的管线编译提速。</string>
+    <string name="nx2_frames_ahead">Switch 2 提前帧呈现</string>
+    <string name="nx2_frames_ahead_description">控制 Switch 2 提前排队呈现帧（自动按游戏选择，开启提高帧率但增加 1 帧延迟，关闭最低输入延迟）。</string>
+    <string name="nx2_frames_ahead_auto">自动（推荐）</string>
+    <string name="nx2_frames_ahead_off">关闭（最低延迟）</string>
+    <string name="nx2_frames_ahead_on">开启（更高帧率）</string>
+    <string name="game_engine_mode">运行引擎</string>
+    <string name="game_engine_mode_description">为该游戏选择内置 STORM SWITCH 模拟或 Banana Native (nxnative) 原生运行方式。</string>
+    <string name="game_engine_standard">STORM SWITCH 标准模拟</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">未安装 Banana Native (dev.nxnative.android)；正以标准模拟启动。</string>
+    <string name="nxspack_shader_pack">便携着色器包 (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">在设备之间导出、导入或合并便携式 Vulkan 着色器缓存 (.nxspack)。</string>
+    <string name="nxspack_export">导出 .nxspack</string>
+    <string name="nxspack_import_replace">导入 .nxspack（替换）</string>
+    <string name="nxspack_import_merge">与 .nxspack 合并</string>
 </resources>

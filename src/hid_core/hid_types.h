@@ -267,6 +267,7 @@ enum class NpadStyleSet : u32 {
     Lucia = 1U << 9,
     Lagoon = 1U << 10,
     Lager = 1U << 11,
+    JoyDual2 = 1U << 12,
     SystemExt = 1U << 29,
     System = 1U << 30,
 
@@ -322,6 +323,14 @@ enum class NpadBatteryLevel : u32 {
 
 // This is nn::hid::NpadStyleTag
 struct NpadStyleTag {
+    constexpr bool RequestsJoyDual2() const {
+        return raw != NpadStyleSet::All && True(raw & NpadStyleSet::JoyDual2);
+    }
+
+    constexpr bool SupportsJoyDual() const {
+        return True(raw & NpadStyleSet::JoyDual) || RequestsJoyDual2();
+    }
+
     union {
         NpadStyleSet raw{};
 

@@ -15,6 +15,7 @@
 #include "video_core/control/channel_state_cache.h"
 #include "video_core/engines/maxwell_dma.h"
 #include "video_core/host1x/gpu_device_memory_manager.h"
+#include "video_core/oot_network.h"
 #include "video_core/rasterizer_interface.h"
 #include "video_core/renderer_vulkan/blit_image.h"
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
@@ -133,6 +134,7 @@ public:
     void TickFrame() override;
     bool ApplyPendingResolutionChange();
     bool AccelerateConditionalRendering() override;
+    VideoCommon::OotNetwork::BypassState* OotNetworkBypass() override;
     bool HasDrawTransformFeedback() override;
     bool AccelerateSurfaceCopy(const Tegra::Engines::Fermi2D::Surface& src,
                                const Tegra::Engines::Fermi2D::Surface& dst,
@@ -236,6 +238,7 @@ private:
     GraphicsPipeline* attribute_handle_pipeline{};
     bool split_attribute_handles{};
 
+    void TrackOotTonemappedImage(const GraphicsPipeline& pipeline);
     void FlushWork();
 
     /// Records the copies of the command list pages the work just recorded wrote and submits, so
@@ -318,7 +321,10 @@ private:
     u32 last_dynamic_fb_height = 0;
     u32 last_dynamic_fb_width = 0;
     bool last_dynamic_fb_rescaled = false;
+    VideoCommon::OotNetwork::BypassState oot_network_bypass;
     u64 current_title_id = 0;
+    std::chrono::steady_clock::time_point last_tick_frame_time{};
+    bool has_tick_frame_time{false};
 };
 
 } // namespace Vulkan

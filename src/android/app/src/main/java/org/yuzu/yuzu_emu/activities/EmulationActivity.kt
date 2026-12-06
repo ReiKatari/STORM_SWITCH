@@ -89,6 +89,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     private var thermalListener: Any? = null
     private var isThermalThrottled = false
     private var isSelectPressed = false
+    private var isL1Pressed = false
+    private var isR1Pressed = false
 
     private var touchDownTime: Long = 0
     private val maxTapDuration = 500L
@@ -238,6 +240,19 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         }
 
         val startupGame = getLaunchGame()
+        if (startupGame != null &&
+            org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(this, startupGame.programIdHex) ==
+                org.yuzu.yuzu_emu.utils.GameEngine.ENGINE_BANANA_NATIVE) {
+            if (org.yuzu.yuzu_emu.utils.GameEngine.launchWithBananaNative(this, startupGame)) {
+                finish()
+                return
+            }
+            android.widget.Toast.makeText(
+                this,
+                R.string.game_engine_banana_missing_fallback,
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
         NativeConfig.reloadGlobalConfig()
 
         InputHandler.updateControllerData()
@@ -656,6 +671,14 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             if (event.keyCode == KeyEvent.KEYCODE_F7 || (isSelectPressed && event.keyCode == KeyEvent.KEYCODE_BUTTON_L1)) {
                 emulationFragment?.quickLoadSlot(1)
                 return true
+            }
+            if (isL1Pressed && isR1Pressed &&
+                (event.keyCode == KeyEvent.KEYCODE_BUTTON_START || event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR)) {
+                if (emulationFragment != null && !emulationViewModel.drawerOpen.value &&
+                    BooleanSetting.ENABLE_QUICK_SETTINGS.getBoolean()) {
+                    emulationFragment.openQuickSettingsMenu()
+                    return true
+                }
             }
         }
 

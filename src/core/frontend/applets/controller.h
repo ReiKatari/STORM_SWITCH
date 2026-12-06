@@ -30,9 +30,14 @@ struct ControllerParameters {
     bool allow_pro_controller{};
     bool allow_handheld{};
     bool allow_dual_joycons{};
+    bool allow_joycon_2_pair{};
     bool allow_left_joycon{};
     bool allow_right_joycon{};
     bool allow_gamecube_controller{};
+
+    bool AllowsJoyDual() const {
+        return allow_dual_joycons || allow_joycon_2_pair;
+    }
 };
 
 class ControllerApplet : public Applet {

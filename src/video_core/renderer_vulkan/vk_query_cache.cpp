@@ -4,7 +4,10 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <atomic>
+#include <chrono>
 #include <cstddef>
+#include <thread>
 #include <limits>
 #include <map>
 #include <memory>
@@ -92,9 +95,35 @@ public:
             *query_pool, static_cast<u32>(start), static_cast<u32>(size), sizeof(u64) * size,
             &host_results[start], sizeof(u64), VK_QUERY_RESULT_64_BIT);
         if (query_result == VK_NOT_READY) {
-            query_result = dev.GetQueryResults(
-                *query_pool, static_cast<u32>(start), static_cast<u32>(size), sizeof(u64) * size,
-                &host_results[start], sizeof(u64), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
+            if (device.IsMali()) {
+                const auto deadline =
+                    std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
+                while (query_result == VK_NOT_READY &&
+                       std::chrono::steady_clock::now() < deadline) {
+                    std::this_thread::sleep_for(std::chrono::microseconds(200));
+                    query_result = dev.GetQueryResults(
+                        *query_pool, static_cast<u32>(start), static_cast<u32>(size),
+                        sizeof(u64) * size, &host_results[start], sizeof(u64),
+                        VK_QUERY_RESULT_64_BIT);
+                }
+                if (query_result == VK_NOT_READY) {
+                    static std::atomic<u64> last_warn_count{0};
+                    if ((last_warn_count.fetch_add(1, std::memory_order_relaxed) & 63ULL) == 0) {
+                        LOG_WARNING(Render_Vulkan,
+                                    "Mali occlusion query timeout after 50ms (start={}, size={}), returning sentinel 1",
+                                    start, size);
+                    }
+                    for (size_t i = 0; i < size; ++i) {
+                        host_results[start + i] = 1;
+                    }
+                    return;
+                }
+            } else {
+                query_result = dev.GetQueryResults(
+                    *query_pool, static_cast<u32>(start), static_cast<u32>(size),
+                    sizeof(u64) * size, &host_results[start], sizeof(u64),
+                    VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
+            }
         }
         switch (query_result) {
         case VK_SUCCESS:

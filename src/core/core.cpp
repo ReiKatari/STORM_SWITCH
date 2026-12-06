@@ -68,6 +68,7 @@
 #include "core/hle/service/sm/sm.h"
 #include "core/internal_network/network.h"
 #include "core/loader/loader.h"
+#include "core/loader/nx.h"
 #include "core/memory.h"
 #include "core/memory/cheat_engine.h"
 #include "core/perf_stats.h"
@@ -242,6 +243,9 @@ bool IsSwitch2Program(const FileSys::VirtualFile& file, u64 known_program_id = 0
                 }
             }
         }
+    }
+    if (lower_name.ends_with(".nx")) {
+        return Loader::AppLoader_NX::ReadPlatform(file, known_program_id) == 2;
     }
     return false;
 }

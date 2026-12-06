@@ -2401,4 +2401,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">Todos</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">Threads adaptativas de compilação de pipelines</string>
+    <string name="adaptive_pipeline_workers_description">Ajusta automaticamente as threads em segundo plano de compilação Vulkan conforme os FPS ao vivo.</string>
+    <string name="skip_pipeline_optimization">Ignorar otimização de pipelines Vulkan</string>
+    <string name="skip_pipeline_optimization_description">Usa VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT para acelerar a compilação em 25-30%.</string>
+    <string name="nx2_frames_ahead">Apresentação antecipada Switch 2</string>
+    <string name="nx2_frames_ahead_description">Controla os quadros antecipados do Switch 2 (Automático por jogo, Ativado aumenta FPS, Desativado reduz o atraso).</string>
+    <string name="nx2_frames_ahead_auto">Automático (Recomendado)</string>
+    <string name="nx2_frames_ahead_off">Desativado (Menor latência)</string>
+    <string name="nx2_frames_ahead_on">Ativado (Mais quadros por segundo)</string>
+    <string name="game_engine_mode">Mecanismo de execução</string>
+    <string name="game_engine_mode_description">Escolha entre a emulação padrão do STORM SWITCH ou Banana Native (nxnative) para este jogo.</string>
+    <string name="game_engine_standard">Emulação padrão STORM SWITCH</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) não instalado; iniciando com emulação padrão.</string>
+    <string name="nxspack_shader_pack">Pacote portátil de shaders (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">Exporte, importe ou mescle caches portáteis de shaders Vulkan (.nxspack) entre dispositivos.</string>
+    <string name="nxspack_export">Exportar .nxspack</string>
+    <string name="nxspack_import_replace">Importar .nxspack (Substituir)</string>
+    <string name="nxspack_import_merge">Mesclar com .nxspack</string>
 </resources>

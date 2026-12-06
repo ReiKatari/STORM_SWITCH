@@ -87,6 +87,8 @@ private slots:
     void OnSidebarSpeedLimitToggled();
     void OnSidebarVsyncToggled();
     void OnSidebarDockedToggled();
+    void OnSidebarGpuAccuracyToggled();
+    void OnSidebarAAToggled();
     void OnSidebarVolumeChanged(int val);
     void OnSidebarHudToggled();
     void OnSidebarCheatsClicked();
@@ -205,6 +207,8 @@ private:
     QPushButton* m_btn_sidebar_speed_limit = nullptr;
     QPushButton* m_btn_sidebar_vsync = nullptr;
     QPushButton* m_btn_sidebar_docked = nullptr;
+    QPushButton* m_btn_sidebar_gpu_acc = nullptr;
+    QPushButton* m_btn_sidebar_aa = nullptr;
     QLabel* m_sidebar_volume_label = nullptr;
 
     QPushButton* m_btn_sidebar_cheats = nullptr;

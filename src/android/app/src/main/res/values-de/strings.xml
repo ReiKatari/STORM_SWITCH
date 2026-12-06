@@ -2428,4 +2428,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">Alle</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">Adaptive Pipeline-Kompilierungs-Threads</string>
+    <string name="adaptive_pipeline_workers_description">Skaliert Hintergrund-Threads für die Vulkan-Pipeline-Kompilierung automatisch nach aktueller Bildrate.</string>
+    <string name="skip_pipeline_optimization">Vulkan-Pipeline-Optimierung überspringen</string>
+    <string name="skip_pipeline_optimization_description">Nutzt VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT für 25-30% schnellere Kompilierung bei minimalem GPU-Mehraufwand.</string>
+    <string name="nx2_frames_ahead">Switch 2 Frame-Ahead-Darstellung</string>
+    <string name="nx2_frames_ahead_description">Steuert vorausberechnete Switch 2 Frames (Automatisch pro Spiel, Ein für mehr Bilder pro Sekunde, Aus für geringste Eingabeverzögerung).</string>
+    <string name="nx2_frames_ahead_auto">Automatisch (Empfohlen)</string>
+    <string name="nx2_frames_ahead_off">Aus (Geringste Latenz)</string>
+    <string name="nx2_frames_ahead_on">Ein (Höhere Bildrate)</string>
+    <string name="game_engine_mode">Ausführungs-Engine</string>
+    <string name="game_engine_mode_description">Wählen Sie zwischen integrierter STORM SWITCH Emulation und Banana Native (nxnative) für dieses Spiel.</string>
+    <string name="game_engine_standard">STORM SWITCH Standard-Emulation</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) ist nicht installiert; starte mit Standard-Emulation.</string>
+    <string name="nxspack_shader_pack">Portables Shader-Paket (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">Exportieren, importieren oder führen Sie portable Vulkan-Shader-Caches (.nxspack) geräteübergreifend zusammen.</string>
+    <string name="nxspack_export">.nxspack exportieren</string>
+    <string name="nxspack_import_replace">.nxspack importieren (Ersetzen)</string>
+    <string name="nxspack_import_merge">Mit .nxspack zusammenführen</string>
 </resources>

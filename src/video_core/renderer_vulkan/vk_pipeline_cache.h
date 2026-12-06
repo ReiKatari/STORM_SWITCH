@@ -125,6 +125,8 @@ public:
 
     void HandleLiveResolutionChange();
 
+    void NotifyFrameTimeMs(double frame_time_ms);
+
     void ResetNativeWaitBudget() noexcept {
 #ifdef __ANDROID__
         native_wait_budget_us = 4000;
@@ -203,6 +205,9 @@ private:
     std::atomic_bool flush_in_flight{};
 
     Common::ThreadWorker workers;
+    size_t base_worker_count{1};
+    double ema_frame_time_ms{16.67};
+    std::chrono::steady_clock::time_point last_worker_adjust_time{};
     Common::ThreadWorker serialization_thread;
     DynamicFeatures dynamic_features;
     u32 last_res_up_scale{Settings::values.resolution_info.up_scale};

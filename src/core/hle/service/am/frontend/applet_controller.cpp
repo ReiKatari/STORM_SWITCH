@@ -16,6 +16,9 @@
 #include "core/hle/service/am/am.h"
 #include "core/hle/service/am/frontend/applet_controller.h"
 #include "core/hle/service/am/service/storage.h"
+#include "core/hle/service/hid/hid_server.h"
+#include "core/hle/service/sm/sm.h"
+#include "hid_core/resource_manager.h"
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_core.h"
 #include "hid_core/hid_types.h"
@@ -27,9 +30,10 @@ namespace Service::AM::Frontend {
 [[maybe_unused]] constexpr Result ResultControllerSupportNotSupportedNpadStyle{ErrorModule::HID,
                                                                                3102};
 
-static Core::Frontend::ControllerParameters ConvertToFrontendParameters(
-    ControllerSupportArgPrivate private_arg, ControllerSupportArgHeader header, bool enable_text,
-    std::vector<IdentificationColor> identification_colors, std::vector<ExplainText> text) {
+Core::Frontend::ControllerParameters ConvertToFrontendParameters(
+    const ControllerSupportArgPrivate& private_arg, ControllerSupportArgHeader header,
+    bool enable_text, std::vector<IdentificationColor> identification_colors,
+    std::vector<ExplainText> text) {
     Core::HID::NpadStyleTag npad_style_set;
     npad_style_set.raw = private_arg.style_set;
 
@@ -45,6 +49,7 @@ static Core::Frontend::ControllerParameters ConvertToFrontendParameters(
         .allow_pro_controller = npad_style_set.fullkey == 1,
         .allow_handheld = npad_style_set.handheld == 1,
         .allow_dual_joycons = npad_style_set.joycon_dual == 1,
+        .allow_joycon_2_pair = npad_style_set.RequestsJoyDual2(),
         .allow_left_joycon = npad_style_set.joycon_left == 1,
         .allow_right_joycon = npad_style_set.joycon_right == 1,
     };
@@ -238,8 +243,33 @@ void Controller::Execute() {
                   parameters.allow_dual_joycons, parameters.allow_left_joycon,
                   parameters.allow_right_joycon);
 
+        const bool require_complete_pair =
+            parameters.allow_joycon_2_pair && !parameters.allow_dual_joycons;
+        std::weak_ptr<HID::ResourceManager> caller_hid;
+        u64 caller_aruid{};
+        if (require_complete_pair) {
+            const auto controller_applet = applet.lock();
+            const auto caller = controller_applet ? controller_applet->caller_applet.lock() : nullptr;
+            const auto hid = system.ServiceManager().GetService<HID::IHidServer>("hid");
+            if (!caller || !hid) {
+                ConfigurationComplete(false);
+                break;
+            }
+            caller_aruid = caller->aruid.pid;
+            caller_hid = hid->GetResourceManager();
+        }
+
         frontend.ReconfigureControllers(
-            [this](bool is_success) { ConfigurationComplete(is_success); }, parameters);
+            [this, require_complete_pair, caller_hid, caller_aruid](bool is_success) {
+                if (is_success && require_complete_pair) {
+                    const auto resources = caller_hid.lock();
+                    is_success = resources &&
+                                 resources->GetNpad()->CompleteJoyDualPairsForTakeover(
+                                     system.Kernel(), caller_aruid);
+                }
+                ConfigurationComplete(is_success);
+            },
+            parameters);
         break;
     }
     case ControllerSupportMode::ShowControllerStrapGuide:

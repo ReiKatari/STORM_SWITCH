@@ -149,7 +149,7 @@ android {
 
         targetSdk = 35
 
-        versionName = "18.7.1"
+        versionName = "18.8.0"
 
         versionCode = autoVersion
 
@@ -935,7 +935,7 @@ fun getGitVersion(): String {
 
     }
 
-    return "18.7.1"
+    return "18.8.0"
 
 }
 

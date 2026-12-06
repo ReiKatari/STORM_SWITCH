@@ -4,6 +4,9 @@
 // SPDX-FileCopyrightText: 2014 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <mutex>
+#include <set>
+
 #include "common/common_types.h"
 #include "common/logging.h"
 #include "common/math_util.h"
@@ -98,7 +101,7 @@ PixelFormat PixelFormatFromDepthFormat(Tegra::DepthFormat format) {
     }
 }
 
-PixelFormat PixelFormatFromRenderTargetFormat(Tegra::RenderTargetFormat format) {
+std::optional<PixelFormat> TryPixelFormatFromRenderTargetFormat(Tegra::RenderTargetFormat format) {
     switch (format) {
     case Tegra::RenderTargetFormat::R32G32B32A32_FLOAT:
     case Tegra::RenderTargetFormat::R32G32B32X32_FLOAT:
@@ -201,9 +204,24 @@ PixelFormat PixelFormatFromRenderTargetFormat(Tegra::RenderTargetFormat format) 
     case Tegra::RenderTargetFormat::R8_UINT:
         return PixelFormat::R8_UINT;
     default:
-        LOG_ERROR(HW_GPU, "Unimplemented format={}", static_cast<u32>(format));
-        return PixelFormat::A8B8G8R8_UNORM;
+        return std::nullopt;
     }
+}
+
+PixelFormat PixelFormatFromRenderTargetFormat(Tegra::RenderTargetFormat format) {
+    if (const auto decoded = TryPixelFormatFromRenderTargetFormat(format)) {
+        return *decoded;
+    }
+    static std::mutex mutex;
+    static std::set<u32> logged;
+    {
+        const std::scoped_lock lock{mutex};
+        if (logged.size() < 8 && logged.emplace(static_cast<u32>(format)).second) {
+            LOG_CRITICAL(HW_GPU, "Unimplemented format={} ({:#x}), using A8B8G8R8_UNORM",
+                         static_cast<u32>(format), static_cast<u32>(format));
+        }
+    }
+    return PixelFormat::A8B8G8R8_UNORM;
 }
 
 PixelFormat PixelFormatFromGPUPixelFormat(Service::android::PixelFormat format) {

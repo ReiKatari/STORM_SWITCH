@@ -78,8 +78,11 @@ Layer::Layer(const Device& device, MemoryAllocator& memory_allocator_, Scheduler
     CreateDescriptorSets(device, layout);
     if (scaling_filter_setting == Settings::ScalingFilter::Fsr) {
         sr_filter.emplace<FSR>(device, memory_allocator, image_count, current_output_size);
-    } else if (scaling_filter_setting == Settings::ScalingFilter::Fsr3) {
-        sr_filter.emplace<FSR2::Pipeline>(device, memory_allocator, image_count, current_output_size);
+    } else if (scaling_filter_setting == Settings::ScalingFilter::Fsr3 ||
+               scaling_filter_setting == Settings::ScalingFilter::Fsr31) {
+        sr_filter.emplace<FSR2::Pipeline>(
+            device, memory_allocator, image_count, current_output_size,
+            scaling_filter_setting == Settings::ScalingFilter::Fsr31);
     } else if (scaling_filter_setting == Settings::ScalingFilter::Sgsr) {
         sr_filter.emplace<SGSR>(device, memory_allocator, image_count, current_output_size, false);
     } else if (scaling_filter_setting == Settings::ScalingFilter::SgsrEdge) {
@@ -347,8 +350,11 @@ void Layer::UpdateScalingFilter(const Device& device, VkExtent2D output_size) {
     try {
         if (scaling_filter_setting == Settings::ScalingFilter::Fsr) {
             sr_filter.emplace<FSR>(device, memory_allocator, image_count, current_output_size);
-        } else if (scaling_filter_setting == Settings::ScalingFilter::Fsr3) {
-            sr_filter.emplace<FSR2::Pipeline>(device, memory_allocator, image_count, current_output_size);
+        } else if (scaling_filter_setting == Settings::ScalingFilter::Fsr3 ||
+                   scaling_filter_setting == Settings::ScalingFilter::Fsr31) {
+            sr_filter.emplace<FSR2::Pipeline>(
+                device, memory_allocator, image_count, current_output_size,
+                scaling_filter_setting == Settings::ScalingFilter::Fsr31);
         } else if (scaling_filter_setting == Settings::ScalingFilter::Sgsr) {
             sr_filter.emplace<SGSR>(device, memory_allocator, image_count, current_output_size, false);
         } else if (scaling_filter_setting == Settings::ScalingFilter::SgsrEdge) {

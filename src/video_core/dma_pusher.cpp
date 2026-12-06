@@ -29,7 +29,10 @@ DmaPusher::DmaPusher(Core::System& system_, MemoryManager& memory_manager_, Cont
     , signal_sync{false}
     , synced{false}
     , sync_memory_operations_cached{Settings::values.sync_memory_operations.GetValue()}
-{}
+{
+    command_headers.resize_destructive(4096);
+    command_headers.resize_destructive(0);
+}
 
 DmaPusher::~DmaPusher() = default;
 

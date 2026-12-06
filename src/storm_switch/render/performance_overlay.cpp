@@ -1434,6 +1434,7 @@ void PerformanceOverlay::SetupSidebarUI() {
     m_sidebar_scaling_combo->addItem(QStringLiteral("ScaleForce"), static_cast<int>(Settings::ScalingFilter::ScaleForce));
     m_sidebar_scaling_combo->addItem(QStringLiteral("AMD FSR"), static_cast<int>(Settings::ScalingFilter::Fsr));
     m_sidebar_scaling_combo->addItem(QStringLiteral("AMD FSR 3"), static_cast<int>(Settings::ScalingFilter::Fsr3));
+    m_sidebar_scaling_combo->addItem(QStringLiteral("AMD FSR 3.1"), static_cast<int>(Settings::ScalingFilter::Fsr31));
     const auto cur_filter = Settings::values.scaling_filter.GetValue();
     const int cur_filter_idx = m_sidebar_scaling_combo->findData(static_cast<int>(cur_filter));
     if (cur_filter_idx >= 0) {
@@ -1464,6 +1465,22 @@ void PerformanceOverlay::SetupSidebarUI() {
     m_btn_sidebar_docked->setCursor(Qt::PointingHandCursor);
     connect(m_btn_sidebar_docked, &QPushButton::clicked, this, &PerformanceOverlay::OnSidebarDockedToggled);
     set_layout->addWidget(m_btn_sidebar_docked);
+
+    // GPU Accuracy & Anti-Aliasing stacked vertically to prevent clipping
+    m_btn_sidebar_gpu_acc = new QPushButton(
+        StormLang(QStringLiteral("Точность GPU: Обычная"), QStringLiteral("GPU Accuracy: Normal")),
+        group_settings);
+    m_btn_sidebar_gpu_acc->setCursor(Qt::PointingHandCursor);
+    connect(m_btn_sidebar_gpu_acc, &QPushButton::clicked, this,
+            &PerformanceOverlay::OnSidebarGpuAccuracyToggled);
+    set_layout->addWidget(m_btn_sidebar_gpu_acc);
+
+    m_btn_sidebar_aa = new QPushButton(
+        StormLang(QStringLiteral("Сглаживание: Выключено"), QStringLiteral("Anti-Aliasing: Off")),
+        group_settings);
+    m_btn_sidebar_aa->setCursor(Qt::PointingHandCursor);
+    connect(m_btn_sidebar_aa, &QPushButton::clicked, this, &PerformanceOverlay::OnSidebarAAToggled);
+    set_layout->addWidget(m_btn_sidebar_aa);
 
     // Volume
     m_sidebar_volume_label = new QLabel(StormLang(QStringLiteral("Громкость: 100%"), QStringLiteral("Volume: 100%")), group_settings);
@@ -1589,6 +1606,30 @@ void PerformanceOverlay::RefreshSidebarState() {
             ? StormLang(QStringLiteral("VSync: Вкл"), QStringLiteral("VSync: On"))
             : StormLang(QStringLiteral("VSync: Выкл"), QStringLiteral("VSync: Off")));
     }
+    if (m_btn_sidebar_gpu_acc) {
+        const auto acc = Settings::values.gpu_accuracy.GetValue();
+        QString acc_str = StormLang(QStringLiteral("Обычная"), QStringLiteral("Normal"));
+        if (acc == Settings::GpuAccuracy::High) {
+            acc_str = StormLang(QStringLiteral("Высокая"), QStringLiteral("High"));
+        } else if (acc == Settings::GpuAccuracy::Extreme) {
+            acc_str = StormLang(QStringLiteral("Экстремальная"), QStringLiteral("Extreme"));
+        }
+        m_btn_sidebar_gpu_acc->setText(
+            StormLang(QStringLiteral("Точность GPU: %1"), QStringLiteral("GPU Accuracy: %1"))
+                .arg(acc_str));
+    }
+    if (m_btn_sidebar_aa) {
+        const auto aa = Settings::values.anti_aliasing.GetValue();
+        QString aa_str = StormLang(QStringLiteral("Выключено"), QStringLiteral("Off"));
+        if (aa == Settings::AntiAliasing::Fxaa) {
+            aa_str = QStringLiteral("FXAA");
+        } else if (aa == Settings::AntiAliasing::Smaa) {
+            aa_str = QStringLiteral("SMAA");
+        }
+        m_btn_sidebar_aa->setText(
+            StormLang(QStringLiteral("Сглаживание: %1"), QStringLiteral("Anti-Aliasing: %1"))
+                .arg(aa_str));
+    }
     if (m_sidebar_volume_label) {
         const int vol = static_cast<int>(Settings::values.volume.GetValue());
         m_sidebar_volume_label->setText(StormLang(
@@ -1688,6 +1729,30 @@ void PerformanceOverlay::OnSidebarVsyncToggled() {
 void PerformanceOverlay::OnSidebarDockedToggled() {
     if (!m_mainWindow) return;
     m_mainWindow->OnToggleDockedMode();
+    RefreshSidebarState();
+}
+
+void PerformanceOverlay::OnSidebarGpuAccuracyToggled() {
+    const auto cur = Settings::values.gpu_accuracy.GetValue();
+    Settings::GpuAccuracy next = Settings::GpuAccuracy::Normal;
+    if (cur == Settings::GpuAccuracy::Normal) next = Settings::GpuAccuracy::High;
+    else if (cur == Settings::GpuAccuracy::High) next = Settings::GpuAccuracy::Extreme;
+    Settings::values.gpu_accuracy.SetValue(next);
+    if (m_mainWindow) {
+        m_mainWindow->OnDynamicSettingChangedFromUI();
+    }
+    RefreshSidebarState();
+}
+
+void PerformanceOverlay::OnSidebarAAToggled() {
+    const auto cur = Settings::values.anti_aliasing.GetValue();
+    Settings::AntiAliasing next = Settings::AntiAliasing::None;
+    if (cur == Settings::AntiAliasing::None) next = Settings::AntiAliasing::Fxaa;
+    else if (cur == Settings::AntiAliasing::Fxaa) next = Settings::AntiAliasing::Smaa;
+    Settings::values.anti_aliasing.SetValue(next);
+    if (m_mainWindow) {
+        m_mainWindow->OnDynamicSettingChangedFromUI();
+    }
     RefreshSidebarState();
 }
 

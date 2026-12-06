@@ -243,7 +243,7 @@ class SettingsFragmentPresenter(
 
     private fun isFsrScalingFilterSelected(): Boolean {
 
-        return IntSetting.RENDERER_SCALING_FILTER.getInt() in setOf(6, 17)
+        return IntSetting.RENDERER_SCALING_FILTER.getInt() in setOf(6, 17, 18)
 
     }
 
@@ -253,7 +253,7 @@ class SettingsFragmentPresenter(
 
         val selectedFilter = IntSetting.RENDERER_SCALING_FILTER.getInt()
 
-        return selectedFilter in setOf(6, 17) || selectedFilter in resolveSharpnessScalingFilterValues()
+        return selectedFilter in setOf(6, 17, 18) || selectedFilter in resolveSharpnessScalingFilterValues()
 
     }
 
@@ -269,6 +269,7 @@ class SettingsFragmentPresenter(
 
             context.getString(R.string.scaling_filter_fsr),
             context.getString(R.string.scaling_filter_fsr3),
+            context.getString(R.string.scaling_filter_fsr31),
 
         )
 
@@ -830,6 +831,9 @@ class SettingsFragmentPresenter(
             add(BooleanSetting.CPU_AFFINITY_PINNING.key)
 
             add(BooleanSetting.VULKAN_PIPELINE_CACHE.key)
+            add(BooleanSetting.ADAPTIVE_PIPELINE_WORKERS.key)
+            add(BooleanSetting.SKIP_PIPELINE_OPTIMIZATION.key)
+            add(IntSetting.NX2_FRAMES_AHEAD.key)
 
             add(BooleanSetting.VRAM_GARBAGE_COLLECTION.key)
 

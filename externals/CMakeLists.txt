@@ -400,3 +400,7 @@ if (APPLE)
         set(MOLTENVK_LIBRARY "${moltenvk_SOURCE_DIR}/MoltenVK/dylib/macOS/libMoltenVK.dylib" CACHE STRING "" FORCE)
     endif()
 endif()
+
+# NXFormat archive header-only reader
+add_library(nxformat INTERFACE)
+target_include_directories(nxformat INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/nxformat)

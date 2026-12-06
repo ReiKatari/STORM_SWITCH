@@ -1584,11 +1584,11 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 R.array.rendererScalingFilterNames,
                 R.array.rendererScalingFilterValues
             ) {
-                if (IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false) in setOf(6, 17)) {
+                if (IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false) in setOf(6, 17, 18)) {
                     IntSetting.FSR_SHARPENING_SLIDER.setInt(85)
                 }
                 fsrSliderView?.visibility = if (isSharpnessScalingFilterSelected()) View.VISIBLE else View.GONE
-                fsr2QualityView?.visibility = if (IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false) in setOf(6, 17)) View.VISIBLE else View.GONE
+                fsr2QualityView?.visibility = if (IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false) in setOf(6, 17, 18)) View.VISIBLE else View.GONE
                 try {
                     NativeLibrary.applySettings()
                 } catch (_: Throwable) {}
@@ -1615,7 +1615,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                     NativeLibrary.applySettings()
                 } catch (_: Throwable) {}
             }
-            fsr2QualityView.visibility = if (IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false) in setOf(6, 17)) View.VISIBLE else View.GONE
+            fsr2QualityView.visibility = if (IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false) in setOf(6, 17, 18)) View.VISIBLE else View.GONE
 
             quickSettings.addIntSetting(
                 R.string.renderer_anti_aliasing,
@@ -1623,6 +1623,14 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 IntSetting.RENDERER_ANTI_ALIASING,
                 R.array.rendererAntiAliasingNames,
                 R.array.rendererAntiAliasingValues
+            )
+
+            quickSettings.addIntSetting(
+                R.string.nx2_frames_ahead,
+                container,
+                IntSetting.NX2_FRAMES_AHEAD,
+                R.array.nx2FramesAheadNames,
+                R.array.nx2FramesAheadValues
             )
 
             quickSettings.addIntSetting(
@@ -1821,7 +1829,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
     private fun isSharpnessScalingFilterSelected(): Boolean {
         val selectedFilter = IntSetting.RENDERER_SCALING_FILTER.getInt()
-        return selectedFilter in setOf(6, 17) || selectedFilter in resolveSharpnessScalingFilterValues()
+        return selectedFilter in setOf(6, 17, 18) || selectedFilter in resolveSharpnessScalingFilterValues()
     }
 
     private fun resolveSharpnessScalingFilterValues(): Set<Int> {

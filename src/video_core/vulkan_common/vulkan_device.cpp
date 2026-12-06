@@ -1535,6 +1535,8 @@ bool Device::GetSuitability(bool requires_swapchain) {
             VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_PROPERTIES_EXT;
         SetNext(next, properties.transform_feedback);
     }
+    properties.maintenance3.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_3_PROPERTIES;
+    SetNext(next, properties.maintenance3);
     if (extensions.maintenance5) {
         properties.maintenance5.sType =
             VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_PROPERTIES_KHR;
@@ -1639,6 +1641,13 @@ bool Device::GetSuitability(bool requires_swapchain) {
                                 properties.properties.vendorID == 0x1010 ||
                                 dev_name_suit.find("PowerVR") != std::string_view::npos ||
                                 dev_name_suit.find("IMG ") != std::string_view::npos;
+
+    // VK_EXT_image_compression_control
+    extensions.image_compression_control =
+        features.image_compression_control.imageCompressionControl != VK_FALSE;
+    RemoveExtensionFeatureIfUnsuitable(extensions.image_compression_control,
+                                       features.image_compression_control,
+                                       VK_EXT_IMAGE_COMPRESSION_CONTROL_EXTENSION_NAME);
 
     // VK_EXT_extended_dynamic_state2 below this will appear drivers that need workarounds.
 

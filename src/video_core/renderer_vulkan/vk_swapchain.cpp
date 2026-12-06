@@ -47,7 +47,7 @@ VkSurfaceFormatKHR ChooseSwapSurfaceFormat(vk::Span<VkSurfaceFormatKHR> formats)
         return format;
     }
 
-    if (Settings::values.enable_hdr10.GetValue()) {
+    if (Settings::values.enable_hdr10.GetValue() && Settings::IsDockedMode()) {
         const auto& hdr10 = std::find_if(formats.begin(), formats.end(), [](const auto& format) {
             return (format.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 ||
                     format.format == VK_FORMAT_R16G16B16A16_SFLOAT) &&

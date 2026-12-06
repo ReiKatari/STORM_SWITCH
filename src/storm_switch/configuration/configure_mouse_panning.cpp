@@ -32,6 +32,7 @@ void ConfigureMousePanning::SetConfiguration(float right_stick_deadzone, float r
         Settings::values.mouse_panning_deadzone_counterweight.GetValue());
     ui->decay_strength->setValue(Settings::values.mouse_panning_decay_strength.GetValue());
     ui->min_decay->setValue(Settings::values.mouse_panning_min_decay.GetValue());
+    ui->smoothing->setValue(Settings::values.mouse_panning_smoothing.GetValue());
 
     if (right_stick_deadzone > 0.0f || right_stick_range != 1.0f) {
         const QString right_stick_deadzone_str =
@@ -58,6 +59,7 @@ void ConfigureMousePanning::SetDefaultConfiguration() {
         Settings::values.mouse_panning_deadzone_counterweight.GetDefault());
     ui->decay_strength->setValue(Settings::values.mouse_panning_decay_strength.GetDefault());
     ui->min_decay->setValue(Settings::values.mouse_panning_min_decay.GetDefault());
+    ui->smoothing->setValue(Settings::values.mouse_panning_smoothing.GetDefault());
 }
 
 void ConfigureMousePanning::ConnectEvents() {
@@ -76,6 +78,7 @@ void ConfigureMousePanning::ApplyConfiguration() {
         static_cast<float>(ui->deadzone_counterweight->value());
     Settings::values.mouse_panning_decay_strength = static_cast<float>(ui->decay_strength->value());
     Settings::values.mouse_panning_min_decay = static_cast<float>(ui->min_decay->value());
+    Settings::values.mouse_panning_smoothing = static_cast<u8>(ui->smoothing->value());
 
     if (Settings::values.mouse_enabled && Settings::values.mouse_panning) {
         Settings::values.mouse_panning = false;

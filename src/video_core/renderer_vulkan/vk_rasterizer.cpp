@@ -33,6 +33,7 @@
 #include "video_core/host1x/gpu_device_memory_manager.h"
 #include "video_core/renderer_vulkan/blit_image.h"
 #include "video_core/renderer_vulkan/fixed_pipeline_state.h"
+#include "video_core/renderer_vulkan/framebuffer_clear_layers.h"
 #include "video_core/renderer_vulkan/maxwell_to_vk.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
@@ -284,6 +285,9 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
     }
     if (!pipeline) {
         return;
+    }
+    if (VideoCommon::OotNetwork::BypassEnabled(Settings::GetCurrentProgramID())) {
+        TrackOotTonemappedImage(*pipeline);
     }
     // Task/mesh pipelines: the draw's vertex count is the number of task workgroups.
     mesh_draw = pipeline->IsMeshPipeline();
@@ -624,6 +628,27 @@ void RasterizerVulkan::DrawIndirect() {
     buffer_cache.SetDrawIndirect(nullptr);
 }
 
+VideoCommon::OotNetwork::BypassState* RasterizerVulkan::OotNetworkBypass() {
+    return &oot_network_bypass;
+}
+
+void RasterizerVulkan::TrackOotTonemappedImage(const GraphicsPipeline& pipeline) {
+    const auto& hashes = pipeline.Key().unique_hashes;
+    if (std::none_of(hashes.begin(), hashes.end(), VideoCommon::OotNetwork::IsTonemapShader)) {
+        return;
+    }
+    const auto& target = maxwell3d->regs.rt[0];
+    if (target.Address() == 0) {
+        return;
+    }
+    std::scoped_lock lock{oot_network_bypass.mutex};
+    if (oot_network_bypass.tonemapped.Address() != target.Address()) {
+        LOG_INFO(Render_Vulkan, "Ocarina of Time: tonemapped image at {:#x} {}x{}", target.Address(),
+                 target.width, target.height);
+    }
+    oot_network_bypass.tonemapped = target;
+}
+
 void RasterizerVulkan::DrawTexture() {
 
     SCOPE_EXIT {
@@ -755,13 +780,18 @@ void RasterizerVulkan::Clear(u32 layer_count) {
     default_scissor.extent.width = (std::numeric_limits<s32>::max)();
     default_scissor.extent.height = (std::numeric_limits<s32>::max)();
 
+    const auto clear_layers =
+        GetFramebufferClearLayers(regs.clear_surface.layer, layer_count, framebuffer->Layers());
+    if (clear_layers.count == 0) {
+        return;
+    }
     VkClearRect clear_rect{
         .rect = regs.clear_control.use_scissor
                     ? GetScissorState(regs, 0, up_scale, down_shift,
                                       UnscaledFramebufferHeight(framebuffer, framebuffer->IsRescaled()))
                     : default_scissor,
         .baseArrayLayer = regs.clear_surface.layer,
-        .layerCount = layer_count,
+        .layerCount = clear_layers.count,
     };
     const auto clamp_rect_to_render_area = [render_area](VkRect2D& rect) -> bool {
         const auto clamp_axis = [](s32& offset, u32& extent, u32 limit) {
@@ -819,7 +849,7 @@ void RasterizerVulkan::Clear(u32 layer_count) {
     const bool can_defer_clear = ENABLE_DEFERRED_CLEAR && !is_adreno_proprietary &&
                                  regs.render_enable.mode == Maxwell::RenderEnable::Mode::True &&
                                  !regs.clear_control.use_scissor &&
-                                 regs.clear_surface.layer == 0 &&
+                                 clear_layers.covers_all_layers &&
                                  !scheduler.IsRenderPassActive() &&
                                  (!use_color || color_full_channels) && ds_deferrable;
     if (!can_defer_clear) {
@@ -1434,6 +1464,14 @@ bool RasterizerVulkan::ApplyPendingResolutionChange() {
 }
 
 void RasterizerVulkan::TickFrame() {
+    const auto tick_now = std::chrono::steady_clock::now();
+    if (has_tick_frame_time) {
+        const double dt_ms =
+            std::chrono::duration<double, std::milli>(tick_now - last_tick_frame_time).count();
+        pipeline_cache.NotifyFrameTimeMs(dt_ms);
+    }
+    last_tick_frame_time = tick_now;
+    has_tick_frame_time = true;
     ApplyPendingResolutionChange();
     pipeline_cache.ResetNativeWaitBudget();
     draw_counter = 0;

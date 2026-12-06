@@ -202,6 +202,9 @@ const ShaderInfo* ShaderCache::ComputeShader() {
             }
         }
         if (known_key != 0) {
+            if (kepler_compute->BypassOotNetwork(current_program_id, known_key)) {
+                throw VideoCommon::FireEmblemUpscale::DispatchReplaced{};
+            }
             if (VideoCommon::FireEmblemUpscale::IsPrepass(current_program_id, known_key)) {
                 kepler_compute->CaptureFireEmblemJitter();
                 kepler_compute->RememberDlssMotionVectors();
@@ -226,6 +229,10 @@ const ShaderInfo* ShaderCache::ComputeShader() {
     u64 captured_key = 0;
     const auto on_native_key = [&](u64 key) -> bool {
         captured_key = key;
+        if (kepler_compute->BypassOotNetwork(current_program_id, key)) {
+            replaced = true;
+            return true;
+        }
         if (VideoCommon::FireEmblemUpscale::IsPrepass(current_program_id, key)) {
             kepler_compute->CaptureFireEmblemJitter();
             kepler_compute->RememberDlssMotionVectors();

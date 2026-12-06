@@ -122,6 +122,8 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
     RENDERER_EARLY_RELEASE_FENCES("early_release_fences"),
     ENABLE_FAST_GPU_TIME("use_fast_gpu_time"),
     ENABLE_FRAME_SKIPPING("enable_frame_skipping"),
+    ADAPTIVE_PIPELINE_WORKERS("adaptive_pipeline_workers"),
+    SKIP_PIPELINE_OPTIMIZATION("skip_pipeline_optimization"),
     USE_DEVICE_SENSORS("use_device_sensors");
 
     override fun getBoolean(needsGlobal: Boolean): Boolean {

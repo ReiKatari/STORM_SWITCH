@@ -1255,6 +1255,7 @@
     <string name="scaling_filter_scale_force" translatable="false">ScaleForce</string>
     <string name="scaling_filter_fsr" translatable="false">AMD FSR 2.0 (FidelityFX Super Resolution)</string>
     <string name="scaling_filter_fsr3" translatable="false">AMD FSR 3 (Temporal Upscaling + RCAS)</string>
+    <string name="scaling_filter_fsr31" translatable="false">AMD FSR 3.1 (Refined Temporal + RCAS)</string>
     <string name="scaling_filter_area" translatable="false">Area</string>
     <string name="scaling_filter_zero_tangent" translatable="false">Zero-Tangent</string>
     <string name="scaling_filter_bspline" translatable="false">B-Spline</string>
@@ -3104,4 +3105,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">All</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">Adaptive Pipeline Compilation Workers</string>
+    <string name="adaptive_pipeline_workers_description">Automatically scales background Vulkan pipeline compilation threads based on live FPS to prevent micro-stutters.</string>
+    <string name="skip_pipeline_optimization">Skip Vulkan Pipeline Optimization</string>
+    <string name="skip_pipeline_optimization_description">Uses VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT to reduce pipeline compile time by 25-30% at a slight GPU shader cost.</string>
+    <string name="nx2_frames_ahead">Switch 2 Frame-Ahead Presentation</string>
+    <string name="nx2_frames_ahead_description">Controls Switch 2 pre-queued frames (Auto chooses per game, On increases FPS with 1 frame of latency, Off minimizes input lag).</string>
+    <string name="nx2_frames_ahead_auto">Auto (Recommended)</string>
+    <string name="nx2_frames_ahead_off">Off (Lowest Latency)</string>
+    <string name="nx2_frames_ahead_on">On (Higher FPS)</string>
+    <string name="game_engine_mode">Execution Engine</string>
+    <string name="game_engine_mode_description">Choose between built-in STORM SWITCH emulation or Banana Native (nxnative) execution for this game.</string>
+    <string name="game_engine_standard">STORM SWITCH Standard Emulation</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) is not installed; launching with standard emulation.</string>
+    <string name="nxspack_shader_pack">Portable Shader Pack (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">Export, import, or merge portable Vulkan shader caches (.nxspack) across devices.</string>
+    <string name="nxspack_export">Export .nxspack</string>
+    <string name="nxspack_import_replace">Import .nxspack (Replace)</string>
+    <string name="nxspack_import_merge">Merge with .nxspack</string>
 </resources>

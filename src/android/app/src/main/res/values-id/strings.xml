@@ -2361,4 +2361,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">All</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">Thread Kompilasi Pipeline Adaptif</string>
+    <string name="adaptive_pipeline_workers_description">Menyesuaikan jumlah thread kompilasi pipeline Vulkan di latar belakang secara otomatis sesuai FPS untuk mencegah micro-stutter.</string>
+    <string name="skip_pipeline_optimization">Lewati Optimasi Pipeline Vulkan</string>
+    <string name="skip_pipeline_optimization_description">Menggunakan VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT untuk memangkas waktu kompilasi pipeline sebesar 25-30%.</string>
+    <string name="nx2_frames_ahead">Presentasi Frame-Ahead Switch 2</string>
+    <string name="nx2_frames_ahead_description">Mengatur antrean frame awal Switch 2 (Otomatis memilih per game, Aktif meningkatkan FPS, Nonaktif meminimalkan jeda input).</string>
+    <string name="nx2_frames_ahead_auto">Otomatis (Disarankan)</string>
+    <string name="nx2_frames_ahead_off">Nonaktif (Latensi Terendah)</string>
+    <string name="nx2_frames_ahead_on">Aktif (FPS Lebih Tinggi)</string>
+    <string name="game_engine_mode">Mesin Eksekusi</string>
+    <string name="game_engine_mode_description">Pilih antara emulasi standar STORM SWITCH atau Banana Native (nxnative) untuk game ini.</string>
+    <string name="game_engine_standard">Emulasi Standar STORM SWITCH</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) belum terpasang; menjalankan dengan emulasi standar.</string>
+    <string name="nxspack_shader_pack">Paket Shader Portabel (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">Ekspor, impor, atau gabungkan cache shader Vulkan portabel (.nxspack) antarperangkat.</string>
+    <string name="nxspack_export">Ekspor .nxspack</string>
+    <string name="nxspack_import_replace">Impor .nxspack (Ganti)</string>
+    <string name="nxspack_import_merge">Gabung dengan .nxspack</string>
 </resources>

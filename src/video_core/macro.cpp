@@ -1441,9 +1441,7 @@ bool MacroEngine::HandleNativeDmaMethod(MemoryManager& memory_manager,
                 if (memory_manager.IsFullyMappedRange(addr, bytes)) {
                     memory_manager.ReadBlock(addr, fifo->data() + old_size, bytes);
                 } else {
-                    for (u32 i = 0; i < count; ++i) {
-                        (*fifo)[old_size + i] = memory_manager.Read<u32>(addr + i * sizeof(u32));
-                    }
+                    memory_manager.ReadWordsUnsafe(addr, fifo->data() + old_size, count);
                 }
             }
         }

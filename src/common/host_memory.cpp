@@ -150,15 +150,35 @@ public:
             return false;
         }
 
-        // Windows: core code writes guest physical memory directly through backing_base (not only via Map),
-        // so prefer a fully committed section. Sparse SEC_RESERVE tracking is only a fallback when the
-        // system commit limit is exceeded.
-        backing_handle = pfn_CreateFileMapping2(INVALID_HANDLE_VALUE, nullptr, FILE_MAP_WRITE | FILE_MAP_READ, PAGE_READWRITE, SEC_COMMIT, backing_size, nullptr, nullptr, 0);
+        // Windows: core code accesses guest physical memory through backing_base; for large
+        // allocations (>= 8 GiB, e.g. Switch 2 20 GiB) or tight pagefile commit, use sparse
+        // SEC_RESERVE with demand-commit VEH so WDDM/Vulkan retains commit headroom.
+        MEMORYSTATUSEX mem_status{};
+        mem_status.dwLength = sizeof(mem_status);
+        const bool have_mem = GlobalMemoryStatusEx(&mem_status) != 0;
+        const bool prefer_sparse =
+            (backing_size >= (8ULL << 30)) ||
+            (have_mem && mem_status.ullAvailPageFile < backing_size + (8ULL << 30));
+
+        if (!prefer_sparse) {
+            backing_handle = pfn_CreateFileMapping2(INVALID_HANDLE_VALUE, nullptr,
+                                                    FILE_MAP_WRITE | FILE_MAP_READ, PAGE_READWRITE,
+                                                    SEC_COMMIT, backing_size, nullptr, nullptr, 0);
+        }
         if (backing_handle) {
             backing_block_committed.assign((backing_size + 0xFFFFULL) >> 16, 1U);
         } else {
-            LOG_WARNING(HW_Memory, "Failed to commit {} MiB of backing memory, falling back to sparse SEC_RESERVE with demand-commit VEH", backing_size >> 20);
-            backing_handle = pfn_CreateFileMapping2(INVALID_HANDLE_VALUE, nullptr, FILE_MAP_WRITE | FILE_MAP_READ, PAGE_READWRITE, SEC_RESERVE, backing_size, nullptr, nullptr, 0);
+            if (prefer_sparse) {
+                LOG_INFO(HW_Memory, "Using sparse SEC_RESERVE demand-commit for {} MiB backing memory",
+                         backing_size >> 20);
+            } else {
+                LOG_WARNING(HW_Memory,
+                            "Failed to commit {} MiB of backing memory, falling back to sparse SEC_RESERVE with demand-commit VEH",
+                            backing_size >> 20);
+            }
+            backing_handle = pfn_CreateFileMapping2(INVALID_HANDLE_VALUE, nullptr,
+                                                    FILE_MAP_WRITE | FILE_MAP_READ, PAGE_READWRITE,
+                                                    SEC_RESERVE, backing_size, nullptr, nullptr, 0);
             backing_block_committed.assign((backing_size + 0xFFFFULL) >> 16, 0U);
             sparse_backing = true;
         }

@@ -244,6 +244,7 @@ public:
     // Called only for the identified Fire Emblem final DLSS pass and its prepass.
     bool TryFireEmblemSpatialUpscale();
     void CaptureFireEmblemJitter();
+    bool BypassOotNetwork(u64 program_id, u64 native_key);
 
 private:
     bool DispatchNativeCompute(const NativeQmdScheduler::Descriptor& descriptor);
@@ -265,6 +266,8 @@ private:
     void ProcessLaunch();
 
     void ConsumeSinkImpl(Core::System& system) override;
+
+    std::optional<Texture::TICEntry> ConstBuffer0Image(u32 offset) const;
 
     /// Retrieves information about a specific TIC entry from the TIC buffer.
     Texture::TICEntry GetTICEntry(u32 tic_index) const;

@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
 #include <thread>
 #include <fmt/ranges.h>
 #include <math.h>
@@ -100,6 +101,7 @@ void Mouse::UpdateStickInput() {
     // eliminating continuous camera drift after stopping the mouse (Issue #23) without idle HID spam.
     if (idle_ms >= 25) {
         last_mouse_change = {};
+        smoothed_mouse_stick = {};
         stick_active_.store(false, std::memory_order_relaxed);
         SetAxis(identifier, mouse_axis_x, 0.0f);
         SetAxis(identifier, mouse_axis_y, 0.0f);
@@ -109,6 +111,7 @@ void Mouse::UpdateStickInput() {
     const float length = last_mouse_change.Length();
     if (length <= deadzone_counterweight * 1.02f || length < 0.005f) {
         last_mouse_change = {};
+        smoothed_mouse_stick = {};
         stick_active_.store(false, std::memory_order_relaxed);
         SetAxis(identifier, mouse_axis_x, 0.0f);
         SetAxis(identifier, mouse_axis_y, 0.0f);
@@ -122,8 +125,14 @@ void Mouse::UpdateStickInput() {
         last_mouse_change *= maximum_stick_range;
     }
 
-    SetAxis(identifier, mouse_axis_x, last_mouse_change.x);
-    SetAxis(identifier, mouse_axis_y, -last_mouse_change.y);
+    const float smooth_factor =
+        std::clamp(static_cast<float>(Settings::values.mouse_panning_smoothing.GetValue()) / 100.0f,
+                   0.0f, 0.90f);
+    smoothed_mouse_stick = smoothed_mouse_stick * smooth_factor +
+                           last_mouse_change * (1.0f - smooth_factor);
+
+    SetAxis(identifier, mouse_axis_x, smoothed_mouse_stick.x);
+    SetAxis(identifier, mouse_axis_y, -smoothed_mouse_stick.y);
 
     // Decay input over time
     const float clamped_length = (std::min)(1.0f, length);

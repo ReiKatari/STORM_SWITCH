@@ -33,7 +33,7 @@ struct QualityConfig {
 class Pipeline {
 public:
     explicit Pipeline(const Device& device, MemoryAllocator& memory_allocator, size_t image_count,
-                      VkExtent2D extent);
+                      VkExtent2D extent, bool enhanced_fsr31 = false);
     ~Pipeline();
 
     VkImageView Draw(const Device& device, Scheduler& scheduler, size_t image_index,
@@ -61,6 +61,7 @@ private:
     std::array<vk::Framebuffer, 2> m_history_framebuffers;
     size_t m_history_index{0};
     bool m_history_valid{false};
+    bool m_enhanced_fsr31{false};
     u32 m_frame_index{0};
 
     // Shaders & render passes

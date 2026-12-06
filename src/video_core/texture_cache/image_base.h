@@ -44,6 +44,8 @@ enum class ImageFlagBits : u32 {
     IsDecoding = 1 << 17, ///< Is currently being decoded asynchronously.
     EverGpuModified = 1 << 18, ///< Has been modified by the GPU at least once (persistent RT tracking).
     RenderTarget = 1 << 19, ///< Active 2D Color or DepthStencil render target.
+    Unbacked = 1 << 20, ///< Sparse image with no backing allocation yet.
+    UnwrittenSparse = 1 << 21, ///< Unwritten Switch 2 sparse pool until first write.
 };
 DECLARE_ENUM_FLAG_OPERATORS(ImageFlagBits)
 

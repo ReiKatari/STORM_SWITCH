@@ -87,6 +87,7 @@ SWITCHABLE(NvdecEmulation, false);
 SWITCHABLE(Region, true);
 SWITCHABLE(RendererBackend, true);
 SWITCHABLE(ScalingFilter, false);
+SWITCHABLE(FrameAheadMode, false);
 SWITCHABLE(SpirvOptimizeMode, true);
 SWITCHABLE(TimeZone, true);
 SETTING(VSyncMode, true);
@@ -419,6 +420,8 @@ struct Values {
                                                   Specialization::Default,
                                                   true,
                                                   true};
+    SwitchableSetting<OotAntiAliasing> oot_anti_aliasing{linkage, OotAntiAliasing::Game,
+                                                         "oot_anti_aliasing", Category::Renderer};
 
     SwitchableSetting<bool> frame_gen{linkage, false, "frame_gen", Category::Renderer,
                                       Specialization::Default, true, true};
@@ -614,6 +617,15 @@ struct Values {
 
     SwitchableSetting<bool> use_vulkan_driver_pipeline_cache{
         linkage, true, "use_vulkan_driver_pipeline_cache", Category::RendererAdvanced,
+        Specialization::Default, true, true};
+    SwitchableSetting<bool> adaptive_pipeline_workers{
+        linkage, true, "adaptive_pipeline_workers", Category::RendererAdvanced,
+        Specialization::Default, true, true};
+    SwitchableSetting<bool> skip_pipeline_optimization{
+        linkage, false, "skip_pipeline_optimization", Category::RendererAdvanced,
+        Specialization::Default, true, true};
+    SwitchableSetting<FrameAheadMode> nx2_frames_ahead{
+        linkage, FrameAheadMode::Auto, "nx2_frames_ahead", Category::RendererAdvanced,
         Specialization::Default, true, true};
 
     SwitchableSetting<bool> enable_compute_pipelines{linkage, true, "enable_compute_pipelines",
@@ -943,6 +955,8 @@ struct Values {
                                                    linkage, 18, 0, 100, "mouse_panning_decay_strength", Category::Controls};
     Setting<u8, true> mouse_panning_min_decay{
                                               linkage, 6, 0, 100, "mouse_panning_min_decay", Category::Controls};
+    Setting<u8, true> mouse_panning_smoothing{
+                                              linkage, 25, 0, 100, "mouse_panning_smoothing", Category::Controls};
 
     Setting<bool> emulate_analog_keyboard{linkage, false, "emulate_analog_keyboard",
                                           Category::Controls};

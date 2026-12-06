@@ -140,11 +140,18 @@ object InputHandler {
             controllerData = getControllerForDevice(device) ?: return false
         }
         device?.motionRanges?.forEach {
+            val rawValue = event.getAxisValue(it.axis)
+            val normalizedValue = if ((it.axis == MotionEvent.AXIS_GAS ||
+                                       it.axis == MotionEvent.AXIS_BRAKE) && it.min < 0f) {
+                (rawValue - it.min) / (it.max - it.min).coerceAtLeast(0.001f)
+            } else {
+                rawValue
+            }
             NativeInput.onGamePadAxisEvent(
                 controllerData.getGUID(),
                 controllerData.getPort(),
                 it.axis,
-                event.getAxisValue(it.axis)
+                normalizedValue
             )
         }
         return true

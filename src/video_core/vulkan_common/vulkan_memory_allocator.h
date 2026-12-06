@@ -106,6 +106,9 @@ namespace Vulkan {
 
         vk::Image CreateImage(const VkImageCreateInfo &ci) const;
 
+        /// Sparse resident image with nothing bound (reads return zero, writes dropped).
+        vk::Image CreateUnbackedImage(const VkImageCreateInfo &ci) const;
+
         /// Counts the images that did not fit the device memory budget (made anyway, in host
         /// memory or with nothing bound): the texture cache collects harder when it grows.
         u32 MemoryPressureEvents() const noexcept {

@@ -3099,4 +3099,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">All</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">अनुकूली पाइपलाइन संकलन थ्रेड</string>
+    <string name="adaptive_pipeline_workers_description">सूक्ष्म अटकन रोकने के लिए लाइव FPS के आधार पर बैकग्राउंड Vulkan पाइपलाइन थ्रेड्स को स्वचालित रूप से समायोजित करता है।</string>
+    <string name="skip_pipeline_optimization">Vulkan पाइपलाइन अनुकूलन छोड़ें</string>
+    <string name="skip_pipeline_optimization_description">थोड़े GPU खर्च पर पाइपलाइन संकलन समय को 25-30% कम करने के लिए VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT का उपयोग करता है।</string>
+    <string name="nx2_frames_ahead">Switch 2 फ्रेम-अहेड प्रस्तुति</string>
+    <string name="nx2_frames_ahead_description">Switch 2 प्री-क्यूड फ्रेम नियंत्रित करता है (ऑटो प्रत्येक गेम के लिए, चालू उच्च FPS, बंद न्यूनतम इनपुट विलंबता)।</string>
+    <string name="nx2_frames_ahead_auto">ऑटो (अनुशंसित)</string>
+    <string name="nx2_frames_ahead_off">बंद (न्यूनतम विलंबता)</string>
+    <string name="nx2_frames_ahead_on">चालू (उच्च FPS)</string>
+    <string name="game_engine_mode">निष्पादन इंजन</string>
+    <string name="game_engine_mode_description">इस गेम के लिए मानक STORM SWITCH एमुलेशन या Banana Native (nxnative) के बीच चुनें।</string>
+    <string name="game_engine_standard">STORM SWITCH मानक एमुलेशन</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) इंस्टॉल नहीं है; मानक एमुलेशन के साथ प्रारंभ हो रहा है।</string>
+    <string name="nxspack_shader_pack">पोर्टेबल शेडर पैक (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">विभिन्न डिवाइस के बीच पोर्टेबल Vulkan शेडर कैश (.nxspack) निर्यात, आयात या मर्ज करें।</string>
+    <string name="nxspack_export">.nxspack निर्यात करें</string>
+    <string name="nxspack_import_replace">.nxspack आयात करें (बदलें)</string>
+    <string name="nxspack_import_merge">.nxspack के साथ मर्ज करें</string>
 </resources>

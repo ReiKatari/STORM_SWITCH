@@ -155,7 +155,7 @@ class Game(
 
     companion object {
         val extensions: Set<String> = HashSet(
-            listOf("xci", "nsp", "nca", "nro", "nsz", "xcz", "nup", "npdm", "edenpack", "epk")
+            listOf("xci", "nsp", "nca", "nro", "nsz", "xcz", "nup", "nx", "npdm", "edenpack", "epk")
         )
 
         private val BRACKET_MOD_REGEX = Regex("""\[([^\]]*\bMOD\b[^\]]*)\]""", RegexOption.IGNORE_CASE)

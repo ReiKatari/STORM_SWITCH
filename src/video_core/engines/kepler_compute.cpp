@@ -20,6 +20,7 @@
 #include "video_core/engines/fermi_2d.h"
 #include "video_core/engines/kepler_compute.h"
 #include "video_core/engines/native_upscale.h"
+#include "video_core/oot_network.h"
 #include "video_core/fire_emblem_upscale.h"
 #include "video_core/engines/maxwell_3d.h"
 #include "video_core/memory_manager.h"
@@ -674,6 +675,109 @@ void KeplerCompute::RememberNativeUpscaleInput() {
         input.Height() >= 64) {
         native_upscale_input = input;
     }
+}
+
+std::optional<Texture::TICEntry> KeplerCompute::ConstBuffer0Image(u32 offset) const {
+    const auto& cbuf = launch_description.const_buffer_config[0];
+    const GPUVAddr cbuf_address = (GPUVAddr{cbuf.address_high.Value()} << 32) | cbuf.address_low;
+    if ((launch_description.const_buffer_enable_mask.Value() & 1U) == 0U ||
+        cbuf.size.Value() < offset + sizeof(u32) ||
+        !memory_manager.IsFullyMappedRange(cbuf_address + offset, sizeof(u32))) {
+        return std::nullopt;
+    }
+    const u32 tic_index = memory_manager.Read<u32>(cbuf_address + offset) & 0xfffffU;
+    if (tic_index > regs.tic.limit ||
+        !memory_manager.IsFullyMappedRange(
+            regs.tic.Address() + u64{tic_index} * sizeof(Texture::TICEntry),
+            sizeof(Texture::TICEntry))) {
+        return std::nullopt;
+    }
+    return GetTICEntry(tic_index);
+}
+
+bool KeplerCompute::BypassOotNetwork(u64 program_id, u64 native_key) {
+    using namespace VideoCommon::OotNetwork;
+    if (!BypassEnabled(program_id)) {
+        return false;
+    }
+    auto* const bypass_state = rasterizer->OotNetworkBypass();
+    if (!bypass_state) {
+        return false;
+    }
+    Tegra::Engines::Maxwell3D::Regs::RenderTargetConfig tonemapped;
+    {
+        std::scoped_lock lock{bypass_state->mutex};
+        tonemapped = bypass_state->tonemapped;
+    }
+    if (tonemapped.Address() == 0) {
+        return false;
+    }
+    if (native_key == PrepassProgramKey || native_key == NetworkProgramKey) {
+        return bypass_state->output_replaced.load(std::memory_order_relaxed);
+    }
+    if (native_key != OutputProgramKey) {
+        return false;
+    }
+    const auto output = ConstBuffer0Image(OutputImageHandleOffset);
+    if (!output || output->format != Texture::TextureFormat::B10G11R11 || output->Address() == 0 ||
+        output->Address() == tonemapped.Address() || !output->IsBlockLinear() ||
+        tonemapped.format != Tegra::RenderTargetFormat::B10G11R11_FLOAT ||
+        tonemapped.tile_mode.is_pitch_linear || tonemapped.width != output->Width() ||
+        tonemapped.height != output->Height()) {
+        bypass_state->output_replaced.store(false, std::memory_order_relaxed);
+        static bool warned = false;
+        if (!std::exchange(warned, true)) {
+            LOG_WARNING(HW_GPU,
+                        "Ocarina of Time: unexpected network images; not replaced (tonemapped {}x{}, "
+                        "output {})",
+                        tonemapped.width, tonemapped.height,
+                        output ? fmt::format("{}x{}", output->Width(), output->Height())
+                               : std::string{"unreadable"});
+        }
+        return false;
+    }
+    Fermi2D::Surface destination{};
+    destination.format = Tegra::RenderTargetFormat::B10G11R11_FLOAT;
+    destination.linear = Fermi2D::MemoryLayout::BlockLinear;
+    destination.block_width.Assign(output->block_width);
+    destination.block_height.Assign(output->block_height);
+    destination.block_depth.Assign(output->block_depth);
+    destination.depth = 1;
+    destination.width = output->Width();
+    destination.height = output->Height();
+    destination.addr_upper = static_cast<u32>(output->Address() >> 32);
+    destination.addr_lower = static_cast<u32>(output->Address());
+    Fermi2D::Surface source = destination;
+    source.block_width.Assign(tonemapped.tile_mode.block_width);
+    source.block_height.Assign(tonemapped.tile_mode.block_height);
+    source.block_depth.Assign(tonemapped.tile_mode.block_depth);
+    source.addr_upper = tonemapped.address_high;
+    source.addr_lower = tonemapped.address_low;
+    const s32 width = static_cast<s32>(output->Width());
+    const s32 height = static_cast<s32>(output->Height());
+    const Fermi2D::Config config{
+        .operation = Fermi2D::Operation::SrcCopy,
+        .filter = Fermi2D::Filter::Point,
+        .must_accelerate = true,
+        .dst_x0 = 0,
+        .dst_y0 = 0,
+        .dst_x1 = width,
+        .dst_y1 = height,
+        .src_x0 = 0,
+        .src_y0 = 0,
+        .src_x1 = width,
+        .src_y1 = height,
+    };
+    const bool copied = rasterizer->AccelerateSurfaceCopy(source, destination, config);
+    bypass_state->output_replaced.store(copied, std::memory_order_relaxed);
+    static bool logged = false;
+    if (!std::exchange(logged, true)) {
+        LOG_INFO(HW_GPU,
+                 "Ocarina of Time: anti-aliasing network bypassed ({}): {:#x} -> {:#x} {}x{}",
+                 copied ? "copy of the tonemapped image" : "copy failed", tonemapped.Address(),
+                 output->Address(), width, height);
+    }
+    return copied;
 }
 
 void KeplerCompute::RememberDlssMotionVectors() {

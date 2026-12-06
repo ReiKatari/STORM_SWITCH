@@ -584,6 +584,8 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
            tr("Selects the quality preset for AMD FSR 2.0 / 3 Temporal Upscaling."));
     INSERT(Settings, fsr_sharpening_slider, tr("FSR Sharpness:"),
            tr("Determines how sharpened the image will look using FSR's or SGSR's dynamic contrast."));
+    INSERT(Settings, oot_anti_aliasing, tr("Ocarina of Time Anti-Aliasing:"),
+           tr("Applies the game's sharpening anti-aliasing network or uses the clean tonemapped image directly."));
     INSERT(Settings, anti_aliasing, tr("Anti-Aliasing Method:"),
            tr("The anti-aliasing method to use.\nSMAA offers the best quality.\nFXAA "
               "can produce a more stable picture in lower resolutions."));
@@ -704,6 +706,15 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
            tr("Enables GPU vendor-specific pipeline cache.\nThis option can improve shader loading "
               "time significantly in cases where the Vulkan driver does not store pipeline cache "
               "files internally."));
+    INSERT(Settings, adaptive_pipeline_workers, tr("Adaptive pipeline compilation workers"),
+           tr("Automatically scales background shader pipeline worker threads based on live FPS "
+              "to prevent micro-stutters during active gameplay."));
+    INSERT(Settings, skip_pipeline_optimization, tr("Skip Vulkan pipeline optimization"),
+           tr("Uses VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT to reduce pipeline compilation "
+              "time by 25-30% at a slight GPU shader cost."));
+    INSERT(Settings, nx2_frames_ahead, tr("Switch 2 Frame-Ahead Presentation:"),
+           tr("Controls pre-queued Switch 2 presentation frames (Auto chooses per game, On boosts FPS "
+              "with 1 extra frame of latency, Off minimizes input lag)."));
     INSERT(Settings, enable_compute_pipelines, tr("Enable Compute Pipelines (Intel Vulkan Only)"),
            tr("Required by some games.\nThis setting only exists for Intel "
               "proprietary drivers and may crash if enabled.\nCompute pipelines are always enabled "
@@ -1048,6 +1059,7 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(ScalingFilter, ScaleForce, tr("ScaleForce")),
                               PAIR(ScalingFilter, Fsr, tr("AMD FSR 2.0 (Temporal Upscaling)")),
                               PAIR(ScalingFilter, Fsr3, tr("AMD FSR 3 (Temporal Upscaling + RCAS)")),
+                              PAIR(ScalingFilter, Fsr31, tr("AMD FSR 3.1 (Refined Temporal + RCAS)")),
                               PAIR(ScalingFilter, Area, tr("Area (Pixel Area Super-Sampling)")),
                               PAIR(ScalingFilter, ZeroTangent, tr("Zero-Tangent")),
                               PAIR(ScalingFilter, BSpline, tr("B-Spline")),
@@ -1064,6 +1076,17 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(AntiAliasing, None, tr("None")),
                               PAIR(AntiAliasing, Fxaa, tr("FXAA")),
                               PAIR(AntiAliasing, Smaa, tr("SMAA")),
+                          }});
+    translations->insert({Settings::EnumMetadata<Settings::OotAntiAliasing>::Index(),
+                          {
+                              PAIR(OotAntiAliasing, Game, tr("Game default")),
+                              PAIR(OotAntiAliasing, NoSharpening, tr("No sharpening")),
+                          }});
+    translations->insert({Settings::EnumMetadata<Settings::FrameAheadMode>::Index(),
+                          {
+                              PAIR(FrameAheadMode, Auto, tr("Auto (Recommended)")),
+                              PAIR(FrameAheadMode, Off, tr("Off (Lowest Latency)")),
+                              PAIR(FrameAheadMode, On, tr("On (Higher FPS)")),
                           }});
     translations->insert({Settings::EnumMetadata<Settings::AspectRatio>::Index(),
                           {

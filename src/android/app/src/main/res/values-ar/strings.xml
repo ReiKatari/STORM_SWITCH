@@ -2399,4 +2399,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">الكل</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="adaptive_pipeline_workers">خيوط تجميع المسارات التكيفية</string>
+    <string name="adaptive_pipeline_workers_description">يضبط خيوط تجميع مسارات Vulkan في الخلفية تلقائياً حسب معدل الإطارات الفعلي لتقليل التقطيع.</string>
+    <string name="skip_pipeline_optimization">تخطي تحسين مسارات Vulkan</string>
+    <string name="skip_pipeline_optimization_description">يستخدم VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT لتقليل وقت التجميع بنسبة 25-30% بتكلفة طفيفة على معالج الرسوميات.</string>
+    <string name="nx2_frames_ahead">التقديم المسبق للإطارات Switch 2</string>
+    <string name="nx2_frames_ahead_description">يتحكم في إطارات Switch 2 المسبقة (تلقائي حسب اللعبة، تشغيل لرفع الإطارات، إيقاف لأقل زمن استجابة).</string>
+    <string name="nx2_frames_ahead_auto">تلقائي (موصى به)</string>
+    <string name="nx2_frames_ahead_off">إيقاف (أقل زمن استجابة)</string>
+    <string name="nx2_frames_ahead_on">تشغيل (إطارات أعلى)</string>
+    <string name="game_engine_mode">محرك التشغيل</string>
+    <string name="game_engine_mode_description">اختر بين المحاكاة القياسية لـ STORM SWITCH أو طبقة Banana Native (nxnative) لهذه اللعبة.</string>
+    <string name="game_engine_standard">محاكاة STORM SWITCH القياسية</string>
+    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_missing_fallback">تطبيق Banana Native (dev.nxnative.android) غير مثبت؛ جاري التشغيل بالمحاكاة القياسية.</string>
+    <string name="nxspack_shader_pack">حزمة المظللات المحمولة (.nxspack)</string>
+    <string name="nxspack_shader_pack_description">تصدير أو استيراد أو دمج ذاكرة التخزين المؤقت المحمولة لمظللات Vulkan (.nxspack) بين الأجهزة.</string>
+    <string name="nxspack_export">تصدير .nxspack</string>
+    <string name="nxspack_import_replace">استيراد .nxspack (استبدال)</string>
+    <string name="nxspack_import_merge">دمج مع .nxspack</string>
 </resources>

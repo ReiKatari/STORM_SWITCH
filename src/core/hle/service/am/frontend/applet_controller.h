@@ -22,6 +22,10 @@ namespace Core::HID {
 enum class NpadStyleSet : u32;
 }
 
+namespace Core::Frontend {
+struct ControllerParameters;
+}
+
 namespace Service::AM::Frontend {
 
 using IdentificationColor = std::array<u8, 4>;
@@ -101,6 +105,11 @@ struct ControllerSupportArgNew {
 };
 static_assert(sizeof(ControllerSupportArgNew) == 0x430,
               "ControllerSupportArgNew has incorrect size.");
+
+Core::Frontend::ControllerParameters ConvertToFrontendParameters(
+    const ControllerSupportArgPrivate& private_arg, ControllerSupportArgHeader header,
+    bool enable_text, std::vector<IdentificationColor> identification_colors,
+    std::vector<ExplainText> text);
 
 struct ControllerUpdateFirmwareArg {
     bool enable_force_update{};

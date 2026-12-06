@@ -533,7 +533,11 @@ void Image::SetObjectNameEXT(const char* name) const {
 
 void Image::Release() const noexcept {
     if (handle) {
-        vmaDestroyImage(allocator, handle, allocation);
+        if (allocation == nullptr) {
+            dld->vkDestroyImage(owner, handle, nullptr);
+        } else {
+            vmaDestroyImage(allocator, handle, allocation);
+        }
     }
 }
 
