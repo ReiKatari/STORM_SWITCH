@@ -5,6 +5,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <filesystem>
+#include <system_error>
 #include <cmath>
 #include <cstddef>
 #include <fstream>
@@ -741,18 +743,44 @@ ComputePipeline* PipelineCache::CurrentComputePipeline() {
 }
 
 bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
-                                          [[maybe_unused]] bool outputs_hold_gpu_data) noexcept {
-    // Never skip Switch 2 compute dispatches: compute shaders generate GPU commands and indirect
-    // buffers (e.g. Donkey Kong Bananza), so unbuilt pipelines wait cleanly in Configure().
-    (void)pipeline;
-    return false;
+                                          bool outputs_hold_gpu_data) noexcept {
+    if (pipeline.IsBuilt()) {
+        return false;
+    }
+    const u64 base_tid = Settings::GetCurrentProgramID() & ~0x1FFFULL;
+    if (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL) {
+        // Donkey Kong Bananza compute shaders generate GPU command/indirect buffers and cannot skip.
+        return false;
+    }
+    if (!use_asynchronous_shaders || !outputs_hold_gpu_data || !has_presented_native_frame) {
+        return false;
+    }
+    if (native_wait_budget_us <= 0) {
+        return true;
+    }
+    const bool burst = shader_notify.InFlightCount() > 4;
+#ifdef __ANDROID__
+    const s64 slice_cap = burst ? 1000 : native_wait_budget_us;
+#else
+    const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
+#endif
+    s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
+    const s64 prev_step = step_budget;
+    const bool built = WaitWithinBudget(
+        step_budget, native_wait_used_us,
+        [&pipeline](std::chrono::microseconds timeout) {
+            return pipeline.WaitBuilt(timeout);
+        });
+    native_wait_budget_us -= (prev_step - step_budget);
+    return !built;
 }
 
 void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
     if (base_worker_count <= 1) {
         base_worker_count = GetTotalPipelineWorkers(device);
     }
-    if (!Settings::values.adaptive_pipeline_workers.GetValue()) {
+    if (!Settings::values.adaptive_pipeline_workers.GetValue() ||
+        Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4) {
         if (workers.MaxActiveWorkers() != base_worker_count) {
             workers.SetMaxActiveWorkers(base_worker_count);
         }
@@ -771,9 +799,9 @@ void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
     const size_t floor_workers =
         (std::min)(base_worker_count, (std::max<size_t>)(2, base_worker_count / 2));
     size_t target = base_worker_count;
-    if (ema_frame_time_ms > 28.0) {
+    if (ema_frame_time_ms > 40.0) {
         target = floor_workers;
-    } else if (ema_frame_time_ms > 20.0) {
+    } else if (ema_frame_time_ms > 32.0) {
         target = (std::max)(floor_workers, (base_worker_count * 2) / 3);
     }
     if (workers.MaxActiveWorkers() != target) {
@@ -944,9 +972,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     Common::ThreadWorker preload_workers(preload_threads, "VkPipelinePreload", {},
                                          Common::ThreadPlacement::Default);
     const bool is_switch2_title = (title_id >> 52) == 0x040ULL;
-    const size_t CRITICAL_BATCH_SIZE = has_warm_driver_cache
-        ? (std::numeric_limits<size_t>::max)()
-        : (is_switch2_title ? 1024ULL : 2048ULL);
+    const size_t CRITICAL_BATCH_SIZE = is_switch2_title ? 128ULL : 512ULL;
     // Switch 2 always enables two-phase background shader warmup (prefetch on workers after the
     // critical batch) without ever skipping draw calls at render time (BuiltPipeline waits cleanly).
     const bool async_shaders =
@@ -1091,11 +1117,16 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         callback(VideoCore::LoadCallbackStage::Build, state->total, state->total);
     }
 
-    if (use_vulkan_pipeline_cache && !flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
-        last_flush = std::chrono::steady_clock::now();
+    if (use_vulkan_pipeline_cache && state->total > 0 && !flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
+        const s64 now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                               std::chrono::steady_clock::now().time_since_epoch())
+                               .count();
+        last_flush_ns.store(now_ns, std::memory_order_release);
         serialization_thread.QueueWork([this]() {
-            SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename, vulkan_pipeline_cache,
-                                         CACHE_VERSION);
+            if (!SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename,
+                                              vulkan_pipeline_cache, CACHE_VERSION)) {
+                last_flush_ns.store(0, std::memory_order_release);
+            }
             flush_in_flight.store(false, std::memory_order_release);
         });
     }
@@ -1109,25 +1140,34 @@ void PipelineCache::QueueVulkanPipelineCacheFlush() {
     if (!use_vulkan_pipeline_cache || vulkan_pipeline_cache_filename.empty()) {
         return;
     }
-    const auto now = std::chrono::steady_clock::now();
-    const auto megabytes = last_cache_size.load(std::memory_order_relaxed) / (1024 * 1024);
-    const std::chrono::seconds interval{
-        std::max<size_t>(VULKAN_CACHE_FLUSH_MIN_SECONDS, megabytes)};
+    const s64 now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                           std::chrono::steady_clock::now().time_since_epoch())
+                           .count();
+    const size_t prev_bytes = last_cache_size.load(std::memory_order_relaxed);
+    const auto megabytes = prev_bytes / (1024 * 1024);
+    const s64 interval_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                std::chrono::seconds{
+                                    std::max<size_t>(VULKAN_CACHE_FLUSH_MIN_SECONDS, megabytes)})
+                                .count();
+    const size_t min_pipelines = (prev_bytes <= 64) ? 64 : VULKAN_CACHE_FLUSH_PIPELINES;
     const size_t pending = ++pipelines_since_flush;
-    if (pending < VULKAN_CACHE_FLUSH_PIPELINES) {
+    if (pending < min_pipelines) {
         return;
     }
-    if (last_flush.time_since_epoch().count() != 0 && now - last_flush < interval) {
+    const s64 prev_flush_ns = last_flush_ns.load(std::memory_order_acquire);
+    if (prev_flush_ns != 0 && now_ns - prev_flush_ns < interval_ns) {
         return;
     }
     if (flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
         return;
     }
     pipelines_since_flush = 0;
-    last_flush = now;
+    last_flush_ns.store(now_ns, std::memory_order_release);
     serialization_thread.QueueWork([this] {
-        SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename, vulkan_pipeline_cache,
-                                     CACHE_VERSION);
+        if (!SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename,
+                                          vulkan_pipeline_cache, CACHE_VERSION)) {
+            last_flush_ns.store(0, std::memory_order_release);
+        }
         flush_in_flight.store(false, std::memory_order_release);
     });
 }
@@ -1210,17 +1250,23 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         };
         const u32 rt_count = (std::min)(static_cast<u32>(regs.rt_control.count),
                                         static_cast<u32>(Maxwell::NumRenderTargets));
+        const bool color_history = ColorWritesHaveHistory(
+            rt_count,
+            [&regs](u32 i) { return regs.rt_control.Map(i); }, writes_color,
+            [this](u32 rt_index) {
+                return texture_cache.ColorTargetWrittenBeforeThisFrame(rt_index);
+            });
         const bool depth_tested =
-            regs.zeta_enable != 0 && regs.depth_test_enable != 0 &&
-            ColorWritesHaveHistory(
-                rt_count,
-                [&regs](u32 i) { return regs.rt_control.Map(i); }, writes_color,
-                [this](u32 rt_index) {
-                    return texture_cache.ColorTargetWrittenBeforeThisFrame(rt_index);
-                });
+            regs.zeta_enable != 0 && regs.depth_test_enable != 0 && color_history;
+        const auto& rt0 = regs.rt[0];
+        const bool screen_sized_overlay =
+            color_history && rt0.width >= 640 && rt0.height >= 360 &&
+            rt0.depth <= 1 && rt0.width != rt0.height;
+        const u64 base_tid = Settings::GetCurrentProgramID() & ~0x1FFFULL;
+        const bool is_fire_emblem = (base_tid == 0x04007EF01F8AE000ULL);
         const bool can_discard = CanDiscardPendingDraw(
-            true, depth_tested, draw_state.index_buffer.count, draw_state.vertex_buffer.count,
-            true);
+            true, depth_tested || (is_fire_emblem && screen_sized_overlay),
+            draw_state.index_buffer.count, draw_state.vertex_buffer.count, true);
         switch (DecideNativePending(NativePendingMode::Bounded, can_discard,
                                     native_wait_budget_us)) {
         case NativeDrawAction::Wait:
@@ -1230,9 +1276,9 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         case NativeDrawAction::WaitTimed: {
             const bool burst = shader_notify.InFlightCount() > 4;
 #ifdef __ANDROID__
-            const s64 slice_cap = burst ? 3000 : native_wait_budget_us;
+            const s64 slice_cap = burst ? 1000 : native_wait_budget_us;
 #else
-            const s64 slice_cap = burst ? 5000 : native_wait_budget_us;
+            const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
 #endif
             s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
             const s64 prev_step = step_budget;
@@ -1573,51 +1619,82 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
     return nullptr;
 }
 
-void PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& filename,
+bool PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& filename,
                                                  const vk::PipelineCache& pipeline_cache,
-                                                 u32 cache_version) try {
-    std::ofstream file(filename, std::ios::binary);
-    file.exceptions(std::ifstream::failbit);
-    if (!file.is_open()) {
-        LOG_ERROR(Common_Filesystem, "Failed to open Vulkan driver pipeline cache file {}",
-                  Common::FS::PathToUTF8String(filename));
-        return;
+                                                 u32 cache_version) {
+    if (!pipeline_cache) {
+        return false;
     }
-
-    VulkanDriverPipelineCacheHeader header{
-        .magic_number = VULKAN_CACHE_MAGIC_NUMBER,
-        .cache_version = cache_version,
-        .vendor_id = device.GetVendorId(),
-        .device_id = device.GetDeviceId(),
-        .driver_version = device.GetDriverVersion(),
-        .pipeline_cache_uuid = {},
-    };
-    const auto current_uuid = device.GetPipelineCacheUUID();
-    std::memcpy(header.pipeline_cache_uuid.data(), current_uuid.data(), VK_UUID_SIZE);
-
-    file.write(reinterpret_cast<const char*>(&header), sizeof(header));
-
     size_t cache_size = 0;
     std::vector<char> cache_data;
-    if (pipeline_cache) {
+    {
         std::scoped_lock lock{vulkan_pipeline_cache_mutex};
-        pipeline_cache.Read(&cache_size, nullptr);
-        if (cache_size > 0) {
-            cache_data.resize(cache_size);
-            pipeline_cache.Read(&cache_size, cache_data.data());
+        const VkResult size_res = pipeline_cache.Read(&cache_size, nullptr);
+        if (size_res != VK_SUCCESS || cache_size <= sizeof(VkPipelineCacheHeaderVersionOne) + 16) {
+            LOG_DEBUG(Render_Vulkan,
+                      "Skipping Vulkan driver pipeline cache save (result={}, size={})",
+                      static_cast<s32>(size_res), cache_size);
+            return false;
         }
-        last_cache_size.store(cache_size, std::memory_order_relaxed);
+        cache_data.resize(cache_size);
+        const VkResult data_res = pipeline_cache.Read(&cache_size, cache_data.data());
+        if (data_res != VK_SUCCESS || cache_size <= sizeof(VkPipelineCacheHeaderVersionOne) + 16) {
+            LOG_DEBUG(Render_Vulkan,
+                      "Skipping incomplete Vulkan driver pipeline cache read (result={}, size={})",
+                      static_cast<s32>(data_res), cache_size);
+            return false;
+        }
     }
-    file.write(cache_data.data(), cache_size);
 
-    LOG_INFO(Render_Vulkan, "Vulkan driver pipelines cached at: {}",
-             Common::FS::PathToUTF8String(filename));
+    std::filesystem::path temp_path = filename;
+    temp_path += ".tmp";
+    try {
+        std::ofstream file(temp_path, std::ios::binary | std::ios::trunc);
+        file.exceptions(std::ofstream::failbit | std::ofstream::badbit);
+        if (!file.is_open()) {
+            LOG_ERROR(Common_Filesystem, "Failed to open temp Vulkan driver pipeline cache file {}",
+                      Common::FS::PathToUTF8String(temp_path));
+            return false;
+        }
 
-} catch (const std::ios_base::failure& e) {
-    LOG_ERROR(Common_Filesystem, "{}", e.what());
-    if (!Common::FS::RemoveFile(filename)) {
-        LOG_ERROR(Common_Filesystem, "Failed to delete Vulkan driver pipeline cache file {}",
-                  Common::FS::PathToUTF8String(filename));
+        VulkanDriverPipelineCacheHeader header{
+            .magic_number = VULKAN_CACHE_MAGIC_NUMBER,
+            .cache_version = cache_version,
+            .vendor_id = device.GetVendorId(),
+            .device_id = device.GetDeviceId(),
+            .driver_version = device.GetDriverVersion(),
+            .pipeline_cache_uuid = {},
+        };
+        const auto current_uuid = device.GetPipelineCacheUUID();
+        std::memcpy(header.pipeline_cache_uuid.data(), current_uuid.data(), VK_UUID_SIZE);
+
+        file.write(reinterpret_cast<const char*>(&header), sizeof(header));
+        file.write(cache_data.data(), static_cast<std::streamsize>(cache_size));
+        file.flush();
+        file.close();
+
+        std::error_code ec;
+        std::filesystem::rename(temp_path, filename, ec);
+        if (ec) {
+            Common::FS::RemoveFile(filename);
+            ec.clear();
+            std::filesystem::rename(temp_path, filename, ec);
+        }
+        if (ec) {
+            LOG_ERROR(Common_Filesystem, "Failed to replace Vulkan driver pipeline cache {}: {}",
+                      Common::FS::PathToUTF8String(filename), ec.message());
+            Common::FS::RemoveFile(temp_path);
+            return false;
+        }
+
+        last_cache_size.store(cache_size, std::memory_order_relaxed);
+        LOG_INFO(Render_Vulkan, "Vulkan driver pipelines cached at: {} ({} bytes)",
+                 Common::FS::PathToUTF8String(filename), cache_size);
+        return true;
+    } catch (const std::ios_base::failure& e) {
+        LOG_ERROR(Common_Filesystem, "{}", e.what());
+        Common::FS::RemoveFile(temp_path);
+        return false;
     }
 }
 

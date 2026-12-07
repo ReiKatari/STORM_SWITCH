@@ -129,9 +129,9 @@ public:
 
     void ResetNativeWaitBudget() noexcept {
 #ifdef __ANDROID__
-        native_wait_budget_us = 12000;
+        native_wait_budget_us = 4000;
 #else
-        native_wait_budget_us = 25000;
+        native_wait_budget_us = 8000;
 #endif
         native_wait_used_us = 0;
         has_presented_native_frame = true;
@@ -158,7 +158,7 @@ private:
                                                            PipelineStatistics* statistics,
                                                            bool build_in_parallel);
 
-    void SerializeVulkanPipelineCache(const std::filesystem::path& filename,
+    bool SerializeVulkanPipelineCache(const std::filesystem::path& filename,
                                       const vk::PipelineCache& pipeline_cache, u32 cache_version);
 
     vk::PipelineCache LoadVulkanPipelineCache(const std::filesystem::path& filename,
@@ -202,7 +202,7 @@ private:
     mutable std::mutex vulkan_pipeline_cache_mutex;
     vk::PipelineCache vulkan_pipeline_cache;
     size_t pipelines_since_flush{};
-    std::chrono::steady_clock::time_point last_flush{};
+    std::atomic<s64> last_flush_ns{0};
     std::atomic<size_t> last_cache_size{};
     std::atomic_bool flush_in_flight{};
 
@@ -214,7 +214,7 @@ private:
     DynamicFeatures dynamic_features;
     u32 last_res_up_scale{Settings::values.resolution_info.up_scale};
     u32 last_res_down_shift{Settings::values.resolution_info.down_shift};
-    mutable s64 native_wait_budget_us{25000};
+    mutable s64 native_wait_budget_us{8000};
     mutable s64 native_wait_used_us{0};
     bool has_presented_native_frame{false};
 };

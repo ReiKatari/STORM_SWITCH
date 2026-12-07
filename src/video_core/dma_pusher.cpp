@@ -37,6 +37,7 @@ DmaPusher::DmaPusher(Core::System& system_, MemoryManager& memory_manager_, Cont
 DmaPusher::~DmaPusher() = default;
 
 void DmaPusher::DispatchCalls() {
+    system.GPU().InvalidateGPUCache();
     dma_state.is_last_call = true;
     while (system.IsPoweredOn()) {
         if (!Step()) {

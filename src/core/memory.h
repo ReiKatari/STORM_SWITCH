@@ -490,6 +490,7 @@ public:
      *               marked as cached or uncached.
      */
     void RasterizerMarkRegionCached(Common::ProcessAddress vaddr, u64 size, bool cached);
+    void RasterizerArmReadTraps(Common::ProcessAddress vaddr, u64 size);
 
     /**
      * Marks each page within the specified address range as debug or non-debug.

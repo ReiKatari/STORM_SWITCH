@@ -1056,6 +1056,15 @@ FN_MAX_LIMIT_LIST
                features.features.sparseResidencyImage2D != VK_FALSE;
     }
 
+    bool IsSparseResidencyImage3DSupported() const noexcept {
+        return features.features.sparseBinding != VK_FALSE &&
+               features.features.sparseResidencyImage3D != VK_FALSE;
+    }
+
+    bool IsSparseResidencyNonResidentStrict() const noexcept {
+        return properties.properties.sparseProperties.residencyNonResidentStrict != VK_FALSE;
+    }
+
     bool IsGeometryShaderSupported() const noexcept {
         return features.features.geometryShader != VK_FALSE;
     }

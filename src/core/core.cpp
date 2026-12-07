@@ -564,12 +564,12 @@ struct System::Impl {
             Settings::values.smart_shader_throttle.SetValue(false);
             Settings::values.use_video_framerate.SetGlobal(false);
             Settings::values.use_video_framerate.SetValue(false);
+            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
+            Settings::values.enable_gpu_buffer_readback.SetValue(false);
             if (is_dkb) {
                 Settings::values.skip_cpu_inner_invalidation.SetGlobal(false);
                 Settings::values.skip_cpu_inner_invalidation.SetValue(false);
             } else {
-                Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-                Settings::values.enable_gpu_buffer_readback.SetValue(false);
                 Settings::values.use_reactive_flushing.SetGlobal(false);
                 Settings::values.use_reactive_flushing.SetValue(false);
             }
@@ -753,8 +753,23 @@ struct System::Impl {
         // Apply base/known-vendor GameFix overrides BEFORE GPU / PipelineCache / DmaPusher initialization
         Core::GameFixDatabase::ReapplyVendorOverrides(params.program_id);
         if (switch2_program) {
+            const u64 s2_base_tid = params.program_id & ~0x1FFFULL;
             Settings::values.sync_memory_operations.SetGlobal(false);
             Settings::values.sync_memory_operations.SetValue(false);
+            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
+            Settings::values.enable_gpu_buffer_readback.SetValue(false);
+            Settings::values.optimize_spirv_output.SetGlobal(false);
+            Settings::values.optimize_spirv_output.SetValue(Settings::SpirvOptimizeMode::Never);
+            if (s2_base_tid != 0x0400D4201C6EA000ULL) {
+                Settings::values.drs_resolution_lock.SetGlobal(false);
+                Settings::values.drs_resolution_lock.SetValue(false);
+            }
+#ifndef __ANDROID__
+            if (Common::GetMemInfo().TotalPhysicalMemory >= (16ULL * 1024ULL * 1024ULL * 1024ULL)) {
+                Settings::values.vram_budget_governor.SetGlobal(false);
+                Settings::values.vram_budget_governor.SetValue(false);
+            }
+#endif
         }
 
         // Set up the rest of the system.

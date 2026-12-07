@@ -66,6 +66,8 @@ public:
 
     u64 GetDeviceMemoryBudget() const;
 
+    [[nodiscard]] bool IsSparseResidencyNonResidentStrict() const noexcept;
+
     u64 GetDeviceMemorySlack() const;
 
     /// Images that did not fit the device memory budget so far (see MemoryAllocator).
@@ -178,13 +180,16 @@ public:
     RenderPassCache& render_pass_cache;
     DescriptorPool& descriptor_pool;
     ComputePassDescriptorQueue& compute_pass_descriptor_queue;
-    /// TemporalUpscale's history: its previous result, copied right after drawing it.
+    /// TemporalUpscale's history: cached by (format, extent) to avoid Finish()/reset flicker on resolution changes.
     struct TemporalHistory {
         vk::Image image;
         vk::ImageView view;
         VkFormat format{};
         VkExtent2D extent{};
-    } temporal_history;
+        u64 last_used_frame{0};
+    };
+    std::vector<TemporalHistory> temporal_histories;
+    u64 temporal_history_frame{0};
 
     std::optional<ASTCDecoderPass> astc_decoder_pass;
 

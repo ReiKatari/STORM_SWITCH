@@ -170,8 +170,8 @@ void TextureCache<P>::RunGarbageCollector() {
         }
         const u64 avail = budget > 0 ? budget
                                      : (device_local_memory_bytes > 0 ? device_local_memory_bytes : 8_GiB);
-        const u64 s2_expected = (std::max<u64>)((avail * 85) / 100, 4_GiB);
-        const u64 s2_critical = (std::max<u64>)((avail * 95) / 100, s2_expected + 512_MiB);
+        const u64 s2_expected = (std::max<u64>)((avail * 75) / 100, 4_GiB);
+        const u64 s2_critical = (std::max<u64>)((avail * 90) / 100, s2_expected + 512_MiB);
         const u64 s2_minimum = (s2_expected * 3) / 4;
         const auto limits = ClampTextureCacheThresholds(
             {s2_expected, s2_critical, s2_minimum}, is_wonder_s2 || is_s2, 4_GiB);
@@ -1371,25 +1371,30 @@ bool TextureCache<P>::TemporalUpscale(const Tegra::Engines::Fermi2D::Surface& ds
                 return false;
             }
         }
-        if (use_history) {
-            for (const ImageId id : {src_id, motion_id, dst_id}) {
-                if (True(slot_images[id].flags & ImageFlagBits::Rescaled)) {
-                    return false;
+        Image& src_image = slot_images[src_id];
+        Image& dst_image = slot_images[dst_id];
+        if (True(src_image.flags & ImageFlagBits::Rescaled)) {
+            if (False(dst_image.flags & ImageFlagBits::Rescaled)) {
+                ScaleUp(dst_image);
+            }
+            if (motion_id != src_id) {
+                Image& motion_image = slot_images[motion_id];
+                if (False(motion_image.flags & ImageFlagBits::Rescaled)) {
+                    if (!motion_image.info.rescaleable) {
+                        return false;
+                    }
+                    ScaleUp(motion_image);
                 }
             }
-        } else {
-            Image& src_image = slot_images[src_id];
-            Image& dst_image = slot_images[dst_id];
-            if (True(src_image.flags & ImageFlagBits::Rescaled)) {
-                if (False(dst_image.flags & ImageFlagBits::Rescaled)) {
-                    ScaleUp(dst_image);
-                }
-                const auto& resolution = Settings::values.resolution_info;
-                const f32 scale = static_cast<f32>(resolution.up_scale) /
-                                  static_cast<f32>(1 << resolution.down_shift);
-                jitter[0] *= scale;
-                jitter[1] *= scale;
-            }
+            const auto& resolution = Settings::values.resolution_info;
+            const f32 scale = static_cast<f32>(resolution.up_scale) /
+                              static_cast<f32>(1 << resolution.down_shift);
+            jitter[0] *= scale;
+            jitter[1] *= scale;
+        } else if (True(dst_image.flags & ImageFlagBits::Rescaled) ||
+                   (motion_id != src_id &&
+                    True(slot_images[motion_id].flags & ImageFlagBits::Rescaled))) {
+            return false;
         }
         const auto view = [&](ImageId id, const Tegra::Engines::Fermi2D::Surface& surface,
                               PixelFormat format) -> std::optional<std::pair<FramebufferId, ImageViewId>> {
@@ -1593,6 +1598,12 @@ void TextureCache<P>::CommitAsyncFlushes() {
         }
 
         if (any_none_dma) {
+            if (!async_buffers_death_ring.empty()) {
+                for (auto& buffer : async_buffers_death_ring) {
+                    runtime.FreeDeferredStagingBuffer(buffer);
+                }
+                async_buffers_death_ring.clear();
+            }
             auto download_map = runtime.DownloadStagingBuffer(total_size_bytes, true);
             for (const PendingDownload& download_info : download_ids) {
                 if (download_info.is_swizzle) {
@@ -2086,7 +2097,11 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
                     }
                 }
             }
-            if (all_zero && True(image.flags & ImageFlagBits::Unbacked)) {
+            bool sparse_strict = false;
+            if constexpr (requires { runtime.IsSparseResidencyNonResidentStrict(); }) {
+                sparse_strict = runtime.IsSparseResidencyNonResidentStrict();
+            }
+            if (all_zero && True(image.flags & ImageFlagBits::Unbacked) && sparse_strict) {
                 continue;
             }
 

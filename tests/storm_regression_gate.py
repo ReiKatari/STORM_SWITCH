@@ -383,7 +383,7 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIn("constexpr u32 CACHE_VERSION = 40;", pc_cpp)
         self.assertIn("CURRENT_NX2_CACHE_VER = 9", pc_cpp)
         self.assertIn("has_warm_driver_cache", pc_cpp)
-        self.assertIn("(std::numeric_limits<size_t>::max)()", pc_cpp)
+        self.assertIn("const size_t CRITICAL_BATCH_SIZE = is_switch2_title ? 128ULL : 512ULL;", pc_cpp)
         self.assertIn("VULKAN_CACHE_FLUSH_PIPELINES = 200", pc_cpp)
         self.assertIn("VULKAN_CACHE_FLUSH_MIN_SECONDS = 120", pc_cpp)
         self.assertIn("vulkan_mesh.bin", pc_cpp)
@@ -392,12 +392,13 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIsNotNone(m_nfl)
         self.assertIn("(std::max<size_t>)(2, base_worker_count / 2)", m_nfl.group(0))
 
-        m_skip = re.search(r"PipelineCache::SkipUnbuiltDispatch\([\s\S]{0,400}?\n\}", pc_cpp)
+        m_skip = re.search(r"PipelineCache::SkipUnbuiltDispatch\([\s\S]{0,1400}?\n\}", pc_cpp)
         self.assertIsNotNone(m_skip)
-        self.assertIn("return false;", m_skip.group(0))
+        self.assertIn("0x040074A01BF12000ULL", m_skip.group(0))
+        self.assertIn("slice_cap = burst ? 1500 : native_wait_budget_us", m_skip.group(0))
 
-        self.assertIn("native_wait_budget_us = 25000;", pc_h)
-        self.assertIn("native_wait_budget_us{25000}", pc_h)
+        self.assertIn("native_wait_budget_us = 8000;", pc_h)
+        self.assertIn("native_wait_budget_us{8000}", pc_h)
 
         for sym in (
             "SerializeMeshMetadata",
@@ -411,10 +412,11 @@ class TestRegressions1881(unittest.TestCase):
     def test_07_nx2_gsv_dkb_mkw_and_game_settings_and_core_order(self):
         gsv = read_src("src/core/hle/service/nx2_gsv.h")
         self.assertIn("040074A01BF12000", gsv)
+        self.assertIn("0x04007EF01F8AE000ULL", gsv)
         self.assertIn("frames_ahead = true", gsv)
         self.assertIn("SubCreateGpuOnlyRegion", gsv)
-        self.assertIn("m_cached_backings", gsv)
-        self.assertIn("TakeCachedBacking", gsv)
+        self.assertNotIn("m_cached_backings", gsv)
+        self.assertNotIn("TakeCachedBacking", gsv)
 
         gs = read_src("src/core/game_settings.cpp")
         self.assertIn("sync_memory_operations", gs)
@@ -435,8 +437,8 @@ class TestRegressions1881(unittest.TestCase):
         hm = read_src("src/common/host_memory.cpp")
         self.assertIn("SEC_COMMIT", hm)
         self.assertIn("ullAvailPageFile", hm)
-        self.assertIn("12ULL << 30", hm)
-        self.assertIn("placeholder_mutex", hm)
+        self.assertIn("8ULL << 30", hm)
+        self.assertIn("any_candidate", hm)
         self.assertIn("SparseBackingVeh", hm)
 
         uf = read_src("src/video_core/vulkan_common/unbacked_fallback.h")
@@ -462,6 +464,175 @@ class TestRegressions1881(unittest.TestCase):
         body = "\n".join(code_lines)
         self.assertNotIn("Vote(", body, "VOTE_vtg must not route through Vote() and clobber vertex GPRs")
         self.assertNotIn("v.X(", body, "VOTE_vtg must not write GPRs")
+
+    def test_10_switch2_1882_dkb_fe_fixes(self):
+        gfp = read_src("src/core/hle/service/game_fix_profiles.cpp")
+        m_dkb = re.search(r"040074A01BF12000[\s\S]{0,2500}", gfp)
+        self.assertIsNotNone(m_dkb)
+        self.assertIn('{"Renderer\\\\enable_gpu_buffer_readback", "false"}', m_dkb.group(0))
+        self.assertIn('{"Renderer\\\\vram_garbage_collection", "true"}', m_dkb.group(0))
+
+        bc = read_src("src/video_core/buffer_cache/buffer_cache.h")
+        self.assertIn("!Settings::IsCurrentProgramSwitch2()", bc)
+
+        gsv = read_src("src/core/hle/service/nx2_gsv.h")
+        m_rel = re.search(r"void\s+FreeReleasedRegions\(\)[\s\S]{0,600}", gsv)
+        self.assertIsNotNone(m_rel)
+        self.assertIn("ReleaseBacking(region.cpu_address", m_rel.group(0))
+
+        core_cpp = read_src("src/core/core.cpp")
+        pos_pre = core_cpp.find("SpirvOptimizeMode::Never")
+        pos_setup = core_cpp.find("SetupForApplicationProcess(system, emu_window)")
+        self.assertNotEqual(pos_pre, -1)
+        self.assertLess(pos_pre, pos_setup)
+
+        pc_cpp = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        m_nfl = re.search(r"NotifyFrameTimeMs\([\s\S]{0,600}", pc_cpp)
+        self.assertIsNotNone(m_nfl)
+        self.assertIn("Settings::IsCurrentProgramSwitch2()", m_nfl.group(0))
+        self.assertIn("screen_sized_overlay", pc_cpp)
+
+        vk_tc_h = read_src("src/video_core/renderer_vulkan/vk_texture_cache.h")
+        self.assertIn("std::vector<TemporalHistory> temporal_histories;", vk_tc_h)
+
+        vk_tc = read_src("src/video_core/renderer_vulkan/vk_texture_cache.cpp")
+        self.assertIn("temporal_histories", vk_tc)
+        self.assertIn("IsSparseResidencyNonResidentStrict", vk_tc)
+
+        tc_h = read_src("src/video_core/texture_cache/texture_cache.h")
+        self.assertIn("s2_expected = (std::max<u64>)((avail * 75) / 100", tc_h)
+        self.assertIn("s2_critical = (std::max<u64>)((avail * 90) / 100", tc_h)
+        self.assertIn("sparse_strict = runtime.IsSparseResidencyNonResidentStrict()", tc_h)
+        self.assertIn("ScaleUp(motion_image)", tc_h)
+
+        kc = read_src("src/video_core/engines/kepler_compute.cpp")
+        self.assertNotIn("fe_last_frame_jitter", kc)
+
+        hm = read_src("src/common/host_memory.cpp")
+        m_veh = re.search(r"SparseBackingVeh\([\s\S]{0,1400}", hm)
+        self.assertIsNotNone(m_veh)
+        self.assertNotIn("placeholder_mutex", m_veh.group(0))
+
+    def test_11_switch2_1882_fe_buffer_downloads_atoms_cas_and_cache(self):
+        rtt = read_src("src/video_core/buffer_cache/read_trap_tracker.h")
+        self.assertIn("class ReadTrapTracker", rtt)
+
+        mem_cpp = read_src("src/core/memory.cpp")
+        for sym in (
+            "RasterizerArmReadTraps",
+            "read_trap_generation",
+            "DisarmReadTraps",
+            "ProtectArmedPages",
+            "ReadTrapArmed",
+        ):
+            self.assertIn(sym, mem_cpp)
+
+        dmm_inc = read_src("src/core/device_memory_manager.inc")
+        self.assertIn("DeviceMemoryManager<Traits>::ArmReadTraps", dmm_inc)
+        gpu_dmm = read_src("src/video_core/host1x/gpu_device_memory_manager.cpp")
+        self.assertIn("MarkRegionReadTrap", gpu_dmm)
+
+        bcb = read_src("src/video_core/buffer_cache/buffer_cache_base.h")
+        self.assertNotIn("0x04007EF01F8AE000ULL", bcb)
+        self.assertNotIn("EDEN_NX2_BISECT", bcb)
+        self.assertNotIn("Nx2BisectMode", bcb)
+        self.assertIn("FlushesOnCpuRead()", bcb)
+        self.assertIn("DownloadsAtFence(", bcb)
+        self.assertIn("HasGpuWritesNotDownloadedAtFence(", bcb)
+        self.assertIn("ArmReadTraps(", bcb)
+        self.assertIn("ForgetReadTraps(", bcb)
+        self.assertIn("void QueueFenceDownloads(", bcb)
+
+        mtb = read_src("src/video_core/buffer_cache/memory_tracker_base.h")
+        self.assertIn("ForEachPreflushableRange", mtb)
+
+        bch = read_src("src/video_core/buffer_cache/buffer_cache.h")
+        self.assertNotIn("EDEN_NX2_BISECT", bch)
+        self.assertNotIn("Nx2BisectMode", bch)
+        self.assertEqual(bch.count("QueueFenceDownloads("), 2)
+        self.assertGreaterEqual(bch.count("async_buffers_death_ring.clear()"), 2)
+        self.assertIn("HasGpuWritesNotDownloadedAtFence(", bch)
+        self.assertIn("!VideoCore::Nx2IsActive()", bch)
+        self.assertIn("read_trapped_ranges.Subtract", bch)
+        self.assertNotIn("keep_page_gpu_data", bch)
+        self.assertIn("IsRegionGpuModified(page_begin, page_end - page_begin)", bch)
+        wm_m = re.search(
+            r"void BufferCache<P>::WriteMemory\(DAddr device_addr, u64 size\)\s*\{[\s\S]*?\n\}",
+            bch,
+        )
+        self.assertIsNotNone(wm_m)
+        self.assertNotIn("__ANDROID__", wm_m.group(0))
+        self.assertIn("IsRegionGpuModified(page_begin, page_end - page_begin)", wm_m.group(0))
+        self.assertGreaterEqual(bch.count("runtime.BindAlignedUniformCopy("), 2)
+        self.assertIn("if ((compute || sized) && next_qword_is_size", bch)
+
+        fm_h = read_src("src/video_core/fence_manager.h")
+        self.assertNotIn("EDEN_NX2_BISECT", fm_h)
+
+        gdmm = read_src("src/core/gpu_dirty_memory_manager.h")
+        self.assertIn("CollectSingle", gdmm)
+        self.assertIn("address != default_transform.address", gdmm)
+        self.assertIn("top_bit >= 32", gdmm)
+
+        dp = read_src("src/video_core/dma_pusher.cpp")
+        dp_m = re.search(r"void DmaPusher::DispatchCalls\(\)\s*\{[\s\S]*?\n\}", dp)
+        self.assertIsNotNone(dp_m)
+        self.assertIn("system.GPU().InvalidateGPUCache();", dp_m.group(0))
+
+        vbh = read_src("src/video_core/renderer_vulkan/vk_buffer_cache.h")
+        self.assertIn("void BindAlignedUniformCopy(", vbh)
+
+        pul = read_src("src/video_core/engines/puller.cpp")
+        self.assertIn("ReleaseFences(true)", pul)
+        self.assertNotIn("ReleaseFences(false)", pul)
+
+        gfp = read_src("src/core/hle/service/game_fix_profiles.cpp")
+        m_fe_prof = re.search(r"0x04007EF01F8AE000ULL[\s\S]{0,3500}\{0x04007EF01F8AE800ULL\}", gfp)
+        self.assertIsNotNone(m_fe_prof)
+        self.assertIn('{"Renderer\\\\use_reactive_flushing", "false"}', m_fe_prof.group(0))
+
+        gfd_kt = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/model/GameFixDatabase.kt")
+        m_dkb_kt = re.search(r"0x040074A01BF12000L[\s\S]{0,3500}0x040074A018F32000L", gfd_kt)
+        self.assertIsNotNone(m_dkb_kt)
+        self.assertIn('"Renderer\\\\enable_gpu_buffer_readback" to "false"', m_dkb_kt.group(0))
+        m_fe_kt = re.search(r"0x04007EF01F8AE000L[\s\S]{0,3500}0x04007EF01F8AE800L", gfd_kt)
+        self.assertIsNotNone(m_fe_kt)
+        self.assertIn('"Renderer\\\\use_reactive_flushing" to "false"', m_fe_kt.group(0))
+
+        sbp = read_src("src/video_core/renderer_vulkan/vk_staging_buffer_pool.cpp")
+        self.assertIn("for (size_t i = 16; i < NUM_LEVELS; ++i)", sbp)
+        self.assertIn("ReleaseLevel(download_cache, i, true, i < reclaim_start_level)", sbp)
+
+        vr = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
+        m_gfa = re.search(r"GetFlushArea\(DAddr[\s\S]{0,900}", vr)
+        self.assertIsNotNone(m_gfa)
+        self.assertIn("ForgetReadTraps", m_gfa.group(0))
+        self.assertIn("buffer_cache.FlushesOnCpuRead()", m_gfa.group(0))
+        self.assertIn("buffer_cache.GetFlushArea(", m_gfa.group(0))
+        m_tci = re.search(r"TryCacheInvalidation\(DAddr[\s\S]{0,600}", vr)
+        self.assertIsNotNone(m_tci)
+        self.assertIn("buffer_cache.IsRegionGpuModified(page_begin, page_end - page_begin)", m_tci.group(0))
+        self.assertNotIn("buffer_cache.WriteMemory(addr, size, false)", vr)
+
+        qc = read_src("src/video_core/query_cache/query_cache.h")
+        self.assertIn("g_signaling_query_report_fence", qc)
+
+        fm = read_src("src/video_core/fence_manager.h")
+        self.assertIn("SignalFenceImpl", fm)
+        self.assertIn("g_signaling_query_report_fence", fm)
+        self.assertIn("FireEmblemUpscale::IsFireEmblemProgram", fm)
+
+        atoms = read_src("src/shader_recompiler/frontend/maxwell/translate/impl/atomic_operations_shared_memory.cpp")
+        self.assertIn("TranslatorVisitor::ATOMS_cas", atoms)
+        ni = read_src("src/shader_recompiler/frontend/maxwell/translate/impl/not_implemented.cpp")
+        self.assertNotIn("ATOMS_cas", ni)
+
+        pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("state->total > 0", pc)
+        self.assertIn("last_flush_ns.store(0", pc)
+        m_ser = re.search(r"bool\s+PipelineCache::SerializeVulkanPipelineCache\([\s\S]{0,1200}", pc)
+        self.assertIsNotNone(m_ser)
+        self.assertIn("sizeof(VkPipelineCacheHeaderVersionOne) + 16", m_ser.group(0))
 
 
 class TestLocalizationAndDashes(unittest.TestCase):

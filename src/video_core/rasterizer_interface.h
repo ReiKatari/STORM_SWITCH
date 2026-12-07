@@ -33,6 +33,9 @@ struct ChannelState;
 
 namespace VideoCore {
 
+/// True while QueryCache::CounterReport is signaling a fence-flagged query report.
+inline thread_local bool g_signaling_query_report_fence = false;
+
 enum class LoadCallbackStage {
     Prepare,
     Build,

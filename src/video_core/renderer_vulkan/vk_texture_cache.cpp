@@ -1049,6 +1049,18 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
     std::vector<VkSparseImageMemoryBind> image_binds;
     std::vector<VkSparseMemoryBind> opaque_binds;
     std::vector<MemoryCommit> new_commits;
+    std::vector<u32> pending_tail_keys;
+    std::vector<u64> pending_full_sub_keys;
+    struct PendingTileBind {
+        u64 sub_key;
+        u32 tiles_x;
+        u32 tiles_y;
+        u32 tiles_z;
+        u32 tx;
+        u32 ty;
+        u32 tz;
+    };
+    std::vector<PendingTileBind> pending_tiles;
     u64 added_bytes = 0;
 
     auto allocate_commit = [&](u64 bytes) -> MemoryCommit {
@@ -1059,7 +1071,13 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
 
     try {
         std::scoped_lock lock{g_sparse_image_mutex};
-        SparseImageBindingState& state = g_sparse_image_states[vk_image];
+        const SparseImageBindingState* existing_state = nullptr;
+        if (const auto it = g_sparse_image_states.find(vk_image);
+            it != g_sparse_image_states.end()) {
+            existing_state = &it->second;
+        }
+        std::unordered_map<u32, bool> staged_tails;
+        std::unordered_map<u64, SparseSubresourceMask> staged_subs;
 
         for (const auto& copy : copies) {
             const u32 mip = static_cast<u32>(copy.image_subresource.base_level);
@@ -1074,7 +1092,11 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
                         (sparse_req->formatProperties.flags &
                          VK_SPARSE_IMAGE_FORMAT_SINGLE_MIPTAIL_BIT) != 0;
                     const u32 tail_key = single_tail ? 0U : layer;
-                    if (state.bound_tails[tail_key]) {
+                    const bool already_bound =
+                        staged_tails[tail_key] ||
+                        (existing_state != nullptr && existing_state->bound_tails.contains(tail_key) &&
+                         existing_state->bound_tails.at(tail_key));
+                    if (already_bound) {
                         continue;
                     }
                     MemoryCommit commit = allocate_commit(sparse_req->imageMipTailSize);
@@ -1086,7 +1108,8 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
                         .memoryOffset = commit.Offset(),
                         .flags = 0,
                     });
-                    state.bound_tails[tail_key] = true;
+                    staged_tails[tail_key] = true;
+                    pending_tail_keys.push_back(tail_key);
                     added_bytes += sparse_req->imageMipTailSize;
                     new_commits.push_back(std::move(commit));
                     continue;
@@ -1112,7 +1135,14 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
                 const u32 ez = (std::min)(mip_d - oz, Common::AlignUp(end_z - oz, gd));
 
                 const u64 sub_key = (u64{layer} << 16) | u64{mip};
-                SparseSubresourceMask& mask = state.subresources[sub_key];
+                auto [staged_it, staged_new] = staged_subs.try_emplace(sub_key);
+                if (staged_new && existing_state != nullptr) {
+                    if (const auto sub_it = existing_state->subresources.find(sub_key);
+                        sub_it != existing_state->subresources.end()) {
+                        staged_it->second = sub_it->second;
+                    }
+                }
+                SparseSubresourceMask& mask = staged_it->second;
                 if (mask.all_bound) {
                     continue;
                 }
@@ -1136,6 +1166,7 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
                         .flags = 0,
                     });
                     mask.all_bound = true;
+                    pending_full_sub_keys.push_back(sub_key);
                     added_bytes += bind_bytes;
                     new_commits.push_back(std::move(commit));
                     continue;
@@ -1176,6 +1207,8 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
                                 .memoryOffset = commit.Offset(),
                                 .flags = 0,
                             });
+                            pending_tiles.push_back({sub_key, mask.tiles_x, mask.tiles_y,
+                                                     mask.tiles_z, tx, ty, tz});
                             added_bytes += mem_reqs.alignment;
                             new_commits.push_back(std::move(commit));
                         }
@@ -1183,21 +1216,18 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
                 }
             }
         }
-        if (image_binds.empty() && opaque_binds.empty()) {
-            return true;
-        }
-        state.committed_bytes += added_bytes;
-        for (auto& c : new_commits) {
-            state.commits.push_back(std::move(c));
-        }
     } catch (const vk::Exception& e) {
         LOG_WARNING(Render_Vulkan, "Sparse tile commit failed ({}x{}x{}): {}", info.size.width,
                     info.size.height, info.resources.layers, e.what());
         return false;
     }
 
-    runtime.scheduler.Flush();
-    runtime.scheduler.WaitWorker();
+    if (image_binds.empty() && opaque_binds.empty()) {
+        return true;
+    }
+
+    // Drain active GPU work before altering physical page bindings on graphics_queue.
+    runtime.scheduler.Finish();
 
     const VkSparseImageOpaqueMemoryBindInfo opaque_info{
         .image = vk_image,
@@ -1245,6 +1275,28 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
         return false;
     }
     fence.Wait();
+
+    {
+        std::scoped_lock lock{g_sparse_image_mutex};
+        SparseImageBindingState& state = g_sparse_image_states[vk_image];
+        for (const u32 tail_key : pending_tail_keys) {
+            state.bound_tails[tail_key] = true;
+        }
+        for (const u64 sub_key : pending_full_sub_keys) {
+            state.subresources[sub_key].all_bound = true;
+        }
+        for (const auto& t : pending_tiles) {
+            SparseSubresourceMask& mask = state.subresources[t.sub_key];
+            mask.tiles_x = t.tiles_x;
+            mask.tiles_y = t.tiles_y;
+            mask.tiles_z = t.tiles_z;
+            TestAndSetSparseTile(mask, t.tx, t.ty, t.tz);
+        }
+        state.committed_bytes += added_bytes;
+        for (auto& c : new_commits) {
+            state.commits.push_back(std::move(c));
+        }
+    }
     return true;
 }
 } // Anonymous namespace
@@ -1633,56 +1685,81 @@ bool TextureCacheRuntime::TemporalUpscale(Framebuffer* dst_framebuffer, ImageVie
     const VkExtent2D extent = dst_framebuffer->RenderArea();
     const VkImage output = dst.ImageHandle();
     bool reset = false;
-    if (use_history && (!temporal_history.image || temporal_history.format != format ||
-                        temporal_history.extent.width != extent.width ||
-                        temporal_history.extent.height != extent.height)) {
-        if (temporal_history.image) {
-            scheduler.Finish(); // the old history may still be sampled
+    TemporalHistory* active_history = nullptr;
+    if (use_history) {
+        ++temporal_history_frame;
+        for (auto& entry : temporal_histories) {
+            if (entry.image && entry.format == format &&
+                entry.extent.width == extent.width && entry.extent.height == extent.height) {
+                active_history = &entry;
+                entry.last_used_frame = temporal_history_frame;
+                break;
+            }
         }
-        temporal_history.image = memory_allocator.CreateImage(VkImageCreateInfo{
-            .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
-            .pNext = nullptr,
-            .flags = 0,
-            .imageType = VK_IMAGE_TYPE_2D,
-            .format = format,
-            .extent = {extent.width, extent.height, 1},
-            .mipLevels = 1,
-            .arrayLayers = 1,
-            .samples = VK_SAMPLE_COUNT_1_BIT,
-            .tiling = VK_IMAGE_TILING_OPTIMAL,
-            .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-            .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-            .queueFamilyIndexCount = 0,
-            .pQueueFamilyIndices = nullptr,
-            .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-        });
-        temporal_history.view = device.GetLogical().CreateImageView(VkImageViewCreateInfo{
-            .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-            .pNext = nullptr,
-            .flags = 0,
-            .image = *temporal_history.image,
-            .viewType = VK_IMAGE_VIEW_TYPE_2D,
-            .format = format,
-            .components{},
-            .subresourceRange{
-                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-                .baseMipLevel = 0,
-                .levelCount = 1,
-                .baseArrayLayer = 0,
-                .layerCount = 1,
-            },
-        });
-        temporal_history.format = format;
-        temporal_history.extent = extent;
-        reset = true;
-        LOG_INFO(Render_Vulkan, "Temporal upscale into {}x{} (format {})", extent.width,
-                 extent.height, static_cast<u32>(format));
+        if (active_history == nullptr) {
+            constexpr size_t MaxTemporalHistories = 4;
+            if (temporal_histories.size() >= MaxTemporalHistories) {
+                scheduler.Finish(); // oldest history entry may still be in flight
+                size_t lru_idx = 0;
+                for (size_t i = 1; i < temporal_histories.size(); ++i) {
+                    if (temporal_histories[i].last_used_frame <
+                        temporal_histories[lru_idx].last_used_frame) {
+                        lru_idx = i;
+                    }
+                }
+                active_history = &temporal_histories[lru_idx];
+            } else {
+                temporal_histories.emplace_back();
+                active_history = &temporal_histories.back();
+            }
+            active_history->image = memory_allocator.CreateImage(VkImageCreateInfo{
+                .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+                .pNext = nullptr,
+                .flags = 0,
+                .imageType = VK_IMAGE_TYPE_2D,
+                .format = format,
+                .extent = {extent.width, extent.height, 1},
+                .mipLevels = 1,
+                .arrayLayers = 1,
+                .samples = VK_SAMPLE_COUNT_1_BIT,
+                .tiling = VK_IMAGE_TILING_OPTIMAL,
+                .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+                .queueFamilyIndexCount = 0,
+                .pQueueFamilyIndices = nullptr,
+                .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            });
+            active_history->view = device.GetLogical().CreateImageView(VkImageViewCreateInfo{
+                .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+                .pNext = nullptr,
+                .flags = 0,
+                .image = *active_history->image,
+                .viewType = VK_IMAGE_VIEW_TYPE_2D,
+                .format = format,
+                .components{},
+                .subresourceRange{
+                    .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                    .baseMipLevel = 0,
+                    .levelCount = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount = 1,
+                },
+            });
+            active_history->format = format;
+            active_history->extent = extent;
+            active_history->last_used_frame = temporal_history_frame;
+            reset = true;
+            LOG_INFO(Render_Vulkan, "Temporal upscale into {}x{} (format {})", extent.width,
+                     extent.height, static_cast<u32>(format));
+        }
     }
 
     // The history holds this pass's previous result, copied right after drawing it: the game may
     // draw into its DLSS output afterwards (post-processing), which must not feed back. The history
     // stays in the GENERAL layout, which the blit helper's descriptors use.
-    const VkImage history = use_history ? *temporal_history.image : VK_NULL_HANDLE;
+    const VkImage history = (use_history && active_history != nullptr)
+                                ? *active_history->image
+                                : VK_NULL_HANDLE;
     const VkImageSubresourceLayers output_layers{
         .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
         .mipLevel = static_cast<u32>(dst.range.base.level),
@@ -1734,7 +1811,9 @@ bool TextureCacheRuntime::TemporalUpscale(Framebuffer* dst_framebuffer, ImageVie
     // the pixel; the neighbourhood clip limits what older samples contribute).
     constexpr f32 current_weight = 0.1f;
     const VkImageView history_view =
-        use_history ? *temporal_history.view : input_color.Handle(Shader::TextureType::Color2D);
+        (use_history && active_history != nullptr)
+            ? *active_history->view
+            : input_color.Handle(Shader::TextureType::Color2D);
     blit_image_helper.TemporalUpscale(dst_framebuffer, input_color, motion_vectors, history_view,
                                       dst_region, jitter, motion_scale,
                                       (!use_history || reset) ? 1.0f : current_weight);
@@ -2380,6 +2459,10 @@ u64 TextureCacheRuntime::GetDeviceMemoryBudget() const {
     return device.GetDeviceMemoryBudget();
 }
 
+bool TextureCacheRuntime::IsSparseResidencyNonResidentStrict() const noexcept {
+    return device.IsSparseResidencyNonResidentStrict();
+}
+
 u64 TextureCacheRuntime::GetDeviceMemorySlack() const {
     return memory_allocator.GetDeviceMemorySlack();
 }
@@ -2715,11 +2798,11 @@ void Image::UploadMemory(VkBuffer buffer, VkDeviceSize offset,
     }
 
     if (original_image.IsUnbacked()) {
-        if (!initialized) {
-            runtime->TransitionImageLayout(*this);
-        }
         if (!BindSparseSubresources(*runtime, *original_image, info, aspect_mask, copies)) {
             return;
+        }
+        if (!initialized) {
+            runtime->TransitionImageLayout(*this);
         }
     }
 

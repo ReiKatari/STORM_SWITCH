@@ -149,18 +149,22 @@ void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& rend
         Settings::values.early_release_fences.SetValue(false);
         Settings::values.use_fast_gpu_time.SetGlobal(false);
         Settings::values.use_fast_gpu_time.SetValue(false);
+        Settings::values.vram_budget_governor.SetGlobal(false);
+        Settings::values.vram_budget_governor.SetValue(false);
+        Settings::values.optimize_spirv_output.SetGlobal(false);
+        Settings::values.optimize_spirv_output.SetValue(Settings::SpirvOptimizeMode::Never);
         Settings::values.sync_memory_operations.SetGlobal(false);
         Settings::values.sync_memory_operations.SetValue(false);
+        // Never allow GPU buffer readback on Switch 2: DownloadBufferMemory blocks the GPU
+        // queue with runtime.Finish() and overwrites shared unified/aliased guest memory.
+        Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
+        Settings::values.enable_gpu_buffer_readback.SetValue(false);
         if (is_dkb) {
             Settings::values.skip_cpu_inner_invalidation.SetGlobal(false);
             Settings::values.skip_cpu_inner_invalidation.SetValue(false);
-        } else {
-            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-            Settings::values.enable_gpu_buffer_readback.SetValue(false);
-            if (!is_oot) {
-                Settings::values.use_reactive_flushing.SetGlobal(false);
-                Settings::values.use_reactive_flushing.SetValue(false);
-            }
+        } else if (!is_oot) {
+            Settings::values.use_reactive_flushing.SetGlobal(false);
+            Settings::values.use_reactive_flushing.SetValue(false);
         }
         Settings::values.use_asynchronous_shaders.SetGlobal(false);
         Settings::values.use_asynchronous_shaders.SetValue(true);

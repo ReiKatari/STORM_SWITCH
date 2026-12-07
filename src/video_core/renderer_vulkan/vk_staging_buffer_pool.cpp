@@ -143,7 +143,9 @@ void StagingBufferPool::TickFrame() {
 #endif
         for (size_t i = reclaim_start_level; i < NUM_LEVELS; ++i) {
             ReleaseLevel(upload_cache, i, true, false);
-            ReleaseLevel(download_cache, i, true, false);
+        }
+        for (size_t i = 16; i < NUM_LEVELS; ++i) {
+            ReleaseLevel(download_cache, i, true, i < reclaim_start_level);
         }
     }
 

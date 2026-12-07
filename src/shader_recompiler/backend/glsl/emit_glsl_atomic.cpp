@@ -95,6 +95,12 @@ void EmitSharedAtomicExchange32(EmitContext& ctx, IR::Inst& inst, std::string_vi
     ctx.AddU32("{}=atomicExchange(smem[{}>>2],{});", inst, pointer_offset, value);
 }
 
+void EmitSharedAtomicCompareExchange32(EmitContext& ctx, IR::Inst& inst,
+                                       std::string_view pointer_offset,
+                                       std::string_view comparator, std::string_view value) {
+    ctx.AddU32("{}=atomicCompSwap(smem[{}>>2],{},{});", inst, pointer_offset, comparator, value);
+}
+
 void EmitSharedAtomicExchange64(EmitContext& ctx, IR::Inst& inst, std::string_view pointer_offset,
                                 std::string_view value) {
     LOG_WARNING(Shader_GLSL, "Int64 atomics not supported, fallback to non-atomic");

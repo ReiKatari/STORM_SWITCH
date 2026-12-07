@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <bit>
 #include <functional>
@@ -24,28 +25,17 @@ public:
     ~GPUDirtyMemoryManager() = default;
 
     void Collect(PAddr address, size_t size) {
-        TransformAddress t = BuildTransform(address, size);
-        TransformAddress tmp, original;
-        do {
-            tmp = current.load(std::memory_order_acquire);
-            original = tmp;
-            if (tmp.address != t.address) {
-                if (IsValid(tmp.address)) {
-                    std::scoped_lock lk(guard);
-                    back_buffer.emplace_back(tmp);
-                    has_back_entries.store(true, std::memory_order_release);
-                    current.exchange(t, std::memory_order_relaxed);
-                    return;
-                }
-                tmp.address = t.address;
-                tmp.mask = 0;
-            }
-            if ((tmp.mask | t.mask) == tmp.mask) {
-                return;
-            }
-            tmp.mask |= t.mask;
-        } while (!current.compare_exchange_weak(original, tmp, std::memory_order_release,
-                                                std::memory_order_relaxed));
+        if (size == 0) {
+            return;
+        }
+        PAddr cur = address;
+        const PAddr end = address + size;
+        while (cur < end) {
+            const PAddr next_boundary = (cur & ~page_mask) + page_size;
+            const PAddr chunk_end = (std::min)(end, next_boundary);
+            CollectSingle(cur, static_cast<size_t>(chunk_end - cur));
+            cur = chunk_end;
+        }
     }
 
     void Gather(std::function<void(PAddr, size_t)>& callback) {
@@ -95,18 +85,42 @@ private:
     constexpr static size_t align_mask = align_size - 1;
     constexpr static TransformAddress default_transform = {.address = ~0U, .mask = 0U};
 
-    bool IsValid(PAddr address) {
-        return address < (1ULL << 39);
+    void CollectSingle(PAddr address, size_t size) {
+        TransformAddress t = BuildTransform(address, size);
+        TransformAddress tmp, original;
+        do {
+            tmp = current.load(std::memory_order_acquire);
+            original = tmp;
+            if (tmp.address != t.address) {
+                if (IsValid(tmp.address)) {
+                    std::scoped_lock lk(guard);
+                    back_buffer.emplace_back(tmp);
+                    has_back_entries.store(true, std::memory_order_release);
+                    current.exchange(t, std::memory_order_relaxed);
+                    return;
+                }
+                tmp.address = t.address;
+                tmp.mask = 0;
+            }
+            if ((tmp.mask | t.mask) == tmp.mask) {
+                return;
+            }
+            tmp.mask |= t.mask;
+        } while (!current.compare_exchange_weak(original, tmp, std::memory_order_release,
+                                                std::memory_order_relaxed));
     }
 
-    template <typename T>
-    T CreateMask(size_t top_bit, size_t minor_bit) {
-        T mask = ~T(0);
-        mask <<= (sizeof(T) * 8 - top_bit);
-        mask >>= (sizeof(T) * 8 - top_bit);
-        mask >>= minor_bit;
-        mask <<= minor_bit;
-        return mask;
+    static constexpr bool IsValid(u32 address) noexcept {
+        return address != default_transform.address;
+    }
+
+    static constexpr u32 CreateMask(size_t top_bit, size_t minor_bit) noexcept {
+        if (minor_bit >= 32 || top_bit <= minor_bit) {
+            return 0U;
+        }
+        const u32 hi = top_bit >= 32 ? ~u32{0} : ((u32{1} << top_bit) - 1U);
+        const u32 lo = ~((u32{1} << minor_bit) - 1U);
+        return hi & lo;
     }
 
     TransformAddress BuildTransform(PAddr address, size_t size) {
@@ -115,7 +129,7 @@ private:
         const size_t top_bit = (minor_address + size + align_mask) >> align_bits;
         TransformAddress result{};
         result.address = static_cast<u32>(address >> page_bits);
-        result.mask = CreateMask<u32>(top_bit, minor_bit);
+        result.mask = CreateMask(top_bit, minor_bit);
         return result;
     }
 

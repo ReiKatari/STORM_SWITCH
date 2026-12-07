@@ -227,11 +227,14 @@ namespace Vulkan {
     MemoryAllocator::~MemoryAllocator() = default;
 
     vk::Image MemoryAllocator::CreateUnbackedImage(const VkImageCreateInfo &ci) const {
+        const bool sparse_supported = ci.imageType == VK_IMAGE_TYPE_3D
+                                          ? device.IsSparseResidencyImage3DSupported()
+                                          : device.IsSparseResidencyImage2DSupported();
         if (ci.imageType == VK_IMAGE_TYPE_1D ||
             (ci.usage & (VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT |
                          VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)) != 0 ||
             ci.samples != VK_SAMPLE_COUNT_1_BIT ||
-            !device.IsSparseResidencyImage2DSupported()) {
+            !sparse_supported) {
             return vk::Image{};
         }
         VkImageCreateInfo sparse_ci = ci;

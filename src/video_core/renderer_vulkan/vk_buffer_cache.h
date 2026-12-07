@@ -197,6 +197,22 @@ public:
         return ref.mapped_span;
     }
 
+    void BindAlignedUniformCopy(const Buffer& src_buffer, u32 src_offset, u32 size) {
+        const StagingBufferRef ref = staging_pool.Request(size, MemoryUsage::DeviceLocal);
+        if (ref.buffer == VK_NULL_HANDLE) {
+            BindBuffer(src_buffer, src_offset, size);
+            return;
+        }
+        const std::array copies{VideoCommon::BufferCopy{
+            .src_offset = src_offset,
+            .dst_offset = ref.offset,
+            .size = size,
+        }};
+        CopyBuffer(ref.buffer, src_buffer.Handle(), copies, true);
+        guest_descriptor_queue.AddBuffer(ref.buffer, ref.device_address,
+                                         static_cast<u32>(ref.offset), size);
+    }
+
     void BindUniformBuffer(const Buffer& buffer, u32 offset, u32 size) {
         BindBuffer(buffer, offset, size);
     }

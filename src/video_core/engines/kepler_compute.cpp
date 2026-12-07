@@ -854,11 +854,6 @@ bool KeplerCompute::TryFireEmblemSpatialUpscale() {
 
 bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
     auto frame_jitter = fire_emblem_only ? fe_upscale_jitter.Take() : std::nullopt;
-    if (frame_jitter) {
-        fe_last_frame_jitter = frame_jitter;
-    } else if (fire_emblem_only && fe_last_frame_jitter) {
-        frame_jitter = fe_last_frame_jitter;
-    }
     if ((launch_description.const_buffer_enable_mask.Value() & 1U) == 0U) {
         return false;
     }

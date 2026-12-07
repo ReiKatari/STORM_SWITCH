@@ -157,7 +157,7 @@ public:
         mem_status.dwLength = sizeof(mem_status);
         const bool have_mem = GlobalMemoryStatusEx(&mem_status) != 0;
         const bool have_commit_headroom =
-            have_mem && mem_status.ullAvailPageFile >= backing_size + (12ULL << 30);
+            have_mem && mem_status.ullAvailPageFile >= backing_size + (8ULL << 30);
         const bool prefer_sparse = !have_commit_headroom;
 
         if (!prefer_sparse) {
@@ -346,7 +346,6 @@ private:
         size_t size{0};
         u8* committed_bitmap{nullptr};
         size_t committed_count{0};
-        std::mutex* placeholder_mutex{nullptr};
     };
 
     static inline std::array<SparseBackingSlot, 8> g_sparse_slots{};
@@ -361,15 +360,22 @@ private:
             return EXCEPTION_CONTINUE_SEARCH;
         }
         const uintptr_t fault = static_cast<uintptr_t>(ep->ExceptionRecord->ExceptionInformation[1]);
+        bool any_candidate = false;
+        for (const auto& slot : g_sparse_slots) {
+            const uintptr_t base = slot.base.load(std::memory_order_acquire);
+            if (base != 0 && fault >= base && fault < base + slot.size) {
+                any_candidate = true;
+                break;
+            }
+        }
+        if (!any_candidate) {
+            return EXCEPTION_CONTINUE_SEARCH;
+        }
         std::scoped_lock veh_lk{g_sparse_veh_mutex};
         for (auto& slot : g_sparse_slots) {
             const uintptr_t base = slot.base.load(std::memory_order_acquire);
             if (base == 0 || fault < base || fault >= base + slot.size) {
                 continue;
-            }
-            std::unique_lock<std::mutex> placeholder_lk;
-            if (slot.placeholder_mutex != nullptr) {
-                placeholder_lk = std::unique_lock<std::mutex>{*slot.placeholder_mutex};
             }
             const size_t offset = static_cast<size_t>(fault - base);
             const size_t blk = offset >> 16;
@@ -401,7 +407,6 @@ private:
                 g_sparse_slots[i].size = backing_size;
                 g_sparse_slots[i].committed_bitmap = backing_block_committed.data();
                 g_sparse_slots[i].committed_count = backing_block_committed.size();
-                g_sparse_slots[i].placeholder_mutex = &placeholder_mutex;
                 g_sparse_slots[i].base.store(reinterpret_cast<uintptr_t>(backing_base),
                                              std::memory_order_release);
                 sparse_veh_slot = static_cast<int>(i);
@@ -420,7 +425,6 @@ private:
         slot.base.store(0, std::memory_order_release);
         slot.committed_bitmap = nullptr;
         slot.committed_count = 0;
-        slot.placeholder_mutex = nullptr;
         sparse_veh_slot = -1;
         if (g_sparse_veh_refcount > 0 && --g_sparse_veh_refcount == 0 && g_sparse_veh_handle != nullptr) {
             RemoveVectoredExceptionHandler(g_sparse_veh_handle);
