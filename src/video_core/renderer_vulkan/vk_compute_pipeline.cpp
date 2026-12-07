@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <cstdlib>
 #include <vector>
 
 #include <boost/container/small_vector.hpp>
@@ -43,8 +44,9 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
       pipeline_cache(pipeline_cache_), guest_descriptor_queue{guest_descriptor_queue_},
       descriptor_buffer_ring{descriptor_buffer_ring_}, info{info_},
       shader_hash{shader_hash_}, spv_module(std::move(spv_module_)) {
-    if (shader_notify) {
-        shader_notify->MarkShaderBuilding();
+    VideoCore::ShaderNotify* const active_notify = thread_worker ? shader_notify : nullptr;
+    if (active_notify) {
+        active_notify->MarkShaderBuilding();
     }
     std::copy_n(info.constant_buffer_used_sizes.begin(), uniform_buffer_sizes.size(),
                 uniform_buffer_sizes.begin());
@@ -79,7 +81,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
         }
     }
 
-    auto func{[this, shader_notify, pipeline_statistics] {
+    auto func{[this, active_notify, pipeline_statistics] {
         const VkPipelineShaderStageRequiredSubgroupSizeCreateInfoEXT subgroup_size_ci{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO_EXT,
             .pNext = nullptr,
@@ -95,8 +97,14 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
         if (uses_descriptor_buffer) {
             flags |= VK_PIPELINE_CREATE_DESCRIPTOR_BUFFER_BIT_EXT;
         }
-        if (Settings::values.skip_pipeline_optimization.GetValue()) {
+        if (Settings::values.skip_pipeline_optimization.GetValue() &&
+            !Settings::IsCurrentProgramSwitch2()) {
             flags |= VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT;
+        }
+        static const bool dump_compute_hash = std::getenv("STORM_DUMP_COMPUTE_HASH") != nullptr;
+        if (dump_compute_hash) {
+            LOG_INFO(Render_Vulkan, "Creating compute pipeline {:016X} (flags={:#x})",
+                     shader_hash, flags);
         }
         const VkComputePipelineCreateInfo compute_ci{
             .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
@@ -125,8 +133,8 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
             std::scoped_lock lock{build_mutex};
             is_built = true;
             build_condvar.notify_all();
-            if (shader_notify) {
-                shader_notify->MarkShaderComplete();
+            if (active_notify) {
+                active_notify->MarkShaderComplete();
             }
             return;
         }
@@ -144,12 +152,12 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
         std::scoped_lock lock{build_mutex};
         is_built = true;
         build_condvar.notify_all();
-        if (shader_notify) {
-            shader_notify->MarkShaderComplete();
+        if (active_notify) {
+            active_notify->MarkShaderComplete();
         }
     }};
     if (thread_worker) {
-        const auto priority = shader_notify ? Common::ThreadWorker::Priority::High
+        const auto priority = active_notify ? Common::ThreadWorker::Priority::High
                                             : Common::ThreadWorker::Priority::Low;
         thread_worker->QueueWork(std::move(func), priority);
     } else {

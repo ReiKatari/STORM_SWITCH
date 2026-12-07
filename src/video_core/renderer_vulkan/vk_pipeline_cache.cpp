@@ -74,8 +74,8 @@ using VideoCommon::GenericEnvironment;
 using VideoCommon::GraphicsEnvironment;
 
 constexpr u32 CACHE_VERSION = 40;
-constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 128;
-constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 20;
+constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 200;
+constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 120;
 constexpr std::array<char, 8> VULKAN_CACHE_MAGIC_NUMBER{'y', 'u', 'z', 'u', 'v', 'k', 'c', 'h'};
 
 #pragma pack(push, 1)
@@ -741,31 +741,11 @@ ComputePipeline* PipelineCache::CurrentComputePipeline() {
 }
 
 bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
-                                          bool outputs_hold_gpu_data) noexcept {
-    if (pipeline.IsBuilt()) {
-        return false;
-    }
-    if (!use_asynchronous_shaders || !outputs_hold_gpu_data || !has_presented_native_frame) {
-        return false;
-    }
-    if (native_wait_budget_us <= 0) {
-        return true;
-    }
-    const bool burst = shader_notify.InFlightCount() > 4;
-#ifdef __ANDROID__
-    const s64 slice_cap = burst ? 1000 : native_wait_budget_us;
-#else
-    const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
-#endif
-    s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
-    const s64 prev_step = step_budget;
-    const bool built = WaitWithinBudget(
-        step_budget, native_wait_used_us,
-        [&pipeline](std::chrono::microseconds timeout) {
-            return pipeline.WaitBuilt(timeout);
-        });
-    native_wait_budget_us -= (prev_step - step_budget);
-    return !built;
+                                          [[maybe_unused]] bool outputs_hold_gpu_data) noexcept {
+    // Never skip Switch 2 compute dispatches: compute shaders generate GPU commands and indirect
+    // buffers (e.g. Donkey Kong Bananza), so unbuilt pipelines wait cleanly in Configure().
+    (void)pipeline;
+    return false;
 }
 
 void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
@@ -788,11 +768,13 @@ void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
     }
     last_worker_adjust_time = now;
 
+    const size_t floor_workers =
+        (std::min)(base_worker_count, (std::max<size_t>)(2, base_worker_count / 2));
     size_t target = base_worker_count;
     if (ema_frame_time_ms > 28.0) {
-        target = 1;
+        target = floor_workers;
     } else if (ema_frame_time_ms > 20.0) {
-        target = (std::max<size_t>)(1, base_worker_count / 2);
+        target = (std::max)(floor_workers, (base_worker_count * 2) / 3);
     }
     if (workers.MaxActiveWorkers() != target) {
         workers.SetMaxActiveWorkers(target);
@@ -854,6 +836,19 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     if (title_id == 0) {
         return;
     }
+    // Re-sync runtime flags in case GameSettings::LoadOverrides / ReapplyVendorOverrides updated them
+    use_asynchronous_shaders = Settings::values.use_asynchronous_shaders.GetValue();
+    use_vulkan_pipeline_cache = Settings::values.use_vulkan_driver_pipeline_cache.GetValue();
+    base_worker_count = GetTotalPipelineWorkers(device);
+    if (!Settings::values.adaptive_pipeline_workers.GetValue() &&
+        workers.MaxActiveWorkers() != base_worker_count) {
+        workers.SetMaxActiveWorkers(base_worker_count);
+    }
+    dynamic_features.has_dynamic_vertex_input =
+        device.IsExtVertexInputDynamicStateSupported() &&
+        (Settings::values.vertex_input_dynamic_state.GetValue() ||
+         Settings::IsCurrentProgramSwitch2());
+
     const auto shader_dir{Common::FS::GetEdenPath(Common::FS::EdenPath::ShaderDir)};
     const auto base_dir{shader_dir / fmt::format("{:016x}", title_id)};
     if (!Common::FS::CreateDir(shader_dir) || !Common::FS::CreateDir(base_dir)) {
@@ -861,6 +856,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         return;
     }
     pipeline_cache_filename = base_dir / "vulkan.bin";
+    mesh_pipeline_cache_filename = base_dir / "vulkan_mesh.bin";
     vulkan_pipeline_cache_filename = base_dir / "vulkan_pipelines.bin";
 
     // Incorporate driver UUID, version, and bloom sanitizer flag for disk cache clean invalidation
@@ -887,6 +883,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     if (driver_mismatch) {
         LOG_INFO(Render_Vulkan, "Driver, GPU, or shader sanitizer update detected. Invalidating shader disk cache for title {:016x}", title_id);
         Common::FS::RemoveFile(pipeline_cache_filename);
+        Common::FS::RemoveFile(mesh_pipeline_cache_filename);
         Common::FS::RemoveFile(vulkan_pipeline_cache_filename);
         std::ofstream tag{driver_tag_file, std::ios::binary};
         tag.write(reinterpret_cast<const char*>(&current_driver_ver), sizeof(current_driver_ver));
@@ -904,15 +901,17 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
             LOG_INFO(Render_Vulkan, "Switch 2 shader ABI updated (v{} -> v{}). Invalidating shader disk cache for title {:016x}",
                      saved_nx2_ver, CURRENT_NX2_CACHE_VER, title_id);
             Common::FS::RemoveFile(pipeline_cache_filename);
+            Common::FS::RemoveFile(mesh_pipeline_cache_filename);
             Common::FS::RemoveFile(vulkan_pipeline_cache_filename);
             std::ofstream nf{nx2_ver_file, std::ios::binary};
             nf.write(reinterpret_cast<const char*>(&CURRENT_NX2_CACHE_VER), sizeof(CURRENT_NX2_CACHE_VER));
         }
     }
 
+    bool has_warm_driver_cache = false;
     if (use_vulkan_pipeline_cache) {
-        vulkan_pipeline_cache =
-            LoadVulkanPipelineCache(vulkan_pipeline_cache_filename, CACHE_VERSION);
+        vulkan_pipeline_cache = LoadVulkanPipelineCache(
+            vulkan_pipeline_cache_filename, CACHE_VERSION, &has_warm_driver_cache);
     }
 
     struct LoadingState {
@@ -945,7 +944,9 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     Common::ThreadWorker preload_workers(preload_threads, "VkPipelinePreload", {},
                                          Common::ThreadPlacement::Default);
     const bool is_switch2_title = (title_id >> 52) == 0x040ULL;
-    const size_t CRITICAL_BATCH_SIZE = is_switch2_title ? 128 : 512;
+    const size_t CRITICAL_BATCH_SIZE = has_warm_driver_cache
+        ? (std::numeric_limits<size_t>::max)()
+        : (is_switch2_title ? 1024ULL : 2048ULL);
     // Switch 2 always enables two-phase background shader warmup (prefetch on workers after the
     // critical batch) without ever skipping draw calls at render time (BuiltPipeline waits cleanly).
     const bool async_shaders =
@@ -966,6 +967,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
                 std::scoped_lock lock{compute_cache_mutex};
                 if (pipeline) {
                     compute_cache.emplace(key, std::move(pipeline));
+                    serialized_compute_keys.insert(key);
                 }
             }
             if (state) {
@@ -980,16 +982,19 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         });
         ++state->total;
     }};
-    const auto load_graphics{[&](std::ifstream& file, std::vector<FileEnvironment> envs) {
+    const auto queue_graphics{[&](std::ifstream& file, std::vector<FileEnvironment> envs,
+                                  bool allow_mesh) {
         GraphicsPipelineCacheKey key;
         file.read(reinterpret_cast<char*>(&key), sizeof(key));
 
-        // Task/mesh pipelines are not stored (their mesh registers are not in the format); skip
-        // any that were.
-        if (std::ranges::any_of(envs, [](const FileEnvironment& env) {
-                return env.ShaderStage() == Shader::Stage::Task ||
-                       env.ShaderStage() == Shader::Stage::Mesh;
-            })) {
+        const bool has_mesh_stage = std::ranges::any_of(envs, [](const FileEnvironment& env) {
+            return env.ShaderStage() == Shader::Stage::Task ||
+                   env.ShaderStage() == Shader::Stage::Mesh;
+        });
+        if (!allow_mesh && has_mesh_stage) {
+            return;
+        }
+        if (allow_mesh && has_mesh_stage && !device.IsExtMeshShaderSupported()) {
             return;
         }
 
@@ -1037,6 +1042,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
                 std::scoped_lock lock{cache_mutex};
                 if (pipeline) {
                     graphics_cache.emplace(key, std::move(pipeline));
+                    serialized_graphics_keys.insert(key);
                 }
             }
             if (state) {
@@ -1051,10 +1057,19 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         });
         ++state->total;
     }};
+    const auto load_graphics{[&](std::ifstream& file, std::vector<FileEnvironment> envs) {
+        queue_graphics(file, std::move(envs), false);
+    }};
+    const auto load_mesh_graphics{[&](std::ifstream& file, std::vector<FileEnvironment> envs) {
+        queue_graphics(file, std::move(envs), true);
+    }};
     VideoCommon::LoadPipelines(stop_loading, pipeline_cache_filename, CACHE_VERSION, load_compute,
                                load_graphics);
+    VideoCommon::LoadMeshPipelines(stop_loading, mesh_pipeline_cache_filename, CACHE_VERSION,
+                                   load_mesh_graphics);
 
-    LOG_INFO(Render_Vulkan, "Total Pipeline Count: {}", state->total);
+    LOG_INFO(Render_Vulkan, "Total Pipeline Count: {} (warm_driver_cache={})",
+             state->total, has_warm_driver_cache);
 
     {
         std::unique_lock lock{state->mutex};
@@ -1069,19 +1084,19 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         state->is_background.store(true, std::memory_order_release);
         callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
     } else {
-        // Synchronous pipeline compilation (e.g. Super Mario Bros. Wonder):
-        // Compile 100% of cached graphics & compute pipelines using full multi-threaded workers before returning.
+        // Compile 100% of cached graphics, compute, & mesh pipelines via preload workers before gameplay.
         preload_workers.WaitForRequests(stop_loading);
         std::unique_lock lock{state->mutex};
         state->is_background.store(false, std::memory_order_release);
         callback(VideoCore::LoadCallbackStage::Build, state->total, state->total);
     }
 
-    if (use_vulkan_pipeline_cache) {
+    if (use_vulkan_pipeline_cache && !flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
+        last_flush = std::chrono::steady_clock::now();
         serialization_thread.QueueWork([this]() {
             SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename, vulkan_pipeline_cache,
                                          CACHE_VERSION);
-            last_flush = std::chrono::steady_clock::now();
+            flush_in_flight.store(false, std::memory_order_release);
         });
     }
 
@@ -1098,12 +1113,11 @@ void PipelineCache::QueueVulkanPipelineCacheFlush() {
     const auto megabytes = last_cache_size.load(std::memory_order_relaxed) / (1024 * 1024);
     const std::chrono::seconds interval{
         std::max<size_t>(VULKAN_CACHE_FLUSH_MIN_SECONDS, megabytes)};
-    const bool count_threshold = (++pipelines_since_flush >= VULKAN_CACHE_FLUSH_PIPELINES);
-    const bool time_threshold = (pipelines_since_flush >= 16 && last_flush.time_since_epoch().count() != 0 && now - last_flush >= std::chrono::seconds(30));
-    if (!count_threshold && !time_threshold) {
+    const size_t pending = ++pipelines_since_flush;
+    if (pending < VULKAN_CACHE_FLUSH_PIPELINES) {
         return;
     }
-    if (last_flush.time_since_epoch().count() != 0 && now - last_flush < interval && !time_threshold) {
+    if (last_flush.time_since_epoch().count() != 0 && now - last_flush < interval) {
         return;
     }
     if (flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
@@ -1216,9 +1230,9 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         case NativeDrawAction::WaitTimed: {
             const bool burst = shader_notify.InFlightCount() > 4;
 #ifdef __ANDROID__
-            const s64 slice_cap = burst ? 1000 : native_wait_budget_us;
+            const s64 slice_cap = burst ? 3000 : native_wait_budget_us;
 #else
-            const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
+            const s64 slice_cap = burst ? 5000 : native_wait_budget_us;
 #endif
             s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
             const s64 prev_step = step_budget;
@@ -1394,8 +1408,9 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
         previous_stage = &program;
     }
     Common::ThreadWorker* const thread_worker{build_in_parallel ? &workers : nullptr};
+    VideoCore::ShaderNotify* const notify_ptr{build_in_parallel ? &shader_notify : nullptr};
     return std::make_unique<GraphicsPipeline>(
-        scheduler, buffer_cache, texture_cache, vulkan_pipeline_cache, &shader_notify, device,
+        scheduler, buffer_cache, texture_cache, vulkan_pipeline_cache, notify_ptr, device,
         descriptor_pool, guest_descriptor_queue, descriptor_buffer_ring, thread_worker, statistics,
         render_pass_cache, key, std::move(modules), infos);
 
@@ -1430,28 +1445,33 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(bool* sh
     if (!pipeline || pipeline_cache_filename.empty()) {
         return pipeline;
     }
-    if (pipeline->IsMeshPipeline()) {
-        // Not stored: task and mesh programs are translated with the mesh registers, which the
-        // cache format does not carry. The few of them rebuild quickly from the driver cache.
-        QueueVulkanPipelineCacheFlush();
+    const bool is_mesh = pipeline->IsMeshPipeline();
+    const std::filesystem::path target_file =
+        is_mesh ? mesh_pipeline_cache_filename : pipeline_cache_filename;
+    if (target_file.empty()) {
         return pipeline;
     }
-    bool already_serialized = false;
+    bool should_serialize = false;
     {
         std::scoped_lock lock{cache_mutex};
-        already_serialized = serialized_graphics_keys.contains(graphics_key);
+        should_serialize = serialized_graphics_keys.insert(graphics_key).second;
     }
-    if (!already_serialized) {
-        serialization_thread.QueueWork([this, key = graphics_key, envs = std::move(environments.envs)] {
-            boost::container::static_vector<const GenericEnvironment*, Maxwell::MaxShaderProgram>
-                env_ptrs;
-            for (size_t index = 0; index < Maxwell::MaxShaderProgram; ++index) {
-                if (key.unique_hashes[index] != 0) {
-                    env_ptrs.push_back(&envs[index]);
+    if (should_serialize) {
+        serialization_thread.QueueWork(
+            [key = graphics_key, envs = std::move(environments.envs), target_file, is_mesh] {
+                boost::container::static_vector<const GenericEnvironment*, Maxwell::MaxShaderProgram>
+                    env_ptrs;
+                for (size_t index = 0; index < Maxwell::MaxShaderProgram; ++index) {
+                    if (key.unique_hashes[index] != 0) {
+                        env_ptrs.push_back(&envs[index]);
+                    }
                 }
-            }
-            SerializePipeline(key, env_ptrs, pipeline_cache_filename, CACHE_VERSION);
-        });
+                if (is_mesh) {
+                    SerializeMeshPipeline(key, env_ptrs, target_file, CACHE_VERSION);
+                } else {
+                    SerializePipeline(key, env_ptrs, target_file, CACHE_VERSION);
+                }
+            });
         QueueVulkanPipelineCacheFlush();
     }
     return pipeline;
@@ -1469,12 +1489,12 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
     if (!pipeline || pipeline_cache_filename.empty()) {
         return pipeline;
     }
-    bool already_serialized = false;
+    bool should_serialize = false;
     {
         std::scoped_lock lock{compute_cache_mutex};
-        already_serialized = serialized_compute_keys.contains(key);
+        should_serialize = serialized_compute_keys.insert(key).second;
     }
-    if (!already_serialized) {
+    if (should_serialize) {
         serialization_thread.QueueWork([this, key, env_ = std::move(env)] {
             SerializePipeline(key, std::array<const GenericEnvironment*, 1>{&env_},
                               pipeline_cache_filename, CACHE_VERSION);
@@ -1541,10 +1561,11 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
         spv_module.SetObjectNameEXT(name.c_str());
     }
     Common::ThreadWorker* const thread_worker{build_in_parallel ? &workers : nullptr};
+    VideoCore::ShaderNotify* const notify_ptr{build_in_parallel ? &shader_notify : nullptr};
     return std::make_unique<ComputePipeline>(device, scheduler, vulkan_pipeline_cache, descriptor_pool,
                                              guest_descriptor_queue, descriptor_buffer_ring,
                                              thread_worker, statistics,
-                                             &shader_notify, program.info, std::move(spv_module),
+                                             notify_ptr, program.info, std::move(spv_module),
                                              key.unique_hash);
 
 } catch (const Shader::Exception& exception) {
@@ -1601,7 +1622,11 @@ void PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& fi
 }
 
 vk::PipelineCache PipelineCache::LoadVulkanPipelineCache(const std::filesystem::path& filename,
-                                                         u32 expected_cache_version) {
+                                                         u32 expected_cache_version,
+                                                         bool* loaded_from_disk) {
+    if (loaded_from_disk != nullptr) {
+        *loaded_from_disk = false;
+    }
     const auto create_pipeline_cache = [this](size_t data_size, const void* data) {
         VkPipelineCacheCreateInfo pipeline_cache_ci = {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
@@ -1704,6 +1729,10 @@ vk::PipelineCache PipelineCache::LoadVulkanPipelineCache(const std::filesystem::
                 Common::FS::RemoveFile(filename);
                 return create_pipeline_cache(0, nullptr);
             }
+            if (loaded_from_disk != nullptr) {
+                *loaded_from_disk = true;
+            }
+            last_cache_size.store(cache_size, std::memory_order_relaxed);
             return cache;
         } catch (const std::exception& e) {
             LOG_WARNING(Render_Vulkan, "Failed to load corrupted Vulkan driver pipeline cache ({}), purging: {}",

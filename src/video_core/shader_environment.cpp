@@ -45,6 +45,7 @@
 namespace VideoCommon {
 
 constexpr std::array<char, 8> MAGIC_NUMBER{'y', 'u', 'z', 'u', 'c', 'a', 'c', 'h'};
+constexpr std::array<char, 8> MESH_MAGIC_NUMBER{'s', 't', 'r', 'm', 'm', 's', 'h', '1'};
 
 constexpr size_t INST_SIZE = sizeof(u64);
 
@@ -339,6 +340,13 @@ void GenericEnvironment::Serialize(std::ofstream& file) const {
         file.write(reinterpret_cast<const char*>(&key), sizeof(key))
             .write(reinterpret_cast<const char*>(&val), sizeof(val));
     }
+}
+
+void GenericEnvironment::SerializeMeshMetadata(std::ofstream& file) const {
+    file.write(reinterpret_cast<const char*>(mesh_registers.data()),
+               mesh_registers.size() * sizeof(u32))
+        .write(reinterpret_cast<const char*>(&mesh_primitive_header),
+               sizeof(mesh_primitive_header));
 }
 
 std::optional<u64> GenericEnvironment::TryFindSize() {
@@ -900,6 +908,13 @@ void FileEnvironment::Deserialize(std::ifstream& file) {
     is_proprietary_driver = native_program || texture_bound == 2;
 }
 
+void FileEnvironment::DeserializeMeshMetadata(std::ifstream& file) {
+    file.read(reinterpret_cast<char*>(mesh_registers.data()),
+              mesh_registers.size() * sizeof(u32))
+        .read(reinterpret_cast<char*>(&mesh_primitive_header),
+              sizeof(mesh_primitive_header));
+}
+
 bool FileEnvironment::IsCbufStorageBufferPointer(u32 index, u32 offset) {
     const auto it = storage_pointer_types.find(MakeCbufKey(index, offset));
     if (it == storage_pointer_types.end()) {
@@ -993,8 +1008,11 @@ std::optional<Shader::ReplaceConstant> FileEnvironment::GetReplaceConstBuffer(u3
     return it->second;
 }
 
-void SerializePipeline(std::span<const char> key, std::span<const GenericEnvironment* const> envs,
-                       const std::filesystem::path& filename, u32 cache_version) try {
+static void SerializePipelineImpl(std::span<const char> key,
+                                  std::span<const GenericEnvironment* const> envs,
+                                  const std::filesystem::path& filename, u32 cache_version,
+                                  const std::array<char, 8>& magic_number,
+                                  bool include_mesh_metadata) try {
     std::ofstream file(filename, std::ios::binary | std::ios::ate | std::ios::app);
     file.exceptions(std::ifstream::failbit);
     if (!file.is_open()) {
@@ -1004,7 +1022,7 @@ void SerializePipeline(std::span<const char> key, std::span<const GenericEnviron
     }
     if (file.tellp() == 0) {
         // Write header
-        file.write(MAGIC_NUMBER.data(), MAGIC_NUMBER.size())
+        file.write(magic_number.data(), magic_number.size())
             .write(reinterpret_cast<const char*>(&cache_version), sizeof(cache_version));
     }
     if (!std::ranges::all_of(envs, &GenericEnvironment::CanBeSerialized)) {
@@ -1014,6 +1032,9 @@ void SerializePipeline(std::span<const char> key, std::span<const GenericEnviron
     file.write(reinterpret_cast<const char*>(&num_envs), sizeof(num_envs));
     for (const GenericEnvironment* const env : envs) {
         env->Serialize(file);
+        if (include_mesh_metadata) {
+            env->SerializeMeshMetadata(file);
+        }
     }
     file.write(key.data(), key.size_bytes());
 
@@ -1025,8 +1046,19 @@ void SerializePipeline(std::span<const char> key, std::span<const GenericEnviron
     }
 }
 
-void LoadPipelines(
+void SerializePipeline(std::span<const char> key, std::span<const GenericEnvironment* const> envs,
+                       const std::filesystem::path& filename, u32 cache_version) {
+    SerializePipelineImpl(key, envs, filename, cache_version, MAGIC_NUMBER, false);
+}
+
+void SerializeMeshPipeline(std::span<const char> key, std::span<const GenericEnvironment* const> envs,
+                           const std::filesystem::path& filename, u32 cache_version) {
+    SerializePipelineImpl(key, envs, filename, cache_version, MESH_MAGIC_NUMBER, true);
+}
+
+static void LoadPipelinesImpl(
     std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
+    const std::array<char, 8>& expected_magic, bool include_mesh_metadata,
     Common::UniqueFunction<void, std::ifstream&, FileEnvironment> load_compute,
     Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics) try {
     std::ifstream file(filename, std::ios::binary | std::ios::ate);
@@ -1041,10 +1073,10 @@ void LoadPipelines(
     u32 cache_version;
     file.read(magic_number.data(), magic_number.size())
         .read(reinterpret_cast<char*>(&cache_version), sizeof(cache_version));
-    if (magic_number != MAGIC_NUMBER || cache_version != expected_cache_version) {
+    if (magic_number != expected_magic || cache_version != expected_cache_version) {
         file.close();
         if (Common::FS::RemoveFile(filename)) {
-            if (magic_number != MAGIC_NUMBER) {
+            if (magic_number != expected_magic) {
                 LOG_ERROR(Common_Filesystem, "Invalid pipeline cache file");
             }
             if (cache_version != expected_cache_version) {
@@ -1076,8 +1108,11 @@ void LoadPipelines(
         std::vector<FileEnvironment> envs(num_envs);
         for (FileEnvironment& env : envs) {
             env.Deserialize(file);
+            if (include_mesh_metadata) {
+                env.DeserializeMeshMetadata(file);
+            }
         }
-        if (envs.front().ShaderStage() == Shader::Stage::Compute) {
+        if (!include_mesh_metadata && envs.front().ShaderStage() == Shader::Stage::Compute) {
             load_compute(file, std::move(envs.front()));
         } else {
             load_graphics(file, std::move(envs));
@@ -1102,6 +1137,21 @@ void LoadPipelines(
         LOG_ERROR(Common_Filesystem, "Failed to delete pipeline cache file {}",
                   Common::FS::PathToUTF8String(filename));
     }
+}
+
+void LoadPipelines(
+    std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
+    Common::UniqueFunction<void, std::ifstream&, FileEnvironment> load_compute,
+    Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics) {
+    LoadPipelinesImpl(stop_loading, filename, expected_cache_version, MAGIC_NUMBER, false,
+                      std::move(load_compute), std::move(load_graphics));
+}
+
+void LoadMeshPipelines(
+    std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
+    Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics) {
+    LoadPipelinesImpl(stop_loading, filename, expected_cache_version, MESH_MAGIC_NUMBER, true,
+                      {}, std::move(load_graphics));
 }
 
 } // namespace VideoCommon

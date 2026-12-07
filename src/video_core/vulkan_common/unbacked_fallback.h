@@ -31,14 +31,13 @@ struct LargeImageAdmission {
     bool sparse_residency{};
 };
 
-constexpr u64 LargeImageFreeShare = 4;
+constexpr u64 LargeImageFreeShare = 2;
 
 constexpr LargeImagePlan AdmitLargeImage(const LargeImageAdmission& admission) {
     if (!IsTooLargeToBack(admission.texels, admission.bytes)) {
         return LargeImagePlan::Back;
     }
-    if (!admission.unified_memory || admission.sparse_residency ||
-        admission.max_allocation_size == 0 || admission.bytes > admission.max_allocation_size ||
+    if (admission.max_allocation_size == 0 || admission.bytes > admission.max_allocation_size ||
         admission.bytes > admission.free_bytes / LargeImageFreeShare) {
         return LargeImagePlan::Reject;
     }

@@ -8,6 +8,7 @@
 #include <set>
 #include "common/assert.h"
 #include "common/logging.h"
+#include "common/settings.h"
 #include "video_core/engines/fermi_2d.h"
 #include "video_core/engines/sw_blitter/blitter.h"
 #include "video_core/memory_manager.h"
@@ -91,7 +92,8 @@ void Fermi2D::Blit() {
     constexpr s64 null_derivative = 1ULL << 32;
     Surface src = regs.src;
     const auto src_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(src.format);
-    if (!src_pixel_format) {
+    if (!src_pixel_format &&
+        (Settings::IsCurrentProgramSwitch2() || src.format == Tegra::RenderTargetFormat::NONE)) {
         static std::mutex mutex;
         static std::set<u32> logged;
         bool should_log = false;
@@ -105,7 +107,9 @@ void Fermi2D::Blit() {
         }
         return;
     }
-    const auto bytes_per_pixel = BytesPerBlock(*src_pixel_format);
+    const auto resolved_src_format =
+        src_pixel_format ? *src_pixel_format : PixelFormatFromRenderTargetFormat(src.format);
+    const auto bytes_per_pixel = BytesPerBlock(resolved_src_format);
     const bool delegate_to_gpu = src.width > 512 && src.height > 512 && bytes_per_pixel <= 8 &&
                                  src.format != regs.dst.format;
 
@@ -155,7 +159,7 @@ void Fermi2D::Blit() {
 
     memory_manager.FlushCaching();
     if (!rasterizer->AccelerateSurfaceCopy(src, regs.dst, config)) {
-        const auto src_bytes_per_pixel = BytesPerBlock(PixelFormatFromRenderTargetFormat(src.format));
+        const auto src_bytes_per_pixel = bytes_per_pixel;
         const u32 effective_depth = std::max(src.depth, src.layer + 1);
         const size_t src_size = (src.linear == Fermi2D::MemoryLayout::BlockLinear)
             ? Texture::CalculateSize(true, src_bytes_per_pixel, src.width, src.height,

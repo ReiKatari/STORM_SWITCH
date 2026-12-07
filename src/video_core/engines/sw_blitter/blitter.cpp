@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "common/scratch_buffer.h"
+#include "common/settings.h"
 #include "video_core/engines/sw_blitter/blitter.h"
 #include "video_core/engines/sw_blitter/converter.h"
 #include "video_core/guest_memory.h"
@@ -197,7 +198,10 @@ bool SoftwareBlitEngine::Blit(Fermi2D::Surface& src, Fermi2D::Surface& dst,
     const u32 dst_extent_y = config.dst_y1 - config.dst_y0;
     const auto src_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(src.format);
     const auto dst_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(dst.format);
-    if (!src_pixel_format || !dst_pixel_format) {
+    const bool skip_undecodable = Settings::IsCurrentProgramSwitch2() ||
+                                  src.format == Tegra::RenderTargetFormat::NONE ||
+                                  dst.format == Tegra::RenderTargetFormat::NONE;
+    if ((!src_pixel_format || !dst_pixel_format) && skip_undecodable) {
         static std::mutex mutex;
         static std::set<u32> logged;
         bool should_log = false;
@@ -213,8 +217,10 @@ bool SoftwareBlitEngine::Blit(Fermi2D::Surface& src, Fermi2D::Surface& dst,
         }
         return false;
     }
-    const auto src_bytes_per_pixel = BytesPerBlock(*src_pixel_format);
-    const auto dst_bytes_per_pixel = BytesPerBlock(*dst_pixel_format);
+    const auto src_bytes_per_pixel = BytesPerBlock(
+        src_pixel_format ? *src_pixel_format : PixelFormatFromRenderTargetFormat(src.format));
+    const auto dst_bytes_per_pixel = BytesPerBlock(
+        dst_pixel_format ? *dst_pixel_format : PixelFormatFromRenderTargetFormat(dst.format));
     if (src_bytes_per_pixel == 0 || dst_bytes_per_pixel == 0) {
         return false;
     }

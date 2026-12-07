@@ -150,15 +150,15 @@ public:
             return false;
         }
 
-        // Windows: core code accesses guest physical memory through backing_base; for large
-        // allocations (>= 8 GiB, e.g. Switch 2 20 GiB) or tight pagefile commit, use sparse
+        // Windows: core code accesses guest physical memory through backing_base; use SEC_COMMIT
+        // when ample pagefile commit headroom is available, otherwise fall back to sparse
         // SEC_RESERVE with demand-commit VEH so WDDM/Vulkan retains commit headroom.
         MEMORYSTATUSEX mem_status{};
         mem_status.dwLength = sizeof(mem_status);
         const bool have_mem = GlobalMemoryStatusEx(&mem_status) != 0;
-        const bool prefer_sparse =
-            (backing_size >= (8ULL << 30)) ||
-            (have_mem && mem_status.ullAvailPageFile < backing_size + (8ULL << 30));
+        const bool have_commit_headroom =
+            have_mem && mem_status.ullAvailPageFile >= backing_size + (12ULL << 30);
+        const bool prefer_sparse = !have_commit_headroom;
 
         if (!prefer_sparse) {
             backing_handle = pfn_CreateFileMapping2(INVALID_HANDLE_VALUE, nullptr,
@@ -241,8 +241,9 @@ public:
             if (backing_block_committed[blk] == 0U) {
                 const size_t off = blk << 16;
                 const size_t sz = (std::min)(size_t{0x10000}, backing_size - off);
-                VirtualAlloc(backing_base + off, sz, MEM_COMMIT, PAGE_READWRITE);
-                backing_block_committed[blk] = 1U;
+                if (VirtualAlloc(backing_base + off, sz, MEM_COMMIT, PAGE_READWRITE) != nullptr) {
+                    backing_block_committed[blk] = 1U;
+                }
             }
         }
     }
@@ -322,7 +323,11 @@ public:
                     // Block is uncommitted SEC_RESERVE; next MEM_COMMIT guarantees OS zero pages.
                     continue;
                 }
-                VirtualAlloc(backing_base + blk_begin, blk_sz, MEM_COMMIT, PAGE_READWRITE);
+                if (VirtualAlloc(backing_base + blk_begin, blk_sz, MEM_COMMIT, PAGE_READWRITE) ==
+                    nullptr) {
+                    LOG_CRITICAL(HW_Memory, "Failed to commit backing block at {:#x}", blk_begin);
+                    continue;
+                }
                 backing_block_committed[blk] = 1U;
             }
             std::memset(backing_base + ov_begin, fill_byte, ov_end - ov_begin);
@@ -341,6 +346,7 @@ private:
         size_t size{0};
         u8* committed_bitmap{nullptr};
         size_t committed_count{0};
+        std::mutex* placeholder_mutex{nullptr};
     };
 
     static inline std::array<SparseBackingSlot, 8> g_sparse_slots{};
@@ -355,13 +361,22 @@ private:
             return EXCEPTION_CONTINUE_SEARCH;
         }
         const uintptr_t fault = static_cast<uintptr_t>(ep->ExceptionRecord->ExceptionInformation[1]);
+        std::scoped_lock veh_lk{g_sparse_veh_mutex};
         for (auto& slot : g_sparse_slots) {
             const uintptr_t base = slot.base.load(std::memory_order_acquire);
             if (base == 0 || fault < base || fault >= base + slot.size) {
                 continue;
             }
+            std::unique_lock<std::mutex> placeholder_lk;
+            if (slot.placeholder_mutex != nullptr) {
+                placeholder_lk = std::unique_lock<std::mutex>{*slot.placeholder_mutex};
+            }
             const size_t offset = static_cast<size_t>(fault - base);
             const size_t blk = offset >> 16;
+            if (slot.committed_bitmap != nullptr && blk < slot.committed_count &&
+                slot.committed_bitmap[blk] != 0U) {
+                return EXCEPTION_CONTINUE_EXECUTION;
+            }
             const size_t blk_off = blk << 16;
             const size_t sz = (std::min)(size_t{0x10000}, slot.size - blk_off);
             if (VirtualAlloc(reinterpret_cast<void*>(base + blk_off), sz, MEM_COMMIT,
@@ -386,6 +401,7 @@ private:
                 g_sparse_slots[i].size = backing_size;
                 g_sparse_slots[i].committed_bitmap = backing_block_committed.data();
                 g_sparse_slots[i].committed_count = backing_block_committed.size();
+                g_sparse_slots[i].placeholder_mutex = &placeholder_mutex;
                 g_sparse_slots[i].base.store(reinterpret_cast<uintptr_t>(backing_base),
                                              std::memory_order_release);
                 sparse_veh_slot = static_cast<int>(i);
@@ -400,7 +416,11 @@ private:
             return;
         }
         std::scoped_lock lk{g_sparse_veh_mutex};
-        g_sparse_slots[static_cast<size_t>(sparse_veh_slot)].base.store(0, std::memory_order_release);
+        auto& slot = g_sparse_slots[static_cast<size_t>(sparse_veh_slot)];
+        slot.base.store(0, std::memory_order_release);
+        slot.committed_bitmap = nullptr;
+        slot.committed_count = 0;
+        slot.placeholder_mutex = nullptr;
         sparse_veh_slot = -1;
         if (g_sparse_veh_refcount > 0 && --g_sparse_veh_refcount == 0 && g_sparse_veh_handle != nullptr) {
             RemoveVectoredExceptionHandler(g_sparse_veh_handle);

@@ -1061,16 +1061,40 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
                                           Common::AlignUp(copy.image_extent.height, 4U);
             const u64 slice_out_bytes = aligned_plane_dim / bpp_div;
 
-            decode_scratch.resize_destructive(slice_rgba_bytes);
-            for (u32 slice = 0; slice < total_slices; ++slice) {
-                Tegra::Texture::ASTC::Decompress(
-                    input_offset.subspan(size_t{slice} * slice_in_bytes, slice_in_bytes),
-                    copy.image_extent.width, copy.image_extent.height, 1, tile_size.width,
-                    tile_size.height, decode_scratch);
+            constexpr u64 MaxSliceRgbaBytes = 256ULL * 1024 * 1024;
+            bool slice_ok = slice_rgba_bytes > 0 && slice_rgba_bytes <= MaxSliceRgbaBytes;
+            if (!slice_ok) {
+                LOG_WARNING(HW_GPU, "Skipping ASTC recompression slice with invalid size {} ({}x{})",
+                            slice_rgba_bytes, copy.image_extent.width, copy.image_extent.height);
+            } else {
+                try {
+                    decode_scratch.resize_destructive(slice_rgba_bytes);
+                    for (u32 slice = 0; slice < total_slices; ++slice) {
+                        const size_t in_off = size_t{slice} * slice_in_bytes;
+                        const size_t out_off = output_offset + size_t{slice} * slice_out_bytes;
+                        if (in_off + slice_in_bytes > input_offset.size() ||
+                            out_off + slice_out_bytes > output.size()) {
+                            break;
+                        }
+                        Tegra::Texture::ASTC::Decompress(
+                            input_offset.subspan(in_off, slice_in_bytes),
+                            copy.image_extent.width, copy.image_extent.height, 1, tile_size.width,
+                            tile_size.height, decode_scratch);
 
-                compress(decode_scratch, copy.image_extent.width, copy.image_extent.height, 1,
-                         output.subspan(output_offset + size_t{slice} * slice_out_bytes,
-                                        slice_out_bytes));
+                        compress(decode_scratch, copy.image_extent.width, copy.image_extent.height, 1,
+                                 output.subspan(out_off, slice_out_bytes));
+                    }
+                } catch (const std::bad_alloc&) {
+                    LOG_WARNING(HW_GPU, "std::bad_alloc allocating {} bytes for ASTC slice decode",
+                                slice_rgba_bytes);
+                    slice_ok = false;
+                }
+            }
+            if (!slice_ok) {
+                const size_t total_out_bytes = static_cast<size_t>(slice_out_bytes * total_slices);
+                if (output_offset + total_out_bytes <= output.size()) {
+                    std::memset(output.data() + output_offset, 0, total_out_bytes);
+                }
             }
 
             copy.buffer_size = static_cast<size_t>(slice_out_bytes * total_slices);

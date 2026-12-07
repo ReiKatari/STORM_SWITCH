@@ -365,6 +365,11 @@ public:
             }
         }
         m_reserve.clear();
+        for (auto& region : m_cached_backings) {
+            UnmapAndCloseRegion(region);
+        }
+        m_cached_backings.clear();
+        m_cached_backing_bytes = 0;
         for (auto* event : m_events) {
             if (event != nullptr) {
                 m_context.CloseEvent(event);
@@ -602,6 +607,38 @@ private:
                 !lazy_sparse && (!LazyGpuOnlyRegions() || KeepsConstantsInGpuOnlyRegions());
             std::scoped_lock lk{m_region_mutex};
             FreeReleasedRegions();
+            // Reuse an identical live region in place to avoid destroying/recreating identical ranges every frame.
+            if (!lazy_sparse && back_whole) {
+                if (const auto whole = m_gpu_only_regions.find(start);
+                    whole != m_gpu_only_regions.end() && whole->second.size == size &&
+                    m_sparse_regions.find(start) == m_sparse_regions.end()) {
+                    if (!is_sparse) {
+                        m_gpu_only_ranges[start] = size;
+                    } else {
+                        m_gpu_only_ranges.erase(start);
+                    }
+                    Nvidia::Devices::Nx2GpuMemoryRegistry::Get().MapAt(
+                        start, whole->second.cpu_address, size);
+                    EventFor(slot)->Signal(system.Kernel());
+                    IPC::ResponseBuilder rb{ctx, 2};
+                    rb.Push(ResultSuccess);
+                    return;
+                }
+            } else {
+                if (const auto old = m_sparse_regions.find(start);
+                    old != m_sparse_regions.end() && old->second.size == size &&
+                    old->second.gpu_only == !lazy_sparse) {
+                    if (!is_sparse) {
+                        m_gpu_only_ranges[start] = size;
+                    } else {
+                        m_gpu_only_ranges.erase(start);
+                    }
+                    EventFor(slot)->Signal(system.Kernel());
+                    IPC::ResponseBuilder rb{ctx, 2};
+                    rb.Push(ResultSuccess);
+                    return;
+                }
+            }
             // A title may re-create a region at the same start with a different size without 215
             // (e.g. Mario Kart World growing 300 MB -> 600 MB -> 1 GB): drop the old one first.
             u64 old_size = 0;
@@ -814,25 +851,25 @@ private:
         m_reserve_cv.notify_all();
     }
 
-    // Returns the pages of destroyed regions the GPU thread is done with to the kernel.
+    // Returns the pages of destroyed regions the GPU thread is done with to the kernel (or caches
+    // matching backings briefly for rapid frame-to-frame region recreation).
     void FreeReleasedRegions() {
-        auto* const process = system.ApplicationProcess();
         u64 freed = 0;
         std::erase_if(m_released_regions, [&](ReleasedRegion& released) {
             if (!released.done->load(std::memory_order_acquire)) {
                 return false;
             }
             auto& region = released.region;
-            if (process != nullptr &&
-                R_FAILED(process->GetPageTable().UnmapPageGroup(
-                    region.cpu_address, *region.pages, Kernel::KMemoryState::IoMemory))) {
-                LOG_ERROR(Service, "nx2:gpu could not unmap GPU-only backing {:#x}+{:#x}",
-                          region.cpu_address, region.size);
-                return true; // still mapped: keep its pages
-            }
-            region.pages->Close(system.Kernel());
             m_gpu_only_bytes -= region.size;
             freed += region.size;
+            if (region.pages && region.size > 0 &&
+                m_cached_backings.size() < MaxCachedBackings &&
+                m_cached_backing_bytes + region.size <= MaxCachedBackingBytes) {
+                m_cached_backing_bytes += region.size;
+                m_cached_backings.push_back(std::move(region));
+                return true;
+            }
+            UnmapAndCloseRegion(region);
             return true;
         });
         if (freed != 0) {
@@ -923,8 +960,37 @@ private:
     }
 
     // Needs m_region_mutex.
+    std::optional<MappedBacking> TakeCachedBacking(u64 size) {
+        for (auto it = m_cached_backings.begin(); it != m_cached_backings.end(); ++it) {
+            if (it->size == size) {
+                MappedBacking backing{it->cpu_address, it->size, std::move(it->pages)};
+                m_cached_backing_bytes -= size;
+                m_cached_backings.erase(it);
+                return backing;
+            }
+        }
+        return std::nullopt;
+    }
+
+    // Needs m_region_mutex.
+    void ReleaseCachedBackings() {
+        for (auto& region : m_cached_backings) {
+            UnmapAndCloseRegion(region);
+        }
+        m_cached_backings.clear();
+        m_cached_backing_bytes = 0;
+    }
+
+    // Needs m_region_mutex.
     std::optional<u64> BackGpuOnlyRegion(u64 gpu_address, u64 size) {
-        auto backing = AllocateGpuOnlyBacking(size, true, false);
+        auto backing = TakeCachedBacking(size);
+        if (!backing) {
+            backing = AllocateGpuOnlyBacking(size, m_cached_backings.empty(), false);
+        }
+        if (!backing && !m_cached_backings.empty()) {
+            ReleaseCachedBackings();
+            backing = AllocateGpuOnlyBacking(size, true, false);
+        }
         if (!backing) {
             return std::nullopt;
         }
@@ -1163,12 +1229,30 @@ private:
         u64 size;
         std::unique_ptr<Kernel::KPageGroup> pages;
     };
+    void UnmapAndCloseRegion(GpuOnlyRegion& region) {
+        auto* const process = system.ApplicationProcess();
+        if (process != nullptr && region.pages &&
+            R_FAILED(process->GetPageTable().UnmapPageGroup(
+                Common::ProcessAddress{region.cpu_address}, *region.pages,
+                Kernel::KMemoryState::IoMemory))) {
+            LOG_ERROR(Service, "nx2:gpu could not unmap GPU-only backing {:#x}+{:#x}",
+                      region.cpu_address, region.size);
+            return;
+        }
+        if (region.pages) {
+            region.pages->Close(system.Kernel());
+        }
+    }
     struct ReleasedRegion {
         GpuOnlyRegion region;
         std::shared_ptr<std::atomic<bool>> done; ///< Set by the GPU thread past the region's last use
     };
+    static constexpr u64 MaxCachedBackingBytes = 640ULL << 20;
+    static constexpr size_t MaxCachedBackings = 32;
     std::map<u64, GpuOnlyRegion> m_gpu_only_regions; ///< By GPU address
     std::vector<ReleasedRegion> m_released_regions;
+    std::vector<GpuOnlyRegion> m_cached_backings;
+    u64 m_cached_backing_bytes{};
 
     struct GpuMemory {
         u64 address;
@@ -1541,9 +1625,10 @@ private:
             case Settings::FrameAheadMode::Auto:
             default: {
                 const u64 base_pid = system.GetApplicationProcessProgramID() & ~0x1FFFULL;
-                if (base_pid == 0x040074A01BF12000ULL || base_pid == 0x0400380020056000ULL) {
+                if (base_pid == 0x0400380020056000ULL) {
                     frames_ahead = false;
-                } else if (base_pid == 0x0400486024DEC000ULL) {
+                } else if (base_pid == 0x0400486024DEC000ULL ||
+                           base_pid == 0x040074A01BF12000ULL) {
                     frames_ahead = true;
                 }
                 break;

@@ -227,7 +227,11 @@ namespace Vulkan {
     MemoryAllocator::~MemoryAllocator() = default;
 
     vk::Image MemoryAllocator::CreateUnbackedImage(const VkImageCreateInfo &ci) const {
-        if (ci.imageType == VK_IMAGE_TYPE_1D || !device.IsSparseResidencyImage2DSupported()) {
+        if (ci.imageType == VK_IMAGE_TYPE_1D ||
+            (ci.usage & (VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT |
+                         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)) != 0 ||
+            ci.samples != VK_SAMPLE_COUNT_1_BIT ||
+            !device.IsSparseResidencyImage2DSupported()) {
             return vk::Image{};
         }
         VkImageCreateInfo sparse_ci = ci;
@@ -253,8 +257,13 @@ namespace Vulkan {
         const u64 texels = img_pixels * static_cast<u64>(safe_image_ci.extent.depth) *
                            static_cast<u64>(safe_image_ci.arrayLayers);
         const bool is_giant_rt = img_pixels > 4096ULL * 4096ULL;
+        const bool is_attachment_or_msaa =
+            (safe_image_ci.usage & (VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT |
+                                    VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)) != 0 ||
+            safe_image_ci.samples != VK_SAMPLE_COUNT_1_BIT;
 
-        if (texels > MaxBackedImageTexels && safe_image_ci.imageType != VK_IMAGE_TYPE_1D) {
+        if (!is_attachment_or_msaa && texels > MaxBackedImageTexels &&
+            safe_image_ci.imageType != VK_IMAGE_TYPE_1D) {
             u64 req_bytes = 0;
             VkImage probe{};
             const auto& dld = device.GetDispatchLoader();
@@ -314,8 +323,10 @@ namespace Vulkan {
             res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_relax, &handle, &allocation, &alloc_info);
         }
         if (res_image != VK_SUCCESS) {
+            pressure_events.fetch_add(1, std::memory_order_relaxed);
             auto alloc_ci_spill = alloc_ci;
-            alloc_ci_spill.flags &= ~VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
+            alloc_ci_spill.flags &= ~(VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+                                      VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT);
             alloc_ci_spill.usage = VMA_MEMORY_USAGE_AUTO;
             alloc_ci_spill.requiredFlags = 0;
             alloc_ci_spill.preferredFlags = 0;
@@ -330,7 +341,16 @@ namespace Vulkan {
             alloc_ci_host.preferredFlags = 0;
             res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_host, &handle, &allocation, &alloc_info);
         }
-        if (res_image != VK_SUCCESS && safe_image_ci.imageType != VK_IMAGE_TYPE_1D) {
+        if (res_image != VK_SUCCESS && is_attachment_or_msaa) {
+            auto alloc_ci_min = alloc_ci;
+            alloc_ci_min.flags = VMA_ALLOCATION_CREATE_STRATEGY_MIN_MEMORY_BIT;
+            alloc_ci_min.usage = VMA_MEMORY_USAGE_AUTO;
+            alloc_ci_min.requiredFlags = 0;
+            alloc_ci_min.preferredFlags = 0;
+            res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_min, &handle, &allocation, &alloc_info);
+        }
+        if (res_image != VK_SUCCESS && !is_attachment_or_msaa &&
+            safe_image_ci.imageType != VK_IMAGE_TYPE_1D) {
             if (vk::Image sparse = CreateUnbackedImage(safe_image_ci)) {
                 static std::atomic<u32> fallback_logged{};
                 if (fallback_logged.fetch_add(1, std::memory_order_relaxed) < 32) {

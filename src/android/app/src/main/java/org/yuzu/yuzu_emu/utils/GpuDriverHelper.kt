@@ -1281,7 +1281,7 @@ object GpuDriverHelper {
                         conn.connectTimeout = 8000
                         conn.readTimeout = 25000
                         conn.instanceFollowRedirects = true
-                        conn.setRequestProperty("User-Agent", "STORM_SWITCH/18.8.0")
+                        conn.setRequestProperty("User-Agent", "STORM_SWITCH/18.8.1")
                         if (conn.responseCode in 200..299) {
                             conn.inputStream.use { inp ->
                                 tmpFile.outputStream().use { out -> inp.copyTo(out) }

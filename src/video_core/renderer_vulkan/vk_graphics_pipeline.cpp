@@ -331,7 +331,8 @@ GraphicsPipeline::GraphicsPipeline(
         }
     }
 
-    auto func{[this, shader_notify, &render_pass_cache, pipeline_statistics] {
+    VideoCore::ShaderNotify* const active_notify = worker_thread ? shader_notify : nullptr;
+    auto func{[this, active_notify, &render_pass_cache, pipeline_statistics] {
         bool completed_notified = false;
         auto finish_build = [&] {
             if (completed_notified) {
@@ -343,8 +344,8 @@ GraphicsPipeline::GraphicsPipeline(
                 is_built.store(true, std::memory_order_release);
             }
             build_condvar.notify_all();
-            if (shader_notify) {
-                shader_notify->MarkShaderComplete();
+            if (active_notify) {
+                active_notify->MarkShaderComplete();
             }
         };
         try {
@@ -363,8 +364,8 @@ GraphicsPipeline::GraphicsPipeline(
         }
         finish_build();
     }};
-    if (shader_notify) {
-        shader_notify->MarkShaderBuilding();
+    if (active_notify) {
+        active_notify->MarkShaderBuilding();
     }
     if (worker_thread) {
         try {
@@ -375,8 +376,8 @@ GraphicsPipeline::GraphicsPipeline(
                 is_built.store(true, std::memory_order_release);
             }
             build_condvar.notify_all();
-            if (shader_notify) {
-                shader_notify->MarkShaderComplete();
+            if (active_notify) {
+                active_notify->MarkShaderComplete();
             }
             throw;
         }

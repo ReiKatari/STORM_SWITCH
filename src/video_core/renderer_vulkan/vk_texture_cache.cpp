@@ -6,9 +6,11 @@
 
 #include <algorithm>
 #include <array>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 #include <boost/container/small_vector.hpp>
 #include <bit>
@@ -955,6 +957,295 @@ void BlitScale(Scheduler& scheduler, VkImage src_image, VkImage dst_image, const
         cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT, vk::PIPELINE_STAGE_GRAPHICS_COMPUTE,
                        0, nullptr, nullptr, write_barriers);
     });
+}
+
+struct SparseSubresourceMask {
+    bool all_bound{false};
+    u32 tiles_x{0};
+    u32 tiles_y{0};
+    u32 tiles_z{0};
+    std::vector<u64> bits;
+};
+
+struct SparseImageBindingState {
+    std::unordered_map<u64, SparseSubresourceMask> subresources;
+    std::unordered_map<u32, bool> bound_tails;
+    std::vector<MemoryCommit> commits;
+    u64 committed_bytes{0};
+};
+
+std::mutex g_sparse_image_mutex;
+std::unordered_map<VkImage, SparseImageBindingState> g_sparse_image_states;
+
+void ReleaseSparseImageBindings(VkImage vk_image) {
+    if (vk_image == VK_NULL_HANDLE) {
+        return;
+    }
+    std::scoped_lock lock{g_sparse_image_mutex};
+    g_sparse_image_states.erase(vk_image);
+}
+
+bool TestAndSetSparseTile(SparseSubresourceMask& mask, u32 tx, u32 ty, u32 tz) {
+    const size_t total = static_cast<size_t>(mask.tiles_x) * mask.tiles_y * mask.tiles_z;
+    const size_t words = (total + 63) / 64;
+    if (mask.bits.size() < words) {
+        mask.bits.resize(words, 0ULL);
+    }
+    const size_t idx = (static_cast<size_t>(tz) * mask.tiles_y + ty) * mask.tiles_x + tx;
+    const u64 bit = 1ULL << (idx & 63);
+    const bool was_set = (mask.bits[idx >> 6] & bit) != 0;
+    mask.bits[idx >> 6] |= bit;
+    return was_set;
+}
+
+bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, const ImageInfo& info,
+                            VkImageAspectFlags aspect_mask,
+                            std::span<const BufferImageCopy> copies) {
+    if (vk_image == VK_NULL_HANDLE || copies.empty()) {
+        return true;
+    }
+    const Device& device = runtime.device;
+    const VkDevice logical = *device.GetLogical();
+    const auto& dld = device.GetDispatchLoader();
+
+    const auto pfn_get_sparse_reqs = reinterpret_cast<PFN_vkGetImageSparseMemoryRequirements>(
+        dld.vkGetDeviceProcAddr(logical, "vkGetImageSparseMemoryRequirements"));
+    const auto pfn_queue_bind_sparse = reinterpret_cast<PFN_vkQueueBindSparse>(
+        dld.vkGetDeviceProcAddr(logical, "vkQueueBindSparse"));
+    if (!pfn_get_sparse_reqs || !pfn_queue_bind_sparse) {
+        return false;
+    }
+
+    VkMemoryRequirements mem_reqs{};
+    dld.vkGetImageMemoryRequirements(logical, vk_image, &mem_reqs);
+    if (mem_reqs.alignment == 0) {
+        return false;
+    }
+
+    u32 sparse_count = 0;
+    pfn_get_sparse_reqs(logical, vk_image, &sparse_count, nullptr);
+    if (sparse_count == 0) {
+        return false;
+    }
+    boost::container::small_vector<VkSparseImageMemoryRequirements, 4> sparse_reqs(sparse_count);
+    pfn_get_sparse_reqs(logical, vk_image, &sparse_count, sparse_reqs.data());
+
+    const VkSparseImageMemoryRequirements* sparse_req = &sparse_reqs[0];
+    for (const auto& req : sparse_reqs) {
+        if ((req.formatProperties.aspectMask & aspect_mask) != 0) {
+            sparse_req = &req;
+            break;
+        }
+    }
+
+    const u32 gw = (std::max)(1u, sparse_req->formatProperties.imageGranularity.width);
+    const u32 gh = (std::max)(1u, sparse_req->formatProperties.imageGranularity.height);
+    const u32 gd = (std::max)(1u, sparse_req->formatProperties.imageGranularity.depth);
+    const VkImageAspectFlags bind_aspect =
+        (sparse_req->formatProperties.aspectMask & aspect_mask) != 0
+            ? (sparse_req->formatProperties.aspectMask & aspect_mask)
+            : aspect_mask;
+
+    std::vector<VkSparseImageMemoryBind> image_binds;
+    std::vector<VkSparseMemoryBind> opaque_binds;
+    std::vector<MemoryCommit> new_commits;
+    u64 added_bytes = 0;
+
+    auto allocate_commit = [&](u64 bytes) -> MemoryCommit {
+        VkMemoryRequirements tile_reqs = mem_reqs;
+        tile_reqs.size = bytes;
+        return runtime.memory_allocator.Commit(tile_reqs, MemoryUsage::DeviceLocal);
+    };
+
+    try {
+        std::scoped_lock lock{g_sparse_image_mutex};
+        SparseImageBindingState& state = g_sparse_image_states[vk_image];
+
+        for (const auto& copy : copies) {
+            const u32 mip = static_cast<u32>(copy.image_subresource.base_level);
+            const u32 num_layers = static_cast<u32>((std::max)(copy.image_subresource.num_layers, 1));
+            for (u32 layer_off = 0; layer_off < num_layers; ++layer_off) {
+                const u32 layer = static_cast<u32>(copy.image_subresource.base_layer) + layer_off;
+                if (mip >= sparse_req->imageMipTailFirstLod) {
+                    if (sparse_req->imageMipTailSize == 0) {
+                        continue;
+                    }
+                    const bool single_tail =
+                        (sparse_req->formatProperties.flags &
+                         VK_SPARSE_IMAGE_FORMAT_SINGLE_MIPTAIL_BIT) != 0;
+                    const u32 tail_key = single_tail ? 0U : layer;
+                    if (state.bound_tails[tail_key]) {
+                        continue;
+                    }
+                    MemoryCommit commit = allocate_commit(sparse_req->imageMipTailSize);
+                    opaque_binds.push_back(VkSparseMemoryBind{
+                        .resourceOffset = sparse_req->imageMipTailOffset +
+                                          u64{tail_key} * sparse_req->imageMipTailStride,
+                        .size = sparse_req->imageMipTailSize,
+                        .memory = commit.Memory(),
+                        .memoryOffset = commit.Offset(),
+                        .flags = 0,
+                    });
+                    state.bound_tails[tail_key] = true;
+                    added_bytes += sparse_req->imageMipTailSize;
+                    new_commits.push_back(std::move(commit));
+                    continue;
+                }
+
+                const u32 mip_w = (std::max)(1u, info.size.width >> mip);
+                const u32 mip_h = (std::max)(1u, info.size.height >> mip);
+                const u32 mip_d = (std::max)(1u, info.size.depth >> mip);
+                const u32 ox = (static_cast<u32>((std::max)(0, copy.image_offset.x)) / gw) * gw;
+                const u32 oy = (static_cast<u32>((std::max)(0, copy.image_offset.y)) / gh) * gh;
+                const u32 oz = (static_cast<u32>((std::max)(0, copy.image_offset.z)) / gd) * gd;
+                const u32 end_x = (std::min)(
+                    mip_w, static_cast<u32>((std::max)(0, copy.image_offset.x)) + copy.image_extent.width);
+                const u32 end_y = (std::min)(
+                    mip_h, static_cast<u32>((std::max)(0, copy.image_offset.y)) + copy.image_extent.height);
+                const u32 end_z = (std::min)(
+                    mip_d, static_cast<u32>((std::max)(0, copy.image_offset.z)) + copy.image_extent.depth);
+                if (end_x <= ox || end_y <= oy || end_z <= oz) {
+                    continue;
+                }
+                const u32 ex = (std::min)(mip_w - ox, Common::AlignUp(end_x - ox, gw));
+                const u32 ey = (std::min)(mip_h - oy, Common::AlignUp(end_y - oy, gh));
+                const u32 ez = (std::min)(mip_d - oz, Common::AlignUp(end_z - oz, gd));
+
+                const u64 sub_key = (u64{layer} << 16) | u64{mip};
+                SparseSubresourceMask& mask = state.subresources[sub_key];
+                if (mask.all_bound) {
+                    continue;
+                }
+                if (ox == 0 && oy == 0 && oz == 0 && ex == mip_w && ey == mip_h && ez == mip_d &&
+                    mask.bits.empty()) {
+                    const u64 tiles_x = Common::DivCeil(ex, gw);
+                    const u64 tiles_y = Common::DivCeil(ey, gh);
+                    const u64 tiles_z = Common::DivCeil(ez, gd);
+                    const u64 bind_bytes = tiles_x * tiles_y * tiles_z * mem_reqs.alignment;
+                    MemoryCommit commit = allocate_commit(bind_bytes);
+                    image_binds.push_back(VkSparseImageMemoryBind{
+                        .subresource{
+                            .aspectMask = bind_aspect,
+                            .mipLevel = mip,
+                            .arrayLayer = layer,
+                        },
+                        .offset{0, 0, 0},
+                        .extent{ex, ey, ez},
+                        .memory = commit.Memory(),
+                        .memoryOffset = commit.Offset(),
+                        .flags = 0,
+                    });
+                    mask.all_bound = true;
+                    added_bytes += bind_bytes;
+                    new_commits.push_back(std::move(commit));
+                    continue;
+                }
+
+                mask.tiles_x = Common::DivCeil(mip_w, gw);
+                mask.tiles_y = Common::DivCeil(mip_h, gh);
+                mask.tiles_z = Common::DivCeil(mip_d, gd);
+                const u32 tx0 = ox / gw;
+                const u32 ty0 = oy / gh;
+                const u32 tz0 = oz / gd;
+                const u32 tx1 = (std::min)(mask.tiles_x, tx0 + Common::DivCeil(ex, gw));
+                const u32 ty1 = (std::min)(mask.tiles_y, ty0 + Common::DivCeil(ey, gh));
+                const u32 tz1 = (std::min)(mask.tiles_z, tz0 + Common::DivCeil(ez, gd));
+                for (u32 tz = tz0; tz < tz1; ++tz) {
+                    for (u32 ty = ty0; ty < ty1; ++ty) {
+                        for (u32 tx = tx0; tx < tx1; ++tx) {
+                            if (TestAndSetSparseTile(mask, tx, ty, tz)) {
+                                continue;
+                            }
+                            const u32 bx = tx * gw;
+                            const u32 by = ty * gh;
+                            const u32 bz = tz * gd;
+                            const u32 bex = (std::min)(gw, mip_w - bx);
+                            const u32 bey = (std::min)(gh, mip_h - by);
+                            const u32 bez = (std::min)(gd, mip_d - bz);
+                            MemoryCommit commit = allocate_commit(mem_reqs.alignment);
+                            image_binds.push_back(VkSparseImageMemoryBind{
+                                .subresource{
+                                    .aspectMask = bind_aspect,
+                                    .mipLevel = mip,
+                                    .arrayLayer = layer,
+                                },
+                                .offset{static_cast<s32>(bx), static_cast<s32>(by),
+                                        static_cast<s32>(bz)},
+                                .extent{bex, bey, bez},
+                                .memory = commit.Memory(),
+                                .memoryOffset = commit.Offset(),
+                                .flags = 0,
+                            });
+                            added_bytes += mem_reqs.alignment;
+                            new_commits.push_back(std::move(commit));
+                        }
+                    }
+                }
+            }
+        }
+        if (image_binds.empty() && opaque_binds.empty()) {
+            return true;
+        }
+        state.committed_bytes += added_bytes;
+        for (auto& c : new_commits) {
+            state.commits.push_back(std::move(c));
+        }
+    } catch (const vk::Exception& e) {
+        LOG_WARNING(Render_Vulkan, "Sparse tile commit failed ({}x{}x{}): {}", info.size.width,
+                    info.size.height, info.resources.layers, e.what());
+        return false;
+    }
+
+    runtime.scheduler.Flush();
+    runtime.scheduler.WaitWorker();
+
+    const VkSparseImageOpaqueMemoryBindInfo opaque_info{
+        .image = vk_image,
+        .bindCount = static_cast<u32>(opaque_binds.size()),
+        .pBinds = opaque_binds.data(),
+    };
+    const VkSparseImageMemoryBindInfo image_info{
+        .image = vk_image,
+        .bindCount = static_cast<u32>(image_binds.size()),
+        .pBinds = image_binds.data(),
+    };
+    const VkBindSparseInfo bind_info{
+        .sType = VK_STRUCTURE_TYPE_BIND_SPARSE_INFO,
+        .pNext = nullptr,
+        .waitSemaphoreCount = 0,
+        .pWaitSemaphores = nullptr,
+        .bufferBindCount = 0,
+        .pBufferBinds = nullptr,
+        .imageOpaqueBindCount = opaque_binds.empty() ? 0U : 1U,
+        .pImageOpaqueBinds = opaque_binds.empty() ? nullptr : &opaque_info,
+        .imageBindCount = image_binds.empty() ? 0U : 1U,
+        .pImageBinds = image_binds.empty() ? nullptr : &image_info,
+        .signalSemaphoreCount = 0,
+        .pSignalSemaphores = nullptr,
+    };
+    VkQueue graphics_queue = VK_NULL_HANDLE;
+    dld.vkGetDeviceQueue(logical, device.GetGraphicsFamily(), 0, &graphics_queue);
+    if (graphics_queue == VK_NULL_HANDLE) {
+        return false;
+    }
+    const VkFenceCreateInfo fence_ci{
+        .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+        .pNext = nullptr,
+        .flags = 0,
+    };
+    vk::Fence fence = device.GetLogical().CreateFence(fence_ci);
+    VkResult bind_result = VK_ERROR_UNKNOWN;
+    {
+        std::scoped_lock lock{runtime.scheduler.submit_mutex};
+        bind_result = pfn_queue_bind_sparse(graphics_queue, 1, &bind_info, *fence);
+    }
+    if (bind_result != VK_SUCCESS) {
+        LOG_WARNING(Render_Vulkan, "vkQueueBindSparse failed ({}) for sparse image",
+                    static_cast<s32>(bind_result));
+        return false;
+    }
+    fence.Wait();
+    return true;
 }
 } // Anonymous namespace
 
@@ -2073,7 +2364,7 @@ u64 TextureCacheRuntime::GetDeviceLocalMemory() const {
         return (mem * 7) / 10;
     }
     if (Settings::values.vram_garbage_collection.GetValue()) {
-        return (mem * 3) / 4;
+        return (mem * 85) / 100;
     }
     if (Settings::values.vram_budget_governor.GetValue()) {
         return (mem * 85) / 100;
@@ -2181,27 +2472,29 @@ Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu
         }
     }
     if (IsPixelFormatASTC(info.format) && !runtime->device.IsOptimalAstcSupported()) {
-        switch (Settings::values.accelerate_astc.GetValue()) {
-        case Settings::AstcDecodeMode::Gpu:
-            if (WillUseAcceleratedAstcDecode(runtime->device, info)) {
-                flags |= VideoCommon::ImageFlagBits::AcceleratedUpload;
-            } else if (info.size.depth == 1) {
-                flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
+        if (!original_image.IsUnbacked()) {
+            switch (Settings::values.accelerate_astc.GetValue()) {
+            case Settings::AstcDecodeMode::Gpu:
+                if (WillUseAcceleratedAstcDecode(runtime->device, info)) {
+                    flags |= VideoCommon::ImageFlagBits::AcceleratedUpload;
+                } else if (info.size.depth == 1) {
+                    flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
+                }
+                break;
+            case Settings::AstcDecodeMode::Hybrid: {
+                if (WillUseAcceleratedAstcDecode(runtime->device, info) && !info.native_tiling) {
+                    flags |= VideoCommon::ImageFlagBits::AcceleratedUpload;
+                } else if (info.size.depth == 1) {
+                    flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
+                }
+                break;
             }
-            break;
-        case Settings::AstcDecodeMode::Hybrid: {
-            if (WillUseAcceleratedAstcDecode(runtime->device, info) && !info.native_tiling) {
-                flags |= VideoCommon::ImageFlagBits::AcceleratedUpload;
-            } else if (info.size.depth == 1) {
+            case Settings::AstcDecodeMode::CpuAsynchronous:
                 flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
+                break;
+            default:
+                break;
             }
-            break;
-        }
-        case Settings::AstcDecodeMode::CpuAsynchronous:
-            flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
-            break;
-        default:
-            break;
         }
         flags |= VideoCommon::ImageFlagBits::Converted;
         flags |= VideoCommon::ImageFlagBits::CostlyLoad;
@@ -2228,6 +2521,9 @@ Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu
 Image::Image(const VideoCommon::NullImageParams& params) : VideoCommon::ImageBase{params} {}
 
 Image::~Image() {
+    if (original_image && original_image.IsUnbacked()) {
+        ReleaseSparseImageBindings(*original_image);
+    }
     if (original_image || scaled_image) {
         BumpDescriptorResourceEpoch();
     }
@@ -2416,6 +2712,15 @@ void Image::UploadMemory(VkBuffer buffer, VkDeviceSize offset,
             ScaleUp();
         }
         return;
+    }
+
+    if (original_image.IsUnbacked()) {
+        if (!initialized) {
+            runtime->TransitionImageLayout(*this);
+        }
+        if (!BindSparseSubresources(*runtime, *original_image, info, aspect_mask, copies)) {
+            return;
+        }
     }
 
     scheduler->RequestOutsideRenderPassOperationContext();
@@ -3448,7 +3753,8 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
                                     ImageView* depth_buffer, bool is_rescaled_) {
     boost::container::small_vector<VkImageView, NUM_RT + 1> attachments;
     RenderPassKey renderpass_key{};
-    s32 num_layers = (std::numeric_limits<s32>::max)();
+    const bool is_s2 = Settings::IsCurrentProgramSwitch2();
+    s32 num_layers = is_s2 ? (std::numeric_limits<s32>::max)() : 1;
 
     is_rescaled = is_rescaled_;
     const auto& resolution = runtime.resolution;
@@ -3467,7 +3773,8 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
                                               : color_buffer->size.height);
         attachments.push_back(color_buffer->RenderTarget());
         renderpass_key.color_formats[index] = color_buffer->format;
-        num_layers = (std::min)(num_layers, color_buffer->range.extent.layers);
+        num_layers = is_s2 ? (std::min)(num_layers, color_buffer->range.extent.layers)
+                           : (std::max)(num_layers, color_buffer->range.extent.layers);
         images[num_images] = color_buffer->ImageHandle();
         image_ranges[num_images] = MakeSubresourceRange(color_buffer);
         rt_map[index] = num_images;
@@ -3482,7 +3789,8 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
                                               : depth_buffer->size.height);
         attachments.push_back(depth_buffer->RenderTarget());
         renderpass_key.depth_format = depth_buffer->format;
-        num_layers = (std::min)(num_layers, depth_buffer->range.extent.layers);
+        num_layers = is_s2 ? (std::min)(num_layers, depth_buffer->range.extent.layers)
+                           : (std::max)(num_layers, depth_buffer->range.extent.layers);
         images[num_images] = depth_buffer->ImageHandle();
         const VkImageSubresourceRange subresource_range = MakeSubresourceRange(depth_buffer);
         image_ranges[num_images] = subresource_range;
@@ -3510,6 +3818,10 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
     render_pass_cache = &runtime.render_pass_cache;
     render_area.width = (std::min)(render_area.width, width);
     render_area.height = (std::min)(render_area.height, height);
+    if (is_s2) {
+        render_area.width = (std::max)(render_area.width, 1U);
+        render_area.height = (std::max)(render_area.height, 1U);
+    }
 
     if (do_resolve_color) {
         for (size_t index = 0; index < NUM_RT; ++index) {

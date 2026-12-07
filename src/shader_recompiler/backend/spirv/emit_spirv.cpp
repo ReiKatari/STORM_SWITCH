@@ -673,8 +673,8 @@ void PatchPhiNodes(IR::Program& program, EmitContext& ctx) {
                 IR::Inst* phi = phi_instructions[phi_index];
                 Id value{ctx.Def(phi->Arg(phi_arg))};
                 if (!Sirit::ValidId(value)) {
-                    LOG_WARNING(Shader, "Phi operand {} has no definition, emitting OpUndef", phi_arg);
-                    value = ctx.OpUndef(TypeId(ctx, phi->Flags<IR::Type>()));
+                    LOG_WARNING(Shader, "Phi operand {} has no definition, emitting ConstantNull", phi_arg);
+                    value = ctx.ConstantNull(TypeId(ctx, phi->Flags<IR::Type>()));
                 }
                 return {value, parent};
             });

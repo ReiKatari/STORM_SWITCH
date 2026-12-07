@@ -29,18 +29,6 @@ struct TemporalPushConstants {
 
 using RcasPushConstants = std::array<u32, 4 * 4>;
 
-// Halton (2, 3) low-discrepancy 32-phase subpixel sequence
-constexpr std::array<std::pair<float, float>, 32> HALTON_32 = {{
-    {0.0f, -0.333333f}, {-0.5f, 0.333333f}, {0.5f, -0.777778f}, {-0.75f, -0.111111f},
-    {0.25f, 0.555556f}, {-0.25f, -0.555556f}, {0.75f, 0.111111f}, {-0.875f, 0.777778f},
-    {0.125f, -0.925926f}, {-0.375f, -0.259259f}, {0.625f, 0.407407f}, {-0.625f, -0.703704f},
-    {0.375f, -0.037037f}, {-0.125f, 0.629630f}, {0.875f, -0.481481f}, {-0.9375f, 0.185185f},
-    {0.0625f, 0.851852f}, {-0.4375f, -0.851852f}, {0.5625f, -0.185185f}, {-0.6875f, 0.481481f},
-    {0.3125f, -0.629630f}, {-0.1875f, 0.037037f}, {0.8125f, 0.703704f}, {-0.8125f, -0.407407f},
-    {0.1875f, 0.259259f}, {-0.3125f, 0.925926f}, {0.6875f, -0.975309f}, {-0.5625f, -0.308642f},
-    {0.4375f, 0.358025f}, {-0.0625f, -0.753086f}, {0.9375f, -0.086420f}, {-0.96875f, 0.580247f}
-}};
-
 } // anonymous namespace
 
 QualityConfig GetQualityConfig(Settings::Fsr2QualityMode mode) {
@@ -242,10 +230,9 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     VkRenderPass rcas_renderpass = *m_rcas_renderpass;
     VkExtent2D extent = m_extent;
 
-    // Quality preset & subpixel Halton jitter phase calculation
+    // Quality preset configuration (guest frames are unjittered without motion vectors,
+    // so synthetic Halton jitter and temporal blending are disabled to prevent blur/flicker)
     const auto fsr2_config = GetQualityConfig(Settings::values.fsr2_quality_mode.GetValue());
-    const u32 phase_count = std::clamp(fsr2_config.jitter_phase_count, 1u, static_cast<u32>(HALTON_32.size()));
-    const auto& jitter = HALTON_32[m_frame_index % phase_count];
     ++m_frame_index;
 
     const f32 inv_input_w = 1.0f / static_cast<f32>(input_image_extent.width);
@@ -260,16 +247,8 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     temporal_con.display_size = {static_cast<f32>(extent.width),
                                  static_cast<f32>(extent.height),
                                  inv_out_w, inv_out_h};
-    const bool is_supersampled =
-        input_image_extent.width >= extent.width && input_image_extent.height >= extent.height;
-    const f32 blend_alpha = m_enhanced_fsr31 ? 0.91f : 0.88f;
     const f32 variance_gamma = m_enhanced_fsr31 ? 1.05f : 1.25f;
-    temporal_con.jitter_params = {
-        is_supersampled ? 0.0f : (jitter.first * inv_input_w),
-        is_supersampled ? 0.0f : (jitter.second * inv_input_h),
-        (m_history_valid && !is_supersampled) ? blend_alpha : 0.0f,
-        variance_gamma,
-    };
+    temporal_con.jitter_params = {0.0f, 0.0f, 0.0f, variance_gamma};
 
     const f32 crop_w = crop_rect.right - crop_rect.left;
     const f32 crop_h = crop_rect.bottom - crop_rect.top;
@@ -296,6 +275,9 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
         CreateWriteDescriptorSet(image_infos, *m_linear_sampler, history_read_view, frame.temporal_sets[0], 1),
         CreateWriteDescriptorSet(image_infos, *m_linear_sampler, history_write_view, frame.rcas_sets[0], 0),
     };
+    for (auto& info : image_infos) {
+        info.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    }
     device.GetLogical().UpdateDescriptorSets(updates, {});
 
     VkDescriptorSet temporal_set = frame.temporal_sets[0];
@@ -309,15 +291,16 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
                               VK_IMAGE_LAYOUT_GENERAL);
 
         // 2. Ensure read history is in SHADER_READ_ONLY_OPTIMAL
+        // (m_temporal_renderpass leaves history images in SHADER_READ_ONLY_OPTIMAL)
         TransitionImageLayout(cmdbuf, history_read_image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                              history_valid ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+                              history_valid ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
                                             : VK_IMAGE_LAYOUT_UNDEFINED);
 
         // 3. Transition write history image to COLOR_ATTACHMENT_OPTIMAL
         TransitionImageLayout(cmdbuf, history_write_image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                               VK_IMAGE_LAYOUT_UNDEFINED);
 
-        // 4. Pass 1: Temporal Upscale + Motion/Luma Disocclusion Clamp
+        // 4. Pass 1: Spatial Catmull-Rom + Variance Clamp (finalLayout: SHADER_READ_ONLY_OPTIMAL)
         BeginRenderPass(cmdbuf, temporal_renderpass, history_framebuffer, extent);
         cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, temporal_pipeline);
         cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, temporal_pipeline_layout, 0,
@@ -330,15 +313,16 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
         TransitionImageLayout(cmdbuf, source_image, VK_IMAGE_LAYOUT_GENERAL,
                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
-        // 5. Transition newly accumulated history to SHADER_READ_ONLY_OPTIMAL for Pass 2 sampling
+        // 5. Synchronize newly written history (already in SHADER_READ_ONLY_OPTIMAL from
+        // m_temporal_renderpass finalLayout) for Pass 2 fragment sampling
         TransitionImageLayout(cmdbuf, history_write_image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                              VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
         // 6. Transition RCAS output image to COLOR_ATTACHMENT_OPTIMAL
         TransitionImageLayout(cmdbuf, rcas_output_image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                               VK_IMAGE_LAYOUT_UNDEFINED);
 
-        // 7. Pass 2: Contrast-Adaptive Sharpening (RCAS)
+        // 7. Pass 2: Contrast-Adaptive Sharpening (RCAS, finalLayout: SHADER_READ_ONLY_OPTIMAL)
         BeginRenderPass(cmdbuf, rcas_renderpass, rcas_framebuffer, extent);
         cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, rcas_pipeline);
         cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, rcas_pipeline_layout, 0,
@@ -347,9 +331,10 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
         cmdbuf.Draw(3, 1, 0, 0);
         cmdbuf.EndRenderPass();
 
-        // 8. Transition RCAS output to SHADER_READ_ONLY_OPTIMAL for optimal hardware presentation
-        TransitionImageLayout(cmdbuf, rcas_output_image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                              VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        // 8. Transition RCAS output from renderpass finalLayout (SHADER_READ_ONLY_OPTIMAL)
+        // to GENERAL for Layer::UpdateDescriptorSet presentation sampling
+        TransitionImageLayout(cmdbuf, rcas_output_image, VK_IMAGE_LAYOUT_GENERAL,
+                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     });
 
     // Advance history ping-pong state

@@ -47,8 +47,10 @@ void TranslatorVisitor::VOTE(u64 insn) {
     Vote(*this, insn);
 }
 
-void TranslatorVisitor::VOTE_vtg(u64 insn) {
-    Vote(*this, insn);
+void TranslatorVisitor::VOTE_vtg(u64) {
+    // VOTE.VTG (0x50E0) is a Maxwell VTG primitive-culling hint whose [0..7] bits are NOT a
+    // GPR destination; routing it through Vote() clobbers live vertex registers (e.g. gl_Position.x).
+    LOG_DEBUG(Shader, "(STUBBED) called");
 }
 
 } // namespace Shader::Maxwell

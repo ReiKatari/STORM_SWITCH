@@ -204,6 +204,35 @@ std::optional<PixelFormat> TryPixelFormatFromRenderTargetFormat(Tegra::RenderTar
     case Tegra::RenderTargetFormat::R8_UINT:
         return PixelFormat::R8_UINT;
     default:
+        break;
+    }
+    // Valid Switch 1 / Maxwell RT formats absent from the core enum
+    switch (static_cast<u32>(format)) {
+    case 0x40: // A16_UNORM
+        return PixelFormat::R16_UNORM;
+    case 0x41: // A16_FLOAT
+        return PixelFormat::R16_FLOAT;
+    case 0x42: // A32_FLOAT
+        return PixelFormat::R32_FLOAT;
+    case 0x43: // A8R8_UNORM
+        return PixelFormat::R8G8_UNORM;
+    case 0x44: // R16A16_UNORM
+        return PixelFormat::R16G16_UNORM;
+    case 0x45: // R16A16_FLOAT
+        return PixelFormat::R16G16_FLOAT;
+    case 0x46: // R32A32_FLOAT
+        return PixelFormat::R32G32_FLOAT;
+    case 0x47: // B8G8R8A8_UNORM
+        return PixelFormat::B8G8R8A8_UNORM;
+    case 0xF7: // A8_UNORM
+        return PixelFormat::R8_UNORM;
+    case 0xFB: // Z1R5G5B5_UNORM
+    case 0xFC: // O1R5G5B5_UNORM
+        return PixelFormat::A1R5G5B5_UNORM;
+    case 0xFD: // Z8R8G8B8_UNORM
+    case 0xFE: // O8R8G8B8_UNORM
+        return PixelFormat::B8G8R8A8_UNORM;
+    default:
         return std::nullopt;
     }
 }

@@ -780,18 +780,29 @@ void RasterizerVulkan::Clear(u32 layer_count) {
     default_scissor.extent.width = (std::numeric_limits<s32>::max)();
     default_scissor.extent.height = (std::numeric_limits<s32>::max)();
 
+    const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
+    const u32 effective_layer_count = is_switch2 ? layer_count : (std::max)(1u, layer_count);
+    const u32 fb_layers = (std::max)(1u, framebuffer->Layers());
     const auto clear_layers =
-        GetFramebufferClearLayers(regs.clear_surface.layer, layer_count, framebuffer->Layers());
-    if (clear_layers.count == 0) {
+        GetFramebufferClearLayers(regs.clear_surface.layer, effective_layer_count, fb_layers);
+    if (is_switch2 && clear_layers.count == 0) {
         return;
     }
+    const u32 requested_layer = regs.clear_surface.layer;
+    const u32 clear_base_layer =
+        clear_layers.count != 0 ? requested_layer
+                                : (requested_layer < fb_layers ? requested_layer : 0u);
+    const u32 clear_layer_count =
+        clear_layers.count != 0
+            ? clear_layers.count
+            : (std::min)(effective_layer_count, fb_layers - clear_base_layer);
     VkClearRect clear_rect{
         .rect = regs.clear_control.use_scissor
                     ? GetScissorState(regs, 0, up_scale, down_shift,
                                       UnscaledFramebufferHeight(framebuffer, framebuffer->IsRescaled()))
                     : default_scissor,
-        .baseArrayLayer = regs.clear_surface.layer,
-        .layerCount = clear_layers.count,
+        .baseArrayLayer = clear_base_layer,
+        .layerCount = clear_layer_count,
     };
     const auto clamp_rect_to_render_area = [render_area](VkRect2D& rect) -> bool {
         const auto clamp_axis = [](s32& offset, u32& extent, u32 limit) {
@@ -846,10 +857,12 @@ void RasterizerVulkan::Clear(u32 layer_count) {
     const bool ds_deferrable =
         !ds_used || ((!framebuffer->HasAspectDepthBit() || use_depth) &&
                      (!framebuffer->HasAspectStencilBit() || use_stencil) && !stencil_partial);
+    const bool layer_covers_clear =
+        is_switch2 ? clear_layers.covers_all_layers : (regs.clear_surface.layer == 0);
     const bool can_defer_clear = ENABLE_DEFERRED_CLEAR && !is_adreno_proprietary &&
                                  regs.render_enable.mode == Maxwell::RenderEnable::Mode::True &&
                                  !regs.clear_control.use_scissor &&
-                                 clear_layers.covers_all_layers &&
+                                 layer_covers_clear &&
                                  !scheduler.IsRenderPassActive() &&
                                  (!use_color || color_full_channels) && ds_deferrable;
     if (!can_defer_clear) {

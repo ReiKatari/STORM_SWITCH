@@ -129,9 +129,9 @@ public:
 
     void ResetNativeWaitBudget() noexcept {
 #ifdef __ANDROID__
-        native_wait_budget_us = 4000;
+        native_wait_budget_us = 12000;
 #else
-        native_wait_budget_us = 8000;
+        native_wait_budget_us = 25000;
 #endif
         native_wait_used_us = 0;
         has_presented_native_frame = true;
@@ -162,7 +162,8 @@ private:
                                       const vk::PipelineCache& pipeline_cache, u32 cache_version);
 
     vk::PipelineCache LoadVulkanPipelineCache(const std::filesystem::path& filename,
-                                              u32 expected_cache_version);
+                                              u32 expected_cache_version,
+                                              bool* loaded_from_disk = nullptr);
 
     void QueueVulkanPipelineCacheFlush();
 
@@ -195,6 +196,7 @@ private:
     Shader::HostTranslateInfo host_info;
 
     std::filesystem::path pipeline_cache_filename;
+    std::filesystem::path mesh_pipeline_cache_filename;
 
     std::filesystem::path vulkan_pipeline_cache_filename;
     mutable std::mutex vulkan_pipeline_cache_mutex;
@@ -212,7 +214,7 @@ private:
     DynamicFeatures dynamic_features;
     u32 last_res_up_scale{Settings::values.resolution_info.up_scale};
     u32 last_res_down_shift{Settings::values.resolution_info.down_shift};
-    mutable s64 native_wait_budget_us{8000};
+    mutable s64 native_wait_budget_us{25000};
     mutable s64 native_wait_used_us{0};
     bool has_presented_native_frame{false};
 };

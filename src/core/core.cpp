@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "game_settings.h"
+#include "core/hle/service/game_fix_database.h"
 #include "audio_core/audio_core.h"
 #include "common/fs/fs.h"
 #include "common/logging.h"
@@ -541,8 +542,10 @@ struct System::Impl {
             Settings::values.early_release_fences.SetValue(false);
             Settings::values.enable_frame_skipping.SetGlobal(false);
             Settings::values.enable_frame_skipping.SetValue(false);
-            Settings::values.drs_resolution_lock.SetGlobal(false);
-            Settings::values.drs_resolution_lock.SetValue(false);
+            if (s2_base_tid != 0x0400D4201C6EA000ULL) {
+                Settings::values.drs_resolution_lock.SetGlobal(false);
+                Settings::values.drs_resolution_lock.SetValue(false);
+            }
             Settings::values.sync_memory_operations.SetGlobal(false);
             Settings::values.sync_memory_operations.SetValue(false);
             Settings::values.use_fast_gpu_time.SetGlobal(false);
@@ -747,6 +750,13 @@ struct System::Impl {
         // Make the process created be the application
         kernel.MakeApplicationProcess(process->GetHandle());
 
+        // Apply base/known-vendor GameFix overrides BEFORE GPU / PipelineCache / DmaPusher initialization
+        Core::GameFixDatabase::ReapplyVendorOverrides(params.program_id);
+        if (switch2_program) {
+            Settings::values.sync_memory_operations.SetGlobal(false);
+            Settings::values.sync_memory_operations.SetValue(false);
+        }
+
         // Set up the rest of the system.
         SystemResultStatus init_result{SetupForApplicationProcess(system, emu_window)};
         if (init_result != SystemResultStatus::Success) {
@@ -754,6 +764,11 @@ struct System::Impl {
             ShutdownMainProcess();
             return init_result;
         }
+
+        // Apply full GPU-vendor overrides immediately once Renderer exists, before CPU/pipeline loading
+        program_id = params.program_id;
+        GameSettings::LoadOverrides(params.program_id, gpu_core->Renderer());
+
         // Waiting for GPU before initializing CPU
         cpu_manager.Initialize();
 
@@ -779,8 +794,6 @@ struct System::Impl {
         auto const metadata = pm.GetControlMetadata();
         std::string title_version = metadata.first != nullptr ? metadata.first->GetVersionString() : "";
 
-        program_id = params.program_id;
-        GameSettings::LoadOverrides(params.program_id, gpu_core->Renderer());
         if (auto room_member = Network::GetRoomMember().lock()) {
             Network::GameInfo game_info;
             game_info.name = name;
