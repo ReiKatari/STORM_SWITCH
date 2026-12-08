@@ -164,14 +164,6 @@ public:
         });
     }
 
-    /// Call 'func' for each Preflushable range without clearing the bits
-    template <typename Func>
-    void ForEachPreflushableRange(VAddr query_cpu_range, u64 query_size, Func&& func) {
-        IteratePages<false>(query_cpu_range, query_size, [&func](Manager* manager, u64 offset, size_t size) {
-            manager->ForEachModifiedRange(Type::Preflushable, false, manager->cpu_addr + offset, size, func);
-        });
-    }
-
 private:
     template <bool create_region_on_fail, typename Func>
     bool IteratePages(VAddr cpu_address, size_t size, Func&& func) {

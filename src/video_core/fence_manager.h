@@ -19,7 +19,6 @@
 #include "common/settings.h"
 #include "common/thread.h"
 #include "video_core/delayed_destruction_ring.h"
-#include "video_core/fire_emblem_upscale.h"
 #include "video_core/gpu.h"
 #include "video_core/host1x/host1x.h"
 #include "video_core/host1x/syncpoint_manager.h"
@@ -74,19 +73,9 @@ public:
     }
 
     void SignalFence(std::function<void()>&& func) {
-        SignalFenceImpl(std::move(func), false);
-    }
-
-private:
-    /// force_delay keeps Fire Emblem: Fortune's Weave forced waits synchronized until prior GPU
-    /// work retires, while other titles preserve their standard fence delay policy.
-    void SignalFenceImpl(std::function<void()>&& func, bool force_delay) {
         VideoCommon::Nx2Profile::Scope fence_scope{VideoCommon::Nx2Profile::Zone::Fence};
-        const bool is_query_fence = VideoCore::g_signaling_query_report_fence;
-        const bool must_sync = force_delay || is_query_fence;
-        const bool delay_fence = Settings::IsGPUFenceBehaviorStrict() || must_sync;
-        const bool early_release = !must_sync && Settings::values.early_release_fences.GetValue() &&
-                                   !Settings::IsGPULevelHigh() && !Settings::IsGPULevelExtreme();
+        const bool delay_fence = Settings::IsGPUFenceBehaviorStrict();
+        const bool early_release = Settings::values.early_release_fences.GetValue() && !Settings::IsGPULevelHigh() && !Settings::IsGPULevelExtreme();
         bool should_flush = false;
         {
             std::scoped_lock lock{buffer_cache.mutex, texture_cache.mutex};
@@ -100,7 +89,7 @@ private:
             TryReleasePendingFences<false>();
         }
         query_cache.CommitAsyncFlushes();
-        TFence new_fence = CreateFence(!should_flush && !must_sync);
+        TFence new_fence = CreateFence(!should_flush);
         if constexpr (can_async_check) {
             guard.lock();
         }
@@ -113,7 +102,7 @@ private:
             func();
         }
         fences.push(std::move(new_fence));
-        if (should_flush || must_sync) {
+        if (should_flush) {
             rasterizer.FlushCommands();
         }
         if constexpr (can_async_check) {
@@ -122,8 +111,6 @@ private:
         }
         rasterizer.InvalidateGPUCache();
     }
-
-public:
 
     void SignalSyncPoint(u32 value) {
         syncpoint_manager.IncrementGuest(value);
@@ -146,14 +133,8 @@ public:
                 wait_finished.store(true, std::memory_order_relaxed);
                 wait_cv.notify_all();
             });
-            const bool force_delay =
-                VideoCommon::FireEmblemUpscale::IsFireEmblemProgram(Settings::GetCurrentProgramID());
-            if (force_delay) {
-                SignalFenceImpl(std::move(func), true);
-            } else {
-                SyncOperation(std::move(func));
-                SignalReference();
-            }
+            SyncOperation(std::move(func));
+            SignalReference();
             std::unique_lock lk(wait_mutex);
             wait_cv.wait(
                 lk, [&wait_finished] { return wait_finished.load(std::memory_order_relaxed); });

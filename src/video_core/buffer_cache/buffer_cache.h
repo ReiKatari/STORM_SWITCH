@@ -7,6 +7,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdlib>
 #include <boost/container/small_vector.hpp>
 #include <memory>
 #include <numeric>
@@ -248,22 +249,14 @@ std::optional<VideoCore::RasterizerDownloadArea> BufferCache<P>::GetFlushArea(DA
     DAddr device_addr_end_aligned = Common::AlignUp(device_addr + size, Core::DEVICE_PAGESIZE);
     area->start_address = device_addr_start_aligned;
     area->end_address = device_addr_end_aligned;
-    const u64 aligned_size = device_addr_end_aligned - device_addr_start_aligned;
-    if (memory_tracker.IsRegionPreflushable(device_addr, size) &&
-        !HasGpuWritesNotDownloadedAtFence(device_addr_start_aligned, aligned_size)) {
+    if (memory_tracker.IsRegionPreflushable(device_addr, size)) {
         area->preemtive = true;
-        read_trapped_ranges.Subtract(device_addr_start_aligned, aligned_size);
         return area;
     };
-    area->preemtive = !IsRegionGpuModified(device_addr_start_aligned, aligned_size);
-    const bool preflush = !VideoCore::Nx2IsActive();
-    if (!area->preemtive && preflush) {
-        memory_tracker.MarkRegionAsPreflushable(device_addr_start_aligned, aligned_size);
-    } else {
-        // The core keeps this area or consumed this trap: forget it so the next GPU
-        // write arms these pages again instead of skipping via deduplication.
-        read_trapped_ranges.Subtract(device_addr_start_aligned, aligned_size);
-    }
+    area->preemtive = !IsRegionGpuModified(device_addr_start_aligned,
+                                           device_addr_end_aligned - device_addr_start_aligned);
+    memory_tracker.MarkRegionAsPreflushable(device_addr_start_aligned,
+                                            device_addr_end_aligned - device_addr_start_aligned);
     return area;
 }
 
@@ -367,10 +360,9 @@ bool BufferCache<P>::DMACopy(GPUVAddr src_address, GPUVAddr dest_address, u64 am
         const DAddr diff = base_address - *cpu_src_address;
         const DAddr new_base_address = *cpu_dest_address + diff;
         tmp_intervals.push_back({new_base_address, size});
-        if (VideoCore::Nx2IsActive()) {
-            Tegra::Nx2MarkGpuWritten(new_base_address, size);
+        if (AsyncBufferDownloads()) {
+            uncommitted_gpu_modified_ranges.Add(new_base_address, size);
         }
-        QueueFenceDownloads(new_base_address, size);
     };
     gpu_modified_ranges.ForEachInRange(*cpu_src_address, amount, mirror);
     // This subtraction in this order is important for overlapping copies.
@@ -379,6 +371,7 @@ bool BufferCache<P>::DMACopy(GPUVAddr src_address, GPUVAddr dest_address, u64 am
     for (const auto& pair : tmp_intervals) {
         gpu_modified_ranges.Add(pair.first, pair.second);
         if (VideoCore::Nx2IsActive()) {
+            Tegra::Nx2MarkGpuWritten(pair.first, pair.second);
             Nx2NoteListWrite(buffer_b, pair.first, pair.second);
         }
     }
@@ -662,10 +655,9 @@ bool BufferCache<P>::BindGraphicsStorageBuffer(size_t stage, size_t ssbo_index, 
         return true;
     }
 
-    const auto& cbuf = maxwell3d->state.shader_stages[stage].const_buffers[cbuf_index];
-    GPUVAddr ssbo_addr = cbuf.address + cbuf_offset;
-    const bool indirect = indirect_offset != ~0U;
-    if (indirect) {
+    const auto& cbufs = maxwell3d->state.shader_stages[stage];
+    GPUVAddr ssbo_addr = cbufs.const_buffers[cbuf_index].address + cbuf_offset;
+    if (indirect_offset != ~0U) {
         const GPUVAddr holder = gpu_memory->Read<u64>(ssbo_addr);
         if (holder == 0) {
             channel_state->storage_buffers[stage][ssbo_index] = NULL_BINDING;
@@ -673,19 +665,9 @@ bool BufferCache<P>::BindGraphicsStorageBuffer(size_t stage, size_t ssbo_index, 
         }
         ssbo_addr = holder + indirect_offset;
     }
-    const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
-    constexpr u32 nvn_stage_base = 0x110U;
-    constexpr u32 nvn_stage_stride = 0x100U;
-    constexpr u32 nvn_slot_size = 16U;
-    constexpr u32 nvn_slots = 16U;
-    const u32 stage_begin = nvn_stage_base + static_cast<u32>(stage) * nvn_stage_stride;
-    const u32 stage_end = stage_begin + nvn_slots * nvn_slot_size;
-    const bool sized = native && !indirect && !is_written && cbuf_index == 0 &&
-                       cbuf_offset >= stage_begin && cbuf_offset < stage_end &&
-                       ((cbuf_offset - stage_begin) % nvn_slot_size) == 0 &&
-                       u64{cbuf_offset} + nvn_slot_size <= cbuf.size;
     channel_state->storage_buffers[stage][ssbo_index] = StorageBufferBinding(
-        ssbo_addr, cbuf_index, is_written, native || indirect, false, sized);
+        ssbo_addr, cbuf_index, is_written,
+        maxwell3d->GetNativeMacroEngine().native_turing || indirect_offset != ~0U);
     return (channel_state->storage_buffers[stage][ssbo_index].buffer_id != NULL_BUFFER_ID);
 }
 
@@ -770,7 +752,7 @@ void BufferCache<P>::BindComputeStorageBuffer(size_t ssbo_index, u32 cbuf_index,
     }
     channel_state->compute_storage_buffers[ssbo_index] = StorageBufferBinding(
         ssbo_addr, cbuf_index, is_written,
-        kepler_compute->IsNativeMode() || indirect_offset != ~0U, true, false);
+        kepler_compute->IsNativeMode() || indirect_offset != ~0U);
 }
 
 template <class P>
@@ -1270,18 +1252,6 @@ void BufferCache<P>::BindHostGraphicsUniformBuffer(size_t stage, u32 index, u32 
             }
         }
     }
-    if constexpr (requires { runtime.BindAlignedUniformCopy(buffer, offset, size); }) {
-        if (needs_alignment_stream &&
-            (memory_tracker.IsRegionGpuModified(device_addr, size) ||
-             IsRegionGpuModified(device_addr, size))) {
-            SynchronizeBuffer(buffer, device_addr, size);
-            buffer.MarkUsage(offset, size);
-            runtime.BindAlignedUniformCopy(buffer, offset, size);
-            channel_state->fast_bound_uniform_buffers[stage] |= 1u << binding_index;
-            channel_state->uniform_buffer_binding_sizes[stage][binding_index] = size;
-            return;
-        }
-    }
     const bool use_fast_buffer = has_deferred_inline || needs_alignment_stream ||
         (has_host_buffer && size <= channel_state->uniform_buffer_skip_cache_size &&
          !memory_tracker.IsRegionGpuModified(device_addr, size));
@@ -1508,17 +1478,6 @@ void BufferCache<P>::BindHostComputeUniformBuffers() {
         }();
         if constexpr (!IS_OPENGL) {
             if (needs_alignment_stream) {
-                if constexpr (requires {
-                                  runtime.BindAlignedUniformCopy(buffer, offset, size);
-                              }) {
-                    if (memory_tracker.IsRegionGpuModified(binding.device_addr, size) ||
-                        IsRegionGpuModified(binding.device_addr, size)) {
-                        SynchronizeBuffer(buffer, binding.device_addr, size);
-                        buffer.MarkUsage(offset, size);
-                        runtime.BindAlignedUniformCopy(buffer, offset, size);
-                        return;
-                    }
-                }
                 const std::span<u8> span =
                     runtime.BindMappedUniformBuffer(0, binding_index, size);
                 device_memory.ReadBlockUnsafe(binding.device_addr, span.data(), size);
@@ -1877,11 +1836,13 @@ void BufferCache<P>::MarkWrittenBuffer(BufferId buffer_id, DAddr device_addr, u3
     }
     memory_tracker.MarkRegionAsGpuModified(device_addr, size);
     gpu_modified_ranges.Add(device_addr, size);
+    if (AsyncBufferDownloads()) {
+        uncommitted_gpu_modified_ranges.Add(device_addr, size);
+    }
     if (VideoCore::Nx2IsActive()) {
         Tegra::Nx2MarkGpuWritten(device_addr, size);
         Nx2NoteListWrite(buffer_id, device_addr, size);
     }
-    QueueFenceDownloads(device_addr, size);
 }
 
 template <class P>
@@ -2479,8 +2440,6 @@ void BufferCache<P>::DeleteBuffer(BufferId buffer_id, bool do_not_mark) {
     }
 
     ++buffer_deletions;
-    read_trapped_ranges.Subtract(slot_buffers[buffer_id].CpuAddr(),
-                                 slot_buffers[buffer_id].SizeBytes());
     Unregister(buffer_id);
 
 #ifdef YUZU_LEGACY
@@ -2514,8 +2473,7 @@ void BufferCache<P>::DeleteBuffer(BufferId buffer_id, bool do_not_mark) {
 
 template <class P>
 Binding BufferCache<P>::StorageBufferBinding(GPUVAddr ssbo_addr, u32 cbuf_index,
-                                             bool is_written, bool native_pointer,
-                                             bool compute, bool sized) const {
+                                             bool is_written, bool native_pointer) const {
     const GPUVAddr gpu_addr = gpu_memory->Read<u64>(ssbo_addr);
 
     if (gpu_addr == 0) {
@@ -2525,24 +2483,20 @@ Binding BufferCache<P>::StorageBufferBinding(GPUVAddr ssbo_addr, u32 cbuf_index,
     u32 size = [&]() {
         const u32 memory_layout_size =
             static_cast<u32>(gpu_memory->GetMemoryLayoutSize(gpu_addr));
-        const u32 bare = (std::min)(memory_layout_size, static_cast<u32>(8_MiB));
-        const bool reads_size_word = !native_pointer || compute || sized;
-        const u64 next_qword = reads_size_word ? gpu_memory->Read<u64>(ssbo_addr + 8) : 0;
+        // A native (Switch 2) compute program's pointer is bare: the word after it is another
+        // parameter (a dimension, stride or texture handle), not an NVN buffer size.
+        if (native_pointer) {
+            return (std::min)(memory_layout_size, static_cast<u32>(8_MiB));
+        }
+        const u64 next_qword = gpu_memory->Read<u64>(ssbo_addr + 8);
         const u32 packed_size = static_cast<u32>(next_qword);
-        const bool next_qword_is_size = reads_size_word &&
-                                        static_cast<u32>(next_qword >> 32) == 0 &&
+        const bool next_qword_is_size = static_cast<u32>(next_qword >> 32) == 0 &&
                                         packed_size != 0 &&
                                         packed_size <= memory_layout_size;
-        if (native_pointer) {
-            if ((compute || sized) && next_qword_is_size && packed_size > bare) {
-                return packed_size;
-            }
-            return bare;
-        }
         if (next_qword_is_size) {
             return packed_size;
         }
-        return bare;
+        return (std::min)(memory_layout_size, static_cast<u32>(8_MiB));
     }();
     if (native_pointer && size != 0 && !gpu_memory->IsFullyMappedRange(gpu_addr, size)) {
         // Stop where the mapping does.
@@ -2554,9 +2508,6 @@ Binding BufferCache<P>::StorageBufferBinding(GPUVAddr ssbo_addr, u32 cbuf_index,
             mapped_prefix += static_cast<u32>(length);
         }
         size = mapped_prefix;
-    }
-    if (native_pointer && !is_written && size != 0) {
-        size = static_cast<u32>(gpu_memory->MaxContinuousRange(gpu_addr, size));
     }
 
     // Alignment only applies to the offset of the buffer

@@ -381,9 +381,9 @@ class TestRegressions1881(unittest.TestCase):
         se_cpp = read_src("src/video_core/shader_environment.cpp")
 
         self.assertIn("constexpr u32 CACHE_VERSION = 40;", pc_cpp)
-        self.assertIn("CURRENT_NX2_CACHE_VER = 9", pc_cpp)
+        self.assertIn("CURRENT_NX2_CACHE_VER = 10", pc_cpp)
         self.assertIn("has_warm_driver_cache", pc_cpp)
-        self.assertIn("const size_t CRITICAL_BATCH_SIZE = is_switch2_title ? 128ULL : 512ULL;", pc_cpp)
+        self.assertIn("const size_t CRITICAL_BATCH_SIZE = has_warm_driver_cache", pc_cpp)
         self.assertIn("VULKAN_CACHE_FLUSH_PIPELINES = 200", pc_cpp)
         self.assertIn("VULKAN_CACHE_FLUSH_MIN_SECONDS = 120", pc_cpp)
         self.assertIn("vulkan_mesh.bin", pc_cpp)
@@ -513,49 +513,40 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIsNotNone(m_veh)
         self.assertNotIn("placeholder_mutex", m_veh.group(0))
 
-    def test_11_switch2_1882_fe_buffer_downloads_atoms_cas_and_cache(self):
-        rtt = read_src("src/video_core/buffer_cache/read_trap_tracker.h")
-        self.assertIn("class ReadTrapTracker", rtt)
+    def test_11_switch2_1883_regression_guards_atoms_cas_and_cache(self):
+        self.assertFalse((REPO / "src/video_core/buffer_cache/read_trap_tracker.h").exists())
 
         mem_cpp = read_src("src/core/memory.cpp")
-        for sym in (
-            "RasterizerArmReadTraps",
-            "read_trap_generation",
-            "DisarmReadTraps",
-            "ProtectArmedPages",
-            "ReadTrapArmed",
-        ):
-            self.assertIn(sym, mem_cpp)
+        self.assertNotIn("RasterizerArmReadTraps", mem_cpp)
+        self.assertNotIn("DisarmReadTraps", mem_cpp)
 
         dmm_inc = read_src("src/core/device_memory_manager.inc")
-        self.assertIn("DeviceMemoryManager<Traits>::ArmReadTraps", dmm_inc)
-        gpu_dmm = read_src("src/video_core/host1x/gpu_device_memory_manager.cpp")
-        self.assertIn("MarkRegionReadTrap", gpu_dmm)
+        self.assertNotIn("ArmReadTraps", dmm_inc)
 
         bcb = read_src("src/video_core/buffer_cache/buffer_cache_base.h")
         self.assertNotIn("0x04007EF01F8AE000ULL", bcb)
         self.assertNotIn("EDEN_NX2_BISECT", bcb)
         self.assertNotIn("Nx2BisectMode", bcb)
-        self.assertIn("FlushesOnCpuRead()", bcb)
-        self.assertIn("DownloadsAtFence(", bcb)
-        self.assertIn("HasGpuWritesNotDownloadedAtFence(", bcb)
-        self.assertIn("ArmReadTraps(", bcb)
-        self.assertIn("ForgetReadTraps(", bcb)
-        self.assertIn("void QueueFenceDownloads(", bcb)
+        self.assertNotIn("read_trap_tracker.h", bcb)
+        self.assertNotIn("ArmReadTraps(", bcb)
+        self.assertNotIn("QueueFenceDownloads(", bcb)
 
         mtb = read_src("src/video_core/buffer_cache/memory_tracker_base.h")
-        self.assertIn("ForEachPreflushableRange", mtb)
+        self.assertNotIn("ForEachPreflushableRange", mtb)
 
         bch = read_src("src/video_core/buffer_cache/buffer_cache.h")
         self.assertNotIn("EDEN_NX2_BISECT", bch)
         self.assertNotIn("Nx2BisectMode", bch)
-        self.assertEqual(bch.count("QueueFenceDownloads("), 2)
+        self.assertNotIn("QueueFenceDownloads(", bch)
+        m_sbb = re.search(r"StorageBufferBinding\(GPUVAddr[\s\S]{0,4500}?\n\}", bch)
+        self.assertIsNotNone(m_sbb)
+        self.assertNotIn("MaxContinuousRange", m_sbb.group(0))
+        self.assertNotIn("BindAlignedUniformCopy", bch)
+        self.assertNotIn("read_trapped_ranges", bch)
         self.assertGreaterEqual(bch.count("async_buffers_death_ring.clear()"), 2)
-        self.assertIn("HasGpuWritesNotDownloadedAtFence(", bch)
-        self.assertIn("!VideoCore::Nx2IsActive()", bch)
-        self.assertIn("read_trapped_ranges.Subtract", bch)
         self.assertNotIn("keep_page_gpu_data", bch)
         self.assertIn("IsRegionGpuModified(page_begin, page_end - page_begin)", bch)
+        self.assertGreaterEqual(bch.count("!Settings::IsCurrentProgramSwitch2()"), 2)
         wm_m = re.search(
             r"void BufferCache<P>::WriteMemory\(DAddr device_addr, u64 size\)\s*\{[\s\S]*?\n\}",
             bch,
@@ -563,11 +554,6 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIsNotNone(wm_m)
         self.assertNotIn("__ANDROID__", wm_m.group(0))
         self.assertIn("IsRegionGpuModified(page_begin, page_end - page_begin)", wm_m.group(0))
-        self.assertGreaterEqual(bch.count("runtime.BindAlignedUniformCopy("), 2)
-        self.assertIn("if ((compute || sized) && next_qword_is_size", bch)
-
-        fm_h = read_src("src/video_core/fence_manager.h")
-        self.assertNotIn("EDEN_NX2_BISECT", fm_h)
 
         gdmm = read_src("src/core/gpu_dirty_memory_manager.h")
         self.assertIn("CollectSingle", gdmm)
@@ -580,11 +566,11 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIn("system.GPU().InvalidateGPUCache();", dp_m.group(0))
 
         vbh = read_src("src/video_core/renderer_vulkan/vk_buffer_cache.h")
-        self.assertIn("void BindAlignedUniformCopy(", vbh)
+        self.assertNotIn("BindAlignedUniformCopy", vbh)
 
         pul = read_src("src/video_core/engines/puller.cpp")
-        self.assertIn("ReleaseFences(true)", pul)
-        self.assertNotIn("ReleaseFences(false)", pul)
+        self.assertIn("ReleaseFences(false)", pul)
+        self.assertNotIn("ReleaseFences(true)", pul)
 
         gfp = read_src("src/core/hle/service/game_fix_profiles.cpp")
         m_fe_prof = re.search(r"0x04007EF01F8AE000ULL[\s\S]{0,3500}\{0x04007EF01F8AE800ULL\}", gfp)
@@ -604,23 +590,21 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIn("ReleaseLevel(download_cache, i, true, i < reclaim_start_level)", sbp)
 
         vr = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
-        m_gfa = re.search(r"GetFlushArea\(DAddr[\s\S]{0,900}", vr)
+        m_gfa = re.search(r"GetFlushArea\(DAddr[\s\S]{0,500}", vr)
         self.assertIsNotNone(m_gfa)
-        self.assertIn("ForgetReadTraps", m_gfa.group(0))
-        self.assertIn("buffer_cache.FlushesOnCpuRead()", m_gfa.group(0))
-        self.assertIn("buffer_cache.GetFlushArea(", m_gfa.group(0))
+        self.assertNotIn("buffer_cache.GetFlushArea", m_gfa.group(0))
+        self.assertNotIn("ForgetReadTraps", m_gfa.group(0))
         m_tci = re.search(r"TryCacheInvalidation\(DAddr[\s\S]{0,600}", vr)
         self.assertIsNotNone(m_tci)
         self.assertIn("buffer_cache.IsRegionGpuModified(page_begin, page_end - page_begin)", m_tci.group(0))
         self.assertNotIn("buffer_cache.WriteMemory(addr, size, false)", vr)
 
         qc = read_src("src/video_core/query_cache/query_cache.h")
-        self.assertIn("g_signaling_query_report_fence", qc)
+        self.assertNotIn("g_signaling_query_report_fence", qc)
 
         fm = read_src("src/video_core/fence_manager.h")
-        self.assertIn("SignalFenceImpl", fm)
-        self.assertIn("g_signaling_query_report_fence", fm)
-        self.assertIn("FireEmblemUpscale::IsFireEmblemProgram", fm)
+        self.assertNotIn("EDEN_NX2_BISECT", fm)
+        self.assertNotIn("g_signaling_query_report_fence", fm)
 
         atoms = read_src("src/shader_recompiler/frontend/maxwell/translate/impl/atomic_operations_shared_memory.cpp")
         self.assertIn("TranslatorVisitor::ATOMS_cas", atoms)
@@ -630,6 +614,7 @@ class TestRegressions1881(unittest.TestCase):
         pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
         self.assertIn("state->total > 0", pc)
         self.assertIn("last_flush_ns.store(0", pc)
+        self.assertIn("const size_t CRITICAL_BATCH_SIZE = has_warm_driver_cache", pc)
         m_ser = re.search(r"bool\s+PipelineCache::SerializeVulkanPipelineCache\([\s\S]{0,1200}", pc)
         self.assertIsNotNone(m_ser)
         self.assertIn("sizeof(VkPipelineCacheHeaderVersionOne) + 16", m_ser.group(0))
@@ -713,6 +698,56 @@ class TestLocalizationAndDashes(unittest.TestCase):
             "Joy-Con 2 Pair (emulated)",
         ):
             self.assertIn(f'{{"{key}",', dict_txt)
+
+
+class TestSwitch2DkbPermanentFixes(unittest.TestCase):
+    def test_01_ampere_ltm_all_maxwell_opcodes_exist_in_maxwell_inc(self):
+        inc = read_src("src/shader_recompiler/frontend/maxwell/maxwell.inc")
+        ltm = read_src("src/shader_recompiler/frontend/ampere/lower_to_maxwell.h")
+        patterns = []
+        for m in re.finditer(r'INST\((\w+),\s*"[^"]*",\s*"([01\-\s]+)"\)', inc):
+            pat = m.group(2).replace(" ", "")
+            mask = 0
+            val = 0
+            for ch in pat:
+                mask <<= 1
+                val <<= 1
+                if ch in "01":
+                    mask |= 1
+                    val |= int(ch)
+            patterns.append((mask, val))
+        self.assertGreater(len(patterns), 100)
+        unmatched = []
+        for c in sorted(set(re.findall(r"0x([0-9a-fA-F]{16})ULL", ltm))):
+            top16 = int(c[:4], 16)
+            if not any((top16 & mask) == val for mask, val in patterns):
+                unmatched.append(f"0x{c}ULL")
+        self.assertEqual(unmatched, [], f"Unimplemented Maxwell opcodes in lower_to_maxwell.h: {unmatched}")
+
+    def test_02_nx2_vdec_eos_release_now_default_off(self):
+        nx2 = read_src("src/core/hle/service/nx2_gsv.h")
+        m = re.search(r"EDEN_NX2_VDEC_EOS_RELEASE_NOW[\s\S]{0,220}?\}\(\);", nx2)
+        self.assertIsNotNone(m)
+        self.assertIn("value != nullptr && value[0] == '1'", m.group(0))
+        self.assertNotIn("value == nullptr", m.group(0))
+
+    def test_03_nx2_dkb_native_gs_default_off_and_abi_v10(self):
+        for rel in ("src/video_core/shader_cache.cpp", "src/video_core/shader_environment.cpp"):
+            txt = read_src(rel)
+            self.assertIn("0x040074A01BF12000ULL", txt, rel)
+            self.assertIn("0x040074A018F32000ULL", txt, rel)
+            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", txt, rel)
+        se = read_src("src/video_core/shader_environment.cpp")
+        self.assertIn(".tensor = false,", se)
+        pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        m_abi = re.search(r"constexpr\s+u32\s+CURRENT_NX2_CACHE_VER\s*=\s*(\d+);", pc)
+        self.assertIsNotNone(m_abi)
+        self.assertGreaterEqual(int(m_abi.group(1)), 10)
+        for p in SRC.rglob("*"):
+            if p.is_file() and p.suffix in (".h", ".cpp"):
+                t = p.read_text(encoding="utf-8", errors="replace")
+                self.assertNotIn("STORM_DKB_", t, f"Leftover STORM_DKB_ in {p.relative_to(REPO)}")
+                self.assertNotIn("lower_to_maxwell_1860", t, f"Leftover lower_to_maxwell_1860 in {p.relative_to(REPO)}")
 
 
 if __name__ == "__main__":

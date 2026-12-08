@@ -452,7 +452,7 @@ void GenericEnvironment::InitializeNativeCode(
     auto lowered = Shader::Ampere::LowerToMaxwell(
         native, Shader::Ampere::LowerToMaxwellOptions{
                     .geometry = geometry_stage,
-                    .tensor = true,
+                    .tensor = false,
                     .reject_tensor = reject_tensor,
                     .verified_traps = verified_traps,
                     .tessellation = static_cast<Shader::Ampere::TessellationStage>(tessellation_stage),
@@ -603,10 +603,12 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
                          (program == Maxwell::ShaderType::VertexB ||
                           program == Maxwell::ShaderType::Tessellation)};
     if (native) {
-        static const bool enable_native_gs = [] {
-            const char* v = std::getenv("EDEN_NX2_ENABLE_GS");
-            return v == nullptr || v[0] != '0';
-        }();
+        static const char* const env_native_gs = std::getenv("EDEN_NX2_ENABLE_GS");
+        const u64 base_tid = Settings::GetCurrentProgramID() & ~0xFFFULL;
+        const bool is_dkb =
+            (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL);
+        const bool enable_native_gs =
+            env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb;
         const bool allowed_native_stage =
             program == Maxwell::ShaderType::VertexB ||
             program == Maxwell::ShaderType::TessellationInit ||

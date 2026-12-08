@@ -919,7 +919,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         tag.write(reinterpret_cast<const char*>(&current_bloom_flag), sizeof(current_bloom_flag));
     }
     if ((title_id >> 52) == 0x040ULL) {
-        constexpr u32 CURRENT_NX2_CACHE_VER = 9;
+        constexpr u32 CURRENT_NX2_CACHE_VER = 10;
         const auto nx2_ver_file = base_dir / "nx2_cache.ver";
         u32 saved_nx2_ver{};
         if (std::ifstream nf{nx2_ver_file, std::ios::binary}) {
@@ -972,7 +972,9 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     Common::ThreadWorker preload_workers(preload_threads, "VkPipelinePreload", {},
                                          Common::ThreadPlacement::Default);
     const bool is_switch2_title = (title_id >> 52) == 0x040ULL;
-    const size_t CRITICAL_BATCH_SIZE = is_switch2_title ? 128ULL : 512ULL;
+    const size_t CRITICAL_BATCH_SIZE = has_warm_driver_cache
+        ? (std::numeric_limits<size_t>::max)()
+        : (is_switch2_title ? 1024ULL : 2048ULL);
     // Switch 2 always enables two-phase background shader warmup (prefetch on workers after the
     // critical batch) without ever skipping draw calls at render time (BuiltPipeline waits cleanly).
     const bool async_shaders =

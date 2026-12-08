@@ -1262,24 +1262,9 @@ bool RasterizerVulkan::MustFlushRegion(DAddr addr, u64 size, VideoCommon::CacheT
 }
 
 VideoCore::RasterizerDownloadArea RasterizerVulkan::GetFlushArea(DAddr addr, u64 size) {
-    std::optional<VideoCore::RasterizerDownloadArea> texture_area;
     {
         std::scoped_lock lock{texture_cache.mutex};
-        texture_area = texture_cache.GetFlushArea(addr, size);
-    }
-    if (texture_area) {
-        if (buffer_cache.FlushesOnCpuRead()) {
-            std::scoped_lock lock{buffer_cache.mutex};
-            buffer_cache.ForgetReadTraps(
-                texture_area->start_address,
-                texture_area->end_address - texture_area->start_address);
-        }
-        return *texture_area;
-    }
-    if (buffer_cache.FlushesOnCpuRead() &&
-        (!VideoCore::Nx2IsActive() || Tegra::Nx2MayBeGpuWritten(addr, size))) {
-        std::scoped_lock lock{buffer_cache.mutex};
-        auto area = buffer_cache.GetFlushArea(addr, size);
+        auto area = texture_cache.GetFlushArea(addr, size);
         if (area) {
             return *area;
         }

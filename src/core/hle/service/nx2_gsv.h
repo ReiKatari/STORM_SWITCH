@@ -2365,9 +2365,12 @@ private:
             if (release_fence) {
                 m_release_fences[image] = *release_fence;
             }
+            // Default off: resetting m_sync_base/m_handed on ReleaseBuffer after EOS breaks
+            // looping video players across TIPC 8 Flush (e.g. DKB tutorial VP9 clips), while
+            // Stop(207) and Finalize(115) already call CompleteHandedFences().
             static const bool release_now = [] {
                 const char* value = std::getenv("EDEN_NX2_VDEC_EOS_RELEASE_NOW");
-                return value == nullptr || value[0] != '0';
+                return value != nullptr && value[0] == '1';
             }();
             if (release_now && release_fence && m_stream_ended && m_inputs.empty() &&
                 m_decoded.empty()) {

@@ -1898,15 +1898,8 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 dest % 2 || dest + 2 > limit || a % a_count || a + a_count > limit ||
                 b % b_count || b + b_count > limit || (c != 255 && (c % 2 || c + 2 > limit)))
                 return fail(index, "native half matrix multiply mode");
-            if (compact_matrix) {
-                // A software collective, not an NV cooperative-matrix operation. The backend
-                // shares a bounded loop helper instead of duplicating hundreds of instructions
-                // at every HMMA site. Bit 48 tags software; bit 49 selects K=8 rather than K=16.
-                emit(0x5d30000000000000ULL | predicate | dest | (u64{a} << 8) |
-                     (u64{b} << 20) | (u64{c} << 39) | (u64{1} << 48) |
-                     (u64{depth == 8} << 49));
-                break;
-            }
+            // Compact 0x5d30 matrix pseudo-op is not implemented in maxwell.inc; always use full software warp expansion below.
+            (void)compact_matrix;
             // Four accumulators and five temporaries, all in R246..R254. In particular, R240..245
             // can hold live GPRs or emulated uniform registers and must not be borrowed.
             const auto shuffle = [&](u32 target, u32 source, u32 lane) {

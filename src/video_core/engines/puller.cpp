@@ -178,8 +178,21 @@ void Puller::ProcessSemaphoreTriggerMethod(DmaPusher& dma_pusher) {
                     return false;
                 };
                 if (!ready()) {
+                    // Non-blocking fence poll only: never stall the entire host GPU queue here,
+                    // since the releasing command often lives on another channel waiting for this
+                    // channel to suspend via Nx2SemaphoreWaiters.
+                    dma_pusher.rasterizer->ReleaseFences(false);
+                    word = ReadNativeSemaphoreWord(dma_pusher, regs.semaphore_address.SemaphoreAddress());
+                    static u32 native_wait_traces{};
+                    static const bool native_draw_diag = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
+                    if (native_draw_diag && ready() && native_wait_traces++ < 8) [[unlikely]] {
+                        LOG_WARNING(HW_GPU, "Native semaphore completed after pending GPU fences: address={:#x}, current={}, required={}",
+                                    regs.semaphore_address.SemaphoreAddress(), word, regs.semaphore_sequence);
+                    }
+                }
+                if (!ready()) {
+                    VideoCommon::Nx2Profile::Add(VideoCommon::Nx2Profile::Counter::AcquireWaits, 1);
                     if (!NativeSemaphoreWait::Supported(static_cast<u32>(op))) {
-                        VideoCommon::Nx2Profile::Add(VideoCommon::Nx2Profile::Counter::AcquireWaits, 1);
                         if (auto context = dma_pusher.channel_state.native_macro_context) context->engine.native_execution_failed = true;
                         LOG_ERROR(HW_GPU, "Unsupported native semaphore operation {}", static_cast<u32>(op));
                     } else {
@@ -188,20 +201,12 @@ void Puller::ProcessSemaphoreTriggerMethod(DmaPusher& dma_pusher) {
                         if (wait_cpu) {
                             Tegra::Nx2SemaphoreWaiters::Get().Add(this, *wait_cpu, regs.semaphore_sequence, static_cast<u32>(op));
                         }
-                        // Flush pending releases (and wait where required by FenceManager, e.g. Fire Emblem).
-                        dma_pusher.rasterizer->ReleaseFences(true);
+                        // Re-check once after registering waiter to close any race with async fence thread.
                         word = ReadNativeSemaphoreWord(dma_pusher, wait_addr);
-                        static u32 native_wait_traces{};
-                        static const bool native_draw_diag = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
-                        if (native_draw_diag && ready() && native_wait_traces++ < 8) [[unlikely]] {
-                            LOG_WARNING(HW_GPU, "Native semaphore completed after pending GPU fences: address={:#x}, current={}, required={}",
-                                        wait_addr, word, regs.semaphore_sequence);
-                        }
                         if (ready() || Tegra::Nx2SemaphoreWaiters::Get().Latched(this)) {
                             Tegra::Nx2SemaphoreWaiters::Get().Remove(this);
                             break;
                         }
-                        VideoCommon::Nx2Profile::Add(VideoCommon::Nx2Profile::Counter::AcquireWaits, 1);
                         native_acquire = NativeSemaphoreWait{wait_addr, regs.semaphore_sequence, static_cast<u32>(op)};
                         VideoCommon::TraceNativeQuery(4, dma_pusher.memory_manager.GetID(), native_acquire->address,
                             wait_cpu.value_or(0), 0, native_acquire->value, native_acquire->operation);
