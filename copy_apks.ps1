@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $baseDir = Split-Path -Parent $PSScriptRoot
-$version = '18.9.0'
+$version = '18.9.1'
 if (Test-Path "$PSScriptRoot\GIT-RELEASE") {
     $v = (Get-Content "$PSScriptRoot\GIT-RELEASE" -Raw).Trim()
     if ($v) { $version = $v }
@@ -81,8 +81,8 @@ function Sign-ApkWithRotation([string]$apkPath) {
             if ($badging -match "versionCode='(\d+)'") {
                 $vc = [int64]$matches[1]
                 Write-Host "Verified $(Split-Path $apkPath -Leaf) versionCode=$vc"
-                if ($vc -le 34700200) {
-                    throw "FATAL UPGRADE GUARD: versionCode ($vc) is not strictly greater than 34700200! In-place upgrade would fail with INSTALL_FAILED_VERSION_DOWNGRADE."
+                if ($vc -le 34700300) {
+                    throw "FATAL UPGRADE GUARD: versionCode ($vc) is not strictly greater than 34700300! In-place upgrade would fail with INSTALL_FAILED_VERSION_DOWNGRADE."
                 }
             }
         }

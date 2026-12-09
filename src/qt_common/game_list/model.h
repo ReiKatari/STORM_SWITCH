@@ -87,7 +87,9 @@ private:
     void Repopulate();
 
     bool m_flat = false;
+    bool m_list_shown = false;
     std::unordered_set<std::string> m_existing_full_paths;
+    std::unordered_set<std::string> m_confirmed_full_paths;
 
     std::shared_ptr<FileSys::VfsFilesystem> vfs;
     FileSys::ManualContentProvider* provider;

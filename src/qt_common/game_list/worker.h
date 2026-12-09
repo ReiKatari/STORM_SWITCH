@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QRunnable>
@@ -61,6 +62,10 @@ public:
 
     /// Clears the process-wide in-memory game list metadata cache.
     static void ClearMemoryCache();
+
+    /// Returns the parsed metadata cache JSON object using a file-stat-keyed cache
+    /// so UI hydration and background scan avoid parsing file_metadata_cache.json twice.
+    static QJsonObject ReadCachedMetadataRoot();
 
 public:
     /**

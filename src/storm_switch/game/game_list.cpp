@@ -180,6 +180,34 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     connect(item_model, &GameListModel::SaveConfig, this, &GameList::SaveConfig);
     connect(item_model, &GameListModel::PopulatingStarted, this, &GameList::OnPopulate);
 
+    m_filter_update_timer = new QTimer(this);
+    m_filter_update_timer->setSingleShot(true);
+    m_filter_update_timer->setInterval(0);
+    connect(m_filter_update_timer, &QTimer::timeout, this, [this]() {
+        if (!search_field) {
+            return;
+        }
+        if (search_field->filterText().isEmpty() &&
+            search_field->platformFilter() == Yuzu::PlatformFilter::All) {
+            int total = 0;
+            for (int i = 0; i < item_model->rowCount(); ++i) {
+                const auto* item = item_model->item(i, 0);
+                if (!item) continue;
+                if (item->rowCount() > 0) {
+                    total += item->rowCount();
+                } else if (item->data(GameListItem::TypeRole).value<GameListItemType>() == GameListItemType::Game ||
+                           !item->data(GameListItemPath::FullPathRole).toString().isEmpty()) {
+                    total++;
+                }
+            }
+            if (total > 0) {
+                search_field->setFilterResult(total, total);
+            }
+        } else {
+            OnFilterChanged();
+        }
+    });
+
     connect(item_model, &QAbstractItemModel::rowsInserted, this,
             [this](const QModelIndex& parent, int first, int last) {
                 if (m_isTreeMode && tree_view) {
@@ -207,24 +235,8 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
                     }
                 }
 
-                if (search_field && search_field->filterText().isEmpty() &&
-                    search_field->platformFilter() == Yuzu::PlatformFilter::All) {
-                    int total = 0;
-                    for (int i = 0; i < item_model->rowCount(); ++i) {
-                        const auto* item = item_model->item(i, 0);
-                        if (!item) continue;
-                        if (item->rowCount() > 0) {
-                            total += item->rowCount();
-                        } else if (item->data(GameListItem::TypeRole).value<GameListItemType>() == GameListItemType::Game ||
-                                   !item->data(GameListItemPath::FullPathRole).toString().isEmpty()) {
-                            total++;
-                        }
-                    }
-                    if (total > 0) {
-                        search_field->setFilterResult(total, total);
-                    }
-                } else {
-                    OnFilterChanged();
+                if (m_filter_update_timer && !m_filter_update_timer->isActive()) {
+                    m_filter_update_timer->start();
                 }
             });
 

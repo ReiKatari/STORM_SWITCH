@@ -1393,7 +1393,11 @@ GameFixDialog::Result GameFixDialog::Execute() {
         Core::GameFixDatabase::SetFixesEnabled(true);
         if (m_save_to_ini) {
             if (m_profile) {
-                Core::GameFixDatabase::ApplyProfileDirectly(m_title_id, m_game_path.toStdString());
+                // During BootGame (!m_force_show), MainWindow::BootGame applies per-game .ini overrides
+                // followed by ApplyProfileDirectly right after ShowGameFixDialog returns.
+                if (m_force_show) {
+                    Core::GameFixDatabase::ApplyProfileDirectly(m_title_id, m_game_path.toStdString());
+                }
             } else {
                 // Apply global settings
                 Settings::UpdateGPUAccuracy();

@@ -973,8 +973,8 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
                                          Common::ThreadPlacement::Default);
     const bool is_switch2_title = (title_id >> 52) == 0x040ULL;
     const size_t CRITICAL_BATCH_SIZE = has_warm_driver_cache
-        ? (std::numeric_limits<size_t>::max)()
-        : (is_switch2_title ? 1024ULL : 2048ULL);
+        ? (is_switch2_title ? 64ULL : 256ULL)
+        : (is_switch2_title ? 128ULL : 512ULL);
     // Switch 2 always enables two-phase background shader warmup (prefetch on workers after the
     // critical batch) without ever skipping draw calls at render time (BuiltPipeline waits cleanly).
     const bool async_shaders =
@@ -1331,7 +1331,8 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         }
     }
     const bool is_2d_ui_or_font = !has_tess_or_geom && key.state.depth_enabled == 0 && num_color_targets <= 1;
-    if (is_2d_ui_or_font) {
+    const bool is_switch2_title = Settings::IsCurrentProgramSwitch2();
+    if (is_2d_ui_or_font && (!has_presented_native_frame || is_switch2_title)) {
         return pipeline;
     }
     return nullptr;

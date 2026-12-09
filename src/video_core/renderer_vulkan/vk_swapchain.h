@@ -156,6 +156,8 @@ private:
 
     bool is_outdated{};
     bool is_suboptimal{};
+    u32 suboptimal_recreations{0};
+    VkExtent2D last_suboptimal_extent{0, 0};
 };
 
 } // namespace Vulkan

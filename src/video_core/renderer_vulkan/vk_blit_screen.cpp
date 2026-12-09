@@ -154,18 +154,21 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
         image_count = current_swapchain_image_count;
     }
 
-    if (swapchain_view_format != current_swapchain_view_format ||
-        layout.width != frame->width || layout.height != frame->height) {
+    if (swapchain_view_format != current_swapchain_view_format) {
         resource_update_required = true;
         presentation_recreate_required = true;
         swapchain_view_format = current_swapchain_view_format;
+    } else if (layout.width != frame->width || layout.height != frame->height) {
+        presentation_recreate_required = true;
     }
 
+    bool waited_idle = false;
     if (current_window_size.width != window_size.width ||
         current_window_size.height != window_size.height ||
         current_up_factor != up_factor ||
         current_anti_aliasing != active_aa) {
         WaitIdle(device);
+        waited_idle = true;
         layers.clear();
         current_window_size = window_size;
         current_up_factor = up_factor;
@@ -173,15 +176,20 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
     }
 
     if (resource_update_required) {
-        WaitIdle(device);
-        SetWindowAdaptPass(device);
-
-        if (presentation_recreate_required) {
-            present_manager.RecreateFrame(frame, layout.width, layout.height, swapchain_view_format,
-                                          window_adapt->GetRenderPass());
+        if (!waited_idle) {
+            WaitIdle(device);
+            waited_idle = true;
         }
-
+        SetWindowAdaptPass(device);
         image_index = 0;
+    }
+
+    if (presentation_recreate_required) {
+        if (!waited_idle) {
+            WaitIdle(device);
+        }
+        present_manager.RecreateFrame(frame, layout.width, layout.height, swapchain_view_format,
+                                      window_adapt->GetRenderPass());
     }
 
     if (layers.size() != framebuffers.size()) {

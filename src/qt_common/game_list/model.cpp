@@ -60,21 +60,7 @@ bool GameListModel::LoadFromCache(const QVector<UISettings::GameDir>& game_dirs)
     if (!m_flat) {
         return false;
     }
-    const auto cache_path = Common::FS::PathToUTF8String(
-        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.json");
-    QFile file(QString::fromStdString(cache_path));
-    if (!file.open(QFile::ReadOnly)) {
-        return false;
-    }
-    QJsonParseError parse_err{};
-    const auto doc = QJsonDocument::fromJson(file.readAll(), &parse_err);
-    if (parse_err.error != QJsonParseError::NoError || !doc.isObject()) {
-        LOG_WARNING(Frontend, "Game list cache corrupted ({}), falling back to full scan",
-                    parse_err.errorString().toStdString());
-        return false;
-    }
-
-    const auto root = doc.object();
+    const auto root = GameListWorker::ReadCachedMetadataRoot();
     if (root.isEmpty()) {
         return false;
     }
@@ -159,6 +145,7 @@ bool GameListModel::LoadFromCache(const QVector<UISettings::GameDir>& game_dirs)
     }
 
     if (loaded_count > 0) {
+        m_list_shown = true;
         emit ShowList(true);
         emit StatusMessage(tr("Обновление списка игр..."));
         return true;
@@ -203,7 +190,9 @@ void GameListModel::PopulateAsync(QVector<UISettings::GameDir>& game_dirs) {
 
     current_worker.reset();
     removeRows(0, rowCount());
+    m_list_shown = false;
     m_existing_full_paths.clear();
+    m_confirmed_full_paths.clear();
 
     // 1. Fast Cache Hydration (<= 0.015s): show game cards immediately!
     LoadFromCache(game_dirs);
@@ -245,7 +234,9 @@ void GameListModel::AddEntry(const QList<QStandardItem*>& entry_items, GameListD
     // Check if entry already exists in model (e.g. from fast cache hydration) - O(1)
     if (!new_path.isEmpty()) {
         const std::string s_path = new_path.toStdString();
+        m_confirmed_full_paths.insert(s_path);
         if (m_existing_full_paths.contains(s_path)) {
+            qDeleteAll(entry_items);
             return;
         }
         m_existing_full_paths.insert(s_path);
@@ -256,11 +247,15 @@ void GameListModel::AddEntry(const QList<QStandardItem*>& entry_items, GameListD
     } else {
         parent->appendRow(entry_items);
     }
-    emit ShowList(true);
+    if (!m_list_shown) {
+        m_list_shown = true;
+        emit ShowList(true);
+    }
 }
 
 void GameListModel::DonePopulating(const QStringList& watch_list) {
-    emit ShowList(!IsEmpty());
+    m_list_shown = !IsEmpty();
+    emit ShowList(m_list_shown);
 
     if (!m_flat) {
         invisibleRootItem()->appendRow(new GameListAddDir());
@@ -274,7 +269,8 @@ void GameListModel::DonePopulating(const QStringList& watch_list) {
             auto* item = invisibleRootItem()->child(i);
             if (item) {
                 const QString full_path = item->data(GameListItemPath::FullPathRole).toString();
-                if (!full_path.isEmpty() && (!QFileInfo::exists(full_path) || !QFileInfo(full_path).isFile())) {
+                if (!full_path.isEmpty() && !m_confirmed_full_paths.contains(full_path.toStdString()) &&
+                    (!QFileInfo::exists(full_path) || !QFileInfo(full_path).isFile())) {
                     invisibleRootItem()->removeRow(i);
                 }
             }

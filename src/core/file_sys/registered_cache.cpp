@@ -716,8 +716,94 @@ void RegisteredCache::Refresh() {
         return;
     }
 
-    const auto ids = AccumulateFiles();
-    ProcessFiles(ids);
+    auto resolve_split_dir = [](const VirtualDir& nca_dir) -> VirtualFile {
+        if (nca_dir == nullptr) {
+            return nullptr;
+        }
+        const auto files = nca_dir->GetFiles();
+        if (files.size() == 1 && files[0]->GetName() == "00") {
+            return files[0];
+        }
+        std::vector<VirtualFile> concat;
+        for (std::size_t i = 0; i < 0x100; ++i) {
+            auto next = nca_dir->GetFile(fmt::format("{:02X}", i));
+            if (next == nullptr) {
+                next = nca_dir->GetFile(fmt::format("{:02x}", i));
+            }
+            if (next != nullptr) {
+                concat.push_back(std::move(next));
+            } else {
+                break;
+            }
+        }
+        if (concat.empty()) {
+            return nullptr;
+        }
+        auto name = concat.front()->GetName();
+        return ConcatenatedVfsFile::MakeConcatenatedFile(std::move(name), std::move(concat));
+    };
+
+    std::vector<std::pair<NcaID, VirtualFile>> direct_entries;
+    for (const auto& d2_dir : dir->GetSubdirectories()) {
+        if (FollowsNcaIdFormat(d2_dir->GetName())) {
+            direct_entries.emplace_back(
+                Common::HexStringToArray<0x10, true>(d2_dir->GetName().substr(0, 0x20)),
+                resolve_split_dir(d2_dir));
+            continue;
+        }
+
+        if (!FollowsTwoDigitDirFormat(d2_dir->GetName())) {
+            continue;
+        }
+
+        for (const auto& nca_dir : d2_dir->GetSubdirectories()) {
+            if (nca_dir == nullptr || !FollowsNcaIdFormat(nca_dir->GetName())) {
+                continue;
+            }
+            direct_entries.emplace_back(
+                Common::HexStringToArray<0x10, true>(nca_dir->GetName().substr(0, 0x20)),
+                resolve_split_dir(nca_dir));
+        }
+
+        for (const auto& nca_file : d2_dir->GetFiles()) {
+            if (nca_file == nullptr || !FollowsNcaIdFormat(nca_file->GetName())) {
+                continue;
+            }
+            direct_entries.emplace_back(
+                Common::HexStringToArray<0x10, true>(nca_file->GetName().substr(0, 0x20)),
+                nca_file);
+        }
+    }
+
+    for (const auto& d2_file : dir->GetFiles()) {
+        if (FollowsNcaIdFormat(d2_file->GetName())) {
+            direct_entries.emplace_back(
+                Common::HexStringToArray<0x10, true>(d2_file->GetName().substr(0, 0x20)),
+                d2_file);
+        }
+    }
+
+    for (const auto& [id, file] : direct_entries) {
+        if (file == nullptr) {
+            continue;
+        }
+        const auto nca = std::make_shared<NCA>(parser(file, id));
+        if (nca->GetStatus() != Loader::ResultStatus::Success ||
+            nca->GetType() != NCAContentType::Meta || nca->GetSubdirectories().empty()) {
+            continue;
+        }
+
+        const auto section0 = nca->GetSubdirectories()[0];
+        for (const auto& section0_file : section0->GetFiles()) {
+            if (section0_file->GetExtension() != "cnmt") {
+                continue;
+            }
+            meta.insert_or_assign(nca->GetTitleId(), CNMT(section0_file));
+            meta_id.insert_or_assign(nca->GetTitleId(), id);
+            break;
+        }
+    }
+
     AccumulateYuzuMeta();
 }
 

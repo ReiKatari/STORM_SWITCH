@@ -1951,6 +1951,38 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 
 
 
+    const QStringList startup_args = QApplication::arguments();
+    const bool has_cli_boot = [&startup_args]() {
+        auto is_known_cli_opt = [](const QString& a) {
+            return a == QStringLiteral("-f") || a == QStringLiteral("-u") ||
+                   a == QStringLiteral("-g") || a == QStringLiteral("-input-profile") ||
+                   a == QStringLiteral("-qlaunch") || a == QStringLiteral("-hlaunch") ||
+                   a == QStringLiteral("-setup") || a.startsWith(QStringLiteral("--"));
+        };
+        for (int i = 1; i < startup_args.size(); ++i) {
+            const QString& a = startup_args[i];
+            if ((a == QStringLiteral("-u") || a == QStringLiteral("-input-profile")) &&
+                i + 1 < startup_args.size()) {
+                ++i;
+                continue;
+            }
+            if (a == QStringLiteral("-g") || a == QStringLiteral("-qlaunch") ||
+                a == QStringLiteral("-hlaunch") || a == QStringLiteral("-setup") ||
+                !is_known_cli_opt(a)) {
+                return true;
+            }
+        }
+        return false;
+    }();
+
+    // Pre-load TitleDB database in background thread immediately so it runs concurrently with
+    // content provider discovery instead of waiting behind RegisteredCache::Refresh().
+    if (!has_cli_boot) {
+        QThreadPool::globalInstance()->start([] {
+            TitleDB::TitleDatabase::Instance().EnsureLoaded();
+        });
+    }
+
     // Setup content providers.
 
     QtCommon::SetupContentProviders();
@@ -1982,30 +2014,6 @@ MainWindow::MainWindow(bool has_broken_vulkan)
         Core::Crypto::KeyManager::Instance().ReloadKeys();
 
     }
-
-    const QStringList startup_args = QApplication::arguments();
-    const bool has_cli_boot = [&startup_args]() {
-        auto is_known_cli_opt = [](const QString& a) {
-            return a == QStringLiteral("-f") || a == QStringLiteral("-u") ||
-                   a == QStringLiteral("-g") || a == QStringLiteral("-input-profile") ||
-                   a == QStringLiteral("-qlaunch") || a == QStringLiteral("-hlaunch") ||
-                   a == QStringLiteral("-setup") || a.startsWith(QStringLiteral("--"));
-        };
-        for (int i = 1; i < startup_args.size(); ++i) {
-            const QString& a = startup_args[i];
-            if ((a == QStringLiteral("-u") || a == QStringLiteral("-input-profile")) &&
-                i + 1 < startup_args.size()) {
-                ++i;
-                continue;
-            }
-            if (a == QStringLiteral("-g") || a == QStringLiteral("-qlaunch") ||
-                a == QStringLiteral("-hlaunch") || a == QStringLiteral("-setup") ||
-                !is_known_cli_opt(a)) {
-                return true;
-            }
-        }
-        return false;
-    }();
 
     if (!has_cli_boot) {
         game_list->PopulateAsync(UISettings::values.game_dirs);
@@ -2129,20 +2137,6 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 
 
     SetupPrepareForSleep();
-
-
-
-    // Pre-load TitleDB database in background thread (Item 24), skipped on direct CLI boot
-
-    if (!has_cli_boot) {
-
-        QThreadPool::globalInstance()->start([] {
-
-            TitleDB::TitleDatabase::Instance().EnsureLoaded();
-
-        });
-
-    }
 
 
 
@@ -28585,12 +28579,12 @@ void MainWindow::UpdateUITheme() {
         stylesheet.append(StormDesign::BuildMainWindowDesignOverlay(pal));
         stylesheet.append(QStringLiteral("\n") + StormDesign::BuildUniversalFontQss(font_family));
 
-        // Flush Qt6 QStyleSheetStyle font cache only when the font family actually changes
+        // Flush Qt6 QStyleSheetStyle font cache only when switching away from a previously applied font
         static QString s_last_applied_font_family;
-        if (s_last_applied_font_family != font_family) {
-            s_last_applied_font_family = font_family;
+        if (!s_last_applied_font_family.isEmpty() && s_last_applied_font_family != font_family) {
             qApp->setStyleSheet(QString());
         }
+        s_last_applied_font_family = font_family;
         qApp->setFont(app_font);
         StormDesign::PropagateFontToWidgetTree(this, font_family, render_window);
         if (ui && ui->menubar) {

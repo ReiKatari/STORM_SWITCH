@@ -8,6 +8,7 @@
 #pragma comment(lib, "urlmon.lib")
 #endif
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <thread>
@@ -98,6 +99,194 @@ static std::string ExtractDlcTitleFromDesc(std::string_view desc) {
     return {};
 }
 
+namespace {
+
+constexpr u32 TITLEDB_BIN_MAGIC = 0x42445453U; // "STDB"
+constexpr u32 TITLEDB_BIN_VERSION = 1U;
+
+struct TitleDBBinHeader {
+    u32 magic;
+    u32 version;
+    u64 src_size;
+    s64 src_mtime;
+    u32 count;
+    u32 reserved;
+};
+
+template <typename T>
+inline void AppendPod(std::vector<u8>& buf, const T& val) {
+    const auto* p = reinterpret_cast<const u8*>(&val);
+    buf.insert(buf.end(), p, p + sizeof(T));
+}
+
+inline void AppendString(std::vector<u8>& buf, const std::string& s) {
+    const u32 len = static_cast<u32>(s.size());
+    AppendPod(buf, len);
+    if (len > 0) {
+        buf.insert(buf.end(), s.begin(), s.end());
+    }
+}
+
+template <typename T>
+inline bool ReadPod(const u8*& ptr, const u8* end, T& out) {
+    if (static_cast<size_t>(end - ptr) < sizeof(T)) {
+        return false;
+    }
+    std::memcpy(&out, ptr, sizeof(T));
+    ptr += sizeof(T);
+    return true;
+}
+
+inline bool ReadString(const u8*& ptr, const u8* end, std::string& out) {
+    u32 len = 0;
+    if (!ReadPod(ptr, end, len) || static_cast<size_t>(end - ptr) < len) {
+        return false;
+    }
+    out.assign(reinterpret_cast<const char*>(ptr), len);
+    ptr += len;
+    return true;
+}
+
+bool TryLoadBinaryTitleDB(const std::filesystem::path& bin_path, u64 src_size, s64 src_mtime,
+                          std::unordered_map<std::string, Entry>& temp_db,
+                          std::unordered_map<u64, Entry>& temp_by_id,
+                          std::unordered_map<u64, std::vector<Entry>>& temp_base_dlcs,
+                          std::unordered_map<u64, int>& temp_base_dlc_counts) {
+    std::error_code ec;
+    const auto bin_sz = std::filesystem::file_size(bin_path, ec);
+    if (ec || bin_sz < sizeof(TitleDBBinHeader) || bin_sz > 256ULL * 1024 * 1024) {
+        return false;
+    }
+
+    std::FILE* bf =
+#ifdef _WIN32
+        _wfopen(bin_path.c_str(), L"rb");
+#else
+        std::fopen(bin_path.c_str(), "rb");
+#endif
+    if (!bf) {
+        return false;
+    }
+    std::vector<u8> buf(static_cast<size_t>(bin_sz));
+    const size_t nread = std::fread(buf.data(), 1, buf.size(), bf);
+    std::fclose(bf);
+    if (nread != buf.size()) {
+        return false;
+    }
+
+    const u8* ptr = buf.data();
+    const u8* end = buf.data() + buf.size();
+    TitleDBBinHeader hdr{};
+    if (!ReadPod(ptr, end, hdr) || hdr.magic != TITLEDB_BIN_MAGIC ||
+        hdr.version != TITLEDB_BIN_VERSION || hdr.src_size != src_size ||
+        hdr.src_mtime != src_mtime || hdr.count == 0) {
+        return false;
+    }
+
+    temp_db.reserve(hdr.count);
+    temp_by_id.reserve(hdr.count);
+
+    for (u32 i = 0; i < hdr.count; ++i) {
+        u64 tid_val = 0;
+        std::string key;
+        Entry entry;
+        if (!ReadPod(ptr, end, tid_val) || !ReadString(ptr, end, key) ||
+            !ReadString(ptr, end, entry.name) || !ReadString(ptr, end, entry.description) ||
+            !ReadString(ptr, end, entry.version) || !ReadString(ptr, end, entry.icon_url) ||
+            !ReadString(ptr, end, entry.banner_url)) {
+            return false;
+        }
+        entry.id = key;
+        if (tid_val != 0) {
+            temp_by_id.emplace(tid_val, entry);
+            const bool is_dlc_item =
+                (((tid_val & 0x1FFF) >= 0x1000) || ((tid_val & 0xFFF) > 0 && (tid_val & 0x800) == 0));
+            if (is_dlc_item) {
+                const u64 base_id = (tid_val & ~0x1000ULL) & ~0xFFFULL;
+                const u64 base_masked = tid_val & 0xFFFFFFFFFFFFE000;
+                temp_base_dlcs[base_id].push_back(entry);
+                temp_base_dlc_counts[base_id]++;
+                if (base_masked != base_id) {
+                    temp_base_dlcs[base_masked].push_back(entry);
+                    temp_base_dlc_counts[base_masked]++;
+                }
+            }
+        }
+        temp_db.emplace(std::move(key), std::move(entry));
+    }
+
+    for (auto& [bid, dlc_list] : temp_base_dlcs) {
+        std::sort(dlc_list.begin(), dlc_list.end(),
+                  [](const Entry& a, const Entry& b) { return a.id < b.id; });
+    }
+    return true;
+}
+
+void SaveBinaryTitleDB(const std::filesystem::path& bin_path, u64 src_size, s64 src_mtime,
+                       const std::unordered_map<std::string, Entry>& entries) {
+    if (entries.empty()) {
+        return;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(bin_path.parent_path(), ec);
+
+    std::vector<u8> buf;
+    buf.reserve(sizeof(TitleDBBinHeader) + entries.size() * 96ULL);
+    TitleDBBinHeader hdr{
+        .magic = TITLEDB_BIN_MAGIC,
+        .version = TITLEDB_BIN_VERSION,
+        .src_size = src_size,
+        .src_mtime = src_mtime,
+        .count = static_cast<u32>(entries.size()),
+        .reserved = 0,
+    };
+    AppendPod(buf, hdr);
+
+    for (const auto& [key, entry] : entries) {
+        u64 tid_val = 0;
+        if (key.length() == 16) {
+            try {
+                tid_val = std::stoull(key, nullptr, 16);
+            } catch (...) {
+                tid_val = 0;
+            }
+        }
+        AppendPod(buf, tid_val);
+        AppendString(buf, key);
+        AppendString(buf, entry.name);
+        AppendString(buf, entry.description);
+        AppendString(buf, entry.version);
+        AppendString(buf, entry.icon_url);
+        AppendString(buf, entry.banner_url);
+    }
+
+    auto tmp_path = bin_path;
+    tmp_path += ".tmp";
+    std::FILE* wf =
+#ifdef _WIN32
+        _wfopen(tmp_path.c_str(), L"wb");
+#else
+        std::fopen(tmp_path.c_str(), "wb");
+#endif
+    if (!wf) {
+        return;
+    }
+    const size_t nwritten = std::fwrite(buf.data(), 1, buf.size(), wf);
+    std::fclose(wf);
+    if (nwritten == buf.size()) {
+        std::filesystem::rename(tmp_path, bin_path, ec);
+        if (ec) {
+            std::filesystem::remove(bin_path, ec);
+            ec.clear();
+            std::filesystem::rename(tmp_path, bin_path, ec);
+        }
+    } else {
+        std::filesystem::remove(tmp_path, ec);
+    }
+}
+
+} // namespace
+
 void TitleDatabase::LoadDataSync() {
     std::vector<std::filesystem::path> candidate_paths;
 
@@ -164,6 +353,34 @@ void TitleDatabase::LoadDataSync() {
     LOG_INFO(Frontend, "Loading TitleDB in background from: {}", Common::FS::PathToUTF8String(found_path));
 
     try {
+        std::error_code stat_ec;
+        const u64 src_size = std::filesystem::file_size(found_path, stat_ec);
+        const s64 src_mtime = std::filesystem::last_write_time(found_path, stat_ec).time_since_epoch().count();
+        const auto bin_cache_path =
+            Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "titledb_cache_v1.bin";
+
+        if (!stat_ec && src_size > 0) {
+            std::unordered_map<std::string, Entry> temp_db;
+            std::unordered_map<u64, Entry> temp_by_id;
+            std::unordered_map<u64, std::vector<Entry>> temp_base_dlcs;
+            std::unordered_map<u64, int> temp_base_dlc_counts;
+            if (TryLoadBinaryTitleDB(bin_cache_path, src_size, src_mtime, temp_db, temp_by_id,
+                                     temp_base_dlcs, temp_base_dlc_counts)) {
+                {
+                    std::lock_guard<std::mutex> lock(db_mutex);
+                    db = std::move(temp_db);
+                    db_by_id = std::move(temp_by_id);
+                    base_to_dlcs = std::move(temp_base_dlcs);
+                    base_to_dlc_count = std::move(temp_base_dlc_counts);
+                }
+                LOG_INFO(Frontend, "TitleDB loaded from binary cache with {} entries", db.size());
+                is_loaded.store(true, std::memory_order_release);
+                is_loading.store(false, std::memory_order_release);
+                cv.notify_all();
+                return;
+            }
+        }
+
         std::FILE* f =
 #ifdef _WIN32
             _wfopen(found_path.c_str(), L"rb");
@@ -213,6 +430,8 @@ void TitleDatabase::LoadDataSync() {
         std::unordered_map<u64, Entry> temp_by_id;
         std::unordered_map<u64, std::vector<Entry>> temp_base_dlcs;
         std::unordered_map<u64, int> temp_base_dlc_counts;
+        temp_db.reserve(json_data.size() + 16);
+        temp_by_id.reserve(json_data.size() + 16);
 
         for (auto it = json_data.begin(); it != json_data.end(); ++it) {
             const auto& val = it.value();
@@ -328,6 +547,10 @@ void TitleDatabase::LoadDataSync() {
             std::sort(dlc_list.begin(), dlc_list.end(), [](const Entry& a, const Entry& b) {
                 return a.id < b.id;
             });
+        }
+
+        if (!stat_ec && src_size > 0) {
+            SaveBinaryTitleDB(bin_cache_path, src_size, src_mtime, temp_db);
         }
 
         {

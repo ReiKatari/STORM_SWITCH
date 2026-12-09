@@ -181,6 +181,7 @@ private:
 
     bool m_isTreeMode = true;
     QAbstractItemView* m_currentView = nullptr;
+    QTimer* m_filter_update_timer = nullptr;
 };
 
 class GameListPlaceholder : public QWidget {

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <QBuffer>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -546,9 +547,64 @@ struct CachedGameEntry {
 static std::mutex s_mem_cache_mutex;
 static std::unordered_map<std::string, CachedGameEntry> s_mem_cache;
 
+static std::mutex s_json_cache_mutex;
+static QJsonObject s_cached_json_root;
+static qint64 s_cached_json_size = -1;
+static qint64 s_cached_json_mtime_ms = -1;
+
 void GameListWorker::ClearMemoryCache() {
-    std::scoped_lock lk(s_mem_cache_mutex);
-    s_mem_cache.clear();
+    {
+        std::scoped_lock lk(s_mem_cache_mutex);
+        s_mem_cache.clear();
+    }
+    {
+        std::scoped_lock lk(s_json_cache_mutex);
+        s_cached_json_root = QJsonObject{};
+        s_cached_json_size = -1;
+        s_cached_json_mtime_ms = -1;
+    }
+}
+
+QJsonObject GameListWorker::ReadCachedMetadataRoot() {
+    if (!UISettings::values.cache_game_list) {
+        return {};
+    }
+    const auto cache_path = Common::FS::PathToUTF8String(
+        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.json");
+    const QString qpath = QString::fromStdString(cache_path);
+    const QFileInfo fi(qpath);
+    if (!fi.exists() || !fi.isFile()) {
+        return {};
+    }
+    const qint64 cur_size = fi.size();
+    const qint64 cur_mtime_ms = fi.lastModified().toMSecsSinceEpoch();
+    {
+        std::scoped_lock lk(s_json_cache_mutex);
+        if (s_cached_json_size == cur_size && s_cached_json_mtime_ms == cur_mtime_ms &&
+            !s_cached_json_root.isEmpty()) {
+            return s_cached_json_root;
+        }
+    }
+
+    QFile file(qpath);
+    if (!file.open(QFile::ReadOnly)) {
+        return {};
+    }
+    QJsonParseError parse_err{};
+    const auto doc = QJsonDocument::fromJson(file.readAll(), &parse_err);
+    if (parse_err.error != QJsonParseError::NoError || !doc.isObject()) {
+        LOG_WARNING(Frontend, "Game list cache corrupted ({}), falling back to full scan",
+                    parse_err.errorString().toStdString());
+        return {};
+    }
+    const QJsonObject root = doc.object();
+    {
+        std::scoped_lock lk(s_json_cache_mutex);
+        s_cached_json_root = root;
+        s_cached_json_size = cur_size;
+        s_cached_json_mtime_ms = cur_mtime_ms;
+    }
+    return root;
 }
 
 static bool HasCachedCoverOnDisk(const std::filesystem::path& cache_dir_base, u64 program_id) {
@@ -585,20 +641,10 @@ void GameListWorker::LoadMetadataCache() {
     if (!UISettings::values.cache_game_list) {
         return;
     }
-    const auto cache_path = Common::FS::PathToUTF8String(
-        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.json");
-    QFile file(QString::fromStdString(cache_path));
-    if (!file.open(QFile::ReadOnly)) {
+    const auto root = ReadCachedMetadataRoot();
+    if (root.isEmpty()) {
         return;
     }
-    QJsonParseError parse_err{};
-    const auto doc = QJsonDocument::fromJson(file.readAll(), &parse_err);
-    if (parse_err.error != QJsonParseError::NoError || !doc.isObject()) {
-        LOG_WARNING(Frontend, "Game list cache corrupted ({}), falling back to full scan",
-                    parse_err.errorString().toStdString());
-        return;
-    }
-    const auto root = doc.object();
     for (auto it = root.begin(); it != root.end(); ++it) {
         const auto obj = it.value().toObject();
         CachedGameMetadata meta;

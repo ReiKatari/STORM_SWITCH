@@ -368,22 +368,22 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "  background: transparent; background-color: transparent; border: none; min-height: 24px;"
         "}"
         "QSlider::groove:horizontal {"
-        "  border: 1px solid %1; height: 6px; background: %3; border-radius: 3px;"
+        "  border: 1px solid %1; height: 6px; background: %2; border-radius: 3px;"
         "}"
         "QSlider::groove:horizontal:disabled {"
         "  border: 1px solid rgba(148, 163, 184, 0.20); height: 6px; background: rgba(148, 163, 184, 0.14); border-radius: 3px;"
         "}"
         "QSlider::sub-page:horizontal {"
-        "  background: %4; border-radius: 3px;"
+        "  background: %3; border-radius: 3px;"
         "}"
         "QSlider::add-page:horizontal {"
-        "  background: %3; border-radius: 3px;"
+        "  background: %2; border-radius: 3px;"
         "}"
         "QSlider[stormReversed=\"true\"]::sub-page:horizontal {"
-        "  background: %3; border-radius: 3px;"
+        "  background: %2; border-radius: 3px;"
         "}"
         "QSlider[stormReversed=\"true\"]::add-page:horizontal {"
-        "  background: %4; border-radius: 3px;"
+        "  background: %3; border-radius: 3px;"
         "}"
         "QSlider::sub-page:horizontal:disabled, QSlider[stormReversed=\"true\"]::add-page:horizontal:disabled {"
         "  background: rgba(148, 163, 184, 0.38); border-radius: 3px;"
@@ -393,10 +393,10 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "}"
         "QSlider::handle:horizontal {"
         "  background: #FFFFFF;"
-        "  border: 2px solid %4; width: 14px; height: 14px; margin: -6px 0px; border-radius: 9px;"
+        "  border: 2px solid %3; width: 14px; height: 14px; margin: -6px 0px; border-radius: 9px;"
         "}"
-        "QSlider::handle:horizontal:hover { background: %5; border: 2px solid #FFFFFF; }"
-        "QSlider::handle:horizontal:pressed { background: %4; border: 2px solid #FFFFFF; }"
+        "QSlider::handle:horizontal:hover { background: %4; border: 2px solid #FFFFFF; }"
+        "QSlider::handle:horizontal:pressed { background: %3; border: 2px solid #FFFFFF; }"
         "QSlider::handle:horizontal:disabled { background: #64748B; border: 2px solid #475569; }"
         "QCheckBox::indicator, QGroupBox::indicator, QTreeView::indicator, QListView::indicator, QTableView::indicator {"
         "  width: 16px; height: 16px; border-radius: 4px; border: 1px solid #EF4444; background: rgba(239, 68, 68, 0.18); image: none;"
@@ -434,7 +434,7 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QRadioButton::indicator:checked:disabled {"
         "  background: #065F46; border: 1px solid #065F46; image: none;"
         "}")
-        .arg(pal.border, t.deepShadow.name(), pal.inputBg, pal.accent, t.accentLight.name());
+        .arg(pal.border, pal.inputBg, pal.accent, t.accentLight.name());
 
     // Cards, Volumetric Sections & Frames across all 9 themes
     qss += QStringLiteral(
@@ -463,20 +463,20 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QTableWidget, QTableView, QTreeWidget, QTreeView, QListWidget {"
         "  background-color: %1; alternate-background-color: %2; color: %3;"
         "  border: 1px solid %4; gridline-color: %4; outline: none;"
-        "  selection-background-color: %6; selection-color: #FFFFFF;"
+        "  selection-background-color: %5; selection-color: #FFFFFF;"
         "}"
         "QTableWidget::item, QTableView::item, QTreeWidget::item, QTreeView::item, QListWidget::item {"
         "  border: none; outline: none; padding: 4px 6px;"
         "}"
         "QHeaderView::section {"
-        "  background-color: %7;"
+        "  background-color: %6;"
         "  color: %3; border: none; border-right: 1px solid %4; border-bottom: 1px solid %4;"
         "  padding: 6px 10px; font-weight: 700; text-align: center; qproperty-alignment: AlignCenter;"
         "}"
         "QTableCornerButton::section, QTableView QTableCornerButton::section, QTableWidget QTableCornerButton::section {"
-        "  background-color: %7; border: none; border-right: 1px solid %4; border-bottom: 1px solid %4;"
+        "  background-color: %6; border: none; border-right: 1px solid %4; border-bottom: 1px solid %4;"
         "}")
-        .arg(pal.inputBg, pal.card, pal.textPrimary, pal.border, t.inputRadius, pal.accent, pal.surface);
+        .arg(pal.inputBg, pal.card, pal.textPrimary, pal.border, pal.accent, pal.surface);
 
     // Themed ScrollBars
     qss += QStringLiteral(
@@ -515,19 +515,19 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "  %5"
         "}"
         "QPushButton:disabled, QDialogButtonBox QPushButton:disabled, QToolButton:disabled {"
-        "  background-color: %6; color: %7; border: none; border-radius: %9; padding: 6px 16px;"
+        "  background-color: %6; color: %7; border: none; border-radius: %8; padding: 6px 16px;"
         "}"
         "QPushButton:default, QDialogButtonBox QPushButton:default, QWizard QPushButton:default, QMessageBox QPushButton:default, QPushButton[primary=\"true\"], QToolButton[primary=\"true\"] {"
         "  %5"
         "}"
         "QPushButton:default:hover, QDialogButtonBox QPushButton:default:hover, QWizard QPushButton:default:hover, QMessageBox QPushButton:default:hover, QPushButton[primary=\"true\"]:hover, QToolButton[primary=\"true\"]:hover {"
-        "  %10"
+        "  %9"
         "}"
         "QPushButton:default:pressed, QDialogButtonBox QPushButton:default:pressed, QWizard QPushButton:default:pressed, QMessageBox QPushButton:default:pressed, QPushButton[primary=\"true\"]:pressed, QToolButton[primary=\"true\"]:pressed {"
-        "  %11"
+        "  %10"
         "}")
         .arg(t.btnNormal, pal.textPrimary, t.btnHover, t.btnPressed, t.btnPrimaryNormal,
-             pal.inputBg, pal.textSecondary, pal.border, t.btnRadius,
+             pal.inputBg, pal.textSecondary, t.btnRadius,
              t.btnPrimaryHover, t.btnPrimaryPressed);
 
     // Themed Progress Bars & ComboBox Dropdown Popups

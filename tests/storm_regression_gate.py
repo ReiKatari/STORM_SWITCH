@@ -797,15 +797,69 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34700300", gr)
-        self.assertIn('"18.9.0"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.0")
+        self.assertIn("34700400", gr)
+        self.assertIn('"18.9.1"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.1")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.0"', inst)
+        self.assertIn('AppVersion = "18.9.1"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
+
+
+class TestImprovements1891(unittest.TestCase):
+    def test_01_dynarmic_zeroextend_guard_and_constprop_order(self):
+        opts = read_src("src/dynarmic/src/dynarmic/ir/opt_passes.cpp")
+        self.assertIn("arg_inst->NumArgs() >= 1 && !arg_inst->GetArg(0).IsImmediate()", opts)
+        # ConstantPropagation must run before StormTier2IROptimize in Optimize()
+        idx_const = opts.rfind("Optimization::ConstantPropagation(block);")
+        idx_tier2 = opts.rfind("Optimization::StormTier2IROptimize(block);")
+        self.assertGreater(idx_const, 0)
+        self.assertGreater(idx_tier2, idx_const)
+
+    def test_02_swapchain_suboptimal_blit_and_pipeline_cache_1891(self):
+        sw = read_src("src/video_core/renderer_vulkan/vk_swapchain.cpp")
+        self.assertIn("return is_outdated;", sw)
+        self.assertNotIn("return is_suboptimal || is_outdated;", sw)
+        self.assertIn("if (may_flush)", sw)
+        self.assertIn("suboptimal_recreations", sw)
+
+        bs = read_src("src/video_core/renderer_vulkan/vk_blit_screen.cpp")
+        self.assertIn("bool waited_idle = false;", bs)
+        self.assertIn("} else if (layout.width != frame->width || layout.height != frame->height) {", bs)
+
+        pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("if (is_2d_ui_or_font && (!has_presented_native_frame || is_switch2_title))", pc)
+        self.assertIn("(is_switch2_title ? 64ULL : 256ULL)", pc)
+
+    def test_03_startup_design_titledb_gamelist_and_dkb_profile(self):
+        sde = read_src("src/storm_switch/common/storm_design_engine.cpp")
+        self.assertNotIn(".arg(pal.border, t.deepShadow.name()", sde)
+        self.assertIn(".arg(pal.border, pal.inputBg, pal.accent, t.accentLight.name());", sde)
+        self.assertNotIn("pal.inputBg, pal.card, pal.textPrimary, pal.border, t.inputRadius", sde)
+        self.assertNotIn("pal.inputBg, pal.textSecondary, pal.border, t.btnRadius", sde)
+
+        tdb = read_src("src/qt_common/titledb.cpp")
+        self.assertIn("titledb_cache_v1.bin", tdb)
+        self.assertIn("TryLoadBinaryTitleDB", tdb)
+
+        gl = read_src("src/storm_switch/game/game_list.cpp")
+        self.assertIn("m_filter_update_timer", gl)
+
+        gm = read_src("src/qt_common/game_list/model.cpp")
+        self.assertIn("qDeleteAll(entry_items);", gm)
+        self.assertIn("m_confirmed_full_paths", gm)
+
+        gfd = read_src("src/storm_switch/game_fix_dialog.cpp")
+        self.assertIn("if (m_force_show)", gfd)
+
+        gfp = read_src("src/core/hle/service/game_fix_profiles.cpp")
+        idx_dkb = gfp.find("0x040074A01BF12000ULL")
+        self.assertGreater(idx_dkb, 0)
+        dkb_block = gfp[idx_dkb:idx_dkb + 2500]
+        self.assertIn('{"Renderer\\\\vram_budget_governor", "false"}', dkb_block)
+        self.assertIn('{"Cpu\\\\cpu_accuracy", "0"}', dkb_block)
 
 
 if __name__ == "__main__":

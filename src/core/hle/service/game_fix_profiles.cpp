@@ -6137,7 +6137,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Renderer\\smart_shader_throttle", "false"},
             {"Renderer\\sync_memory_operations", "false"},
             {"Renderer\\vram_garbage_collection", "true"},
-            {"Renderer\\vram_budget_governor", "true"},
+            {"Renderer\\vram_budget_governor", "false"},
             {"Renderer\\use_reactive_flushing", "true"},
             {"Renderer\\use_asynchronous_shaders", "true"},
             {"Renderer\\use_disk_shader_cache", "true"},
@@ -6145,7 +6145,7 @@ const std::vector<GameFixProfile> s_profiles = {
             {"Renderer\\skip_cpu_inner_invalidation", "false"},
             {"Renderer\\accelerate_astc", "1"},
             {"Renderer\\nvdec_emulation", "2"},
-            {"Cpu\\cpu_accuracy", "1"},
+            {"Cpu\\cpu_accuracy", "0"},
             {"Cpu\\cpuopt_fastmem", "true"},
             {"Cpu\\cpuopt_ignore_memory_aborts", "true"}
         },

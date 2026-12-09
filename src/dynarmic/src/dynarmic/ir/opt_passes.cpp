@@ -1505,7 +1505,8 @@ void StormTier2IROptimize(IR::Block& block) {
         case IR::Opcode::LeastSignificantWord: {
             if (inst.NumArgs() >= 1 && !inst.GetArg(0).IsImmediate()) {
                 const auto* arg_inst = inst.GetArg(0).GetInstRecursive();
-                if (arg_inst && arg_inst->GetOpcode() == IR::Opcode::ZeroExtendWordToLong) {
+                if (arg_inst && arg_inst->GetOpcode() == IR::Opcode::ZeroExtendWordToLong &&
+                    arg_inst->NumArgs() >= 1) {
                     inst.ReplaceUsesWith(arg_inst->GetArg(0));
                 }
             }
@@ -1514,7 +1515,8 @@ void StormTier2IROptimize(IR::Block& block) {
         case IR::Opcode::ZeroExtendWordToLong: {
             if (inst.NumArgs() >= 1 && !inst.GetArg(0).IsImmediate()) {
                 const auto* arg_inst = inst.GetArg(0).GetInstRecursive();
-                if (arg_inst && arg_inst->GetOpcode() == IR::Opcode::LeastSignificantWord) {
+                if (arg_inst && arg_inst->GetOpcode() == IR::Opcode::LeastSignificantWord &&
+                    arg_inst->NumArgs() >= 1 && !arg_inst->GetArg(0).IsImmediate()) {
                     const auto* inner = arg_inst->GetArg(0).GetInstRecursive();
                     if (inner && inner->GetOpcode() == IR::Opcode::ZeroExtendWordToLong) {
                         inst.ReplaceUsesWith(arg_inst->GetArg(0));
@@ -1538,12 +1540,12 @@ void Optimize(IR::Block& block, const A32::UserConfig& conf, const Optimization:
     }
     const bool run_tier2 = conf.HasOptimization(OptimizationFlag::MiscIROpt) ||
                            conf.HasOptimization(OptimizationFlag::CodeSpeed);
-    if (run_tier2) {
-        Optimization::StormTier2IROptimize(block);
-    }
     if (conf.HasOptimization(OptimizationFlag::ConstProp)) {
         Optimization::ConstantMemoryReads(block, conf.callbacks);
         Optimization::ConstantPropagation(block);
+    }
+    if (run_tier2) {
+        Optimization::StormTier2IROptimize(block);
     }
     if (run_tier2 || conf.HasOptimization(OptimizationFlag::ConstProp)) {
         Optimization::DeadCodeElimination(block);
@@ -1564,11 +1566,11 @@ void Optimize(IR::Block& block, const A64::UserConfig& conf, const Optimization:
     }
     const bool run_tier2 = conf.HasOptimization(OptimizationFlag::MiscIROpt) ||
                            conf.HasOptimization(OptimizationFlag::CodeSpeed);
-    if (run_tier2) {
-        Optimization::StormTier2IROptimize(block);
-    }
     if (conf.HasOptimization(OptimizationFlag::ConstProp)) {
         Optimization::ConstantPropagation(block);
+    }
+    if (run_tier2) {
+        Optimization::StormTier2IROptimize(block);
     }
     if (run_tier2 || conf.HasOptimization(OptimizationFlag::ConstProp)) {
         Optimization::DeadCodeElimination(block);

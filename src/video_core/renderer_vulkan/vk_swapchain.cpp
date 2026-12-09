@@ -159,6 +159,7 @@ void Swapchain::Create(
     u32 width_,
     u32 height_)
 {
+    const bool recreating_for_suboptimal = is_suboptimal;
     is_outdated = false;
     is_suboptimal = false;
     width = width_;
@@ -195,6 +196,12 @@ void Swapchain::Create(
     if (!swapchain) {
         return;
     }
+    if (extent.width != last_suboptimal_extent.width || extent.height != last_suboptimal_extent.height) {
+        suboptimal_recreations = 0;
+        last_suboptimal_extent = {};
+    } else if (recreating_for_suboptimal) {
+        ++suboptimal_recreations;
+    }
     CreateSemaphores();
 
     resource_ticks.clear();
@@ -223,9 +230,19 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
         VK_NULL_HANDLE, &image_index);
     switch (result) {
     case VK_SUCCESS:
+        suboptimal_recreations = 0;
+        last_suboptimal_extent = {};
         break;
     case VK_SUBOPTIMAL_KHR:
-        is_suboptimal = true;
+        // Do not abandon an already-acquired image or loop infinitely on Windows Exclusive/DWM or Android rotation.
+        if (extent.width == last_suboptimal_extent.width &&
+            extent.height == last_suboptimal_extent.height &&
+            suboptimal_recreations >= 2) {
+            is_suboptimal = false;
+        } else {
+            is_suboptimal = true;
+            last_suboptimal_extent = extent;
+        }
         break;
     case VK_TIMEOUT:
     case VK_NOT_READY:
@@ -247,12 +264,12 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
         break;
     }
 
-    scheduler.Wait(resource_ticks[image_index], 0.0, may_flush);
+    if (may_flush) {
+        scheduler.Wait(resource_ticks[image_index], 0.0, true);
+        resource_ticks[image_index] = scheduler.CurrentTick();
+    }
 
-    const u64 cur_tick = scheduler.CurrentTick();
-    resource_ticks[image_index] = may_flush ? cur_tick : (cur_tick > 1 ? cur_tick - 1 : 0);
-
-    return is_suboptimal || is_outdated;
+    return is_outdated;
 }
 
 void Swapchain::Present(VkSemaphore render_semaphore) {
@@ -311,12 +328,15 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
     present_mode = ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed);
 
     u32 requested_image_count{capabilities.minImageCount + 1};
-    if (Settings::values.low_latency_display.GetValue()) {
+    const bool needs_triple_buffer =
+        !Settings::values.low_latency_display.GetValue() ||
+        present_mode == VK_PRESENT_MODE_MAILBOX_KHR;
+    if (!needs_triple_buffer) {
         if (capabilities.maxImageCount > 0 && requested_image_count > capabilities.maxImageCount) {
             requested_image_count = capabilities.maxImageCount;
         }
     } else {
-        // Ensure Triple buffering if possible.
+        // Ensure Triple buffering when Mailbox is used or low-latency 2-buffer mode is disabled.
         if (capabilities.maxImageCount > 0) {
             if (requested_image_count > capabilities.maxImageCount) {
                 requested_image_count = capabilities.maxImageCount;
