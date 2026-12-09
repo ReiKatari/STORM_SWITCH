@@ -1914,6 +1914,7 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
         }
         image.flags &= ~ImageFlagBits::UnwrittenSparse;
     } else if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
+        image.flags |= ImageFlagBits::UnwrittenSparse;
         runtime.TransitionImageLayout(image);
         return;
     }
@@ -3788,7 +3789,8 @@ void TextureCache<P>::SynchronizeAliases(ImageId image_id) {
 template <class P>
 void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool invalidate) {
     Image& image = slot_images[image_id];
-    if (!invalidate && !is_modification && False(image.flags & ImageFlagBits::CpuModified) &&
+    if (!invalidate && !is_modification &&
+        False(image.flags & (ImageFlagBits::CpuModified | ImageFlagBits::UnwrittenSparse)) &&
         True(image.flags & ImageFlagBits::Tracked) && image.aliased_images.empty() &&
         image.last_frame_tick == frame_tick) [[likely]] {
         return;
@@ -3799,6 +3801,10 @@ void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool 
             TrackImage(image, image_id);
         }
     } else {
+        if (True(image.flags & ImageFlagBits::UnwrittenSparse) &&
+            !Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
+            image.flags |= ImageFlagBits::CpuModified;
+        }
         RefreshContents(image, image_id);
         if (!image.aliased_images.empty()) {
             SynchronizeAliases(image_id);

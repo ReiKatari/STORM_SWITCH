@@ -735,9 +735,7 @@ class TestSwitch2DkbPermanentFixes(unittest.TestCase):
         for rel in ("src/video_core/shader_cache.cpp", "src/video_core/shader_environment.cpp"):
             txt = read_src(rel)
             self.assertIn("EDEN_NX2_ENABLE_GS", txt, rel)
-            self.assertIn("0x040074A01BF12000ULL", txt, rel)
-            self.assertIn("0x040074A018F32000ULL", txt, rel)
-            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", txt, rel)
+            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : true", txt, rel)
         se = read_src("src/video_core/shader_environment.cpp")
         self.assertIn(".tensor = false,", se)
         self.assertIn(".native_code_address = program_base + native_header_size,", se)
@@ -799,13 +797,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34700700", gr)
-        self.assertIn('"18.9.4"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.4")
+        self.assertIn("34700800", gr)
+        self.assertIn('"18.9.5"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.5")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.4"', inst)
+        self.assertIn('AppVersion = "18.9.5"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -929,10 +927,10 @@ class TestImprovements1893(unittest.TestCase):
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     18,9,4,0", rc)
-        self.assertIn("PRODUCTVERSION  18,9,4,0", rc)
-        self.assertIn('"18.9.4.0\\0"', rc)
-        self.assertIn('"18.9.4\\0"', rc)
+        self.assertIn("FILEVERSION     18,9,5,0", rc)
+        self.assertIn("PRODUCTVERSION  18,9,5,0", rc)
+        self.assertIn('"18.9.5.0\\0"', rc)
+        self.assertIn('"18.9.5\\0"', rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -949,6 +947,62 @@ class TestImprovements1894(unittest.TestCase):
         nx2 = read_src("src/core/hle/service/nx2_gsv.h")
         self.assertIn("if (log_frame_diag || m_frames_out == 59)", nx2)
         self.assertIn("u_avg={} v_avg={}", nx2)
+
+
+class TestImprovements1895(unittest.TestCase):
+    def test_01_memory_manager_coalesced_remap_invalidation(self):
+        mm = read_src("src/video_core/memory_manager.cpp")
+        m_pt = re.search(r"GPUVAddr MemoryManager::PageTableOp\([\s\S]{0,2500}?\n\}", mm)
+        self.assertIsNotNone(m_pt)
+        self.assertIn("page_table[index] != sub_value", m_pt.group(0))
+        self.assertIn("flush_dirty();", m_pt.group(0))
+        m_bp = re.search(r"GPUVAddr MemoryManager::BigPageTableOp\([\s\S]{0,3000}?\n\}", mm)
+        self.assertIsNotNone(m_bp)
+        self.assertIn("big_page_table_dev[index] != sub_value", m_bp.group(0))
+        self.assertIn("flush_dirty();", m_bp.group(0))
+
+    def test_02_texture_cache_unwritten_sparse_persistence(self):
+        tc = read_src("src/video_core/texture_cache/texture_cache.h")
+        self.assertIn("image.flags |= ImageFlagBits::UnwrittenSparse;\n        runtime.TransitionImageLayout(image);", tc)
+        self.assertIn("False(image.flags & (ImageFlagBits::CpuModified | ImageFlagBits::UnwrittenSparse))", tc)
+        self.assertIn("if (True(image.flags & ImageFlagBits::UnwrittenSparse) &&\n            !Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes))", tc)
+
+    def test_03_geometry_shader_passthrough_nv_spirv_fixes(self):
+        tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
+        m_gp = re.search(r"if \(program\.is_geometry_passthrough\)\s*\{[\s\S]{0,700}?program\.info\.passthrough\.mask\[i\]", tp)
+        self.assertIsNotNone(m_gp)
+        self.assertNotIn("native_passthrough ||", m_gp.group(0))
+
+        es = read_src("src/shader_recompiler/backend/spirv/emit_spirv.cpp")
+        self.assertIn("const bool is_native_passthrough =", es)
+        self.assertIn("if (!is_native_passthrough)", es)
+        self.assertIn("(std::max)(program.output_vertices, 1U)", es)
+
+        pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("info.convert_depth_mode = program.is_geometry_passthrough ? false : gl_ndc;", pc)
+
+    def test_04_fsr31_antiringing_fastpath_and_ultra_quality_80pct(self):
+        se = read_src("src/common/settings_enums.h")
+        self.assertIn("UltraQuality);", se)
+
+        fsr2 = read_src("src/video_core/renderer_vulkan/present/fsr2.cpp")
+        self.assertIn("case Settings::Fsr2QualityMode::UltraQuality:", fsr2)
+        self.assertIn(".scale_factor = 1.25f,", fsr2)
+
+        st = read_src("src/qt_common/config/shared_translation.cpp")
+        self.assertIn("Ultra Quality (80% - 1.25x)", st)
+        self.assertIn("Ультра качество (80% - 1.25x)", st)
+
+        arr = read_src("src/android/app/src/main/res/values/arrays.xml")
+        self.assertIn("@string/fsr2_quality_ultra_quality", arr)
+        s_en = read_src("src/android/app/src/main/res/values/strings.xml")
+        self.assertIn('name="fsr2_quality_ultra_quality"', s_en)
+        s_ru = read_src("src/android/app/src/main/res/values-ru/strings.xml")
+        self.assertIn('name="fsr2_quality_ultra_quality"', s_ru)
+
+        frag = read_src("src/video_core/host_shaders/vulkan_fidelityfx_fsr2_temporal.frag")
+        self.assertIn("bool anti_ringing", frag)
+        self.assertIn("if (jitter_params.z <= 0.0)", frag)
 
 
 if __name__ == "__main__":

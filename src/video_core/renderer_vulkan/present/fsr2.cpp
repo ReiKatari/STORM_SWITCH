@@ -33,6 +33,12 @@ using RcasPushConstants = std::array<u32, 4 * 4>;
 
 QualityConfig GetQualityConfig(Settings::Fsr2QualityMode mode) {
     switch (mode) {
+    case Settings::Fsr2QualityMode::UltraQuality:
+        return QualityConfig{
+            .scale_factor = 1.25f,
+            .jitter_phase_count = 12,
+            .sharpness_bias = -0.05f,
+        };
     case Settings::Fsr2QualityMode::Quality:
         return QualityConfig{
             .scale_factor = 1.5f,

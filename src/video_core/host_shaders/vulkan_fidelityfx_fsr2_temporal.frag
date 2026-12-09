@@ -35,8 +35,8 @@ vec3 YCoCgToRGB(vec3 ycocg) {
     return vec3(r, g, b);
 }
 
-// Catmull-Rom 5-tap energy-preserving spatial filter with strict crop-bounds clamping
-vec3 SampleCatmullRom(sampler2D tex, vec2 uv, vec2 inv_size, vec2 uv_min, vec2 uv_max) {
+// Catmull-Rom 5-tap energy-preserving spatial filter with strict crop-bounds clamping and optional anti-ringing
+vec3 SampleCatmullRom(sampler2D tex, vec2 uv, vec2 inv_size, vec2 uv_min, vec2 uv_max, bool anti_ringing) {
     vec2 clamped_uv = clamp(uv, uv_min, uv_max);
     vec2 pos = clamped_uv / inv_size - 0.5;
     vec2 f = fract(pos);
@@ -59,13 +59,19 @@ vec3 SampleCatmullRom(sampler2D tex, vec2 uv, vec2 inv_size, vec2 uv_min, vec2 u
     float wt_s = w12.x * w3.y;
     float wt_sum = max(wt_c + wt_w + wt_e + wt_n + wt_s, 1e-4);
 
-    vec3 s = vec3(0.0);
-    s += texture(tex, vec2(tc12.x, tc12.y)).rgb * wt_c;
-    s += texture(tex, vec2(tc0.x, tc12.y)).rgb * wt_w;
-    s += texture(tex, vec2(tc3.x, tc12.y)).rgb * wt_e;
-    s += texture(tex, vec2(tc12.x, tc0.y)).rgb * wt_n;
-    s += texture(tex, vec2(tc12.x, tc3.y)).rgb * wt_s;
-    return clamp(s / wt_sum, 0.0, 1.0);
+    vec3 c = texture(tex, vec2(tc12.x, tc12.y)).rgb;
+    vec3 w = texture(tex, vec2(tc0.x, tc12.y)).rgb;
+    vec3 e = texture(tex, vec2(tc3.x, tc12.y)).rgb;
+    vec3 n = texture(tex, vec2(tc12.x, tc0.y)).rgb;
+    vec3 s = texture(tex, vec2(tc12.x, tc3.y)).rgb;
+
+    vec3 result = clamp((c * wt_c + w * wt_w + e * wt_e + n * wt_n + s * wt_s) / wt_sum, 0.0, 1.0);
+    if (anti_ringing) {
+        vec3 min_c = min(c, min(min(w, e), min(n, s)));
+        vec3 max_c = max(c, max(max(w, e), max(n, s)));
+        result = mix(result, clamp(result, min_c, max_c), 0.75);
+    }
+    return result;
 }
 
 void main() {
@@ -78,8 +84,13 @@ void main() {
     // Apply subpixel phase offset for current frame sampling
     vec2 uv_curr = clamp(crop_uv + jitter_params.xy, uv_min, uv_max);
 
-    // Sample current frame using Catmull-Rom filtering
-    vec3 curr_rgb = SampleCatmullRom(current_frame, uv_curr, inv_render_size, uv_min, uv_max);
+    // Sample current frame using Catmull-Rom filtering (with anti-ringing for FSR 3.1)
+    bool anti_ringing = (jitter_params.w > 0.0 && jitter_params.w < 1.15);
+    vec3 curr_rgb = SampleCatmullRom(current_frame, uv_curr, inv_render_size, uv_min, uv_max, anti_ringing);
+    if (jitter_params.z <= 0.0) {
+        out_color = vec4(curr_rgb, 1.0);
+        return;
+    }
     vec3 curr_ycocg = RGBToYCoCg(curr_rgb);
 
     // 3x3 neighborhood sampling in YCoCg for variance clipping box

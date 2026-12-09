@@ -2187,6 +2187,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_load_failed">خانەی %1$d بەتاڵە یان تێکچووە</string>
     <string name="save_state_confirm_delete">دڵنیایت دەتەوێت دۆخی پاشەکەوتی خانەی %1$d بسڕیتەوە؟</string>
     <string name="update">نوێکردنەوە</string>
+    <string name="fsr2_quality_ultra_quality">کوالیتی بەرز (80% - 1.25x)</string>
     <string name="fsr2_quality_quality">کوالیتی (67% - 1.5x)</string>
     <string name="fsr2_quality_balanced">هاوسەنگ (59% - 1.7x)</string>
     <string name="fsr2_quality_performance">کارایی (50% - 2.0x)</string>

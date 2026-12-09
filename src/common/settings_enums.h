@@ -161,10 +161,11 @@ ENUM(NvdecEmulation, Off, Cpu, Gpu, Hybrid);
 ENUM(ResolutionSetup, Res1_4X, Res1_2X, Res3_4X, Res1X, Res5_4X, Res3_2X, Res2X, Res3X, Res4X, Res5X, Res6X, Res7X, Res8X);
 ENUM(ScalingFilter, NearestNeighbor, Bilinear, Bicubic, Gaussian, Lanczos, ScaleForce, Fsr, Area, ZeroTangent, BSpline, Mitchell, Spline1, Mmpx, Sgsr, SgsrEdge, Cas, OmniScale, Fsr3, Fsr31);
 ENUM(Fsr2QualityMode,
-     Quality,          // 1.5x
-     Balanced,         // 1.7x
-     Performance,      // 2.0x
-     UltraPerformance); // 3.0x
+     Quality,          // 1.5x (67%)
+     Balanced,         // 1.7x (59%)
+     Performance,      // 2.0x (50%)
+     UltraPerformance, // 3.0x (33%)
+     UltraQuality);    // 1.25x (80%)
 DECLARE_ENUM_FLAG_OPERATORS(Fsr2QualityMode)
 ENUM(AntiAliasing, None, Fxaa, Smaa);
 ENUM(OotAntiAliasing, Game, NoSharpening);

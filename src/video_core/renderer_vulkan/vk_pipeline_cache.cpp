@@ -299,7 +299,7 @@ Shader::RuntimeInfo MakeRuntimeInfo(std::span<const Shader::IR::Program> program
                 LOG_WARNING(Render_Vulkan, "XFB requested in pipeline key but device lacks VK_EXT_transform_feedback; ignoring XFB decorations");
             }
         }
-        info.convert_depth_mode = gl_ndc;
+        info.convert_depth_mode = program.is_geometry_passthrough ? false : gl_ndc;
         break;
     case Shader::Stage::Fragment: {
         info.alpha_test_func = MaxwellToCompareFunction(

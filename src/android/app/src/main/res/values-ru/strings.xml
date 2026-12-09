@@ -2303,6 +2303,7 @@
     <string name="update">Обновить</string>
     <string name="fsr2_quality_mode">Режим качества FSR 2.0 / 3</string>
     <string name="fsr2_quality_mode_description">Выбирает профиль качества для темпорального масштабирования AMD FSR 2.0 / 3</string>
+    <string name="fsr2_quality_ultra_quality">Ультра качество (80% - 1.25x)</string>
     <string name="fsr2_quality_quality">Качество (67% - 1.5x)</string>
     <string name="fsr2_quality_balanced">Баланс (59% - 1.7x)</string>
     <string name="fsr2_quality_performance">Производительность (50% - 2.0x)</string>
