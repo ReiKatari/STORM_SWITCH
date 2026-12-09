@@ -797,13 +797,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34700500", gr)
-        self.assertIn('"18.9.2"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.2")
+        self.assertIn("34700600", gr)
+        self.assertIn('"18.9.3"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.3")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.2"', inst)
+        self.assertIn('AppVersion = "18.9.3"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -903,6 +903,34 @@ class TestImprovements1892(unittest.TestCase):
 
         gsv = read_src("src/core/hle/service/nx2_gsv.h")
         self.assertIn('WriteGameDiag(\n                "VDEC.FRAME"', gsv)
+
+
+class TestImprovements1893(unittest.TestCase):
+    def test_01_logging_no_reentrant_deadlock_and_isopen_guards(self):
+        lc = read_src("src/common/logging.cpp")
+        self.assertIn("std::recursive_mutex log_mutex;", lc)
+        self.assertNotIn("std::mutex log_mutex;", lc)
+        self.assertNotIn("FS::RemoveFile(", lc)
+        self.assertNotIn("FS::RenameFile(", lc)
+        self.assertNotIn("CreateDir(", lc)
+        self.assertIn("std::filesystem::remove(old_filename, ec);", lc)
+        self.assertIn("std::filesystem::rename(filename, old_filename, ec);", lc)
+        self.assertIn("std::filesystem::create_directories(games_dir, ec);", lc)
+        self.assertIn("!file || !file->IsOpen()", lc)
+        self.assertIn("file && file->IsOpen()", lc)
+
+    def test_02_logging_config_exempt_and_info_prefix_dedup(self):
+        lc = read_src("src/common/logging.cpp")
+        self.assertIn("log_class != Class::Config", lc)
+        self.assertIn("if (log_level == Level::Info)", lc)
+        self.assertIn("logging_instance->dedup_map.size() > 4096", lc)
+
+    def test_03_yuzu_rc_numeric_version_1893(self):
+        rc = read_src("src/storm_switch/yuzu.rc")
+        self.assertIn("FILEVERSION     18,9,3,0", rc)
+        self.assertIn("PRODUCTVERSION  18,9,3,0", rc)
+        self.assertIn('"18.9.3.0\\0"', rc)
+        self.assertIn('"18.9.3\\0"', rc)
 
 
 if __name__ == "__main__":

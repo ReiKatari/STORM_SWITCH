@@ -245,23 +245,32 @@ struct ColorConsoleBackend final : public Backend {
 struct FileBackend final : public Backend {
     explicit FileBackend(const std::filesystem::path& filename,
                          std::string_view old_extension = "") noexcept {
-        enabled = true;
-        auto old_filename = filename;
-        if (old_extension.empty()) {
-            old_filename += ".old.txt";
-        } else {
-            old_filename.replace_extension(old_extension);
+        try {
+            enabled = true;
+            auto old_filename = filename;
+            if (old_extension.empty()) {
+                old_filename += ".old.txt";
+            } else {
+                old_filename.replace_extension(old_extension);
+            }
+            // Do not call Common::FS::RemoveFile/RenameFile here: they log on missing files
+            // and would re-enter log_mutex or trigger std::terminate inside noexcept.
+            std::error_code ec;
+            std::filesystem::remove(old_filename, ec);
+            ec.clear();
+            std::filesystem::rename(filename, old_filename, ec);
+            file.emplace(filename, FS::FileAccessMode::Write, FS::FileType::TextFile);
+            if (!file || !file->IsOpen()) {
+                enabled = false;
+            }
+        } catch (...) {
+            enabled = false;
         }
-        // Existence checks are done within the functions themselves.
-        // We don't particularly care if these succeed or not.
-        void(FS::RemoveFile(old_filename));
-        void(FS::RenameFile(filename, old_filename));
-        file.emplace(filename, FS::FileAccessMode::Write, FS::FileType::TextFile);
     }
     ~FileBackend() noexcept override = default;
 
     void Write(const Entry& entry) noexcept override {
-        if (!enabled)
+        if (!enabled || !file || !file->IsOpen())
             return;
 
         auto message = FormatLogMessage(entry);
@@ -299,7 +308,7 @@ struct FileBackend final : public Backend {
     }
 
     void WriteRaw(std::string_view raw) noexcept {
-        if (!enabled || !file || raw.empty()) {
+        if (!enabled || !file || !file->IsOpen() || raw.empty()) {
             return;
         }
         bytes_written += file->WriteSpan(std::span<const char>{raw.data(), raw.size()});
@@ -310,7 +319,7 @@ struct FileBackend final : public Backend {
     }
 
     void Flush() noexcept override {
-        if (file) {
+        if (file && file->IsOpen()) {
             unflushed_entries = 0;
             file->Flush();
         }
@@ -451,7 +460,7 @@ struct Impl {
         }
     }
 
-    std::mutex log_mutex;
+    std::recursive_mutex log_mutex;
     Filter filter;
     ColorConsoleBackend color_console_backend{};
 #ifndef __OPENORBIS__
@@ -501,7 +510,8 @@ void Initialize() {
 #ifndef __OPENORBIS__
         using namespace Common::FS;
         const auto& log_dir = GetEdenPath(EdenPath::LogDir);
-        void(CreateDir(log_dir));
+        std::error_code ec;
+        std::filesystem::create_directories(log_dir, ec);
         logging_instance->file_backend.emplace(log_dir / LOG_FILE);
 #endif
     }
@@ -541,7 +551,8 @@ void AttachGameLog(u64 title_id, std::string_view title) {
 
     using namespace Common::FS;
     const auto games_dir = GetEdenPath(EdenPath::LogDir) / "games";
-    void(CreateDir(games_dir));
+    std::error_code ec;
+    std::filesystem::create_directories(games_dir, ec);
     const auto safe_name = SanitizeGameLogName(title);
     const auto log_path = games_dir / fmt::format("{:016X}_{}.log", title_id, safe_name);
 
@@ -644,9 +655,22 @@ void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename, u
             std::chrono::steady_clock::now() - logging_instance->time_origin);
         const u64 now_us = static_cast<u64>(elapsed.count());
 
-        if (log_level == Level::Info || log_level == Level::Warning) {
-            const u64 site_key = reinterpret_cast<uintptr_t>(trimmed_file) ^
-                                 (static_cast<u64>(line_num) * 0x9e3779b97f4a7c15ULL);
+        if ((log_level == Level::Info || log_level == Level::Warning) && log_class != Class::Config) {
+            u64 site_key = reinterpret_cast<uintptr_t>(trimmed_file) ^
+                           (static_cast<u64>(line_num) * 0x9e3779b97f4a7c15ULL);
+            if (log_level == Level::Info) {
+                u64 msg_hash = 14695981039346656037ULL;
+                const size_t prefix_len = (std::min)(msg_len, static_cast<size_t>(48));
+                for (size_t i = 0; i < prefix_len; ++i) {
+                    msg_hash ^= static_cast<unsigned char>(buffer[i]);
+                    msg_hash *= 1099511628211ULL;
+                }
+                site_key ^= msg_hash;
+            }
+            if (logging_instance->dedup_map.size() > 4096) {
+                logging_instance->FlushAllDedupLocked(now_us);
+                logging_instance->dedup_map.clear();
+            }
             auto& st = logging_instance->dedup_map[site_key];
             if (st.window_start_us == 0) {
                 st.window_start_us = now_us;
