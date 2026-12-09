@@ -478,6 +478,7 @@ void GenericEnvironment::InitializeNativeCode(
                     .geometry = geometry_stage,
                     .tensor = false,
                     .reject_tensor = reject_tensor,
+                    .native_code_address = program_base + native_header_size,
                     .verified_traps = verified_traps,
                     .tessellation = static_cast<Shader::Ampere::TessellationStage>(tessellation_stage),
                 });
@@ -551,9 +552,19 @@ void GenericEnvironment::InitializeNativeCode(
                             "Native shader lowering failed at {:#x}, instruction {:#x} ({:08x} {:08x} {:08x} {:08x}): {}",
                             program_base, lowered.error_offset, w[0], w[1], w[2], w[3],
                             lowered.error);
+                Common::Log::WriteGameDiag(
+                    "SHADER.FAIL",
+                    fmt::format("stage={} addr={:#x} err_off={:#x} words=[{:08x} {:08x} {:08x} {:08x}] reason={}",
+                                static_cast<u32>(stage), program_base, lowered.error_offset,
+                                w[0], w[1], w[2], w[3], lowered.error));
             } else {
                 LOG_WARNING(Shader, "Native shader lowering failed at {:#x}, instruction {:#x}: {}",
                             program_base, lowered.error_offset, lowered.error);
+                Common::Log::WriteGameDiag(
+                    "SHADER.FAIL",
+                    fmt::format("stage={} addr={:#x} err_off={:#x} reason={}",
+                                static_cast<u32>(stage), program_base, lowered.error_offset,
+                                lowered.error));
             }
         }
         throw Shader::RuntimeError("Native shader at {:#x}, instruction {:#x}: {}",
@@ -628,11 +639,7 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
                           program == Maxwell::ShaderType::Tessellation)};
     if (native) {
         static const char* const env_native_gs = std::getenv("EDEN_NX2_ENABLE_GS");
-        const u64 base_tid = Settings::GetCurrentProgramID() & ~0xFFFULL;
-        const bool is_dkb =
-            (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL);
-        const bool enable_native_gs =
-            env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb;
+        const bool enable_native_gs = env_native_gs != nullptr ? (env_native_gs[0] != '0') : true;
         const bool allowed_native_stage =
             program == Maxwell::ShaderType::VertexB ||
             program == Maxwell::ShaderType::TessellationInit ||

@@ -88,11 +88,7 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
             continue;
         }
         static const char* const env_native_gs = std::getenv("EDEN_NX2_ENABLE_GS");
-        const u64 base_tid = Settings::GetCurrentProgramID() & ~0xFFFULL;
-        const bool is_dkb =
-            (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL);
-        const bool enable_native_gs =
-            env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb;
+        const bool enable_native_gs = env_native_gs != nullptr ? (env_native_gs[0] != '0') : true;
         if (mesh && program == Tegra::Engines::Maxwell3D::Regs::ShaderType::Geometry) {
             // A header without code: the mesh program's environment reads its output map.
             unique_hashes[index] = 0;
@@ -111,6 +107,9 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
             if (rejected_stage_shaders.fetch_add(1, std::memory_order_relaxed) < 32) {
                 LOG_WARNING(HW_GPU, "Native graphics shader skipped: Unsupported native graphics shader stage {}",
                             static_cast<u32>(program));
+                Common::Log::WriteGameDiag(
+                    "SHADER.SKIP",
+                    fmt::format("stage={} reason=unsupported_stage", static_cast<u32>(program)));
             }
             return false;
         }
@@ -155,6 +154,10 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
                 static std::atomic<u32> rejected_gfx_shaders{0};
                 if (rejected_gfx_shaders.fetch_add(1, std::memory_order_relaxed) < 32) {
                     LOG_WARNING(HW_GPU, "Native graphics shader skipped: {}", error.what());
+                    Common::Log::WriteGameDiag(
+                        "SHADER.SKIP",
+                        fmt::format("stage={} addr={:#x} error={}", static_cast<u32>(program),
+                                    shader_addr, error.what()));
                 }
                 return false;
             }

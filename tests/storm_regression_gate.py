@@ -731,14 +731,14 @@ class TestSwitch2DkbPermanentFixes(unittest.TestCase):
         self.assertIn("value != nullptr && value[0] == '1'", m.group(0))
         self.assertNotIn("value == nullptr", m.group(0))
 
-    def test_03_nx2_dkb_native_gs_default_off_and_abi_v10(self):
+    def test_03_nx2_dkb_native_gs_default_on_and_abi_v10(self):
         for rel in ("src/video_core/shader_cache.cpp", "src/video_core/shader_environment.cpp"):
             txt = read_src(rel)
-            self.assertIn("0x040074A01BF12000ULL", txt, rel)
-            self.assertIn("0x040074A018F32000ULL", txt, rel)
-            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", txt, rel)
+            self.assertIn("EDEN_NX2_ENABLE_GS", txt, rel)
+            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : true", txt, rel)
         se = read_src("src/video_core/shader_environment.cpp")
         self.assertIn(".tensor = false,", se)
+        self.assertIn(".native_code_address = program_base + native_header_size,", se)
         pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
         m_abi = re.search(r"constexpr\s+u32\s+CURRENT_NX2_CACHE_VER\s*=\s*(\d+);", pc)
         self.assertIsNotNone(m_abi)
@@ -797,13 +797,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34700400", gr)
-        self.assertIn('"18.9.1"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.1")
+        self.assertIn("34700500", gr)
+        self.assertIn('"18.9.2"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.2")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.1"', inst)
+        self.assertIn('AppVersion = "18.9.2"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -860,6 +860,49 @@ class TestImprovements1891(unittest.TestCase):
         dkb_block = gfp[idx_dkb:idx_dkb + 2500]
         self.assertIn('{"Renderer\\\\vram_budget_governor", "false"}', dkb_block)
         self.assertIn('{"Cpu\\\\cpu_accuracy", "0"}', dkb_block)
+
+
+class TestImprovements1892(unittest.TestCase):
+    def test_01_native_gs_address_and_shader_fail_diag(self):
+        ltm = read_src("src/shader_recompiler/frontend/ampere/lower_to_maxwell.h")
+        self.assertIn("u64 native_code_address{};", ltm)
+        self.assertIn(".native_code_address = options.native_code_address,", ltm)
+        self.assertIn("entry.native_code_address == native_code_address", ltm)
+
+        se = read_src("src/video_core/shader_environment.cpp")
+        self.assertIn(".native_code_address = program_base + native_header_size,", se)
+        self.assertIn('WriteGameDiag(\n                    "SHADER.FAIL"', se)
+
+        sc = read_src("src/video_core/shader_cache.cpp")
+        self.assertIn('WriteGameDiag(\n                    "SHADER.SKIP"', sc)
+
+    def test_02_per_game_deep_diagnostics_and_antispam(self):
+        lh = read_src("src/common/logging.h")
+        for sym in ("AttachGameLog", "DetachGameLog", "WriteGameDiag"):
+            self.assertIn(sym, lh)
+
+        lc = read_src("src/common/logging.cpp")
+        for sym in ("log_mutex", "game_file_backend", "EmitDedupSummaryLocked", "DEDUP_BURST_LIMIT", "AttachGameLog", "DetachGameLog", "WriteGameDiag"):
+            self.assertIn(sym, lc)
+
+        core = read_src("src/core/core.cpp")
+        self.assertIn("Common::Log::AttachGameLog(params.program_id, name);", core)
+        self.assertIn("Common::Log::DetachGameLog();", core)
+        self.assertIn('Common::Log::WriteGameDiag(\n            "SESSION.CONFIG"', core)
+
+        mw = read_src("src/storm_switch/main_window.cpp")
+        self.assertIn("if (++s_fps_log_counter >= 40)", mw)
+        cm = read_src("src/core/cpu_manager.cpp")
+        self.assertIn('LOG_DEBUG(Core_ARM, "MultiCoreRunGuestThread entered on core {}"', cm)
+
+    def test_03_arm_dynarmic_noexec_site_cache_and_vdec_diag(self):
+        arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        self.assertIn("tls_noexec_sites", arm64)
+        self.assertIn('WriteGameDiag(\n                            "ARM.FAULT"', arm64)
+        self.assertIn("m_parent.LogBacktrace(m_process);", arm64)
+
+        gsv = read_src("src/core/hle/service/nx2_gsv.h")
+        self.assertIn('WriteGameDiag(\n                "VDEC.FRAME"', gsv)
 
 
 if __name__ == "__main__":

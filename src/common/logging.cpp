@@ -5,11 +5,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <climits>
 #include <cstdlib>
+#include <filesystem>
+#include <mutex>
 #include <regex>
 #include <thread>
+#include <unordered_map>
 
 #if defined(__ANDROID__)
 #include <android/log.h>
@@ -239,10 +243,15 @@ struct ColorConsoleBackend final : public Backend {
 #ifndef __OPENORBIS__
 /// @brief Backend that writes to a file passed into the constructor
 struct FileBackend final : public Backend {
-    explicit FileBackend(const std::filesystem::path& filename) noexcept {
+    explicit FileBackend(const std::filesystem::path& filename,
+                         std::string_view old_extension = "") noexcept {
         enabled = true;
         auto old_filename = filename;
-        old_filename += ".old.txt";
+        if (old_extension.empty()) {
+            old_filename += ".old.txt";
+        } else {
+            old_filename.replace_extension(old_extension);
+        }
         // Existence checks are done within the functions themselves.
         // We don't particularly care if these succeed or not.
         void(FS::RemoveFile(old_filename));
@@ -279,15 +288,6 @@ struct FileBackend final : public Backend {
         // Prevent logs from exceeding a set maximum size in the event that log entries are spammed.
         const auto write_limit = Settings::values.extended_logging.GetValue() ? 1_GiB : 100_MiB;
         const bool write_limit_exceeded = bytes_written > write_limit;
-#ifdef __ANDROID__
-        if (write_limit_exceeded)
-            enabled = false;
-        if (entry.log_level >= Level::Error || write_limit_exceeded ||
-            Settings::values.log_flush_line.GetValue() || (++unflushed_entries >= 64)) {
-            unflushed_entries = 0;
-            file->Flush();
-        }
-#else
         if (write_limit_exceeded) {
             enabled = false;
         }
@@ -296,11 +296,24 @@ struct FileBackend final : public Backend {
             unflushed_entries = 0;
             file->Flush();
         }
-#endif
+    }
+
+    void WriteRaw(std::string_view raw) noexcept {
+        if (!enabled || !file || raw.empty()) {
+            return;
+        }
+        bytes_written += file->WriteSpan(std::span<const char>{raw.data(), raw.size()});
+        if (++unflushed_entries >= 64) {
+            unflushed_entries = 0;
+            file->Flush();
+        }
     }
 
     void Flush() noexcept override {
-        file->Flush();
+        if (file) {
+            unflushed_entries = 0;
+            file->Flush();
+        }
     }
     void SetEnabled(bool enable) noexcept {
         enabled = enable;
@@ -349,6 +362,43 @@ struct LogcatBackend : public Backend {
 };
 #endif
 
+struct DedupState {
+    u64 window_start_us = 0;
+    u32 count_in_window = 0;
+    u32 suppressed = 0;
+    Class log_class{};
+    Level log_level{};
+    const char* filename = nullptr;
+    const char* function = nullptr;
+    u32 line_num = 0;
+    std::string last_msg;
+};
+
+static constexpr u64 DEDUP_WINDOW_US = 5'000'000ULL;
+static constexpr u32 DEDUP_BURST_LIMIT = 6U;
+
+std::string SanitizeGameLogName(std::string_view title) {
+    std::string out;
+    out.reserve(48);
+    bool last_sep = false;
+    for (unsigned char c : title) {
+        if (std::isalnum(c)) {
+            out.push_back(static_cast<char>(c));
+            last_sep = false;
+        } else if (!out.empty() && !last_sep) {
+            out.push_back('_');
+            last_sep = true;
+        }
+        if (out.size() >= 48) {
+            break;
+        }
+    }
+    while (!out.empty() && out.back() == '_') {
+        out.pop_back();
+    }
+    return out.empty() ? std::string{"Game"} : out;
+}
+
 /// @brief Static state as a singleton.
 struct Impl {
     // Well, I mean it's the default constructor!
@@ -360,6 +410,8 @@ struct Impl {
 #ifndef __OPENORBIS__
         if (file_backend)
             lambda(static_cast<Backend&>(*file_backend));
+        if (game_file_backend)
+            lambda(static_cast<Backend&>(*game_file_backend));
 #endif
 #ifdef _WIN32
         lambda(static_cast<Backend&>(debugger_backend));
@@ -369,11 +421,45 @@ struct Impl {
 #endif
     }
 
+    void EmitDedupSummaryLocked(const DedupState& st, u64 now_us) noexcept {
+        if (st.suppressed == 0 || !st.filename) {
+            return;
+        }
+        const std::string summary = fmt::format("[dedup] {} (suppressed {} repeats in last 5s)",
+                                                st.last_msg, st.suppressed);
+        const Entry sum_entry{
+            .message = summary.c_str(),
+            .message_len = summary.size(),
+            .timestamp = std::chrono::microseconds(now_us),
+            .log_class = st.log_class,
+            .log_level = st.log_level,
+            .filename = st.filename,
+            .function = st.function,
+            .line_num = st.line_num,
+        };
+        ForEachBackend([&](Backend& backend) { backend.Write(sum_entry); });
+    }
+
+    void FlushAllDedupLocked(u64 now_us) noexcept {
+        for (auto& [key, st] : dedup_map) {
+            if (st.suppressed > 0) {
+                EmitDedupSummaryLocked(st, now_us);
+                st.suppressed = 0;
+            }
+            st.count_in_window = 0;
+            st.window_start_us = now_us;
+        }
+    }
+
+    std::mutex log_mutex;
     Filter filter;
     ColorConsoleBackend color_console_backend{};
 #ifndef __OPENORBIS__
     std::optional<FileBackend> file_backend;
+    std::optional<FileBackend> game_file_backend;
+    u64 active_game_title_id = 0;
 #endif
+    std::unordered_map<u64, DedupState> dedup_map;
 #ifdef _WIN32
     DebuggerBackend debugger_backend{};
 #endif
@@ -425,13 +511,106 @@ void Start() {
 }
 
 void Stop() {
-    if (logging_instance)
+    if (logging_instance) {
+        std::scoped_lock lock{logging_instance->log_mutex};
+        const u64 now_us = static_cast<u64>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - logging_instance->time_origin)
+                .count());
+        logging_instance->FlushAllDedupLocked(now_us);
         logging_instance->ForEachBackend([](Backend& backend) { backend.Flush(); });
+    }
+}
+
+void AttachGameLog(u64 title_id, std::string_view title) {
+#ifndef __OPENORBIS__
+    if (!logging_instance || title_id == 0) {
+        return;
+    }
+    std::scoped_lock lock{logging_instance->log_mutex};
+    const u64 now_us = static_cast<u64>(
+        std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - logging_instance->time_origin)
+            .count());
+    logging_instance->FlushAllDedupLocked(now_us);
+    if (logging_instance->game_file_backend) {
+        logging_instance->game_file_backend->WriteRaw("=== END OF GAME DIAGNOSTIC SESSION ===\n");
+        logging_instance->game_file_backend->Flush();
+        logging_instance->game_file_backend.reset();
+    }
+
+    using namespace Common::FS;
+    const auto games_dir = GetEdenPath(EdenPath::LogDir) / "games";
+    void(CreateDir(games_dir));
+    const auto safe_name = SanitizeGameLogName(title);
+    const auto log_path = games_dir / fmt::format("{:016X}_{}.log", title_id, safe_name);
+
+    logging_instance->active_game_title_id = title_id;
+    logging_instance->game_file_backend.emplace(log_path, ".old.log");
+    const std::string banner = fmt::format(
+        "=== STORM SWITCH PER-GAME DIAGNOSTIC LOG ===\n"
+        "Title ID : {:016X}\n"
+        "Title    : {}\n"
+        "Started  : {:.6f}s\n"
+        "============================================\n",
+        title_id, title, static_cast<double>(now_us) / 1'000'000.0);
+    logging_instance->game_file_backend->WriteRaw(banner);
+    logging_instance->game_file_backend->Flush();
+#else
+    (void)title_id;
+    (void)title;
+#endif
+}
+
+void DetachGameLog() {
+#ifndef __OPENORBIS__
+    if (!logging_instance) {
+        return;
+    }
+    std::scoped_lock lock{logging_instance->log_mutex};
+    const u64 now_us = static_cast<u64>(
+        std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - logging_instance->time_origin)
+            .count());
+    logging_instance->FlushAllDedupLocked(now_us);
+    if (logging_instance->game_file_backend) {
+        logging_instance->game_file_backend->WriteRaw(
+            fmt::format("=== END OF GAME DIAGNOSTIC SESSION ({:016X} at {:.6f}s) ===\n",
+                        logging_instance->active_game_title_id,
+                        static_cast<double>(now_us) / 1'000'000.0));
+        logging_instance->game_file_backend->Flush();
+        logging_instance->game_file_backend.reset();
+    }
+    logging_instance->active_game_title_id = 0;
+#endif
+}
+
+void WriteGameDiag(std::string_view category, std::string_view message) {
+#ifndef __OPENORBIS__
+    if (!logging_instance) {
+        return;
+    }
+    std::scoped_lock lock{logging_instance->log_mutex};
+    if (!logging_instance->game_file_backend) {
+        return;
+    }
+    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - logging_instance->time_origin);
+    const u32 secs = static_cast<u32>(elapsed.count() / 1000000);
+    const u32 usecs = static_cast<u32>(elapsed.count() % 1000000);
+    const std::string line = fmt::format("[{:4d}.{:06d}] DIAG.{} {}\n", secs, usecs, category, message);
+    logging_instance->game_file_backend->WriteRaw(line);
+#else
+    (void)category;
+    (void)message;
+#endif
 }
 
 void SetGlobalFilter(const Filter& filter) {
-    if (logging_instance)
+    if (logging_instance) {
+        std::scoped_lock lock{logging_instance->log_mutex};
         logging_instance->filter = filter;
+    }
 }
 
 bool IsMessageEnabled(Class log_class, Level log_level) {
@@ -444,8 +623,11 @@ void SetColorConsoleBackendEnabled(bool enabled) {
 }
 
 void SetFileBackendEnabled(bool enabled) {
-    if (logging_instance && logging_instance->file_backend)
-        logging_instance->file_backend->SetEnabled(enabled);
+    if (logging_instance) {
+        std::scoped_lock lock{logging_instance->log_mutex};
+        if (logging_instance->file_backend)
+            logging_instance->file_backend->SetEnabled(enabled);
+    }
 }
 
 void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename, unsigned int line_num, const char* function, fmt::string_view format, const fmt::format_args& args) {
@@ -453,15 +635,49 @@ void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename, u
         auto const flush = ::Settings::values.log_flush_line.GetValue();
         char buffer[65536];
         auto result = fmt::vformat_to_n(buffer, sizeof(buffer) - 1, format, args);
-        buffer[(std::min)(result.size, sizeof(buffer) - 1)] = '\0';
+        const size_t msg_len = (std::min)(result.size, sizeof(buffer) - 1);
+        buffer[msg_len] = '\0';
+        const char* trimmed_file = TrimSourcePath(filename);
+
+        std::scoped_lock lock{logging_instance->log_mutex};
+        const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - logging_instance->time_origin);
+        const u64 now_us = static_cast<u64>(elapsed.count());
+
+        if (log_level == Level::Info || log_level == Level::Warning) {
+            const u64 site_key = reinterpret_cast<uintptr_t>(trimmed_file) ^
+                                 (static_cast<u64>(line_num) * 0x9e3779b97f4a7c15ULL);
+            auto& st = logging_instance->dedup_map[site_key];
+            if (st.window_start_us == 0) {
+                st.window_start_us = now_us;
+                st.log_class = log_class;
+                st.log_level = log_level;
+                st.filename = trimmed_file;
+                st.function = function;
+                st.line_num = line_num;
+            } else if (now_us >= st.window_start_us && (now_us - st.window_start_us) >= DEDUP_WINDOW_US) {
+                logging_instance->EmitDedupSummaryLocked(st, now_us);
+                st.window_start_us = now_us;
+                st.count_in_window = 0;
+                st.suppressed = 0;
+            }
+            if (++st.count_in_window > DEDUP_BURST_LIMIT) {
+                if (st.suppressed == 0) {
+                    st.last_msg.assign(buffer, msg_len > 180 ? 180 : msg_len);
+                }
+                ++st.suppressed;
+                return;
+            }
+        }
+
         logging_instance->ForEachBackend([=](Backend& backend) {
             backend.Write(Entry{
                 .message = buffer,
-                .message_len = (std::min)(result.size, sizeof(buffer) - 1),
-                .timestamp = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - logging_instance->time_origin),
+                .message_len = msg_len,
+                .timestamp = elapsed,
                 .log_class = log_class,
                 .log_level = log_level,
-                .filename = TrimSourcePath(filename),
+                .filename = trimmed_file,
                 .function = function,
                 .line_num = line_num,
             });

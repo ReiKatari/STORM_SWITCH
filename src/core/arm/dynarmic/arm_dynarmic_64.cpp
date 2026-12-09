@@ -4,6 +4,9 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <array>
+
+#include "common/logging.h"
 #include "common/memory_detect.h"
 #include "common/settings.h"
 #include "core/arm/dynarmic/arm_dynarmic.h"
@@ -245,26 +248,76 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
     case Dynarmic::A64::Exception::NoExecuteFault:
         if ((Settings::values.cpuopt_ignore_memory_aborts.GetValue() || Settings::IsCurrentProgramSwitch2()) &&
             !m_debugger_enabled) {
+            struct NoExecSite {
+                u64 pc = 0;
+                u64 lr = 0;
+                u64 hits = 0;
+            };
+            thread_local std::array<NoExecSite, 16> tls_noexec_sites{};
+            thread_local size_t tls_noexec_next = 0;
             thread_local u64 tls_last_noexec_lr = 0;
-            thread_local u32 tls_noexec_repeat_count = 0;
+            thread_local u32 tls_same_lr_consecutive = 0;
+
             const u64 lr = m_parent.m_jit->GetRegister(30);
-            if (is_valid_return_target(lr) && (lr != tls_last_noexec_lr || tls_noexec_repeat_count == 0)) {
+            if (is_valid_return_target(lr)) {
                 if (lr == tls_last_noexec_lr) {
-                    ++tls_noexec_repeat_count;
+                    ++tls_same_lr_consecutive;
                 } else {
                     tls_last_noexec_lr = lr;
-                    tls_noexec_repeat_count = 1;
+                    tls_same_lr_consecutive = 1;
                 }
-                LOG_WARNING(Core_ARM, "Recovering from execution fault at {:#016x}, returning to LR {:#016x}", pc, lr);
-                m_parent.m_jit->SetRegister(0, 0);
-                m_parent.m_jit->SetRegister(1, 0);
-                m_parent.m_jit->SetPC(lr);
-                m_parent.m_jit->HaltExecution(BreakLoop);
-                return;
+                if (tls_same_lr_consecutive < 8) {
+                    NoExecSite* matched = nullptr;
+                    for (auto& site : tls_noexec_sites) {
+                        if (site.lr == lr && site.pc == pc && site.hits > 0) {
+                            matched = &site;
+                            break;
+                        }
+                    }
+                    if (!matched) {
+                        matched = &tls_noexec_sites[tls_noexec_next];
+                        tls_noexec_next = (tls_noexec_next + 1) % tls_noexec_sites.size();
+                        matched->pc = pc;
+                        matched->lr = lr;
+                        matched->hits = 1;
+
+                        const u32 call_insn =
+                            (lr >= 4 && m_memory.IsValidVirtualAddressRange(lr - 4, sizeof(u32)))
+                                ? m_memory.Read32(lr - 4)
+                                : 0U;
+                        const u64 sp = m_parent.m_jit->GetSP();
+                        const u64 x0 = m_parent.m_jit->GetRegister(0);
+                        const u64 x1 = m_parent.m_jit->GetRegister(1);
+                        const u64 x2 = m_parent.m_jit->GetRegister(2);
+                        const u64 x3 = m_parent.m_jit->GetRegister(3);
+                        LOG_WARNING(Core_ARM,
+                                    "Recovering from execution fault at {:#016x}, returning to LR {:#016x} (insn={:#010x})",
+                                    pc, lr, call_insn);
+                        Common::Log::WriteGameDiag(
+                            "ARM.FAULT",
+                            fmt::format(
+                                "pc={:#x} lr={:#x} call_insn={:#010x} sp={:#x} x0={:#x} x1={:#x} x2={:#x} x3={:#x} hits=1",
+                                pc, lr, call_insn, sp, x0, x1, x2, x3));
+                        m_parent.LogBacktrace(m_process);
+                    } else {
+                        ++matched->hits;
+                        if (matched->hits == 100 || matched->hits == 1000 ||
+                            (matched->hits % 5000) == 0) {
+                            Common::Log::WriteGameDiag(
+                                "ARM.FAULT",
+                                fmt::format("pc={:#x} lr={:#x} hits={}", pc, lr, matched->hits));
+                        }
+                    }
+                    m_parent.m_jit->SetRegister(0, 0);
+                    m_parent.m_jit->SetRegister(1, 0);
+                    m_parent.m_jit->SetPC(lr);
+                    m_parent.m_jit->HaltExecution(BreakLoop);
+                    return;
+                }
             }
-            if (tls_noexec_repeat_count < 16 && try_unwind_to_caller(lr, tls_last_noexec_lr)) {
+            if (tls_same_lr_consecutive < 16 && try_unwind_to_caller(lr, tls_last_noexec_lr)) {
                 tls_last_noexec_lr = m_parent.m_jit->GetPC();
-                ++tls_noexec_repeat_count;
+                ++tls_same_lr_consecutive;
                 return;
             }
         }

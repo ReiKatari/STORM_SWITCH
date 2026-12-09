@@ -4302,6 +4302,7 @@ struct LowerToMaxwellOptions {
     bool geometry{};
     bool tensor = true;
     bool reject_tensor{};
+    u64 native_code_address{};
     std::span<const u32> verified_traps{};
     TessellationStage tessellation{};
 };
@@ -4311,6 +4312,7 @@ struct LoweredProgramCacheEntry {
     std::vector<u32> verified_traps;
     std::vector<u64> instructions;
     std::vector<u32> source_instruction_offsets;
+    u64 native_code_address{};
     u32 source_size{};
     u32 required_texture_buffer = ~0U;
     u32 high_uniform_registers{};
@@ -4343,7 +4345,7 @@ struct LoweringCacheShard {
 
     std::optional<LoweredProgram> Find(u64 hash, std::span<const Instruction> code,
                                        std::span<const u32> verified_traps,
-                                       u8 options_key) const {
+                                       u64 native_code_address, u8 options_key) const {
         std::scoped_lock lk(mutex);
         auto it = buckets.find(hash);
         if (it == buckets.end()) {
@@ -4353,6 +4355,7 @@ struct LoweringCacheShard {
         const size_t expected_traps = verified_traps.size();
         for (const auto& entry : it->second) {
             if (entry.options_key == options_key &&
+                entry.native_code_address == native_code_address &&
                 entry.key.size() * sizeof(u64) == expected_bytes &&
                 entry.verified_traps.size() == expected_traps &&
                 (expected_traps == 0 ||
@@ -4379,6 +4382,7 @@ struct LoweringCacheShard {
         auto& bucket = buckets[hash];
         for (auto& existing : bucket) {
             if (existing.options_key == entry.options_key &&
+                existing.native_code_address == entry.native_code_address &&
                 existing.verified_traps == entry.verified_traps && existing.key == entry.key) {
                 existing = std::move(entry);
                 return;
@@ -4434,20 +4438,26 @@ inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
                                            (static_cast<u32>(options.tessellation) << 1) |
                                            (options.tensor ? 8U : 0U) |
                                            (options.reject_tensor ? 16U : 0U));
+    const u64 cache_code_addr = options.geometry ? options.native_code_address : 0ULL;
     u64 code_hash =
         HashAmpereCodeSpan(code) ^ (static_cast<u64>(options_key) * 0x9e3779b97f4a7c15ULL);
+    if (cache_code_addr != 0) {
+        code_hash ^= cache_code_addr + 0x9e3779b97f4a7c15ULL + (code_hash << 6) + (code_hash >> 2);
+    }
     for (const u32 trap_offset : options.verified_traps) {
         code_hash ^= static_cast<u64>(trap_offset) + 0x9e3779b97f4a7c15ULL +
                      (code_hash << 6) + (code_hash >> 2);
     }
     if (auto cached =
-            GetLoweringShard(code_hash).Find(code_hash, code, options.verified_traps, options_key)) {
+            GetLoweringShard(code_hash).Find(code_hash, code, options.verified_traps,
+                                             cache_code_addr, options_key)) {
         return std::move(*cached);
     }
     LoweringOptions upstream_opts{
         .geometry = options.geometry,
         .tensor = options.tensor,
         .reject_tensor = options.reject_tensor,
+        .native_code_address = options.native_code_address,
         .verified_traps = options.verified_traps,
         .tessellation_stage = options.tessellation,
     };
@@ -4469,6 +4479,7 @@ inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
                 .verified_traps = {},
                 .instructions = result.instructions,
                 .source_instruction_offsets = result.source_instruction_offsets,
+                .native_code_address = cache_code_addr,
                 .source_size = result.source_size,
                 .required_texture_buffer = result.required_texture_buffer,
                 .high_uniform_registers = result.high_uniform_registers,

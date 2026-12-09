@@ -20942,12 +20942,17 @@ void MainWindow::UpdateStatusBar() {
 
     static u32 s_fps_log_counter = 0;
 
-    if (++s_fps_log_counter >= 5) {
+    if (++s_fps_log_counter >= 40) {
 
         s_fps_log_counter = 0;
 
         LOG_INFO(Frontend, "Performance: FPS: {:.1f} | Frametime: {:.2f} ms | Speed: {:.0f}% | RAM: {:.2f} GB ({:.1f}/{:.1f} GB)",
                  display_fps, ft_ms, results.emulation_speed * 100.0, proc_ram_gb, sys_used_gb, sys_total_gb);
+        Common::Log::WriteGameDiag(
+            "PERF",
+            fmt::format("fps={:.1f} frametime_ms={:.2f} speed_pct={:.0f} ram_gb={:.2f} sys_gb={:.1f}/{:.1f}",
+                        display_fps, ft_ms, results.emulation_speed * 100.0, proc_ram_gb,
+                        sys_used_gb, sys_total_gb));
 
     }
 

@@ -2654,6 +2654,7 @@ private:
         // A frame larger than the image is scaled down to it.
         const u32 width = std::min(frame.picture->width, layout.width);
         const u32 height = std::min(frame.picture->height, layout.height);
+        bool log_frame_diag = false;
         if (m_logged_frame_w != frame.picture->width || m_logged_frame_h != frame.picture->height ||
             m_logged_layout_w != layout.width || m_logged_layout_h != layout.height ||
             m_logged_pitch != layout.pitch) {
@@ -2662,6 +2663,7 @@ private:
             m_logged_layout_w = layout.width;
             m_logged_layout_h = layout.height;
             m_logged_pitch = layout.pitch;
+            log_frame_diag = true;
             LOG_INFO(Service,
                      "nx2:vdec WriteImage frame={}x{} layout={}x{} pitch={} chroma_off={:#x} size={:#x} code={}",
                      frame.picture->width, frame.picture->height, layout.width, layout.height,
@@ -2682,6 +2684,37 @@ private:
         if (!decoder->Render(*frame.picture, layout.format, width, height, layout.pitch,
                              layout.chroma_offset, bytes)) {
             return {width, height};
+        }
+        if (log_frame_diag) {
+            u32 sample_min = 255;
+            u32 sample_max = 0;
+            u64 sample_sum = 0;
+            u32 sample_cnt = 0;
+            if (!bytes.empty() && layout.pitch > 0 && height > 0) {
+                const u32 step_x = (std::max)(1U, width / 16U);
+                const u32 step_y = (std::max)(1U, height / 9U);
+                const u32 bpp = layout.format == Tegra::Host1x::Nx2PictureFormat::Nv12 ? 1U : 4U;
+                for (u32 y = 0; y < height; y += step_y) {
+                    for (u32 x = 0; x < width; x += step_x) {
+                        const size_t off = static_cast<size_t>(y) * layout.pitch + static_cast<size_t>(x) * bpp;
+                        if (off < bytes.size()) {
+                            const u32 v = bytes[off];
+                            sample_min = (std::min)(sample_min, v);
+                            sample_max = (std::max)(sample_max, v);
+                            sample_sum += v;
+                            ++sample_cnt;
+                        }
+                    }
+                }
+            }
+            const u32 sample_avg = sample_cnt > 0 ? static_cast<u32>(sample_sum / sample_cnt) : 0U;
+            Common::Log::WriteGameDiag(
+                "VDEC.FRAME",
+                fmt::format(
+                    "image={} addr={:#x} frame={}x{} layout={}x{} pitch={} chroma_off={:#x} size={:#x} code={} luma_min={} luma_max={} luma_avg={}",
+                    image_id, address, frame.picture->width, frame.picture->height,
+                    layout.width, layout.height, layout.pitch, layout.chroma_offset,
+                    layout.size, layout.code, sample_min, sample_max, sample_avg));
         }
         DumpFrame(bytes, layout, width, height);
         // Writes decoded RGBA/NV12 frame across full padded layout and converts GPU-read images to

@@ -740,6 +740,7 @@ struct System::Impl {
         }
 
         LOG_INFO(Core, "Loading {} ({:016X}) ...", name, params.program_id);
+        Common::Log::AttachGameLog(params.program_id, name);
 
         // Expose program id to dump sites and other global readers.
         Settings::SetCurrentProgramID(params.program_id);
@@ -783,6 +784,22 @@ struct System::Impl {
         // Apply full GPU-vendor overrides immediately once Renderer exists, before CPU/pipeline loading
         program_id = params.program_id;
         GameSettings::LoadOverrides(params.program_id, gpu_core->Renderer());
+        Common::Log::WriteGameDiag(
+            "SESSION.CONFIG",
+            fmt::format(
+                "switch2={} mem_layout={} cpu_acc={} gpu_acc={} dyna={} async_shaders={} reactive_flush={} vram_gov={} spirv_opt={} scale={} aa={} res={} eco_thermal={}",
+                switch2_program, static_cast<int>(Settings::values.memory_layout_mode.GetValue()),
+                static_cast<int>(Settings::values.cpu_accuracy.GetValue()),
+                static_cast<int>(Settings::values.gpu_accuracy.GetValue()),
+                static_cast<int>(Settings::values.dyna_state.GetValue()),
+                Settings::values.use_asynchronous_shaders.GetValue(),
+                Settings::values.use_reactive_flushing.GetValue(),
+                Settings::values.vram_budget_governor.GetValue(),
+                static_cast<int>(Settings::values.optimize_spirv_output.GetValue()),
+                static_cast<int>(Settings::values.scaling_filter.GetValue()),
+                static_cast<int>(Settings::values.anti_aliasing.GetValue()),
+                static_cast<int>(Settings::values.resolution_setup.GetValue()),
+                Settings::values.eco_thermal_mode.GetValue()));
 
         // Waiting for GPU before initializing CPU
         cpu_manager.Initialize();
@@ -905,6 +922,7 @@ struct System::Impl {
         SetShuttingDown(false);
 
         LOG_DEBUG(Core, "ShutdownMainProcess: DONE");
+        Common::Log::DetachGameLog();
     }
 
     bool IsShuttingDown() const {

@@ -147,4 +147,11 @@ void SetGlobalFilter(const Filter& filter);
 void SetColorConsoleBackendEnabled(bool enabled);
 void SetFileBackendEnabled(bool enabled);
 
+/// Attaches a per-game deep diagnostic log under user/log/games/<TITLE_ID>_<name>.log.
+void AttachGameLog(u64 title_id, std::string_view title);
+/// Flushes summary telemetry and detaches the active per-game diagnostic log.
+void DetachGameLog();
+/// Writes a structured diagnostic record exclusively to the active per-game diagnostic log.
+void WriteGameDiag(std::string_view category, std::string_view message);
+
 } // namespace Common::Log
