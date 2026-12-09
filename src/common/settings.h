@@ -403,7 +403,7 @@ struct Values {
                                                        true,
                                                        true};
     SwitchableSetting<Fsr2QualityMode, true> fsr2_quality_mode{
-        linkage, Fsr2QualityMode::Quality, "fsr2_quality_mode", Category::Renderer,
+        linkage, Fsr2QualityMode::UltraQuality, "fsr2_quality_mode", Category::Renderer,
         Specialization::Default, true, true};
     SwitchableSetting<AspectRatio, true> aspect_ratio{linkage,
                                                       AspectRatio::R16_9,
@@ -739,7 +739,7 @@ struct Values {
                                                true,
                                                true};
     SwitchableSetting<bool> storm_thermal_governor{linkage,
-                                                   true,
+                                                   false,
                                                   "storm_thermal_governor",
                                                   Category::System,
                                                   Specialization::Default,

@@ -2042,6 +2042,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="scaling_filter_omniscale">OmniScale HQ (고정밀 픽셀 재구성)</string>
     <string name="fsr2_quality_mode">FSR 2.0 / 3 품질 모드</string>
     <string name="fsr2_quality_mode_description">AMD FSR 2.0 / 3 시공간 업스케일링 품질 프리셋을 선택합니다</string>
+    <string name="fsr2_quality_native_aa">네이티브 AA (100% - 1.0x)</string>
     <string name="fsr2_quality_ultra_quality">울트라 품질 (80% - 1.25x)</string>
     <string name="fsr2_quality_quality">품질 (67% - 1.5x)</string>
     <string name="fsr2_quality_balanced">밸런스 (59% - 1.7x)</string>

@@ -130,21 +130,32 @@ bool DynarmicCallbacks64::MemoryWriteExclusive128(u64 vaddr, Dynarmic::A64::Vect
 }
 
 void DynarmicCallbacks64::InstructionCacheOperationRaised(Dynarmic::A64::InstructionCacheOperation op, u64 value) {
-    g_code_cache_epoch.fetch_add(1, std::memory_order_relaxed);
-    g_last_code_page.addr = u64(-1);
     switch (op) {
     case Dynarmic::A64::InstructionCacheOperation::InvalidateByVAToPoU: {
         static constexpr u64 ICACHE_LINE_SIZE = 64;
         const u64 cache_line_start = value & ~(ICACHE_LINE_SIZE - 1);
+        const u64 aligned_page = value & ~Core::Memory::YUZU_PAGEMASK;
+        thread_local u64 tls_last_icache_inv_page = u64(-1);
+        if (g_last_code_page.addr == aligned_page) {
+            g_last_code_page.addr = u64(-1);
+        }
+        if (tls_last_icache_inv_page != aligned_page) {
+            tls_last_icache_inv_page = aligned_page;
+            g_code_cache_epoch.fetch_add(1, std::memory_order_relaxed);
+        }
         m_parent.InvalidateCacheRange(cache_line_start, ICACHE_LINE_SIZE);
         m_parent.m_jit->HaltExecution(Dynarmic::HaltReason::CacheInvalidation);
         return;
     }
     case Dynarmic::A64::InstructionCacheOperation::InvalidateAllToPoU:
     case Dynarmic::A64::InstructionCacheOperation::InvalidateAllToPoUInnerSharable:
+        g_code_cache_epoch.fetch_add(1, std::memory_order_relaxed);
+        g_last_code_page.addr = u64(-1);
         m_parent.ClearInstructionCache();
         break;
     default:
+        g_code_cache_epoch.fetch_add(1, std::memory_order_relaxed);
+        g_last_code_page.addr = u64(-1);
         LOG_DEBUG(Core_ARM, "Unprocesseed instruction cache operation: {}", op);
         break;
     }

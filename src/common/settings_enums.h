@@ -165,7 +165,8 @@ ENUM(Fsr2QualityMode,
      Balanced,         // 1.7x (59%)
      Performance,      // 2.0x (50%)
      UltraPerformance, // 3.0x (33%)
-     UltraQuality);    // 1.25x (80%)
+     UltraQuality,     // 1.25x (80%) [Super Quality]
+     NativeAA);        // 1.0x (100%)
 DECLARE_ENUM_FLAG_OPERATORS(Fsr2QualityMode)
 ENUM(AntiAliasing, None, Fxaa, Smaa);
 ENUM(OotAntiAliasing, Game, NoSharpening);

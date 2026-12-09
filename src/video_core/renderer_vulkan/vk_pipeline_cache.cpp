@@ -1144,7 +1144,8 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         }
     }
 
-    if (use_vulkan_pipeline_cache && state->total > 0 && !flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
+    if (use_vulkan_pipeline_cache && state->total > 0 && !has_warm_driver_cache &&
+        !flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
         const s64 now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
                                std::chrono::steady_clock::now().time_since_epoch())
                                .count();
@@ -1554,9 +1555,18 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
     if (cached_entry) {
         std::scoped_lock lock{spirv_cache_mutex};
         if (compiled_spirv_cache.size() >= 4096) {
-            compiled_spirv_cache.clear();
+            for (size_t i = 0; i < 1024 && !compiled_spirv_order.empty(); ++i) {
+                compiled_spirv_cache.erase(compiled_spirv_order.front());
+                compiled_spirv_order.pop_front();
+            }
+            if (compiled_spirv_cache.size() >= 4096) {
+                compiled_spirv_cache.clear();
+                compiled_spirv_order.clear();
+            }
         }
-        compiled_spirv_cache.try_emplace(spirv_key, std::move(cached_entry));
+        if (compiled_spirv_cache.try_emplace(spirv_key, std::move(cached_entry)).second) {
+            compiled_spirv_order.push_back(spirv_key);
+        }
     }
     Common::ThreadWorker* const thread_worker{build_in_parallel ? &workers : nullptr};
     VideoCore::ShaderNotify* const notify_ptr{build_in_parallel ? &shader_notify : nullptr};
@@ -1666,6 +1676,31 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
 
     LOG_DEBUG(Render_Vulkan, "{:#016x}", hash);
 
+    const bool can_cache_compute_spirv = !Settings::values.dump_guest_shaders;
+    if (can_cache_compute_spirv) {
+        std::shared_ptr<const CompiledComputeSpirvEntry> cached;
+        {
+            std::scoped_lock lock{spirv_cache_mutex};
+            if (const auto it = compiled_compute_spirv_cache.find(key);
+                it != compiled_compute_spirv_cache.end()) {
+                cached = it->second;
+            }
+        }
+        if (cached) {
+            vk::ShaderModule spv_module{BuildShader(device, cached->spirv)};
+            if (device.HasDebuggingToolAttached()) {
+                const auto name{fmt::format("Shader {:016x}", key.unique_hash)};
+                spv_module.SetObjectNameEXT(name.c_str());
+            }
+            Common::ThreadWorker* const thread_worker{build_in_parallel ? &workers : nullptr};
+            VideoCore::ShaderNotify* const notify_ptr{build_in_parallel ? &shader_notify : nullptr};
+            return std::make_unique<ComputePipeline>(
+                device, scheduler, vulkan_pipeline_cache, descriptor_pool, guest_descriptor_queue,
+                descriptor_buffer_ring, thread_worker, statistics, notify_ptr, cached->info,
+                std::move(spv_module), key.unique_hash);
+        }
+    }
+
     Shader::Maxwell::Flow::CFG cfg{env, pools.flow_block, env.StartAddress()};
 
     // Dump it before error.
@@ -1689,6 +1724,24 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
     }
     const std::vector<u32> code{EmitSPIRV(profile, program)};
     device.SaveShader(code);
+    if (can_cache_compute_spirv) {
+        auto entry = std::make_shared<CompiledComputeSpirvEntry>(
+            CompiledComputeSpirvEntry{code, program.info});
+        std::scoped_lock lock{spirv_cache_mutex};
+        if (compiled_compute_spirv_cache.size() >= 2048) {
+            for (size_t i = 0; i < 512 && !compiled_compute_spirv_order.empty(); ++i) {
+                compiled_compute_spirv_cache.erase(compiled_compute_spirv_order.front());
+                compiled_compute_spirv_order.pop_front();
+            }
+            if (compiled_compute_spirv_cache.size() >= 2048) {
+                compiled_compute_spirv_cache.clear();
+                compiled_compute_spirv_order.clear();
+            }
+        }
+        if (compiled_compute_spirv_cache.try_emplace(key, std::move(entry)).second) {
+            compiled_compute_spirv_order.push_back(key);
+        }
+    }
     vk::ShaderModule spv_module{BuildShader(device, code)};
 
     // Text log + .spv dump. Same split as the graphics path.

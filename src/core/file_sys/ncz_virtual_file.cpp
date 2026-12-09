@@ -932,9 +932,18 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                     ctr_idx >>= 8;
                 }
 
-                Core::Crypto::AESCipher<Core::Crypto::Key128> cipher(xor_key, Core::Crypto::Mode::CTR);
-                cipher.SetIV(iv);
-                cipher.Transcode(ctr_buf.data(), aligned_len, ctr_buf.data(), Core::Crypto::Op::Decrypt);
+                thread_local std::array<u8, 16> tls_ctr_key{};
+                thread_local std::unique_ptr<Core::Crypto::AESCipher<Core::Crypto::Key128>>
+                    tls_ctr_cipher;
+                if (!tls_ctr_cipher || tls_ctr_key != xor_key) {
+                    tls_ctr_cipher =
+                        std::make_unique<Core::Crypto::AESCipher<Core::Crypto::Key128>>(
+                            xor_key, Core::Crypto::Mode::CTR);
+                    tls_ctr_key = xor_key;
+                }
+                tls_ctr_cipher->SetIV(iv);
+                tls_ctr_cipher->Transcode(ctr_buf.data(), aligned_len, ctr_buf.data(),
+                                          Core::Crypto::Op::Decrypt);
                 std::memcpy(data + bytes_read, ctr_buf.data() + head_skip, copy_size);
             }
         }
@@ -1032,15 +1041,27 @@ bool NCZVirtualFile::EnsureSolidPrefixCached(std::size_t needed_end) const {
     NcaHeader nca_hdr{};
     std::memcpy(&nca_hdr, solid_prefix_buffer.data(), sizeof(NcaHeader));
 
-    std::unique_ptr<ZSTD_DCtx, decltype(&ZSTD_freeDCtx)> dctx(ZSTD_createDCtx(), &ZSTD_freeDCtx);
+    struct PooledZstdDeleter {
+        void operator()(ZSTD_DCtx* ctx) const {
+            ZstdContextPool::Get().Release(ctx);
+        }
+    };
+    std::unique_ptr<ZSTD_DCtx, PooledZstdDeleter> dctx(ZstdContextPool::Get().Acquire());
     if (!dctx) {
         return false;
     }
 
     std::size_t comp_offset = solid_compressed_offset;
     std::size_t remaining_comp = solid_compressed_size;
-    std::vector<u8> comp_chunk(2 * 1024 * 1024);
-    std::vector<u8> decomp_buffer(2 * 1024 * 1024);
+    constexpr std::size_t kSolidChunkBytes = 2 * 1024 * 1024;
+    thread_local std::vector<u8> comp_chunk;
+    thread_local std::vector<u8> decomp_buffer;
+    if (comp_chunk.size() < kSolidChunkBytes) {
+        comp_chunk.resize(kSolidChunkBytes);
+    }
+    if (decomp_buffer.size() < kSolidChunkBytes) {
+        decomp_buffer.resize(kSolidChunkBytes);
+    }
     std::size_t carry_over = 0;
 
     auto SafeRead = [this](u8* d, std::size_t l, std::size_t o) -> std::size_t {

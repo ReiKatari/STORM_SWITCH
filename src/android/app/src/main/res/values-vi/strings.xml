@@ -2184,6 +2184,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_load_failed">Ô %1$d trống hoặc bị hỏng</string>
     <string name="save_state_confirm_delete">Bạn có chắc chắn muốn xóa trạng thái lưu cho Ô %1$d không?</string>
     <string name="update">Cập nhật</string>
+    <string name="fsr2_quality_native_aa">Khử răng cưa gốc (100% - 1.0x)</string>
     <string name="fsr2_quality_ultra_quality">Chất lượng siêu cao (80% - 1.25x)</string>
     <string name="fsr2_quality_quality">Chất lượng (67% - 1.5x)</string>
     <string name="fsr2_quality_balanced">Cân bằng (59% - 1.7x)</string>

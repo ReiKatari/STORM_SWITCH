@@ -2242,6 +2242,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_load_failed">Slot %1$d jest pusty lub uszkodzony</string>
     <string name="save_state_confirm_delete">Czy na pewno chcesz usunąć stan zapisu dla Slotu %1$d?</string>
     <string name="update">Aktualizuj</string>
+    <string name="fsr2_quality_native_aa">Natywne AA (100% - 1.0x)</string>
     <string name="fsr2_quality_ultra_quality">Ultra jakość (80% - 1.25x)</string>
     <string name="fsr2_quality_quality">Jakość (67% - 1.5x)</string>
     <string name="fsr2_quality_balanced">Zrównoważony (59% - 1.7x)</string>

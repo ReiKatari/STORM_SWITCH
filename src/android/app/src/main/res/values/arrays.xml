@@ -1054,6 +1054,7 @@
         <item>74</item>
     </integer-array>
     <string-array name="fsr2QualityModeNames">
+        <item>@string/fsr2_quality_native_aa</item>
         <item>@string/fsr2_quality_ultra_quality</item>
         <item>@string/fsr2_quality_quality</item>
         <item>@string/fsr2_quality_balanced</item>
@@ -1062,6 +1063,7 @@
     </string-array>
 
     <integer-array name="fsr2QualityModeValues">
+        <item>5</item>
         <item>4</item>
         <item>0</item>
         <item>1</item>

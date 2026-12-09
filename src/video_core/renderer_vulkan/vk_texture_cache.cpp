@@ -1846,8 +1846,12 @@ bool TextureCacheRuntime::TemporalUpscale(Framebuffer* dst_framebuffer, ImageVie
                 VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
                     VK_ACCESS_TRANSFER_READ_BIT,
                 VK_IMAGE_LAYOUT_GENERAL, output_layers);
-            cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-                                   VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, {}, {}, after);
+            cmdbuf.PipelineBarrier(
+                VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
+                    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+                    VK_PIPELINE_STAGE_TRANSFER_BIT,
+                0, {}, {}, after);
         });
         return true;
     }
@@ -1879,8 +1883,11 @@ bool TextureCacheRuntime::TemporalUpscale(Framebuffer* dst_framebuffer, ImageVie
             barrier(history, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
                     VK_IMAGE_LAYOUT_GENERAL, history_layers),
         };
-        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0,
-                               {}, {}, after);
+        cmdbuf.PipelineBarrier(
+            VK_PIPELINE_STAGE_TRANSFER_BIT,
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
+                VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+            0, {}, {}, after);
     });
     if (active_history != nullptr) {
         active_history->last_used_tick = scheduler.CurrentTick();
@@ -3113,9 +3120,10 @@ bool Image::IsRescaled() const noexcept {
 bool TextureCacheRuntime::CanScaleExtent(u32 width, u32 height, bool is_2d) const noexcept {
     const u32 scaled_w = resolution.ScaleUp(width);
     const u32 scaled_h = is_2d ? resolution.ScaleUp(height) : height;
-    const u32 max_img = (std::min)(device.GetMaxImageDimension2D(), 16384U);
-    const u32 max_fb_w = (std::min)(device.GetMaxFramebufferWidth(), 16384U);
-    const u32 max_fb_h = (std::min)(device.GetMaxFramebufferHeight(), 16384U);
+    const u32 dim_cap = Settings::IsCurrentProgramSwitch2() ? 5120U : 16384U;
+    const u32 max_img = (std::min)(device.GetMaxImageDimension2D(), dim_cap);
+    const u32 max_fb_w = (std::min)(device.GetMaxFramebufferWidth(), dim_cap);
+    const u32 max_fb_h = (std::min)(device.GetMaxFramebufferHeight(), dim_cap);
     if (scaled_w == 0 || scaled_h == 0 ||
         scaled_w > max_img || scaled_h > max_img ||
         scaled_w > max_fb_w || scaled_h > max_fb_h) {

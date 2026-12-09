@@ -799,13 +799,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34701100", gr)
-        self.assertIn('"18.9.8"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.8")
+        self.assertIn("34701200", gr)
+        self.assertIn('"18.9.9"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.9")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.8"', inst)
+        self.assertIn('AppVersion = "18.9.9"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -929,10 +929,10 @@ class TestImprovements1893(unittest.TestCase):
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     18,9,8,0", rc)
-        self.assertIn("PRODUCTVERSION  18,9,8,0", rc)
-        self.assertIn('"18.9.8.0\\0"', rc)
-        self.assertIn('"18.9.8\\0"', rc)
+        self.assertIn("FILEVERSION     18,9,9,0", rc)
+        self.assertIn("PRODUCTVERSION  18,9,9,0", rc)
+        self.assertIn('"18.9.9.0\\0"', rc)
+        self.assertIn('"18.9.9\\0"', rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -985,21 +985,28 @@ class TestImprovements1895(unittest.TestCase):
 
     def test_04_fsr31_antiringing_fastpath_and_ultra_quality_80pct(self):
         se = read_src("src/common/settings_enums.h")
-        self.assertIn("UltraQuality);", se)
+        self.assertIn("UltraQuality,", se)
+        self.assertIn("NativeAA);", se)
 
         fsr2 = read_src("src/video_core/renderer_vulkan/present/fsr2.cpp")
         self.assertIn("case Settings::Fsr2QualityMode::UltraQuality:", fsr2)
+        self.assertIn("case Settings::Fsr2QualityMode::NativeAA:", fsr2)
         self.assertIn(".scale_factor = 1.25f,", fsr2)
 
         st = read_src("src/qt_common/config/shared_translation.cpp")
+        self.assertIn("Native AA (100% - 1.0x)", st)
+        self.assertIn("Нативное сглаживание (100% - 1.0x)", st)
         self.assertIn("Ultra Quality (80% - 1.25x)", st)
         self.assertIn("Ультра качество (80% - 1.25x)", st)
 
         arr = read_src("src/android/app/src/main/res/values/arrays.xml")
+        self.assertIn("@string/fsr2_quality_native_aa", arr)
         self.assertIn("@string/fsr2_quality_ultra_quality", arr)
         s_en = read_src("src/android/app/src/main/res/values/strings.xml")
+        self.assertIn('name="fsr2_quality_native_aa"', s_en)
         self.assertIn('name="fsr2_quality_ultra_quality"', s_en)
         s_ru = read_src("src/android/app/src/main/res/values-ru/strings.xml")
+        self.assertIn('name="fsr2_quality_native_aa"', s_ru)
         self.assertIn('name="fsr2_quality_ultra_quality"', s_ru)
 
         frag = read_src("src/video_core/host_shaders/vulkan_fidelityfx_fsr2_temporal.frag")
@@ -1076,6 +1083,41 @@ class TestImprovements1898(unittest.TestCase):
             pul,
         )
         self.assertIsNotNone(m_acq)
+
+
+class TestImprovements1899(unittest.TestCase):
+    def test_01_instant_boot_nsz_and_spirv_compute_caches(self):
+        ncz = read_src("src/core/file_sys/ncz_virtual_file.cpp")
+        self.assertIn("tls_ctr_cipher", ncz)
+        self.assertIn("PooledZstdDeleter", ncz)
+
+        pc_cpp = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("!has_warm_driver_cache", pc_cpp)
+        self.assertIn("compiled_spirv_order", pc_cpp)
+        self.assertIn("compiled_compute_spirv_cache", pc_cpp)
+
+    def test_02_remove_thermal_ui_interference_and_5k_cap(self):
+        sh = read_src("src/common/settings.h")
+        self.assertIn('false,\n                                                  "storm_thermal_governor"', sh)
+
+        mw = read_src("src/storm_switch/main_window.cpp")
+        self.assertIn("high_rate ? 8 : 150", mw)
+        self.assertIn("StartSilentCheatsSync", mw)
+        self.assertIn("if (!emulation_running)", mw)
+        self.assertIn("s_ram_sample_counter", mw)
+
+        vk_tc = read_src("src/video_core/renderer_vulkan/vk_texture_cache.cpp")
+        self.assertIn("Settings::IsCurrentProgramSwitch2() ? 5120U : 16384U", vk_tc)
+
+    def test_03_jit_icache_scheduler_chunk_and_early_dce(self):
+        vk_sh = read_src("src/video_core/renderer_vulkan/vk_scheduler.h")
+        self.assertIn("std::array<u8, 0x20000> data{}", vk_sh)
+
+        arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        self.assertIn("tls_last_icache_inv_page", arm64)
+
+        tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
+        self.assertGreaterEqual(tp.count("Optimization::DeadCodeEliminationPass(program);"), 2)
 
 
 if __name__ == "__main__":

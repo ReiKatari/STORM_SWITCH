@@ -2267,6 +2267,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_load_failed">Слот %1$d порожній або пошкоджений</string>
     <string name="save_state_confirm_delete">Ви впевнені, що хочете видалити швидке збереження для Слота %1$d?</string>
     <string name="update">Оновити</string>
+    <string name="fsr2_quality_native_aa">Нативне згладжування (100% - 1.0x)</string>
     <string name="fsr2_quality_ultra_quality">Ультра якість (80% - 1.25x)</string>
     <string name="fsr2_quality_quality">Якість (67% - 1.5x)</string>
     <string name="fsr2_quality_balanced">Збалансовано (59% - 1.7x)</string>

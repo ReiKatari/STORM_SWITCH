@@ -10,6 +10,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <deque>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -212,6 +213,15 @@ private:
                                  std::shared_ptr<const CompiledGraphicsSpirvEntry>,
                                  CompiledGraphicsSpirvKeyHash>
         compiled_spirv_cache;
+    std::deque<CompiledGraphicsSpirvKey> compiled_spirv_order;
+    struct CompiledComputeSpirvEntry {
+        std::vector<u32> spirv;
+        Shader::Info info;
+    };
+    ankerl::unordered_dense::map<ComputePipelineCacheKey,
+                                 std::shared_ptr<const CompiledComputeSpirvEntry>>
+        compiled_compute_spirv_cache;
+    std::deque<ComputePipelineCacheKey> compiled_compute_spirv_order;
     ComputePipelineCacheKey last_compute_key{};
     ComputePipeline* last_compute_pipeline{};
     bool has_last_compute_pipeline{false};

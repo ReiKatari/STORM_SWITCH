@@ -1716,7 +1716,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 
         Settings::values.storm_lowend_turbo.SetValue(false);
 
-        Settings::values.storm_thermal_governor.SetValue(true);
+        Settings::values.storm_thermal_governor.SetValue(false);
 
         Settings::values.cpuopt_ignore_memory_aborts.SetValue(true);
 
@@ -2019,10 +2019,16 @@ MainWindow::MainWindow(bool has_broken_vulkan)
         game_list->PopulateAsync(UISettings::values.game_dirs);
 
         // Instant 0 ms Background SGW Scanner warmup & 45s periodic refresh
-        QTimer::singleShot(500, []() {
-            StormGamesWorldDialog::StartBackgroundScanner();
+        QTimer::singleShot(500, this, [this]() {
+            if (!emulation_running) {
+                StormGamesWorldDialog::StartBackgroundScanner();
+            }
         });
-        QTimer::singleShot(2500, this, &MainWindow::StartSilentCheatsSync);
+        QTimer::singleShot(2500, this, [this]() {
+            if (!emulation_running) {
+                StartSilentCheatsSync();
+            }
+        });
     }
 
     auto* sgw_scan_timer = new QTimer(this);
@@ -20892,11 +20898,13 @@ void MainWindow::UpdateStatusBar() {
 
 
 
-    double proc_ram_gb = 0.0;
-    double sys_used_gb = 0.0;
-    double sys_total_gb = 0.0;
+    static double proc_ram_gb = 0.0;
+    static double sys_used_gb = 0.0;
+    static double sys_total_gb = 0.0;
+    static u32 s_ram_sample_counter = 0;
+    const bool sample_ram_now = update_status_styles || (s_ram_sample_counter++ % 4U) == 0U;
 #ifdef _WIN32
-    {
+    if (sample_ram_now) {
         PROCESS_MEMORY_COUNTERS pmc{};
         pmc.cb = sizeof(pmc);
         if (K32GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc))) {
@@ -20911,21 +20919,23 @@ void MainWindow::UpdateStatusBar() {
     }
 #endif
     if (emu_ram_label) {
-        const QString p_gb = QString::number(proc_ram_gb, 'f', 2);
-        const QString u_gb = QString::number(sys_used_gb, 'f', 1);
-        const QString t_gb = QString::number(sys_total_gb, 'f', 1);
-        emu_ram_label->setText(StormLangStorm11(
-            QStringLiteral("ОЗУ: %1 ГБ (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM : %1 Go (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("内存: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
-            QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb)));
+        if (sample_ram_now) {
+            const QString p_gb = QString::number(proc_ram_gb, 'f', 2);
+            const QString u_gb = QString::number(sys_used_gb, 'f', 1);
+            const QString t_gb = QString::number(sys_total_gb, 'f', 1);
+            emu_ram_label->setText(StormLangStorm11(
+                QStringLiteral("ОЗУ: %1 ГБ (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM : %1 Go (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("内存: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
+                QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb)));
+        }
         if (update_status_styles) {
             emu_ram_label->setStyleSheet(QStringLiteral(
                 "QLabel { background-color: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.32); "
@@ -25174,7 +25184,7 @@ void MainWindow::UpdateInputDrivers() {
 
     const bool high_rate = emulation_running || (controller_dialog && controller_dialog->isVisible());
 
-    const int desired_interval = high_rate ? 4 : 150;
+    const int desired_interval = high_rate ? 8 : 150;
 
     if (update_input_timer.interval() != desired_interval) {
 

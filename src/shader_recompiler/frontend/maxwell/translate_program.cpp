@@ -528,6 +528,7 @@ IR::Program TranslateProgram(ObjectPool<IR::Inst>& inst_pool, ObjectPool<IR::Blo
     Optimization::SsaRewritePass(program);
 
     Optimization::ConstantPropagationPass(env, program);
+    Optimization::DeadCodeEliminationPass(program);
 
     Optimization::PositionPass(env, program);
     if (Settings::IsCurrentProgramSwitch2()) {

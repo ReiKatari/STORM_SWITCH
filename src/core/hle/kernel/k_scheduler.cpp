@@ -6,6 +6,9 @@
 
 #include <bit>
 #include <thread>
+#if defined(_MSC_VER) && defined(ARCHITECTURE_x86_64)
+#include <intrin.h>
+#endif
 
 #include "common/assert.h"
 #include "common/bit_util.h"
@@ -469,6 +472,13 @@ void KScheduler::ScheduleImplFiber(KernelCore& kernel) {
 
         // We want to try to lock the highest priority thread's context.
         while (!highest_priority_thread->m_context_guard.try_lock()) {
+#if defined(_MSC_VER) && defined(ARCHITECTURE_x86_64)
+            _mm_pause();
+#elif defined(__x86_64__)
+            __builtin_ia32_pause();
+#elif defined(__aarch64__)
+            asm volatile("yield" ::: "memory");
+#endif
             // The highest priority thread's context is already locked.
             // Check if we need scheduling. If we don't, we can retry directly.
             if (m_state.needs_scheduling.load(std::memory_order_seq_cst)) {

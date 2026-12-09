@@ -2194,6 +2194,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="save_state_load_failed">חריץ %1$d ריק או פגום</string>
     <string name="save_state_confirm_delete">האם אתה בטוח שברצונך למחוק את מצב השמירה עבור חריץ %1$d?</string>
     <string name="update">עדכן</string>
+    <string name="fsr2_quality_native_aa">החלקה מקורית (100% - 1.0x)</string>
     <string name="fsr2_quality_ultra_quality">איכות אולטרה (80% - 1.25x)</string>
     <string name="fsr2_quality_quality">איכות (67% - 1.5x)</string>
     <string name="fsr2_quality_balanced">מאוזן (59% - 1.7x)</string>

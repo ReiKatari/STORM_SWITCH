@@ -2849,6 +2849,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="update">अपडेट करें</string>
     <string name="fsr2_quality_mode">FSR 2.0 / 3 गुणवत्ता मोड</string>
     <string name="fsr2_quality_mode_description">AMD FSR 2.0 / 3 टेम्पोरल अपस्केलिंग के लिए गुणवत्ता प्रीसेट चुनता है</string>
+    <string name="fsr2_quality_native_aa">नेटिव AA (100% - 1.0x)</string>
     <string name="fsr2_quality_ultra_quality">अल्ट्रा गुणवत्ता (80% - 1.25x)</string>
     <string name="fsr2_quality_quality">गुणवत्ता (67% - 1.5x)</string>
     <string name="fsr2_quality_balanced">संतुलित (59% - 1.7x)</string>
