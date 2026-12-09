@@ -665,9 +665,12 @@ bool BufferCache<P>::BindGraphicsStorageBuffer(size_t stage, size_t ssbo_index, 
         }
         ssbo_addr = holder + indirect_offset;
     }
+    const bool native_turing = maxwell3d->GetNativeMacroEngine().native_turing;
+    const bool allow_nvn_size =
+        native_turing && indirect_offset == ~0U && cbuf_index == 0 && cbuf_offset >= 0x410;
     channel_state->storage_buffers[stage][ssbo_index] = StorageBufferBinding(
-        ssbo_addr, cbuf_index, is_written,
-        maxwell3d->GetNativeMacroEngine().native_turing || indirect_offset != ~0U);
+        ssbo_addr, cbuf_index, is_written, native_turing || indirect_offset != ~0U,
+        allow_nvn_size);
     return (channel_state->storage_buffers[stage][ssbo_index].buffer_id != NULL_BUFFER_ID);
 }
 
@@ -2473,7 +2476,8 @@ void BufferCache<P>::DeleteBuffer(BufferId buffer_id, bool do_not_mark) {
 
 template <class P>
 Binding BufferCache<P>::StorageBufferBinding(GPUVAddr ssbo_addr, u32 cbuf_index,
-                                             bool is_written, bool native_pointer) const {
+                                             bool is_written, bool native_pointer,
+                                             bool allow_nvn_size) const {
     const GPUVAddr gpu_addr = gpu_memory->Read<u64>(ssbo_addr);
 
     if (gpu_addr == 0) {
@@ -2485,7 +2489,7 @@ Binding BufferCache<P>::StorageBufferBinding(GPUVAddr ssbo_addr, u32 cbuf_index,
             static_cast<u32>(gpu_memory->GetMemoryLayoutSize(gpu_addr));
         // A native (Switch 2) compute program's pointer is bare: the word after it is another
         // parameter (a dimension, stride or texture handle), not an NVN buffer size.
-        if (native_pointer) {
+        if (native_pointer && !allow_nvn_size) {
             return (std::min)(memory_layout_size, static_cast<u32>(8_MiB));
         }
         const u64 next_qword = gpu_memory->Read<u64>(ssbo_addr + 8);

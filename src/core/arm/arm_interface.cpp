@@ -116,6 +116,9 @@ void ArmInterface::LogBacktrace(Kernel::KProcess* process) const {
         }
         // Scan stack for string pointers
         for (u64 cur = ctx.sp; cur < ctx.sp + 0x400; cur += 8) {
+            if (!mem.IsValidVirtualAddressRange(cur, 8)) {
+                break;
+            }
             u64 val = 0;
             if (mem.ReadBlock(cur, &val, 8)) {
                 if (val >= 0x1000 && mem.IsValidVirtualAddress(val)) {

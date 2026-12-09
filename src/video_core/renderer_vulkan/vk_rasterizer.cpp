@@ -1816,7 +1816,7 @@ void RasterizerVulkan::UpdateDynamicStates(GraphicsPipeline* pipeline) {
     if (device.IsExtExtendedDynamicState3BlendingSupported()) {
         UpdateBlending(regs);
     } else if (device.IsExtColorWriteEnableSupported()) {
-        UpdateColorWriteEnable(regs);
+        UpdateColorWriteEnable(regs, pipeline);
     }
 
     if (device.IsExtVertexInputDynamicStateSupported()) {
@@ -2574,17 +2574,31 @@ void RasterizerVulkan::UpdateBlending(Tegra::Engines::Maxwell3D::Regs& regs) {
     }
 }
 
-void RasterizerVulkan::UpdateColorWriteEnable(Tegra::Engines::Maxwell3D::Regs& regs) {
-    if (!state_tracker.TouchColorMask()) {
+void RasterizerVulkan::UpdateColorWriteEnable(Tegra::Engines::Maxwell3D::Regs& regs,
+                                              GraphicsPipeline* pipeline) {
+    auto* gp = pipeline ? pipeline : pipeline_cache.CurrentGraphicsPipeline();
+    u32 attachment_count{};
+    if (gp) {
+        attachment_count = gp->NumColorAttachments();
+    } else {
+        for (u32 index = 0; index < Maxwell::NumRenderTargets; ++index) {
+            if (regs.rt[index].format != Tegra::RenderTargetFormat::NONE) {
+                attachment_count = index + 1;
+            }
+        }
+    }
+    const bool mask_dirty = state_tracker.TouchColorMask();
+    const bool count_changed = state_tracker.ChangeColorWriteCount(attachment_count);
+    if (attachment_count == 0 || (!mask_dirty && !count_changed)) {
         return;
     }
     std::array<VkBool32, Maxwell::NumRenderTargets> setup_enables{};
-    for (size_t index = 0; index < Maxwell::NumRenderTargets; index++) {
+    for (size_t index = 0; index < attachment_count; index++) {
         const auto& mask = regs.color_mask[regs.color_mask_common ? 0 : index];
         setup_enables[index] = (mask.R || mask.G || mask.B || mask.A) ? VK_TRUE : VK_FALSE;
     }
-    scheduler.Record([setup_enables](vk::CommandBuffer cmdbuf) {
-        cmdbuf.SetColorWriteEnableEXT(setup_enables);
+    scheduler.Record([setup_enables, attachment_count](vk::CommandBuffer cmdbuf) {
+        cmdbuf.SetColorWriteEnableEXT(vk::Span<VkBool32>(setup_enables.data(), attachment_count));
     });
 }
 

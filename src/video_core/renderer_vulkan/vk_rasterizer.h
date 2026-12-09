@@ -278,7 +278,7 @@ private:
     void UpdateStencilTestEnable(Tegra::Engines::Maxwell3D::Regs& regs);
     void UpdateLogicOp(Tegra::Engines::Maxwell3D::Regs& regs);
     void UpdateBlending(Tegra::Engines::Maxwell3D::Regs& regs);
-    void UpdateColorWriteEnable(Tegra::Engines::Maxwell3D::Regs& regs);
+    void UpdateColorWriteEnable(Tegra::Engines::Maxwell3D::Regs& regs, GraphicsPipeline* pipeline);
 
     void UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs);
     std::array<u32, Tegra::Engines::Maxwell3D::Regs::NumVertexArrays> input_strides{};

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
+#include <chrono>
 
 #include "common/logging.h"
 #include "common/memory_detect.h"
@@ -257,16 +258,39 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
             thread_local size_t tls_noexec_next = 0;
             thread_local u64 tls_last_noexec_lr = 0;
             thread_local u32 tls_same_lr_consecutive = 0;
+            thread_local u64 tls_last_noexec_sp = 0;
+            thread_local u64 tls_last_noexec_x0 = 0;
+            thread_local u64 tls_last_noexec_x19 = 0;
+            thread_local std::chrono::steady_clock::time_point tls_last_noexec_time{};
 
             const u64 lr = m_parent.m_jit->GetRegister(30);
+            u32 max_same_lr_before_unwind = 8U;
             if (is_valid_return_target(lr)) {
-                if (lr == tls_last_noexec_lr) {
+                const u64 sp = m_parent.m_jit->GetSP();
+                const u64 x0 = m_parent.m_jit->GetRegister(0);
+                const u64 x19 = m_parent.m_jit->GetRegister(19);
+                const auto now = std::chrono::steady_clock::now();
+                const u32 call_insn =
+                    (lr >= 4 && m_memory.IsValidVirtualAddressRange(lr - 4, sizeof(u32)))
+                        ? m_memory.Read32(lr - 4)
+                        : 0U;
+                const bool is_blr_call = (call_insn & 0xFFFFFC1FU) == 0xD63F0000U;
+                const bool same_tight_spin =
+                    lr == tls_last_noexec_lr && sp == tls_last_noexec_sp &&
+                    x0 == tls_last_noexec_x0 && x19 == tls_last_noexec_x19 &&
+                    (now - tls_last_noexec_time) < std::chrono::milliseconds(50);
+                if (same_tight_spin) {
                     ++tls_same_lr_consecutive;
                 } else {
                     tls_last_noexec_lr = lr;
+                    tls_last_noexec_sp = sp;
+                    tls_last_noexec_x0 = x0;
+                    tls_last_noexec_x19 = x19;
                     tls_same_lr_consecutive = 1;
                 }
-                if (tls_same_lr_consecutive < 8) {
+                tls_last_noexec_time = now;
+                max_same_lr_before_unwind = (pc < 0x1000 && is_blr_call) ? 256U : 8U;
+                if (tls_same_lr_consecutive < max_same_lr_before_unwind) {
                     NoExecSite* matched = nullptr;
                     for (auto& site : tls_noexec_sites) {
                         if (site.lr == lr && site.pc == pc && site.hits > 0) {
@@ -281,12 +305,6 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
                         matched->lr = lr;
                         matched->hits = 1;
 
-                        const u32 call_insn =
-                            (lr >= 4 && m_memory.IsValidVirtualAddressRange(lr - 4, sizeof(u32)))
-                                ? m_memory.Read32(lr - 4)
-                                : 0U;
-                        const u64 sp = m_parent.m_jit->GetSP();
-                        const u64 x0 = m_parent.m_jit->GetRegister(0);
                         const u64 x1 = m_parent.m_jit->GetRegister(1);
                         const u64 x2 = m_parent.m_jit->GetRegister(2);
                         const u64 x3 = m_parent.m_jit->GetRegister(3);
@@ -315,7 +333,7 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
                     return;
                 }
             }
-            if (tls_same_lr_consecutive < 16 && try_unwind_to_caller(lr, tls_last_noexec_lr)) {
+            if (tls_same_lr_consecutive < max_same_lr_before_unwind + 8U && try_unwind_to_caller(lr, tls_last_noexec_lr)) {
                 tls_last_noexec_lr = m_parent.m_jit->GetPC();
                 ++tls_same_lr_consecutive;
                 return;

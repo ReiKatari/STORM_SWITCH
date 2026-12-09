@@ -171,6 +171,18 @@ public:
         return *pipeline_layout;
     }
 
+    [[nodiscard]] u32 NumColorAttachments() const noexcept {
+        u32 num{};
+        for (u32 index = 0; index < Maxwell::NumRenderTargets; ++index) {
+            const auto format{
+                static_cast<Tegra::RenderTargetFormat>(key.state.color_formats[index])};
+            if (format != Tegra::RenderTargetFormat::NONE) {
+                num = index + 1;
+            }
+        }
+        return num;
+    }
+
     template <typename Spec>
     static auto MakeConfigureSpecFunc() {
         return [](GraphicsPipeline* pl, bool is_indexed) { return pl->ConfigureImpl<Spec>(is_indexed); };

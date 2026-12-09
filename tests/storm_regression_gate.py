@@ -799,13 +799,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34700900", gr)
-        self.assertIn('"18.9.6"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.6")
+        self.assertIn("34701000", gr)
+        self.assertIn('"18.9.7"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.7")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.6"', inst)
+        self.assertIn('AppVersion = "18.9.7"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -929,10 +929,10 @@ class TestImprovements1893(unittest.TestCase):
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     18,9,6,0", rc)
-        self.assertIn("PRODUCTVERSION  18,9,6,0", rc)
-        self.assertIn('"18.9.6.0\\0"', rc)
-        self.assertIn('"18.9.6\\0"', rc)
+        self.assertIn("FILEVERSION     18,9,7,0", rc)
+        self.assertIn("PRODUCTVERSION  18,9,7,0", rc)
+        self.assertIn('"18.9.7.0\\0"', rc)
+        self.assertIn('"18.9.7\\0"', rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -1025,6 +1025,31 @@ class TestImprovements1896(unittest.TestCase):
         sc = read_src("src/video_core/shader_cache.cpp")
         self.assertIn('"GS.SKIP_INFO"', sc)
         self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", sc)
+
+
+class TestImprovements1897(unittest.TestCase):
+    def test_01_arm_unwind_guard_and_stack_scan_bounds(self):
+        arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        self.assertIn("same_tight_spin", arm64)
+        self.assertIn("max_same_lr_before_unwind", arm64)
+        self.assertIn("tls_last_noexec_sp", arm64)
+        self.assertIn("tls_last_noexec_x19", arm64)
+
+        arm_if = read_src("src/core/arm/arm_interface.cpp")
+        self.assertIn("if (!mem.IsValidVirtualAddressRange(cur, 8))", arm_if)
+
+    def test_02_vk_color_write_enable_attachment_count(self):
+        gp_h = read_src("src/video_core/renderer_vulkan/vk_graphics_pipeline.h")
+        self.assertIn("NumColorAttachments()", gp_h)
+
+        vk_r = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
+        self.assertIn("state_tracker.ChangeColorWriteCount(attachment_count)", vk_r)
+        self.assertIn("vk::Span<VkBool32>(setup_enables.data(), attachment_count)", vk_r)
+
+    def test_03_nx2_graphics_cbuf0_nvn_ssbo_sizing(self):
+        bch = read_src("src/video_core/buffer_cache/buffer_cache.h")
+        self.assertIn("allow_nvn_size", bch)
+        self.assertIn("if (native_pointer && !allow_nvn_size)", bch)
 
 
 if __name__ == "__main__":
