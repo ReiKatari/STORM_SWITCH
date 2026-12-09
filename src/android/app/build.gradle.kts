@@ -57,7 +57,7 @@ plugins {
 
  */
 
-val autoVersion = maxOf((((System.currentTimeMillis() / 1000) - 1451606400) / 10).toInt(), 34700800)
+val autoVersion = maxOf((((System.currentTimeMillis() / 1000) - 1451606400) / 10).toInt(), 34700900)
 
 
 
@@ -149,7 +149,7 @@ android {
 
         targetSdk = 35
 
-        versionName = "18.9.5"
+        versionName = "18.9.6"
 
         versionCode = autoVersion
 
@@ -935,7 +935,7 @@ fun getGitVersion(): String {
 
     }
 
-    return "18.9.5"
+    return "18.9.6"
 
 }
 

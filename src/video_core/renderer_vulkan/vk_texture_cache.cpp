@@ -16,6 +16,7 @@
 #include <bit>
 #include <numeric>
 #include "common/bit_util.h"
+#include "common/logging.h"
 #include "common/settings.h"
 
 #include "video_core/renderer_vulkan/vk_texture_cache.h"
@@ -1233,6 +1234,10 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
     } catch (const vk::Exception& e) {
         LOG_WARNING(Render_Vulkan, "Sparse tile commit failed ({}x{}x{}): {}", info.size.width,
                     info.size.height, info.resources.layers, e.what());
+        Common::Log::WriteGameDiag(
+            "TEX.SPARSE_BIND",
+            fmt::format("fail {}x{}x{} fmt={} err={}", info.size.width, info.size.height,
+                        info.resources.layers, static_cast<u32>(info.format), e.what()));
         return false;
     }
 

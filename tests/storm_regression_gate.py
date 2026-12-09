@@ -735,7 +735,9 @@ class TestSwitch2DkbPermanentFixes(unittest.TestCase):
         for rel in ("src/video_core/shader_cache.cpp", "src/video_core/shader_environment.cpp"):
             txt = read_src(rel)
             self.assertIn("EDEN_NX2_ENABLE_GS", txt, rel)
-            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : true", txt, rel)
+            self.assertIn("0x040074A01BF12000ULL", txt, rel)
+            self.assertIn("0x040074A018F32000ULL", txt, rel)
+            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", txt, rel)
         se = read_src("src/video_core/shader_environment.cpp")
         self.assertIn(".tensor = false,", se)
         self.assertIn(".native_code_address = program_base + native_header_size,", se)
@@ -797,13 +799,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34700800", gr)
-        self.assertIn('"18.9.5"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.5")
+        self.assertIn("34700900", gr)
+        self.assertIn('"18.9.6"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.6")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.5"', inst)
+        self.assertIn('AppVersion = "18.9.6"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -927,10 +929,10 @@ class TestImprovements1893(unittest.TestCase):
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     18,9,5,0", rc)
-        self.assertIn("PRODUCTVERSION  18,9,5,0", rc)
-        self.assertIn('"18.9.5.0\\0"', rc)
-        self.assertIn('"18.9.5\\0"', rc)
+        self.assertIn("FILEVERSION     18,9,6,0", rc)
+        self.assertIn("PRODUCTVERSION  18,9,6,0", rc)
+        self.assertIn('"18.9.6.0\\0"', rc)
+        self.assertIn('"18.9.6\\0"', rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -963,9 +965,9 @@ class TestImprovements1895(unittest.TestCase):
 
     def test_02_texture_cache_unwritten_sparse_persistence(self):
         tc = read_src("src/video_core/texture_cache/texture_cache.h")
-        self.assertIn("image.flags |= ImageFlagBits::UnwrittenSparse;\n        runtime.TransitionImageLayout(image);", tc)
-        self.assertIn("False(image.flags & (ImageFlagBits::CpuModified | ImageFlagBits::UnwrittenSparse))", tc)
-        self.assertIn("if (True(image.flags & ImageFlagBits::UnwrittenSparse) &&\n            !Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes))", tc)
+        self.assertIn("} else if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {", tc)
+        self.assertNotIn("False(image.flags & (ImageFlagBits::CpuModified | ImageFlagBits::UnwrittenSparse))", tc)
+        self.assertNotIn("if (True(image.flags & ImageFlagBits::UnwrittenSparse) &&\n            !Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes))", tc)
 
     def test_03_geometry_shader_passthrough_nv_spirv_fixes(self):
         tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
@@ -1003,6 +1005,26 @@ class TestImprovements1895(unittest.TestCase):
         frag = read_src("src/video_core/host_shaders/vulkan_fidelityfx_fsr2_temporal.frag")
         self.assertIn("bool anti_ringing", frag)
         self.assertIn("if (jitter_params.z <= 0.0)", frag)
+
+
+class TestImprovements1896(unittest.TestCase):
+    def test_01_deep_tex_gs_comp_diagnostics_and_dkb_gs_restored(self):
+        ii = read_src("src/video_core/texture_cache/image_info.cpp")
+        self.assertIn('"TEX.HINT"', ii)
+
+        tc = read_src("src/video_core/texture_cache/texture_cache.h")
+        self.assertIn('"TEX.REJECT"', tc)
+        self.assertIn('"TEX.SPARSE"', tc)
+
+        vk_tc = read_src("src/video_core/renderer_vulkan/vk_texture_cache.cpp")
+        self.assertIn('"TEX.SPARSE_BIND"', vk_tc)
+
+        kc = read_src("src/video_core/engines/kepler_compute.cpp")
+        self.assertIn('"COMP.SKIP"', kc)
+
+        sc = read_src("src/video_core/shader_cache.cpp")
+        self.assertIn('"GS.SKIP_INFO"', sc)
+        self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", sc)
 
 
 if __name__ == "__main__":

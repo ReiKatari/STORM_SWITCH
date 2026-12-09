@@ -599,6 +599,9 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
         if (rejected_count++ < 32) {
             LOG_WARNING(HW_GPU, "Native compute dispatch skipped at {:#x} (upscaled={}): {}",
                         program_addr, upscaled, error.what());
+            Common::Log::WriteGameDiag(
+                "COMP.SKIP",
+                fmt::format("addr={:#x} upscaled={} err={}", program_addr, upscaled, error.what()));
         }
         return true;
     }

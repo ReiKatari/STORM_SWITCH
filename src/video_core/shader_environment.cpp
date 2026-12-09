@@ -639,8 +639,11 @@ GraphicsEnvironment::GraphicsEnvironment(Tegra::Engines::Maxwell3D& maxwell3d_,
                           program == Maxwell::ShaderType::Tessellation)};
     if (native) {
         static const char* const env_native_gs = std::getenv("EDEN_NX2_ENABLE_GS");
+        const u64 base_tid = Settings::GetCurrentProgramID() & ~0xFFFULL;
+        const bool is_dkb =
+            (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL);
         const bool enable_native_gs =
-            env_native_gs != nullptr ? (env_native_gs[0] != '0') : true;
+            env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb;
         const bool allowed_native_stage =
             program == Maxwell::ShaderType::VertexB ||
             program == Maxwell::ShaderType::TessellationInit ||

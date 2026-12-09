@@ -88,8 +88,11 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
             continue;
         }
         static const char* const env_native_gs = std::getenv("EDEN_NX2_ENABLE_GS");
+        const u64 base_tid = Settings::GetCurrentProgramID() & ~0xFFFULL;
+        const bool is_dkb =
+            (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL);
         const bool enable_native_gs =
-            env_native_gs != nullptr ? (env_native_gs[0] != '0') : true;
+            env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb;
         if (mesh && program == Tegra::Engines::Maxwell3D::Regs::ShaderType::Geometry) {
             // A header without code: the mesh program's environment reads its output map.
             unique_hashes[index] = 0;
@@ -111,6 +114,29 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
                 Common::Log::WriteGameDiag(
                     "SHADER.SKIP",
                     fmt::format("stage={} reason=unsupported_stage", static_cast<u32>(program)));
+            }
+            static std::atomic<u32> gs_diag_hits{0};
+            if (program == Tegra::Engines::Maxwell3D::Regs::ShaderType::Geometry &&
+                gs_diag_hits.fetch_add(1, std::memory_order_relaxed) < 8) {
+                const auto& regs = maxwell3d->regs;
+                u64 ptr410 = 0, sz410 = 0, ptr420 = 0, sz420 = 0;
+                const auto& cbuf0 = maxwell3d->state.shader_stages[3].const_buffers[0];
+                if (cbuf0.enabled && cbuf0.size >= 0x430 &&
+                    gpu_memory->IsFullyMappedRange(cbuf0.address + 0x410, 0x20)) {
+                    ptr410 = gpu_memory->Read<u64>(cbuf0.address + 0x410);
+                    sz410 = gpu_memory->Read<u64>(cbuf0.address + 0x418);
+                    ptr420 = gpu_memory->Read<u64>(cbuf0.address + 0x420);
+                    sz420 = gpu_memory->Read<u64>(cbuf0.address + 0x428);
+                }
+                Common::Log::WriteGameDiag(
+                    "GS.SKIP_INFO",
+                    fmt::format("rt0=({},{:#x}) rt1=({},{:#x}) z=({},{:#x}) mask=({:#x},{:#x}) rast={} cbuf0={}@({:#x},{:#x}) p410=({:#x},{:#x}) p420=({:#x},{:#x})",
+                                static_cast<u32>(regs.rt[0].format), regs.rt[0].Address(),
+                                static_cast<u32>(regs.rt[1].format), regs.rt[1].Address(),
+                                static_cast<u32>(regs.zeta.format), regs.zeta.Address(),
+                                regs.color_mask[0].raw, regs.color_mask[1].raw,
+                                regs.rasterize_enable, cbuf0.enabled ? 1 : 0, cbuf0.address, cbuf0.size,
+                                ptr410, sz410, ptr420, sz420));
             }
             return false;
         }

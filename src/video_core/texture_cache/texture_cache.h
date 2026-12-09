@@ -13,8 +13,10 @@
 #include <optional>
 #include <ankerl/unordered_dense.h>
 #include <boost/container/small_vector.hpp>
+#include <fmt/format.h>
 
 #include "common/alignment.h"
+#include "common/logging.h"
 #include "common/settings.h"
 #include "common/slot_vector.h"
 #include "video_core/memory_manager.h"
@@ -920,6 +922,18 @@ ImageViewId TextureCache<P>::VisitImageView(u32 index, bool compute) {
                 std::addressof(alt_entry), sizeof(alt_entry));
             if (IsValidEntry(*gpu_memory, alt_entry)) {
                 return register_entry(alt_entry);
+            }
+        }
+        if (descriptor->Address() != 0) {
+            static std::atomic<u32> reject_visit_diag{0};
+            if (reject_visit_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
+                Common::Log::WriteGameDiag(
+                    "TEX.REJECT",
+                    fmt::format("stage=visit idx={} addr={:#x} raw_fmt={} type={} {}x{}x{} sparse={} hint={}",
+                                index, descriptor->Address(), static_cast<u32>(descriptor->format.Value()),
+                                static_cast<u32>(descriptor->texture_type.Value()), descriptor->Width(),
+                                descriptor->Height(), descriptor->Depth(), descriptor->is_sparse.Value(),
+                                descriptor->load_store_hint.Value()));
             }
         }
         ids[index] = NULL_IMAGE_VIEW_ID;
@@ -1909,12 +1923,33 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
 
     if (True(image.flags & ImageFlagBits::UnwrittenSparse)) {
         if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
+            static std::atomic<u32> sparse_skip_diag{0};
+            if (sparse_skip_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
+                Common::Log::WriteGameDiag(
+                    "TEX.SPARSE",
+                    fmt::format("op=skip_unwritten addr={:#x} size={:#x} fmt={} {}x{}x{} layers={} mips={} unbacked={}",
+                                image.gpu_addr, image.guest_size_bytes,
+                                static_cast<u32>(image.info.format), image.info.size.width,
+                                image.info.size.height, image.info.size.depth,
+                                image.info.resources.layers, image.info.resources.levels,
+                                True(image.flags & ImageFlagBits::Unbacked)));
+            }
             runtime.TransitionImageLayout(image);
             return;
         }
         image.flags &= ~ImageFlagBits::UnwrittenSparse;
     } else if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
-        image.flags |= ImageFlagBits::UnwrittenSparse;
+        static std::atomic<u32> sparse_skip_diag{0};
+        if (sparse_skip_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
+            Common::Log::WriteGameDiag(
+                "TEX.SPARSE",
+                fmt::format("op=skip_unwritten addr={:#x} size={:#x} fmt={} {}x{}x{} layers={} mips={} unbacked={}",
+                            image.gpu_addr, image.guest_size_bytes,
+                            static_cast<u32>(image.info.format), image.info.size.width,
+                            image.info.size.height, image.info.size.depth,
+                            image.info.resources.layers, image.info.resources.levels,
+                            True(image.flags & ImageFlagBits::Unbacked)));
+        }
         runtime.TransitionImageLayout(image);
         return;
     }
@@ -2053,6 +2088,9 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
 
     bool any_uploaded = false;
     u64 uploaded_since_flush = 0;
+    u32 uploaded_slices = 0;
+    u32 skipped_unwritten = 0;
+    u32 skipped_zero = 0;
 
     for (s32 level = 0; level < num_levels; ++level) {
         const u64 guest_level_size = level_sizes[level];
@@ -2070,6 +2108,7 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
             const GPUVAddr slice_gpu =
                 image.gpu_addr + level_offsets[level] + u64{static_cast<u32>(layer)} * layer_stride;
             if (Tegra::Nx2SparseUnwritten(slice_gpu, guest_level_size)) {
+                ++skipped_unwritten;
                 continue;
             }
 
@@ -2103,6 +2142,7 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
                 sparse_strict = runtime.IsSparseResidencyNonResidentStrict();
             }
             if (all_zero && True(image.flags & ImageFlagBits::Unbacked) && sparse_strict) {
+                ++skipped_zero;
                 continue;
             }
 
@@ -2143,6 +2183,7 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
             }
             image.UploadMemory(staging, std::span{&copy, 1});
             any_uploaded = true;
+            ++uploaded_slices;
             uploaded_since_flush += out_bytes_per_layer;
 
             if (uploaded_since_flush >= 32_MiB) {
@@ -2150,6 +2191,20 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
                 runtime.Finish();
                 uploaded_since_flush = 0;
             }
+        }
+    }
+
+    if (skipped_unwritten > 0 || skipped_zero > 0 || True(image.flags & ImageFlagBits::Unbacked)) {
+        static std::atomic<u32> large_diag_count{0};
+        if (large_diag_count.fetch_add(1, std::memory_order_relaxed) < 32) {
+            Common::Log::WriteGameDiag(
+                "TEX.SPARSE",
+                fmt::format("op=upload_large addr={:#x} size={:#x} fmt={} {}x{}x{} layers={} mips={} unbacked={} up={} skip_unw={} skip_z={}",
+                            image.gpu_addr, image.guest_size_bytes,
+                            static_cast<u32>(info.format), info.size.width, info.size.height,
+                            info.size.depth, info.resources.layers, info.resources.levels,
+                            True(image.flags & ImageFlagBits::Unbacked), uploaded_slices,
+                            skipped_unwritten, skipped_zero));
         }
     }
 
@@ -2165,6 +2220,16 @@ ImageViewId TextureCache<P>::CreateImageView(const TICEntry& raw_config) {
     const TICEntry config = TextureViewHeader(raw_config, gpu_memory->UsesNativeTiling());
     const ImageInfo info(config);
     if (info.format == PixelFormat::Invalid) {
+        static std::atomic<u32> reject_create_diag{0};
+        if (reject_create_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
+            Common::Log::WriteGameDiag(
+                "TEX.REJECT",
+                fmt::format("stage=create reason=invalid_format addr={:#x} raw_fmt={} type={} {}x{}x{} layers={} mips={} sparse={}",
+                            config.Address(), static_cast<u32>(config.format.Value()),
+                            static_cast<u32>(config.texture_type.Value()), config.Width(),
+                            config.Height(), config.Depth(), info.resources.layers,
+                            info.resources.levels, config.is_sparse.Value()));
+        }
         return NULL_IMAGE_VIEW_ID;
     }
     if (info.type == ImageType::Buffer) {
@@ -2175,6 +2240,16 @@ ImageViewId TextureCache<P>::CreateImageView(const TICEntry& raw_config) {
     const GPUVAddr image_gpu_addr = config.Address() - layer_offset;
     const ImageId image_id = FindOrInsertImage(info, image_gpu_addr);
     if (!image_id) {
+        static std::atomic<u32> reject_create_diag{0};
+        if (reject_create_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
+            Common::Log::WriteGameDiag(
+                "TEX.REJECT",
+                fmt::format("stage=create reason=no_image_id addr={:#x} raw_fmt={} type={} {}x{}x{} layers={} mips={} sparse={}",
+                            config.Address(), static_cast<u32>(config.format.Value()),
+                            static_cast<u32>(config.texture_type.Value()), config.Width(),
+                            config.Height(), config.Depth(), info.resources.layers,
+                            info.resources.levels, config.is_sparse.Value()));
+        }
         return NULL_IMAGE_VIEW_ID;
     }
     ImageBase& image = slot_images[image_id];
@@ -2184,6 +2259,16 @@ ImageViewId TextureCache<P>::CreateImageView(const TICEntry& raw_config) {
         if (no_subresource_warns.fetch_add(1, std::memory_order_relaxed) < 16) {
             LOG_WARNING(HW_GPU, "No subresource of image {:#x} at {:#x}, dropping the view",
                         image.gpu_addr, config.Address());
+        }
+        static std::atomic<u32> reject_create_diag{0};
+        if (reject_create_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
+            Common::Log::WriteGameDiag(
+                "TEX.REJECT",
+                fmt::format("stage=create reason=no_subresource addr={:#x} raw_fmt={} type={} {}x{}x{} layers={} mips={} sparse={}",
+                            config.Address(), static_cast<u32>(config.format.Value()),
+                            static_cast<u32>(config.texture_type.Value()), config.Width(),
+                            config.Height(), config.Depth(), info.resources.layers,
+                            info.resources.levels, config.is_sparse.Value()));
         }
         return NULL_IMAGE_VIEW_ID;
     }
@@ -3789,8 +3874,7 @@ void TextureCache<P>::SynchronizeAliases(ImageId image_id) {
 template <class P>
 void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool invalidate) {
     Image& image = slot_images[image_id];
-    if (!invalidate && !is_modification &&
-        False(image.flags & (ImageFlagBits::CpuModified | ImageFlagBits::UnwrittenSparse)) &&
+    if (!invalidate && !is_modification && False(image.flags & ImageFlagBits::CpuModified) &&
         True(image.flags & ImageFlagBits::Tracked) && image.aliased_images.empty() &&
         image.last_frame_tick == frame_tick) [[likely]] {
         return;
@@ -3801,10 +3885,6 @@ void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool 
             TrackImage(image, image_id);
         }
     } else {
-        if (True(image.flags & ImageFlagBits::UnwrittenSparse) &&
-            !Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
-            image.flags |= ImageFlagBits::CpuModified;
-        }
         RefreshContents(image, image_id);
         if (!image.aliased_images.empty()) {
             SynchronizeAliases(image_id);
