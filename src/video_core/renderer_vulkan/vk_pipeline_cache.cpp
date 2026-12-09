@@ -720,11 +720,17 @@ ComputePipeline* PipelineCache::CurrentComputePipeline() {
         .shared_memory_size = qmd.shared_alloc,
         .workgroup_size{qmd.block_dim_x, qmd.block_dim_y, qmd.block_dim_z},
     };
+    if (has_last_compute_pipeline && last_compute_key == key && last_compute_pipeline != nullptr) {
+        return last_compute_pipeline;
+    }
     {
         std::scoped_lock lock{compute_cache_mutex};
         auto it = compute_cache.find(key);
         if (it != compute_cache.end()) {
-            return it->second.get();
+            last_compute_key = key;
+            last_compute_pipeline = it->second.get();
+            has_last_compute_pipeline = true;
+            return last_compute_pipeline;
         }
     }
     auto pipeline = CreateComputePipeline(key, shader);
@@ -739,6 +745,9 @@ ComputePipeline* PipelineCache::CurrentComputePipeline() {
             raw_pipeline = it->second.get();
         }
     }
+    last_compute_key = key;
+    last_compute_pipeline = raw_pipeline;
+    has_last_compute_pipeline = true;
     return raw_pipeline;
 }
 
@@ -825,6 +834,8 @@ void PipelineCache::HandleLiveResolutionChange() {
     scheduler.InvalidateState();
 
     current_pipeline = nullptr;
+    last_compute_pipeline = nullptr;
+    has_last_compute_pipeline = false;
     graphics_key.unique_hashes = {};
     last_shaders_valid = false;
     shader_infos.fill(nullptr);
@@ -1275,8 +1286,10 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         const bool depth_tested =
             regs.zeta_enable != 0 && regs.depth_test_enable != 0 && color_history;
         const auto& rt0 = regs.rt[0];
+        const bool is_fullscreen_quad =
+            draw_state.index_buffer.count <= 6 && draw_state.vertex_buffer.count <= 6;
         const bool screen_sized_overlay =
-            color_history && rt0.width >= 640 && rt0.height >= 360 &&
+            color_history && !is_fullscreen_quad && rt0.width >= 640 && rt0.height >= 360 &&
             rt0.depth <= 1 && rt0.width != rt0.height;
         const u64 base_tid = Settings::GetCurrentProgramID() & ~0x1FFFULL;
         const bool is_fire_emblem = (base_tid == 0x04007EF01F8AE000ULL);
@@ -1352,6 +1365,67 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
     // Layer passthrough generation for devices without VK_EXT_shader_viewport_index_layer
     Shader::IR::Program* layer_source_program{};
     const bool allow_geometry_shaders = device.UseGeometryShaders();
+    const bool can_cache_spirv =
+        !key.state.xfb_enabled && !Settings::values.dump_guest_shaders && !device.IsMoltenVK();
+    const auto make_spirv_key = [&]() {
+        CompiledGraphicsSpirvKey sk{};
+        sk.unique_hashes = key.unique_hashes;
+        for (size_t i = 0; i < Maxwell::NumVertexAttributes; ++i) {
+            const u32 attr_val = static_cast<u32>(
+                key.state.dynamic_vertex_input ? AttributeType(key.state, i)
+                                               : CastAttributeType(key.state.attributes[i]));
+            sk.attribute_types[i / 21] |= (u64{attr_val & 7U} << ((i % 21) * 3));
+        }
+        sk.topology = static_cast<u32>(key.state.topology.Value());
+        sk.point_size = key.state.point_size;
+        sk.alpha_test_ref = key.state.alpha_test_ref;
+        sk.flags =
+            (u32{key.state.ndc_minus_one_to_one != 0} << 0) |
+            (u32{key.state.dynamic_vertex_input != 0} << 1) |
+            (u32{key.state.tessellation_clockwise != 0} << 2) |
+            ((key.state.tessellation_primitive.Value() & 3U) << 3) |
+            ((key.state.tessellation_spacing.Value() & 3U) << 5) |
+            ((key.state.alpha_test_func.Value() & 7U) << 7) |
+            (u32{key.state.attachment0_dual_source_blend != 0} << 10) |
+            (u32{key.state.early_z != 0} << 11) |
+            (u32{key.state.y_negate != 0} << 12) |
+            (u32{allow_geometry_shaders} << 13);
+        return sk;
+    };
+    CompiledGraphicsSpirvKey spirv_key{};
+    if (can_cache_spirv) {
+        spirv_key = make_spirv_key();
+        std::shared_ptr<const CompiledGraphicsSpirvEntry> cached;
+        {
+            std::scoped_lock lock{spirv_cache_mutex};
+            if (const auto it = compiled_spirv_cache.find(spirv_key);
+                it != compiled_spirv_cache.end()) {
+                cached = it->second;
+            }
+        }
+        if (cached) {
+            std::array<const Shader::Info*, Maxwell::MaxShaderStage> infos{};
+            std::array<vk::ShaderModule, Maxwell::MaxShaderStage> modules;
+            for (size_t stage_index = 0; stage_index < Maxwell::MaxShaderStage; ++stage_index) {
+                if ((cached->active_stage_mask & (1U << stage_index)) == 0) {
+                    continue;
+                }
+                infos[stage_index] = &cached->infos[stage_index];
+                modules[stage_index] = BuildShader(device, cached->spirv[stage_index]);
+                if (device.HasDebuggingToolAttached()) {
+                    const std::string name{
+                        fmt::format("Shader {:016x}", key.unique_hashes[stage_index + 1])};
+                    modules[stage_index].SetObjectNameEXT(name.c_str());
+                }
+            }
+            Common::ThreadWorker* const thread_worker{build_in_parallel ? &workers : nullptr};
+            VideoCore::ShaderNotify* const notify_ptr{build_in_parallel ? &shader_notify : nullptr};
+            return std::make_unique<GraphicsPipeline>(
+                scheduler, buffer_cache, texture_cache, vulkan_pipeline_cache, notify_ptr, device,
+                descriptor_pool, guest_descriptor_queue, descriptor_buffer_ring, thread_worker,
+                statistics, render_pass_cache, key, std::move(modules), infos);
+        }
+    }
     bool has_native_program = false;
 
     for (size_t index = 0; index < Maxwell::MaxShaderProgram; ++index) {
@@ -1408,6 +1482,8 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
     }
     std::array<const Shader::Info*, Maxwell::MaxShaderStage> infos{};
     std::array<vk::ShaderModule, Maxwell::MaxShaderStage> modules;
+    std::shared_ptr<CompiledGraphicsSpirvEntry> cached_entry =
+        can_cache_spirv ? std::make_shared<CompiledGraphicsSpirvEntry>() : nullptr;
 
     const Shader::IR::Program* previous_stage{};
     Shader::Backend::Bindings binding;
@@ -1444,6 +1520,11 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
         }
         const std::vector<u32> code{EmitSPIRV(profile, runtime_info, program, binding)};
         device.SaveShader(code);
+        if (cached_entry) {
+            cached_entry->spirv[stage_index] = code;
+            cached_entry->infos[stage_index] = program.info;
+            cached_entry->active_stage_mask |= (1U << stage_index);
+        }
         modules[stage_index] = BuildShader(device, code);
 
         // Text log + .spv dump. Text log is gated by gpu_log_level != Off; .spv dump
@@ -1469,6 +1550,13 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
             modules[stage_index].SetObjectNameEXT(name.c_str());
         }
         previous_stage = &program;
+    }
+    if (cached_entry) {
+        std::scoped_lock lock{spirv_cache_mutex};
+        if (compiled_spirv_cache.size() >= 4096) {
+            compiled_spirv_cache.clear();
+        }
+        compiled_spirv_cache.try_emplace(spirv_key, std::move(cached_entry));
     }
     Common::ThreadWorker* const thread_worker{build_in_parallel ? &workers : nullptr};
     VideoCore::ShaderNotify* const notify_ptr{build_in_parallel ? &shader_notify : nullptr};

@@ -703,7 +703,9 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
             last_descriptor_buffer_chunk = alloc.chunk;
             last_descriptor_buffer_generation = alloc.generation;
             last_descriptor_resource_epoch = current_resource_epoch;
-            last_descriptor_payload.assign(entries, entries + num_descriptor_entries);
+            if (!is_turnip) {
+                last_descriptor_payload.assign(entries, entries + num_descriptor_entries);
+            }
         }
     }
 

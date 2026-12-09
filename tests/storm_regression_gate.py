@@ -799,13 +799,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34701000", gr)
-        self.assertIn('"18.9.7"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.7")
+        self.assertIn("34701100", gr)
+        self.assertIn('"18.9.8"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.8")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.7"', inst)
+        self.assertIn('AppVersion = "18.9.8"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -929,10 +929,10 @@ class TestImprovements1893(unittest.TestCase):
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     18,9,7,0", rc)
-        self.assertIn("PRODUCTVERSION  18,9,7,0", rc)
-        self.assertIn('"18.9.7.0\\0"', rc)
-        self.assertIn('"18.9.7\\0"', rc)
+        self.assertIn("FILEVERSION     18,9,8,0", rc)
+        self.assertIn("PRODUCTVERSION  18,9,8,0", rc)
+        self.assertIn('"18.9.8.0\\0"', rc)
+        self.assertIn('"18.9.8\\0"', rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -1048,8 +1048,34 @@ class TestImprovements1897(unittest.TestCase):
 
     def test_03_nx2_graphics_cbuf0_nvn_ssbo_sizing(self):
         bch = read_src("src/video_core/buffer_cache/buffer_cache.h")
-        self.assertIn("allow_nvn_size", bch)
-        self.assertIn("if (native_pointer && !allow_nvn_size)", bch)
+        self.assertNotIn("allow_nvn_size", bch)
+        self.assertIn("((gpu_addr >> 12) == (aligned_gpu_addr >> 12))", bch)
+
+
+class TestImprovements1898(unittest.TestCase):
+    def test_01_fire_emblem_overlay_quad_guard_and_spirv_compute_caches(self):
+        pc_cpp = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("is_fullscreen_quad", pc_cpp)
+        self.assertIn("color_history && !is_fullscreen_quad", pc_cpp)
+        self.assertIn("compiled_spirv_cache", pc_cpp)
+        self.assertIn("make_spirv_key", pc_cpp)
+        self.assertIn("has_last_compute_pipeline", pc_cpp)
+
+    def test_02_vulkan_and_puller_hot_path_optimizations(self):
+        vk_r = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
+        self.assertIn("UpdateAlphaToCoverageEnable(regs, pipeline);", vk_r)
+        self.assertIn("UpdateAlphaToOneEnable(regs, pipeline);", vk_r)
+        self.assertNotIn("scheduler.NotifyComputeDispatch();", vk_r)
+
+        gp_cpp = read_src("src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp")
+        self.assertIn("if (!is_turnip) {\n                last_descriptor_payload.assign", gp_cpp)
+
+        pul = read_src("src/video_core/engines/puller.cpp")
+        m_acq = re.search(
+            r"do \{\s*u32 word\{\};\s*if \(dma_pusher\.channel_state\.native_abi\)",
+            pul,
+        )
+        self.assertIsNotNone(m_acq)
 
 
 if __name__ == "__main__":

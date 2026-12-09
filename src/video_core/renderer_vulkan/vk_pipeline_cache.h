@@ -12,10 +12,12 @@
 #include <cstddef>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <type_traits>
 #include <ankerl/unordered_dense.h>
 #include <vector>
 
+#include "common/cityhash.h"
 #include "common/common_types.h"
 #include "common/settings.h"
 #include "common/thread_worker.h"
@@ -184,6 +186,35 @@ private:
 
     mutable std::mutex cache_mutex;
     mutable std::mutex compute_cache_mutex;
+    mutable std::mutex spirv_cache_mutex;
+    struct CompiledGraphicsSpirvKey {
+        std::array<u64, Maxwell::MaxShaderProgram> unique_hashes{};
+        std::array<u64, 2> attribute_types{};
+        u32 topology{};
+        u32 point_size{};
+        u32 alpha_test_ref{};
+        u32 flags{};
+
+        bool operator==(const CompiledGraphicsSpirvKey&) const noexcept = default;
+    };
+    struct CompiledGraphicsSpirvKeyHash {
+        size_t operator()(const CompiledGraphicsSpirvKey& k) const noexcept {
+            return static_cast<size_t>(
+                Common::CityHash64(reinterpret_cast<const char*>(&k), sizeof(k)));
+        }
+    };
+    struct CompiledGraphicsSpirvEntry {
+        std::array<std::vector<u32>, Maxwell::MaxShaderStage> spirv;
+        std::array<Shader::Info, Maxwell::MaxShaderStage> infos;
+        u32 active_stage_mask{};
+    };
+    ankerl::unordered_dense::map<CompiledGraphicsSpirvKey,
+                                 std::shared_ptr<const CompiledGraphicsSpirvEntry>,
+                                 CompiledGraphicsSpirvKeyHash>
+        compiled_spirv_cache;
+    ComputePipelineCacheKey last_compute_key{};
+    ComputePipeline* last_compute_pipeline{};
+    bool has_last_compute_pipeline{false};
     ankerl::unordered_dense::map<ComputePipelineCacheKey, std::unique_ptr<ComputePipeline>> compute_cache;
     ankerl::unordered_dense::map<GraphicsPipelineCacheKey, std::unique_ptr<GraphicsPipeline>> graphics_cache;
     ankerl::unordered_dense::set<GraphicsPipelineCacheKey> failed_graphics_keys;
