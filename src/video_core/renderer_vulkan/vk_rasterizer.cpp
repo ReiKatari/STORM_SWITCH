@@ -1645,7 +1645,20 @@ bool AccelerateDMA::BufferClear(GPUVAddr src_address, u64 amount, u32 value) {
 
 bool AccelerateDMA::BufferCopy(GPUVAddr src_address, GPUVAddr dest_address, u64 amount) {
     std::scoped_lock lock{buffer_cache.mutex};
-    return buffer_cache.DMACopy(src_address, dest_address, amount);
+    const bool nx2_active = VideoCore::Nx2IsActive();
+    if (nx2_active) {
+        buffer_cache.Nx2CollectListCopies(true);
+    }
+    SCOPE_EXIT {
+        if (nx2_active) {
+            buffer_cache.Nx2CollectListCopies(false);
+        }
+    };
+    const bool copied = buffer_cache.DMACopy(src_address, dest_address, amount);
+    if (copied && nx2_active && buffer_cache.Nx2CopyListPages(scheduler.CurrentTick())) {
+        scheduler.Flush();
+    }
+    return copied;
 }
 
 template <bool IS_IMAGE_UPLOAD>

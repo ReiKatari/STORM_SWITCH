@@ -731,11 +731,13 @@ class TestSwitch2DkbPermanentFixes(unittest.TestCase):
         self.assertIn("value != nullptr && value[0] == '1'", m.group(0))
         self.assertNotIn("value == nullptr", m.group(0))
 
-    def test_03_nx2_dkb_native_gs_default_on_and_abi_v10(self):
+    def test_03_nx2_dkb_native_gs_default_off_and_abi_v10(self):
         for rel in ("src/video_core/shader_cache.cpp", "src/video_core/shader_environment.cpp"):
             txt = read_src(rel)
             self.assertIn("EDEN_NX2_ENABLE_GS", txt, rel)
-            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : true", txt, rel)
+            self.assertIn("0x040074A01BF12000ULL", txt, rel)
+            self.assertIn("0x040074A018F32000ULL", txt, rel)
+            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", txt, rel)
         se = read_src("src/video_core/shader_environment.cpp")
         self.assertIn(".tensor = false,", se)
         self.assertIn(".native_code_address = program_base + native_header_size,", se)
@@ -797,13 +799,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34700600", gr)
-        self.assertIn('"18.9.3"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.3")
+        self.assertIn("34700700", gr)
+        self.assertIn('"18.9.4"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.4")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.3"', inst)
+        self.assertIn('AppVersion = "18.9.4"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -927,10 +929,26 @@ class TestImprovements1893(unittest.TestCase):
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     18,9,3,0", rc)
-        self.assertIn("PRODUCTVERSION  18,9,3,0", rc)
-        self.assertIn('"18.9.3.0\\0"', rc)
-        self.assertIn('"18.9.3\\0"', rc)
+        self.assertIn("FILEVERSION     18,9,4,0", rc)
+        self.assertIn("PRODUCTVERSION  18,9,4,0", rc)
+        self.assertIn('"18.9.4.0\\0"', rc)
+        self.assertIn('"18.9.4\\0"', rc)
+
+
+class TestImprovements1894(unittest.TestCase):
+    def test_01_accelerate_dma_buffer_copy_collects_nx2_list_copies(self):
+        vk_rast = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
+        m = re.search(r"bool AccelerateDMA::BufferCopy\([\s\S]{0,700}?return copied;\s*\}", vk_rast)
+        self.assertIsNotNone(m)
+        body = m.group(0)
+        self.assertIn("buffer_cache.Nx2CollectListCopies(true);", body)
+        self.assertIn("buffer_cache.Nx2CollectListCopies(false);", body)
+        self.assertIn("buffer_cache.Nx2CopyListPages(scheduler.CurrentTick())", body)
+
+    def test_02_nx2_vdec_midclip_chroma_telemetry(self):
+        nx2 = read_src("src/core/hle/service/nx2_gsv.h")
+        self.assertIn("if (log_frame_diag || m_frames_out == 59)", nx2)
+        self.assertIn("u_avg={} v_avg={}", nx2)
 
 
 if __name__ == "__main__":

@@ -2685,11 +2685,14 @@ private:
                              layout.chroma_offset, bytes)) {
             return {width, height};
         }
-        if (log_frame_diag) {
+        if (log_frame_diag || m_frames_out == 59) {
             u32 sample_min = 255;
             u32 sample_max = 0;
             u64 sample_sum = 0;
             u32 sample_cnt = 0;
+            u64 u_sum = 0;
+            u64 v_sum = 0;
+            u32 uv_cnt = 0;
             if (!bytes.empty() && layout.pitch > 0 && height > 0) {
                 const u32 step_x = (std::max)(1U, width / 16U);
                 const u32 step_y = (std::max)(1U, height / 9U);
@@ -2706,15 +2709,34 @@ private:
                         }
                     }
                 }
+                if (layout.format == Tegra::Host1x::Nx2PictureFormat::Nv12 &&
+                    layout.chroma_offset < bytes.size()) {
+                    const u32 uv_h = height / 2U;
+                    const u32 uv_step_x = (std::max)(2U, (width / 16U) & ~1U);
+                    const u32 uv_step_y = (std::max)(1U, uv_h / 9U);
+                    for (u32 y = 0; y < uv_h; y += uv_step_y) {
+                        for (u32 x = 0; x + 1 < width; x += uv_step_x) {
+                            const size_t off = static_cast<size_t>(layout.chroma_offset) +
+                                               static_cast<size_t>(y) * layout.pitch + x;
+                            if (off + 1 < bytes.size()) {
+                                u_sum += bytes[off];
+                                v_sum += bytes[off + 1];
+                                ++uv_cnt;
+                            }
+                        }
+                    }
+                }
             }
             const u32 sample_avg = sample_cnt > 0 ? static_cast<u32>(sample_sum / sample_cnt) : 0U;
+            const u32 u_avg = uv_cnt > 0 ? static_cast<u32>(u_sum / uv_cnt) : 0U;
+            const u32 v_avg = uv_cnt > 0 ? static_cast<u32>(v_sum / uv_cnt) : 0U;
             Common::Log::WriteGameDiag(
                 "VDEC.FRAME",
                 fmt::format(
-                    "image={} addr={:#x} frame={}x{} layout={}x{} pitch={} chroma_off={:#x} size={:#x} code={} luma_min={} luma_max={} luma_avg={}",
-                    image_id, address, frame.picture->width, frame.picture->height,
+                    "image={} frame_no={} addr={:#x} frame={}x{} layout={}x{} pitch={} chroma_off={:#x} size={:#x} code={} luma_min={} luma_max={} luma_avg={} u_avg={} v_avg={}",
+                    image_id, m_frames_out + 1, address, frame.picture->width, frame.picture->height,
                     layout.width, layout.height, layout.pitch, layout.chroma_offset,
-                    layout.size, layout.code, sample_min, sample_max, sample_avg));
+                    layout.size, layout.code, sample_min, sample_max, sample_avg, u_avg, v_avg));
         }
         DumpFrame(bytes, layout, width, height);
         // Writes decoded RGBA/NV12 frame across full padded layout and converts GPU-read images to

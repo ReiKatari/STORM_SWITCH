@@ -88,7 +88,11 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
             continue;
         }
         static const char* const env_native_gs = std::getenv("EDEN_NX2_ENABLE_GS");
-        const bool enable_native_gs = env_native_gs != nullptr ? (env_native_gs[0] != '0') : true;
+        const u64 base_tid = Settings::GetCurrentProgramID() & ~0xFFFULL;
+        const bool is_dkb =
+            (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL);
+        const bool enable_native_gs =
+            env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb;
         if (mesh && program == Tegra::Engines::Maxwell3D::Regs::ShaderType::Geometry) {
             // A header without code: the mesh program's environment reads its output map.
             unique_hashes[index] = 0;
