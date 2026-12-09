@@ -238,11 +238,12 @@ public:
         const size_t first_blk = host_offset >> 16;
         const size_t last_blk = (host_offset + length + 0xFFFFULL) >> 16;
         for (size_t blk = first_blk; blk < last_blk && blk < backing_block_committed.size(); ++blk) {
-            if (backing_block_committed[blk] == 0U) {
+            std::atomic_ref<u8> committed_flag{backing_block_committed[blk]};
+            if (committed_flag.load(std::memory_order_acquire) == 0U) {
                 const size_t off = blk << 16;
                 const size_t sz = (std::min)(size_t{0x10000}, backing_size - off);
                 if (VirtualAlloc(backing_base + off, sz, MEM_COMMIT, PAGE_READWRITE) != nullptr) {
-                    backing_block_committed[blk] = 1U;
+                    committed_flag.store(1U, std::memory_order_release);
                 }
             }
         }
@@ -318,7 +319,8 @@ public:
             if (ov_end <= ov_begin) {
                 continue;
             }
-            if (backing_block_committed[blk] == 0U) {
+            std::atomic_ref<u8> committed_flag{backing_block_committed[blk]};
+            if (committed_flag.load(std::memory_order_acquire) == 0U) {
                 if (fill_byte == 0U) {
                     // Block is uncommitted SEC_RESERVE; next MEM_COMMIT guarantees OS zero pages.
                     continue;
@@ -328,7 +330,7 @@ public:
                     LOG_CRITICAL(HW_Memory, "Failed to commit backing block at {:#x}", blk_begin);
                     continue;
                 }
-                backing_block_committed[blk] = 1U;
+                committed_flag.store(1U, std::memory_order_release);
             }
             std::memset(backing_base + ov_begin, fill_byte, ov_end - ov_begin);
         }
@@ -348,7 +350,7 @@ private:
         size_t committed_count{0};
     };
 
-    static inline std::array<SparseBackingSlot, 8> g_sparse_slots{};
+    static inline std::array<SparseBackingSlot, 32> g_sparse_slots{};
     static inline std::mutex g_sparse_veh_mutex{};
     static inline PVOID g_sparse_veh_handle{nullptr};
     static inline size_t g_sparse_veh_refcount{0};
@@ -380,7 +382,7 @@ private:
             const size_t offset = static_cast<size_t>(fault - base);
             const size_t blk = offset >> 16;
             if (slot.committed_bitmap != nullptr && blk < slot.committed_count &&
-                slot.committed_bitmap[blk] != 0U) {
+                std::atomic_ref<u8>{slot.committed_bitmap[blk]}.load(std::memory_order_acquire) != 0U) {
                 return EXCEPTION_CONTINUE_EXECUTION;
             }
             const size_t blk_off = blk << 16;
@@ -388,7 +390,7 @@ private:
             if (VirtualAlloc(reinterpret_cast<void*>(base + blk_off), sz, MEM_COMMIT,
                              PAGE_READWRITE) != nullptr) {
                 if (slot.committed_bitmap != nullptr && blk < slot.committed_count) {
-                    slot.committed_bitmap[blk] = 1U;
+                    std::atomic_ref<u8>{slot.committed_bitmap[blk]}.store(1U, std::memory_order_release);
                 }
                 return EXCEPTION_CONTINUE_EXECUTION;
             }
@@ -411,9 +413,10 @@ private:
                                              std::memory_order_release);
                 sparse_veh_slot = static_cast<int>(i);
                 ++g_sparse_veh_refcount;
-                break;
+                return;
             }
         }
+        LOG_WARNING(HW_Memory, "Sparse backing VEH slot table full (max {})", g_sparse_slots.size());
     }
 
     void UnregisterSparseBackingVeh() {

@@ -15,6 +15,7 @@
 #include "storm_switch/configuration/input_profiles.h"
 
 class QComboBox;
+class QLabel;
 
 namespace Core {
 class System;
@@ -33,6 +34,9 @@ public:
     void ApplyConfiguration();
 
 private:
+    void changeEvent(QEvent* event) override;
+    void RetranslateUI();
+
     /// Load configuration from settings file.
     void LoadConfiguration();
 
@@ -42,6 +46,7 @@ private:
     std::unique_ptr<Ui::ConfigureInputPerGame> ui;
     std::unique_ptr<InputProfiles> profiles;
 
+    std::array<QLabel*, 8> profile_labels;
     std::array<QComboBox*, 8> profile_comboboxes;
 
     Core::System& system;

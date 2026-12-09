@@ -91,14 +91,21 @@ public:
 
     SinkStream* AcquireSinkStream(Core::System& system, u32, const std::string&,
                                   StreamType type) override {
-        if (null_sink == nullptr) {
-            null_sink = std::make_unique<NullSinkStreamImpl>(system, type);
-        }
-        return null_sink.get();
+        std::scoped_lock lk{streams_mutex};
+        auto& stream = null_streams.emplace_back(std::make_unique<NullSinkStreamImpl>(system, type));
+        return stream.get();
     }
 
-    void CloseStream(SinkStream*) override {}
-    void CloseStreams() override {}
+    void CloseStream(SinkStream* stream) override {
+        std::scoped_lock lk{streams_mutex};
+        std::erase_if(null_streams, [stream](const SinkStreamPtr& entry) {
+            return entry.get() == stream;
+        });
+    }
+    void CloseStreams() override {
+        std::scoped_lock lk{streams_mutex};
+        null_streams.clear();
+    }
     void ClearStreams() override {}
     f32 GetDeviceVolume() const override {
         return 1.0f;
@@ -107,7 +114,8 @@ public:
     void SetSystemVolume(f32 volume) override {}
 
 private:
-    SinkStreamPtr null_sink{};
+    std::mutex streams_mutex{};
+    std::vector<SinkStreamPtr> null_streams{};
 };
 
 } // namespace AudioCore::Sink

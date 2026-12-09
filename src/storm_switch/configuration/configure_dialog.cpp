@@ -90,7 +90,7 @@ static QString GetLocalizedTabText(const QString& accessible_name) {
     if (accessible_name == QStringLiteral("Advanced") || accessible_name == QStringLiteral("GraphicsAdvanced"))
         return StormLang(QStringLiteral("Расширенное"), QStringLiteral("Advanced"), QStringLiteral("Erweitert"), QStringLiteral("Avancé"), QStringLiteral("高级"), QStringLiteral("高度な設定"), QStringLiteral("متقدم"), QStringLiteral("Avanzado"));
     if (accessible_name == QStringLiteral("Extensions") || accessible_name == QStringLiteral("GraphicsExtra"))
-        return StormLang(QStringLiteral("Хаки и расширения"), QStringLiteral("Hacks & Extensions"), QStringLiteral("Hacks & Erweiterungen"), QStringLiteral("Hacks et extensions"), QStringLiteral("Hacks 与扩展"), QStringLiteral("ハックと拡張機能"), QStringLiteral("القرصنة والملحقات"), QStringLiteral("Hacks y extensiones"));
+        return StormLang(QStringLiteral("Хаки и расширения"), QStringLiteral("Hacks and Extensions"), QStringLiteral("Hacks und Erweiterungen"), QStringLiteral("Hacks et extensions"), QStringLiteral("Hacks 与扩展"), QStringLiteral("ハックと拡張機能"), QStringLiteral("القرصنة والملحقات"), QStringLiteral("Hacks y extensiones"));
     if (accessible_name == QStringLiteral("Audio"))
         return StormLang(QStringLiteral("Аудио"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("音频"), QStringLiteral("オーディオ"), QStringLiteral("الصوت"), QStringLiteral("Audio"));
     if (accessible_name == QStringLiteral("Network"))
@@ -628,7 +628,7 @@ void ConfigureDialog::PopulateSelectionList() {
           {audio_tab.get()}},
          {StormLangStorm11(QStringLiteral("Управление"), QStringLiteral("Controls"), QStringLiteral("Steuerung"), QStringLiteral("Commandes"), QStringLiteral("控制"), QStringLiteral("컨트롤"), QStringLiteral("操作"), QStringLiteral("Controles"), QStringLiteral("Controlli"), QStringLiteral("Controles"), QStringLiteral("नियंत्रण")),
           input_subtabs},
-         {StormLangStorm11(QStringLiteral("Сеть и веб"), QStringLiteral("Network & Web"), QStringLiteral("Netzwerk & Web"), QStringLiteral("Réseau et Web"), QStringLiteral("网络与 Web"), QStringLiteral("네트워크 및 웹"), QStringLiteral("ネットワーク & Web"), QStringLiteral("Red y Web"), QStringLiteral("Rete e Web"), QStringLiteral("Rede e Web"), QStringLiteral("नेटवर्क और वेब")),
+         {StormLangStorm11(QStringLiteral("Сеть и веб"), QStringLiteral("Network and Web"), QStringLiteral("Netzwerk und Web"), QStringLiteral("Réseau et Web"), QStringLiteral("网络与 Web"), QStringLiteral("네트워크 및 웹"), QStringLiteral("ネットワーク & Web"), QStringLiteral("Red y Web"), QStringLiteral("Rete e Web"), QStringLiteral("Rede e Web"), QStringLiteral("नेटवर्क और वेब")),
           {network_tab.get(), web_tab.get()}}},
     };
 

@@ -304,6 +304,9 @@ private:
     std::unordered_map<GPUVAddr, bool> decodes_srgb;
     std::unordered_map<GPUVAddr, std::pair<u64, bool>> rejected_native_compute;
     std::unordered_set<GPUVAddr> fe_prepass_programs;
+    std::unordered_map<GPUVAddr, std::pair<std::vector<u32>, std::vector<u32>>>
+        native_image_handles_cache;
+    std::unordered_set<GPUVAddr> logged_upscale_programs;
     std::optional<GPUVAddr> indirect_compute{};
 };
 

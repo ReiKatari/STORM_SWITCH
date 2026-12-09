@@ -124,6 +124,10 @@ enum class Theme {
 
     StormCyberpunk,
 
+    StormMatrix,
+
+    StormGothic,
+
     StormWarhammer40k,
 
     StormElemental,
@@ -142,7 +146,7 @@ static constexpr Theme default_theme{
 
 
 
-using Themes = std::array<std::pair<const char*, const char*>, 9>;
+using Themes = std::array<std::pair<const char*, const char*>, 11>;
 
 extern const Themes themes;
 

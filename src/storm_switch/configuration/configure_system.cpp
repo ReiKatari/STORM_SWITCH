@@ -61,42 +61,7 @@ ConfigureSystem::ConfigureSystem(Core::System& system_,
 
     Setup(builder);
 
-    const auto locale_check = [this]() {
-        const auto region_index = combo_region->currentIndex();
-        const auto language_index = combo_language->currentIndex();
-        const bool valid_locale = IsValidLocale(region_index, language_index);
-        ui->label_warn_invalid_locale->setVisible(!valid_locale);
-        if (!valid_locale) {
-            std::string lang = UISettings::values.language.GetValue();
-            if (lang.empty()) {
-                lang = QLocale::system().name().toStdString();
-            }
-            QString fmt_str = tr("Warning: \"%1\" is not a valid language for region \"%2\"");
-            if (lang.rfind("ru", 0) == 0) {
-                fmt_str = QStringLiteral("Внимание: язык «%1» не является стандартным для региона «%2»");
-            } else if (lang.rfind("de", 0) == 0) {
-                fmt_str = QStringLiteral("Warnung: „%1“ ist keine gültige Sprache für die Region „%2“");
-            } else if (lang.rfind("fr", 0) == 0) {
-                fmt_str = QStringLiteral("Attention : « %1 » n'est pas une langue valide pour la région « %2 »");
-            } else if (lang.rfind("es", 0) == 0) {
-                fmt_str = QStringLiteral("Advertencia: \"%1\" no es un idioma válido para la región \"%2\"");
-            } else if (lang.rfind("it", 0) == 0) {
-                fmt_str = QStringLiteral("Attenzione: \"%1\" non è una lingua valida per la regione \"%2\"");
-            } else if (lang.rfind("pt", 0) == 0) {
-                fmt_str = QStringLiteral("Aviso: \"%1\" não é um idioma válido para a região \"%2\"");
-            } else if (lang.rfind("zh", 0) == 0) {
-                fmt_str = QStringLiteral("警告：“%1”不是区域“%2”的有效语言");
-            } else if (lang.rfind("ja", 0) == 0) {
-                fmt_str = QStringLiteral("警告: 「%1」はリージョン「%2」の有効な言語ではありません");
-            } else if (lang.rfind("ko", 0) == 0) {
-                fmt_str = QStringLiteral("경고: \"%1\"은(는) \"%2\" 지역에 유효한 언어가 아닙니다");
-            } else if (lang.rfind("ar", 0) == 0) {
-                fmt_str = QStringLiteral("تحذير: \"%1\" ليست لغة صالحة للمنطقة \"%2\"");
-            }
-            ui->label_warn_invalid_locale->setText(
-                fmt_str.arg(combo_language->currentText()).arg(combo_region->currentText()));
-        }
-    };
+    const auto locale_check = [this]() { UpdateLocaleWarning(); };
 
     const auto update_date_offset = [this]() {
         if (!checkbox_rtc->isChecked()) {
@@ -133,8 +98,49 @@ void ConfigureSystem::changeEvent(QEvent* event) {
     QWidget::changeEvent(event);
 }
 
+void ConfigureSystem::UpdateLocaleWarning() {
+    if (!combo_region || !combo_language || !ui->label_warn_invalid_locale) {
+        return;
+    }
+    const auto region_index = combo_region->currentIndex();
+    const auto language_index = combo_language->currentIndex();
+    const bool valid_locale = IsValidLocale(region_index, language_index);
+    ui->label_warn_invalid_locale->setVisible(!valid_locale);
+    if (!valid_locale) {
+        std::string lang = UISettings::values.language.GetValue();
+        if (lang.empty()) {
+            lang = QLocale::system().name().toStdString();
+        }
+        QString fmt_str = tr("Warning: \"%1\" is not a valid language for region \"%2\"");
+        if (lang.rfind("ru", 0) == 0) {
+            fmt_str = QStringLiteral("Внимание: язык «%1» не является стандартным для региона «%2»");
+        } else if (lang.rfind("de", 0) == 0) {
+            fmt_str = QStringLiteral("Warnung: „%1“ ist keine gültige Sprache für die Region „%2“");
+        } else if (lang.rfind("fr", 0) == 0) {
+            fmt_str = QStringLiteral("Attention : « %1 » n'est pas une langue valide pour la région « %2 »");
+        } else if (lang.rfind("es", 0) == 0) {
+            fmt_str = QStringLiteral("Advertencia: \"%1\" no es un idioma válido para la región \"%2\"");
+        } else if (lang.rfind("it", 0) == 0) {
+            fmt_str = QStringLiteral("Attenzione: \"%1\" non è una lingua valida per la regione \"%2\"");
+        } else if (lang.rfind("pt", 0) == 0) {
+            fmt_str = QStringLiteral("Aviso: \"%1\" não é um idioma válido para a região \"%2\"");
+        } else if (lang.rfind("zh", 0) == 0) {
+            fmt_str = QStringLiteral("警告：“%1”不是区域“%2”的有效语言");
+        } else if (lang.rfind("ja", 0) == 0) {
+            fmt_str = QStringLiteral("警告: 「%1」はリージョン「%2」の有効な言語ではありません");
+        } else if (lang.rfind("ko", 0) == 0) {
+            fmt_str = QStringLiteral("경고: \"%1\"은(는) \"%2\" 지역에 유효한 언어가 아닙니다");
+        } else if (lang.rfind("ar", 0) == 0) {
+            fmt_str = QStringLiteral("تحذير: \"%1\" ليست لغة صالحة للمنطقة \"%2\"");
+        }
+        ui->label_warn_invalid_locale->setText(
+            fmt_str.arg(combo_language->currentText()).arg(combo_region->currentText()));
+    }
+}
+
 void ConfigureSystem::RetranslateUI() {
     ui->retranslateUi(this);
+    UpdateLocaleWarning();
 }
 
 void ConfigureSystem::Setup(const ConfigurationShared::Builder& builder) {
@@ -238,6 +244,9 @@ void ConfigureSystem::Setup(const ConfigurationShared::Builder& builder) {
 }
 
 void ConfigureSystem::UpdateRtcTime() {
+    if (!date_rtc || !date_rtc_offset || !checkbox_rtc) {
+        return;
+    }
     const auto posix_time = std::chrono::system_clock::now().time_since_epoch();
     previous_time = std::chrono::duration_cast<std::chrono::seconds>(posix_time).count();
     date_rtc_offset->setEnabled(checkbox_rtc->isChecked());
@@ -247,6 +256,7 @@ void ConfigureSystem::UpdateRtcTime() {
     }
 
     const auto date = QDateTime::fromSecsSinceEpoch(previous_time);
+    [[maybe_unused]] const QSignalBlocker blocker(date_rtc);
     date_rtc->setDateTime(date);
 }
 

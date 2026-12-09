@@ -1047,9 +1047,9 @@ void BlitImageHelper::CopyMSAA(RenderPassCache& render_pass_cache, VkImage dst_i
         blits.reserve(copies.size());
         for (const VideoCommon::ImageCopy& copy : copies) {
             const s32 src_x0 = msaa_to_non_msaa ? (copy.src_offset.x >> samples_x)
-                                                : (copy.dst_offset.x << samples_x);
+                                                : (copy.src_offset.x << samples_x);
             const s32 src_y0 = msaa_to_non_msaa ? (copy.src_offset.y >> samples_y)
-                                                : (copy.dst_offset.y << samples_y);
+                                                : (copy.src_offset.y << samples_y);
             const s32 src_w = (std::max)(1, msaa_to_non_msaa
                                                 ? static_cast<s32>(copy.extent.width >> samples_x)
                                                 : static_cast<s32>(copy.extent.width << samples_x));

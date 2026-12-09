@@ -85,7 +85,9 @@ public:
 
     virtual void CancelWait(KernelCore& kernel, KThread* waiting_thread, Result wait_result, bool cancel_timer_task) override {
         // Remove the thread as a waiter from its owner.
-        waiting_thread->GetLockOwner(kernel)->RemoveWaiter(kernel, waiting_thread);
+        if (KThread* owner = waiting_thread->GetLockOwner(kernel); owner != nullptr) {
+            owner->RemoveWaiter(kernel, waiting_thread);
+        }
 
         // Invoke the base cancel wait handler.
         KThreadQueue::CancelWait(kernel, waiting_thread, wait_result, cancel_timer_task);

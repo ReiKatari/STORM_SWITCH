@@ -808,9 +808,9 @@ QString GetLocalizedDesignName(const std::string& design_id) {
     if (design_id == "aurora_quantum") {
         return StormLangStorm11(
             QStringLiteral("STORM AURORA QUANTUM - Жидкий металл и Аврора"),
-            QStringLiteral("STORM AURORA QUANTUM - Liquid Metal & Aurora"),
-            QStringLiteral("STORM AURORA QUANTUM - Flüssigmetall & Aurora"),
-            QStringLiteral("STORM AURORA QUANTUM - Métal liquide & Aurore"),
+            QStringLiteral("STORM AURORA QUANTUM - Liquid Metal and Aurora"),
+            QStringLiteral("STORM AURORA QUANTUM - Flüssigmetall und Aurora"),
+            QStringLiteral("STORM AURORA QUANTUM - Métal liquide et Aurore"),
             QStringLiteral("STORM AURORA QUANTUM - 液态金属与极光"),
             QStringLiteral("STORM AURORA QUANTUM - 리퀴드 메탈 & 오로라"),
             QStringLiteral("STORM AURORA QUANTUM - リキッドメタル＆オーロラ"),

@@ -87,12 +87,21 @@ void MaxwellDMA::Launch() {
             // If both the source and the destination are in block layout, assert.
             CopyBlockLinearToBlockLinear();
         } else if (is_src_pitch && is_dst_pitch) {
-            for (u32 line = 0; line < regs.line_count; ++line) {
-                const GPUVAddr source_line =
-                    regs.offset_in + static_cast<size_t>(line) * regs.pitch_in;
-                const GPUVAddr dest_line =
-                    regs.offset_out + static_cast<size_t>(line) * regs.pitch_out;
-                memory_manager.CopyBlock(dest_line, source_line, regs.line_length_in);
+            if (regs.pitch_in > 0 && regs.pitch_out > 0 &&
+                static_cast<u32>(regs.pitch_in) == regs.line_length_in &&
+                static_cast<u32>(regs.pitch_out) == regs.line_length_in &&
+                regs.line_count > 0 && regs.line_length_in > 0) {
+                memory_manager.CopyBlock(
+                    regs.offset_out, regs.offset_in,
+                    static_cast<size_t>(regs.line_length_in) * static_cast<size_t>(regs.line_count));
+            } else {
+                for (u32 line = 0; line < regs.line_count; ++line) {
+                    const GPUVAddr source_line =
+                        regs.offset_in + static_cast<size_t>(line) * regs.pitch_in;
+                    const GPUVAddr dest_line =
+                        regs.offset_out + static_cast<size_t>(line) * regs.pitch_out;
+                    memory_manager.CopyBlock(dest_line, source_line, regs.line_length_in);
+                }
             }
         } else {
             if (!is_src_pitch && is_dst_pitch) {

@@ -156,9 +156,15 @@ void StagingBufferPool::TickFrame() {
 }
 
 StagingBufferRef StagingBufferPool::GetStreamBuffer(size_t size) {
-    const u64 gpu_tick = scheduler.GetMasterSemaphore().KnownGpuTick();
-    const std::optional<size_t> offset = stream_ring.Allocate(
+    u64 gpu_tick = scheduler.GetMasterSemaphore().KnownGpuTick();
+    std::optional<size_t> offset = stream_ring.Allocate(
         size, scheduler.CurrentTick(), [gpu_tick](u64 tick) { return gpu_tick >= tick; });
+    if (!offset) {
+        scheduler.GetMasterSemaphore().Refresh();
+        gpu_tick = scheduler.GetMasterSemaphore().KnownGpuTick();
+        offset = stream_ring.Allocate(
+            size, scheduler.CurrentTick(), [gpu_tick](u64 tick) { return gpu_tick >= tick; });
+    }
     if (!offset) {
         // Avoid waiting for the previous usages to be free
         return GetStagingBuffer(size, MemoryUsage::Upload);

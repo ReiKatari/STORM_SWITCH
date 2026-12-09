@@ -557,7 +557,7 @@ class HomeSettingsFragment : Fragment() {
             val f = java.io.File(logDir, "storm_switch.txt")
             try {
                 f.writeText(buildString {
-                    appendLine("=== STORM SWITCH v${NativeLibrary.getBuildVersion()} Debug Log ===")
+                    appendLine("=== STORM SWITCH ${NativeLibrary.getBuildVersion()} Debug Log ===")
                     appendLine("Date: ${java.util.Date()}")
                     appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE})")
                     appendLine("Android OS: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")

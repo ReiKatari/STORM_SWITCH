@@ -465,7 +465,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
 
     auto* presets_title = new QLabel(StormLang(
         QStringLiteral("<b>Быстрые профили графики и производительности (в 1 клик):</b>"),
-        QStringLiteral("<b>1-Click Graphics & Performance Presets:</b>")), presets_frame);
+        QStringLiteral("<b>1-Click Graphics and Performance Presets:</b>")), presets_frame);
     presets_title->setObjectName(QStringLiteral("presetsTitleLabel"));
     presets_title->setWordWrap(false);
     presets_title->setStyleSheet(QStringLiteral("color: %1; font-size: 11.5px; border: none; background: transparent;").arg(presets_pal.accent));
@@ -926,6 +926,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         badge_layout->setSpacing(8);
 
         auto* status_badge = new QLabel(fg_group);
+        status_badge->setObjectName(QStringLiteral("losslessStatusBadge"));
         auto* locate_btn = new QPushButton(StormLang(
             QStringLiteral("Указать Lossless.dll..."),
             QStringLiteral("Locate Lossless.dll..."),
@@ -934,6 +935,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
             QStringLiteral("指定 Lossless.dll..."),
             QStringLiteral("Lossless.dll を指定..."),
             QStringLiteral("Lossless.dll 지정...")), fg_group);
+        locate_btn->setObjectName(QStringLiteral("losslessLocateBtn"));
 
         locate_btn->setCursor(Qt::PointingHandCursor);
         locate_btn->setStyleSheet(QStringLiteral(
@@ -943,6 +945,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
 
         auto update_badge_state = [status_badge, pal](bool installed, bool steam_found) {
             if (installed) {
+                status_badge->setProperty("losslessState", 2);
                 status_badge->setStyleSheet(QStringLiteral(
                     "QLabel { background: rgba(16, 185, 129, 0.15); border: 1px solid #10B981; color: #10B981; border-radius: 6px; padding: 6px 10px; font-weight: 600; font-size: 11.5px; }"
                 ));
@@ -955,6 +958,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                     QStringLiteral("[!] Lossless.dll がリンクされました（ハードウェア LSFG 加速が有効）"),
                     QStringLiteral("[!] Lossless.dll 연결됨 (하드웨어 LSFG 가속 활성화)")));
             } else if (steam_found) {
+                status_badge->setProperty("losslessState", 1);
                 status_badge->setStyleSheet(QStringLiteral(
                     "QLabel { background: rgba(16, 185, 129, 0.15); border: 1px solid #10B981; color: #10B981; border-radius: 6px; padding: 6px 10px; font-weight: 600; font-size: 11.5px; }"
                 ));
@@ -967,6 +971,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                     QStringLiteral("Steam で Lossless.dll が検出されました（Lossless Scaling）"),
                     QStringLiteral("Steam에서 Lossless.dll 감지됨 (Lossless Scaling)")));
             } else {
+                status_badge->setProperty("losslessState", 0);
                 const QColor acc_c(pal.accent);
                 const QString acc_bg = QStringLiteral("rgba(%1, %2, %3, 0.10)").arg(acc_c.red()).arg(acc_c.green()).arg(acc_c.blue());
                 status_badge->setStyleSheet(QStringLiteral(
@@ -1222,9 +1227,16 @@ void ConfigureGraphics::ApplyConfiguration() {
     }
 
     UpdateVsyncSetting();
-    Settings::values.enable_frame_interpolation.SetValue(Settings::values.frame_gen.GetValue());
+    if (Settings::IsConfiguringGlobal() || !Settings::values.frame_gen.UsingGlobal()) {
+        Settings::values.enable_frame_interpolation.SetGlobal(Settings::IsConfiguringGlobal());
+        Settings::values.enable_frame_interpolation.SetValue(Settings::values.frame_gen.GetValue());
+    }
 
-    Settings::values.vulkan_device.SetGlobal(true);
+    if (Settings::IsConfiguringGlobal()) {
+        Settings::values.vulkan_device.SetGlobal(true);
+    } else if (api_restore_global_button && !api_restore_global_button->isEnabled()) {
+        Settings::values.vulkan_device.SetGlobal(true);
+    }
     auto const index = Settings::EnumMetadata<Settings::RendererBackend>::Index();
     if (Settings::IsConfiguringGlobal() ||
         (!Settings::IsConfiguringGlobal() && api_restore_global_button && api_restore_global_button->isEnabled())) {
@@ -1318,8 +1330,8 @@ void ConfigureGraphics::RetranslateUI() {
     if (auto* presets_title = findChild<QLabel*>(QStringLiteral("presetsTitleLabel"))) {
         presets_title->setText(StormLang(
             QStringLiteral("<b>Быстрые профили графики и производительности (в 1 клик):</b>"),
-            QStringLiteral("<b>1-Click Graphics & Performance Presets:</b>"),
-            QStringLiteral("<b>1-Klick-Grafik- & Leistungsprofile:</b>"),
+            QStringLiteral("<b>1-Click Graphics and Performance Presets:</b>"),
+            QStringLiteral("<b>1-Klick-Grafik- und Leistungsprofile:</b>"),
             QStringLiteral("<b>Profils graphiques et performances en 1 clic :</b>"),
             QStringLiteral("<b>一键图形与性能预设配置：</b>"),
             QStringLiteral("<b>ワンクリック描画・パフォーマンスプリセット:</b>"),
@@ -1332,7 +1344,7 @@ void ConfigureGraphics::RetranslateUI() {
                                QStringLiteral("最高帧率"), QStringLiteral("最大 FPS"),
                                QStringLiteral("أقصى إطارات"), QStringLiteral("Máx. FPS")));
         btn->setToolTip(StormLang(
-            QStringLiteral("Максимальная скорость: точность ГП «Нормальный», асинхронные шейдеры, быстрый таймер ГП"),
+            QStringLiteral("Максимальная скорость: точность ГП «Низкая», асинхронные шейдеры, быстрый таймер ГП"),
             QStringLiteral("Maximum speed: Low GPU accuracy, async shaders, fast GPU time"),
             QStringLiteral("Maximale Geschwindigkeit: Niedrige GPU-Genauigkeit, asynchrone Shader, schnelle GPU-Zeit"),
             QStringLiteral("Vitesse maximale : Précision GPU basse, shaders asynchrones, temps GPU rapide"),
@@ -1347,16 +1359,16 @@ void ConfigureGraphics::RetranslateUI() {
                                QStringLiteral("平衡（推荐）"), QStringLiteral("バランス（推奨）"),
                                QStringLiteral("متوازن (موصى به)"), QStringLiteral("Equilibrado (Recomendado)")));
         btn->setToolTip(StormLang(
-            QStringLiteral("Идеальный баланс стабильности и FPS: точность ГП «Высокий», сжатие BC1, асинхронная презентация"),
-            QStringLiteral("Optimal stability & FPS balance: High GPU accuracy, BC1, async presentation"),
-            QStringLiteral("Optimale Balance aus Stabilität & FPS: Hohe GPU-Genauigkeit, BC1, asynchrone Präsentation"),
-            QStringLiteral("Équilibre optimal stabilité & FPS : Précision GPU élevée, BC1, présentation asynchrone"),
-            QStringLiteral("最佳稳定性与帧率平衡：高 GPU 精度、BC1 压缩、异步呈现"),
-            QStringLiteral("安定性と FPS の最適バランス：GPU 精度（高）、BC1、非同期プレゼンテーション"),
-            QStringLiteral("توازن مثالي بين الاستقرار والإطارات: دقة GPU عالية، BC1، عرض غير متزامن"),
-            QStringLiteral("Equilibrio óptimo entre estabilidad y FPS: precisión GPU alta, BC1, presentación asíncrona")));
+            QStringLiteral("Оптимальный баланс качества и FPS: точность ГП «Обычная», 1X, FXAA, FSR, асинхронная презентация"),
+            QStringLiteral("Optimal quality and FPS balance: Normal GPU accuracy, 1X, FXAA, FSR, async presentation"),
+            QStringLiteral("Optimale Balance aus Qualität und FPS: Normale GPU-Genauigkeit, 1X, FXAA, FSR, asynchrone Präsentation"),
+            QStringLiteral("Équilibre optimal qualité et FPS : Précision GPU normale, 1X, FXAA, FSR, présentation asynchrone"),
+            QStringLiteral("画质与帧率最佳平衡：普通 GPU 精度、1X、FXAA、FSR、异步呈现"),
+            QStringLiteral("画質と FPS の最適バランス：GPU 精度（標準）、1X、FXAA、FSR、非同期プレゼンテーション"),
+            QStringLiteral("توازن مثالي بين الجودة والإطارات: دقة GPU عادية، 1X، FXAA، FSR، عرض غير متزامن"),
+            QStringLiteral("Equilibrio óptimo entre calidad y FPS: precisión GPU normal, 1X, FXAA, FSR, presentación asíncrona")));
     }
-    if (auto* btn = findChild<QPushButton*>(QStringLiteral("presetBtn4k"))) {
+    if (auto* btn = findChild<QPushButton*>(QStringLiteral("presetBtnUltra"))) {
         btn->setText(StormLang(QStringLiteral("4K Качество"), QStringLiteral("4K Quality"),
                                QStringLiteral("4K-Qualität"), QStringLiteral("Qualité 4K"),
                                QStringLiteral("4K 极致画质"), QStringLiteral("4K 高画質"),
@@ -1397,6 +1409,47 @@ void ConfigureGraphics::RetranslateUI() {
             QStringLiteral("フレーム生成 (Lossless Scaling / LSFG)"),
             QStringLiteral("توليد الإطارات (Lossless Scaling / LSFG)"),
             QStringLiteral("Generación de fotogramas (Lossless Scaling / LSFG)")));
+    }
+    if (auto* locate_btn = findChild<QPushButton*>(QStringLiteral("losslessLocateBtn"))) {
+        locate_btn->setText(StormLang(
+            QStringLiteral("Указать Lossless.dll..."),
+            QStringLiteral("Locate Lossless.dll..."),
+            QStringLiteral("Lossless.dll auswählen..."),
+            QStringLiteral("Localiser Lossless.dll..."),
+            QStringLiteral("指定 Lossless.dll..."),
+            QStringLiteral("Lossless.dll を指定..."),
+            QStringLiteral("Lossless.dll 지정...")));
+    }
+    if (auto* status_badge = findChild<QLabel*>(QStringLiteral("losslessStatusBadge"))) {
+        const int state = status_badge->property("losslessState").toInt();
+        if (state == 2) {
+            status_badge->setText(StormLang(
+                QStringLiteral("[!] Lossless.dll подключён (активно аппаратное LSFG-ускорение)"),
+                QStringLiteral("[!] Lossless.dll linked (hardware LSFG acceleration active)"),
+                QStringLiteral("[!] Lossless.dll verknüpft (Hardware-LSFG-Beschleunigung aktiv)"),
+                QStringLiteral("[!] Lossless.dll lié (accélération matérielle LSFG active)"),
+                QStringLiteral("[!] 已连接 Lossless.dll（硬件 LSFG 加速已启用）"),
+                QStringLiteral("[!] Lossless.dll がリンクされました（ハードウェア LSFG 加速が有効）"),
+                QStringLiteral("[!] Lossless.dll 연결됨 (하드웨어 LSFG 가속 활성화)")));
+        } else if (state == 1) {
+            status_badge->setText(StormLang(
+                QStringLiteral("Lossless.dll обнаружен в Steam (Lossless Scaling)"),
+                QStringLiteral("Lossless.dll detected in Steam (Lossless Scaling)"),
+                QStringLiteral("Lossless.dll in Steam erkannt (Lossless Scaling)"),
+                QStringLiteral("Lossless.dll détecté dans Steam (Lossless Scaling)"),
+                QStringLiteral("在 Steam 中检测到 Lossless.dll（Lossless Scaling）"),
+                QStringLiteral("Steam で Lossless.dll が検出されました（Lossless Scaling）"),
+                QStringLiteral("Steam에서 Lossless.dll 감지됨 (Lossless Scaling)")));
+        } else {
+            status_badge->setText(StormLang(
+                QStringLiteral("Встроенная Vulkan-интерполяция активна (опционально: подключить Lossless.dll)"),
+                QStringLiteral("Built-in Vulkan interpolation active (optional: link Lossless.dll)"),
+                QStringLiteral("Integrierte Vulkan-Interpolation aktiv (optional: Lossless.dll verknüpfen)"),
+                QStringLiteral("Interpolation Vulkan intégrée active (optionnel: lier Lossless.dll)"),
+                QStringLiteral("内置 Vulkan 插帧已激活（可选：连接 Lossless.dll）"),
+                QStringLiteral("組み込み Vulkan 補間がアクティブ（オプション: Lossless.dll をリンク）"),
+                QStringLiteral("기본 내장 Vulkan 보간 활성화 (선택 사항: Lossless.dll 연결)")));
+        }
     }
     if (auto* sh_lbl = findChild<QLabel*>(QStringLiteral("retroarchShaderLabel"))) {
         sh_lbl->setText(StormLang(

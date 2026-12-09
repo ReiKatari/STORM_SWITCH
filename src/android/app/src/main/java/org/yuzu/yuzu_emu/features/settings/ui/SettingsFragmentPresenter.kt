@@ -1484,7 +1484,10 @@ class SettingsFragmentPresenter(
 
             InputHandler.updateControllerData()
 
-
+            val autoMappingControllers = InputHandler.registeredControllers.filter {
+                val port = it.get("port", -1)
+                port != 100 && port != -1
+            }
 
             val autoMappingSetting = object : AbstractIntSetting {
 
@@ -1498,7 +1501,9 @@ class SettingsFragmentPresenter(
 
                 override fun setInt(value: Int) {
 
-                    val registeredController = InputHandler.registeredControllers[value + 1]
+                    if (value !in autoMappingControllers.indices) return
+
+                    val registeredController = autoMappingControllers[value]
 
                     val displayName = registeredController.get(
 
@@ -1554,19 +1559,9 @@ class SettingsFragmentPresenter(
 
             val unknownString = context.getString(R.string.unknown)
 
-            val prettyAutoMappingControllerList = InputHandler.registeredControllers.mapNotNull {
+            val prettyAutoMappingControllerList = autoMappingControllers.map {
 
-                val port = it.get("port", -1)
-
-                return@mapNotNull if (port == 100 || port == -1) {
-
-                    null
-
-                } else {
-
-                    it.get("display", unknownString)
-
-                }
+                it.get("display", unknownString)
 
             }.toTypedArray()
 
@@ -2366,7 +2361,7 @@ class SettingsFragmentPresenter(
 
             } else {
 
-                add(ModifierInputSetting(playerIndex, NativeAnalog.LStick, R.string.modifier))
+                add(ModifierInputSetting(playerIndex, nativeAnalog, R.string.modifier))
 
                 add(SliderSetting(modifierRangeSetting, R.string.modifier_range))
 

@@ -164,28 +164,36 @@ void SMAA::CreatePipelines(const Device& device) {
 
 void SMAA::UpdateDescriptorSets(const Device& device, VkImageView image_view, size_t image_index) {
     Images& images = m_dynamic_images[image_index];
-    std::vector<VkDescriptorImageInfo> image_infos;
-    std::vector<VkWriteDescriptorSet> updates;
-    image_infos.reserve(6);
-
-    updates.push_back(CreateWriteDescriptorSet(image_infos, *m_sampler, image_view,
-                                               images.descriptor_sets[EdgeDetection], 0));
-
-    updates.push_back(CreateWriteDescriptorSet(image_infos, *m_sampler, *images.image_views[Edges],
-                                               images.descriptor_sets[BlendingWeightCalculation],
-                                               0));
-    updates.push_back(CreateWriteDescriptorSet(image_infos, *m_sampler, *m_static_image_views[Area],
-                                               images.descriptor_sets[BlendingWeightCalculation],
-                                               1));
-    updates.push_back(
-        CreateWriteDescriptorSet(image_infos, *m_sampler, *m_static_image_views[Search],
-                                 images.descriptor_sets[BlendingWeightCalculation], 2));
-
-    updates.push_back(CreateWriteDescriptorSet(image_infos, *m_sampler, image_view,
-                                               images.descriptor_sets[NeighborhoodBlending], 0));
-    updates.push_back(CreateWriteDescriptorSet(image_infos, *m_sampler, *images.image_views[Blend],
-                                               images.descriptor_sets[NeighborhoodBlending], 1));
-
+    const std::array<VkDescriptorImageInfo, 6> image_infos{{
+        {.sampler = *m_sampler, .imageView = image_view, .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+        {.sampler = *m_sampler, .imageView = *images.image_views[Edges], .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+        {.sampler = *m_sampler, .imageView = *m_static_image_views[Area], .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+        {.sampler = *m_sampler, .imageView = *m_static_image_views[Search], .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+        {.sampler = *m_sampler, .imageView = image_view, .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+        {.sampler = *m_sampler, .imageView = *images.image_views[Blend], .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+    }};
+    const auto make_write = [](VkDescriptorSet set, u32 binding, const VkDescriptorImageInfo& info) {
+        return VkWriteDescriptorSet{
+            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+            .pNext = nullptr,
+            .dstSet = set,
+            .dstBinding = binding,
+            .dstArrayElement = 0,
+            .descriptorCount = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .pImageInfo = &info,
+            .pBufferInfo = nullptr,
+            .pTexelBufferView = nullptr,
+        };
+    };
+    const std::array<VkWriteDescriptorSet, 6> updates{{
+        make_write(images.descriptor_sets[EdgeDetection], 0, image_infos[0]),
+        make_write(images.descriptor_sets[BlendingWeightCalculation], 0, image_infos[1]),
+        make_write(images.descriptor_sets[BlendingWeightCalculation], 1, image_infos[2]),
+        make_write(images.descriptor_sets[BlendingWeightCalculation], 2, image_infos[3]),
+        make_write(images.descriptor_sets[NeighborhoodBlending], 0, image_infos[4]),
+        make_write(images.descriptor_sets[NeighborhoodBlending], 1, image_infos[5]),
+    }};
     device.GetLogical().UpdateDescriptorSets(updates, {});
 }
 

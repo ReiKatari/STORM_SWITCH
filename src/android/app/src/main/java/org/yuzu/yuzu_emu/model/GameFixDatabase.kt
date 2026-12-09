@@ -1708,7 +1708,6 @@ GameFixProfile(
                 "Renderer\\drs_resolution_lock" to "false",
                 "Renderer\\enable_frame_skipping" to "false",
                 "Renderer\\early_release_fences" to "false",
-                "Renderer\\sync_memory_operations" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\optimize_spirv_output" to "1",
                 "Renderer\\accelerate_astc" to "1",
@@ -1742,7 +1741,6 @@ GameFixProfile(
                 "Renderer\\drs_resolution_lock" to "false",
                 "Renderer\\enable_frame_skipping" to "false",
                 "Renderer\\early_release_fences" to "false",
-                "Renderer\\sync_memory_operations" to "false",
                 "Renderer\\gpu_fence_behavior" to "0",
                 "Renderer\\optimize_spirv_output" to "1",
                 "Renderer\\accelerate_astc" to "1",
@@ -7940,8 +7938,12 @@ GameFixProfile(
                 "1" -> if (isRu) "Билинейная" else "Bilinear"
                 "2" -> "Bicubic"
                 "3" -> "Gaussian"
-                "4" -> "ScaleForce"
-                "5" -> "AMD FidelityFX FSR"
+                "4" -> "Lanczos"
+                "5" -> "ScaleForce"
+                "6" -> "AMD FidelityFX FSR"
+                "7" -> "Area"
+                "17" -> "AMD FSR 3"
+                "18" -> "AMD FSR 3.1"
                 else -> rawVal
             }
             "anti_aliasing" -> when (v) {

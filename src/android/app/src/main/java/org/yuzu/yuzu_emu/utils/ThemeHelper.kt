@@ -36,7 +36,10 @@ import org.yuzu.yuzu_emu.features.settings.model.IntSetting
 
 import org.yuzu.yuzu_emu.ui.main.ThemeProvider
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.preference.PreferenceManager
+import java.lang.ref.WeakReference
 
 import org.yuzu.yuzu_emu.YuzuApplication
 
@@ -53,6 +56,7 @@ object ThemeHelper {
     // Listener that detects if the theme keys are being changed from the setting menu and recreates the activity
 
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var recreateScheduled = false
 
     private val preferences = PreferenceManager.getDefaultSharedPreferences(
 
@@ -386,31 +390,39 @@ object ThemeHelper {
 
 
     fun ThemeChangeListener(activity: AppCompatActivity) {
-
-        listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-
-            val relevantKeys = listOf(
-
-                Settings.PREF_STATIC_THEME_COLOR,
-
-                Settings.PREF_THEME_MODE,
-
-                Settings.PREF_BLACK_BACKGROUNDS
-
-            ,
-                Settings.PREF_UI_DESIGN_STYLE
-            )
-
+        listener?.let { preferences.unregisterOnSharedPreferenceChangeListener(it) }
+        val activityRef = WeakReference(activity)
+        val relevantKeys = setOf(
+            Settings.PREF_STATIC_THEME_COLOR,
+            Settings.PREF_THEME_MODE,
+            Settings.PREF_BLACK_BACKGROUNDS,
+            Settings.PREF_UI_DESIGN_STYLE
+        )
+        val newListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in relevantKeys) {
-
-                activity.recreate()
-
+                val act = activityRef.get()
+                if (act != null && !act.isFinishing && !act.isDestroyed && !recreateScheduled) {
+                    recreateScheduled = true
+                    act.window?.decorView?.post {
+                        recreateScheduled = false
+                        val current = activityRef.get()
+                        if (current != null && !current.isFinishing && !current.isDestroyed) {
+                            current.recreate()
+                        }
+                    }
+                }
             }
-
         }
-
-        preferences.registerOnSharedPreferenceChangeListener(listener)
-
+        listener = newListener
+        preferences.registerOnSharedPreferenceChangeListener(newListener)
+        activity.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_DESTROY) {
+                if (listener === newListener) {
+                    preferences.unregisterOnSharedPreferenceChangeListener(newListener)
+                    listener = null
+                }
+            }
+        })
     }
 
 

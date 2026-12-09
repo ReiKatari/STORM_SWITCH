@@ -386,6 +386,17 @@ set_target_properties(dynarmic PROPERTIES
 )
 
 target_compile_options(dynarmic PRIVATE ${DYNARMIC_CXX_FLAGS})
+if (MSVC)
+    target_compile_options(dynarmic PRIVATE
+        $<$<CONFIG:Release>:/O2 /Ob3 /Oi /Ot /Gw /Gy>
+        $<$<CONFIG:RelWithDebInfo>:/O2 /Ob3 /Oi /Ot /Gw /Gy>
+    )
+else()
+    target_compile_options(dynarmic PRIVATE
+        $<$<CONFIG:Release>:-O3 -fomit-frame-pointer>
+        $<$<CONFIG:RelWithDebInfo>:-O3 -fomit-frame-pointer>
+    )
+endif()
 
 target_link_libraries(dynarmic PRIVATE unordered_dense::unordered_dense)
 target_link_libraries(dynarmic PUBLIC fmt::fmt common)

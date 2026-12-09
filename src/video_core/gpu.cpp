@@ -471,6 +471,11 @@ struct GPU::Impl {
     std::deque<size_t> request_swap_counters;
     std::mutex request_swap_mutex;
     u64 pending_composite_fence{};
+    f32 depth_3d_center_x{0.0f};
+    f32 depth_3d_center_y{0.0f};
+    f32 depth_3d_smooth_x{0.0f};
+    f32 depth_3d_smooth_y{0.0f};
+    bool depth_3d_center_init{false};
 };
 
 GPU::GPU(Core::System& system, bool is_async, bool use_nvdec)
@@ -724,26 +729,21 @@ void GPU::UpdateDepth3DTiltFromHID() {
     const auto now_ms = static_cast<u64>(std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
     if (has_imu) {
-        static f32 s_center_x = 0.0f;
-        static f32 s_center_y = 0.0f;
-        static f32 s_smooth_x = 0.0f;
-        static f32 s_smooth_y = 0.0f;
-        static bool s_center_init = false;
-        if (!s_center_init) {
-            s_center_x = raw_x;
-            s_center_y = raw_y;
-            s_center_init = true;
+        if (!impl->depth_3d_center_init) {
+            impl->depth_3d_center_x = raw_x;
+            impl->depth_3d_center_y = raw_y;
+            impl->depth_3d_center_init = true;
         } else {
-            s_center_x += (raw_x - s_center_x) * 0.005f;
-            s_center_y += (raw_y - s_center_y) * 0.005f;
+            impl->depth_3d_center_x += (raw_x - impl->depth_3d_center_x) * 0.005f;
+            impl->depth_3d_center_y += (raw_y - impl->depth_3d_center_y) * 0.005f;
         }
         // Accelerometer values in G (~1.0 G = 9.8 m/s^2); normalize +/-0.45 G tilt to [-1..1]
-        const f32 target_x = std::clamp((raw_x - s_center_x) / 0.45f, -1.0f, 1.0f);
-        const f32 target_y = std::clamp((raw_y - s_center_y) / 0.45f, -1.0f, 1.0f);
-        s_smooth_x = s_smooth_x * 0.78f + target_x * 0.22f;
-        s_smooth_y = s_smooth_y * 0.78f + target_y * 0.22f;
-        Settings::values.depth_3d_tilt_x.store(s_smooth_x, std::memory_order_relaxed);
-        Settings::values.depth_3d_tilt_y.store(s_smooth_y, std::memory_order_relaxed);
+        const f32 target_x = std::clamp((raw_x - impl->depth_3d_center_x) / 0.45f, -1.0f, 1.0f);
+        const f32 target_y = std::clamp((raw_y - impl->depth_3d_center_y) / 0.45f, -1.0f, 1.0f);
+        impl->depth_3d_smooth_x = impl->depth_3d_smooth_x * 0.78f + target_x * 0.22f;
+        impl->depth_3d_smooth_y = impl->depth_3d_smooth_y * 0.78f + target_y * 0.22f;
+        Settings::values.depth_3d_tilt_x.store(impl->depth_3d_smooth_x, std::memory_order_relaxed);
+        Settings::values.depth_3d_tilt_y.store(impl->depth_3d_smooth_y, std::memory_order_relaxed);
         Settings::values.depth_3d_last_input_ms.store(now_ms, std::memory_order_relaxed);
     }
 }

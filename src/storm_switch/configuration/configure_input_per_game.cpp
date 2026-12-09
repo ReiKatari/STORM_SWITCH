@@ -15,7 +15,7 @@ ConfigureInputPerGame::ConfigureInputPerGame(Core::System& system_, QtConfig* co
     : QWidget(parent), ui(std::make_unique<Ui::ConfigureInputPerGame>()),
       profiles(std::make_unique<InputProfiles>()), system{system_}, config{config_} {
     ui->setupUi(this);
-    const std::array labels = {
+    profile_labels = {
         ui->label_player_1, ui->label_player_2, ui->label_player_3, ui->label_player_4,
         ui->label_player_5, ui->label_player_6, ui->label_player_7, ui->label_player_8,
     };
@@ -44,7 +44,7 @@ ConfigureInputPerGame::ConfigureInputPerGame(Core::System& system_, QtConfig* co
         }
     };
     for (size_t index = 0; index < profile_comboboxes.size(); ++index) {
-        labels[index]->setText(tr("Player %1 profile").arg(index + 1));
+        profile_labels[index]->setText(tr("Player %1 profile").arg(index + 1));
         populate_profiles(index);
     }
 
@@ -60,9 +60,9 @@ void ConfigureInputPerGame::LoadConfiguration() {
     static constexpr size_t HANDHELD_INDEX = 8;
 
     auto& hid_core = system.HIDCore();
+    bool all_global = true;
+    Settings::values.players.SetGlobal(false);
     for (size_t player_index = 0; player_index < profile_comboboxes.size(); ++player_index) {
-        Settings::values.players.SetGlobal(false);
-
         auto* emulated_controller = hid_core.GetEmulatedControllerByIndex(player_index);
         auto* const player_combobox = profile_comboboxes[player_index];
 
@@ -72,7 +72,6 @@ void ConfigureInputPerGame::LoadConfiguration() {
             if (player_index == 0) {
                 Settings::values.players.GetValue()[HANDHELD_INDEX] = {};
             }
-            Settings::values.players.SetGlobal(true);
             emulated_controller->ReloadFromSettings();
             continue;
         }
@@ -80,6 +79,7 @@ void ConfigureInputPerGame::LoadConfiguration() {
         if (profile_name.empty()) {
             continue;
         }
+        all_global = false;
         auto& player = Settings::values.players.GetValue()[player_index];
         player.profile_name = profile_name;
         // Read from the profile into the custom player settings
@@ -102,14 +102,45 @@ void ConfigureInputPerGame::LoadConfiguration() {
         }
         handheld_controller->ReloadFromSettings();
     }
+    Settings::values.players.SetGlobal(all_global);
 }
 
 void ConfigureInputPerGame::SaveConfiguration() {
+    bool all_global = true;
+    for (const auto* combobox : profile_comboboxes) {
+        if (combobox->currentIndex() != 0) {
+            all_global = false;
+            break;
+        }
+    }
     Settings::values.players.SetGlobal(false);
 
     // Clear all controls from the config in case the user reverted back to globals
     config->ClearControlPlayerValues();
-    for (size_t index = 0; index < Settings::values.players.GetValue().size(); ++index) {
-        config->SaveQtControlPlayerValues(index);
+    if (!all_global) {
+        for (size_t index = 0; index < Settings::values.players.GetValue().size(); ++index) {
+            config->SaveQtControlPlayerValues(index);
+        }
+    }
+    Settings::values.players.SetGlobal(all_global);
+}
+
+void ConfigureInputPerGame::changeEvent(QEvent* event) {
+    if (event->type() == QEvent::LanguageChange) {
+        RetranslateUI();
+    }
+
+    QWidget::changeEvent(event);
+}
+
+void ConfigureInputPerGame::RetranslateUI() {
+    ui->retranslateUi(this);
+    for (size_t index = 0; index < profile_comboboxes.size(); ++index) {
+        if (profile_labels[index]) {
+            profile_labels[index]->setText(tr("Player %1 profile").arg(index + 1));
+        }
+        if (profile_comboboxes[index] && profile_comboboxes[index]->count() > 0) {
+            profile_comboboxes[index]->setItemText(0, tr("Use global input configuration"));
+        }
     }
 }

@@ -492,8 +492,8 @@
     <string name="about_app_description">STORM SWITCH - Advanced High-Performance Fork of the Eden Nintendo Switch Emulator</string>
     <string name="about_fork_title">Eden Project Fork</string>
     <string name="about_fork_description">STORM SWITCH is a performance-focused fork of the Eden emulator. It integrates dedicated ARM64 NCE optimizations, custom GPU driver management (Turnip/Mesa), full GameBanana mod support, TitleDB metadata integration, and 10 exclusive STORM themes.</string>
-    <string name="special_thanks_title">Special Thanks &amp; Acknowledgements</string>
-    <string name="special_thanks_description">[1. Core Emulators &amp; Architectural Foundation]\n• Eden Emulator Team (Camille LaVey, Crueter, and contributors) - open-source core, compiler, graphics, and HLE optimizations\n• Yuzu &amp; Citra Teams (Bunnei, Lioncache, Subv, BreadFish64, Blinkhawk, Morph, Rodrigo, MerryMage, byte[], FearlessTobi, ogniK, german77, toastUnlimited) - foundational Switch and 3DS emulation architecture\n• Ryujinx &amp; Ryubing Teams (gdkchan, Ac_K, Mary, riperiperi, Thog, LotP1, GreemDev) - Horizon OS, HLE services, audio, and Maxwell GPU research\n• jarrodnorwell &amp; Sudachi - modern title compatibility, applets, and firmware fixes\n• Citron Emulator Team (zephyron, BignBooty, EmuGamer) - Android stability and shader pipeline improvements\n• Ghael-V &amp; Lemon-Project - streaming NSZ/XCZ decompression, Vulkan barriers, and sparse savestates\n• Suyu, Torzu, Uzuy &amp; Sumi Teams - independent open-source community branches\n\n[2. Nintendo Switch 2 &amp; Next-Gen Research]\n• Eglantine Team - pioneering next-generation low-level syscall and architecture research\n• MythosOfs &amp; Orchid - Tegra T239 (Ampere), shader microcode translation, and next-gen HLE\n• zortos293 &amp; Lichii - kernel structures, pl:u system font service, NACP metadata, and .nup packages\n• moceure (BananaNative &amp; eden-nx2-android) - ARM64 NCE and virtual memory adaptation for NX2 on Android\n• sikoGD &amp; playDB-CNT - NPLN network protocol infrastructure and local multiplayer servers\n• Pound Team (pound-emu) &amp; 0xNikilite (Oboromi) - graphics pipeline, DLSS active regions, sparse tiles, and NX2 OS reverse engineering\n\n[3. GPU Drivers, CPU Compilers &amp; Kernel]\n• Rob Clark, Danylo Piliaiev, Connor Abbott, Samuel Iglesias Gonsálvez &amp; Mesa 3D / Turnip / Freedreno - open-source Qualcomm Adreno Vulkan drivers\n• Alyssa Rosenzweig, Boris Brezillon, Erik Faye-Lund, Collabora &amp; PanVK / Panfrost - open-source ARM Mali drivers and compilers\n• bylaws (Billy Laws) - libadrenotools custom Android GPU driver loader\n• K11MCH1, MrPurple666, Weab-chan, whitebelyash - custom Turnip / Qualcomm driver builds and profiling\n• MerryMage (merryhime) &amp; Dynarmic Contributors - ARM64/ARM32 dynamic JIT recompiler\n• Skyline &amp; Strato Teams (Mark, Billy Laws, Lynx), herumi (xbyak) &amp; Oak Authors - ARM64 NCE and runtime code emitters\n• SciresM, TuxSH, fincs, hexkyz, mtheall &amp; Atmosphère / Switchbrew - hardware docs, Mesosphere specs, and hactool / libnx\n\n[4. Formats, Multimedia &amp; System Libraries]\n• nicoboss (NSZ), Yann Collet &amp; Zstandard / LZ4 Teams - streamable game container and savestate compression\n• Khronos Group, AMD GPUOpen (FidelityFX FSR/CAS &amp; VMA) &amp; Sirit (Rodrigo) - Vulkan and SPIR-V ecosystem\n• The Qt Company, SDL (Sam Lantinga), Mozilla Cubeb, Google Oboe, FFmpeg, VideoLAN (dav1d), Opus, Boost, fmt, nlohmann/json, OpenSSL, MbedTLS, libusb, enet &amp; Inno Setup\n\n[5. Mods, Databases, Ecosystem &amp; Community]\n• GameBanana, blawar (TitleDB), N3evin (AmiiboAPI) &amp; 60 FPS / Dynamic FPS Patch Authors (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181)\n• STORM TEAM &amp; STORM GAMES WORLD - emulator engineering, STORM SAVE SYNC, GameFix Database, and STORM AURORA FLUID\n• Community Testers &amp; Bug Reporters across 4PDA, GitHub, Discord, and Forums - extensive game testing, logs, and feedback</string>
+    <string name="special_thanks_title">Special Thanks and Acknowledgements</string>
+    <string name="special_thanks_description">[1. Core Emulators and Architectural Foundation]\n• Eden Emulator Team (Camille LaVey, Crueter, and contributors) - open-source core, compiler, graphics, and HLE optimizations\n• Yuzu and Citra Teams (Bunnei, Lioncache, Subv, BreadFish64, Blinkhawk, Morph, Rodrigo, MerryMage, byte[], FearlessTobi, ogniK, german77, toastUnlimited) - foundational Switch and 3DS emulation architecture\n• Ryujinx and Ryubing Teams (gdkchan, Ac_K, Mary, riperiperi, Thog, LotP1, GreemDev) - Horizon OS, HLE services, audio, and Maxwell GPU research\n• jarrodnorwell and Sudachi - modern title compatibility, applets, and firmware fixes\n• Citron Emulator Team (zephyron, BignBooty, EmuGamer) - Android stability and shader pipeline improvements\n• Ghael-V and Lemon-Project - streaming NSZ/XCZ decompression, Vulkan barriers, and sparse savestates\n• Suyu, Torzu, Uzuy and Sumi Teams - independent open-source community branches\n\n[2. Nintendo Switch 2 and Next-Gen Research]\n• Eglantine Team - pioneering next-generation low-level syscall and architecture research\n• MythosOfs and Orchid - Tegra T239 (Ampere), shader microcode translation, and next-gen HLE\n• zortos293 and Lichii - kernel structures, pl:u system font service, NACP metadata, and .nup packages\n• moceure (BananaNative and eden-nx2-android) - ARM64 NCE and virtual memory adaptation for NX2 on Android\n• sikoGD and playDB-CNT - NPLN network protocol infrastructure and local multiplayer servers\n• Pound Team (pound-emu) and 0xNikilite (Oboromi) - graphics pipeline, DLSS active regions, sparse tiles, and NX2 OS reverse engineering\n\n[3. GPU Drivers, CPU Compilers and Kernel]\n• Rob Clark, Danylo Piliaiev, Connor Abbott, Samuel Iglesias Gonsálvez and Mesa 3D / Turnip / Freedreno - open-source Qualcomm Adreno Vulkan drivers\n• Alyssa Rosenzweig, Boris Brezillon, Erik Faye-Lund, Collabora and PanVK / Panfrost - open-source ARM Mali drivers and compilers\n• bylaws (Billy Laws) - libadrenotools custom Android GPU driver loader\n• K11MCH1, MrPurple666, Weab-chan, whitebelyash - custom Turnip / Qualcomm driver builds and profiling\n• MerryMage (merryhime) and Dynarmic Contributors - ARM64/ARM32 dynamic JIT recompiler\n• Skyline and Strato Teams (Mark, Billy Laws, Lynx), herumi (xbyak) and Oak Authors - ARM64 NCE and runtime code emitters\n• SciresM, TuxSH, fincs, hexkyz, mtheall and Atmosphère / Switchbrew - hardware docs, Mesosphere specs, and hactool / libnx\n\n[4. Formats, Multimedia and System Libraries]\n• nicoboss (NSZ), Yann Collet and Zstandard / LZ4 Teams - streamable game container and savestate compression\n• Khronos Group, AMD GPUOpen (FidelityFX FSR/CAS and VMA) and Sirit (Rodrigo) - Vulkan and SPIR-V ecosystem\n• The Qt Company, SDL (Sam Lantinga), Mozilla Cubeb, Google Oboe, FFmpeg, VideoLAN (dav1d), Opus, Boost, fmt, nlohmann/json, OpenSSL, MbedTLS, libusb, enet and Inno Setup\n\n[5. Mods, Databases, Ecosystem and Community]\n• GameBanana, blawar (TitleDB), N3evin (AmiiboAPI) and 60 FPS / Dynamic FPS Patch Authors (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181)\n• STORM TEAM and STORM GAMES WORLD - emulator engineering, STORM SAVE SYNC, GameFix Database, and STORM AURORA FLUID\n• Community Testers and Bug Reporters across 4PDA, GitHub, Discord, and Forums - extensive game testing, logs, and feedback</string>
     <string name="contributors">Contributors</string>
     <string name="contributors_description">People who make STORM SWITCH and Eden possible</string>
     <string name="contributors_link" translatable="false">https://git.eden-emu.dev/eden-emu/eden/activity/contributors</string>
@@ -2151,7 +2151,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
     <string name="launch_method_title">Launch method</string>
-    <string name="launch_mode_auto_fix">Apply Auto-Fix &amp; Launch</string>
+    <string name="launch_mode_auto_fix">Apply Auto-Fix and Launch</string>
     <string name="launch_mode_auto_fix_description">Clean reference STORM SOFT profile for maximum stability</string>
     <string name="launch_mode_auto_fix_with_custom">Merge with My Game Settings</string>
     <string name="launch_mode_auto_fix_with_custom_description">Game optimization while preserving your manual settings</string>
@@ -2352,7 +2352,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_sync_toast_conn_error_fmt">Failed to connect to %1$s:%2$d. Make sure STORM SAVE SYNC is running on the second device and port %2$d is open.</string>
     <string name="storm_sync_toast_identical">Saves are completely identical</string>
     <string name="storm_sync_conflict_game_fmt">Game: %1$s [%2$s]</string>
-    <string name="storm_sync_conflict_date_fmt">Date &amp; time: %1$s</string>
+    <string name="storm_sync_conflict_date_fmt">Date and time: %1$s</string>
     <string name="storm_sync_conflict_size_fmt">Data size: %1$s • Files: %2$d</string>
     <string name="storm_sync_toast_download_ok">Save downloaded successfully!</string>
     <string name="storm_sync_toast_download_err">Failed to download save</string>
@@ -2374,11 +2374,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_sync_badge_remote_only">Remote only</string>
     <string name="storm_sync_btn_download">Download</string>
     <string name="storm_sync_badge_unknown">Unknown</string>
-    <string name="storm_world_subtitle">Nintendo Switch &amp; Switch 2 Catalog</string>
+    <string name="storm_world_subtitle">Nintendo Switch and Switch 2 Catalog</string>
     <string name="storm_world_search_hint">Search games by title or ID...</string>
     <string name="storm_world_filter_all_langs">All languages</string>
     <string name="storm_world_filter_russian">Russian</string>
-    <string name="storm_world_filter_dlc_mods">DLC &amp; Mods</string>
+    <string name="storm_world_filter_dlc_mods">DLC and Mods</string>
     <string name="storm_world_filter_all_formats">All formats</string>
     <string name="storm_world_btn_download_game">Download game</string>
     <string name="storm_world_btn_pause">Pause</string>
@@ -2394,7 +2394,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_world_sort_za_short">Z-A</string>
     <string name="storm_world_sort_size_desc_short">Size ↓</string>
     <string name="storm_world_sort_size_asc_short">Size ↑</string>
-    <string name="storm_world_sort_dlc_mods_short">DLC &amp; mods</string>
+    <string name="storm_world_sort_dlc_mods_short">DLC and mods</string>
     <string name="storm_world_dlc_title">Add-ons (DLC)</string>
     <string name="storm_world_dlc_subtitle">Official add-ons and content included with the game</string>
     <string name="storm_world_dlc_empty">Add-ons list is empty</string>
@@ -2495,7 +2495,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_max_armor">Max Armor / Defense</string>
     <string name="cheat_desc_money">Money / Gold</string>
     <string name="cheat_desc_ammo">Ammo / Projectiles</string>
-    <string name="cheat_desc_inf_items">Infinite Items &amp; Resources</string>
+    <string name="cheat_desc_inf_items">Infinite Items and Resources</string>
     <string name="cheat_desc_inf_durability">Unbreakable Weapons (Infinite Durability)</string>
     <string name="cheat_desc_moon_jump">Moon / Super Jump</string>
     <string name="cheat_desc_noclip">Walk Through Walls / Flight</string>
@@ -2505,9 +2505,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_no_cd">No Skill Cooldown</string>
     <string name="cheat_desc_sp">Skill / Ability Points (SP/AP)</string>
     <string name="cheat_desc_exp">Level / Experience (EXP)</string>
-    <string name="cheat_desc_no_fog">Disable Fog &amp; Haze</string>
-    <string name="cheat_desc_no_blur">Disable Blur &amp; Post-Processing</string>
-    <string name="cheat_desc_fov">Camera &amp; FOV Adjustment</string>
+    <string name="cheat_desc_no_fog">Disable Fog and Haze</string>
+    <string name="cheat_desc_no_blur">Disable Blur and Post-Processing</string>
+    <string name="cheat_desc_fov">Camera and FOV Adjustment</string>
     <string name="cheat_desc_drop_rate" formatted="false">100% Rare Item Drop Rate</string>
     <string name="cheat_desc_unlock_all">Unlock All Content</string>
     <string name="cheat_desc_freeze_timer">Freeze Timer (Infinite Time)</string>
@@ -2554,7 +2554,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="online_tools_badge_active">ACTIVE</string>
     <string name="online_tools_badge_not_installed">NOT INSTALLED</string>
     <string name="online_tools_select_prompt">Select a version from the list above</string>
-    <string name="online_tools_btn_download_install">Download &amp; Install</string>
+    <string name="online_tools_btn_download_install">Download and Install</string>
     <string name="online_tools_btn_reinstall">Reinstall</string>
     <string name="online_tools_btn_update">Update</string>
     <string name="online_tools_badge_installed">INSTALLED</string>
@@ -2597,14 +2597,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_quick_float_desc">Display floating translate button on screen</string>
     <string name="translator_quick_float_on">Button: [ Visible ]</string>
     <string name="translator_quick_float_off">Button: Hidden</string>
-    <string name="translator_quick_all_settings">All settings &amp; API keys...</string>
+    <string name="translator_quick_all_settings">All settings and API keys...</string>
     <string name="translator_settings_subtitle">Real-time neural translation and speech synthesis</string>
-    <string name="translator_sec_engine_langs">TRANSLATION ENGINE &amp; LANGUAGES</string>
+    <string name="translator_sec_engine_langs">TRANSLATION ENGINE and LANGUAGES</string>
     <string name="translator_lbl_service">Translation service:</string>
     <string name="translator_lbl_source_lang">Game language (Source):</string>
     <string name="translator_lbl_target_lang">Translation language:</string>
     <string name="translator_hint_api_key">API key (for DeepL / Custom AI)</string>
-    <string name="translator_sec_style">SUBTITLE STYLE &amp; OVERLAY</string>
+    <string name="translator_sec_style">SUBTITLE STYLE and OVERLAY</string>
     <string name="translator_lbl_overlay_style">Text overlay style:</string>
     <string name="translator_sec_roi">SCREEN SCAN REGIONS (ROI)</string>
     <string name="translator_lbl_roi_preset">Scan region preset:</string>
@@ -2640,8 +2640,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_style_outline">Outline only</string>
     <string name="translator_roi_all" formatted="false">Full game screen (100%)</string>
     <string name="translator_roi_bottom">Bottom third (Dialogue boxes)</string>
-    <string name="translator_roi_center">Center area (Subtitles &amp; cutscenes)</string>
-    <string name="translator_roi_top">Top third (Quests, HUD &amp; hints)</string>
+    <string name="translator_roi_center">Center area (Subtitles and cutscenes)</string>
+    <string name="translator_roi_top">Top third (Quests, HUD and hints)</string>
     <string name="translator_roi_custom">Custom regions (Manual selection)</string>
     <string name="translator_toast_capture_failed">Failed to capture game frame</string>
     <string name="translator_toast_recognizing">Recognizing and translating...</string>
@@ -2660,9 +2660,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_snack_float_off">Floating button hidden</string>
     <string name="translator_dialog_select_model">Select translation model</string>
     <string name="translator_toast_model_selected_fmt">Translation model: %1$s</string>
-    <string name="sysinfo_sec_device">DEVICE &amp; SYSTEM</string>
+    <string name="sysinfo_sec_device">DEVICE and SYSTEM</string>
     <string name="sysinfo_sec_cpu"> PROCESSOR (CPU / SOC)</string>
-    <string name="sysinfo_sec_gpu">GRAPHICS (GPU &amp; VULKAN)</string>
+    <string name="sysinfo_sec_gpu">GRAPHICS (GPU and VULKAN)</string>
     <string name="sysinfo_sec_ram">SYSTEM MEMORY (RAM)</string>
     <string name="sysinfo_lbl_manufacturer">• Manufacturer: </string>
     <string name="sysinfo_lbl_model">• Model: </string>
@@ -2706,7 +2706,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="profile_default_perf_desc">Priority on maximum framerate and reduced power consumption</string>
     <string name="profile_default_quality_name">Maximum Quality</string>
     <string name="profile_default_quality_desc">Priority on high resolution, rendering accuracy, and visual effects</string>
-    <string name="profile_default_eco_name">Battery Saver (2D &amp; Indie)</string>
+    <string name="profile_default_eco_name">Battery Saver (2D and Indie)</string>
     <string name="profile_default_eco_desc">Maximum battery life and minimum heat for 2D and indie games</string>
     <string name="amiibo_installed_total_fmt">Total: %1$s</string>
     <string name="gamebanana_no_mod_desc">No mod description available.</string>
@@ -2720,7 +2720,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="overlay_style_neon_glow">Neon Cyber Glow (3D)</string>
     <string name="overlay_style_joycon">Original Joy-Con Style (3D)</string>
     <string name="overlay_style_frost_glass">Frost Glass (3D)</string>
-    <string name="overlay_style_titanium">Titanium &amp; Cybernetics (3D)</string>
+    <string name="overlay_style_titanium">Titanium and Cybernetics (3D)</string>
     <string name="overlay_style_arcade">3D Arcade Candy Buttons (3D)</string>
     <string name="overlay_style_minimal">Minimalist Outline (3D)</string>
     <string name="overlay_style_retro">Retro Nintendo Classic (3D)</string>
@@ -2731,16 +2731,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_dynamic_res">Disables dynamic resolution scaling for maximum image sharpness</string>
     <string name="cheat_desc_god_mode">Invincibility / God Mode (no damage taken)</string>
     <string name="cheat_desc_inf_health">Infinite Health (HP)</string>
-    <string name="cheat_desc_armor">Maximum Defense / Infinite Armor &amp; Shield</string>
+    <string name="cheat_desc_armor">Maximum Defense / Infinite Armor and Shield</string>
     <string name="cheat_desc_items">Infinite Items / Resources / Materials (x99)</string>
-    <string name="cheat_desc_durability">Unbreakable Weapons &amp; Equipment (Infinite Durability)</string>
+    <string name="cheat_desc_durability">Unbreakable Weapons and Equipment (Infinite Durability)</string>
     <string name="cheat_desc_jump">Moon Jump / Infinite High Jump</string>
     <string name="cheat_desc_attack">Increased Attack Power / Damage Multiplier</string>
     <string name="cheat_desc_cooldown">No Skill Cooldowns (Instant Recharge)</string>
     <string name="cheat_desc_level">Maximum Level / Fast EXP Multiplier</string>
-    <string name="cheat_desc_fog">Removes Fog &amp; Atmospheric Blur</string>
+    <string name="cheat_desc_fog">Removes Fog and Atmospheric Blur</string>
     <string name="cheat_desc_widescreen">Widescreen / UltraWide Aspect Ratio Patch</string>
-    <string name="cheat_desc_unlock">Unlocks All Characters, Costumes &amp; Extras</string>
+    <string name="cheat_desc_unlock">Unlocks All Characters, Costumes and Extras</string>
     <string name="cheat_desc_timer">Freezes In-Game Timer / Infinite Time</string>
     <string name="cheat_desc_master">Master Code (required for other cheats)</string>
     <string name="cheat_desc_qty_fmt" formatted="false">%1$s (Value: %2$d)</string>
@@ -2753,8 +2753,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="overlay_style_arcade_candy">Arcade Candy (Vibrant)</string>
     <string name="overlay_style_flat_minimal">Flat Minimal (Clean)</string>
     <string name="overlay_style_retro_classic">Retro Classic (SNES / Famicom)</string>
-    <string name="overlay_style_golden_ornate">Golden Royal (Gold &amp; Obsidian)</string>
-    <string name="translator_engine_opt_google">Google Translate (Fast &amp; Universal)</string>
+    <string name="overlay_style_golden_ornate">Golden Royal (Gold and Obsidian)</string>
+    <string name="translator_engine_opt_google">Google Translate (Fast and Universal)</string>
     <string name="translator_engine_opt_yandex">Yandex Translate (Great for Russian)</string>
     <string name="translator_engine_opt_lingva">Lingva Translate (Mirror without limits)</string>
     <string name="translator_engine_opt_deepl">DeepL (High literary quality)</string>
@@ -2797,7 +2797,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_28">SABR v3.0 (Advanced Diagonal Edge Smoothing)</string>
     <string name="post_shader_29">AdvMAME Scale4x (Exact Palette-Preserving Scale4x)</string>
     <string name="post_shader_30">2xSal (Smooth 2D Contour Filtering)</string>
-    <string name="post_shader_31">Anime4K v4.0 Restore + Upscale (Line Reconstruction for Anime, JRPG &amp; 3D)</string>
+    <string name="post_shader_31">Anime4K v4.0 Restore + Upscale (Line Reconstruction for Anime, JRPG and 3D)</string>
     <string name="post_shader_32">Anime4K v4.0 Fast (High-Speed Line Clarity for 60+ FPS)</string>
     <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS (FidelityFX Super Resolution)</string>
     <string name="post_shader_34">Snapdragon SGSR v2 (Edge-Directed Super Resolution)</string>
@@ -2814,33 +2814,33 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_45">Pixel-AA (Blur-Free Subpixel Grid Antialiasing)</string>
     <string name="post_shader_46">LCD-Grid v2 (Handheld RGB Subpixel LCD Matrix)</string>
     <string name="post_shader_47">ZFast-LCD (Fast Lightweight Handheld LCD Grid)</string>
-    <string name="post_shader_48">GBA Color + LCD Grid (Warm Game Boy Advance Color &amp; Grid)</string>
+    <string name="post_shader_48">GBA Color + LCD Grid (Warm Game Boy Advance Color and Grid)</string>
     <string name="post_shader_49">GBC Dot-Matrix (Reflective Game Boy Color Dot-Matrix)</string>
     <string name="post_shader_50">Game Boy DMG-01 Olive Green (Classic 1989 Olive Dot-Matrix)</string>
     <string name="post_shader_51">Game Boy Pocket Silver (High-Contrast Monochrome Matrix)</string>
     <string name="post_shader_52">PSP Color Matrix (PlayStation Portable Display Gamut)</string>
-    <string name="post_shader_53">NDS LCD Grid (Nintendo DS Subpixel Grid &amp; Gamma)</string>
+    <string name="post_shader_53">NDS LCD Grid (Nintendo DS Subpixel Grid and Gamma)</string>
     <string name="post_shader_54">AMD CAS (Contrast Adaptive Sharpening)</string>
     <string name="post_shader_55">LumaSharpen (Luma-Channel Edge Sharpening without Chroma Halo)</string>
     <string name="post_shader_56">Adaptive Sharpen (Deep Surface Micro-Detail Enhancer)</string>
-    <string name="post_shader_57">FineSharp (Fine Distant Detail &amp; UI Font Enhancer)</string>
+    <string name="post_shader_57">FineSharp (Fine Distant Detail and UI Font Enhancer)</string>
     <string name="post_shader_58">Fast-Sharpen (Ultra-Light Clarity Filter)</string>
     <string name="post_shader_59">SMAA Ultra (Subpixel Morphological Anti-Aliasing)</string>
     <string name="post_shader_60">FXAA Quality (Fast Full-Screen Polygon Edge Smoothing)</string>
     <string name="post_shader_61">Temporal Soft AA (Cinematic Edge Shimmer Reduction)</string>
-    <string name="post_shader_62">Deband Pro (Removes Color Banding in Sky, Fog &amp; Shadows)</string>
+    <string name="post_shader_62">Deband Pro (Removes Color Banding in Sky, Fog and Shadows)</string>
     <string name="post_shader_63">MDAPT (Merge Dithering and Pseudo-Transparency)</string>
     <string name="post_shader_64">GDAPT (Gradient De-Dithering Filter)</string>
-    <string name="post_shader_65">Fake HDR + Vibrance &amp; Bloom (Rich Dynamic Contrast &amp; Soft Glow)</string>
-    <string name="post_shader_66">Switch OLED Vivid (Deep True Black &amp; Vivid Switch OLED Palette)</string>
-    <string name="post_shader_67">VHS Pro Tape (80s Magnetic Tape, Chroma Shift &amp; Tracking Lines)</string>
-    <string name="post_shader_68">NTSC Adaptive Composite (Analog Composite TV Signal &amp; Rainbow Artifacting)</string>
-    <string name="post_shader_69">35mm Film Grain &amp; Halation (Analog 35mm Cinema Stock)</string>
+    <string name="post_shader_65">Fake HDR + Vibrance and Bloom (Rich Dynamic Contrast and Soft Glow)</string>
+    <string name="post_shader_66">Switch OLED Vivid (Deep True Black and Vivid Switch OLED Palette)</string>
+    <string name="post_shader_67">VHS Pro Tape (80s Magnetic Tape, Chroma Shift and Tracking Lines)</string>
+    <string name="post_shader_68">NTSC Adaptive Composite (Analog Composite TV Signal and Rainbow Artifacting)</string>
+    <string name="post_shader_69">35mm Film Grain and Halation (Analog 35mm Cinema Stock)</string>
     <string name="post_shader_70">Technicolor Cine (Vintage Cinema Color Grading)</string>
-    <string name="post_shader_71">Cel-Shading / Comic Ink (Comic Book Ink Outline &amp; Shading)</string>
+    <string name="post_shader_71">Cel-Shading / Comic Ink (Comic Book Ink Outline and Shading)</string>
     <string name="post_shader_72">Sepia Vintage (Warm Antique Photograph Toning)</string>
     <string name="post_shader_73">Night Vision Goggles (Green Phosphor Tactical NVG)</string>
-    <string name="post_shader_74">Halation &amp; Dual-Kawase Glow (Neon Atmospheric Highlight Bloom)</string>
+    <string name="post_shader_74">Halation and Dual-Kawase Glow (Neon Atmospheric Highlight Bloom)</string>
 
 
     <string name="menu_quick_save">Quick Save (Slot 1)</string>
@@ -2908,11 +2908,11 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="auto_opt_hw_ram_label">Memory (RAM)</string>
     <string name="auto_opt_hw_tier_label">Performance Tier</string>
 
-    <string name="home_cat_quick_setup">Quick Setup &amp; Profiles</string>
-    <string name="home_cat_performance_graphics">Performance, Graphics &amp; Drivers</string>
-    <string name="home_cat_system_input">System, Input &amp; Audio</string>
-    <string name="home_cat_catalog_storage">Catalog, Folders &amp; Storage</string>
-    <string name="home_cat_diagnostics_about">Diagnostics, Logs &amp; About</string>
+    <string name="home_cat_quick_setup">Quick Setup and Profiles</string>
+    <string name="home_cat_performance_graphics">Performance, Graphics and Drivers</string>
+    <string name="home_cat_system_input">System, Input and Audio</string>
+    <string name="home_cat_catalog_storage">Catalog, Folders and Storage</string>
+    <string name="home_cat_diagnostics_about">Diagnostics, Logs and About</string>
     <string name="per_game_custom_badge">CUSTOM</string>
     <string name="vulkan_legacy_driver_warning">System Vulkan %1$s detected on %2$s. Many Switch titles require Vulkan 1.3 features. It is recommended to install a Mesa Turnip driver in Settings -&gt; GPU Driver Manager.</string>
     <string name="profile_empty_state">No saved setting profiles\nTap \'Save Profile\' to create one</string>
@@ -2988,7 +2988,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_folder_picker_stats_folders">%1$d subfolders</string>
     <string name="storm_folder_picker_select_multiple">Select Folders (%1$d)</string>
     <string name="storm_folder_picker_add_current">+ Current</string>
-    <string name="storm_folder_picker_selected_header">Selected &amp; Added Folders (%1$d):</string>
+    <string name="storm_folder_picker_selected_header">Selected and Added Folders (%1$d):</string>
     <string name="storm_folder_picker_deep_scan">Scan subfolders automatically</string>
     <string name="storm_folder_picker_added_count">Game folders added: %1$d</string>
     <string name="storm_setup_games_multi_status">Games (folders: %1$d)</string>
@@ -3108,7 +3108,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="adaptive_pipeline_workers">Adaptive Pipeline Compilation Workers</string>
     <string name="adaptive_pipeline_workers_description">Automatically scales background Vulkan pipeline compilation threads based on live FPS to prevent micro-stutters.</string>
     <string name="skip_pipeline_optimization">Skip Vulkan Pipeline Optimization</string>
-    <string name="skip_pipeline_optimization_description">Uses VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT to reduce pipeline compile time by 25-30% at a slight GPU shader cost.</string>
+    <string name="skip_pipeline_optimization_description" formatted="false">Uses VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT to reduce pipeline compile time by 25-30% at a slight GPU shader cost.</string>
     <string name="nx2_frames_ahead">Switch 2 Frame-Ahead Presentation</string>
     <string name="nx2_frames_ahead_description">Controls Switch 2 pre-queued frames (Auto chooses per game, On increases FPS with 1 frame of latency, Off minimizes input lag).</string>
     <string name="nx2_frames_ahead_auto">Auto (Recommended)</string>
@@ -3124,4 +3124,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nxspack_export">Export .nxspack</string>
     <string name="nxspack_import_replace">Import .nxspack (Replace)</string>
     <string name="nxspack_import_merge">Merge with .nxspack</string>
+
+    <string name="turbo_mode_on">Fast Forward (Turbo ON)</string>
+    <string name="turbo_mode_off">Normal Speed</string>
+    <string name="speed_limit_turbo_on">Turbo Speed: ON</string>
+    <string name="speed_limit_normal">Speed Limit: Normal (100%)</string>
 </resources>

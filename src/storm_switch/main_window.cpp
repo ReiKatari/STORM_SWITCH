@@ -1887,7 +1887,6 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 
 
 
-    setWindowTitle(QStringLiteral("STORM SWITCH 16.3.1"));
     UpdateWindowTitle();
 
 
@@ -1940,9 +1939,9 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 
             []() -> std::optional<Common::Net::Release> { return UpdateChecker::GetUpdate(); });
 
-        update_watcher.connect(&update_watcher, &QFutureWatcher<QString>::finished, this,
-
-                               &MainWindow::OnEmulatorUpdateAvailable);
+        update_watcher.connect(
+            &update_watcher, &QFutureWatcher<std::optional<Common::Net::Release>>::finished, this,
+            &MainWindow::OnEmulatorUpdateAvailable);
 
         update_watcher.setFuture(update_future);
 
@@ -2170,15 +2169,6 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     OnLanguageChanged(QString::fromStdString(UISettings::values.language.GetValue()));
 
     QTimer::singleShot(300, this, &MainWindow::CheckFirstRunWizard);
-
-
-
-
-    if (!has_cli_boot) {
-        QTimer::singleShot(2500, this, [this] {
-            OnCheckUpdates(false);
-        });
-    }
 
 
 
@@ -4910,11 +4900,11 @@ void MainWindow::InitializeWidgets() {
 
             : StormLang(QStringLiteral("Быстрые настройки и Авто-исправление"),
 
-                        QStringLiteral("Quick Settings & Auto-Fix"),
+                        QStringLiteral("Quick Settings and Auto-Fix"),
 
-                        QStringLiteral("Schnelleinstellungen & Auto-Fix"),
+                        QStringLiteral("Schnelleinstellungen und Auto-Fix"),
 
-                        QStringLiteral("Paramètres rapides & Auto-Fix"),
+                        QStringLiteral("Paramètres rapides et Auto-Fix"),
 
                         QStringLiteral("快捷设置与自动修复"),
 
@@ -7700,7 +7690,7 @@ void MainWindow::SetupMenuIcons() {
     if (!auto_opt_action) {
         auto_opt_action = new QAction(StormLang(
             QStringLiteral("Авто-настройка и оптимизация (STORM GameFix)..."),
-            QStringLiteral("Auto-Optimization & Fixes (STORM GameFix)..."),
+            QStringLiteral("Auto-Optimization and Fixes (STORM GameFix)..."),
             QStringLiteral("Auto-Optimierung und Fixes (STORM GameFix)..."),
             QStringLiteral("Auto-optimisation et correctifs (STORM GameFix)..."),
             QStringLiteral("自动设置与优化 (STORM GameFix)..."),
@@ -14566,7 +14556,7 @@ void MainWindow::OnToggleDockedMode() {
 
               QStringLiteral("Активирован стационарный режим (Docked - полная частота GPU)"),
 
-              QStringLiteral("Docked Mode enabled (Full GPU clock & resolution)"),
+              QStringLiteral("Docked Mode enabled (Full GPU clock and resolution)"),
 
               QStringLiteral("TV-Modus (Docked) aktiviert (Voller GPU-Takt)"),
 
@@ -14700,7 +14690,7 @@ void MainWindow::OnToggleGpuAccuracy() {
 
               QStringLiteral("Высокая точность (High - точный рендеринг эффектов и буферов)"),
 
-              QStringLiteral("High Accuracy (Accurate rendering of effects & buffers)"),
+              QStringLiteral("High Accuracy (Accurate rendering of effects and buffers)"),
 
               QStringLiteral("Hohe Genauigkeit (Präzises Rendering von Effekten)"),
 
@@ -16194,7 +16184,11 @@ void MainWindow::OnCheckUpdates(bool manual_check) {
             if (m_tray_icon) {
                 m_tray_icon->hide();
             }
-            QCoreApplication::quit();
+            if (emulation_running) {
+                ShutdownGame();
+            }
+            close();
+            QTimer::singleShot(0, qApp, &QCoreApplication::quit);
         });
     };
 
@@ -16636,17 +16630,17 @@ void MainWindow::OnSaveStateSlot(int slot) {
 
             this,
 
-            StormLang(QStringLiteral("Быстрое сохранение SESS v2"),
+            StormLang(QStringLiteral("Быстрое сохранение SESS 2"),
 
-                      QStringLiteral("Quick Save SESS v2"),
+                      QStringLiteral("Quick Save SESS 2"),
 
-                      QStringLiteral("Schnellspeichern SESS v2"),
+                      QStringLiteral("Schnellspeichern SESS 2"),
 
-                      QStringLiteral("Sauvegarde rapide SESS v2"),
+                      QStringLiteral("Sauvegarde rapide SESS 2"),
 
-                      QStringLiteral("快速保存 SESS v2"),
+                      QStringLiteral("快速保存 SESS 2"),
 
-                      QStringLiteral("クイックセーブ SESS v2")),
+                      QStringLiteral("クイックセーブ SESS 2")),
 
             StormLang(QStringLiteral("Запустите игру, чтобы создать мгновенное быстрое сохранение (Слот %1).\nВо время игры вы также можете нажать клавишу F5 (или настроить удобную клавишу/кнопку геймпада в меню «Эмуляция -> Параметры -> Управление -> Горячие клавиши»).").arg(slot),
 
@@ -16815,27 +16809,27 @@ void MainWindow::OnSaveStateSlot(int slot) {
 
     const QString notif_sub = StormLang11(
 
-        QStringLiteral("Мгновенный снимок памяти SESS v2 успешно сохранён"),
+        QStringLiteral("Мгновенный снимок памяти SESS 2 успешно сохранён"),
 
-        QStringLiteral("Instant memory snapshot SESS v2 saved successfully"),
+        QStringLiteral("Instant memory snapshot SESS 2 saved successfully"),
 
-        QStringLiteral("Sofortiger Speicher-Snapshot SESS v2 erfolgreich gespeichert"),
+        QStringLiteral("Sofortiger Speicher-Snapshot SESS 2 erfolgreich gespeichert"),
 
-        QStringLiteral("Instantané mémoire SESS v2 enregistré avec succès"),
+        QStringLiteral("Instantané mémoire SESS 2 enregistré avec succès"),
 
-        QStringLiteral("Instantánea de memoria SESS v2 guardada con éxito"),
+        QStringLiteral("Instantánea de memoria SESS 2 guardada con éxito"),
 
-        QStringLiteral("Istantanea di memoria SESS v2 salvata con successo"),
+        QStringLiteral("Istantanea di memoria SESS 2 salvata con successo"),
 
-        QStringLiteral("Instantâneo de memória SESS v2 guardado com sucesso"),
+        QStringLiteral("Instantâneo de memória SESS 2 guardado com sucesso"),
 
-        QStringLiteral("SESS v2 内存快照已成功保存"),
+        QStringLiteral("SESS 2 内存快照已成功保存"),
 
-        QStringLiteral("SESS v2 メモリスナップショットを保存しました"),
+        QStringLiteral("SESS 2 メモリスナップショットを保存しました"),
 
-        QStringLiteral("SESS v2 메모리 스냅샷이 성공적으로 저장되었습니다"),
+        QStringLiteral("SESS 2 메모리 스냅샷이 성공적으로 저장되었습니다"),
 
-        QStringLiteral("تم حفظ لقطة الذاكرة الفورية SESS v2 بنجاح"));
+        QStringLiteral("تم حفظ لقطة الذاكرة الفورية SESS 2 بنجاح"));
 
     statusBar()->showMessage(notif_title + QStringLiteral(" - ") + notif_sub, 4000);
 
@@ -16877,17 +16871,17 @@ void MainWindow::OnLoadStateSlot(int slot) {
 
             this,
 
-            StormLang(QStringLiteral("Быстрая загрузка SESS v2"),
+            StormLang(QStringLiteral("Быстрая загрузка SESS 2"),
 
-                      QStringLiteral("Quick Load SESS v2"),
+                      QStringLiteral("Quick Load SESS 2"),
 
-                      QStringLiteral("Schnellladen SESS v2"),
+                      QStringLiteral("Schnellladen SESS 2"),
 
-                      QStringLiteral("Chargement rapide SESS v2"),
+                      QStringLiteral("Chargement rapide SESS 2"),
 
-                      QStringLiteral("快速读取 SESS v2"),
+                      QStringLiteral("快速读取 SESS 2"),
 
-                      QStringLiteral("クイックロード SESS v2")),
+                      QStringLiteral("クイックロード SESS 2")),
 
             StormLang(QStringLiteral("Запустите игру, чтобы загрузить быстрое сохранение из Слота %1.\nВо время игры вы можете нажать клавишу F7 (или настроить удобную клавишу/кнопку геймпада в меню «Эмуляция -> Параметры -> Управление -> Горячие клавиши»).").arg(slot),
 
@@ -17135,27 +17129,27 @@ void MainWindow::OnLoadStateSlot(int slot) {
 
     const QString notif_sub = StormLang11(
 
-        QStringLiteral("Состояние игры SESS v2 мгновенно восстановлено"),
+        QStringLiteral("Состояние игры SESS 2 мгновенно восстановлено"),
 
-        QStringLiteral("Game state SESS v2 restored instantaneously"),
+        QStringLiteral("Game state SESS 2 restored instantaneously"),
 
-        QStringLiteral("Spielstatus SESS v2 sofort wiederhergestellt"),
+        QStringLiteral("Spielstatus SESS 2 sofort wiederhergestellt"),
 
-        QStringLiteral("État du jeu SESS v2 restauré instantanément"),
+        QStringLiteral("État du jeu SESS 2 restauré instantanément"),
 
-        QStringLiteral("Estado del juego SESS v2 restaurado al instante"),
+        QStringLiteral("Estado del juego SESS 2 restaurado al instante"),
 
-        QStringLiteral("Stato del gioco SESS v2 ripristinato istantaneamente"),
+        QStringLiteral("Stato del gioco SESS 2 ripristinato istantaneamente"),
 
-        QStringLiteral("Estado do jogo SESS v2 restaurado instantaneamente"),
+        QStringLiteral("Estado do jogo SESS 2 restaurado instantaneamente"),
 
-        QStringLiteral("SESS v2 游戏状态已瞬间恢复"),
+        QStringLiteral("SESS 2 游戏状态已瞬间恢复"),
 
-        QStringLiteral("SESS v2 ゲーム状態を瞬時に復元しました"),
+        QStringLiteral("SESS 2 ゲーム状態を瞬時に復元しました"),
 
-        QStringLiteral("SESS v2 게임 상태가 즉시 복원되었습니다"),
+        QStringLiteral("SESS 2 게임 상태가 즉시 복원되었습니다"),
 
-        QStringLiteral("تمت استعادة حالة اللعبة SESS v2 فوراً"));
+        QStringLiteral("تمت استعادة حالة اللعبة SESS 2 فوراً"));
 
     statusBar()->showMessage(notif_title + QStringLiteral(" - ") + notif_sub, 4000);
 
@@ -17607,7 +17601,7 @@ void MainWindow::OnSaveStateManager() {
 
         p.drawText(QRect(24, 22, 168, 34), Qt::AlignCenter,
 
-                   QStringLiteral("SLOT #%1 - SESS v2").arg(slot_num));
+                   QStringLiteral("SLOT #%1 - SESS 2").arg(slot_num));
 
 
 
@@ -17743,17 +17737,17 @@ void MainWindow::OnSaveStateManager() {
 
     dlg.setWindowTitle(StormLang(
 
-        QStringLiteral("Менеджер быстрых сохранений (STORM SESS v2)"),
+        QStringLiteral("Менеджер быстрых сохранений (STORM SESS 2)"),
 
-        QStringLiteral("Save State Manager (STORM SESS v2)"),
+        QStringLiteral("Save State Manager (STORM SESS 2)"),
 
-        QStringLiteral("Schnellspeicher-Manager (STORM SESS v2)"),
+        QStringLiteral("Schnellspeicher-Manager (STORM SESS 2)"),
 
-        QStringLiteral("Gestionnaire de sauvegardes rapides (STORM SESS v2)"),
+        QStringLiteral("Gestionnaire de sauvegardes rapides (STORM SESS 2)"),
 
-        QStringLiteral("快速保存管理器 (STORM SESS v2)"),
+        QStringLiteral("快速保存管理器 (STORM SESS 2)"),
 
-        QStringLiteral("クイックセーブマネージャー (STORM SESS v2)")));
+        QStringLiteral("クイックセーブマネージャー (STORM SESS 2)")));
 
     dlg.setWindowFlags(dlg.windowFlags() & ~Qt::WindowContextHelpButtonHint);
 
@@ -17823,17 +17817,17 @@ void MainWindow::OnSaveStateManager() {
 
     auto* lbl_main_title = new QLabel(StormLang(
 
-        QStringLiteral("МЕНЕДЖЕР БЫСТРЫХ СОХРАНЕНИЙ SESS v2"),
+        QStringLiteral("МЕНЕДЖЕР БЫСТРЫХ СОХРАНЕНИЙ SESS 2"),
 
-        QStringLiteral("STORM SESS v2 SAVE STATE MANAGER"),
+        QStringLiteral("STORM SESS 2 SAVE STATE MANAGER"),
 
-        QStringLiteral("STORM SESS v2 SCHNELLSPEICHER-MANAGER"),
+        QStringLiteral("STORM SESS 2 SCHNELLSPEICHER-MANAGER"),
 
-        QStringLiteral("GESTIONNAIRE DE SAUVEGARDES SESS v2"),
+        QStringLiteral("GESTIONNAIRE DE SAUVEGARDES SESS 2"),
 
-        QStringLiteral("STORM SESS v2 快速保存管理器"),
+        QStringLiteral("STORM SESS 2 快速保存管理器"),
 
-        QStringLiteral("STORM SESS v2 クイックセーブマネージャー")), header_frame);
+        QStringLiteral("STORM SESS 2 クイックセーブマネージャー")), header_frame);
 
     lbl_main_title->setStyleSheet(QStringLiteral("font-size: 12.5pt; font-weight: 800; color: %1; border: none; background: transparent;").arg(StormTheme::GetThemePalette().accent));
 
@@ -17845,11 +17839,11 @@ void MainWindow::OnSaveStateManager() {
 
         QStringLiteral("Мгновенные снимки состояния памяти и GPU:\n• F5 - быстрое сохранение в Слот 1\n• F7 - быстрая загрузка из Слота 1\n• Управление 10 слотами, заметками и превью"),
 
-        QStringLiteral("Instant RAM & GPU state snapshots:\n• F5 - Quick Save to Slot 1\n• F7 - Quick Load from Slot 1\n• Manage 10 slots, custom notes & live previews"),
+        QStringLiteral("Instant RAM and GPU state snapshots:\n• F5 - Quick Save to Slot 1\n• F7 - Quick Load from Slot 1\n• Manage 10 slots, custom notes & live previews"),
 
-        QStringLiteral("Sofortige RAM- & GPU-Schnappschüsse:\n• F5 - Schnellspeichern in Slot 1\n• F7 - Schnellladen aus Slot 1\n• Verwaltung von 10 Slots, Notizen & Vorschau"),
+        QStringLiteral("Sofortige RAM- und GPU-Schnappschüsse:\n• F5 - Schnellspeichern in Slot 1\n• F7 - Schnellladen aus Slot 1\n• Verwaltung von 10 Slots, Notizen & Vorschau"),
 
-        QStringLiteral("Instantanés d'état RAM & GPU :\n• F5 - Sauvegarde rapide dans l'emplacement 1\n• F7 - Chargement rapide depuis l'emplacement 1\n• Gestion de 10 emplacements, notes et aperçus"),
+        QStringLiteral("Instantanés d'état RAM et GPU :\n• F5 - Sauvegarde rapide dans l'emplacement 1\n• F7 - Chargement rapide depuis l'emplacement 1\n• Gestion de 10 emplacements, notes et aperçus"),
 
         QStringLiteral("即时内存与 GPU 状态快照：\n• F5 - 快速保存到槽位 1\n• F7 - 从槽位 1 快速读取\n• 管理 10 个槽位、自定义备注与实时预览图"),
 
@@ -19151,17 +19145,17 @@ void MainWindow::OnSaveStateManager() {
 
             lbl_meta_status->setText(StormLang(
 
-                QStringLiteral("🟢 Статус: Готов (SESS v%1)").arg(hdr.version),
+                QStringLiteral("🟢 Статус: Готов (SESS %1)").arg(hdr.version),
 
-                QStringLiteral("🟢 Status: Ready (SESS v%1)").arg(hdr.version),
+                QStringLiteral("🟢 Status: Ready (SESS %1)").arg(hdr.version),
 
-                QStringLiteral("🟢 Status: Bereit (SESS v%1)").arg(hdr.version),
+                QStringLiteral("🟢 Status: Bereit (SESS %1)").arg(hdr.version),
 
-                QStringLiteral("🟢 Statut : Prêt (SESS v%1)").arg(hdr.version),
+                QStringLiteral("🟢 Statut : Prêt (SESS %1)").arg(hdr.version),
 
-                QStringLiteral("🟢 状态：就绪 (SESS v%1)").arg(hdr.version),
+                QStringLiteral("🟢 状态：就绪 (SESS %1)").arg(hdr.version),
 
-                QStringLiteral("🟢 状態: 準備完了 (SESS v%1)").arg(hdr.version)));
+                QStringLiteral("🟢 状態: 準備完了 (SESS %1)").arg(hdr.version)));
 
             lbl_meta_status->setStyleSheet(QStringLiteral("font-size: 9.5pt; font-weight: 700; color: #34D399; border: none;"));
 
@@ -19385,9 +19379,9 @@ void MainWindow::OnSaveStateManager() {
 
                 QStringLiteral("Состояние игры и превью сохранены в Слот %1!").arg(get_selected_slot()),
 
-                QStringLiteral("Game state & preview saved to Slot %1!").arg(get_selected_slot()),
+                QStringLiteral("Game state and preview saved to Slot %1!").arg(get_selected_slot()),
 
-                QStringLiteral("Spielstatus & Vorschau in Slot %1 gespeichert!").arg(get_selected_slot()),
+                QStringLiteral("Spielstatus und Vorschau in Slot %1 gespeichert!").arg(get_selected_slot()),
 
                 QStringLiteral("État du jeu et aperçu enregistrés dans l'emplacement %1 !").arg(get_selected_slot()),
 
@@ -19739,17 +19733,17 @@ void MainWindow::OnSaveStateManager() {
 
             &dlg,
 
-            StormLang(QStringLiteral("Экспорт быстрого сохранения SESS v2"),
+            StormLang(QStringLiteral("Экспорт быстрого сохранения SESS 2"),
 
-                      QStringLiteral("Export SESS v2 Save State"),
+                      QStringLiteral("Export SESS 2 Save State"),
 
-                      QStringLiteral("SESS v2 Speicherstand exportieren"),
+                      QStringLiteral("SESS 2 Speicherstand exportieren"),
 
-                      QStringLiteral("Exporter la sauvegarde SESS v2"),
+                      QStringLiteral("Exporter la sauvegarde SESS 2"),
 
-                      QStringLiteral("导出 SESS v2 快速保存"),
+                      QStringLiteral("导出 SESS 2 快速保存"),
 
-                      QStringLiteral("SESS v2 クイックセーブをエクスポート")),
+                      QStringLiteral("SESS 2 クイックセーブをエクスポート")),
 
             default_name,
 
@@ -19799,17 +19793,17 @@ void MainWindow::OnSaveStateManager() {
 
             &dlg,
 
-            StormLang(QStringLiteral("Импорт быстрого сохранения SESS v2 в Слот %1").arg(s),
+            StormLang(QStringLiteral("Импорт быстрого сохранения SESS 2 в Слот %1").arg(s),
 
-                      QStringLiteral("Import SESS v2 Save State into Slot %1").arg(s),
+                      QStringLiteral("Import SESS 2 Save State into Slot %1").arg(s),
 
-                      QStringLiteral("SESS v2 in Slot %1 importieren").arg(s),
+                      QStringLiteral("SESS 2 in Slot %1 importieren").arg(s),
 
-                      QStringLiteral("Importer une sauvegarde SESS v2 dans l'emplacement %1").arg(s),
+                      QStringLiteral("Importer une sauvegarde SESS 2 dans l'emplacement %1").arg(s),
 
-                      QStringLiteral("将 SESS v2 导入到槽位 %1").arg(s),
+                      QStringLiteral("将 SESS 2 导入到槽位 %1").arg(s),
 
-                      QStringLiteral("スロット %1 に SESS v2 をインポート").arg(s)),
+                      QStringLiteral("スロット %1 に SESS 2 をインポート").arg(s)),
 
             QString(),
 
@@ -19823,19 +19817,19 @@ void MainWindow::OnSaveStateManager() {
 
         if (!Core::GetSaveStateInfo(src_p, hdr)) {
 
-            QMessageBox::warning(&dlg, QStringLiteral("SESS v2"),
+            QMessageBox::warning(&dlg, QStringLiteral("SESS 2"),
 
-                                 StormLang(QStringLiteral("Выбранный файл не является корректным сохранением SESS v2."),
+                                 StormLang(QStringLiteral("Выбранный файл не является корректным сохранением SESS 2."),
 
-                                           QStringLiteral("The selected file is not a valid SESS v2 save state."),
+                                           QStringLiteral("The selected file is not a valid SESS 2 save state."),
 
-                                           QStringLiteral("Die ausgewählte Datei ist kein gültiger SESS v2-Speicherstand."),
+                                           QStringLiteral("Die ausgewählte Datei ist kein gültiger SESS 2-Speicherstand."),
 
-                                           QStringLiteral("Le fichier sélectionné n'est pas une sauvegarde SESS v2 valide."),
+                                           QStringLiteral("Le fichier sélectionné n'est pas une sauvegarde SESS 2 valide."),
 
-                                           QStringLiteral("所选文件不是有效的 SESS v2 快速保存文件。"),
+                                           QStringLiteral("所选文件不是有效的 SESS 2 快速保存文件。"),
 
-                                           QStringLiteral("選択されたファイルは有効な SESS v2 セーブデータではありません。")));
+                                           QStringLiteral("選択されたファイルは有効な SESS 2 セーブデータではありません。")));
 
             return;
 
@@ -20484,7 +20478,11 @@ void MainWindow::OnEmulatorUpdateAvailable() {
         if (m_tray_icon) {
             m_tray_icon->hide();
         }
-        QCoreApplication::quit();
+        if (emulation_running) {
+            ShutdownGame();
+        }
+        close();
+        QTimer::singleShot(0, qApp, &QCoreApplication::quit);
     });
     dialog.exec();
 }
@@ -20942,7 +20940,7 @@ void MainWindow::UpdateStatusBar() {
         emu_ram_label->setVisible(true);
     }
 
-    emu_speed_label->setVisible(!Settings::values.use_multi_core.GetValue());
+    emu_speed_label->setVisible(true);
 
     game_fps_label->setVisible(true);
 
@@ -21239,7 +21237,7 @@ void MainWindow::UpdateAPIText() {
     if (renderer_status_button) {
         renderer_status_button->setToolTip(StormLang(
             QStringLiteral("Графический API и конвейер (в Ryujinx: Multi-Thread Rendering / Async GPU).\nVulkan обеспечивает минимальные задержки драйвера и многопоточную подачу команд."),
-            QStringLiteral("Graphics API & Pipeline (Ryujinx equivalent: Multi-Thread Rendering / Async GPU).\nVulkan provides low driver overhead and multi-threaded command dispatch."),
+            QStringLiteral("Graphics API and Pipeline (Ryujinx equivalent: Multi-Thread Rendering / Async GPU).\nVulkan provides low driver overhead and multi-threaded command dispatch."),
             QStringLiteral("Grafik-API und Pipeline (in Ryujinx: Multi-Thread Rendering).\nVulkan bietet geringen Treiber-Overhead."),
             QStringLiteral("API graphique et pipeline (équivalent Ryujinx : Multi-Thread Rendering).\nVulkan offre un faible temps de traitement pilote."),
             QStringLiteral("图形 API 与管线（在 Ryujinx 中为 Multi-Thread Rendering）。\nVulkan 提供低驱动开销和多线程命令提交。"),
@@ -28439,9 +28437,7 @@ void MainWindow::UpdateUITheme() {
         current_theme = default_theme;
 
     // Backward compatibility mappings
-    if (current_theme == QStringLiteral("storm_matrix")) {
-        current_theme = QStringLiteral("storm_cyberpunk");
-    } else if (current_theme == QStringLiteral("storm_aurora")) {
+    if (current_theme == QStringLiteral("storm_aurora")) {
         current_theme = QStringLiteral("storm_flagship");
     } else if (current_theme == QStringLiteral("storm_warhammer_40k")) {
         current_theme = QStringLiteral("storm_warhammer40k");
@@ -28543,15 +28539,16 @@ void MainWindow::UpdateUITheme() {
             stylesheet.replace(rgba_token, rgb_str, Qt::CaseInsensitive);
         }
 
+        const QString accent_fg = StormTheme::ContrastTextForHex(accent_color);
         stylesheet += QStringLiteral(
             "\n/* Dynamic Accent & Focus Rules */\n"
             ":focus { border-color: %1 !important; }\n"
-            "QMenu::item:selected { background-color: %1 !important; color: #FFFFFF !important; }\n"
+            "QMenu::item:selected { background-color: %1 !important; color: %2 !important; }\n"
             "QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: %1 !important; }\n"
             "QProgressBar::chunk { background-color: %1 !important; }\n"
             "QPushButton#FooterCustomizeButton { color: %1 !important; border: 1px solid rgba(255, 255, 255, 0.15); }\n"
-            "QPushButton#FooterCustomizeButton:hover { background-color: %1 !important; color: #FFFFFF !important; border-color: %1 !important; }\n"
-        ).arg(accent_color);
+            "QPushButton#FooterCustomizeButton:hover { background-color: %1 !important; color: %2 !important; border-color: %1 !important; }\n"
+        ).arg(accent_color, accent_fg);
 
         // Apply active font dynamically across QApplication, all live widgets, menus, views & QSS
         const QString font_family = StormDesign::ResolveActiveUiFontFamily();

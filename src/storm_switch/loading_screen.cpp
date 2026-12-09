@@ -89,8 +89,8 @@ static QString GetLocalizedTipText(int idx) {
     case 0:
         return StormLang(
             QStringLiteral("Быстрое сохранение и загрузка: нажмите <b>F5</b> для мгновенного сохранения и <b>F7</b> для быстрой загрузки в любой момент игры."),
-            QStringLiteral("Quick Save & Load: press <b>F5</b> for instant save and <b>F7</b> for quick load at any moment during gameplay."),
-            QStringLiteral("Schnellspeichern & Laden: Drücken Sie <b>F5</b> zum sofortigen Speichern und <b>F7</b> zum Schnellladen im Spiel."),
+            QStringLiteral("Quick Save and Load: press <b>F5</b> for instant save and <b>F7</b> for quick load at any moment during gameplay."),
+            QStringLiteral("Schnellspeichern und Laden: Drücken Sie <b>F5</b> zum sofortigen Speichern und <b>F7</b> zum Schnellladen im Spiel."),
             QStringLiteral("Sauvegarde et chargement rapides : appuyez sur <b>F5</b> pour sauvegarder et <b>F7</b> pour charger instantanément."),
             QStringLiteral("快速保存与读取：在游戏过程中随时按 <b>F5</b> 立即保存，按 <b>F7</b> 快速读取进度。"),
             QStringLiteral("クイックセーブ＆ロード：ゲーム中に <b>F5</b> で即座に保存、<b>F7</b> で素早くロードできます。"),
@@ -141,8 +141,8 @@ static QString GetLocalizedTipText(int idx) {
     case 4:
         return StormLang(
             QStringLiteral("Полноэкранный режим и курсор: нажмите <b>F11</b> или <b>Alt+Enter</b> для переключения полного экрана, а <b>F9</b> - для захвата мыши в камере."),
-            QStringLiteral("Fullscreen & Mouse Panning: press <b>F11</b> or <b>Alt+Enter</b> to toggle fullscreen, and <b>F9</b> to toggle mouse camera panning."),
-            QStringLiteral("Vollbild & Maus-Kamera: Drücken Sie <b>F11</b> oder <b>Alt+Enter</b> für Vollbild und <b>F9</b> für Maus-Kamerasteuerung."),
+            QStringLiteral("Fullscreen and Mouse Panning: press <b>F11</b> or <b>Alt+Enter</b> to toggle fullscreen, and <b>F9</b> to toggle mouse camera panning."),
+            QStringLiteral("Vollbild und Maus-Kamera: Drücken Sie <b>F11</b> oder <b>Alt+Enter</b> für Vollbild und <b>F9</b> für Maus-Kamerasteuerung."),
             QStringLiteral("Plein écran et souris : appuyez sur <b>F11</b> ou <b>Alt+Enter</b> pour le plein écran, et <b>F9</b> pour la caméra souris."),
             QStringLiteral("全屏与鼠标视角：按 <b>F11</b> 或 <b>Alt+Enter</b> 切换全屏模式，按 <b>F9</b> 切换鼠标视角控制。"),
             QStringLiteral("フルスクリーンとマウス視点：<b>F11</b> または <b>Alt+Enter</b> で全画面切替、<b>F9</b> でマウスカメラ操作を切り替えます。"),
@@ -171,9 +171,9 @@ static void UpdateStepStyles(LoadingDashboardWidgets& dash, int active_step) {
     dash.active_step = active_step;
     const std::array<QString, 4> names = {
         StormLang(QStringLiteral("1. Файловая система"), QStringLiteral("1. Virtual FS"), QStringLiteral("1. Dateisystem"), QStringLiteral("1. Système VFS"), QStringLiteral("1. 虚拟文件系统"), QStringLiteral("1. ファイルシステム"), QStringLiteral("1. نظام الملفات"), QStringLiteral("1. Sistema VFS"), QStringLiteral("1. File System"), QStringLiteral("1. Sistema VFS"), QStringLiteral("1. 파일 시스템")),
-        StormLang(QStringLiteral("2. Загрузчик и метаданные"), QStringLiteral("2. Loader & NACP"), QStringLiteral("2. Loader & Metadaten"), QStringLiteral("2. Chargeur & NACP"), QStringLiteral("2. 加载器与元数据"), QStringLiteral("2. ローダー＆メタデータ"), QStringLiteral("2. المحمل والبيانات"), QStringLiteral("2. Cargador y NACP"), QStringLiteral("2. Loader e NACP"), QStringLiteral("2. Carregador e NACP"), QStringLiteral("2. 로더 및 메타데이터")),
+        StormLang(QStringLiteral("2. Загрузчик и метаданные"), QStringLiteral("2. Loader and NACP"), QStringLiteral("2. Loader & Metadaten"), QStringLiteral("2. Chargeur & NACP"), QStringLiteral("2. 加载器与元数据"), QStringLiteral("2. ローダー＆メタデータ"), QStringLiteral("2. المحمل والبيانات"), QStringLiteral("2. Cargador y NACP"), QStringLiteral("2. Loader e NACP"), QStringLiteral("2. Carregador e NACP"), QStringLiteral("2. 로더 및 메타데이터")),
         StormLang(QStringLiteral("3. Конвейеры шейдеров"), QStringLiteral("3. Shader Pipelines"), QStringLiteral("3. Shader-Pipelines"), QStringLiteral("3. Pipelines Shaders"), QStringLiteral("3. 着色器管线编译"), QStringLiteral("3. シェーダーパイプライン"), QStringLiteral("3. أنابيب المظللات"), QStringLiteral("3. Pipelines de Shaders"), QStringLiteral("3. Pipeline Shader"), QStringLiteral("3. Pipelines de Shaders"), QStringLiteral("3. 셰이더 파이프라인")),
-        StormLang(QStringLiteral("4. Запуск ядра и GPU"), QStringLiteral("4. Kernel & GPU Launch"), QStringLiteral("4. Kernel- & GPU-Start"), QStringLiteral("4. Lancement Noyau & GPU"), QStringLiteral("4. 内核与 GPU 启动"), QStringLiteral("4. カーネル＆GPU起動"), QStringLiteral("4. تشغيل النواة و GPU"), QStringLiteral("4. Inicio de Kernel y GPU"), QStringLiteral("4. Avvio Kernel e GPU"), QStringLiteral("4. Início do Kernel e GPU"), QStringLiteral("4. 커널 및 GPU 시작")),
+        StormLang(QStringLiteral("4. Запуск ядра и GPU"), QStringLiteral("4. Kernel and GPU Launch"), QStringLiteral("4. Kernel- & GPU-Start"), QStringLiteral("4. Lancement Noyau & GPU"), QStringLiteral("4. 内核与 GPU 启动"), QStringLiteral("4. カーネル＆GPU起動"), QStringLiteral("4. تشغيل النواة و GPU"), QStringLiteral("4. Inicio de Kernel y GPU"), QStringLiteral("4. Avvio Kernel e GPU"), QStringLiteral("4. Início do Kernel e GPU"), QStringLiteral("4. 커널 및 GPU 시작")),
     };
 
     for (int i = 0; i < 4; ++i) {
@@ -280,7 +280,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
         gpu_acc_str = StormLang(QStringLiteral("Высокая"), QStringLiteral("High"), QStringLiteral("Hoch"), QStringLiteral("Élevée"), QStringLiteral("高"), QStringLiteral("高"), QStringLiteral("عالية"), QStringLiteral("Alta"), QStringLiteral("Alta"), QStringLiteral("Alta"), QStringLiteral("높음"));
         break;
     }
-    if (dash.card_titles[0]) dash.card_titles[0]->setText(StormLang(QStringLiteral("ГРАФИКА И GPU"), QStringLiteral("GRAPHICS & GPU"), QStringLiteral("GRAFIK & GPU"), QStringLiteral("GRAPHISMES & GPU"), QStringLiteral("图形接口与精度"), QStringLiteral("グラフィックス＆GPU"), QStringLiteral("الرسومات و GPU"), QStringLiteral("GRÁFICOS Y GPU"), QStringLiteral("GRAFICA E GPU"), QStringLiteral("GRÁFICOS E GPU"), QStringLiteral("그래픽 및 GPU")));
+    if (dash.card_titles[0]) dash.card_titles[0]->setText(StormLang(QStringLiteral("ГРАФИКА И GPU"), QStringLiteral("GRAPHICS AND GPU"), QStringLiteral("GRAFIK & GPU"), QStringLiteral("GRAPHISMES & GPU"), QStringLiteral("图形接口与精度"), QStringLiteral("グラフィックス＆GPU"), QStringLiteral("الرسومات و GPU"), QStringLiteral("GRÁFICOS Y GPU"), QStringLiteral("GRAFICA E GPU"), QStringLiteral("GRÁFICOS E GPU"), QStringLiteral("그래픽 및 GPU")));
     if (dash.card_values[0]) dash.card_values[0]->setText(QStringLiteral("%1 · %2").arg(api_str, gpu_acc_str));
 
     // 2. Resolution & Console Mode
@@ -305,7 +305,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
     const QString dock_str = is_docked
         ? StormLang(QStringLiteral("Док-станция"), QStringLiteral("Docked"), QStringLiteral("Dock-Modus"), QStringLiteral("Docké"), QStringLiteral("主机底座"), QStringLiteral("ドック"), QStringLiteral("القاعدة"), QStringLiteral("Dock"), QStringLiteral("Dock"), QStringLiteral("Dock"), QStringLiteral("독 모드"))
         : StormLang(QStringLiteral("Портативный"), QStringLiteral("Handheld"), QStringLiteral("Handheld"), QStringLiteral("Portable"), QStringLiteral("掌机模式"), QStringLiteral("携帯"), QStringLiteral("محمول"), QStringLiteral("Portátil"), QStringLiteral("Portatile"), QStringLiteral("Portátil"), QStringLiteral("휴대 모드"));
-    if (dash.card_titles[1]) dash.card_titles[1]->setText(StormLang(QStringLiteral("МАСШТАБ И РЕЖИМ"), QStringLiteral("SCALE & MODE"), QStringLiteral("SKALIERUNG & MODUS"), QStringLiteral("ÉCHELLE & MODE"), QStringLiteral("分辨率与模式"), QStringLiteral("解像度＆モード"), QStringLiteral("الدقة والوضع"), QStringLiteral("ESCALA Y MODO"), QStringLiteral("SCALA E MODALITÀ"), QStringLiteral("ESCALA E MODO"), QStringLiteral("해상도 및 모드")));
+    if (dash.card_titles[1]) dash.card_titles[1]->setText(StormLang(QStringLiteral("МАСШТАБ И РЕЖИМ"), QStringLiteral("SCALE AND MODE"), QStringLiteral("SKALIERUNG & MODUS"), QStringLiteral("ÉCHELLE & MODE"), QStringLiteral("分辨率与模式"), QStringLiteral("解像度＆モード"), QStringLiteral("الدقة والوضع"), QStringLiteral("ESCALA Y MODO"), QStringLiteral("SCALA E MODALITÀ"), QStringLiteral("ESCALA E MODO"), QStringLiteral("해상도 및 모드")));
     if (dash.card_values[1]) dash.card_values[1]->setText(QStringLiteral("%1 · %2").arg(res_str, dock_str));
 
     // 3. Scaling Filter & Anti-Aliasing
@@ -352,7 +352,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
     else if (mem_mode == Settings::MemoryLayout::Memory_8Gb) ram_str = QStringLiteral("8 GB");
     else if (mem_mode == Settings::MemoryLayout::Memory_10Gb) ram_str = QStringLiteral("10 GB");
     else if (mem_mode == Settings::MemoryLayout::Memory_12Gb) ram_str = QStringLiteral("12 GB");
-    if (dash.card_titles[4]) dash.card_titles[4]->setText(StormLang(QStringLiteral("ПРОЦЕССОР И ОЗУ"), QStringLiteral("CPU & MEMORY"), QStringLiteral("CPU & SPEICHER"), QStringLiteral("CPU & MÉMOIRE"), QStringLiteral("处理器与内存"), QStringLiteral("CPU＆メモリ"), QStringLiteral("المعالج والذاكرة"), QStringLiteral("CPU Y MEMORIA"), QStringLiteral("CPU E MEMORIA"), QStringLiteral("CPU E MEMÓRIA"), QStringLiteral("CPU 및 메모리")));
+    if (dash.card_titles[4]) dash.card_titles[4]->setText(StormLang(QStringLiteral("ПРОЦЕССОР И ОЗУ"), QStringLiteral("CPU AND MEMORY"), QStringLiteral("CPU & SPEICHER"), QStringLiteral("CPU & MÉMOIRE"), QStringLiteral("处理器与内存"), QStringLiteral("CPU＆メモリ"), QStringLiteral("المعالج والذاكرة"), QStringLiteral("CPU Y MEMORIA"), QStringLiteral("CPU E MEMORIA"), QStringLiteral("CPU E MEMÓRIA"), QStringLiteral("CPU 및 메모리")));
     if (dash.card_values[4]) dash.card_values[4]->setText(QStringLiteral("Dynarmic JIT · %1").arg(ram_str));
 
     // 6. VSync & Frame Pacing
@@ -377,7 +377,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
     QString astc_str = QStringLiteral("ASTC GPU");
     if (Settings::values.accelerate_astc.GetValue() == Settings::AstcDecodeMode::Cpu) astc_str = QStringLiteral("ASTC CPU");
     else if (Settings::values.accelerate_astc.GetValue() == Settings::AstcDecodeMode::CpuAsynchronous) astc_str = QStringLiteral("ASTC Async");
-    if (dash.card_titles[6]) dash.card_titles[6]->setText(StormLang(QStringLiteral("КЭШ И ТЕКСТУРЫ"), QStringLiteral("CACHE & TEXTURES"), QStringLiteral("CACHE & TEXTUREN"), QStringLiteral("CACHE & TEXTURES"), QStringLiteral("缓存与纹理加速"), QStringLiteral("キャッシュ＆テクスチャ"), QStringLiteral("التخزين والقوام"), QStringLiteral("CACHÉ Y TEXTURAS"), QStringLiteral("CACHE E TEXTURE"), QStringLiteral("CACHE E TEXTURAS"), QStringLiteral("캐시 및 텍스처")));
+    if (dash.card_titles[6]) dash.card_titles[6]->setText(StormLang(QStringLiteral("КЭШ И ТЕКСТУРЫ"), QStringLiteral("CACHE AND TEXTURES"), QStringLiteral("CACHE & TEXTUREN"), QStringLiteral("CACHE AND TEXTURES"), QStringLiteral("缓存与纹理加速"), QStringLiteral("キャッシュ＆テクスチャ"), QStringLiteral("التخزين والقوام"), QStringLiteral("CACHÉ Y TEXTURAS"), QStringLiteral("CACHE E TEXTURE"), QStringLiteral("CACHE E TEXTURAS"), QStringLiteral("캐시 및 텍스처")));
     if (dash.card_values[6]) dash.card_values[6]->setText(QStringLiteral("%1 · %2").arg(cache_str, astc_str));
 
     // 8. Launch Profile & Audio
@@ -847,8 +847,8 @@ void LoadingScreen::ShowShutdownState() {
     opacity_effect->setOpacity(1.0);
     ui->stage->setText(StormLang(
         QStringLiteral("ЗАВЕРШЕНИЕ ЭМУЛЯЦИИ И СОХРАНЕНИЕ ДАННЫХ..."),
-        QStringLiteral("SHUTTING DOWN EMULATION & SAVING DATA..."),
-        QStringLiteral("EMULATION WIRD BEENDET & DATEN WERDEN GESPEICHERT..."),
+        QStringLiteral("SHUTTING DOWN EMULATION AND SAVING DATA..."),
+        QStringLiteral("EMULATION WIRD BEENDET UND DATEN WERDEN GESPEICHERT..."),
         QStringLiteral("ARRÊT DE L'ÉMULATION ET SAUVEGARDE DES DONNÉES..."),
         QStringLiteral("正在停止模拟并安全保存数据..."),
         QStringLiteral("エミュレーションを終了しデータを保存しています..."),
@@ -875,8 +875,8 @@ void LoadingScreen::OnLoadProgress(VideoCore::LoadCallbackStage stage, std::size
     stage_translations = {
         {VideoCore::LoadCallbackStage::Prepare, StormLang(
             QStringLiteral("ПОДГОТОВКА СИСТЕМЫ И ФАЙЛОВ ИГРЫ..."),
-            QStringLiteral("PREPARING SYSTEM & GAME FILESYSTEM..."),
-            QStringLiteral("SYSTEM & SPIELDATEIEN WERDEN VORBEREITET..."),
+            QStringLiteral("PREPARING SYSTEM AND GAME FILESYSTEM..."),
+            QStringLiteral("SYSTEM- UND SPIELDATEIEN WERDEN VORBEREITET..."),
             QStringLiteral("PRÉPARATION DU SYSTÈME ET DES FICHIERS..."),
             QStringLiteral("正在准备系统与游戏虚拟文件系统..."),
             QStringLiteral("システムとゲームファイルを準備中..."),
@@ -899,8 +899,8 @@ void LoadingScreen::OnLoadProgress(VideoCore::LoadCallbackStage stage, std::size
             QStringLiteral("셰이더 파이프라인 컴파일 중: %1 / %2 (%3%)"))},
         {VideoCore::LoadCallbackStage::Complete, StormLang(
             QStringLiteral("ЗАПУСК ИГРОВОГО ПРОЦЕССА И ГРАФИЧЕСКОГО ЯДРА..."),
-            QStringLiteral("LAUNCHING GAME PROCESS & GRAPHICS ENGINE..."),
-            QStringLiteral("SPIELPROZESS & GRAFIK-ENGINE WERDEN GESTARTET..."),
+            QStringLiteral("LAUNCHING GAME PROCESS AND GRAPHICS ENGINE..."),
+            QStringLiteral("SPIELPROZESS UND GRAFIK-ENGINE WERDEN GESTARTET..."),
             QStringLiteral("LANCEMENT DU JEU ET DU MOTEUR GRAPHIQUE..."),
             QStringLiteral("正在启动游戏进程与图形渲染核心..."),
             QStringLiteral("ゲームプロセスとグラフィックスエンジンを起動中..."),

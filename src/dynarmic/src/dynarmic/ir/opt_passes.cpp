@@ -978,7 +978,7 @@ static void FoldSignExtendXToLong(IR::Inst& inst) {
 }
 
 static void FoldSub(IR::Inst& inst, bool is_32_bit) {
-    if (!inst.AreAllArgsImmediates() || inst.HasAssociatedPseudoOperation()) {
+    if (inst.HasAssociatedPseudoOperation()) {
         return;
     }
 
@@ -986,8 +986,24 @@ static void FoldSub(IR::Inst& inst, bool is_32_bit) {
     const auto rhs = inst.GetArg(1);
     const auto carry = inst.GetArg(2);
 
-    const u64 result = lhs.GetImmediateAsU64() + (~rhs.GetImmediateAsU64()) + carry.GetU1();
-    ReplaceUsesWith(inst, is_32_bit, result);
+    if (inst.AreAllArgsImmediates()) {
+        const u64 result = lhs.GetImmediateAsU64() + (~rhs.GetImmediateAsU64()) + carry.GetU1();
+        ReplaceUsesWith(inst, is_32_bit, result);
+        return;
+    }
+
+    if (carry.IsImmediate() && carry.GetU1()) {
+        if (rhs.IsZero()) {
+            inst.ReplaceUsesWith(lhs);
+            return;
+        }
+        if (lhs.IsImmediate() == rhs.IsImmediate() &&
+            (lhs.IsImmediate() ? lhs.GetImmediateAsU64() == rhs.GetImmediateAsU64()
+                               : lhs.GetInstRecursive() == rhs.GetInstRecursive())) {
+            ReplaceUsesWith(inst, is_32_bit, u64(0));
+            return;
+        }
+    }
 }
 
 static void FoldZeroExtendXToWord(IR::Inst& inst) {
@@ -1520,15 +1536,16 @@ void Optimize(IR::Block& block, const A32::UserConfig& conf, const Optimization:
         Optimization::A32GetSetElimination(block, {.convert_nzc_to_nz = true});
         Optimization::DeadCodeElimination(block);
     }
+    const bool run_tier2 = conf.HasOptimization(OptimizationFlag::MiscIROpt) ||
+                           conf.HasOptimization(OptimizationFlag::CodeSpeed);
+    if (run_tier2) {
+        Optimization::StormTier2IROptimize(block);
+    }
     if (conf.HasOptimization(OptimizationFlag::ConstProp)) {
         Optimization::ConstantMemoryReads(block, conf.callbacks);
         Optimization::ConstantPropagation(block);
-        Optimization::DeadCodeElimination(block);
     }
-    if (conf.HasOptimization(OptimizationFlag::MiscIROpt) || conf.HasOptimization(OptimizationFlag::CodeSpeed)) {
-        Optimization::StormTier2IROptimize(block);
-        Optimization::DeadCodeElimination(block);
-        Optimization::ConstantPropagation(block);
+    if (run_tier2 || conf.HasOptimization(OptimizationFlag::ConstProp)) {
         Optimization::DeadCodeElimination(block);
     }
     Optimization::IdentityRemovalPass(block);
@@ -1545,14 +1562,15 @@ void Optimize(IR::Block& block, const A64::UserConfig& conf, const Optimization:
         Optimization::A64GetSetElimination(block);
         Optimization::DeadCodeElimination(block);
     }
+    const bool run_tier2 = conf.HasOptimization(OptimizationFlag::MiscIROpt) ||
+                           conf.HasOptimization(OptimizationFlag::CodeSpeed);
+    if (run_tier2) {
+        Optimization::StormTier2IROptimize(block);
+    }
     if (conf.HasOptimization(OptimizationFlag::ConstProp)) {
         Optimization::ConstantPropagation(block);
-        Optimization::DeadCodeElimination(block);
     }
-    if (conf.HasOptimization(OptimizationFlag::MiscIROpt) || conf.HasOptimization(OptimizationFlag::CodeSpeed)) {
-        Optimization::StormTier2IROptimize(block);
-        Optimization::DeadCodeElimination(block);
-        Optimization::ConstantPropagation(block);
+    if (run_tier2 || conf.HasOptimization(OptimizationFlag::ConstProp)) {
         Optimization::DeadCodeElimination(block);
     }
     Optimization::IdentityRemovalPass(block);

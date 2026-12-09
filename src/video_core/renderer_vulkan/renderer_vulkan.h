@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <memory>
 #include <string>
 #include <variant>
@@ -27,9 +28,12 @@
 #include "video_core/vulkan_common/vulkan_memory_allocator.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
-namespace Core::Memory {
+namespace Core {
+class DynamicPerformanceScaler;
+namespace Memory {
 class Memory;
 }
+} // namespace Core
 
 namespace Tegra {
 class GPU;
@@ -107,6 +111,8 @@ private:
 
     Frame applet_frame;
     std::vector<Tegra::FramebufferConfig> last_framebuffers;
+    std::unique_ptr<Core::DynamicPerformanceScaler> performance_scaler;
+    std::chrono::steady_clock::time_point last_composite_time{};
 };
 
 } // namespace Vulkan

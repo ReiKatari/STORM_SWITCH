@@ -415,13 +415,37 @@ void GenericEnvironment::InitializeNativeCode(
     constexpr u32 maximum_instructions = Shader::Ampere::ProgramCaptureState::MaximumInstructions;
     std::vector<Instruction> native;
     Shader::Ampere::ProgramCaptureState capture;
+    constexpr GPUVAddr PageSize = 0x1000;
+    std::array<u8, PageSize> page_buffer{};
+    GPUVAddr cached_page_addr = ~GPUVAddr{0};
+    bool cached_page_valid = false;
     for (u32 index = 0; index < maximum_instructions; ++index) {
         const GPUVAddr address = program_base + native_header_size + index * sizeof(Instruction);
-        if (!gpu_memory->IsFullyMappedRange(address, sizeof(Instruction))) {
-            throw Shader::RuntimeError("Unmapped native shader instruction at {:#x}", address);
-        }
+        const GPUVAddr page_addr = address & ~(PageSize - 1);
+        const size_t page_offset = static_cast<size_t>(address & (PageSize - 1));
         auto& instruction = native.emplace_back();
-        gpu_memory->ReadBlock(address, &instruction, sizeof(instruction));
+        if (page_offset + sizeof(Instruction) <= PageSize) {
+            if (page_addr != cached_page_addr) {
+                cached_page_addr = page_addr;
+                cached_page_valid = gpu_memory->IsFullyMappedRange(page_addr, PageSize);
+                if (cached_page_valid) {
+                    gpu_memory->ReadBlock(page_addr, page_buffer.data(), PageSize);
+                }
+            }
+            if (cached_page_valid) {
+                std::memcpy(&instruction, page_buffer.data() + page_offset, sizeof(Instruction));
+            } else {
+                if (!gpu_memory->IsFullyMappedRange(address, sizeof(Instruction))) {
+                    throw Shader::RuntimeError("Unmapped native shader instruction at {:#x}", address);
+                }
+                gpu_memory->ReadBlock(address, &instruction, sizeof(instruction));
+            }
+        } else {
+            if (!gpu_memory->IsFullyMappedRange(address, sizeof(Instruction))) {
+                throw Shader::RuntimeError("Unmapped native shader instruction at {:#x}", address);
+            }
+            gpu_memory->ReadBlock(address, &instruction, sizeof(instruction));
+        }
         const auto status = capture.Observe(instruction, index);
         if (status == Shader::Ampere::ProgramCaptureState::Result::InvalidTarget)
             throw Shader::RuntimeError("Native shader branch outside capture bounds at {:#x} +{:#x} [{:08x} {:08x} {:08x} {:08x}] (farthest branch {:#x}, call {:#x}{})",
@@ -1015,7 +1039,10 @@ static void SerializePipelineImpl(std::span<const char> key,
                                   const std::filesystem::path& filename, u32 cache_version,
                                   const std::array<char, 8>& magic_number,
                                   bool include_mesh_metadata) try {
-    std::ofstream file(filename, std::ios::binary | std::ios::ate | std::ios::app);
+    std::array<char, 65536> io_buf{};
+    std::ofstream file;
+    file.rdbuf()->pubsetbuf(io_buf.data(), static_cast<std::streamsize>(io_buf.size()));
+    file.open(filename, std::ios::binary | std::ios::ate | std::ios::app);
     file.exceptions(std::ifstream::failbit);
     if (!file.is_open()) {
         LOG_ERROR(Common_Filesystem, "Failed to open pipeline cache file {}",
@@ -1063,7 +1090,10 @@ static void LoadPipelinesImpl(
     const std::array<char, 8>& expected_magic, bool include_mesh_metadata,
     Common::UniqueFunction<void, std::ifstream&, FileEnvironment> load_compute,
     Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics) try {
-    std::ifstream file(filename, std::ios::binary | std::ios::ate);
+    std::array<char, 65536> io_buf{};
+    std::ifstream file;
+    file.rdbuf()->pubsetbuf(io_buf.data(), static_cast<std::streamsize>(io_buf.size()));
+    file.open(filename, std::ios::binary | std::ios::ate);
     if (!file.is_open()) {
         return;
     }

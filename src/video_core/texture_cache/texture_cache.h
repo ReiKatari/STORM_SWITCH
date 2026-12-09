@@ -3448,7 +3448,8 @@ void TextureCache<P>::UnregisterImage(ImageId image_id) {
                            page << YUZU_PAGEBITS);
                 return;
             }
-            image_ids.erase(vector_it);
+            *vector_it = image_ids.back();
+            image_ids.pop_back();
         };
     ForEachGPUPage(image.gpu_addr, image.guest_size_bytes, [this, &clear_page_table](u64 page) {
         clear_page_table(page, (*channel_state->gpu_page_table));
@@ -3468,7 +3469,8 @@ void TextureCache<P>::UnregisterImage(ImageId image_id) {
                            page << YUZU_PAGEBITS);
                 return;
             }
-            image_map_ids.erase(vector_it);
+            *vector_it = image_map_ids.back();
+            image_map_ids.pop_back();
         });
         slot_map_views.erase(map_id);
         return;
@@ -3490,17 +3492,18 @@ void TextureCache<P>::UnregisterImage(ImageId image_id) {
                 return;
             }
             std::vector<ImageMapId>& image_map_ids = page_it->second;
-            auto vector_it = image_map_ids.begin();
-            while (vector_it != image_map_ids.end()) {
-                ImageMapView& map = slot_map_views[*vector_it];
+            size_t idx = 0;
+            while (idx < image_map_ids.size()) {
+                ImageMapView& map = slot_map_views[image_map_ids[idx]];
                 if (map.image_id != image_id) {
-                    vector_it++;
+                    ++idx;
                     continue;
                 }
                 if (!map.picked) {
                     map.picked = true;
                 }
-                vector_it = image_map_ids.erase(vector_it);
+                image_map_ids[idx] = image_map_ids.back();
+                image_map_ids.pop_back();
             }
         });
         slot_map_views.erase(map_view_id);

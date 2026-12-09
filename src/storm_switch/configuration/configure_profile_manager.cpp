@@ -147,6 +147,8 @@ void ConfigureProfileManager::RetranslateUI() {
 
 void ConfigureProfileManager::SetConfiguration() {
     enabled = !system.IsPoweredOn();
+    ui->pm_add->setEnabled(enabled);
+    tree_view->setEnabled(enabled);
     item_model->removeRows(0, item_model->rowCount());
     list_items.clear();
 
@@ -294,9 +296,14 @@ void ConfigureProfileManager::AddUser() {
 
 void ConfigureProfileManager::EditUser() {
     const auto user_data = tree_view->currentIndex();
+    if (!user_data.isValid()) {
+        return;
+    }
     const auto user_idx = user_data.row();
     const auto uuid = profile_manager.GetUser(user_idx);
-    ASSERT(uuid);
+    if (!uuid) {
+        return;
+    }
 
     Service::Account::ProfileBase profile{};
     if (!profile_manager.GetProfileBase(*uuid, profile))
@@ -343,9 +350,15 @@ void ConfigureProfileManager::EditUser() {
 }
 
 void ConfigureProfileManager::ConfirmDeleteUser() {
-    const auto index = tree_view->currentIndex().row();
+    const auto current = tree_view->currentIndex();
+    if (!current.isValid()) {
+        return;
+    }
+    const auto index = current.row();
     const auto uuid = profile_manager.GetUser(index);
-    ASSERT(uuid);
+    if (!uuid) {
+        return;
+    }
     const auto username = GetAccountUsername(profile_manager, *uuid);
 
     confirm_dialog->SetInfo(username, *uuid, index);
@@ -353,7 +366,10 @@ void ConfigureProfileManager::ConfirmDeleteUser() {
 }
 
 void ConfigureProfileManager::DeleteUser(const int index) {
-    if (Settings::values.current_user.GetValue() == tree_view->currentIndex().row()) {
+    if (index < 0 || index >= item_model->rowCount()) {
+        return;
+    }
+    if (Settings::values.current_user.GetValue() == index) {
         Settings::values.current_user = 0;
     }
 
@@ -366,7 +382,7 @@ void ConfigureProfileManager::DeleteUser(const int index) {
 
     UpdateCurrentUser();
 
-    item_model->removeRows(tree_view->currentIndex().row(), 1);
+    item_model->removeRows(index, 1);
     tree_view->clearSelection();
 }
 
@@ -374,7 +390,7 @@ ConfigureProfileManagerDeleteDialog::ConfigureProfileManagerDeleteDialog(QWidget
     : QDialog{parent} {
     auto dialog_vbox_layout = new QVBoxLayout(this);
     dialog_button_box =
-        new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No, Qt::Horizontal, parent);
+        new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No, Qt::Horizontal, this);
     auto label_message =
         new QLabel(StormLang(QStringLiteral("Удалить этого пользователя? Все сохранения пользователя будут удалены."), QStringLiteral("Delete this user? All of the user's save data will be deleted.")), this);
     label_info = new QLabel(this);

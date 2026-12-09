@@ -439,6 +439,14 @@ FN_MAX_LIMIT_LIST
         return features.features.textureCompressionETC2;
     }
 
+    bool IsSamplerAnisotropySupported() const noexcept {
+        return features.features.samplerAnisotropy != VK_FALSE;
+    }
+
+    f32 GetMaxSamplerAnisotropy() const noexcept {
+        return (std::max)(1.0f, properties.properties.limits.maxSamplerAnisotropy);
+    }
+
     /// Returns true if descriptor aliasing is natively supported.
     bool IsDescriptorAliasingSupported() const {
         return !has_broken_descriptor_aliasing;

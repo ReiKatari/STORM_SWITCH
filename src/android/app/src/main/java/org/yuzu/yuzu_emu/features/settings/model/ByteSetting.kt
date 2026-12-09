@@ -25,7 +25,7 @@ enum class ByteSetting(override val key: String) : AbstractByteSetting {
 
     override val defaultValue: Byte by lazy { NativeConfig.getDefaultToString(key).toByte() }
 
-    override fun getValueAsString(needsGlobal: Boolean): String = getByte(needsGlobal).toString()
+    override fun getValueAsString(needsGlobal: Boolean): String = getByte(needsGlobal).toUByte().toInt().toString()
 
     override fun reset() = NativeConfig.setByte(key, defaultValue)
 }

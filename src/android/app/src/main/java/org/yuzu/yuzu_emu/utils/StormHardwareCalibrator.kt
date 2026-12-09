@@ -559,8 +559,8 @@ object StormHardwareCalibrator {
         // VRAM Usage Mode: Normal (1) for Flagships/High-midrange on Adreno with >=8GB RAM, Conservative (0) otherwise
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.HIGH_MIDRANGE && profile.totalRamGb >= 8.0 && !profile.isAdreno6xx) 1 else 0)
 
-        // GPU Fence Behavior: Balanced (1)
-        IntSetting.GPU_FENCE_BEHAVIOR.setInt(1)
+        // GPU Fence Behavior: Balanced (2)
+        IntSetting.GPU_FENCE_BEHAVIOR.setInt(2)
         IntSetting.MAX_ANISOTROPY.setInt(0) // Automatic
 
         // Dynamic State: EDS1 (1) only on Adreno 7xx/8xx with Turnip, Disabled (0) on Adreno 6xx / Qualcomm system / Mali / Xclipse
@@ -636,7 +636,7 @@ object StormHardwareCalibrator {
         IntSetting.DMA_ACCURACY.setInt(1)
         IntSetting.RENDERER_VSYNC.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) 1 else 2)
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0) // Conservative
-        IntSetting.GPU_FENCE_BEHAVIOR.setInt(2) // Fast
+        IntSetting.GPU_FENCE_BEHAVIOR.setInt(1) // Immediate (Fast)
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
         IntSetting.RENDERER_SCALING_FILTER.setInt(6)
         IntSetting.FSR_SHARPENING_SLIDER.setInt(80)
@@ -693,7 +693,7 @@ object StormHardwareCalibrator {
         IntSetting.DMA_ACCURACY.setInt(1)
         IntSetting.RENDERER_VSYNC.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) 1 else 2)
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(if (profile.totalRamGb < 8.0 || !profile.isAdreno || profile.isAdreno6xx) 0 else 1)
-        IntSetting.GPU_FENCE_BEHAVIOR.setInt(1) // Balanced
+        IntSetting.GPU_FENCE_BEHAVIOR.setInt(2) // Balanced
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
         IntSetting.RENDERER_SCALING_FILTER.setInt(6)
         IntSetting.FSR_SHARPENING_SLIDER.setInt(80)

@@ -1484,6 +1484,7 @@ public:
     }
 
     ~INx2Vi2Session() override {
+        m_alive->store(false, std::memory_order_release);
         if (m_release_timer) {
             system.CoreTiming().UnscheduleEvent(m_release_timer, Core::Timing::UnscheduleEventType::NoWait);
             auto& syncpoints = system.Host1x().GetSyncpointManager();
@@ -1638,8 +1639,12 @@ private:
             m_release_value = system.Host1x().GetSyncpointManager().GetGuestSyncpointValue(m_release_syncpoint);
             m_release_timer = Core::Timing::CreateEvent(
                 "nx2:vi2 buffer release",
-                [&syncpoints = system.Host1x().GetSyncpointManager(), id = m_release_syncpoint](
+                [&syncpoints = system.Host1x().GetSyncpointManager(), id = m_release_syncpoint,
+                 alive = m_alive](
                     s64, std::chrono::nanoseconds) -> std::optional<std::chrono::nanoseconds> {
+                    if (!alive->load(std::memory_order_acquire)) {
+                        return std::nullopt;
+                    }
                     syncpoints.IncrementGuest(id);
                     return std::nullopt;
                 });
@@ -2152,6 +2157,7 @@ private:
     std::array<std::optional<u64>, 15> m_recorded_ticks{}; ///< 53's recorders, by present word 18
     u64 m_shown_layout{}; // image and crop size last logged
     std::shared_ptr<std::atomic<bool>> m_capture_pending = std::make_shared<std::atomic<bool>>(false);
+    std::shared_ptr<std::atomic<bool>> m_alive = std::make_shared<std::atomic<bool>>(true);
 };
 
 // True the first time a Switch 2 video command is seen, so each one is logged once in full and new
@@ -2722,6 +2728,15 @@ private:
             auto& dev_mem = system.Host1x().MemoryManager();
             const auto invalidate_gpu_range = [&](u64 cpu_addr, u64 range_size) {
                 Common::ScratchBuffer<u32> daddrs;
+                DAddr run_start = 0;
+                u64 run_size = 0;
+                const auto flush_run = [&]() {
+                    if (run_size != 0) {
+                        gpu_ref.InvalidateRegionImmediate(run_start, run_size);
+                        run_start = 0;
+                        run_size = 0;
+                    }
+                };
                 u64 cur = cpu_addr;
                 u64 rem = range_size;
                 while (rem > 0) {
@@ -2731,13 +2746,24 @@ private:
                         ptr != nullptr) {
                         dev_mem.ApplyOpOnPointer(ptr, daddrs, [&](DAddr daddr) {
                             if (daddr != 0) {
-                                gpu_ref.InvalidateRegionImmediate(daddr, chunk);
+                                if (run_size != 0 && run_start + run_size == daddr) {
+                                    run_size += chunk;
+                                } else {
+                                    flush_run();
+                                    run_start = daddr;
+                                    run_size = chunk;
+                                }
+                            } else {
+                                flush_run();
                             }
                         });
+                    } else {
+                        flush_run();
                     }
                     cur += chunk;
                     rem -= chunk;
                 }
+                flush_run();
             };
             const u64 write_size = block_linear ? payload->size() : luma_size;
             memory.WriteBlockUnsafe(address, payload->data(), write_size);
@@ -3055,6 +3081,9 @@ private:
             m_syncpt_rw = GetInteger(rw->GetSourceAddress());
             m_syncpt_ro = GetInteger(ro->GetSourceAddress());
             m_syncpt_count = max_syncpoints;
+            const u32 init_words = (m_syncpt_count + 63) / 64;
+            m_ro_bits_shadow.assign(init_words, 0ULL);
+            m_ro_summary_shadow = 0ULL;
             auto& memory = *m_syncpt_memory;
             memory.Write32(m_syncpt_ro + 0x00, 1); // version
             memory.Write32(m_syncpt_ro + 0x04, 0); // base id (guess)
@@ -3131,10 +3160,14 @@ private:
             m_syncpt_events[0]->GetReadableEvent().Reset(system.Kernel()).IsSuccess();
         bool acked = false;
         const u32 words = (m_syncpt_count + 63) / 64;
+        if (m_ro_bits_shadow.size() < words) {
+            m_ro_bits_shadow.resize(words, 0ULL);
+        }
         for (u32 w = 0; w < words; ++w) {
             const u64 rw_bits = m_syncpt_memory->Read64(m_syncpt_rw + SyncptRwBitsOffset + w * 8);
             const u64 ro_address = m_syncpt_ro + SyncptRoBitsOffset + w * 8;
-            if (m_syncpt_memory->Read64(ro_address) != rw_bits) {
+            if (m_ro_bits_shadow[w] != rw_bits) {
+                m_ro_bits_shadow[w] = rw_bits;
                 m_syncpt_memory->Write64(ro_address, rw_bits);
                 acked = true;
             }
@@ -3143,7 +3176,8 @@ private:
             }
         }
         const u64 rw_summary = m_syncpt_memory->Read64(m_syncpt_rw + SyncptRwSummaryOffset);
-        if (m_syncpt_memory->Read64(m_syncpt_ro + SyncptRoSummaryOffset) != rw_summary) {
+        if (m_ro_summary_shadow != rw_summary) {
+            m_ro_summary_shadow = rw_summary;
             m_syncpt_memory->Write64(m_syncpt_ro + SyncptRoSummaryOffset, rw_summary);
             acked = true;
         }
@@ -3490,7 +3524,14 @@ private:
         // 13 = SetGraphicsFirmwareMemoryMarginEnabled), so serve it with Eden's nvdrv on the shared
         // module. The nx2: name keeps unknown commands auto-stubbed and logged.
         LOG_WARNING(Service, "(STUBBED) nx2:gsv TIPC 1402, returning an nvdrv-backed nx2:nvsrv session");
-        auto module = system.ServiceManager().GetService<Nvidia::NVDRV>("nvdrv", true)->GetModule();
+        auto nvdrv = system.ServiceManager().GetService<Nvidia::NVDRV>("nvdrv", true);
+        if (!nvdrv) {
+            LOG_ERROR(Service, "nx2:gsv TIPC 1402: nvdrv service unavailable");
+            IPC::ResponseBuilder rb{ctx, 2};
+            rb.Push(ResultUnknown);
+            return;
+        }
+        auto module = nvdrv->GetModule();
         auto nvsrv = std::make_shared<Nvidia::NVDRV>(system, module, "nx2:nvsrv");
         nvsrv->InitializeForProcess(ctx.GetThread().GetOwnerProcess());
         ReturnRawSession(system, ctx, std::move(nvsrv));
@@ -3507,6 +3548,8 @@ private:
     u32 m_syncpt_count{};
     u32 m_syncpt_keepalive{};
     u32 m_syncpt_log_count{};
+    std::vector<u64> m_ro_bits_shadow;
+    u64 m_ro_summary_shadow{};
     bool m_client_handle_registered{false};
     struct SyncptPollState {
         std::mutex mutex;

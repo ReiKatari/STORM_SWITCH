@@ -4,6 +4,7 @@
 #pragma once
 
 #include <string>
+#include <QColor>
 #include <QString>
 #include "qt_common/config/uisettings.h"
 #include "storm_switch/common/storm_design_engine.h"
@@ -223,9 +224,11 @@ inline Palette GetThemePalette(const std::string& explicit_theme = {}) {
     }
 
     const std::string custom_accent = UISettings::values.accent_color.GetValue();
-    if (!custom_accent.empty()) {
+    if (!custom_accent.empty() && custom_accent != UISettings::values.accent_color.GetDefault()) {
         pal.accent = QString::fromStdString(custom_accent);
-        pal.accentHover = pal.accent;
+        const QColor acc_col(pal.accent);
+        pal.accentHover =
+            acc_col.isValid() ? acc_col.lighter(pal.is_light ? 115 : 122).name() : pal.accent;
     }
 
     return pal;
@@ -235,7 +238,18 @@ inline QString GetDialogStyle(const Palette& pal = GetThemePalette()) {
     return ::StormDesign::BuildDialogStylesheet(pal);
 }
 
+inline QString ContrastTextForHex(const QString& bg_hex) {
+    const QColor c(bg_hex);
+    if (!c.isValid()) {
+        return QStringLiteral("#FFFFFF");
+    }
+    const double luma = 0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue();
+    return luma > 165.0 ? QStringLiteral("#0F172A") : QStringLiteral("#FFFFFF");
+}
+
 inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
+    const QString accent_fg = ContrastTextForHex(pal.accent);
+    const QString accent_hover_fg = ContrastTextForHex(pal.accentHover);
     return QStringLiteral(
         "QPushButton, QDialogButtonBox QPushButton, QToolButton, QCommandLinkButton, QWizard QPushButton, QMessageBox QPushButton, QPushButton[flat=\"true\"], QToolButton[flat=\"true\"] {"
         "    background-color: %1;"
@@ -261,7 +275,7 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         "QPushButton:checked, QDialogButtonBox QPushButton:checked, QToolButton:checked, QCommandLinkButton:checked, QWizard QPushButton:checked, QMessageBox QPushButton:checked, QPushButton[flat=\"true\"]:checked, QToolButton[flat=\"true\"]:checked {"
         "    background-color: %5;"
         "    border: none;"
-        "    color: #FFFFFF;"
+        "    color: %10;"
         "}"
         "QPushButton:focus, QDialogButtonBox QPushButton:focus, QToolButton:focus, QCommandLinkButton:focus, QWizard QPushButton:focus, QMessageBox QPushButton:focus {"
         "    border: none;"
@@ -276,7 +290,7 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         "}"
         "QPushButton:default, QDialogButtonBox QPushButton:default, QToolButton:default, QCommandLinkButton:default, QWizard QPushButton:default, QMessageBox QPushButton:default, QPushButton[primary=\"true\"], QToolButton[primary=\"true\"] {"
         "    background-color: %5;"
-        "    color: #FFFFFF;"
+        "    color: %10;"
         "    border: none;"
         "    border-radius: 7px;"
         "    padding: 6px 14px;"
@@ -286,13 +300,13 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         "QPushButton:default:hover, QDialogButtonBox QPushButton:default:hover, QToolButton:default:hover, QCommandLinkButton:default:hover, QWizard QPushButton:default:hover, QMessageBox QPushButton:default:hover, QPushButton[primary=\"true\"]:hover, QToolButton[primary=\"true\"]:hover {"
         "    background-color: %9;"
         "    border: none;"
-        "    color: #FFFFFF;"
+        "    color: %11;"
         "}"
         "QPushButton:default:pressed, QDialogButtonBox QPushButton:default:pressed, QToolButton:default:pressed, QCommandLinkButton:default:pressed, QWizard QPushButton:default:pressed, QMessageBox QPushButton:default:pressed, QPushButton[primary=\"true\"]:pressed, QToolButton[primary=\"true\"]:pressed {"
         "    background-color: %5;"
         "    border: none;"
         "    padding: 6px 14px;"
-        "    color: #FFFFFF;"
+        "    color: %10;"
         "}"
     ).arg(
         pal.buttonBg,
@@ -303,7 +317,9 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         pal.surface,
         pal.inputBg,
         pal.textSecondary,
-        pal.accentHover
+        pal.accentHover,
+        accent_fg,
+        accent_hover_fg
     );
 }
 

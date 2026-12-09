@@ -360,7 +360,7 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
             val = thread_params.tpidrro_el0;
             break;
         case 0x5F00: // CNTFRQ_EL0
-            val = Hardware::CNTFREQ;
+            val = Common::g_wall_clock.GetGuestCNTFRQ();
             break;
         case 0x5F01: // CNTPCT_EL0
         case 0x5F02: // CNTVCT_EL0

@@ -153,24 +153,6 @@ static void LoadDiskCache() {
                 }
             }
 
-            if (ver >= 3) {
-                u32 bid_len = 0;
-                file.read(reinterpret_cast<char*>(&bid_len), sizeof(bid_len));
-                if (bid_len > 0 && bid_len <= 128) {
-                    meta.build_id.resize(bid_len);
-                    file.read(meta.build_id.data(), bid_len);
-                }
-            }
-
-            if (ver >= 3) {
-                u32 bid_len = 0;
-                file.read(reinterpret_cast<char*>(&bid_len), sizeof(bid_len));
-                if (bid_len > 0 && bid_len <= 128) {
-                    meta.build_id.resize(bid_len);
-                    file.read(meta.build_id.data(), bid_len);
-                }
-            }
-
             if (file.good()) {
                 m_rom_metadata_cache[entry_path] = std::move(meta);
             }

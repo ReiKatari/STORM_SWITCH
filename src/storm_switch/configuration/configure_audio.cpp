@@ -150,6 +150,9 @@ void ConfigureAudio::Setup(const ConfigurationShared::Builder& builder) {
                 restore_input_device_button =
                     ConfigurationShared::Widget::CreateRestoreGlobalButton(
                         Settings::values.audio_input_device_id.UsingGlobal(), widget);
+                restore_input_device_button->setEnabled(global_sink_match());
+                restore_input_device_button->setVisible(
+                    !Settings::values.audio_input_device_id.UsingGlobal());
                 widget->layout()->addWidget(restore_input_device_button);
                 connect(restore_input_device_button, &QAbstractButton::clicked, [this](bool) {
                     Settings::values.audio_input_device_id.SetGlobal(true);
@@ -233,6 +236,7 @@ void ConfigureAudio::SetOutputDevicesFromDeviceID() {
         }
     }
 
+    [[maybe_unused]] const QSignalBlocker blocker(output_device_combo_box);
     output_device_combo_box->setCurrentIndex(new_device_index);
 }
 
@@ -248,6 +252,7 @@ void ConfigureAudio::SetInputDevicesFromDeviceID() {
         }
     }
 
+    [[maybe_unused]] const QSignalBlocker blocker(input_device_combo_box);
     input_device_combo_box->setCurrentIndex(new_device_index);
 }
 
@@ -277,9 +282,19 @@ void ConfigureAudio::ApplyConfiguration() {
         return (data.isEmpty() ? cb->itemText(idx) : data).toStdString();
     };
 
-    Settings::values.sink_id.SetValue(Settings::AudioEngine(new_sink_id));
-    Settings::values.audio_output_device_id.SetValue(get_combo_canonical(output_device_combo_box));
-    Settings::values.audio_input_device_id.SetValue(get_combo_canonical(input_device_combo_box));
+    if (Settings::IsConfiguringGlobal() || !Settings::values.sink_id.UsingGlobal()) {
+        Settings::values.sink_id.SetValue(Settings::AudioEngine(new_sink_id));
+    }
+    if (Settings::IsConfiguringGlobal() ||
+        !Settings::values.audio_output_device_id.UsingGlobal()) {
+        Settings::values.audio_output_device_id.SetValue(
+            get_combo_canonical(output_device_combo_box));
+    }
+    if (Settings::IsConfiguringGlobal() ||
+        !Settings::values.audio_input_device_id.UsingGlobal()) {
+        Settings::values.audio_input_device_id.SetValue(
+            get_combo_canonical(input_device_combo_box));
+    }
 }
 
 void ConfigureAudio::changeEvent(QEvent* event) {

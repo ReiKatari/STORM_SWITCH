@@ -1,5 +1,5 @@
 [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal
-$version = "18.8.3"
+$version = "18.9.0"
 $baseDir = Split-Path -Parent $PSScriptRoot
 if (Test-Path "$PSScriptRoot\GIT-RELEASE") {
     $v = (Get-Content "$PSScriptRoot\GIT-RELEASE" -Raw).Trim()
@@ -30,8 +30,8 @@ if (-not (Test-Path "$assemblingDir\7z.exe")) {
 }
 $sevenZip = "$assemblingDir\7z.exe"
 
-$crtDir = "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.51.36231\x64\Microsoft.VC145.CRT"
-$ompDir = "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.51.36231\x64\Microsoft.VC145.OpenMP"
+$crtDir = "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.52.37025\x64\Microsoft.VC145.CRT"
+$ompDir = "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.52.37025\x64\Microsoft.VC145.OpenMP"
 if (Test-Path $crtDir) { Copy-Item "$crtDir\*.dll" "$assemblingDir\" -Force }
 if (Test-Path $ompDir) { Copy-Item "$ompDir\*.dll" "$assemblingDir\" -Force }
 

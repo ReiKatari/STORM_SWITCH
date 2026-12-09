@@ -492,8 +492,8 @@
     <string name="about_app_description">STORM SWITCH - Advanced उच्च-प्रदर्शन Fork of the Eden Nintendo Switch Emulator</string>
     <string name="about_fork_title">Eden Project Fork</string>
     <string name="about_fork_description">STORM SWITCH is a प्रदर्शन-focused fork of the Eden emulator. It integrates dedicated ARM64 NCE optimizations, कस्टम GPU ड्राइवर management (Turnip/Mesa), full GameBanana mod support, TitleDB metadata integration, and 10 exclusive STORM themes.</string>
-    <string name="special_thanks_title">Special Thanks &amp; Acknowledgements</string>
-    <string name="special_thanks_description">• Eden Project &amp; Team - original project &amp; core emulator foundation\n• Yuzu &amp; Citra Teams - groundbreaking emulation codebase\n• Ryujinx Team - invaluable reverse engineering &amp; Switch HLE research\n• Skyline / Strato Team - ARM64 NCE and Android प्रदर्शन techniques\n• Mesa, Freedreno &amp; Turnip Teams - open-source Vulkan driver development\n• Global open-source emulation contributors</string>
+    <string name="special_thanks_title">Special Thanks और Acknowledgements</string>
+    <string name="special_thanks_description">• Eden Project और Team - original project और core emulator foundation\n• Yuzu और Citra Teams - groundbreaking emulation codebase\n• Ryujinx Team - invaluable reverse engineering और Switch HLE research\n• Skyline / Strato Team - ARM64 NCE and Android प्रदर्शन techniques\n• Mesa, Freedreno और Turnip Teams - open-source Vulkan driver development\n• Global open-source emulation contributors</string>
     <string name="contributors">Contributors</string>
     <string name="contributors_description">People who make STORM SWITCH and Eden possible</string>
     <string name="contributors_link" translatable="false">https://git.eden-emu.dev/eden-emu/eden/activity/contributors</string>
@@ -2338,7 +2338,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_sync_toast_conn_error_fmt">करने में विफल: connect to %1$s:%2$d. Make sure STORM सहेजें SYNC is running on the second device and port %2$d is open.</string>
     <string name="storm_sync_toast_identical">Saves are completely identical</string>
     <string name="storm_sync_conflict_game_fmt">Game: %1$s [%2$s]</string>
-    <string name="storm_sync_conflict_date_fmt">Date &amp; time: %1$s</string>
+    <string name="storm_sync_conflict_date_fmt">Date और time: %1$s</string>
     <string name="storm_sync_conflict_size_fmt">Data size: %1$s • Files: %2$d</string>
     <string name="storm_sync_toast_download_ok">सहेजें downloaded सफलतापूर्वक!</string>
     <string name="storm_sync_toast_download_err">करने में विफल: डाउनलोड करें सहेजें</string>
@@ -2364,7 +2364,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_world_search_hint">खोजें games by title or ID...</string>
     <string name="storm_world_filter_all_langs">सभी languages</string>
     <string name="storm_world_filter_russian">Russian</string>
-    <string name="storm_world_filter_dlc_mods">DLC &amp; Mods</string>
+    <string name="storm_world_filter_dlc_mods">DLC और Mods</string>
     <string name="storm_world_filter_all_formats">सभी formats</string>
     <string name="storm_world_btn_download_game">डाउनलोड करें game</string>
     <string name="storm_world_btn_pause">Pause</string>
@@ -2380,7 +2380,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_world_sort_za_short">Z-A</string>
     <string name="storm_world_sort_size_desc_short">Size ↓</string>
     <string name="storm_world_sort_size_asc_short">Size ↑</string>
-    <string name="storm_world_sort_dlc_mods_short">DLC &amp; mods</string>
+    <string name="storm_world_sort_dlc_mods_short">DLC और mods</string>
     <string name="storm_world_dlc_title">Add-ons (DLC)</string>
     <string name="storm_world_dlc_subtitle">Official add-ons and content included with the game</string>
     <string name="storm_world_dlc_empty">Add-ons list is empty</string>
@@ -2481,7 +2481,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_max_armor">Max Armor / Defense</string>
     <string name="cheat_desc_money">Money / Gold</string>
     <string name="cheat_desc_ammo">Ammo / Projectiles</string>
-    <string name="cheat_desc_inf_items">Infinite Items &amp; Resources</string>
+    <string name="cheat_desc_inf_items">Infinite Items और Resources</string>
     <string name="cheat_desc_inf_durability">Unbreakable Weapons (Infinite Durability)</string>
     <string name="cheat_desc_moon_jump">Moon / Super Jump</string>
     <string name="cheat_desc_noclip">Walk Through Walls / Flight</string>
@@ -2491,9 +2491,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_no_cd">नहीं Skill Cooldown</string>
     <string name="cheat_desc_sp">Skill / Ability Points (SP/AP)</string>
     <string name="cheat_desc_exp">Level / Experience (EXP)</string>
-    <string name="cheat_desc_no_fog">अक्षम करें Fog &amp; Haze</string>
-    <string name="cheat_desc_no_blur">अक्षम करें Blur &amp; Post-Processing</string>
-    <string name="cheat_desc_fov">Camera &amp; FOV Adjustment</string>
+    <string name="cheat_desc_no_fog">अक्षम करें Fog और Haze</string>
+    <string name="cheat_desc_no_blur">अक्षम करें Blur और Post-Processing</string>
+    <string name="cheat_desc_fov">Camera और FOV Adjustment</string>
     <string name="cheat_desc_drop_rate" formatted="false">100% Rare Item Drop Rate</string>
     <string name="cheat_desc_unlock_all">Unlock सभी Content</string>
     <string name="cheat_desc_freeze_timer">Freeze Timer (Infinite Time)</string>
@@ -2540,7 +2540,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="online_tools_badge_active">सक्रिय</string>
     <string name="online_tools_badge_not_installed">NOT INSTALLED</string>
     <string name="online_tools_select_prompt">Select a version from the list above</string>
-    <string name="online_tools_btn_download_install">डाउनलोड करें &amp; इंस्टॉल करें</string>
+    <string name="online_tools_btn_download_install">डाउनलोड करें और इंस्टॉल करें</string>
     <string name="online_tools_btn_reinstall">Reinstall</string>
     <string name="online_tools_btn_update">अपडेट करें</string>
     <string name="online_tools_badge_installed">INSTALLED</string>
@@ -2583,14 +2583,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_quick_float_desc">Display floating translate button on screen</string>
     <string name="translator_quick_float_on">Button: [ Visible ]</string>
     <string name="translator_quick_float_off">Button: Hidden</string>
-    <string name="translator_quick_all_settings">सभी settings &amp; API keys...</string>
+    <string name="translator_quick_all_settings">सभी settings और API keys...</string>
     <string name="translator_settings_subtitle">Real-time neural translation and speech synthesis</string>
-    <string name="translator_sec_engine_langs">TRANSLATION ENGINE &amp; LANGUAGES</string>
+    <string name="translator_sec_engine_langs">TRANSLATION ENGINE और LANGUAGES</string>
     <string name="translator_lbl_service">Translation service:</string>
     <string name="translator_lbl_source_lang">Game भाषा (Source):</string>
     <string name="translator_lbl_target_lang">Translation भाषा:</string>
     <string name="translator_hint_api_key">API key (for DeepL / कस्टम AI)</string>
-    <string name="translator_sec_style">SUBTITLE STYLE &amp; OVERLAY</string>
+    <string name="translator_sec_style">SUBTITLE STYLE और OVERLAY</string>
     <string name="translator_lbl_overlay_style">Text overlay style:</string>
     <string name="translator_sec_roi">SCREEN SCAN REGIONS (ROI)</string>
     <string name="translator_lbl_roi_preset">Scan region preset:</string>
@@ -2626,8 +2626,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_style_outline">Outline only</string>
     <string name="translator_roi_all" formatted="false">Full game screen (100%)</string>
     <string name="translator_roi_bottom">Bottom third (Dialogue boxes)</string>
-    <string name="translator_roi_center">Center area (Subtitles &amp; cutscenes)</string>
-    <string name="translator_roi_top">Top third (Quests, HUD &amp; hints)</string>
+    <string name="translator_roi_center">Center area (Subtitles और cutscenes)</string>
+    <string name="translator_roi_top">Top third (Quests, HUD और hints)</string>
     <string name="translator_roi_custom">कस्टम regions (Manual selection)</string>
     <string name="translator_toast_capture_failed">करने में विफल: capture game frame</string>
     <string name="translator_toast_recognizing">Recognizing and translating...</string>
@@ -2646,9 +2646,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_snack_float_off">Floating button hidden</string>
     <string name="translator_dialog_select_model">Select translation model</string>
     <string name="translator_toast_model_selected_fmt">Translation model: %1$s</string>
-    <string name="sysinfo_sec_device">DEVICE &amp; SYSTEM</string>
+    <string name="sysinfo_sec_device">DEVICE और SYSTEM</string>
     <string name="sysinfo_sec_cpu"> PROCESSOR (CPU / SOC)</string>
-    <string name="sysinfo_sec_gpu">GRAPHICS (GPU &amp; Vulkan)</string>
+    <string name="sysinfo_sec_gpu">GRAPHICS (GPU और Vulkan)</string>
     <string name="sysinfo_sec_ram">SYSTEM मेमोरी (RAM)</string>
     <string name="sysinfo_lbl_manufacturer">• Manufacturer: </string>
     <string name="sysinfo_lbl_model">• Model: </string>
@@ -2692,7 +2692,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="profile_default_perf_desc">Priority on maximum framerate and reduced power consumption</string>
     <string name="profile_default_quality_name">अधिकतम गुणवत्ता</string>
     <string name="profile_default_quality_desc">Priority on उच्च रिज़ॉल्यूशन, rendering सटीकता, and visual effects</string>
-    <string name="profile_default_eco_name">Battery Saver (2D &amp; Indie)</string>
+    <string name="profile_default_eco_name">Battery Saver (2D और Indie)</string>
     <string name="profile_default_eco_desc">Maximum battery life and minimum heat for 2D and indie games</string>
     <string name="amiibo_installed_total_fmt">कुल: %1$s</string>
     <string name="gamebanana_no_mod_desc">नहीं mod description available.</string>
@@ -2706,7 +2706,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="overlay_style_neon_glow">Neon Cyber Glow (3D)</string>
     <string name="overlay_style_joycon">Original Joy-Con Style (3D)</string>
     <string name="overlay_style_frost_glass">Frost Glass (3D)</string>
-    <string name="overlay_style_titanium">Titanium &amp; Cybernetics (3D)</string>
+    <string name="overlay_style_titanium">Titanium और Cybernetics (3D)</string>
     <string name="overlay_style_arcade">3D Arcade Candy Buttons (3D)</string>
     <string name="overlay_style_minimal">Minimalist Outline (3D)</string>
     <string name="overlay_style_retro">Retro Nintendo Classic (3D)</string>
@@ -2717,16 +2717,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_dynamic_res">Disables dynamic रिज़ॉल्यूशन scaling for maximum image sharpness</string>
     <string name="cheat_desc_god_mode">Invincibility / God Mode (नहीं damage taken)</string>
     <string name="cheat_desc_inf_health">Infinite Health (HP)</string>
-    <string name="cheat_desc_armor">Maximum Defense / Infinite Armor &amp; Shield</string>
+    <string name="cheat_desc_armor">Maximum Defense / Infinite Armor और Shield</string>
     <string name="cheat_desc_items">Infinite Items / Resources / Materials (x99)</string>
-    <string name="cheat_desc_durability">Unbreakable Weapons &amp; Equipment (Infinite Durability)</string>
+    <string name="cheat_desc_durability">Unbreakable Weapons और Equipment (Infinite Durability)</string>
     <string name="cheat_desc_jump">Moon Jump / Infinite उच्च Jump</string>
     <string name="cheat_desc_attack">Increased Attack Power / Damage Multiplier</string>
     <string name="cheat_desc_cooldown">नहीं Skill Cooldowns (Instant Recharge)</string>
     <string name="cheat_desc_level">Maximum Level / तेज़ EXP Multiplier</string>
-    <string name="cheat_desc_fog">Removes Fog &amp; Atmospheric Blur</string>
+    <string name="cheat_desc_fog">Removes Fog और Atmospheric Blur</string>
     <string name="cheat_desc_widescreen">Widescreen / UltraWide पहलू अनुपात Patch</string>
-    <string name="cheat_desc_unlock">Unlocks सभी Characters, Costumes &amp; Extras</string>
+    <string name="cheat_desc_unlock">Unlocks सभी Characters, Costumes और Extras</string>
     <string name="cheat_desc_timer">Freezes In-Game Timer / Infinite Time</string>
     <string name="cheat_desc_master">Master Code (required for other चीट्स)</string>
     <string name="cheat_desc_qty_fmt" formatted="false">%1$s (मान: %2$d)</string>
@@ -2739,8 +2739,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="overlay_style_arcade_candy">Arcade Candy (Vibrant)</string>
     <string name="overlay_style_flat_minimal">Flat Minimal (Clean)</string>
     <string name="overlay_style_retro_classic">Retro Classic (SNES / Famicom)</string>
-    <string name="overlay_style_golden_ornate">Golden Royal (Gold &amp; Obsidian)</string>
-    <string name="translator_engine_opt_google">Google Translate (तेज़ &amp; Universal)</string>
+    <string name="overlay_style_golden_ornate">Golden Royal (Gold और Obsidian)</string>
+    <string name="translator_engine_opt_google">Google Translate (तेज़ और Universal)</string>
     <string name="translator_engine_opt_yandex">Yandex Translate (Great for Russian)</string>
     <string name="translator_engine_opt_lingva">Lingva Translate (Mirror without limits)</string>
     <string name="translator_engine_opt_deepl">DeepL (उच्च literary quality)</string>
@@ -2783,7 +2783,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_28">SABR v3.0 (Advanced Diagonal Edge Smoothing)</string>
     <string name="post_shader_29">AdvMAME Scale4x (Exact Palette-Preserving Scale4x)</string>
     <string name="post_shader_30">2xSal (Smooth 2D Contour Filtering)</string>
-    <string name="post_shader_31">Anime4K v4.0 Restore + Upscale (Line Reconstruction for Anime, JRPG &amp; 3D)</string>
+    <string name="post_shader_31">Anime4K v4.0 Restore + Upscale (Line Reconstruction for Anime, JRPG और 3D)</string>
     <string name="post_shader_32">Anime4K v4.0 तेज़ (उच्च-Speed Line Clarity for 60+ FPS)</string>
     <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS (FidelityFX Super रिज़ॉल्यूशन)</string>
     <string name="post_shader_34">Snapdragon SGSR v2 (Edge-Directed Super रिज़ॉल्यूशन)</string>
@@ -2800,33 +2800,33 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_45">Pixel-AA (Blur-Free Subpixel Grid Antialiasing)</string>
     <string name="post_shader_46">LCD-Grid v2 (Handheld RGB Subpixel LCD Matrix)</string>
     <string name="post_shader_47">ZFast-LCD (तेज़ Lightweight Handheld LCD Grid)</string>
-    <string name="post_shader_48">GBA Color + LCD Grid (Warm Game Boy Advance Color &amp; Grid)</string>
+    <string name="post_shader_48">GBA Color + LCD Grid (Warm Game Boy Advance Color और Grid)</string>
     <string name="post_shader_49">GBC Dot-Matrix (Reflective Game Boy Color Dot-Matrix)</string>
     <string name="post_shader_50">Game Boy DMG-01 Olive Green (Classic 1989 Olive Dot-Matrix)</string>
     <string name="post_shader_51">Game Boy Pocket Silver (उच्च-Contrast Monochrome Matrix)</string>
     <string name="post_shader_52">PSP Color Matrix (PlayStation Portable Display Gamut)</string>
-    <string name="post_shader_53">NDS LCD Grid (Nintendo DS Subpixel Grid &amp; Gamma)</string>
+    <string name="post_shader_53">NDS LCD Grid (Nintendo DS Subpixel Grid और Gamma)</string>
     <string name="post_shader_54">AMD CAS (Contrast Adaptive Sharpening)</string>
     <string name="post_shader_55">LumaSharpen (Luma-Channel Edge Sharpening without Chroma Halo)</string>
     <string name="post_shader_56">Adaptive Sharpen (Deep Surface Micro-Detail Enhancer)</string>
-    <string name="post_shader_57">FineSharp (Fine Distant Detail &amp; UI Font Enhancer)</string>
+    <string name="post_shader_57">FineSharp (Fine Distant Detail और UI Font Enhancer)</string>
     <string name="post_shader_58">तेज़-Sharpen (Ultra-Light Clarity फ़िल्टर)</string>
     <string name="post_shader_59">SMAA Ultra (Subpixel Morphological एंटी-अलियासिंग)</string>
     <string name="post_shader_60">FXAA Quality (तेज़ Full-Screen Polygon Edge Smoothing)</string>
     <string name="post_shader_61">Temporal Soft AA (Cinematic Edge Shimmer Reduction)</string>
-    <string name="post_shader_62">Deband Pro (Removes Color Banding in Sky, Fog &amp; Shadows)</string>
+    <string name="post_shader_62">Deband Pro (Removes Color Banding in Sky, Fog और Shadows)</string>
     <string name="post_shader_63">MDAPT (Merge Dithering and Pseudo-Transparency)</string>
     <string name="post_shader_64">GDAPT (Gradient De-Dithering फ़िल्टर)</string>
-    <string name="post_shader_65">Fake HDR + Vibrance &amp; Bloom (Rich Dynamic Contrast &amp; Soft Glow)</string>
-    <string name="post_shader_66">Switch OLED Vivid (Deep True Black &amp; Vivid Switch OLED Palette)</string>
-    <string name="post_shader_67">VHS Pro Tape (80s Magnetic Tape, Chroma Shift &amp; Tracking Lines)</string>
-    <string name="post_shader_68">NTSC Adaptive Composite (Analog Composite TV Signal &amp; Rainbow Artifacting)</string>
-    <string name="post_shader_69">35mm Film Grain &amp; Halation (Analog 35mm Cinema Stock)</string>
+    <string name="post_shader_65">Fake HDR + Vibrance और Bloom (Rich Dynamic Contrast और Soft Glow)</string>
+    <string name="post_shader_66">Switch OLED Vivid (Deep True Black और Vivid Switch OLED Palette)</string>
+    <string name="post_shader_67">VHS Pro Tape (80s Magnetic Tape, Chroma Shift और Tracking Lines)</string>
+    <string name="post_shader_68">NTSC Adaptive Composite (Analog Composite TV Signal और Rainbow Artifacting)</string>
+    <string name="post_shader_69">35mm Film Grain और Halation (Analog 35mm Cinema Stock)</string>
     <string name="post_shader_70">Technicolor Cine (Vintage Cinema Color Grading)</string>
-    <string name="post_shader_71">Cel-Shading / Comic Ink (Comic Book Ink Outline &amp; Shading)</string>
+    <string name="post_shader_71">Cel-Shading / Comic Ink (Comic Book Ink Outline और Shading)</string>
     <string name="post_shader_72">Sepia Vintage (Warm Antique Photograph Toning)</string>
     <string name="post_shader_73">Night Vision Goggles (Green Phosphor Tactical NVG)</string>
-    <string name="post_shader_74">Halation &amp; Dual-Kawase Glow (Neon Atmospheric Highlight Bloom)</string>
+    <string name="post_shader_74">Halation और Dual-Kawase Glow (Neon Atmospheric Highlight Bloom)</string>
 
     <!-- Save State System (SESS v2) -->
     <string name="menu_quick_save">त्वरित सहेजें (स्लॉट 1)</string>
@@ -3102,7 +3102,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="adaptive_pipeline_workers">अनुकूली पाइपलाइन संकलन थ्रेड</string>
     <string name="adaptive_pipeline_workers_description">सूक्ष्म अटकन रोकने के लिए लाइव FPS के आधार पर बैकग्राउंड Vulkan पाइपलाइन थ्रेड्स को स्वचालित रूप से समायोजित करता है।</string>
     <string name="skip_pipeline_optimization">Vulkan पाइपलाइन अनुकूलन छोड़ें</string>
-    <string name="skip_pipeline_optimization_description">थोड़े GPU खर्च पर पाइपलाइन संकलन समय को 25-30% कम करने के लिए VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT का उपयोग करता है।</string>
+    <string name="skip_pipeline_optimization_description" formatted="false">थोड़े GPU खर्च पर पाइपलाइन संकलन समय को 25-30% कम करने के लिए VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT का उपयोग करता है।</string>
     <string name="nx2_frames_ahead">Switch 2 फ्रेम-अहेड प्रस्तुति</string>
     <string name="nx2_frames_ahead_description">Switch 2 प्री-क्यूड फ्रेम नियंत्रित करता है (ऑटो प्रत्येक गेम के लिए, चालू उच्च FPS, बंद न्यूनतम इनपुट विलंबता)।</string>
     <string name="nx2_frames_ahead_auto">ऑटो (अनुशंसित)</string>
@@ -3118,4 +3118,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nxspack_export">.nxspack निर्यात करें</string>
     <string name="nxspack_import_replace">.nxspack आयात करें (बदलें)</string>
     <string name="nxspack_import_merge">.nxspack के साथ मर्ज करें</string>
+
+    <string name="install_malisx2_driver">malisx2 (Arm Mali) इंस्टॉल करें</string>
+    <string name="malisx2_active_label">malisx2 (सक्रिय)</string>
+    <string name="adreno_mali_incompatible_warning">यह ड्राइवर (malisx2 / PanVK) केवल Arm Mali GPU के लिए बना है और Qualcomm Adreno पर काम नहीं करेगा। फिर भी डाउनलोड करें?</string>
+    <string name="malisx2_min_api_warning">malisx2 ड्राइवर के लिए Android 10 (API 29) या नया संस्करण आवश्यक है।</string>
+    <string name="game_badge_mods_count_fmt">मॉड्स: %1$d</string>
+    <string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
+    <string name="storm_world_filter_installed">इंस्टॉल किए गए</string>
+    <string name="storm_world_sort_sw2_short">Switch 2</string>
+    <string name="storm_world_sort_by_sw2">Switch 2 पहले</string>
+    <string name="storm_world_btn_queue_add">कतार में जोड़ें</string>
+    <string name="storm_world_btn_queue_remove_fmt">कतार में (#%1$d)</string>
+    <string name="storm_world_platform_all_fmt">सभी (%1$d)</string>
+    <string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
+    <string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
+    <string name="turbo_mode_on">फ़ास्ट फ़ॉरवर्ड (टर्बो चालू)</string>
+    <string name="turbo_mode_off">सामान्य गति</string>
+    <string name="speed_limit_turbo_on">टर्बो गति: चालू</string>
+    <string name="speed_limit_normal">गति सीमा: सामान्य (100%)</string>
 </resources>

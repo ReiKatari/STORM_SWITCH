@@ -154,13 +154,31 @@ void ConfigureHotkeys::changeEvent(QEvent* event) {
 void ConfigureHotkeys::RetranslateUI() {
     ui->retranslateUi(this);
 
+    if (search_edit) {
+        search_edit->setPlaceholderText(StormLang(
+            QStringLiteral("🔍 Поиск горячей клавиши..."),
+            QStringLiteral("🔍 Search hotkey..."),
+            QStringLiteral("🔍 Hotkey suchen..."),
+            QStringLiteral("🔍 Rechercher un raccourci..."),
+            QStringLiteral("🔍 搜索快捷键..."),
+            QStringLiteral("🔍 ホットキーを検索..."),
+            QStringLiteral("🔍 بحث عن اختصار..."),
+            QStringLiteral("🔍 Buscar atajo...")));
+    }
+
     model->setHorizontalHeaderLabels({tr("Action"), tr("Hotkey"), tr("Controller Hotkey")});
     for (int key_id = 0; key_id < model->rowCount(); key_id++) {
         QStandardItem* parent = model->item(key_id, 0);
+        if (!parent) {
+            continue;
+        }
         parent->setText(
             QCoreApplication::translate("Hotkeys", qPrintable(parent->data().toString())));
         for (int key_column_id = 0; key_column_id < parent->rowCount(); key_column_id++) {
             QStandardItem* action = parent->child(key_column_id, name_column);
+            if (!action) {
+                continue;
+            }
             action->setText(
                 QCoreApplication::translate("Hotkeys", qPrintable(action->data().toString())));
         }
@@ -381,23 +399,31 @@ void ConfigureHotkeys::ApplyConfiguration(HotkeyRegistry& registry) {
 
 void ConfigureHotkeys::RestoreDefaults() {
     for (int r = 0; r < model->rowCount(); ++r) {
-        const QStandardItem* parent = model->item(r, 0);
-        const int hotkey_size = static_cast<int>(UISettings::default_hotkeys.size());
-
-        if (hotkey_size != parent->rowCount()) {
-            QMessageBox::warning(this, tr("Invalid hotkey settings"),
-                                 tr("An error occurred. Please report this issue on github."));
-            return;
+        QStandardItem* parent = model->item(r, 0);
+        if (!parent) {
+            continue;
         }
-
+        const std::string group_name = parent->data().toString().toStdString();
         for (int r2 = 0; r2 < parent->rowCount(); ++r2) {
-            model->item(r, 0)
-                ->child(r2, hotkey_column)
-                ->setText(QString::fromStdString(UISettings::default_hotkeys[r2].shortcut.keyseq));
-            model->item(r, 0)
-                ->child(r2, controller_column)
-                ->setText(QString::fromStdString(
-                    UISettings::default_hotkeys[r2].shortcut.controller_keyseq));
+            QStandardItem* action_item = parent->child(r2, name_column);
+            QStandardItem* hotkey_item = parent->child(r2, hotkey_column);
+            QStandardItem* controller_item = parent->child(r2, controller_column);
+            if (!action_item || !hotkey_item || !controller_item) {
+                continue;
+            }
+            const std::string action_name = action_item->data().toString().toStdString();
+            const auto it = std::find_if(
+                UISettings::default_hotkeys.begin(), UISettings::default_hotkeys.end(),
+                [&](const UISettings::Shortcut& s) {
+                    return s.group == group_name && s.name == action_name;
+                });
+            if (it != UISettings::default_hotkeys.end()) {
+                hotkey_item->setText(
+                    QKeySequence::fromString(QString::fromStdString(it->shortcut.keyseq),
+                                             QKeySequence::NativeText)
+                        .toString(QKeySequence::NativeText));
+                controller_item->setText(QString::fromStdString(it->shortcut.controller_keyseq));
+            }
         }
     }
 }
@@ -445,8 +471,23 @@ void ConfigureHotkeys::PopupContextMenu(const QPoint& menu_location) {
 }
 
 void ConfigureHotkeys::RestoreControllerHotkey(QModelIndex index) {
-    const QString& default_key_sequence =
-        QString::fromStdString(UISettings::default_hotkeys[index.row()].shortcut.controller_keyseq);
+    const QStandardItem* parent = model->itemFromIndex(index.parent());
+    const QStandardItem* action_item =
+        parent ? parent->child(index.row(), name_column) : nullptr;
+    if (!parent || !action_item) {
+        return;
+    }
+    const std::string group_name = parent->data().toString().toStdString();
+    const std::string action_name = action_item->data().toString().toStdString();
+    const auto it = std::find_if(
+        UISettings::default_hotkeys.begin(), UISettings::default_hotkeys.end(),
+        [&](const UISettings::Shortcut& s) {
+            return s.group == group_name && s.name == action_name;
+        });
+    if (it == UISettings::default_hotkeys.end()) {
+        return;
+    }
+    const QString default_key_sequence = QString::fromStdString(it->shortcut.controller_keyseq);
     const auto [key_sequence_used, used_action] = IsUsedControllerKey(default_key_sequence);
 
     if (key_sequence_used && default_key_sequence != model->data(index).toString()) {
@@ -459,9 +500,24 @@ void ConfigureHotkeys::RestoreControllerHotkey(QModelIndex index) {
 }
 
 void ConfigureHotkeys::RestoreHotkey(QModelIndex index) {
-    const QKeySequence& default_key_sequence = QKeySequence::fromString(
-        QString::fromStdString(UISettings::default_hotkeys[index.row()].shortcut.keyseq),
-        QKeySequence::NativeText);
+    const QStandardItem* parent = model->itemFromIndex(index.parent());
+    const QStandardItem* action_item =
+        parent ? parent->child(index.row(), name_column) : nullptr;
+    if (!parent || !action_item) {
+        return;
+    }
+    const std::string group_name = parent->data().toString().toStdString();
+    const std::string action_name = action_item->data().toString().toStdString();
+    const auto it = std::find_if(
+        UISettings::default_hotkeys.begin(), UISettings::default_hotkeys.end(),
+        [&](const UISettings::Shortcut& s) {
+            return s.group == group_name && s.name == action_name;
+        });
+    if (it == UISettings::default_hotkeys.end()) {
+        return;
+    }
+    const QKeySequence default_key_sequence = QKeySequence::fromString(
+        QString::fromStdString(it->shortcut.keyseq), QKeySequence::NativeText);
     const auto [key_sequence_used, used_action] = IsUsedKey(default_key_sequence);
 
     if (key_sequence_used && default_key_sequence != QKeySequence(model->data(index).toString())) {

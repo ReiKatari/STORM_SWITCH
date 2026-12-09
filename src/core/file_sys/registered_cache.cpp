@@ -47,19 +47,34 @@ bool operator!=(const ContentProviderEntry& lhs, const ContentProviderEntry& rhs
     return !operator==(lhs, rhs);
 }
 
+static bool IsAsciiHex(char c) {
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
 static bool FollowsTwoDigitDirFormat(std::string_view name) {
-    static const std::regex two_digit_regex("000000[0-9A-F]{2}", std::regex_constants::ECMAScript |
-                                                                     std::regex_constants::icase);
-    return std::regex_match(name.begin(), name.end(), two_digit_regex);
+    return name.size() == 8 && name.starts_with("000000") && IsAsciiHex(name[6]) &&
+           IsAsciiHex(name[7]);
 }
 
 static bool FollowsNcaIdFormat(std::string_view name) {
-    static const std::regex nca_id_regex("[0-9A-F]{32}\\.nca", std::regex_constants::ECMAScript |
-                                                                   std::regex_constants::icase);
-    static const std::regex nca_id_cnmt_regex(
-        "[0-9A-F]{32}\\.cnmt.nca", std::regex_constants::ECMAScript | std::regex_constants::icase);
-    return (name.size() == 36 && std::regex_match(name.begin(), name.end(), nca_id_regex)) ||
-           (name.size() == 41 && std::regex_match(name.begin(), name.end(), nca_id_cnmt_regex));
+    const size_t size = name.size();
+    if (size == 36) {
+        if (!name.ends_with(".nca")) {
+            return false;
+        }
+    } else if (size == 41) {
+        if (!name.ends_with(".cnmt.nca")) {
+            return false;
+        }
+    } else {
+        return false;
+    }
+    for (size_t i = 0; i < 32; ++i) {
+        if (!IsAsciiHex(name[i])) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static std::string GetRelativePathFromNcaID(const std::array<u8, 16>& nca_id, bool second_hex_upper,

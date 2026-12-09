@@ -405,7 +405,7 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
     details_layout->setSpacing(6);
 
     auto* details_top_bar = new QHBoxLayout;
-    auto* details_header_label = new QLabel(StormLang(QStringLiteral("Инспектор и установка мода"), QStringLiteral("Mod Inspector & Installation")), this);
+    auto* details_header_label = new QLabel(StormLang(QStringLiteral("Инспектор и установка мода"), QStringLiteral("Mod Inspector and Installation")), this);
     details_header_label->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 10pt; color: %1;").arg(pal.accent));
     auto* close_details_btn = new QPushButton(StormLang(QStringLiteral("Скрыть"), QStringLiteral("Hide")), this);
     close_details_btn->setIcon(MakeGbIcon(GbIconType::Cross, QColor(pal.textSecondary)));

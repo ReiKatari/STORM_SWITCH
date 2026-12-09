@@ -392,8 +392,9 @@ void QtConfig::ReadMultiplayerValues() {
     size = BeginArray(std::string("ip_ban_list"));
     UISettings::values.multiplayer_ban_list.second.resize(size);
     for (int i = 0; i < size; ++i) {
+        SetArrayIndex(i);
         UISettings::values.multiplayer_ban_list.second[i] =
-            ReadStringSetting("username", std::string(""));
+            ReadStringSetting("ip", std::string(""));
     }
     EndArray();
 

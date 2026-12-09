@@ -470,7 +470,8 @@ EmitContext::EmitContext(const Profile& profile_, const RuntimeInfo& runtime_inf
                          IR::Program& program, Bindings& bindings)
     : Sirit::Module(profile_.supported_spirv), profile{profile_}, runtime_info{runtime_info_},
       stage{program.stage}, texture_rescaling_index{bindings.texture_scaling_index},
-      image_rescaling_index{bindings.image_scaling_index} {
+      image_rescaling_index{bindings.image_scaling_index},
+      fix_bloom_effects{Settings::values.fix_bloom_effects.GetValue()} {
     gs_dedup = program.info.uses_gs_scratch;
     if (gs_dedup) {
         gs_scratch_ssbo = program.info.gs_scratch_ssbo;
@@ -2166,7 +2167,7 @@ void EmitContext::DefineOutputs(const IR::Program& program) {
 
 Id SanitizeFiniteF32(EmitContext& ctx, Id value, f32 max_abs, std::optional<f32> neg_inf_fallback,
                      bool clamp_non_negative) {
-    if (!Settings::values.fix_bloom_effects.GetValue()) {
+    if (!ctx.fix_bloom_effects) {
         return value;
     }
     const Id bits{ctx.OpBitcast(ctx.U32[1], value)};

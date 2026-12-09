@@ -260,7 +260,7 @@ AboutDialog::AboutDialog(QWidget* parent)
         QStringLiteral("Sobre"), QStringLiteral("परिचय"));
 
     const QString tab_credits_title = StormLangStorm11(
-        QStringLiteral("Благодарности"), QStringLiteral("Credits & Acknowledgments"), QStringLiteral("Danksagungen"),
+        QStringLiteral("Благодарности"), QStringLiteral("Credits and Acknowledgments"), QStringLiteral("Danksagungen"),
         QStringLiteral("Remerciements"), QStringLiteral("致谢"), QStringLiteral("감사의 말"),
         QStringLiteral("謝辞"), QStringLiteral("Agradecimientos"), QStringLiteral("Riconoscimenti"),
         QStringLiteral("Agradecimentos"), QStringLiteral("आभार"));

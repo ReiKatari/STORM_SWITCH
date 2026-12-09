@@ -239,8 +239,8 @@ GameFixDialog::GameFixDialog(QWidget* parent, u64 title_id_, const QString& game
 
     setWindowTitle(StormLang(
         QStringLiteral("STORM SWITCH - Авто-настройка и оптимизация"),
-        QStringLiteral("STORM SWITCH - Auto-Configuration & Optimization"),
-        QStringLiteral("STORM SWITCH - Auto-Konfiguration & Optimierung"),
+        QStringLiteral("STORM SWITCH - Auto-Configuration and Optimization"),
+        QStringLiteral("STORM SWITCH - Auto-Konfiguration und Optimierung"),
         QStringLiteral("STORM SWITCH - Auto-configuration et optimisation")));
 
     QScreen* scr = (parent && parent->screen()) ? parent->screen() : QGuiApplication::primaryScreen();
@@ -681,7 +681,7 @@ void GameFixDialog::SetupUI() {
     // -------------------------------------------------------------------------
     auto* grp1 = new QGroupBox(StormLang(
         QStringLiteral("ГРУППА 1: ДИАГНОСТИКА СИСТЕМЫ И ЦЕЛЕВОЙ ПРОФИЛЬ"),
-        QStringLiteral("GROUP 1: SYSTEM DIAGNOSTICS & TARGET PROFILE")), scroll_content);
+        QStringLiteral("GROUP 1: SYSTEM DIAGNOSTICS AND TARGET PROFILE")), scroll_content);
     auto* grp1_lay = new QVBoxLayout(grp1);
     grp1_lay->setContentsMargins(12, 10, 12, 10);
     grp1_lay->setSpacing(8);
@@ -967,7 +967,7 @@ void GameFixDialog::SetupUI() {
 
     auto* cg_title = new QLabel(StormLang(
         QStringLiteral("1. Графика, Vulkan и шейдеры"),
-        QStringLiteral("1. Graphics, Vulkan & Shaders")), cat_gfx_box);
+        QStringLiteral("1. Graphics, Vulkan and Shaders")), cat_gfx_box);
     cg_title->setStyleSheet(QStringLiteral("color: %1; font-weight: 800; font-size: 11.5px; border: none; background: transparent;").arg(pal.accent));
     cg_hdr_lay->addWidget(cg_title);
     cg_hdr_lay->addStretch();
@@ -995,7 +995,7 @@ void GameFixDialog::SetupUI() {
 
     auto* cc_title = new QLabel(StormLang(
         QStringLiteral("2. Процессор, NCE/JIT и память"),
-        QStringLiteral("2. CPU, NCE/JIT & Memory")), cat_cpu_box);
+        QStringLiteral("2. CPU, NCE/JIT and Memory")), cat_cpu_box);
     cc_title->setStyleSheet(QStringLiteral("color: %1; font-weight: 800; font-size: 11.5px; border: none; background: transparent;").arg(pal.accent));
     cc_hdr_lay->addWidget(cc_title);
     cc_hdr_lay->addStretch();
@@ -1023,7 +1023,7 @@ void GameFixDialog::SetupUI() {
 
     auto* cs_title = new QLabel(StormLang(
         QStringLiteral("3. Синхронизация и стабильность движка"),
-        QStringLiteral("3. Synchronization & Engine Stability")), cat_sync_box);
+        QStringLiteral("3. Synchronization and Engine Stability")), cat_sync_box);
     cs_title->setStyleSheet(QStringLiteral("color: %1; font-weight: 800; font-size: 11.5px; border: none; background: transparent;").arg(pal.accent));
     cs_hdr_lay->addWidget(cs_title);
     cs_hdr_lay->addStretch();
@@ -1043,7 +1043,7 @@ void GameFixDialog::SetupUI() {
     if (m_profile && (!m_profile->issues_ru.empty() || !m_profile->issues_en.empty())) {
         auto* issues_card = new QGroupBox(StormLang(
             QStringLiteral("ИЗВЕСТНЫЕ ПРОБЛЕМЫ И УСТРАНЯЕМЫЕ СБОИ"),
-            QStringLiteral("RESOLVED ISSUES & STABILITY NOTES")), scroll_content);
+            QStringLiteral("RESOLVED ISSUES AND STABILITY NOTES")), scroll_content);
         auto* issues_lay = new QVBoxLayout(issues_card);
         issues_lay->setContentsMargins(14, 12, 14, 12);
 

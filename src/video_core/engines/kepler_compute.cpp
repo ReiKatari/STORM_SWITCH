@@ -606,8 +606,8 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
 }
 
 std::pair<std::vector<u32>, std::vector<u32>> KeplerCompute::NativeImageHandles(GPUVAddr program) {
-    static std::unordered_map<GPUVAddr, std::pair<std::vector<u32>, std::vector<u32>>> cache;
-    if (const auto it = cache.find(program); it != cache.end()) {
+    if (const auto it = native_image_handles_cache.find(program);
+        it != native_image_handles_cache.end()) {
         return it->second;
     }
     std::pair<std::vector<u32>, std::vector<u32>> handles;
@@ -649,7 +649,7 @@ std::pair<std::vector<u32>, std::vector<u32>> KeplerCompute::NativeImageHandles(
             }
         }
     }
-    return cache.emplace(program, std::move(handles)).first->second;
+    return native_image_handles_cache.emplace(program, std::move(handles)).first->second;
 }
 
 void KeplerCompute::RememberNativeUpscaleInput() {
@@ -1092,8 +1092,7 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
     const bool done =
         temporal_used || rasterizer->AccelerateSurfaceCopy(source, surface(*output), config);
     if (done) {
-        static std::unordered_set<GPUVAddr> logged_upscale;
-        if (logged_upscale.insert(program).second) {
+        if (logged_upscale_programs.insert(program).second) {
             LOG_INFO(HW_GPU, "Upscale stand-in for native compute {:#x}: {}x{} -> {}x{} (temporal={}, srgb={})",
                      program, input->Width(), input->Height(), output->Width(), output->Height(),
                      temporal_used, known->second);

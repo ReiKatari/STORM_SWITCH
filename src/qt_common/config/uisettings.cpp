@@ -156,6 +156,10 @@ const Themes themes{{
 
     {"STORM CYBERPUNK", "storm_cyberpunk"},
 
+    {"STORM MATRIX", "storm_matrix"},
+
+    {"STORM GOTHIC", "storm_gothic"},
+
     {"STORM WARHAMMER 40K", "storm_warhammer40k"},
 
     {"STORM ELEMENTAL", "storm_elemental"},

@@ -57,74 +57,119 @@ struct IndirectBranchVariable {
 };
 
 using Variant = std::variant<IR::Reg, IR::Pred, ZeroFlagTag, SignFlagTag, CarryFlagTag, OverflowFlagTag, GotoVariable, IndirectBranchVariable>;
-// TODO: majority of these require stable iterators, test with XC beforehand
-using ValueMap = std::unordered_map<IR::Block*, IR::Value>;
 
 struct DefTable {
-    const IR::Value& Def(IR::Block* block, IR::Reg variable) {
-        return block->SsaRegValue(variable);
+    explicit DefTable(const IR::Program& program) {
+        block_indices.reserve(program.blocks.size() + program.post_order_blocks.size());
+        for (const IR::Block* block : program.blocks) {
+            EnsureBlock(block);
+        }
+        for (const IR::Block* block : program.post_order_blocks) {
+            EnsureBlock(block);
+        }
+    }
+
+    u32 EnsureBlock(const IR::Block* block) {
+        const auto [it, inserted] = block_indices.try_emplace(block, static_cast<u32>(num_blocks));
+        if (inserted) {
+            ++num_blocks;
+            reg_values.emplace_back();
+            for (auto& pred_vec : preds) {
+                pred_vec.emplace_back();
+            }
+            for (auto& [_, vec] : goto_vars) {
+                vec.emplace_back();
+            }
+            indirect_branch_var.emplace_back();
+            zero_flag.emplace_back();
+            sign_flag.emplace_back();
+            carry_flag.emplace_back();
+            overflow_flag.emplace_back();
+        }
+        return it->second;
+    }
+
+    u32 BlockId(const IR::Block* block) {
+        if (const auto it = block_indices.find(block); it != block_indices.end()) {
+            return it->second;
+        }
+        return EnsureBlock(block);
+    }
+
+    IR::Value Def(IR::Block* block, IR::Reg variable) {
+        return reg_values[BlockId(block)][IR::RegIndex(variable)];
     }
     void SetDef(IR::Block* block, IR::Reg variable, const IR::Value& value) {
-        block->SetSsaRegValue(variable, value);
+        reg_values[BlockId(block)][IR::RegIndex(variable)] = value;
     }
 
-    const IR::Value& Def(IR::Block* block, IR::Pred variable) {
-        return preds[IR::PredIndex(variable)][block];
+    IR::Value Def(IR::Block* block, IR::Pred variable) {
+        return preds[IR::PredIndex(variable)][BlockId(block)];
     }
     void SetDef(IR::Block* block, IR::Pred variable, const IR::Value& value) {
-        preds[IR::PredIndex(variable)].insert_or_assign(block, value);
+        preds[IR::PredIndex(variable)][BlockId(block)] = value;
     }
 
-    const IR::Value& Def(IR::Block* block, GotoVariable variable) {
-        return goto_vars[variable.index][block];
+    IR::Value Def(IR::Block* block, GotoVariable variable) {
+        auto& vec = goto_vars[variable.index];
+        if (vec.size() < num_blocks) {
+            vec.resize(num_blocks);
+        }
+        return vec[BlockId(block)];
     }
     void SetDef(IR::Block* block, GotoVariable variable, const IR::Value& value) {
-        goto_vars[variable.index].insert_or_assign(block, value);
+        auto& vec = goto_vars[variable.index];
+        if (vec.size() < num_blocks) {
+            vec.resize(num_blocks);
+        }
+        vec[BlockId(block)] = value;
     }
 
-    const IR::Value& Def(IR::Block* block, IndirectBranchVariable) {
-        return indirect_branch_var[block];
+    IR::Value Def(IR::Block* block, IndirectBranchVariable) {
+        return indirect_branch_var[BlockId(block)];
     }
     void SetDef(IR::Block* block, IndirectBranchVariable, const IR::Value& value) {
-        indirect_branch_var.insert_or_assign(block, value);
+        indirect_branch_var[BlockId(block)] = value;
     }
 
-    const IR::Value& Def(IR::Block* block, ZeroFlagTag) {
-        return zero_flag[block];
+    IR::Value Def(IR::Block* block, ZeroFlagTag) {
+        return zero_flag[BlockId(block)];
     }
     void SetDef(IR::Block* block, ZeroFlagTag, const IR::Value& value) {
-        zero_flag.insert_or_assign(block, value);
+        zero_flag[BlockId(block)] = value;
     }
 
-    const IR::Value& Def(IR::Block* block, SignFlagTag) {
-        return sign_flag[block];
+    IR::Value Def(IR::Block* block, SignFlagTag) {
+        return sign_flag[BlockId(block)];
     }
     void SetDef(IR::Block* block, SignFlagTag, const IR::Value& value) {
-        sign_flag.insert_or_assign(block, value);
+        sign_flag[BlockId(block)] = value;
     }
 
-    const IR::Value& Def(IR::Block* block, CarryFlagTag) {
-        return carry_flag[block];
+    IR::Value Def(IR::Block* block, CarryFlagTag) {
+        return carry_flag[BlockId(block)];
     }
     void SetDef(IR::Block* block, CarryFlagTag, const IR::Value& value) {
-        carry_flag.insert_or_assign(block, value);
+        carry_flag[BlockId(block)] = value;
     }
 
-    const IR::Value& Def(IR::Block* block, OverflowFlagTag) {
-        return overflow_flag[block];
+    IR::Value Def(IR::Block* block, OverflowFlagTag) {
+        return overflow_flag[BlockId(block)];
     }
     void SetDef(IR::Block* block, OverflowFlagTag, const IR::Value& value) {
-        overflow_flag.insert_or_assign(block, value);
+        overflow_flag[BlockId(block)] = value;
     }
 
-    std::array<ValueMap, IR::NUM_USER_PREDS> preds;
-    // TODO: Requires stable iterators
-    std::unordered_map<u32, ValueMap> goto_vars;
-    ValueMap indirect_branch_var;
-    ValueMap zero_flag;
-    ValueMap sign_flag;
-    ValueMap carry_flag;
-    ValueMap overflow_flag;
+    ankerl::unordered_dense::map<const IR::Block*, u32> block_indices;
+    size_t num_blocks{};
+    std::vector<std::array<IR::Value, IR::NUM_REGS>> reg_values;
+    std::array<std::vector<IR::Value>, IR::NUM_USER_PREDS> preds;
+    ankerl::unordered_dense::map<u32, std::vector<IR::Value>> goto_vars;
+    std::vector<IR::Value> indirect_branch_var;
+    std::vector<IR::Value> zero_flag;
+    std::vector<IR::Value> sign_flag;
+    std::vector<IR::Value> carry_flag;
+    std::vector<IR::Value> overflow_flag;
 };
 
 IR::Opcode UndefOpcode(IR::Reg) noexcept {
@@ -165,6 +210,9 @@ struct ReadState {
 
 class Pass {
 public:
+    explicit Pass(const IR::Program& program)
+        : current_def{program}, incomplete_phis(current_def.num_blocks) {}
+
     template <typename Type>
     void WriteVariable(Type variable, IR::Block* block, const IR::Value& value) {
         current_def.SetDef(block, variable, value);
@@ -195,14 +243,28 @@ public:
             IR::Block* const block{stack.back().block};
             switch (stack.back().pc) {
             case Status::Start: {
-                if (const IR::Value& def = current_def.Def(block, variable); !def.IsEmpty()) {
+                if (const IR::Value def = current_def.Def(block, variable); !def.IsEmpty()) {
                     stack.back().result = def;
                 } else if (!block->IsSsaSealed()) {
                     // Incomplete CFG
+                    const IR::Opcode undef_op = UndefOpcode(variable);
                     IR::Inst* phi{&*block->PrependNewInst(block->begin(), IR::Opcode::Phi)};
-                    phi->SetFlags(IR::TypeOf(UndefOpcode(variable)));
+                    phi->SetFlags(IR::TypeOf(undef_op));
+                    phi_metadata.emplace(phi, PhiMeta{block, undef_op});
 
-                    incomplete_phis[block].insert_or_assign(variable, phi);
+                    const u32 block_id = current_def.BlockId(block);
+                    if (block_id >= incomplete_phis.size()) {
+                        incomplete_phis.resize(block_id + 1);
+                    }
+                    auto& list = incomplete_phis[block_id];
+                    auto it = std::ranges::find_if(list, [&](const auto& entry) {
+                        return entry.first == Variant{variable};
+                    });
+                    if (it != list.end()) {
+                        it->second = phi;
+                    } else {
+                        list.emplace_back(variable, phi);
+                    }
                     stack.back().result = IR::Value{&*phi};
                 } else if (const std::span imm_preds = block->ImmPredecessors();
                            imm_preds.size() == 1) {
@@ -212,8 +274,10 @@ public:
                     break;
                 } else {
                     // Break potential cycles with operandless phi
+                    const IR::Opcode undef_op = UndefOpcode(variable);
                     IR::Inst* const phi{&*block->PrependNewInst(block->begin(), IR::Opcode::Phi)};
-                    phi->SetFlags(IR::TypeOf(UndefOpcode(variable)));
+                    phi->SetFlags(IR::TypeOf(undef_op));
+                    phi_metadata.emplace(phi, PhiMeta{block, undef_op});
 
                     WriteVariable(variable, block, IR::Value{phi});
 
@@ -234,7 +298,7 @@ public:
             }
             case Status::PushPhiArgument: {
                 IR::Inst* const phi{stack.back().phi};
-                phi->AddPhiOperand(*stack.back().pred_it, stack.back().result);
+                AddPhiOperandTracked(*phi, *stack.back().pred_it, stack.back().result);
                 ++stack.back().pred_it;
             }
                 [[fallthrough]];
@@ -247,9 +311,11 @@ public:
     }
 
     void SealBlock(IR::Block* block) {
-        const auto it{incomplete_phis.find(block)};
-        if (it != incomplete_phis.end()) {
-            for (auto& pair : it->second) {
+        const u32 block_id = current_def.BlockId(block);
+        while (block_id < incomplete_phis.size() && !incomplete_phis[block_id].empty()) {
+            auto phis = std::move(incomplete_phis[block_id]);
+            incomplete_phis[block_id].clear();
+            for (auto& pair : phis) {
                 auto& variant{pair.first};
                 auto& phi{pair.second};
                 std::visit([&](auto& variable) { AddPhiOperands(variable, *phi, block); }, variant);
@@ -259,20 +325,41 @@ public:
     }
 
 private:
+    struct PhiMeta {
+        IR::Block* block{};
+        IR::Opcode undef_opcode{};
+    };
+
+    void AddPhiOperandTracked(IR::Inst& phi, IR::Block* pred, const IR::Value& value) {
+        phi.AddPhiOperand(pred, value);
+        const IR::Value resolved = value.Resolve();
+        if (!resolved.IsImmediate()) {
+            IR::Inst* const target = resolved.Inst();
+            if (target->GetOpcode() == IR::Opcode::Phi && target != &phi) {
+                phi_users[target].push_back(&phi);
+            }
+        }
+    }
+
     template <typename Type>
     IR::Value AddPhiOperands(Type variable, IR::Inst& phi, IR::Block* block) {
         for (IR::Block* const imm_pred : block->ImmPredecessors()) {
-            phi.AddPhiOperand(imm_pred, ReadVariable(variable, imm_pred));
+            AddPhiOperandTracked(phi, imm_pred, ReadVariable(variable, imm_pred));
         }
         return TryRemoveTrivialPhi(phi, block, UndefOpcode(variable));
     }
 
-    IR::Value TryRemoveTrivialPhi(IR::Inst& phi, IR::Block* block, IR::Opcode undef_opcode) {
+    IR::Value RemoveSingleTrivialPhi(IR::Inst& phi, IR::Block* block, IR::Opcode undef_opcode,
+                                      bool& removed) {
+        removed = false;
+        if (phi.GetOpcode() != IR::Opcode::Phi) {
+            return IR::Value{&phi}.Resolve();
+        }
         IR::Value same;
         const size_t num_args{phi.NumArgs()};
         for (size_t arg_index = 0; arg_index < num_args; ++arg_index) {
             const IR::Value& op{phi.Arg(arg_index)};
-            if (op.Resolve() == same.Resolve() || op == IR::Value{&phi}) {
+            if (op.Resolve() == same.Resolve() || op.Resolve() == IR::Value{&phi}) {
                 // Unique value or self-reference
                 continue;
             }
@@ -299,13 +386,66 @@ private:
         // Reinsert the phi node and reroute all its uses to the "same" value
         list.insert(reinsert_point, phi);
         phi.ReplaceUsesWith(same);
-        // TODO: Try to recursively remove all phi users, which might have become trivial
+        removed = true;
         return same;
     }
 
-    // TODO: Windows dies with stack exhaustion?
-    std::unordered_map<IR::Block*, std::map<Variant, IR::Inst*>> incomplete_phis;
+    IR::Value TryRemoveTrivialPhi(IR::Inst& root_phi, IR::Block* root_block,
+                                  IR::Opcode root_undef_opcode) {
+        bool removed = false;
+        IR::Value root_same = RemoveSingleTrivialPhi(root_phi, root_block, root_undef_opcode, removed);
+        if (!removed) {
+            return root_same;
+        }
+        boost::container::small_vector<IR::Inst*, 8> worklist;
+        auto enqueue_users = [&](IR::Inst* removed_phi, const IR::Value& replacement) {
+            auto users_it = phi_users.find(removed_phi);
+            if (users_it == phi_users.end()) {
+                return;
+            }
+            auto users = std::move(users_it->second);
+            phi_users.erase(users_it);
+            const IR::Value resolved_rep = replacement.Resolve();
+            IR::Inst* rep_phi = (!resolved_rep.IsImmediate() &&
+                                 resolved_rep.Inst()->GetOpcode() == IR::Opcode::Phi)
+                                    ? resolved_rep.Inst()
+                                    : nullptr;
+            for (IR::Inst* user : users) {
+                if (user == removed_phi || user->GetOpcode() != IR::Opcode::Phi) {
+                    continue;
+                }
+                if (rep_phi && rep_phi != user) {
+                    phi_users[rep_phi].push_back(user);
+                }
+                worklist.push_back(user);
+            }
+        };
+        enqueue_users(&root_phi, root_same);
+        while (!worklist.empty()) {
+            IR::Inst* const user = worklist.back();
+            worklist.pop_back();
+            if (user->GetOpcode() != IR::Opcode::Phi) {
+                continue;
+            }
+            const auto meta_it = phi_metadata.find(user);
+            if (meta_it == phi_metadata.end() || !meta_it->second.block->IsSsaSealed()) {
+                continue;
+            }
+            bool user_removed = false;
+            const IR::Value user_same = RemoveSingleTrivialPhi(
+                *user, meta_it->second.block, meta_it->second.undef_opcode, user_removed);
+            if (user_removed) {
+                enqueue_users(user, user_same);
+            }
+        }
+        return root_same.Resolve();
+    }
+
     DefTable current_def;
+    std::vector<boost::container::small_vector<std::pair<Variant, IR::Inst*>, 4>> incomplete_phis;
+    ankerl::unordered_dense::map<const IR::Inst*, PhiMeta> phi_metadata;
+    ankerl::unordered_dense::map<const IR::Inst*, boost::container::small_vector<IR::Inst*, 4>>
+        phi_users;
 };
 
 void VisitInst(Pass& pass, IR::Block* block, IR::Inst& inst) {
@@ -407,7 +547,7 @@ IR::Type GetConcreteType(IR::Inst* inst) {
 } // Anonymous namespace
 
 void SsaRewritePass(IR::Program& program) {
-    Pass pass;
+    Pass pass{program};
     const auto end{program.post_order_blocks.rend()};
     for (auto block = program.post_order_blocks.rbegin(); block != end; ++block) {
         VisitBlock(pass, *block);

@@ -29,7 +29,9 @@ ConfigureGraphicsAdvanced::ConfigureGraphicsAdvanced(
 
     SetConfiguration();
 
-    checkbox_enable_compute_pipelines->setVisible(false);
+    if (checkbox_enable_compute_pipelines) {
+        checkbox_enable_compute_pipelines->setVisible(false);
+    }
 }
 
 ConfigureGraphicsAdvanced::~ConfigureGraphicsAdvanced() = default;
@@ -75,16 +77,16 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
         }
     }
 
-    auto* sync_card = new QGroupBox(StormLang(
+    sync_card = new QGroupBox(StormLang(
         QStringLiteral("Синхронизация и точность GPU"),
-        QStringLiteral("GPU Synchronization & Accuracy")), this);
+        QStringLiteral("GPU Synchronization and Accuracy")), this);
     auto* sync_lay = new QVBoxLayout(sync_card);
     sync_lay->setContentsMargins(10, 12, 10, 8);
     sync_lay->setSpacing(6);
 
-    auto* memory_card = new QGroupBox(StormLang(
+    memory_card = new QGroupBox(StormLang(
         QStringLiteral("Видеопамять и конвейеры"),
-        QStringLiteral("VRAM & Pipeline Management")), this);
+        QStringLiteral("VRAM and Pipeline Management")), this);
     auto* mem_lay = new QVBoxLayout(memory_card);
     mem_lay->setContentsMargins(10, 12, 10, 8);
     mem_lay->setSpacing(6);
@@ -130,8 +132,20 @@ void ConfigureGraphicsAdvanced::changeEvent(QEvent* event) {
 
 void ConfigureGraphicsAdvanced::RetranslateUI() {
     ui->retranslateUi(this);
+    if (sync_card) {
+        sync_card->setTitle(StormLang(
+            QStringLiteral("Синхронизация и точность GPU"),
+            QStringLiteral("GPU Synchronization and Accuracy")));
+    }
+    if (memory_card) {
+        memory_card->setTitle(StormLang(
+            QStringLiteral("Видеопамять и конвейеры"),
+            QStringLiteral("VRAM and Pipeline Management")));
+    }
 }
 
 void ConfigureGraphicsAdvanced::ExposeComputeOption() {
-    checkbox_enable_compute_pipelines->setVisible(true);
+    if (checkbox_enable_compute_pipelines) {
+        checkbox_enable_compute_pipelines->setVisible(true);
+    }
 }

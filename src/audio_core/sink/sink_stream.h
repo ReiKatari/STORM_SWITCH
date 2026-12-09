@@ -267,6 +267,7 @@ private:
     /// Signalled when ring buffer entries are consumed
     std::condition_variable_any release_cv;
     std::mutex release_mutex;
+    std::mutex consumer_mutex;
 };
 
 using SinkStreamPtr = std::unique_ptr<SinkStream>;

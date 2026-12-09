@@ -1008,10 +1008,24 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
     const VkDevice logical = *device.GetLogical();
     const auto& dld = device.GetDispatchLoader();
 
-    const auto pfn_get_sparse_reqs = reinterpret_cast<PFN_vkGetImageSparseMemoryRequirements>(
-        dld.vkGetDeviceProcAddr(logical, "vkGetImageSparseMemoryRequirements"));
-    const auto pfn_queue_bind_sparse = reinterpret_cast<PFN_vkQueueBindSparse>(
-        dld.vkGetDeviceProcAddr(logical, "vkQueueBindSparse"));
+    static std::mutex s_sparse_proc_mutex;
+    static VkDevice s_cached_sparse_device = VK_NULL_HANDLE;
+    static PFN_vkGetImageSparseMemoryRequirements s_pfn_get_sparse_reqs = nullptr;
+    static PFN_vkQueueBindSparse s_pfn_queue_bind_sparse = nullptr;
+    PFN_vkGetImageSparseMemoryRequirements pfn_get_sparse_reqs = nullptr;
+    PFN_vkQueueBindSparse pfn_queue_bind_sparse = nullptr;
+    {
+        std::scoped_lock lk{s_sparse_proc_mutex};
+        if (s_cached_sparse_device != logical) {
+            s_cached_sparse_device = logical;
+            s_pfn_get_sparse_reqs = reinterpret_cast<PFN_vkGetImageSparseMemoryRequirements>(
+                dld.vkGetDeviceProcAddr(logical, "vkGetImageSparseMemoryRequirements"));
+            s_pfn_queue_bind_sparse = reinterpret_cast<PFN_vkQueueBindSparse>(
+                dld.vkGetDeviceProcAddr(logical, "vkQueueBindSparse"));
+        }
+        pfn_get_sparse_reqs = s_pfn_get_sparse_reqs;
+        pfn_queue_bind_sparse = s_pfn_queue_bind_sparse;
+    }
     if (!pfn_get_sparse_reqs || !pfn_queue_bind_sparse) {
         return false;
     }
@@ -1699,7 +1713,6 @@ bool TextureCacheRuntime::TemporalUpscale(Framebuffer* dst_framebuffer, ImageVie
         if (active_history == nullptr) {
             constexpr size_t MaxTemporalHistories = 4;
             if (temporal_histories.size() >= MaxTemporalHistories) {
-                scheduler.Finish(); // oldest history entry may still be in flight
                 size_t lru_idx = 0;
                 for (size_t i = 1; i < temporal_histories.size(); ++i) {
                     if (temporal_histories[i].last_used_frame <
@@ -1708,6 +1721,9 @@ bool TextureCacheRuntime::TemporalUpscale(Framebuffer* dst_framebuffer, ImageVie
                     }
                 }
                 active_history = &temporal_histories[lru_idx];
+                if (active_history->last_used_tick != 0) {
+                    scheduler.Wait(active_history->last_used_tick);
+                }
             } else {
                 temporal_histories.emplace_back();
                 active_history = &temporal_histories.back();
@@ -1861,6 +1877,9 @@ bool TextureCacheRuntime::TemporalUpscale(Framebuffer* dst_framebuffer, ImageVie
         cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0,
                                {}, {}, after);
     });
+    if (active_history != nullptr) {
+        active_history->last_used_tick = scheduler.CurrentTick();
+    }
     return true;
 }
 
@@ -3633,8 +3652,10 @@ Sampler::Sampler(TextureCacheRuntime& runtime, const Tegra::Texture::TSCEntry& t
     border_color = tsc.BorderColor();
     srgb_border_color = tsc.SrgbBorderColor();
 
-    const f32 max_anisotropy = std::clamp(tsc.MaxAnisotropy(), 1.0f, 16.0f);
-    default_anisotropy = static_cast<f32>(1U << tsc.max_anisotropy);
+    const f32 device_max_anisotropy =
+        device.IsSamplerAnisotropySupported() ? (std::min)(16.0f, device.GetMaxSamplerAnisotropy()) : 1.0f;
+    const f32 max_anisotropy = std::clamp(tsc.MaxAnisotropy(), 1.0f, device_max_anisotropy);
+    default_anisotropy = std::clamp(static_cast<f32>(1U << tsc.max_anisotropy), 1.0f, device_max_anisotropy);
 
     const VkFilter mag_filter{MaxwellToVK::Sampler::Filter(tsc.mag_filter)};
     const VkFilter min_filter{MaxwellToVK::Sampler::Filter(tsc.min_filter)};
@@ -3691,7 +3712,7 @@ Sampler::Sampler(TextureCacheRuntime& runtime, const Tegra::Texture::TSCEntry& t
         .addressModeV = wrap_v,
         .addressModeW = wrap_p,
         .mipLodBias = tsc.LodBias(),
-        .anisotropyEnable = static_cast<VkBool32>(max_anisotropy > 1.0f),
+        .anisotropyEnable = static_cast<VkBool32>(device.IsSamplerAnisotropySupported() && max_anisotropy > 1.0f),
         .maxAnisotropy = max_anisotropy,
         .compareEnable = static_cast<VkBool32>(tsc.depth_compare_enabled),
         .compareOp = MaxwellToVK::Sampler::DepthCompareFunction(tsc.depth_compare_func),

@@ -1202,7 +1202,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         setInsets()
 
         requireActivity().onBackPressedDispatcher.addCallback(
-            requireActivity(),
+            viewLifecycleOwner,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     if (!NativeLibrary.isRunning()) {
@@ -2248,12 +2248,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     fun toggleFastForward() {
         val isTurbo = NativeLibrary.isTurboMode()
         NativeLibrary.setTurboSpeedLimit(!isTurbo)
-        val isRu = java.util.Locale.getDefault().language.equals("ru", ignoreCase = true)
-        val ffMsg = if (!isTurbo) {
-            if (isRu) "Ускорение (Турбо ВКЛ)" else "Fast Forward (Turbo ON)"
-        } else {
-            if (isRu) "Обычная скорость" else "Normal Speed"
-        }
+        val ffMsg = getString(if (!isTurbo) R.string.turbo_mode_on else R.string.turbo_mode_off)
         showEdenSnackbar(ffMsg, true)
     }
 
@@ -2596,20 +2591,22 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         _binding?.surfaceInputOverlay?.touchEventListener = null
         _binding = null
         isAmiiboPickerOpen = false
-        GameFixDatabase.cleanupSession(game)
-        try {
-            NativeConfig.unloadPerGameConfig()
-            NativeConfig.reloadGlobalConfig()
-        } catch (_: Exception) {}
+        if (!hasNewerEmulationFragment()) {
+            GameFixDatabase.cleanupSession(game)
+            try {
+                NativeConfig.unloadPerGameConfig()
+                NativeConfig.reloadGlobalConfig()
+            } catch (_: Exception) {}
+        }
     }
 
     override fun onDetach() {
-        GameFixDatabase.cleanupSession(game)
-        try {
-            NativeConfig.unloadPerGameConfig()
-            NativeConfig.reloadGlobalConfig()
-        } catch (_: Exception) {}
         if (!hasNewerEmulationFragment()) {
+            GameFixDatabase.cleanupSession(game)
+            try {
+                NativeConfig.unloadPerGameConfig()
+                NativeConfig.reloadGlobalConfig()
+            } catch (_: Exception) {}
             NativeLibrary.clearEmulationActivity()
         }
         super.onDetach()
@@ -3388,6 +3385,13 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         if (!this::emulationState.isInitialized) {
             return
         }
+        if (lastSurface === holder.surface && lastSurfaceWidth == width && lastSurfaceHeight == height) {
+            updatePausedFrameVisibility()
+            return
+        }
+        lastSurface = holder.surface
+        lastSurfaceWidth = width
+        lastSurfaceHeight = height
         lifecycleScope.launch {
             driverViewModel.isInteractionAllowed.first { it }
             if (holder.surface.isValid && this@EmulationFragment::emulationState.isInitialized) {
@@ -3405,7 +3409,14 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         updatePausedFrameVisibility()
     }
 
+    private var lastSurface: Surface? = null
+    private var lastSurfaceWidth: Int = -1
+    private var lastSurfaceHeight: Int = -1
+
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        lastSurface = null
+        lastSurfaceWidth = -1
+        lastSurfaceHeight = -1
         if (this::emulationState.isInitialized && !hasNewerEmulationFragment()) {
             emulationState.clearSurface()
         }
@@ -4064,7 +4075,11 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             .setTitle(R.string.renderer_resolution)
             .setSingleChoiceItems(names, currentIndex) { dialog, which ->
                 IntSetting.RENDERER_RESOLUTION.setInt(values[which])
-                NativeConfig.saveGlobalConfig()
+                if (NativeConfig.isPerGameConfigLoaded()) {
+                    NativeConfig.savePerGameConfig()
+                } else {
+                    NativeConfig.saveGlobalConfig()
+                }
                 try {
                     NativeLibrary.applySettings()
                 } catch (_: Throwable) {}
@@ -4084,7 +4099,11 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             .setTitle(R.string.renderer_scaling_filter)
             .setSingleChoiceItems(names, currentIndex) { dialog, which ->
                 IntSetting.RENDERER_SCALING_FILTER.setInt(values[which])
-                NativeConfig.saveGlobalConfig()
+                if (NativeConfig.isPerGameConfigLoaded()) {
+                    NativeConfig.savePerGameConfig()
+                } else {
+                    NativeConfig.saveGlobalConfig()
+                }
                 try {
                     NativeLibrary.applySettings()
                 } catch (_: Throwable) {}
@@ -4097,12 +4116,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     private fun toggleQuickSpeedLimit() {
         val isTurbo = NativeLibrary.isTurboMode()
         NativeLibrary.setTurboSpeedLimit(!isTurbo)
-        val isRu = java.util.Locale.getDefault().language.equals("ru", ignoreCase = true)
-        val msg = if (!isTurbo) {
-            if (isRu) "Турбо-скорость: ВКЛ" else "Turbo Speed: ON"
-        } else {
-            if (isRu) "Скорость: 100%" else "Speed Limit: Normal (100%)"
-        }
+        val msg = getString(if (!isTurbo) R.string.speed_limit_turbo_on else R.string.speed_limit_normal)
         showEdenSnackbar(msg, true)
     }
 

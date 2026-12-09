@@ -36,6 +36,8 @@ void AndroidConfig::SaveAllValues() {
 void AndroidConfig::ReadAndroidValues() {
     ReadAndroidUIValues();
     if (AndroidSettings::values.pipeline_worker_count.GetValue() > 0 &&
+        AndroidSettings::values.pipeline_worker_count.GetValue() !=
+            AndroidSettings::values.pipeline_worker_count.GetDefault() &&
         Settings::values.pipeline_worker_threads.GetValue() == 0) {
         Settings::values.pipeline_worker_threads.SetValue(
             static_cast<u32>(AndroidSettings::values.pipeline_worker_count.GetValue()));

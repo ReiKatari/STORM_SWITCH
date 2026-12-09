@@ -846,7 +846,7 @@
     <string name="about_fork_title">Edenプロジェクトのフォーク</string>
     <string name="about_fork_description">STORM SWITCHはEdenエミュレータの高性能フォークであり、ARM64 NCE最適化、カスタムドライバ管理、10種類の独自テーマを統合しています。</string>
     <string name="special_thanks_title">スペシャルサンクス</string>
-    <string name="special_thanks_description">• Eden Projectとチーム - コアエミュレータの基盤\n• Yuzu &amp; Citraチーム - 画期的なコードベース\n• Ryujinxチーム - リバースエンジニアリングとSwitch HLE研究\n• Skyline / Stratoチーム - ARM64 NCE技術\n• Mesa、Freedreno、Turnipチーム - オープンソースVulkanドライバ\n• 世界中のオープンソースエミュレーション貢献者</string>
+    <string name="special_thanks_description">• Eden Projectとチーム - コアエミュレータの基盤\n• Yuzu・Citraチーム - 画期的なコードベース\n• Ryujinxチーム - リバースエンジニアリングとSwitch HLE研究\n• Skyline / Stratoチーム - ARM64 NCE技術\n• Mesa、Freedreno、Turnipチーム - オープンソースVulkanドライバ\n• 世界中のオープンソースエミュレーション貢献者</string>
     <string name="contributors_description">STORM SWITCHとEdenを支える開発者</string>
     <string name="turbo_speed_limit_description">ターボモード有効時の動作速度。</string>
     <string name="slow_speed_limit_description">スローモード有効時の動作速度。</string>
@@ -1711,7 +1711,7 @@
     <string name="storm_sync_toast_conn_error_fmt">Failed to connect to %1$s:%2$d. Make sure STORM SAVE SYNC is running on the second device and port %2$d is open.</string>
     <string name="storm_sync_toast_identical">Saves are completely identical</string>
     <string name="storm_sync_conflict_game_fmt">Game: %1$s [%2$s]</string>
-    <string name="storm_sync_conflict_date_fmt">Date &amp; time: %1$s</string>
+    <string name="storm_sync_conflict_date_fmt">Date・time: %1$s</string>
     <string name="storm_sync_conflict_size_fmt">Data size: %1$s • Files: %2$d</string>
     <string name="storm_sync_toast_download_ok">Save downloaded successfully!</string>
     <string name="storm_sync_toast_download_err">Failed to download save</string>
@@ -1737,7 +1737,7 @@
     <string name="storm_world_search_hint">タイトルまたは ID で検索…</string>
     <string name="storm_world_filter_all_langs">All languages</string>
     <string name="storm_world_filter_russian">Russian</string>
-    <string name="storm_world_filter_dlc_mods">DLC &amp; Mods</string>
+    <string name="storm_world_filter_dlc_mods">DLC・Mods</string>
     <string name="storm_world_filter_all_formats">All formats</string>
     <string name="storm_world_btn_download_game">ゲームをダウンロード</string>
     <string name="storm_world_btn_pause">一時停止</string>
@@ -1753,7 +1753,7 @@
     <string name="storm_world_sort_za_short">Z-A</string>
     <string name="storm_world_sort_size_desc_short">Size ↓</string>
     <string name="storm_world_sort_size_asc_short">Size ↑</string>
-    <string name="storm_world_sort_dlc_mods_short">DLC &amp; mods</string>
+    <string name="storm_world_sort_dlc_mods_short">DLC・mods</string>
     <string name="storm_world_dlc_title">Add-ons (DLC)</string>
     <string name="storm_world_dlc_subtitle">Official add-ons and content included with the game</string>
     <string name="storm_world_dlc_empty">Add-ons list is empty</string>
@@ -1853,7 +1853,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_max_armor">Max Armor / Defense</string>
     <string name="cheat_desc_money">Money / Gold</string>
     <string name="cheat_desc_ammo">Ammo / Projectiles</string>
-    <string name="cheat_desc_inf_items">Infinite Items &amp; Resources</string>
+    <string name="cheat_desc_inf_items">Infinite Items・Resources</string>
     <string name="cheat_desc_inf_durability">Unbreakable Weapons (Infinite Durability)</string>
     <string name="cheat_desc_moon_jump">Moon / Super Jump</string>
     <string name="cheat_desc_noclip">Walk Through Walls / Flight</string>
@@ -1863,9 +1863,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_no_cd">No Skill Cooldown</string>
     <string name="cheat_desc_sp">Skill / Ability Points (SP/AP)</string>
     <string name="cheat_desc_exp">Level / Experience (EXP)</string>
-    <string name="cheat_desc_no_fog">Disable Fog &amp; Haze</string>
-    <string name="cheat_desc_no_blur">Disable Blur &amp; Post-Processing</string>
-    <string name="cheat_desc_fov">Camera &amp; FOV Adjustment</string>
+    <string name="cheat_desc_no_fog">Disable Fog・Haze</string>
+    <string name="cheat_desc_no_blur">Disable Blur・Post-Processing</string>
+    <string name="cheat_desc_fov">Camera・FOV Adjustment</string>
     <string name="cheat_desc_drop_rate" formatted="false">100% Rare Item Drop Rate</string>
     <string name="cheat_desc_unlock_all">Unlock All Content</string>
     <string name="cheat_desc_freeze_timer">Freeze Timer (Infinite Time)</string>
@@ -1912,7 +1912,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="online_tools_badge_active">有効</string>
     <string name="online_tools_badge_not_installed">NOT INSTALLED</string>
     <string name="online_tools_select_prompt">Select a version from the list above</string>
-    <string name="online_tools_btn_download_install">Download &amp; Install</string>
+    <string name="online_tools_btn_download_install">Download・Install</string>
     <string name="online_tools_btn_reinstall">Reinstall</string>
     <string name="online_tools_btn_update">更新</string>
     <string name="online_tools_badge_installed">INSTALLED</string>
@@ -1954,14 +1954,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_quick_float_desc">Display floating translate button on screen</string>
     <string name="translator_quick_float_on">Button: [ Visible ]</string>
     <string name="translator_quick_float_off">Button: Hidden</string>
-    <string name="translator_quick_all_settings">All settings &amp; API keys...</string>
+    <string name="translator_quick_all_settings">All settings・API keys...</string>
     <string name="translator_settings_subtitle">Real-time neural translation and speech synthesis</string>
-    <string name="translator_sec_engine_langs">TRANSLATION ENGINE &amp; LANGUAGES</string>
+    <string name="translator_sec_engine_langs">TRANSLATION ENGINE・LANGUAGES</string>
     <string name="translator_lbl_service">Translation service:</string>
     <string name="translator_lbl_source_lang">Game language (Source):</string>
     <string name="translator_lbl_target_lang">Translation language:</string>
     <string name="translator_hint_api_key">API key (for DeepL / Custom AI)</string>
-    <string name="translator_sec_style">SUBTITLE STYLE &amp; OVERLAY</string>
+    <string name="translator_sec_style">SUBTITLE STYLE・OVERLAY</string>
     <string name="translator_lbl_overlay_style">Text overlay style:</string>
     <string name="translator_sec_roi">SCREEN SCAN REGIONS (ROI)</string>
     <string name="translator_lbl_roi_preset">Scan region preset:</string>
@@ -1997,8 +1997,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_style_outline">Outline only</string>
     <string name="translator_roi_all" formatted="false">Full game screen (100%)</string>
     <string name="translator_roi_bottom">Bottom third (Dialogue boxes)</string>
-    <string name="translator_roi_center">Center area (Subtitles &amp; cutscenes)</string>
-    <string name="translator_roi_top">Top third (Quests, HUD &amp; hints)</string>
+    <string name="translator_roi_center">Center area (Subtitles・cutscenes)</string>
+    <string name="translator_roi_top">Top third (Quests, HUD・hints)</string>
     <string name="translator_roi_custom">Custom regions (Manual selection)</string>
     <string name="translator_toast_capture_failed">Failed to capture game frame</string>
     <string name="translator_toast_recognizing">Recognizing and translating...</string>
@@ -2017,9 +2017,9 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="translator_snack_float_off">Floating button hidden</string>
     <string name="translator_dialog_select_model">Select translation model</string>
     <string name="translator_toast_model_selected_fmt">Translation model: %1$s</string>
-    <string name="sysinfo_sec_device">DEVICE &amp; SYSTEM</string>
+    <string name="sysinfo_sec_device">DEVICE・SYSTEM</string>
     <string name="sysinfo_sec_cpu"> PROCESSOR (CPU / SOC)</string>
-    <string name="sysinfo_sec_gpu">GRAPHICS (GPU &amp; VULKAN)</string>
+    <string name="sysinfo_sec_gpu">GRAPHICS (GPU・VULKAN)</string>
     <string name="sysinfo_sec_ram">SYSTEM MEMORY (RAM)</string>
     <string name="sysinfo_lbl_manufacturer">• Manufacturer: </string>
     <string name="sysinfo_lbl_model">• Model: </string>
@@ -2063,7 +2063,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="profile_default_perf_desc">Priority on maximum framerate and reduced power consumption</string>
     <string name="profile_default_quality_name">最高品質</string>
     <string name="profile_default_quality_desc">Priority on high resolution, rendering accuracy, and visual effects</string>
-    <string name="profile_default_eco_name">Battery Saver (2D &amp; Indie)</string>
+    <string name="profile_default_eco_name">Battery Saver (2D・Indie)</string>
     <string name="profile_default_eco_desc">Maximum battery life and minimum heat for 2D and indie games</string>
     <string name="amiibo_installed_total_fmt">Total: %1$s</string>
     <string name="gamebanana_no_mod_desc">No mod description available.</string>
@@ -2077,7 +2077,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="overlay_style_neon_glow">Neon Cyber Glow (3D)</string>
     <string name="overlay_style_joycon">Original Joy-Con Style (3D)</string>
     <string name="overlay_style_frost_glass">Frost Glass (3D)</string>
-    <string name="overlay_style_titanium">Titanium &amp; Cybernetics (3D)</string>
+    <string name="overlay_style_titanium">Titanium・Cybernetics (3D)</string>
     <string name="overlay_style_arcade">3D Arcade Candy Buttons (3D)</string>
     <string name="overlay_style_minimal">Minimalist Outline (3D)</string>
     <string name="overlay_style_retro">Retro Nintendo Classic (3D)</string>
@@ -2088,16 +2088,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_dynamic_res">Disables dynamic resolution scaling for maximum image sharpness</string>
     <string name="cheat_desc_god_mode">Invincibility / God Mode (no damage taken)</string>
     <string name="cheat_desc_inf_health">Infinite Health (HP)</string>
-    <string name="cheat_desc_armor">Maximum Defense / Infinite Armor &amp; Shield</string>
+    <string name="cheat_desc_armor">Maximum Defense / Infinite Armor・Shield</string>
     <string name="cheat_desc_items">Infinite Items / Resources / Materials (x99)</string>
-    <string name="cheat_desc_durability">Unbreakable Weapons &amp; Equipment (Infinite Durability)</string>
+    <string name="cheat_desc_durability">Unbreakable Weapons・Equipment (Infinite Durability)</string>
     <string name="cheat_desc_jump">Moon Jump / Infinite High Jump</string>
     <string name="cheat_desc_attack">Increased Attack Power / Damage Multiplier</string>
     <string name="cheat_desc_cooldown">No Skill Cooldowns (Instant Recharge)</string>
     <string name="cheat_desc_level">Maximum Level / Fast EXP Multiplier</string>
-    <string name="cheat_desc_fog">Removes Fog &amp; Atmospheric Blur</string>
+    <string name="cheat_desc_fog">Removes Fog・Atmospheric Blur</string>
     <string name="cheat_desc_widescreen">Widescreen / UltraWide Aspect Ratio Patch</string>
-    <string name="cheat_desc_unlock">Unlocks All Characters, Costumes &amp; Extras</string>
+    <string name="cheat_desc_unlock">Unlocks All Characters, Costumes・Extras</string>
     <string name="cheat_desc_timer">Freezes In-Game Timer / Infinite Time</string>
     <string name="cheat_desc_master">Master Code (required for other cheats)</string>
     <string name="cheat_desc_qty_fmt" formatted="false">%1$s (Value: %2$d)</string>
@@ -2110,8 +2110,8 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="overlay_style_arcade_candy">Arcade Candy (Vibrant)</string>
     <string name="overlay_style_flat_minimal">Flat Minimal (Clean)</string>
     <string name="overlay_style_retro_classic">Retro Classic (SNES / Famicom)</string>
-    <string name="overlay_style_golden_ornate">Golden Royal (Gold &amp; Obsidian)</string>
-    <string name="translator_engine_opt_google">Google Translate (Fast &amp; Universal)</string>
+    <string name="overlay_style_golden_ornate">Golden Royal (Gold・Obsidian)</string>
+    <string name="translator_engine_opt_google">Google Translate (Fast・Universal)</string>
     <string name="translator_engine_opt_yandex">Yandex Translate (Great for Russian)</string>
     <string name="translator_engine_opt_lingva">Lingva Translate (Mirror without limits)</string>
     <string name="translator_engine_opt_deepl">DeepL (High literary quality)</string>
@@ -2188,16 +2188,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_62">Deband Pro（空・霧・影のバンディングノイズを除去）</string>
     <string name="post_shader_63">MDAPT（ディザリングと擬似透明効果の融合）</string>
     <string name="post_shader_64">GDAPT（グラデーション デ・ディザリングフィルター）</string>
-    <string name="post_shader_65">Fake HDR + Vibrance &amp; Bloom（豊かなダイナミックコントラスト＆ソフトグロー）</string>
+    <string name="post_shader_65">Fake HDR + Vibrance・Bloom（豊かなダイナミックコントラスト＆ソフトグロー）</string>
     <string name="post_shader_66">Switch OLED Vivid（真の深みある黒と鮮やかな Switch OLED パレット）</string>
     <string name="post_shader_67">VHS Pro Tape（80年代磁気テープ、色ズレ＆トラッキングノイズ）</string>
     <string name="post_shader_68">NTSC Adaptive Composite（アナログコンポジットTV信号＆レインボーアーティファクト）</string>
-    <string name="post_shader_69">35mm Film Grain &amp; Halation（アナログ35mmフィルムグレイン＆ハレーション）</string>
+    <string name="post_shader_69">35mm Film Grain・Halation（アナログ35mmフィルムグレイン＆ハレーション）</string>
     <string name="post_shader_70">Technicolor Cine（ビンテージシネマカラーコレクション）</string>
     <string name="post_shader_71">Cel-Shading / Comic Ink（コミック風インク輪郭＆セルシェーディング）</string>
     <string name="post_shader_72">Sepia Vintage（温かみのあるアンティーク写真調 - セピア）</string>
     <string name="post_shader_73">Night Vision Goggles（緑色蛍光タクティカル暗視ゴーグル）</string>
-    <string name="post_shader_74">Halation &amp; Dual-Kawase Glow（ネオン風アトモスフェリック・ハイライトグロー）</string>
+    <string name="post_shader_74">Halation・Dual-Kawase Glow（ネオン風アトモスフェリック・ハイライトグロー）</string>
     <string name="apply_driver_msg">ドライバーが正常にインストールされました。今すぐ有効にしますか？</string>
     <string name="apply_driver_positive">適用</string>
     <string name="apply_driver_negative">後で</string>
@@ -2488,7 +2488,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="adaptive_pipeline_workers">適応型パイプラインコンパイルスレッド</string>
     <string name="adaptive_pipeline_workers_description">リアルタイム FPS に応じてバックグラウンドの Vulkan パイプラインコンパイルスレッド数を自動調整します。</string>
     <string name="skip_pipeline_optimization">Vulkan パイプライン最適化をスキップ</string>
-    <string name="skip_pipeline_optimization_description">VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT を使用し、パイプラインコンパイル時間を約 25-30% 短縮します。</string>
+    <string name="skip_pipeline_optimization_description" formatted="false">VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT を使用し、パイプラインコンパイル時間を約 25-30% 短縮します。</string>
     <string name="nx2_frames_ahead">Switch 2 フレーム先行表示</string>
     <string name="nx2_frames_ahead_description">Switch 2 の先行フレームキューを制御します（自動はゲーム別、オンは高 FPS、オフは最小遅延）。</string>
     <string name="nx2_frames_ahead_auto">自動（推奨）</string>
@@ -2504,4 +2504,23 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nxspack_export">.nxspack をエクスポート</string>
     <string name="nxspack_import_replace">.nxspack をインポート（置換）</string>
     <string name="nxspack_import_merge">.nxspack と統合</string>
+
+    <string name="install_malisx2_driver">malisx2 (Arm Mali) をインストール</string>
+    <string name="malisx2_active_label">malisx2（有効）</string>
+    <string name="adreno_mali_incompatible_warning">このドライバー（malisx2 / PanVK）は Arm Mali GPU 専用であり、Qualcomm Adreno では動作しません。それでもダウンロードしますか？</string>
+    <string name="malisx2_min_api_warning">malisx2 ドライバーには Android 10 (API 29) 以降が必要です。</string>
+    <string name="game_badge_mods_count_fmt">Mod: %1$d</string>
+    <string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
+    <string name="storm_world_filter_installed">インストール済み</string>
+    <string name="storm_world_sort_sw2_short">Switch 2</string>
+    <string name="storm_world_sort_by_sw2">Switch 2 を優先</string>
+    <string name="storm_world_btn_queue_add">キューに追加</string>
+    <string name="storm_world_btn_queue_remove_fmt">待機中 (#%1$d)</string>
+    <string name="storm_world_platform_all_fmt">すべて (%1$d)</string>
+    <string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
+    <string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
+    <string name="turbo_mode_on">早送り（ターボ ON）</string>
+    <string name="turbo_mode_off">通常速度</string>
+    <string name="speed_limit_turbo_on">ターボ速度: オン</string>
+    <string name="speed_limit_normal">速度制限: 標準 (100%)</string>
 </resources>

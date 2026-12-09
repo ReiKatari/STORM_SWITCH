@@ -276,15 +276,20 @@ private:
                 return;
             }
 
-            std::vector<s16> input(bytes_available / static_cast<int>(sizeof(s16)));
-            const int bytes_read = SDL_GetAudioStreamData(stream, input.data(), bytes_available);
+            const std::size_t sample_count =
+                static_cast<std::size_t>(bytes_available) / sizeof(s16);
+            if (impl->callback_buffer.size() < sample_count) {
+                impl->callback_buffer.resize(sample_count);
+            }
+            const int bytes_read =
+                SDL_GetAudioStreamData(stream, impl->callback_buffer.data(), bytes_available);
             if (bytes_read <= 0) {
                 return;
             }
 
             const std::size_t num_frames =
                 static_cast<std::size_t>(bytes_read) / sizeof(s16) / frame_size;
-            std::span<const s16> input_buffer{input.data(),
+            std::span<const s16> input_buffer{impl->callback_buffer.data(),
                                               static_cast<std::size_t>(bytes_read) / sizeof(s16)};
             impl->ProcessAudioIn(input_buffer, num_frames);
         } else {
@@ -304,16 +309,20 @@ private:
             }
 
             const std::size_t samples_to_render = num_frames * frame_size;
-            std::vector<s16> output(samples_to_render);
-            std::span<s16> output_buffer{output.data(), samples_to_render};
+            if (impl->callback_buffer.size() < samples_to_render) {
+                impl->callback_buffer.resize(samples_to_render);
+            }
+            std::span<s16> output_buffer{impl->callback_buffer.data(), samples_to_render};
             impl->ProcessAudioOutAndRender(output_buffer, num_frames);
             const int bytes_to_put = static_cast<int>(samples_to_render * sizeof(s16));
-            static_cast<void>(SDL_PutAudioStreamData(stream, output.data(), bytes_to_put));
+            static_cast<void>(SDL_PutAudioStreamData(stream, impl->callback_buffer.data(), bytes_to_put));
         }
     }
 
     /// SDL stream attached to an opened input/output device
     SDL_AudioStream* stream{};
+    /// Reusable audio callback scratch buffer (avoids per-callback heap allocation)
+    std::vector<s16> callback_buffer;
 };
 
 SDLSink::SDLSink(std::string_view target_device_name) {

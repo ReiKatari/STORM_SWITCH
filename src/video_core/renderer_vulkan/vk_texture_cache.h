@@ -187,6 +187,7 @@ public:
         VkFormat format{};
         VkExtent2D extent{};
         u64 last_used_frame{0};
+        u64 last_used_tick{0};
     };
     std::vector<TemporalHistory> temporal_histories;
     u64 temporal_history_frame{0};

@@ -4,9 +4,14 @@
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <atomic>
 #include <filesystem>
+#include <thread>
+#include <QEventLoop>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QMetaObject>
+#include <QPointer>
 #include <QProgressDialog>
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
@@ -242,10 +247,63 @@ void ConfigureFilesystem::PromptSaveMigration(const QString& from_path, const QS
         }
     }
 
-    fs::copy(source_save_dir, dest_save_dir,
-             fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+    std::atomic<bool> cancelled{false};
+    QObject::connect(&progress, &QProgressDialog::canceled, &progress,
+                     [&cancelled]() { cancelled.store(true, std::memory_order_release); });
 
-    progress.close();
+    QEventLoop wait_loop;
+    QPointer<QProgressDialog> progress_ptr(&progress);
+    std::jthread worker([&]() {
+        std::error_code iter_ec;
+        fs::recursive_directory_iterator it(source_save_dir, iter_ec);
+        fs::recursive_directory_iterator end;
+        if (iter_ec) {
+            ec = iter_ec;
+        } else {
+            for (; it != end && !cancelled.load(std::memory_order_acquire); it.increment(iter_ec)) {
+                if (iter_ec) {
+                    ec = iter_ec;
+                    break;
+                }
+                const fs::path rel = fs::relative(it->path(), source_save_dir, iter_ec);
+                if (iter_ec) {
+                    ec = iter_ec;
+                    break;
+                }
+                const fs::path target = dest_save_dir / rel;
+                if (it->is_directory(iter_ec)) {
+                    fs::create_directories(target, iter_ec);
+                } else if (it->is_regular_file(iter_ec)) {
+                    fs::create_directories(target.parent_path(), iter_ec);
+                    if (!iter_ec) {
+                        fs::copy_file(it->path(), target, fs::copy_options::overwrite_existing,
+                                      iter_ec);
+                    }
+                }
+                if (iter_ec) {
+                    ec = iter_ec;
+                    break;
+                }
+            }
+        }
+        QMetaObject::invokeMethod(
+            &wait_loop,
+            [&wait_loop, progress_ptr]() {
+                if (progress_ptr) {
+                    progress_ptr->close();
+                }
+                wait_loop.quit();
+            },
+            Qt::QueuedConnection);
+    });
+    wait_loop.exec();
+    if (worker.joinable()) {
+        worker.join();
+    }
+
+    if (cancelled.load(std::memory_order_acquire)) {
+        return;
+    }
 
     if (ec) {
         QMessageBox::warning(

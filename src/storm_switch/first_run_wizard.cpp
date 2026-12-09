@@ -58,7 +58,7 @@ FirstRunWizard::FirstRunWizard(QWidget* parent, Core::System& system_,
     // Custom button texts
     setButtonText(QWizard::NextButton, StormLang(QStringLiteral("Далее →"), QStringLiteral("Next →")));
     setButtonText(QWizard::BackButton, StormLang(QStringLiteral("← Назад"), QStringLiteral("← Back")));
-    setButtonText(QWizard::FinishButton, StormLang(QStringLiteral("Завершить и начать"), QStringLiteral("Finish & Start")));
+    setButtonText(QWizard::FinishButton, StormLang(QStringLiteral("Завершить и начать"), QStringLiteral("Finish and Start")));
     setButtonText(QWizard::CancelButton, StormLang(QStringLiteral("Пропустить"), QStringLiteral("Skip")));
 
     SetupPages();

@@ -1257,7 +1257,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                         val headReq = Request.Builder()
                             .url("https://stormgamesworld.ru/api/games/${game.rawGameId}/download$fmtParam")
                             .head()
-                            .header("User-Agent", "STORM_SWITCH/18.4.10 (Android)")
+                            .header("User-Agent", "STORM_SWITCH/18.9.0 (Android)")
                             .build()
                         val headResp = httpClient.newCall(headReq).execute()
                         val xFmt = headResp.header("X-Format").orEmpty().trim().removePrefix(".").lowercase(Locale.ROOT)
@@ -2988,7 +2988,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 try {
                     val fmtReq = Request.Builder()
                         .url("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=$ts")
-                        .header("User-Agent", "STORM_SWITCH/18.8.2 (Android)")
+                        .header("User-Agent", "STORM_SWITCH/18.9.0 (Android)")
                         .header("Cache-Control", "no-cache")
                         .build()
                     val fmtResp = sharedHttpClient.newCall(fmtReq).execute()
@@ -3008,7 +3008,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
                 val req = Request.Builder()
                     .url("https://stormgamesworld.ru/api/games/index?refresh=1&t=$ts")
-                    .header("User-Agent", "STORM_SWITCH/18.8.2 (Android)")
+                    .header("User-Agent", "STORM_SWITCH/18.9.0 (Android)")
                     .header("Cache-Control", "no-cache")
                     .build()
 
@@ -3093,7 +3093,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                                             val headReq = Request.Builder()
                                                 .url("https://stormgamesworld.ru/api/games/$gid/download")
                                                 .head()
-                                                .header("User-Agent", "STORM_SWITCH/18.8.2 (Android)")
+                                                .header("User-Agent", "STORM_SWITCH/18.9.0 (Android)")
                                                 .header("Cache-Control", "no-cache")
                                                 .build()
                                             sharedHttpClient.newCall(headReq).execute().use { headResp ->

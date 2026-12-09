@@ -21,6 +21,7 @@ static std::atomic<u64> g_code_cache_epoch{1};
 
 struct LastCodePageCache {
     Dynarmic::CodePage page{};
+    const Kernel::KProcess* process{nullptr};
     u64 addr{u64(-1)};
     u64 epoch{0};
 };
@@ -56,20 +57,24 @@ Dynarmic::A64::Vector DynarmicCallbacks64::MemoryRead128(u64 vaddr) {
 std::optional<u32> DynarmicCallbacks64::MemoryReadCode(u64 vaddr) {
     if (!m_memory.IsValidVirtualAddressRange(vaddr, sizeof(u32)))
         return std::nullopt;
-    const auto current_epoch = g_code_cache_epoch.load(std::memory_order_relaxed);
+    const auto current_epoch = g_code_cache_epoch.load(std::memory_order_acquire);
     auto const aligned_vaddr = vaddr & ~Core::Memory::YUZU_PAGEMASK;
-    if (g_last_code_page.addr != aligned_vaddr || g_last_code_page.epoch != current_epoch || last_code_addr != aligned_vaddr) {
+    if (g_last_code_page.process != m_process || g_last_code_page.addr != aligned_vaddr ||
+        g_last_code_page.epoch != current_epoch) {
         m_memory.ReadBlock(aligned_vaddr, &g_last_code_page.page, sizeof(g_last_code_page.page));
         static const bool enable_tier2_rewrite = std::getenv("STORM_TIER2_REWRITE") != nullptr;
         if (enable_tier2_rewrite) {
             StormTier2Compiler::OptimizePage64(g_last_code_page.page.inst);
         }
+        g_last_code_page.process = m_process;
         g_last_code_page.addr = aligned_vaddr;
         g_last_code_page.epoch = current_epoch;
-        cached_code_page = g_last_code_page.page;
-        last_code_addr = aligned_vaddr;
     }
     return g_last_code_page.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
+}
+
+void DynarmicCallbacks64::InstructionSynchronizationBarrierRaised() {
+    g_last_code_page.addr = u64(-1);
 }
 
 void DynarmicCallbacks64::MemoryWrite8(u64 vaddr, u8 value) {
@@ -123,7 +128,6 @@ bool DynarmicCallbacks64::MemoryWriteExclusive128(u64 vaddr, Dynarmic::A64::Vect
 void DynarmicCallbacks64::InstructionCacheOperationRaised(Dynarmic::A64::InstructionCacheOperation op, u64 value) {
     g_code_cache_epoch.fetch_add(1, std::memory_order_relaxed);
     g_last_code_page.addr = u64(-1);
-    last_code_addr = u64(-1); //invalidate cached page
     switch (op) {
     case Dynarmic::A64::InstructionCacheOperation::InvalidateByVAToPoU: {
         static constexpr u64 ICACHE_LINE_SIZE = 64;
@@ -547,6 +551,13 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
         config.fastmem_exclusive_access = false;
     }
     StormTier2Compiler::ApplyTier2Config64(config, page_table == nullptr);
+#ifdef NDEBUG
+    if (!m_system.DebuggerEnabled() &&
+        Settings::values.cpu_accuracy.GetValue() != Settings::CpuAccuracy::Debugging &&
+        Settings::values.cpu_accuracy.GetValue() != Settings::CpuAccuracy::Paranoid) {
+        config.optimizations |= Dynarmic::OptimizationFlag::DisableVerification;
+    }
+#endif
     m_jit.emplace(config);
 }
 
@@ -662,17 +673,15 @@ void ArmDynarmic64::SignalInterrupt(Kernel::KThread* thread) {
 }
 
 void ArmDynarmic64::ClearInstructionCache() {
-    g_code_cache_epoch.fetch_add(1, std::memory_order_relaxed);
+    g_code_cache_epoch.fetch_add(1, std::memory_order_release);
     g_last_code_page.addr = u64(-1);
-    m_cb->last_code_addr = u64(-1);
     m_jit->ClearCache();
 }
 
 void ArmDynarmic64::InvalidateCacheRange(u64 addr, std::size_t size) {
     // Refetch the source page too, including instructions restored by the debugger.
-    g_code_cache_epoch.fetch_add(1, std::memory_order_relaxed);
+    g_code_cache_epoch.fetch_add(1, std::memory_order_release);
     g_last_code_page.addr = u64(-1);
-    m_cb->last_code_addr = u64(-1);
     m_jit->InvalidateCacheRange(addr, size);
 }
 

@@ -347,6 +347,13 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
         config.fastmem_exclusive_access = false;
     }
     StormTier2Compiler::ApplyTier2Config32(config, page_table == nullptr);
+#ifdef NDEBUG
+    if (!m_system.DebuggerEnabled() &&
+        Settings::values.cpu_accuracy.GetValue() != Settings::CpuAccuracy::Debugging &&
+        Settings::values.cpu_accuracy.GetValue() != Settings::CpuAccuracy::Paranoid) {
+        config.optimizations |= Dynarmic::OptimizationFlag::DisableVerification;
+    }
+#endif
     m_jit.emplace(config);
 }
 

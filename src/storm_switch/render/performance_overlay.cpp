@@ -1499,7 +1499,7 @@ void PerformanceOverlay::SetupSidebarUI() {
     // -------------------------------------------------------------
     // Bento Block 3: Читы и Amiibo
     // -------------------------------------------------------------
-    auto* group_tools = new QGroupBox(StormLang(QStringLiteral("Читы и Amiibo"), QStringLiteral("Cheats & Amiibo")), scroll_contents);
+    auto* group_tools = new QGroupBox(StormLang(QStringLiteral("Читы и Amiibo"), QStringLiteral("Cheats and Amiibo")), scroll_contents);
     group_tools->setStyleSheet(bento_style);
     auto* tools_layout = new QVBoxLayout(group_tools);
     tools_layout->setSpacing(6);

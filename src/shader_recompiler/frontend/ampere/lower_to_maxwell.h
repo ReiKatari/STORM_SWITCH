@@ -4308,6 +4308,7 @@ struct LowerToMaxwellOptions {
 
 struct LoweredProgramCacheEntry {
     std::vector<u64> key;
+    std::vector<u32> verified_traps;
     std::vector<u64> instructions;
     std::vector<u32> source_instruction_offsets;
     u32 source_size{};
@@ -4341,6 +4342,7 @@ struct LoweringCacheShard {
     size_t total_entries{0};
 
     std::optional<LoweredProgram> Find(u64 hash, std::span<const Instruction> code,
+                                       std::span<const u32> verified_traps,
                                        u8 options_key) const {
         std::scoped_lock lk(mutex);
         auto it = buckets.find(hash);
@@ -4348,9 +4350,14 @@ struct LoweringCacheShard {
             return std::nullopt;
         }
         const size_t expected_bytes = code.size_bytes();
+        const size_t expected_traps = verified_traps.size();
         for (const auto& entry : it->second) {
             if (entry.options_key == options_key &&
                 entry.key.size() * sizeof(u64) == expected_bytes &&
+                entry.verified_traps.size() == expected_traps &&
+                (expected_traps == 0 ||
+                 std::memcmp(entry.verified_traps.data(), verified_traps.data(),
+                             expected_traps * sizeof(u32)) == 0) &&
                 std::memcmp(entry.key.data(), code.data(), expected_bytes) == 0) {
                 LoweredProgram cached;
                 cached.instructions = entry.instructions;
@@ -4364,12 +4371,15 @@ struct LoweringCacheShard {
         return std::nullopt;
     }
 
-    void Insert(u64 hash, std::vector<u64> key, LoweredProgramCacheEntry entry) {
+    void Insert(u64 hash, std::vector<u64> key, std::vector<u32> verified_traps,
+                LoweredProgramCacheEntry entry) {
         std::scoped_lock lk(mutex);
         entry.key = std::move(key);
+        entry.verified_traps = std::move(verified_traps);
         auto& bucket = buckets[hash];
         for (auto& existing : bucket) {
-            if (existing.options_key == entry.options_key && existing.key == entry.key) {
+            if (existing.options_key == entry.options_key &&
+                existing.verified_traps == entry.verified_traps && existing.key == entry.key) {
                 existing = std::move(entry);
                 return;
             }
@@ -4420,18 +4430,19 @@ inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
         empty_res.error = "invalid native program size";
         return empty_res;
     }
-    const bool use_shard_cache = options.verified_traps.empty();
     const u8 options_key = static_cast<u8>((options.geometry ? 1U : 0U) |
                                            (static_cast<u32>(options.tessellation) << 1) |
                                            (options.tensor ? 8U : 0U) |
                                            (options.reject_tensor ? 16U : 0U));
-    const u64 code_hash =
+    u64 code_hash =
         HashAmpereCodeSpan(code) ^ (static_cast<u64>(options_key) * 0x9e3779b97f4a7c15ULL);
-    if (use_shard_cache) {
-        auto cached = GetLoweringShard(code_hash).Find(code_hash, code, options_key);
-        if (cached) {
-            return std::move(*cached);
-        }
+    for (const u32 trap_offset : options.verified_traps) {
+        code_hash ^= static_cast<u64>(trap_offset) + 0x9e3779b97f4a7c15ULL +
+                     (code_hash << 6) + (code_hash >> 2);
+    }
+    if (auto cached =
+            GetLoweringShard(code_hash).Find(code_hash, code, options.verified_traps, options_key)) {
+        return std::move(*cached);
     }
     LoweringOptions upstream_opts{
         .geometry = options.geometry,
@@ -4449,16 +4460,20 @@ inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
         }
         high_uniforms = result.high_uniform_registers;
     }
-    if (result && use_shard_cache) {
-        GetLoweringShard(code_hash).Insert(code_hash, AmpereCodeToKey(code), LoweredProgramCacheEntry{
-            .key = {},
-            .instructions = result.instructions,
-            .source_instruction_offsets = result.source_instruction_offsets,
-            .source_size = result.source_size,
-            .required_texture_buffer = result.required_texture_buffer,
-            .high_uniform_registers = result.high_uniform_registers,
-            .options_key = options_key,
-        });
+    if (result) {
+        std::vector<u32> traps_key(options.verified_traps.begin(), options.verified_traps.end());
+        GetLoweringShard(code_hash).Insert(
+            code_hash, AmpereCodeToKey(code), std::move(traps_key),
+            LoweredProgramCacheEntry{
+                .key = {},
+                .verified_traps = {},
+                .instructions = result.instructions,
+                .source_instruction_offsets = result.source_instruction_offsets,
+                .source_size = result.source_size,
+                .required_texture_buffer = result.required_texture_buffer,
+                .high_uniform_registers = result.high_uniform_registers,
+                .options_key = options_key,
+            });
     }
     return result;
 }

@@ -435,10 +435,10 @@ namespace Kernel {
         // Ensure that the thread is not executing on any core.
         if (m_parent != nullptr) {
             for (std::size_t i = 0; i < std::size_t(Core::Hardware::NUM_CPU_CORES); ++i) {
-                KThread* core_thread{};
-                do {
-                    core_thread = kernel.Scheduler(i).GetSchedulerCurrentThread();
-                } while (core_thread == this);
+                while (!kernel.IsShuttingDown() &&
+                       kernel.Scheduler(i).GetSchedulerCurrentThread() == this) {
+                    std::this_thread::yield();
+                }
             }
         }
 
@@ -691,11 +691,14 @@ namespace Kernel {
         {
             bool retry_update{};
             do {
+                if (retry_update) {
+                    std::this_thread::yield();
+                }
                 // Lock the scheduler.
                 KScopedSchedulerLock sl(kernel);
 
                 // Don't do any further management if our termination has been requested.
-                R_SUCCEED_IF(this->IsTerminationRequested());
+                R_SUCCEED_IF(this->IsTerminationRequested() || kernel.IsShuttingDown());
 
                 // By default, we won't need to retry.
                 retry_update = false;

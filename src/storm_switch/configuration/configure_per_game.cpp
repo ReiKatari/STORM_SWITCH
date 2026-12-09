@@ -259,7 +259,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     // Category 2: Graphics (Графика)
     m_graphics_tabs->addTab(graphics_tab.get(), StormLang(QStringLiteral("Основное"), QStringLiteral("Main")));
     m_graphics_tabs->addTab(graphics_advanced_tab.get(), StormLang(QStringLiteral("Расширенное"), QStringLiteral("Advanced")));
-    m_graphics_tabs->addTab(graphics_extensions_tab.get(), StormLang(QStringLiteral("Хаки и расширения"), QStringLiteral("Hacks & Extensions")));
+    m_graphics_tabs->addTab(graphics_extensions_tab.get(), StormLang(QStringLiteral("Хаки и расширения"), QStringLiteral("Hacks and Extensions")));
 
     // Category 3: Audio (Звук)
     m_audio_tabs->addTab(audio_tab.get(), StormLang(QStringLiteral("Звук"), QStringLiteral("Audio")));
@@ -623,7 +623,19 @@ void ConfigurePerGame::OnSearchTextChanged(const QString& text) {
         for (QWidget* tab : all_tabs) {
             if (!tab) continue;
             for (auto* w : tab->findChildren<QWidget*>()) {
-                w->setVisible(true);
+                if (w->property("_storm_search_hidden").toBool()) {
+                    w->setProperty("_storm_search_hidden", false);
+                    w->setVisible(true);
+                }
+            }
+        }
+        for (auto* tw : all_tw) {
+            if (!tw) continue;
+            for (int idx = 0; idx < tw->count(); ++idx) {
+                QString title = tw->tabText(idx);
+                static const QRegularExpression badge_re(QStringLiteral(R"(\s*\(\d+\))"));
+                title.remove(badge_re);
+                tw->setTabText(idx, title);
             }
         }
         if (graphics_tab) {
@@ -666,8 +678,16 @@ void ConfigurePerGame::OnSearchTextChanged(const QString& text) {
         if (!shared_widgets.isEmpty()) {
             for (auto* sw : shared_widgets) {
                 const bool match = widget_matches(sw);
-                sw->setVisible(match);
-                if (match) {
+                if (!match) {
+                    if (sw->isVisible() || sw->property("_storm_search_hidden").toBool()) {
+                        sw->setProperty("_storm_search_hidden", true);
+                        sw->setVisible(false);
+                    }
+                } else {
+                    if (sw->property("_storm_search_hidden").toBool()) {
+                        sw->setProperty("_storm_search_hidden", false);
+                        sw->setVisible(true);
+                    }
                     tab_matches++;
                 }
             }
@@ -675,8 +695,16 @@ void ConfigurePerGame::OnSearchTextChanged(const QString& text) {
             const auto group_boxes = tab->findChildren<QGroupBox*>();
             for (auto* gb : group_boxes) {
                 const bool match = widget_matches(gb);
-                gb->setVisible(match);
-                if (match) {
+                if (!match) {
+                    if (gb->isVisible() || gb->property("_storm_search_hidden").toBool()) {
+                        gb->setProperty("_storm_search_hidden", true);
+                        gb->setVisible(false);
+                    }
+                } else {
+                    if (gb->property("_storm_search_hidden").toBool()) {
+                        gb->setProperty("_storm_search_hidden", false);
+                        gb->setVisible(true);
+                    }
                     tab_matches++;
                 }
             }

@@ -30,6 +30,7 @@
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
+#include <QLocale>
 #include <QObject>
 #include <QPushButton>
 #include <QRadioButton>
@@ -925,7 +926,10 @@ void Widget::SetupComponent(const QString& label, std::function<void()>& load_fu
     paired_other_setting = other_setting;
     std::function<void()> lhs_reload_func = nullptr;
 
-    const bool is_ru = UISettings::values.language.GetValue().rfind("ru", 0) == 0;
+    const auto lang_val = UISettings::values.language.GetValue();
+    const bool is_ru = lang_val.empty()
+                           ? QLocale::system().name().startsWith(QStringLiteral("ru"))
+                           : lang_val.rfind("ru", 0) == 0;
     const auto* impact = ConfigurationShared::GetSettingImpact(setting.GetLabel());
     const QString impact_tip = impact ? ConfigurationShared::FormatImpactTooltip(*impact, is_ru) : QString();
 
@@ -1074,6 +1078,85 @@ void Widget::SetupComponent(const QString& label, std::function<void()>& load_fu
 
     layout->addWidget(data_component, 1);
 
+    retranslate_func = [this]() {
+        const int id = setting.Id();
+        if (label_widget && translations.contains(id)) {
+            label_widget->setText(translations.at(id).first);
+        }
+        if (lhs_checkbox) {
+            QString paired_text;
+            if (paired_other_setting && translations.contains(paired_other_setting->Id())) {
+                paired_text = translations.at(paired_other_setting->Id()).first.trimmed();
+            }
+            if (!paired_text.isEmpty()) {
+                lhs_checkbox->setText(paired_text);
+            } else if (translations.contains(id) && !translations.at(id).first.trimmed().isEmpty()) {
+                lhs_checkbox->setText(translations.at(id).first);
+            }
+        }
+        if (checkbox && setting.TypeId() == "bool" && translations.contains(id)) {
+            checkbox->setText(translations.at(id).first);
+        }
+        if (combobox && setting.IsEnum()) {
+            const auto type = setting.EnumIndex();
+            if (combobox_enumerations.contains(type)) {
+                const auto& enumeration = combobox_enumerations.at(type);
+                const bool blocked = combobox->blockSignals(true);
+                for (u32 i = 0; i < enumeration.size() && i < static_cast<u32>(combobox->count()); ++i) {
+                    combobox->setItemText(i, enumeration.at(i).second);
+                    combobox->setItemData(i, static_cast<uint>(enumeration.at(i).first));
+                }
+                combobox->blockSignals(blocked);
+            }
+        }
+        if (setting.IsEnum() && !radio_buttons.empty()) {
+            const auto type = setting.EnumIndex();
+            if (combobox_enumerations.contains(type)) {
+                const auto& enumeration = combobox_enumerations.at(type);
+                for (auto& [val, rb] : radio_buttons) {
+                    for (const auto& [item_id, item_name] : enumeration) {
+                        if (item_id == val && rb) {
+                            rb->setText(item_name);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        const auto cur_lang = UISettings::values.language.GetValue();
+        const bool cur_ru = cur_lang.empty()
+                                ? QLocale::system().name().startsWith(QStringLiteral("ru"))
+                                : cur_lang.rfind("ru", 0) == 0;
+        const auto* impact = ConfigurationShared::GetSettingImpact(setting.GetLabel());
+        QString final_tooltip =
+            impact ? ConfigurationShared::FormatImpactTooltip(*impact, cur_ru) : QString();
+        if (final_tooltip.isEmpty() && translations.contains(id)) {
+            final_tooltip = translations.at(id).second;
+        }
+        if (s_current_per_game_title_id != 0 && !Settings::IsConfiguringGlobal()) {
+            const auto* profile = Core::GameFixDatabase::GetProfile(s_current_per_game_title_id);
+            if (profile && profile->ini_settings.find(setting.GetLabel()) != profile->ini_settings.end()) {
+                const QString override_tip =
+                    cur_ru ? QStringLiteral("<b>Задано профилем игры</b>")
+                           : QStringLiteral("<b>Configured by Game Fix Profile</b>");
+                final_tooltip = final_tooltip.isEmpty()
+                                    ? override_tip
+                                    : (override_tip + QStringLiteral("<br><br>") + final_tooltip);
+            }
+        }
+        if (!final_tooltip.isEmpty()) {
+            this->setToolTip(final_tooltip);
+        }
+        if (restore_button && s_current_per_game_title_id != 0 && !Settings::IsConfiguringGlobal()) {
+            const auto* profile = Core::GameFixDatabase::GetProfile(s_current_per_game_title_id);
+            if (profile && profile->ini_settings.find(setting.GetLabel()) != profile->ini_settings.end()) {
+                restore_button->setToolTip(
+                    cur_ru ? QStringLiteral("Сбросить индивидуальное переопределение профиля игры")
+                           : QStringLiteral("Revert game fix profile override to global"));
+            }
+        }
+    };
+
     if (!managed) {
         return;
     }
@@ -1139,56 +1222,6 @@ void Widget::SetupComponent(const QString& label, std::function<void()>& load_fu
         connect(checkbox, &QCheckBox::STATE_CHANGED, reset);
         reset(checkbox->checkState());
     }
-
-    retranslate_func = [this]() {
-        const int id = setting.Id();
-        if (label_widget && translations.contains(id)) {
-            label_widget->setText(translations.at(id).first);
-        }
-        if (lhs_checkbox) {
-            QString paired_text;
-            if (paired_other_setting && translations.contains(paired_other_setting->Id())) {
-                paired_text = translations.at(paired_other_setting->Id()).first.trimmed();
-            }
-            if (!paired_text.isEmpty()) {
-                lhs_checkbox->setText(paired_text);
-            } else if (translations.contains(id) && !translations.at(id).first.trimmed().isEmpty()) {
-                lhs_checkbox->setText(translations.at(id).first);
-            }
-        }
-        if (checkbox && setting.TypeId() == "bool" && translations.contains(id)) {
-            checkbox->setText(translations.at(id).first);
-        }
-        if (combobox && setting.IsEnum()) {
-            const auto type = setting.EnumIndex();
-            if (combobox_enumerations.contains(type)) {
-                const auto& enumeration = combobox_enumerations.at(type);
-                const bool blocked = combobox->blockSignals(true);
-                for (u32 i = 0; i < enumeration.size() && i < static_cast<u32>(combobox->count()); ++i) {
-                    combobox->setItemText(i, enumeration.at(i).second);
-                    combobox->setItemData(i, static_cast<uint>(enumeration.at(i).first));
-                }
-                combobox->blockSignals(blocked);
-            }
-        }
-        if (setting.IsEnum() && !radio_buttons.empty()) {
-            const auto type = setting.EnumIndex();
-            if (combobox_enumerations.contains(type)) {
-                const auto& enumeration = combobox_enumerations.at(type);
-                for (auto& [val, rb] : radio_buttons) {
-                    for (const auto& [item_id, item_name] : enumeration) {
-                        if (item_id == val && rb) {
-                            rb->setText(item_name);
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        if (translations.contains(id)) {
-            this->setToolTip(translations.at(id).second);
-        }
-    };
 }
 
 bool Widget::Valid() const {

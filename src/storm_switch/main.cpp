@@ -423,6 +423,7 @@ int main(int argc, char* argv[]) {
     const int exit_code = app.exec();
     Core::FlushPendingSaveStates();
     Common::Log::Stop();
+    std::fflush(nullptr);
 #ifdef _WIN32
     if (hSingleInstanceMutex) {
         ReleaseMutex(hSingleInstanceMutex);

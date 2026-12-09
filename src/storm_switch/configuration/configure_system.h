@@ -46,6 +46,7 @@ private:
     void Setup(const ConfigurationShared::Builder& builder);
 
     void UpdateRtcTime();
+    void UpdateLocaleWarning();
 
     std::vector<std::function<void(bool)>> apply_funcs{};
 

@@ -369,11 +369,7 @@ void GameList::UnloadController() {
 }
 
 void GameList::ResetViewMode() {
-    auto mode = UISettings::values.game_list_mode.GetValue();
-    if (mode == Settings::GameListMode::CarouselView) {
-        mode = Settings::GameListMode::TreeView;
-        UISettings::values.game_list_mode.SetValue(mode);
-    }
+    const auto mode = UISettings::values.game_list_mode.GetValue();
     game_list_mode = mode;
 
     const bool was_initialized = (m_currentView != nullptr);

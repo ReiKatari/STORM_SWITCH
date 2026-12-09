@@ -268,16 +268,30 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     ::FSR::FsrRcasCon(rcas_con.data(), sharpening);
 
     // Update descriptor sets for Pass 1 (Temporal) and Pass 2 (RCAS)
-    std::vector<VkDescriptorImageInfo> image_infos;
-    image_infos.reserve(3);
-    std::vector<VkWriteDescriptorSet> updates{
-        CreateWriteDescriptorSet(image_infos, *m_linear_sampler, source_image_view, frame.temporal_sets[0], 0),
-        CreateWriteDescriptorSet(image_infos, *m_linear_sampler, history_read_view, frame.temporal_sets[0], 1),
-        CreateWriteDescriptorSet(image_infos, *m_linear_sampler, history_write_view, frame.rcas_sets[0], 0),
+    const std::array<VkDescriptorImageInfo, 3> image_infos{{
+        {.sampler = *m_linear_sampler, .imageView = source_image_view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+        {.sampler = *m_linear_sampler, .imageView = history_read_view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+        {.sampler = *m_linear_sampler, .imageView = history_write_view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+    }};
+    const auto make_write = [](VkDescriptorSet set, u32 binding, const VkDescriptorImageInfo& info) {
+        return VkWriteDescriptorSet{
+            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+            .pNext = nullptr,
+            .dstSet = set,
+            .dstBinding = binding,
+            .dstArrayElement = 0,
+            .descriptorCount = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .pImageInfo = &info,
+            .pBufferInfo = nullptr,
+            .pTexelBufferView = nullptr,
+        };
     };
-    for (auto& info : image_infos) {
-        info.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    }
+    const std::array<VkWriteDescriptorSet, 3> updates{{
+        make_write(frame.temporal_sets[0], 0, image_infos[0]),
+        make_write(frame.temporal_sets[0], 1, image_infos[1]),
+        make_write(frame.rcas_sets[0], 0, image_infos[2]),
+    }};
     device.GetLogical().UpdateDescriptorSets(updates, {});
 
     VkDescriptorSet temporal_set = frame.temporal_sets[0];

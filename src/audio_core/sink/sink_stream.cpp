@@ -83,7 +83,11 @@ void SinkStream::AppendBuffer(SinkBuffer& buffer, std::span<s16> samples) {
 }
 
 std::vector<s16> SinkStream::ReleaseBuffer(u64 num_samples) {
-    auto samples{samples_buffer.Pop(num_samples)};
+    std::vector<s16> samples;
+    {
+        std::scoped_lock consumer_lk{consumer_mutex};
+        samples = samples_buffer.Pop(num_samples);
+    }
 
     // TODO: Up-mix to 6 channels if the game expects it.
     // For audio input this is unlikely to ever be the case though.
@@ -102,7 +106,7 @@ std::vector<s16> SinkStream::ReleaseBuffer(u64 num_samples) {
 }
 
 void SinkStream::ClearQueue() {
-    std::scoped_lock lk{release_mutex};
+    std::scoped_lock lk{consumer_mutex, release_mutex};
 
     samples_buffer.Pop();
     SinkBuffer tmp;
@@ -184,41 +188,46 @@ void SinkStream::ProcessAudioOutAndRender(std::span<s16> output_buffer, std::siz
         return;
     }
 
-    while (frames_written < num_frames) {
-        if (playing_buffer.consumed || playing_buffer.frames == 0) {
-            std::unique_lock lk{release_mutex};
+    {
+        std::scoped_lock consumer_lk{consumer_mutex};
+        while (frames_written < num_frames) {
+            if (playing_buffer.consumed || playing_buffer.frames == 0) {
+                std::unique_lock lk{release_mutex};
 
-            if (!queue.TryPop(playing_buffer)) {
-                lk.unlock();
-                // Fade held last_frame gently toward zero during underrun to avoid clicks/DC buzz.
-                for (size_t i = frames_written; i < num_frames; i++) {
-                    std::memcpy(&output_buffer[i * frame_size], last_frame.data(), frame_size_bytes);
-                    for (u32 ch = 0; ch < frame_size; ++ch) {
-                        last_frame[ch] = static_cast<s16>((static_cast<s32>(last_frame[ch]) * 7) / 8);
+                if (!queue.TryPop(playing_buffer)) {
+                    lk.unlock();
+                    // Fade held last_frame gently toward zero during underrun to avoid clicks/DC buzz.
+                    for (size_t i = frames_written; i < num_frames; i++) {
+                        std::memcpy(&output_buffer[i * frame_size], last_frame.data(), frame_size_bytes);
+                        for (u32 ch = 0; ch < frame_size; ++ch) {
+                            last_frame[ch] = static_cast<s16>((static_cast<s32>(last_frame[ch]) * 7) / 8);
+                        }
                     }
+                    frames_written = num_frames;
+                    continue;
                 }
-                frames_written = num_frames;
-                continue;
+
+                --queued_buffers;
+                lk.unlock();
+                release_cv.notify_one();
             }
 
-            --queued_buffers;
-            lk.unlock();
-            release_cv.notify_one();
+            const size_t frames_available = std::min<u64>(playing_buffer.frames - playing_buffer.frames_played, num_frames - frames_written);
+
+            samples_buffer.Pop(&output_buffer[frames_written * frame_size], frames_available * frame_size);
+
+            frames_written += frames_available;
+            actual_frames_written += frames_available;
+            playing_buffer.frames_played += frames_available;
+
+            if (playing_buffer.frames_played >= playing_buffer.frames)
+                playing_buffer.consumed = true;
         }
-
-        const size_t frames_available = std::min<u64>(playing_buffer.frames - playing_buffer.frames_played, num_frames - frames_written);
-
-        samples_buffer.Pop(&output_buffer[frames_written * frame_size], frames_available * frame_size);
-
-        frames_written += frames_available;
-        actual_frames_written += frames_available;
-        playing_buffer.frames_played += frames_available;
-
-        if (playing_buffer.frames_played >= playing_buffer.frames)
-            playing_buffer.consumed = true;
     }
 
-    std::memcpy(last_frame.data(), &output_buffer[(frames_written - 1) * frame_size], frame_size_bytes);
+    if (frames_written > 0) {
+        std::memcpy(last_frame.data(), &output_buffer[(frames_written - 1) * frame_size], frame_size_bytes);
+    }
 
     // EDEN_NX2_AUDIO_LEVEL: log the output peak about every two seconds (is a game audible?).
     if (static const bool meter = std::getenv("EDEN_NX2_AUDIO_LEVEL") != nullptr; meter) {

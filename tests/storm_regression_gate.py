@@ -743,11 +743,69 @@ class TestSwitch2DkbPermanentFixes(unittest.TestCase):
         m_abi = re.search(r"constexpr\s+u32\s+CURRENT_NX2_CACHE_VER\s*=\s*(\d+);", pc)
         self.assertIsNotNone(m_abi)
         self.assertGreaterEqual(int(m_abi.group(1)), 10)
-        for p in SRC.rglob("*"):
-            if p.is_file() and p.suffix in (".h", ".cpp"):
-                t = p.read_text(encoding="utf-8", errors="replace")
-                self.assertNotIn("STORM_DKB_", t, f"Leftover STORM_DKB_ in {p.relative_to(REPO)}")
-                self.assertNotIn("lower_to_maxwell_1860", t, f"Leftover lower_to_maxwell_1860 in {p.relative_to(REPO)}")
+        for root_dir, dirs, files in os.walk(SRC):
+            dirs[:] = [d for d in dirs if d not in ("build", ".cxx", ".gradle")]
+            for fname in files:
+                if fname.endswith((".h", ".cpp")):
+                    p = Path(root_dir) / fname
+                    t = p.read_text(encoding="utf-8", errors="replace")
+                    self.assertNotIn("STORM_DKB_", t, f"Leftover STORM_DKB_ in {p.relative_to(REPO)}")
+                    self.assertNotIn("lower_to_maxwell_1860", t, f"Leftover lower_to_maxwell_1860 in {p.relative_to(REPO)}")
+
+
+class TestImprovements1890(unittest.TestCase):
+    def test_01_compiler_and_jit_improvements(self):
+        ctx_h = read_src("src/shader_recompiler/backend/spirv/spirv_emit_context.h")
+        self.assertNotIn("clip_distance_written", ctx_h)
+        self.assertIn("fix_bloom_effects", ctx_h)
+
+        ssa = read_src("src/shader_recompiler/ir_opt/ssa_rewrite_pass.cpp")
+        self.assertIn("DefTable", ssa)
+        self.assertIn("TryRemoveTrivialPhi", ssa)
+
+        tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
+        self.assertIn("IdentityRemovalPass", tp)
+
+        dyn64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        self.assertIn("g_code_cache_epoch", dyn64)
+        self.assertIn("DisableVerification", dyn64)
+
+        opts = read_src("src/dynarmic/src/dynarmic/ir/opt_passes.cpp")
+        self.assertIn("StormTier2IROptimize", opts)
+
+    def test_02_video_core_and_audio_improvements(self):
+        pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("draw_state.index_buffer.count <= 6 && draw_state.vertex_buffer.count <= 6", pc)
+        self.assertIn("!stop_loading.stop_requested()", pc)
+
+        ss_h = read_src("src/audio_core/sink/sink_stream.h")
+        self.assertIn("consumer_mutex", ss_h)
+
+        ar = read_src("src/audio_core/adsp/apps/audio_renderer/audio_renderer.cpp")
+        self.assertIn("waited_free_space", ar)
+
+    def test_03_qt_android_installer_and_version_1890(self):
+        qcfg = read_src("src/qt_common/config/qt_config.cpp")
+        self.assertIn('ReadStringSetting("ip", std::string(""))', qcfg)
+
+        gmeta = read_src("src/android/app/src/main/jni/game_metadata.cpp")
+        self.assertEqual(gmeta.count("if (ver >= 3)"), 1)
+
+        arr = read_src("src/android/app/src/main/res/values/arrays.xml")
+        self.assertIn("<item>@string/scaling_filter_fsr31</item>", arr)
+        self.assertGreaterEqual(arr.count("<item>18</item>"), 2)
+        self.assertIn("<item>26</item>", arr)
+
+        gr = read_src("src/android/app/build.gradle.kts")
+        self.assertIn("34700300", gr)
+        self.assertIn('"18.9.0"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.0")
+
+        inst_p = REPO.parent / "installer" / "Program.cs"
+        inst = inst_p.read_text(encoding="utf-8")
+        self.assertIn('AppVersion = "18.9.0"', inst)
+        self.assertIn("Blocked unsafe archive entry path", inst)
+        self.assertIn("btnCancel.Enabled = false;", inst)
 
 
 if __name__ == "__main__":

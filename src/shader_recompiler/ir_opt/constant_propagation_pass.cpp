@@ -1130,15 +1130,55 @@ void ConstantPropagation(Environment& env, IR::Block& block, IR::Inst& inst) {
     case IR::Opcode::INotEqual:
         FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a != b; });
         return;
-    case IR::Opcode::BitwiseAnd32:
-        FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a & b; });
+    case IR::Opcode::BitwiseAnd32: {
+        if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a & b; })) {
+            return;
+        }
+        const IR::Value lhs{inst.Arg(0)};
+        const IR::Value rhs{inst.Arg(1)};
+        if ((lhs.IsImmediate() && lhs.U32() == 0U) || (rhs.IsImmediate() && rhs.U32() == 0U)) {
+            inst.ReplaceUsesWith(IR::Value{0U});
+        } else if (lhs.IsImmediate() && lhs.U32() == ~0U) {
+            inst.ReplaceUsesWith(rhs);
+        } else if (rhs.IsImmediate() && rhs.U32() == ~0U) {
+            inst.ReplaceUsesWith(lhs);
+        } else if (lhs.Resolve() == rhs.Resolve()) {
+            inst.ReplaceUsesWith(lhs);
+        }
         return;
-    case IR::Opcode::BitwiseOr32:
-        FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a | b; });
+    }
+    case IR::Opcode::BitwiseOr32: {
+        if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a | b; })) {
+            return;
+        }
+        const IR::Value lhs{inst.Arg(0)};
+        const IR::Value rhs{inst.Arg(1)};
+        if ((lhs.IsImmediate() && lhs.U32() == ~0U) || (rhs.IsImmediate() && rhs.U32() == ~0U)) {
+            inst.ReplaceUsesWith(IR::Value{~0U});
+        } else if (lhs.IsImmediate() && lhs.U32() == 0U) {
+            inst.ReplaceUsesWith(rhs);
+        } else if (rhs.IsImmediate() && rhs.U32() == 0U) {
+            inst.ReplaceUsesWith(lhs);
+        } else if (lhs.Resolve() == rhs.Resolve()) {
+            inst.ReplaceUsesWith(lhs);
+        }
         return;
-    case IR::Opcode::BitwiseXor32:
-        FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a ^ b; });
+    }
+    case IR::Opcode::BitwiseXor32: {
+        if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a ^ b; })) {
+            return;
+        }
+        const IR::Value lhs{inst.Arg(0)};
+        const IR::Value rhs{inst.Arg(1)};
+        if (lhs.IsImmediate() && lhs.U32() == 0U) {
+            inst.ReplaceUsesWith(rhs);
+        } else if (rhs.IsImmediate() && rhs.U32() == 0U) {
+            inst.ReplaceUsesWith(lhs);
+        } else if (lhs.Resolve() == rhs.Resolve()) {
+            inst.ReplaceUsesWith(IR::Value{0U});
+        }
         return;
+    }
     case IR::Opcode::BitFieldUExtract:
         FoldWhenAllImmediates(inst, [](u32 base, u32 shift, u32 count) {
             if (static_cast<size_t>(shift) + static_cast<size_t>(count) > 32) {

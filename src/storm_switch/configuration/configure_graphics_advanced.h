@@ -16,6 +16,8 @@ namespace Ui {
 class ConfigureGraphicsAdvanced;
 }
 
+class QGroupBox;
+
 namespace ConfigurationShared {
 class Builder;
 }
@@ -46,4 +48,6 @@ private:
     std::vector<std::function<void(bool)>> apply_funcs;
 
     QWidget* checkbox_enable_compute_pipelines{};
+    QGroupBox* sync_card{};
+    QGroupBox* memory_card{};
 };

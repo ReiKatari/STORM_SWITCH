@@ -987,7 +987,10 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         Common::ThreadWorker& target_pool =
             (async_shaders && state->total >= CRITICAL_BATCH_SIZE) ? workers : preload_workers;
 
-        target_pool.QueueWork([this, key, env_ = std::move(env), state, callback]() mutable {
+        target_pool.QueueWork([this, key, env_ = std::move(env), state, callback, stop_loading]() mutable {
+            if (stop_loading.stop_requested()) {
+                return;
+            }
             ShaderPools pools;
             PipelineStatistics* stats = state ? state->statistics.get() : nullptr;
             auto pipeline{CreateComputePipeline(pools, key, env_, stats, false)};
@@ -1001,7 +1004,8 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
             if (state) {
                 std::unique_lock lock{state->mutex};
                 ++state->built;
-                if (state->has_loaded.load(std::memory_order_acquire) &&
+                if (!stop_loading.stop_requested() &&
+                    state->has_loaded.load(std::memory_order_acquire) &&
                     !state->is_background.load(std::memory_order_acquire)) {
                     callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
                 }
@@ -1057,7 +1061,10 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         Common::ThreadWorker& target_pool =
             (async_shaders && state->total >= CRITICAL_BATCH_SIZE) ? workers : preload_workers;
 
-        target_pool.QueueWork([this, key, envs_ = std::move(envs), state, callback]() mutable {
+        target_pool.QueueWork([this, key, envs_ = std::move(envs), state, callback, stop_loading]() mutable {
+            if (stop_loading.stop_requested()) {
+                return;
+            }
             ShaderPools pools;
             boost::container::static_vector<Shader::Environment*, 5> env_ptrs;
             for (auto& env : envs_) {
@@ -1076,7 +1083,8 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
             if (state) {
                 std::unique_lock lock{state->mutex};
                 ++state->built;
-                if (state->has_loaded.load(std::memory_order_acquire) &&
+                if (!stop_loading.stop_requested() &&
+                    state->has_loaded.load(std::memory_order_acquire) &&
                     !state->is_background.load(std::memory_order_acquire)) {
                     callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
                 }
@@ -1101,7 +1109,9 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
 
     {
         std::unique_lock lock{state->mutex};
-        callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
+        if (!stop_loading.stop_requested()) {
+            callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
+        }
         state->has_loaded.store(true, std::memory_order_release);
     }
 
@@ -1110,13 +1120,17 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         // allowing remaining pipelines to finish progressively in background workers.
         preload_workers.WaitForRequests(stop_loading);
         state->is_background.store(true, std::memory_order_release);
-        callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
+        if (!stop_loading.stop_requested()) {
+            callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
+        }
     } else {
         // Compile 100% of cached graphics, compute, & mesh pipelines via preload workers before gameplay.
         preload_workers.WaitForRequests(stop_loading);
         std::unique_lock lock{state->mutex};
         state->is_background.store(false, std::memory_order_release);
-        callback(VideoCore::LoadCallbackStage::Build, state->total, state->total);
+        if (!stop_loading.stop_requested()) {
+            callback(VideoCore::LoadCallbackStage::Build, state->total, state->total);
+        }
     }
 
     if (use_vulkan_pipeline_cache && state->total > 0 && !flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
@@ -1304,7 +1318,7 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
     // If games are using a small index count AND small vertex count, we can assume these are full screen quads.
     // Usually these shaders are only used once for building textures so we can assume they
     // can't be built async
-    if (draw_state.index_buffer.count <= 6 || draw_state.vertex_buffer.count <= 6) {
+    if (draw_state.index_buffer.count <= 6 && draw_state.vertex_buffer.count <= 6) {
         return pipeline;
     }
     // 2D UI & Font Atlas pass: do not skip draw calls when rendering into a 2D color target without depth

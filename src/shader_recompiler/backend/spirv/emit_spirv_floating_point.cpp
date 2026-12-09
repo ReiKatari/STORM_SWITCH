@@ -70,12 +70,12 @@ Id EmitFPAbs64(EmitContext& ctx, Id value) {
 
 Id EmitFPAdd16(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
     const Id res{Decorate(ctx, inst, ctx.OpFAdd(ctx.F16[1], a, b))};
-    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF16(ctx, res) : res;
+    return ctx.fix_bloom_effects ? SanitizeFiniteF16(ctx, res) : res;
 }
 
 Id EmitFPAdd32(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
     const Id res{Decorate(ctx, inst, ctx.OpFAdd(ctx.F32[1], a, b))};
-    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF32(ctx, res) : res;
+    return ctx.fix_bloom_effects ? SanitizeFiniteF32(ctx, res) : res;
 }
 
 Id EmitFPAdd64(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
@@ -84,12 +84,12 @@ Id EmitFPAdd64(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
 
 Id EmitFPFma16(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
     const Id res{Decorate(ctx, inst, ctx.OpFma(ctx.F16[1], a, b, c))};
-    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF16(ctx, res) : res;
+    return ctx.fix_bloom_effects ? SanitizeFiniteF16(ctx, res) : res;
 }
 
 Id EmitFPFma32(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
     const Id res{Decorate(ctx, inst, ctx.OpFma(ctx.F32[1], a, b, c))};
-    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF32(ctx, res) : res;
+    return ctx.fix_bloom_effects ? SanitizeFiniteF32(ctx, res) : res;
 }
 
 Id EmitFPFma64(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
@@ -97,7 +97,7 @@ Id EmitFPFma64(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
 }
 
 Id EmitFPMax32(EmitContext& ctx, Id a, Id b) {
-    if (Settings::values.fix_bloom_effects.GetValue() || ctx.profile.has_broken_fp16_float_controls) {
+    if (ctx.fix_bloom_effects || ctx.profile.has_broken_fp16_float_controls) {
         return ctx.OpNMax(ctx.F32[1], a, b);
     }
     return ctx.OpFMax(ctx.F32[1], a, b);
@@ -108,7 +108,7 @@ Id EmitFPMax64(EmitContext& ctx, Id a, Id b) {
 }
 
 Id EmitFPMin32(EmitContext& ctx, Id a, Id b) {
-    if (Settings::values.fix_bloom_effects.GetValue() || ctx.profile.has_broken_fp16_float_controls) {
+    if (ctx.fix_bloom_effects || ctx.profile.has_broken_fp16_float_controls) {
         return ctx.OpNMin(ctx.F32[1], a, b);
     }
     return ctx.OpFMin(ctx.F32[1], a, b);
@@ -120,12 +120,12 @@ Id EmitFPMin64(EmitContext& ctx, Id a, Id b) {
 
 Id EmitFPMul16(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
     const Id res{Decorate(ctx, inst, ctx.OpFMul(ctx.F16[1], a, b))};
-    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF16(ctx, res) : res;
+    return ctx.fix_bloom_effects ? SanitizeFiniteF16(ctx, res) : res;
 }
 
 Id EmitFPMul32(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
     const Id res{Decorate(ctx, inst, ctx.OpFMul(ctx.F32[1], a, b))};
-    return Settings::values.fix_bloom_effects.GetValue() ? SanitizeFiniteF32(ctx, res) : res;
+    return ctx.fix_bloom_effects ? SanitizeFiniteF32(ctx, res) : res;
 }
 
 Id EmitFPMul64(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
@@ -182,7 +182,7 @@ Id EmitFPTanh(EmitContext& ctx, Id value) {
 }
 
 Id EmitFPLog2(EmitContext& ctx, Id value) {
-    if (Settings::values.fix_bloom_effects.GetValue()) {
+    if (ctx.fix_bloom_effects) {
         value = ctx.OpFMax(ctx.F32[1], ctx.Const(1e-6f), value);
         return SanitizeFiniteF32(ctx, ctx.OpLog2(ctx.F32[1], value));
     }
@@ -206,7 +206,7 @@ Id EmitFPRecipSqrt64(EmitContext& ctx, Id value) {
 }
 
 Id EmitFPSqrt(EmitContext& ctx, Id value) {
-    if (Settings::values.fix_bloom_effects.GetValue()) {
+    if (ctx.fix_bloom_effects) {
         value = ctx.OpFMax(ctx.F32[1], ctx.f32_zero_value, value);
         return SanitizeFiniteF32(ctx, ctx.OpSqrt(ctx.F32[1], value));
     }

@@ -49,8 +49,10 @@ public:
           thread_name{std::move(name)} {
         const auto lambda = [this, func, placement](std::stop_token stop_token) {
             Common::SetCurrentThreadName(thread_name.c_str());
+            ThreadPriority current_priority = ThreadPriority::Normal;
             if (placement != ThreadPlacement::Default) {
                 Common::SetCurrentThreadPriority(ThreadPriority::Low);
+                current_priority = ThreadPriority::Low;
             }
             switch (placement) {
             case ThreadPlacement::Efficiency:
@@ -75,7 +77,7 @@ public:
                         }
                         condition.wait(lock, stop_token, [this] {
                             return (!high_requests.empty() || !low_requests.empty()) &&
-                                   active_workers < max_active_workers;
+                                   active_workers < max_active_workers.load(std::memory_order_acquire);
                         });
                         if (stop_token.stop_requested()) {
                             break;
@@ -91,10 +93,14 @@ public:
                         ++active_workers;
                     }
                     try {
-                        if (is_high_priority) {
-                            Common::SetCurrentThreadPriority(ThreadPriority::Normal);
-                        } else if (placement != ThreadPlacement::Default) {
-                            Common::SetCurrentThreadPriority(ThreadPriority::Low);
+                        const ThreadPriority desired_priority =
+                            is_high_priority
+                                ? ThreadPriority::Normal
+                                : (placement != ThreadPlacement::Default ? ThreadPriority::Low
+                                                                         : current_priority);
+                        if (desired_priority != current_priority) {
+                            Common::SetCurrentThreadPriority(desired_priority);
+                            current_priority = desired_priority;
                         }
                         if constexpr (with_state) {
                             task(&state);
@@ -152,13 +158,15 @@ public:
     void SetMaxActiveWorkers(size_t count) {
         {
             std::scoped_lock lock{queue_mutex};
-            max_active_workers = (std::clamp<size_t>)(count, 1, (std::max<size_t>)(1, threads.size()));
+            max_active_workers.store(
+                (std::clamp<size_t>)(count, 1, (std::max<size_t>)(1, threads.size())),
+                std::memory_order_release);
         }
         condition.notify_all();
     }
 
     size_t MaxActiveWorkers() const {
-        return max_active_workers;
+        return max_active_workers.load(std::memory_order_acquire);
     }
 
     void WaitForRequests(std::stop_token stop_token = {}) {
@@ -183,7 +191,7 @@ private:
     std::atomic<size_t> work_done{};
     std::atomic<size_t> workers_stopped{};
     std::atomic<size_t> workers_queued{};
-    size_t max_active_workers{1};
+    std::atomic<size_t> max_active_workers{1};
     size_t active_workers{0};
     std::string thread_name;
     std::vector<std::jthread> threads;

@@ -47,9 +47,6 @@
 namespace Vulkan {
 namespace {
 
-std::unique_ptr<Core::DynamicPerformanceScaler> s_performance_scaler;
-std::chrono::steady_clock::time_point s_last_composite_time{};
-
 constexpr VkExtent2D CaptureImageSize{
     .width = VideoCore::Capture::LinearWidth,
     .height = VideoCore::Capture::LinearHeight,
@@ -232,14 +229,14 @@ try
             target_fps = 60.0f;
             break;
         }
-        s_performance_scaler = std::make_unique<Core::DynamicPerformanceScaler>();
-        s_performance_scaler->Initialize(
+        performance_scaler = std::make_unique<Core::DynamicPerformanceScaler>();
+        performance_scaler->Initialize(
             Settings::values.resolution_setup.GetValue(), target_fps);
-        s_last_composite_time = std::chrono::steady_clock::now();
+        last_composite_time = std::chrono::steady_clock::now();
         LOG_INFO(Render_Vulkan, "Dynamic Performance Scaler enabled (target {:.0f} FPS)",
                  target_fps);
     } else {
-        s_performance_scaler.reset();
+        performance_scaler.reset();
     }
 
     Report();
@@ -252,7 +249,7 @@ RendererVulkan::~RendererVulkan() {
     scheduler.RegisterOnSubmit([] {});
     present_manager.WaitPresent();
     void(device.GetLogical().WaitIdle());
-    s_performance_scaler.reset();
+    performance_scaler.reset();
 }
 
 void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebuffers) {
@@ -323,16 +320,16 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
     rasterizer.TickFrame();
 
     // Dynamic Performance Scaler - feed frame time only when feature is enabled
-    if (Settings::values.dynamic_performance_scaler.GetValue() && s_performance_scaler) {
+    if (Settings::values.dynamic_performance_scaler.GetValue() && performance_scaler) {
         const auto end_time = std::chrono::steady_clock::now();
-        if (s_last_composite_time.time_since_epoch().count() != 0) {
+        if (last_composite_time.time_since_epoch().count() != 0) {
             const double frame_ms =
-                std::chrono::duration<double, std::milli>(end_time - s_last_composite_time).count();
-            s_performance_scaler->ReportFrameTime(frame_ms);
+                std::chrono::duration<double, std::milli>(end_time - last_composite_time).count();
+            performance_scaler->ReportFrameTime(frame_ms);
         }
-        s_last_composite_time = end_time;
+        last_composite_time = end_time;
     } else {
-        s_last_composite_time = std::chrono::steady_clock::now();
+        last_composite_time = std::chrono::steady_clock::now();
     }
 }
 

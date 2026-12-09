@@ -182,13 +182,13 @@ void AudioRenderer::Main(std::stop_token stop_token) {
 
         case Message::Render: {
             if (system.IsShuttingDown()) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 mailbox.Send(Direction::Host, Message::RenderResponse);
                 continue;
             }
             std::array<bool, MaxRendererSessions> buffers_reset{};
             std::array<u64, MaxRendererSessions> render_times_taken{};
             const auto start_time{system.CoreTiming().GetGlobalTimeUs().count()};
+            bool waited_free_space = false;
 
             for (u32 index = 0; index < MaxRendererSessions; index++) {
                 auto& command_buffer{command_buffers[index]};
@@ -221,8 +221,9 @@ void AudioRenderer::Main(std::stop_token stop_token) {
                     max_time = (std::min)(command_buffer.time_limit, max_time);
                     command_list_processor.SetProcessTimeMax(max_time);
 
-                    if (index == 0) {
+                    if (!waited_free_space) {
                         streams[index]->WaitFreeSpace(stop_token);
+                        waited_free_space = true;
                     }
 
                     // Process the command list

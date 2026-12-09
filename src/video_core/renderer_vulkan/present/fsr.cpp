@@ -120,12 +120,36 @@ void FSR::CreatePipelines(const Device& device) {
 
 void FSR::UpdateDescriptorSets(const Device& device, VkImageView image_view, size_t image_index) {
     Images& images = m_dynamic_images[image_index];
-    std::vector<VkDescriptorImageInfo> image_infos;
-    image_infos.reserve(2);
-    std::vector<VkWriteDescriptorSet> updates{
-        CreateWriteDescriptorSet(image_infos, *m_sampler, image_view, images.descriptor_sets[Easu], 0),
-        CreateWriteDescriptorSet(image_infos, *m_sampler, *images.image_views[Easu], images.descriptor_sets[Rcas], 0)
-    };
+    const std::array<VkDescriptorImageInfo, 2> image_infos{{
+        {.sampler = *m_sampler, .imageView = image_view, .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+        {.sampler = *m_sampler, .imageView = *images.image_views[Easu], .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+    }};
+    const std::array<VkWriteDescriptorSet, 2> updates{{
+        {
+            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+            .pNext = nullptr,
+            .dstSet = images.descriptor_sets[Easu],
+            .dstBinding = 0,
+            .dstArrayElement = 0,
+            .descriptorCount = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .pImageInfo = &image_infos[0],
+            .pBufferInfo = nullptr,
+            .pTexelBufferView = nullptr,
+        },
+        {
+            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+            .pNext = nullptr,
+            .dstSet = images.descriptor_sets[Rcas],
+            .dstBinding = 0,
+            .dstArrayElement = 0,
+            .descriptorCount = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .pImageInfo = &image_infos[1],
+            .pBufferInfo = nullptr,
+            .pTexelBufferView = nullptr,
+        },
+    }};
     device.GetLogical().UpdateDescriptorSets(updates, {});
 }
 

@@ -23,13 +23,22 @@ ConfigureNetwork::~ConfigureNetwork() = default;
 
 void ConfigureNetwork::ApplyConfiguration() {
     if (Settings::IsConfiguringGlobal()) {
-        Settings::values.network_interface.SetGlobal(true);
         Settings::values.airplane_mode.SetGlobal(true);
+        if (!system.IsPoweredOn()) {
+            Settings::values.network_interface =
+                ui->network_interface->currentText().toStdString();
+        }
+        Settings::values.airplane_mode = ui->airplane_mode->isChecked();
+    } else {
+        const bool checked = ui->airplane_mode->isChecked();
+        const bool global_val = Settings::values.airplane_mode.GetValue(true);
+        if (checked == global_val && Settings::values.airplane_mode.UsingGlobal()) {
+            Settings::values.airplane_mode.SetGlobal(true);
+        } else {
+            Settings::values.airplane_mode.SetGlobal(false);
+            Settings::values.airplane_mode.SetValue(checked);
+        }
     }
-    if (!system.IsPoweredOn()) {
-        Settings::values.network_interface = ui->network_interface->currentText().toStdString();
-    }
-    Settings::values.airplane_mode = ui->airplane_mode->isChecked();
 }
 
 void ConfigureNetwork::changeEvent(QEvent* event) {
@@ -53,6 +62,6 @@ void ConfigureNetwork::SetConfiguration() {
         ui->network_interface->addItem(iface_qstr);
     }
     ui->network_interface->setCurrentText(iface_qstr);
-    ui->network_interface->setEnabled(runtime_lock);
+    ui->network_interface->setEnabled(runtime_lock && Settings::IsConfiguringGlobal());
     ui->airplane_mode->setChecked(airplane_mode);
 }

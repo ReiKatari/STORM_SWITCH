@@ -203,7 +203,7 @@ public:
      *                 Default false.
      */
     void Start(bool resume = false) override {
-        if (!ctx || !paused) {
+        if (!ctx || !paused || !stream_backend) {
             return;
         }
 
@@ -391,6 +391,7 @@ void CubebSink::ClearStreams() {
 }
 
 f32 CubebSink::GetDeviceVolume() const {
+    std::scoped_lock lk{sink_mutex};
     if (sink_streams.empty()) {
         return 1.0f;
     }
@@ -399,14 +400,20 @@ f32 CubebSink::GetDeviceVolume() const {
 }
 
 void CubebSink::SetDeviceVolume(f32 volume) {
+    std::scoped_lock lk{sink_mutex};
     for (auto& stream : sink_streams) {
-        stream->SetDeviceVolume(volume);
+        if (stream) {
+            stream->SetDeviceVolume(volume);
+        }
     }
 }
 
 void CubebSink::SetSystemVolume(f32 volume) {
+    std::scoped_lock lk{sink_mutex};
     for (auto& stream : sink_streams) {
-        stream->SetSystemVolume(volume);
+        if (stream) {
+            stream->SetSystemVolume(volume);
+        }
     }
 }
 

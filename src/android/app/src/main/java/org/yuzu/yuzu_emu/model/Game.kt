@@ -81,9 +81,7 @@ class Game(
         get() {
             val parsed = programIdHex.toULongOrNull(16) ?: 0uL
             if (parsed != 0uL) {
-                if ((parsed shr 48) == 0x0400uL || (parsed shr 40) == 0x040000uL ||
-                    (parsed and 0x000F000000000000uL) != 0uL
-                ) {
+                if ((parsed shr 48) == 0x0400uL) {
                     return true
                 }
             }
