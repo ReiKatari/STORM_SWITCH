@@ -207,6 +207,36 @@ std::array<u32, 3> GenericEnvironment::WorkgroupSize() const {
     return workgroup_size;
 }
 
+Shader::EnvSnapshot GenericEnvironment::CaptureEnvSnapshot() const {
+    if (IsNativeProgram() || HasHLEMacroState() || has_unbound_instructions ||
+        !cbuf_replacements.empty() || !storage_pointer_types.empty()) {
+        return {};
+    }
+    Shader::EnvSnapshot snap;
+    snap.texture_types.reserve(texture_types.size());
+    for (const auto& [k, v] : texture_types) {
+        snap.texture_types.emplace_back(k, v);
+    }
+    snap.texture_pixel_formats.reserve(texture_pixel_formats.size());
+    for (const auto& [k, v] : texture_pixel_formats) {
+        snap.texture_pixel_formats.emplace_back(k, v);
+    }
+    snap.cbuf_values.reserve(cbuf_values.size());
+    for (const auto& [k, v] : cbuf_values) {
+        if ((k & (u64{1} << 63)) != 0) {
+            return {};
+        }
+        snap.cbuf_values.emplace_back(k, v);
+    }
+    snap.workgroup_size = workgroup_size;
+    snap.local_memory_size = local_memory_size;
+    snap.shared_memory_size = shared_memory_size;
+    snap.texture_bound = texture_bound;
+    snap.viewport_transform_state = viewport_transform_state;
+    snap.cacheable = true;
+    return snap;
+}
+
 u64 GenericEnvironment::ReadInstruction(u32 address) {
     read_lowest = (std::min)(read_lowest, address);
     read_highest = (std::max)(read_highest, address);
@@ -1033,6 +1063,35 @@ u32 FileEnvironment::TextureBoundBuffer() const {
 
 std::array<u32, 3> FileEnvironment::WorkgroupSize() const {
     return workgroup_size;
+}
+
+Shader::EnvSnapshot FileEnvironment::CaptureEnvSnapshot() const {
+    if (native_program || !cbuf_replacements.empty() || !storage_pointer_types.empty()) {
+        return {};
+    }
+    Shader::EnvSnapshot snap;
+    snap.texture_types.reserve(texture_types.size());
+    for (const auto& [k, v] : texture_types) {
+        snap.texture_types.emplace_back(k, v);
+    }
+    snap.texture_pixel_formats.reserve(texture_pixel_formats.size());
+    for (const auto& [k, v] : texture_pixel_formats) {
+        snap.texture_pixel_formats.emplace_back(k, v);
+    }
+    snap.cbuf_values.reserve(cbuf_values.size());
+    for (const auto& [k, v] : cbuf_values) {
+        if ((k & (u64{1} << 63)) != 0) {
+            return {};
+        }
+        snap.cbuf_values.emplace_back(k, v);
+    }
+    snap.workgroup_size = workgroup_size;
+    snap.local_memory_size = local_memory_size;
+    snap.shared_memory_size = shared_memory_size;
+    snap.texture_bound = texture_bound;
+    snap.viewport_transform_state = viewport_transform_state;
+    snap.cacheable = true;
+    return snap;
 }
 
 std::optional<Shader::ReplaceConstant> FileEnvironment::GetReplaceConstBuffer(u32 bank,

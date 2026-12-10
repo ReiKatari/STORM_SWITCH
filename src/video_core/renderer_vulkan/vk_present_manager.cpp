@@ -473,7 +473,7 @@ void PresentManager::CopyToSwapchain(Frame* frame) {
         bool queue_backed_up = false;
         if (use_present_thread) {
             std::scoped_lock lock{queue_mutex};
-            queue_backed_up = present_queue.size() >= 2;
+            queue_backed_up = present_queue.size() >= 4;
         }
         // Only skip when the presentation queue actually backs up, never twice in a row.
         if (queue_backed_up && consecutive_skips == 0) {

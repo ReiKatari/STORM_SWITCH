@@ -22,6 +22,7 @@
 #include "common/common_types.h"
 #include "common/settings.h"
 #include "common/thread_worker.h"
+#include "shader_recompiler/environment.h"
 #include "shader_recompiler/frontend/ir/basic_block.h"
 #include "shader_recompiler/frontend/ir/value.h"
 #include "shader_recompiler/frontend/maxwell/control_flow.h"
@@ -195,6 +196,8 @@ private:
         u32 point_size{};
         u32 alpha_test_ref{};
         u32 flags{};
+        u32 res_flags{};
+        u32 reserved_pad{};
 
         bool operator==(const CompiledGraphicsSpirvKey&) const noexcept = default;
     };
@@ -207,6 +210,7 @@ private:
     struct CompiledGraphicsSpirvEntry {
         std::array<std::vector<u32>, Maxwell::MaxShaderStage> spirv;
         std::array<Shader::Info, Maxwell::MaxShaderStage> infos;
+        std::array<Shader::EnvSnapshot, Maxwell::MaxShaderProgram> env_snapshots;
         u32 active_stage_mask{};
     };
     ankerl::unordered_dense::map<CompiledGraphicsSpirvKey,
@@ -217,6 +221,7 @@ private:
     struct CompiledComputeSpirvEntry {
         std::vector<u32> spirv;
         Shader::Info info;
+        Shader::EnvSnapshot env_snapshot;
     };
     ankerl::unordered_dense::map<ComputePipelineCacheKey,
                                  std::shared_ptr<const CompiledComputeSpirvEntry>>

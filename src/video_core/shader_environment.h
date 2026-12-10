@@ -90,6 +90,8 @@ public:
 
     void SerializeMeshMetadata(std::ofstream& file) const;
 
+    [[nodiscard]] Shader::EnvSnapshot CaptureEnvSnapshot() const override;
+
     bool HasHLEMacroState() const override {
         return has_hle_engine_state;
     }
@@ -249,6 +251,8 @@ public:
     }
 
     void Dump(u64 pipeline_hash, u64 shader_hash) override;
+
+    [[nodiscard]] Shader::EnvSnapshot CaptureEnvSnapshot() const override;
 
 private:
     std::vector<u64> code;

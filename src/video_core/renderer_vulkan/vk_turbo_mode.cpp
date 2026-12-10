@@ -59,7 +59,8 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
                     const vk::InstanceDispatch& dld) {
     const bool eco_mode = Settings::values.eco_thermal_mode.GetValue();
 #ifdef _WIN32
-    bool timer_period_active = false;
+    const bool timer_period_active = (timeBeginPeriod(1) == TIMERR_NOERROR);
+    SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
     if (!eco_mode) {
         SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
 
@@ -71,12 +72,9 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
         SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &throttling,
                               sizeof(throttling));
 
-        timer_period_active = (timeBeginPeriod(1) == TIMERR_NOERROR);
-        SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
-
         LOG_INFO(Render_Vulkan, "STORM Turbo Mode enabled: Desktop GPU clock keep-alive and unthrottled scheduling active");
     } else {
-        LOG_INFO(Render_Vulkan, "STORM Eco Thermal Mode active: 1ms timer boost and priority elevation skipped");
+        LOG_INFO(Render_Vulkan, "STORM Eco Thermal Mode active: 1ms frame timer enabled, process priority elevation skipped");
     }
     SCOPE_EXIT {
         if (timer_period_active) {

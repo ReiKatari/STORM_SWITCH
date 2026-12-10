@@ -248,10 +248,12 @@ HardwareContext::~HardwareContext() {
 }
 
 bool HardwareContext::InitializeForDecoder(DecoderContext& decoder_context, const Decoder& decoder) {
+#if defined(__ANDROID__)
     if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Hybrid) {
-        // Hybrid mode offloads video decoding to multi-threaded CPU to alleviate GPU load
+        // Hybrid mode offloads video decoding to multi-threaded CPU on mobile to alleviate GPU load
         return false;
     }
+#endif
     const auto supported_types = GetSupportedDeviceTypes();
     for (const auto type : PreferredGpuDecoders) {
         AVPixelFormat hw_pix_fmt;

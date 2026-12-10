@@ -150,8 +150,7 @@ bool DynamicPerformanceScaler::ReportFrameTime(double frame_time_ms) {
     const u32 overbudget_threshold =
         thermal_active ? (std::max)(1U, kOverbudgetThreshold / 2) : kOverbudgetThreshold;
     const int min_lvl = min_level_index.load(std::memory_order_relaxed);
-    const int effective_min_level =
-        (eco_thermal && min_lvl >= 3) ? 2 : min_lvl;
+    const int effective_min_level = min_lvl;
     const int max_lvl = max_level_index.load(std::memory_order_relaxed);
     int current_lvl = current_level_index.load(std::memory_order_relaxed);
 

@@ -149,7 +149,7 @@ android {
 
         targetSdk = 35
 
-        versionName = "19.1.0"
+        versionName = "19.0.0"
 
         versionCode = autoVersion
 

@@ -928,6 +928,7 @@ void SettingsProfilesDialog::ApplyPreset(int index) {
         set_val(Settings::values.async_presentation, true);
         set_val(Settings::values.early_release_fences, true);
         set_val(Settings::values.sync_memory_operations, false);
+        set_val(Settings::values.enable_frame_skipping, false);
         set_val(Settings::values.use_reactive_flushing, false);
         set_val(Settings::values.eco_thermal_mode, false);
         set_val(Settings::values.anti_aliasing, Settings::AntiAliasing::None);
@@ -946,7 +947,8 @@ void SettingsProfilesDialog::ApplyPreset(int index) {
         set_val(Settings::values.use_asynchronous_gpu_emulation, true);
         set_val(Settings::values.async_presentation, true);
         set_val(Settings::values.early_release_fences, true);
-        set_val(Settings::values.sync_memory_operations, true);
+        set_val(Settings::values.sync_memory_operations, false);
+        set_val(Settings::values.enable_frame_skipping, false);
         set_val(Settings::values.use_reactive_flushing, true);
         set_val(Settings::values.eco_thermal_mode, false);
         set_val(Settings::values.anti_aliasing, Settings::AntiAliasing::Fxaa);
@@ -966,7 +968,8 @@ void SettingsProfilesDialog::ApplyPreset(int index) {
         set_val(Settings::values.use_asynchronous_gpu_emulation, true);
         set_val(Settings::values.async_presentation, true);
         set_val(Settings::values.early_release_fences, true);
-        set_val(Settings::values.sync_memory_operations, true);
+        set_val(Settings::values.sync_memory_operations, false);
+        set_val(Settings::values.enable_frame_skipping, false);
         set_val(Settings::values.use_reactive_flushing, true);
         set_val(Settings::values.eco_thermal_mode, false);
         set_val(Settings::values.anti_aliasing, Settings::AntiAliasing::Smaa);
@@ -988,6 +991,7 @@ void SettingsProfilesDialog::ApplyPreset(int index) {
         set_val(Settings::values.async_presentation, true);
         set_val(Settings::values.early_release_fences, true);
         set_val(Settings::values.sync_memory_operations, false);
+        set_val(Settings::values.enable_frame_skipping, false);
         set_val(Settings::values.use_reactive_flushing, false);
         set_val(Settings::values.eco_thermal_mode, true);
         set_val(Settings::values.anti_aliasing, Settings::AntiAliasing::None);

@@ -1114,7 +1114,8 @@ class TestImprovements1899(unittest.TestCase):
         self.assertIn("std::array<u8, 0x20000> data{}", vk_sh)
 
         arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
-        self.assertIn("tls_last_icache_inv_page", arm64)
+        self.assertNotIn("tls_last_icache_inv_page", arm64)
+        self.assertIn("g_code_cache_epoch.fetch_add(1, std::memory_order_release);", arm64)
 
         tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
         self.assertGreaterEqual(tp.count("Optimization::DeadCodeEliminationPass(program);"), 2)
@@ -1197,6 +1198,41 @@ class TestImprovements1900(unittest.TestCase):
 
         csproj = (REPO.parent / "installer" / "StormInstaller.csproj").read_text(encoding="utf-8")
         self.assertIn("STORM_SWITCH_19.0.0_Setup", csproj)
+
+    def test_04_1900_shader_spirv_cache_icache_and_pacing_fixes(self):
+        tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
+        idx_res = tp.index("Optimization::RescalingPass(program);")
+        idx_cp = tp.rindex("Optimization::ConstantPropagationPass(env, program);")
+        idx_id = tp.index("Optimization::IdentityRemovalPass(program);")
+        self.assertLess(idx_res, idx_cp)
+        self.assertLess(idx_cp, idx_id)
+
+        pc_cpp = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        m_live = re.search(r"HandleLiveResolutionChange\([\s\S]{0,2200}?\n\}", pc_cpp)
+        self.assertIsNotNone(m_live)
+        self.assertIn("compiled_spirv_cache.clear()", m_live.group(0))
+        self.assertIn("compiled_compute_spirv_cache.clear()", m_live.group(0))
+        self.assertIn("MatchesAndPopulate", pc_cpp)
+        self.assertIn("STORM_COMPILER_TAG", pc_cpp)
+
+        arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        self.assertNotIn("tls_last_icache_inv_page", arm64)
+
+        pm = read_src("src/video_core/renderer_vulkan/vk_present_manager.cpp")
+        self.assertIn("present_queue.size() >= 4", pm)
+
+        tm = read_src("src/video_core/renderer_vulkan/vk_turbo_mode.cpp")
+        m_win = re.search(r"#ifdef _WIN32([\s\S]{0,2000}?)#elif", tm)
+        self.assertIsNotNone(m_win)
+        self.assertLess(m_win.group(1).index("timeBeginPeriod(1)"), m_win.group(1).index("if (!eco_mode)"))
+
+        ff = read_src("src/video_core/host1x/ffmpeg.cpp")
+        m_ff = re.search(r"InitializeForDecoder\([\s\S]{0,450}", ff)
+        self.assertIsNotNone(m_ff)
+        self.assertIn("#if defined(__ANDROID__)", m_ff.group(0))
+
+        sp = read_src("src/storm_switch/settings_profiles_dialog.cpp")
+        self.assertNotIn("sync_memory_operations, true", sp)
 
 
 if __name__ == "__main__":

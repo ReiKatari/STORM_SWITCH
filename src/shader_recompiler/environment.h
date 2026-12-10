@@ -7,9 +7,12 @@
 #pragma once
 
 #include <array>
+#include <utility>
+#include <vector>
 #include "common/container/unordered_map.h"
 
 #include "common/common_types.h"
+#include "shader_recompiler/exception.h"
 #include "shader_recompiler/program_header.h"
 #include "shader_recompiler/shader_info.h"
 #include "shader_recompiler/stage.h"
@@ -78,6 +81,18 @@ struct ConstBufferAddr {
     u32 secondary_mask = 0xffffffff;
 };
 
+struct EnvSnapshot {
+    std::vector<std::pair<u32, TextureType>> texture_types;
+    std::vector<std::pair<u32, TexturePixelFormat>> texture_pixel_formats;
+    std::vector<std::pair<u64, u32>> cbuf_values;
+    std::array<u32, 3> workgroup_size{};
+    u32 local_memory_size{};
+    u32 shared_memory_size{};
+    u32 texture_bound{};
+    u32 viewport_transform_state{1};
+    bool cacheable{false};
+};
+
 class Environment {
 public:
     virtual ~Environment() = default;
@@ -122,6 +137,47 @@ public:
                                                                                u32 offset) = 0;
 
     virtual void Dump(u64 pipeline_hash, u64 shader_hash) = 0;
+
+    [[nodiscard]] virtual EnvSnapshot CaptureEnvSnapshot() const {
+        return {};
+    }
+
+    [[nodiscard]] bool MatchesAndPopulate(const EnvSnapshot& snap) {
+        if (!snap.cacheable || IsNativeProgram() || HasHLEMacroState()) {
+            return false;
+        }
+        if (LocalMemorySize() != snap.local_memory_size ||
+            SharedMemorySize() != snap.shared_memory_size ||
+            TextureBoundBuffer() != snap.texture_bound ||
+            WorkgroupSize() != snap.workgroup_size) {
+            return false;
+        }
+        try {
+            if (ReadViewportTransformState() != snap.viewport_transform_state) {
+                return false;
+            }
+            for (const auto& [handle, expected] : snap.texture_types) {
+                if (ReadTextureType(handle) != expected) {
+                    return false;
+                }
+            }
+            for (const auto& [handle, expected] : snap.texture_pixel_formats) {
+                if (ReadTexturePixelFormat(handle) != expected) {
+                    return false;
+                }
+            }
+            for (const auto& [key, expected] : snap.cbuf_values) {
+                const u32 bank = static_cast<u32>(key >> 32);
+                const u32 offset = static_cast<u32>(key & 0xFFFFFFFFULL);
+                if (ReadCbufValue(bank, offset) != expected) {
+                    return false;
+                }
+            }
+        } catch (const Exception&) {
+            return false;
+        }
+        return true;
+    }
 
     [[nodiscard]] const ProgramHeader& SPH() const noexcept {
         return sph;
