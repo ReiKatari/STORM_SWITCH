@@ -799,13 +799,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34800000", gr)
-        self.assertIn('"19.0.0"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "19.0.0")
+        self.assertIn("34800100", gr)
+        self.assertIn('"19.0.1"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "19.0.1")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "19.0.0"', inst)
+        self.assertIn('AppVersion = "19.0.1"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -929,10 +929,10 @@ class TestImprovements1893(unittest.TestCase):
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     19,0,0,0", rc)
-        self.assertIn("PRODUCTVERSION  19,0,0,0", rc)
-        self.assertIn('"19.0.0.0\\0"', rc)
-        self.assertIn('"19.0.0\\0"', rc)
+        self.assertIn("FILEVERSION     19,0,1,0", rc)
+        self.assertIn("PRODUCTVERSION  19,0,1,0", rc)
+        self.assertIn('"19.0.1.0\\0"', rc)
+        self.assertIn('"19.0.1\\0"', rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -1142,7 +1142,7 @@ class TestImprovements1900(unittest.TestCase):
         info = read_src("src/core/storm_core_info.h")
         self.assertIn("STORM CORE", info)
         self.assertIn("STORM COMPILER", info)
-        self.assertIn("19.0.0", info)
+        self.assertIn("19.0.1", info)
 
         ls = read_src("src/storm_switch/loading_screen.cpp")
         self.assertIn("STORM COMPILER", ls)
@@ -1197,7 +1197,7 @@ class TestImprovements1900(unittest.TestCase):
         self.assertIn("TestMirrorsLatency", cw)
 
         csproj = (REPO.parent / "installer" / "StormInstaller.csproj").read_text(encoding="utf-8")
-        self.assertIn("STORM_SWITCH_19.0.0_Setup", csproj)
+        self.assertIn("STORM_SWITCH_19.0.1_Setup", csproj)
 
     def test_04_1900_shader_spirv_cache_icache_and_pacing_fixes(self):
         tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
@@ -1233,6 +1233,51 @@ class TestImprovements1900(unittest.TestCase):
 
         sp = read_src("src/storm_switch/settings_profiles_dialog.cpp")
         self.assertNotIn("sync_memory_operations, true", sp)
+
+
+class TestDarkestDungeonAndVulkanFixes(unittest.TestCase):
+    def test_01_darkest_dungeon_filelist_repair(self):
+        pm = read_src("src/core/file_sys/patch_manager.cpp")
+        self.assertIn("RepairDarkestDungeonFilelistIfCorrupted", pm)
+        self.assertIn("0x01008F1008DA6000ULL", pm)
+        self.assertIn("0x01008F1008C06000ULL", pm)
+        self.assertIn('ends_with(".dds")', pm)
+        self.assertIn("{}.png,{},{}\\r\\n", pm)
+        self.assertRegex(pm, r"RepairDarkestDungeonFilelistIfCorrupted\s*\(\s*romfs\s*,\s*title_id\s*,\s*type\s*\)")
+
+    def test_02_gamefix_profiles_darkest_dungeon_and_dispatch(self):
+        gp = read_src("src/core/hle/service/game_fix_profiles.cpp")
+        for tid in ("01008F1008DA6000", "01008BA02525A000"):
+            m = re.search(rf"0x{tid}ULL[\s\S]{{0,4500}}?\n\s*\}}", gp, re.IGNORECASE)
+            self.assertIsNotNone(m, f"Missing profile block for {tid}")
+            block = m.group(0)
+            self.assertIn('{"Renderer\\\\accelerate_astc", "1"}', block)
+            self.assertNotIn('{"Renderer\\\\accelerate_astc", "2"}', block)
+            self.assertIn('{"Renderer\\\\enable_gpu_buffer_readback", "false"}', block)
+        m_dd = re.search(r"0x01008F1008DA6000ULL[\s\S]{0,4500}?\n\s*\}", gp, re.IGNORECASE)
+        self.assertIn('{"Renderer\\\\vram_budget_governor", "false"}', m_dd.group(0))
+
+    def test_03_vk_texture_cache_layout_and_epoch(self):
+        vtc_h = read_src("src/video_core/renderer_vulkan/vk_texture_cache.h")
+        vtc_cpp = read_src("src/video_core/renderer_vulkan/vk_texture_cache.cpp")
+        self.assertIn("~Sampler();", vtc_h)
+        self.assertIn("VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL", vtc_cpp)
+        for fn in ("Image::ScaleUp", "Image::ScaleDown", "Sampler::~Sampler"):
+            m = re.search(rf"{re.escape(fn)}[\s\S]{{0,6000}}?\n\}}", vtc_cpp)
+            self.assertIsNotNone(m, f"Missing {fn} body")
+            self.assertIn("BumpDescriptorResourceEpoch()", m.group(0))
+
+    def test_04_shader_ir_constprop_pseudo_op_guard_and_tag(self):
+        cp = read_src("src/shader_recompiler/ir_opt/constant_propagation_pass.cpp")
+        for fn in ("FoldIMul32", "BitwiseAnd32", "BitwiseOr32", "BitwiseXor32"):
+            m = re.search(rf"{fn}[\s\S]{{0,700}}", cp)
+            self.assertIsNotNone(m, f"Missing {fn}")
+            self.assertIn("HasAssociatedPseudoOperation()", m.group(0))
+
+        pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        m_tag = re.search(r"STORM_COMPILER_TAG\s*=\s*(\d+)", pc)
+        self.assertIsNotNone(m_tag)
+        self.assertGreaterEqual(int(m_tag.group(1)), 2)
 
 
 if __name__ == "__main__":

@@ -389,6 +389,9 @@ void FoldIMul32(IR::Inst& inst) {
     if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a * b; })) {
         return;
     }
+    if (inst.HasAssociatedPseudoOperation()) {
+        return;
+    }
     for (size_t arg = 0; arg < 2; ++arg) {
         const IR::Value factor{inst.Arg(arg)};
         if (!factor.IsImmediate()) {
@@ -1134,6 +1137,9 @@ void ConstantPropagation(Environment& env, IR::Block& block, IR::Inst& inst) {
         if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a & b; })) {
             return;
         }
+        if (inst.HasAssociatedPseudoOperation()) {
+            return;
+        }
         const IR::Value lhs{inst.Arg(0)};
         const IR::Value rhs{inst.Arg(1)};
         if ((lhs.IsImmediate() && lhs.U32() == 0U) || (rhs.IsImmediate() && rhs.U32() == 0U)) {
@@ -1151,6 +1157,9 @@ void ConstantPropagation(Environment& env, IR::Block& block, IR::Inst& inst) {
         if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a | b; })) {
             return;
         }
+        if (inst.HasAssociatedPseudoOperation()) {
+            return;
+        }
         const IR::Value lhs{inst.Arg(0)};
         const IR::Value rhs{inst.Arg(1)};
         if ((lhs.IsImmediate() && lhs.U32() == ~0U) || (rhs.IsImmediate() && rhs.U32() == ~0U)) {
@@ -1166,6 +1175,9 @@ void ConstantPropagation(Environment& env, IR::Block& block, IR::Inst& inst) {
     }
     case IR::Opcode::BitwiseXor32: {
         if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a ^ b; })) {
+            return;
+        }
+        if (inst.HasAssociatedPseudoOperation()) {
             return;
         }
         const IR::Value lhs{inst.Arg(0)};

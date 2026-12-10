@@ -915,7 +915,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     const auto driver_tag_file = base_dir / "driver.tag";
     const auto current_uuid = device.GetPipelineCacheUUID();
     const u32 current_driver_ver = device.GetDriverVersion();
-    constexpr u8 STORM_COMPILER_TAG = 1;
+    constexpr u8 STORM_COMPILER_TAG = 2;
     const u8 current_bloom_flag = static_cast<u8>(
         (Settings::values.fix_bloom_effects.GetValue() ? 1 : 0) | (STORM_COMPILER_TAG << 4));
     bool driver_mismatch = false;

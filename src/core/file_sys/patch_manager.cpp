@@ -15,6 +15,7 @@
 #include <unordered_set>
 #include <fstream>
 #include <filesystem>
+#include <iterator>
 
 #include "common/fs/file.h"
 #include "common/fs/fs.h"
@@ -1295,6 +1296,101 @@ static void ApplyLayeredFS(VirtualFile& romfs, u64 title_id, ContentRecordType t
     romfs = std::move(packed);
 }
 
+void RepairDarkestDungeonFilelistIfCorrupted(VirtualFile& romfs, u64 title_id,
+                                             ContentRecordType type) {
+    // Some Darkest Dungeon repacks ship a complete RomFS whose root /filelist.csv
+    // was accidentally overwritten with Shieldbreaker DLC's ~33 KB index.
+    // Reconstruct the full filelist.csv in-memory when that signature is detected.
+    constexpr u64 DARKEST_DUNGEON_TID_WW = 0x01008F1008DA6000ULL;
+    constexpr u64 DARKEST_DUNGEON_TID_JP = 0x01008F1008C06000ULL;
+    if (romfs == nullptr || type != ContentRecordType::Program ||
+        (title_id != DARKEST_DUNGEON_TID_WW && title_id != DARKEST_DUNGEON_TID_JP)) {
+        return;
+    }
+
+    auto extracted = ExtractRomFS(romfs);
+    if (extracted == nullptr) {
+        return;
+    }
+
+    const auto filelist = extracted->GetFile("filelist.csv");
+    if (filelist == nullptr || filelist->GetSize() >= 128 * 1024 ||
+        extracted->GetSubdirectory("fe_flow") == nullptr ||
+        extracted->GetSubdirectory("colours") == nullptr) {
+        return;
+    }
+
+    const std::size_t orig_size = filelist->GetSize();
+    const auto raw_bytes = filelist->ReadAllBytes();
+    const std::string_view content(reinterpret_cast<const char*>(raw_bytes.data()),
+                                   raw_bytes.size());
+    if (content.find("fe_flow/") != std::string_view::npos &&
+        content.find("colours/base.colours.darkest") != std::string_view::npos) {
+        return;
+    }
+
+    std::vector<std::pair<std::string, std::size_t>> entries;
+    entries.reserve(9000);
+
+    std::vector<std::pair<VirtualDir, std::string>> dir_stack;
+    dir_stack.emplace_back(extracted, std::string{});
+    while (!dir_stack.empty()) {
+        auto [cur_dir, prefix] = std::move(dir_stack.back());
+        dir_stack.pop_back();
+
+        for (const auto& f : cur_dir->GetFiles()) {
+            if (!f) {
+                continue;
+            }
+            const std::string name = f->GetName();
+            if (prefix.empty() && name == "filelist.csv") {
+                continue;
+            }
+            entries.emplace_back(prefix + name, f->GetSize());
+        }
+
+        for (const auto& sub : cur_dir->GetSubdirectories()) {
+            if (!sub) {
+                continue;
+            }
+            dir_stack.emplace_back(sub, prefix + sub->GetName() + "/");
+        }
+    }
+
+    if (entries.size() < 1000) {
+        return;
+    }
+
+    std::sort(entries.begin(), entries.end(),
+              [](const auto& a, const auto& b) { return a.first < b.first; });
+
+    std::string csv;
+    csv.reserve(entries.size() * 96);
+    for (const auto& [rel, sz] : entries) {
+        if (rel.size() > 4 && rel.ends_with(".dds")) {
+            fmt::format_to(std::back_inserter(csv), "{}.png,{},{}\r\n",
+                           std::string_view(rel).substr(0, rel.size() - 4), rel, sz);
+        } else {
+            fmt::format_to(std::back_inserter(csv), "{},,{}\r\n", rel, sz);
+        }
+    }
+
+    auto overlay_file = std::make_shared<VectorVfsFile>(
+        std::vector<u8>(csv.begin(), csv.end()), "filelist.csv");
+    auto overlay_dir = std::make_shared<VectorVfsDirectory>(
+        std::vector<VirtualFile>{std::move(overlay_file)}, std::vector<VirtualDir>{}, "");
+    std::vector<VirtualDir> layers{std::move(overlay_dir), std::move(extracted)};
+    auto layered = LayeredVfsDirectory::MakeLayeredDirectory(std::move(layers));
+    auto packed = layered ? CreateRomFS(std::move(layered), nullptr) : nullptr;
+    if (packed != nullptr) {
+        LOG_WARNING(Loader,
+                    "    RomFS: Detected truncated/corrupted Darkest Dungeon filelist.csv ({} "
+                    "bytes); synthesized complete index ({} entries, {} bytes)",
+                    orig_size, entries.size(), csv.size());
+        romfs = std::move(packed);
+    }
+}
+
 VirtualFile PatchManager::PatchRomFS(const NCA* base_nca, VirtualFile base_romfs,
                                      ContentRecordType type, VirtualFile packed_update_raw,
                                      bool apply_layeredfs) const {
@@ -1463,6 +1559,8 @@ VirtualFile PatchManager::PatchRomFS(const NCA* base_nca, VirtualFile base_romfs
             ApplyLayeredFS(romfs, title_id, type, fs_controller);
         }
     }
+
+    RepairDarkestDungeonFilelistIfCorrupted(romfs, title_id, type);
 
     LOG_DEBUG(Loader, "PatchRomFS: Finished RomFS for title_id={:016X}, type={:02X}, size={}",
              title_id, static_cast<u8>(type), romfs ? romfs->GetSize() : 0);
