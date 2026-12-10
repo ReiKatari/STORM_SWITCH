@@ -1476,29 +1476,80 @@ void StormTier2IROptimize(IR::Block& block) {
         }
         const auto opcode = inst.GetOpcode();
         switch (opcode) {
-        case IR::Opcode::And32:
-        case IR::Opcode::Or32: {
-            if (inst.NumArgs() >= 2 && ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
-                inst.ReplaceUsesWith(inst.GetArg(0));
+        case IR::Opcode::And32: {
+            if (inst.NumArgs() >= 2) {
+                if (ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
+                    inst.ReplaceUsesWith(inst.GetArg(0));
+                } else if (inst.GetArg(0).IsZero() || inst.GetArg(1).IsZero()) {
+                    inst.ReplaceUsesWith(IR::Value{u32(0)});
+                }
             }
             break;
         }
+        case IR::Opcode::Or32:
         case IR::Opcode::Eor32: {
-            if (inst.NumArgs() >= 2 && ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
-                inst.ReplaceUsesWith(IR::Value{u32(0)});
+            if (inst.NumArgs() >= 2) {
+                if (opcode == IR::Opcode::Or32 && ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
+                    inst.ReplaceUsesWith(inst.GetArg(0));
+                } else if (opcode == IR::Opcode::Eor32 && ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
+                    inst.ReplaceUsesWith(IR::Value{u32(0)});
+                } else if (inst.GetArg(1).IsZero()) {
+                    inst.ReplaceUsesWith(inst.GetArg(0));
+                } else if (inst.GetArg(0).IsZero()) {
+                    inst.ReplaceUsesWith(inst.GetArg(1));
+                }
             }
             break;
         }
-        case IR::Opcode::And64:
-        case IR::Opcode::Or64: {
-            if (inst.NumArgs() >= 2 && ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
+        case IR::Opcode::And64: {
+            if (inst.NumArgs() >= 2) {
+                if (ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
+                    inst.ReplaceUsesWith(inst.GetArg(0));
+                } else if (inst.GetArg(0).IsZero() || inst.GetArg(1).IsZero()) {
+                    inst.ReplaceUsesWith(IR::Value{u64(0)});
+                }
+            }
+            break;
+        }
+        case IR::Opcode::Or64:
+        case IR::Opcode::Eor64: {
+            if (inst.NumArgs() >= 2) {
+                if (opcode == IR::Opcode::Or64 && ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
+                    inst.ReplaceUsesWith(inst.GetArg(0));
+                } else if (opcode == IR::Opcode::Eor64 && ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
+                    inst.ReplaceUsesWith(IR::Value{u64(0)});
+                } else if (inst.GetArg(1).IsZero()) {
+                    inst.ReplaceUsesWith(inst.GetArg(0));
+                } else if (inst.GetArg(0).IsZero()) {
+                    inst.ReplaceUsesWith(inst.GetArg(1));
+                }
+            }
+            break;
+        }
+        case IR::Opcode::Add32:
+        case IR::Opcode::Add64: {
+            if (inst.NumArgs() >= 3 && inst.GetArg(2).IsZero()) {
+                if (inst.GetArg(1).IsZero()) {
+                    inst.ReplaceUsesWith(inst.GetArg(0));
+                } else if (inst.GetArg(0).IsZero()) {
+                    inst.ReplaceUsesWith(inst.GetArg(1));
+                }
+            }
+            break;
+        }
+        case IR::Opcode::Sub32:
+        case IR::Opcode::Sub64: {
+            if (inst.NumArgs() >= 3 && inst.GetArg(1).IsZero() &&
+                inst.GetArg(2).IsImmediate() && inst.GetArg(2).GetU1()) {
                 inst.ReplaceUsesWith(inst.GetArg(0));
             }
             break;
         }
-        case IR::Opcode::Eor64: {
-            if (inst.NumArgs() >= 2 && ValuesEquivalent(inst.GetArg(0), inst.GetArg(1))) {
-                inst.ReplaceUsesWith(IR::Value{u64(0)});
+        case IR::Opcode::LogicalShiftLeft64:
+        case IR::Opcode::LogicalShiftRight64:
+        case IR::Opcode::ArithmeticShiftRight64: {
+            if (inst.NumArgs() >= 2 && inst.GetArg(1).IsZero()) {
+                inst.ReplaceUsesWith(inst.GetArg(0));
             }
             break;
         }

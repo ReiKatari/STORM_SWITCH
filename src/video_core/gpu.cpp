@@ -8,6 +8,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <deque>
 #include <list>
 #include <memory>
 #include <utility>
@@ -186,14 +187,19 @@ struct GPU::Impl {
             return;
         }
         std::unique_lock lck{sync_request_mutex};
+        bool ran_any = false;
         while (!sync_requests.empty()) {
             auto request = std::move(sync_requests.front());
             sync_requests.pop_front();
             pending_sync_requests.fetch_sub(1, std::memory_order_relaxed);
-            sync_request_mutex.unlock();
+            lck.unlock();
             request();
             current_sync_fence.fetch_add(1, std::memory_order_release);
-            sync_request_mutex.lock();
+            ran_any = true;
+            lck.lock();
+        }
+        if (ran_any) {
+            lck.unlock();
             sync_request_cv.notify_all();
         }
     }
@@ -449,7 +455,7 @@ struct GPU::Impl {
 
     std::condition_variable sync_cv;
 
-    std::list<std::function<void()>> sync_requests;
+    std::deque<std::function<void()>> sync_requests;
     /// sync_requests.size(), read without the mutex: TickWork runs on every draw and the queue
     /// is almost always empty.
     std::atomic<u32> pending_sync_requests{};

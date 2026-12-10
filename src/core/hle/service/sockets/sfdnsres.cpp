@@ -104,6 +104,9 @@ static const constexpr std::array blockedDomains = {
 };
 
 static bool IsBlockedHost(const std::string& host) {
+    if (!Settings::values.block_nintendo_telemetry.GetValue()) {
+        return false;
+    }
     return std::any_of(
         blockedDomains.begin(), blockedDomains.end(),
         [&host](const std::string& domain) { return host.find(domain) != std::string::npos; });

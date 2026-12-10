@@ -353,7 +353,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
     else if (mem_mode == Settings::MemoryLayout::Memory_10Gb) ram_str = QStringLiteral("10 GB");
     else if (mem_mode == Settings::MemoryLayout::Memory_12Gb) ram_str = QStringLiteral("12 GB");
     if (dash.card_titles[4]) dash.card_titles[4]->setText(StormLang(QStringLiteral("ПРОЦЕССОР И ОЗУ"), QStringLiteral("CPU AND MEMORY"), QStringLiteral("CPU & SPEICHER"), QStringLiteral("CPU & MÉMOIRE"), QStringLiteral("处理器与内存"), QStringLiteral("CPU＆メモリ"), QStringLiteral("المعالج والذاكرة"), QStringLiteral("CPU Y MEMORIA"), QStringLiteral("CPU E MEMORIA"), QStringLiteral("CPU E MEMÓRIA"), QStringLiteral("CPU 및 메모리")));
-    if (dash.card_values[4]) dash.card_values[4]->setText(QStringLiteral("Dynarmic JIT · %1").arg(ram_str));
+    if (dash.card_values[4]) dash.card_values[4]->setText(QStringLiteral("STORM COMPILER · %1").arg(ram_str));
 
     // 6. VSync & Frame Pacing
     QString vsync_str = QStringLiteral("Mailbox");
@@ -664,7 +664,7 @@ LoadingScreen::LoadingScreen(QWidget* parent)
     opacity_effect->setOpacity(1);
     ui->fade_parent->setGraphicsEffect(opacity_effect);
     fadeout_animation = std::make_unique<QPropertyAnimation>(opacity_effect, "opacity");
-    fadeout_animation->setDuration(260);
+    fadeout_animation->setDuration(60);
     fadeout_animation->setStartValue(1);
     fadeout_animation->setEndValue(0);
     fadeout_animation->setEasingCurve(QEasingCurve::OutCubic);
@@ -823,7 +823,7 @@ void LoadingScreen::OnLoadComplete() {
     }
     if (fadeout_animation && fadeout_animation->state() != QAbstractAnimation::Running) {
         fadeout_animation->start(QPropertyAnimation::KeepWhenStopped);
-        QTimer::singleShot(fadeout_animation->duration() + 50, this, [this] {
+        QTimer::singleShot(fadeout_animation->duration() + 15, this, [this] {
             if (isVisible()) {
                 hide();
                 opacity_effect->setOpacity(1);

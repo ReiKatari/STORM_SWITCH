@@ -1006,9 +1006,39 @@ void IGeneralService::CreateTemporaryNetworkProfile(HLERequestContext& ctx) {
     rb.PushRaw<u128>(uuid);
 }
 
+namespace {
+
+std::pair<Network::IPv4Address, Network::IPv4Address> ResolveConfiguredDns() {
+    switch (Settings::values.dns_preset.GetValue()) {
+    case Settings::DnsPreset::Cloudflare:
+        return {{1, 1, 1, 1}, {1, 0, 0, 1}};
+    case Settings::DnsPreset::Google:
+        return {{8, 8, 8, 8}, {8, 8, 4, 4}};
+    case Settings::DnsPreset::Quad9:
+        return {{9, 9, 9, 9}, {149, 112, 112, 112}};
+    case Settings::DnsPreset::AdGuard:
+        return {{94, 140, 14, 14}, {94, 140, 15, 15}};
+    case Settings::DnsPreset::StormSmartDns:
+        return {{87, 255, 6, 63}, {1, 1, 1, 1}};
+    case Settings::DnsPreset::Custom: {
+        Network::IPv4Address primary{1, 1, 1, 1};
+        Network::IPv4Address secondary{8, 8, 8, 8};
+        Network::TryParseIPv4Literal(Settings::values.custom_dns_primary.GetValue(), primary);
+        Network::TryParseIPv4Literal(Settings::values.custom_dns_secondary.GetValue(), secondary);
+        return {primary, secondary};
+    }
+    case Settings::DnsPreset::Auto:
+    default:
+        return {{1, 1, 1, 1}, {8, 8, 8, 8}};
+    }
+}
+
+} // namespace
+
 void IGeneralService::GetCurrentIpConfigInfo(HLERequestContext& ctx) {
     Network::RefreshFromHost();
     const auto& st = Network::EmuNetState::Get();
+    const auto [primary_dns, secondary_dns] = ResolveConfiguredDns();
 
     struct IpConfigInfo {
         IpAddressSetting ip{};
@@ -1018,24 +1048,26 @@ void IGeneralService::GetCurrentIpConfigInfo(HLERequestContext& ctx) {
 
     IpConfigInfo info{};
 
-    if (st.connected) {
+    if (st.connected && Settings::values.network_mode.GetValue() != Settings::NetworkMode::Offline) {
         info.ip.is_automatic = true;
         info.ip.ip_address = st.ip;
         info.ip.subnet_mask = st.mask;
         info.ip.default_gateway = st.gw;
 
-        info.dns.is_automatic = true;
-        info.dns.primary_dns = {1, 1, 1, 1};
-        info.dns.secondary_dns = {8, 8, 8, 8};
+        info.dns.is_automatic =
+            Settings::values.dns_preset.GetValue() != Settings::DnsPreset::Custom;
+        info.dns.primary_dns = primary_dns;
+        info.dns.secondary_dns = secondary_dns;
     }
 
     if (auto room_member = Network::GetRoomMember().lock()) {
         if (room_member->IsConnected()) {
             info.ip.ip_address = room_member->GetFakeIpAddress();
         }
-        info.dns.is_automatic = true;
-        info.dns.primary_dns = {1, 1, 1, 1};
-        info.dns.secondary_dns = {8, 8, 8, 8};
+        info.dns.is_automatic =
+            Settings::values.dns_preset.GetValue() != Settings::DnsPreset::Custom;
+        info.dns.primary_dns = primary_dns;
+        info.dns.secondary_dns = secondary_dns;
     }
 
     IPC::ResponseBuilder rb{ctx, 2 + (sizeof(IpConfigInfo) + 3) / sizeof(u32)};
@@ -1053,7 +1085,8 @@ void IGeneralService::SetWirelessCommunicationEnabled(HLERequestContext& ctx) {
 }
 
 void IGeneralService::IsWirelessCommunicationEnabled(HLERequestContext& ctx) {
-    const bool en = !Settings::values.airplane_mode.GetValue();
+    const bool en = !Settings::values.airplane_mode.GetValue() &&
+                    Settings::values.network_mode.GetValue() != Settings::NetworkMode::Offline;
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
     rb.Push<u8>(en);

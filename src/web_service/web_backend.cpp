@@ -16,14 +16,13 @@
 #endif
 
 #include "common/logging.h"
+#include "common/settings.h"
 #include "web_service/web_backend.h"
 #include "web_service/web_result.h"
 
 namespace WebService {
 
 constexpr std::array<const char, 1> API_VERSION{'1'};
-
-constexpr std::size_t TIMEOUT_SECONDS = 10;
 
 struct Client::Impl {
     Impl(std::string host_, std::string username_, std::string token_)
@@ -77,10 +76,19 @@ struct Client::Impl {
                              const std::string& token_ = "") {
         if (cli == nullptr) {
             cli = std::make_unique<httplib::Client>(host.c_str());
-            cli->set_connection_timeout(TIMEOUT_SECONDS);
-            cli->set_read_timeout(TIMEOUT_SECONDS);
-            cli->set_write_timeout(TIMEOUT_SECONDS);
+            const int timeout_sec =
+                std::clamp(Settings::values.web_timeout_sec.GetValue(), 5, 60);
+            cli->set_connection_timeout(timeout_sec);
+            cli->set_read_timeout(timeout_sec);
+            cli->set_write_timeout(timeout_sec);
             cli->set_follow_location(true);
+            if (Settings::values.proxy_mode.GetValue() == Settings::ProxyMode::Http) {
+                const auto& phost = Settings::values.proxy_host.GetValue();
+                const int pport = std::clamp(Settings::values.proxy_port.GetValue(), 1, 65535);
+                if (!phost.empty()) {
+                    cli->set_proxy(phost.c_str(), pport);
+                }
+            }
 #ifdef YUZU_BUNDLED_OPENSSL
             cli->load_ca_cert_store(kCert, sizeof(kCert));
 #endif

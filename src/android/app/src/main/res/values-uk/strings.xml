@@ -1360,8 +1360,8 @@
     <string name="gpu_fence_behavior_strict">Strict</string>
     <string name="accelerate_astc_hybrid">Hybrid</string>
     <string name="vram_usage_normal">Нормальний (Рекомендовано)</string>
-    <string name="cpu_backend_nce">NCE (Native Code Execution - Recommended)</string>
-    <string name="cpu_backend_dynarmic">Dynarmic (JIT)</string>
+    <string name="cpu_backend_nce">STORM COMPILER (NCE)</string>
+    <string name="cpu_backend_dynarmic">STORM COMPILER (JIT)</string>
     <string name="theme_storm_dark">STORM DARK</string>
     <string name="theme_storm_night">STORM NIGHT</string>
     <string name="theme_storm_day">Фіолетовий</string>
@@ -2380,4 +2380,36 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="filter_platform_all">Усі</string>
     <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
     <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="network_mode">Режим сети</string>
+    <string name="network_mode_description">Выбирает режим работы эмулируемой сети (Офлайн, локальная сеть LAN/LDN, ретранслятор комнат или Switch 2 Online).</string>
+    <string name="network_mode_offline">Офлайн (Режим полёта)</string>
+    <string name="network_mode_lan">Локальная сеть (LAN / LDN)</string>
+    <string name="network_mode_relay">Ретранслятор комнат</string>
+    <string name="network_mode_nx2">Switch 2 Online / NPLN</string>
+    <string name="dns_preset">Профиль DNS</string>
+    <string name="dns_preset_description">Выбирает DNS-серверы, передаваемые играм через системный сервис NIFM.</string>
+    <string name="dns_preset_auto">Авто (Системный / Smart)</string>
+    <string name="dns_preset_cloudflare">Cloudflare (1.1.1.1)</string>
+    <string name="dns_preset_google">Google Public DNS (8.8.8.8)</string>
+    <string name="dns_preset_quad9">Quad9 Безопасный (9.9.9.9)</string>
+    <string name="dns_preset_adguard">AdGuard DNS (94.140.14.14)</string>
+    <string name="dns_preset_storm">STORM SmartDNS (87.255.6.63)</string>
+    <string name="dns_preset_custom">Пользовательский DNS</string>
+    <string name="custom_dns_primary">Основной DNS</string>
+    <string name="custom_dns_primary_description">Основной IPv4-адрес DNS при выборе пользовательского профиля.</string>
+    <string name="custom_dns_secondary">Резервный DNS</string>
+    <string name="custom_dns_secondary_description">Резервный IPv4-адрес DNS при выборе пользовательского профиля.</string>
+    <string name="block_nintendo_telemetry">Блокировать телеметрию Nintendo</string>
+    <string name="block_nintendo_telemetry_description">Предотвращает отправку отчётов об ошибках и телеметрии на серверы Nintendo.</string>
+    <string name="tcp_nodelay">Низкая задержка TCP (TCP_NODELAY)</string>
+    <string name="tcp_nodelay_description">Отключает буферизацию Нагла для снижения пинга в сетевых играх.</string>
+    <string name="web_api_url">Сервер Web API</string>
+    <string name="web_api_url_description">Базовый адрес API каталога комнат мультиплеера и авторизации.</string>
+    <string name="web_mirror_mode">Источник и зеркало загрузок</string>
+    <string name="web_mirror_mode_description">Предпочтительное зеркало для обновлений и загрузки данных.</string>
+    <string name="web_mirror_auto">Авто (Быстрейшее зеркало)</string>
+    <string name="web_mirror_github">GitHub Releases</string>
+    <string name="web_mirror_sgw">STORM GAMES WORLD</string>
+    <string name="web_enable_cache">Кэшировать веб-ответы и каталоги</string>
+    <string name="web_enable_cache_description">Локальное кэширование списков и ответов API для мгновенной загрузки.</string>
 </resources>

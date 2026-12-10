@@ -167,7 +167,10 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
     ANDROID_PIPELINE_WORKERS("pipeline_worker_threads"),
     NX2_FRAMES_AHEAD("nx2_frames_ahead"),
     THERMAL_EMERGENCY_LIMIT("thermal_emergency_limit"),
-    SAVE_STATES_MODE("save_states_mode")
+    SAVE_STATES_MODE("save_states_mode"),
+    NETWORK_MODE("network_mode"),
+    DNS_PRESET("dns_preset"),
+    WEB_MIRROR_MODE("web_mirror_mode")
     ;
 
     val int: Int

@@ -1095,9 +1095,10 @@ bool NCZVirtualFile::EnsureSolidPrefixCached(std::size_t needed_end) const {
         }
 
         const bool needs_re_encrypt = (sec.crypto_type == 3 || sec.crypto_type == 4);
-        Core::Crypto::Key128 sec_key{};
+        std::optional<Core::Crypto::AESCipher<Core::Crypto::Key128>> section_cipher;
         if (needs_re_encrypt) {
-            sec_key = ResolveNczSectionKey(sec, nca_hdr);
+            const Core::Crypto::Key128 sec_key = ResolveNczSectionKey(sec, nca_hdr);
+            section_cipher.emplace(sec_key, Core::Crypto::Mode::CTR);
         }
 
         u64 current_nca_pos = zstd_sec_start;
@@ -1140,9 +1141,8 @@ bool NCZVirtualFile::EnsureSolidPrefixCached(std::size_t needed_end) const {
                         block_index >>= 8;
                     }
 
-                    Core::Crypto::AESCipher<Core::Crypto::Key128> cipher(sec_key, Core::Crypto::Mode::CTR);
-                    cipher.SetIV(iv);
-                    cipher.Transcode(decomp_buffer.data(), produced, decomp_buffer.data(), Core::Crypto::Op::Encrypt);
+                    section_cipher->SetIV(iv);
+                    section_cipher->Transcode(decomp_buffer.data(), produced, decomp_buffer.data(), Core::Crypto::Op::Encrypt);
                 }
 
                 if (solid_prefix_buffer.size() < current_nca_pos + produced) {
@@ -1189,8 +1189,13 @@ bool NCZVirtualFile::DecompressSolidTo(const std::filesystem::path& dest_path) c
         std::filesystem::resize_file(dest_path, decompressed_size, ec);
     }
 
-    // Initialize ZSTD stream decompression
-    std::unique_ptr<ZSTD_DCtx, decltype(&ZSTD_freeDCtx)> dctx(ZSTD_createDCtx(), &ZSTD_freeDCtx);
+    // Initialize ZSTD stream decompression from shared STORM ZstdContextPool
+    struct SolidPooledZstdDeleter {
+        void operator()(ZSTD_DCtx* ctx) const {
+            ZstdContextPool::Get().Release(ctx);
+        }
+    };
+    std::unique_ptr<ZSTD_DCtx, SolidPooledZstdDeleter> dctx(ZstdContextPool::Get().Acquire());
     if (!dctx) return false;
 
     std::size_t comp_offset = solid_compressed_offset;
@@ -1256,9 +1261,10 @@ bool NCZVirtualFile::DecompressSolidTo(const std::filesystem::path& dest_path) c
         }
 
         const bool needs_re_encrypt = (sec.crypto_type == 3 || sec.crypto_type == 4);
-        Core::Crypto::Key128 sec_key{};
+        std::optional<Core::Crypto::AESCipher<Core::Crypto::Key128>> section_cipher;
         if (needs_re_encrypt) {
-            sec_key = GetSectionKey(sec);
+            const Core::Crypto::Key128 sec_key = GetSectionKey(sec);
+            section_cipher.emplace(sec_key, Core::Crypto::Mode::CTR);
             LOG_INFO(Service_FS, "DecompressSolidTo: Section [{}] (offset=0x{:X}, size=0x{:X}, crypto_type={}) will be AES-CTR re-encrypted",
                      i, sec.offset, sec.size, sec.crypto_type);
         } else {
@@ -1305,9 +1311,8 @@ bool NCZVirtualFile::DecompressSolidTo(const std::filesystem::path& dest_path) c
                         block_index >>= 8;
                     }
 
-                    Core::Crypto::AESCipher<Core::Crypto::Key128> cipher(sec_key, Core::Crypto::Mode::CTR);
-                    cipher.SetIV(iv);
-                    cipher.Transcode(decomp_buffer.data(), produced, decomp_buffer.data(), Core::Crypto::Op::Encrypt);
+                    section_cipher->SetIV(iv);
+                    section_cipher->Transcode(decomp_buffer.data(), produced, decomp_buffer.data(), Core::Crypto::Op::Encrypt);
                 }
 
                 (void)out_file.WriteSpan(std::span<const u8>(decomp_buffer.data(), produced));

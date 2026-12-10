@@ -59,21 +59,22 @@ Dynarmic::A64::Vector DynarmicCallbacks64::MemoryRead128(u64 vaddr) {
 }
 
 std::optional<u32> DynarmicCallbacks64::MemoryReadCode(u64 vaddr) {
-    if (!m_memory.IsValidVirtualAddressRange(vaddr, sizeof(u32)))
-        return std::nullopt;
     const auto current_epoch = g_code_cache_epoch.load(std::memory_order_acquire);
     auto const aligned_vaddr = vaddr & ~Core::Memory::YUZU_PAGEMASK;
-    if (g_last_code_page.process != m_process || g_last_code_page.addr != aligned_vaddr ||
-        g_last_code_page.epoch != current_epoch) {
-        m_memory.ReadBlock(aligned_vaddr, &g_last_code_page.page, sizeof(g_last_code_page.page));
-        static const bool enable_tier2_rewrite = std::getenv("STORM_TIER2_REWRITE") != nullptr;
-        if (enable_tier2_rewrite) {
-            StormTier2Compiler::OptimizePage64(g_last_code_page.page.inst);
-        }
-        g_last_code_page.process = m_process;
-        g_last_code_page.addr = aligned_vaddr;
-        g_last_code_page.epoch = current_epoch;
+    if (g_last_code_page.process == m_process && g_last_code_page.addr == aligned_vaddr &&
+        g_last_code_page.epoch == current_epoch) {
+        return g_last_code_page.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
     }
+    if (!m_memory.IsValidVirtualAddressRange(vaddr, sizeof(u32)))
+        return std::nullopt;
+    m_memory.ReadBlock(aligned_vaddr, &g_last_code_page.page, sizeof(g_last_code_page.page));
+    static const bool enable_tier2_rewrite = std::getenv("STORM_TIER2_REWRITE") != nullptr;
+    if (enable_tier2_rewrite) {
+        StormTier2Compiler::OptimizePage64(g_last_code_page.page.inst);
+    }
+    g_last_code_page.process = m_process;
+    g_last_code_page.addr = aligned_vaddr;
+    g_last_code_page.epoch = current_epoch;
     return g_last_code_page.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
 }
 

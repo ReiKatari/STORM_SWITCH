@@ -442,6 +442,8 @@ void KScheduler::ScheduleImplFiber(KernelCore& kernel) {
     KThread* const cur_thread{m_switch_cur_thread};
     KThread* highest_priority_thread{m_switch_highest_priority_thread};
 
+    u32 spin_count = 0;
+
     // If we're not coming from scheduling (i.e., we came from SC preemption),
     // we should restart the scheduling loop directly. Not accurate to HOS.
     if (!m_switch_from_schedule) {
@@ -471,6 +473,7 @@ void KScheduler::ScheduleImplFiber(KernelCore& kernel) {
         }
 
         // We want to try to lock the highest priority thread's context.
+        spin_count = 0;
         while (!highest_priority_thread->m_context_guard.try_lock()) {
 #if defined(_MSC_VER) && defined(ARCHITECTURE_x86_64)
             _mm_pause();
@@ -479,6 +482,9 @@ void KScheduler::ScheduleImplFiber(KernelCore& kernel) {
 #elif defined(__aarch64__)
             asm volatile("yield" ::: "memory");
 #endif
+            if ((++spin_count & 31U) == 0U) {
+                std::this_thread::yield();
+            }
             // The highest priority thread's context is already locked.
             // Check if we need scheduling. If we don't, we can retry directly.
             if (m_state.needs_scheduling.load(std::memory_order_seq_cst)) {

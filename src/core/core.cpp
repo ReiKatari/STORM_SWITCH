@@ -33,6 +33,7 @@
 
 #include "launch_timestamp_cache.h"
 #include "core/core_timing.h"
+#include "core/storm_core_info.h"
 #include "core/cpu_manager.h"
 #include "core/debugger/debugger.h"
 #include "core/device_memory.h"
@@ -739,7 +740,11 @@ struct System::Impl {
             LOG_ERROR(Core, "Failed to read title for ROM!");
         }
 
-        LOG_INFO(Core, "Loading {} ({:016X}) ...", name, params.program_id);
+        LOG_INFO(Core, "[{} {} | {}] Loading {} ({:016X}) ...",
+                 Core::StormEngine::STORM_CORE_NAME,
+                 Core::StormEngine::STORM_ENGINE_VERSION,
+                 Core::StormEngine::STORM_COMPILER_NAME,
+                 name, params.program_id);
         Common::Log::AttachGameLog(params.program_id, name);
 
         // Expose program id to dump sites and other global readers.

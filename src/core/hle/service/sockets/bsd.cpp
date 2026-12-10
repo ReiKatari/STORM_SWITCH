@@ -582,8 +582,11 @@ std::pair<s32, Errno> BSD::SocketImpl(Domain domain, Type type, Protocol protoco
     descriptor.socket->Initialize(Translate(domain), Translate(type), Translate(protocol));
     descriptor.is_connection_based = IsConnectionBased(type);
 
-    if (Settings::values.airplane_mode.GetValue() && descriptor.is_connection_based) {
-        LOG_ERROR(Service, "Airplane mode is enabled, cannot create socket");
+    const bool offline =
+        Settings::values.airplane_mode.GetValue() ||
+        Settings::values.network_mode.GetValue() == Settings::NetworkMode::Offline;
+    if (offline && descriptor.is_connection_based) {
+        LOG_ERROR(Service, "Offline / Airplane mode is enabled, cannot create socket");
         return {-1, Errno::NOTCONN};
     }
 

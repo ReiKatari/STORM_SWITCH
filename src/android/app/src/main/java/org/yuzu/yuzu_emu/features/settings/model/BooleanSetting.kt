@@ -124,7 +124,10 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
     ENABLE_FRAME_SKIPPING("enable_frame_skipping"),
     ADAPTIVE_PIPELINE_WORKERS("adaptive_pipeline_workers"),
     SKIP_PIPELINE_OPTIMIZATION("skip_pipeline_optimization"),
-    USE_DEVICE_SENSORS("use_device_sensors");
+    USE_DEVICE_SENSORS("use_device_sensors"),
+    TCP_NODELAY("tcp_nodelay"),
+    BLOCK_NINTENDO_TELEMETRY("block_nintendo_telemetry"),
+    WEB_ENABLE_CACHE("web_enable_cache");
 
     override fun getBoolean(needsGlobal: Boolean): Boolean {
         if (this == SHOW_QUICK_SAVE_LOAD_OVERLAY || this == USE_DEVICE_SENSORS) {

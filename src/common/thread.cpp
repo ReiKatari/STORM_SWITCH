@@ -824,8 +824,18 @@ bool Event::WaitFor(const std::chrono::nanoseconds time) {
                     // BIT[1] = use a timer
                     // Hint = 0: Use C1 state when sleepy (means slower wakeup but better savings)
                     _mm_mwaitx(1 << 1, 0u, cycles);
-                    if (!is_set.load())
-                        return false;
+                    if (!is_set.load(std::memory_order_acquire)) {
+#ifdef _MSC_VER
+                        if (__rdtsc() >= end) {
+                            return false;
+                        }
+#else
+                        if (_rdtsc() >= end) {
+                            return false;
+                        }
+#endif
+                        continue;
+                    }
                 } else
                     return false; //timeout
             }
@@ -839,42 +849,23 @@ bool Event::WaitFor(const std::chrono::nanoseconds time) {
         const u32 hint = time < std::chrono::microseconds(10) ? 1 : 0;
         while (true) {
             _umonitor(std::addressof(is_set));
-            if (!is_set.load() && !_umwait(hint, end))
-                return false;
+            if (!is_set.load(std::memory_order_acquire) && !_umwait(hint, end)) {
+#ifdef _MSC_VER
+                if (__rdtsc() >= end) {
+                    return false;
+                }
+#else
+                if (_rdtsc() >= end) {
+                    return false;
+                }
+#endif
+                continue;
+            }
             bool expected = true;
             if (is_set.compare_exchange_weak(expected, false, std::memory_order_release))
                 return true;
         }
     } else {
-#ifdef _WIN32
-        // Use high-resolution waitable timer for precise sub-ms waits without system-wide timer resolution penalty
-        static const auto get_timer = []() -> HANDLE {
-#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
-#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
-#endif
-            HANDLE h = CreateWaitableTimerExW(nullptr, nullptr,
-                CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
-            if (!h) {
-                h = CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS);
-            }
-            return h;
-        };
-        thread_local HANDLE timer = get_timer();
-        if (timer && time > std::chrono::milliseconds(1)) {
-            LARGE_INTEGER due_time;
-            due_time.QuadPart = -static_cast<LONGLONG>(time.count() / 100);
-            if (SetWaitableTimer(timer, &due_time, 0, nullptr, nullptr, FALSE)) {
-                std::unique_lock lk{mutex};
-                if (!condvar.wait_for(lk, time, [this] { return is_set.load(); })) {
-                    CancelWaitableTimer(timer);
-                    return false;
-                }
-                CancelWaitableTimer(timer);
-                is_set = false;
-                return true;
-            }
-        }
-#endif
         std::unique_lock lk{mutex};
         if (!condvar.wait_for(lk, time, [this] { return is_set.load(); }))
             return false;

@@ -417,6 +417,75 @@ abstract class SettingsItem(
                     descriptionId = R.string.nx2_online_hosts_description
                 )
             )
+            put(
+                SingleChoiceSetting(
+                    IntSetting.NETWORK_MODE,
+                    titleId = R.string.network_mode,
+                    descriptionId = R.string.network_mode_description,
+                    choicesId = R.array.networkModeNames,
+                    valuesId = R.array.networkModeValues
+                )
+            )
+            put(
+                SingleChoiceSetting(
+                    IntSetting.DNS_PRESET,
+                    titleId = R.string.dns_preset,
+                    descriptionId = R.string.dns_preset_description,
+                    choicesId = R.array.dnsPresetNames,
+                    valuesId = R.array.dnsPresetValues
+                )
+            )
+            put(
+                StringInputSetting(
+                    StringSetting.CUSTOM_DNS_PRIMARY,
+                    titleId = R.string.custom_dns_primary,
+                    descriptionId = R.string.custom_dns_primary_description
+                )
+            )
+            put(
+                StringInputSetting(
+                    StringSetting.CUSTOM_DNS_SECONDARY,
+                    titleId = R.string.custom_dns_secondary,
+                    descriptionId = R.string.custom_dns_secondary_description
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.BLOCK_NINTENDO_TELEMETRY,
+                    titleId = R.string.block_nintendo_telemetry,
+                    descriptionId = R.string.block_nintendo_telemetry_description
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.TCP_NODELAY,
+                    titleId = R.string.tcp_nodelay,
+                    descriptionId = R.string.tcp_nodelay_description
+                )
+            )
+            put(
+                StringInputSetting(
+                    StringSetting.WEB_API_URL,
+                    titleId = R.string.web_api_url,
+                    descriptionId = R.string.web_api_url_description
+                )
+            )
+            put(
+                SingleChoiceSetting(
+                    IntSetting.WEB_MIRROR_MODE,
+                    titleId = R.string.web_mirror_mode,
+                    descriptionId = R.string.web_mirror_mode_description,
+                    choicesId = R.array.webMirrorModeNames,
+                    valuesId = R.array.webMirrorModeValues
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.WEB_ENABLE_CACHE,
+                    titleId = R.string.web_enable_cache,
+                    descriptionId = R.string.web_enable_cache_description
+                )
+            )
             put(DateTimeSetting(LongSetting.CUSTOM_RTC, titleId = R.string.set_custom_rtc))
             put(
                 SingleChoiceSetting(

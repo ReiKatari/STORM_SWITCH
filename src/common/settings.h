@@ -1053,6 +1053,23 @@ struct Values {
     Setting<std::string> network_interface{linkage, std::string(), "network_interface",
                                            Category::Network};
     SwitchableSetting<bool> airplane_mode{linkage, false, "airplane_mode", Category::Network, Specialization::Default, true, true};
+    Setting<NetworkMode> network_mode{linkage, NetworkMode::LanLdn, "network_mode",
+                                      Category::Network};
+    Setting<DnsPreset> dns_preset{linkage, DnsPreset::Auto, "dns_preset", Category::Network};
+    Setting<std::string> custom_dns_primary{linkage, "1.1.1.1", "custom_dns_primary",
+                                            Category::Network};
+    Setting<std::string> custom_dns_secondary{linkage, "8.8.8.8", "custom_dns_secondary",
+                                              Category::Network};
+    Setting<bool> tcp_nodelay{linkage, true, "tcp_nodelay", Category::Network};
+    Setting<int, true> socket_buffer_kb{linkage, 256, 64, 2048, "socket_buffer_kb",
+                                        Category::Network};
+    Setting<int, true> network_mtu{linkage, 1500, 576, 1500, "network_mtu",
+                                   Category::Network};
+    Setting<bool> block_nintendo_telemetry{linkage, true, "block_nintendo_telemetry",
+                                           Category::Network};
+    Setting<ProxyMode> proxy_mode{linkage, ProxyMode::None, "proxy_mode", Category::Network};
+    Setting<std::string> proxy_host{linkage, std::string(), "proxy_host", Category::Network};
+    Setting<int, true> proxy_port{linkage, 1080, 1, 65535, "proxy_port", Category::Network};
 
     // WebService
     Setting<std::string> web_api_url{linkage, "api.ynet-fun.xyz", "web_api_url",
@@ -1063,6 +1080,13 @@ struct Values {
                                        Category::WebService};
     Setting<std::string> eden_token{linkage, "",
                                     "eden_token", Category::WebService};
+    Setting<WebMirrorMode> web_mirror_mode{linkage, WebMirrorMode::Auto, "web_mirror_mode",
+                                           Category::WebService};
+    Setting<int, true> web_timeout_sec{linkage, 15, 5, 60, "web_timeout_sec",
+                                       Category::WebService};
+    Setting<int, true> web_max_connections{linkage, 6, 1, 16, "web_max_connections",
+                                           Category::WebService};
+    Setting<bool> web_enable_cache{linkage, true, "web_enable_cache", Category::WebService};
 
     // Add-Ons
     std::map<u64, std::vector<std::string>> disabled_addons;

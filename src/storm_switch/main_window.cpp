@@ -13092,9 +13092,9 @@ void MainWindow::OnStartGame() {
     play_time_manager->Start();
 
     if (started_prog_id != 0) {
-
-        StormSaveSyncDialog::CreateAutoBackupForTitle(started_prog_id);
-
+        QThreadPool::globalInstance()->start([started_prog_id] {
+            StormSaveSyncDialog::CreateAutoBackupForTitle(started_prog_id);
+        });
     }
 
 

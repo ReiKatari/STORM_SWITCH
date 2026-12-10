@@ -20,6 +20,8 @@
 #include "common/cityhash.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
+#include "common/logging.h"
+#include "common/scope_exit.h"
 #include "common/settings.h"
 #include "common/thread_worker.h"
 #include "core/core.h"
@@ -1002,7 +1004,11 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
             if (stop_loading.stop_requested()) {
                 return;
             }
-            ShaderPools pools;
+            thread_local ShaderPools pools;
+            pools.ReleaseContents();
+            SCOPE_EXIT {
+                pools.ReleaseContents();
+            };
             PipelineStatistics* stats = state ? state->statistics.get() : nullptr;
             auto pipeline{CreateComputePipeline(pools, key, env_, stats, false)};
             {
@@ -1076,7 +1082,11 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
             if (stop_loading.stop_requested()) {
                 return;
             }
-            ShaderPools pools;
+            thread_local ShaderPools pools;
+            pools.ReleaseContents();
+            SCOPE_EXIT {
+                pools.ReleaseContents();
+            };
             boost::container::static_vector<Shader::Environment*, 5> env_ptrs;
             for (auto& env : envs_) {
                 env_ptrs.push_back(&env);

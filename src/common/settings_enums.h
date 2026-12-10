@@ -186,6 +186,10 @@ ENUM(GameListMode, TreeView, GridView, CarouselView);
 ENUM(SpeedMode, Standard, Turbo, Slow);
 ENUM(SaveStatesMode, Off, VerifiedOnly, AllGames);
 ENUM(Depth3DMode, Off, GyroParallax, Anaglyph, SideBySide, SideBySideFull, Interlaced, ReverseInterlaced, Wiggle3D);
+ENUM(NetworkMode, Offline, LanLdn, RoomRelay, Nx2Online);
+ENUM(DnsPreset, Auto, Cloudflare, Google, Quad9, AdGuard, StormSmartDns, Custom);
+ENUM(ProxyMode, None, Http, Socks5);
+ENUM(WebMirrorMode, Auto, GitHub, StormGamesWorld);
 
 template <typename Type>
 inline std::string_view CanonicalizeEnum(Type id) {

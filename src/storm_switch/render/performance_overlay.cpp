@@ -813,9 +813,9 @@ void PerformanceOverlay::updateStats(const Core::PerfStatsResults& results,
         const u64 jit_opt = Core::ARM::StormTier2Compiler::GetRewrittenCount() +
                             Core::ARM::StormTier2Compiler::GetSuperblockOptCount();
         if (building > 0) {
-            m_lbl_shaders->setText(tr("Шейдеры: +%1 | JIT: %2").arg(building).arg(jit_opt));
+            m_lbl_shaders->setText(tr("Шейдеры: +%1 | STORM COMPILER: %2").arg(building).arg(jit_opt));
         } else {
-            m_lbl_shaders->setText(tr("Шейдеры: OK | JIT Tier-3: %1").arg(jit_opt));
+            m_lbl_shaders->setText(tr("Шейдеры: OK | STORM COMPILER: %1").arg(jit_opt));
         }
     }
 

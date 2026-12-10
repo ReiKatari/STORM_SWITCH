@@ -21,6 +21,7 @@
 #include <fcntl.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
@@ -857,6 +858,15 @@ Errno Socket::SetSockOpt(SOCKET fd_so, int option, T value) {
 Errno Socket::Initialize(Domain domain, Type type, Protocol protocol) {
     fd = socket(TranslateDomainToNative(domain), TranslateTypeToNative(type), TranslateProtocolToNative(protocol));
     if (fd != INVALID_SOCKET) {
+        if (type == Type::STREAM && Settings::values.tcp_nodelay.GetValue()) {
+            const int nodelay = 1;
+            setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&nodelay),
+                       sizeof(nodelay));
+        }
+        const int buf_kb = std::clamp(Settings::values.socket_buffer_kb.GetValue(), 64, 2048);
+        const int buf_bytes = buf_kb * 1024;
+        SetSockOpt(fd, SO_SNDBUF, buf_bytes);
+        SetSockOpt(fd, SO_RCVBUF, buf_bytes);
         return Errno::SUCCESS;
     }
 

@@ -799,13 +799,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34701200", gr)
-        self.assertIn('"18.9.9"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "18.9.9")
+        self.assertIn("34800000", gr)
+        self.assertIn('"19.0.0"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "19.0.0")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "18.9.9"', inst)
+        self.assertIn('AppVersion = "19.0.0"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -929,10 +929,10 @@ class TestImprovements1893(unittest.TestCase):
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     18,9,9,0", rc)
-        self.assertIn("PRODUCTVERSION  18,9,9,0", rc)
-        self.assertIn('"18.9.9.0\\0"', rc)
-        self.assertIn('"18.9.9\\0"', rc)
+        self.assertIn("FILEVERSION     19,0,0,0", rc)
+        self.assertIn("PRODUCTVERSION  19,0,0,0", rc)
+        self.assertIn('"19.0.0.0\\0"', rc)
+        self.assertIn('"19.0.0\\0"', rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -1118,6 +1118,85 @@ class TestImprovements1899(unittest.TestCase):
 
         tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
         self.assertGreaterEqual(tp.count("Optimization::DeadCodeEliminationPass(program);"), 2)
+
+
+class TestImprovements1900(unittest.TestCase):
+    def test_01_oot_localization_and_shader_gallery_preview(self):
+        st = read_src("src/qt_common/config/shared_translation.cpp")
+        for s in (
+            "Сглаживание Ocarina of Time:",
+            "По умолчанию игры",
+            "Без резкости",
+            "STORM COMPILER (JIT)",
+            "STORM COMPILER (NCE)",
+        ):
+            self.assertIn(s, st)
+
+        cat = read_src("src/storm_switch/configuration/retroarch_shader_catalog.h")
+        self.assertIn("class StormShaderLivePreviewWidget", cat)
+        self.assertIn("PreviewMode::Split", cat)
+        self.assertIn("itemEntered", cat)
+
+    def test_02_storm_core_compiler_and_fast_boot(self):
+        info = read_src("src/core/storm_core_info.h")
+        self.assertIn("STORM CORE", info)
+        self.assertIn("STORM COMPILER", info)
+        self.assertIn("19.0.0", info)
+
+        ls = read_src("src/storm_switch/loading_screen.cpp")
+        self.assertIn("STORM COMPILER", ls)
+        self.assertIn("fadeout_animation->setDuration(60)", ls)
+
+        mw = read_src("src/storm_switch/main_window.cpp")
+        self.assertIn("QThreadPool::globalInstance()->start([started_prog_id]", mw)
+
+        ncz = read_src("src/core/file_sys/ncz_virtual_file.cpp")
+        self.assertIn("SolidPooledZstdDeleter", ncz)
+        self.assertIn("section_cipher.emplace", ncz)
+
+        gpu = read_src("src/video_core/gpu.cpp")
+        self.assertIn("std::deque<std::function<void()>> sync_requests;", gpu)
+
+        ks = read_src("src/core/hle/kernel/k_scheduler.cpp")
+        self.assertIn("std::this_thread::yield();", ks)
+
+        arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        self.assertIn("g_last_code_page.process == m_process", arm64)
+
+        opts = read_src("src/dynarmic/src/dynarmic/ir/opt_passes.cpp")
+        self.assertIn("IR::Opcode::LogicalShiftLeft64", opts)
+
+        pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("thread_local ShaderPools pools;", pc)
+
+        tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
+        self.assertGreaterEqual(tp.count("Optimization::ConstantPropagationPass(env, program);"), 3)
+
+    def test_03_network_web_overhaul_and_installer_1900(self):
+        se = read_src("src/common/settings_enums.h")
+        for e in ("NetworkMode", "DnsPreset", "ProxyMode", "WebMirrorMode"):
+            self.assertIn(e, se)
+
+        nifm = read_src("src/core/hle/service/nifm/nifm.cpp")
+        self.assertIn("ResolveConfiguredDns", nifm)
+
+        net = read_src("src/core/internal_network/network.cpp")
+        self.assertIn("TCP_NODELAY", net)
+
+        dns = read_src("src/core/hle/service/sockets/sfdnsres.cpp")
+        self.assertIn("block_nintendo_telemetry", dns)
+
+        wb = read_src("src/web_service/web_backend.cpp")
+        self.assertIn("set_proxy", wb)
+
+        cn = read_src("src/storm_switch/configuration/configure_network.cpp")
+        self.assertIn("RunDiagnosticsProbe", cn)
+
+        cw = read_src("src/storm_switch/configuration/configure_web.cpp")
+        self.assertIn("TestMirrorsLatency", cw)
+
+        csproj = (REPO.parent / "installer" / "StormInstaller.csproj").read_text(encoding="utf-8")
+        self.assertIn("STORM_SWITCH_19.0.0_Setup", csproj)
 
 
 if __name__ == "__main__":

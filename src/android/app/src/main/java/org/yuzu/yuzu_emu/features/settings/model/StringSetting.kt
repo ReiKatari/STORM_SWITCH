@@ -18,7 +18,10 @@ enum class StringSetting(override val key: String) : AbstractStringSetting {
     WEB_USERNAME("eden_username"),
 
     NX2_ONLINE_SERVER("nx2_online_server"),
-    NX2_ONLINE_HOSTS("nx2_online_hosts")
+    NX2_ONLINE_HOSTS("nx2_online_hosts"),
+    CUSTOM_DNS_PRIMARY("custom_dns_primary"),
+    CUSTOM_DNS_SECONDARY("custom_dns_secondary"),
+    WEB_API_URL("web_api_url")
     ;
 
     override fun getString(needsGlobal: Boolean): String = NativeConfig.getString(key, needsGlobal)

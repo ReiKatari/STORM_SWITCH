@@ -1103,4 +1103,44 @@
         <item>2</item>
         <item>3</item>
     </integer-array>
+    <string-array name="networkModeNames">
+        <item>@string/network_mode_offline</item>
+        <item>@string/network_mode_lan</item>
+        <item>@string/network_mode_relay</item>
+        <item>@string/network_mode_nx2</item>
+    </string-array>
+    <integer-array name="networkModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </integer-array>
+    <string-array name="dnsPresetNames">
+        <item>@string/dns_preset_auto</item>
+        <item>@string/dns_preset_cloudflare</item>
+        <item>@string/dns_preset_google</item>
+        <item>@string/dns_preset_quad9</item>
+        <item>@string/dns_preset_adguard</item>
+        <item>@string/dns_preset_storm</item>
+        <item>@string/dns_preset_custom</item>
+    </string-array>
+    <integer-array name="dnsPresetValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+    </integer-array>
+    <string-array name="webMirrorModeNames">
+        <item>@string/web_mirror_auto</item>
+        <item>@string/web_mirror_github</item>
+        <item>@string/web_mirror_sgw</item>
+    </string-array>
+    <integer-array name="webMirrorModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
 </resources>

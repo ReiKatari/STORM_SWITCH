@@ -705,17 +705,20 @@ class SettingsFragmentPresenter(
 
 
             if (!NativeConfig.isPerGameConfigLoaded()) {
-
                 add(HeaderSetting(R.string.network))
-
+                add(IntSetting.NETWORK_MODE.key)
+                add(IntSetting.DNS_PRESET.key)
+                add(StringSetting.CUSTOM_DNS_PRIMARY.key)
+                add(StringSetting.CUSTOM_DNS_SECONDARY.key)
+                add(BooleanSetting.BLOCK_NINTENDO_TELEMETRY.key)
+                add(BooleanSetting.TCP_NODELAY.key)
+                add(StringSetting.WEB_API_URL.key)
+                add(IntSetting.WEB_MIRROR_MODE.key)
+                add(BooleanSetting.WEB_ENABLE_CACHE.key)
                 add(StringSetting.WEB_TOKEN.key)
-
                 add(StringSetting.WEB_USERNAME.key)
-
                 add(StringSetting.NX2_ONLINE_SERVER.key)
-
                 add(StringSetting.NX2_ONLINE_HOSTS.key)
-
             }
 
         }
