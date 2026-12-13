@@ -14,6 +14,7 @@ import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.features.input.NativeInput
 import org.yuzu.yuzu_emu.features.input.YuzuInputOverlayDevice
 import org.yuzu.yuzu_emu.features.input.YuzuPhysicalDevice
+import org.yuzu.yuzu_emu.features.settings.model.IntSetting
 import java.util.Locale
 
 object InputHandler {
@@ -113,10 +114,32 @@ object InputHandler {
         NativeInput.onGamePadButtonEvent(
             controllerData.getGUID(),
             controllerData.getPort(),
-            getButtonIdFromEvent(event),
+            withButtonLayout(getButtonIdFromEvent(event)),
             action
         )
         return true
+    }
+
+    /** Physical controllers' face buttons as the game sees them: as labelled, or Nintendo. */
+    const val BUTTON_LAYOUT_STANDARD = 0
+    const val BUTTON_LAYOUT_NINTENDO = 1
+
+    /**
+     * With the Nintendo layout A and B, and X and Y, trade places: the button where a Switch has
+     * A presses A whatever the controller prints on it. Only in games; menus and button mapping
+     * get the keys as they are. (Ported from Lemon-Project commit 4f74eef.)
+     */
+    private fun withButtonLayout(keyCode: Int): Int {
+        if (IntSetting.BUTTON_LAYOUT.getInt() != BUTTON_LAYOUT_NINTENDO) {
+            return keyCode
+        }
+        return when (keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
+            KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
+            KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_BUTTON_Y
+            KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_X
+            else -> keyCode
+        }
     }
 
     fun getButtonIdFromEvent(event: KeyEvent): Int {

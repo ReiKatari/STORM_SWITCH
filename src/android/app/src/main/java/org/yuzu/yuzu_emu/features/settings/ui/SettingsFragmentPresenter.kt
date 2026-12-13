@@ -1130,6 +1130,8 @@ class SettingsFragmentPresenter(
 
         sl.apply {
 
+            add(IntSetting.BUTTON_LAYOUT.key)
+
             add(
 
                 SubmenuSetting(
