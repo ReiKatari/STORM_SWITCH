@@ -72,6 +72,11 @@ namespace AndroidSettings {
         Settings::Setting<bool> invert_confirm_back_controller_buttons{
             linkage, false, "invert_confirm_back_controller_buttons", Settings::Category::Android};
 
+        // Physical controllers' face buttons: 0 as labelled, 1 Nintendo (A<->B and X<->Y swapped).
+        // Ported from Lemon-Project (commit 4f74eef).
+        Settings::Setting<s32> button_layout{linkage, 0, "button_layout",
+                                             Settings::Category::Android};
+
         // Optimization and Thermal Features
         Settings::SwitchableSetting<bool, false> thermal_emergency_protection{linkage, false, "thermal_emergency_protection", Settings::Category::Android};
         Settings::SwitchableSetting<s32, false> thermal_emergency_limit{linkage, 48, "thermal_emergency_limit", Settings::Category::Android};

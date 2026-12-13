@@ -33,6 +33,10 @@
     <string name="hide_overlay_on_controller_input_description">Automáticamente ocultar los controles táctiles superpuestos cuando un mando físico es usado. Los controles superpuestos reaparecen cuando el mando es desconectado.</string>
     <string name="invert_confirm_back_controller_buttons">Invertir los botones Confirmar/Atrás del mando</string>
     <string name="invert_confirm_back_controller_buttons_description">Intercambia los botones Confirmar y Atrás de Android para que coincidan con los estilos de Switch y Xbox mientras usas la interfaz de usuario de la aplicación.</string>
+    <string name="button_layout">Distribución de botones</string>
+    <string name="button_layout_description">Nintendo intercambia A↔B y X↔Y de los mandos físicos en los juegos, para que cada botón haga lo que hace el de una Switch en esa posición.</string>
+    <string name="button_layout_standard">Según la etiqueta</string>
+    <string name="button_layout_nintendo">Nintendo</string>
 
     <string name="input_overlay_options">Superposición de entrada</string>
     <string name="input_overlay_options_description">Configurar controles en pantalla</string>
