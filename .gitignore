@@ -89,9 +89,12 @@ installer/Output/
 *.7z
 *.rar
 Assembling/
+Assembling_AVX2/
 Files/
-tools/
-!tools/storm_autotuner.py
+tools/glslang/
+pgo/windows/*.pgc
+pgo/android/raw/
+*.profraw
 
 # Build-time generated external sources
 externals/generated

@@ -1,0 +1,149 @@
+{
+  "version": 2,
+  "bezels": [
+    {
+      "id": "hardware_art",
+      "name": "Nintendo Switch Studio - Duimon Console Studio",
+      "source": "Duimon",
+      "category": "Studio Hardware",
+      "systems": [
+        "SWITCH"
+      ],
+      "assetFile": "hardware_art.webp",
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.0802,
+      "cutoutTop": 0.0796,
+      "cutoutRight": 0.9198,
+      "cutoutBottom": 0.9204,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.2288,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4512,
+      "sizeBytes": 23414
+    },
+    {
+      "id": "classic_cartridge",
+      "name": "Nintendo Switch Studio - Mega Bezel Classic Art",
+      "source": "Mega Bezel",
+      "category": "Classic Cabinet",
+      "systems": [
+        "SWITCH"
+      ],
+      "assetFile": "classic_cartridge.webp",
+      "portraitAssetFile": "classic_cartridge_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.0802,
+      "cutoutTop": 0.0796,
+      "cutoutRight": 0.9198,
+      "cutoutBottom": 0.9204,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.2288,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4512,
+      "sizeBytes": 28358
+    },
+    {
+      "id": "super_border",
+      "name": "Nintendo Switch Studio - Duimon PVM Monitor",
+      "source": "Duimon",
+      "category": "Studio CRT",
+      "systems": [
+        "SWITCH"
+      ],
+      "assetFile": "super_border.webp",
+      "portraitAssetFile": "super_border_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.0802,
+      "cutoutTop": 0.0796,
+      "cutoutRight": 0.9198,
+      "cutoutBottom": 0.9204,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.2288,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4512,
+      "sizeBytes": 24686
+    },
+    {
+      "id": "cyber_arcade",
+      "name": "Nintendo Switch Studio - Mega Bezel Arcade Glass",
+      "source": "Mega Bezel",
+      "category": "Arcade Neon",
+      "systems": [
+        "SWITCH"
+      ],
+      "assetFile": "cyber_arcade.webp",
+      "portraitAssetFile": "cyber_arcade_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.0802,
+      "cutoutTop": 0.0796,
+      "cutoutRight": 0.9198,
+      "cutoutBottom": 0.9204,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.2288,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4512,
+      "sizeBytes": 29900
+    },
+    {
+      "id": "museum_dark",
+      "name": "Nintendo Switch Studio - Duimon Obsidian Carbon",
+      "source": "Duimon",
+      "category": "Dark Studio",
+      "systems": [
+        "SWITCH"
+      ],
+      "assetFile": "museum_dark.webp",
+      "portraitAssetFile": "museum_dark_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.0802,
+      "cutoutTop": 0.0796,
+      "cutoutRight": 0.9198,
+      "cutoutBottom": 0.9204,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.2288,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4512,
+      "sizeBytes": 24700
+    },
+    {
+      "id": "retro_magazine",
+      "name": "Nintendo Switch Studio - Duimon Heritage Edition",
+      "source": "Duimon",
+      "category": "Heritage Art",
+      "systems": [
+        "SWITCH"
+      ],
+      "assetFile": "retro_magazine.webp",
+      "portraitAssetFile": "retro_magazine_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.0802,
+      "cutoutTop": 0.0796,
+      "cutoutRight": 0.9198,
+      "cutoutBottom": 0.9204,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.2288,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4512,
+      "sizeBytes": 23336
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+SPDX-FileCopyrightText: 2026 STORM SWITCH Project
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<component type="desktop-application">
+  <id>dev.storm_switch.storm_switch</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>STORM SWITCH</name>
+  <summary>Nintendo Switch emulator</summary>
+  <description>
+    <p>Multiplatform Nintendo Switch emulator built on Eden, Citron, and Yuzu.</p>
+  </description>
+  <categories>
+    <category>Game</category>
+    <category>Emulator</category>
+  </categories>
+  <keywords>
+    <keyword>switch</keyword>
+    <keyword>emulator</keyword>
+    <keyword>storm</keyword>
+  </keywords>
+  <launchable type="desktop-id">dev.storm_switch.storm_switch.desktop</launchable>
+  <provides>
+    <binary>STORM_SWITCH</binary>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>gamepad</control>
+  </supports>
+  <requires>
+    <memory>8192</memory>
+  </requires>
+  <recommends>
+    <memory>16384</memory>
+  </recommends>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer_name>STORM SOFT</developer_name>
+  <content_rating type="oars-1.0"/>
+</component>

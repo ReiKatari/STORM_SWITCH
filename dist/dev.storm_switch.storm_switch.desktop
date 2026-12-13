@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 STORM SWITCH Project
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=STORM SWITCH
+GenericName=Nintendo Switch Emulator
+Comment=Multiplatform Nintendo Switch emulator built on Eden, Citron, and Yuzu
+Icon=dev.storm_switch.storm_switch
+TryExec=STORM_SWITCH
+Exec=STORM_SWITCH %f
+Categories=Game;Emulator;Qt;
+MimeType=application/x-nx-nro;application/x-nx-nso;application/x-nx-nsp;application/x-nx-xci;
+Keywords=Nintendo;Switch;STORM;
+StartupWMClass=STORM_SWITCH

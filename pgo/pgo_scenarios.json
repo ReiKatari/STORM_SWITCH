@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "description": "STORM SWITCH PGO training scenario manifest (5-10 representative Switch games covering shader compilation, CPU JIT/NCE, Vulkan rasterizer, ASTC/texture decode, and audio DSP).",
+  "min_games": 5,
+  "max_games": 10,
+  "default_rom_root_env": "STORM_PGO_ROM_DIR",
+  "android_device_rom_root": "/sdcard/SwitchGames",
+  "scenarios": [
+    {
+      "id": "zelda_totk",
+      "name": "The Legend of Zelda: Tears of the Kingdom",
+      "title_id": "0100F2C0115B6000",
+      "rom_file": "totk.nsp",
+      "workload": "Open-world 3D Vulkan pipeline, dynamic resolution, ASTC texture streaming, heavy CPU physics",
+      "warmup_sec": 35,
+      "run_sec": 75
+    },
+    {
+      "id": "mario_odyssey",
+      "name": "Super Mario Odyssey",
+      "title_id": "0100000000010000",
+      "rom_file": "mario_odyssey.nsp",
+      "workload": "60 FPS forward/deferred Vulkan rasterizer, high draw-call cadence, audio DSP",
+      "warmup_sec": 25,
+      "run_sec": 60
+    },
+    {
+      "id": "xenoblade_3",
+      "name": "Xenoblade Chronicles 3",
+      "title_id": "010074F013262000",
+      "rom_file": "xenoblade3.nsp",
+      "workload": "Compute shaders, large VRAM residency, multi-threaded HLE kernel scheduling",
+      "warmup_sec": 35,
+      "run_sec": 75
+    },
+    {
+      "id": "mario_kart_8",
+      "name": "Mario Kart 8 Deluxe",
+      "title_id": "0100152000022000",
+      "rom_file": "mk8d.nsp",
+      "workload": "Sustained 60 FPS frame pacing, shader cache warmup, NVDEC video playback",
+      "warmup_sec": 20,
+      "run_sec": 60
+    },
+    {
+      "id": "metroid_prime",
+      "name": "Metroid Prime Remastered",
+      "title_id": "010012101468C000",
+      "rom_file": "metroid_prime.nsp",
+      "workload": "High-frequency Vulkan descriptor updates, uniform buffers, tight frame pacing",
+      "warmup_sec": 25,
+      "run_sec": 60
+    },
+    {
+      "id": "smash_ultimate",
+      "name": "Super Smash Bros. Ultimate",
+      "title_id": "01006A800016E000",
+      "rom_file": "ssbu.nsp",
+      "workload": "Heavy shader permutations, particle effects, HID input polling, low-latency audio",
+      "warmup_sec": 25,
+      "run_sec": 60
+    },
+    {
+      "id": "pokemon_scarlet",
+      "name": "Pokemon Scarlet",
+      "title_id": "0100A3D008C5C000",
+      "rom_file": "pokemon_scarlet.nsp",
+      "workload": "Memory-intensive streaming, async shader compilation, HLE filesystem I/O",
+      "warmup_sec": 30,
+      "run_sec": 65
+    },
+    {
+      "id": "fire_emblem_engage",
+      "name": "Fire Emblem Engage",
+      "title_id": "0100A6301214E000",
+      "rom_file": "fe_engage.nsp",
+      "workload": "Unity engine IL2CPP ARM64 JIT/NCE hot loops, complex post-processing passes",
+      "warmup_sec": 25,
+      "run_sec": 60
+    }
+  ]
+}
