@@ -15,6 +15,7 @@
 #include "common/adpf.h"
 #include "common/assert.h"
 #include "common/logging.h"
+#include "common/settings.h"
 #include "core/core.h"
 #include "core/hle/kernel/k_process.h"
 #include "core/core_timing.h"
@@ -101,9 +102,9 @@ void nvdisp_disp0::Composite(std::span<const Nvnflinger::HwcLayer> sorted_layers
         }
     }
 
-    static const char* capture = std::getenv("EDEN_NATIVE_FRAME_CAPTURE");
-    static const bool sequence = std::getenv("EDEN_NATIVE_FRAME_SEQUENCE") != nullptr;
-    static const bool on_demand = std::getenv("EDEN_NATIVE_FRAME_ON_DEMAND") != nullptr;
+    static const char* capture = Settings::GetDebugOverride("EDEN_NATIVE_FRAME_CAPTURE");
+    static const bool sequence = Settings::GetDebugOverride("EDEN_NATIVE_FRAME_SEQUENCE") != nullptr;
+    static const bool on_demand = Settings::GetDebugOverride("EDEN_NATIVE_FRAME_ON_DEMAND") != nullptr;
     static const bool initial_request = [] {
         if (!on_demand) {
             return false;

@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <mutex>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QElapsedTimer>
@@ -71,9 +72,9 @@ void ConfigureNetwork::BuildAdvancedCards() {
         }
     });
     connect(m_refresh_iface_btn, &QPushButton::clicked, this,
-            &ConfigureNetwork::RefreshInterfacesAndStatus);
+            [this]() { RefreshInterfacesAndStatus(true); });
     connect(ui->network_interface, &QComboBox::currentTextChanged, this,
-            [this](const QString&) { RefreshInterfacesAndStatus(); });
+            [this](const QString&) { UpdateSelectedInterfaceStatus(); });
 
     // Card 2: DNS and Privacy
     m_dns_group = new QGroupBox(container);
@@ -152,35 +153,95 @@ void ConfigureNetwork::BuildAdvancedCards() {
     connect(m_diag_btn, &QPushButton::clicked, this, &ConfigureNetwork::RunDiagnosticsProbe);
 }
 
-void ConfigureNetwork::RefreshInterfacesAndStatus() {
+namespace {
+std::mutex s_iface_cache_mutex;
+std::vector<Network::NetworkInterface> s_iface_cache;
+bool s_iface_cache_valid = false;
+} // namespace
+
+void ConfigureNetwork::ApplyInterfaceList(const std::vector<Network::NetworkInterface>& ifaces) {
+    m_cached_ifaces = ifaces;
     const QString prev = ui->network_interface->currentText().isEmpty()
                              ? QString::fromStdString(Settings::values.network_interface.GetValue())
                              : ui->network_interface->currentText();
-    const QSignalBlocker blocker(ui->network_interface);
-    ui->network_interface->clear();
-    const auto ifaces = Network::GetAvailableNetworkInterfaces();
-    QString active_ip = QStringLiteral("-");
-    for (const auto& iface : ifaces) {
-        const QString qname = QString::fromStdString(iface.name);
-        ui->network_interface->addItem(qname);
-        if (qname == prev || (prev.isEmpty() && active_ip == QStringLiteral("-"))) {
-            const u8* b = reinterpret_cast<const u8*>(&iface.ip_address);
-            active_ip = QStringLiteral("%1.%2.%3.%4").arg(b[0]).arg(b[1]).arg(b[2]).arg(b[3]);
+    {
+        const QSignalBlocker blocker(ui->network_interface);
+        ui->network_interface->clear();
+        for (const auto& iface : ifaces) {
+            ui->network_interface->addItem(QString::fromStdString(iface.name));
+        }
+        if (!prev.isEmpty()) {
+            if (ui->network_interface->findText(prev) == -1) {
+                ui->network_interface->addItem(prev);
+            }
+            ui->network_interface->setCurrentText(prev);
         }
     }
-    if (!prev.isEmpty()) {
-        if (ui->network_interface->findText(prev) == -1) {
-            ui->network_interface->addItem(prev);
+    UpdateSelectedInterfaceStatus();
+}
+
+void ConfigureNetwork::UpdateSelectedInterfaceStatus() {
+    const QString cur = ui->network_interface->currentText().isEmpty()
+                            ? QString::fromStdString(Settings::values.network_interface.GetValue())
+                            : ui->network_interface->currentText();
+    QString active_ip = QStringLiteral("-");
+    for (const auto& iface : m_cached_ifaces) {
+        const QString qname = QString::fromStdString(iface.name);
+        if (qname == cur || (cur.isEmpty() && active_ip == QStringLiteral("-"))) {
+            const u8* b = reinterpret_cast<const u8*>(&iface.ip_address);
+            active_ip = QStringLiteral("%1.%2.%3.%4").arg(b[0]).arg(b[1]).arg(b[2]).arg(b[3]);
+            if (qname == cur) {
+                break;
+            }
         }
-        ui->network_interface->setCurrentText(prev);
     }
     if (m_iface_status_lbl) {
         m_iface_status_lbl->setText(
             StormLang(QStringLiteral("IPv4 адаптера: %1 (найдено: %2)"),
                       QStringLiteral("Adapter IPv4: %1 (found: %2)"))
                 .arg(active_ip)
-                .arg(static_cast<int>(ifaces.size())));
+                .arg(static_cast<int>(m_cached_ifaces.size())));
     }
+}
+
+void ConfigureNetwork::RefreshInterfacesAndStatus(bool force_probe) {
+    if (!force_probe) {
+        std::scoped_lock lk(s_iface_cache_mutex);
+        if (s_iface_cache_valid) {
+            ApplyInterfaceList(s_iface_cache);
+            return;
+        }
+    }
+
+    const QString prev = ui->network_interface->currentText().isEmpty()
+                             ? QString::fromStdString(Settings::values.network_interface.GetValue())
+                             : ui->network_interface->currentText();
+    if (!prev.isEmpty() && ui->network_interface->findText(prev) == -1) {
+        const QSignalBlocker blocker(ui->network_interface);
+        ui->network_interface->addItem(prev);
+        ui->network_interface->setCurrentText(prev);
+    }
+
+    QPointer<ConfigureNetwork> self(this);
+    (void)QtConcurrent::run([self]() {
+        auto ifaces = Network::GetAvailableNetworkInterfaces();
+        {
+            std::scoped_lock lk(s_iface_cache_mutex);
+            s_iface_cache = ifaces;
+            s_iface_cache_valid = true;
+        }
+        if (!self) {
+            return;
+        }
+        QMetaObject::invokeMethod(
+            self.data(),
+            [self, ifaces = std::move(ifaces)]() {
+                if (self) {
+                    self->ApplyInterfaceList(ifaces);
+                }
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void ConfigureNetwork::SyncDnsPresetFields() {

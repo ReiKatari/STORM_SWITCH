@@ -412,7 +412,7 @@ NvResult nvhost_gpu::SubmitGPFIFOImpl(IoctlSubmitGpfifo& params, Tegra::CommandL
                 channel_state->memory_manager->GpuToCpuAddress(entry.addr).has_value() &&
                 channel_state->memory_manager->IsFullyMappedRange(entry.addr, bytes);
             if (mapped) { channel_state->memory_manager->ReadBlockUnsafe(entry.addr, words.data(), bytes); }
-            static const bool native_frame_capture_init = std::getenv("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
+            static const bool native_frame_capture_init = Settings::GetDebugOverride("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
             if (native_frame_capture_init && mapped && entry.size > 1000) [[unlikely]] {
                 std::vector<u32> contents(static_cast<size_t>(entry.size));
                 channel_state->memory_manager->ReadBlockUnsafe(entry.addr, contents.data(), contents.size() * sizeof(u32));
@@ -425,7 +425,7 @@ NvResult nvhost_gpu::SubmitGPFIFOImpl(IoctlSubmitGpfifo& params, Tegra::CommandL
         }
     }
 
-    static const bool native_frame_capture_sub = std::getenv("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
+    static const bool native_frame_capture_sub = Settings::GetDebugOverride("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
     if (native_frame_capture_sub && UsesNativeAbi() && native_submit_logs < 100) [[unlikely]] {
         for (size_t i = 0; i < entries.command_lists.size(); ++i) {
             const auto& entry = entries.command_lists[i];

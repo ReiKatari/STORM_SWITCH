@@ -523,7 +523,7 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                 context.getString(R.string.multiplayer_max_players_value, value.toInt())
         }
 
-        // TODO(alekpop, crueter): Room descriptions
+        // TODO(alekpop, crueter): Lobby descriptions
         // TODO(alekpop, crueter): Preview preferred games
         binding.btnConfirm.setOnClickListener {
             binding.btnConfirm.isEnabled = false

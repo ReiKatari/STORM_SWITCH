@@ -133,6 +133,15 @@ struct PerfStatsResults;
 FileSys::VirtualFile GetGameFileFromPath(const FileSys::VirtualFilesystem& vfs,
                                          const std::string& path);
 
+/// Clears diagnostic error details recorded for the current game load attempt.
+void ClearLastLoadError();
+
+/// Records the first file/container diagnostic error encountered while loading a game.
+void RecordLoadError(std::string detail);
+
+/// Returns diagnostic error details from the latest game load attempt (empty if none).
+std::string GetLastLoadError();
+
 /// Enumeration representing the return values of the System Initialize and Load process.
 enum class SystemResultStatus : u32 {
     Success,             ///< Succeeded
@@ -282,6 +291,9 @@ public:
     /// Gets the global scheduler
     [[nodiscard]] const Kernel::GlobalSchedulerContext& GlobalSchedulerContext() const;
 
+    /// Ensures guest device memory has been allocated before accessing DeviceMemory().
+    void EnsureDeviceMemoryInitialized();
+
     /// Gets the manager for the guest device memory
     [[nodiscard]] Core::DeviceMemory& DeviceMemory();
 
@@ -332,6 +344,12 @@ public:
     [[nodiscard]] bool HasAppLoader() const noexcept;
     [[nodiscard]] Loader::AppLoader& GetAppLoader();
     [[nodiscard]] const Loader::AppLoader& GetAppLoader() const;
+
+    void SetPreloadedLoader(const std::string& filepath, FileSys::VirtualFile file,
+                            std::unique_ptr<Loader::AppLoader> loader, u64 program_id = 0,
+                            std::size_t program_index = 0);
+    [[nodiscard]] u64 GetPreloadedProgramId(const std::string& filepath) const;
+    void ClearPreloadedLoader();
 
     [[nodiscard]] Service::SM::ServiceManager& ServiceManager();
     [[nodiscard]] const Service::SM::ServiceManager& ServiceManager() const;

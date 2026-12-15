@@ -1,10 +1,11 @@
-#include <unordered_set>
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
-
 #pragma once
 
+#include <atomic>
 #include <memory>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 #include <QFileSystemWatcher>
 #include <QStandardItemModel>
 #include <QStringList>
@@ -14,6 +15,7 @@
 #include "common/common_types.h"
 #include "frontend_common/play_time_manager.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/game_list/game_list_p.h"
 
 namespace Core {
 class System;
@@ -49,17 +51,22 @@ public:
 
     void AddDirEntry(GameListDir* entry_items);
     void AddEntry(const QList<QStandardItem*>& entry_items, GameListDir* parent);
-    void DonePopulating(const QStringList& watch_list);
+    void DonePopulating(const QStringList& watch_list,
+                        std::vector<GameListDirUtil::RomSnapshotEntry> rom_snapshot = {},
+                        bool completed = true);
 
     void PopulateAsync(QVector<UISettings::GameDir>& game_dirs);
     void CancelPopulate();
     void WorkerEvent();
 
+    bool RefreshTitle(u64 program_id, bool refresh_addons = false);
+    void NotifyAllRowsDataChanged();
+
     bool IsEmpty() const;
 
     void ToggleFavorite(u64 program_id);
 
-    void RefreshGameDirectory();
+    void RefreshGameDirectory(const QString& changed_dir = {});
     void RefreshExternalContent();
     void ResetExternalWatcher();
 
@@ -84,12 +91,23 @@ private:
 
     void AddFavorite(u64 program_id);
     void RemoveFavorite(u64 program_id);
+    void OnRefreshTimerTimeout();
     void Repopulate();
 
     bool m_flat = false;
     bool m_list_shown = false;
-    std::unordered_set<std::string> m_existing_full_paths;
-    std::unordered_set<std::string> m_confirmed_full_paths;
+    bool m_refresh_factories = false;
+    bool m_has_chrome_rows = false;
+    bool m_worker_running = false;
+    bool m_pending_watcher_recheck = false;
+    bool m_external_content_dirty = false;
+    std::atomic<u64> m_snapshot_probe_gen{0};
+    std::unordered_set<std::string> m_existing_canonical_paths;
+    std::unordered_set<std::string> m_confirmed_canonical_paths;
+    std::vector<GameListDirUtil::RomSnapshotEntry> m_last_rom_snapshot;
+    std::vector<GameListDirUtil::RomSnapshotEntry> m_last_ext_snapshot;
+    std::vector<std::string> m_watched_external_dirs;
+    std::unordered_map<GameListDir*, GameListDir*> m_dir_redirects;
 
     std::shared_ptr<FileSys::VfsFilesystem> vfs;
     FileSys::ManualContentProvider* provider;

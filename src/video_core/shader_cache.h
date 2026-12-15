@@ -38,6 +38,7 @@ struct ShaderInfo {
     u64 unique_hash{};
     size_t size_bytes{};
     u64 native_program_key{};
+    Shader::ShaderCompatFlags compat{};
 };
 
 class ShaderCache : public VideoCommon::ChannelSetupCaches<VideoCommon::ChannelInfo> {
@@ -98,7 +99,13 @@ protected:
     void GetGraphicsEnvironments(GraphicsEnvironments& result,
                                  const std::array<u64, NUM_PROGRAMS>& unique_hashes);
 
+    /// Refreshes cached shader compatibility flags from the active game profile.
+    void RefreshShaderCompatFlags() noexcept {
+        shader_compat = GetActiveShaderCompatFlags();
+    }
+
     std::array<const ShaderInfo*, NUM_PROGRAMS> shader_infos{};
+    Shader::ShaderCompatFlags shader_compat{};
     bool last_shaders_valid = false;
 
 private:

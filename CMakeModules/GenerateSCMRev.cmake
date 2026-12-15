@@ -21,24 +21,30 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/GIT-TAG"
 )
 
-# Determine version priority:
-# 1. Always read fresh from GIT-RELEASE file on disk if available
-# 2. GIT_RELEASE / BUILD_VERSION / GIT_TAG CMake variables
-# 3. Fallback default 18.4.1
-if (EXISTS "${CMAKE_SOURCE_DIR}/GIT-RELEASE")
+# K-07: Single version source priority:
+# 1. Canonical GIT-TAG file on disk
+# 2. GIT-RELEASE file on disk (legacy mirror)
+# 3. Explicit GIT_TAG / GIT_RELEASE / BUILD_VERSION CMake variables
+if (EXISTS "${CMAKE_SOURCE_DIR}/GIT-TAG")
+    file(STRINGS "${CMAKE_SOURCE_DIR}/GIT-TAG" _storm_git_tag LIMIT_COUNT 1)
+    string(STRIP "${_storm_git_tag}" BUILD_VERSION)
+elseif (DEFINED SRC_DIR AND EXISTS "${SRC_DIR}/GIT-TAG")
+    file(STRINGS "${SRC_DIR}/GIT-TAG" _storm_git_tag LIMIT_COUNT 1)
+    string(STRIP "${_storm_git_tag}" BUILD_VERSION)
+elseif (EXISTS "${CMAKE_SOURCE_DIR}/GIT-RELEASE")
     file(STRINGS "${CMAKE_SOURCE_DIR}/GIT-RELEASE" _storm_git_rel LIMIT_COUNT 1)
     string(STRIP "${_storm_git_rel}" BUILD_VERSION)
 elseif (DEFINED SRC_DIR AND EXISTS "${SRC_DIR}/GIT-RELEASE")
     file(STRINGS "${SRC_DIR}/GIT-RELEASE" _storm_git_rel LIMIT_COUNT 1)
     string(STRIP "${_storm_git_rel}" BUILD_VERSION)
+elseif (DEFINED GIT_TAG AND NOT GIT_TAG STREQUAL "")
+    string(STRIP "${GIT_TAG}" BUILD_VERSION)
 elseif (DEFINED GIT_RELEASE AND NOT GIT_RELEASE STREQUAL "")
     string(STRIP "${GIT_RELEASE}" BUILD_VERSION)
 elseif (DEFINED BUILD_VERSION AND NOT BUILD_VERSION STREQUAL "")
     string(STRIP "${BUILD_VERSION}" BUILD_VERSION)
-elseif (DEFINED GIT_TAG AND NOT GIT_TAG STREQUAL "")
-    string(STRIP "${GIT_TAG}" BUILD_VERSION)
 else()
-    set(BUILD_VERSION "18.4.1")
+    message(FATAL_ERROR "K-07: Cannot resolve STORM SWITCH version (GIT-TAG missing and no version variable provided).")
 endif()
 
 set(GIT_TAG "${BUILD_VERSION}")
@@ -60,7 +66,6 @@ set(BUILD_AUTO_UPDATE_STABLE_API_PATH "/repos/")
 
 set(BUILD_AUTO_UPDATE_WEBSITE "https://github.com")
 set(BUILD_AUTO_UPDATE_API "api.github.com")
-set(BUILD_AUTO_UPDATE_API_SECONDARY "stormgamesworld.ru/api")
 set(BUILD_AUTO_UPDATE_API_SECONDARY "stormgamesworld.ru/api")
 set(BUILD_AUTO_UPDATE_API_PATH "/repos/ReiKatari/STORM_SWITCH/releases/latest")
 set(BUILD_AUTO_UPDATE_REPO "ReiKatari/STORM_SWITCH")

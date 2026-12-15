@@ -306,10 +306,23 @@ struct Memory::Impl {
     }
 
     [[nodiscard]] inline const u8* GetSpan(const VAddr addr, const std::size_t size) const noexcept {
-        return (current_page_table->entries[addr >> YUZU_PAGEBITS].block == current_page_table->entries[(addr + size) >> YUZU_PAGEBITS].block) ? GetPointerSilent(addr) : nullptr;
+        if (size == 0 || !current_page_table) {
+            return {};
+        }
+        const VAddr end_addr = addr + size - 1;
+        if (addr + size < addr || end_addr < addr) {
+            return {};
+        }
+        const auto& entries = current_page_table->entries;
+        const std::size_t start_page = addr >> YUZU_PAGEBITS;
+        const std::size_t end_page = end_addr >> YUZU_PAGEBITS;
+        if (end_page >= entries.size()) {
+            return {};
+        }
+        return (entries[start_page].block == entries[end_page].block) ? GetPointerSilent(addr) : nullptr;
     }
     [[nodiscard]] inline u8* GetSpan(const VAddr addr, const std::size_t size) noexcept {
-        return (current_page_table->entries[addr >> YUZU_PAGEBITS].block == current_page_table->entries[(addr + size) >> YUZU_PAGEBITS].block) ? GetPointerSilent(addr) : nullptr;
+        return const_cast<u8*>(static_cast<const Impl*>(this)->GetSpan(addr, size));
     }
 
     bool WriteBlockImpl(const Common::ProcessAddress addr, const void* buffer, const std::size_t size, bool unsafe) {

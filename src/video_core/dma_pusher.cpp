@@ -55,7 +55,22 @@ bool DmaPusher::HasFailedNativeWork() const {
 }
 
 bool DmaPusher::Step() {
-    if (HasFailedNativeWork()) return false;
+    const auto recover_native_fault = [&](std::string_view stage) {
+        const auto& context = channel_state.native_macro_context;
+        if (channel_state.native_abi && context &&
+            (context->engine.native_execution_failed ||
+             context->compute_engine.native_execution_failed)) {
+            LOG_WARNING(HW_GPU,
+                        "Non-fatal native GPU work fault during {} on channel {}; recovering and "
+                        "continuing pushbuffer",
+                        stage, channel_state.bind_id);
+            context->engine.native_execution_failed = false;
+            context->compute_engine.native_execution_failed = false;
+            return true;
+        }
+        return false;
+    };
+    recover_native_fault("pre-step");
     if (!ib_enable || dma_pushbuffer.empty()) {
         return false;
     }
@@ -76,7 +91,9 @@ bool DmaPusher::Step() {
     if (prefetch_size > 0) {
         const std::span<const CommandHeader> commands{command_list.prefetch_command_list};
         command_resume_offset += ProcessCommands(commands.subspan(command_resume_offset), command_resume_offset);
-        if (puller.HasPendingNativeAcquire() || HasFailedNativeWork()) return false;
+        const bool recovered = recover_native_fault("prefetch");
+        if (puller.HasPendingNativeAcquire()) return false;
+        if (recovered && command_resume_offset < prefetch_size) return true;
         command_resume_offset = 0;
         dma_pushbuffer.pop();
         return true;
@@ -149,7 +166,9 @@ bool DmaPusher::Step() {
         }
     }
 
-    if (puller.HasPendingNativeAcquire() || HasFailedNativeWork()) return false;
+    const bool recovered = recover_native_fault("command list");
+    if (puller.HasPendingNativeAcquire()) return false;
+    if (recovered && command_resume_offset < header.size) return true;
     command_resume_offset = 0;
     if (++dma_pushbuffer_subindex >= command_list_size) {
         dma_pushbuffer.pop();

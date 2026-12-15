@@ -21,6 +21,7 @@
 #include "core/hle/service/hid/applet_resource.h"
 #include "core/hle/service/hid/hid_server.h"
 #include "core/hle/service/ipc_helpers.h"
+#include "core/hle/service/stub_telemetry.h"
 #include "core/memory.h"
 #include "hid_core/hid_result.h"
 #include "hid_core/hid_util.h"
@@ -30,6 +31,8 @@
 #include "hid_core/resources/controller_base.h"
 #include "hid_core/resources/debug_pad/debug_pad.h"
 #include "hid_core/resources/keyboard/keyboard.h"
+#include "hid_core/resources/mouse/debug_mouse.h"
+#include "hid_core/resources/mouse/jcms_mouse.h"
 #include "hid_core/resources/mouse/mouse.h"
 #include "hid_core/resources/npad/npad.h"
 #include "hid_core/resources/npad/npad_types.h"
@@ -258,9 +261,7 @@ IHidServer::IHidServer(Core::System& system_, std::shared_ptr<ResourceManager> r
 }
 
 IHidServer::~IHidServer() {
-    for (const auto& registration : native_input_memories) {
-        registration.memory->Close(kernel);
-    }
+    JcmsMouseController::Instance().ReleaseAll(kernel);
 }
 
 Result IHidServer::CreateAppletResource(OutInterface<IAppletResource> out_applet_resource,
@@ -309,8 +310,13 @@ Result IHidServer::ActivateMouse(ClientAppletResourceUserId aruid) {
 }
 
 Result IHidServer::ActivateDebugMouse(ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
-    R_SUCCEED();
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+
+    if (!firmware_settings->IsDeviceManaged()) {
+        R_TRY(GetResourceManager()->GetDebugMouse()->Activate());
+    }
+
+    R_RETURN(GetResourceManager()->GetDebugMouse()->Activate(aruid.pid));
 }
 
 Result IHidServer::ActivateKeyboard(ClientAppletResourceUserId aruid) {
@@ -324,7 +330,7 @@ Result IHidServer::ActivateKeyboard(ClientAppletResourceUserId aruid) {
 }
 
 Result IHidServer::SendKeyboardLockKeyEvent(u32 flags) {
-    LOG_WARNING(Service_HID, "(STUBBED) called. flags={}", flags);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called. flags={}", flags);
     R_SUCCEED();
 }
 
@@ -575,9 +581,9 @@ Result IHidServer::IsSixAxisSensorAtRest(Out<bool> out_is_at_rest,
 Result IHidServer::IsFirmwareUpdateAvailableForSixAxisSensor(
     Out<bool> out_is_firmware_available, Core::HID::SixAxisSensorHandle sixaxis_handle,
     ClientAppletResourceUserId aruid) {
-    LOG_WARNING(
+    LOG_DEBUG(
         Service_HID,
-        "(STUBBED) called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
+        "called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
         sixaxis_handle.npad_type, sixaxis_handle.npad_id, sixaxis_handle.device_index, aruid.pid);
 
     R_RETURN(GetResourceManager()->GetNpad()->IsFirmwareUpdateAvailableForSixAxisSensor(
@@ -588,7 +594,7 @@ Result IHidServer::EnableSixAxisSensorUnalteredPassthrough(
     bool is_enabled, Core::HID::SixAxisSensorHandle sixaxis_handle,
     ClientAppletResourceUserId aruid) {
     LOG_DEBUG(Service_HID,
-              "(STUBBED) called, enabled={}, npad_type={}, npad_id={}, device_index={}, "
+              "called, enabled={}, npad_type={}, npad_id={}, device_index={}, "
               "applet_resource_user_id={}",
               is_enabled, sixaxis_handle.npad_type, sixaxis_handle.npad_id,
               sixaxis_handle.device_index, aruid.pid);
@@ -602,7 +608,7 @@ Result IHidServer::IsSixAxisSensorUnalteredPassthroughEnabled(
     ClientAppletResourceUserId aruid) {
     LOG_DEBUG(
         Service_HID,
-        "(STUBBED) called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
+        "called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
         sixaxis_handle.npad_type, sixaxis_handle.npad_id, sixaxis_handle.device_index, aruid.pid);
 
     R_RETURN(GetResourceManager()->GetSixAxis()->IsSixAxisSensorUnalteredPassthroughEnabled(
@@ -613,9 +619,9 @@ Result IHidServer::LoadSixAxisSensorCalibrationParameter(
     OutLargeData<Core::HID::SixAxisSensorCalibrationParameter, BufferAttr_HipcMapAlias>
         out_calibration,
     Core::HID::SixAxisSensorHandle sixaxis_handle, ClientAppletResourceUserId aruid) {
-    LOG_WARNING(
+    LOG_DEBUG(
         Service_HID,
-        "(STUBBED) called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
+        "called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
         sixaxis_handle.npad_type, sixaxis_handle.npad_id, sixaxis_handle.device_index, aruid.pid);
 
     R_RETURN(GetResourceManager()->GetSixAxis()->LoadSixAxisSensorCalibrationParameter(
@@ -625,9 +631,9 @@ Result IHidServer::LoadSixAxisSensorCalibrationParameter(
 Result IHidServer::GetSixAxisSensorIcInformation(
     OutLargeData<Core::HID::SixAxisSensorIcInformation, BufferAttr_HipcPointer> out_ic_information,
     Core::HID::SixAxisSensorHandle sixaxis_handle, ClientAppletResourceUserId aruid) {
-    LOG_WARNING(
+    LOG_DEBUG(
         Service_HID,
-        "(STUBBED) called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
+        "called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
         sixaxis_handle.npad_type, sixaxis_handle.npad_id, sixaxis_handle.device_index, aruid.pid);
 
     R_RETURN(GetResourceManager()->GetSixAxis()->GetSixAxisSensorIcInformation(
@@ -636,9 +642,9 @@ Result IHidServer::GetSixAxisSensorIcInformation(
 
 Result IHidServer::ResetIsSixAxisSensorDeviceNewlyAssigned(
     Core::HID::SixAxisSensorHandle sixaxis_handle, ClientAppletResourceUserId aruid) {
-    LOG_WARNING(
+    LOG_DEBUG(
         Service_HID,
-        "(STUBBED) called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
+        "called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
         sixaxis_handle.npad_type, sixaxis_handle.npad_id, sixaxis_handle.device_index, aruid.pid);
 
     R_RETURN(GetResourceManager()->GetNpad()->ResetIsSixAxisSensorDeviceNewlyAssigned(
@@ -646,7 +652,7 @@ Result IHidServer::ResetIsSixAxisSensorDeviceNewlyAssigned(
 }
 
 Result IHidServer::ActivateGesture(u32 basic_gesture_id, ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, basic_gesture_id={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, basic_gesture_id={}, applet_resource_user_id={}",
              basic_gesture_id, aruid.pid);
 
     if (!firmware_settings->IsDeviceManaged()) {
@@ -658,10 +664,9 @@ Result IHidServer::ActivateGesture(u32 basic_gesture_id, ClientAppletResourceUse
 
 Result IHidServer::SetGestureOutputRanges(u32 param1, u32 param2, u32 param3, u32 param4) {
     // https://switchbrew.org/wiki/HID_services , Undocumented. 92 [18.0.0+] SetGestureOutputRanges
-    LOG_WARNING(
-        Service_HID,
-        "(STUBBED) called, param1={}, param2={}, param3={}, param4={}",
-        param1, param2, param3, param4);
+    STORM_LOG_STUB_ONCE(Service_HID,
+                        "(STUBBED) called, param1={}, param2={}, param3={}, param4={}", param1,
+                        param2, param3, param4);
     R_SUCCEED();
 }
 
@@ -794,7 +799,7 @@ Result IHidServer::GetNpadJoyHoldType(Out<NpadJoyHoldType> out_hold_type,
 
 Result IHidServer::SetNpadJoyAssignmentModeSingleByDefault(Core::HID::NpadIdType npad_id,
                                                            ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, npad_id={}, applet_resource_user_id={}", npad_id, aruid.pid);
+    LOG_DEBUG(Service_HID, "called, npad_id={}, applet_resource_user_id={}", npad_id, aruid.pid);
 
     Core::HID::NpadIdType new_npad_id{};
     GetResourceManager()->GetNpad()->SetNpadMode(system.Kernel(),
@@ -805,7 +810,7 @@ Result IHidServer::SetNpadJoyAssignmentModeSingleByDefault(Core::HID::NpadIdType
 Result IHidServer::SetNpadJoyAssignmentModeSingle(Core::HID::NpadIdType npad_id,
                                                   ClientAppletResourceUserId aruid,
                                                   NpadJoyDeviceType npad_joy_device_type) {
-    LOG_INFO(Service_HID, "called, npad_id={}, applet_resource_user_id={}, npad_joy_device_type={}",
+    LOG_DEBUG(Service_HID, "called, npad_id={}, applet_resource_user_id={}, npad_joy_device_type={}",
              npad_id, aruid.pid, npad_joy_device_type);
 
     Core::HID::NpadIdType new_npad_id{};
@@ -873,7 +878,7 @@ Result IHidServer::SwapNpadAssignment(Core::HID::NpadIdType npad_id_1, Core::HID
 }
 
 Result IHidServer::IsUnintendedHomeButtonInputProtectionEnabled(Out<bool> out_is_enabled, Core::HID::NpadIdType npad_id, ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, npad_id={}, applet_resource_user_id={}", npad_id, aruid.pid);
+    LOG_DEBUG(Service_HID, "called, npad_id={}, applet_resource_user_id={}", npad_id, aruid.pid);
     R_UNLESS(IsNpadIdValid(npad_id), ResultInvalidNpadId);
     R_RETURN(GetResourceManager()->GetNpad()->IsUnintendedHomeButtonInputProtectionEnabled(*out_is_enabled, aruid.pid, npad_id));
 }
@@ -885,13 +890,13 @@ Result IHidServer::EnableUnintendedHomeButtonInputProtection(bool is_enabled, Co
 }
 
 Result IHidServer::SetNpadJoyAssignmentModeSingleWithDestination(Out<bool> out_is_reassigned, Out<Core::HID::NpadIdType> out_new_npad_id, Core::HID::NpadIdType npad_id, ClientAppletResourceUserId aruid, NpadJoyDeviceType npad_joy_device_type) {
-    LOG_INFO(Service_HID, "called, npad_id={}, applet_resource_user_id={}, npad_joy_device_type={}", npad_id, aruid.pid, npad_joy_device_type);
+    LOG_DEBUG(Service_HID, "called, npad_id={}, applet_resource_user_id={}, npad_joy_device_type={}", npad_id, aruid.pid, npad_joy_device_type);
     *out_is_reassigned = GetResourceManager()->GetNpad()->SetNpadMode(system.Kernel(), aruid.pid, *out_new_npad_id, npad_id, npad_joy_device_type, NpadJoyAssignmentMode::Single);
     R_SUCCEED();
 }
 
 Result IHidServer::SetNpadAnalogStickUseCenterClamp(bool use_center_clamp, ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, use_center_clamp={}, applet_resource_user_id={}", use_center_clamp, aruid.pid);
+    LOG_DEBUG(Service_HID, "called, use_center_clamp={}, applet_resource_user_id={}", use_center_clamp, aruid.pid);
     GetResourceManager()->GetNpad()->SetNpadAnalogStickUseCenterClamp(aruid.pid, use_center_clamp);
     R_SUCCEED();
 }
@@ -899,7 +904,7 @@ Result IHidServer::SetNpadAnalogStickUseCenterClamp(bool use_center_clamp, Clien
 Result IHidServer::SetNpadCaptureButtonAssignment(Core::HID::NpadStyleSet npad_styleset,
                                                   ClientAppletResourceUserId aruid,
                                                   Core::HID::NpadButton button) {
-    LOG_INFO(Service_HID, "called, npad_styleset={}, applet_resource_user_id={}, button={}",
+    LOG_DEBUG(Service_HID, "called, npad_styleset={}, applet_resource_user_id={}, button={}",
              npad_styleset, aruid.pid, button);
 
     R_RETURN(GetResourceManager()->GetNpad()->SetNpadCaptureButtonAssignment(
@@ -907,7 +912,7 @@ Result IHidServer::SetNpadCaptureButtonAssignment(Core::HID::NpadStyleSet npad_s
 }
 
 Result IHidServer::ClearNpadCaptureButtonAssignment(ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
 
     R_RETURN(GetResourceManager()->GetNpad()->ClearNpadCaptureButtonAssignment(aruid.pid));
 }
@@ -1017,7 +1022,7 @@ Result IHidServer::SendNativeVibrationValues(
     InArray<Core::HID::VibrationDeviceHandle, BufferAttr_HipcPointer> vibration_handles,
     InArray<Core::HID::VibrationValue, BufferAttr_HipcPointer> vibration_values) {
     static u32 diagnostic_batches{};
-    if (diagnostic_batches++ < 8) LOG_INFO(Service_HID, "Native vibration batch flags={:#x}, aruid={}, handles={}, values={}",
+    if (diagnostic_batches++ < 8) LOG_DEBUG(Service_HID, "Native vibration batch flags={:#x}, aruid={}, handles={}, values={}",
              flags, aruid.pid, vibration_handles.size(), vibration_values.size());
     R_UNLESS(flags == 0 || flags == 2, IPC::ResultNotSupported);
     R_RETURN(SendVibrationValues(ClientAppletResourceUserId{aruid.pid}, vibration_handles, vibration_values));
@@ -1130,7 +1135,7 @@ Result IHidServer::SendVibrationValueInMode(std::array<u8, 0x18> raw,
 
     static std::once_flag logged;
     std::call_once(logged, [&raw] {
-        LOG_INFO(Service_HID, "first request: {:02x}", fmt::join(raw, ""));
+        LOG_DEBUG(Service_HID, "first request: {:02x}", fmt::join(raw, ""));
     });
 
     if (!is_value_valid || !has_handle) {
@@ -1192,7 +1197,7 @@ Result IHidServer::SendVibrationValueInBool(
 }
 
 Result IHidServer::ActivateConsoleSixAxisSensor(ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
 
     if (!firmware_settings->IsDeviceManaged()) {
         R_TRY(GetResourceManager()->GetConsoleSixAxis()->Activate());
@@ -1204,23 +1209,24 @@ Result IHidServer::ActivateConsoleSixAxisSensor(ClientAppletResourceUserId aruid
 Result IHidServer::StartConsoleSixAxisSensor(
     Core::HID::ConsoleSixAxisSensorHandle console_sixaxis_handle,
     ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID,
-                "(STUBBED) called, unknown_1={}, unknown_2={}, applet_resource_user_id={}",
-                console_sixaxis_handle.unknown_1, console_sixaxis_handle.unknown_2, aruid.pid);
-    R_SUCCEED();
+    LOG_DEBUG(Service_HID,
+              "called, unknown_1={}, unknown_2={}, applet_resource_user_id={}",
+              console_sixaxis_handle.unknown_1, console_sixaxis_handle.unknown_2, aruid.pid);
+    R_RETURN(GetResourceManager()->GetConsoleSixAxis()->Activate(aruid.pid));
 }
 
 Result IHidServer::StopConsoleSixAxisSensor(
     Core::HID::ConsoleSixAxisSensorHandle console_sixaxis_handle,
     ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID,
-                "(STUBBED) called, unknown_1={}, unknown_2={}, applet_resource_user_id={}",
-                console_sixaxis_handle.unknown_1, console_sixaxis_handle.unknown_2, aruid.pid);
+    LOG_DEBUG(Service_HID,
+              "called, unknown_1={}, unknown_2={}, applet_resource_user_id={}",
+              console_sixaxis_handle.unknown_1, console_sixaxis_handle.unknown_2, aruid.pid);
+    GetResourceManager()->GetConsoleSixAxis()->DeactivateController();
     R_SUCCEED();
 }
 
 Result IHidServer::ActivateSevenSixAxisSensor(ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
 
     if (!firmware_settings->IsDeviceManaged()) {
         R_TRY(GetResourceManager()->GetSevenSixAxis()->Activate());
@@ -1231,12 +1237,13 @@ Result IHidServer::ActivateSevenSixAxisSensor(ClientAppletResourceUserId aruid) 
 }
 
 Result IHidServer::StartSevenSixAxisSensor(ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
-    R_SUCCEED();
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+    R_RETURN(GetResourceManager()->GetSevenSixAxis()->Activate(aruid.pid));
 }
 
 Result IHidServer::StopSevenSixAxisSensor(ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+    GetResourceManager()->GetSevenSixAxis()->DeactivateController();
     R_SUCCEED();
 }
 
@@ -1244,10 +1251,10 @@ Result IHidServer::InitializeSevenSixAxisSensor(ClientAppletResourceUserId aruid
                                                 u64 t_mem_2_size,
                                                 InCopyHandle<Kernel::KTransferMemory> t_mem_1,
                                                 InCopyHandle<Kernel::KTransferMemory> t_mem_2) {
-    LOG_WARNING(Service_HID,
-                "called, t_mem_1_size={:#08x}, t_mem_2_size={:#08x}, "
-                "applet_resource_user_id={}",
-                t_mem_1_size, t_mem_2_size, aruid.pid);
+    LOG_DEBUG(Service_HID,
+              "called, t_mem_1_size={:#08x}, t_mem_2_size={:#08x}, "
+              "applet_resource_user_id={}",
+              t_mem_1_size, t_mem_2_size, aruid.pid);
 
     ASSERT_MSG(t_mem_1_size == 0x1000, "t_mem_1_size is not 0x1000 bytes");
     ASSERT_MSG(t_mem_2_size == 0x7F000, "t_mem_2_size is not 0x7F000 bytes");
@@ -1265,13 +1272,16 @@ Result IHidServer::InitializeSevenSixAxisSensor(ClientAppletResourceUserId aruid
 }
 
 Result IHidServer::FinalizeSevenSixAxisSensor(ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
 
+    auto seven_six_axis = GetResourceManager()->GetSevenSixAxis();
+    seven_six_axis->DeactivateController();
+    seven_six_axis->SetTransferMemoryAddress(0);
     R_SUCCEED();
 }
 
 Result IHidServer::ResetSevenSixAxisSensorTimestamp(ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
 
     GetResourceManager()->GetSevenSixAxis()->ResetTimestamp();
     R_SUCCEED();
@@ -1279,23 +1289,24 @@ Result IHidServer::ResetSevenSixAxisSensorTimestamp(ClientAppletResourceUserId a
 
 Result IHidServer::IsUsbFullKeyControllerEnabled(Out<bool> out_is_enabled,
                                                  ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    *out_is_enabled = GetResourceManager()->IsUsbFullKeyControllerEnabled();
+    LOG_DEBUG(Service_HID, "called, enabled={}, applet_resource_user_id={}", *out_is_enabled,
+              aruid.pid);
 
-    *out_is_enabled = false;
     R_SUCCEED();
 }
 
 Result IHidServer::GetPalmaConnectionHandle(Out<Palma::PalmaConnectionHandle> out_handle,
                                             Core::HID::NpadIdType npad_id,
                                             ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, npad_id={}, applet_resource_user_id={}", npad_id,
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, npad_id={}, applet_resource_user_id={}", npad_id,
                 aruid.pid);
 
     R_RETURN(GetResourceManager()->GetPalma()->GetPalmaConnectionHandle(npad_id, *out_handle));
 }
 
 Result IHidServer::InitializePalma(Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     R_RETURN(GetResourceManager()->GetPalma()->InitializePalma(connection_handle));
 }
@@ -1303,7 +1314,7 @@ Result IHidServer::InitializePalma(Palma::PalmaConnectionHandle connection_handl
 Result IHidServer::AcquirePalmaOperationCompleteEvent(
     OutCopyHandle<Kernel::KReadableEvent> out_event,
     Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     *out_event =
         &GetResourceManager()->GetPalma()->AcquirePalmaOperationCompleteEvent(connection_handle);
@@ -1313,7 +1324,7 @@ Result IHidServer::AcquirePalmaOperationCompleteEvent(
 Result IHidServer::GetPalmaOperationInfo(Out<Palma::PalmaOperationType> out_operation_type,
                                          Palma::PalmaConnectionHandle connection_handle,
                                          OutBuffer<BufferAttr_HipcMapAlias> out_data) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     R_RETURN(GetResourceManager()->GetPalma()->GetPalmaOperationInfo(
         connection_handle, *out_operation_type, out_data));
@@ -1321,7 +1332,7 @@ Result IHidServer::GetPalmaOperationInfo(Out<Palma::PalmaOperationType> out_oper
 
 Result IHidServer::PlayPalmaActivity(Palma::PalmaConnectionHandle connection_handle,
                                      u64 palma_activity) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}, palma_activity={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}, palma_activity={}",
                 connection_handle.npad_id, palma_activity);
 
     R_RETURN(
@@ -1330,35 +1341,35 @@ Result IHidServer::PlayPalmaActivity(Palma::PalmaConnectionHandle connection_han
 
 Result IHidServer::SetPalmaFrModeType(Palma::PalmaConnectionHandle connection_handle,
                                       Palma::PalmaFrModeType fr_mode) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}, fr_mode={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}, fr_mode={}",
                 connection_handle.npad_id, fr_mode);
 
     R_RETURN(GetResourceManager()->GetPalma()->SetPalmaFrModeType(connection_handle, fr_mode));
 }
 
 Result IHidServer::ReadPalmaStep(Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     R_RETURN(GetResourceManager()->GetPalma()->ReadPalmaStep(connection_handle));
 }
 
 Result IHidServer::EnablePalmaStep(bool is_enabled,
                                    Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}, is_enabled={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}, is_enabled={}",
                 connection_handle.npad_id, is_enabled);
 
     R_RETURN(GetResourceManager()->GetPalma()->EnablePalmaStep(connection_handle, is_enabled));
 }
 
 Result IHidServer::ResetPalmaStep(Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     R_RETURN(GetResourceManager()->GetPalma()->ResetPalmaStep(connection_handle));
 }
 
 Result IHidServer::ReadPalmaApplicationSection(Palma::PalmaConnectionHandle connection_handle,
                                                u64 offset, u64 size) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}, offset={}, size={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}, offset={}, size={}",
                 connection_handle.npad_id, offset, size);
     R_SUCCEED();
 }
@@ -1366,20 +1377,20 @@ Result IHidServer::ReadPalmaApplicationSection(Palma::PalmaConnectionHandle conn
 Result IHidServer::WritePalmaApplicationSection(
     Palma::PalmaConnectionHandle connection_handle, u64 offset, u64 size,
     InLargeData<Palma::PalmaApplicationSection, BufferAttr_HipcPointer> data) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}, offset={}, size={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}, offset={}, size={}",
                 connection_handle.npad_id, offset, size);
     R_SUCCEED();
 }
 
 Result IHidServer::ReadPalmaUniqueCode(Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     GetResourceManager()->GetPalma()->ReadPalmaUniqueCode(connection_handle);
     R_SUCCEED();
 }
 
 Result IHidServer::SetPalmaUniqueCodeInvalid(Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     GetResourceManager()->GetPalma()->SetPalmaUniqueCodeInvalid(connection_handle);
     R_SUCCEED();
@@ -1387,14 +1398,14 @@ Result IHidServer::SetPalmaUniqueCodeInvalid(Palma::PalmaConnectionHandle connec
 
 Result IHidServer::WritePalmaActivityEntry(Palma::PalmaConnectionHandle connection_handle,
                                            Palma::PalmaActivityEntry activity_entry) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
     R_SUCCEED();
 }
 
 Result IHidServer::WritePalmaRgbLedPatternEntry(Palma::PalmaConnectionHandle connection_handle,
                                                 u64 unknown,
                                                 InBuffer<BufferAttr_HipcMapAlias> led_pattern) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}, unknown={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}, unknown={}",
                 connection_handle.npad_id, unknown);
 
     GetResourceManager()->GetPalma()->WritePalmaRgbLedPatternEntry(connection_handle, unknown);
@@ -1406,9 +1417,7 @@ Result IHidServer::WritePalmaWaveEntry(Palma::PalmaConnectionHandle connection_h
                                        u64 size, InCopyHandle<Kernel::KTransferMemory> t_mem) {
     ASSERT_MSG(t_mem->GetSize() == t_mem_size, "t_mem has incorrect size");
 
-    LOG_WARNING(
-        Service_HID,
-        "(STUBBED) called, connection_handle={}, wave_set={}, unknown={}, t_mem_size={}, size={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}, wave_set={}, unknown={}, t_mem_size={}, size={}",
         connection_handle.npad_id, wave_set, unknown, t_mem_size, size);
 
     GetResourceManager()->GetPalma()->WritePalmaWaveEntry(connection_handle, wave_set,
@@ -1418,7 +1427,7 @@ Result IHidServer::WritePalmaWaveEntry(Palma::PalmaConnectionHandle connection_h
 
 Result IHidServer::SetPalmaDataBaseIdentificationVersion(
     s32 database_id_version, Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}, database_id_version={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}, database_id_version={}",
                 connection_handle.npad_id, database_id_version);
 
     GetResourceManager()->GetPalma()->SetPalmaDataBaseIdentificationVersion(connection_handle,
@@ -1428,7 +1437,7 @@ Result IHidServer::SetPalmaDataBaseIdentificationVersion(
 
 Result IHidServer::GetPalmaDataBaseIdentificationVersion(
     Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     R_RETURN(
         GetResourceManager()->GetPalma()->GetPalmaDataBaseIdentificationVersion(connection_handle));
@@ -1436,33 +1445,32 @@ Result IHidServer::GetPalmaDataBaseIdentificationVersion(
 
 Result IHidServer::SuspendPalmaFeature(Palma::PalmaFeature feature,
                                        Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, feature={}, connection_handle={}", feature,
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, feature={}, connection_handle={}", feature,
                 connection_handle.npad_id);
     R_SUCCEED();
 }
 
 Result IHidServer::GetPalmaOperationResult(Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     R_RETURN(GetResourceManager()->GetPalma()->GetPalmaOperationResult(connection_handle));
 }
 
 Result IHidServer::ReadPalmaPlayLog(u16 unknown, Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, unknown={}, connection_handle={}", unknown,
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, unknown={}, connection_handle={}", unknown,
                 connection_handle.npad_id);
     R_SUCCEED();
 }
 
 Result IHidServer::ResetPalmaPlayLog(u16 unknown, Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, unknown={}, connection_handle={}", unknown,
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, unknown={}, connection_handle={}", unknown,
                 connection_handle.npad_id);
     R_SUCCEED();
 }
 
 Result IHidServer::SetIsPalmaAllConnectable(bool is_palma_all_connectable,
                                             ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID,
-                "(STUBBED) called, is_palma_all_connectable={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, is_palma_all_connectable={}, applet_resource_user_id={}",
                 is_palma_all_connectable, aruid.pid);
 
     GetResourceManager()->GetPalma()->SetIsPalmaAllConnectable(is_palma_all_connectable);
@@ -1471,47 +1479,46 @@ Result IHidServer::SetIsPalmaAllConnectable(bool is_palma_all_connectable,
 
 Result IHidServer::SetIsPalmaPairedConnectable(bool is_palma_paired_connectable,
                                                ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID,
-                "(STUBBED) called, is_palma_paired_connectable={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, is_palma_paired_connectable={}, applet_resource_user_id={}",
                 is_palma_paired_connectable, aruid.pid);
     R_SUCCEED();
 }
 
 Result IHidServer::PairPalma(Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
 
     GetResourceManager()->GetPalma()->PairPalma(connection_handle);
     R_SUCCEED();
 }
 
 Result IHidServer::SetPalmaBoostMode(bool is_enabled) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, is_enabled={}", is_enabled);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, is_enabled={}", is_enabled);
 
     GetResourceManager()->GetPalma()->SetPalmaBoostMode(is_enabled);
     R_SUCCEED();
 }
 
 Result IHidServer::CancelWritePalmaWaveEntry(Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
     R_SUCCEED();
 }
 
 Result IHidServer::EnablePalmaBoostMode(bool is_enabled, ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, is_enabled={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, is_enabled={}, applet_resource_user_id={}",
                 is_enabled, aruid.pid);
     R_SUCCEED();
 }
 
 Result IHidServer::GetPalmaBluetoothAddress(Out<Palma::Address> out_bt_address,
                                             Palma::PalmaConnectionHandle connection_handle) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, connection_handle={}", connection_handle.npad_id);
     R_SUCCEED();
 }
 
 Result IHidServer::SetDisallowedPalmaConnection(
     ClientAppletResourceUserId aruid,
     InArray<Palma::Address, BufferAttr_HipcPointer> disallowed_address) {
-    LOG_DEBUG(Service_HID, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
     R_SUCCEED();
 }
 
@@ -1535,7 +1542,7 @@ Result IHidServer::GetNpadCommunicationMode(Out<NpadCommunicationMode> out_commu
 
 Result IHidServer::SetTouchScreenConfiguration(
     Core::HID::TouchScreenConfigurationForNx touchscreen_config, ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, touchscreen_config={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, touchscreen_config={}, applet_resource_user_id={}",
              touchscreen_config.mode, aruid.pid);
 
     if (touchscreen_config.mode != Core::HID::TouchScreenModeForNx::Heat2 &&
@@ -1550,8 +1557,8 @@ Result IHidServer::SetTouchScreenConfiguration(
 Result IHidServer::IsFirmwareUpdateNeededForNotification(Out<bool> out_is_firmware_update_needed,
                                                          s32 unknown,
                                                          ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, unknown={}, applet_resource_user_id={}", unknown,
-                aruid.pid);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, unknown={}, applet_resource_user_id={}",
+                        unknown, aruid.pid);
 
     *out_is_firmware_update_needed = false;
     R_SUCCEED();
@@ -1559,7 +1566,7 @@ Result IHidServer::IsFirmwareUpdateNeededForNotification(Out<bool> out_is_firmwa
 
 Result IHidServer::SetTouchScreenResolution(u32 width, u32 height,
                                             ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, width={}, height={}, applet_resource_user_id={}", width, height,
+    LOG_DEBUG(Service_HID, "called, width={}, height={}, applet_resource_user_id={}", width, height,
              aruid.pid);
 
     GetResourceManager()->GetTouchScreen()->SetTouchScreenResolution(width, height, aruid.pid);
@@ -1570,49 +1577,28 @@ Result IHidServer::RegisterNativeInputMemory(
     u8 mode, u32 parameter0, u32 parameter1, u32 parameter2,
     ClientAppletResourceUserId aruid, u64 size,
     InCopyHandle<Kernel::KTransferMemory> memory) {
-    LOG_INFO(Service_HID, "Native input memory mode={}, parameters={:#x}/{:#x}/{:#x}, aruid={}, size={:#x}",
+    LOG_DEBUG(Service_HID, "Native input memory mode={}, parameters={:#x}/{:#x}/{:#x}, aruid={}, size={:#x}",
              mode, parameter0, parameter1, parameter2, aruid.pid, size);
-    R_UNLESS(memory.Get() && memory->GetOwner()->UsesPAuthReturns() &&
-             memory->GetOwner()->GetProcessId() == aruid.pid, Kernel::ResultInvalidHandle);
-    R_UNLESS(mode <= 1 && size && size == memory->GetSize() && size <= 0x1000000,
-             Kernel::ResultInvalidSize);
-    R_UNLESS(native_input_memories.size() < 64, Kernel::ResultOutOfResource);
-    const auto existing = std::ranges::find(native_input_memories, memory.Get(), &NativeInputMemory::memory);
-    R_UNLESS(existing == native_input_memories.end(), Kernel::ResultInvalidState);
-    memory->Open(kernel);
-    native_input_memories.push_back({memory.Get(), aruid.pid, size, {mode, parameter0, parameter1, parameter2}});
-    // Retain the real guest-owned input buffer. No Joy-Con mouse samples are
-    // produced while those devices are disconnected.
-    R_SUCCEED();
+    return JcmsMouseController::Instance().RegisterMemory(kernel, mode, parameter0, parameter1,
+                                                          parameter2, aruid.pid, size, memory.Get());
 }
 
 Result IHidServer::RegisterJcmsMemory(ClientAppletResourceUserId aruid, u64 size,
                                       InCopyHandle<Kernel::KTransferMemory> memory) {
-    LOG_INFO(Service_HID, "Native Joy-Con mouse memory: aruid={}, size={:#x}", aruid.pid, size);
+    LOG_DEBUG(Service_HID, "Native Joy-Con mouse memory: aruid={}, size={:#x}", aruid.pid, size);
     return RegisterNativeInputMemory(1, 0, 0, 0, aruid, size, memory);
 }
 
 Result IHidServer::SetMergedNmouseSourceTypes(u32 source_types, ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "Native merged mouse sources: types={:#x}, aruid={}", source_types, aruid.pid);
-    R_UNLESS((source_types & ~6U) == 0, Kernel::ResultInvalidCombination);
-    const auto memory = std::ranges::find_if(native_input_memories, [&](const auto& registration) {
-        return registration.aruid == aruid.pid && registration.parameters[0] == 0;
-    });
-    R_UNLESS(memory != native_input_memories.end(), Kernel::ResultNotFound);
-    memory->merged_source_types = source_types;
-    R_SUCCEED();
+    LOG_DEBUG(Service_HID, "Native merged mouse sources: types={:#x}, aruid={}", source_types, aruid.pid);
+    return JcmsMouseController::Instance().SetMergedSourceTypes(aruid.pid, source_types);
 }
 
 Result IHidServer::SetNmouseButtonConfiguration(ClientAppletResourceUserId aruid, u64 configuration,
                                                 size_t side) {
-    LOG_INFO(Service_HID, "Native Joy-Con mouse buttons: side={}, config={:#x}, aruid={}",
+    LOG_DEBUG(Service_HID, "Native Joy-Con mouse buttons: side={}, config={:#x}, aruid={}",
              side, configuration, aruid.pid);
-    const auto memory = std::ranges::find_if(native_input_memories, [&](const auto& registration) {
-        return registration.aruid == aruid.pid && registration.parameters[0] == 0;
-    });
-    R_UNLESS(memory != native_input_memories.end(), Kernel::ResultNotFound);
-    memory->jcms_button_configurations[side] = configuration;
-    R_SUCCEED();
+    return JcmsMouseController::Instance().SetButtonConfiguration(aruid.pid, configuration, side);
 }
 
 Result IHidServer::SetNmouseButtonConfigJoyLeftJcms(ClientAppletResourceUserId aruid, u64 configuration) {
@@ -1624,9 +1610,8 @@ Result IHidServer::SetNmouseButtonConfigJoyRightJcms(ClientAppletResourceUserId 
 }
 
 Result IHidServer::SetMouseLibraryVersion(ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
-
-    R_SUCCEED();
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+    return JcmsMouseController::Instance().SetLibraryVersion(aruid.pid);
 }
 
 std::shared_ptr<ResourceManager> IHidServer::GetResourceManager() {

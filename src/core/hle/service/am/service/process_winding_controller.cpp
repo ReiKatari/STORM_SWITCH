@@ -5,6 +5,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
+#include "core/hle/kernel/svc_results.h"
+#include "core/hle/service/am/am_results.h"
 #include "core/hle/service/am/applet.h"
 #include "core/hle/service/am/frontend/applets.h"
 #include "core/hle/service/am/service/library_applet_accessor.h"
@@ -60,7 +62,7 @@ Result IProcessWindingController::OpenCallingLibraryApplet(
     const auto caller_applet = m_applet->caller_applet.lock();
     if (caller_applet == nullptr) {
         LOG_ERROR(Service_AM, "No caller applet available");
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultNotFound);
     }
 
     *out_calling_library_applet = std::make_shared<ILibraryAppletAccessor>(
@@ -79,7 +81,7 @@ Result IProcessWindingController::PopContext(Out<SharedPointer<IStorage>> out_co
 
     if (m_applet->context_stack.empty()) {
         LOG_ERROR(Service_AM, "Context stack is empty");
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultNoDataInChannel);
     }
 
     *out_context = m_applet->context_stack.top();
@@ -141,7 +143,7 @@ Result IProcessWindingController::ReserveToStartAndWaitAndUnwindThis(
 
     if (reserved_applet_accessor == nullptr) {
         LOG_ERROR(Service_AM, "No applet accessor provided");
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultInvalidParameters);
     }
 
     std::scoped_lock lk{m_applet->lock};
@@ -157,7 +159,7 @@ Result IProcessWindingController::ReserveToStartAndWait(
 
     if (reserved_applet_accessor == nullptr) {
         LOG_ERROR(Service_AM, "No applet accessor provided");
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultInvalidParameters);
     }
 
     std::scoped_lock lk{m_applet->lock};

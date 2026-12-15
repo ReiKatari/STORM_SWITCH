@@ -6,19 +6,24 @@ package org.yuzu.yuzu_emu.features.settings.utils
 import android.content.Context
 import android.net.Uri
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.model.Game
+import org.yuzu.yuzu_emu.utils.CompatRegistry
 import org.yuzu.yuzu_emu.utils.DirectoryInitialization
 import org.yuzu.yuzu_emu.utils.FileUtil
 import org.yuzu.yuzu_emu.utils.Log
 import org.yuzu.yuzu_emu.utils.NativeConfig
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Contains static methods for interacting with .ini files in which settings are stored.
  */
 object SettingsFile {
     const val FILE_NAME_CONFIG = "config.ini"
+    private val sanitizedConfigStamps = ConcurrentHashMap<String, String>()
 
     fun getSettingsFile(fileName: String): File =
         File(DirectoryInitialization.userDirectory + "/config/" + fileName)
@@ -50,12 +55,15 @@ object SettingsFile {
     fun sanitizeKnownBrokenCustomConfigs(game: Game, file: File) {
         try {
             if (!file.exists() || file.length() == 0L) return
+            val initialStamp = "${file.lastModified()}:${file.length()}"
+            if (sanitizedConfigStamps[file.absolutePath] == initialStamp) return
             val cleanProg = game.programIdHex.trim().uppercase()
+            val sanitizeGroup = CompatRegistry.getIniSanitizeGroup(cleanProg)
             var text = file.readText(Charsets.UTF_8)
             var modified = false
 
-            // Mario Wonder (010015100B514*)
-            if (cleanProg.startsWith("010015100B514")) {
+            // Mario Wonder (data-driven group: wonder)
+            if (sanitizeGroup == "wonder") {
                 val r1 = text.replace(Regex("barrier_feedback_loops\\s*=\\s*false", RegexOption.IGNORE_CASE), "barrier_feedback_loops = true")
                 if (r1 != text) { text = r1; modified = true }
                 val r2 = text.replace(Regex("early_release_fences\\s*=\\s*true", RegexOption.IGNORE_CASE), "early_release_fences = false")
@@ -66,8 +74,8 @@ object SettingsFile {
                 if (r4 != text) { text = r4; modified = true }
             }
 
-            // Mario + Rabbids: Kingdom Battle (010067300059A*, 010067300B762*)
-            if (cleanProg.startsWith("010067300059A") || cleanProg.startsWith("010067300B762")) {
+            // Mario + Rabbids: Kingdom Battle (data-driven group: mr_kb)
+            if (sanitizeGroup == "mr_kb") {
                 val rMem = text.replace(Regex("(?m)^\\s*memory_layout_mode\\s*=\\s*[12]\\s*$"), "memory_layout_mode=0")
                 if (rMem != text) { text = rMem; modified = true }
                 val rBloom = text.replace(Regex("(?m)^\\s*fix_bloom_effects\\s*=\\s*false\\s*$", RegexOption.IGNORE_CASE), "fix_bloom_effects=true")
@@ -98,12 +106,8 @@ object SettingsFile {
                 if (rFences != text) { text = rFences; modified = true }
             }
 
-            // Mario + Rabbids: Sparks of Hope (0100317013770*, 010032C00AC58*, 01005CA00F966*, 010068D01440C*)
-            if (cleanProg.startsWith("0100317013770") ||
-                cleanProg.startsWith("010032C00AC58") ||
-                cleanProg.startsWith("01005CA00F966") ||
-                cleanProg.startsWith("010068D01440C")
-            ) {
+            // Mario + Rabbids: Sparks of Hope (data-driven group: mr_soh)
+            if (sanitizeGroup == "mr_soh") {
                 val rMem = text.replace(Regex("(?m)^\\s*memory_layout_mode\\s*=\\s*[12]\\s*$"), "memory_layout_mode=0")
                 if (rMem != text) { text = rMem; modified = true }
                 val rBloom = text.replace(Regex("(?m)^\\s*fix_bloom_effects\\s*=\\s*false\\s*$", RegexOption.IGNORE_CASE), "fix_bloom_effects=true")
@@ -120,11 +124,8 @@ object SettingsFile {
                 if (rFlush != text) { text = rFlush; modified = true }
             }
 
-            // Diablo II: Resurrected (0100726014352*, 01002A801458A*, 0100916014D8C*)
-            if (cleanProg.startsWith("0100726014352") ||
-                cleanProg.startsWith("01002A801458A") ||
-                cleanProg.startsWith("0100916014D8C")
-            ) {
+            // Diablo II: Resurrected (data-driven group: d2r)
+            if (sanitizeGroup == "d2r") {
                 // Heal corrupted keys from earlier unescaped backslash replacement
                 val rHealMem = text.replace(Regex("(?m)^memory_layout_modeuse_global\\s*=.*$"), Regex.escapeReplacement("memory_layout_mode\\use_global=false"))
                 if (rHealMem != text) { text = rHealMem; modified = true }
@@ -168,8 +169,8 @@ object SettingsFile {
                 if (rReorder != text) { text = rReorder; modified = true }
             }
 
-            // Absolum (0100A83022A22*)
-            if (cleanProg.startsWith("0100A83022A22")) {
+            // Absolum (data-driven group: absolum)
+            if (sanitizeGroup == "absolum") {
                 val rMem = text.replace(Regex("(?m)^\\s*memory_layout_mode\\s*=\\s*[12]\\s*$"), "memory_layout_mode=0")
                 if (rMem != text) { text = rMem; modified = true }
                 val rGpu = text.replace(Regex("(?m)^\\s*gpu_accuracy\\s*=\\s*[013]\\s*$"), "gpu_accuracy=2")
@@ -202,11 +203,8 @@ object SettingsFile {
                 if (rFences != text) { text = rFences; modified = true }
             }
 
-            // Unravel Two (01008C3005A32*, 0100E5D00CC0C*, 010099900B22E*)
-            if (cleanProg.startsWith("01008C3005A32") ||
-                cleanProg.startsWith("0100E5D00CC0C") ||
-                cleanProg.startsWith("010099900B22E")
-            ) {
+            // Unravel Two (data-driven group: unravel2)
+            if (sanitizeGroup == "unravel2") {
                 val rFences = text.replace(Regex("early_release_fences\\s*=\\s*true", RegexOption.IGNORE_CASE), "early_release_fences = false")
                 if (rFences != text) { text = rFences; modified = true }
 
@@ -253,7 +251,8 @@ object SettingsFile {
             if (modified) {
                 file.writeText(text, Charsets.UTF_8)
             }
-        } catch (_: Exception) {}
+            sanitizedConfigStamps[file.absolutePath] = "${file.lastModified()}:${file.length()}"
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SettingsFile] ${err.message ?: "error"}") }
     }
 
     fun sanitizePoisonedConfigs(context: Context = YuzuApplication.appContext) {
@@ -403,15 +402,8 @@ object SettingsFile {
                 val customDir = File(cfgDir, "custom")
                 if (customDir.exists() && customDir.isDirectory) {
                     val customFiles = customDir.listFiles { f -> f.isFile && f.extension.equals("ini", ignoreCase = true) }
-                    val targetGameIds = setOf(
-                        "0100726014352000",
-                        "01002a801458a000",
-                        "0100916014d8c000",
-                        "0100ad5013bb6000",
-                        "010067300059a000",
-                        "010067300b762000",
-                        "0100a83022a22000"
-                    )
+                    val targetGameIds = CompatRegistry.getStaleDeleteTargetIdsLowercase()
+                    val ddPrefixes = CompatRegistry.getIniSanitizePrefixesLowercase("darkest_dungeon")
 
                     customFiles?.forEach { customFile ->
                         val nameLower = customFile.nameWithoutExtension.lowercase()
@@ -424,7 +416,7 @@ object SettingsFile {
                             } catch (e: Exception) {
                                 Log.warning("[SettingsFile] Failed to sanitize target game profile $nameLower: ${e.message}")
                             }
-                        } else if (nameLower.contains("01008f1008da6000") || nameLower.contains("01008f1008da6800")) {
+                        } else if (ddPrefixes.any { nameLower.contains(it) }) {
                             try {
                                 val ddText = customFile.readText(Charsets.UTF_8)
                                 if (Regex("(?m)^\\s*gpu_accuracy\\s*=\\s*2\\s*$").containsMatchIn(ddText)) {
@@ -440,7 +432,7 @@ object SettingsFile {
             }
 
             try {
-                org.yuzu.yuzu_emu.utils.GpuDriverHelper.clearShaderAndPipelineCaches(context)
+                // B-01: Prune only driver-compiled pipeline caches; preserve transferable guest vulkan.bin.
                 org.yuzu.yuzu_emu.utils.GpuDriverHelper.clearVulkanPipelineCaches(context)
                 File(context.filesDir, ".drirc").delete()
                 File(context.filesDir, "gpu_drivers").listFiles()?.forEach { sub ->
@@ -448,7 +440,7 @@ object SettingsFile {
                         File(sub, "per_game_drirc").deleteRecursively()
                     }
                 }
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
                 Log.warning("[SettingsFile] Cache/drirc cleanup during 18_7_0 migration failed: ${e.message}")
             }
 
@@ -472,5 +464,9 @@ object SettingsFile {
         }
         val programIdArg = game.programIdHex.trim().ifEmpty { game.programId }
         NativeConfig.initializePerGameConfig(programIdArg, fileName)
+    }
+
+    suspend fun loadCustomConfigIO(game: Game) = withContext(Dispatchers.IO) {
+        loadCustomConfig(game)
     }
 }

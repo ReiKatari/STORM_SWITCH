@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_disclaimer">This software will run games for the Nintendo Switch game console. No game titles or keys are included.&lt;br /&gt;&lt;br /&gt;Before you begin, please locate your &lt;b&gt; prod.keys &lt;/b&gt; file on your device storage.&lt;br /&gt;&lt;br /&gt;&lt;a href=\"https://yuzu-mirror.github.io/help/quickstart\"&gt;Learn more&lt;/a&gt;</string>
+    <string name="app_disclaimer">This software will run games for the Nintendo Switch game console. No game titles or keys are included.&lt;br /&gt;&lt;br /&gt;Before you begin, please locate your &lt;b&gt; prod.keys &lt;/b&gt; file on your device storage.&lt;br /&gt;&lt;br /&gt;&lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#guide-introduction\"&gt;Learn more&lt;/a&gt;</string>
     <string name="notice_notification_channel_name">Notices and errors</string>
     <string name="notice_notification_channel_description">Shows notifications when something goes wrong.</string>
     <string name="notification_permission_not_granted">Notification permission not granted!</string>
@@ -195,7 +195,7 @@
     <string name="multiplayer_public_visibility">Public</string>
     <string name="multiplayer_unlisted_visibility">Unlisted</string>
     <string name="welcome">Welcome!</string>
-    <string name="welcome_description">Learn how to setup &lt;b&gt;Eden&lt;/b&gt; and jump into emulation.</string>
+    <string name="welcome_description">Learn how to setup &lt;b&gt;STORM SWITCH&lt;/b&gt; and jump into emulation.</string>
     <string name="get_started">Get started</string>
     <string name="keys">Keys</string>
     <string name="keys_description">Select your &lt;b&gt;prod.keys&lt;/b&gt; file with the button below.</string>
@@ -230,17 +230,15 @@
     <string name="home_settings">Settings</string>
     <string name="empty_gamelist">No files were found or no game directory has been selected yet.</string>
     <string name="manage_game_folders">Manage game folders</string>
-    <string name="select_games_folder_description">Allows Eden to populate the games list</string>
+    <string name="select_games_folder_description">Allows STORM SWITCH to populate the games list</string>
     <string name="add_games_warning">Skip selecting games folder?</string>
     <string name="add_games_warning_description">Games won\'t be displayed in the Games list if a folder isn\'t selected.</string>
-    <string name="add_games_warning_help">https://yuzu-mirror.github.io/help/quickstart/#dumping-games</string>
     <string name="home_search_games">Search games</string>
     <string name="search_settings">Search settings</string>
     <string name="install_prod_keys">Install prod.keys</string>
     <string name="install_prod_keys_description">Required to decrypt retail games</string>
     <string name="install_prod_keys_warning">Skip adding keys?</string>
     <string name="install_prod_keys_warning_description">Valid keys are required to emulate retail games. Only homebrew apps will function if you continue.</string>
-    <string name="install_prod_keys_warning_help">https://yuzu-mirror.github.io/help/quickstart/#guide-introduction</string>
     <string name="install_firmware_warning">Skip adding firmware?</string>
     <string name="emulator_data">Setup Emulator Data</string>
     <string name="emulator_data_description">Keys are required in order for the emulator to work and firmware is recommended and required for using the QLaunch applet</string>
@@ -250,7 +248,6 @@
     <string name="storage_permission_description">Grant access to manage all files to create and use the shared STORM SWITCH directory</string>
     <string name="storage_permission_required_notice">All files access is required to continue setup and run STORM SWITCH</string>
     <string name="install_firmware_warning_description">Many games require access to firmware to run properly.</string>
-    <string name="install_firmware_warning_help">https://yuzu-mirror.github.io/help/quickstart/#guide-introduction</string>
     <string name="notifications">Notifications</string>
     <string name="notifications_description">Grant the notification permission with the button below.</string>
     <string name="permission_denied">Permission denied</string>
@@ -349,11 +346,11 @@
     <string name="settings_description">Configure emulator settings</string>
     <string name="search_recently_played">Recently played</string>
     <string name="search_recently_added">Recently added</string>
-    <string name="open_user_folder">Open Eden folder</string>
-    <string name="open_user_folder_description">Manage Eden\'s internal files</string>
+    <string name="open_user_folder">Open STORM SWITCH folder</string>
+    <string name="open_user_folder_description">Manage STORM SWITCH\'s internal files</string>
     <string name="app_settings_description">Modify the behavior and look of the app</string>
     <string name="no_file_manager">No file manager found</string>
-    <string name="notification_no_directory_link">Could not open Eden directory</string>
+    <string name="notification_no_directory_link">Could not open STORM SWITCH directory</string>
     <string name="notification_no_directory_link_description">Please locate the user folder with the file manager\'s side panel manually.</string>
     <string name="manage_save_data">Manage save data</string>
     <string name="manage_save_data_description">Save data found. Please select an option below.</string>
@@ -390,7 +387,6 @@
     <string name="install_game_content_success">Game content(s) installed successfully</string>
     <string name="install_game_content_success_install">%1$d installed successfully</string>
     <string name="install_game_content_success_overwrite">%1$d overwritten successfully</string>
-    <string name="install_game_content_help_link">https://yuzu-mirror.github.io/help/quickstart/#dumping-installed-updates</string>
     <string name="resolution_change_warning">Changing resolution in-game may cause visual artifacts. Restarting the game is recommended.</string>
     <string name="custom_driver_not_supported">Custom drivers not supported</string>
     <string name="custom_driver_not_supported_description">Custom driver loading isn\'t currently supported for this device.\nCheck this option again in the future to see if support was added!</string>
@@ -406,7 +402,6 @@
     <string name="verify_installed_content_description">Checks all installed content for corruption</string>
     <string name="keys_missing">Encryption keys are missing</string>
     <string name="keys_missing_description">Firmware and retail games cannot be decrypted</string>
-    <string name="keys_missing_help">https://yuzu-mirror.github.io/help/quickstart/#dumping-decryption-keys</string>
     <string name="uninstall_firmware">Uninstall firmware</string>
     <string name="uninstall_firmware_description">Uninstalling the firmware will remove it from the device and may affect game compatibility.</string>
     <string name="firmware_uninstalling">Uninstalling firmware</string>
@@ -422,7 +417,7 @@
     <string name="applets_description">Launch system applets using installed firmware</string>
     <string name="applets_error_firmware">Firmware not installed</string>
     <string name="applets_error_applet">Applet not available</string>
-    <string name="applets_error_description">Please ensure your &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file and &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-system-firmware\"&gt;firmware&lt;/a&gt; are installed and try again.</string>
+    <string name="applets_error_description">Please ensure your &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file and &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware\"&gt;firmware&lt;/a&gt; are installed and try again.</string>
     <string name="album_applet">Album</string>
     <string name="album_applet_description">See images stored in the user screenshots folder with the system photo viewer</string>
     <string name="mii_edit_applet">Mii edit</string>
@@ -449,7 +444,7 @@
     <string name="user_data_description">Import/export all app data.\n\nWhen importing user data, all existing user data will be deleted!\n\nImporting data from Citron may cause issues. It\'s recommended to manually import all needed data.</string>
     <string name="exporting_user_data">Exporting user data…</string>
     <string name="importing_user_data">Importing user data…</string>
-    <string name="invalid_yuzu_backup">Invalid Eden backup</string>
+    <string name="invalid_yuzu_backup">Invalid STORM SWITCH backup</string>
     <string name="user_data_export_success">User data exported successfully</string>
     <string name="user_data_import_success">User data imported successfully</string>
     <string name="user_data_export_cancelled">Export cancelled</string>
@@ -859,13 +854,13 @@
     <string name="export_config">Export Config</string>
     <string name="share_config_failed">Failed to share configuration file</string>
     <string name="loader_error_encrypted">Your ROM is encrypted</string>
-    <string name="loader_error_encrypted_roms_description">Please follow the guides to redump your &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-physical-titles-game-cards\"&gt;game cartridges&lt;/a&gt; or &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-digital-titles-eshop\"&gt;installed titles&lt;/a&gt;.</string>
-    <string name="loader_error_encrypted_keys_description">Please ensure your &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file is installed so that games can be decrypted.</string>
+    <string name="loader_error_encrypted_roms_description">Please follow the guides to redump your &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-physical-titles-game-cards\"&gt;game cartridges&lt;/a&gt; or &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-digital-titles-eshop\"&gt;installed titles&lt;/a&gt;.</string>
+    <string name="loader_error_encrypted_keys_description">Please ensure your &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file is installed so that games can be decrypted.</string>
     <string name="loader_error_video_core">An error occurred initializing the video core</string>
     <string name="loader_error_video_core_description">This is usually caused by an incompatible GPU driver. Installing a custom GPU driver may resolve this problem.</string>
     <string name="loader_error_file_not_found">ROM file does not exist</string>
     <string name="loader_requires_firmware">Game Requires Firmware</string>
-    <string name="loader_requires_firmware_description">The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart\"&gt; dump and install firmware&lt;/a&gt;, or press \"OK\" to launch anyways.</string>
+    <string name="loader_requires_firmware_description">The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#guide-introduction\"&gt; dump and install firmware&lt;/a&gt;, or press \"OK\" to launch anyways.</string>
     <string name="searching_for_game">Searching for game...</string>
     <string name="game_not_found_for_title_id">Game not found for Title ID: %1$s</string>
     <string name="custom_settings_failed_title">Custom Settings Failed</string>
@@ -1195,7 +1190,7 @@
     <string name="translator_auto_tts">Auto Text-to-Speech</string>
     <string name="overlay_skin_theme">Touch Controller Skin Theme</string>
     <string name="overlay_skin_theme_description">Choose color scheme and animations for virtual buttons and joysticks</string>
-    <string name="skin_cyberpunk_neon">Eden Cyberpunk Neon (Cyan / Hot Pink)</string>
+    <string name="skin_cyberpunk_neon">STORM Cyberpunk Neon (Cyan / Hot Pink)</string>
     <string name="skin_classic_switch">Classic Switch (Joy-Con Blue / Red)</string>
     <string name="skin_frost_glass_3d">Frosted Glass 3D (Translucent / Specular Glow)</string>
     <string name="skin_titanium_mecha">Titanium Mecha (Brushed Steel / Cyan Bevel)</string>
@@ -1854,7 +1849,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_unlock">Unlocks All Characters, Costumes and Extras</string>
     <string name="cheat_desc_timer">Freezes In-Game Timer / Infinite Time</string>
     <string name="cheat_desc_master">Master Code (required for other cheats)</string>
-    <string name="cheat_desc_qty_fmt" formatted="false">%1$s (Value: %2$d)</string>
+    <string name="cheat_desc_qty_fmt">%1$s (Value: %2$d)</string>
     <string name="storm_world_unit_gb">GB</string>
     <string name="storm_world_unit_mb">MB</string>
     <string name="storm_world_unit_kb">KB</string>
@@ -1898,20 +1893,10 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="per_game_custom_badge">CUSTOM</string>
     <string name="vulkan_legacy_driver_warning">System Vulkan %1$s detected on %2$s. Many Switch titles require Vulkan 1.3 features. It is recommended to install a Mesa Turnip driver in Settings -> GPU Driver Manager.</string>
 
-    <string name="button_a">A</string>
-    <string name="button_b">B</string>
-    <string name="button_l">L</string>
-    <string name="button_r">R</string>
-    <string name="button_x">X</string>
-    <string name="button_y">Y</string>
-    <string name="button_z">Z</string>
-    <string name="button_zl">ZL</string>
-    <string name="button_zr">ZR</string>
     <string name="enable_fast_gpu_time">Enable Fast GPU Time</string>
     <string name="enable_fast_gpu_time_description">Speeds up GPU timer queries to boost performance in games with heavy CPU-GPU synchronization, but may cause visual timing glitches in some titles.</string>
     <string name="fsr2_quality_mode">โหมดคุณภาพ FSR 2.0 / 3</string>
     <string name="fsr2_quality_mode_description">เลือกโปรไฟล์คุณภาพสำหรับการอัปสเกลเชิงเวลา AMD FSR 2.0 / 3</string>
-    <string name="scaling_filter_fsr">AMD FSR 2.0 (FidelityFX Super Resolution)</string>
     <string name="storm_check_updates_now">Check for Updates Now</string>
     <string name="storm_check_updates_now_desc">Check GitHub and STORM GAMES WORLD for a newer release and install it in place</string>
 
@@ -1940,11 +1925,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <!-- UI Design Styles -->
     <string name="ui_design_style">การออกแบบ UI</string>
     <string name="ui_design_style_description">การจัดรูปแบบ 3D เชิงปริมาตรและภาพเคลื่อนไหวสัมผัสสำหรับอินเทอร์เฟซ</string>
-    <string name="ui_design_style_hyperion">STORM HYPERION GLASS 3D</string>
-    <string name="ui_design_style_cyberdeck">STORM CYBER-DECK TACTILE</string>
-    <string name="ui_design_style_aurora">STORM AURORA QUANTUM</string>
-    <string name="ui_design_style_orbital">STORM ORBITAL SPATIAL UI</string>
-    <string name="ui_design_style_chrono">STORM CHRONO-NEXUS COMMANDER</string>
     <string name="storm_use_device_sensors">เซนเซอร์ตรวจจับการเคลื่อนไหว (ไจโรสโคป)</string>
     <string name="storm_use_device_sensors_desc">เปิดใช้งานไจโรสโคปและแอกเซเลอโรมิเตอร์ในตัวเพื่อควบคุมการเคลื่อนไหวในเกม</string>
     <string name="storm_gyro_on">ไจโรสโคป: เปิด</string>
@@ -2013,13 +1993,13 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_25">Super 2xSaI (การประมาณค่าขอบ 2xSaI ขั้นสูง)</string>
     <string name="post_shader_26">Super Eagle (การผสานรอยหยักแนวทแยงอย่างนุ่มนวล)</string>
     <string name="post_shader_27">OmniScale (การสร้างพิกเซลใหม่อย่างอิสระจากความละเอียด)</string>
-    <string name="post_shader_28">SABR v3.0 (การปรับเรียบขอบแนวทแยงขั้นสูง)</string>
+    <string name="post_shader_28">SABR 3.0 (การปรับเรียบขอบแนวทแยงขั้นสูง)</string>
     <string name="post_shader_29">AdvMAME Scale4x (Scale4x ที่รักษาจานสีอย่างแม่นยำ)</string>
     <string name="post_shader_30">2xSal (การกรองเส้นขอบ 2D อย่างนุ่มนวล)</string>
-    <string name="post_shader_31">Anime4K v4.0 Restore + Upscale (การสร้างเส้นใหม่สำหรับอนิเมะ JRPG และ 3D)</string>
-    <string name="post_shader_32">Anime4K v4.0 Fast (ความคมชัดของเส้นความเร็วสูงสำหรับ 60+ FPS)</string>
+    <string name="post_shader_31">Anime4K 4.0 Restore + Upscale (การสร้างเส้นใหม่สำหรับอนิเมะ JRPG และ 3D)</string>
+    <string name="post_shader_32">Anime4K 4.0 Fast (ความคมชัดของเส้นความเร็วสูงสำหรับ 60+ FPS)</string>
     <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS (FidelityFX Super Resolution)</string>
-    <string name="post_shader_34">Snapdragon SGSR v2 (ความละเอียดสูงแบบเน้นทิศทางขอบภาพ)</string>
+    <string name="post_shader_34">Snapdragon SGSR 2 (ความละเอียดสูงแบบเน้นทิศทางขอบภาพ)</string>
     <string name="post_shader_35">ScaleForce (ตัวขยายขนาดเท็กซ์เจอร์ 3D/2D ความแม่นยำสูง)</string>
     <string name="post_shader_36">RAVU-Zoom-R3 (การขยายขนาดวิดีโอที่รวดเร็วและแม่นยำ)</string>
     <string name="post_shader_37">NNEDI3 64-Neurons (ตัวประมาณค่าขอบภาพด้วยโครงข่ายประสาทเทียม)</string>
@@ -2031,7 +2011,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_43">Bicubic Catmull-Rom (การประมาณค่าไบคิวบิกคมชัด B=0, C=0.5)</string>
     <string name="post_shader_44">Sharp-Bilinear (พิกเซลคมชัดไร้การกะพริบเมื่อปรับสเกลไม่ลงตัว)</string>
     <string name="post_shader_45">Pixel-AA (การลบรอยหยักตารางซับพิกเซลโดยไม่เบลอ)</string>
-    <string name="post_shader_46">LCD-Grid v2 (เมทริกซ์จอ LCD ซับพิกเซล RGB แบบเครื่องพกพา)</string>
+    <string name="post_shader_46">LCD-Grid 2 (เมทริกซ์จอ LCD ซับพิกเซล RGB แบบเครื่องพกพา)</string>
     <string name="post_shader_47">ZFast-LCD (ตาราง LCD เครื่องพกพาที่รวดเร็วและน้ำหนักเบา)</string>
     <string name="post_shader_48">GBA Color + LCD Grid (สีโทนอุ่นและตารางจอ Game Boy Advance)</string>
     <string name="post_shader_49">GBC Dot-Matrix (เมทริกซ์จุดแบบสะท้อนแสงของ Game Boy Color)</string>
@@ -2064,7 +2044,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="menu_quick_load">โหลดด่วน (ช่อง 1)</string>
     <string name="menu_save_state_manager">ตัวจัดการสถานะบันทึก (ช่อง 1-5)</string>
     <string name="menu_toggle_quick_save_load_overlay">ปุ่มบันทึก/โหลดด่วนบนหน้าจอ (F5/F7)</string>
-    <string name="save_state_manager_title">ตัวจัดการสถานะบันทึก (SESS v2)</string>
+    <string name="save_state_manager_title">ตัวจัดการสถานะบันทึก (SESS 2)</string>
     <string name="save_state_slot_fmt">ช่อง %1$d</string>
     <string name="save_state_empty">[ช่องว่าง]</string>
     <string name="save_state_no_preview">ไม่มีภาพตัวอย่าง</string>
@@ -2195,8 +2175,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="retry">ลองอีกครั้ง</string>
     <string name="storm_sync_tooltip_refresh">รีเฟรชรายการ</string>
     <string name="filter_platform_all">All</string>
-    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
-    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
     <string name="network_mode">Network Mode</string>
     <string name="network_mode_description">Selects how emulated console networking operates (Offline, LAN/LDN, Room Relay, or Switch 2 Online).</string>
     <string name="network_mode_offline">Offline (Airplane Mode)</string>

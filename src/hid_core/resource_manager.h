@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <atomic>
+
 #include "core/hle/service/kernel_helpers.h"
 #include "core/hle/service/service.h"
 
@@ -114,6 +116,14 @@ public:
     void UpdateMouseKeyboard(std::chrono::nanoseconds ns_late);
     void UpdateMotion(std::chrono::nanoseconds ns_late);
 
+    [[nodiscard]] bool IsUsbFullKeyControllerEnabled() const noexcept {
+        return usb_full_key_controller_enabled.load(std::memory_order_acquire);
+    }
+
+    void SetUsbFullKeyControllerEnabled(bool is_enabled) noexcept {
+        usb_full_key_controller_enabled.store(is_enabled, std::memory_order_release);
+    }
+
 private:
     Result CreateAppletResourceImpl(u64 aruid);
     void InitializeHandheldConfig();
@@ -123,6 +133,7 @@ private:
     void InitializeAHidSampler();
 
     bool is_initialized{false};
+    std::atomic<bool> usb_full_key_controller_enabled{false};
 
     mutable std::recursive_mutex shared_mutex;
     std::shared_ptr<AppletResource> applet_resource{nullptr};

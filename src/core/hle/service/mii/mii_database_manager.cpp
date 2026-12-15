@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
+#include "core/file_sys/errors.h"
 #include "common/fs/file.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
@@ -34,7 +35,7 @@ Result DatabaseManager::MountSaveData() {
         // mount point should be "mii:"
 
         if (!Common::FS::CreateDirs(system_save_dir)) {
-            return ResultUnknown;
+            return FileSys::ResultPermissionDenied;
         }
     }
 
@@ -71,7 +72,7 @@ Result DatabaseManager::Initialize(DatabaseSessionMetadata& metadata, bool& is_d
         // Dragons happen here for simplicity just clean the database
         LOG_ERROR(Service_Mii, "Mii database is corrupted");
         database.CleanDatabase();
-        return ResultUnknown;
+        return ResultInvalidDatabaseChecksum;
     }
 
     const auto result = database.CheckIntegrity();
@@ -375,7 +376,7 @@ Result DatabaseManager::DestroyFile(DatabaseSessionMetadata& metadata) {
 Result DatabaseManager::DeleteFile() {
     const bool result = Common::FS::RemoveFile(system_save_dir / DbFileName);
     // TODO: Return proper FS error here
-    return result ? ResultSuccess : ResultUnknown;
+    return result ? ResultSuccess : FileSys::ResultPathNotFound;
 }
 
 void DatabaseManager::Format(DatabaseSessionMetadata& metadata) {
@@ -391,7 +392,7 @@ Result DatabaseManager::SaveDatabase() {
     if (!Common::FS::Exists(system_save_dir / DbFileName)) {
         if (!Common::FS::NewFile(system_save_dir / DbFileName)) {
             LOG_ERROR(Service_Mii, "Failed to create mii database");
-            return ResultUnknown;
+            return FileSys::ResultPermissionDenied;
         }
     }
 
@@ -399,11 +400,11 @@ Result DatabaseManager::SaveDatabase() {
     if (file_size != 0 && file_size != sizeof(NintendoFigurineDatabase)) {
         if (!Common::FS::RemoveFile(system_save_dir / DbFileName)) {
             LOG_ERROR(Service_Mii, "Failed to delete mii database");
-            return ResultUnknown;
+            return FileSys::ResultPathNotFound;
         }
         if (!Common::FS::NewFile(system_save_dir / DbFileName)) {
             LOG_ERROR(Service_Mii, "Failed to create mii database");
-            return ResultUnknown;
+            return FileSys::ResultPermissionDenied;
         }
     }
 
@@ -413,7 +414,7 @@ Result DatabaseManager::SaveDatabase() {
 
     if (db_file.Write(database) != 1) {
         LOG_ERROR(Service_Mii, "Failed to save mii database");
-        return ResultUnknown;
+        return FileSys::ResultWriteNotPermitted;
     }
 
     is_moddified = false;

@@ -49,7 +49,7 @@ FirstRunWizard::FirstRunWizard(QWidget* parent, Core::System& system_,
 
     setProperty("_stormDialogThemed", true);
     const auto frw_pal = StormTheme::GetThemePalette();
-    setStyleSheet(StormDesign::BuildDialogStylesheet(frw_pal) + StormCancelButtonQssRule());
+    setStyleSheet(StormDesign::BuildDialogStylesheet(frw_pal));
 
     // ESC dismisses
     StormUI::StructureEngine::InstallEscDismiss(this);

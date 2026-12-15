@@ -62,12 +62,13 @@ public:
     [[nodiscard]] size_t GetPendingQueueSize() const;
 
 private:
-    void WorkerThreadLoop();
+    void ProcessNextPendingTask();
 
     u64 current_title_id{0};
     mutable std::mutex mutex;
-    std::condition_variable cv;
+    std::condition_variable done_cv;
     std::atomic<bool> is_running{false};
+    std::atomic<u32> in_flight_tasks{0};
 
     std::unordered_map<u64, ShaderPermutationRecord> profile_map;
     std::unordered_set<u64> compiled_hashes;
@@ -75,7 +76,6 @@ private:
     std::deque<ShaderPermutationRecord> compilation_queue;
 
     std::function<void(u64, u32, bool)> compiler_callback;
-    std::vector<std::thread> worker_threads;
     std::atomic<size_t> precompiled_counter{0};
 };
 

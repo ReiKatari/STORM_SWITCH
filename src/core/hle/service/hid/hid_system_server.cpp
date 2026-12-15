@@ -4,10 +4,16 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "common/settings.h"
+#include "core/core.h"
 #include "core/hle/service/hid/hid_system_server.h"
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/set/settings_types.h"
+#include "core/hle/service/stub_telemetry.h"
+#include "hid_core/frontend/emulated_controller.h"
+#include "hid_core/hid_core.h"
 #include "hid_core/hid_result.h"
+#include "hid_core/hid_util.h"
 #include "hid_core/resource_manager.h"
 #include "hid_core/resources/hid_firmware_settings.h"
 #include "hid_core/resources/npad/npad.h"
@@ -268,7 +274,7 @@ IHidSystemServer::~IHidSystemServer() {
 void IHidSystemServer::GetPlatformConfig(HLERequestContext& ctx) {
     const auto platform_config = firmware_settings->GetPlatformConfig();
 
-    LOG_INFO(Service_HID, "called, platform_config={}", platform_config.raw);
+    LOG_DEBUG(Service_HID, "called, platform_config={}", platform_config.raw);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
@@ -279,7 +285,7 @@ void IHidSystemServer::ApplyNpadSystemCommonPolicy(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto applet_resource_user_id{rp.Pop<u64>()};
 
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
 
     GetResourceManager()->GetNpad()->ApplyNpadSystemCommonPolicy(system.Kernel(), applet_resource_user_id);
 
@@ -291,7 +297,7 @@ void IHidSystemServer::EnableAssigningSingleOnSlSrPress(HLERequestContext& ctx) 
     IPC::RequestParser rp{ctx};
     const auto applet_resource_user_id{rp.Pop<u64>()};
 
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
 
     GetResourceManager()->GetNpad()->AssigningSingleOnSlSrPress(applet_resource_user_id, true);
 
@@ -303,7 +309,7 @@ void IHidSystemServer::DisableAssigningSingleOnSlSrPress(HLERequestContext& ctx)
     IPC::RequestParser rp{ctx};
     const auto applet_resource_user_id{rp.Pop<u64>()};
 
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
 
     GetResourceManager()->GetNpad()->AssigningSingleOnSlSrPress(applet_resource_user_id, false);
 
@@ -326,7 +332,7 @@ void IHidSystemServer::ApplyNpadSystemCommonPolicyFull(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto applet_resource_user_id{rp.Pop<u64>()};
 
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
 
     GetResourceManager()->GetNpad()->ApplyNpadSystemCommonPolicyFull(system.Kernel(), applet_resource_user_id);
 
@@ -338,12 +344,25 @@ void IHidSystemServer::GetNpadFullKeyGripColor(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto npad_id_type{rp.PopEnum<Core::HID::NpadIdType>()};
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, npad_id_type={}",
-              npad_id_type); // Spams a lot when controller applet is running
+    LOG_DEBUG(Service_HID, "called, npad_id_type={}", npad_id_type);
 
     Core::HID::NpadColor left_color{};
     Core::HID::NpadColor right_color{};
-    // TODO: Get colors from Npad
+    if (IsNpadIdValid(npad_id_type)) {
+        if (const auto* controller = system.HIDCore().GetEmulatedController(npad_id_type);
+            controller != nullptr) {
+            const auto colors = controller->GetColors();
+            const auto style = controller->GetNpadStyleIndex();
+            if (style == Core::HID::NpadStyleIndex::JoyconDual ||
+                style == Core::HID::NpadStyleIndex::Handheld) {
+                left_color = colors.left.body;
+                right_color = colors.right.body;
+            } else {
+                left_color = colors.fullkey.body;
+                right_color = colors.fullkey.body;
+            }
+        }
+    }
 
     IPC::ResponseBuilder rb{ctx, 4};
     rb.Push(ResultSuccess);
@@ -355,7 +374,7 @@ void IHidSystemServer::GetMaskedSupportedNpadStyleSet(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto applet_resource_user_id{rp.Pop<u64>()};
 
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
 
     Core::HID::NpadStyleSet supported_styleset{};
     const auto npad = GetResourceManager()->GetNpad();
@@ -419,45 +438,91 @@ void IHidSystemServer::GetNpadInterfaceType(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto npad_id_type{rp.PopEnum<Core::HID::NpadIdType>()};
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, npad_id_type={}",
-              npad_id_type); // Spams a lot when controller applet is running
+    LOG_DEBUG(Service_HID, "called, npad_id_type={}", npad_id_type);
+
+    auto interface_type = Core::HID::NpadInterfaceType::None;
+    if (IsNpadIdValid(npad_id_type)) {
+        if (const auto* controller = system.HIDCore().GetEmulatedController(npad_id_type);
+            controller != nullptr && controller->IsConnected()) {
+            const auto style = controller->GetNpadStyleIndex();
+            if (npad_id_type == Core::HID::NpadIdType::Handheld ||
+                style == Core::HID::NpadStyleIndex::Handheld) {
+                interface_type = Core::HID::NpadInterfaceType::Rail;
+            } else if (style == Core::HID::NpadStyleIndex::GameCube) {
+                interface_type = Core::HID::NpadInterfaceType::Usb;
+            } else {
+                interface_type = Core::HID::NpadInterfaceType::Bluetooth;
+            }
+        }
+    }
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
-    rb.PushEnum(Core::HID::NpadInterfaceType::Bluetooth);
+    rb.PushEnum(interface_type);
 }
 
 void IHidSystemServer::GetNpadLeftRightInterfaceType(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto npad_id_type{rp.PopEnum<Core::HID::NpadIdType>()};
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, npad_id_type={}",
-              npad_id_type); // Spams a lot when controller applet is running
+    LOG_DEBUG(Service_HID, "called, npad_id_type={}", npad_id_type);
+
+    auto left_type = Core::HID::NpadInterfaceType::None;
+    auto right_type = Core::HID::NpadInterfaceType::None;
+    if (IsNpadIdValid(npad_id_type)) {
+        if (const auto* controller = system.HIDCore().GetEmulatedController(npad_id_type);
+            controller != nullptr && controller->IsConnected()) {
+            const auto style = controller->GetNpadStyleIndex();
+            if (npad_id_type == Core::HID::NpadIdType::Handheld ||
+                style == Core::HID::NpadStyleIndex::Handheld) {
+                left_type = Core::HID::NpadInterfaceType::Rail;
+                right_type = Core::HID::NpadInterfaceType::Rail;
+            } else if (style == Core::HID::NpadStyleIndex::JoyconLeft) {
+                left_type = Core::HID::NpadInterfaceType::Bluetooth;
+            } else if (style == Core::HID::NpadStyleIndex::JoyconRight) {
+                right_type = Core::HID::NpadInterfaceType::Bluetooth;
+            } else {
+                left_type = Core::HID::NpadInterfaceType::Bluetooth;
+                right_type = Core::HID::NpadInterfaceType::Bluetooth;
+            }
+        }
+    }
 
     IPC::ResponseBuilder rb{ctx, 4};
     rb.Push(ResultSuccess);
-    rb.PushEnum(Core::HID::NpadInterfaceType::Bluetooth);
-    rb.PushEnum(Core::HID::NpadInterfaceType::Bluetooth);
+    rb.PushEnum(left_type);
+    rb.PushEnum(right_type);
 }
 
 void IHidSystemServer::HasBattery(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto npad_id_type{rp.PopEnum<Core::HID::NpadIdType>()};
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, npad_id_type={}",
-              npad_id_type); // Spams a lot when controller applet is running
+    LOG_DEBUG(Service_HID, "called, npad_id_type={}", npad_id_type);
+
+    bool has_battery = false;
+    if (IsNpadIdValid(npad_id_type)) {
+        if (const auto* controller = system.HIDCore().GetEmulatedController(npad_id_type);
+            controller != nullptr && controller->IsConnected()) {
+            const auto battery = controller->GetBattery();
+            has_battery =
+                battery.dual.battery_level != Core::HID::NpadBatteryLevel::Empty ||
+                battery.left.battery_level != Core::HID::NpadBatteryLevel::Empty ||
+                battery.right.battery_level != Core::HID::NpadBatteryLevel::Empty ||
+                battery.dual.is_powered || battery.left.is_powered || battery.right.is_powered;
+        }
+    }
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
-    rb.Push(false);
+    rb.Push(has_battery);
 }
 
 void IHidSystemServer::HasLeftRightBattery(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto npad_id_type{rp.PopEnum<Core::HID::NpadIdType>()};
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, npad_id_type={}",
-              npad_id_type); // Spams a lot when controller applet is running
+    LOG_DEBUG(Service_HID, "called, npad_id_type={}", npad_id_type);
 
     struct LeftRightBattery {
         bool left;
@@ -468,6 +533,21 @@ void IHidSystemServer::HasLeftRightBattery(HLERequestContext& ctx) {
         .left = false,
         .right = false,
     };
+    if (IsNpadIdValid(npad_id_type)) {
+        if (const auto* controller = system.HIDCore().GetEmulatedController(npad_id_type);
+            controller != nullptr && controller->IsConnected()) {
+            const auto style = controller->GetNpadStyleIndex();
+            if (style == Core::HID::NpadStyleIndex::JoyconDual ||
+                style == Core::HID::NpadStyleIndex::Handheld) {
+                left_right_battery.left = true;
+                left_right_battery.right = true;
+            } else if (style == Core::HID::NpadStyleIndex::JoyconLeft) {
+                left_right_battery.left = true;
+            } else if (style == Core::HID::NpadStyleIndex::JoyconRight) {
+                left_right_battery.right = true;
+            }
+        }
+    }
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
@@ -478,11 +558,29 @@ void IHidSystemServer::GetUniquePadsFromNpad(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto npad_id_type{rp.PopEnum<Core::HID::NpadIdType>()};
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, npad_id_type={}",
-              npad_id_type); // Spams a lot when controller applet is running
+    LOG_DEBUG(Service_HID, "called, npad_id_type={}", npad_id_type);
 
-    const std::vector<Core::HID::UniquePadId> unique_pads{};
+    std::vector<Core::HID::UniquePadId> unique_pads{};
+    if (IsNpadIdValid(npad_id_type)) {
+        if (const auto* controller = system.HIDCore().GetEmulatedController(npad_id_type);
+            controller != nullptr && controller->IsConnected()) {
+            const u64 base_id = (static_cast<u64>(NpadIdTypeToIndex(npad_id_type)) + 1ULL) << 8;
+            const auto style = controller->GetNpadStyleIndex();
+            if (style == Core::HID::NpadStyleIndex::JoyconDual ||
+                style == Core::HID::NpadStyleIndex::Handheld) {
+                unique_pads.push_back(Core::HID::UniquePadId{.id = base_id | 1ULL});
+                unique_pads.push_back(Core::HID::UniquePadId{.id = base_id | 2ULL});
+            } else {
+                unique_pads.push_back(Core::HID::UniquePadId{.id = base_id | 1ULL});
+            }
+        }
+    }
 
+    const std::size_t max_entries =
+        ctx.CanWriteBuffer() ? (ctx.GetWriteBufferSize() / sizeof(Core::HID::UniquePadId)) : 0;
+    if (unique_pads.size() > max_entries) {
+        unique_pads.resize(max_entries);
+    }
     if (!unique_pads.empty()) {
         ctx.WriteBuffer(unique_pads);
     }
@@ -503,7 +601,7 @@ void IHidSystemServer::SetNpadSystemExtStateEnabled(HLERequestContext& ctx) {
 
     const auto parameters{rp.PopRaw<Parameters>()};
 
-    LOG_INFO(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
              parameters.is_enabled, parameters.applet_resource_user_id);
 
     const auto result = GetResourceManager()->GetNpad()->SetNpadSystemExtStateEnabled(
@@ -523,7 +621,7 @@ void IHidSystemServer::RegisterAppletResourceUserId(HLERequestContext& ctx) {
 
     const auto parameters{rp.PopRaw<Parameters>()};
 
-    LOG_INFO(Service_HID, "called, enable_input={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, enable_input={}, applet_resource_user_id={}",
              parameters.enable_input, parameters.applet_resource_user_id);
 
     Result result = GetResourceManager()->RegisterAppletResourceUserId(
@@ -537,7 +635,7 @@ void IHidSystemServer::UnregisterAppletResourceUserId(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     u64 applet_resource_user_id{rp.Pop<u64>()};
 
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
 
     GetResourceManager()->UnregisterAppletResourceUserId(applet_resource_user_id);
 
@@ -556,7 +654,7 @@ void IHidSystemServer::EnableAppletToGetInput(HLERequestContext& ctx) {
 
     const auto parameters{rp.PopRaw<Parameters>()};
 
-    LOG_INFO(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
              parameters.is_enabled, parameters.applet_resource_user_id);
 
     GetResourceManager()->EnableInput(parameters.applet_resource_user_id, parameters.is_enabled);
@@ -577,7 +675,7 @@ void IHidSystemServer::SetAruidValidForVibration(HLERequestContext& ctx) {
 
     const auto parameters{rp.PopRaw<Parameters>()};
 
-    LOG_INFO(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
              parameters.is_enabled, parameters.applet_resource_user_id);
 
     GetResourceManager()->SetAruidValidForVibration(parameters.applet_resource_user_id,
@@ -598,7 +696,7 @@ void IHidSystemServer::EnableAppletToGetSixAxisSensor(HLERequestContext& ctx) {
 
     const auto parameters{rp.PopRaw<Parameters>()};
 
-    LOG_INFO(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
              parameters.is_enabled, parameters.applet_resource_user_id);
 
     GetResourceManager()->EnableTouchScreen(parameters.applet_resource_user_id,
@@ -619,7 +717,7 @@ void IHidSystemServer::EnableAppletToGetPadInput(HLERequestContext& ctx) {
 
     const auto parameters{rp.PopRaw<Parameters>()};
 
-    LOG_INFO(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
              parameters.is_enabled, parameters.applet_resource_user_id);
 
     GetResourceManager()->EnablePadInput(parameters.applet_resource_user_id, parameters.is_enabled);
@@ -640,7 +738,7 @@ void IHidSystemServer::EnableAppletToGetTouchScreen(HLERequestContext& ctx) {
 
     const auto parameters{rp.PopRaw<Parameters>()};
 
-    LOG_INFO(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, is_enabled={}, applet_resource_user_id={}",
              parameters.is_enabled, parameters.applet_resource_user_id);
 
     GetResourceManager()->EnableTouchScreen(parameters.applet_resource_user_id,
@@ -654,7 +752,7 @@ void IHidSystemServer::SetVibrationMasterVolume(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto master_volume{rp.Pop<f32>()};
 
-    LOG_INFO(Service_HID, "called, volume={}", master_volume);
+    LOG_DEBUG(Service_HID, "called, volume={}", master_volume);
 
     const auto result =
         GetResourceManager()->GetNpad()->GetVibrationHandler()->SetVibrationMasterVolume(
@@ -670,7 +768,7 @@ void IHidSystemServer::GetVibrationMasterVolume(HLERequestContext& ctx) {
         GetResourceManager()->GetNpad()->GetVibrationHandler()->GetVibrationMasterVolume(
             master_volume);
 
-    LOG_INFO(Service_HID, "called, volume={}", master_volume);
+    LOG_DEBUG(Service_HID, "called, volume={}", master_volume);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(result);
@@ -681,7 +779,7 @@ void IHidSystemServer::BeginPermitVibrationSession(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto applet_resource_user_id{rp.Pop<u64>()};
 
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", applet_resource_user_id);
 
     const auto result =
         GetResourceManager()->GetNpad()->GetVibrationHandler()->BeginPermitVibrationSession(
@@ -692,7 +790,7 @@ void IHidSystemServer::BeginPermitVibrationSession(HLERequestContext& ctx) {
 }
 
 void IHidSystemServer::EndPermitVibrationSession(HLERequestContext& ctx) {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
 
     const auto result =
         GetResourceManager()->GetNpad()->GetVibrationHandler()->EndPermitVibrationSession();
@@ -702,19 +800,22 @@ void IHidSystemServer::EndPermitVibrationSession(HLERequestContext& ctx) {
 }
 
 void IHidSystemServer::IsJoyConRailEnabled(HLERequestContext& ctx) {
-    const bool is_attached = true;
+    const bool is_enabled = firmware_settings->IsRailEnabled();
 
-    LOG_WARNING(Service_HID, "(STUBBED) called, is_attached={}", is_attached);
+    LOG_DEBUG(Service_HID, "called, is_enabled={}", is_enabled);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
-    rb.Push(is_attached);
+    rb.Push(is_enabled);
 }
 
 void IHidSystemServer::IsJoyConAttachedOnAllRail(HLERequestContext& ctx) {
-    const bool is_attached = true;
+    const auto* handheld =
+        system.HIDCore().GetEmulatedController(Core::HID::NpadIdType::Handheld);
+    const bool is_attached =
+        firmware_settings->IsRailEnabled() && handheld != nullptr && handheld->IsConnected();
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, is_attached={}", is_attached);
+    LOG_DEBUG(Service_HID, "called, is_attached={}", is_attached);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
@@ -722,15 +823,15 @@ void IHidSystemServer::IsJoyConAttachedOnAllRail(HLERequestContext& ctx) {
 }
 
 void IHidSystemServer::AcquireConnectionTriggerTimeoutEvent(HLERequestContext& ctx) {
-    LOG_INFO(Service_AM, "(STUBBED) called");
+    LOG_DEBUG(Service_HID, "called");
 
     IPC::ResponseBuilder rb{ctx, 2, 1};
     rb.Push(ResultSuccess);
-    rb.PushCopyObjects(ctx, acquire_device_registered_event->GetReadableEvent());
+    rb.PushCopyObjects(ctx, acquire_connection_trigger_timeout_event->GetReadableEvent());
 }
 
 void IHidSystemServer::AcquireDeviceRegisteredEventForControllerSupport(HLERequestContext& ctx) {
-    LOG_INFO(Service_HID, "(STUBBED) called");
+    LOG_DEBUG(Service_HID, "called");
 
     IPC::ResponseBuilder rb{ctx, 2, 1};
     rb.Push(ResultSuccess);
@@ -738,7 +839,7 @@ void IHidSystemServer::AcquireDeviceRegisteredEventForControllerSupport(HLEReque
 }
 
 void IHidSystemServer::GetRegisteredDevices(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, command={}", ctx.GetCommand()); //548 or 551
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, command={}", ctx.GetCommand()); // 548 or 551
 
     struct RegisterData {
         std::array<u8, 0x68> data;
@@ -756,23 +857,49 @@ void IHidSystemServer::GetRegisteredDevices(HLERequestContext& ctx) {
 }
 
 void IHidSystemServer::AcquireUniquePadConnectionEventHandle(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    LOG_DEBUG(Service_HID, "called");
 
     IPC::ResponseBuilder rb{ctx, 2, 1};
-    rb.PushCopyObjects(ctx, unique_pad_connection_event->GetReadableEvent());
     rb.Push(ResultSuccess);
+    rb.PushCopyObjects(ctx, unique_pad_connection_event->GetReadableEvent());
 }
 
 void IHidSystemServer::GetUniquePadIds(HLERequestContext& ctx) {
-    LOG_DEBUG(Service_HID, "(STUBBED) called");
+    LOG_DEBUG(Service_HID, "called");
+
+    std::vector<Core::HID::UniquePadId> unique_pads{};
+    for (std::size_t i = 0; i < Core::HID::HIDCore::available_controllers; ++i) {
+        const auto* controller = system.HIDCore().GetEmulatedControllerByIndex(i);
+        if (controller == nullptr || !controller->IsConnected()) {
+            continue;
+        }
+        const u64 base_id = (static_cast<u64>(i) + 1ULL) << 8;
+        const auto style = controller->GetNpadStyleIndex();
+        if (style == Core::HID::NpadStyleIndex::JoyconDual ||
+            style == Core::HID::NpadStyleIndex::Handheld) {
+            unique_pads.push_back(Core::HID::UniquePadId{.id = base_id | 1ULL});
+            unique_pads.push_back(Core::HID::UniquePadId{.id = base_id | 2ULL});
+        } else {
+            unique_pads.push_back(Core::HID::UniquePadId{.id = base_id | 1ULL});
+        }
+    }
+
+    const std::size_t max_entries =
+        ctx.CanWriteBuffer() ? (ctx.GetWriteBufferSize() / sizeof(Core::HID::UniquePadId)) : 0;
+    if (unique_pads.size() > max_entries) {
+        unique_pads.resize(max_entries);
+    }
+    if (!unique_pads.empty()) {
+        ctx.WriteBuffer(unique_pads);
+    }
 
     IPC::ResponseBuilder rb{ctx, 4};
     rb.Push(ResultSuccess);
-    rb.Push<u64>(0);
+    rb.Push<u64>(unique_pads.size());
 }
 
 void IHidSystemServer::AcquireJoyDetachOnBluetoothOffEventHandle(HLERequestContext& ctx) {
-    LOG_INFO(Service_AM, "called");
+    LOG_DEBUG(Service_HID, "called");
 
     IPC::ResponseBuilder rb{ctx, 2, 1};
     rb.Push(ResultSuccess);
@@ -780,9 +907,9 @@ void IHidSystemServer::AcquireJoyDetachOnBluetoothOffEventHandle(HLERequestConte
 }
 
 void IHidSystemServer::IsUsbFullKeyControllerEnabled(HLERequestContext& ctx) {
-    const bool is_enabled = false;
+    const bool is_enabled = GetResourceManager()->IsUsbFullKeyControllerEnabled();
 
-    LOG_WARNING(Service_HID, "(STUBBED) called, is_enabled={}", is_enabled);
+    LOG_DEBUG(Service_HID, "called, is_enabled={}", is_enabled);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
@@ -793,17 +920,21 @@ void IHidSystemServer::EnableUsbFullKeyController(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto is_enabled{rp.Pop<bool>()};
 
-    LOG_WARNING(Service_HID, "(STUBBED) called, is_enabled={}", is_enabled);
+    GetResourceManager()->SetUsbFullKeyControllerEnabled(is_enabled);
+    LOG_DEBUG(Service_HID, "called, is_enabled={}", is_enabled);
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
 
 void IHidSystemServer::IsHandheldButtonPressedOnConsoleMode(HLERequestContext& ctx) {
-    const bool button_pressed = false;
+    const auto* handheld =
+        system.HIDCore().GetEmulatedController(Core::HID::NpadIdType::Handheld);
+    const bool button_pressed =
+        handheld != nullptr && handheld->IsConnected() &&
+        static_cast<u64>(handheld->GetNpadButtons().raw) != 0;
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, is_enabled={}",
-              button_pressed); // Spams a lot when controller applet is open
+    LOG_DEBUG(Service_HID, "called, button_pressed={}", button_pressed);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
@@ -811,49 +942,49 @@ void IHidSystemServer::IsHandheldButtonPressedOnConsoleMode(HLERequestContext& c
 }
 
 void IHidSystemServer::InitializeFirmwareUpdate(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called");
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
 
 void IHidSystemServer::CheckFirmwareUpdateRequired(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called");
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
 
 void IHidSystemServer::SetFirmwareHotfixUpdateSkipEnabled(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called");
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
 
 void IHidSystemServer::InitializeUsbFirmwareUpdate(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called");
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
 
 void IHidSystemServer::FinalizeUsbFirmwareUpdate(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called");
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
 
 void IHidSystemServer::CheckUsbFirmwareUpdateRequired(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called");
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
 
 void IHidSystemServer::InitializeUsbFirmwareUpdateWithoutMemory(HLERequestContext& ctx) {
-    LOG_WARNING(Service_HID, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called");
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
@@ -866,7 +997,7 @@ void IHidSystemServer::SetTouchScreenMagnification(HLERequestContext& ctx) {
     const auto point2x{rp.Pop<f32>()};
     const auto point2y{rp.Pop<f32>()};
 
-    LOG_INFO(Service_HID, "called, point1=-({},{}), point2=({},{})", point1x, point1y, point2x,
+    LOG_DEBUG(Service_HID, "called, point1=-({},{}), point2=({},{})", point1x, point1y, point2x,
              point2y);
 
     const Result result = GetResourceManager()->GetTouchScreen()->SetTouchScreenMagnification(
@@ -877,7 +1008,7 @@ void IHidSystemServer::SetTouchScreenMagnification(HLERequestContext& ctx) {
 }
 
 void IHidSystemServer::GetTouchScreenFirmwareVersion(HLERequestContext& ctx) {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
 
     Core::HID::FirmwareVersion firmware{};
     const auto result = GetResourceManager()->GetTouchScreenFirmwareVersion(firmware);
@@ -891,7 +1022,7 @@ void IHidSystemServer::SetTouchScreenDefaultConfiguration(HLERequestContext& ctx
     IPC::RequestParser rp{ctx};
     auto touchscreen_config{rp.PopRaw<Core::HID::TouchScreenConfigurationForNx>()};
 
-    LOG_INFO(Service_HID, "called, touchscreen_config={}", touchscreen_config.mode);
+    LOG_DEBUG(Service_HID, "called, touchscreen_config={}", touchscreen_config.mode);
 
     if (touchscreen_config.mode != Core::HID::TouchScreenModeForNx::Heat2 &&
         touchscreen_config.mode != Core::HID::TouchScreenModeForNx::Finger) {
@@ -907,7 +1038,7 @@ void IHidSystemServer::SetTouchScreenDefaultConfiguration(HLERequestContext& ctx
 }
 
 void IHidSystemServer::GetTouchScreenDefaultConfiguration(HLERequestContext& ctx) {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
 
     Core::HID::TouchScreenConfigurationForNx touchscreen_config{};
     const Result result =
@@ -928,7 +1059,7 @@ void IHidSystemServer::SetForceHandheldStyleVibration(HLERequestContext& ctx) {
     IPC::RequestParser rp{ctx};
     const auto is_forced{rp.Pop<bool>()};
 
-    LOG_INFO(Service_HID, "called, is_forced={}", is_forced);
+    LOG_DEBUG(Service_HID, "called, is_forced={}", is_forced);
 
     GetResourceManager()->SetForceHandheldStyleVibration(is_forced);
     GetResourceManager()->GetNpad()->UpdateHandheldAbstractState();
@@ -940,7 +1071,7 @@ void IHidSystemServer::SetForceHandheldStyleVibration(HLERequestContext& ctx) {
 void IHidSystemServer::IsUsingCustomButtonConfig(HLERequestContext& ctx) {
     const bool is_enabled = false;
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, is_enabled={}", is_enabled);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, is_enabled={}", is_enabled);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
@@ -950,7 +1081,7 @@ void IHidSystemServer::IsUsingCustomButtonConfig(HLERequestContext& ctx) {
 void IHidSystemServer::IsAnyCustomButtonConfigEnabled(HLERequestContext& ctx) {
     const bool is_enabled = false;
 
-    LOG_DEBUG(Service_HID, "(STUBBED) called, is_enabled={}", is_enabled);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, is_enabled={}", is_enabled);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);

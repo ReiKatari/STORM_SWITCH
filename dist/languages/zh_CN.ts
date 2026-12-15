@@ -2265,11 +2265,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Speed Limit</source>
-            <translation>Speed Limit</translation>
+            <translation>速度限制</translation>
         </message>
         <message>
             <source>Speed Limit:</source>
-            <translation>Speed Limit:</translation>
+            <translation>速度限制:</translation>
         </message>
         <message>
             <source>Предел скорости</source>
@@ -2281,11 +2281,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Fast-forward Speed</source>
-            <translation>Fast-forward Speed</translation>
+            <translation>快进速度</translation>
         </message>
         <message>
             <source>Fast-forward Speed:</source>
-            <translation>Fast-forward Speed:</translation>
+            <translation>快进速度:</translation>
         </message>
         <message>
             <source>Предел турбо-скорости</source>
@@ -2297,11 +2297,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Slow-motion Speed</source>
-            <translation>Slow-motion Speed</translation>
+            <translation>慢动作速度</translation>
         </message>
         <message>
             <source>Slow-motion Speed:</source>
-            <translation>Slow-motion Speed:</translation>
+            <translation>慢动作速度:</translation>
         </message>
         <message>
             <source>Предел замедленной скорости</source>
@@ -2317,7 +2317,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>System Language</source>
-            <translation>System Language</translation>
+            <translation>系统语言</translation>
         </message>
         <message>
             <source>Язык:</source>
@@ -2333,7 +2333,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Sync Core Speeds</source>
-            <translation>Sync Core Speeds</translation>
+            <translation>同步核心速度</translation>
         </message>
         <message>
             <source>Синхронизировать скорость ядер</source>
@@ -2369,7 +2369,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Graphics API</source>
-            <translation>Graphics API</translation>
+            <translation>图形 API</translation>
         </message>
         <message>
             <source>Графический API:</source>
@@ -2381,7 +2381,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>VSync Mode</source>
-            <translation>VSync Mode</translation>
+            <translation>垂直同步模式</translation>
         </message>
         <message>
             <source>Режим VSync:</source>
@@ -2401,7 +2401,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Frame Gen FP16</source>
-            <translation>Frame Gen FP16</translation>
+            <translation>帧生成 FP16</translation>
         </message>
         <message>
             <source>Вычисления FP16</source>
@@ -2409,11 +2409,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Flow Scale Auto / Manual</source>
-            <translation>Flow Scale Auto / Manual</translation>
+            <translation>光流缩放 自动 / 手动</translation>
         </message>
         <message>
             <source>Flow Scale</source>
-            <translation>Flow Scale</translation>
+            <translation>光流缩放</translation>
         </message>
         <message>
             <source>Авто-масштаб потока</source>
@@ -2481,11 +2481,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Disk Shader Cache</source>
-            <translation>Disk Shader Cache</translation>
+            <translation>磁盘着色器缓存</translation>
         </message>
         <message>
             <source>Use disk shader cache</source>
-            <translation>Use disk shader cache</translation>
+            <translation>使用磁盘着色器缓存</translation>
         </message>
         <message>
             <source>Кэш шейдеров</source>
@@ -2497,7 +2497,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Force Maximum Clocks</source>
-            <translation>Force Maximum Clocks</translation>
+            <translation>强制最高时钟频率</translation>
         </message>
         <message>
             <source>Максимальная частота</source>
@@ -2509,7 +2509,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>GPU Buffer Readback</source>
-            <translation>GPU Buffer Readback</translation>
+            <translation>GPU 缓冲区回读</translation>
         </message>
         <message>
             <source>Обратное чтение GPU</source>
@@ -2521,7 +2521,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Asynchronous GPU Emulation</source>
-            <translation>Asynchronous GPU Emulation</translation>
+            <translation>异步 GPU 模拟</translation>
         </message>
         <message>
             <source>Асинхронный ГПУ</source>
@@ -2533,11 +2533,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Texture Unswizzle</source>
-            <translation>Texture Unswizzle</translation>
+            <translation>纹理重排解码 (Unswizzle)</translation>
         </message>
         <message>
             <source>GPU Texture Unswizzle</source>
-            <translation>GPU Texture Unswizzle</translation>
+            <translation>GPU 纹理重排解码</translation>
         </message>
         <message>
             <source>Ансвиззлинг текстур</source>
@@ -2549,7 +2549,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Fix Bloom</source>
-            <translation>Fix Bloom</translation>
+            <translation>修复泛光 (Bloom)</translation>
         </message>
         <message>
             <source>Исправление Bloom</source>
@@ -2561,7 +2561,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Frame Pacing</source>
-            <translation>Frame Pacing</translation>
+            <translation>帧步调控制</translation>
         </message>
         <message>
             <source>Eco Frame Pacing</source>
@@ -2577,7 +2577,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Shader Throttling</source>
-            <translation>Shader Throttling</translation>
+            <translation>着色器节流</translation>
         </message>
         <message>
             <source>Smart Shader Throttle</source>
@@ -2629,7 +2629,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Web Applet</source>
-            <translation>Web Applet</translation>
+            <translation>Web 小程序</translation>
         </message>
         <message>
             <source>Веб-апплет</source>
@@ -3104,7 +3104,7 @@ Required by some games for proper physics or rendering effects, but significantl
         </message>
         <message>
             <source>Web Applet</source>
-            <translation>Web Applet</translation>
+            <translation>Web 小程序</translation>
         </message>
         <message>
             <source>Веб-апплет</source>
@@ -3530,7 +3530,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="279" />
             <source>Enable Extended Logging</source>
-            <translation>Enable Extended Logging</translation>
+            <translation>启用扩展日志记录</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="298" />
@@ -3750,7 +3750,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="723" />
             <source>Dump Audio Commands To Console</source>
-            <translation>Dump Audio Commands To Console</translation>
+            <translation>将音频命令转储到控制台</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="730" />
@@ -3765,7 +3765,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="744" />
             <source>Enable Verbose Reporting Services</source>
-            <translation>Enable Verbose Reporting Services</translation>
+            <translation>启用详细报告服务</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="751" />
@@ -3779,7 +3779,7 @@ Required by some games for proper physics or rendering effects, but significantl
         </message>
         <message>
             <source>Flush by line</source>
-            <translation>Flush by line</translation>
+            <translation>按行刷新</translation>
         </message>
         <message>
             <source>Сброс по строкам</source>
@@ -3791,11 +3791,15 @@ Required by some games for proper physics or rendering effects, but significantl
         </message>
         <message>
             <source>GPU Log Level</source>
-            <translation>GPU Log Level</translation>
+            <translation>GPU 日志级别</translation>
         </message>
         <message>
             <source>(bitmask)</source>
             <translation>(位掩码)</translation>
+        </message>
+        <message>
+            <source>GPU Logging</source>
+            <translation>GPU 日志记录</translation>
         </message>
     </context>
     <context>
@@ -4154,11 +4158,11 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Select SDMC Directory...</source>
-            <translation>Select SDMC Directory...</translation>
+            <translation>选择 SDMC 目录...</translation>
         </message>
         <message>
             <source>Gamecard Inserted / Current Game</source>
-            <translation>Gamecard Inserted / Current Game</translation>
+            <translation>已插入的游戏卡 / 当前游戏</translation>
         </message>
     </context>
     <context>
@@ -4320,7 +4324,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Graphics API</source>
-            <translation>Graphics API</translation>
+            <translation>图形 API</translation>
         </message>
         <message>
             <source>Графический API:</source>
@@ -4336,7 +4340,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>VSync Mode</source>
-            <translation>VSync Mode</translation>
+            <translation>垂直同步模式</translation>
         </message>
         <message>
             <source>Режим VSync</source>
@@ -4352,7 +4356,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Frame Gen FP16</source>
-            <translation>Frame Gen FP16</translation>
+            <translation>帧生成 FP16</translation>
         </message>
         <message>
             <source>Вычисления FP16</source>
@@ -4360,11 +4364,11 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Flow Scale Auto / Manual</source>
-            <translation>Flow Scale Auto / Manual</translation>
+            <translation>光流缩放 自动 / 手动</translation>
         </message>
         <message>
             <source>Flow Scale</source>
-            <translation>Flow Scale</translation>
+            <translation>光流缩放</translation>
         </message>
         <message>
             <source>Авто-масштаб потока</source>
@@ -4372,7 +4376,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Asynchronous GPU Emulation</source>
-            <translation>Asynchronous GPU Emulation</translation>
+            <translation>异步 GPU 模拟</translation>
         </message>
         <message>
             <source>Use asynchronous GPU emulation</source>
@@ -4388,7 +4392,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Frame Pacing</source>
-            <translation>Frame Pacing</translation>
+            <translation>帧步调控制</translation>
         </message>
         <message>
             <source>Eco Frame Pacing</source>
@@ -4486,11 +4490,11 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Disk Shader Cache</source>
-            <translation>Disk Shader Cache</translation>
+            <translation>磁盘着色器缓存</translation>
         </message>
         <message>
             <source>Use disk shader cache</source>
-            <translation>Use disk shader cache</translation>
+            <translation>使用磁盘着色器缓存</translation>
         </message>
         <message>
             <source>Кэш шейдеров</source>
@@ -4502,7 +4506,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Force Maximum Clocks</source>
-            <translation>Force Maximum Clocks</translation>
+            <translation>强制最高时钟频率</translation>
         </message>
         <message>
             <source>Force maximum clocks (Vulkan only)</source>
@@ -4518,7 +4522,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>GPU Buffer Readback</source>
-            <translation>GPU Buffer Readback</translation>
+            <translation>GPU 缓冲区回读</translation>
         </message>
         <message>
             <source>Enable GPU buffer readback</source>
@@ -4534,11 +4538,11 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Texture Unswizzle</source>
-            <translation>Texture Unswizzle</translation>
+            <translation>纹理重排解码 (Unswizzle)</translation>
         </message>
         <message>
             <source>GPU Texture Unswizzle</source>
-            <translation>GPU Texture Unswizzle</translation>
+            <translation>GPU 纹理重排解码</translation>
         </message>
         <message>
             <source>Ансвиззлинг текстур</source>
@@ -4550,7 +4554,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Fix Bloom</source>
-            <translation>Fix Bloom</translation>
+            <translation>修复泛光 (Bloom)</translation>
         </message>
         <message>
             <source>Fix bloom effects</source>
@@ -4566,7 +4570,7 @@ Would you like to delete the old save data?</source>
         </message>
         <message>
             <source>Shader Throttling</source>
-            <translation>Shader Throttling</translation>
+            <translation>着色器节流</translation>
         </message>
         <message>
             <source>Smart Shader Throttle</source>
@@ -5992,6 +5996,14 @@ Current values are %1% and %2% respectively.</source>
             <source>Properties</source>
             <translation>属性</translation>
         </message>
+        <message>
+            <source>Application ID</source>
+            <translation>应用 ID</translation>
+        </message>
+        <message>
+            <source>File Name</source>
+            <translation>文件名</translation>
+        </message>
     </context>
     <context>
         <name>ConfigurePerGameAddons</name>
@@ -6404,7 +6416,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Limit Speed</source>
-            <translation>Limit Speed</translation>
+            <translation>限制速度</translation>
         </message>
         <message>
             <source>Ограничивать скорость</source>
@@ -6416,11 +6428,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Speed Limit</source>
-            <translation>Speed Limit</translation>
+            <translation>速度限制</translation>
         </message>
         <message>
             <source>Speed Limit:</source>
-            <translation>Speed Limit:</translation>
+            <translation>速度限制:</translation>
         </message>
         <message>
             <source>Предел скорости</source>
@@ -6432,11 +6444,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Fast-forward Speed</source>
-            <translation>Fast-forward Speed</translation>
+            <translation>快进速度</translation>
         </message>
         <message>
             <source>Fast-forward Speed:</source>
-            <translation>Fast-forward Speed:</translation>
+            <translation>快进速度:</translation>
         </message>
         <message>
             <source>Предел турбо-скорости</source>
@@ -6448,11 +6460,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Slow-motion Speed</source>
-            <translation>Slow-motion Speed</translation>
+            <translation>慢动作速度</translation>
         </message>
         <message>
             <source>Slow-motion Speed:</source>
-            <translation>Slow-motion Speed:</translation>
+            <translation>慢动作速度:</translation>
         </message>
         <message>
             <source>Предел замедленной скорости</source>
@@ -6472,7 +6484,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>System Language</source>
-            <translation>System Language</translation>
+            <translation>系统语言</translation>
         </message>
         <message>
             <source>Язык:</source>
@@ -6488,7 +6500,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Sync Core Speeds</source>
-            <translation>Sync Core Speeds</translation>
+            <translation>同步核心速度</translation>
         </message>
         <message>
             <source>Синхронизировать скорость ядер</source>
@@ -7044,7 +7056,23 @@ Drag points to change position, or double-click table cells to edit values.</sou
             <source>Username:</source>
             <translation>用户名:</translation>
         </message>
-    </context>
+        <message>
+        <source>Switch 2 Online / NPLN Server (playDB-CNT)</source>
+        <translation>Switch 2 Online / NPLN 服务器 (playDB-CNT)</translation>
+    </message>
+    <message>
+        <source>Server / IP (Stand-in Host):</source>
+        <translation>服务器 / IP（替代主机）：</translation>
+    </message>
+    <message>
+        <source>Host Masks:</source>
+        <translation>主机掩码：</translation>
+    </message>
+    <message>
+        <source>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+        <translation>将 Switch 2 NPLN 及网络测试流量（例如 The Duskbloods CNT）路由到本地替代服务器。</translation>
+    </message>
+</context>
     <context>
         <name>ControllerDialog</name>
         <message>
@@ -7161,7 +7189,91 @@ Drag points to change position, or double-click table cells to edit values.</sou
             <source>Version</source>
             <translation>版本</translation>
         </message>
-    </context>
+        <message>
+        <source>STORM SWITCH Dependencies and Components</source>
+        <translation>STORM SWITCH 依赖项与组件</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH 依赖项&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;STORM SWITCH 中使用的开源项目与程序库&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Eden Emulator Project and Camille LaVey</source>
+        <translation>Eden Emulator Project 与 Camille LaVey</translation>
+    </message>
+    <message>
+        <source>Base Switch emulator fork</source>
+        <translation>Switch 模拟器基础分支</translation>
+    </message>
+    <message>
+        <source>Core Switch emulation architecture</source>
+        <translation>Switch 模拟核心架构</translation>
+    </message>
+    <message>
+        <source>FS and Horizon OS research</source>
+        <translation>FS 与 Horizon OS 研究</translation>
+    </message>
+    <message>
+        <source>Sudachi and Citron Projects</source>
+        <translation>Sudachi 与 Citron Projects</translation>
+    </message>
+    <message>
+        <source>Performance optimizations</source>
+        <translation>性能优化</translation>
+    </message>
+    <message>
+        <source>Tinfoil and Blawar</source>
+        <translation>Tinfoil 与 Blawar</translation>
+    </message>
+    <message>
+        <source>NSZ/NCZ format and TitleDB database</source>
+        <translation>NSZ/NCZ 格式与 TitleDB 数据库</translation>
+    </message>
+    <message>
+        <source>ZSTD compression library (Meta)</source>
+        <translation>ZSTD 压缩库 (Meta)</translation>
+    </message>
+    <message>
+        <source>NVDEC video and audio decoder</source>
+        <translation>NVDEC 视频与音频解码器</translation>
+    </message>
+    <message>
+        <source>ARMv8 JIT recompiler</source>
+        <translation>ARMv8 JIT 重编译器</translation>
+    </message>
+    <message>
+        <source>Cross-platform audio</source>
+        <translation>跨平台音频</translation>
+    </message>
+    <message>
+        <source>Qt Project and The Qt Company</source>
+        <translation>Qt Project 与 The Qt Company</translation>
+    </message>
+    <message>
+        <source>Qt6 graphical user interface</source>
+        <translation>Qt6 图形用户界面</translation>
+    </message>
+    <message>
+        <source>Vulkan SDK and LunarG</source>
+        <translation>Vulkan SDK 与 LunarG</translation>
+    </message>
+    <message>
+        <source>Vulkan graphics API</source>
+        <translation>Vulkan 图形 API</translation>
+    </message>
+    <message>
+        <source>Project / Dependency</source>
+        <translation>项目 / 依赖项</translation>
+    </message>
+    <message>
+        <source>Purpose / Version</source>
+        <translation>用途 / 版本</translation>
+    </message>
+</context>
     <context>
         <name>DirectConnect</name>
         <message>
@@ -7748,8 +7860,8 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
             <location filename="../../src/yuzu/multiplayer/host_room.cpp" line="187" />
             <source>Failed to announce the room to the public lobby. In order to host a room publicly, you must have a valid Eden account configured in Emulation -&gt; Configure -&gt; Web. If you do not want to publish a room in the public lobby, then select Unlisted instead.
 Debug Message: </source>
-            <translation>Failed to announce the room to the public lobby. In order to host a room publicly, you must have a valid Eden account configured in Emulation -&gt; Configure -&gt; Web. If you do not want to publish a room in the public lobby, then select Unlisted instead.
-Debug Message: </translation>
+            <translation>向公开大厅广播房间失败。要公开托管房间，必须在“模拟 -&gt; 配置 -&gt; 网络”中配置有效的 Eden 账户。如果您不想将房间发布到公开大厅，请改为选择“未列出”。
+调试信息: </translation>
         </message>
     </context>
     <context>
@@ -8010,6 +8122,10 @@ Debug Message: </translation>
             <source>Estimated Time %1</source>
             <translation>所需时间: %1</translation>
         </message>
+        <message>
+            <source>Loading shaders...</source>
+            <translation>正在加载着色器...</translation>
+        </message>
     </context>
     <context>
         <name>Lobby</name>
@@ -8092,6 +8208,26 @@ Debug Message: </translation>
             <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="296" />
             <source>Refresh List</source>
             <translation>刷新列表</translation>
+        </message>
+        <message>
+            <source>Search rooms...</source>
+            <translation>搜索房间...</translation>
+        </message>
+        <message>
+            <source>Filters:</source>
+            <translation>筛选:</translation>
+        </message>
+        <message>
+            <source>Owned Games</source>
+            <translation>已拥有游戏</translation>
+        </message>
+        <message>
+            <source>Hide Empty</source>
+            <translation>隐藏空房间</translation>
+        </message>
+        <message>
+            <source>Hide Full</source>
+            <translation>隐藏已满房间</translation>
         </message>
     </context>
     <context>
@@ -9445,7 +9581,7 @@ Would you like to bypass this and exit anyway?</source>
         </message>
         <message>
             <source>F&amp;amp;ullscreen</source>
-            <translation>F&amp;amp;ullscreen</translation>
+            <translation>全屏(&amp;amp;F)</translation>
         </message>
         <message>
             <source>Fullscreen</source>
@@ -9489,11 +9625,11 @@ Would you like to bypass this and exit anyway?</source>
         </message>
         <message>
             <source>&amp;Check for Updates</source>
-            <translation>&amp;Check for Updates</translation>
+            <translation>检查更新(&amp;C)</translation>
         </message>
         <message>
             <source>&amp;Check for updates...</source>
-            <translation>&amp;Check for updates...</translation>
+            <translation>检查更新(&amp;C)...</translation>
         </message>
         <message>
             <source>Check for Updates...</source>
@@ -9521,7 +9657,7 @@ Would you like to bypass this and exit anyway?</source>
         </message>
         <message>
             <source>Mii Editor</source>
-            <translation>Mii Editor</translation>
+            <translation>Mii 编辑器</translation>
         </message>
         <message>
             <source>Mii Edit</source>
@@ -9549,7 +9685,7 @@ Would you like to bypass this and exit anyway?</source>
         </message>
         <message>
             <source>Create Home Menu Shortcut</source>
-            <translation>Create Home Menu Shortcut</translation>
+            <translation>创建主菜单快捷方式</translation>
         </message>
         <message>
             <source>Create Shortcut</source>
@@ -9561,7 +9697,7 @@ Would you like to bypass this and exit anyway?</source>
         </message>
         <message>
             <source>&amp;Install Files to NAND</source>
-            <translation>&amp;Install Files to NAND</translation>
+            <translation>安装文件到 NAND(&amp;I)</translation>
         </message>
         <message>
             <source>Install Files to NAND</source>
@@ -10553,8 +10689,8 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="31" />
-            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
-            <translation>您正尝试启动的游戏需要固件才能启动或通过启动画面打开菜单。请 &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;转储并安装固件&lt;/a&gt;, 或点击 "确定" 继续启动。</translation>
+            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
+            <translation>您正尝试启动的游戏需要固件才能启动或通过启动画面打开菜单。请 &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;转储并安装固件&lt;/a&gt;, 或点击 "确定" 继续启动。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="45" />
@@ -10647,8 +10783,8 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="329" />
-            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
-            <translation>如果您不阅读此内容,可能会发生意想不到的糟糕情况!&lt;br&gt;Eden 检测到以下存档目录没有附加的配置文件:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;下列配置是有效的:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;点击“确定”以打开您的存档文件夹并修复配置文件。&lt;br&gt;提示: 将最大或最近修改的文件夹内容复制到其他地方,删除所有孤立的配置文件,然后将复制的内容移到正确的配置文件中。&lt;br&gt;&lt;br&gt;还是感到疑惑? 请查看 &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;帮助页&lt;/a&gt;。&lt;br&gt;</translation>
+            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
+            <translation>如果您不阅读此内容,可能会发生意想不到的糟糕情况!&lt;br&gt;STORM SWITCH 检测到以下存档目录没有附加的配置文件:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;下列配置是有效的:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;点击“确定”以打开您的存档文件夹并修复配置文件。&lt;br&gt;提示: 将最大或最近修改的文件夹内容复制到其他地方,删除所有孤立的配置文件,然后将复制的内容移到正确的配置文件中。&lt;br&gt;&lt;br&gt;还是感到疑惑? 请查看 &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;帮助页&lt;/a&gt;。&lt;br&gt;</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="348" />
@@ -10794,8 +10930,8 @@ Only do this if you're 100% sure you want to delete this data.</source>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="502" />
-            <source>Install decryption keys and restart Eden before attempting to install firmware.</source>
-            <translation>在尝试安装固件之前先安装解密密钥并重启 Eden。</translation>
+            <source>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</source>
+            <translation>在尝试安装固件之前先安装解密密钥并重启 STORM SWITCH。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="514" />
@@ -11729,6 +11865,14 @@ p, li { white-space: pre-wrap; }
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
+        <message>
+            <source>Caps Lock</source>
+            <translation>大写锁定</translation>
+        </message>
+        <message>
+            <source>Caps Lock Off</source>
+            <translation>关闭大写锁定</translation>
+        </message>
     </context>
     <context>
         <name>RyujinxDialog</name>
@@ -11806,6 +11950,10 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
             <location filename="../../src/yuzu/set_play_time_dialog.cpp" line="49" />
             <source>Total play time reached maximum.</source>
             <translation>总计游戏时间已到达最大值。</translation>
+        </message>
+        <message>
+            <source>Manage Play Time</source>
+            <translation>管理游玩时间</translation>
         </message>
     </context>
     <context>
@@ -11962,7 +12110,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>恢复默认设置(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -11974,7 +12122,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>重置为默认</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -11998,7 +12146,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>不保存</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12010,7 +12158,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>全部否(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12109,7 +12257,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>恢复默认设置(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12121,7 +12269,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>重置为默认</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12145,7 +12293,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>不保存</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12157,7 +12305,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>全部否(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12256,7 +12404,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>恢复默认设置(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12268,7 +12416,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>重置为默认</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12292,7 +12440,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>不保存</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12304,7 +12452,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>全部否(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12403,7 +12551,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>恢复默认设置(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12415,7 +12563,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>重置为默认</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12439,7 +12587,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>不保存</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12451,7 +12599,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>全部否(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12550,7 +12698,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>恢复默认设置(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12562,7 +12710,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>重置为默认</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12586,7 +12734,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>不保存</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12598,7 +12746,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>全部否(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12697,7 +12845,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>恢复默认设置(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12709,7 +12857,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>重置为默认</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12733,7 +12881,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>不保存</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12745,7 +12893,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>全部否(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12844,7 +12992,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>恢复默认设置(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12856,7 +13004,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>重置为默认</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12880,7 +13028,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>不保存</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12892,7 +13040,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>全部否(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12991,7 +13139,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>恢复默认设置(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -13003,7 +13151,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>重置为默认</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -13027,7 +13175,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>不保存</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -13039,7 +13187,7 @@ Error code: %3</source>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>全部否(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -13083,6 +13231,13 @@ Error code: %3</source>
         <message>
             <source>Vibration</source>
             <translation>震动</translation>
+        </message>
+    </context>
+    <context>
+        <name>FloatingTranslateButton</name>
+        <message>
+            <source>STORM SWITCH - Translate</source>
+            <translation>STORM SWITCH - 翻译</translation>
         </message>
     </context>
 </TS>

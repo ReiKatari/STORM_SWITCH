@@ -99,8 +99,8 @@ public:
         return s_empty_path;
     }
 
-    void CreateEdenPaths() {
-        std::for_each(eden_paths.begin(), eden_paths.end(), [](auto &path) {
+    void CreateStormPaths() {
+        std::for_each(eden_paths.begin(), eden_paths.end(), [](auto& path) {
             void(FS::CreateDirs(path.second));
         });
     }
@@ -307,36 +307,36 @@ void SetAppDirectory(const std::string& app_directory) {
     PathManagerImpl::GetInstance().Reinitialize(app_directory);
 }
 
-const fs::path& GetEdenPath(EdenPath eden_path) {
-    return PathManagerImpl::GetInstance().GetEdenPathImpl(eden_path);
+const fs::path& GetStormPath(StormPath storm_path) {
+    return PathManagerImpl::GetInstance().GetEdenPathImpl(storm_path);
 }
 
 const std::filesystem::path& GetLegacyPath(EmuPath legacy_path) {
     return PathManagerImpl::GetInstance().GetLegacyPathImpl(legacy_path);
 }
 
-std::string GetEdenPathString(EdenPath eden_path) {
-    return PathToUTF8String(GetEdenPath(eden_path));
+std::string GetStormPathString(StormPath storm_path) {
+    return PathToUTF8String(GetStormPath(storm_path));
 }
 
 std::string GetLegacyPathString(EmuPath legacy_path) {
     return PathToUTF8String(GetLegacyPath(legacy_path));
 }
 
-void SetEdenPath(EdenPath eden_path, const fs::path& new_path) {
+void SetStormPath(StormPath storm_path, const fs::path& new_path) {
     auto& instance = PathManagerImpl::GetInstance();
     if (!FS::Exists(new_path)) {
         (void)FS::CreateDirs(new_path);
     }
     if (FS::IsDir(new_path)) {
-        instance.SetEdenPathImpl(eden_path, new_path);
+        instance.SetEdenPathImpl(storm_path, new_path);
     } else {
         LOG_ERROR(Common_Filesystem, "Filesystem object at new_path={} is not a directory", PathToUTF8String(new_path));
     }
 }
 
-void CreateEdenPaths() {
-    PathManagerImpl::GetInstance().CreateEdenPaths();
+void CreateStormPaths() {
+    PathManagerImpl::GetInstance().CreateStormPaths();
 }
 
 #ifdef _WIN32

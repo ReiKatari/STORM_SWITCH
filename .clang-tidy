@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: Copyright 2026 STORM SOFT
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# STORM SWITCH clang-tidy configuration (L-04).
+# Enables bugprone-* and concurrency-* diagnostics for project C++ code.
+# Paired with tools/check_no_thread_detach.py which strictly bans std::thread/std::jthread .detach().
+
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-branch-clone,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-macro-parentheses,
+  -bugprone-narrowing-conversions,
+  -bugprone-reserved-identifier,
+  -bugprone-signed-char-misuse,
+  -bugprone-suspicious-include,
+  -bugprone-unchecked-optional-access,
+  concurrency-*,
+  -concurrency-mt-unsafe,
+  misc-unused-using-decls
+
+WarningsAsErrors: >
+  bugprone-use-after-move,
+  bugprone-dangling-handle,
+  bugprone-infinite-loop,
+  bugprone-unhandled-self-assignment
+
+HeaderFilterRegex: '^.*[/\\]src[/\\](?!dynarmic[/\\]).*$'
+FormatStyle: none
+CheckOptions:
+  - key: bugprone-assert-side-effect.CheckFunctionCalls
+    value: 'false'
+  - key: bugprone-suspicious-enum-usage.StrictMode
+    value: 'false'
+  - key: bugprone-suspicious-string-compare.WarnOnImplicitComparison
+    value: 'false'

@@ -11,6 +11,7 @@
 #include <memory>
 #include <mutex>
 #include <sstream>
+#include <unordered_set>
 #include "common/cityhash.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
@@ -27,7 +28,6 @@
 #endif
 
 namespace Core {
-
 
 namespace {
 u64 GetHostPhysicalRamBytes() {
@@ -60,6 +60,8 @@ bool HasAtLeast7GbHostRam() {
 
 static std::string s_detected_vendor = "other";
 static u64 s_last_applied_tid = 0;
+static u64 s_session_applied_tid = 0;
+static std::unordered_set<std::string> s_session_applied_keys;
 
 bool HasAtLeast5GbHostRam() {
     const u64 total_ram_bytes = GetHostPhysicalRamBytes();
@@ -69,11 +71,6 @@ bool HasAtLeast5GbHostRam() {
     return true;
 }
 } // namespace
-
-
-
-
-
 
 static const std::unordered_map<std::string, std::string> s_baseline_ini = {
     // 1-15: Графика и видео
@@ -560,8 +557,9 @@ static std::once_flag s_index_once_flag;
 
 static void EnsureProfileIndexBuilt() {
     std::call_once(s_index_once_flag, [] {
-        s_id_to_profiles_index.reserve(s_profiles.size() * 2);
-        for (const auto& profile : s_profiles) {
+        const auto& profiles = GetGameFixProfiles();
+        s_id_to_profiles_index.reserve(profiles.size() * 2);
+        for (const auto& profile : profiles) {
             s_id_to_profiles_index[profile.title_id].push_back(&profile);
             const u64 base_id = profile.title_id & ~0x1FFFULL;
             if (base_id != profile.title_id) {
@@ -677,7 +675,9 @@ const GameFixProfile* GameFixDatabase::GetProfileByTitleOrPath(u64 title_id, con
                     if (parsed != 0) {
                         return GetProfile(parsed);
                     }
-                } catch (...) {}
+                } catch (const std::exception& e) {
+                    LOG_DEBUG(Frontend, "[GameFixDatabase] Failed to parse 16-hex TID candidate: {}", e.what());
+                }
             }
         }
     }
@@ -685,7 +685,7 @@ const GameFixProfile* GameFixDatabase::GetProfileByTitleOrPath(u64 title_id, con
     std::string lower = name_or_path;
     std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
-    for (const auto& profile : s_profiles) {
+    for (const auto& profile : GetGameFixProfiles()) {
         std::string game_lower = profile.game_name;
         std::transform(game_lower.begin(), game_lower.end(), game_lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
@@ -1158,7 +1158,7 @@ bool GameFixDatabase::HasProfile(u64 title_id) {
 }
 
 const std::vector<GameFixProfile>& GameFixDatabase::GetAllProfiles() {
-    return s_profiles;
+    return GetGameFixProfiles();
 }
 
 static bool s_fixes_enabled = true;
@@ -1215,10 +1215,9 @@ bool GameFixDatabase::ApplyProfileToPerGameConfig(u64 title_id, const std::strin
         if (IsKeyExcluded(full_key)) {
             continue;
         }
-        if (full_key == "Renderer\\aspect_ratio" || full_key == "Renderer\\resolution_setup" ||
-            full_key == "System\\use_docked_mode" || full_key == "Renderer\\anti_aliasing" ||
-            full_key == "Renderer\\scaling_filter" || full_key == "Renderer\\fsr_sharpening_slider" ||
-            full_key == "Renderer\\max_anisotropy" || full_key == "Renderer\\frame_pacing_mode" ||
+        if (full_key == "Renderer\\aspect_ratio" || full_key == "Renderer\\resolution_setup" || full_key == "System\\use_docked_mode" ||
+            full_key == "Renderer\\anti_aliasing" || full_key == "Renderer\\scaling_filter" || full_key == "Renderer\\fsr_sharpening_slider" ||
+            full_key == "Renderer\\max_anisotropy" || full_key == "Renderer\\anisotropy" || full_key == "Renderer\\frame_pacing_mode" ||
             full_key == "Renderer\\backend") {
             continue;
         }
@@ -1226,9 +1225,9 @@ bool GameFixDatabase::ApplyProfileToPerGameConfig(u64 title_id, const std::strin
         if (slash != std::string::npos) {
             auto sec = full_key.substr(0, slash);
             auto key = full_key.substr(slash + 1);
-            if (key == "aspect_ratio" || key == "resolution_setup" || key == "use_docked_mode" ||
-                key == "anti_aliasing" || key == "scaling_filter" || key == "fsr_sharpening_slider" ||
-                key == "max_anisotropy" || key == "frame_pacing_mode" || key == "backend") {
+            if (key == "aspect_ratio" || key == "resolution_setup" || key == "use_docked_mode" || key == "anti_aliasing" ||
+                key == "scaling_filter" || key == "fsr_sharpening_slider" || key == "max_anisotropy" || key == "anisotropy" ||
+                key == "frame_pacing_mode" || key == "backend") {
                 continue;
             }
             if (key == "airplane_mode") {
@@ -1440,29 +1439,53 @@ void GameFixDatabase::SanitizeSettingsForHostHardware() {
     }
 }
 
-static void ApplySettingsMap(const std::unordered_map<std::string, std::string>& settings_map) {
+static void ApplySettingsMap(const std::unordered_map<std::string, std::string>& settings_map,
+                             bool allow_overwrite_session_keys = false) {
     auto safe_stoi = [](const std::string& s, int def = 0) -> int {
         try {
             if (s == "true") return 1;
             if (s == "false") return 0;
             return std::stoi(s);
-        } catch (...) {
+        } catch (const std::exception& e) {
+            LOG_DEBUG(Frontend, "[GameFixDatabase] Failed to parse integer value '{}': {}", s, e.what());
             return def;
         }
     };
 
-    auto apply_setting = [](auto& setting, auto val) {
+    auto apply_setting = [allow_overwrite_session_keys](const std::string& key_name, auto& setting,
+                                                        auto val, const std::string& raw_val) {
         if constexpr (requires { setting.UsingGlobal(); setting.SetGlobal(false); }) {
-            if (!setting.UsingGlobal()) {
+            const bool can_reapply_session =
+                allow_overwrite_session_keys && s_session_applied_keys.contains(key_name);
+            if (!setting.UsingGlobal() && !can_reapply_session) {
+                LOG_INFO(Core, "[GameFix] Preserved user per-game setting '{}' (profile requested '{}')",
+                         key_name, raw_val);
                 return;
+            }
+            if (setting.UsingGlobal()) {
+                s_session_applied_keys.insert(key_name);
             }
             setting.SetGlobal(false);
         }
+        const auto prev_val = setting.GetValue();
         setting.SetValue(val);
+        if (prev_val != val) {
+            LOG_INFO(Core, "[GameFix] Applied compatibility override: {} = '{}'", key_name, raw_val);
+        }
+    };
+    const auto apply_bool_flag = [&](const std::string& key_name, bool& flag, bool target_val,
+                                     const std::string& raw_val) {
+        if (flag != target_val) {
+            flag = target_val;
+            LOG_INFO(Core, "[GameFix] Applied shader compatibility flag: {} = '{}'", key_name,
+                     raw_val);
+        }
     };
 
-    for (const auto& [full_key, val] : settings_map) {
+    for (const auto& [raw_key, val] : settings_map) {
+        const std::string full_key = (raw_key == "Renderer\\anisotropy") ? "Renderer\\max_anisotropy" : raw_key;
         if (GameFixDatabase::IsKeyExcluded(full_key)) {
+            LOG_INFO(Core, "[GameFix] Skipped excluded override '{}' (disabled by user)", full_key);
             continue;
         }
         // STRICT PRESERVATION: Never override aspect ratio, user scaling filters or graphics API backend
@@ -1475,31 +1498,31 @@ static void ApplySettingsMap(const std::unordered_map<std::string, std::string>&
         }
 
         if (full_key == "Renderer\\gpu_accuracy") {
-            apply_setting(Settings::values.gpu_accuracy, static_cast<Settings::GpuAccuracy>(safe_stoi(val, 1)));
+            apply_setting(full_key, Settings::values.gpu_accuracy, static_cast<Settings::GpuAccuracy>(safe_stoi(val, 1)), val);
         } else if (full_key == "Renderer\\dma_accuracy") {
-            apply_setting(Settings::values.dma_accuracy, static_cast<Settings::DmaAccuracy>(safe_stoi(val, 3)));
+            apply_setting(full_key, Settings::values.dma_accuracy, static_cast<Settings::DmaAccuracy>(safe_stoi(val, 3)), val);
         } else if (full_key == "Renderer\\drs_resolution_lock") {
-            apply_setting(Settings::values.drs_resolution_lock, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.drs_resolution_lock, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\rescale_hack") {
-            apply_setting(Settings::values.rescale_hack, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.rescale_hack, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\dynamic_performance_scaler") {
-            apply_setting(Settings::values.dynamic_performance_scaler, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.dynamic_performance_scaler, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\barrier_feedback_loops") {
-            apply_setting(Settings::values.barrier_feedback_loops, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.barrier_feedback_loops, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\use_reactive_flushing") {
-            apply_setting(Settings::values.use_reactive_flushing, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.use_reactive_flushing, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\astc_recompression") {
-            apply_setting(Settings::values.astc_recompression, static_cast<Settings::AstcRecompression>(safe_stoi(val, 0)));
+            apply_setting(full_key, Settings::values.astc_recompression, static_cast<Settings::AstcRecompression>(safe_stoi(val, 0)), val);
         } else if (full_key == "Renderer\\use_asynchronous_shaders") {
-            apply_setting(Settings::values.use_asynchronous_shaders, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.use_asynchronous_shaders, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\enable_gpu_buffer_readback") {
-            apply_setting(Settings::values.enable_gpu_buffer_readback, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.enable_gpu_buffer_readback, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\early_release_fences") {
-            apply_setting(Settings::values.early_release_fences, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.early_release_fences, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\sync_memory_operations") {
-            apply_setting(Settings::values.sync_memory_operations, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.sync_memory_operations, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\use_fast_gpu_time") {
-            apply_setting(Settings::values.use_fast_gpu_time, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.use_fast_gpu_time, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\nvdec_emulation") {
             auto nvdec_val = static_cast<Settings::NvdecEmulation>(safe_stoi(val, 1));
 #ifdef __ANDROID__
@@ -1507,47 +1530,93 @@ static void ApplySettingsMap(const std::unordered_map<std::string, std::string>&
                 nvdec_val = Settings::NvdecEmulation::Hybrid;
             }
 #endif
-            apply_setting(Settings::values.nvdec_emulation, nvdec_val);
+            apply_setting(full_key, Settings::values.nvdec_emulation, nvdec_val, val);
         } else if (full_key == "Renderer\\async_presentation") {
-            apply_setting(Settings::values.async_presentation, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.async_presentation, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\accelerate_astc") {
-            apply_setting(Settings::values.accelerate_astc, static_cast<Settings::AstcDecodeMode>(safe_stoi(val, 1)));
+            apply_setting(full_key, Settings::values.accelerate_astc, static_cast<Settings::AstcDecodeMode>(safe_stoi(val, 1)), val);
         } else if (full_key == "Renderer\\gpu_fence_behavior") {
-            apply_setting(Settings::values.gpu_fence_behavior, static_cast<Settings::GpuFenceBehavior>(safe_stoi(val, 0)));
+            apply_setting(full_key, Settings::values.gpu_fence_behavior, static_cast<Settings::GpuFenceBehavior>(safe_stoi(val, 0)), val);
         } else if (full_key == "Renderer\\dyna_state") {
-            apply_setting(Settings::values.dyna_state, static_cast<Settings::ExtendedDynamicState>(safe_stoi(val, 0)));
+            apply_setting(full_key, Settings::values.dyna_state, static_cast<Settings::ExtendedDynamicState>(safe_stoi(val, 0)), val);
         } else if (full_key == "Renderer\\vram_usage_mode") {
-            apply_setting(Settings::values.vram_usage_mode, static_cast<Settings::VramUsageMode>(safe_stoi(val, 1)));
-        } else if (full_key == "Renderer\\backend") {
-            apply_setting(Settings::values.renderer_backend, static_cast<Settings::RendererBackend>(safe_stoi(val, 1)));
+            apply_setting(full_key, Settings::values.vram_usage_mode, static_cast<Settings::VramUsageMode>(safe_stoi(val, 1)), val);
+        } else if (full_key == "Renderer\\disable_buffer_reorder") {
+            apply_setting(full_key, Settings::values.disable_buffer_reorder, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\fix_bloom_effects") {
-            apply_setting(Settings::values.fix_bloom_effects, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.fix_bloom_effects, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\eco_frame_pacing") {
-            apply_setting(Settings::values.eco_frame_pacing, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.eco_frame_pacing, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\emulate_bgr565") {
-            apply_setting(Settings::values.emulate_bgr565, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.emulate_bgr565, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\use_video_framerate") {
-            apply_setting(Settings::values.use_video_framerate, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.use_video_framerate, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\use_vulkan_driver_pipeline_cache") {
-            apply_setting(Settings::values.use_vulkan_driver_pipeline_cache, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.use_vulkan_driver_pipeline_cache, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\use_disk_shader_cache") {
-            apply_setting(Settings::values.use_disk_shader_cache, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.use_disk_shader_cache, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\enable_compute_pipelines") {
-            apply_setting(Settings::values.enable_compute_pipelines, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.enable_compute_pipelines, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\vram_garbage_collection") {
-            apply_setting(Settings::values.vram_garbage_collection, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.vram_garbage_collection, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\enable_frame_skipping") {
-            apply_setting(Settings::values.enable_frame_skipping, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.enable_frame_skipping, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\vram_budget_governor") {
-            apply_setting(Settings::values.vram_budget_governor, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.vram_budget_governor, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\smart_shader_throttle") {
-            apply_setting(Settings::values.smart_shader_throttle, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.smart_shader_throttle, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\enable_buffer_history") {
-            apply_setting(Settings::values.enable_buffer_history, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.enable_buffer_history, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\optimize_spirv_output") {
-            apply_setting(Settings::values.optimize_spirv_output, static_cast<Settings::SpirvOptimizeMode>(safe_stoi(val, 1)));
+            apply_setting(full_key, Settings::values.optimize_spirv_output, static_cast<Settings::SpirvOptimizeMode>(safe_stoi(val, 1)), val);
+        } else if (full_key == "Renderer\\skip_cpu_inner_invalidation") {
+            apply_setting(full_key, Settings::values.skip_cpu_inner_invalidation, val == "true" || val == "1", val);
+        } else if (full_key == "Renderer\\shader_disable_native_geometry_stage") {
+            apply_bool_flag(full_key, Settings::values.shader_disable_native_geometry_stage,
+                            val == "true" || val == "1", val);
+        } else if (full_key == "Renderer\\shader_forbid_async_compute_skip") {
+            apply_bool_flag(full_key, Settings::values.shader_forbid_async_compute_skip,
+                            val == "true" || val == "1", val);
+        } else if (full_key == "Renderer\\shader_allow_async_screen_overlay_skip") {
+            apply_bool_flag(full_key, Settings::values.shader_allow_async_screen_overlay_skip,
+                            val == "true" || val == "1", val);
+        } else if (full_key == "Renderer\\shader_reject_native_tensor_ops") {
+            apply_bool_flag(full_key, Settings::values.shader_reject_native_tensor_ops,
+                            val == "true" || val == "1", val);
+        } else if (full_key == "Renderer\\enable_oot_network_bypass") {
+            apply_bool_flag(full_key, Settings::values.enable_oot_network_bypass,
+                            val == "true" || val == "1", val);
+        } else if (full_key == "Renderer\\nx2_sparse_texture_mode") {
+            Settings::Nx2SparseTextureMode mode = Settings::Nx2SparseTextureMode::Auto;
+            if (val == "1" || val == "strict" || val == "Strict") {
+                mode = Settings::Nx2SparseTextureMode::Strict;
+            } else if (val == "2" || val == "aggressive" || val == "Aggressive") {
+                mode = Settings::Nx2SparseTextureMode::Aggressive;
+            }
+            apply_setting(full_key, Settings::values.nx2_sparse_texture_mode, mode, val);
+        } else if (full_key == "Renderer\\require_native_resolution") {
+            if ((val == "true" || val == "1") &&
+                !GameFixDatabase::IsKeyExcluded("Renderer\\resolution_setup") &&
+                Settings::values.resolution_setup.GetValue() != Settings::ResolutionSetup::Res1X) {
+                apply_setting("Renderer\\resolution_setup", Settings::values.resolution_setup,
+                              Settings::ResolutionSetup::Res1X, "Res1X (profile requirement)");
+                Settings::UpdateRescalingInfo();
+            }
+        } else if (full_key == "System\\eco_thermal_mode") {
+#ifndef __ANDROID__
+            apply_setting(full_key, Settings::values.eco_thermal_mode, val == "true" || val == "1", val);
+#endif
+        } else if (full_key == "System\\russian_fallback_language") {
+            if (!GameFixDatabase::IsKeyExcluded("System\\language_index") &&
+                Settings::values.language_index.GetValue() == Settings::Language::Russian) {
+                const auto fallback_lang = static_cast<Settings::Language>(safe_stoi(val, 1));
+                apply_setting("System\\language_index", Settings::values.language_index,
+                              fallback_lang, fmt::format("{} (Russian fallback)", val));
+            }
         } else if (full_key == "System\\airplane_mode" || full_key == "Services\\airplane_mode" || full_key == "Network\\airplane_mode") {
-            apply_setting(Settings::values.airplane_mode, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.airplane_mode, val == "true" || val == "1", val);
+        } else if (full_key == "System\\emulate_cartridge_speed" || full_key == "Core\\emulate_cartridge_speed") {
+            apply_setting(full_key, Settings::values.emulate_cartridge_speed, val == "true" || val == "1", val);
         } else if (full_key == "System\\memory_layout_mode" || full_key == "Core\\memory_layout_mode") {
             if (Settings::IsCurrentProgramSwitch2()) {
                 continue;
@@ -1558,53 +1627,51 @@ static void ApplySettingsMap(const std::unordered_map<std::string, std::string>&
             } else if (mode >= 2 && !HasAtLeast7GbHostRam()) {
                 mode = 1;
             }
-            apply_setting(Settings::values.memory_layout_mode, static_cast<Settings::MemoryLayout>(mode));
+            apply_setting(full_key, Settings::values.memory_layout_mode, static_cast<Settings::MemoryLayout>(mode), std::to_string(mode));
         } else if (full_key == "System\\language_index") {
-            apply_setting(Settings::values.language_index, static_cast<Settings::Language>(safe_stoi(val, 1)));
+            apply_setting(full_key, Settings::values.language_index, static_cast<Settings::Language>(safe_stoi(val, 1)), val);
         } else if (full_key == "System\\region_index") {
-            apply_setting(Settings::values.region_index, static_cast<Settings::Region>(safe_stoi(val, 1)));
+            apply_setting(full_key, Settings::values.region_index, static_cast<Settings::Region>(safe_stoi(val, 1)), val);
         } else if (full_key == "Cpu\\cpu_accuracy") {
-            apply_setting(Settings::values.cpu_accuracy, static_cast<Settings::CpuAccuracy>(safe_stoi(val, 0)));
+            apply_setting(full_key, Settings::values.cpu_accuracy, static_cast<Settings::CpuAccuracy>(safe_stoi(val, 0)), val);
         } else if (full_key == "Cpu\\cpu_backend") {
-            apply_setting(Settings::values.cpu_backend, static_cast<Settings::CpuBackend>(safe_stoi(val, 1)));
+            apply_setting(full_key, Settings::values.cpu_backend, static_cast<Settings::CpuBackend>(safe_stoi(val, 1)), val);
         } else if (full_key == "Cpu\\cpuopt_fastmem") {
-            apply_setting(Settings::values.cpuopt_fastmem, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.cpuopt_fastmem, val == "true" || val == "1", val);
         } else if (full_key == "Cpu\\cpuopt_ignore_memory_aborts") {
-            apply_setting(Settings::values.cpuopt_ignore_memory_aborts, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.cpuopt_ignore_memory_aborts, val == "true" || val == "1", val);
         } else if (full_key == "Cpu\\cpuopt_fastmem_exclusives") {
-            apply_setting(Settings::values.cpuopt_fastmem_exclusives, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.cpuopt_fastmem_exclusives, val == "true" || val == "1", val);
         } else if (full_key == "Cpu\\cpuopt_recompile_exclusives") {
-            apply_setting(Settings::values.cpuopt_recompile_exclusives, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.cpuopt_recompile_exclusives, val == "true" || val == "1", val);
         } else if (full_key == "Cpu\\cpuopt_unsafe_unfuse_fma") {
-            apply_setting(Settings::values.cpuopt_unsafe_unfuse_fma, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.cpuopt_unsafe_unfuse_fma, val == "true" || val == "1", val);
         } else if (full_key == "Cpu\\cpuopt_unsafe_host_mmu") {
-            apply_setting(Settings::values.cpuopt_unsafe_host_mmu, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.cpuopt_unsafe_host_mmu, val == "true" || val == "1", val);
         } else if (full_key == "Cpu\\cpuopt_unsafe_reduce_fp_error") {
-            apply_setting(Settings::values.cpuopt_unsafe_reduce_fp_error, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.cpuopt_unsafe_reduce_fp_error, val == "true" || val == "1", val);
         } else if (full_key == "Cpu\\cpuopt_unsafe_ignore_standard_fpcr") {
-            apply_setting(Settings::values.cpuopt_unsafe_ignore_standard_fpcr, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.cpuopt_unsafe_ignore_standard_fpcr, val == "true" || val == "1", val);
         } else if (full_key == "Cpu\\use_storm_tier2_compiler") {
-            apply_setting(Settings::values.use_storm_tier2_compiler, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.use_storm_tier2_compiler, val == "true" || val == "1", val);
         } else if (full_key == "Core\\sync_core_speed" || full_key == "System\\sync_core_speed") {
-            apply_setting(Settings::values.sync_core_speed, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.sync_core_speed, val == "true" || val == "1", val);
         } else if (full_key == "Core\\cpu_clock" || full_key == "Cpu\\cpu_clock") {
-            apply_setting(Settings::values.cpu_clock, static_cast<Settings::CpuClock>(safe_stoi(val, 0)));
+            apply_setting(full_key, Settings::values.cpu_clock, static_cast<Settings::CpuClock>(safe_stoi(val, 0)), val);
         } else if (full_key == "Core\\gpu_clock" || full_key == "Renderer\\gpu_clock") {
-            apply_setting(Settings::values.gpu_clock, static_cast<Settings::GpuClock>(safe_stoi(val, 0)));
+            apply_setting(full_key, Settings::values.gpu_clock, static_cast<Settings::GpuClock>(safe_stoi(val, 0)), val);
         } else if (full_key == "Renderer\\force_max_clock") {
-            apply_setting(Settings::values.renderer_force_max_clock, val == "true" || val == "1");
-        } else if (full_key == "Renderer\\enable_frame_skipping") {
-            apply_setting(Settings::values.enable_frame_skipping, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.renderer_force_max_clock, val == "true" || val == "1", val);
         } else if (full_key == "Renderer\\vertex_input_dynamic_state") {
-            apply_setting(Settings::values.vertex_input_dynamic_state, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.vertex_input_dynamic_state, val == "true" || val == "1", val);
         } else if (full_key == "Debugging\\disable_macro_hle") {
-            apply_setting(Settings::values.disable_macro_hle, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.disable_macro_hle, val == "true" || val == "1", val);
         } else if (full_key == "Debugging\\disable_macro_jit") {
-            apply_setting(Settings::values.disable_macro_jit, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.disable_macro_jit, val == "true" || val == "1", val);
         } else if (full_key == "Debugging\\disable_web_applet") {
-            apply_setting(Settings::values.disable_web_applet, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.disable_web_applet, val == "true" || val == "1", val);
         } else if (full_key == "Debugging\\use_auto_stub") {
-            apply_setting(Settings::values.use_auto_stub, val == "true" || val == "1");
+            apply_setting(full_key, Settings::values.use_auto_stub, val == "true" || val == "1", val);
         }
     }
 }
@@ -1667,6 +1734,9 @@ const std::string& GameFixDatabase::GetDetectedGpuVendor() {
 }
 
 bool GameFixDatabase::ReapplyVendorOverrides(u64 title_id) {
+    if (!AreFixesEnabled()) {
+        return false;
+    }
     try {
         const auto* profile = GetProfile(title_id);
         if (!profile && s_last_applied_tid != 0) {
@@ -1680,7 +1750,7 @@ bool GameFixDatabase::ReapplyVendorOverrides(u64 title_id) {
         }
 
         const auto& vendor_map = profile->vendor_overrides.at(s_detected_vendor);
-        ApplySettingsMap(vendor_map);
+        ApplySettingsMap(vendor_map, true);
 
         SanitizeSettingsForHostHardware();
         Settings::UpdateGPUAccuracy();
@@ -1688,7 +1758,13 @@ bool GameFixDatabase::ReapplyVendorOverrides(u64 title_id) {
         LOG_INFO(Frontend, "[GameFixDatabase] Reapplied {} vendor overrides for '{}' on {:#016x}",
                  vendor_map.size(), s_detected_vendor, profile->title_id);
         return true;
+    } catch (const std::exception& e) {
+        LOG_ERROR(Frontend, "[GameFixDatabase] Failed to reapply vendor overrides for {:#016x}: {}",
+                  title_id, e.what());
+        return false;
     } catch (...) {
+        LOG_ERROR(Frontend, "[GameFixDatabase] Failed to reapply vendor overrides for {:#016x} (unknown exception)",
+                  title_id);
         return false;
     }
 }
@@ -1724,7 +1800,25 @@ std::vector<AppliedProfileOverride> GameFixDatabase::GetAppliedOverrides(u64 tit
     return result;
 }
 
+bool GameFixDatabase::HasSessionAppliedProfile(u64 title_id) {
+    if (s_session_applied_tid == 0 || title_id == 0) {
+        return false;
+    }
+    return s_session_applied_tid == title_id ||
+           (s_session_applied_tid & ~0x1FFFULL) == (title_id & ~0x1FFFULL);
+}
+
+void GameFixDatabase::ResetSessionTracking() {
+    s_session_applied_tid = 0;
+    s_session_applied_keys.clear();
+}
+
 bool GameFixDatabase::ApplyProfileDirectly(u64 title_id, const std::string& name_or_path) {
+    if (!AreFixesEnabled()) {
+        LOG_INFO(Core, "[GameFix] Compatibility profile disabled by user for {:#016x}; preserving user settings",
+                 title_id);
+        return false;
+    }
     try {
         const auto* profile = GetProfile(title_id);
         if (!profile && !name_or_path.empty()) {
@@ -1736,16 +1830,25 @@ bool GameFixDatabase::ApplyProfileDirectly(u64 title_id, const std::string& name
         }
 
         s_last_applied_tid = profile->title_id;
+        s_session_applied_tid = profile->title_id;
+        s_session_applied_keys.clear();
 
-        // 1. Apply base settings
-        ApplySettingsMap(profile->ini_settings);
-
-        // 2. Apply detected vendor overrides
+        // Merge base settings with detected GPU vendor overrides in one pass so vendor values
+        // take precedence over base profile entries without clobbering user per-game settings.
+        auto effective_settings = profile->ini_settings;
+        size_t vendor_override_count = 0;
         if (!s_detected_vendor.empty() && profile->vendor_overrides.count(s_detected_vendor)) {
             const auto& vendor_map = profile->vendor_overrides.at(s_detected_vendor);
-            ApplySettingsMap(vendor_map);
+            vendor_override_count = vendor_map.size();
+            for (const auto& [vk, vv] : vendor_map) {
+                effective_settings[vk] = vv;
+            }
+        }
+
+        ApplySettingsMap(effective_settings, false);
+        if (vendor_override_count > 0) {
             LOG_INFO(Frontend, "[GameFixDatabase] Applied {} vendor overrides for '{}' on {:#016x}",
-                     vendor_map.size(), s_detected_vendor, profile->title_id);
+                     vendor_override_count, s_detected_vendor, profile->title_id);
         }
 
         SanitizeSettingsForHostHardware();
@@ -1753,7 +1856,13 @@ bool GameFixDatabase::ApplyProfileDirectly(u64 title_id, const std::string& name
         Settings::UpdateRescalingInfo();
         LOG_INFO(Frontend, "Directly applied GameFix profile in-memory for {:#016x}", profile->title_id);
         return true;
+    } catch (const std::exception& e) {
+        LOG_ERROR(Frontend, "[GameFixDatabase] Failed to apply profile directly for {:#016x}: {}",
+                  title_id, e.what());
+        return false;
     } catch (...) {
+        LOG_ERROR(Frontend, "[GameFixDatabase] Failed to apply profile directly for {:#016x} (unknown exception)",
+                  title_id);
         return false;
     }
 }
@@ -1797,9 +1906,5 @@ bool GameFixDatabase::IsFixApplied(u64 title_id, const std::string& config_file_
     }
     return false;
 }
-
-
-
-
 
 } // namespace Core

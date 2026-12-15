@@ -6,8 +6,12 @@
 
 #pragma once
 
+#include <mutex>
+
 #include "core/hle/service/cmif_types.h"
+#include "core/hle/service/glue/time/time_zone_binary.h"
 #include "core/hle/service/ipc_helpers.h"
+#include "core/hle/service/kernel_helpers.h"
 #include "core/hle/service/psc/time/common.h"
 #include "core/hle/service/psc/time/manager.h"
 #include "core/hle/service/server_manager.h"
@@ -31,7 +35,7 @@ public:
     explicit TimeZoneService(Core::System& system, StandardSteadyClockCore& clock_core,
                              TimeZone& time_zone, bool can_write_timezone_device_location);
 
-    ~TimeZoneService() override = default;
+    ~TimeZoneService() override;
 
     Result GetDeviceLocationName(Out<LocationName> out_location_name);
     Result SetDeviceLocationName(const LocationName& location_name);
@@ -59,9 +63,16 @@ public:
                                  const CalendarTime& calendar_time);
 
 private:
+    Result EnsureTimeZoneBinaryMounted();
+
     StandardSteadyClockCore& m_clock_core;
     TimeZone& m_time_zone;
     bool m_can_write_timezone_device_location;
+    KernelHelpers::ServiceContext m_service_context;
+    Kernel::KEvent* m_location_name_operation_event{};
+    Glue::Time::TimeZoneBinary m_time_zone_binary;
+    bool m_time_zone_binary_mounted{false};
+    std::mutex m_mutex;
 };
 
 } // namespace Service::PSC::Time

@@ -183,7 +183,7 @@ bool SoftwareBlitEngine::Blit(Fermi2D::Surface& src, Fermi2D::Surface& dst,
             return CalculateSize(true, bytes_per_pixel, surface.width, surface.height,
                                  effective_depth, surface.block_height, surface.block_depth);
         }
-        return static_cast<size_t>(surface.pitch * surface.height);
+        return static_cast<size_t>(surface.pitch) * surface.height;
     };
 
     if (config.src_x1 <= config.src_x0 || config.src_y1 <= config.src_y0 ||
@@ -203,17 +203,29 @@ bool SoftwareBlitEngine::Blit(Fermi2D::Surface& src, Fermi2D::Surface& dst,
                                   dst.format == Tegra::RenderTargetFormat::NONE;
     if ((!src_pixel_format || !dst_pixel_format) && skip_undecodable) {
         static std::mutex mutex;
-        static std::set<u32> logged;
+        static std::set<u64> logged;
+        const u32 src_raw = static_cast<u32>(src.format);
+        const u32 dst_raw = static_cast<u32>(dst.format);
+        const u64 pair_key = (static_cast<u64>(src_raw) << 32) | dst_raw;
         bool should_log = false;
         {
             const std::scoped_lock lock{mutex};
-            const u32 undecoded = src_pixel_format ? static_cast<u32>(dst.format)
-                                                  : static_cast<u32>(src.format);
-            should_log = logged.size() < 8 && logged.emplace(undecoded).second;
+            should_log = logged.size() < 64 && logged.emplace(pair_key).second;
         }
         if (should_log) {
-            LOG_CRITICAL(HW_GPU, "SoftwareBlit: undecodable {} format, skipping copy",
-                         src_pixel_format ? "destination" : "source");
+            const char* which = (!src_pixel_format && !dst_pixel_format)
+                                    ? "source/destination"
+                                    : (!src_pixel_format ? "source" : "destination");
+            if (src.format == Tegra::RenderTargetFormat::NONE ||
+                dst.format == Tegra::RenderTargetFormat::NONE) {
+                LOG_WARNING(HW_GPU,
+                            "SoftwareBlit: unconfigured {} format (src={:#x}, dst={:#x}), skipping copy",
+                            which, src_raw, dst_raw);
+            } else {
+                LOG_ERROR(HW_GPU,
+                          "SoftwareBlit: undecodable {} format (src={:#x}, dst={:#x}), skipping copy",
+                          which, src_raw, dst_raw);
+            }
         }
         return false;
     }
@@ -229,8 +241,10 @@ bool SoftwareBlitEngine::Blit(Fermi2D::Surface& src, Fermi2D::Surface& dst,
     Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::SafeRead> tmp_buffer(
         memory_manager, src.Address(), src_size, &impl->tmp_buffer);
 
-    const size_t src_copy_size = src_extent_x * src_extent_y * src_bytes_per_pixel;
-    const size_t dst_copy_size = dst_extent_x * dst_extent_y * dst_bytes_per_pixel;
+    const size_t src_copy_size =
+        static_cast<size_t>(src_extent_x) * src_extent_y * src_bytes_per_pixel;
+    const size_t dst_copy_size =
+        static_cast<size_t>(dst_extent_x) * dst_extent_y * dst_bytes_per_pixel;
 
     impl->src_buffer.resize_destructive(src_copy_size);
 

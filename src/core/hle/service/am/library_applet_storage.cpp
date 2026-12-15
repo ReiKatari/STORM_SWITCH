@@ -83,7 +83,7 @@ public:
     }
 
     Result Write(s64 offset, const void* buffer, size_t size) override {
-        R_UNLESS(m_is_writable, ResultUnknown);
+        R_UNLESS(m_is_writable, AM::ResultInvalidStorageType);
         R_TRY(ValidateOffset(offset, size, m_size));
 
         m_memory.WriteBlock(m_trmem->GetSourceAddress() + offset, buffer, size);

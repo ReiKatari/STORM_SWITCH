@@ -266,6 +266,10 @@ public:
     /// Checks if the sync has been signaled
     bool IsSignaled() const noexcept;
 
+    /// Waits on the client until this sync fence is signaled.
+    /// Returns false if the sync handle is null or glClientWaitSync fails.
+    [[nodiscard]] bool Wait(GLbitfield flags = GL_SYNC_FLUSH_COMMANDS_BIT) const noexcept;
+
     GLsync handle = 0;
 };
 

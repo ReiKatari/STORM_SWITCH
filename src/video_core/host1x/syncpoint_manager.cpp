@@ -95,6 +95,66 @@ void SyncpointManager::WaitHost(u32 syncpoint_id, u32 expected_value) {
     Wait(syncpoints_host[syncpoint_id], wait_host_cv, expected_value);
 }
 
+bool SyncpointManager::WaitGuestFor(u32 syncpoint_id, u32 expected_value,
+                                    std::chrono::milliseconds timeout) {
+    if (syncpoint_id >= NUM_MAX_SYNCPOINTS) {
+        return false;
+    }
+    return WaitFor(syncpoints_guest[syncpoint_id], wait_guest_cv, expected_value, timeout);
+}
+
+bool SyncpointManager::WaitHostFor(u32 syncpoint_id, u32 expected_value,
+                                   std::chrono::milliseconds timeout) {
+    if (syncpoint_id >= NUM_MAX_SYNCPOINTS) {
+        return false;
+    }
+    return WaitFor(syncpoints_host[syncpoint_id], wait_host_cv, expected_value, timeout);
+}
+
+void SyncpointManager::AdvanceTo(u32 syncpoint_id, u32 target_value) {
+    if (syncpoint_id >= NUM_MAX_SYNCPOINTS) {
+        return;
+    }
+    auto advance = [&](std::atomic<u32>& sp, std::condition_variable& wait_cv,
+                       std::list<RegisteredAction>& action_storage,
+                       std::optional<u32> mirrored_id) {
+        std::vector<std::function<void()>> ready_actions;
+        {
+            std::scoped_lock lk(guard);
+            const u32 cur = sp.load(std::memory_order_acquire);
+            if (static_cast<s32>(target_value - cur) <= 0) {
+                return;
+            }
+            if (mirrored_id) {
+                if (guest_mirror) {
+                    guest_mirror(*mirrored_id, target_value);
+                }
+                guest_moved[*mirrored_id / 64].fetch_or(u64{1} << (*mirrored_id % 64),
+                                                        std::memory_order_acq_rel);
+            }
+            sp.store(target_value, std::memory_order_release);
+            auto it = action_storage.begin();
+            while (it != action_storage.end()) {
+                if (static_cast<s32>(target_value - it->expected_value) < 0) {
+                    break;
+                }
+                ready_actions.push_back(std::move(it->action));
+                it = action_storage.erase(it);
+            }
+            wait_cv.notify_all();
+        }
+        for (auto& act : ready_actions) {
+            if (act) {
+                act();
+            }
+        }
+    };
+    advance(syncpoints_host[syncpoint_id], wait_host_cv, host_action_storage[syncpoint_id],
+            std::nullopt);
+    advance(syncpoints_guest[syncpoint_id], wait_guest_cv, guest_action_storage[syncpoint_id],
+            syncpoint_id);
+}
+
 void SyncpointManager::FastForwardSyncpoint(u32 syncpoint_id, u32 target_value) {
     if (syncpoint_id >= NUM_MAX_SYNCPOINTS || target_value == 0) {
         return;
@@ -160,6 +220,18 @@ void SyncpointManager::Increment(std::atomic<u32>& syncpoint, std::condition_var
             act();
         }
     }
+}
+
+bool SyncpointManager::WaitFor(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
+                               u32 expected_value, std::chrono::milliseconds timeout) {
+    const auto reached = [&]() {
+        return static_cast<s32>(syncpoint.load(std::memory_order_acquire) - expected_value) >= 0;
+    };
+    if (reached()) {
+        return true;
+    }
+    std::unique_lock lk(guard);
+    return wait_cv.wait_for(lk, timeout, reached);
 }
 
 void SyncpointManager::Wait(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,

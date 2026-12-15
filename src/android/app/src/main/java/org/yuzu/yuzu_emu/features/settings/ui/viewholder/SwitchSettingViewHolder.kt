@@ -5,6 +5,7 @@ package org.yuzu.yuzu_emu.features.settings.ui.viewholder
 
 import android.view.View
 import android.widget.CompoundButton
+import androidx.recyclerview.widget.RecyclerView
 import org.yuzu.yuzu_emu.databinding.ListItemSettingSwitchBinding
 import org.yuzu.yuzu_emu.features.settings.model.view.SettingsItem
 import org.yuzu.yuzu_emu.features.settings.model.view.SwitchSetting
@@ -44,16 +45,20 @@ class SwitchSettingViewHolder(val binding: ListItemSettingSwitchBinding, adapter
         )
         binding.switchWidget.trackTintList = android.content.res.ColorStateList(trackStates, trackColors)
 
-        // TODO(alekpop): A race condition occurs here if the button is clicked too fast
         binding.switchWidget.setOnCheckedChangeListener(null)
         binding.switchWidget.isChecked = setting.getIsChecked(setting.needsRuntimeGlobal)
-        binding.switchWidget.setOnCheckedChangeListener { _: CompoundButton, _: Boolean ->
-            adapter.onBooleanClick(setting, binding.switchWidget.isChecked, bindingAdapterPosition)
+        binding.switchWidget.setOnCheckedChangeListener { _: CompoundButton, isChecked: Boolean ->
+            val pos = bindingAdapterPosition
+            if (pos == RecyclerView.NO_POSITION) return@setOnCheckedChangeListener
+            adapter.onBooleanClick(setting, isChecked, pos)
         }
 
         binding.buttonClear.setVisible(setting.clearable)
         binding.buttonClear.setOnClickListener {
-            adapter.onClearClick(setting, bindingAdapterPosition)
+            val pos = bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION) {
+                adapter.onClearClick(setting, pos)
+            }
         }
 
         setStyle(setting.isEditable, binding)

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "common/alignment.h"
+#include "common/compat_registry.h"
 #include "video_core/nx2.h"
 #include "video_core/buffer_cache/buffer_cache_base.h"
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
@@ -26,19 +27,9 @@
 
 namespace Vulkan {
 namespace {
-bool IsDiablo2ResurrectedProgram() noexcept {
-    const u64 base_tid = Settings::GetCurrentProgramID() & ~0x1FFFULL;
-    return base_tid == 0x0100726014352000ULL ||
-           base_tid == 0x01002A801458A000ULL ||
-           base_tid == 0x0100916014D8C000ULL;
-}
-
-bool IsXenobladeProgram() noexcept {
-    const u64 base_tid = Settings::GetCurrentProgramID() & ~0x1FFFULL;
-    return base_tid == 0x0100FF500E34A000ULL || // Xenoblade Chronicles: Definitive Edition
-           base_tid == 0x0100E95004038000ULL || // Xenoblade Chronicles 2
-           base_tid == 0x010074F013262000ULL || // Xenoblade Chronicles 3
-           base_tid == 0x0100453019AA8000ULL;   // Xenoblade Chronicles X: Definitive Edition
+bool HasDisabledBufferUsageTracking() noexcept {
+    return Common::Compat::HasQuirk(Settings::GetCurrentProgramID(),
+                                    Common::Compat::Quirk::DisableBufferUsageTracking);
 }
 
 VkBufferCopy MakeBufferCopy(const VideoCommon::BufferCopy& copy) {
@@ -118,7 +109,7 @@ Buffer::Buffer(BufferCacheRuntime& runtime, DAddr cpu_addr_, u64 size_bytes_)
       scheduler{&runtime.scheduler},
       buffer{CreateBuffer(*device, runtime.memory_allocator, SizeBytes())}, tracker{SizeBytes()},
       track_usage{!Settings::values.disable_buffer_reorder && !Settings::IsCurrentProgramSwitch2() &&
-                  !IsDiablo2ResurrectedProgram() && !IsXenobladeProgram()} {
+                  !HasDisabledBufferUsageTracking()} {
     if (runtime.device.HasDebuggingToolAttached()) {
         buffer.SetObjectNameEXT(fmt::format("Buffer {:#x}", CpuAddr()).c_str());
     }
@@ -198,7 +189,7 @@ public:
 
         const u32 num_quads = GetQuadsNum(num_indices);
         const u32 num_triangle_indices = num_quads * 6;
-        const u32 num_first_offset_copies = 4;
+        const u32 num_first_offset_copies = GetFirstOffsetCopies();
         const size_t bytes_per_index = BytesPerIndex(index_type);
         const size_t size_bytes = num_triangle_indices * bytes_per_index * num_first_offset_copies;
         const VkBufferCreateInfo buffer_ci = {
@@ -266,9 +257,10 @@ public:
     void BindBuffer(u32 first) {
         scheduler.InvalidateIndexBuffer();
         const VkIndexType index_type_ = index_type;
-        const size_t sub_first_offset = static_cast<size_t>(first % 4) * GetQuadsNum(num_indices);
+        const size_t sub_first_offset =
+            static_cast<size_t>(first % GetFirstOffsetCopies()) * GetQuadsNum(num_indices);
         const size_t offset =
-            (sub_first_offset + GetQuadsNum(first)) * 6ULL * BytesPerIndex(index_type);
+            (sub_first_offset + GetQuadStartOffset(first)) * 6ULL * BytesPerIndex(index_type);
         scheduler.Record([buffer_ = *buffer, index_type_, offset](vk::CommandBuffer cmdbuf) {
             cmdbuf.BindIndexBuffer(buffer_, offset, index_type_);
         });
@@ -276,6 +268,10 @@ public:
 
 protected:
     virtual u32 GetQuadsNum(u32 num_indices) const = 0;
+
+    virtual u32 GetFirstOffsetCopies() const = 0;
+
+    virtual u32 GetQuadStartOffset(u32 first) const = 0;
 
     virtual void MakeAndUpdateIndices(u8* staging_data, size_t quad_size, u32 quad, u32 first) = 0;
 
@@ -302,6 +298,14 @@ public:
 private:
     u32 GetQuadsNum(u32 num_indices_) const override {
         return num_indices_ / 4;
+    }
+
+    u32 GetFirstOffsetCopies() const override {
+        return 4;
+    }
+
+    u32 GetQuadStartOffset(u32 first) const override {
+        return first / 4;
     }
 
     template <typename T>
@@ -344,6 +348,14 @@ private:
         return num_indices_ >= 4 ? (num_indices_ - 2) / 2 : 0;
     }
 
+    u32 GetFirstOffsetCopies() const override {
+        return 2;
+    }
+
+    u32 GetQuadStartOffset(u32 first) const override {
+        return first / 2;
+    }
+
     template <typename T>
     static std::array<T, 6> MakeIndices(u32 quad, u32 first) {
         std::array<T, 6> indices{0, 3, 1, 0, 2, 3};
@@ -380,12 +392,13 @@ BufferCacheRuntime::BufferCacheRuntime(const Device& device_, MemoryAllocator& m
       staging_pool{staging_pool_}, guest_descriptor_queue{guest_descriptor_queue_},
       quad_index_pass(device, scheduler, descriptor_pool, staging_pool,
                       compute_pass_descriptor_queue) {
-    const VkDriverIdKHR driver_id = device.GetDriverID();
-    limit_dynamic_storage_buffers = driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
-                                    driver_id == VK_DRIVER_ID_ARM_PROPRIETARY;
-    if (limit_dynamic_storage_buffers) {
-        max_dynamic_storage_buffers = device.GetMaxDescriptorSetStorageBuffersDynamic();
-    }    
+    // F-01: Vulkan pipelines bind all SSBOs as non-dynamic VK_DESCRIPTOR_TYPE_STORAGE_BUFFER
+    // (never STORAGE_BUFFER_DYNAMIC), so use the real maxDescriptorSetStorageBuffers limit
+    // instead of the tiny dynamic limit (often 4-8 on Qualcomm/Mali).
+    const u32 set_storage_limit = device.GetMaxDescriptorSetStorageBuffers();
+    if (set_storage_limit > 0) {
+        max_storage_buffers = set_storage_limit;
+    }
     if (device.SupportsUint8Indices()) {
         uint8_pass = std::make_unique<Uint8Pass>(device, scheduler, descriptor_pool, staging_pool,
                                                  compute_pass_descriptor_queue);
@@ -746,7 +759,7 @@ void BufferCacheRuntime::Finish() {
 bool BufferCacheRuntime::CanReorderUpload(Buffer& buffer,
                                           std::span<const VideoCommon::BufferCopy> copies) {
     if (Settings::values.disable_buffer_reorder || Settings::IsCurrentProgramSwitch2() ||
-        IsDiablo2ResurrectedProgram() || IsXenobladeProgram()) {
+        HasDisabledBufferUsageTracking()) {
         return false;
     }
     return std::ranges::all_of(copies, [&](const VideoCommon::BufferCopy& copy) {
@@ -871,7 +884,7 @@ void BufferCacheRuntime::BindIndexBuffer(PrimitiveTopology topology, IndexFormat
         vk_index_type = VK_INDEX_TYPE_UINT16;
         if (uint8_pass) {
             std::tie(vk_buffer, vk_offset) = uint8_pass->Assemble(num_indices, buffer, offset);
-        } else if (device.GetDriverID() == VK_DRIVER_ID_QUALCOMM_PROPRIETARY) {
+        } else {
             ReserveNullBuffer();
             vk_buffer = *null_buffer;
             vk_offset = 0;
@@ -1044,6 +1057,7 @@ void BufferCacheRuntime::BindGsScratchStorageBuffer() {
             .pQueueFamilyIndices = nullptr,
         };
         gs_scratch_buffer = memory_allocator.CreateBuffer(create_info, MemoryUsage::DeviceLocal);
+        gs_scratch_generation = NextDescriptorResourceGeneration();
         if (device.IsExtDescriptorBufferSupported() && device.IsBufferDeviceAddressSupported()) {
             gs_scratch_address = device.GetLogical().GetBufferDeviceAddress(*gs_scratch_buffer);
         }
@@ -1060,7 +1074,8 @@ void BufferCacheRuntime::BindGsScratchStorageBuffer() {
                                    VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, BARRIER);
         });
     }
-    guest_descriptor_queue.AddBuffer(*gs_scratch_buffer, gs_scratch_address, 0, size);
+    guest_descriptor_queue.AddBuffer(*gs_scratch_buffer, gs_scratch_address, 0, size,
+                                     gs_scratch_generation);
 }
 
 vk::Buffer BufferCacheRuntime::CreateNullBuffer() {

@@ -70,6 +70,17 @@ class GamePropertiesAdapter(
 
             binding.title.setText(submenuProperty.titleId)
             binding.description.setText(submenuProperty.descriptionId)
+            val iconResName = binding.icon.context.resources.getResourceEntryName(submenuProperty.iconId)
+            binding.icon.imageTintList = if (iconResName.startsWith("ic_storm_")) {
+                null
+            } else {
+                android.content.res.ColorStateList.valueOf(
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.getColorFromAttr(
+                        binding.icon.context,
+                        com.google.android.material.R.attr.colorPrimary
+                    )
+                )
+            }
             binding.icon.setImageDrawable(
                 ResourcesCompat.getDrawable(
                     binding.icon.context.resources,
@@ -130,6 +141,17 @@ class GamePropertiesAdapter(
 
             binding.title.setText(installableProperty.titleId)
             binding.description.setText(installableProperty.descriptionId)
+            val iconResName = binding.icon.context.resources.getResourceEntryName(installableProperty.iconId)
+            binding.icon.imageTintList = if (iconResName.startsWith("ic_storm_")) {
+                null
+            } else {
+                android.content.res.ColorStateList.valueOf(
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.getColorFromAttr(
+                        binding.icon.context,
+                        com.google.android.material.R.attr.colorPrimary
+                    )
+                )
+            }
             binding.icon.setImageDrawable(
                 ResourcesCompat.getDrawable(
                     binding.icon.context.resources,

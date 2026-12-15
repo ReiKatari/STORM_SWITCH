@@ -14,6 +14,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import androidx.preference.PreferenceManager
+import androidx.vectordrawable.graphics.drawable.VectorDrawableCompat
 import org.yuzu.yuzu_emu.translator.model.TranslatedTextBlock
 import org.yuzu.yuzu_emu.translator.model.TranslationRegion
 import org.yuzu.yuzu_emu.translator.model.TranslatorOverlayStyle
@@ -125,11 +126,14 @@ class GameTranslationOverlayView @JvmOverloads constructor(
         style = Paint.Style.FILL
         color = Color.parseColor("#CCEF4444")
     }
-    private val closeBtnTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        textSize = 20f
+    private val translateIcon by lazy {
+        VectorDrawableCompat.create(resources, R.drawable.ic_storm_translate, context.theme)
+    }
+    private val closeIcon by lazy {
+        VectorDrawableCompat.create(resources, R.drawable.ic_storm_close, context.theme)
+    }
+    private val gearIcon by lazy {
+        VectorDrawableCompat.create(resources, R.drawable.ic_storm_gear, context.theme)
     }
     private val dockBtnPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -171,19 +175,19 @@ class GameTranslationOverlayView @JvmOverloads constructor(
             org.yuzu.yuzu_emu.utils.ThemeHelper.getColorFromAttr(context, com.google.android.material.R.attr.colorPrimary).let {
                 if (it != 0) it else Color.parseColor("#00E5FF")
             }
-        } catch (_: Throwable) { Color.parseColor("#00E5FF") }
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTranslationOverlayView] ${err.message ?: "error"}"); Color.parseColor("#00E5FF") }
 
         val surface = try {
             org.yuzu.yuzu_emu.utils.ThemeHelper.getColorFromAttr(context, com.google.android.material.R.attr.colorSurface).let {
                 if (it != 0) it else Color.parseColor("#0F172A")
             }
-        } catch (_: Throwable) { Color.parseColor("#0F172A") }
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTranslationOverlayView] ${err.message ?: "error"}"); Color.parseColor("#0F172A") }
 
         val error = try {
             org.yuzu.yuzu_emu.utils.ThemeHelper.getColorFromAttr(context, com.google.android.material.R.attr.colorError).let {
                 if (it != 0) it else Color.parseColor("#EF4444")
             }
-        } catch (_: Throwable) { Color.parseColor("#EF4444") }
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTranslationOverlayView] ${err.message ?: "error"}"); Color.parseColor("#EF4444") }
 
         regionBorderPaint.color = primary
         regionHandlePaint.color = primary
@@ -299,8 +303,16 @@ class GameTranslationOverlayView @JvmOverloads constructor(
                 val closeCx = r - 4f
                 val closeCy = t + 4f
                 canvas.drawCircle(closeCx, closeCy, closeRadius, closeBtnPaint)
-                val textY = closeCy - (closeBtnTextPaint.descent() + closeBtnTextPaint.ascent()) / 2f
-                canvas.drawText("✕", closeCx, textY, closeBtnTextPaint)
+                closeIcon?.let { icon ->
+                    val half = (closeRadius * 0.72f).toInt().coerceAtLeast(1)
+                    icon.setBounds(
+                        (closeCx - half).toInt(),
+                        (closeCy - half).toInt(),
+                        (closeCx + half).toInt(),
+                        (closeCy + half).toInt()
+                    )
+                    icon.draw(canvas)
+                }
 
                 val handleSize = 24f
                 val handleRect = RectF(r - handleSize, b - handleSize, r, b)
@@ -331,38 +343,61 @@ class GameTranslationOverlayView @JvmOverloads constructor(
             canvas.drawRoundRect(barRect, 18f, 18f, barPaint)
             canvas.drawRoundRect(barRect, 18f, 18f, borderPaint)
 
-            // Title text
+            // Title icon + text
+            val titleIconSize = 36f
+            val titleIconLeft = barRect.left + 16f
+            val titleIconTop = barRect.centerY() - titleIconSize / 2f
+            translateIcon?.let { icon ->
+                icon.setBounds(
+                    titleIconLeft.toInt(),
+                    titleIconTop.toInt(),
+                    (titleIconLeft + titleIconSize).toInt(),
+                    (titleIconTop + titleIconSize).toInt()
+                )
+                icon.draw(canvas)
+            }
             val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.rgb(0, 229, 255)
                 textSize = 24f
                 isFakeBoldText = true
             }
-            canvas.drawText("🌐 STORM SWITCH (${blocks.size})", barRect.left + 20f, barRect.centerY() + 8f, titlePaint)
+            canvas.drawText("STORM SWITCH (${blocks.size})", titleIconLeft + titleIconSize + 12f, barRect.centerY() + 8f, titlePaint)
 
-            // Close Button (✕)
+            // Close Button
             closeButtonRect.set(barRect.right - 80f, barRect.top + 8f, barRect.right - 8f, barRect.bottom - 8f)
             val btnClosePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.argb(220, 239, 68, 68)
                 style = Paint.Style.FILL
             }
             canvas.drawRoundRect(closeButtonRect, 14f, 14f, btnClosePaint)
-            val btnTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = 30f
-                textAlign = Paint.Align.CENTER
-                isFakeBoldText = true
+            closeIcon?.let { icon ->
+                val pad = 12
+                icon.setBounds(
+                    (closeButtonRect.left + pad).toInt(),
+                    (closeButtonRect.top + pad).toInt(),
+                    (closeButtonRect.right - pad).toInt(),
+                    (closeButtonRect.bottom - pad).toInt()
+                )
+                icon.draw(canvas)
             }
-            canvas.drawText("✕", closeButtonRect.centerX(), closeButtonRect.centerY() + 10f, btnTextPaint)
 
-            // Settings Button (⚙)
+            // Settings Button
             settingsButtonRect.set(closeButtonRect.left - 76f, barRect.top + 8f, closeButtonRect.left - 8f, barRect.bottom - 8f)
             val btnSettingsPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.argb(220, 51, 65, 85)
                 style = Paint.Style.FILL
             }
             canvas.drawRoundRect(settingsButtonRect, 14f, 14f, btnSettingsPaint)
-            btnTextPaint.textSize = 24f
-            canvas.drawText("⚙", settingsButtonRect.centerX(), settingsButtonRect.centerY() + 8f, btnTextPaint)
+            gearIcon?.let { icon ->
+                val pad = 12
+                icon.setBounds(
+                    (settingsButtonRect.left + pad).toInt(),
+                    (settingsButtonRect.top + pad).toInt(),
+                    (settingsButtonRect.right - pad).toInt(),
+                    (settingsButtonRect.bottom - pad).toInt()
+                )
+                icon.draw(canvas)
+            }
 
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
             val overlayStyle = TranslatorOverlayStyle.fromPreference(prefs.getString("translator_overlay_style", null))
@@ -474,13 +509,13 @@ class GameTranslationOverlayView @JvmOverloads constructor(
             org.yuzu.yuzu_emu.utils.ThemeHelper.getColorFromAttr(context, com.google.android.material.R.attr.colorPrimary).let {
                 if (it != 0) it else Color.parseColor("#00E5FF")
             }
-        } catch (_: Throwable) { Color.parseColor("#00E5FF") }
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTranslationOverlayView] ${err.message ?: "error"}"); Color.parseColor("#00E5FF") }
 
         val dockSurface = try {
             org.yuzu.yuzu_emu.utils.ThemeHelper.getColorFromAttr(context, com.google.android.material.R.attr.colorSurface).let {
                 if (it != 0) it else Color.parseColor("#0F172A")
             }
-        } catch (_: Throwable) { Color.parseColor("#0F172A") }
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTranslationOverlayView] ${err.message ?: "error"}"); Color.parseColor("#0F172A") }
         bgPaint.color = androidx.core.graphics.ColorUtils.setAlphaComponent(dockSurface, 230)
         canvas.drawRoundRect(dockRect, 20f, 20f, bgPaint)
         borderPaint.color = androidx.core.graphics.ColorUtils.setAlphaComponent(dockPrimary, 77)

@@ -58,7 +58,7 @@ Common::Input::DriverResult JoyconDriver::InitializeDevice() {
         return Common::Input::DriverResult::InvalidHandle;
     }
     std::scoped_lock lock{mutex};
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
 
     // Reset Counters
     error_counter = 0;
@@ -132,8 +132,18 @@ Common::Input::DriverResult JoyconDriver::InitializeDevice() {
             std::jthread([this](std::stop_token stop_token) { InputThread(stop_token); });
     }
 
-    disable_input_thread = false;
+    SetInputThreadDisabled(false);
     return Common::Input::DriverResult::Success;
+}
+
+void JoyconDriver::SetInputThreadDisabled(bool disabled) {
+    {
+        std::scoped_lock pause_lock{input_pause_mutex};
+        disable_input_thread.store(disabled, std::memory_order_release);
+    }
+    if (!disabled) {
+        input_pause_cv.notify_all();
+    }
 }
 
 void JoyconDriver::InputThread(std::stop_token stop_token) {
@@ -153,14 +163,17 @@ void JoyconDriver::InputThread(std::stop_token stop_token) {
             continue;
         }
 
-        // By disabling the input thread we can ensure custom commands will succeed as no package is
-        // skipped
-        if (!disable_input_thread) {
-            status = SDL_hid_read_timeout(hidapi_handle->handle, buffer.data(), buffer.size(),
-                                          ThreadDelay);
-        } else {
-            std::this_thread::sleep_for(std::chrono::milliseconds(ThreadDelay));
+        // I-03: Event-driven pause wait instead of fixed 3ms sleep polling while paused.
+        if (disable_input_thread.load(std::memory_order_acquire)) {
+            std::unique_lock pause_lock{input_pause_mutex};
+            input_pause_cv.wait(pause_lock, stop_token, [this] {
+                return !disable_input_thread.load(std::memory_order_acquire);
+            });
+            continue;
         }
+
+        status = SDL_hid_read_timeout(hidapi_handle->handle, buffer.data(), buffer.size(),
+                                      ThreadDelay);
 
         if (IsPayloadCorrect(status, buffer)) {
             OnNewData(buffer);
@@ -176,8 +189,6 @@ void JoyconDriver::InputThread(std::stop_token stop_token) {
         while (vibration_queue.Size() > 6) {
             vibration_queue.Pop();
         }
-
-        std::this_thread::yield();
     }
 
     is_connected = false;
@@ -272,9 +283,9 @@ void JoyconDriver::OnNewData(std::span<u8> buffer) {
 
 Common::Input::DriverResult JoyconDriver::SetPollingMode() {
     SCOPE_EXIT {
-        disable_input_thread = false;
+        SetInputThreadDisabled(false);
     };
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
 
     rumble_protocol->EnableRumble(vibration_enabled && supported_features.vibration);
 
@@ -435,9 +446,9 @@ Common::Input::DriverResult JoyconDriver::SetIrsConfig(IrsMode mode_, IrsResolut
     if (disable_input_thread) {
         return Common::Input::DriverResult::HandleInUse;
     }
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
     const auto result = irs_protocol->SetIrsConfig(mode_, format_);
-    disable_input_thread = false;
+    SetInputThreadDisabled(false);
     return result;
 }
 
@@ -533,9 +544,9 @@ Common::Input::DriverResult JoyconDriver::StartNfcPolling() {
         return Common::Input::DriverResult::Disabled;
     }
 
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
     const auto result = nfc_protocol->StartNFCPollingMode();
-    disable_input_thread = false;
+    SetInputThreadDisabled(false);
 
     return result;
 }
@@ -550,9 +561,9 @@ Common::Input::DriverResult JoyconDriver::StopNfcPolling() {
         return Common::Input::DriverResult::Disabled;
     }
 
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
     const auto result = nfc_protocol->StopNFCPollingMode();
-    disable_input_thread = false;
+    SetInputThreadDisabled(false);
 
     if (amiibo_detected) {
         amiibo_detected = false;
@@ -576,9 +587,9 @@ Common::Input::DriverResult JoyconDriver::ReadAmiiboData(std::vector<u8>& out_da
     }
 
     out_data.resize(0x21C);
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
     const auto result = nfc_protocol->ReadAmiibo(out_data);
-    disable_input_thread = false;
+    SetInputThreadDisabled(false);
 
     return result;
 }
@@ -596,9 +607,9 @@ Common::Input::DriverResult JoyconDriver::WriteNfcData(std::span<const u8> data)
         return Common::Input::DriverResult::ErrorWritingData;
     }
 
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
     const auto result = nfc_protocol->WriteAmiibo(data);
-    disable_input_thread = false;
+    SetInputThreadDisabled(false);
 
     return result;
 }
@@ -617,9 +628,9 @@ Common::Input::DriverResult JoyconDriver::ReadMifareData(std::span<const MifareR
         return Common::Input::DriverResult::ErrorWritingData;
     }
 
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
     const auto result = nfc_protocol->ReadMifare(data, out_data);
-    disable_input_thread = false;
+    SetInputThreadDisabled(false);
 
     return result;
 }
@@ -637,9 +648,9 @@ Common::Input::DriverResult JoyconDriver::WriteMifareData(std::span<const Mifare
         return Common::Input::DriverResult::ErrorWritingData;
     }
 
-    disable_input_thread = true;
+    SetInputThreadDisabled(true);
     const auto result = nfc_protocol->WriteMifare(data);
-    disable_input_thread = false;
+    SetInputThreadDisabled(false);
 
     return result;
 }

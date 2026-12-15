@@ -9,6 +9,7 @@
 // SPDX-FileCopyrightText: 2016 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <QCheckBox>
 #include <QDesktopServices>
 #include <QMessageBox>
 #include <QUrl>
@@ -25,6 +26,13 @@
 ConfigureDebug::ConfigureDebug(const Core::System& system_, QWidget* parent)
     : QScrollArea(parent), ui{std::make_unique<Ui::ConfigureDebug>()}, system{system_} {
     ui->setupUi(this);
+
+    storm_tier2_rewrite_checkbox = new QCheckBox(this);
+    ui->gridLayout_4->removeItem(ui->verticalSpacer_4);
+    ui->gridLayout_4->addWidget(storm_tier2_rewrite_checkbox, 7, 0);
+    ui->gridLayout_4->addItem(ui->verticalSpacer_4, 8, 0);
+    RetranslateUI();
+
     SetConfiguration();
 
     connect(ui->open_log_button, &QPushButton::clicked, []() {
@@ -95,7 +103,11 @@ void ConfigureDebug::SetConfiguration() {
     ui->toggle_gdbstub->setChecked(Settings::values.use_gdbstub.GetValue());
     ui->gdbport_spinbox->setEnabled(Settings::values.use_gdbstub.GetValue());
     ui->gdbport_spinbox->setValue(Settings::values.gdbstub_port.GetValue());
-    ui->log_filter_edit->setText(QString::fromStdString(Settings::values.log_filter.GetValue()));
+    std::string effective_filter = Settings::values.log_filter.GetValue();
+    if (effective_filter.empty() || effective_filter == "*:Warning") {
+        effective_filter = "*:Info";
+    }
+    ui->log_filter_edit->setText(QString::fromStdString(effective_filter));
     ui->flush_line->setChecked(Settings::values.log_flush_line.GetValue());
     ui->censor_username->setChecked(Settings::values.censor_username.GetValue());
     ui->reporting_services->setChecked(Settings::values.reporting_services.GetValue());
@@ -111,6 +123,10 @@ void ConfigureDebug::SetConfiguration() {
     ui->use_dev_keys->setChecked(Settings::values.use_dev_keys.GetValue());
     ui->use_debug_asserts->setChecked(Settings::values.use_debug_asserts.GetValue());
     ui->use_auto_stub->setChecked(Settings::values.use_auto_stub.GetValue());
+    if (storm_tier2_rewrite_checkbox) {
+        storm_tier2_rewrite_checkbox->setEnabled(runtime_lock);
+        storm_tier2_rewrite_checkbox->setChecked(Settings::values.storm_tier2_rewrite.GetValue());
+    }
     ui->enable_all_controllers->setChecked(Settings::values.enable_all_controllers.GetValue());
     ui->extended_logging->setChecked(Settings::values.extended_logging.GetValue());
     ui->perform_vulkan_check->setChecked(Settings::values.perform_vulkan_check.GetValue());
@@ -192,6 +208,9 @@ void ConfigureDebug::ApplyConfiguration() {
     Settings::values.use_dev_keys = ui->use_dev_keys->isChecked();
     Settings::values.use_debug_asserts = ui->use_debug_asserts->isChecked();
     Settings::values.use_auto_stub = ui->use_auto_stub->isChecked();
+    if (storm_tier2_rewrite_checkbox) {
+        Settings::values.storm_tier2_rewrite = storm_tier2_rewrite_checkbox->isChecked();
+    }
     Settings::values.enable_all_controllers = ui->enable_all_controllers->isChecked();
     Settings::values.renderer_debug = ui->enable_graphics_debugging->isChecked();
     Settings::values.enable_renderdoc_hotkey = ui->enable_renderdoc_hotkey->isChecked();
@@ -230,4 +249,20 @@ void ConfigureDebug::changeEvent(QEvent* event) {
 
 void ConfigureDebug::RetranslateUI() {
     ui->retranslateUi(this);
+    if (storm_tier2_rewrite_checkbox) {
+        storm_tier2_rewrite_checkbox->setText(StormLang(
+            QStringLiteral("Экспериментальный переписчик страниц Tier-2 JIT (Dynarmic)"),
+            QStringLiteral("Experimental Tier-2 JIT page rewriter (Dynarmic)"),
+            QStringLiteral("Experimenteller Tier-2-JIT-Seiten-Rewriter (Dynarmic)"),
+            QStringLiteral("Réécriture expérimentale des pages JIT Tier-2 (Dynarmic)"),
+            QStringLiteral("实验性 Tier-2 JIT 页面重写器 (Dynarmic)"),
+            QStringLiteral("実験的 Tier-2 JIT ページリライター (Dynarmic)")));
+        storm_tier2_rewrite_checkbox->setToolTip(StormLang(
+            QStringLiteral("Включает предварительную оптимизацию 4-КБ страниц кода AArch64 (CNTVCT, BTI, self-MOV, парные YIELD) перед Dynarmic. По умолчанию отключено."),
+            QStringLiteral("Enables AArch64 4 KiB code page pre-optimization (CNTVCT, BTI, self-MOV, paired YIELD) before Dynarmic lifting. Disabled by default."),
+            QStringLiteral("Aktiviert die AArch64-4-KiB-Seiten-Voroptimierung (CNTVCT, BTI, self-MOV, YIELD-Paare) vor Dynarmic. Standardmäßig deaktiviert."),
+            QStringLiteral("Active la pré-optimisation des pages AArch64 de 4 Kio (CNTVCT, BTI, self-MOV, paires YIELD) avant Dynarmic. Désactivé par défaut."),
+            QStringLiteral("在 Dynarmic 提升前启用 AArch64 4 KiB 代码页预优化 (CNTVCT、BTI、自 MOV、成对 YIELD)。默认关闭。"),
+            QStringLiteral("Dynarmic リフト前に AArch64 4 KiB コードページの事前最適化 (CNTVCT、BTI、自己 MOV、連続 YIELD) を有効にします。既定では無効です。")));
+    }
 }

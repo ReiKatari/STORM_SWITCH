@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2025 lsfg-vk
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <algorithm>
 #include <vector>
 
 #include "video_core/frame_gen/lossless_dll.h"
@@ -54,8 +55,8 @@ LsfgBeta::LsfgBeta(const Device& device, MemoryAllocator& memory_allocator,
     }
     for (size_t i = 0; i < LSFG_BETA_OUTPUTS; ++i) {
         const VkExtent2D level_extent{
-            .width = extent.width >> i,
-            .height = extent.height >> i,
+            .width = (std::max)(1u, extent.width >> i),
+            .height = (std::max)(1u, extent.height >> i),
         };
         out_images[i] = LsfgImage(device, memory_allocator, level_extent, LSFG_FLOW_FORMAT);
     }

@@ -3,7 +3,11 @@
 
 #pragma once
 
+#include <atomic>
+#include <filesystem>
+#include <functional>
 #include <memory>
+#include <thread>
 #include <vector>
 #include <QDialog>
 #include <QTableWidget>
@@ -13,6 +17,7 @@ class System;
 }
 
 class QLabel;
+class QProgressBar;
 class QPushButton;
 
 struct NandProfileItem {
@@ -47,6 +52,10 @@ private slots:
 private:
     void RefreshProfiles();
     void CalculateProfileDetails(NandProfileItem& item);
+    void SetUiBusy(bool busy);
+    void StartAsyncCopy(const std::filesystem::path& src, const std::filesystem::path& dst,
+                        const QString& op_label,
+                        std::function<void(bool ok, const QString& err)> on_finished);
 
     Core::System& system;
 
@@ -61,6 +70,10 @@ private:
 
     QLabel* lbl_active_name{nullptr};
     QLabel* lbl_details{nullptr};
+    QProgressBar* progress_bar{nullptr};
 
     std::vector<NandProfileItem> profiles;
+    bool is_copying{false};
+    std::atomic<bool> cancel_copy{false};
+    std::jthread copy_thread;
 };

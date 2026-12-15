@@ -451,6 +451,20 @@ else()
     if (CXX_GCC AND CMAKE_BUILD_TYPE MATCHES "Debug")
         set_source_files_properties(host1x/vic.cpp PROPERTIES COMPILE_OPTIONS "-O2")
     endif()
+
+    # K-11: Promote hot texture/ASTC/BCn/swizzle decode translation units to -O3 on Android (Release/RelWithDebInfo)
+    if (ANDROID AND CXX_CLANG AND STORM_ANDROID_HOT_O3)
+        set_property(SOURCE
+            textures/astc.cpp
+            textures/bcn.cpp
+            textures/decoders.cpp
+            textures/texture.cpp
+            textures/workers.cpp
+            textures/gpu_texture_decoder.cpp
+            APPEND PROPERTY COMPILE_OPTIONS
+                $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-O3>
+        )
+    endif()
 endif()
 
 if (ENABLE_OPENGL)
@@ -470,3 +484,18 @@ if (ANDROID AND ARCHITECTURE_arm64)
 endif()
 
 create_target_directory_groups(video_core)
+
+if (STORM_ENABLE_PCH AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
+    target_precompile_headers(video_core PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:<algorithm>>
+        $<$<COMPILE_LANGUAGE:CXX>:<array>>
+        $<$<COMPILE_LANGUAGE:CXX>:<cstdint>>
+        $<$<COMPILE_LANGUAGE:CXX>:<functional>>
+        $<$<COMPILE_LANGUAGE:CXX>:<memory>>
+        $<$<COMPILE_LANGUAGE:CXX>:<mutex>>
+        $<$<COMPILE_LANGUAGE:CXX>:<optional>>
+        $<$<COMPILE_LANGUAGE:CXX>:<span>>
+        $<$<COMPILE_LANGUAGE:CXX>:<unordered_map>>
+        $<$<COMPILE_LANGUAGE:CXX>:<vector>>
+    )
+endif()

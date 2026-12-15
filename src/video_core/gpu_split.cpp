@@ -41,6 +41,12 @@ void Pause() {
 #endif
 }
 
+[[nodiscard]] bool IsGpuSplitEcoMode() noexcept {
+    return Settings::values.eco_thermal_mode.GetValue() ||
+           Settings::values.eco_frame_pacing.GetValue() ||
+           Settings::values.storm_thermal_governor.GetValue();
+}
+
 [[maybe_unused]] std::atomic<u32> g_back_thread_id{};
 std::atomic<bool> g_back_busy{};
 
@@ -86,7 +92,7 @@ GpuSplit GpuSplit::instance;
 
 void GpuSplit::MaybeStart(Core::System& system_) {
     static const char mode = [] {
-        const char* value = std::getenv("EDEN_NX2_SPLIT");
+        const char* value = Settings::GetDebugOverride("EDEN_NX2_SPLIT");
         return value != nullptr ? value[0] : '2';
     }();
     const bool wanted = mode == '1' || mode == '2';
@@ -110,13 +116,13 @@ void GpuSplit::MaybeStart(Core::System& system_) {
         return;
     }
     system = &system_;
-    check_owner = std::getenv("EDEN_NX2_SPLIT_CHECK") != nullptr;
+    check_owner = Settings::GetDebugOverride("EDEN_NX2_SPLIT_CHECK") != nullptr;
     ring = std::make_unique<u64[]>(RingWords);
     active.store(true, std::memory_order_release);
     back_thread = std::jthread([this](std::stop_token stop_token) { BackLoop(stop_token); });
 #ifdef ARCHITECTURE_x86_64
     // Front macros run compiled (macro_turing_jit.h) only.
-    const char* jit = std::getenv("EDEN_NX2_MME_JIT");
+    const char* jit = Settings::GetDebugOverride("EDEN_NX2_MME_JIT");
     front_macros = mode == '2' && (jit == nullptr || jit[0] != '0');
 #endif
     LOG_INFO(HW_GPU, "GPU thread split: engine methods run on a second thread{}",
@@ -145,6 +151,8 @@ void GpuSplit::Stop() {
     publish_every = 8;
     front_engine = nullptr;
     back_engine = nullptr;
+    front_spin_budget.Reset();
+    back_spin_budget.Reset();
     front_macros = false;
     published.store(0, std::memory_order_relaxed);
     consumed.store(0, std::memory_order_relaxed);
@@ -174,14 +182,16 @@ void GpuSplit::WaitForSpace(size_t words) {
     }
     Publish();
     Nx2Profile::Scope scope{Nx2Profile::Zone::SplitDrain};
-    const u32 max_spins = Settings::values.eco_thermal_mode.GetValue() ? 0U : 256U;
+    const u32 max_spins = front_spin_budget.CurrentLimit(IsGpuSplitEcoMode());
     for (u32 spins = 0; spins < max_spins; ++spins) {
         Pause();
         consumed_cache = consumed.load(std::memory_order_acquire);
         if (write_position + words - consumed_cache <= RingWords) {
+            front_spin_budget.RecordSpinHit(spins + 1);
             return;
         }
     }
+    front_spin_budget.RecordSleepFallback();
     for (;;) {
         front_waiting.store(true, std::memory_order_seq_cst);
         const u32 seen = front_wake.load(std::memory_order_seq_cst);
@@ -239,15 +249,17 @@ void GpuSplit::Drain() {
     }
     Publish();
     Nx2Profile::Scope scope{Nx2Profile::Zone::SplitDrain};
-    const u32 max_spins = Settings::values.eco_thermal_mode.GetValue() ? 0U : 256U;
+    const u32 max_spins = front_spin_budget.CurrentLimit(IsGpuSplitEcoMode());
     for (u32 spins = 0; spins < max_spins; ++spins) {
         Pause();
         consumed_cache = consumed.load(std::memory_order_acquire);
         if (consumed_cache == write_position) {
+            front_spin_budget.RecordSpinHit(spins + 1);
             publish_every = 8;
             return;
         }
     }
+    front_spin_budget.RecordSleepFallback();
     for (;;) {
         front_waiting.store(true, std::memory_order_seq_cst);
         const u32 seen = front_wake.load(std::memory_order_seq_cst);
@@ -275,15 +287,17 @@ void GpuSplit::WaitForWriters() {
     }
     wait_target.store(target, std::memory_order_seq_cst);
     Publish();
-    const u32 max_spins = Settings::values.eco_thermal_mode.GetValue() ? 0U : 256U;
+    const u32 max_spins = front_spin_budget.CurrentLimit(IsGpuSplitEcoMode());
     for (u32 spins = 0; spins < max_spins; ++spins) {
         Pause();
         consumed_cache = consumed.load(std::memory_order_acquire);
         if (consumed_cache >= target) {
+            front_spin_budget.RecordSpinHit(spins + 1);
             wait_target.store(~u64{0}, std::memory_order_relaxed);
             return;
         }
     }
+    front_spin_budget.RecordSleepFallback();
     for (;;) {
         front_waiting.store(true, std::memory_order_seq_cst);
         const u32 seen = front_wake.load(std::memory_order_seq_cst);
@@ -397,7 +411,7 @@ size_t GpuSplit::Execute(const u64* entry) {
 
 void GpuSplit::BackLoop(std::stop_token stop_token) {
     Common::SetCurrentThreadName("GPUBack");
-    Common::SetCurrentThreadPriority(Common::ThreadPriority::Critical);
+    Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
     Common::SetCurrentThreadToPerformanceCores();
     system->RegisterHostThread();
 #ifdef _WIN32
@@ -409,13 +423,18 @@ void GpuSplit::BackLoop(std::stop_token stop_token) {
         u64 available = published.load(std::memory_order_acquire);
         if (available == read_position) {
             Nx2Profile::Scope scope{Nx2Profile::Zone::SplitWait};
-            // The front usually sends more within microseconds: spin briefly before sleeping.
-            const u32 max_back_spins = Settings::values.eco_thermal_mode.GetValue() ? 0U : 256U;
+            // Adaptive short spin before entering WaitOnAddress/futex (`wake.wait`).
+            const u32 max_back_spins = back_spin_budget.CurrentLimit(IsGpuSplitEcoMode());
             for (u32 spins = 0; spins < max_back_spins && available == read_position; ++spins) {
                 Pause();
                 available = published.load(std::memory_order_acquire);
+                if (available != read_position) {
+                    back_spin_budget.RecordSpinHit(spins + 1);
+                    break;
+                }
             }
             if (available == read_position) {
+                back_spin_budget.RecordSleepFallback();
                 // Publish bumps `wake` when it sees back_waiting: read it before the last look
                 // at `published`, so a publish in between ends the wait at once.
                 back_waiting.store(true, std::memory_order_seq_cst);

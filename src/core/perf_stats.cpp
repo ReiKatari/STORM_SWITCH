@@ -21,15 +21,9 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#if defined(_M_X64) || defined(__x86_64__)
-#include <immintrin.h>
-#endif
 #else
 #include <cerrno>
 #include <time.h>
-#if defined(__x86_64__)
-#include <immintrin.h>
-#endif
 #endif
 
 using namespace std::chrono_literals;
@@ -42,6 +36,41 @@ using std::chrono::microseconds;
 constexpr std::size_t IgnoreFrames = 5;
 
 namespace Core {
+
+#ifdef _WIN32
+namespace {
+class ScopedWaitableTimer {
+public:
+    ScopedWaitableTimer() noexcept {
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
+        handle = CreateWaitableTimerExW(nullptr, nullptr,
+                                        CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+        if (!handle) {
+            handle = CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS);
+        }
+    }
+
+    ~ScopedWaitableTimer() noexcept {
+        if (handle) {
+            CloseHandle(handle);
+            handle = nullptr;
+        }
+    }
+
+    ScopedWaitableTimer(const ScopedWaitableTimer&) = delete;
+    ScopedWaitableTimer& operator=(const ScopedWaitableTimer&) = delete;
+
+    [[nodiscard]] HANDLE Get() const noexcept {
+        return handle;
+    }
+
+private:
+    HANDLE handle = nullptr;
+};
+} // namespace
+#endif
 
 PerfStats::PerfStats(u64 title_id_) : title_id(title_id_) {}
 
@@ -174,57 +203,34 @@ void SpeedLimiter::DoSpeedLimiting(microseconds current_system_time_us) {
     speed_limiting_delta_err = duration_cast<microseconds>(pace_wait);
 
     if (speed_limiting_delta_err > microseconds::zero()) {
-        const bool eco_cool = Settings::values.eco_frame_pacing.GetValue() ||
-                              Settings::values.eco_thermal_mode.GetValue() ||
-                              Settings::values.storm_thermal_governor.GetValue();
-#ifdef _WIN32
-        const auto spin_margin = eco_cool ? microseconds(0) : microseconds(50);
         const auto target_time = now + speed_limiting_delta_err;
-        if (speed_limiting_delta_err > spin_margin) {
-            const auto sleep_dur = speed_limiting_delta_err - spin_margin;
-            static const auto get_timer = []() -> HANDLE {
-#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
-#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
-#endif
-                HANDLE h = CreateWaitableTimerExW(nullptr, nullptr,
-                    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
-                if (!h) {
-                    h = CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS);
-                }
-                return h;
-            };
-            thread_local HANDLE timer = get_timer();
-            if (timer) {
+#ifdef _WIN32
+        thread_local ScopedWaitableTimer timer;
+        HANDLE timer_handle = timer.Get();
+        // G-03 / G-11: Sleep directly via RAII high-resolution waitable timer with no busy-spin tail.
+        // FramePacer's monotonic deadline grid absorbs sub-millisecond jitter without drift.
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            const auto remaining = target_time - Clock::now();
+            if (remaining <= microseconds(200)) {
+                break;
+            }
+            if (timer_handle) {
                 LARGE_INTEGER due_time;
                 due_time.QuadPart = -static_cast<LONGLONG>(
-                    duration_cast<std::chrono::nanoseconds>(sleep_dur).count() / 100);
-                if (SetWaitableTimer(timer, &due_time, 0, nullptr, nullptr, FALSE)) {
-                    WaitForSingleObject(timer, INFINITE);
+                    duration_cast<std::chrono::nanoseconds>(remaining).count() / 100);
+                if (SetWaitableTimer(timer_handle, &due_time, 0, nullptr, nullptr, FALSE)) {
+                    WaitForSingleObject(timer_handle, INFINITE);
                 } else {
-                    std::this_thread::sleep_for(sleep_dur);
+                    std::this_thread::sleep_for(remaining);
                 }
             } else {
-                std::this_thread::sleep_for(sleep_dur);
+                std::this_thread::sleep_for(remaining);
             }
         }
-        while (Clock::now() < target_time) {
-#if defined(_M_X64) || defined(__x86_64__)
-            _mm_pause();
-#elif defined(_M_ARM64) || defined(__aarch64__)
-            YieldProcessor();
 #else
-            std::this_thread::yield();
-#endif
-        }
-#else
-#ifdef __ANDROID__
-        const auto spin_margin = microseconds(0);
-#else
-        const auto spin_margin = eco_cool ? microseconds(0) : microseconds(25);
-#endif
-        const auto target_time = now + speed_limiting_delta_err;
-        if (speed_limiting_delta_err > spin_margin) {
-            const auto sleep_dur = speed_limiting_delta_err - spin_margin;
+        const auto sleep_dur = speed_limiting_delta_err;
+        // G-03: Sleep directly via OS monotonic timer without a busy-spin tail.
+        if (sleep_dur > microseconds(200)) {
 #if defined(__APPLE__)
             struct timespec req;
             req.tv_sec = static_cast<time_t>(duration_cast<std::chrono::seconds>(sleep_dur).count());
@@ -239,17 +245,6 @@ void SpeedLimiter::DoSpeedLimiting(microseconds current_system_time_us) {
             while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, nullptr) == EINTR) {
             }
 #endif
-        }
-        if (!eco_cool) {
-            while (Clock::now() < target_time) {
-#if defined(__aarch64__)
-                asm volatile("yield" ::: "memory");
-#elif defined(__x86_64__)
-                _mm_pause();
-#else
-                std::this_thread::yield();
-#endif
-            }
         }
 #endif
         auto now_after_sleep = Clock::now();

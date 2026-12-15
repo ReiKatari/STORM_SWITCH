@@ -36,8 +36,7 @@ std::vector<Asset> Release::GetPlatformAssets() const {
 
     std::vector<Asset> found_assets;
 
-    // FIXME: This is mildly inefficient.
-    // Finds assets based on a hierarchy of regex search strings.
+    // Scan release assets in priority order of matching filename suffixes.
     const auto find_asset = [&found_assets, ref, this](const std::string& name,
                                                        const std::vector<std::string>& suffixes) {
         for (size_t idx = 0; idx < assets.size(); ++idx) {
@@ -332,7 +331,8 @@ static std::vector<Release> ParseStormGamesWorldReleases(const std::string& body
         std::sort(out.begin(), out.end(), [](const Release& a, const Release& b) {
             return IsVerNewer(a.tag, b.tag);
         });
-    } catch (...) {
+    } catch (const std::exception& e) {
+        LOG_WARNING(Common, "Failed to parse GitHub releases JSON: {}", e.what());
     }
     return out;
 }

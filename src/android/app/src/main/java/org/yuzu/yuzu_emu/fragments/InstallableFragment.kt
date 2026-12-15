@@ -44,7 +44,7 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.math.BigInteger
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import org.yuzu.yuzu_emu.utils.StormDateFormat
 
 open class OpenDocumentWithInitialPath(private val getInitialPath: () -> String) :
     ActivityResultContracts.OpenDocument() {
@@ -68,7 +68,7 @@ open class OpenDocumentWithInitialPath(private val getInitialPath: () -> String)
                     "primary:$relativePath"
                 )
                 intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri)
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[InstallableFragment] ${err.message ?: "error"}") }
         }
         return intent
     }
@@ -98,7 +98,7 @@ open class CreateDocumentWithInitialPath(
                     "primary:$relativePath"
                 )
                 intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri)
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[InstallableFragment] ${err.message ?: "error"}") }
         }
         return intent
     }
@@ -182,9 +182,7 @@ class InstallableFragment : Fragment() {
                     } else {
                         exportSaves.launch(
                             "${getString(R.string.save_data)} " +
-                                LocalDateTime.now().format(
-                                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-                                )
+                                StormDateFormat.formatDateTime(LocalDateTime.now())
                         )
                     }
                 }

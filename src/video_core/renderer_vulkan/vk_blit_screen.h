@@ -70,7 +70,12 @@ public:
                                                     VkFormat current_view_format);
 
 private:
-    void WaitIdle(const Device& device);
+    /// Waits only for the last GPU timeline tick that referenced this blitter's pass/layers.
+    void WaitForResources();
+    /// Waits only for the specific frame's fence/tick before recreating its image & framebuffer.
+    void WaitForFrame(Frame* frame);
+    [[nodiscard]] bool NeedsWindowAdaptRecreate(size_t current_swapchain_image_count,
+                                                VkFormat current_view_format) const;
     void SetWindowAdaptPass(const Device& device);
     vk::Framebuffer CreateFramebuffer(const Device& device, const VkImageView& image_view, VkExtent2D extent,
                                       VkRenderPass render_pass);
@@ -91,7 +96,10 @@ private:
     VkExtent2D current_window_size{};
     float current_up_factor{1.0f};
     Settings::AntiAliasing current_anti_aliasing{};
+    int post_shader_id{0};
     bool depth_3d_active{false};
+    u64 window_adapt_generation{0};
+    u64 last_draw_tick{0};
 };
 
 } // namespace Vulkan

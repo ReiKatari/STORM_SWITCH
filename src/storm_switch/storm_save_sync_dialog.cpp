@@ -43,15 +43,20 @@
 
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
+#include "common/scm_rev.h"
 #include "core/core.h"
 #include "core/hle/service/game_fix_database.h"
 #include "storm_switch/main_window.h"
 #include "qt_common/titledb.h"
 #include "qt_common/util/compress.h"
 #include <QMenu>
+#include <QUuid>
+#include <quazipfile.h>
+#include <quazipfileinfo.h>
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_network_manager.h"
 
 
 namespace {
@@ -228,6 +233,54 @@ static QIcon MakeDialogVectorIcon(DialogIcon kind, const QColor& color, int size
     return QIcon(pix);
 }
 
+bool IsValidTitleId(const QString& title_id) {
+    static const QRegularExpression re(QStringLiteral("^[0-9A-Fa-f]{16}$"));
+    return re.match(title_id).hasMatch();
+}
+
+bool ExtractZipSafely(const QString& zip_path, const std::filesystem::path& target_dir) {
+    QuaZip zip(zip_path);
+    if (!zip.open(QuaZip::mdUnzip)) return false;
+    std::error_code ec;
+    std::filesystem::create_directories(target_dir, ec);
+    const auto canonical_root = std::filesystem::weakly_canonical(target_dir, ec);
+    if (ec || !zip.goToFirstFile()) return false;
+    bool any_ok = false;
+    do {
+        QString name = zip.getCurrentFileName().replace(QLatin1Char('\\'), QLatin1Char('/'));
+        if (name.isEmpty() || name.startsWith(QLatin1Char('/')) || name.contains(QLatin1Char(':'))) continue;
+        QuaZipFileInfo64 info;
+        if (!zip.getCurrentFileInfo(&info) || info.isSymbolicLink()) continue;
+        const auto dest = std::filesystem::weakly_canonical(
+            canonical_root / Common::FS::ToU8String(name.toStdString()), ec);
+        if (ec) continue;
+        const auto rel = dest.lexically_relative(canonical_root);
+        if (rel.empty() || *rel.begin() == ".." || (!name.endsWith(QLatin1Char('/')) && *rel.begin() == ".")) continue;
+        if (name.endsWith(QLatin1Char('/'))) {
+            std::filesystem::create_directories(dest, ec);
+            any_ok = true;
+            continue;
+        }
+        std::filesystem::create_directories(dest.parent_path(), ec);
+        QuaZipFile in_file(&zip);
+        QFile out_file(QString::fromStdString(Common::FS::PathToUTF8String(dest)));
+        if (!in_file.open(QIODevice::ReadOnly) || !out_file.open(QIODevice::WriteOnly)) return false;
+        char buf[65536];
+        while (!in_file.atEnd()) {
+            const qint64 n = in_file.read(buf, sizeof(buf));
+            if (n <= 0 || out_file.write(buf, n) != n) return false;
+        }
+        any_ok = true;
+    } while (zip.goToNextFile());
+    zip.close();
+    return any_ok && zip.getZipError() == 0;
+}
+
+QString MakeUniqueTempZipPath(const QString& prefix, const QString& title_id) {
+    const QString uid = QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
+    return QDir::tempPath() + QStringLiteral("/%1_%2_%3.zip").arg(prefix, title_id, uid);
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -246,77 +299,18 @@ StormSaveConflictDialog::StormSaveConflictDialog(QWidget* parent, const StormSav
 
     const StormTheme::Palette pal = StormTheme::GetThemePalette();
     setStyleSheet(QStringLiteral(
-        "QDialog {"
-        "    background-color: %1;"
-        "    color: %2;"
-        "    font-family: 'Segoe UI', sans-serif;"
-        "}"
-        "QFrame#CardLocal, QFrame#CardRemote {"
-        "    background: %3;"
-        "    border: none;"
-        "    border-radius: 8px;"
-        "    padding: 12px;"
-        "}"
-        "QLabel#CardTitle {"
-        "    color: %5;"
-        "    font-size: 13px;"
-        "    font-weight: bold;"
-        "}"
-        "QLabel#CardDetail {"
-        "    color: %2;"
-        "    font-size: 12px;"
-        "}"
-        "QPushButton, QDialogButtonBox QPushButton, QToolButton {"
-        "    background-color: %6;"
-        "    border: none;"
-        "    border-radius: 7px;"
-        "    color: %2;"
-        "    padding: 6px 16px;"
-        "    font-weight: 600;"
-        "    font-size: 12px;"
-        "    min-height: 22px;"
-        "}"
-        "QPushButton:hover, QDialogButtonBox QPushButton:hover, QToolButton:hover {"
-        "    background-color: %7;"
-        "    border: none;"
-        "    color: %2;"
-        "}"
-        "QPushButton:pressed, QDialogButtonBox QPushButton:pressed, QToolButton:pressed {"
-        "    background-color: %3;"
-        "    border: none;"
-        "    padding: 6px 16px;"
-        "    color: %2;"
-        "}"
-        "QPushButton#HeroBtn {"
-        "    background-color: %5;"
-        "    border: none;"
-        "    border-radius: 7px;"
-        "    padding: 6px 16px;"
-        "    color: %8;"
-        "    font-weight: 700;"
-        "}"
-        "QPushButton#HeroBtn:hover {"
-        "    background-color: %9;"
-        "    border: none;"
-        "    color: %8;"
-        "}"
-        "QPushButton#HeroBtn:pressed {"
-        "    background-color: %5;"
-        "    border: none;"
-        "    padding: 6px 16px;"
-        "    color: %8;"
-        "}"
-    ).arg(
-        pal.bg,
-        pal.textPrimary,
-        pal.card,
-        pal.border,
-        pal.accent,
-        pal.buttonBg,
-        pal.itemHover,
-        pal.is_light ? QStringLiteral("#FFFFFF") : QStringLiteral("#000000"),
-        pal.accentHover
-    ));
+        "QDialog { background-color: %1; color: %2; font-family: 'Segoe UI', sans-serif; }"
+        "QFrame#CardLocal, QFrame#CardRemote { background: %3; border: none; border-radius: 8px; padding: 12px; }"
+        "QLabel#CardTitle { color: %5; font-size: 13px; font-weight: bold; }"
+        "QLabel#CardDetail { color: %2; font-size: 12px; }"
+        "QPushButton, QDialogButtonBox QPushButton, QToolButton { background-color: %6; border: none; border-radius: 7px; color: %2; padding: 6px 16px; font-weight: 600; font-size: 12px; min-height: 22px; }"
+        "QPushButton:hover, QDialogButtonBox QPushButton:hover, QToolButton:hover { background-color: %7; border: none; color: %2; }"
+        "QPushButton:pressed, QDialogButtonBox QPushButton:pressed, QToolButton:pressed { background-color: %3; border: none; padding: 6px 16px; color: %2; }"
+        "QPushButton#HeroBtn { background-color: %5; border: none; border-radius: 7px; padding: 6px 16px; color: %8; font-weight: 700; }"
+        "QPushButton#HeroBtn:hover { background-color: %9; border: none; color: %8; }"
+        "QPushButton#HeroBtn:pressed { background-color: %5; border: none; padding: 6px 16px; color: %8; }"
+    ).arg(pal.bg, pal.textPrimary, pal.card, pal.border, pal.accent, pal.buttonBg, pal.itemHover,
+          StormTheme::ContrastTextForHex(pal.accent), pal.accentHover));
 
     auto* main_layout = new QVBoxLayout(this);
     main_layout->setSpacing(14);
@@ -429,20 +423,14 @@ StormSaveConflictDialog::StormSaveConflictDialog(QWidget* parent, const StormSav
     btn_replace_local->setMinimumWidth(150);
     btn_replace_local->setMinimumHeight(32);
     btn_replace_local->setToolTip(tr("Скачать сохранение с удалённого устройства и перезаписать локальное"));
-    connect(btn_replace_local, &QPushButton::clicked, this, [this]() {
-        m_action = StormConflictAction::ReplaceCurrent;
-        accept();
-    });
+    connect(btn_replace_local, &QPushButton::clicked, this, [this]() { m_action = StormConflictAction::ReplaceCurrent; accept(); });
 
     auto* btn_replace_remote = new QPushButton(tr("Заменить на удалённом"), this);
     btn_replace_remote->setIcon(MakeDialogVectorIcon(DialogIcon::Upload, QColor(pal.accent), 16));
     btn_replace_remote->setMinimumWidth(160);
     btn_replace_remote->setMinimumHeight(32);
     btn_replace_remote->setToolTip(tr("Отправить локальное сохранение на удалённое устройство"));
-    connect(btn_replace_remote, &QPushButton::clicked, this, [this]() {
-        m_action = StormConflictAction::ReplaceRemote;
-        accept();
-    });
+    connect(btn_replace_remote, &QPushButton::clicked, this, [this]() { m_action = StormConflictAction::ReplaceRemote; accept(); });
 
     auto* btn_keep_both = new QPushButton(tr("Сохранить оба варианта"), this);
     btn_keep_both->setObjectName(QStringLiteral("HeroBtn"));
@@ -450,20 +438,12 @@ StormSaveConflictDialog::StormSaveConflictDialog(QWidget* parent, const StormSav
     btn_keep_both->setMinimumWidth(170);
     btn_keep_both->setMinimumHeight(32);
     btn_keep_both->setToolTip(tr("Создать резервную копию со штампом даты и времени на обоих устройствах"));
-    connect(btn_keep_both, &QPushButton::clicked, this, [this]() {
-        m_action = StormConflictAction::KeepBoth;
-        accept();
-    });
+    connect(btn_keep_both, &QPushButton::clicked, this, [this]() { m_action = StormConflictAction::KeepBoth; accept(); });
 
     auto* btn_cancel = new QPushButton(tr("Отмена"), this);
     btn_cancel->setMinimumWidth(110);
     btn_cancel->setMinimumHeight(32);
-    connect(btn_cancel, &QPushButton::clicked, this, [this]() {
-        m_action = StormConflictAction::Cancel;
-        reject();
-    });
-
-
+    connect(btn_cancel, &QPushButton::clicked, this, [this]() { m_action = StormConflictAction::Cancel; reject(); });
 
     btn_layout->addWidget(btn_replace_local);
     btn_layout->addWidget(btn_replace_remote);
@@ -484,7 +464,7 @@ StormSaveSyncDialog::StormSaveSyncDialog(QWidget* parent, u64 target_program_id)
     resize(1160, 700);
     setMinimumSize(680, 460);
 
-    m_network_mgr = new QNetworkAccessManager(this);
+    m_network_mgr = StormNetwork::SharedManager();
 
     SetupUI();
     ApplyStormStyles();
@@ -777,12 +757,13 @@ void StormSaveSyncDialog::OnSwitchIpClicked() {
         return;
     }
 
+    const auto pal = StormTheme::GetThemePalette();
     QMenu menu(this);
     menu.setStyleSheet(QStringLiteral(
-        "QMenu { background-color: #141B26; color: #FFFFFF; border: none; padding: 4px; }"
+        "QMenu { background-color: %1; color: %2; border: 1px solid %3; padding: 4px; }"
         "QMenu::item { padding: 6px 14px; border-radius: 4px; font-weight: bold; }"
-        "QMenu::item:selected { background-color: #00D2FF; color: #000000; }"
-    ));
+        "QMenu::item:selected { background-color: %4; color: %5; }"
+    ).arg(pal.surface, pal.textPrimary, pal.border, pal.accent, StormTheme::ContrastTextForHex(pal.accent)));
 
     for (const auto& info : m_available_ips) {
         const QString text = (info.ip == m_local_ip)
@@ -824,6 +805,7 @@ std::filesystem::path StormSaveSyncDialog::GetActiveUserSaveDir() const {
 }
 
 std::filesystem::path StormSaveSyncDialog::GetLocalSaveDirForTitle(const QString& title_id) const {
+    if (!IsValidTitleId(title_id)) return {};
     const auto root = GetLocalSaveRootDir();
     std::error_code ec;
     if (std::filesystem::exists(root, ec)) {
@@ -896,7 +878,7 @@ void StormSaveSyncDialog::SetupUI() {
     key_box->addLayout(key_row);
 
     m_host_status_label = new QLabel(tr("Сервер синхронизации активен"), header_card);
-    m_host_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: #10B981; font-weight: bold;"));
+    m_host_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: %1; font-weight: bold;").arg(pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#10B981")));
     key_box->addWidget(m_host_status_label);
 
     header_layout->addLayout(key_box);
@@ -992,6 +974,7 @@ void StormSaveSyncDialog::SetupUI() {
             : (qEnvironmentVariableIsSet("STORM_PORTAL_URL") ? qEnvironmentVariable("STORM_PORTAL_URL").trimmed() : QStringLiteral("https://stormgamesworld.ru"));
         const QUrl sync_url(QStringLiteral("%1/api/emulator/save-sync").arg(portal_host));
 
+        if (!IsValidTitleId(tid)) return;
         const auto save_dir = GetLocalSaveDirForTitle(tid);
         std::error_code ec;
         if (std::filesystem::exists(save_dir, ec)) {
@@ -1076,9 +1059,8 @@ void StormSaveSyncDialog::SetupUI() {
     m_saves_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     m_saves_table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     m_saves_table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
-    m_saves_table->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Fixed);
-    m_saves_table->setColumnWidth(5, 175);
-    m_saves_table->verticalHeader()->setDefaultSectionSize(42);
+    m_saves_table->horizontalHeader()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
+    m_saves_table->verticalHeader()->setDefaultSectionSize(44);
     m_saves_table->verticalHeader()->setVisible(false);
     m_saves_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_saves_table->setAlternatingRowColors(true);
@@ -1111,15 +1093,16 @@ void StormSaveSyncDialog::SetupUI() {
     auto* time_machine_btn = new QPushButton(tr("Тайм-машина (Бэкапы)"), this);
     time_machine_btn->setIcon(MakeDialogVectorIcon(DialogIcon::TimeMachine, QColor(168, 85, 247), 16));
     time_machine_btn->setMinimumHeight(28);
-    time_machine_btn->setStyleSheet(QStringLiteral("border: none; color: #E9D5FF; font-weight: bold;"));
+    time_machine_btn->setStyleSheet(QStringLiteral("border: none; color: %1; font-weight: bold;").arg(pal.textPrimary));
     time_machine_btn->setToolTip(tr("Просмотр и восстановление автоматических и ручных резервных копий сохранений"));
     connect(time_machine_btn, &QPushButton::clicked, this, &StormSaveSyncDialog::OnTimeMachineClicked);
     bottom_layout->addWidget(time_machine_btn);
 
     m_sync_all_btn = new QPushButton(tr("Синхронизировать всё"), this);
-    m_sync_all_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Sync, Qt::white, 16));
+    const QString sync_fg = StormTheme::ContrastTextForHex(pal.accent);
+    m_sync_all_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Sync, QColor(sync_fg), 16));
     m_sync_all_btn->setMinimumHeight(28);
-    m_sync_all_btn->setStyleSheet(QStringLiteral("background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %1, stop:1 %2); border: none; color: #FFFFFF; font-weight: bold;").arg(pal.accent, pal.accentHover));
+    m_sync_all_btn->setStyleSheet(QStringLiteral("QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %1, stop:1 %2); border: none; border-radius: 6px; padding: 6px 16px; color: %3; font-weight: bold; }").arg(pal.accent, pal.accentHover, sync_fg));
     connect(m_sync_all_btn, &QPushButton::clicked, this, &StormSaveSyncDialog::OnSyncAllClicked);
     bottom_layout->addWidget(m_sync_all_btn);
 
@@ -1193,7 +1176,7 @@ void StormSaveSyncDialog::ApplyStormStyles() {
         "    color: %2;"
         "    alternate-background-color: %11;"
         "    selection-background-color: %12;"
-        "    selection-color: #FFFFFF;"
+        "    selection-color: %2;"
         "}"
         "QTableWidget::item {"
         "    padding: 4px;"
@@ -1255,7 +1238,7 @@ void StormSaveSyncDialog::ApplyStormStyles() {
         "    border-radius: 4px;"
         "    text-align: center;"
         "    background: %7;"
-        "    color: #FFFFFF;"
+        "    color: %2;"
         "    font-weight: bold;"
         "    font-size: 11px;"
         "}"
@@ -1263,6 +1246,41 @@ void StormSaveSyncDialog::ApplyStormStyles() {
         "    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %5, stop:1 %16);"
         "    border-radius: 3px;"
         "}"
+        "QPushButton[syncActionState=\"synced\"] {"
+        "    background: rgba(16, 185, 129, 0.14); border: none; color: %17;"
+        "    border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "}"
+        "QPushButton[syncActionState=\"synced\"]:disabled {"
+        "    background: rgba(16, 185, 129, 0.10); border: none; color: %17;"
+        "}"
+        "QPushButton[syncActionState=\"conflict\"] {"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #B45309, stop:1 #78350F);"
+        "    border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "}"
+        "QPushButton[syncActionState=\"conflict\"]:hover {"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #D97706, stop:1 #92400E); border: none;"
+        "}"
+        "QPushButton[syncActionState=\"conflict\"]:pressed { background: #F59E0B; color: #000000; }"
+        "QPushButton[syncActionState=\"upload\"] {"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1D4ED8, stop:1 #1E3A8A);"
+        "    border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "}"
+        "QPushButton[syncActionState=\"upload\"]:hover {"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2563EB, stop:1 #1D4ED8); border: none;"
+        "}"
+        "QPushButton[syncActionState=\"upload\"]:pressed { background: #3B82F6; color: #FFFFFF; }"
+        "QPushButton[syncActionState=\"download\"] {"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0099CC, stop:1 #006699);"
+        "    border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "}"
+        "QPushButton[syncActionState=\"download\"]:hover {"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00BFFF, stop:1 #0088CC); border: none;"
+        "}"
+        "QPushButton[syncActionState=\"download\"]:pressed { background: #00D2FF; color: #000000; }"
+        "QPushButton[syncActionState=\"default\"] {"
+        "    background: %13; border: none; color: %2; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "}"
+        "QPushButton[syncActionState=\"default\"]:hover { border: none; }"
     ).arg(
         pal.bg,
         pal.textPrimary,
@@ -1273,17 +1291,18 @@ void StormSaveSyncDialog::ApplyStormStyles() {
         pal.inputBg,
         acc_15,
         pal.surface,
-        pal.is_light ? QStringLiteral("#FFFFFF") : QStringLiteral("#000000"),
+        StormTheme::ContrastTextForHex(pal.accent),
         pal.cardAlt,
         acc_25,
         pal.buttonBg,
         pal.buttonBorder,
         pal.itemHover,
-        pal.accentHover
+        pal.accentHover,
+        pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#10B981")
     );
 
     setProperty("_stormDialogThemed", true);
-    setStyleSheet(StormDesign::BuildDialogStylesheet(pal) + QStringLiteral("\n") + custom_style);
+    StormDesign::SetStyleSheetIfChanged(this, base_style + QStringLiteral("\n") + custom_style);
 }
 
 void StormSaveSyncDialog::StartHostServer() {
@@ -1396,59 +1415,126 @@ void StormSaveSyncDialog::OnTcpSocketReadyRead() {
     auto* socket = qobject_cast<QTcpSocket*>(sender());
     if (!socket) return;
 
-    QByteArray socket_data = socket->property("tcp_buf").toByteArray();
-    socket_data.append(socket->readAll());
-    socket->setProperty("tcp_buf", socket_data);
-
-    // Wait for headers delimiter
-    const int header_end = socket_data.indexOf("\r\n\r\n");
-    if (header_end == -1) return;
-
-    const QString header_str = QString::fromUtf8(socket_data.left(header_end));
-    const QStringList header_lines = header_str.split(QStringLiteral("\r\n"));
-    if (header_lines.isEmpty()) return;
-
-    const QString first_line = header_lines[0];
-    const QStringList parts = first_line.split(QLatin1Char(' '));
-    if (parts.size() < 2) return;
-
-    qint64 content_length = 0;
-    for (int i = 1; i < header_lines.size(); ++i) {
-        const QString& hline = header_lines[i];
-        const int colon = hline.indexOf(QLatin1Char(':'));
-        if (colon != -1) {
-            const QString k = hline.left(colon).trimmed().toLower();
-            const QString v = hline.mid(colon + 1).trimmed();
-            if (k == QStringLiteral("content-length")) {
-                content_length = v.toLongLong();
-            }
-        }
-    }
-
-    if (socket_data.size() < header_end + 4 + content_length) {
-        // Wait for remaining body data packets
-        return;
-    }
-
-    socket->setProperty("tcp_buf", QByteArray());
-
-    const QString method = parts[0];
-    const QString path_and_query = parts[1];
-    const QUrl url(QStringLiteral("http://localhost") + path_and_query);
-    const QString path = url.path();
-    const QUrlQuery query(url);
-
     auto send_response = [socket](int status_code, const QString& content_type, const QByteArray& body) {
+        const char* reason = status_code == 200 ? "OK" : status_code == 400 ? "Bad Request"
+            : status_code == 401 ? "Unauthorized" : status_code == 403 ? "Forbidden"
+            : status_code == 404 ? "Not Found" : status_code == 405 ? "Method Not Allowed"
+            : status_code == 413 ? "Payload Too Large" : status_code == 431 ? "Request Header Fields Too Large"
+            : status_code == 500 ? "Internal Server Error" : "Error";
         QByteArray resp;
-        resp.append(QString::asprintf("HTTP/1.1 %d OK\r\n", status_code).toUtf8());
-        resp.append(QString::asprintf("Content-Type: %s\r\n", content_type.toUtf8().constData()).toUtf8());
-        resp.append(QString::asprintf("Content-Length: %lld\r\n", static_cast<long long>(body.size())).toUtf8());
-        resp.append("Connection: close\r\n\r\n");
+        resp.append(QString::asprintf("HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %lld\r\nConnection: close\r\n\r\n",
+                                      status_code, reason, content_type.toUtf8().constData(), static_cast<long long>(body.size())).toUtf8());
         resp.append(body);
         socket->write(resp);
         socket->flush();
         socket->disconnectFromHost();
     };
+
+    auto finish_upload = [this, socket, &send_response]() {
+        auto* ul_file = socket->findChild<QFile*>(QStringLiteral("ul_file"));
+        const QString ul_zip = socket->property("ul_zip").toString();
+        const QString title_id = socket->property("ul_title").toString();
+        socket->setProperty("ul_active", false);
+        if (ul_file) { ul_file->close(); ul_file->deleteLater(); }
+        const bool ok = ExtractZipSafely(ul_zip, GetLocalSaveDirForTitle(title_id));
+        QFile::remove(ul_zip);
+        if (ok) {
+            ScanLocalSaves();
+            PopulateTable();
+            send_response(200, QStringLiteral("application/json"), "{\"status\":\"ok\"}");
+        } else {
+            send_response(500, QStringLiteral("text/plain"), "Failed to extract save");
+        }
+    };
+
+    if (socket->property("ul_active").toBool()) {
+        auto* ul_file = socket->findChild<QFile*>(QStringLiteral("ul_file"));
+        if (!ul_file) { socket->disconnectFromHost(); return; }
+        const qint64 expected = socket->property("ul_expected").toLongLong();
+        qint64 received = socket->property("ul_received").toLongLong();
+        char buf[65536];
+        while (socket->bytesAvailable() > 0 && received < expected) {
+            const qint64 n = socket->read(buf, std::min<qint64>(sizeof(buf), expected - received));
+            if (n <= 0) break;
+            ul_file->write(buf, n);
+            received += n;
+        }
+        socket->setProperty("ul_received", received);
+        if (received >= expected) finish_upload();
+        return;
+    }
+
+    QByteArray socket_data = socket->property("tcp_buf").toByteArray();
+    if (socket_data.size() < 65536) socket_data.append(socket->read(65536 - socket_data.size()));
+    socket->setProperty("tcp_buf", socket_data);
+
+    const int header_end = socket_data.indexOf("\r\n\r\n");
+    if (header_end == -1) { if (socket_data.size() >= 65536) { socket->setProperty("tcp_buf", QByteArray()); send_response(431, QStringLiteral("text/plain"), "Headers too large"); } return; }
+
+    const QStringList header_lines = QString::fromUtf8(socket_data.left(header_end)).split(QStringLiteral("\r\n"));
+    if (header_lines.isEmpty()) return;
+    const QStringList parts = header_lines[0].split(QLatin1Char(' '));
+    if (parts.size() < 2) return;
+
+    qint64 content_length = 0;
+    bool bad_content_length = false;
+    for (int i = 1; i < header_lines.size(); ++i) {
+        const int colon = header_lines[i].indexOf(QLatin1Char(':'));
+        if (colon != -1 && header_lines[i].left(colon).trimmed().toLower() == QStringLiteral("content-length")) {
+            bool ok = false;
+            content_length = header_lines[i].mid(colon + 1).trimmed().toLongLong(&ok);
+            if (!ok || content_length < 0) bad_content_length = true;
+        }
+    }
+    if (bad_content_length) { socket->setProperty("tcp_buf", QByteArray()); send_response(400, QStringLiteral("text/plain"), "Invalid Content-Length"); return; }
+
+    const QString method = parts[0];
+    const QUrl url(QStringLiteral("http://localhost") + parts[1]);
+    const QString path = url.path();
+    const QUrlQuery query(url);
+
+    if (method == QStringLiteral("POST") && path == QStringLiteral("/api/save/upload")) {
+        const QString title_id = query.queryItemValue(QStringLiteral("title_id"));
+        if (!IsValidTitleId(title_id)) { send_response(400, QStringLiteral("text/plain"), "Invalid title_id"); return; }
+        constexpr qint64 kMaxUploadBytes = 512LL * 1024 * 1024;
+        if (content_length <= 0 || content_length > kMaxUploadBytes) { socket->setProperty("tcp_buf", QByteArray()); send_response(content_length <= 0 ? 400 : 413, QStringLiteral("text/plain"), "Invalid Content-Length"); return; }
+        const QString temp_zip = MakeUniqueTempZipPath(QStringLiteral("storm_save_ul"), title_id);
+        auto* ul_file = new QFile(temp_zip, socket);
+        ul_file->setObjectName(QStringLiteral("ul_file"));
+        if (!ul_file->open(QIODevice::WriteOnly)) {
+            send_response(500, QStringLiteral("text/plain"), "Failed to open temp zip");
+            return;
+        }
+        socket->setProperty("tcp_buf", QByteArray());
+        const QByteArray initial_body = socket_data.mid(header_end + 4);
+        qint64 received = std::min<qint64>(initial_body.size(), content_length);
+        if (received > 0) ul_file->write(initial_body.constData(), received);
+        char buf[65536];
+        while (socket->bytesAvailable() > 0 && received < content_length) {
+            const qint64 n = socket->read(buf, std::min<qint64>(sizeof(buf), content_length - received));
+            if (n <= 0) break;
+            ul_file->write(buf, n);
+            received += n;
+        }
+        socket->setProperty("ul_active", true);
+        socket->setProperty("ul_zip", temp_zip);
+        socket->setProperty("ul_title", title_id);
+        socket->setProperty("ul_expected", content_length);
+        socket->setProperty("ul_received", received);
+        if (received >= content_length) finish_upload();
+        return;
+    }
+
+    constexpr qint64 kMaxBodyBytes = 16LL * 1024 * 1024;
+    if (content_length < 0 || content_length > kMaxBodyBytes) { socket->setProperty("tcp_buf", QByteArray()); send_response(content_length < 0 ? 400 : 413, QStringLiteral("text/plain"), "Payload too large"); return; }
+    while (socket->bytesAvailable() > 0 && socket_data.size() < header_end + 4 + content_length) {
+        socket_data.append(socket->read(header_end + 4 + content_length - socket_data.size()));
+    }
+    if (socket_data.size() < header_end + 4 + content_length) {
+        socket->setProperty("tcp_buf", socket_data);
+        return;
+    }
+    socket->setProperty("tcp_buf", QByteArray());
 
     if (method == QStringLiteral("GET") && path == QStringLiteral("/api/status")) {
         const QString client_ip = query.queryItemValue(QStringLiteral("client_ip"));
@@ -1463,7 +1549,7 @@ void StormSaveSyncDialog::OnTcpSocketReadyRead() {
             m_is_connected = true;
             m_connection_status_label->setText(
                 tr("Подключено: %1 [%2:%3]").arg(m_remote_device_name, m_connected_remote_ip).arg(m_connected_remote_port));
-            m_connection_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: #10B981; padding-left: 4px; font-weight: bold;"));
+            m_connection_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: %1; padding-left: 4px; font-weight: bold;").arg(StormTheme::GetThemePalette().is_light ? QStringLiteral("#047857") : QStringLiteral("#10B981")));
             m_connect_btn->setText(tr("Отключить"));
             QTimer::singleShot(150, this, [this]() {
                 ScanLocalSaves();
@@ -1480,7 +1566,7 @@ void StormSaveSyncDialog::OnTcpSocketReadyRead() {
         obj[QStringLiteral("status")] = QStringLiteral("ok");
         obj[QStringLiteral("device_name")] = QHostInfo::localHostName();
         obj[QStringLiteral("platform")] = QStringLiteral("windows");
-        obj[QStringLiteral("version")] = QStringLiteral("8.7.5");
+        obj[QStringLiteral("version")] = QString::fromUtf8(Common::g_build_version);
         send_response(200, QStringLiteral("application/json"), QJsonDocument(obj).toJson(QJsonDocument::Compact));
         return;
     }
@@ -1505,86 +1591,49 @@ void StormSaveSyncDialog::OnTcpSocketReadyRead() {
 
     if (method == QStringLiteral("GET") && path == QStringLiteral("/api/save/download")) {
         const QString title_id = query.queryItemValue(QStringLiteral("title_id"));
-        if (title_id.isEmpty()) {
-            send_response(400, QStringLiteral("text/plain"), "Missing title_id");
-            return;
-        }
+        if (!IsValidTitleId(title_id)) { send_response(400, QStringLiteral("text/plain"), "Invalid title_id"); return; }
 
         const auto save_dir = GetLocalSaveDirForTitle(title_id);
         std::error_code ec;
-        if (!std::filesystem::exists(save_dir, ec)) {
-            send_response(404, QStringLiteral("text/plain"), "Save not found");
-            return;
-        }
+        if (!std::filesystem::exists(save_dir, ec)) { send_response(404, QStringLiteral("text/plain"), "Save not found"); return; }
 
-        const QString temp_zip = QDir::tempPath() + QStringLiteral("/storm_save_dl_%1.zip").arg(title_id);
-        QFile::remove(temp_zip);
-        const bool zip_ok = QtCommon::Compress::compressDir(temp_zip, QString::fromStdString(save_dir.string()));
-        if (!zip_ok) {
+        const QString temp_zip = MakeUniqueTempZipPath(QStringLiteral("storm_save_dl"), title_id);
+        if (!QtCommon::Compress::compressDir(temp_zip, QString::fromStdString(save_dir.string()))) {
             send_response(500, QStringLiteral("text/plain"), "Failed to compress save");
             return;
         }
 
         QFile zip_file(temp_zip);
         if (zip_file.open(QIODevice::ReadOnly)) {
-            const QByteArray zip_data = zip_file.readAll();
+            const qint64 zip_size = zip_file.size();
+            socket->write(QString::asprintf(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: %lld\r\nConnection: close\r\n\r\n",
+                static_cast<long long>(zip_size)).toUtf8());
+            char buf[65536];
+            while (!zip_file.atEnd()) {
+                const qint64 n = zip_file.read(buf, sizeof(buf));
+                if (n <= 0) break;
+                socket->write(buf, n);
+            }
             zip_file.close();
             QFile::remove(temp_zip);
-            send_response(200, QStringLiteral("application/zip"), zip_data);
+            socket->flush();
+            socket->disconnectFromHost();
         } else {
+            QFile::remove(temp_zip);
             send_response(500, QStringLiteral("text/plain"), "Failed to read zip");
         }
         return;
     }
 
-    if (method == QStringLiteral("POST") && path == QStringLiteral("/api/save/upload")) {
-        const QString title_id = query.queryItemValue(QStringLiteral("title_id"));
-        if (title_id.isEmpty()) {
-            send_response(400, QStringLiteral("text/plain"), "Missing title_id");
-            return;
-        }
-
-        // Find header-body boundary
-        const int body_idx = socket_data.indexOf("\r\n\r\n");
-        if (body_idx == -1) {
-            send_response(400, QStringLiteral("text/plain"), "Malformed body");
-            return;
-        }
-        const QByteArray body_data = socket_data.mid(body_idx + 4);
-
-        const QString temp_zip = QDir::tempPath() + QStringLiteral("/storm_save_ul_%1.zip").arg(title_id);
-        QFile::remove(temp_zip);
-        QFile zip_file(temp_zip);
-        if (zip_file.open(QIODevice::WriteOnly)) {
-            zip_file.write(body_data);
-            zip_file.close();
-
-            const auto target_dir = GetLocalSaveDirForTitle(title_id);
-            std::error_code ec;
-            std::filesystem::create_directories(target_dir, ec);
-
-            const auto extracted = QtCommon::Compress::extractDir(temp_zip, QString::fromStdString(target_dir.string()));
-            QFile::remove(temp_zip);
-
-            if (!extracted.isEmpty()) {
-                ScanLocalSaves();
-                PopulateTable();
-                send_response(200, QStringLiteral("application/json"), "{\"status\":\"ok\"}");
-                return;
-            }
-        }
-        send_response(500, QStringLiteral("text/plain"), "Failed to extract save");
-        return;
-    }
-
     if (method == QStringLiteral("POST") && path == QStringLiteral("/api/save/backup")) {
         const QString title_id = query.queryItemValue(QStringLiteral("title_id"));
-        if (!title_id.isEmpty()) {
+        if (IsValidTitleId(title_id)) {
             BackupLocalSave(title_id);
             send_response(200, QStringLiteral("application/json"), "{\"status\":\"ok\"}");
             return;
         }
-        send_response(400, QStringLiteral("text/plain"), "Missing title_id");
+        send_response(400, QStringLiteral("text/plain"), "Invalid title_id");
         return;
     }
 
@@ -1594,6 +1643,11 @@ void StormSaveSyncDialog::OnTcpSocketReadyRead() {
 void StormSaveSyncDialog::OnTcpSocketDisconnected() {
     auto* socket = qobject_cast<QTcpSocket*>(sender());
     if (socket) {
+        if (socket->property("ul_active").toBool()) {
+            if (auto* ul_file = socket->findChild<QFile*>(QStringLiteral("ul_file"))) ul_file->close();
+            const QString ul_zip = socket->property("ul_zip").toString();
+            if (!ul_zip.isEmpty()) QFile::remove(ul_zip);
+        }
         socket->deleteLater();
     }
 }
@@ -1695,7 +1749,7 @@ void StormSaveSyncDialog::OnConnectClicked() {
         m_remote_device_name.clear();
         m_connection_status_label->setText(
             tr("Статус: не подключено к удалённому устройству. Введите ключ или выберите устройство из списка."));
-        m_connection_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: #FFFFFF; padding-left: 4px;"));
+        m_connection_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: %1; padding-left: 4px;").arg(StormTheme::GetThemePalette().textPrimary));
         m_connect_btn->setText(tr("Подключить"));
         for (auto& it : m_items) {
             it.has_remote = false;
@@ -1753,7 +1807,7 @@ void StormSaveSyncDialog::OnConnectClicked() {
                        .arg(QString::fromUtf8(QUrl::toPercentEncoding(my_name)))
                        .arg(m_local_key));
     QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM-SWITCH-SYNC/8.7.5"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM-SWITCH-SYNC/%1").arg(QString::fromUtf8(Common::g_build_version)));
 
     auto* reply = m_network_mgr->get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
@@ -1769,7 +1823,7 @@ void StormSaveSyncDialog::OnConnectClicked() {
                     tr("Подключено: %1 (%2) [%3:%4]")
                         .arg(m_remote_device_name, platform, m_connected_remote_ip)
                         .arg(m_connected_remote_port));
-                m_connection_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: #10B981; padding-left: 4px; font-weight: bold;"));
+                m_connection_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: %1; padding-left: 4px; font-weight: bold;").arg(StormTheme::GetThemePalette().is_light ? QStringLiteral("#047857") : QStringLiteral("#10B981")));
                 m_connect_btn->setText(tr("Отключить"));
                 m_status_label->setText(tr("Успешно подключено к удалённому узлу"));
                 FetchRemoteSaves();
@@ -1778,7 +1832,7 @@ void StormSaveSyncDialog::OnConnectClicked() {
         }
         m_is_connected = false;
         m_connect_btn->setText(tr("Подключить"));
-        m_connection_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: #EF4444; padding-left: 4px; font-weight: bold;"));
+        m_connection_status_label->setStyleSheet(QStringLiteral("font-size: 11px; color: %1; padding-left: 4px; font-weight: bold;").arg(StormTheme::GetThemePalette().is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#EF4444")));
         m_connection_status_label->setText(
             tr("Ошибка подключения к %1:%2").arg(m_connected_remote_ip).arg(m_connected_remote_port));
         QMessageBox::critical(this, tr("Ошибка подключения"),
@@ -2001,61 +2055,43 @@ void StormSaveSyncDialog::PopulateTable() {
 
         auto* action_btn = new QPushButton(container);
         action_btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        action_btn->setMinimumHeight(26);
-        action_btn->setMaximumHeight(26);
+        action_btn->setMinimumHeight(28);
         action_btn->setCursor(Qt::PointingHandCursor);
 
         QString btn_text;
-        QString btn_style;
+        QString btn_state;
         bool btn_enabled = true;
 
         switch (item.status) {
         case StormSaveSyncStatus::Synchronized:
             btn_text = tr("Синхронизировано");
             action_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Check, QColor(16, 185, 129), 14));
-            btn_style = QStringLiteral(
-                "QPushButton { background: rgba(16, 185, 129, 0.12); "
-                "border: none; color: #10B981; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px; }"
-                "QPushButton:disabled { background: rgba(16, 185, 129, 0.08); border: none; color: #34D399; }");
+            btn_state = QStringLiteral("synced");
             btn_enabled = false;
             break;
         case StormSaveSyncStatus::Conflict:
             btn_text = tr("Разрешить конфликт");
             action_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Warning, Qt::white, 14));
-            btn_style = QStringLiteral(
-                "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #B45309, stop:1 #78350F); "
-                "border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px; }"
-                "QPushButton:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #D97706, stop:1 #92400E); border: none; }"
-                "QPushButton:pressed { background: #F59E0B; color: #000000; }");
+            btn_state = QStringLiteral("conflict");
             break;
         case StormSaveSyncStatus::LocalOnly:
             btn_text = tr("Отправить");
             action_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Upload, Qt::white, 14));
-            btn_style = QStringLiteral(
-                "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1D4ED8, stop:1 #1E3A8A); "
-                "border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px; }"
-                "QPushButton:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2563EB, stop:1 #1D4ED8); border: none; }"
-                "QPushButton:pressed { background: #3B82F6; color: #FFFFFF; }");
+            btn_state = QStringLiteral("upload");
             break;
         case StormSaveSyncStatus::RemoteOnly:
             btn_text = tr("Скачать");
             action_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Download, Qt::white, 14));
-            btn_style = QStringLiteral(
-                "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0099CC, stop:1 #006699); "
-                "border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px; }"
-                "QPushButton:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00BFFF, stop:1 #0088CC); border: none; }"
-                "QPushButton:pressed { background: #00D2FF; color: #000000; }");
+            btn_state = QStringLiteral("download");
             break;
         default:
             btn_text = tr("Синхронизировать");
-            btn_style = QStringLiteral(
-                "QPushButton { background: #1A2434; border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px; }"
-                "QPushButton:hover { border: none; }");
+            btn_state = QStringLiteral("default");
             break;
         }
 
         action_btn->setText(btn_text);
-        action_btn->setStyleSheet(btn_style);
+        action_btn->setProperty("syncActionState", btn_state);
         action_btn->setEnabled(btn_enabled);
 
 
@@ -2177,116 +2213,94 @@ void StormSaveSyncDialog::SyncItemWithAction(StormSaveItem& item, StormConflictA
 }
 
 void StormSaveSyncDialog::DownloadRemoteSave(const QString& title_id, std::function<void(bool)> on_complete) {
-    if (!m_is_connected) return;
-
+    if (!m_is_connected || !IsValidTitleId(title_id)) {
+        if (on_complete) on_complete(false);
+        return;
+    }
     m_progress_bar->setVisible(true);
     m_progress_bar->setValue(5);
 
     const QUrl url(QStringLiteral("http://%1:%2/api/save/download?title_id=%3")
-                       .arg(m_connected_remote_ip)
-                       .arg(m_connected_remote_port)
-                       .arg(title_id));
-    QNetworkRequest req(url);
-    auto* reply = m_network_mgr->get(req);
+                       .arg(m_connected_remote_ip).arg(m_connected_remote_port).arg(title_id));
+    auto* reply = m_network_mgr->get(QNetworkRequest(url));
+    const QString temp_zip = MakeUniqueTempZipPath(QStringLiteral("storm_dl"), title_id);
+    auto* dl_file = new QFile(temp_zip, reply);
+    const bool opened = dl_file->open(QIODevice::WriteOnly);
 
-    connect(reply, &QNetworkReply::downloadProgress, this, [this](qint64 received, qint64 total) {
-        if (total > 0) {
-            int p = static_cast<int>((received * 85) / total) + 5;
-            m_progress_bar->setValue(std::clamp(p, 5, 95));
+    connect(reply, &QNetworkReply::readyRead, this, [reply, dl_file, opened]() {
+        if (!opened) return;
+        char buf[65536];
+        while (reply->bytesAvailable() > 0) {
+            const qint64 n = reply->read(buf, sizeof(buf));
+            if (n <= 0) break;
+            dl_file->write(buf, n);
         }
     });
-
-    connect(reply, &QNetworkReply::finished, this, [this, reply, title_id, on_complete]() {
+    connect(reply, &QNetworkReply::downloadProgress, this, [this](qint64 received, qint64 total) {
+        if (total > 0) m_progress_bar->setValue(std::clamp(static_cast<int>((received * 85) / total) + 5, 5, 95));
+    });
+    connect(reply, &QNetworkReply::finished, this, [this, reply, dl_file, opened, temp_zip, title_id, on_complete]() {
         reply->deleteLater();
-
-        if (reply->error() == QNetworkReply::NoError) {
-            const QByteArray data = reply->readAll();
-            const QString temp_zip = QDir::tempPath() + QStringLiteral("/storm_dl_%1.zip").arg(title_id);
-            QFile file(temp_zip);
-            if (file.open(QIODevice::WriteOnly)) {
-                file.write(data);
-                file.close();
-
-                const auto target_dir = GetLocalSaveDirForTitle(title_id);
-                std::error_code ec;
-                std::filesystem::create_directories(target_dir, ec);
-
-                const auto extracted = QtCommon::Compress::extractDir(temp_zip, QString::fromStdString(target_dir.string()));
-                QFile::remove(temp_zip);
-                m_progress_bar->setValue(100);
-                m_progress_bar->setVisible(false);
-
-                if (!extracted.isEmpty()) {
-                    if (on_complete) on_complete(true);
-                    return;
-                }
-            }
+        if (opened) dl_file->close();
+        bool ok = false;
+        if (opened && reply->error() == QNetworkReply::NoError) {
+            ok = ExtractZipSafely(temp_zip, GetLocalSaveDirForTitle(title_id));
         }
-        m_progress_bar->setValue(0);
+        QFile::remove(temp_zip);
+        m_progress_bar->setValue(ok ? 100 : 0);
         m_progress_bar->setVisible(false);
-        QMessageBox::critical(this, tr("Ошибка скачивания"),
-                              tr("Не удалось скачать сохранение для Title ID: %1").arg(title_id));
-        if (on_complete) on_complete(false);
+        if (!ok) {
+            QMessageBox::critical(this, tr("Ошибка скачивания"),
+                                  tr("Не удалось скачать сохранение для Title ID: %1").arg(title_id));
+        }
+        if (on_complete) on_complete(ok);
     });
 }
 
 void StormSaveSyncDialog::UploadLocalSave(const QString& title_id, std::function<void(bool)> on_complete) {
-    if (!m_is_connected) return;
-
-    const auto save_dir = GetLocalSaveDirForTitle(title_id);
-    std::error_code ec;
-    if (!std::filesystem::exists(save_dir, ec)) {
+    if (!m_is_connected || !IsValidTitleId(title_id)) {
         if (on_complete) on_complete(false);
         return;
     }
+    const auto save_dir = GetLocalSaveDirForTitle(title_id);
+    std::error_code ec;
+    if (!std::filesystem::exists(save_dir, ec)) { if (on_complete) on_complete(false); return; }
 
     m_progress_bar->setVisible(true);
     m_progress_bar->setValue(10);
 
-    const QString temp_zip = QDir::tempPath() + QStringLiteral("/storm_ul_%1.zip").arg(title_id);
-    QFile::remove(temp_zip);
+    const QString temp_zip = MakeUniqueTempZipPath(QStringLiteral("storm_ul"), title_id);
     if (!QtCommon::Compress::compressDir(temp_zip, QString::fromStdString(save_dir.string()))) {
-        m_progress_bar->setValue(0);
-        m_progress_bar->setVisible(false);
+        m_progress_bar->setValue(0); m_progress_bar->setVisible(false);
         if (on_complete) on_complete(false);
         return;
     }
-
-    QFile file(temp_zip);
-    if (!file.open(QIODevice::ReadOnly)) {
-        m_progress_bar->setValue(0);
-        m_progress_bar->setVisible(false);
+    auto* ul_file = new QFile(temp_zip);
+    if (!ul_file->open(QIODevice::ReadOnly)) {
+        delete ul_file; QFile::remove(temp_zip);
+        m_progress_bar->setValue(0); m_progress_bar->setVisible(false);
         if (on_complete) on_complete(false);
         return;
     }
-    const QByteArray zip_data = file.readAll();
-    file.close();
-    QFile::remove(temp_zip);
-
     m_progress_bar->setValue(30);
-
     const QUrl url(QStringLiteral("http://%1:%2/api/save/upload?title_id=%3")
-                       .arg(m_connected_remote_ip)
-                       .arg(m_connected_remote_port)
-                       .arg(title_id));
+                       .arg(m_connected_remote_ip).arg(m_connected_remote_port).arg(title_id));
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/zip"));
-
-    auto* reply = m_network_mgr->post(req, zip_data);
+    req.setHeader(QNetworkRequest::ContentLengthHeader, ul_file->size());
+    auto* reply = m_network_mgr->post(req, ul_file);
+    ul_file->setParent(reply);
 
     connect(reply, &QNetworkReply::uploadProgress, this, [this](qint64 sent, qint64 total) {
-        if (total > 0) {
-            int p = static_cast<int>((sent * 65) / total) + 30;
-            m_progress_bar->setValue(std::clamp(p, 30, 95));
-        }
+        if (total > 0) m_progress_bar->setValue(std::clamp(static_cast<int>((sent * 65) / total) + 30, 30, 95));
     });
-
-    connect(reply, &QNetworkReply::finished, this, [this, reply, on_complete]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, ul_file, temp_zip, on_complete]() {
+        ul_file->close();
+        QFile::remove(temp_zip);
         reply->deleteLater();
         m_progress_bar->setValue(100);
         m_progress_bar->setVisible(false);
-        const bool success = (reply->error() == QNetworkReply::NoError);
-        if (on_complete) on_complete(success);
+        if (on_complete) on_complete(reply->error() == QNetworkReply::NoError);
     });
 }
 
@@ -2547,9 +2561,10 @@ void StormSaveSyncDialog::OnTimeMachineClicked() {
     btn_row->addWidget(btn_create_now);
 
     auto* btn_restore = new QPushButton(tr("Восстановить выбранный снимок"), &dlg);
-    btn_restore->setIcon(MakeDialogVectorIcon(DialogIcon::Restore, Qt::white, 16));
+    const QString rst_fg = StormTheme::ContrastTextForHex(pal.accent);
+    btn_restore->setIcon(MakeDialogVectorIcon(DialogIcon::Restore, QColor(rst_fg), 16));
     btn_restore->setMinimumHeight(30);
-    btn_restore->setStyleSheet(QStringLiteral("background: %1; color: #FFFFFF; font-weight: bold;").arg(pal.accent));
+    btn_restore->setStyleSheet(QStringLiteral("QPushButton { background: %1; color: %2; font-weight: bold; border-radius: 6px; padding: 6px 16px; }").arg(pal.accent, rst_fg));
     connect(btn_restore, &QPushButton::clicked, &dlg, [&]() {
         const int r = table->currentRow();
         if (r < 0) return;

@@ -146,6 +146,8 @@ private:
     std::vector<std::shared_ptr<NCA>> ncas;
 
     u64 update_normal_partition_end;
+    bool normal_partition_ncas_loaded{false};
+    bool logo_partition_ncas_loaded{false};
 
     Core::Crypto::KeyManager& keys;
 };

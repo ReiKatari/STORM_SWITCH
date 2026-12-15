@@ -5,6 +5,7 @@
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <functional>
 #include <list>
@@ -80,6 +81,12 @@ public:
 
     void WaitHost(u32 syncpoint_id, u32 expected_value);
 
+    [[nodiscard]] bool WaitGuestFor(u32 syncpoint_id, u32 expected_value,
+                                    std::chrono::milliseconds timeout);
+
+    [[nodiscard]] bool WaitHostFor(u32 syncpoint_id, u32 expected_value,
+                                   std::chrono::milliseconds timeout);
+
     bool IsReadyGuest(u32 syncpoint_id, u32 expected_value) const {
         return syncpoints_guest[syncpoint_id].load(std::memory_order_acquire) >= expected_value;
     }
@@ -94,6 +101,10 @@ public:
 
     void FastForwardSyncpoint(u32 syncpoint_id, u32 target_value);
 
+    /// Wrap-safe catch-up advancing both host and guest syncpoints to at least target_value,
+    /// mirroring guest updates, firing registered actions, and notifying all cv waiters.
+    void AdvanceTo(u32 syncpoint_id, u32 target_value);
+
 private:
     void Increment(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
                    std::list<RegisteredAction>& action_storage,
@@ -106,6 +117,9 @@ private:
     void DeregisterAction(std::list<RegisteredAction>& action_storage, const ActionHandle& handle);
 
     void Wait(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv, u32 expected_value);
+
+    [[nodiscard]] bool WaitFor(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
+                               u32 expected_value, std::chrono::milliseconds timeout);
 
     static constexpr size_t NUM_MAX_SYNCPOINTS = 192;
 

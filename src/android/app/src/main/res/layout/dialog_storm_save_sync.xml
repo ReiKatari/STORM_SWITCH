@@ -21,8 +21,7 @@
         <ImageView
             android:layout_width="28dp"
             android:layout_height="28dp"
-            android:src="@drawable/ic_sync"
-            app:tint="?attr/colorPrimary" />
+            android:src="@drawable/ic_storm_save_sync" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -34,7 +33,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="STORM SAVE SYNC"
+                android:text="@string/label_storm_save_sync_title"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="17sp"
                 android:textStyle="bold"
@@ -62,8 +61,7 @@
             android:padding="9dp"
             android:scaleType="fitCenter"
             android:contentDescription="@string/storm_sync_refresh"
-            android:src="@drawable/ic_refresh"
-            app:tint="?attr/colorPrimary" />
+            android:src="@drawable/ic_storm_refresh" />
 
         <ImageButton
             android:id="@+id/btn_close"
@@ -75,8 +73,7 @@
             android:padding="9dp"
             android:scaleType="fitCenter"
             android:contentDescription="@string/storm_sync_close"
-            android:src="@drawable/ic_clear"
-            app:tint="?attr/colorOnSurface" />
+            android:src="@drawable/ic_storm_close" />
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView

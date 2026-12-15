@@ -98,6 +98,7 @@ public:
         std::string module_name;
         bool should_pass_arguments{false};
         bool is_main_module{false};
+        bool relocated{false};
         bool valid{false};
     };
 
@@ -112,7 +113,10 @@ public:
     static bool InstallModule(
         Kernel::KProcess& process, Core::System& system,
         DecompressedModule&& decompressed,
-        std::optional<FileSys::PatchManager> pm = {});
+        std::optional<FileSys::PatchManager> pm = {},
+        std::vector<Core::NCE::Patcher>* patches = nullptr,
+        s32 patch_index = -1,
+        u32* out_image_size = nullptr);
 
     static std::optional<VAddr> LoadModule(Kernel::KProcess& process, Core::System& system,
                                            const FileSys::VfsFile& nso_file, VAddr load_base,

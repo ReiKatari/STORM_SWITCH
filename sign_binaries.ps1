@@ -2,7 +2,9 @@
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(storm_eden|STORM_SWITCH)(-cli|-room)?\.exe$' -and $_.ExecutablePath -like 'F:\STORM SWITCH\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 500
 
-$signtool = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe'
+$signtool = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+if (-not $signtool) { $signtool = 'signtool.exe' }
 $baseDir = Split-Path -Parent $PSScriptRoot
 $assemblingDir = Join-Path $baseDir "Assembling"
 $filesDir = Join-Path $baseDir "Files"
@@ -17,15 +19,30 @@ if (-not $sha1) {
     if ($cert) { $sha1 = $cert.Thumbprint }
 }
 
-$version = '19.0.1'
-if (Test-Path "$PSScriptRoot\GIT-RELEASE") {
-    $v = (Get-Content "$PSScriptRoot\GIT-RELEASE" -Raw).Trim()
-    if ($v) { $version = $v }
-}
+$gitTagPath = Join-Path $PSScriptRoot "GIT-TAG"
+if (-not (Test-Path $gitTagPath)) { throw "K-07: Single version source '$gitTagPath' is missing." }
+$version = (Get-Content $gitTagPath -Raw -Encoding UTF8).Trim().TrimStart([char]0xFEFF)
 
 Write-Host "Bundling MSVC CRT libraries into Assembling..."
-Copy-Item "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.52.37025\x64\Microsoft.VC145.CRT\*.dll" "$assemblingDir\" -Force
-Copy-Item "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.52.37025\x64\Microsoft.VC145.OpenMP\*.dll" "$assemblingDir\" -Force
+$vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+$vsInstallDir = $null
+if (Test-Path $vswhere) {
+    $vsInstallDir = (& $vswhere -prerelease -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+    if (-not $vsInstallDir) {
+        $vsInstallDir = (& $vswhere -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+    }
+}
+if ($vsInstallDir) {
+    $latestRedist = Get-ChildItem -Path (Join-Path $vsInstallDir "VC\Redist\MSVC") -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName "x64") } |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if ($latestRedist) {
+        $crtDir = Get-ChildItem -Path (Join-Path $latestRedist.FullName "x64") -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $ompDir = Get-ChildItem -Path (Join-Path $latestRedist.FullName "x64") -Directory -Filter "Microsoft.VC*.OpenMP" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($crtDir) { Copy-Item "$($crtDir.FullName)\*.dll" "$assemblingDir\" -Force }
+        if ($ompDir) { Copy-Item "$($ompDir.FullName)\*.dll" "$assemblingDir\" -Force }
+    }
+}
 
 Get-ChildItem -Path $assemblingDir -File | Unblock-File -ErrorAction SilentlyContinue
 

@@ -3,16 +3,22 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <filesystem>
+#include <fmt/format.h>
 #include <JlCompress.h>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
+#include <QPointer>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QTimer>
+#include <QtConcurrent/QtConcurrentRun>
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "common/logging.h"
@@ -130,9 +136,350 @@ QStringList GetModFolders(const QString& root, const QString& fallbackName) {
     }
 }
 
+namespace {
+
+std::atomic<u64> s_extract_job_seq{0};
+
+QString FindSevenZipExecutable() {
+    const QString app_dir = QCoreApplication::applicationDirPath();
+    if (QFile::exists(app_dir + QStringLiteral("/7z.exe"))) {
+        return app_dir + QStringLiteral("/7z.exe");
+    }
+    if (QFile::exists(app_dir + QStringLiteral("/7za.exe"))) {
+        return app_dir + QStringLiteral("/7za.exe");
+    }
+    if (QFile::exists(QDir::currentPath() + QStringLiteral("/7z.exe"))) {
+        return QDir::currentPath() + QStringLiteral("/7z.exe");
+    }
+    if (QFile::exists(QDir::currentPath() + QStringLiteral("/Assembling/7z.exe"))) {
+        return QDir::currentPath() + QStringLiteral("/Assembling/7z.exe");
+    }
+    if (QFile::exists(QStringLiteral("C:/Program Files/7-Zip/7z.exe"))) {
+        return QStringLiteral("C:/Program Files/7-Zip/7z.exe");
+    }
+    if (QFile::exists(QStringLiteral("C:/Program Files (x86)/7-Zip/7z.exe"))) {
+        return QStringLiteral("C:/Program Files (x86)/7-Zip/7z.exe");
+    }
+    const QString found_7z = QStandardPaths::findExecutable(QStringLiteral("7z"));
+    if (!found_7z.isEmpty()) {
+        return found_7z;
+    }
+    return QStandardPaths::findExecutable(QStringLiteral("7za"));
+}
+
+QString FindTarExecutable() {
+    if (QFile::exists(QStringLiteral("C:/Windows/System32/tar.exe"))) {
+        return QStringLiteral("C:/Windows/System32/tar.exe");
+    }
+    return QStandardPaths::findExecutable(QStringLiteral("tar"));
+}
+
+std::filesystem::path MakeUniqueTempExtractDir() {
+    const u64 seq = ++s_extract_job_seq;
+    const auto pid = static_cast<unsigned long long>(QCoreApplication::applicationPid());
+    return std::filesystem::temp_directory_path() / "storm_switch" /
+           fmt::format("unzip_mod_{}_{}", pid, seq);
+}
+
+class ModExtractJob final : public QObject {
+public:
+    ModExtractJob(QObject* parent, QString archive_path_, ExtractFinishedCallback on_finished_,
+                  ExtractProgressCallback on_progress_)
+        : QObject(parent), ctx(parent), archive_path(std::move(archive_path_)),
+          on_finished(std::move(on_finished_)), on_progress(std::move(on_progress_)) {}
+
+    ~ModExtractJob() override {
+        canceled = true;
+        if (timeout_timer) {
+            timeout_timer->stop();
+        }
+        if (proc) {
+            proc->disconnect(this);
+            if (proc->state() != QProcess::NotRunning) {
+                proc->kill();
+                proc->waitForFinished(1000);
+            }
+        }
+        bool cleanup_dir_now = !succeeded && !tmp_dir.empty();
+        if (quazip_watcher) {
+            auto* watcher = quazip_watcher;
+            quazip_watcher = nullptr;
+            watcher->disconnect(this);
+            if (!watcher->isFinished()) {
+                cleanup_dir_now = false;
+                watcher->setParent(nullptr);
+                const auto dir_to_clean = tmp_dir;
+                connect(watcher, &QFutureWatcher<bool>::finished, watcher,
+                        [watcher, dir_to_clean]() {
+                            std::error_code ec;
+                            std::filesystem::remove_all(dir_to_clean, ec);
+                            watcher->deleteLater();
+                        });
+            }
+        }
+        if (cleanup_dir_now) {
+            std::error_code ec;
+            std::filesystem::remove_all(tmp_dir, ec);
+        }
+    }
+
+    void Start() {
+        namespace fs = std::filesystem;
+        tmp_dir = MakeUniqueTempExtractDir();
+        std::error_code ec;
+        fs::remove_all(tmp_dir, ec);
+        if (!fs::create_directories(tmp_dir, ec)) {
+            const QString err = tr("Failed to create temporary directory %1")
+                                    .arg(QString::fromStdString(tmp_dir.string()));
+            tmp_dir.clear();
+            QTimer::singleShot(0, this, [this, err]() { Finish(QString(), err); });
+            return;
+        }
+        out_dir_q = QString::fromStdString(tmp_dir.string());
+        seven_zip_path = FindSevenZipExecutable();
+        tar_path = FindTarExecutable();
+
+        timeout_timer = new QTimer(this);
+        timeout_timer->setSingleShot(true);
+        timeout_timer->setInterval(120000);
+
+        StartSevenZipStage();
+    }
+
+private:
+    void ReportProgress(int percent) {
+        if (!canceled && on_progress) {
+            on_progress(percent);
+        }
+    }
+
+    void ResetTempDir() {
+        std::error_code ec;
+        std::filesystem::remove_all(tmp_dir, ec);
+        std::filesystem::create_directories(tmp_dir, ec);
+    }
+
+    void Finish(const QString& result_dir, const QString& error_msg) {
+        if (finished_called || canceled) {
+            return;
+        }
+        finished_called = true;
+        succeeded = !result_dir.isEmpty();
+        if (!succeeded && !tmp_dir.empty()) {
+            std::error_code ec;
+            std::filesystem::remove_all(tmp_dir, ec);
+        }
+        if (timeout_timer) {
+            timeout_timer->stop();
+        }
+        if (succeeded) {
+            ReportProgress(100);
+        }
+        if (on_finished && (!ctx_required || ctx)) {
+            auto cb = std::move(on_finished);
+            cb(result_dir, error_msg);
+        }
+        deleteLater();
+    }
+
+    void StartSevenZipStage() {
+        if (canceled) {
+            return;
+        }
+        if (seven_zip_path.isEmpty()) {
+            StartTarStage();
+            return;
+        }
+
+        ReportProgress(0);
+        proc = new QProcess(this);
+        auto stage_done = std::make_shared<bool>(false);
+        const auto advance_or_succeed = [this, stage_done](bool ok) {
+            if (*stage_done || canceled) {
+                return;
+            }
+            *stage_done = true;
+            if (timeout_timer) {
+                timeout_timer->stop();
+                timeout_timer->disconnect(this);
+            }
+            if (proc) {
+                proc->disconnect(this);
+                proc->deleteLater();
+                proc = nullptr;
+            }
+            std::error_code ec;
+            if (ok && !std::filesystem::is_empty(tmp_dir, ec)) {
+                Finish(out_dir_q, QString());
+                return;
+            }
+            ResetTempDir();
+            StartTarStage();
+        };
+
+        connect(proc, &QProcess::readyReadStandardOutput, this, [this]() {
+            if (!proc || canceled) {
+                return;
+            }
+            static const QRegularExpression pct_re(QStringLiteral(R"((\d{1,3})%)"));
+            const QString chunk = QString::fromLocal8Bit(proc->readAllStandardOutput());
+            auto it = pct_re.globalMatch(chunk);
+            int last_pct = -1;
+            while (it.hasNext()) {
+                last_pct = it.next().captured(1).toInt();
+            }
+            if (last_pct >= 0) {
+                ReportProgress(std::clamp(last_pct, 0, 100));
+            }
+        });
+
+        connect(proc, &QProcess::finished, this,
+                [advance_or_succeed](int exit_code, QProcess::ExitStatus exit_status) {
+                    advance_or_succeed(exit_status == QProcess::NormalExit && exit_code == 0);
+                });
+
+        connect(proc, &QProcess::errorOccurred, this,
+                [advance_or_succeed](QProcess::ProcessError) { advance_or_succeed(false); });
+
+        timeout_timer->disconnect(this);
+        connect(timeout_timer, &QTimer::timeout, this, [this, advance_or_succeed]() {
+            LOG_WARNING(Frontend, "7-Zip extraction timed out for {}", archive_path.toStdString());
+            if (proc && proc->state() != QProcess::NotRunning) {
+                proc->kill();
+            }
+            advance_or_succeed(false);
+        });
+        timeout_timer->start();
+
+        proc->start(seven_zip_path, {
+            QStringLiteral("x"),
+            QDir::toNativeSeparators(archive_path),
+            QStringLiteral("-o%1").arg(QDir::toNativeSeparators(out_dir_q)),
+            QStringLiteral("-y"),
+            QStringLiteral("-aoa"),
+            QStringLiteral("-bsp1"),
+        });
+    }
+
+    void StartTarStage() {
+        if (canceled) {
+            return;
+        }
+        if (tar_path.isEmpty()) {
+            StartQuaZipStage();
+            return;
+        }
+
+        ReportProgress(-1);
+        proc = new QProcess(this);
+        auto stage_done = std::make_shared<bool>(false);
+        const auto advance_or_succeed = [this, stage_done](bool ok) {
+            if (*stage_done || canceled) {
+                return;
+            }
+            *stage_done = true;
+            if (timeout_timer) {
+                timeout_timer->stop();
+                timeout_timer->disconnect(this);
+            }
+            if (proc) {
+                proc->disconnect(this);
+                proc->deleteLater();
+                proc = nullptr;
+            }
+            std::error_code ec;
+            if (ok && !std::filesystem::is_empty(tmp_dir, ec)) {
+                Finish(out_dir_q, QString());
+                return;
+            }
+            ResetTempDir();
+            StartQuaZipStage();
+        };
+
+        connect(proc, &QProcess::finished, this,
+                [advance_or_succeed](int exit_code, QProcess::ExitStatus exit_status) {
+                    advance_or_succeed(exit_status == QProcess::NormalExit && exit_code == 0);
+                });
+
+        connect(proc, &QProcess::errorOccurred, this,
+                [advance_or_succeed](QProcess::ProcessError) { advance_or_succeed(false); });
+
+        timeout_timer->disconnect(this);
+        connect(timeout_timer, &QTimer::timeout, this, [this, advance_or_succeed]() {
+            LOG_WARNING(Frontend, "tar extraction timed out for {}", archive_path.toStdString());
+            if (proc && proc->state() != QProcess::NotRunning) {
+                proc->kill();
+            }
+            advance_or_succeed(false);
+        });
+        timeout_timer->start();
+
+        proc->start(tar_path, {QStringLiteral("-xf"), archive_path, QStringLiteral("-C"), out_dir_q});
+    }
+
+    void StartQuaZipStage() {
+        if (canceled) {
+            return;
+        }
+        ReportProgress(-1);
+        quazip_watcher = new QFutureWatcher<bool>(this);
+        const QString path_copy = archive_path;
+        const QString out_copy = out_dir_q;
+        connect(quazip_watcher, &QFutureWatcher<bool>::finished, this, [this]() {
+            if (canceled) {
+                return;
+            }
+            const bool extracted_ok = quazip_watcher && quazip_watcher->result();
+            if (quazip_watcher) {
+                quazip_watcher->deleteLater();
+                quazip_watcher = nullptr;
+            }
+            std::error_code ec;
+            if (extracted_ok && !std::filesystem::is_empty(tmp_dir, ec)) {
+                Finish(out_dir_q, QString());
+                return;
+            }
+            Finish(QString(),
+                   tr("Failed to extract mod archive %1. Unsupported format or corrupted archive.")
+                       .arg(archive_path));
+        });
+        quazip_watcher->setFuture(QtConcurrent::run([path_copy, out_copy]() -> bool {
+            QFile zip{path_copy};
+            const QStringList result = JlCompress::extractDir(&zip, out_copy);
+            return !result.isEmpty();
+        }));
+    }
+
+    QPointer<QObject> ctx;
+    bool ctx_required{ctx != nullptr};
+    QString archive_path;
+    ExtractFinishedCallback on_finished;
+    ExtractProgressCallback on_progress;
+    std::filesystem::path tmp_dir;
+    QString out_dir_q;
+    QString seven_zip_path;
+    QString tar_path;
+    QProcess* proc{nullptr};
+    QTimer* timeout_timer{nullptr};
+    QFutureWatcher<bool>* quazip_watcher{nullptr};
+    bool canceled{false};
+    bool finished_called{false};
+    bool succeeded{false};
+};
+
+} // namespace
+
+QObject* ExtractModAsync(QObject* context, const QString& path,
+                         ExtractFinishedCallback on_finished,
+                         ExtractProgressCallback on_progress) {
+    auto* job = new ModExtractJob(context, path, std::move(on_finished), std::move(on_progress));
+    job->Start();
+    return job;
+}
+
 const QString ExtractMod(const QString& path) {
     namespace fs = std::filesystem;
-    fs::path tmp{fs::temp_directory_path() / "storm_switch" / "unzip_mod"};
+    fs::path tmp = MakeUniqueTempExtractDir();
     std::error_code ec;
     fs::remove_all(tmp, ec);
     if (!fs::create_directories(tmp, ec)) {
@@ -145,32 +492,7 @@ const QString ExtractMod(const QString& path) {
     const QString qCacheDir = QString::fromStdString(tmp.string());
 
     // 1. Try 7-Zip (supports .7z, .rar, .zip, .tar, .xz, .gz, etc.)
-    QString seven_zip_path;
-    const QString app_dir = QCoreApplication::applicationDirPath();
-    if (QFile::exists(app_dir + QStringLiteral("/7z.exe"))) {
-        seven_zip_path = app_dir + QStringLiteral("/7z.exe");
-    } else if (QFile::exists(app_dir + QStringLiteral("/7za.exe"))) {
-        seven_zip_path = app_dir + QStringLiteral("/7za.exe");
-    } else if (QFile::exists(QDir::currentPath() + QStringLiteral("/7z.exe"))) {
-        seven_zip_path = QDir::currentPath() + QStringLiteral("/7z.exe");
-    } else if (QFile::exists(QDir::currentPath() + QStringLiteral("/Assembling/7z.exe"))) {
-        seven_zip_path = QDir::currentPath() + QStringLiteral("/Assembling/7z.exe");
-    } else if (QFile::exists(QStringLiteral("C:/Program Files/7-Zip/7z.exe"))) {
-        seven_zip_path = QStringLiteral("C:/Program Files/7-Zip/7z.exe");
-    } else if (QFile::exists(QStringLiteral("C:/Program Files (x86)/7-Zip/7z.exe"))) {
-        seven_zip_path = QStringLiteral("C:/Program Files (x86)/7-Zip/7z.exe");
-    } else {
-        const QString found_7z = QStandardPaths::findExecutable(QStringLiteral("7z"));
-        if (!found_7z.isEmpty()) {
-            seven_zip_path = found_7z;
-        } else {
-            const QString found_7za = QStandardPaths::findExecutable(QStringLiteral("7za"));
-            if (!found_7za.isEmpty()) {
-                seven_zip_path = found_7za;
-            }
-        }
-    }
-
+    const QString seven_zip_path = FindSevenZipExecutable();
     const QString native_archive = QDir::toNativeSeparators(path);
     const QString native_out_dir = QDir::toNativeSeparators(qCacheDir);
 
@@ -191,16 +513,7 @@ const QString ExtractMod(const QString& path) {
     }
 
     // 2. Try tar.exe (Windows 10/11 built-in bsdtar with libarchive)
-    QString tar_path;
-    if (QFile::exists(QStringLiteral("C:/Windows/System32/tar.exe"))) {
-        tar_path = QStringLiteral("C:/Windows/System32/tar.exe");
-    } else {
-        const QString found_tar = QStandardPaths::findExecutable(QStringLiteral("tar"));
-        if (!found_tar.isEmpty()) {
-            tar_path = found_tar;
-        }
-    }
-
+    const QString tar_path = FindTarExecutable();
     if (!tar_path.isEmpty()) {
         QProcess proc;
         proc.start(tar_path, {QStringLiteral("-xf"), path, QStringLiteral("-C"), qCacheDir});
@@ -218,6 +531,7 @@ const QString ExtractMod(const QString& path) {
         return qCacheDir;
     }
 
+    fs::remove_all(tmp, ec);
     QtCommon::Frontend::Critical(tr("Mod Extract Failed"),
                                  tr("Failed to extract mod archive %1. Unsupported format or corrupted archive.").arg(path));
     return QString();

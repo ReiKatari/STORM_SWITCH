@@ -45,6 +45,7 @@
 #include "video_core/texture_cache/util.h"
 #include "video_core/texture_cache/storm_mvcc_radix.h"
 #include "video_core/textures/texture.h"
+#include "video_core/textures/workers.h"
 
 namespace Tegra {
 namespace Control {
@@ -65,14 +66,20 @@ struct ImageViewInOut {
     ImageViewId id{};
 };
 
+template <typename StagingBufferType>
 struct AsyncDecodeContext {
     ImageId image_id;
     Common::ScratchBuffer<u8> decoded_data;
+    std::optional<StagingBufferType> preallocated_staging;
+    size_t preallocated_size{0};
     boost::container::small_vector<BufferImageCopy, 16> copies;
     size_t estimated_bytes{0};
+    u32 retry_count{0};
+    u32 staging_defer_ticks{0};
     std::mutex mutex;
     std::atomic_bool complete{false};
     std::atomic_bool cancelled{false};
+    std::atomic_bool retry_needed{false};
 };
 
 using TextureCacheGPUMap = ankerl::unordered_dense::map<u64, std::vector<ImageId>, Common::IdentityHash<u64>>;
@@ -470,7 +477,7 @@ private:
     /// (none for an unbacked image).
     u64 ImageMemoryBytes(const ImageBase& image) const;
 
-    void QueueAsyncDecode(Image& image, ImageId image_id);
+    void QueueAsyncDecode(Image& image, ImageId image_id, u32 retry_count = 0);
     void TickAsyncDecode();
 
     void QueueAsyncUnswizzle(Image& image, ImageId image_id);
@@ -575,12 +582,10 @@ private:
     u32 last_res_down_shift = Settings::values.resolution_info.down_shift;
     RenderTargetClip render_target_clip;
 
-    std::vector<std::unique_ptr<AsyncDecodeContext>> async_decodes;
+    std::vector<std::unique_ptr<AsyncDecodeContext<AsyncBuffer>>> async_decodes;
     size_t async_decode_pending_bytes{0};
-    Common::ThreadWorker texture_decode_worker{
-        std::clamp<size_t>(static_cast<size_t>(std::thread::hardware_concurrency() > 2 ? std::thread::hardware_concurrency() - 2 : 4), size_t{4}, size_t{8}),
-        "TextureDecoder", {},
-        Common::ThreadPlacement::Default};
+    // Unified texture decode/transcode worker pool shared with ASTC/BCN and coordinated with D-10.
+    Common::ThreadWorker& texture_decode_worker{Tegra::Texture::GetThreadWorkers()};
 
     std::deque<PendingUnswizzle> unswizzle_queue;
     u8 current_unswizzle_frame{};

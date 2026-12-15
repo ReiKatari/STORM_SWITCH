@@ -404,17 +404,28 @@ abstract class SettingsItem(
                 )
             )
             put(
+                SwitchSetting(
+                    BooleanSetting.NX2_ONLINE_REDIRECT_ENABLED,
+                    titleId = R.string.nx2_online_redirect_enabled,
+                    descriptionId = R.string.nx2_online_redirect_enabled_description
+                )
+            )
+            put(
                 StringInputSetting(
                     StringSetting.NX2_ONLINE_SERVER,
                     titleId = R.string.nx2_online_server,
-                    descriptionId = R.string.nx2_online_server_description
+                    descriptionId = R.string.nx2_online_server_description,
+                    validator = { NetDataValidators.nx2OnlineServer(it.orEmpty()) },
+                    errorId = R.string.nx2_online_server_error
                 )
             )
             put(
                 StringInputSetting(
                     StringSetting.NX2_ONLINE_HOSTS,
                     titleId = R.string.nx2_online_hosts,
-                    descriptionId = R.string.nx2_online_hosts_description
+                    descriptionId = R.string.nx2_online_hosts_description,
+                    validator = { NetDataValidators.nx2OnlineHosts(it.orEmpty()) },
+                    errorId = R.string.nx2_online_hosts_error
                 )
             )
             put(
@@ -1391,6 +1402,14 @@ abstract class SettingsItem(
                     BooleanSetting.AIRPLANE_MODE,
                     titleId = R.string.airplane_mode,
                     descriptionId = R.string.airplane_mode_description
+                )
+            )
+
+            put(
+                SwitchSetting(
+                    BooleanSetting.EMULATE_CARTRIDGE_SPEED,
+                    titleId = R.string.emulate_cartridge_speed,
+                    descriptionId = R.string.emulate_cartridge_speed_description
                 )
             )
 

@@ -98,7 +98,8 @@ Result CertStore::GetCertificates(u32* out_num_entries, std::span<u8> out_data,
     u32 required_size;
     R_TRY(this->GetCertificateBufSize(std::addressof(required_size), out_num_entries,
                                       certificate_ids));
-    R_UNLESS(out_data.size_bytes() >= required_size, ResultUnknown);
+    constexpr Result ResultBufferTooShort{ErrorModule::SSLSrv, 107};
+    R_UNLESS(out_data.size_bytes() >= required_size, ResultBufferTooShort);
 
     // Make parallel arrays.
     std::vector<BuiltInCertificateInfo> cert_infos;

@@ -40,7 +40,7 @@ Result GetProcessId(Core::System& system, u64* out_process_id, Handle handle) {
         // The object is a thread, so we want to use its parent.
         process = reinterpret_cast<KThread*>(obj.GetPointerUnsafe())->GetOwnerProcess();
     } else {
-        // TODO(bunnei): This should also handle debug objects before returning.
+        // TODO(bunnei): Handle kernel inspection objects before returning.
         LOG_WARNING(Kernel_SVC, "Debug objects not implemented in GetProcessId");
     }
 

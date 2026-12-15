@@ -104,7 +104,7 @@ void KScheduler::RescheduleCurrentHLEThread(KernelCore& kernel) {
         }
         return;
     }
-    // HACK: we cannot schedule from this thread, it is not a core thread
+    // Note (HLE thread): cannot schedule directly from a non-core host thread.
     ASSERT(cur_thread->GetDisableDispatchCount() == 1);
 
     // Ensure dummy threads that are waiting block.
@@ -334,10 +334,10 @@ u64 KScheduler::UpdateHighestPriorityThreadsImpl(KernelCore& kernel) {
         idle_cores &= ~(1ULL << core_id);
     }
 
-    // HACK: any waiting dummy threads can wake up now.
+    // Note (HLE thread): any waiting dummy threads can wake up now.
     kernel.GlobalSchedulerContext().WakeupWaitingDummyThreads(kernel);
 
-    // HACK: if we are a dummy thread, and we need to go sleep, indicate
+    // Note (HLE thread): if we are a dummy thread and need to sleep, indicate
     // that for when the lock is released.
     KThread* const cur_thread = GetCurrentThreadPointer(kernel);
     if (cur_thread->IsDummyThread() && cur_thread->GetState() != ThreadState::Runnable) {
@@ -397,6 +397,7 @@ void KScheduler::SwitchThread(KernelCore& kernel, KThread* next_thread) {
     // Set the new thread.
     SetCurrentThread(kernel, next_thread);
     m_current_thread = next_thread;
+    kernel.NotifyCoreContextSwitch();
 
     // Set the new Thread Local region.
     // cpu::SwitchThreadLocalRegion(GetInteger(next_thread->GetThreadLocalRegionAddress()));
@@ -562,7 +563,7 @@ void KScheduler::OnThreadStateChanged(KernelCore& kernel, KThread* thread, Threa
             GetPriorityQueue(kernel).Remove(thread);
             IncrementScheduledCount(thread);
             SetSchedulerUpdateNeeded(kernel);
-            // HACK: if this is a dummy thread, it should no longer wake up when the
+            // Note (HLE thread): dummy threads no longer wake up when the
             // scheduler lock is released.
             if (thread->IsDummyThread())
                 kernel.GlobalSchedulerContext().UnregisterDummyThreadForWakeup(thread);
@@ -571,7 +572,7 @@ void KScheduler::OnThreadStateChanged(KernelCore& kernel, KThread* thread, Threa
             GetPriorityQueue(kernel).PushBack(thread);
             IncrementScheduledCount(thread);
             SetSchedulerUpdateNeeded(kernel);
-            // HACK: if this is a dummy thread, it should wake up when the scheduler
+            // Note (HLE thread): dummy threads wake up when the scheduler
             // lock is released.
             if (thread->IsDummyThread())
                 kernel.GlobalSchedulerContext().RegisterDummyThreadForWakeup(thread);

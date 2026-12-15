@@ -47,6 +47,7 @@ struct StormWorldGame {
     QString serial_id;
     QString size;
     qint64 file_size_bytes{0};
+    QString sha256;
     QString cover_url;
     QString description;
     QStringList regions;
@@ -105,6 +106,7 @@ public:
     ~StormGamesWorldDialog() override;
 
     static void StartBackgroundScanner();
+    static void StopBackgroundScanner();
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -183,7 +185,7 @@ private:
     mutable std::map<u64, std::set<QString>> installed_title_id_formats_;
     mutable std::map<QString, std::set<QString>> installed_title_formats_;
 
-    QNetworkAccessManager network_mgr;
+    QNetworkAccessManager* network_mgr{nullptr};
     QNetworkReply* formats_reply{nullptr};
     QNetworkReply* catalog_reply{nullptr};
     QHash<int, QJsonArray> cloud_formats_map;
@@ -229,6 +231,8 @@ private:
     QElapsedTimer download_timer;
     qint64 resume_offset_bytes{0};
     qint64 expected_total_bytes{0};
+    QString expected_download_sha256;
+    bool tls_error_occurred{false};
     qint64 last_received_bytes{0};
     qint64 last_speed_time{0};
     double current_speed_mbps{0.0};

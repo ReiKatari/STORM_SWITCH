@@ -413,4 +413,38 @@ object NativeInput {
      * @param playerIndex Index of the player that will have its mappings reset.
      */
     external fun resetControllerMappings(playerIndex: Int)
+
+    /**
+     * Signals mouse movement to the native input subsystem.
+     * @param x Normalized X coordinate [0, 1] in non-relative mode.
+     * @param y Normalized Y coordinate [0, 1] in non-relative mode.
+     * @param dx Relative horizontal delta in pixels.
+     * @param dy Relative vertical delta in pixels.
+     * @param relative True when originating from captured relative pointer mode.
+     */
+    external fun onMouseMove(x: Float, y: Float, dx: Int, dy: Int, relative: Boolean)
+
+    /**
+     * Signals a mouse button press or release.
+     * @param button Mouse button index (0=Primary, 1=Secondary, 2=Tertiary, 3=Back, 4=Forward).
+     * @param pressed True if pressed, false if released.
+     */
+    external fun onMouseButton(button: Int, pressed: Boolean)
+
+    /**
+     * Signals mouse scroll wheel deltas.
+     * @param dx Horizontal scroll delta.
+     * @param dy Vertical scroll delta.
+     */
+    external fun onMouseScroll(dx: Int, dy: Int)
+
+    /**
+     * Resets all emulated mouse axes and button states.
+     */
+    external fun resetMouseAxes()
+
+    /**
+     * Returns true if any mouse emulation mode (direct mouse, panning, or Switch 2 mouse) is active.
+     */
+    external fun isMouseModeActive(): Boolean
 }

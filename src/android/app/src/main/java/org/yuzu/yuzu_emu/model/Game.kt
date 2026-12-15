@@ -20,7 +20,7 @@ import org.yuzu.yuzu_emu.utils.DirectoryInitialization
 import org.yuzu.yuzu_emu.utils.FileUtil
 import org.yuzu.yuzu_emu.utils.NativeConfig
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import org.yuzu.yuzu_emu.utils.StormDateFormat
 
 @Parcelize
 @Serializable
@@ -36,7 +36,9 @@ class Game(
     var modCount: Int = 0,
     var modLabel: String = "",
     var lastModified: Long = 0L,
-    var fileSize: Long = 0L
+    var fileSize: Long = 0L,
+    var modsStamp: Long = -1L,
+    var metadataEnvStamp: Long = 0L
 ) : Parcelable {
     val keyAddedToLibraryTime get() = "${path}_AddedToLibraryTime"
     val keyLastPlayedTime get() = "${path}_LastPlayed"
@@ -98,13 +100,13 @@ class Game(
 
     val saveZipName: String
         get() = "$title ${YuzuApplication.appContext.getString(R.string.save_data).lowercase()} - ${
-        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+        StormDateFormat.formatDateTime(LocalDateTime.now())
         }.zip"
 
     val saveDir: String
         get() = try {
             NativeConfig.getSaveDir() + NativeLibrary.getSavePath(programIdHex)
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[Game] ${err.message ?: "error"}")
             NativeConfig.getSaveDir()
         }
 

@@ -152,7 +152,7 @@ ImageInfo::ImageInfo(const TICEntry& config) noexcept {
         size.height *= NumSamplesY(config.msaa_mode);
     }
     if (type != ImageType::Linear) {
-        // FIXME: Call this without passing *this
+        // All layout fields (type, format, size, block, tile_width_spacing, resources.levels) are initialized above.
         layer_stride = CalculateLayerStride(*this);
         maybe_unaligned_layer_stride = CalculateLayerSize(*this);
         rescaleable &= (block.depth == 0) && resources.levels == 1;

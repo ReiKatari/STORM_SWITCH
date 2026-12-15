@@ -47,7 +47,7 @@ class GameTtsManager(private val context: Context) {
                 @Suppress("DEPRECATION")
                 audioManager?.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTtsManager] ${err.message ?: "error"}") }
     }
 
     private fun abandonAudioDucking() {
@@ -58,7 +58,7 @@ class GameTtsManager(private val context: Context) {
                 @Suppress("DEPRECATION")
                 audioManager?.abandonAudioFocus(null)
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTtsManager] ${err.message ?: "error"}") }
     }
 
     private fun initTts() {
@@ -69,7 +69,7 @@ class GameTtsManager(private val context: Context) {
                 tts?.let { engine ->
                     try {
                         availableVoices = engine.voices?.toList() ?: emptyList()
-                    } catch (_: Throwable) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTtsManager] ${err.message ?: "error"}") }
 
                     engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {
@@ -184,7 +184,7 @@ class GameTtsManager(private val context: Context) {
                     tts?.voice = selectedVoice
                 }
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTtsManager] ${err.message ?: "error"}") }
     }
 
     private fun analyzeVoicePersona(text: String, characterHint: String): VoicePersona {

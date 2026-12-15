@@ -62,7 +62,7 @@
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:layout_marginHorizontal="6dp"
                     android:textSize="11sp"
-                    android:text="•"
+                    android:text="@string/label_symbol_bullet"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 

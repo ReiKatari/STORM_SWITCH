@@ -80,6 +80,8 @@
         <item name="android:hyphenationFrequency">none</item>
         <item name="materialSwitchStyle">@style/Widget.Storm.Switch</item>
         <item name="switchStyle">@style/Widget.Storm.Switch</item>
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
 
 
 
@@ -329,6 +331,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -427,6 +431,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -517,7 +523,7 @@
 
 
 
-        <item name="colorOnSurfaceVariant">@color/storm_day_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/storm_day_on_surface_variant</item>
 
 
 
@@ -529,18 +535,20 @@
 
 
 
-        <item name="android:textColorSecondary">@color/storm_day_on_surface</item>
+        <item name="android:textColorSecondary">@color/storm_day_on_surface_variant</item>
 
 
 
-        <item name="android:textColorTertiary">@color/storm_day_on_surface</item>
+        <item name="android:textColorTertiary">@color/storm_day_text_hint</item>
 
 
 
-        <item name="android:textColorHint">@color/storm_day_on_surface</item>
+        <item name="android:textColorHint">@color/storm_day_text_hint</item>
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -643,6 +651,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -741,6 +751,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -839,6 +851,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -937,6 +951,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1035,6 +1051,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1133,6 +1151,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1231,6 +1251,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1329,6 +1351,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1427,6 +1451,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1525,6 +1551,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1623,6 +1651,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1779,6 +1809,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1877,6 +1909,8 @@
 
 
 
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
         <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
 
 
@@ -1900,6 +1934,18 @@
     <style name="Theme.Yuzu.Main.Storm" parent="Theme.Storm.Storm" />
 
 
+
+
+    <style name="Widget.Storm.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:hyphenationFrequency">none</item>
+        <item name="android:button">@drawable/btn_storm_checkbox</item>
+        <item name="buttonCompat">@drawable/btn_storm_checkbox</item>
+        <item name="buttonIcon">@null</item>
+        <item name="buttonIconTint">@android:color/transparent</item>
+        <item name="buttonTint">@null</item>
+        <item name="useMaterialThemeColors">false</item>
+    </style>
 
 </resources>
 

@@ -28,6 +28,8 @@
 
 namespace Service::Set {
 
+constexpr Result ResultSettingsItemNotFound{ErrorModule::Settings, 11};
+
 namespace {
 constexpr u32 SETTINGS_VERSION{4u};
 constexpr auto SETTINGS_MAGIC = Common::MakeMagic('y', 'u', 'z', 'u', '_', 's', 'e', 't');
@@ -691,7 +693,7 @@ Result ISystemSettingsServer::SetVibrationMasterVolume(f32 vibration_master_volu
     R_SUCCEED();
 }
 
-// FIXME: implement support for the real system_settings.ini
+// TODO: Load overrides from an external system_settings.ini file if present.
 
 template <typename T>
 static std::vector<u8> ToBytes(const T& value) {
@@ -765,7 +767,7 @@ Result ISystemSettingsServer::GetSettingsItemValueSize(
         *out_size = settings[setting_category][setting_name].size();
     }
 
-    R_UNLESS(*out_size != 0, ResultUnknown);
+    R_UNLESS(*out_size != 0, ResultSettingsItemNotFound);
     R_SUCCEED();
 }
 
@@ -1552,7 +1554,7 @@ Result ISystemSettingsServer::GetSettingsItemValueImpl(std::span<u8> out_value, 
                                                        const std::string& category,
                                                        const std::string& name) {
     auto settings{GetSettings()};
-    R_UNLESS(settings.contains(category) && settings[category].contains(name), ResultUnknown);
+    R_UNLESS(settings.contains(category) && settings[category].contains(name), ResultSettingsItemNotFound);
 
     if (out_value.size() < settings[category][name].size()) {
         LOG_WARNING(Service_SET, "Stored type is bigger than requested type: {}/{}", category, name);

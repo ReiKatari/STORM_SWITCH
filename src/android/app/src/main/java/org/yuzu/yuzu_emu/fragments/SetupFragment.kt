@@ -519,7 +519,7 @@ class SetupFragment : Fragment() {
                         result,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}") }
                 mainActivity.processGamesDir(result)
                 refreshAllButtonStates()
             }
@@ -544,7 +544,7 @@ class SetupFragment : Fragment() {
                 try {
                     val intent = Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
                     storagePermissionLauncher.launch(intent)
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}") }
             }
         } else {
             legacyStorageLauncher.launch(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE))
@@ -597,13 +597,13 @@ class SetupFragment : Fragment() {
         if (fileExists) {
             try {
                 NativeLibrary.reloadKeys()
-            } catch (_: Throwable) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}") }
         }
         return fileExists || NativeLibrary.areKeysPresent()
     }
 
     private fun isFirmwareInstalled(): Boolean {
-        val nandDir = try { NativeConfig.getNandDir() } catch (_: Throwable) { "" }
+        val nandDir = try { NativeConfig.getNandDir() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}"); "" }
         val candidates = listOfNotNull(
             context?.filesDir?.let { File(it, "nand/system/Contents/registered") },
             context?.getExternalFilesDir(null)?.let { File(it, "nand/system/Contents/registered") },
@@ -617,7 +617,7 @@ class SetupFragment : Fragment() {
         if (filesExist) {
             try {
                 NativeLibrary.initializeSystem(true)
-            } catch (_: Throwable) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}") }
         }
         return filesExist || NativeLibrary.isFirmwareAvailable()
     }

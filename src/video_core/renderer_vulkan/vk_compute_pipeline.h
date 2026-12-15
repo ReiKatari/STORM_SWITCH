@@ -61,8 +61,14 @@ public:
                                             BufferCache& buffer_cache, TextureCache& texture_cache,
                                             PipelineCache& pipelines);
 
+    static constexpr std::chrono::milliseconds DEFAULT_BUILD_WAIT_TIMEOUT{5000};
+
     [[nodiscard]] bool IsBuilt() const noexcept {
         return is_built.load(std::memory_order_acquire);
+    }
+
+    [[nodiscard]] bool HasPipeline() const noexcept {
+        return IsBuilt() && static_cast<bool>(pipeline);
     }
 
     [[nodiscard]] bool WaitBuilt(std::chrono::microseconds timeout) noexcept {
@@ -75,11 +81,26 @@ public:
         });
     }
 
+    /// Waits on the GPU emulation thread (never on the Vulkan scheduler thread) for the compute
+    /// pipeline to finish building, bounded by `timeout` and aborted early on Vulkan device loss.
+    /// Returns true only when compilation finished and produced a valid VkPipeline handle.
+    [[nodiscard]] bool WaitBuiltOnEmulationThread(
+        Scheduler& scheduler,
+        std::chrono::milliseconds timeout = DEFAULT_BUILD_WAIT_TIMEOUT) noexcept {
+        if (IsBuilt()) {
+            return static_cast<bool>(pipeline);
+        }
+        return WaitBuiltOnEmulationThreadSlow(scheduler, timeout);
+    }
+
     bool IsBound() const noexcept {
         return static_cast<bool>(pipeline);
     }
 
 private:
+    bool WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
+                                        std::chrono::milliseconds timeout) noexcept;
+
     const Device& device;
     vk::PipelineCache& pipeline_cache;
     GuestDescriptorQueue& guest_descriptor_queue;

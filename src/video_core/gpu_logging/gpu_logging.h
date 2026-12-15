@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <memory>
 #include <mutex>
@@ -24,7 +25,22 @@ namespace Vulkan {
 class Device;
 }
 
+#ifndef STORM_ENABLE_GPU_CALL_LOGGING
+#if !defined(NDEBUG)
+#define STORM_ENABLE_GPU_CALL_LOGGING 1
+#else
+#define STORM_ENABLE_GPU_CALL_LOGGING 0
+#endif
+#endif
+
 namespace GPU::Logging {
+
+namespace detail {
+constexpr u32 FlagActive = 1u << 0;
+constexpr u32 FlagVulkanCalls = 1u << 1;
+constexpr u32 FlagMemoryTracking = 1u << 2;
+extern std::atomic<u32> g_active_flags;
+} // namespace detail
 
 enum class LogLevel : u8 {
     Off = 0,
@@ -135,6 +151,7 @@ private:
     ~GPULogger();
 
     // Helper functions
+    void SyncRuntimeFlags() const noexcept;
     void WriteToLog(const std::string& message);
     void RotateLogFile();
     std::string FormatTimestamp(std::chrono::microseconds timestamp) const;
@@ -182,7 +199,25 @@ private:
     mutable std::recursive_mutex state_mutex;
 };
 
-[[nodiscard]] bool IsActive() noexcept;
+[[nodiscard]] inline bool IsActive() noexcept {
+    return (detail::g_active_flags.load(std::memory_order_relaxed) & detail::FlagActive) != 0;
+}
+
+[[nodiscard]] inline bool IsMemoryTrackingActive() noexcept {
+    constexpr u32 mask = detail::FlagActive | detail::FlagMemoryTracking;
+    return (detail::g_active_flags.load(std::memory_order_relaxed) & mask) == mask;
+}
+
+[[nodiscard]] inline bool IsVulkanCallLoggingActive() noexcept {
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    constexpr u32 mask = detail::FlagActive | detail::FlagVulkanCalls;
+    return (detail::g_active_flags.load(std::memory_order_relaxed) & mask) == mask;
+#else
+    return false;
+#endif
+}
+
+void RefreshRuntimeFlags() noexcept;
 
 void DumpSpirvShader(u64 shader_hash, std::span<const u32> spirv_code);
 

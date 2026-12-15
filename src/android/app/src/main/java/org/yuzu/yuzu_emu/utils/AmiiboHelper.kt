@@ -89,7 +89,7 @@ object AmiiboHelper {
                             if (parsed.isNotEmpty()) {
                                 try {
                                     cacheFile.writeText(bodyString)
-                                } catch (_: Exception) {}
+                                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
                                 cachedAmiibos = parsed
                                 return@withContext parsed
                             }
@@ -103,7 +103,7 @@ object AmiiboHelper {
             if (cacheFile.exists()) {
                 try {
                     cachedAmiibos = parseAmiiboJson(cacheFile.readText())
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
             }
 
             return@withContext cachedAmiibos
@@ -379,39 +379,39 @@ object AmiiboHelper {
     }
 
     private val CATEGORY_TRANSLATIONS: Map<String, Map<String, String>> = mapOf(
-        "Paraglider Fabric & Weapons" to mapOf(
-            "en" to "Paraglider Fabric & Weapons", "ru" to "Ткань параплана и оружие", "de" to "Gleiterstoff & Waffen",
-            "fr" to "Tissu de paravoile & armes", "es" to "Tela de paravela y armas", "it" to "Tessuto per paravela e armi",
+        "Paraglider fabric and weapons" to mapOf(
+            "en" to "Paraglider fabric and weapons", "ru" to "Ткань параплана и оружие", "de" to "Gleiterstoff und Waffen",
+            "fr" to "Tissu de paravoile et armes", "es" to "Tela de paravela y armas", "it" to "Tessuto per paravela e armi",
             "pt" to "Tecido do paravela e armas", "zh" to "滑翔伞织物与武器", "ja" to "パラセールの生地＆武器",
             "ko" to "패러글라이더 원단 및 무기", "hi" to "पैराग्लाइडर कपड़ा और हथियार"
         ),
-        "Weapons, Armor & Fabric" to mapOf(
-            "en" to "Weapons, Armor & Fabric", "ru" to "Оружие, броня и ткань", "de" to "Waffen, Rüstung & Stoff",
-            "fr" to "Armes, armure & tissu", "es" to "Armas, armadura y tela", "it" to "Armi, armatura e tessuto",
+        "Weapons, armor and fabric" to mapOf(
+            "en" to "Weapons, armor and fabric", "ru" to "Оружие, броня и ткань", "de" to "Waffen, Rüstung und Stoff",
+            "fr" to "Armes, armure et tissu", "es" to "Armas, armadura y tela", "it" to "Armi, armatura e tessuto",
             "pt" to "Armas, armadura e tecido", "zh" to "武器、防具与织物", "ja" to "武器・防具＆生地",
             "ko" to "무기, 방어구 및 원단", "hi" to "हथियार, कवच और कपड़ा"
         ),
-        "Mount, Armor & Fabric" to mapOf(
-            "en" to "Mount, Armor & Fabric", "ru" to "Скакун, броня и ткань", "de" to "Reittier, Rüstung & Stoff",
-            "fr" to "Monture, armure & tissu", "es" to "Montura, armadura y tela", "it" to "Cavalcatura, armatura e tessuto",
+        "Mount, armor and fabric" to mapOf(
+            "en" to "Mount, armor and fabric", "ru" to "Скакун, броня и ткань", "de" to "Reittier, Rüstung und Stoff",
+            "fr" to "Monture, armure et tissu", "es" to "Montura, armadura y tela", "it" to "Cavalcatura, armatura e tessuto",
             "pt" to "Montaria, armadura e tecido", "zh" to "坐骑、防具与织物", "ja" to "馬・防具＆生地",
             "ko" to "탈것, 방어구 및 원단", "hi" to "सवारी, कवच और कपड़ा"
         ),
-        "Armor & Fabric" to mapOf(
-            "en" to "Armor & Fabric", "ru" to "Броня и ткань", "de" to "Rüstung & Stoff",
-            "fr" to "Armure & tissu", "es" to "Armadura y tela", "it" to "Armatura e tessuto",
+        "Armor and fabric" to mapOf(
+            "en" to "Armor and fabric", "ru" to "Броня и ткань", "de" to "Rüstung und Stoff",
+            "fr" to "Armure et tissu", "es" to "Armadura y tela", "it" to "Armatura e tessuto",
             "pt" to "Armadura e tecido", "zh" to "防具与织物", "ja" to "防具＆生地",
             "ko" to "방어구 및 원단", "hi" to "कवच और कपड़ा"
         ),
-        "Weapons & Fabric" to mapOf(
-            "en" to "Weapons & Fabric", "ru" to "Оружие и ткань", "de" to "Waffen & Stoff",
-            "fr" to "Armes & tissu", "es" to "Armas y tela", "it" to "Armi e tessuto",
+        "Weapons and fabric" to mapOf(
+            "en" to "Weapons and fabric", "ru" to "Оружие и ткань", "de" to "Waffen und Stoff",
+            "fr" to "Armes et tissu", "es" to "Armas y tela", "it" to "Armi e tessuto",
             "pt" to "Armas e tecido", "zh" to "武器与织物", "ja" to "武器＆生地",
             "ko" to "무기 및 원단", "hi" to "हथियार और कपड़ा"
         ),
-        "Fabric & Gear" to mapOf(
-            "en" to "Fabric & Gear", "ru" to "Ткань и снаряжение", "de" to "Stoff & Ausrüstung",
-            "fr" to "Tissu & équipement", "es" to "Tela y equipo", "it" to "Tessuto ed equipaggiamento",
+        "Fabric and gear" to mapOf(
+            "en" to "Fabric and gear", "ru" to "Ткань и снаряжение", "de" to "Stoff und Ausrüstung",
+            "fr" to "Tissu et équipement", "es" to "Tela y equipo", "it" to "Tessuto ed equipaggiamento",
             "pt" to "Tecido e equipamento", "zh" to "织物与装备", "ja" to "生地＆装備",
             "ko" to "원단 및 장비", "hi" to "कपड़ा और गियर"
         ),
@@ -421,21 +421,21 @@ object AmiiboHelper {
             "pt" to "Suprimentos de caça", "zh" to "狩猎补给", "ja" to "狩猟物資",
             "ko" to "사냥 보급품", "hi" to "शिकार आपूर्ति"
         ),
-        "Fabric & Weapons" to mapOf(
-            "en" to "Fabric & Weapons", "ru" to "Ткань и оружие", "de" to "Stoff & Waffen",
-            "fr" to "Tissu & armes", "es" to "Tela y armas", "it" to "Tessuto e armi",
+        "Fabric and weapons" to mapOf(
+            "en" to "Fabric and weapons", "ru" to "Ткань и оружие", "de" to "Stoff und Waffen",
+            "fr" to "Tissu et armes", "es" to "Tela y armas", "it" to "Tessuto e armi",
             "pt" to "Tecido e armas", "zh" to "织物与武器", "ja" to "生地＆武器",
             "ko" to "원단 및 무기", "hi" to "कपड़ा और हथियार"
         ),
-        "Fabric & Ancient Parts" to mapOf(
-            "en" to "Fabric & Ancient Parts", "ru" to "Ткань и механизмы", "de" to "Stoff & Antike Teile",
-            "fr" to "Tissu & pièces antiques", "es" to "Tela y piezas ancestrales", "it" to "Tessuto e parti antiche",
+        "Fabric and ancient parts" to mapOf(
+            "en" to "Fabric and ancient parts", "ru" to "Ткань и механизмы", "de" to "Stoff und antike Teile",
+            "fr" to "Tissu et pièces antiques", "es" to "Tela y piezas ancestrales", "it" to "Tessuto e parti antiche",
             "pt" to "Tecido e peças ancestrais", "zh" to "织物与古代核心", "ja" to "生地＆古代素材",
             "ko" to "원단 및 고대 부품", "hi" to "कपड़ा और प्राचीन पुर्जे"
         ),
-        "Divine Helm & Fabric" to mapOf(
-            "en" to "Divine Helm & Fabric", "ru" to "Божественный шлем и ткань", "de" to "Titanenhelm & Stoff",
-            "fr" to "Casque divin & tissu", "es" to "Casco divino y tela", "it" to "Elmo divino e tessuto",
+        "Divine helm and fabric" to mapOf(
+            "en" to "Divine helm and fabric", "ru" to "Божественный шлем и ткань", "de" to "Titanenhelm und Stoff",
+            "fr" to "Casque divin et tissu", "es" to "Casco divino y tela", "it" to "Elmo divino e tessuto",
             "pt" to "Elmo divino e tecido", "zh" to "神兽兵装与织物", "ja" to "神獣の兜＆生地",
             "ko" to "신수 투구 및 원단", "hi" to "दिव्य हेलमेट और कपड़ा"
         ),
@@ -451,15 +451,15 @@ object AmiiboHelper {
             "pt" to "Companheiro", "zh" to "伙伴", "ja" to "相棒・仲間",
             "ko" to "동료", "hi" to "साथी"
         ),
-        "Mount & Armor" to mapOf(
-            "en" to "Mount & Armor", "ru" to "Скакун и броня", "de" to "Reittier & Rüstung",
-            "fr" to "Monture & armure", "es" to "Montura y armadura", "it" to "Cavalcatura e armatura",
+        "Mount and armor" to mapOf(
+            "en" to "Mount and armor", "ru" to "Скакун и броня", "de" to "Reittier und Rüstung",
+            "fr" to "Monture et armure", "es" to "Montura y armadura", "it" to "Cavalcatura e armatura",
             "pt" to "Montaria e armadura", "zh" to "坐骑与防具", "ja" to "馬＆防具",
             "ko" to "탈것 및 방어구", "hi" to "सवारी और कवच"
         ),
-        "Weapons & Armor" to mapOf(
-            "en" to "Weapons & Armor", "ru" to "Оружие и броня", "de" to "Waffen & Rüstung",
-            "fr" to "Armes & armures", "es" to "Armas y armadura", "it" to "Armi e armature",
+        "Weapons and armor" to mapOf(
+            "en" to "Weapons and armor", "ru" to "Оружие и броня", "de" to "Waffen und Rüstung",
+            "fr" to "Armes et armures", "es" to "Armas y armadura", "it" to "Armi e armature",
             "pt" to "Armas e armadura", "zh" to "武器与防具", "ja" to "武器＆防具",
             "ko" to "무기 및 방어구", "hi" to "हथियार और कवच"
         ),
@@ -469,9 +469,9 @@ object AmiiboHelper {
             "pt" to "Armas", "zh" to "武器", "ja" to "武器",
             "ko" to "무기", "hi" to "हथियार"
         ),
-        "Shield & Gems" to mapOf(
-            "en" to "Shield & Gems", "ru" to "Щит и самоцветы", "de" to "Schild & Edelsteine",
-            "fr" to "Bouclier & gemmes", "es" to "Escudo y gemas", "it" to "Scudo e gemme",
+        "Shield and gems" to mapOf(
+            "en" to "Shield and gems", "ru" to "Щит и самоцветы", "de" to "Schild und Edelsteine",
+            "fr" to "Bouclier et gemmes", "es" to "Escudo y gemas", "it" to "Scudo e gemme",
             "pt" to "Escudo e gemas", "zh" to "盾牌与宝石", "ja" to "盾＆宝石",
             "ko" to "방패 및 보석", "hi" to "ढाल और रत्न"
         ),
@@ -481,9 +481,9 @@ object AmiiboHelper {
             "pt" to "Armadura", "zh" to "防具", "ja" to "防具",
             "ko" to "방어구", "hi" to "कवच"
         ),
-        "Weapon & Chest" to mapOf(
-            "en" to "Weapon & Chest", "ru" to "Оружие и сундук", "de" to "Waffe & Truhe",
-            "fr" to "Arme & coffre", "es" to "Arma y cofre", "it" to "Arma e baule",
+        "Weapon and chest" to mapOf(
+            "en" to "Weapon and chest", "ru" to "Оружие и сундук", "de" to "Waffe und Truhe",
+            "fr" to "Arme et coffre", "es" to "Arma y cofre", "it" to "Arma e baule",
             "pt" to "Arma e baú", "zh" to "武器与宝箱", "ja" to "武器＆宝箱",
             "ko" to "무기 및 상자", "hi" to "हथियार और संदूक"
         ),
@@ -499,21 +499,21 @@ object AmiiboHelper {
             "pt" to "Traje", "zh" to "服装", "ja" to "コスチューム",
             "ko" to "의상", "hi" to "पोशाक"
         ),
-        "Outfit & Power-Up" to mapOf(
-            "en" to "Outfit & Power-Up", "ru" to "Костюм и усиление", "de" to "Outfit & Power-Up",
-            "fr" to "Tenue & bonus", "es" to "Atuendo y potenciador", "it" to "Costume e potenziamento",
+        "Outfit and power-up" to mapOf(
+            "en" to "Outfit and power-up", "ru" to "Костюм и усиление", "de" to "Outfit and power-up",
+            "fr" to "Tenue et bonus", "es" to "Atuendo y potenciador", "it" to "Costume e potenziamento",
             "pt" to "Traje e poder", "zh" to "服装与强化道具", "ja" to "コスチューム＆強化",
             "ko" to "의상 및 파워업", "hi" to "पोशाक और पावर-अप"
         ),
-        "Outfit & Radar" to mapOf(
-            "en" to "Outfit & Radar", "ru" to "Костюм и подсказки", "de" to "Outfit & Radar",
-            "fr" to "Tenue & radar", "es" to "Atuendo y radar", "it" to "Costume e radar",
+        "Outfit and radar" to mapOf(
+            "en" to "Outfit and radar", "ru" to "Костюм и подсказки", "de" to "Outfit and radar",
+            "fr" to "Tenue et radar", "es" to "Atuendo y radar", "it" to "Costume e radar",
             "pt" to "Traje e radar", "zh" to "服装与雷达", "ja" to "コスチューム＆レーダー",
             "ko" to "의상 및 레이더", "hi" to "पोशाक और रडार"
         ),
-        "Outfit & Life-Up" to mapOf(
-            "en" to "Outfit & Life-Up", "ru" to "Костюм и здоровье", "de" to "Outfit & Leben",
-            "fr" to "Tenue & vie", "es" to "Atuendo y vida", "it" to "Costume e vita",
+        "Outfit and life-up" to mapOf(
+            "en" to "Outfit and life-up", "ru" to "Костюм и здоровье", "de" to "Outfit und Leben",
+            "fr" to "Tenue et vie", "es" to "Atuendo y vida", "it" to "Costume e vita",
             "pt" to "Traje e vida", "zh" to "服装与生命恢复", "ja" to "コスチューム＆ライフUP",
             "ko" to "의상 및 라이프업", "hi" to "पोशाक और जीवन"
         ),
@@ -607,15 +607,15 @@ object AmiiboHelper {
             "pt" to "Traje de corrida", "zh" to "赛车服", "ja" to "レーシングスーツ",
             "ko" to "레이싱 슈트", "hi" to "रेसिंग सूट"
         ),
-        "Campsite & Photo" to mapOf(
-            "en" to "Campsite & Photo", "ru" to "Кемпинг и фото", "de" to "Zeltplatz & Foto",
-            "fr" to "Camping & photo", "es" to "Zona de acampada y fotos", "it" to "Campeggio e foto",
+        "Campsite and photo" to mapOf(
+            "en" to "Campsite and photo", "ru" to "Кемпинг и фото", "de" to "Zeltplatz und Foto",
+            "fr" to "Camping et photo", "es" to "Zona de acampada y fotos", "it" to "Campeggio e foto",
             "pt" to "Acampamento e foto", "zh" to "露营地与写真", "ja" to "キャンプ場＆写真",
             "ko" to "캠핑장 및 사진", "hi" to "कैम्पसाइट और फोटो"
         ),
-        "Music & Outfit" to mapOf(
-            "en" to "Music & Outfit", "ru" to "Музыка и костюм", "de" to "Musik & Outfit",
-            "fr" to "Musique & tenue", "es" to "Música y atuendo", "it" to "Musica e costume",
+        "Music and outfit" to mapOf(
+            "en" to "Music and outfit", "ru" to "Музыка и костюм", "de" to "Musik und Outfit",
+            "fr" to "Musique et tenue", "es" to "Música y atuendo", "it" to "Musica e costume",
             "pt" to "Música e traje", "zh" to "音乐与服装", "ja" to "楽曲＆衣装",
             "ko" to "음악 및 의상", "hi" to "संगीत और पोशाक"
         ),
@@ -669,52 +669,52 @@ object AmiiboHelper {
         // 1. Zelda: Tears of the Kingdom
         if (gn.contains("tears") || gn.contains("totk")) {
             if (n.contains("tears") || (c.contains("link") && n.contains("totk"))) {
-                return biReward(isRu, "Ткань параплана и оружие", "Paraglider Fabric & Weapons", "🪂", "Новая ткань чемпионов и Меч рыцаря", "New Champion's Fabric & Knight's Broadsword", "Эксклюзивная ткань для параплана «Новая туника чемпионов», крепкий Меч рыцаря, целебные травы и мясо", "Exclusive New Champion's Tunic paraglider fabric, sturdy Knight's Broadsword, herbs, and meat")
+                return biReward(isRu, "Ткань параплана и оружие", "Paraglider fabric and weapons", "🪂", "Новая ткань чемпионов и Меч рыцаря", "New Champion's Fabric and Knight's Broadsword", "Эксклюзивная ткань для параплана «Новая туника чемпионов», крепкий Меч рыцаря, целебные травы и мясо", "Exclusive New Champion's Tunic paraglider fabric, sturdy Knight's Broadsword, herbs, and meat")
             }
             if (n.contains("ocarina") || n.contains("time")) {
-                return biReward(isRu, "Оружие, броня и ткань", "Weapons, Armor & Fabric", "🗡️", "Меч Большого Горона и Сет Времени", "Biggoron's Sword & Armor of Time", "Двуручный Меч Большого Горона, Шапка/Туника/Штаны Времени, Ткань маски Лони-Лони", "Two-handed Biggoron's Sword, Cap/Tunic/Trousers of Time, Lon Lon Ranch Fabric")
+                return biReward(isRu, "Оружие, броня и ткань", "Weapons, armor and fabric", "🗡️", "Меч Большого Горона и Сет Времени", "Biggoron's Sword and Armor of Time", "Двуручный Меч Большого Горона, Шапка/Туника/Штаны Времени, Ткань маски Лони-Лони", "Two-handed Biggoron's Sword, Cap/Tunic/Trousers of Time, Lon Lon Ranch Fabric")
             }
             if (n.contains("majora")) {
-                return biReward(isRu, "Оружие, броня и ткань", "Weapons, Armor & Fabric", "🗡️", "Двуручник и Сет Свирепого Божества", "Fierce Deity Sword & Set", "Маска, Нагрудник и Поножи Свирепого Божества, Двуручник Свирепого Божества, Ткань маски Маджоры", "Fierce Deity Mask/Armor/Boots, Fierce Deity Sword, Majora's Mask Fabric")
+                return biReward(isRu, "Оружие, броня и ткань", "Weapons, armor and fabric", "🗡️", "Двуручник и Сет Свирепого Божества", "Fierce Deity Sword and Set", "Маска, Нагрудник и Поножи Свирепого Божества, Двуручник Свирепого Божества, Ткань маски Маджоры", "Fierce Deity Mask/Armor/Boots, Fierce Deity Sword, Majora's Mask Fabric")
             }
             if (n.contains("twilight") || (c.contains("link") && aser.contains("smash"))) {
-                return biReward(isRu, "Скакун, броня и ткань", "Mount, Armor & Fabric", "🐺", "Легендарная кобыла Эпона и Сет Сумерек", "Legendary Horse Epona & Twilight Set", "Призыв легендарной лошади Эпоны (максимальные характеристики), Шапка/Туника/Штаны Сумерек, Сумеречная ткань", "Summon legendary horse Epona (max stats), Cap/Tunic/Trousers of Twilight, Mirror of Twilight Fabric")
+                return biReward(isRu, "Скакун, броня и ткань", "Mount, armor and fabric", "🐺", "Легендарная кобыла Эпона и Сет Сумерек", "Legendary Horse Epona and Twilight Set", "Призыв легендарной лошади Эпоны (максимальные характеристики), Шапка/Туника/Штаны Сумерек, Сумеречная ткань", "Summon legendary horse Epona (max stats), Cap/Tunic/Trousers of Twilight, Mirror of Twilight Fabric")
             }
             if (n.contains("skyward")) {
-                return biReward(isRu, "Оружие, броня и ткань", "Weapons, Armor & Fabric", "🗡️", "Белый меч Небес и Сет Неба", "White Sword of the Sky & Sky Set", "Белый меч Богини, Шапка/Туника/Штаны Неба, ткань Меча Небес", "White Sword of the Sky, Cap/Tunic/Trousers of the Sky, Sword-Spirit Fabric")
+                return biReward(isRu, "Оружие, броня и ткань", "Weapons, armor and fabric", "🗡️", "Белый меч Небес и Сет Неба", "White Sword of the Sky and Sky Set", "Белый меч Богини, Шапка/Туника/Штаны Неба, ткань Меча Небес", "White Sword of the Sky, Cap/Tunic/Trousers of the Sky, Sword-Spirit Fabric")
             }
             if (n.contains("awakening")) {
-                return biReward(isRu, "Броня и ткань", "Armor & Fabric", "🛡️", "Сет Пробуждения и Ткань Яйца", "Awakening Set & Egg Fabric", "Мультяшная маска и туника Пробуждения, эксклюзивная ткань Яйца Ветрорыба, солдатские стрелы", "Mask/Tunic/Trousers of Awakening, exclusive Egg Fabric, and arrows")
+                return biReward(isRu, "Броня и ткань", "Armor and fabric", "🛡️", "Сет Пробуждения и Ткань Яйца", "Awakening Set and Egg Fabric", "Мультяшная маска и туника Пробуждения, эксклюзивная ткань Яйца Ветрорыба, солдатские стрелы", "Mask/Tunic/Trousers of Awakening, exclusive Egg Fabric, and arrows")
             }
             if (n.contains("archer")) {
-                return biReward(isRu, "Оружие и ткань", "Weapons & Fabric", "🏹", "Ткань капюшона лучника и Королевский лук", "Tunic of Memories Fabric & Royal Bow", "Эксклюзивная ткань лучника, Королевский лук, сырая дичь и редкая рыба", "Exclusive archer fabric, Royal/Soldier's Bow, raw meat, and rare fish")
+                return biReward(isRu, "Оружие и ткань", "Weapons and fabric", "🏹", "Ткань капюшона лучника и Королевский лук", "Tunic of Memories Fabric and Royal Bow", "Эксклюзивная ткань лучника, Королевский лук, сырая дичь и редкая рыба", "Exclusive archer fabric, Royal/Soldier's Bow, raw meat, and rare fish")
             }
             if (n.contains("rider")) {
-                return biReward(isRu, "Ткань и снаряжение", "Fabric & Gear", "🪂", "Ткань капюшона всадника и Солдатский палаш", "Hylian Hood Fabric & Soldier's Broadsword", "Ткань всадника, оружие всадника, целебные грибы", "Hylian Hood fabric, weapons, and healing mushrooms")
+                return biReward(isRu, "Ткань и снаряжение", "Fabric and gear", "🪂", "Ткань капюшона всадника и Солдатский палаш", "Hylian Hood Fabric and Soldier's Broadsword", "Ткань всадника, оружие всадника, целебные грибы", "Hylian Hood fabric, weapons, and healing mushrooms")
             }
             if (c.contains("wolf link") || n.contains("wolf")) {
                 return biReward(isRu, "Охотничьи ресурсы", "Hunting Supplies", "📦", "Охотничий провиант Линка", "Link's Hunting Provisions", "Огромный запас свежего мяса, птицы и дичи для кулинарии", "Large supply of fresh prime and gourmet meat for cooking")
             }
             if (c.contains("zelda")) {
-                return biReward(isRu, "Ткань и оружие", "Fabric & Weapons", "🪂", "Ткань принцессы Зельды и Королевский лук", "Princess Zelda Fabric & Royal Bow", "Эксклюзивная ткань принцессы Зельды, древний или королевский лук, драгоценные камни и травы", "Exclusive Princess Zelda fabric, bow, gems, and herbs")
+                return biReward(isRu, "Ткань и оружие", "Fabric and weapons", "🪂", "Ткань принцессы Зельды и Королевский лук", "Princess Zelda Fabric and Royal Bow", "Эксклюзивная ткань принцессы Зельды, древний или королевский лук, драгоценные камни и травы", "Exclusive Princess Zelda fabric, bow, gems, and herbs")
             }
             if (c.contains("ganondorf") || n.contains("ganon")) {
-                return biReward(isRu, "Оружие и ткань", "Weapons & Fabric", "🗡️", "Меч и Ткань Демонического Короля", "Demon King Fabric & Dusk Claymore", "Эксклюзивная ткань Демонического Короля, Меч Демонического Короля / Меч сумерек, запеченное мясо и самоцветы", "Exclusive Demon King fabric, Dusk Claymore / Gerudo weapons, meat, and gems")
+                return biReward(isRu, "Оружие и ткань", "Weapons and fabric", "🗡️", "Меч и Ткань Демонического Короля", "Demon King Fabric and Dusk Claymore", "Эксклюзивная ткань Демонического Короля, Меч Демонического Короля / Меч сумерек, запеченное мясо и самоцветы", "Exclusive Demon King fabric, Dusk Claymore / Gerudo weapons, meat, and gems")
             }
             if (c.contains("sheik")) {
-                return biReward(isRu, "Броня и ткань", "Armor & Fabric", "🛡️", "Маска Шейха и Ткань клана Шеика", "Sheik's Mask & Sheikah Fabric", "Маска Шейха (бонус к скрытности), Ткань клана Шеика, ножи и щиты", "Sheik's Mask (Stealth Up), Sheikah Fabric, Eightfold Blades, and shields")
+                return biReward(isRu, "Броня и ткань", "Armor and fabric", "🛡️", "Маска Шейха и Ткань клана Шеика", "Sheik's Mask and Sheikah Fabric", "Маска Шейха (бонус к скрытности), Ткань клана Шеика, ножи и щиты", "Sheik's Mask (Stealth Up), Sheikah Fabric, Eightfold Blades, and shields")
             }
             if (c.contains("guardian")) {
-                return biReward(isRu, "Ткань и механизмы", "Fabric & Ancient Parts", "🪂", "Древняя ткань Шеика и Древние стрелы", "Ancient Sheikah Fabric & Ancient Blades", "Древняя ткань стража, металлические ящики, древние механизмы и древние клинки", "Ancient Sheikah Fabric, metal crates, and Ancient Blades")
+                return biReward(isRu, "Ткань и механизмы", "Fabric and ancient parts", "🪂", "Древняя ткань Шеика и Древние стрелы", "Ancient Sheikah Fabric and Ancient Blades", "Древняя ткань стража, металлические ящики, древние механизмы и древние клинки", "Ancient Sheikah Fabric, metal crates, and Ancient Blades")
             }
             if (c.contains("bokoblin")) {
-                return biReward(isRu, "Ткань и оружие", "Fabric & Weapons", "🪂", "Ткань Бокоблина и Боко-щиты", "Bokoblin Fabric & Boko Shields", "Ткань Бокоблина, шипастый боко-щит, дубина и сырое мясо", "Bokoblin Fabric, Boko shields, clubs, and raw meat")
+                return biReward(isRu, "Ткань и оружие", "Fabric and weapons", "🪂", "Ткань Бокоблина и Боко-щиты", "Bokoblin Fabric and Boko Shields", "Ткань Бокоблина, шипастый боко-щит, дубина и сырое мясо", "Bokoblin Fabric, Boko shields, clubs, and raw meat")
             }
             if (c.contains("daruk") || c.contains("mipha") || c.contains("revali") || c.contains("urbosa")) {
-                return biReward(isRu, "Божественный шлем и ткань", "Divine Helm & Fabric", "🛡️", "Шлем Божественного чудища и Ткань чемпиона", "Vah Divine Beast Helm & Champion Fabric", "Уникальный Божественный шлем со стихийной защитой и персональная ткань чемпиона", "Unique Divine Beast Helm with elemental resistance and Champion's Fabric")
+                return biReward(isRu, "Божественный шлем и ткань", "Divine helm and fabric", "🛡️", "Шлем Божественного чудища и Ткань чемпиона", "Vah Divine Beast Helm and Champion Fabric", "Уникальный Божественный шлем со стихийной защитой и персональная ткань чемпиона", "Unique Divine Beast Helm with elemental resistance and Champion's Fabric")
             }
             if (gs.contains("zelda") || aser.contains("zelda")) {
-                return biReward(isRu, "Оружие и ткань", "Weapons & Fabric", "🗡️", "Тематическая ткань параплана и оружие", "Themed Paraglider Fabric & Weapons", "Эксклюзивная ткань параплана, сундук с высокоуровневым оружием и самоцветами", "Exclusive paraglider fabric, chest with high-tier weapons, and gems")
+                return biReward(isRu, "Оружие и ткань", "Weapons and fabric", "🗡️", "Тематическая ткань параплана и оружие", "Themed Paraglider Fabric and Weapons", "Эксклюзивная ткань параплана, сундук с высокоуровневым оружием и самоцветами", "Exclusive paraglider fabric, chest with high-tier weapons, and gems")
             }
             return biReward(isRu, "Универсальные ресурсы", "Universal Supplies", "📦", "Припасы путешественника", "Traveler's Provisions", "Сундук со случайным оружием, стрелы, целебные травы, яблоки, мясо и рыба", "Chest with random weapons, arrows, herbs, apples, meat, and fish")
         }
@@ -725,36 +725,36 @@ object AmiiboHelper {
                 return biReward(isRu, "Компаньон", "Companion", "🐺", "Призыв Волка Линка (Wolf Link)", "Summon Wolf Link Companion", "Волк Линк появляется в мире и сражается на вашей стороне с 20 сердцами здоровья!", "Wolf Link spawns in the world and fights alongside you with 20 hearts!")
             }
             if (n.contains("twilight") || (c.contains("link") && aser.contains("smash"))) {
-                return biReward(isRu, "Скакун и броня", "Mount & Armor", "🐺", "Кобыла Эпона и Сет Сумерек", "Legendary Horse Epona & Twilight Set", "Призыв легендарной лошади Эпоны с максимальными характеристиками и Набор Сумерек", "Summon legendary horse Epona with max stats and Armor of Twilight")
+                return biReward(isRu, "Скакун и броня", "Mount and armor", "🐺", "Кобыла Эпона и Сет Сумерек", "Legendary Horse Epona and Twilight Set", "Призыв легендарной лошади Эпоны с максимальными характеристиками и Набор Сумерек", "Summon legendary horse Epona with max stats and Armor of Twilight")
             }
             if (n.contains("majora")) {
-                return biReward(isRu, "Оружие и броня", "Weapons & Armor", "🗡️", "Двуручник и Сет Свирепого Божества", "Fierce Deity Sword & Armor Set", "Маска, Доспех и Поножи Свирепого Божества, Двуручник Свирепого Божества", "Fierce Deity Mask, Armor, Boots, and Fierce Deity Sword")
+                return biReward(isRu, "Оружие и броня", "Weapons and armor", "🗡️", "Двуручник и Сет Свирепого Божества", "Fierce Deity Sword and Armor Set", "Маска, Доспех и Поножи Свирепого Божества, Двуручник Свирепого Божества", "Fierce Deity Mask, Armor, Boots, and Fierce Deity Sword")
             }
             if (n.contains("ocarina") || n.contains("time")) {
-                return biReward(isRu, "Оружие и броня", "Weapons & Armor", "🗡️", "Меч Большого Горона и Сет Времени", "Biggoron's Sword & Armor of Time", "Шапка/Туника/Штаны Времени, Меч Большого Горона", "Cap, Tunic, and Trousers of Time, plus Biggoron's Sword")
+                return biReward(isRu, "Оружие и броня", "Weapons and armor", "🗡️", "Меч Большого Горона и Сет Времени", "Biggoron's Sword and Armor of Time", "Шапка/Туника/Штаны Времени, Меч Большого Горона", "Cap, Tunic, and Trousers of Time, plus Biggoron's Sword")
             }
             if (n.contains("archer")) {
-                return biReward(isRu, "Оружие", "Weapons", "🏹", "Лук Путешественника и особые стрелы", "Falcon/Royal Bow & Elemental Arrows", "Древние, ледяные, огненные и электрические стрелы, редкое мясо", "Ancient, Ice, Fire, and Shock Arrows, plus rare meat")
+                return biReward(isRu, "Оружие", "Weapons", "🏹", "Лук Путешественника и особые стрелы", "Falcon/Royal Bow and Elemental Arrows", "Древние, ледяные, огненные и электрические стрелы, редкое мясо", "Ancient, Ice, Fire, and Shock Arrows, plus rare meat")
             }
             if (c.contains("zelda")) {
-                return biReward(isRu, "Щит и самоцветы", "Shield & Gems", "🛡️", "Щит Бригадира и Звездный осколок", "Hylian/Royal Shield & Star Fragment", "Щит Бригадира, редкие рубины, сапфиры, алмазы и целебные травы", "Royal Shield, Star Fragments, Rubies, Sapphires, Diamonds, and herbs")
+                return biReward(isRu, "Щит и самоцветы", "Shield and gems", "🛡️", "Щит Бригадира и Звездный осколок", "Hylian/Royal Shield and Star Fragment", "Щит Бригадира, редкие рубины, сапфиры, алмазы и целебные травы", "Royal Shield, Star Fragments, Rubies, Sapphires, Diamonds, and herbs")
             }
             if (c.contains("daruk") || c.contains("mipha") || c.contains("revali") || c.contains("urbosa")) {
                 return biReward(isRu, "Броня", "Armor", "🛡️", "Шлем Божественного чудища", "Vah Divine Beast Helm", "Шлемы Ва-Рудания, Ва-Рута, Ва-Медо или Ва-Наборис со стихийной защитой", "Vah Rudania, Vah Ruta, Vah Medoh, or Vah Naboris Divine Helms")
             }
             if (gs.contains("zelda") || aser.contains("zelda")) {
-                return biReward(isRu, "Оружие и сундук", "Weapon & Chest", "🗡️", "Уникальный сундук Хайрула", "Unique Hyrule Treasure Chest", "Сундук с редким оружием, стрелами и драгоценными металлами", "Treasure chest with rare weapons, arrows, and precious gems")
+                return biReward(isRu, "Оружие и сундук", "Weapon and chest", "🗡️", "Уникальный сундук Хайрула", "Unique Hyrule Treasure Chest", "Сундук с редким оружием, стрелами и драгоценными металлами", "Treasure chest with rare weapons, arrows, and precious gems")
             }
-            return biReward(isRu, "Ресурсы", "Supplies", "📦", "Припасы и сырье", "Provisions & Materials", "Сундук с базовым оружием, мясо, грибы, травы и овощи", "Chest with weapons, meat, mushrooms, herbs, and vegetables")
+            return biReward(isRu, "Ресурсы", "Supplies", "📦", "Припасы и сырье", "Provisions and Materials", "Сундук с базовым оружием, мясо, грибы, травы и овощи", "Chest with weapons, meat, mushrooms, herbs, and vegetables")
         }
 
         // 3. Zelda: Echoes of Wisdom
         if (gn.contains("echoes of wisdom") || gn.contains("wisdom")) {
             if (c.contains("zelda") || n.contains("zelda")) {
-                return biReward(isRu, "Костюм", "Outfit", "👗", "Особое платье принцессы Зельды", "Blue Attire & Smoothie Ingredients", "Эксклюзивный наряд принцессы для путешествия по Хайрулу, Камни Силы и редкие смузи ингредиенты", "Exclusive Blue Attire for Zelda, Might Crystals, and rare smoothie ingredients")
+                return biReward(isRu, "Костюм", "Outfit", "👗", "Особое платье принцессы Зельды", "Blue Attire and Smoothie Ingredients", "Эксклюзивный наряд принцессы для путешествия по Хайрулу, Камни Силы и редкие смузи ингредиенты", "Exclusive Blue Attire for Zelda, Might Crystals, and rare smoothie ingredients")
             }
             if (c.contains("link") || n.contains("link")) {
-                return biReward(isRu, "Костюм", "Outfit", "👕", "Одеяния Героя", "Red Tunic & Smoothie Ingredients", "Эксклюзивный зелёный наряд Героя Мечника, целебные травы и ценные кристаллы эхо", "Exclusive Tunic variant, herbs, and rare smoothie ingredients")
+                return biReward(isRu, "Костюм", "Outfit", "👕", "Одеяния Героя", "Red Tunic and Smoothie Ingredients", "Эксклюзивный зелёный наряд Героя Мечника, целебные травы и ценные кристаллы эхо", "Exclusive Tunic variant, herbs, and rare smoothie ingredients")
             }
             if (c.contains("cat") || n.contains("cat") || n.contains("mario")) {
                 return biReward(isRu, "Костюм", "Outfit", "🐱", "Костюм Чёрной кошки", "Black Cat Clothes", "Уникальный наряд Чёрной кошки, позволяющий общаться с котиками Хайрула!", "Unique Black Cat Clothes that let you talk to cats across Hyrule!")
@@ -765,22 +765,22 @@ object AmiiboHelper {
         // 4. Super Mario Odyssey
         if (gn.contains("odyssey") || gn.contains("mario odyssey")) {
             if (n.contains("wedding") && c.contains("mario")) {
-                return biReward(isRu, "Костюм и усиление", "Outfit & Power-Up", "👕", "Свадебный смокинг Марио и Неуязвимость", "Mario's Wedding Tuxedo & Invincibility", "Свадебный цилиндр и смокинг; Неуязвимость Марио ко всем видам урона на 30 секунд!", "Mario's Wedding Top Hat & Tuxedo; grants temporary Invincibility!")
+                return biReward(isRu, "Костюм и усиление", "Outfit and power-up", "👕", "Свадебный смокинг Марио и Неуязвимость", "Mario's Wedding Tuxedo and Invincibility", "Свадебный цилиндр и смокинг; Неуязвимость Марио ко всем видам урона на 30 секунд!", "Mario's Wedding Top Hat and Tuxedo; grants temporary Invincibility!")
             }
             if (n.contains("wedding") && c.contains("bowser")) {
-                return biReward(isRu, "Костюм и подсказки", "Outfit & Radar", "👕", "Свадебный смокинг Боузера и Локатор монет", "Bowser's Wedding Tuxedo & Coin Radar", "Свадебный цилиндр Боузера; Подсветка всех региональных фиолетовых монет на карте!", "Bowser's Wedding Outfit; reveals nearby Purple Regional Coins!")
+                return biReward(isRu, "Костюм и подсказки", "Outfit and radar", "👕", "Свадебный смокинг Боузера и Локатор монет", "Bowser's Wedding Tuxedo and Coin Radar", "Свадебный цилиндр Боузера; Подсветка всех региональных фиолетовых монет на карте!", "Bowser's Wedding Outfit; reveals nearby Purple Regional Coins!")
             }
             if (n.contains("wedding") && c.contains("peach")) {
-                return biReward(isRu, "Костюм и здоровье", "Outfit & Life-Up", "👗", "Свадебное платье Пич и Сердце жизни", "Wedding Dress & Life-Up Heart", "Свадебная фата и платье Пич; Полное восстановление здоровья и Сердце Жизни (+3 HP)", "Peach's Wedding Veil & Dress; grants a Life-Up Heart (6 HP)")
+                return biReward(isRu, "Костюм и здоровье", "Outfit and life-up", "👗", "Свадебное платье Пич и Сердце жизни", "Wedding Dress and Life-Up Heart", "Свадебная фата и платье Пич; Полное восстановление здоровья и Сердце Жизни (+3 HP)", "Peach's Wedding Veil and Dress; grants a Life-Up Heart (6 HP)")
             }
             if (c.contains("mario")) {
-                return biReward(isRu, "Костюм", "Outfit", "👕", "Классический костюм Марио", "Classic Mario Suit & Invincibility", "Классическая кепка и комбинезон Марио, временная неуязвимость", "Classic Mario Cap & Suit, plus temporary invincibility")
+                return biReward(isRu, "Костюм", "Outfit", "👕", "Классический костюм Марио", "Classic Mario Suit and Invincibility", "Классическая кепка и комбинезон Марио, временная неуязвимость", "Classic Mario Cap and Suit, plus temporary invincibility")
             }
             if (c.contains("luigi")) {
-                return biReward(isRu, "Костюм", "Outfit", "👕", "Костюм Луиджи", "Luigi Cap & Suit", "Кепка и комбинезон Луиджи для Марио", "Luigi Cap and Suit for Mario")
+                return biReward(isRu, "Костюм", "Outfit", "👕", "Костюм Луиджи", "Luigi Cap and Suit", "Кепка и комбинезон Луиджи для Марио", "Luigi Cap and Suit for Mario")
             }
             if (c.contains("wario") || c.contains("waluigi")) {
-                return biReward(isRu, "Костюм", "Outfit", "👕", "Костюм Варио / Валуиджи", "Wario / Waluigi Cap & Suit", "Костюмы Варио и Валуиджи со шляпами", "Wario and Waluigi Caps and Suits")
+                return biReward(isRu, "Костюм", "Outfit", "👕", "Костюм Варио / Валуиджи", "Wario / Waluigi Cap and Suit", "Костюмы Варио и Валуиджи со шляпами", "Wario and Waluigi Caps and Suits")
             }
             return biReward(isRu, "Подсказка дяди Амибо", "Uncle amiibo Hint", "⭐", "Поиск Луны энергии", "Power Moon Location Hint", "Дядя Амибо отмечает на карте точное местоположение скрытой Луны энергии!", "Uncle amiibo marks the exact location of a hidden Power Moon on your map!")
         }
@@ -810,7 +810,7 @@ object AmiiboHelper {
             if (c.contains("emmi") || n.contains("e.m.m.i") || n.contains("emmi")) {
                 return biReward(isRu, "Ракетный комплекс", "Missile+ Tank", "🚀", "Дополнительный контейнер ракет (+10)", "Extra Missile+ Tank (+10)", "Навсегда увеличивает максимальный боезапас ракет Самус на +10 и восполняет ракеты раз в день", "Permanently increases Samus's max missile capacity by +10 and replenishes missiles daily")
             }
-            return biReward(isRu, "Пополнение", "Replenish", "⚡", "Восстановление ресурсов Самус", "Daily Energy & Missile Replenishment", "Экстренное пополнение запаса здоровья или ракет во время миссии", "Replenishes health and missiles once per day")
+            return biReward(isRu, "Пополнение", "Replenish", "⚡", "Восстановление ресурсов Самус", "Daily Energy and Missile Replenishment", "Экстренное пополнение запаса здоровья или ракет во время миссии", "Replenishes health and missiles once per day")
         }
 
         // 7. Splatoon 3 / Splatoon 2
@@ -818,7 +818,7 @@ object AmiiboHelper {
             if (aser.contains("splatoon") || gs.contains("splatoon")) {
                 return biReward(isRu, "Экипировка", "Exclusive Gear", "👕", "Эксклюзивный комплект одежды и обуви", "3-Piece Exclusive Gear Set", "Уникальный 3-предметный набор брендовой экипировки с эксклюзивными способностями и фотосессия", "Unlocks a 3-piece exclusive gear set (Headgear, Clothing, Shoes) and photo mode poses")
             }
-            return biReward(isRu, "Бонус", "Bonus", "🎨", "Специальные сувениры и снимки", "Special Souvenirs & Photos", "Совместные снимки в фотобудке Инкополиса", "Take photos together in Splatsville / Inkopolis")
+            return biReward(isRu, "Бонус", "Bonus", "🎨", "Специальные сувениры и снимки", "Special Souvenirs and Photos", "Совместные снимки в фотобудке Инкополиса", "Take photos together in Splatsville / Inkopolis")
         }
 
         // 8. Monster Hunter Rise
@@ -837,7 +837,7 @@ object AmiiboHelper {
             if (n.contains("noah") || n.contains("mio")) {
                 return biReward(isRu, "Костюм", "Outfit", "👕", "Особый наряд для спутников", "Special Leisure Time Outfits", "Уникальная куртка Ноа или наряд Мио для всех членов отряда", "Unlocks Noah's and Mio's special outfits for party members")
             }
-            return biReward(isRu, "Предметы", "Collectibles", "📦", "Коллекционные предметы и монеты Нопонов", "Collectibles & Nopon Coins", "Набор редких коллекционных предметов и золотые/серебряные монеты Нопонов", "Pack of rare collectibles and Silver/Gold Nopon Coins")
+            return biReward(isRu, "Предметы", "Collectibles", "📦", "Коллекционные предметы и монеты Нопонов", "Collectibles and Nopon Coins", "Набор редких коллекционных предметов и золотые/серебряные монеты Нопонов", "Pack of rare collectibles and Silver/Gold Nopon Coins")
         }
 
         // 10. Super Smash Bros. Ultimate
@@ -852,22 +852,22 @@ object AmiiboHelper {
 
         // 12. Animal Crossing: New Horizons
         if (gn.contains("animal crossing") || gn.contains("horizons")) {
-            return biReward(isRu, "Кемпинг и фото", "Campsite & Photo", "🏕️", "Визит на кемпинг и постер жителя", "Campsite Visitor & Character Poster", "Приглашает жителя на кемпинг острова, разблокирует памятный постер и фотосессию на острове Харви", "Invite the character to your Campsite, Roost cafe, or Harv's Island Photopia and unlock their poster")
+            return biReward(isRu, "Кемпинг и фото", "Campsite and photo", "🏕️", "Визит на кемпинг и постер жителя", "Campsite Visitor and Character Poster", "Приглашает жителя на кемпинг острова, разблокирует памятный постер и фотосессию на острове Харви", "Invite the character to your Campsite, Roost cafe, or Harv's Island Photopia and unlock their poster")
         }
 
         // 13. Fire Emblem
         if (gn.contains("fire emblem") || gn.contains("engage") || gn.contains("three houses")) {
-            return biReward(isRu, "Музыка и костюм", "Music & Outfit", "🎶", "Саундтрек персонажа и билеты беседки", "Legacy Music Track & Fashion Tickets", "Разблокирует классический музыкальный трек персонажа, купоны нарядов и ценные печати призыва", "Unlocks a classic Fire Emblem music track, fashion tickets, and Relay Tickets at the Amiibo Gazebo")
+            return biReward(isRu, "Музыка и костюм", "Music and outfit", "🎶", "Саундтрек персонажа и билеты беседки", "Legacy Music Track and Fashion Tickets", "Разблокирует классический музыкальный трек персонажа, купоны нарядов и ценные печати призыва", "Unlocks a classic Fire Emblem music track, fashion tickets, and Relay Tickets at the Amiibo Gazebo")
         }
 
         // 14. Kirby
         if (gn.contains("kirby")) {
-            return biReward(isRu, "Усилитель", "Boost", "⭐", "Особая способность и здоровье", "Healing Items & Star Coins", "Дарует мощную способность копирования, звездочки и восстанавливает шкалу здоровья Кирби", "Grants healing items, Star Coins, and Rare Stones")
+            return biReward(isRu, "Усилитель", "Boost", "⭐", "Особая способность и здоровье", "Healing Items and Star Coins", "Дарует мощную способность копирования, звездочки и восстанавливает шкалу здоровья Кирби", "Grants healing items, Star Coins, and Rare Stones")
         }
 
         // 15. Pokemon
         if (gn.contains("pokemon") || gn.contains("pokémon")) {
-            return biReward(isRu, "Награда", "Reward", "🎒", "Припасы тренера и ягоды", "Trainer Supplies & Berries", "Набор полезных ягод, покеболов и предметов для тренировки покемонов", "Bundle of useful Berries, Poké Balls, and training items")
+            return biReward(isRu, "Награда", "Reward", "🎒", "Припасы тренера и ягоды", "Trainer Supplies and Berries", "Набор полезных ягод, покеболов и предметов для тренировки покемонов", "Bundle of useful Berries, Poké Balls, and training items")
         }
 
         // Universal Fallback
@@ -942,7 +942,7 @@ object AmiiboHelper {
                     imageMemoryCache.put(url, bmp)
                     return@withContext bmp
                 }
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
         }
 
         val mirrorUrls = listOf(
@@ -962,7 +962,7 @@ object AmiiboHelper {
                 if (resp.isSuccessful) {
                     val bytes = resp.body?.bytes()
                     if (bytes != null && bytes.isNotEmpty()) {
-                        try { localFile.writeBytes(bytes) } catch (_: Exception) {}
+                        try { localFile.writeBytes(bytes) } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
                         val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                         if (bmp != null) {
                             imageMemoryCache.put(url, bmp)
@@ -970,7 +970,7 @@ object AmiiboHelper {
                         }
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
         }
         null
     }

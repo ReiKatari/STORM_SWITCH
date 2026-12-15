@@ -14,6 +14,7 @@
 #include "core/core_timing.h"
 #include "core/hle/service/nvdrv/devices/ioctl_serialization.h"
 #include "core/hle/service/nvdrv/devices/nvhost_ctrl_gpu.h"
+#include "core/hle/service/stub_telemetry.h"
 #include "core/hle/service/nvdrv/devices/native_gpu_characteristics.h"
 #include "core/hle/service/nvdrv/devices/nx2_stub_device.h"
 #include "video_core/nx2.h"
@@ -91,7 +92,9 @@ NvResult nvhost_ctrl_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8>
     if (nx2_caller || g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
         return Nx2UnknownIoctl("nvhost-ctrl-gpu", command, input, output);
     }
-    UNIMPLEMENTED_MSG("Unimplemented ioctl={:08X} {}", command.raw, friendly_name);
+    if (Service::StubTelemetry::Get().RecordUnimplemented("nvhost-ctrl-gpu", command.raw, friendly_name)) {
+        LOG_WARNING(Service_NVDRV, "Unimplemented ioctl={:08X} {}", command.raw, friendly_name);
+    }
     return NvResult::NotImplemented;
 }
 
@@ -100,7 +103,9 @@ NvResult nvhost_ctrl_gpu::Ioctl2(DeviceFD fd, Ioctl command, std::span<const u8>
     if (nx2_caller || g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
         return Nx2UnknownIoctl("nvhost-ctrl-gpu", command, input, output);
     }
-    UNIMPLEMENTED_MSG("Unimplemented ioctl={:08X}", command.raw);
+    if (Service::StubTelemetry::Get().RecordUnimplemented("nvhost-ctrl-gpu", command.raw, "Ioctl2")) {
+        LOG_WARNING(Service_NVDRV, "Unimplemented ioctl={:08X}", command.raw);
+    }
     return NvResult::NotImplemented;
 }
 
@@ -179,8 +184,10 @@ NvResult nvhost_ctrl_gpu::Ioctl3(DeviceFD fd, Ioctl command, std::span<const u8>
         std::fill(inline_output.begin(), inline_output.end(), u8{0});
         return NvResult::Success;
     }
-    UNIMPLEMENTED_MSG("Unimplemented ioctl={:08X}, group={:01X}, command={:01X}", command.raw,
-                      command.group, command.cmd);
+    if (Service::StubTelemetry::Get().RecordUnimplemented("nvhost-ctrl-gpu", command.raw, "Ioctl3")) {
+        LOG_WARNING(Service_NVDRV, "Unimplemented ioctl={:08X}, group={:01X}, command={:01X}",
+                    command.raw, command.group, command.cmd);
+    }
     return NvResult::NotImplemented;
 }
 

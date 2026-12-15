@@ -7,6 +7,7 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <unordered_map>
 
@@ -407,8 +408,8 @@ public:
     Id load_const_func_u32x2{};
     Id load_const_func_u32x4{};
 
-    Id atomic_add_global_func_u32{};
-    Id atomic_umax_global_func_u32{};
+    Id atomic_cmpxchg_global_func_u32{};
+    std::unordered_map<IR::Opcode, Id> global_atomic_funcs;
 
     // Sirit::Id doesn't play nice with *::set<>
     ::Common::unordered_set<u32> non_uniform_ids;
@@ -435,6 +436,10 @@ private:
     void DefineImages(const Info& info, u32& binding, u32& scaling_index);
     void DefineAttributeMemAccess(const Info& info);
     void DefineWriteStorageCasLoopFunction(const Info& info);
+    void DefineGlobalMemoryMatch(const Info& info, Id StorageDefinitions::*ssbo_member, Id addr,
+                                 Id element_pointer, u32 shift, size_t count,
+                                 const std::function<void(Id, size_t, Id, bool)>& callback);
+    void DefineGlobalAtomicFunctions(const IR::Program& program);
     void DefineGlobalMemoryFunctions(const IR::Program& program);
     void DefineRescalingInput(const Info& info);
     void DefineRescalingInputPushConstant();

@@ -223,14 +223,31 @@ private:
         Shader::Info info;
         Shader::EnvSnapshot env_snapshot;
     };
-    ankerl::unordered_dense::map<ComputePipelineCacheKey,
-                                 std::shared_ptr<const CompiledComputeSpirvEntry>>
+    struct RuntimeComputePipelineKey {
+        ComputePipelineCacheKey key{};
+        u32 fix_bloom_effects{};
+        u32 reserved_pad{};
+
+        bool operator==(const RuntimeComputePipelineKey&) const noexcept = default;
+    };
+    static_assert(std::has_unique_object_representations_v<RuntimeComputePipelineKey>);
+    struct RuntimeComputePipelineKeyHash {
+        size_t operator()(const RuntimeComputePipelineKey& k) const noexcept {
+            return static_cast<size_t>(
+                Common::CityHash64(reinterpret_cast<const char*>(&k), sizeof(k)));
+        }
+    };
+    ankerl::unordered_dense::map<RuntimeComputePipelineKey,
+                                 std::shared_ptr<const CompiledComputeSpirvEntry>,
+                                 RuntimeComputePipelineKeyHash>
         compiled_compute_spirv_cache;
-    std::deque<ComputePipelineCacheKey> compiled_compute_spirv_order;
-    ComputePipelineCacheKey last_compute_key{};
+    std::deque<RuntimeComputePipelineKey> compiled_compute_spirv_order;
+    RuntimeComputePipelineKey last_compute_key{};
     ComputePipeline* last_compute_pipeline{};
     bool has_last_compute_pipeline{false};
-    ankerl::unordered_dense::map<ComputePipelineCacheKey, std::unique_ptr<ComputePipeline>> compute_cache;
+    ankerl::unordered_dense::map<RuntimeComputePipelineKey, std::unique_ptr<ComputePipeline>,
+                                 RuntimeComputePipelineKeyHash>
+        compute_cache;
     ankerl::unordered_dense::map<GraphicsPipelineCacheKey, std::unique_ptr<GraphicsPipeline>> graphics_cache;
     ankerl::unordered_dense::set<GraphicsPipelineCacheKey> failed_graphics_keys;
     ankerl::unordered_dense::set<GraphicsPipelineCacheKey> serialized_graphics_keys;
@@ -251,10 +268,14 @@ private:
     std::atomic<s64> last_flush_ns{0};
     std::atomic<size_t> last_cache_size{};
     std::atomic_bool flush_in_flight{};
+    std::atomic_bool pipeline_cache_dirty{false};
 
     Common::ThreadWorker workers;
     size_t base_worker_count{1};
+    size_t max_worker_capacity{1};
     double ema_frame_time_ms{16.67};
+    u64 prev_cpu_idle_ticks{0};
+    u64 prev_cpu_total_ticks{0};
     std::chrono::steady_clock::time_point last_worker_adjust_time{};
     Common::ThreadWorker serialization_thread;
     DynamicFeatures dynamic_features;

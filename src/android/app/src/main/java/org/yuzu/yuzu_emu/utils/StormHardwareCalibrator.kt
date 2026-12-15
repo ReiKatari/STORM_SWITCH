@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import androidx.preference.PreferenceManager
+import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.features.settings.model.BooleanSetting
 import org.yuzu.yuzu_emu.features.settings.model.IntSetting
 import org.yuzu.yuzu_emu.utils.NativeConfig
@@ -101,7 +102,7 @@ object StormHardwareCalibrator {
                 cachedRawGpuModel = model
             }
             model
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormHardwareCalibrator] ${err.message ?: "error"}")
             ""
         }
     }
@@ -392,10 +393,31 @@ object StormHardwareCalibrator {
     }
 
     /**
+     * B-11: Whitelist of Android GPU/driver combinations where Extended Dynamic State (EDS1)
+     * is stable and significantly reduces pipeline compilation stutters:
+     *  - Mesa Turnip (Adreno 6xx/7xx/8xx)
+     *  - malisx2 (Mali Vulkan 1.3 driver)
+     *  - Adreno 7xx (native Vulkan Device::Device further verifies Qualcomm driver >= 512.744)
+     */
+    fun isEds1WhitelistedForHardware(profile: DeviceHardwareProfile): Boolean {
+        return GpuDriverHelper.isTurnipDriverActive() ||
+            GpuDriverHelper.isMalisx2DriverActive() ||
+            (profile.isAdreno7xx && !profile.isAdreno830)
+    }
+
+    /**
+     * Vertex Input Dynamic State (VIDS) remains restricted to Turnip on Adreno 7xx.
+     */
+    fun isVidsWhitelistedForHardware(profile: DeviceHardwareProfile): Boolean {
+        return profile.isAdreno && !profile.isAdreno6xx && !profile.isAdreno830 &&
+            GpuDriverHelper.isTurnipDriverActive()
+    }
+
+    /**
      * Automatically inspects active global/per-game settings and corrects hardware-incompatible
-     * combinations (e.g., 8GB DRAM on <7GB RAM devices, ExtendedDynamicState on Adreno 6xx / Mali /
-     * Xclipse / stock Qualcomm system driver, uncompressed ASTC on <=4GB RAM devices, excessive
-     * parallel shader workers on low-RAM or Mali devices).
+     * combinations (e.g., 8GB DRAM on <7GB RAM devices, ExtendedDynamicState on unverified
+     * Adreno / Mali / Xclipse / stock Qualcomm system drivers, uncompressed ASTC on <=4GB RAM
+     * devices, excessive parallel shader workers on low-RAM or Mali devices).
      */
     fun sanitizeSettingsForHardware(context: Context = org.yuzu.yuzu_emu.YuzuApplication.appContext) {
         try {
@@ -426,7 +448,8 @@ object StormHardwareCalibrator {
             }
 
             // 3. Extended Dynamic State (EDS) & Vertex Input Dynamic State Hardware/Driver Guard
-            val canUseEds1 = profile.isAdreno && !profile.isAdreno6xx && !profile.isAdreno830 && isTurnip
+            val canUseEds1 = isEds1WhitelistedForHardware(profile)
+            val canUseVids = isVidsWhitelistedForHardware(profile)
             val currentDyna = IntSetting.RENDERER_DYNA_STATE.getInt()
             if (!canUseEds1 && currentDyna != 0) {
                 IntSetting.RENDERER_DYNA_STATE.setInt(0)
@@ -436,7 +459,7 @@ object StormHardwareCalibrator {
                 changed = true
             }
 
-            if (!canUseEds1 && BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.getBoolean()) {
+            if (!canUseVids && BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.getBoolean()) {
                 BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(false)
                 changed = true
             }
@@ -466,16 +489,18 @@ object StormHardwareCalibrator {
     ) {
         try {
             val profile = detectHardware(context)
-            val isTurnip = GpuDriverHelper.isTurnipDriverActive()
-            val canUseEds1 = profile.isAdreno && !profile.isAdreno6xx && !profile.isAdreno830 && isTurnip
+            val canUseEds1 = isEds1WhitelistedForHardware(profile)
+            val canUseVids = isVidsWhitelistedForHardware(profile)
 
             // 1. Dynamic State protection per GPU / Driver
             val dynaVal = settings["Renderer\\dyna_state"]
             if (!canUseEds1) {
                 settings["Renderer\\dyna_state"] = "0"
-                settings["Renderer\\vertex_input_dynamic_state"] = "false"
             } else if (dynaVal == "2" || dynaVal == "3") {
                 settings["Renderer\\dyna_state"] = "1"
+            }
+            if (!canUseVids) {
+                settings["Renderer\\vertex_input_dynamic_state"] = "false"
             }
 
             // 2. Memory Layout protection per physical RAM capacity
@@ -495,7 +520,7 @@ object StormHardwareCalibrator {
             if (profile.totalRamGb < 5.5 && settings["Renderer\\astc_recompression"] == "0") {
                 settings["Renderer\\astc_recompression"] = "2" // BC3 prevents OOM on 4GB RAM devices
             }
-        } catch (_: Exception) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormHardwareCalibrator] ${err.message ?: "error"}")
         }
     }
 
@@ -518,7 +543,7 @@ object StormHardwareCalibrator {
 
         try {
             NativeConfig.saveGlobalConfig()
-        } catch (_: Exception) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormHardwareCalibrator] ${err.message ?: "error"}")
         }
     }
 
@@ -526,8 +551,8 @@ object StormHardwareCalibrator {
      * Individual tailored "По умолчанию (Сброс)" defaults for this specific device.
      */
     private fun applyDeviceDefaultPreset(profile: DeviceHardwareProfile) {
-        val isTurnip = GpuDriverHelper.isTurnipDriverActive()
-        val canUseEds1 = profile.isAdreno && !profile.isAdreno6xx && !profile.isAdreno830 && isTurnip
+        val canUseEds1 = isEds1WhitelistedForHardware(profile)
+        val canUseVids = isVidsWhitelistedForHardware(profile)
 
         // 1. Renderer / Video Defaults
         IntSetting.RENDERER_BACKEND.setInt(1) // Vulkan
@@ -563,7 +588,7 @@ object StormHardwareCalibrator {
         IntSetting.GPU_FENCE_BEHAVIOR.setInt(2)
         IntSetting.MAX_ANISOTROPY.setInt(0) // Automatic
 
-        // Dynamic State: EDS1 (1) only on Adreno 7xx/8xx with Turnip, Disabled (0) on Adreno 6xx / Qualcomm system / Mali / Xclipse
+        // Dynamic State: EDS1 (1) on whitelisted drivers (Turnip, malisx2, verified Adreno 7xx), Disabled (0) elsewhere
         IntSetting.RENDERER_DYNA_STATE.setInt(if (canUseEds1) 1 else 0)
 
         // 2. CPU / System Defaults
@@ -606,7 +631,7 @@ object StormHardwareCalibrator {
         BooleanSetting.RENDERER_FORCE_MAX_CLOCK.setBoolean(false)
         BooleanSetting.ENABLE_BUFFER_HISTORY.setBoolean(false)
         BooleanSetting.ENABLE_GPU_BUFFER_READBACK.setBoolean(false)
-        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseEds1)
+        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseVids)
 
         // 5. Frame Gen Defaults
         BooleanSetting.RENDERER_FRAME_GEN.setBoolean(false)
@@ -626,8 +651,8 @@ object StormHardwareCalibrator {
      * Dynamically tailored "Быстрый" preset.
      */
     private fun applyDeviceFastPreset(profile: DeviceHardwareProfile) {
-        val isTurnip = GpuDriverHelper.isTurnipDriverActive()
-        val canUseEds1 = profile.isAdreno && !profile.isAdreno6xx && !profile.isAdreno830 && isTurnip
+        val canUseEds1 = isEds1WhitelistedForHardware(profile)
+        val canUseVids = isVidsWhitelistedForHardware(profile)
 
         IntSetting.RENDERER_BACKEND.setInt(1)
         val res = if (profile.isAdreno830) 3 else if (profile.tier >= HardwareTier.MIDRANGE && !profile.isAdreno6xx && profile.totalRamGb >= 6.0) 2 else 1
@@ -667,7 +692,7 @@ object StormHardwareCalibrator {
         BooleanSetting.RENDERER_FORCE_MAX_CLOCK.setBoolean(false)
         BooleanSetting.ENABLE_BUFFER_HISTORY.setBoolean(false)
         BooleanSetting.ENABLE_GPU_BUFFER_READBACK.setBoolean(false)
-        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseEds1)
+        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseVids)
         BooleanSetting.RENDERER_FRAME_GEN_FP16.setBoolean(true)
         BooleanSetting.RENDERER_FRAME_GEN_FLOW_SCALE_AUTO.setBoolean(true)
 
@@ -683,8 +708,8 @@ object StormHardwareCalibrator {
      * Dynamically tailored "Нормальный (Рекомендуется)" preset.
      */
     private fun applyDeviceNormalPreset(profile: DeviceHardwareProfile) {
-        val isTurnip = GpuDriverHelper.isTurnipDriverActive()
-        val canUseEds1 = profile.isAdreno && !profile.isAdreno6xx && !profile.isAdreno830 && isTurnip
+        val canUseEds1 = isEds1WhitelistedForHardware(profile)
+        val canUseVids = isVidsWhitelistedForHardware(profile)
 
         IntSetting.RENDERER_BACKEND.setInt(1)
         val res = if (profile.totalRamGb < 5.0) 1 else if (profile.isDimensity9400 || profile.isDimensity9300Or9200 || profile.isAdreno6xx || (profile.tier <= HardwareTier.MIDRANGE)) 2 else 3
@@ -724,7 +749,7 @@ object StormHardwareCalibrator {
         BooleanSetting.RENDERER_FORCE_MAX_CLOCK.setBoolean(false)
         BooleanSetting.ENABLE_BUFFER_HISTORY.setBoolean(false)
         BooleanSetting.ENABLE_GPU_BUFFER_READBACK.setBoolean(false)
-        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseEds1)
+        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseVids)
         BooleanSetting.RENDERER_FRAME_GEN_FP16.setBoolean(true)
         BooleanSetting.RENDERER_FRAME_GEN_FLOW_SCALE_AUTO.setBoolean(true)
 
@@ -737,8 +762,8 @@ object StormHardwareCalibrator {
     }
 
     private fun applyDeviceBatteryPreset(profile: DeviceHardwareProfile) {
-        val isTurnip = GpuDriverHelper.isTurnipDriverActive()
-        val canUseEds1 = profile.isAdreno && !profile.isAdreno6xx && !profile.isAdreno830 && isTurnip
+        val canUseEds1 = isEds1WhitelistedForHardware(profile)
+        val canUseVids = isVidsWhitelistedForHardware(profile)
 
         IntSetting.RENDERER_BACKEND.setInt(1)
         val res = if (profile.totalRamGb < 6.5) 2 else 3
@@ -776,7 +801,7 @@ object StormHardwareCalibrator {
         BooleanSetting.RENDERER_FORCE_MAX_CLOCK.setBoolean(false)
         BooleanSetting.ENABLE_BUFFER_HISTORY.setBoolean(false)
         BooleanSetting.ENABLE_GPU_BUFFER_READBACK.setBoolean(false)
-        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseEds1)
+        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseVids)
 
         BooleanSetting.ECO_THERMAL_MODE.setBoolean(true)
         BooleanSetting.ECO_FRAME_PACING.setBoolean(true)
@@ -790,8 +815,8 @@ object StormHardwareCalibrator {
      * Dynamically tailored "Точный" preset.
      */
     private fun applyDeviceAccuratePreset(profile: DeviceHardwareProfile) {
-        val isTurnip = GpuDriverHelper.isTurnipDriverActive()
-        val canUseEds1 = profile.isAdreno && !profile.isAdreno6xx && !profile.isAdreno830 && isTurnip
+        val canUseEds1 = isEds1WhitelistedForHardware(profile)
+        val canUseVids = isVidsWhitelistedForHardware(profile)
 
         IntSetting.RENDERER_BACKEND.setInt(1)
         // 1.5X for Flagship Adreno 7xx+ with >=12GB RAM, 0.75X for Adreno 6xx/Low-RAM, 1X for others
@@ -830,7 +855,7 @@ object StormHardwareCalibrator {
         BooleanSetting.RENDERER_FORCE_MAX_CLOCK.setBoolean(false)
         BooleanSetting.ENABLE_BUFFER_HISTORY.setBoolean(true)
         BooleanSetting.ENABLE_GPU_BUFFER_READBACK.setBoolean(false)
-        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseEds1)
+        BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseVids)
 
         BooleanSetting.ECO_THERMAL_MODE.setBoolean(false)
         BooleanSetting.ECO_FRAME_PACING.setBoolean(false)
@@ -840,227 +865,105 @@ object StormHardwareCalibrator {
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
     }
 
-
     fun getPresetPreview(preset: StormPreset, profile: DeviceHardwareProfile, context: Context): AutoOptPreviewData {
-
-        val isRussian = runCatching { context.resources.configuration.locales[0].language.startsWith("ru") }.getOrDefault(true)
-
-
+        val s = { id: Int -> context.getString(id) }
+        val noAa = s(R.string.auto_opt_preview_no_aa)
+        val normal = s(R.string.auto_opt_preview_normal)
+        val high = s(R.string.auto_opt_preview_high)
+        val nceNative = s(R.string.auto_opt_preview_nce_native)
+        val autoAcc = s(R.string.auto_opt_preview_auto)
+        val accurate = s(R.string.auto_opt_preview_accurate)
+        val dram4 = s(R.string.auto_opt_preview_dram_4gb)
+        val dram6 = s(R.string.auto_opt_preview_dram_6gb)
+        val dram8 = s(R.string.auto_opt_preview_dram_8gb)
+        val asyncSmooth = s(R.string.auto_opt_preview_async_smooth)
+        val astcBc3 = s(R.string.auto_opt_preview_astc_bc3)
+        val astcHw = s(R.string.auto_opt_preview_astc_hw)
 
         return when (preset) {
-
             StormPreset.FAST -> {
-
                 val resStr = if (profile.isAdreno830) "1.0X (720p / 1080p)" else if (profile.tier >= HardwareTier.MIDRANGE && !profile.isAdreno6xx && profile.totalRamGb >= 6.0) "0.75X (540p / 810p)" else "0.5X (360p / 540p)"
-
                 val vsyncStr = if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) "Mailbox" else "FIFO"
-
-                val astcStr = if (profile.isAdreno6xx || profile.totalRamGb < 6.5) {
-
-                    if (isRussian) "GPU • BC3 сжатие" else "GPU • BC3 Compression"
-
-                } else {
-
-                    if (isRussian) "GPU (аппаратное)" else "GPU (Hardware)"
-
-                }
-
+                val astcStr = if (profile.isAdreno6xx || profile.totalRamGb < 6.5) astcBc3 else astcHw
                 AutoOptPreviewData(
-
                     resolution = resStr,
-
-                    scaling = "AMD FSR (80%) • " + (if (isRussian) "Без AA" else "No AA"),
-
-                    gpuAccuracy = (if (isRussian) "Нормальная • " else "Normal • ") + vsyncStr,
-
+                    scaling = "AMD FSR (80%) • $noAa",
+                    gpuAccuracy = "$normal • $vsyncStr",
                     astc = astcStr,
-
-                    cpuBackend = "NCE (" + (if (isRussian) "нативное" else "native") + ")",
-
-                    cpuAccuracy = if (isRussian) "Автоматическая" else "Auto",
-
-                    dram = if (isRussian) "4 ГБ (Стандарт)" else "4 GB (Standard)",
-
-                    asyncShaders = if (isRussian) "Включены (без фризов)" else "Enabled (Smooth)",
-
-                    reactiveFlushing = if (isRussian) "Отключена (макс. FPS)" else "Disabled (Max FPS)",
-
-                    thermals = if (isRussian) "Стандартный режим" else "Standard Mode"
-
+                    cpuBackend = nceNative,
+                    cpuAccuracy = autoAcc,
+                    dram = dram4,
+                    asyncShaders = asyncSmooth,
+                    reactiveFlushing = s(R.string.auto_opt_preview_reactive_max_fps),
+                    thermals = s(R.string.auto_opt_preview_thermals_standard)
                 )
-
             }
-
             StormPreset.NORMAL -> {
-
                 val resStr = if (profile.totalRamGb < 5.0) "0.5X (360p / 540p)" else if (profile.isDimensity9400 || profile.isDimensity9300Or9200 || profile.isAdreno6xx || (profile.tier <= HardwareTier.MIDRANGE)) "0.75X (540p / 810p)" else "1.0X (720p / 1080p)"
-
                 val vsyncStr = if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) "Mailbox" else "FIFO"
-
-                val astcStr = if (profile.totalRamGb < 5.5) {
-
-                    if (isRussian) "GPU • BC3 сжатие" else "GPU • BC3 Compression"
-
-                } else {
-
-                    if (isRussian) "GPU (аппаратное)" else "GPU (Hardware)"
-
-                }
-
+                val astcStr = if (profile.totalRamGb < 5.5) astcBc3 else astcHw
                 AutoOptPreviewData(
-
                     resolution = resStr,
-
-                    scaling = "AMD FSR (80%) • " + (if (isRussian) "Без AA" else "No AA"),
-
-                    gpuAccuracy = (if (isRussian) "Нормальная • " else "Normal • ") + vsyncStr,
-
+                    scaling = "AMD FSR (80%) • $noAa",
+                    gpuAccuracy = "$normal • $vsyncStr",
                     astc = astcStr,
-
-                    cpuBackend = "NCE (" + (if (isRussian) "нативное" else "native") + ")",
-
-                    cpuAccuracy = if (isRussian) "Автоматическая" else "Auto",
-
-                    dram = if (isRussian) "4 ГБ (Стандарт)" else "4 GB (Standard)",
-
-                    asyncShaders = if (isRussian) "Включены (без фризов)" else "Enabled (Smooth)",
-
-                    reactiveFlushing = if (isRussian) "Отключена (баланс)" else "Disabled (Balanced)",
-
-                    thermals = if (isRussian) "Сбалансированный" else "Balanced"
-
+                    cpuBackend = nceNative,
+                    cpuAccuracy = autoAcc,
+                    dram = dram4,
+                    asyncShaders = asyncSmooth,
+                    reactiveFlushing = s(R.string.auto_opt_preview_reactive_balanced),
+                    thermals = s(R.string.auto_opt_preview_thermals_balanced)
                 )
-
             }
-
             StormPreset.ACCURATE -> {
-
                 val resStr = if (profile.isAdreno6xx || profile.totalRamGb < 6.5) "0.75X (540p / 810p)" else if (profile.tier >= HardwareTier.FLAGSHIP && profile.isAdreno && profile.totalRamGb >= 11.0) "1.5X (1080p / 1620p)" else "1.0X (720p / 1080p)"
-
-                val aaStr = if (profile.isAdreno6xx || profile.totalRamGb < 7.0) (if (isRussian) "Без AA" else "No AA") else if (profile.tier >= HardwareTier.FLAGSHIP) "SMAA" else "FXAA"
-
-                val dramStr = if (profile.isAdreno6xx || profile.totalRamGb < 5.5) {
-
-                    if (isRussian) "4 ГБ (Стандарт)" else "4 GB (Standard)"
-
-                } else if (profile.tier >= HardwareTier.FLAGSHIP && profile.totalRamGb >= 11.0) {
-
-                    if (isRussian) "8 ГБ (Расширенная)" else "8 GB (Extended)"
-
-                } else {
-
-                    if (isRussian) "6 ГБ (Расширенная)" else "6 GB (Extended)"
-
-                }
-
-                val astcStr = if (profile.totalRamGb < 5.5) {
-
-                    if (isRussian) "GPU • BC3 сжатие" else "GPU • BC3 Compression"
-
-                } else {
-
-                    if (isRussian) "GPU (аппаратное)" else "GPU (Hardware)"
-
-                }
-
+                val aaStr = if (profile.isAdreno6xx || profile.totalRamGb < 7.0) noAa else if (profile.tier >= HardwareTier.FLAGSHIP) "SMAA" else "FXAA"
+                val dramStr = if (profile.isAdreno6xx || profile.totalRamGb < 5.5) dram4 else if (profile.tier >= HardwareTier.FLAGSHIP && profile.totalRamGb >= 11.0) dram8 else dram6
+                val astcStr = if (profile.totalRamGb < 5.5) astcBc3 else astcHw
                 AutoOptPreviewData(
-
                     resolution = resStr,
-
                     scaling = "AMD FSR (90%) • $aaStr",
-
-                    gpuAccuracy = (if (profile.isDimensity9400) (if (isRussian) "Нормальная" else "Normal") else (if (isRussian) "Высокая" else "High")) + " • Safe DMA",
-
+                    gpuAccuracy = (if (profile.isDimensity9400) normal else high) + " • Safe DMA",
                     astc = astcStr,
-
-                    cpuBackend = "NCE (" + (if (isRussian) "нативное" else "native") + ")",
-
-                    cpuAccuracy = if (profile.isDimensity9400) (if (isRussian) "Автоматическая" else "Auto") else (if (isRussian) "Высокая точность" else "Accurate"),
-
+                    cpuBackend = nceNative,
+                    cpuAccuracy = if (profile.isDimensity9400) autoAcc else accurate,
                     dram = dramStr,
-
-                    asyncShaders = if (isRussian) "Включены (без фризов)" else "Enabled (Smooth)",
-
-                    reactiveFlushing = if (isRussian) "Включена (точность)" else "Enabled (Accurate)",
-
-                    thermals = if (isRussian) "Полный термопакет" else "Full Thermal Budget"
-
+                    asyncShaders = asyncSmooth,
+                    reactiveFlushing = s(R.string.auto_opt_preview_reactive_accurate),
+                    thermals = s(R.string.auto_opt_preview_thermals_full)
                 )
-
             }
-
             StormPreset.BATTERY -> {
-
                 val resStr = if (profile.totalRamGb < 6.5) "0.75X (540p / 810p)" else "1.0X (720p / 1080p)"
-
-                val astcStr = if (profile.totalRamGb < 5.5) {
-
-                    if (isRussian) "GPU • BC3 сжатие" else "GPU • BC3 Compression"
-
-                } else {
-
-                    if (isRussian) "GPU (аппаратное)" else "GPU (Hardware)"
-
-                }
-
+                val astcStr = if (profile.totalRamGb < 5.5) astcBc3 else astcHw
                 AutoOptPreviewData(
-
                     resolution = resStr,
-
-                    scaling = "AMD FSR (80%) • " + (if (isRussian) "Без AA" else "No AA"),
-
-                    gpuAccuracy = (if (isRussian) "Нормальная" else "Normal") + " • " + (if (isRussian) "Эко VRAM" else "Eco VRAM"),
-
+                    scaling = "AMD FSR (80%) • $noAa",
+                    gpuAccuracy = "$normal • ${s(R.string.auto_opt_preview_eco_vram)}",
                     astc = astcStr,
-
-                    cpuBackend = "NCE (" + (if (isRussian) "нативное" else "native") + ")",
-
-                    cpuAccuracy = if (isRussian) "Энергосбережение" else "Power Saver",
-
-                    dram = if (isRussian) "4 ГБ (Стандарт)" else "4 GB (Standard)",
-
-                    asyncShaders = if (isRussian) "Включены (без фризов)" else "Enabled (Smooth)",
-
-                    reactiveFlushing = if (isRussian) "Отключена (холод)" else "Disabled (Cool)",
-
-                    thermals = if (isRussian) "Эко-термопакет (холод)" else "Eco Thermals (Cool)"
-
+                    cpuBackend = nceNative,
+                    cpuAccuracy = s(R.string.auto_opt_preview_power_saver),
+                    dram = dram4,
+                    asyncShaders = asyncSmooth,
+                    reactiveFlushing = s(R.string.auto_opt_preview_reactive_cool),
+                    thermals = s(R.string.auto_opt_preview_thermals_eco)
                 )
-
             }
-
             StormPreset.DEFAULT -> {
-
                 AutoOptPreviewData(
-
                     resolution = "1.0X (720p / 1080p)",
-
                     scaling = "AMD FSR (80%)",
-
-                    gpuAccuracy = if (isRussian) "Нормальная" else "Normal",
-
-                    astc = if (isRussian) "GPU (аппаратное)" else "GPU (Hardware)",
-
+                    gpuAccuracy = normal,
+                    astc = astcHw,
                     cpuBackend = "NCE",
-
-                    cpuAccuracy = if (isRussian) "Автоматическая" else "Auto",
-
-                    dram = if (isRussian) "4 ГБ (Стандарт)" else "4 GB (Standard)",
-
-                    asyncShaders = if (isRussian) "Включены" else "Enabled",
-
-                    reactiveFlushing = if (isRussian) "Отключена" else "Disabled",
-
-                    thermals = if (isRussian) "По умолчанию" else "Default"
-
+                    cpuAccuracy = autoAcc,
+                    dram = dram4,
+                    asyncShaders = s(R.string.auto_opt_preview_enabled),
+                    reactiveFlushing = s(R.string.auto_opt_preview_disabled),
+                    thermals = s(R.string.auto_opt_preview_thermals_default)
                 )
-
             }
-
         }
-
     }
-
-
 
 }

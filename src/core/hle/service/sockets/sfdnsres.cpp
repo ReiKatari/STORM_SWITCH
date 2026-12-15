@@ -1,16 +1,19 @@
-#include "common/settings.h"
-#include <cctype>
-#include <cstdio>
+// SPDX-FileCopyrightText: Copyright 2026 STORM TEAM
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <mutex>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include "common/online_host_whitelist.h"
+#include "common/settings.h"
 #include "common/string_util.h"
 #include "common/swap.h"
 #include "core/core.h"
@@ -193,83 +196,67 @@ static std::vector<u8> SerializeAddrInfoAsHostEnt(const std::vector<Network::Add
 }
 
 
-static bool MatchWildcardHost(std::string_view str, std::string_view pattern) {
-    if (pattern.empty()) return str.empty();
-    if (pattern == "*") return true;
-    if (pattern.starts_with("*.")) {
-        std::string_view suffix = pattern.substr(1);
-        if (str.size() >= suffix.size() &&
-            str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0) {
-            return true;
-        }
-        std::string_view base = pattern.substr(2);
-        return str == base;
-    }
-    return str == pattern;
-}
-
-static std::string GetNx2OnlineServer() {
-    if (const char* env = std::getenv("STORM_NX2_ONLINE_SERVER")) {
-        if (env[0] != '\0') return env;
-    }
-    if (const char* env = std::getenv("EDEN_NX2_ONLINE_SERVER")) {
-        if (env[0] != '\0') return env;
-    }
-    return Settings::values.nx2_online_server.GetValue();
-}
-
-static std::string GetNx2OnlineHosts() {
-    if (const char* env = std::getenv("STORM_NX2_ONLINE_HOSTS")) {
-        if (env[0] != '\0') return env;
-    }
-    if (const char* env = std::getenv("EDEN_NX2_ONLINE_HOSTS")) {
-        if (env[0] != '\0') return env;
-    }
-    return Settings::values.nx2_online_hosts.GetValue();
-}
-
 static std::optional<Network::IPv4Address> GetNx2RedirectAddress(const std::string& host) {
-    const std::string server = GetNx2OnlineServer();
-    if (server.empty()) {
+    if (!Settings::values.nx2_online_redirect_enabled.GetValue()) {
         return std::nullopt;
     }
-    const std::string hosts_str = GetNx2OnlineHosts();
+
+    const std::string server = Settings::values.nx2_online_server.GetValue();
+    const auto parsed_ip = Common::OnlineHostWhitelist::ParseOnlineServerIPv4(server);
+    if (!parsed_ip.has_value()) {
+        if (!Common::OnlineHostWhitelist::TrimAscii(server).empty()) {
+            static std::mutex warn_server_mutex;
+            static std::string last_warned_server;
+            std::scoped_lock lock{warn_server_mutex};
+            if (last_warned_server != server) {
+                last_warned_server = server;
+                LOG_WARNING(Service,
+                            "Online host redirect disabled for invalid server address '{}': "
+                            "expected strict unicast IPv4 (optional :port)",
+                            server);
+            }
+        }
+        return std::nullopt;
+    }
+
+    const std::string hosts_str = Settings::values.nx2_online_hosts.GetValue();
     if (hosts_str.empty()) {
         return std::nullopt;
     }
 
-    std::string_view sv{hosts_str};
-    bool matched = false;
-    size_t start = 0;
-    while (start < sv.size()) {
-        const size_t end = sv.find_first_of(",;", start);
-        std::string_view token = (end == std::string_view::npos) ? sv.substr(start) : sv.substr(start, end - start);
-        while (!token.empty() && std::isspace(static_cast<unsigned char>(token.front()))) token.remove_prefix(1);
-        while (!token.empty() && std::isspace(static_cast<unsigned char>(token.back()))) token.remove_suffix(1);
-        if (!token.empty() && MatchWildcardHost(host, token)) {
-            matched = true;
-            break;
+    std::vector<std::string> rejected;
+    const bool matched =
+        Common::OnlineHostWhitelist::MatchOnlineHostWhitelist(host, hosts_str, &rejected);
+    if (!rejected.empty()) {
+        static std::mutex warn_hosts_mutex;
+        static std::string last_warned_hosts;
+        std::scoped_lock lock{warn_hosts_mutex};
+        if (last_warned_hosts != hosts_str) {
+            last_warned_hosts = hosts_str;
+            LOG_WARNING(Service,
+                        "Online host whitelist ignored {} invalid pattern(s) (first='{}')",
+                        rejected.size(), rejected.front());
         }
-        if (end == std::string_view::npos) break;
-        start = end + 1;
     }
 
     if (!matched) {
         return std::nullopt;
     }
 
-    std::string ip_str = server;
-    const size_t colon = ip_str.find(':');
-    if (colon != std::string::npos) {
-        ip_str = ip_str.substr(0, colon);
+    if (!Common::OnlineHostWhitelist::IsLocalOrPrivateIPv4(*parsed_ip)) {
+        static std::mutex warn_ext_mutex;
+        static std::string last_warned_ext;
+        std::scoped_lock lock{warn_ext_mutex};
+        if (last_warned_ext != server) {
+            last_warned_ext = server;
+            LOG_WARNING(Service,
+                        "Online host whitelist redirecting to external IPv4 {}.{}.{}.{} "
+                        "(configured explicitly via settings)",
+                        (*parsed_ip)[0], (*parsed_ip)[1], (*parsed_ip)[2], (*parsed_ip)[3]);
+        }
     }
 
-    unsigned int b0 = 0, b1 = 0, b2 = 0, b3 = 0;
-    if (std::sscanf(ip_str.c_str(), "%u.%u.%u.%u", &b0, &b1, &b2, &b3) == 4 &&
-        b0 <= 255 && b1 <= 255 && b2 <= 255 && b3 <= 255) {
-        return Network::IPv4Address{static_cast<u8>(b0), static_cast<u8>(b1), static_cast<u8>(b2), static_cast<u8>(b3)};
-    }
-    return Network::IPv4Address{127, 0, 0, 1};
+    return Network::IPv4Address{(*parsed_ip)[0], (*parsed_ip)[1], (*parsed_ip)[2], (*parsed_ip)[3]};
 }
 
 static std::pair<u32, GetAddrInfoError> GetHostByNameRequestImpl(HLERequestContext& ctx) {

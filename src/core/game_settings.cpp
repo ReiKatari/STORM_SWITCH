@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 
+#include "common/compat_registry.h"
 #include "common/logging.h"
 #include "common/settings.h"
 #include "video_core/renderer_base.h"
@@ -123,242 +124,22 @@ EnvironmentInfo DetectEnvironment(const VideoCore::RendererBase& renderer) {
 void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& renderer) {
     const auto env = DetectEnvironment(renderer);
 
-    // Synchronize detected GPU vendor with GameFixDatabase and re-apply vendor-specific profile overrides
+    // Synchronize detected GPU vendor with GameFixDatabase.
     Core::GameFixDatabase::SetDetectedGpuVendor(env.vendor_string);
-    Core::GameFixDatabase::ReapplyVendorOverrides(program_id);
 
-    const u64 base_tid = program_id & ~0x1FFFULL;
-    if (Settings::IsCurrentProgramSwitch2() || ((program_id >> 52) == 0x040ULL)) {
-        const bool is_dkb = (base_tid == 0x040074A01BF12000ULL ||
-                             base_tid == 0x040074A018F32000ULL);
-        const bool is_oot = (base_tid == 0x0400486024DEC000ULL);
-        const bool is_mtf = (base_tid == 0x0400D4201C6EA000ULL);
-        Settings::values.enable_frame_skipping.SetGlobal(false);
-        Settings::values.enable_frame_skipping.SetValue(false);
-        Settings::values.dynamic_performance_scaler.SetGlobal(false);
-        Settings::values.dynamic_performance_scaler.SetValue(false);
-        Settings::values.smart_shader_throttle.SetGlobal(false);
-        Settings::values.smart_shader_throttle.SetValue(false);
-        Settings::values.use_video_framerate.SetGlobal(false);
-        Settings::values.use_video_framerate.SetValue(false);
-        if (!is_mtf) {
-            Settings::values.drs_resolution_lock.SetGlobal(false);
-            Settings::values.drs_resolution_lock.SetValue(false);
-        }
-        Settings::values.early_release_fences.SetGlobal(false);
-        Settings::values.early_release_fences.SetValue(false);
-        Settings::values.use_fast_gpu_time.SetGlobal(false);
-        Settings::values.use_fast_gpu_time.SetValue(false);
-        Settings::values.vram_budget_governor.SetGlobal(false);
-        Settings::values.vram_budget_governor.SetValue(false);
-        Settings::values.optimize_spirv_output.SetGlobal(false);
-        Settings::values.optimize_spirv_output.SetValue(Settings::SpirvOptimizeMode::Never);
-        Settings::values.sync_memory_operations.SetGlobal(false);
-        Settings::values.sync_memory_operations.SetValue(false);
-        // Never allow GPU buffer readback on Switch 2: DownloadBufferMemory blocks the GPU
-        // queue with runtime.Finish() and overwrites shared unified/aliased guest memory.
-        Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-        Settings::values.enable_gpu_buffer_readback.SetValue(false);
-        if (is_dkb) {
-            Settings::values.skip_cpu_inner_invalidation.SetGlobal(false);
-            Settings::values.skip_cpu_inner_invalidation.SetValue(false);
-        } else if (!is_oot) {
-            Settings::values.use_reactive_flushing.SetGlobal(false);
-            Settings::values.use_reactive_flushing.SetValue(false);
-        }
-        Settings::values.use_asynchronous_shaders.SetGlobal(false);
-        Settings::values.use_asynchronous_shaders.SetValue(true);
-        if (Settings::values.gpu_accuracy.GetValue() != Settings::GpuAccuracy::Normal) {
-            Settings::values.gpu_accuracy.SetGlobal(false);
-            Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::Normal);
-        }
-        if (Settings::values.gpu_fence_behavior.GetValue() != Settings::GpuFenceBehavior::Default) {
-            Settings::values.gpu_fence_behavior.SetGlobal(false);
-            Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
-        }
-        if (Settings::values.cpu_accuracy.GetValue() == Settings::CpuAccuracy::Unsafe) {
-            Settings::values.cpu_accuracy.SetGlobal(false);
-            Settings::values.cpu_accuracy.SetValue(Settings::CpuAccuracy::Auto);
-        }
-        if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Hybrid) {
-            Settings::values.nvdec_emulation.SetGlobal(false);
-            Settings::values.nvdec_emulation.SetValue(Settings::NvdecEmulation::Gpu);
-        }
-        if (Settings::values.max_anisotropy.GetValue() > Settings::AnisotropyMode::X16 &&
-            Settings::values.max_anisotropy.GetValue() != Settings::AnisotropyMode::None) {
-            Settings::values.max_anisotropy.SetGlobal(false);
-            Settings::values.max_anisotropy.SetValue(Settings::AnisotropyMode::Automatic);
-        }
-        Settings::values.cpu_clock.SetGlobal(false);
-        Settings::values.cpu_clock.SetValue(Settings::CpuClock::Normal);
-        Settings::values.gpu_clock.SetGlobal(false);
-        Settings::values.gpu_clock.SetValue(Settings::GpuClock::Normal);
-    }
+    if (Core::GameFixDatabase::AreFixesEnabled()) {
+        // Re-apply GPU-vendor overrides from the shared JSON compatibility database
+        // without clobbering user per-game custom settings or excluded keys.
+        Core::GameFixDatabase::ReapplyVendorOverrides(program_id);
 
-    if (program_id == 0x010074F013262000ULL || base_tid == 0x010074F013262000ULL ||
-        program_id == 0x0100453019AA8000ULL || base_tid == 0x0100453019AA8000ULL) {
-        Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-        Settings::values.enable_gpu_buffer_readback.SetValue(false);
-        Settings::values.gpu_accuracy.SetGlobal(false);
-        Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::High);
-        Settings::values.use_asynchronous_shaders.SetGlobal(false);
-        Settings::values.use_asynchronous_shaders.SetValue(false);
-        Settings::values.use_reactive_flushing.SetGlobal(false);
-        Settings::values.use_reactive_flushing.SetValue(true);
-        Settings::values.dynamic_performance_scaler.SetGlobal(false);
-        Settings::values.dynamic_performance_scaler.SetValue(false);
-        Settings::values.vram_budget_governor.SetGlobal(false);
-        Settings::values.vram_budget_governor.SetValue(false);
-        Settings::values.vram_garbage_collection.SetGlobal(false);
-        Settings::values.vram_garbage_collection.SetValue(false);
-        Settings::values.smart_shader_throttle.SetGlobal(false);
-        Settings::values.smart_shader_throttle.SetValue(false);
-        Settings::values.use_video_framerate.SetGlobal(false);
-        Settings::values.use_video_framerate.SetValue(false);
-        Settings::values.early_release_fences.SetGlobal(false);
-        Settings::values.early_release_fences.SetValue(false);
-        Settings::values.enable_frame_skipping.SetGlobal(false);
-        Settings::values.enable_frame_skipping.SetValue(false);
-        Settings::values.drs_resolution_lock.SetGlobal(false);
-        Settings::values.drs_resolution_lock.SetValue(false);
-        Settings::values.use_fast_gpu_time.SetGlobal(false);
-        Settings::values.use_fast_gpu_time.SetValue(false);
-        Settings::values.sync_memory_operations.SetGlobal(false);
-        Settings::values.sync_memory_operations.SetValue(false);
-        Settings::values.gpu_fence_behavior.SetGlobal(false);
-        Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
-        if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Hybrid) {
-            Settings::values.nvdec_emulation.SetGlobal(false);
-            Settings::values.nvdec_emulation.SetValue(Settings::NvdecEmulation::Gpu);
-        }
-        if (Settings::values.resolution_setup.GetValue() != Settings::ResolutionSetup::Res1X) {
-            Settings::values.resolution_setup.SetGlobal(false);
-            Settings::values.resolution_setup.SetValue(Settings::ResolutionSetup::Res1X);
-            Settings::UpdateRescalingInfo();
-        }
-        if ((program_id == 0x010074F013262000ULL || base_tid == 0x010074F013262000ULL) &&
-            Settings::values.language_index.GetValue() == Settings::Language::Russian) {
-            Settings::values.language_index.SetGlobal(false);
-            Settings::values.language_index.SetValue(Settings::Language::EnglishBritish);
-        } else if ((program_id == 0x0100453019AA8000ULL || base_tid == 0x0100453019AA8000ULL) &&
-                   Settings::values.language_index.GetValue() == Settings::Language::Russian) {
-            Settings::values.language_index.SetGlobal(false);
-            Settings::values.language_index.SetValue(Settings::Language::EnglishAmerican);
-        }
-    }
-
-    if ((program_id == 0x0400D4201C6EA000ULL || base_tid == 0x0400D4201C6EA000ULL) &&
-        Settings::values.language_index.GetValue() == Settings::Language::Russian) {
-        Settings::values.language_index.SetGlobal(false);
-        Settings::values.language_index.SetValue(Settings::Language::EnglishAmerican);
-    }
-
-    if (program_id == 0x0100FF500E34A000ULL || base_tid == 0x0100FF500E34A000ULL ||
-        program_id == 0x0100E95004038000ULL || base_tid == 0x0100E95004038000ULL) {
-        Settings::values.gpu_accuracy.SetGlobal(false);
-        Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::High);
-        Settings::values.use_asynchronous_shaders.SetGlobal(false);
-        Settings::values.use_asynchronous_shaders.SetValue(false);
-        Settings::values.use_reactive_flushing.SetGlobal(false);
-        Settings::values.use_reactive_flushing.SetValue(true);
-        Settings::values.early_release_fences.SetGlobal(false);
-        Settings::values.early_release_fences.SetValue(false);
-        Settings::values.enable_frame_skipping.SetGlobal(false);
-        Settings::values.enable_frame_skipping.SetValue(false);
-        Settings::values.drs_resolution_lock.SetGlobal(false);
-        Settings::values.drs_resolution_lock.SetValue(false);
-        Settings::values.use_fast_gpu_time.SetGlobal(false);
-        Settings::values.use_fast_gpu_time.SetValue(false);
-        Settings::values.dynamic_performance_scaler.SetGlobal(false);
-        Settings::values.dynamic_performance_scaler.SetValue(false);
-        Settings::values.vram_budget_governor.SetGlobal(false);
-        Settings::values.vram_budget_governor.SetValue(false);
-        Settings::values.vram_garbage_collection.SetGlobal(false);
-        Settings::values.vram_garbage_collection.SetValue(false);
-        Settings::values.smart_shader_throttle.SetGlobal(false);
-        Settings::values.smart_shader_throttle.SetValue(false);
-        Settings::values.sync_memory_operations.SetGlobal(false);
-        Settings::values.sync_memory_operations.SetValue(false);
-        Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-        Settings::values.enable_gpu_buffer_readback.SetValue(false);
-        Settings::values.gpu_fence_behavior.SetGlobal(false);
-        Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
-    }
-
-    if (program_id == 0x010020D01AD24000ULL || base_tid == 0x010020D01AD24000ULL ||
-        program_id == 0x01002D001AD24000ULL || base_tid == 0x01002D001AD24000ULL ||
-        program_id == 0x0100650017170000ULL || base_tid == 0x0100650017170000ULL ||
-        program_id == 0x0100C9E01B854000ULL || base_tid == 0x0100C9E01B854000ULL) {
-        // Animal Well: eliminate blocking Normal/High reactive flushes & feedback barriers to lock 60 FPS
-        Settings::values.gpu_accuracy.SetGlobal(false);
-        Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::Low);
-        Settings::values.use_reactive_flushing.SetGlobal(false);
-        Settings::values.use_reactive_flushing.SetValue(false);
-        Settings::values.barrier_feedback_loops.SetGlobal(false);
-        Settings::values.barrier_feedback_loops.SetValue(false);
-        Settings::values.drs_resolution_lock.SetGlobal(false);
-        Settings::values.drs_resolution_lock.SetValue(false);
-        Settings::values.enable_frame_skipping.SetGlobal(false);
-        Settings::values.enable_frame_skipping.SetValue(false);
-        Settings::values.dynamic_performance_scaler.SetGlobal(false);
-        Settings::values.dynamic_performance_scaler.SetValue(false);
-        Settings::values.smart_shader_throttle.SetGlobal(false);
-        Settings::values.smart_shader_throttle.SetValue(false);
-        Settings::values.vram_budget_governor.SetGlobal(false);
-        Settings::values.vram_budget_governor.SetValue(false);
-        Settings::values.vram_garbage_collection.SetGlobal(false);
-        Settings::values.vram_garbage_collection.SetValue(false);
-        Settings::values.async_presentation.SetGlobal(false);
-        Settings::values.async_presentation.SetValue(true);
-        Settings::values.use_fast_gpu_time.SetGlobal(false);
-        Settings::values.use_fast_gpu_time.SetValue(true);
-        Settings::values.use_asynchronous_shaders.SetGlobal(false);
-        Settings::values.use_asynchronous_shaders.SetValue(true);
-        Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-        Settings::values.enable_gpu_buffer_readback.SetValue(false);
-        Settings::values.cpu_accuracy.SetGlobal(false);
-        Settings::values.cpu_accuracy.SetValue(Settings::CpuAccuracy::Auto);
-    }
-
-    if (program_id == 0x010015100B514000ULL || base_tid == 0x010015100B514000ULL) {
-        // Super Mario Bros. Wonder (agl engine): toxic global experimental toggles deadlock fence/query timing
-        Settings::values.early_release_fences.SetGlobal(false);
-        Settings::values.early_release_fences.SetValue(false);
-        Settings::values.enable_frame_skipping.SetGlobal(false);
-        Settings::values.enable_frame_skipping.SetValue(false);
-        Settings::values.drs_resolution_lock.SetGlobal(false);
-        Settings::values.drs_resolution_lock.SetValue(false);
-        Settings::values.vram_budget_governor.SetGlobal(false);
-        Settings::values.vram_budget_governor.SetValue(false);
-        Settings::values.dynamic_performance_scaler.SetGlobal(false);
-        Settings::values.dynamic_performance_scaler.SetValue(false);
-        Settings::values.smart_shader_throttle.SetGlobal(false);
-        Settings::values.smart_shader_throttle.SetValue(false);
-        Settings::values.use_video_framerate.SetGlobal(false);
-        Settings::values.use_video_framerate.SetValue(false);
-        Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-        Settings::values.enable_gpu_buffer_readback.SetValue(false);
-        Settings::values.barrier_feedback_loops.SetGlobal(false);
-        Settings::values.barrier_feedback_loops.SetValue(true);
-    }
-
-    if (program_id == 0x010099900B224000ULL || base_tid == 0x010099900B224000ULL ||
-        program_id == 0x01008C3005A32000ULL || base_tid == 0x01008C3005A32000ULL) {
-        // Unravel Two: requires reliable hardware fences, accurate GPU timestamps, and disabled feedback loops
-        Settings::values.early_release_fences.SetGlobal(false);
-        Settings::values.early_release_fences.SetValue(false);
-        Settings::values.use_fast_gpu_time.SetGlobal(false);
-        Settings::values.use_fast_gpu_time.SetValue(false);
-        Settings::values.barrier_feedback_loops.SetGlobal(false);
-        Settings::values.barrier_feedback_loops.SetValue(false);
-    }
-
-    switch (static_cast<TitleID>(program_id)) {
-        case TitleID::NinjaGaidenRagebound:
+        if (Common::Compat::HasQuirk(program_id, Common::Compat::Quirk::ForceSquashedIteratedBlend)) {
             Settings::values.use_squashed_iterated_blend = true;
-            break;
-        default:
-            break;
+            LOG_INFO(Core, "[GameFix] Applied internal renderer override: use_squashed_iterated_blend = true for {:016X}",
+                     program_id);
+        }
+    } else {
+        LOG_INFO(Core, "[GameFix] Runtime compatibility overrides disabled by user for {:016X}; preserving user settings",
+                 program_id);
     }
 
     LOG_INFO(Core, "Applied game settings for title ID {:016X} on OS {}, GPU vendor {} ({})",

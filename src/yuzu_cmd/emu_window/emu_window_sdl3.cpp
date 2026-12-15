@@ -30,11 +30,14 @@ EmuWindow_SDL3::EmuWindow_SDL3(InputCommon::InputSubsystem* input_subsystem_, Co
         LOG_CRITICAL(Frontend, "Failed to initialize SDL3: {}, Exiting...", SDL_GetError());
         exit(1);
     }
-    titlebar_timer = SDL_AddTimer(2000, [](void *userdata, SDL_TimerID, Uint32) -> Uint32 {
-        auto* this_ = (EmuWindow_SDL3*)userdata;
-        auto const results = this_->system.GetAndResetPerfStats();
-        auto const title = fmt::format("{} | {}-{} | FPS: {:.0f} ({:.0f}%)", Common::g_build_fullname, Common::g_scm_branch, Common::g_scm_desc, results.average_game_fps, results.emulation_speed * 100.0f);
-        SDL_SetWindowTitle(this_->render_window, title.c_str());
+    titlebar_event_type = SDL_RegisterEvents(1);
+    titlebar_timer = SDL_AddTimer(2000, [](void* userdata, SDL_TimerID, Uint32) -> Uint32 {
+        auto* this_ = static_cast<EmuWindow_SDL3*>(userdata);
+        if (this_->titlebar_event_type != 0) {
+            SDL_Event ev{};
+            ev.type = this_->titlebar_event_type;
+            SDL_PushEvent(&ev);
+        }
         return 2000;
     }, this);
 }
@@ -67,8 +70,11 @@ InputCommon::MouseButton EmuWindow_SDL3::SDLButtonToMouseButton(u32 button) cons
 EmuWindow_SDL3::FloatPairNonHFA EmuWindow_SDL3::MouseToTouchPos(s32 touch_x, s32 touch_y) const {
     int w = 0, h = 0;
     SDL_GetWindowSize(render_window, &w, &h);
-    const float fx = float(touch_x) / w;
-    const float fy = float(touch_y) / h;
+    if (w <= 0 || h <= 0) {
+        return {0.0f, 0.0f, 0};
+    }
+    const float fx = static_cast<float>(touch_x) / static_cast<float>(w);
+    const float fy = static_cast<float>(touch_y) / static_cast<float>(h);
     return {
         std::clamp<float>(fx, 0.0f, 1.0f),
         std::clamp<float>(fy, 0.0f, 1.0f),
@@ -182,6 +188,17 @@ void EmuWindow_SDL3::OnEvent(SDL_Event& event) {
     // so let's just... not do that, thanks :)
     // Afterall we don't really expect the user to pay attention to the titlebar
     // while they're moving a lot of shit around...
+    if (titlebar_event_type != 0 && event.type == titlebar_event_type) {
+        if (render_window && is_open) {
+            const auto results = system.GetAndResetPerfStats();
+            const auto title = fmt::format("{} | {}-{} | FPS: {:.0f} ({:.0f}%)",
+                                           Common::g_build_fullname, Common::g_scm_branch,
+                                           Common::g_scm_desc, results.average_game_fps,
+                                           results.emulation_speed * 100.0f);
+            SDL_SetWindowTitle(render_window, title.c_str());
+        }
+        return;
+    }
     switch (event.type) {
     case SDL_EVENT_WINDOW_RESIZED:
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -202,8 +219,8 @@ void EmuWindow_SDL3::OnEvent(SDL_Event& event) {
         return OnKeyEvent(int(event.key.scancode), event.key.down ? 1 : 0);
     case SDL_EVENT_MOUSE_MOTION:
         // ignore if it came from touch
-        if (event.button.which != SDL_TOUCH_MOUSEID)
-            OnMouseMotion(event.motion.x, event.motion.y);
+        if (event.motion.which != SDL_TOUCH_MOUSEID)
+            OnMouseMotion(static_cast<s32>(event.motion.x), static_cast<s32>(event.motion.y));
         return;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:

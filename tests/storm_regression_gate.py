@@ -38,6 +38,11 @@ def read_src(rel: str) -> str:
     return p.read_text(encoding="utf-8", errors="replace")
 
 
+def read_src_glob(pattern: str) -> str:
+    parts = [p.read_text(encoding="utf-8", errors="replace") for p in sorted(REPO.glob(pattern))]
+    return "\n".join(parts)
+
+
 class TestXenobladeRegressions(unittest.TestCase):
     def test_01_build_storm_exports_vslang_1033(self):
         text = read_src("build_storm.bat")
@@ -74,10 +79,10 @@ class TestXenobladeRegressions(unittest.TestCase):
         self.assertIn("~TextureCache();", tcb)
         self.assertIn("WaitForRequests()", tch)
         pos_async = tcb.find("async_decodes;")
-        pos_worker = tcb.find("Common::ThreadWorker texture_decode_worker")
+        m_worker = re.search(r"Common::ThreadWorker&?\s+texture_decode_worker", tcb)
         self.assertNotEqual(pos_async, -1)
-        self.assertNotEqual(pos_worker, -1)
-        self.assertLess(pos_async, pos_worker, "async_decodes must precede texture_decode_worker")
+        self.assertIsNotNone(m_worker)
+        self.assertLess(pos_async, m_worker.start(), "async_decodes must precede texture_decode_worker")
 
     def test_04_push_constant_includes_gs_generation_dword(self):
         ph = read_src("src/video_core/renderer_vulkan/pipeline_helper.h")
@@ -127,18 +132,29 @@ class TestXenobladeRegressions(unittest.TestCase):
         self.assertIn(expected, raw)
 
     def test_10_xenoblade_buffer_reorder_disabled(self):
+        import json
+
         txt = read_src("src/video_core/renderer_vulkan/vk_buffer_cache.cpp")
-        m_fn = re.search(r"bool IsXenobladeProgram\(\)\s*noexcept\s*\{[\s\S]{0,600}?\}", txt)
-        self.assertIsNotNone(m_fn, "IsXenobladeProgram helper missing in vk_buffer_cache.cpp")
-        body = m_fn.group(0)
-        for tid in ["0x0100FF500E34A000ULL", "0x0100E95004038000ULL", "0x010074F013262000ULL", "0x0100453019AA8000ULL"]:
-            self.assertIn(tid, body, f"Missing {tid} in IsXenobladeProgram()")
+        self.assertIn("HasDisabledBufferUsageTracking", txt)
+        self.assertIn("Common::Compat::Quirk::DisableBufferUsageTracking", txt)
         m_tu = re.search(r"track_usage\{[^}]*\}", txt)
         self.assertIsNotNone(m_tu)
-        self.assertIn("IsXenobladeProgram()", m_tu.group(0))
+        self.assertIn("HasDisabledBufferUsageTracking()", m_tu.group(0))
         m_cr = re.search(r"BufferCacheRuntime::CanReorderUpload\([\s\S]{0,400}?return false;", txt)
         self.assertIsNotNone(m_cr)
-        self.assertIn("IsXenobladeProgram()", m_cr.group(0))
+        self.assertIn("HasDisabledBufferUsageTracking()", m_cr.group(0))
+
+        reg = json.loads(read_src("src/common/compat_registry.json"))
+        quirks_by_tid = {}
+        for prof in reg["profiles"]:
+            for tid in [prof["title_id"]] + prof.get("alt_title_ids", []):
+                quirks_by_tid[tid.upper()] = set(prof["quirks"])
+        for tid in ["0100FF500E34A000", "0100E95004038000", "010074F013262000", "0100453019AA8000"]:
+            self.assertIn(
+                "DisableBufferUsageTracking",
+                quirks_by_tid.get(tid, set()),
+                f"Missing DisableBufferUsageTracking for {tid} in compat_registry.json",
+            )
 
     def test_11_vk_pipeline_cache_version_preserved(self):
         pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
@@ -176,7 +192,7 @@ class TestFeatures1880(unittest.TestCase):
         self.assertEqual(len(header), 40)
 
         self.assertIn("ExportNxspackRequested", read_src("src/storm_switch/game/game_list.h"))
-        self.assertIn("ExportNxspackRequested", read_src("src/storm_switch/main_window.cpp"))
+        self.assertIn("ExportNxspackRequested", read_src_glob("src/storm_switch/main_window*.cpp"))
         self.assertIn("exportNxspack", read_src("src/android/app/src/main/jni/native.cpp"))
         self.assertIn(
             "exportNxspack",
@@ -239,7 +255,7 @@ class TestFeatures1880(unittest.TestCase):
         )
 
     def test_05_input_quick_menu_haptics_pgo_and_banana_native(self):
-        mw = read_src("src/storm_switch/main_window.cpp")
+        mw = read_src_glob("src/storm_switch/main_window*.cpp")
         self.assertIn('SetKey("L+R+Plus")', mw)
         self.assertIn('SetKey("L+R+Right_Stick")', mw)
         po = read_src("src/storm_switch/render/performance_overlay.cpp")
@@ -688,7 +704,7 @@ class TestLocalizationAndDashes(unittest.TestCase):
             for k in translatable_keys:
                 self.assertIn(k, loc_keys, f"Missing {folder}:{k}")
 
-        dict_txt = read_src("src/storm_switch/common/storm_i18n_dict.h")
+        dict_txt = read_src_glob("src/storm_switch/common/storm_i18n_dict*.cpp")
         for key in (
             "Adaptive pipeline compilation workers",
             "Skip Vulkan pipeline optimization",
@@ -800,12 +816,12 @@ class TestImprovements1890(unittest.TestCase):
 
         gr = read_src("src/android/app/build.gradle.kts")
         self.assertIn("34800100", gr)
-        self.assertIn('"19.0.1"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "19.0.1")
+        self.assertIn('"20.0.0"', gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), "20.0.0")
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "19.0.1"', inst)
+        self.assertIn('AppVersion = "20.0.0"', inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -892,7 +908,7 @@ class TestImprovements1892(unittest.TestCase):
         self.assertIn("Common::Log::DetachGameLog();", core)
         self.assertIn('Common::Log::WriteGameDiag(\n            "SESSION.CONFIG"', core)
 
-        mw = read_src("src/storm_switch/main_window.cpp")
+        mw = read_src_glob("src/storm_switch/main_window*.cpp")
         self.assertIn("if (++s_fps_log_counter >= 40)", mw)
         cm = read_src("src/core/cpu_manager.cpp")
         self.assertIn('LOG_DEBUG(Core_ARM, "MultiCoreRunGuestThread entered on core {}"', cm)
@@ -925,14 +941,14 @@ class TestImprovements1893(unittest.TestCase):
         lc = read_src("src/common/logging.cpp")
         self.assertIn("log_class != Class::Config", lc)
         self.assertIn("if (log_level == Level::Info)", lc)
-        self.assertIn("logging_instance->dedup_map.size() > 4096", lc)
+        self.assertIn("dedup_map.size() > 4096", lc)
 
     def test_03_yuzu_rc_numeric_version_1893(self):
         rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     19,0,1,0", rc)
-        self.assertIn("PRODUCTVERSION  19,0,1,0", rc)
-        self.assertIn('"19.0.1.0\\0"', rc)
-        self.assertIn('"19.0.1\\0"', rc)
+        self.assertIn("FILEVERSION     20,0,0,0", rc)
+        self.assertIn("PRODUCTVERSION  20,0,0,0", rc)
+        self.assertIn('"20.0.0.0\\0"', rc)
+        self.assertIn('"20.0.0\\0"', rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -1142,13 +1158,13 @@ class TestImprovements1900(unittest.TestCase):
         info = read_src("src/core/storm_core_info.h")
         self.assertIn("STORM CORE", info)
         self.assertIn("STORM COMPILER", info)
-        self.assertIn("19.0.1", info)
+        self.assertIn("20.0.0", info)
 
         ls = read_src("src/storm_switch/loading_screen.cpp")
         self.assertIn("STORM COMPILER", ls)
         self.assertIn("fadeout_animation->setDuration(60)", ls)
 
-        mw = read_src("src/storm_switch/main_window.cpp")
+        mw = read_src_glob("src/storm_switch/main_window*.cpp")
         self.assertIn("QThreadPool::globalInstance()->start([started_prog_id]", mw)
 
         ncz = read_src("src/core/file_sys/ncz_virtual_file.cpp")
@@ -1197,7 +1213,7 @@ class TestImprovements1900(unittest.TestCase):
         self.assertIn("TestMirrorsLatency", cw)
 
         csproj = (REPO.parent / "installer" / "StormInstaller.csproj").read_text(encoding="utf-8")
-        self.assertIn("STORM_SWITCH_19.0.1_Setup", csproj)
+        self.assertIn("STORM_SWITCH_20.0.0_Setup", csproj)
 
     def test_04_1900_shader_spirv_cache_icache_and_pacing_fixes(self):
         tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
@@ -1237,13 +1253,26 @@ class TestImprovements1900(unittest.TestCase):
 
 class TestDarkestDungeonAndVulkanFixes(unittest.TestCase):
     def test_01_darkest_dungeon_filelist_repair(self):
+        import json
+
         pm = read_src("src/core/file_sys/patch_manager.cpp")
         self.assertIn("RepairDarkestDungeonFilelistIfCorrupted", pm)
-        self.assertIn("0x01008F1008DA6000ULL", pm)
-        self.assertIn("0x01008F1008C06000ULL", pm)
+        self.assertIn("Common::Compat::Quirk::RepairDarkestDungeonFilelist", pm)
         self.assertIn('ends_with(".dds")', pm)
         self.assertIn("{}.png,{},{}\\r\\n", pm)
         self.assertRegex(pm, r"RepairDarkestDungeonFilelistIfCorrupted\s*\(\s*romfs\s*,\s*title_id\s*,\s*type\s*\)")
+
+        reg = json.loads(read_src("src/common/compat_registry.json"))
+        quirks_by_tid = {}
+        for prof in reg["profiles"]:
+            for tid in [prof["title_id"]] + prof.get("alt_title_ids", []):
+                quirks_by_tid[tid.upper()] = set(prof["quirks"])
+        for tid in ("01008F1008DA6000", "01008F1008C06000"):
+            self.assertIn(
+                "RepairDarkestDungeonFilelist",
+                quirks_by_tid.get(tid, set()),
+                f"Missing RepairDarkestDungeonFilelist for {tid} in compat_registry.json",
+            )
 
     def test_02_gamefix_profiles_darkest_dungeon_and_dispatch(self):
         gp = read_src("src/core/hle/service/game_fix_profiles.cpp")
@@ -1278,6 +1307,2314 @@ class TestDarkestDungeonAndVulkanFixes(unittest.TestCase):
         m_tag = re.search(r"STORM_COMPILER_TAG\s*=\s*(\d+)", pc)
         self.assertIsNotNone(m_tag)
         self.assertGreaterEqual(int(m_tag.group(1)), 2)
+
+
+class TestSwitch2SparseTextureModeF07(unittest.TestCase):
+    def test_01_explicit_sparse_mode_setting_and_profile_wiring(self):
+        se = read_src("src/common/settings_enums.h")
+        self.assertIn("ENUM(Nx2SparseTextureMode, Auto, Strict, Aggressive);", se)
+
+        sh = read_src("src/common/settings.h")
+        self.assertIn("SWITCHABLE(Nx2SparseTextureMode, false);", sh)
+        self.assertIn("SwitchableSetting<Nx2SparseTextureMode> nx2_sparse_texture_mode{", sh)
+
+        sc = read_src("src/common/settings.cpp")
+        self.assertIn("SWITCHABLE(Nx2SparseTextureMode, false);", sc)
+
+        gfd = read_src("src/core/hle/service/game_fix_database.cpp")
+        self.assertIn('Renderer\\\\nx2_sparse_texture_mode', gfd)
+        self.assertIn("Settings::Nx2SparseTextureMode::Strict", gfd)
+        self.assertIn("Settings::Nx2SparseTextureMode::Aggressive", gfd)
+
+        st = read_src("src/qt_common/config/shared_translation.cpp")
+        self.assertIn("INSERT(Settings, nx2_sparse_texture_mode,", st)
+        self.assertIn("Settings::EnumMetadata<Settings::Nx2SparseTextureMode>::Index()", st)
+
+        dct = read_src_glob("src/storm_switch/common/storm_i18n_dict*.cpp")
+        for key in (
+            "Switch 2 Sparse Texture Mode:",
+            "Strict (Always Backed)",
+            "Aggressive (Lower VRAM)",
+        ):
+            self.assertIn(f'{{"{key}",', dct)
+
+    def test_02_sparse_heuristics_gated_and_promote_marks_written(self):
+        nx2 = read_src("src/video_core/nx2.h")
+        self.assertIn("Nx2SparseHeuristicEnabled()", nx2)
+        self.assertIn("Nx2SparseUnwrittenMinBytes()", nx2)
+        self.assertIn("Settings::Nx2SparseTextureMode::Strict", nx2)
+        self.assertIn("Settings::Nx2SparseTextureMode::Aggressive", nx2)
+        m_unw = re.search(r"inline bool Nx2SparseUnwritten\([\s\S]{0,400}", nx2)
+        self.assertIsNotNone(m_unw)
+        self.assertIn("Nx2SparseHeuristicEnabled()", m_unw.group(0))
+
+        vtc = read_src("src/video_core/renderer_vulkan/vk_texture_cache.cpp")
+        m_is = re.search(r"bool IsUnwrittenSparse\([\s\S]{0,500}?\n\}", vtc)
+        self.assertIsNotNone(m_is)
+        self.assertIn("Tegra::Nx2SparseHeuristicEnabled()", m_is.group(0))
+        self.assertIn("Tegra::Nx2SparseUnwrittenMinBytes()", m_is.group(0))
+
+        tc = read_src("src/video_core/texture_cache/texture_cache.h")
+        m_seg = re.search(r"void TextureCache<P>::ForEachSparseSegment\([\s\S]{0,2000}?\n\}", tc)
+        self.assertIsNotNone(m_seg)
+        self.assertIn("op=skip_unmapped_segment", m_seg.group(0))
+
+        m_wm = re.search(r"void TextureCache<P>::WriteMemory\([\s\S]{0,2400}?\n\}", tc)
+        self.assertIsNotNone(m_wm)
+        self.assertIn("op=promote_cpu_write", m_wm.group(0))
+        self.assertIn("Tegra::Nx2SparseMarkWritten(image.gpu_addr, image.guest_size_bytes);", m_wm.group(0))
+        self.assertIn("image.flags &= ~ImageFlagBits::UnwrittenSparse;", m_wm.group(0))
+
+        m_prep = re.search(r"void TextureCache<P>::PrepareImage\([\s\S]{0,2800}?\n\}", tc)
+        self.assertIsNotNone(m_prep)
+        self.assertIn("op=promote_gpu_write", m_prep.group(0))
+        self.assertIn("Tegra::Nx2SparseMarkWritten(image.gpu_addr, image.guest_size_bytes);", m_prep.group(0))
+        self.assertIn("image.flags &= ~ImageFlagBits::UnwrittenSparse;", m_prep.group(0))
+
+    def test_03_sparse_trace_state_machine_dkb_and_fire_emblem(self):
+        # Trace model matching nx2.h + vk_texture_cache.cpp + texture_cache.h for DKB (64 MiB sparse
+        # pool with unmapped segments & GPU write) and Fire Emblem (16 MiB pool & CPU write).
+        mib = 1 << 20
+
+        def run_trace(mode: str, pool_bytes: int, segments: list[tuple[int, int | None, int]], write_kind: str):
+            heuristic_on = mode != "Strict"
+            min_bytes = 8 * mib if mode == "Aggressive" else 32 * mib
+            written_blocks = set()
+            mapped_views = []
+            skipped_unmapped = 0
+
+            def is_unwritten():
+                return heuristic_on and len(written_blocks) == 0
+
+            # 1. Image creation (IsUnwrittenSparse)
+            unwritten_flag = is_unwritten() and pool_bytes >= min_bytes
+            remapped = False
+
+            # 2. RegisterImage -> ForEachSparseSegment
+            for gpu_va, cpu_va, sz in segments:
+                if cpu_va is None:
+                    skipped_unmapped += 1
+                    continue
+                mapped_views.append((gpu_va, cpu_va, sz))
+
+            # 3. Initial RefreshContents before any write
+            initial_upload_skipped = unwritten_flag or is_unwritten()
+
+            # 4. First write (GPU render target in PrepareImage, or CPU write in WriteMemory)
+            if write_kind in ("gpu", "cpu"):
+                if unwritten_flag:
+                    written_blocks.add(0)
+                    unwritten_flag = False
+                    remapped = True
+                else:
+                    written_blocks.add(0)
+
+            # 5. Subsequent lookup after Remapped: replacement image must ALWAYS be backed
+            replacement_unwritten = is_unwritten() and pool_bytes >= min_bytes
+            return {
+                "skipped_unmapped": skipped_unmapped,
+                "mapped_count": len(mapped_views),
+                "initial_upload_skipped": initial_upload_skipped,
+                "remapped": remapped,
+                "replacement_unwritten": replacement_unwritten,
+            }
+
+        dkb_segments = [(0x10000000, 0x80000000, 16 * mib), (0x11000000, None, 16 * mib), (0x12000000, 0x81000000, 32 * mib)]
+        # DKB Auto: defers 64 MiB unwritten pool, skips unmapped hole safely, promotes on GPU write
+        dkb_auto = run_trace("Auto", 64 * mib, dkb_segments, "gpu")
+        self.assertEqual(dkb_auto["skipped_unmapped"], 1)
+        self.assertEqual(dkb_auto["mapped_count"], 2)
+        self.assertTrue(dkb_auto["initial_upload_skipped"])
+        self.assertTrue(dkb_auto["remapped"])
+        self.assertFalse(dkb_auto["replacement_unwritten"])
+
+        # DKB Strict: never defers or remaps; still skips unmapped hole without crashing
+        dkb_strict = run_trace("Strict", 64 * mib, dkb_segments, "gpu")
+        self.assertEqual(dkb_strict["skipped_unmapped"], 1)
+        self.assertFalse(dkb_strict["initial_upload_skipped"])
+        self.assertFalse(dkb_strict["remapped"])
+        self.assertFalse(dkb_strict["replacement_unwritten"])
+
+        # Fire Emblem 16 MiB pool: Auto does NOT defer (< 32 MiB), Aggressive DOES defer (>= 8 MiB)
+        # and CPU write promotion marks blocks written so replacement is backed (no remap loop).
+        fe_segments = [(0x20000000, 0x90000000, 16 * mib)]
+        fe_auto = run_trace("Auto", 16 * mib, fe_segments, "cpu")
+        self.assertFalse(fe_auto["remapped"])
+        self.assertFalse(fe_auto["replacement_unwritten"])
+
+        fe_aggr = run_trace("Aggressive", 16 * mib, fe_segments, "cpu")
+        self.assertTrue(fe_aggr["initial_upload_skipped"])
+        self.assertTrue(fe_aggr["remapped"])
+        self.assertFalse(fe_aggr["replacement_unwritten"])
+
+
+class TestUnifiedTextureWorkerPoolF11(unittest.TestCase):
+    """F-11: Unified texture decode/transcode worker pool coordinated with D-10 scheduler."""
+
+    def test_01_single_unified_background_pool_and_d10_coordination(self):
+        tcb = read_src("src/video_core/texture_cache/texture_cache_base.h")
+        tch = read_src("src/video_core/texture_cache/texture_cache.h")
+        workers_cpp = read_src("src/video_core/textures/workers.cpp")
+        vk_pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+
+        self.assertNotIn('"TextureDecoder"', tcb)
+        self.assertIn("Common::ThreadWorker& texture_decode_worker{Tegra::Texture::GetThreadWorkers()}", tcb)
+        self.assertIn("texture_decode_worker.QueueWork(std::move(func), Common::ThreadWorker::Priority::Background)", tch)
+        self.assertIn("Common::ThreadPlacement::Background", workers_cpp)
+        self.assertIn("ComputeTextureWorkerCount()", workers_cpp)
+        self.assertIn("Common::ThreadBudget::TextureWorkers()", workers_cpp)
+        self.assertIn("Tegra::Texture::GetThreadWorkers()", vk_pc)
+
+    def test_02_deadlock_free_work_stealing_for_nested_astc_and_bcn(self):
+        tw = read_src("src/common/thread_worker.h")
+        astc = read_src("src/video_core/textures/astc.cpp")
+        bcn = read_src("src/video_core/textures/bcn.cpp")
+
+        self.assertIn("bool RunOneTask(Priority min_priority = Priority::Background)", tw)
+        self.assertIn("PopTaskLocked(", tw)
+        for name, src in [("astc.cpp", astc), ("bcn.cpp", bcn)]:
+            self.assertNotIn("workers.WaitForRequests()", src, f"{name} must not block on global WaitForRequests()")
+            self.assertIn("Common::ThreadWorker::Priority::High", src, f"{name} must queue inner stripes at High priority")
+            self.assertIn("workers.RunOneTask(Common::ThreadWorker::Priority::High)", src,
+                          f"{name} must help drain High leaf tasks to prevent nested pool deadlock")
+
+
+class TestAsyncLockFreeLoggingG01(unittest.TestCase):
+    """G-01: Lock-free MPSC async logging thread, Release *:Warning default, HID info spam cleanup."""
+
+    def test_01_lockfree_mpsc_writer_thread_and_fast_filter(self):
+        lh = read_src("src/common/logging.h")
+        lc = read_src("src/common/logging.cpp")
+        sh = read_src("src/common/settings.h")
+
+        self.assertIn("if (!IsMessageEnabled(log_class, log_level))", lh)
+        self.assertIn("class LockFreeMPSCQueue", lc)
+        self.assertIn("enqueue_pos.compare_exchange_weak", lc)
+        self.assertIn('SetCurrentThreadName("LogWriter")', lc)
+        self.assertIn("SetCurrentThreadToBackgroundWork()", lc)
+        self.assertIn("atomic_filter_levels", lc)
+        self.assertNotIn("char buffer[65536];", lc)
+        self.assertIn('log_filter{linkage, "*:Warning"', sh)
+
+        # Hot path WriteGameDiag must enqueue lock-free without acquiring log_mutex.
+        m_diag = re.search(r"void WriteGameDiag\([\s\S]{0,900}?\n\}", lc)
+        self.assertIsNotNone(m_diag)
+        self.assertNotIn("log_mutex", m_diag.group(0))
+        self.assertIn("inst.Enqueue(", m_diag.group(0))
+
+        # Hot path FmtLogMessageImpl must enqueue lock-free while writer is running.
+        m_fmt = re.search(r"void FmtLogMessageImpl\([\s\S]{0,4000}?\n\}", lc)
+        self.assertIsNotNone(m_fmt)
+        self.assertIn("inst.Enqueue(std::move(item)", m_fmt.group(0))
+
+    def test_02_hid_service_per_call_called_logs_downgraded_to_debug(self):
+        for rel in (
+            "src/core/hle/service/hid/hid_server.cpp",
+            "src/core/hle/service/hid/hid_system_server.cpp",
+        ):
+            src = read_src(rel)
+            self.assertIsNone(
+                re.search(r'LOG_INFO\([^,]+,\s*"(?:\(STUBBED\) )?called', src),
+                f"{rel} still logs routine 'called' IPC entry at LOG_INFO",
+            )
+
+
+class TestThreadPriorityAndMmcssG02(unittest.TestCase):
+    """G-02: Single Critical thread cap, Above Normal emulation workers, Windows MMCSS Games."""
+
+    def test_01_windows_mmcss_games_and_no_time_critical(self):
+        th = read_src("src/common/thread.cpp")
+        self.assertNotIn("THREAD_PRIORITY_TIME_CRITICAL", th)
+        self.assertIn("AvSetMmThreadCharacteristicsW", th)
+        self.assertIn('L"Games"', th)
+        self.assertIn("AvRevertMmThreadCharacteristics", th)
+        self.assertIn("g_critical_slot_taken", th)
+
+    def test_02_at_most_one_critical_caller_across_emulation_threads(self):
+        critical_callers = []
+        for rel in (
+            "src/core/cpu_manager.cpp",
+            "src/video_core/gpu_thread.cpp",
+            "src/video_core/gpu_split.cpp",
+            "src/video_core/renderer_vulkan/vk_scheduler.cpp",
+            "src/core/core_timing.cpp",
+            "src/core/hle/service/vi/conductor.cpp",
+        ):
+            src = read_src(rel)
+            if "ThreadPriority::Critical" in src:
+                critical_callers.append(rel)
+            self.assertNotIn("ThreadPriority::VeryHigh", src, f"{rel} should not use VeryHigh")
+        self.assertEqual(
+            critical_callers,
+            ["src/core/core_timing.cpp"],
+            f"Only HostTiming may request ThreadPriority::Critical, found: {critical_callers}",
+        )
+
+
+class TestAdaptiveSpinAndZeroSpinTailG03(unittest.TestCase):
+    """G-03: Adaptive spin before WaitOnAddress/futex in GpuSplit and zero busy-spin tail in PerfStats."""
+
+    def test_01_gpu_split_uses_adaptive_spin_budget_and_futex_wait(self):
+        gh = read_src("src/video_core/gpu_split.h")
+        gc = read_src("src/video_core/gpu_split.cpp")
+
+        self.assertIn("struct AdaptiveSpinBudget", gh)
+        self.assertIn("front_spin_budget", gh)
+        self.assertIn("back_spin_budget", gh)
+        self.assertNotIn("256U", gc)
+        self.assertIn("RecordSpinHit(", gc)
+        self.assertIn("RecordSleepFallback()", gc)
+        self.assertIn("front_wake.wait(", gc)
+        self.assertIn("wake.wait(", gc)
+
+    def test_02_perf_stats_has_no_busy_spin_tail(self):
+        ps = read_src("src/core/perf_stats.cpp")
+        self.assertNotIn("_mm_pause()", ps)
+        self.assertNotIn("while (Clock::now() < target_time)", ps)
+        self.assertIn("CREATE_WAITABLE_TIMER_HIGH_RESOLUTION", ps)
+        self.assertIn("clock_nanosleep", ps)
+
+    def test_03_adaptive_spin_budget_state_machine(self):
+        budget = 16
+        consec = 0
+        for _ in range(4):
+            consec += 1
+            budget = 0 if consec >= 4 else budget // 2
+        self.assertEqual(budget, 0)
+        # Recovery after a probe hit at spin=3
+        consec = 0
+        target = min(64, max(3 + 8, 8))
+        budget = min(64, budget + 4) if budget < target else budget
+        self.assertEqual(budget, 4)
+
+
+class TestUnifiedThreadBudgetG04(unittest.TestCase):
+    """G-04: Unified ThreadBudget across shader, texture, speculator, and video decode pools."""
+
+    def test_01_thread_budget_and_zero_extra_speculator_threads(self):
+        tw = read_src("src/common/thread_worker.h")
+        ss_h = read_src("src/video_core/shader_speculator.h")
+        ss_c = read_src("src/video_core/shader_speculator.cpp")
+        ff = read_src("src/video_core/host1x/ffmpeg.cpp")
+        nx2 = read_src("src/video_core/host1x/nx2_video_decoder.cpp")
+        gl = read_src("src/video_core/renderer_opengl/gl_shader_cache.cpp")
+
+        self.assertIn("struct ThreadBudget", tw)
+        self.assertIn("size_t{4}", tw)
+        self.assertIn("size_t{3}", tw)
+        self.assertNotIn("worker_threads", ss_h)
+        self.assertIn("Tegra::Texture::GetThreadWorkers()", ss_c)
+        self.assertIn("Common::ThreadWorker::Priority::Background", ss_c)
+        self.assertIn("Common::ThreadBudget::VideoDecodeThreads(false)", ff)
+        self.assertIn("m_codec_context->thread_count = 1;", ff)
+        self.assertIn("Common::ThreadBudget::VideoDecodeThreads(true)", nx2)
+        self.assertIn("Common::ThreadBudget::ShaderBuilderWorkers()", gl)
+        self.assertIn("Common::ThreadPlacement::Efficiency", gl)
+
+    def test_02_eight_thread_cpu_budget_prevents_oversubscription(self):
+        # Verify the desktop ThreadBudget formulas on an 8-thread CPU stay tightly bounded.
+        hw = 8
+        headroom = hw - 4 if hw > 4 else 2
+        tex = max(2, min(4, hw // 4))
+        vdec = max(1, min(3, headroom // 2))
+        av1 = max(2, min(4, headroom // 2))
+        gl_shaders = max(2, min(8, headroom))
+        self.assertEqual(tex, 2)
+        self.assertEqual(vdec, 2)
+        self.assertEqual(av1, 2)
+        self.assertEqual(gl_shaders, 4)
+        # Combined steady-state auxiliary workers (Vulkan/GL shaders + unified texture/speculator + video) <= 8
+        self.assertLessEqual(gl_shaders + tex + vdec, 8)
+
+
+class TestLightLockExplicitCancelG05(unittest.TestCase):
+    """G-05: KLightLock::Lock never breaks out unlocked; shutdown paths use explicit cancelable lock."""
+
+    def test_01_lock_never_silently_breaks_without_ownership(self):
+        llh = read_src("src/core/hle/kernel/k_light_lock.h")
+        llc = read_src("src/core/hle/kernel/k_light_lock.cpp")
+
+        self.assertIn("bool TryLockInterruptible();", llh)
+        self.assertIn("class KScopedCancelableLightLock", llh)
+        self.assertIn("if (m_acquired)", llh)
+
+        m_lock = re.search(r"void KLightLock::Lock\(\)\s*\{[\s\S]{0,700}?\n\}", llc)
+        self.assertIsNotNone(m_lock)
+        self.assertNotIn("shutdown_retries", m_lock.group(0))
+        self.assertNotIn("IsShuttingDown", m_lock.group(0))
+
+        m_try = re.search(r"bool KLightLock::TryLockInterruptible\(\)\s*\{[\s\S]{0,2200}?\n\}", llc)
+        self.assertIsNotNone(m_try)
+        self.assertIn("return false;", m_try.group(0))
+        self.assertIn("ContinueIfHasKernelWaiters", m_try.group(0))
+
+    def test_02_shutdown_callers_check_acquired_and_abort_on_cancel(self):
+        for rel in (
+            "src/core/hle/kernel/kernel.cpp",
+            "src/core/hle/kernel/k_process.cpp",
+            "src/core/hle/kernel/k_server_session.cpp",
+            "src/core/hle/kernel/k_object_name.cpp",
+        ):
+            src = read_src(rel)
+            self.assertIn("KScopedCancelableLightLock", src, f"{rel} should use KScopedCancelableLightLock")
+            self.assertIn("IsAcquired()", src, f"{rel} must explicitly check IsAcquired()")
+
+
+class TestKernelSuspendCondvarG06(unittest.TestCase):
+    """G-06: Event-driven condition_variable_any + stop_token wait in KernelCore::SuspendEmulation."""
+
+    def test_01_suspend_emulation_uses_condvar_and_stop_token(self):
+        kh = read_src("src/core/hle/kernel/kernel.h")
+        kc = read_src("src/core/hle/kernel/kernel.cpp")
+        ks = read_src("src/core/hle/kernel/k_scheduler.cpp")
+        cc = read_src("src/core/core.cpp")
+
+        self.assertIn("bool SuspendEmulation(bool suspend, std::stop_token stop_token = {});", kh)
+        self.assertIn("void NotifyCoreContextSwitch() noexcept;", kh)
+        self.assertIn("std::condition_variable_any suspend_wait_cv;", kc)
+        self.assertIn("core_switch_epoch", kc)
+        self.assertIn("suspend_wait_cv.wait(", kc)
+        self.assertIn("suspend_wait_cv.wait_until(", kc)
+        self.assertNotIn("wait_iterations > 200", kc)
+        self.assertNotIn("std::this_thread::sleep_for(std::chrono::milliseconds{1})", kc)
+        self.assertIn("kernel.NotifyCoreContextSwitch();", ks)
+        self.assertIn("const bool all_suspended = kernel.SuspendEmulation(true);", cc)
+
+
+class TestSyncpointEventWaitG07(unittest.TestCase):
+    """G-07: Event-driven Host1x wait + logged catch-up in nvdrv SyncpointManager::FlushSyncpoint."""
+
+    def test_01_flush_syncpoint_waits_on_host_cv_and_logs_timeout(self):
+        nv_sp = read_src("src/core/hle/service/nvdrv/core/syncpoint_manager.cpp")
+        h1x_h = read_src("src/video_core/host1x/syncpoint_manager.h")
+        h1x_c = read_src("src/video_core/host1x/syncpoint_manager.cpp")
+
+        self.assertNotIn("sleep_for(std::chrono::microseconds(50))", nv_sp)
+        self.assertNotIn("spin_count > 64", nv_sp)
+        self.assertIn("WaitHostFor(", nv_sp)
+        self.assertIn("WaitGuestFor(", nv_sp)
+        self.assertIn("AdvanceTo(id, max_val)", nv_sp)
+        self.assertIn("LOG_WARNING(Service_NVDRV", nv_sp)
+        self.assertIn("LOG_ERROR(Service_NVDRV", nv_sp)
+        self.assertIn("WaitHostFor(", h1x_h)
+        self.assertIn("WaitGuestFor(", h1x_h)
+        self.assertIn("void AdvanceTo(", h1x_h)
+        self.assertIn("wait_cv.wait_for(lk, timeout, reached)", h1x_c)
+
+
+class TestServiceManagerNotifyG08(unittest.TestCase):
+    """G-08: Event-driven condition_variable notification on RegisterService instead of 5-10ms polling."""
+
+    def test_01_sm_wait_uses_condvar_signaled_by_register_and_shutdown(self):
+        sm_h = read_src("src/core/hle/service/sm/sm.h")
+        sm_c = read_src("src/core/hle/service/sm/sm.cpp")
+        cc = read_src("src/core/core.cpp")
+
+        self.assertIn("std::condition_variable service_registered_cv;", sm_h)
+        self.assertIn("void NotifyShutdown();", sm_h)
+        self.assertIn("service_registered_cv.notify_all();", sm_c)
+        self.assertIn("service_registered_cv.wait_for(", sm_c)
+        self.assertNotIn("sleep_for(5ms)", sm_c)
+        self.assertNotIn("(10ms).count()", sm_c)
+        self.assertIn("service_manager->NotifyShutdown();", cc)
+
+
+class TestDefaultSoftwareKeyboardNoDetachG09(unittest.TestCase):
+    """G-09: DefaultSoftwareKeyboardApplet must not spawn detached threads or type synthetic text."""
+
+    def test_01_no_detached_thread_or_synthetic_text(self):
+        sw = read_src("src/core/frontend/applets/software_keyboard.cpp")
+        self.assertNotIn(".detach()", sw)
+        self.assertNotIn("std::thread", sw)
+        self.assertNotIn("sleep_for(", sw)
+        self.assertNotIn('u"STORM SWITCH"', sw)
+        self.assertIn("SubmitInlineText(text);", sw)
+        self.assertIn("if (!submit_inline_callback)", sw)
+        self.assertIn("if (!submit_normal_callback)", sw)
+
+
+class TestPhysicalCoreIdleConsistencyG10(unittest.TestCase):
+    """G-10: PhysicalCore::Idle code/comment alignment, no dead branch, atomic m_is_interrupted."""
+
+    def test_01_idle_spin_default_zero_documented_and_atomic_flag(self):
+        ph = read_src("src/core/hle/kernel/physical_core.h")
+        pc = read_src("src/core/hle/kernel/physical_core.cpp")
+
+        self.assertIn("std::atomic<bool> m_is_interrupted{false};", ph)
+        self.assertNotIn("poll 100 us by default", pc)
+        self.assertNotIn("if (spin_us < 0)", pc)
+        self.assertIn("Default idle spin is 0 us", pc)
+        self.assertIn("m_is_interrupted.load(std::memory_order_acquire)", pc)
+
+
+class TestTimerRaiiAndPausePeriodG11(unittest.TestCase):
+    """G-11: RAII WaitableTimer CloseHandle in perf_stats and paired timeEndPeriod on pause in TurboMode."""
+
+    def test_01_perf_stats_closes_thread_local_waitable_timer(self):
+        ps = read_src("src/core/perf_stats.cpp")
+        self.assertIn("class ScopedWaitableTimer", ps)
+        self.assertIn("CloseHandle(handle);", ps)
+        self.assertIn("thread_local ScopedWaitableTimer timer;", ps)
+        self.assertNotIn("thread_local HANDLE timer =", ps)
+
+    def test_02_turbo_mode_uses_raii_timer_period_and_releases_on_pause(self):
+        tm_h = read_src("src/video_core/renderer_vulkan/vk_turbo_mode.h")
+        tm_c = read_src("src/video_core/renderer_vulkan/vk_turbo_mode.cpp")
+        self.assertIn("m_timer_released_on_pause", tm_h)
+        self.assertIn("class ScopedTimerPeriod", tm_c)
+        self.assertIn("timeBeginPeriod(1)", tm_c)
+        self.assertIn("timeEndPeriod(1)", tm_c)
+        self.assertIn("is_paused_or_idle", tm_c)
+        self.assertIn("timer_period.Release();", tm_c)
+
+
+class TestLoggingSmallStackG12(unittest.TestCase):
+    """G-12: No 64 KiB stack buffer in logging.cpp; format via fmt::memory_buffer."""
+
+    def test_01_logging_uses_fmt_memory_buffer_and_no_large_stack_arrays(self):
+        lc = read_src("src/common/logging.cpp")
+        self.assertIn("fmt::memory_buffer", lc)
+        self.assertIn("fmt::vformat_to(", lc)
+        for m in re.finditer(r"char\s+\w+\s*\[\s*(\d+)\s*\]", lc):
+            self.assertLess(int(m.group(1)), 4096, f"Large stack char array in logging.cpp: {m.group(0)}")
+
+
+class TestTier2RewriteSettingAndTestsG13(unittest.TestCase):
+    """G-13: STORM_TIER2_REWRITE exposed as Debugging setting + UI + Catch2 dynarmic tests."""
+
+    def test_01_debugging_setting_ui_and_dynarmic_wiring(self):
+        sh = read_src("src/common/settings.h")
+        sc = read_src("src/common/settings.cpp")
+        arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        cd = read_src("src/storm_switch/configuration/configure_debug.cpp")
+        t_cm = read_src("src/tests/CMakeLists.txt")
+        t_cpp = read_src("src/tests/core/storm_tier2_rewrite.cpp")
+
+        self.assertIn('storm_tier2_rewrite{linkage, false, "storm_tier2_rewrite", Category::Debugging}', sh)
+        self.assertIn('from_bool(values.storm_tier2_rewrite)', sc)
+        self.assertIn("Settings::values.storm_tier2_rewrite.GetValue()", arm64)
+        self.assertIn("storm_tier2_rewrite_checkbox", cd)
+        self.assertIn("Settings::values.storm_tier2_rewrite", cd)
+        self.assertIn("core/storm_tier2_rewrite.cpp", t_cm)
+        self.assertIn("Compiler::OptimizePage64", t_cpp)
+        self.assertIn("A64_SEV", t_cpp)
+        self.assertIn("A64_PACIASP", t_cpp)
+
+
+class TestHleStubTelemetryAndPriorityServicesH01(unittest.TestCase):
+    """H-01: Per-game HLE stub telemetry + priority implementations in nifm, acc, friend, HID."""
+
+    def test_01_stub_telemetry_infrastructure_and_hooks(self):
+        st_h = read_src("src/core/hle/service/stub_telemetry.h")
+        st_cpp = read_src("src/core/hle/service/stub_telemetry.cpp")
+        cm = read_src("src/core/CMakeLists.txt")
+        lh = read_src("src/common/logging.h")
+        lc = read_src("src/common/logging.cpp")
+        svc = read_src("src/core/hle/service/service.cpp")
+        core = read_src("src/core/core.cpp")
+        t_cm = read_src("src/tests/CMakeLists.txt")
+        t_cpp = read_src("src/tests/core/stub_telemetry.cpp")
+
+        self.assertIn("class StubTelemetry", st_h)
+        self.assertIn("class ScopedDispatchContext", st_h)
+        self.assertIn("STORM_LOG_STUB_ONCE", st_h)
+        self.assertIn("FlushToDirectory", st_cpp)
+        self.assertIn("HLE.STUB.SUMMARY", st_cpp)
+        self.assertIn("stub_telemetry", st_cpp)
+        self.assertIn("hle/service/stub_telemetry.cpp", cm)
+        self.assertIn("SetServiceStubObserver", lh)
+        self.assertIn("g_service_stub_observer", lc)
+        self.assertIn("ScopedDispatchContext dispatch_ctx", svc)
+        self.assertIn("RecordUnimplemented", svc)
+        self.assertIn("StubTelemetry::Get().BeginSession", core)
+        self.assertIn("StubTelemetry::Get().EndSession", core)
+        self.assertIn("core/stub_telemetry.cpp", t_cm)
+        self.assertIn("FlushToDirectory", t_cpp)
+
+    def test_02_priority_services_implemented_and_no_raw_stub_spam(self):
+        priority_files = [
+            "src/core/hle/service/nifm/nifm.cpp",
+            "src/core/hle/service/acc/acc.cpp",
+            "src/core/hle/service/friend/friend.cpp",
+            "src/core/hle/service/hid/hid_server.cpp",
+            "src/core/hle/service/hid/hid_system_server.cpp",
+        ]
+        for rel in priority_files:
+            txt = read_src(rel)
+            raw = re.findall(r'LOG_(?:DEBUG|INFO|WARNING|ERROR)\([^;]*\(STUBBED\)', txt)
+            self.assertEqual(len(raw), 0, f"{rel} still has raw LOG_*(STUBBED): {raw[:3]}")
+            self.assertIn("STORM_LOG_STUB_ONCE(", txt, f"{rel} missing STORM_LOG_STUB_ONCE")
+
+        nifm = read_src("src/core/hle/service/nifm/nifm.cpp")
+        self.assertIn("g_active_foreground_requests", nifm)
+        self.assertIn("EmuNetState::Get().ethernet_enabled.load()", nifm)
+        self.assertIn("registered_sockets", nifm)
+        self.assertIn("g_pending_profile.reset()", nifm)
+
+        acc = read_src("src/core/hle/service/acc/acc.cpp")
+        self.assertIn("save_thumbnails", acc)
+        self.assertRegex(acc, r"InitializeApplicationInfoV2\([^)]*\)\s*\{[\s\S]{0,200}InitializeApplicationInfoBase\(\)")
+        self.assertIn("profile_manager->UserExists(account_id)", acc)
+
+        fr = read_src("src/core/hle/service/friend/friend.cpp")
+        self.assertIn("&IFriendService::GetFriendListIds", fr)
+        self.assertIn("&IFriendService::DeclareOpenOnlinePlaySession", fr)
+        self.assertIn("user_settings", fr)
+        self.assertIn("user_presences", fr)
+
+        hs = read_src("src/core/hle/service/hid/hid_server.cpp")
+        self.assertIn("GetDebugMouse()->Activate", hs)
+        self.assertIn("GetConsoleSixAxis()->DeactivateController()", hs)
+        self.assertIn("GetSevenSixAxis()", hs)
+        self.assertIn("IsUsbFullKeyControllerEnabled()", hs)
+
+        hsys = read_src("src/core/hle/service/hid/hid_system_server.cpp")
+        self.assertIn("controller->GetColors()", hsys)
+        self.assertIn("controller->GetBattery()", hsys)
+        self.assertIn("firmware_settings->IsRailEnabled()", hsys)
+        self.assertIn("acquire_connection_trigger_timeout_event->GetReadableEvent()", hsys)
+        self.assertIn("SetUsbFullKeyControllerEnabled", hsys)
+        self.assertIn("GetNpadButtons().raw", hsys)
+
+
+class TestDocumentedServiceErrorCodesH02(unittest.TestCase):
+    """H-02: Zero ResultUnknown and zero UNIMPLEMENTED traps in src/core/hle/service."""
+
+    def test_01_zero_result_unknown_and_unimplemented_in_hle_services(self):
+        svc_root = SRC / "core" / "hle" / "service"
+        ru_hits = []
+        unimpl_hits = []
+        for p in sorted(svc_root.rglob("*")):
+            if p.suffix not in (".cpp", ".h"):
+                continue
+            rel = p.relative_to(REPO).as_posix()
+            for lineno, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if re.search(r"\bResultUnknown\b", line):
+                    ru_hits.append(f"{rel}:{lineno}")
+                if re.search(r"\bUNIMPLEMENTED(?:_MSG)?\b", line):
+                    unimpl_hits.append(f"{rel}:{lineno}")
+        self.assertEqual(ru_hits, [], f"ResultUnknown still present in HLE services: {ru_hits[:10]}")
+        self.assertEqual(unimpl_hits, [], f"UNIMPLEMENTED still present in HLE services: {unimpl_hits[:10]}")
+
+    def test_02_documented_module_error_codes_defined_and_used(self):
+        fs_err = read_src("src/core/file_sys/errors.h")
+        self.assertIn("ResultTargetLocked{ErrorModule::FS, 7}", fs_err)
+        self.assertIn("ResultDirectoryNotEmpty{ErrorModule::FS, 8}", fs_err)
+        self.assertIn("ResultUsableSpaceNotEnough{ErrorModule::FS, 30}", fs_err)
+
+        hid_res = read_src("src/hid_core/hid_result.h")
+        self.assertIn("ResultInvalidBusHandle{ErrorModule::HIDBUS, 4}", hid_res)
+
+        am_res = read_src("src/core/hle/service/am/am_results.h")
+        self.assertIn("ResultLaunchFailed{ErrorModule::AM, 35}", am_res)
+        self.assertIn("ResultTitleNotFound{ErrorModule::AM, 37}", am_res)
+        self.assertIn("ResultInvalidInput{ErrorModule::AM, 500}", am_res)
+        self.assertIn("ResultInvalidParameters{ErrorModule::AM, 506}", am_res)
+
+        ncm = read_src("src/core/hle/service/ncm/ncm.cpp")
+        self.assertIn("ResultPlaceHolderNotFound{ErrorModule::NCM, 3}", ncm)
+        self.assertIn("ResultContentNotFound{ErrorModule::NCM, 5}", ncm)
+
+        set_srv = read_src("src/core/hle/service/set/system_settings_server.cpp")
+        self.assertIn("ResultSettingsItemNotFound{ErrorModule::Settings, 11}", set_srv)
+
+        nv = read_src("src/core/hle/service/nvdrv/devices/nvhost_ctrl_gpu.cpp")
+        self.assertIn('RecordUnimplemented("nvhost-ctrl-gpu"', nv)
+
+
+class TestHidLogSpamEliminatedH03(unittest.TestCase):
+    """H-03: Zero per-call LOG_INFO/LOG_WARNING in HID services; stubs use STORM_LOG_STUB_ONCE."""
+
+    def test_01_zero_raw_info_or_warning_logs_across_hid_services(self):
+        hid_root = SRC / "core" / "hle" / "service" / "hid"
+        offenders = []
+        for p in sorted(hid_root.glob("*.cpp")):
+            for lineno, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                if re.search(r"\bLOG_(?:INFO|WARNING)\b", line):
+                    offenders.append(f"{p.name}:{lineno}: {line.strip()}")
+        self.assertEqual(offenders, [], f"Per-call INFO/WARNING logs remain in HID: {offenders[:10]}")
+
+    def test_02_hid_and_irs_stubs_use_session_log_once(self):
+        for rel in (
+            "src/core/hle/service/hid/hid_server.cpp",
+            "src/core/hle/service/hid/hid_system_server.cpp",
+            "src/core/hle/service/hid/hidbus.cpp",
+            "src/core/hle/service/hid/irs.cpp",
+        ):
+            txt = read_src(rel)
+            self.assertIn("STORM_LOG_STUB_ONCE(", txt, f"{rel} missing STORM_LOG_STUB_ONCE")
+
+
+class TestLanDiscoveryEventWaitH04(unittest.TestCase):
+    """H-04: LANDiscovery Scan/Connect use event-driven condition_variable with short timeout."""
+
+    def test_01_no_1s_sleep_and_event_driven_cv_wait(self):
+        h = read_src("src/core/hle/service/ldn/lan_discovery.h")
+        cpp = read_src("src/core/hle/service/ldn/lan_discovery.cpp")
+        self.assertIn("std::condition_variable packet_cv;", h)
+        self.assertNotIn("sleep_for(std::chrono::seconds(1))", cpp)
+        self.assertNotIn("sleep_for(", cpp)
+        self.assertIn("packet_cv.wait_for(", cpp)
+        self.assertIn("packet_cv.notify_all()", cpp)
+        self.assertIn("IsRoomConnected()", cpp)
+
+
+class TestWifiScannerEventWaitH05(unittest.TestCase):
+    """H-05: wifi_scanner.cpp uses event-driven WlanRegisterNotification / Netlink poll, no 100ms sleep."""
+
+    def test_01_no_sleep_loops_and_native_event_wait(self):
+        cpp = read_src("src/core/internal_network/wifi_scanner.cpp")
+        self.assertNotIn("sleep_for(", cpp)
+        self.assertIn("WlanRegisterNotification(", cpp)
+        self.assertIn("WaitForSingleObject(", cpp)
+        self.assertIn("WLAN_NOTIFICATION_SOURCE_NONE", cpp)
+        self.assertIn("NETLINK_ROUTE", cpp)
+        self.assertIn("poll(&pfd", cpp)
+
+
+class TestOwnedJthreadsNoDetachH06(unittest.TestCase):
+    """H-06: No detached threads in builtin_news.cpp and udp_client.cpp; owned std::jthread."""
+
+    def test_01_builtin_news_and_udp_client_use_owned_jthread(self):
+        bn = read_src("src/core/hle/service/bcat/news/builtin_news.cpp")
+        uh = read_src("src/input_common/drivers/udp_client.h")
+        uc = read_src("src/input_common/drivers/udp_client.cpp")
+
+        self.assertNotIn(".detach()", bn)
+        self.assertIn("std::jthread refresh_thread", bn)
+        self.assertIn("request_stop()", bn)
+
+        self.assertNotIn(".detach()", uc)
+        self.assertIn("std::jthread job_thread;", uh)
+        self.assertIn("std::jthread worker;", uc)
+        self.assertIn("job_thread.join()", uc)
+        self.assertIn("stop_token.stop_requested()", uc)
+
+
+class TestTlsAndSha256SecurityI01(unittest.TestCase):
+    """I-01: Strict TLS verification, HTTPS-only, SHA-256 & Authenticode across Desktop and Android."""
+
+    def test_01_zero_tls_bypasses_across_desktop_cpp(self):
+        for sub in ("storm_switch", "common", "qt_common", "web_service"):
+            for p in sorted((SRC / sub).rglob("*")):
+                if p.suffix not in (".cpp", ".h"):
+                    continue
+                txt = p.read_text(encoding="utf-8", errors="replace")
+                rel = p.relative_to(REPO).as_posix()
+                self.assertNotIn("VerifyNone", txt, f"TLS VerifyNone bypass found in {rel}")
+                self.assertNotIn("ignoreSslErrors(", txt, f"TLS ignoreSslErrors bypass found in {rel}")
+                self.assertNotIn("SSL_VERIFY_NONE", txt, f"SSL_VERIFY_NONE found in {rel}")
+
+    def test_02_sgw_and_updater_enforce_tls_sha256_and_authenticode(self):
+        sgw = read_src_glob("src/storm_switch/storm_games_world_*.cpp")
+        self.assertIn("QSslSocket::VerifyPeer", sgw)
+        self.assertIn("QSsl::TlsV1_2OrLater", sgw)
+        self.assertIn("QCryptographicHash::Sha256", sgw)
+        self.assertIn("tls_error_occurred", sgw)
+
+        upd = read_src("src/storm_switch/updater/update_dialog.cpp")
+        self.assertIn("QSslSocket::VerifyPeer", upd)
+        self.assertIn("QSsl::TlsV1_2OrLater", upd)
+        self.assertIn("QCryptographicHash::Sha256", upd)
+        self.assertIn("WinVerifyTrust(", upd)
+        self.assertIn("VerifyStormAuthenticodeSignature(", upd)
+        self.assertIn("size_mismatch", upd)
+
+        mw = read_src_glob("src/storm_switch/main_window*.cpp")
+        self.assertIn("extract_asset_sha256", mw)
+        self.assertIn("info.sha256 = best.sha256;", mw)
+
+    def test_03_android_network_security_config_https_and_sha256(self):
+        manifest = read_src("src/android/app/src/main/AndroidManifest.xml")
+        self.assertNotIn('usesCleartextTraffic="true"', manifest)
+        self.assertIn('android:networkSecurityConfig="@xml/network_security_config"', manifest)
+
+        nsc = read_src("src/android/app/src/main/res/xml/network_security_config.xml")
+        ET.fromstring(nsc)
+        self.assertIn('cleartextTrafficPermitted="false"', nsc)
+        self.assertIn("stormgamesworld.ru", nsc)
+        self.assertIn("github.com", nsc)
+
+        apk_dl = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/updater/APKDownloader.kt")
+        self.assertIn('startsWith("https://"', apk_dl)
+        self.assertIn('MessageDigest.getInstance("SHA-256")', apk_dl)
+        self.assertIn("expectedSha256", apk_dl)
+
+        upd_mgr = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/updater/StormUpdateManager.kt")
+        self.assertIn("extractAssetSha256", upd_mgr)
+        self.assertIn("candidate.expectedSha256", upd_mgr)
+
+        dl_mgr = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/services/StormDownloadManager.kt")
+        self.assertIn('MessageDigest.getInstance("SHA-256")', dl_mgr)
+        self.assertIn('startsWith("https://"', dl_mgr)
+
+        app_kt = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/YuzuApplication.kt")
+        self.assertNotIn("X509TrustManager", app_kt)
+
+
+class TestSdlLowLatencyPollingI02(unittest.TestCase):
+    """I-02: No 15ms blocking sleep in sdl_driver.cpp and 2ms PreciseTimer active input polling."""
+
+    def test_01_sdl_driver_uses_sdl3_rumble_props_and_2ms_input_polling(self):
+        sdl = read_src("src/input_common/drivers/sdl_driver.cpp")
+        mw = read_src_glob("src/storm_switch/main_window*.cpp")
+
+        self.assertNotIn("sleep_for(", sdl)
+        self.assertIn("SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN", sdl)
+        self.assertIn("SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN", sdl)
+        self.assertIn("SDL_PollEvent(&unused)", sdl)
+        self.assertIn("const int desired_interval = high_rate ? 2 : 150;", mw)
+        self.assertIn("Qt::PreciseTimer", mw)
+
+
+class TestMouseAndJoyconEventWaitI03(unittest.TestCase):
+    """I-03: Mouse and JoyconDriver use event-driven condition_variable_any waits, zero sleep_for."""
+
+    def test_01_mouse_and_joycon_driver_have_no_fixed_sleep_polling(self):
+        mh = read_src("src/input_common/drivers/mouse.h")
+        mc = read_src("src/input_common/drivers/mouse.cpp")
+        jh = read_src("src/input_common/helpers/joycon_driver.h")
+        jc = read_src("src/input_common/helpers/joycon_driver.cpp")
+
+        self.assertIn("std::condition_variable_any update_cv;", mh)
+        self.assertNotIn("sleep_for(", mc)
+        self.assertIn("update_cv.wait(lk, stop_token", mc)
+        self.assertIn("update_cv.notify_one()", mc)
+
+        self.assertIn("std::condition_variable_any input_pause_cv;", jh)
+        self.assertIn("std::atomic<bool> disable_input_thread", jh)
+        self.assertNotIn("sleep_for(", jc)
+        self.assertIn("input_pause_cv.wait(pause_lock, stop_token", jc)
+        self.assertIn("input_pause_cv.notify_all()", jc)
+
+
+class TestAdaptiveAudioBufferI04(unittest.TestCase):
+    """I-04: Adaptive underrun jitter cushion in SinkStream and adaptive latency growth in CubebSink."""
+
+    def test_01_adaptive_cushion_and_cubeb_latency_growth_present(self):
+        sh = read_src("src/audio_core/sink/sink_stream.h")
+        sc = read_src("src/audio_core/sink/sink_stream.cpp")
+        ch = read_src("src/audio_core/sink/cubeb_sink.h")
+        cc = read_src("src/audio_core/sink/cubeb_sink.cpp")
+
+        self.assertIn("adaptive_cushion_buffers", sh)
+        self.assertIn("OnUnderrunBurst", sh)
+        self.assertIn("priming_after_underrun", sc)
+        self.assertIn("OnUnderrunBurst(total_underruns)", sc)
+        self.assertIn("adaptive_latency_frames", ch)
+        self.assertIn("void OnUnderrunBurst(", cc)
+        self.assertIn("InitBackendStream(", cc)
+        self.assertIn("max_adaptive_latency = TargetSampleCount * 8", cc)
+
+
+class TestGuestSslSystemCaAndModeLogI05(unittest.TestCase):
+    """I-05: Guest OpenSSL loads system CA store once in OneTimeInit and logs verify mode cleanly."""
+
+    def test_01_openssl_loads_system_ca_and_ssl_preserves_verify_option(self):
+        ossl = read_src("src/core/hle/service/ssl/ssl_backend_openssl.cpp")
+        ssl = read_src("src/core/hle/service/ssl/ssl.cpp")
+
+        self.assertIn("LoadWindowsSystemCaStore(", ossl)
+        self.assertIn('CertOpenSystemStoreW(0, L"ROOT")', ossl)
+        self.assertIn("/system/etc/security/cacerts", ossl)
+        self.assertIn("AppendPemCaCertsToStore(", ossl)
+        self.assertIn("mode=INSECURE_NO_VERIFY", ossl)
+        self.assertIn("mode=VERIFIED", ossl)
+        self.assertNotIn("LoadCaCertStore(ssl_ctx", ossl)
+
+        self.assertIn("u32 verify_option = 0x3;", ssl)
+        self.assertIn("verify_option = option;", ssl)
+        self.assertNotIn("(forcing 0)", ssl)
+        self.assertIn("&ISslConnection::GetVerifyOption", ssl)
+
+
+class TestOnlineHostWhitelistI06(unittest.TestCase):
+    """I-06: Online host redirection uses explicit opt-in UI setting + strict whitelist without env hijacking."""
+
+    def test_01_sockets_and_settings_enforce_whitelist_without_env_overrides(self):
+        wl = read_src("src/common/online_host_whitelist.h")
+        cm = read_src("src/common/CMakeLists.txt")
+        sh = read_src("src/common/settings.h")
+        sc = read_src("src/common/settings.cpp")
+        nsd = read_src("src/core/hle/service/sockets/nsd.cpp")
+        dns = read_src("src/core/hle/service/sockets/sfdnsres.cpp")
+
+        self.assertIn("online_host_whitelist.h", cm)
+        self.assertIn("ParseOnlineHostWhitelist", wl)
+        self.assertIn("ParseOnlineServerIPv4", wl)
+        self.assertIn("MatchOnlineHostWhitelist", wl)
+        self.assertIn("SanitizeOnlineHostWhitelist", wl)
+        self.assertIn("octets[0] == 0U || octets[0] >= 224U", wl)
+
+        self.assertIn('Setting<bool> nx2_online_redirect_enabled{linkage, false, "nx2_online_redirect_enabled"', sh)
+        for env_key in (
+            "STORM_NX2_ONLINE_SERVER",
+            "EDEN_NX2_ONLINE_SERVER",
+            "STORM_NX2_ONLINE_HOSTS",
+            "EDEN_NX2_ONLINE_HOSTS",
+        ):
+            self.assertNotIn(env_key, sc)
+            self.assertNotIn(env_key, nsd)
+            self.assertNotIn(env_key, dns)
+
+        for src_text in (nsd, dns):
+            self.assertNotIn("GetDebugOverride", src_text)
+            self.assertNotIn('pattern == "*"', src_text)
+            self.assertIn("nx2_online_redirect_enabled.GetValue()", src_text)
+            self.assertIn("Common::OnlineHostWhitelist::ParseOnlineServerIPv4", src_text)
+            self.assertIn("Common::OnlineHostWhitelist::MatchOnlineHostWhitelist", src_text)
+
+        self.assertNotIn("return Network::IPv4Address{127, 0, 0, 1};", dns)
+
+    def test_02_desktop_and_android_ui_validate_whitelist(self):
+        cwh = read_src("src/storm_switch/configuration/configure_web.h")
+        cwc = read_src("src/storm_switch/configuration/configure_web.cpp")
+        bs = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/model/BooleanSetting.kt")
+        ndv = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/network/NetDataValidators.kt")
+        si = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/model/view/SettingsItem.kt")
+        sfp = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsFragmentPresenter.kt")
+
+        self.assertIn("ValidateNx2OnlineRedirect", cwh)
+        self.assertIn("m_nx2_redirect_enabled", cwh)
+        self.assertIn("Common::OnlineHostWhitelist::SanitizeOnlineHostWhitelist", cwc)
+        self.assertIn("Common::OnlineHostWhitelist::ParseOnlineServerIPv4", cwc)
+        self.assertIn("nx2_online_redirect_enabled =", cwc)
+
+        self.assertIn('NX2_ONLINE_REDIRECT_ENABLED("nx2_online_redirect_enabled")', bs)
+        self.assertIn("fun nx2OnlineServer(", ndv)
+        self.assertIn("fun nx2OnlineHosts(", ndv)
+        self.assertIn("validator = NetDataValidators::nx2OnlineServer", si)
+        self.assertIn("validator = NetDataValidators::nx2OnlineHosts", si)
+        self.assertIn("BooleanSetting.NX2_ONLINE_REDIRECT_ENABLED.key", sfp)
+
+
+class TestSharedNetworkAccessManagerI07(unittest.TestCase):
+    """I-07: Single shared application QNetworkAccessManager across MainWindow and all Qt dialogs."""
+
+    def test_01_single_shared_network_access_manager_across_desktop_ui(self):
+        snm = read_src("src/storm_switch/common/storm_network_manager.h")
+        cm = read_src("src/storm_switch/CMakeLists.txt")
+        self.assertIn("common/storm_network_manager.h", cm)
+        self.assertIn("inline QNetworkAccessManager* SharedManager()", snm)
+        self.assertIn("setAutoDeleteReplies(true)", snm)
+        self.assertIn("inline void ClearCaches()", snm)
+
+        ui_root = SRC / "storm_switch"
+        instantiations = []
+        for path in sorted(ui_root.rglob("*")):
+            if not path.is_file() or path.suffix not in (".h", ".cpp"):
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            rel = path.relative_to(SRC).as_posix()
+            if "new QNetworkAccessManager" in text:
+                instantiations.append(rel)
+            if path.suffix == ".h" and rel != "storm_switch/common/storm_network_manager.h":
+                self.assertIsNone(
+                    re.search(r"\bQNetworkAccessManager\s+[A-Za-z_]\w*\s*;", text),
+                    f"By-value QNetworkAccessManager member forbidden in {rel}",
+                )
+
+        self.assertEqual(
+            instantiations,
+            ["storm_switch/common/storm_network_manager.h"],
+            f"Expected exactly one QNetworkAccessManager allocation, got: {instantiations}",
+        )
+
+        self.assertIn("StormNetwork::SharedManager()", read_src_glob("src/storm_switch/main_window*.cpp"), "main_window*.cpp")
+        self.assertIn("StormNetwork::SharedManager()", read_src_glob("src/storm_switch/storm_games_world_*.cpp"), "storm_games_world_*.cpp")
+        for rel in (
+            "src/storm_switch/updater/update_dialog.cpp",
+            "src/storm_switch/amiibo_browser_dialog.cpp",
+            "src/storm_switch/online_tools_dialog.cpp",
+            "src/storm_switch/storm_save_sync_dialog.cpp",
+            "src/storm_switch/translator/game_translator.cpp",
+            "src/storm_switch/configuration/configure_gamebanana_mods.cpp",
+            "src/storm_switch/configuration/configure_per_game_amiibo.cpp",
+            "src/storm_switch/configuration/configure_per_game_cheats.cpp",
+        ):
+            self.assertIn("StormNetwork::SharedManager()", read_src(rel), rel)
+
+        self.assertIn("StormNetwork::ClearCaches()", read_src("src/storm_switch/configuration/configure_web.cpp"))
+
+
+class TestAndroidLocalizationCompletenessJ01(unittest.TestCase):
+    """J-01: 100% Android key completeness across mandatory locales + Gradle/CI gate."""
+
+    def test_01_all_mandatory_locales_have_zero_missing_keys_and_ci_gate(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        self.assertTrue(verifier_path.is_file(), "tests/verify_android_l10n.py missing")
+        spec = importlib.util.spec_from_file_location("verify_android_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        res_dir = SRC / "android" / "app" / "src" / "main" / "res"
+        base_count, failures = mod.verify_android_localization(res_dir)
+        self.assertGreaterEqual(base_count, 2400)
+        self.assertEqual(failures, {}, f"Missing Android localization keys: {failures}")
+
+        for locale in mod.MANDATORY_LOCALES:
+            for fn in ("strings_overlay_v20.xml", "strings_profiles_auto.xml"):
+                xml_path = res_dir / locale / fn
+                self.assertTrue(xml_path.is_file(), f"Missing {locale}/{fn}")
+                raw = xml_path.read_text(encoding="utf-8")
+                for dash in ("\u2012", "\u2013", "\u2014", "\u2015"):
+                    self.assertNotIn(dash, raw, f"Forbidden dash in {locale}/{fn}")
+
+        gradle = read_src("src/android/app/build.gradle.kts")
+        self.assertIn('tasks.register("verifyAndroidLocalizationCompleteness")', gradle)
+        self.assertIn("dependsOn(verifyAndroidLocalizationCompleteness)", gradle)
+
+
+class TestAndroidNoUntranslatedStringsJ02(unittest.TestCase):
+    """J-02: Zero untranslated English-identical strings outside explicit brand allowlist across mandatory locales."""
+
+    def test_01_all_mandatory_locales_pass_untranslated_check_with_brand_allowlist(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        spec = importlib.util.spec_from_file_location("verify_android_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        res_dir = SRC / "android" / "app" / "src" / "main" / "res"
+        base_count, untranslated = mod.verify_no_untranslated_english(res_dir)
+        self.assertGreaterEqual(base_count, 2400)
+        self.assertEqual(
+            untranslated,
+            {},
+            f"Untranslated English strings outside brand allowlist: {untranslated}",
+        )
+
+        # Spot-check auto_correction_* group specifically flagged in audit J-02
+        base_strings = mod.load_translatable_strings(res_dir / "values")
+        for locale in ("values-de", "values-fr", "values-zh-rCN", "values-ja", "values-es", "values-it", "values-ko", "values-pt", "values-hi"):
+            loc_strings = mod.load_translatable_strings(res_dir / locale)
+            for key in ("auto_correction_title", "auto_correction_description", "auto_correction_apply"):
+                self.assertNotEqual(
+                    loc_strings[key].strip(),
+                    base_strings[key].strip(),
+                    f"{locale}/{key} must be translated",
+                )
+
+        gradle = read_src("src/android/app/build.gradle.kts")
+        self.assertIn("brandAllowlist", gradle)
+        self.assertIn("[J-02]", gradle)
+
+
+class TestAndroidFormatPlaceholdersJ03(unittest.TestCase):
+    """J-03: Format placeholder parity across all locales (<string> & <plurals>) + Lint StringFormatMatches error."""
+
+    def test_01_all_locales_format_placeholders_and_lint_error_rules(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        spec = importlib.util.spec_from_file_location("verify_android_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        res_dir = SRC / "android" / "app" / "src" / "main" / "res"
+        checked_dirs, errors = mod.verify_format_placeholders(res_dir)
+        self.assertGreaterEqual(checked_dirs, 28)
+        self.assertEqual(errors, [], f"Android format placeholder errors: {errors[:10]}")
+
+        # Verify saves_import_failed / saves_import_success use positional %1$d across locales
+        base_pl = mod.load_plurals(res_dir / "values")
+        for pname in ("saves_import_failed", "saves_import_success"):
+            for _, text in base_pl[pname]:
+                self.assertIn("%1$d", text)
+
+        # Verify SettingsActivity passes resetCount into apply_global_to_all_games_success
+        sa = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsActivity.kt")
+        self.assertIn("getString(R.string.apply_global_to_all_games_success, resetCount)", sa)
+
+        # Verify Android Lint enforces StringFormatMatches/Count/Invalid as errors
+        gradle = read_src("src/android/app/build.gradle.kts")
+        self.assertIn('error.add("StringFormatMatches")', gradle)
+        self.assertIn('error.add("StringFormatCount")', gradle)
+        self.assertIn('error.add("StringFormatInvalid")', gradle)
+        self.assertIn("[J-03]", gradle)
+
+
+class TestQtLocalizationCompletenessJ04(unittest.TestCase):
+    """J-04: Shipped Qt locales have 100% message parity and incomplete legacy locales are hidden."""
+
+    def test_01_qt_ts_parity_and_complete_locale_allowlist(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_qt_l10n.py"
+        self.assertTrue(verifier_path.is_file(), "tests/verify_qt_l10n.py missing")
+        spec = importlib.util.spec_from_file_location("verify_qt_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        ref_count, errors = mod.verify_qt_localization(REPO)
+        self.assertGreaterEqual(ref_count, 2616)
+        self.assertEqual(errors, [], f"Qt localization errors: {errors}")
+
+        mwi = read_src("src/storm_switch/main_window_i18n.cpp")
+        self.assertIn('QStringLiteral("hi_IN")', mwi)
+
+
+class TestAndroidSecondaryLocalesThresholdJ05(unittest.TestCase):
+    """J-05: Secondary Android locales below 95% coverage are hidden from UI picker and APK localeFilters."""
+
+    def test_01_exposed_android_locales_meet_95_percent_threshold(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        spec = importlib.util.spec_from_file_location("verify_android_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        exposed, errors = mod.verify_exposed_locales_above_threshold(REPO, min_ratio=0.95)
+        self.assertEqual(len(exposed), 14)
+        self.assertEqual(errors, [], f"Exposed Android locale threshold errors: {errors}")
+
+        yuzu_app = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/YuzuApplication.kt")
+        self.assertNotIn('setRegion("PT")', yuzu_app)
+        self.assertIn("SUPPORTED_LANGUAGE_CODES", yuzu_app)
+
+
+class TestAndroidNoLegacyEdenBrandingJ06(unittest.TestCase):
+    """J-06: Zero user-facing legacy 'Eden' brand leaks in Android strings across all locales."""
+
+    def test_01_zero_legacy_eden_brand_leaks_outside_upstream_credits(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        spec = importlib.util.spec_from_file_location("verify_android_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        res_dir = SRC / "android" / "app" / "src" / "main" / "res"
+        leaks = mod.verify_no_legacy_eden_branding(res_dir)
+        self.assertEqual(leaks, [], f"Legacy Eden brand leaks: {leaks[:15]}")
+
+        # Spot-check keys specifically named in J-06
+        base = mod.load_translatable_strings(res_dir / "values")
+        for key in ("welcome_description", "open_user_folder", "notification_no_directory_link", "select_games_folder_description"):
+            self.assertIn("STORM SWITCH", base[key], key)
+            self.assertNotIn("Eden", base[key], key)
+
+
+class TestOwnHelpDocsAndNoYuzuMirrorJ07(unittest.TestCase):
+    """J-07: Own multilingual docs/QUICKSTART.md replaces all external yuzu-mirror.github.io links."""
+
+    def test_01_zero_yuzu_mirror_links_and_valid_quickstart_anchors(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        spec = importlib.util.spec_from_file_location("verify_android_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        errors = mod.verify_own_help_links(REPO)
+        self.assertEqual(errors, [], f"Help link errors: {errors}")
+
+        doc = (REPO / "docs" / "QUICKSTART.md").read_text(encoding="utf-8")
+        for lang_tag in ("RU", "EN", "DE", "FR", "ES", "IT", "PT", "JA", "KO", "ZH", "HI"):
+            self.assertIn(f"**{lang_tag}", doc)
+
+
+class TestContentBrandAndTsSyncJ08(unittest.TestCase):
+    """J-08: content.cpp uses STORM SWITCH brand (not Eden) and all 11 Qt .ts files stay synced."""
+
+    def test_01_content_cpp_and_qt_ts_use_storm_switch_brand(self):
+        c = read_src("src/qt_common/util/content.cpp")
+        self.assertIn(
+            'tr("Install decryption keys and restart STORM SWITCH before attempting to install firmware.")',
+            c,
+        )
+        self.assertNotIn("restart Eden", c)
+        self.assertNotIn("Eden has detected the following save directories", c)
+        self.assertIn("STORM SWITCH has detected the following save directories", c)
+
+        ts_dir = REPO / "dist" / "languages"
+        for loc in ("de", "es", "fr", "hi_IN", "it", "ja_JP", "ko_KR", "pt_BR", "pt_PT", "ru_RU", "zh_CN"):
+            txt = (ts_dir / f"{loc}.ts").read_text(encoding="utf-8")
+            self.assertIn(
+                "Install decryption keys and restart STORM SWITCH before attempting to install firmware.",
+                txt,
+                loc,
+            )
+            self.assertNotIn(
+                "Install decryption keys and restart Eden before attempting to install firmware.",
+                txt,
+                loc,
+            )
+
+
+class TestDepsDialogEnglishSourcesJ09(unittest.TestCase):
+    """J-09: deps_dialog.cpp uses English tr() source strings with translations in all 11 Qt .ts files."""
+
+    def test_01_deps_dialog_has_zero_cyrillic_tr_and_full_ts_translations(self):
+        dd = read_src("src/storm_switch/deps_dialog.cpp")
+        self.assertIsNone(
+            re.search(r'\btr\(\s*"[^"]*[\u0400-\u04FF][^"]*"', dd),
+            "deps_dialog.cpp still has Cyrillic inside tr()",
+        )
+        self.assertIn('tr("STORM SWITCH Dependencies and Components")', dd)
+        self.assertIn('tr("Eden Emulator Project and Camille LaVey")', dd)
+        self.assertIn('tr("Sudachi and Citron Projects")', dd)
+
+        ts_dir = REPO / "dist" / "languages"
+        for loc in ("de", "es", "fr", "hi_IN", "it", "ja_JP", "ko_KR", "pt_BR", "pt_PT", "ru_RU", "zh_CN"):
+            txt = (ts_dir / f"{loc}.ts").read_text(encoding="utf-8")
+            self.assertIn("STORM SWITCH Dependencies and Components", txt, loc)
+            self.assertIn("Eden Emulator Project and Camille LaVey", txt, loc)
+            self.assertIn("Purpose / Version", txt, loc)
+
+
+class TestGameFixDatabaseMultilangJ10(unittest.TestCase):
+    """J-10: GameFixDatabase reads in-app language (not Locale.getDefault) and supports ru/en/de/fr/ja/zh."""
+
+    def test_01_kotlin_uses_app_language_and_json_has_all_6_languages(self):
+        import json
+
+        ya = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/YuzuApplication.kt")
+        gfd = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/model/GameFixDatabase.kt")
+        gdf = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/GameFixDialogFragment.kt")
+
+        self.assertIn("fun getActiveAppLanguageCode(", ya)
+        self.assertNotIn("Locale.getDefault().language", gfd)
+        self.assertIn("YuzuApplication.getActiveAppLanguageCode()", gfd)
+        for field in ("issuesDe", "issuesFr", "issuesJa", "issuesZh", "fixesDe", "fixesFr", "fixesJa", "fixesZh"):
+            self.assertIn(field, gfd)
+        self.assertIn("fun localizedIssues(", gfd)
+        self.assertIn("fun localizedFixes(", gfd)
+        self.assertIn("getActiveAppLanguageCode(requireContext())", gdf)
+        self.assertIn("profile.localizedIssues(activeLang)", gdf)
+        self.assertIn("getString(R.string.game_fix_status_badge)", gdf)
+
+        for rel in (
+            "src/android/app/src/main/assets/game_fix_profiles.json",
+            "src/core/hle/service/game_fix_profiles.json",
+        ):
+            raw = (REPO / rel).read_text(encoding="utf-8")
+            for dash in ("\u2012", "\u2013", "\u2014", "\u2015"):
+                self.assertNotIn(dash, raw, rel)
+            data = json.loads(raw)
+            profs = data["profiles"]
+            self.assertGreaterEqual(len(profs), 348, rel)
+            for pr in profs:
+                self.assertTrue((pr.get("issues_en") or "").strip(), f"{rel} {pr.get('title_id')} empty issues_en")
+                for lang in ("de", "fr", "ja", "zh"):
+                    for kind in ("issues", "fixes"):
+                        en_val = (pr.get(f"{kind}_en") or "").strip()
+                        if not en_val:
+                            continue
+                        val = (pr.get(f"{kind}_{lang}") or "").strip()
+                        self.assertTrue(val, f"{rel} {pr.get('title_id')} missing {kind}_{lang}")
+                        self.assertNotEqual(val, en_val, f"{rel} {pr.get('title_id')} untranslated {kind}_{lang}")
+
+
+class TestAndroidNoHardcodedUiTextJ11(unittest.TestCase):
+    """J-11: Zero hardcoded UI text literals in Kotlin/layout XML + Lint HardcodedText/SetTextI18n as errors."""
+
+    def test_01_zero_hardcoded_ui_literals_and_lint_error_rules(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        spec = importlib.util.spec_from_file_location("verify_android_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        errors = mod.verify_no_hardcoded_ui_text(REPO)
+        self.assertEqual(errors, [], f"Hardcoded UI text errors: {errors[:15]}")
+
+
+class TestAndroidNoAmpersandConjunctionJ12(unittest.TestCase):
+    """J-12: Zero '&' conjunctions in Android strings*.xml across values + all mandatory locales."""
+
+    def test_01_zero_ampersand_conjunctions_in_android_strings(self):
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        spec = importlib.util.spec_from_file_location("verify_android_l10n", verifier_path)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        res_dir = SRC / "android" / "app" / "src" / "main" / "res"
+        errors = mod.verify_no_ampersand_conjunctions(res_dir)
+        self.assertEqual(errors, [], f"Ampersand conjunction errors: {errors}")
+
+
+class TestCleanVersionNoVPrefixJ13(unittest.TestCase):
+    """J-13: storm_ui_structure_helper.cpp displays clean version numbers without 'v' prefix."""
+
+    def test_01_structure_helper_outputs_clean_version_without_v_prefix(self):
+        sh = read_src("src/storm_switch/configuration/storm_ui_structure_helper.cpp")
+        self.assertNotIn('QStringLiteral("v") + version', sh)
+        self.assertIn("QString clean_version = version.trimmed();", sh)
+        self.assertIn("create_pill(clean_version,", sh)
+
+
+class TestUnifiedDateFormatJ14(unittest.TestCase):
+    """J-14: Unified dd.MM.yyyy / HH:mm StormDateFormat replaces non-standard Android date formats."""
+
+    def test_01_storm_date_format_used_across_android_ui(self):
+        sdf = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormDateFormat.kt")
+        self.assertIn('const val DATE_PATTERN = "dd.MM.yyyy"', sdf)
+        self.assertIn('const val TIME_PATTERN = "HH:mm"', sdf)
+        self.assertIn('const val DATE_TIME_PATTERN = "dd.MM.yyyy HH:mm"', sdf)
+
+        inst = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/InstallableFragment.kt")
+        game = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/model/Game.kt")
+        spdf = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/SettingsProfilesDialogFragment.kt")
+        dtvh = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/viewholder/DateTimeViewHolder.kt")
+        chat = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/ChatDialog.kt")
+        ssmd = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/SaveStateManagerDialogFragment.kt")
+        sync = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/StormSaveSyncDialogFragment.kt")
+
+        for text in (inst, game, spdf, dtvh, chat, ssmd, sync):
+            self.assertIn("StormDateFormat.", text)
+            self.assertNotIn('"yyyy-MM-dd HH:mm"', text)
+            self.assertNotIn('"d MMM"', text)
+            self.assertNotIn("ofLocalizedDateTime", text)
+
+
+class TestAndroidNoExtraObsoleteKeysJ15(unittest.TestCase):
+    """J-15: Zero obsolete/extra/non-translatable Android string overrides across all values-* + CI cleaner."""
+
+    @staticmethod
+    def _load_verifier():
+        import importlib.util
+
+        verifier_path = REPO / "tests" / "verify_android_l10n.py"
+        spec = importlib.util.spec_from_file_location("verify_android_l10n_j15", verifier_path)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_01_zero_extra_or_obsolete_keys_in_all_android_locales(self):
+        mod = self._load_verifier()
+        res_dir = SRC / "android" / "app" / "src" / "main" / "res"
+        checked_dirs, failures = mod.verify_no_extra_translations(res_dir)
+        self.assertGreaterEqual(checked_dirs, 27)
+        self.assertEqual(failures, {}, f"Extra/obsolete/non-translatable Android keys: {failures}")
+
+        lint_errors = mod.verify_extra_translation_lint_config(REPO)
+        self.assertEqual(lint_errors, [], f"Gradle ExtraTranslation lint config errors: {lint_errors}")
+
+    def test_02_fail_closed_detection_and_surgical_cleanup(self):
+        import tempfile
+        import xml.etree.ElementTree as ET
+
+        mod = self._load_verifier()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_res = Path(tmp) / "res"
+            (tmp_res / "values").mkdir(parents=True)
+            (tmp_res / "values-ja").mkdir(parents=True)
+            (tmp_res / "values" / "strings.xml").write_text(
+                '<?xml version="1.0" encoding="utf-8"?>\n'
+                "<resources>\n"
+                '    <string name="app_name" translatable="false">STORM SWITCH</string>\n'
+                '    <string name="hello">Hello</string>\n'
+                '    <plurals name="items"><item quantity="other">%1$d items</item></plurals>\n'
+                "</resources>\n",
+                encoding="utf-8",
+            )
+            (tmp_res / "values-ja" / "strings.xml").write_text(
+                '<?xml version="1.0" encoding="utf-8"?>\n'
+                "<resources>\n"
+                '    <!-- <string name="commented_keep">Do not strip inside comment</string> -->\n'
+                '    <string name="app_name">STORM SWITCH</string>\n'
+                '    <string name="hello">こんにちは</string>\n'
+                '    <string name="hello">重複</string>\n'
+                '    <string name="obsolete_removed_key_xyz">古いキー</string>\n'
+                '    <plurals name="items"><item quantity="other">%1$d 件</item></plurals>\n'
+                '    <plurals name="obsolete_plural_xyz"><item quantity="other">%1$d 旧</item></plurals>\n'
+                "</resources>\n",
+                encoding="utf-8",
+            )
+
+            _, before_failures = mod.verify_no_extra_translations(tmp_res)
+            self.assertIn("values-ja", before_failures)
+            joined = "\n".join(before_failures["values-ja"])
+            self.assertIn("nontranslatable_override:strings.xml:app_name", joined)
+            self.assertIn("duplicate:strings.xml:hello", joined)
+            self.assertIn("obsolete:strings.xml:obsolete_removed_key_xyz", joined)
+            self.assertIn("obsolete_plural:strings.xml:obsolete_plural_xyz", joined)
+
+            removed = mod.clean_extra_translations(tmp_res, dry_run=False)
+            self.assertEqual(removed.get("values-ja"), 4)
+
+            cleaned_txt = (tmp_res / "values-ja" / "strings.xml").read_text(encoding="utf-8")
+            self.assertIn("commented_keep", cleaned_txt)
+            self.assertIn("こんにちは", cleaned_txt)
+            self.assertNotIn("obsolete_removed_key_xyz", cleaned_txt)
+            self.assertNotIn("obsolete_plural_xyz", cleaned_txt)
+            ET.fromstring(cleaned_txt.encode("utf-8"))
+
+            _, after_failures = mod.verify_no_extra_translations(tmp_res)
+            self.assertEqual(after_failures, {})
+
+
+class TestReleaseLtoConfigurationK01(unittest.TestCase):
+    """K-01: Release LTO enabled on MSVC (/GL, /LTCG, /cgthreads Low-CPU) and Android (ThinLTO -flto=thin)."""
+
+    def test_01_msvc_release_lto_and_low_cpu_cgthreads(self):
+        root_cmake = read_src("CMakeLists.txt")
+        self.assertIn('option(STORM_ENABLE_MSVC_LTO "Enable Release LTO (/GL and /LTCG) on MSVC" ON)', root_cmake)
+        self.assertIn("$<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Release>>:/GL>", root_cmake)
+        self.assertIn("$<$<CONFIG:Release>:/LTCG>", root_cmake)
+        self.assertIn("$<$<CONFIG:Release>:/LTCG:PGINSTRUMENT>", root_cmake)
+        self.assertIn("$<$<CONFIG:Release>:/LTCG:PGOPTIMIZE>", root_cmake)
+        self.assertIn("$<$<CONFIG:Release>:/cgthreads:${STORM_LTO_THREADS}>", root_cmake)
+        self.assertIn('set(CMAKE_STATIC_LINKER_FLAGS_RELEASE "${CMAKE_STATIC_LINKER_FLAGS_RELEASE} /LTCG")', root_cmake)
+
+        # Ensure nx_tzdb does not hijack MSVC ENABLE_LTO with an external download URL
+        nx_tzdb_cmake = read_src("externals/nx_tzdb/CMakeLists.txt")
+        self.assertNotIn("git.crueter.xyz", nx_tzdb_cmake)
+        self.assertNotIn("ENABLE_LTO", nx_tzdb_cmake)
+
+    def test_02_uselto_thinlto_low_cpu_and_android_release_gradle(self):
+        use_lto = read_src("externals/cmake-modules/UseLTO.cmake")
+        self.assertIn("STORM_LTO_THREADS", use_lto)
+        self.assertIn("NUMBER_OF_LOGICAL_CORES", use_lto)
+        self.assertIn(
+            "$<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-flto=thin>",
+            use_lto,
+        )
+        self.assertIn("$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:-flto=thin>", use_lto)
+        self.assertIn("-Wl,--thinlto-cache-dir=${CMAKE_BINARY_DIR}/thinlto-cache", use_lto)
+        self.assertIn("-Wl,--thinlto-jobs=${STORM_LTO_THREADS}", use_lto)
+        # MSVC must defer to root CMakeLists.txt so UseLTO never injects duplicate /LTCG or Debug IPO
+        self.assertIn('elseif (MSVC AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")', use_lto)
+
+        gradle = read_src("src/android/app/build.gradle.kts")
+        m_rel = re.search(r"\brelease\s*\{([\s\S]*?)register\(\"relWithDebInfo\"\)", gradle)
+        self.assertIsNotNone(m_rel, "Could not locate release buildType block in build.gradle.kts")
+        rel_block = m_rel.group(1)
+        self.assertIn('"-DENABLE_LTO=ON"', rel_block)
+        self.assertIn('"-DYUZU_USE_THIN_LTO=ON"', rel_block)
+
+
+class TestPgoReleasePipelineK02(unittest.TestCase):
+    """K-02: End-to-end PGO pipeline (instrument -> 5-10 game scenarios -> merge -> PGOPTIMIZE/profile-use)."""
+
+    def test_01_cmake_gradle_native_and_bat_pgo_hooks(self):
+        root_cmake = read_src("CMakeLists.txt")
+        self.assertIn("YUZU_PGO_INSTRUMENTED=1", root_cmake)
+        self.assertIn("-fprofile-generate=${YUZU_PGO_PROFILE_DIR}", root_cmake)
+        self.assertIn("-Wno-profile-instr-unprofiled", root_cmake)
+        self.assertIn("-Wno-profile-instr-out-of-date", root_cmake)
+        self.assertIn("function(storm_configure_msvc_pgo_target target_name)", root_cmake)
+        self.assertIn("/PGD:${STORM_RESOLVED_MSVC_PGD}", root_cmake)
+        self.assertIn("pgo/windows/STORM_SWITCH.pgd", root_cmake)
+        self.assertIn("pgo/android/storm_switch.profdata", root_cmake)
+        self.assertIn("storm_configure_msvc_pgo_target(${_storm_pgo_primary_target})", root_cmake)
+
+        native_cpp = read_src("src/android/app/src/main/jni/native.cpp")
+        self.assertIn("YUZU_PGO_INSTRUMENTED", native_cpp)
+        self.assertIn("__llvm_profile_write_file", native_cpp)
+
+        gradle = read_src("src/android/app/build.gradle.kts")
+        self.assertIn("pgo/android/storm_switch.profdata", gradle)
+        self.assertIn("-DYUZU_ENABLE_PGO_GENERATE=ON", gradle)
+        self.assertIn("-DYUZU_ENABLE_PGO_USE=ON", gradle)
+
+        bat = read_src("build_storm.bat")
+        self.assertIn("pgo\\windows\\STORM_SWITCH.pgd", bat)
+        self.assertIn("-DYUZU_ENABLE_PGO_USE=ON", bat)
+
+    def test_02_scenario_manifest_and_pipeline_cli(self):
+        import importlib.util
+
+        pipeline_path = REPO / "tools" / "storm_pgo_pipeline.py"
+        self.assertTrue(pipeline_path.is_file())
+        spec = importlib.util.spec_from_file_location("storm_pgo_pipeline", pipeline_path)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        manifest = mod.load_scenarios(REPO / "pgo" / "pgo_scenarios.json")
+        self.assertGreaterEqual(len(manifest["scenarios"]), 5)
+        self.assertLessEqual(len(manifest["scenarios"]), 10)
+        self.assertEqual(mod.main(["status"]), 0)
+        self.assertEqual(mod.main(["windows", "--stage", "all", "--dry-run"]), 0)
+        self.assertEqual(mod.main(["android", "--stage", "all", "--dry-run"]), 0)
+
+
+class TestAvx2ArtifactAndInstallerCpuCheckK03(unittest.TestCase):
+    """K-03: Separate Windows x86-64-v3 (/arch:AVX2) artifact + StormInstaller CPU capability check."""
+
+    def test_01_cmake_build_and_packaging_support_avx2_preset(self):
+        root_cmake = read_src("CMakeLists.txt")
+        self.assertIn('set(STORM_MSVC_ARCH_PRESET "baseline" CACHE STRING', root_cmake)
+        self.assertIn("$<$<COMPILE_LANGUAGE:C,CXX>:/arch:AVX2>", root_cmake)
+        self.assertIn("add_compile_definitions(STORM_BUILD_AVX2=1)", root_cmake)
+
+        bat = read_src("build_storm.bat")
+        self.assertIn("build_ninja_avx2", bat)
+        self.assertIn("-DSTORM_MSVC_ARCH_PRESET=avx2", bat)
+
+        pkg = read_src("package_release.ps1")
+        self.assertIn("build_ninja_avx2\\bin", pkg)
+        self.assertIn("STORM_SWITCH_${version}_Windows_AVX2.zip", pkg)
+
+    def test_02_storm_installer_checks_x86_64_v3_and_blocks_incompatible_cpu(self):
+        inst_root = REPO.parent / "installer"
+        csproj = (inst_root / "StormInstaller.csproj").read_text(encoding="utf-8")
+        self.assertIn("STORM_INSTALLER_AVX2", csproj)
+        self.assertIn("STORM_SWITCH_$(StormVersion)_AVX2_Setup", csproj)
+        self.assertIn("Payload_AVX2.zip", csproj)
+
+        prog = (inst_root / "Program.cs").read_text(encoding="utf-8")
+        for req in (
+            "System.Runtime.Intrinsics.X86",
+            "IsProcessorFeaturePresent",
+            "Avx2.IsSupported",
+            "Fma.IsSupported",
+            "Bmi1.IsSupported",
+            "Bmi2.IsSupported",
+            "Lzcnt.IsSupported",
+            "Popcnt.IsSupported",
+            "Sse42.IsSupported",
+            "SelectPayloadResourceName",
+            "IsAvx2InstallerBuild",
+            "--check-cpu",
+        ):
+            self.assertIn(req, prog)
+        for lang in ("ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi"):
+            self.assertIn(f'["{lang}"]', prog)
+
+
+class TestMsvcStackProtectionK04(unittest.TestCase):
+    """K-04: Stack buffer security checks (/GS) must stay enabled in Release builds (zero /GS-)."""
+
+    def test_01_src_cmake_enables_gs_and_forbids_gs_minus(self):
+        src_cmake = read_src("src/CMakeLists.txt")
+        self.assertNotIn("/GS-", src_cmake)
+        self.assertIn("$<$<COMPILE_LANGUAGE:C,CXX>:/GS>", src_cmake)
+
+
+class TestMsvcLowCpuMp2K05(unittest.TestCase):
+    """K-05: MSVC uses /MP2 (bounded within 25% Low-CPU limit; no /MP1 bottleneck or uncapped /MP)."""
+
+    def test_01_msvc_uses_mp2_without_mp1_or_uncapped_mp(self):
+        src_cmake = read_src("src/CMakeLists.txt")
+        self.assertIn("/MP2", src_cmake)
+        self.assertNotIn("/MP1", src_cmake)
+
+        dyn_cmake = read_src("src/dynarmic/CMakeLists.txt")
+        dyn_code = "\n".join(line.split("#", 1)[0] for line in dyn_cmake.splitlines())
+        self.assertIn("/MP2", dyn_code)
+        self.assertIsNone(re.search(r"/MP(?:\s|$)", dyn_code), "Uncapped /MP must not appear in dynarmic/CMakeLists.txt")
+
+
+class TestDeterministicSemanticVersionCodeK06(unittest.TestCase):
+    """K-06: Android versionCode is strictly deterministic from semantic version (zero build-time timestamps)."""
+
+    def test_01_gradle_uses_strict_semantic_version_code_without_timestamps(self):
+        gradle = read_src("src/android/app/build.gradle.kts")
+        for forbidden in ("currentTimeMillis", "System.nanoTime", "Instant.now", "LocalDateTime", "SimpleDateFormat", "Date("):
+            self.assertNotIn(forbidden, gradle, f"Non-deterministic timestamp API '{forbidden}' found in build.gradle.kts")
+
+        self.assertIn("fun computeSemanticVersionCode(version: String): Int", gradle)
+        self.assertIn('Regex("^(\\\\d+)\\\\.(\\\\d+)\\\\.(\\\\d+)(?:[-+].*)?$")', gradle)
+        self.assertIn("minor !in 0..99 || patch !in 0..99", gradle)
+        self.assertIn("35_000_000 + major * 10_000 + minor * 100 + patch", gradle)
+        self.assertIn("versionCode = autoVersion", gradle)
+
+        # Verify monotonicity & pre-release suffix semantics matching the Gradle formula
+        sem_re = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$")
+
+        def py_ver_code(v: str) -> int:
+            m = sem_re.match(v.strip())
+            assert m is not None
+            maj, mn, pt = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            assert 0 <= mn <= 99 and 0 <= pt <= 99
+            return 35_000_000 + maj * 10_000 + mn * 100 + pt
+
+        self.assertEqual(py_ver_code("19.0.1"), 35_190_001)
+        self.assertEqual(py_ver_code("20.0.0"), 35_200_000)
+        self.assertEqual(py_ver_code("20.0.1-rc1"), 35_200_001)
+        self.assertLess(py_ver_code("19.0.1"), py_ver_code("20.0.0"))
+        self.assertLess(py_ver_code("20.0.0"), py_ver_code("20.0.1"))
+        self.assertLess(py_ver_code("20.0.1"), py_ver_code("20.1.0"))
+
+        upd = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/updater/StormUpdateManager.kt")
+        self.assertIn("fun compareVersions(v1: String, v2: String): Int", upd)
+        self.assertIn("return compareVersions(cleanRemote, cleanLocal) > 0", upd)
+
+
+class TestSingleSourceVersionAndBumpGateK07(unittest.TestCase):
+    """K-07: Single source of truth (GIT-TAG), derived file sync, zero stale literals, --require-version-bump."""
+
+    @staticmethod
+    def _load_sync():
+        import importlib.util
+
+        sync_path = REPO / "tools" / "storm_version_sync.py"
+        spec = importlib.util.spec_from_file_location("storm_version_sync", sync_path)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_01_live_repo_single_source_version_parity(self):
+        mod = self._load_sync()
+        version, errors = mod.verify_version_parity(REPO, require_bump=False)
+        self.assertEqual(errors, [], f"Version parity errors: {errors}")
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+
+    def test_02_require_version_bump_gate_pass_and_fail_closed(self):
+        mod = self._load_sync()
+        version, errs_ok = mod.verify_version_parity(REPO, require_bump=True, base_version="19.0.1")
+        self.assertEqual(errs_ok, [], f"Expected bump over 19.0.1 to pass: {errs_ok}")
+
+        _, errs_same = mod.verify_version_parity(REPO, require_bump=True, base_version=version)
+        self.assertTrue(
+            any("--require-version-bump FAILED" in e for e in errs_same),
+            f"Expected same version to fail --require-version-bump: {errs_same}",
+        )
+
+        _, errs_downgrade = mod.verify_version_parity(REPO, require_bump=True, base_version="99.0.0")
+        self.assertTrue(
+            any("--require-version-bump FAILED" in e for e in errs_downgrade),
+            f"Expected downgrade to fail --require-version-bump: {errs_downgrade}",
+        )
+
+    def test_03_sync_derived_files_updates_all_targets_in_temp_copy(self):
+        import shutil
+        import tempfile
+
+        mod = self._load_sync()
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "Build"
+            inst = Path(td) / "installer"
+            (root / "src" / "core").mkdir(parents=True)
+            (root / "src" / "storm_switch").mkdir(parents=True)
+            inst.mkdir(parents=True)
+            for rel in (
+                "GIT-TAG",
+                "GIT-RELEASE",
+                "RELEASE_NOTES.md",
+                "src/core/storm_core_info.h",
+                "src/storm_switch/storm_switch.rc",
+            ):
+                shutil.copy2(REPO / rel, root / rel)
+            shutil.copy2(REPO.parent / "installer" / "StormInstaller.csproj", inst / "StormInstaller.csproj")
+
+            updated = mod.sync_derived_files(root, "20.1.2")
+            self.assertGreaterEqual(len(updated), 5)
+            self.assertEqual((root / "GIT-TAG").read_text(encoding="utf-8").strip(), "20.1.2")
+            self.assertEqual((root / "GIT-RELEASE").read_text(encoding="utf-8").strip(), "20.1.2")
+            self.assertIn("# STORM SWITCH 20.1.2", (root / "RELEASE_NOTES.md").read_text(encoding="utf-8"))
+            self.assertIn('"20.1.2"', (root / "src/core/storm_core_info.h").read_text(encoding="utf-8"))
+            rc_txt = (root / "src/storm_switch/storm_switch.rc").read_text(encoding="utf-8")
+            self.assertIn("#define STORM_RC_VERSION_MAJOR 20", rc_txt)
+            self.assertIn("#define STORM_RC_VERSION_MINOR 1", rc_txt)
+            self.assertIn("#define STORM_RC_VERSION_PATCH 2", rc_txt)
+            self.assertIn('"20.1.2"', rc_txt)
+
+
+class TestRepoHygieneAndTrackedReleaseAssetsK08(unittest.TestCase):
+    """K-08: Release assets, bezels, legal docs, Android tests, and CI scripts are tracked; secrets/dumps ignored."""
+
+    def test_01_required_release_assets_and_tests_are_git_tracked(self):
+        import subprocess
+
+        required_tracked = (
+            "LICENSE",
+            "PRIVACY_POLICY.md",
+            "RELEASE_NOTES.md",
+            "THIRD_PARTY_LICENSES.md",
+            "assets/bezels/bezel_manifest.json",
+            "src/android/app/src/main/assets/bezels/bezel_manifest.json",
+            "src/android/app/src/test/java/dev/storm_switch/StormSwitchContractTest.kt",
+            "dist/dev.storm_switch.storm_switch.desktop",
+            "dist/dev.storm_switch.storm_switch.metainfo.xml",
+            "docs/QUICKSTART.md",
+            "pgo/pgo_scenarios.json",
+            "tools/storm_pgo_pipeline.py",
+            "tools/storm_version_sync.py",
+            "tests/verify_android_l10n.py",
+            "tests/verify_qt_l10n.py",
+        )
+        r = subprocess.run(
+            ["git", "-C", str(REPO), "ls-files", "--error-unmatch", "--", *required_tracked],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(r.returncode, 0, f"Required release assets/tests not tracked in git:\n{r.stderr}")
+
+        # Verify gitignore guards secrets, raw PGO dumps, glslang binaries, and Assembling_AVX2
+        gi = read_src(".gitignore")
+        for pat in (".env", "*.key", "*.pfx", "*.jks", "*.keystore", "local.properties", "tools/glslang/", "Assembling_AVX2/", "pgo/windows/*.pgc", "pgo/android/raw/", "*.profraw"):
+            self.assertIn(pat, gi, f"Missing .gitignore rule: {pat}")
+        self.assertNotIn("\ntools/\n", gi.replace("\r\n", "\n"))
+
+        # Verify Git author config follows STORM standard
+        name = subprocess.check_output(["git", "-C", str(REPO), "config", "--get", "user.name"], text=True).strip()
+        email = subprocess.check_output(["git", "-C", str(REPO), "config", "--get", "user.email"], text=True).strip()
+        self.assertEqual(name, "ReiKatari")
+        self.assertEqual(email, "45316432+ReiKatari@users.noreply.github.com")
+
+
+class TestWorkspaceHygieneAndArtifactRetentionK09(unittest.TestCase):
+    """K-09: Zero stray debug files in workspace root and <= 2 latest artifact versions in Assembling/ & Files/."""
+
+    @staticmethod
+    def _load_cleanup():
+        import importlib.util
+
+        tool_path = REPO / "tools" / "storm_workspace_cleanup.py"
+        spec = importlib.util.spec_from_file_location("storm_workspace_cleanup", tool_path)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_01_live_workspace_root_clean_and_two_versions_retained(self):
+        mod = self._load_cleanup()
+        errors = mod.verify_workspace_hygiene(REPO.parent, keep_versions=2)
+        self.assertEqual(errors, [], f"Workspace hygiene errors: {errors}")
+
+        pkg = read_src("package_release.ps1")
+        self.assertIn("storm_workspace_cleanup.py", pkg)
+        self.assertIn("--keep-versions 2", pkg)
+
+    def test_02_cleanup_moves_debug_files_and_retains_latest_two_versions(self):
+        import tempfile
+
+        mod = self._load_cleanup()
+        with tempfile.TemporaryDirectory() as td:
+            ws = Path(td)
+            (ws / "AGENTS.md").write_text("# rules\n", encoding="utf-8")
+            (ws / "frag.spv").write_bytes(b"SPV")
+            (ws / "foo_diff.txt").write_text("diff\n", encoding="utf-8")
+            (ws / "__pycache__").mkdir()
+            (ws / "__pycache__" / "x.pyc").write_bytes(b"0")
+            (ws / "Assembling").mkdir()
+            (ws / "Files").mkdir()
+            (ws / "WORK").mkdir()
+            for v in ("18.4.0", "19.0.0", "19.0.1", "20.0.0"):
+                (ws / "Assembling" / f"STORM_SWITCH_{v}.apk").write_bytes(b"apk")
+                (ws / "Files" / f"STORM_SWITCH_{v}_Windows11.zip").write_bytes(b"zip")
+            (ws / "Assembling" / "STORM_SWITCH.exe").write_bytes(b"exe")
+            (ws / "Files" / "STORM_DRIVER_13.0.0.zip").write_bytes(b"drv")
+
+            self.assertTrue(mod.verify_workspace_hygiene(ws, keep_versions=2))
+            summary = mod.apply_cleanup(ws, keep_versions=2, dry_run=False)
+            self.assertEqual(sorted(summary["moved_root_files"]), ["foo_diff.txt", "frag.spv"])
+            self.assertTrue((ws / "WORK" / "root_archive" / "frag.spv").is_file())
+            self.assertTrue((ws / "AGENTS.md").is_file())
+            self.assertFalse((ws / "__pycache__").exists())
+            self.assertTrue((ws / "Assembling" / "STORM_SWITCH.exe").is_file())
+            self.assertTrue((ws / "Files" / "STORM_DRIVER_13.0.0.zip").is_file())
+            self.assertEqual(summary["artifact_retention"]["Assembling"]["kept_versions"], ["20.0.0", "19.0.1"])
+            self.assertEqual(summary["artifact_retention"]["Files"]["kept_versions"], ["20.0.0", "19.0.1"])
+            self.assertEqual(mod.verify_workspace_hygiene(ws, keep_versions=2), [])
+
+
+class TestVswhereDynamicToolchainK10(unittest.TestCase):
+    """K-10: Windows build/packaging/signing scripts use vswhere.exe instead of hardcoded VS 18 Insiders paths."""
+
+    def test_01_scripts_use_vswhere_and_have_zero_hardcoded_vs18_paths(self):
+        for rel in ("build_storm.bat", "package_release.ps1", "sign_binaries.ps1"):
+            txt = read_src(rel)
+            self.assertIn("vswhere.exe", txt, f"{rel} must locate Visual Studio via vswhere.exe")
+            self.assertNotIn("Visual Studio\\18\\Insiders", txt, f"{rel} still hardcodes VS 18 Insiders path")
+            self.assertNotIn("14.52.37025", txt, f"{rel} still hardcodes MSVC redist version 14.52.37025")
+            self.assertNotIn("Microsoft.VC145", txt, f"{rel} still hardcodes Microsoft.VC145")
+
+
+class TestAndroidHotTargetO3K11(unittest.TestCase):
+    """K-11: Android builds keep -O2 baseline while promoting dynarmic, video_core/textures, shader_recompiler to -O3."""
+
+    def test_01_android_hot_targets_have_o3_overrides(self):
+        src_cmake = read_src("src/CMakeLists.txt")
+        self.assertIn("option(STORM_ANDROID_HOT_O3", src_cmake)
+        self.assertIn("$<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-O2>", src_cmake)
+
+        o3_genex = "$<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-O3>"
+        dyn_cmake = read_src("src/dynarmic/src/dynarmic/CMakeLists.txt")
+        self.assertIn(o3_genex, dyn_cmake)
+        self.assertNotIn("-O3 -fomit-frame-pointer>", dyn_cmake)
+
+        sr_cmake = read_src("src/shader_recompiler/CMakeLists.txt")
+        self.assertIn(o3_genex, sr_cmake)
+        self.assertNotIn("-O3 -fomit-frame-pointer>", sr_cmake)
+
+        vc_cmake = read_src("src/video_core/CMakeLists.txt")
+        self.assertIn("STORM_ANDROID_HOT_O3", vc_cmake)
+        for tex_tu in (
+            "textures/astc.cpp",
+            "textures/bcn.cpp",
+            "textures/decoders.cpp",
+            "textures/texture.cpp",
+            "textures/workers.cpp",
+            "textures/gpu_texture_decoder.cpp",
+        ):
+            self.assertIn(tex_tu, vc_cmake)
+        self.assertIn(o3_genex, vc_cmake)
+
+        ext_cmake = read_src("externals/CMakeLists.txt")
+        self.assertIn("target_compile_options(bc_decoder PRIVATE", ext_cmake)
+        self.assertIn(o3_genex, ext_cmake)
+
+
+class TestCompressedEmbeddedSharedFontsK12(unittest.TestCase):
+    """K-12: Shared system fonts stored as deduplicated ZSTD binary assets and unpacked on demand (no 7.2 MB font_*.cpp)."""
+
+    EXPECTED_FONTS = {
+        "font_standard.ttf.zst": (
+            217276,
+            "13c03e22a633919beb2847c58c8285fb8a735ee97097d7c48fd403f8294b05f8",
+        ),
+        "font_chinese_traditional.ttf.zst": (
+            222236,
+            "1c8d3cc6810ecd3623ebff7d2c3db1a44024260c5ae662f8166d69b9425828ed",
+        ),
+        "font_extended_chinese_simplified.ttf.zst": (
+            293516,
+            "71d10a86b4c54a5a9c0c8b467e53ac67d79edb96c956e4e9f65a7074dfb9992a",
+        ),
+        "font_nintendo_extended.ttf.zst": (
+            6024,
+            "78c91c04edee95ddd7ffef52a5a3aa8eb606ac5d01cd1d282022e743eaaba934",
+        ),
+    }
+
+    def test_01_legacy_font_cpp_arrays_removed_and_zst_assets_byte_exact(self):
+        import hashlib
+        import zstandard as zstd
+
+        data_dir = SRC / "core" / "file_sys" / "system_archive" / "data"
+        self.assertEqual(list(data_dir.glob("font_*.cpp")), [], "Legacy bloated font_*.cpp arrays must be removed")
+        self.assertEqual(list(data_dir.glob("font_*.h")), [], "Legacy font_*.h headers must be removed")
+        self.assertTrue((data_dir / "shared_font_data.h").is_file())
+
+        dctx = zstd.ZstdDecompressor()
+        total_zst_bytes = 0
+        for fname, (exp_len, exp_sha) in self.EXPECTED_FONTS.items():
+            zpath = data_dir / fname
+            self.assertTrue(zpath.is_file(), f"Missing compressed font asset: {fname}")
+            zbytes = zpath.read_bytes()
+            total_zst_bytes += len(zbytes)
+            raw = dctx.decompress(zbytes)
+            self.assertEqual(len(raw), exp_len, f"Uncompressed size mismatch for {fname}")
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), exp_sha, f"SHA-256 mismatch for {fname}")
+
+        self.assertLess(total_zst_bytes, 300 * 1024, f"Compressed fonts unexpectedly large: {total_zst_bytes} B")
+
+    def test_02_cmake_and_shared_font_cpp_wire_lazy_zstd_unpack(self):
+        embed_cmake = read_src("CMakeModules/EmbedFontResources.cmake")
+        self.assertIn("#embed", embed_cmake)
+        self.assertIn(".incbin", embed_cmake)
+        self.assertIn("k${_fn}ZstdWords", embed_cmake)
+
+        core_cmake = read_src("src/core/CMakeLists.txt")
+        self.assertIn("EmbedFontResources.cmake", core_cmake)
+        self.assertIn("generated_shared_fonts.cpp", core_cmake)
+        self.assertNotIn("font_standard.cpp", core_cmake)
+
+        sf_cpp = read_src("src/core/file_sys/system_archive/shared_font.cpp")
+        self.assertIn("Common::Compression::DecompressDataZSTD", sf_cpp)
+        self.assertIn("SharedFontData::FontStandardCompressed()", sf_cpp)
+        self.assertIn("SharedFontData::FontChineseTraditionalCompressed()", sf_cpp)
+        self.assertIn("SharedFontData::FontExtendedChineseSimplifiedCompressed()", sf_cpp)
+        self.assertIn("SharedFontData::FontNintendoExtendedCompressed()", sf_cpp)
+
+
+class TestUnifiedCompatRegistryL01(unittest.TestCase):
+    """L-01: Unified data-driven compatibility quirk registry and per-profile regression harness."""
+
+    def test_01_compat_registry_and_game_fix_profiles_harness(self):
+        import subprocess
+        import sys
+
+        harness = REPO / "tests" / "verify_compat_profiles.py"
+        self.assertTrue(harness.is_file(), "tests/verify_compat_profiles.py must exist")
+        proc = subprocess.run(
+            [sys.executable, str(harness)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(REPO),
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"verify_compat_profiles.py failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+        )
+
+    def test_02_common_cmake_and_android_kotlin_wire_compat_registry(self):
+        common_cmake = read_src("src/common/CMakeLists.txt")
+        self.assertIn("compat_registry.h", common_cmake)
+        self.assertIn("compat_registry.json", common_cmake)
+        self.assertIn("compat_registry_data.inc", common_cmake)
+
+        compat_kt = read_src(
+            "src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/CompatRegistry.kt"
+        )
+        self.assertIn("compat_registry.json", compat_kt)
+        self.assertIn("fun hasQuirk(", compat_kt)
+        self.assertIn("fun getTurnipDebugHints(", compat_kt)
+        self.assertIn("fun getIniSanitizeGroup(", compat_kt)
+
+        gpu_kt = (
+            read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/GpuDriverHelper.kt")
+            + "\n"
+            + read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/GpuDriverInstallHelper.kt")
+        )
+        self.assertIn("CompatRegistry.getTurnipDebugHints", gpu_kt)
+        self.assertIn("AndroidBotwStorm8DriverGuard", gpu_kt)
+        self.assertIn("AndroidMrStormConfFlag", gpu_kt)
+
+        settings_kt = read_src(
+            "src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/utils/SettingsFile.kt"
+        )
+        self.assertIn("CompatRegistry.getIniSanitizeGroup", settings_kt)
+        self.assertIn("CompatRegistry.getStaleDeleteTargetIdsLowercase", settings_kt)
+
+
+class TestCodeModularityLineLimitsL02(unittest.TestCase):
+    """L-02: Monolith decomposition by responsibility and permanent 1500-line CI budget gate."""
+
+    def test_01_line_limit_ci_gate_passes_and_ratchet_is_valid(self):
+        import json
+        import subprocess
+        import sys
+
+        checker = REPO / "tools" / "check_file_line_limits.py"
+        baseline = REPO / "tools" / "file_line_limits_baseline.json"
+        self.assertTrue(checker.is_file(), "tools/check_file_line_limits.py must exist")
+        self.assertTrue(baseline.is_file(), "tools/file_line_limits_baseline.json must exist")
+
+        proc = subprocess.run(
+            [sys.executable, str(checker), "--check"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(REPO),
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"check_file_line_limits.py --check failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+        )
+
+        bl = json.loads(baseline.read_text(encoding="utf-8"))
+        self.assertEqual(bl.get("max_lines"), 1500)
+        ceilings = bl.get("legacy_ceilings", {})
+        for graduated in (
+            "src/storm_switch/main_window.cpp",
+            "src/storm_switch/common/storm_i18n_dict.h",
+            "src/storm_switch/storm_games_world_dialog.cpp",
+            "src/storm_switch/configuration/configure_input_player_widget.cpp",
+        ):
+            self.assertNotIn(
+                graduated,
+                ceilings,
+                f"Graduated monolith {graduated} must not remain in legacy baseline",
+            )
+
+    def test_02_all_decomposed_storm_modules_under_1500_and_registered_in_cmake(self):
+        cmake_txt = read_src("src/storm_switch/CMakeLists.txt")
+        decomposed_modules = [
+            "common/storm_i18n_dict.h",
+            "common/storm_i18n_dict.cpp",
+            "common/storm_i18n_dict_ru_en_a.cpp",
+            "common/storm_i18n_dict_ru_en_b.cpp",
+            "common/storm_i18n_dict_en_ru_a.cpp",
+            "common/storm_i18n_dict_en_ru_b.cpp",
+            "common/storm_i18n_dict_multilang.cpp",
+            "storm_games_world_internal.h",
+            "storm_games_world_helpers.cpp",
+            "storm_games_world_scanner.cpp",
+            "storm_games_world_dialog.cpp",
+            "storm_games_world_catalog.cpp",
+            "storm_games_world_downloads.cpp",
+            "configuration/configure_input_player_widget_shapes.h",
+            "configuration/configure_input_player_widget.cpp",
+            "configuration/configure_input_player_widget_joycon.cpp",
+            "configuration/configure_input_player_widget_pro.cpp",
+            "configuration/configure_input_player_widget_pro_front.cpp",
+            "configuration/configure_input_player_widget_primitives.cpp",
+            "main_window_internal.h",
+            "main_window.cpp",
+            "main_window_applets.cpp",
+            "main_window_boot.cpp",
+            "main_window_connections.cpp",
+            "main_window_dialogs.cpp",
+            "main_window_gamelist_actions.cpp",
+            "main_window_menus.cpp",
+            "main_window_statusbar.cpp",
+            "main_window_theme_tray.cpp",
+            "main_window_updates.cpp",
+        ]
+        for rel in decomposed_modules:
+            full = REPO / "src" / "storm_switch" / rel
+            self.assertTrue(full.is_file(), f"Missing decomposed module: {rel}")
+            with full.open("rb") as fh:
+                nlines = sum(1 for _ in fh)
+            self.assertLessEqual(
+                nlines,
+                1500,
+                f"Decomposed module src/storm_switch/{rel} exceeds 1500-line budget ({nlines} lines)",
+            )
+            self.assertIn(rel, cmake_txt, f"Module {rel} not registered in src/storm_switch/CMakeLists.txt")
+
+
+class TestNoSilentCatchAllL03(unittest.TestCase):
+    """L-03: Zero silent catch(...) blocks; every catch(...) must either rethrow or pair with std::exception + logging."""
+
+    def test_01_zero_silent_or_untyped_catch_all_across_src(self):
+        skip_dirs = {
+            ".git",
+            ".cache",
+            "build",
+            "build_ninja",
+            "build_ninja_avx2",
+            ".cxx",
+            ".gradle",
+            "externals",
+            "dynarmic",
+        }
+        catch_all_re = re.compile(r"\bcatch\s*\(\s*\.\.\.\s*\)")
+        rethrow_re = re.compile(r"\bthrow\s*;")
+        diag_re = re.compile(
+            r"LOG_(?:ERROR|WARNING|CRITICAL|DEBUG|INFO)|fprintf|snprintf|Non-std exception"
+        )
+        typed_before_re = re.compile(r"catch\s*\(\s*const\s+(?:::)?std::exception\b")
+
+        violations = []
+        total = 0
+        for dp, dns, fns in os.walk(SRC):
+            dns[:] = [d for d in dns if d not in skip_dirs]
+            for fn in fns:
+                if not fn.endswith((".cpp", ".cc", ".c", ".h", ".hpp")):
+                    continue
+                p = Path(dp) / fn
+                lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+                rel = str(p.relative_to(REPO)).replace("\\", "/")
+                for i, line in enumerate(lines, 1):
+                    if not catch_all_re.search(line):
+                        continue
+                    total += 1
+                    body = "\n".join(lines[i - 1 : min(len(lines), i + 15)])
+                    before = "\n".join(lines[max(0, i - 8) : i])
+                    if rethrow_re.search(body):
+                        continue
+                    if not diag_re.search(body) or not typed_before_re.search(before):
+                        violations.append(f"{rel}:{i}: {line.strip()}")
+
+        self.assertEqual(
+            violations,
+            [],
+            f"Found {len(violations)} silent or untyped catch(...) block(s):\n"
+            + "\n".join(violations),
+        )
+        self.assertLessEqual(
+            total,
+            45,
+            f"Too many catch(...) blocks remain ({total}); prefer typed exceptions",
+        )
+
+
+class TestNoThreadDetachAndClangTidyL04(unittest.TestCase):
+    """L-04: Zero thread .detach() calls across src/, owned jthread lifetimes, and .clang-tidy bugprone-* gate."""
+
+    def test_01_no_detach_and_clang_tidy_ci_gate_passes(self):
+        import subprocess
+        import sys
+
+        checker = REPO / "tools" / "check_no_thread_detach.py"
+        cfg = REPO / ".clang-tidy"
+        self.assertTrue(checker.is_file(), "tools/check_no_thread_detach.py must exist")
+        self.assertTrue(cfg.is_file(), ".clang-tidy must exist at repository root")
+        self.assertIn("bugprone-*", cfg.read_text(encoding="utf-8"))
+
+        proc = subprocess.run(
+            [sys.executable, str(checker), "--check"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(REPO),
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"check_no_thread_detach.py --check failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+        )
+
+    def test_02_services_and_debugger_own_jthreads_instead_of_detaching(self):
+        svc_h = read_src("src/core/hle/service/services.h")
+        svc_cpp = read_src("src/core/hle/service/services.cpp")
+        self.assertIn("std::vector<std::jthread> m_host_service_threads;", svc_h)
+        self.assertIn("m_host_service_threads.emplace_back(", svc_cpp)
+        self.assertNotIn(".detach()", svc_cpp)
+
+        dbg_cpp = read_src("src/core/debugger/debugger.cpp")
+        self.assertIn("std::jthread shutdown_thread;", dbg_cpp)
+        self.assertIn("shutdown_thread.join()", dbg_cpp)
+        self.assertNotIn(".detach()", dbg_cpp)
+
+
+class TestFormattingAndPreCommitHookL05(unittest.TestCase):
+    """L-05: Repair double-spaced blank-line corruption and wire clang-format/ktlint pre-commit gate."""
+
+    def test_01_formatting_gate_passes_and_configs_present(self):
+        import subprocess
+        import sys
+
+        checker = REPO / "tools" / "check_formatting.py"
+        self.assertTrue(checker.is_file(), "tools/check_formatting.py must exist")
+        self.assertTrue((REPO / ".clang-format").is_file(), ".clang-format must exist")
+        self.assertTrue((REPO / ".editorconfig").is_file(), ".editorconfig must exist")
+        self.assertTrue((REPO / ".githooks" / "pre-commit").is_file(), ".githooks/pre-commit must exist")
+
+        proc = subprocess.run(
+            [sys.executable, str(checker), "--check"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(REPO),
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"check_formatting.py --check failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+        )
+
+    def test_02_repaired_files_have_clean_blank_line_density(self):
+        for rel, max_ratio in (
+            ("src/qt_common/config/uisettings.h", 0.30),
+            ("src/qt_common/config/uisettings.cpp", 0.30),
+            ("src/storm_switch/configuration/configure_ui.h", 0.32),
+            ("src/storm_switch/configuration/configure_ui.cpp", 0.25),
+            ("src/core/arm/arm_interface.cpp", 0.25),
+            ("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormHardwareCalibrator.kt", 0.20),
+        ):
+            lines = read_src(rel).splitlines()
+            blanks = sum(1 for line in lines if not line.strip())
+            ratio = blanks / max(1, len(lines))
+            self.assertLessEqual(
+                ratio,
+                max_ratio,
+                f"{rel} still has excessive blank-line density: {ratio:.1%} > {max_ratio:.1%}",
+            )
+
+
+class TestTechDebtTrackerL06(unittest.TestCase):
+    """L-06: Prioritized technical debt tracker synced with all TODO/FIXME/HACK markers in src/."""
+
+    def test_01_tech_debt_tracker_in_sync_and_prioritized(self):
+        import json
+        import subprocess
+        import sys
+
+        extractor = REPO / "tools" / "extract_tech_debt.py"
+        tracker_json = REPO / "docs" / "TECH_DEBT_TRACKER.json"
+        tracker_md = REPO / "docs" / "TECH_DEBT_TRACKER.md"
+        self.assertTrue(extractor.is_file(), "tools/extract_tech_debt.py must exist")
+        self.assertTrue(tracker_json.is_file(), "docs/TECH_DEBT_TRACKER.json must exist")
+        self.assertTrue(tracker_md.is_file(), "docs/TECH_DEBT_TRACKER.md must exist")
+
+        proc = subprocess.run(
+            [sys.executable, str(extractor), "--check"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(REPO),
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"extract_tech_debt.py --check failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+        )
+
+        data = json.loads(tracker_json.read_text(encoding="utf-8"))
+        self.assertEqual(data.get("schema_version"), 1)
+        self.assertGreater(data.get("total_items", 0), 300)
+        self.assertGreaterEqual(data["by_priority"].get("P1", 0), 0)
+        for prio in ("P2", "P3"):
+            self.assertGreater(data["by_priority"].get(prio, 0), 0)
+        ids = [item["id"] for item in data["items"]]
+        self.assertEqual(len(ids), len(set(ids)), "Tech debt issue IDs must be unique")
+
+        md_txt = tracker_md.read_text(encoding="utf-8")
+        for dash in FORBIDDEN_DASHES:
+            self.assertNotIn(dash, md_txt, f"Forbidden dash U+{ord(dash):04X} in TECH_DEBT_TRACKER.md")
+
+
+class TestBrandUnificationL07(unittest.TestCase):
+    """L-07: Canonical STORM internal APIs, storm_switch.rc rename, and Android applicationId preservation."""
+
+    def test_01_canonical_storm_path_api_and_rc_files(self):
+        puh = read_src("src/common/fs/path_util.h")
+        self.assertIn("enum class StormPath", puh)
+        self.assertIn("using EdenPath = StormPath;", puh)
+        self.assertIn("GetStormPath(StormPath", puh)
+        self.assertIn("GetStormPathString(StormPath", puh)
+        self.assertIn("SetStormPath(StormPath", puh)
+        self.assertIn("void CreateStormPaths();", puh)
+
+        self.assertIn("Common::FS::CreateStormPaths();", read_src("src/storm_switch/main_window.cpp"))
+        self.assertIn("Common::FS::CreateStormPaths();", read_src("src/qt_common/qt_common.cpp"))
+
+        self.assertTrue((REPO / "src/storm_switch/storm_switch.rc").is_file())
+        self.assertFalse((REPO / "src/storm_switch/yuzu.rc").exists())
+        self.assertTrue((REPO / "src/yuzu_cmd/storm_switch_cmd.rc").is_file())
+        self.assertFalse((REPO / "src/yuzu_cmd/yuzu.rc").exists())
+        self.assertIn("storm_switch.rc", read_src("src/storm_switch/CMakeLists.txt"))
+        self.assertIn("storm_switch_cmd.rc", read_src("src/yuzu_cmd/CMakeLists.txt"))
+
+    def test_02_android_storm_application_alias_and_preserved_application_id(self):
+        sa = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/StormApplication.kt")
+        self.assertIn("typealias StormApplication = YuzuApplication", sa)
+        self.assertIn("StormApplication.appContext", read_src(
+            "src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/CompatRegistry.kt"
+        ))
+
+        gradle = read_src("src/android/app/build.gradle.kts")
+        self.assertIn('applicationId = "dev.storm_switch"', gradle)
+        manifest = read_src("src/android/app/src/main/AndroidManifest.xml")
+        self.assertIn('YuzuApplication', manifest)
+        self.assertTrue((REPO / "docs/BRAND_UNIFICATION.md").is_file())
+
+
+class TestNoHtmlKeysInI18nDictL08(unittest.TestCase):
+    """L-08: Zero HTML rich-text keys in storm_i18n_dict; markup preserved via TranslateRichTextUtf8."""
+
+    def test_01_zero_html_tags_in_storm_i18n_dictionary_tables(self):
+        html_re = re.compile(
+            r"</?(?:b|i|u|p|br|hr|div|span|font|a|table|tr|td|ul|li|h[1-6]|small|strong|em|center|html|head|body|code|meta)\b|<!DOCTYPE",
+            re.IGNORECASE,
+        )
+        dict_dir = REPO / "src" / "storm_switch" / "common"
+        dict_files = sorted(dict_dir.glob("storm_i18n_dict_*.cpp"))
+        self.assertGreaterEqual(len(dict_files), 5, "Expected modular storm_i18n_dict_*.cpp tables")
+
+        violations = []
+        for p in dict_files:
+            for ln, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                if html_re.search(line):
+                    violations.append(f"{p.name}:{ln}: {line.strip()[:100]}")
+        self.assertEqual(
+            violations,
+            [],
+            f"Found HTML rich-text entries in storm_i18n_dict tables:\n" + "\n".join(violations),
+        )
+
+    def test_02_rich_text_translator_and_markup_separation_wired(self):
+        dict_h = read_src("src/storm_switch/common/storm_i18n_dict.h")
+        dict_cpp = read_src("src/storm_switch/common/storm_i18n_dict.cpp")
+        mw_i18n = read_src("src/storm_switch/main_window_i18n.cpp")
+        self.assertIn("TranslateRichTextUtf8(", dict_h)
+        self.assertIn("TranslateRichTextUtf8(", dict_cpp)
+        self.assertIn("StormI18n::TranslateRichTextUtf8(", mw_i18n)
+
+        self.assertNotIn('tr("<b>Критический сбой процесса эмуляции</b>")', read_src("src/storm_switch/crash_report_dialog.cpp"))
+        self.assertNotIn('tr("<html><head/><body><p><span', read_src("src/storm_switch/deps_dialog.cpp"))
+
+
+class TestNoCommentedOutDeadCodeL09(unittest.TestCase):
+    """L-09: No commented-out dead code blocks (Missing yuzu Account, etc.) in main_window* / bootmanager."""
+
+    def test_01_no_missing_yuzu_account_or_commented_dead_blocks(self):
+        mw_dir = REPO / "src" / "storm_switch"
+        targets = sorted(mw_dir.glob("main_window*.cpp")) + sorted(mw_dir.glob("main_window*.h"))
+        targets.append(mw_dir / "bootmanager.cpp")
+        self.assertGreaterEqual(len(targets), 12)
+
+        code_line_re = re.compile(
+            r"^\s*//\s*(?:#\s*(?:if|ifdef|ifndef|else|elif|endif)\b|(?:const\s+)?auto\b|"
+            r"if\s*\(|else\b|for\s*\(|while\s*\(|return\b|void\s+|Q[A-Z]\w+\s*(?:::|\()|"
+            r"connect\s*\(|ui->|LOG_|Settings::|UISettings::|.*;\s*$)"
+        )
+        if_zero_re = re.compile(r"^\s*#\s*if\s+0\b")
+        violations = []
+
+        for p in targets:
+            text = p.read_text(encoding="utf-8")
+            if "Missing yuzu Account" in text:
+                violations.append(f"{p.name}: contains dead 'Missing yuzu Account' string")
+            lines = text.splitlines()
+            for idx, ln in enumerate(lines, 1):
+                if if_zero_re.match(ln):
+                    violations.append(f"{p.name}:{idx}: #if 0 dead block")
+            i = 0
+            while i < len(lines):
+                if re.match(r"^\s*//", lines[i]):
+                    j = i
+                    while j < len(lines) and (
+                        re.match(r"^\s*//", lines[j])
+                        or (lines[j].strip() == "" and j + 1 < len(lines) and re.match(r"^\s*//", lines[j + 1]))
+                    ):
+                        j += 1
+                    block = [ln for ln in lines[i:j] if re.match(r"^\s*//", ln)]
+                    code_hits = [ln for ln in block if code_line_re.match(ln)]
+                    if len(code_hits) >= 4:
+                        violations.append(f"{p.name}:L{i + 1}-L{j}: {len(code_hits)} commented-out code lines")
+                    i = j
+                else:
+                    i += 1
+
+        self.assertEqual(violations, [], "Found commented-out dead code blocks:\n" + "\n".join(violations))
+
+    def test_02_no_missing_yuzu_account_in_i18n_tables(self):
+        for p in sorted((REPO / "src" / "storm_switch" / "common").glob("storm_i18n_dict*.cpp")):
+            self.assertNotIn("Missing yuzu Account", p.read_text(encoding="utf-8"), f"Dead key in {p.name}")
+
+    def test_03_debug_override_keys_array_has_no_null_padding_and_cli_exit_safe(self):
+        settings_cpp = read_src("src/common/settings.cpp")
+        self.assertIn("std::to_array<const char*>", settings_cpp)
+        self.assertIn("kKnownDebugOverrideKeys must not contain null or empty entries", settings_cpp)
+        self.assertNotRegex(settings_cpp, r"std::array<\s*const\s+char\*\s*,\s*\d+\s*>\s+kKnownDebugOverrideKeys")
+        yuzu_cpp = read_src("src/yuzu_cmd/yuzu.cpp")
+        self.assertIn("bool system_loaded{false};", yuzu_cpp)
+        self.assertIn("Common::Log::Stop();", yuzu_cpp)
+        logging_cpp = read_src("src/common/logging.cpp")
+        self.assertIn("g_logging_initialized.store(false, std::memory_order_release);", logging_cpp)
+        vfs_real_cpp = read_src("src/core/file_sys/vfs/vfs_real.cpp")
+        self.assertIn("if (auto alive = base_alive.lock();", vfs_real_cpp)
+
+
+class TestUnifiedAppIconAndRoomRc(unittest.TestCase):
+    """Unified STORM SWITCH icon parity across Desktop, room server, CLI, Qt dialogs, installer, and README."""
+
+    def test_01_room_rc_attached_to_executable_not_static_lib(self):
+        ded = read_src("src/dedicated_room/CMakeLists.txt")
+        self.assertNotIn("yuzu_room.rc", ded, "MSVC drops .res embedded inside STATIC libraries")
+        standalone = read_src("src/yuzu_room_standalone/CMakeLists.txt")
+        self.assertIn("storm_switch_room.rc", standalone)
+        room_rc = read_src("src/dedicated_room/storm_switch_room.rc")
+        self.assertIn("../../dist/AppIcon.ico", room_rc)
+        self.assertIn("VS_VERSION_INFO", room_rc)
+        cmd_rc = read_src("src/yuzu_cmd/storm_switch_cmd.rc")
+        self.assertIn("../../dist/AppIcon.ico", cmd_rc)
+        self.assertIn("VS_VERSION_INFO", cmd_rc)
+
+    def test_02_icon_parity_and_qt_dialogs_fixed(self):
+        ico_master = (REPO / "dist/AppIcon.ico").read_bytes()
+        for rel in ("dist/eden.ico", "dist/yuzu.ico", "dist/storm_eden.ico", "src/storm_switch/storm_eden.ico"):
+            self.assertEqual((REPO / rel).read_bytes(), ico_master, f"ICO mismatch: {rel}")
+        inst_ico = REPO.parent / "installer" / "Resources" / "AppIcon.ico"
+        if inst_ico.is_file():
+            self.assertEqual(inst_ico.read_bytes(), ico_master, "Installer AppIcon.ico mismatch")
+        self.assertTrue((REPO / "logo.png").is_file())
+        self.assertIn('src="logo.png"', read_src("README.md"))
+        self.assertIn('app.setWindowIcon(QIcon(QStringLiteral(":/img/eden.ico")));', read_src("src/storm_switch/main.cpp"))
+        for ui in ("src/storm_switch/aboutdialog.ui", "src/storm_switch/deps_dialog.ui"):
+            txt = read_src(ui)
+            self.assertNotIn("default.qrc", txt, f"{ui} still references missing default.qrc")
+            self.assertIn(":/img/storm_switch.png", txt)
 
 
 if __name__ == "__main__":

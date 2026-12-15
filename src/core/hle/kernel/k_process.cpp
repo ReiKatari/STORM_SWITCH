@@ -31,7 +31,8 @@ namespace {
 Result TerminateChildren(KernelCore& kernel, KProcess* process, const KThread* thread_to_not_terminate) {
     // Request that all children threads terminate.
     {
-        KScopedLightLock proc_lk(process->GetListLock());
+        KScopedCancelableLightLock proc_lk(process->GetListLock());
+        R_UNLESS(proc_lk.IsAcquired(), ResultTerminationRequested);
         KScopedSchedulerLock sl(kernel);
 
         if (thread_to_not_terminate != nullptr &&
@@ -58,7 +59,8 @@ Result TerminateChildren(KernelCore& kernel, KProcess* process, const KThread* t
         // Get the next child.
         KThread* cur_child = nullptr;
         {
-            KScopedLightLock proc_lk(process->GetListLock());
+            KScopedCancelableLightLock proc_lk(process->GetListLock());
+            R_UNLESS(proc_lk.IsAcquired(), ResultTerminationRequested);
 
             auto& thread_list = process->GetThreadList();
             for (auto it = thread_list.begin(); it != thread_list.end(); ++it) {
@@ -543,7 +545,8 @@ Result KProcess::Terminate(KernelCore& kernel) {
     // Determine whether we need to start terminating.
     bool needs_terminate = false;
     {
-        KScopedLightLock lk(m_state_lock);
+        KScopedCancelableLightLock lk(m_state_lock);
+        R_UNLESS(lk.IsAcquired(), ResultTerminationRequested);
 
         // Check whether we're allowed to terminate.
         R_UNLESS(m_state != State::Created, ResultInvalidState);
@@ -1260,6 +1263,11 @@ Result KProcess::LoadFromMetadata(KernelCore& kernel, const FileSys::ProgramMeta
     static_assert(sizeof(params.name) <= sizeof(name));
     std::memcpy(params.name.data(), name.data(), sizeof(params.name));
 
+    const bool is_switch2 = metadata.IsSwitch2() || Settings::IsCurrentProgramSwitch2() ||
+                            (metadata.GetTitleID() >> 48) == 0x0400 ||
+                            (metadata.GetTitleID() >> 40) == 0x040000;
+    m_is_switch2 = is_switch2;
+
     // Initialize for application process.
     R_TRY(this->Initialize(kernel, params, metadata.GetKernelCapabilities(), res_limit, pool, aslr_space_start));
 
@@ -1269,9 +1277,7 @@ Result KProcess::LoadFromMetadata(KernelCore& kernel, const FileSys::ProgramMeta
     // Switch 2 applications get more memory than a 64-bit heap region holds (nninitStartup sizes
     // its heap as total memory minus ~6.3 GiB), so count the alias region as well, bounded by the
     // pool through the resource limit.
-    if (metadata.IsSwitch2() || Settings::IsCurrentProgramSwitch2() ||
-        (metadata.GetTitleID() >> 48) == 0x0400 || (metadata.GetTitleID() >> 40) == 0x040000) {
-        m_is_switch2 = true;
+    if (is_switch2) {
         m_max_process_memory = m_page_table.GetHeapRegionSize() + m_page_table.GetAliasRegionSize();
     }
 

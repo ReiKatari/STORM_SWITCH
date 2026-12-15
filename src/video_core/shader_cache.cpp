@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <array>
 #include <vector>
-#include <boost/container/small_vector.hpp>
 
 #include "common/assert.h"
 #include "common/cityhash.h"
@@ -47,7 +46,7 @@ void ShaderCache::SyncGuestHost() {
 }
 
 ShaderCache::ShaderCache(Tegra::MaxwellDeviceMemoryManager& device_memory_)
-    : device_memory{device_memory_} {}
+    : shader_compat{GetActiveShaderCompatFlags()}, device_memory{device_memory_} {}
 
 // Task and mesh programs are translated with the mesh registers and the header of the pass-through
 // geometry program (per-primitive outputs), so pipelines are keyed by them too.
@@ -75,6 +74,8 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
     const GPUVAddr base_addr{maxwell3d->regs.program_region.Address()};
     const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
     const bool mesh{native && maxwell3d->regs.IsMeshEnabled()};
+    RefreshShaderCompatFlags();
+    const bool enable_native_gs = !shader_compat.disable_native_geometry_stage;
     for (size_t index = 0; index < Tegra::Engines::Maxwell3D::Regs::MaxShaderProgram; ++index) {
         if (!maxwell3d->regs.IsShaderConfigEnabled(index)) {
             unique_hashes[index] = 0;
@@ -87,12 +88,6 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
             unique_hashes[index] = 0;
             continue;
         }
-        static const char* const env_native_gs = std::getenv("EDEN_NX2_ENABLE_GS");
-        const u64 base_tid = Settings::GetCurrentProgramID() & ~0xFFFULL;
-        const bool is_dkb =
-            (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL);
-        const bool enable_native_gs =
-            env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb;
         if (mesh && program == Tegra::Engines::Maxwell3D::Regs::ShaderType::Geometry) {
             // A header without code: the mesh program's environment reads its output map.
             unique_hashes[index] = 0;
@@ -222,7 +217,7 @@ const ShaderInfo* ShaderCache::ComputeShader() {
         return nullptr;
     }
     const bool native = kepler_compute->IsNativeMode();
-    static const char* const fe_option = std::getenv("EDEN_NX2_FE_SPATIAL_UPSCALE");
+    static const char* const fe_option = Settings::GetDebugOverride("EDEN_NX2_FE_SPATIAL_UPSCALE");
     const u64 current_program_id = Settings::GetCurrentProgramID();
     if (native) {
         u64 known_key{};
@@ -415,11 +410,11 @@ void ShaderCache::RemovePendingShaders() {
     std::ranges::sort(marked_for_removal);
     marked_for_removal.erase(std::unique(marked_for_removal.begin(), marked_for_removal.end()),
                              marked_for_removal.end());
-    // Linear growth anyways - maybe consider static_vector instead?
-    boost::container::small_vector<ShaderInfo*, 16> removed_shaders;
+    ankerl::unordered_dense::set<ShaderInfo*> removed_shaders;
+    removed_shaders.reserve(marked_for_removal.size());
     std::scoped_lock lock{lookup_mutex};
     for (Entry* const entry : marked_for_removal) {
-        removed_shaders.push_back(entry->data);
+        removed_shaders.insert(entry->data);
         auto const it = lookup_cache.find(entry->addr_start);
         ASSERT(it != lookup_cache.end());
         lookup_cache.erase(it);
@@ -429,7 +424,7 @@ void ShaderCache::RemovePendingShaders() {
     if (!removed_shaders.empty()) {
         // Remove the given shaders from the cache
         std::erase_if(storage, [&removed_shaders](const std::unique_ptr<ShaderInfo>& shader) {
-            return std::ranges::find(removed_shaders, shader.get()) != removed_shaders.end();
+            return removed_shaders.contains(shader.get());
         });
     }
 }
@@ -458,7 +453,8 @@ void ShaderCache::RemoveEntryFromInvalidationCache(const Entry* entry) {
 
         const auto entry_it = std::ranges::find(entries, entry);
         ASSERT(entry_it != entries.end());
-        entries.erase(entry_it);
+        *entry_it = entries.back();
+        entries.pop_back();
     }
 }
 
@@ -495,6 +491,7 @@ const ShaderInfo* ShaderCache::MakeShaderInfo(GenericEnvironment& env, VAddr cpu
         info->size_bytes = env.ReadSizeBytes();
     }
     info->native_program_key = env.NativeProgramKey();
+    info->compat = shader_compat;
     const size_t size_bytes{env.SourceSizeBytes() ? env.SourceSizeBytes() : info->size_bytes};
     const ShaderInfo* const result{info.get()};
     Register(std::move(info), cpu_addr, size_bytes);

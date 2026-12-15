@@ -20,6 +20,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.preference.PreferenceManager
+import androidx.vectordrawable.graphics.drawable.VectorDrawableCompat
+import org.yuzu.yuzu_emu.R
 import kotlin.math.hypot
 
 class FloatingTranslateButtonView @JvmOverloads constructor(
@@ -52,10 +54,8 @@ class FloatingTranslateButtonView @JvmOverloads constructor(
         strokeWidth = 2.0f
     }
 
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textAlign = Paint.Align.CENTER
-        isFakeBoldText = true
+    private val translateIcon by lazy {
+        VectorDrawableCompat.create(resources, R.drawable.ic_storm_translate, context.theme)
     }
 
     private val longPressRunnable = Runnable {
@@ -100,13 +100,17 @@ class FloatingTranslateButtonView @JvmOverloads constructor(
         borderPaint.strokeWidth = 1.8f
         canvas.drawCircle(cx, cy, radius * 0.92f, borderPaint)
 
-        // 4. Globe Icon with slight 3D shadow
-        textPaint.textSize = radius * 0.90f
-        textPaint.color = Color.argb(120, 0, 0, 0)
-        canvas.drawText("🌐", cx + 1.5f, cy + (textPaint.textSize * 0.34f) + 1.5f, textPaint)
-
-        textPaint.color = Color.WHITE
-        canvas.drawText("🌐", cx, cy + (textPaint.textSize * 0.34f), textPaint)
+        // 4. Multi-color VectorDrawable Translate Icon
+        translateIcon?.let { icon ->
+            val iconHalf = (radius * 0.56f).toInt().coerceAtLeast(1)
+            icon.setBounds(
+                (cx - iconHalf).toInt(),
+                (cy - iconHalf).toInt(),
+                (cx + iconHalf).toInt(),
+                (cy + iconHalf).toInt()
+            )
+            icon.draw(canvas)
+        }
     }
 
     override fun onAttachedToWindow() {
@@ -203,6 +207,6 @@ class FloatingTranslateButtonView @JvmOverloads constructor(
                 @Suppress("DEPRECATION")
                 v?.vibrate(50)
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FloatingTranslateButtonView] ${err.message ?: "error"}") }
     }
 }

@@ -6,9 +6,11 @@
 
 #pragma once
 
+#include <QAbstractItemView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QList>
+#include <QMetaObject>
 #include <QPushButton>
 #include <QStandardItemModel>
 #include <QString>
@@ -76,6 +78,9 @@ public:
     bool IsEmpty() const;
 
     void PopulateAsync(QVector<UISettings::GameDir>& game_dirs);
+    void SchedulePopulateAsync(int delay_ms = 300);
+    bool RefreshTitle(u64 program_id, bool refresh_addons = false);
+    void RefreshVisuals();
     void CancelPopulate();
 
     void SaveInterfaceLayout();
@@ -127,6 +132,7 @@ signals:
     void PopulatingCompleted();
     void SaveConfig();
     void StatusMessage(const QString& msg);
+    void ViewModeChanged(Settings::GameListMode mode);
 
 public slots:
     void OnSortChanged(int mode);
@@ -141,6 +147,8 @@ private slots:
 private:
     void SetupViews();
     void SetupScrollAnimation();
+    void ApplyTreeExpansionState();
+    void ConnectActiveViewSelection();
     bool eventFilter(QObject* obj, QEvent* event) override;
     void changeEvent(QEvent*) override;
 
@@ -180,8 +188,11 @@ private:
     Core::System& system;
 
     bool m_isTreeMode = true;
+    bool m_initial_selection_done = false;
     QAbstractItemView* m_currentView = nullptr;
+    QMetaObject::Connection m_selection_connection;
     QTimer* m_filter_update_timer = nullptr;
+    QTimer* m_populate_debounce_timer = nullptr;
 };
 
 class GameListPlaceholder : public QWidget {

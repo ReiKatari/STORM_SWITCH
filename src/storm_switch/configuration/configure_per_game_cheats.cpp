@@ -2,17 +2,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/configuration/configure_per_game_cheats.h"
+#include "storm_switch/common/storm_network_manager.h"
 #include "storm_switch/common/storm_theme.h"
 
 #include <algorithm>
 #include <filesystem>
+#include <functional>
 #include <fmt/format.h>
 
 #include <QApplication>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDir>
-#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -30,6 +31,7 @@
 #include <QNetworkRequest>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QTextEdit>
@@ -282,7 +284,7 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
     tree_widget->header()->setSectionResizeMode(1, QHeaderView::Fixed);
     tree_widget->header()->resizeSection(1, 160);
     tree_widget->header()->setSectionResizeMode(2, QHeaderView::Fixed);
-    tree_widget->header()->resizeSection(2, 144);
+    tree_widget->header()->resizeSection(2, 210);
     tree_widget->setAlternatingRowColors(true);
     tree_widget->setRootIsDecorated(false);
 
@@ -425,7 +427,12 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
     LoadCheats();
 }
 
-ConfigurePerGameCheats::~ConfigurePerGameCheats() = default;
+ConfigurePerGameCheats::~ConfigurePerGameCheats() {
+    if (active_download_job) {
+        delete active_download_job.data();
+        active_download_job = nullptr;
+    }
+}
 
 void ConfigurePerGameCheats::RetranslateUI() {}
 
@@ -516,26 +523,28 @@ void ConfigurePerGameCheats::LoadCheats() {
         QString current_cheat_name;
         QString current_cheat_code;
 
+        auto append_cheat_if_unique = [&](const QString& cname, const QString& ccode) {
+            if (cname.isEmpty() || ccode.isEmpty()) {
+                return;
+            }
+            const bool is_enabled =
+                has_explicit_enabled_tags &&
+                std::find(disabled.cbegin(), disabled.cend(), "__ENABLED__:" + cname.toStdString()) !=
+                    disabled.cend();
+            const bool exists = std::any_of(cheat_items.cbegin(), cheat_items.cend(), [&](const CheatItem& ci) {
+                return ci.name == cname && ci.build_id.compare(bid_label, Qt::CaseInsensitive) == 0;
+            });
+            if (!exists) {
+                cheat_items.push_back({cname, ccode.trimmed(), bid_label, is_enabled, false});
+            }
+        };
+
         while (!stream.atEnd()) {
             QString line = stream.readLine().trimmed();
             if (line.isEmpty() || line.startsWith(QStringLiteral("#")) || line.startsWith(QStringLiteral("//")) || line.startsWith(QStringLiteral(";"))) continue;
 
             if (line.startsWith(QStringLiteral("[")) && line.contains(QStringLiteral("]"))) {
-                if (!current_cheat_name.isEmpty() && !current_cheat_code.isEmpty()) {
-                    bool is_enabled = false;
-                    if (has_explicit_enabled_tags) {
-                        is_enabled = std::find(disabled.cbegin(), disabled.cend(), "__ENABLED__:" + current_cheat_name.toStdString()) != disabled.cend();
-                    } else {
-                        is_enabled = false;
-                    }
-
-                    bool exists = std::any_of(cheat_items.begin(), cheat_items.end(), [&](const CheatItem& ci) {
-                        return ci.name == current_cheat_name;
-                    });
-                    if (!exists) {
-                        cheat_items.push_back({current_cheat_name, current_cheat_code.trimmed(), bid_label, is_enabled, false});
-                    }
-                }
+                append_cheat_if_unique(current_cheat_name, current_cheat_code);
                 int close_idx = line.indexOf(QLatin1Char(']'));
                 current_cheat_name = line.mid(1, close_idx - 1).trimmed();
                 current_cheat_code.clear();
@@ -544,21 +553,7 @@ void ConfigurePerGameCheats::LoadCheats() {
             }
         }
 
-        if (!current_cheat_name.isEmpty() && !current_cheat_code.isEmpty()) {
-            bool is_enabled = false;
-            if (has_explicit_enabled_tags) {
-                is_enabled = std::find(disabled.cbegin(), disabled.cend(), "__ENABLED__:" + current_cheat_name.toStdString()) != disabled.cend();
-            } else {
-                is_enabled = false;
-            }
-
-            bool exists = std::any_of(cheat_items.begin(), cheat_items.end(), [&](const CheatItem& ci) {
-                return ci.name == current_cheat_name;
-            });
-            if (!exists) {
-                cheat_items.push_back({current_cheat_name, current_cheat_code.trimmed(), bid_label, is_enabled, false});
-            }
-        }
+        append_cheat_if_unique(current_cheat_name, current_cheat_code);
     }
 
     PopulateCheatTree();
@@ -609,8 +604,34 @@ void ConfigurePerGameCheats::PopulateCheatTree() {
         }
         tree_item->setTextAlignment(1, Qt::AlignCenter);
 
-        tree_item->setText(2, item.build_id.isEmpty() ? StormLang(QStringLiteral("ВСЕ ВЕРСИИ"), QStringLiteral("ALL VERSIONS")) : item.build_id.toUpper());
-        tree_item->setForeground(2, QColor(pal.textSecondary));
+        const QString bid_upper = item.build_id.isEmpty()
+            ? StormLang(QStringLiteral("ВСЕ ВЕРСИИ"), QStringLiteral("ALL VERSIONS"))
+            : item.build_id.toUpper();
+        const bool is_active_build =
+            !build_id_str.isEmpty() && !item.build_id.isEmpty() &&
+            item.build_id.compare(build_id_str, Qt::CaseInsensitive) == 0;
+
+        if (is_active_build) {
+            const QString badge = StormLang(QStringLiteral("АКТИВНЫЙ"), QStringLiteral("ACTIVE"));
+            tree_item->setText(2, QStringLiteral("%1 [%2]").arg(bid_upper, badge));
+            tree_item->setForeground(2, QColor(pal.accent));
+            QFont bid_font = tree_item->font(2);
+            bid_font.setBold(true);
+            tree_item->setFont(2, bid_font);
+            const QColor accent_c(pal.accent);
+            const QBrush row_tint(QColor(accent_c.red(), accent_c.green(), accent_c.blue(), 26));
+            tree_item->setBackground(0, row_tint);
+            tree_item->setBackground(1, row_tint);
+            tree_item->setBackground(2, row_tint);
+            tree_item->setToolTip(
+                2,
+                tip + QStringLiteral("\n\n") +
+                    StormLang(QStringLiteral("Совпадает с активным Build ID игры"),
+                              QStringLiteral("Matches active game Build ID")));
+        } else {
+            tree_item->setText(2, bid_upper);
+            tree_item->setForeground(2, QColor(pal.textSecondary));
+        }
         tree_item->setTextAlignment(2, Qt::AlignCenter);
     }
 
@@ -716,188 +737,373 @@ void ConfigurePerGameCheats::OnOpenCheatsFolder() {
     QDesktopServices::openUrl(QUrl::fromLocalFile(dir_path));
 }
 
-void ConfigurePerGameCheats::OnDownloadOnlineCheats() {
-    const auto tid_hex = QString(QStringLiteral("%1")).arg(title_id, 16, 16, QLatin1Char('0')).toUpper();
-    const auto bid_hex = build_id_str.trimmed().toUpper();
-    const auto bid_lower = bid_hex.toLower();
+namespace {
 
-    download_button->setEnabled(false);
-    download_button->setText(StormLang(QStringLiteral("Загрузка..."), QStringLiteral("Downloading...")));
+class CheatDownloadJob : public QObject {
+public:
+    CheatDownloadJob(QObject* parent, QString tid_hex, QString bid_hex, QString dir_path,
+                     std::function<void()> on_complete)
+        : QObject(parent),
+          m_nam(StormNetwork::SharedManager()),
+          m_timeout_timer(new QTimer(this)),
+          m_tid_hex(std::move(tid_hex)),
+          m_bid_hex(std::move(bid_hex)),
+          m_bid_lower(m_bid_hex.toLower()),
+          m_dir_path(std::move(dir_path)),
+          m_on_complete(std::move(on_complete)) {
+        m_timeout_timer->setSingleShot(true);
+    }
 
-    QNetworkAccessManager manager;
-    auto fetch_http = [&](const QString& url_str, int timeout_ms = 7000) -> std::pair<int, QByteArray> {
-        QNetworkRequest request{QUrl(url_str)};
-        request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH_Emulator/17.1.0"));
-        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-
-        QEventLoop loop;
-        QTimer timer;
-        timer.setSingleShot(true);
-        connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
-
-        QNetworkReply* reply = manager.get(request);
-        connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-        timer.start(timeout_ms);
-        loop.exec();
-
-        int status_code = 0;
-        QByteArray data;
-        if (reply->error() == QNetworkReply::NoError) {
-            status_code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-            data = reply->readAll();
+    ~CheatDownloadJob() override {
+        if (m_timeout_timer) {
+            m_timeout_timer->stop();
+            m_timeout_timer->disconnect(this);
         }
-        reply->deleteLater();
-        return {status_code, data};
+        if (m_active_reply) {
+            QNetworkReply* reply = m_active_reply.data();
+            m_active_reply = nullptr;
+            reply->disconnect(this);
+            reply->abort();
+            reply->deleteLater();
+        }
+    }
+
+    void Start() {
+        StartDb1Hamlet();
+    }
+
+private:
+    struct PendingGithubFile {
+        QString file_bid;
+        QString download_url;
     };
 
-    const auto dir_path = GetCheatsDirectoryPath();
-    QDir().mkpath(dir_path);
-
-    auto save_clean_bid_file = [&](const QString& raw_bid, const QString& cheat_body) {
+    void SaveCleanBidFile(const QString& raw_bid, const QString& cheat_body) const {
         QString clean_bid = raw_bid.trimmed().toUpper();
-        if (clean_bid.length() != 16 && bid_hex.length() == 16) {
-            clean_bid = bid_hex;
+        if (clean_bid.length() != 16 && m_bid_hex.length() == 16) {
+            clean_bid = m_bid_hex;
         }
-        if (clean_bid.length() != 16 || cheat_body.trimmed().isEmpty() || IsBogusCheatText(cheat_body)) {
+        if (clean_bid.length() != 16 || cheat_body.trimmed().isEmpty() ||
+            IsBogusCheatText(cheat_body)) {
             return;
         }
-        QFile bid_file(QDir(dir_path).filePath(QStringLiteral("%1.txt").arg(clean_bid)));
+        QFile bid_file(QDir(m_dir_path).filePath(QStringLiteral("%1.txt").arg(clean_bid)));
         if (bid_file.open(QIODevice::WriteOnly | QIODevice::Text)) {
             QTextStream stream(&bid_file);
             stream << cheat_body.trimmed() << QStringLiteral("\n\n");
             bid_file.close();
         }
-    };
+    }
+
+    void FetchAsync(const QString& url_str, int timeout_ms,
+                    std::function<void(int, const QByteArray&)> callback) {
+        m_timeout_timer->stop();
+        m_timeout_timer->disconnect(this);
+        if (m_active_reply) {
+            QNetworkReply* prev = m_active_reply.data();
+            m_active_reply = nullptr;
+            prev->disconnect(this);
+            prev->abort();
+            prev->deleteLater();
+        }
+
+        QNetworkRequest request{QUrl(url_str)};
+        request.setHeader(QNetworkRequest::UserAgentHeader,
+                          QStringLiteral("STORM_SWITCH_Emulator/17.1.0"));
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                             QNetworkRequest::NoLessSafeRedirectPolicy);
+
+        QNetworkReply* reply = m_nam->get(request);
+        m_active_reply = reply;
+        auto completed = std::make_shared<bool>(false);
+        auto shared_cb =
+            std::make_shared<std::function<void(int, const QByteArray&)>>(std::move(callback));
+
+        connect(m_timeout_timer, &QTimer::timeout, this, [this, reply, completed, shared_cb]() {
+            if (*completed) {
+                return;
+            }
+            *completed = true;
+            if (m_active_reply == reply) {
+                m_active_reply = nullptr;
+            }
+            reply->disconnect(this);
+            reply->abort();
+            reply->deleteLater();
+            (*shared_cb)(0, QByteArray{});
+        });
+
+        connect(reply, &QNetworkReply::finished, this, [this, reply, completed, shared_cb]() {
+            if (*completed) {
+                return;
+            }
+            *completed = true;
+            m_timeout_timer->stop();
+            if (m_active_reply == reply) {
+                m_active_reply = nullptr;
+            }
+            int status_code = 0;
+            QByteArray data;
+            if (reply->error() == QNetworkReply::NoError) {
+                status_code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                data = reply->readAll();
+            }
+            reply->deleteLater();
+            (*shared_cb)(status_code, data);
+        });
+
+        m_timeout_timer->start(timeout_ms);
+    }
 
     // DB 1: HamletDuFromage switch-cheats-db via jsDelivr CDN
-    {
-        const QString url = QStringLiteral("https://cdn.jsdelivr.net/gh/HamletDuFromage/switch-cheats-db@master/cheats/%1.json").arg(tid_hex);
-        auto [code, resp_data] = fetch_http(url, 7000);
-        if (code == 200 && !resp_data.isEmpty()) {
-            QJsonDocument doc = QJsonDocument::fromJson(resp_data);
-            if (doc.isObject()) {
-                const QJsonObject root = doc.object();
-                for (auto it = root.begin(); it != root.end(); ++it) {
-                    const QString cur_bid = it.key().trimmed().toUpper();
-                    const QJsonObject bid_cheats = it.value().toObject();
-                    QString bid_file_content;
-                    for (auto c_it = bid_cheats.begin(); c_it != bid_cheats.end(); ++c_it) {
-                        const QString body = c_it.value().toString().trimmed();
-                        if (!body.isEmpty() && !IsBogusCheatText(body)) {
-                            bid_file_content += body + QStringLiteral("\n\n");
+    void StartDb1Hamlet() {
+        const QString url = QStringLiteral(
+            "https://cdn.jsdelivr.net/gh/HamletDuFromage/switch-cheats-db@master/cheats/%1.json")
+                                .arg(m_tid_hex);
+        FetchAsync(url, 7000, [this](int code, const QByteArray& resp_data) {
+            if (code == 200 && !resp_data.isEmpty()) {
+                const QJsonDocument doc = QJsonDocument::fromJson(resp_data);
+                if (doc.isObject()) {
+                    const QJsonObject root = doc.object();
+                    for (auto it = root.begin(); it != root.end(); ++it) {
+                        const QString cur_bid = it.key().trimmed().toUpper();
+                        const QJsonObject bid_cheats = it.value().toObject();
+                        QString bid_file_content;
+                        for (auto c_it = bid_cheats.begin(); c_it != bid_cheats.end(); ++c_it) {
+                            const QString body = c_it.value().toString().trimmed();
+                            if (!body.isEmpty() && !IsBogusCheatText(body)) {
+                                bid_file_content += body + QStringLiteral("\n\n");
+                            }
                         }
-                    }
-                    if (!bid_file_content.isEmpty()) {
-                        save_clean_bid_file(cur_bid, bid_file_content);
+                        if (!bid_file_content.isEmpty()) {
+                            SaveCleanBidFile(cur_bid, bid_file_content);
+                        }
                     }
                 }
             }
-        }
+            StartDb2Tinfoil();
+        });
     }
 
     // DB 2: Tinfoil Media API
-    {
-        const QString url = QStringLiteral("https://tinfoil.media/api/cheats/%1").arg(tid_hex);
-        auto [code, resp_data] = fetch_http(url, 7000);
-        if (code == 200 && !resp_data.isEmpty()) {
-            QJsonDocument doc = QJsonDocument::fromJson(resp_data);
-            if (doc.isArray()) {
-                QMap<QString, QString> bid_map;
-                for (const auto& item_val : doc.array()) {
-                    const QJsonObject item = item_val.toObject();
-                    QString c_name = item.value(QStringLiteral("name")).toString().trimmed();
-                    QString c_bid = item.value(QStringLiteral("build_id")).toString().trimmed().toUpper();
-                    QString c_source = item.value(QStringLiteral("source")).toString().trimmed();
-                    if (c_name.isEmpty() || c_source.isEmpty()) continue;
-                    if (c_bid.isEmpty() && bid_hex.length() == 16) c_bid = bid_hex;
-                    if (c_bid.length() != 16) continue;
-                    if (!c_name.startsWith(QLatin1Char('['))) c_name = QStringLiteral("[%1]").arg(c_name);
-                    if (!c_name.endsWith(QLatin1Char(']'))) c_name = QStringLiteral("%1]").arg(c_name);
-                    bid_map[c_bid] += QStringLiteral("%1\n%2\n\n").arg(c_name, c_source);
-                }
-                for (auto it = bid_map.begin(); it != bid_map.end(); ++it) {
-                    save_clean_bid_file(it.key(), it.value());
+    void StartDb2Tinfoil() {
+        const QString url = QStringLiteral("https://tinfoil.media/api/cheats/%1").arg(m_tid_hex);
+        FetchAsync(url, 7000, [this](int code, const QByteArray& resp_data) {
+            if (code == 200 && !resp_data.isEmpty()) {
+                const QJsonDocument doc = QJsonDocument::fromJson(resp_data);
+                if (doc.isArray()) {
+                    QMap<QString, QString> bid_map;
+                    for (const auto& item_val : doc.array()) {
+                        const QJsonObject item = item_val.toObject();
+                        QString c_name = item.value(QStringLiteral("name")).toString().trimmed();
+                        QString c_bid =
+                            item.value(QStringLiteral("build_id")).toString().trimmed().toUpper();
+                        const QString c_source =
+                            item.value(QStringLiteral("source")).toString().trimmed();
+                        if (c_name.isEmpty() || c_source.isEmpty()) {
+                            continue;
+                        }
+                        if (c_bid.isEmpty() && m_bid_hex.length() == 16) {
+                            c_bid = m_bid_hex;
+                        }
+                        if (c_bid.length() != 16) {
+                            continue;
+                        }
+                        if (!c_name.startsWith(QLatin1Char('['))) {
+                            c_name = QStringLiteral("[%1]").arg(c_name);
+                        }
+                        if (!c_name.endsWith(QLatin1Char(']'))) {
+                            c_name = QStringLiteral("%1]").arg(c_name);
+                        }
+                        bid_map[c_bid] += QStringLiteral("%1\n%2\n\n").arg(c_name, c_source);
+                    }
+                    for (auto it = bid_map.begin(); it != bid_map.end(); ++it) {
+                        SaveCleanBidFile(it.key(), it.value());
+                    }
                 }
             }
-        }
+            StartDb3Chansey();
+        });
     }
 
     // DB 3: ChanseyIsTheBest NX-60FPS-RES-GFX-Cheats (BuildID uppercase .txt)
-    if (bid_hex.length() == 16) {
-        const QString url = QStringLiteral("https://cdn.jsdelivr.net/gh/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats@main/titles/%1/cheats/%2.txt")
-                                .arg(tid_hex, bid_hex);
-        auto [code, resp_data] = fetch_http(url, 6000);
-        if (code == 200 && !resp_data.isEmpty()) {
-            const QString text = QString::fromUtf8(resp_data);
-            if (!text.trimmed().isEmpty() && !IsBogusCheatText(text)) {
-                save_clean_bid_file(bid_hex, text);
-            }
+    void StartDb3Chansey() {
+        if (m_bid_hex.length() != 16) {
+            StartDb4Ibnux();
+            return;
         }
+        const QString url =
+            QStringLiteral("https://cdn.jsdelivr.net/gh/ChanseyIsTheBest/"
+                           "NX-60FPS-RES-GFX-Cheats@main/titles/%1/cheats/%2.txt")
+                .arg(m_tid_hex, m_bid_hex);
+        FetchAsync(url, 6000, [this](int code, const QByteArray& resp_data) {
+            if (code == 200 && !resp_data.isEmpty()) {
+                const QString text = QString::fromUtf8(resp_data);
+                if (!text.trimmed().isEmpty() && !IsBogusCheatText(text)) {
+                    SaveCleanBidFile(m_bid_hex, text);
+                }
+            }
+            StartDb4Ibnux();
+        });
     }
 
     // DB 4: ibnux switch-cheat master (BuildID lowercase .txt)
-    if (bid_hex.length() == 16) {
-        const QString url = QStringLiteral("https://cdn.jsdelivr.net/gh/ibnux/switch-cheat@master/atmosphere/titles/%1/cheats/%2.txt")
-                                .arg(tid_hex, bid_lower);
-        auto [code, resp_data] = fetch_http(url, 6000);
-        if (code == 200 && !resp_data.isEmpty()) {
-            const QString text = QString::fromUtf8(resp_data);
-            if (!text.trimmed().isEmpty() && !IsBogusCheatText(text)) {
-                save_clean_bid_file(bid_hex, text);
-            }
+    void StartDb4Ibnux() {
+        if (m_bid_hex.length() != 16) {
+            StartDb5IbnuxListing();
+            return;
         }
+        const QString url =
+            QStringLiteral("https://cdn.jsdelivr.net/gh/ibnux/switch-cheat@master/"
+                           "atmosphere/titles/%1/cheats/%2.txt")
+                .arg(m_tid_hex, m_bid_lower);
+        FetchAsync(url, 6000, [this](int code, const QByteArray& resp_data) {
+            if (code == 200 && !resp_data.isEmpty()) {
+                const QString text = QString::fromUtf8(resp_data);
+                if (!text.trimmed().isEmpty() && !IsBogusCheatText(text)) {
+                    SaveCleanBidFile(m_bid_hex, text);
+                }
+            }
+            StartDb5IbnuxListing();
+        });
     }
 
     // DB 5: ibnux switch-cheat directory listing API fallback
-    {
-        const QString url = QStringLiteral("https://api.github.com/repos/ibnux/switch-cheat/contents/atmosphere/titles/%1/cheats").arg(tid_hex);
-        auto [code, resp_data] = fetch_http(url, 6000);
-        if (code == 200 && !resp_data.isEmpty()) {
-            QJsonDocument doc = QJsonDocument::fromJson(resp_data);
-            if (doc.isArray()) {
-                for (const auto& item_val : doc.array()) {
-                    const QJsonObject file_obj = item_val.toObject();
-                    const QString entry_name = file_obj.value(QStringLiteral("name")).toString().trimmed();
-                    const QString download_url = file_obj.value(QStringLiteral("download_url")).toString().trimmed();
-                    if (entry_name.endsWith(QStringLiteral(".txt"), Qt::CaseInsensitive) && !download_url.isEmpty()) {
-                        const QString file_bid = entry_name.left(entry_name.lastIndexOf(QLatin1Char('.'))).trimmed().toUpper();
-                        if (file_bid.length() == 16) {
-                            const QString local_path = QDir(dir_path).filePath(QStringLiteral("%1.txt").arg(file_bid));
-                            if (!QFile::exists(local_path)) {
-                                auto [f_code, f_data] = fetch_http(download_url, 6000);
-                                if (f_code == 200 && !f_data.isEmpty()) {
-                                    const QString text = QString::fromUtf8(f_data);
-                                    if (!text.trimmed().isEmpty() && !IsBogusCheatText(text)) {
-                                        save_clean_bid_file(file_bid, text);
-                                    }
+    void StartDb5IbnuxListing() {
+        const QString url =
+            QStringLiteral("https://api.github.com/repos/ibnux/switch-cheat/contents/"
+                           "atmosphere/titles/%1/cheats")
+                .arg(m_tid_hex);
+        FetchAsync(url, 6000, [this](int code, const QByteArray& resp_data) {
+            if (code == 200 && !resp_data.isEmpty()) {
+                const QJsonDocument doc = QJsonDocument::fromJson(resp_data);
+                if (doc.isArray()) {
+                    for (const auto& item_val : doc.array()) {
+                        const QJsonObject file_obj = item_val.toObject();
+                        const QString entry_name =
+                            file_obj.value(QStringLiteral("name")).toString().trimmed();
+                        const QString download_url =
+                            file_obj.value(QStringLiteral("download_url")).toString().trimmed();
+                        if (entry_name.endsWith(QStringLiteral(".txt"), Qt::CaseInsensitive) &&
+                            !download_url.isEmpty()) {
+                            const QString file_bid =
+                                entry_name.left(entry_name.lastIndexOf(QLatin1Char('.')))
+                                    .trimmed()
+                                    .toUpper();
+                            if (file_bid.length() == 16) {
+                                const QString local_path = QDir(m_dir_path).filePath(
+                                    QStringLiteral("%1.txt").arg(file_bid));
+                                if (!QFile::exists(local_path)) {
+                                    m_pending_github_files.push_back({file_bid, download_url});
                                 }
                             }
                         }
                     }
                 }
             }
+            StartNextGithubFile();
+        });
+    }
+
+    void StartNextGithubFile() {
+        while (m_github_index < m_pending_github_files.size()) {
+            const PendingGithubFile entry = m_pending_github_files[m_github_index];
+            ++m_github_index;
+            const QString local_path =
+                QDir(m_dir_path).filePath(QStringLiteral("%1.txt").arg(entry.file_bid));
+            if (QFile::exists(local_path)) {
+                continue;
+            }
+            FetchAsync(entry.download_url, 6000,
+                       [this, file_bid = entry.file_bid](int f_code, const QByteArray& f_data) {
+                           if (f_code == 200 && !f_data.isEmpty()) {
+                               const QString text = QString::fromUtf8(f_data);
+                               if (!text.trimmed().isEmpty() && !IsBogusCheatText(text)) {
+                                   SaveCleanBidFile(file_bid, text);
+                               }
+                           }
+                           StartNextGithubFile();
+                       });
+            return;
+        }
+        Finish();
+    }
+
+    void Finish() {
+        if (m_finished) {
+            return;
+        }
+        m_finished = true;
+        auto cb = std::move(m_on_complete);
+        deleteLater();
+        if (cb) {
+            cb();
         }
     }
 
-    download_button->setEnabled(true);
-    download_button->setText(StormLang(QStringLiteral("Скачать читы"), QStringLiteral("Download Cheats")));
+    QNetworkAccessManager* m_nam{nullptr};
+    QPointer<QNetworkReply> m_active_reply;
+    QTimer* m_timeout_timer{nullptr};
+    QString m_tid_hex;
+    QString m_bid_hex;
+    QString m_bid_lower;
+    QString m_dir_path;
+    std::function<void()> m_on_complete;
+    QVector<PendingGithubFile> m_pending_github_files;
+    qsizetype m_github_index{0};
+    bool m_finished{false};
+};
 
-    LoadCheats();
-    emit CheatsChanged();
+} // namespace
 
-    if (!cheat_items.isEmpty()) {
-        QMessageBox::information(this, StormLang(QStringLiteral("Читы загружены"), QStringLiteral("Cheats Downloaded")),
-                                 StormLang(
-                                     QStringLiteral("Успешно загружена база чит-кодов из проверенных источников!\nНайдено уникальных читов: %1").arg(cheat_items.size()),
-                                     QStringLiteral("Successfully loaded cheat database from verified sources!\nFound unique cheats: %1").arg(cheat_items.size())
-                                 ));
-    } else {
-        QMessageBox::information(this, StormLang(QStringLiteral("Чит-коды"), QStringLiteral("Cheats")),
-                                 StormLang(
-                                     QStringLiteral("Для данной версии/сборки игры читы в базах пока не найдены."),
-                                     QStringLiteral("No cheats found in online databases for this version/build yet.")
-                                 ));
+void ConfigurePerGameCheats::OnDownloadOnlineCheats() {
+    if (active_download_job) {
+        return;
     }
+
+    const auto tid_hex = QString(QStringLiteral("%1")).arg(title_id, 16, 16, QLatin1Char('0')).toUpper();
+    const auto bid_hex = build_id_str.trimmed().toUpper();
+    const auto dir_path = GetCheatsDirectoryPath();
+    QDir().mkpath(dir_path);
+
+    download_button->setEnabled(false);
+    download_button->setText(StormLang(QStringLiteral("Загрузка..."), QStringLiteral("Downloading...")));
+
+    QPointer<ConfigurePerGameCheats> self(this);
+    auto* job = new CheatDownloadJob(this, tid_hex, bid_hex, dir_path, [self]() {
+        if (!self) {
+            return;
+        }
+        self->active_download_job = nullptr;
+        self->download_button->setEnabled(true);
+        self->download_button->setText(
+            StormLang(QStringLiteral("Скачать читы"), QStringLiteral("Download Cheats")));
+
+        self->LoadCheats();
+        emit self->CheatsChanged();
+
+        if (!self->cheat_items.isEmpty()) {
+            QMessageBox::information(
+                self.data(),
+                StormLang(QStringLiteral("Читы загружены"), QStringLiteral("Cheats Downloaded")),
+                StormLang(
+                    QStringLiteral("Успешно загружена база чит-кодов из проверенных источников!\n"
+                                   "Найдено уникальных читов: %1")
+                        .arg(self->cheat_items.size()),
+                    QStringLiteral("Successfully loaded cheat database from verified sources!\n"
+                                   "Found unique cheats: %1")
+                        .arg(self->cheat_items.size())));
+        } else {
+            QMessageBox::information(
+                self.data(), StormLang(QStringLiteral("Чит-коды"), QStringLiteral("Cheats")),
+                StormLang(
+                    QStringLiteral("Для данной версии/сборки игры читы в базах пока не найдены."),
+                    QStringLiteral(
+                        "No cheats found in online databases for this version/build yet.")));
+        }
+    });
+    active_download_job = job;
+    job->Start();
 }
 
 void ConfigurePerGameCheats::OnAddCustomCheat() {
@@ -972,11 +1178,18 @@ void ConfigurePerGameCheats::SaveCheatsToFile() {
     const auto dir_path = GetCheatsDirectoryPath();
     QDir().mkpath(dir_path);
     const auto file_path = GetCheatsFilePath();
+    const QString target_bid = build_id_str.trimmed().toUpper();
 
     QFile file(file_path);
     if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         QTextStream stream(&file);
         for (const auto& item : cheat_items) {
+            const bool matches_target =
+                item.is_custom || target_bid.isEmpty() ||
+                item.build_id.compare(target_bid, Qt::CaseInsensitive) == 0;
+            if (!matches_target) {
+                continue;
+            }
             stream << QString(QStringLiteral("[%1]\n")).arg(item.name);
             stream << item.code.trimmed() << QStringLiteral("\n\n");
         }

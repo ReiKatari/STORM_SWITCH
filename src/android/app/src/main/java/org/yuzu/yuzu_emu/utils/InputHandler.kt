@@ -7,6 +7,7 @@
 package org.yuzu.yuzu_emu.utils
 
 import android.content.Context
+import android.os.Build
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -15,12 +16,50 @@ import org.yuzu.yuzu_emu.features.input.NativeInput
 import org.yuzu.yuzu_emu.features.input.YuzuInputOverlayDevice
 import org.yuzu.yuzu_emu.features.input.YuzuPhysicalDevice
 import java.util.Locale
+import kotlin.math.roundToInt
 
 object InputHandler {
     var androidControllers = mapOf<Int, YuzuPhysicalDevice>()
     var registeredControllers = mutableListOf<ParamPackage>()
 
     private const val PREFS_CONTROLLER_SLOTS = "storm_controller_slots"
+    private const val STICK_TO_DPAD_THRESHOLD = 0.5f
+
+    private val swapLock = Any()
+
+    @Volatile
+    var isStickDpadSwapped: Boolean = false
+        private set
+
+    private data class DpadKeyState(
+        var up: Boolean = false,
+        var down: Boolean = false,
+        var left: Boolean = false,
+        var right: Boolean = false
+    )
+
+    private data class AxisPairState(
+        var x: Float = 0f,
+        var y: Float = 0f
+    )
+
+    private data class StickDpadDigitalState(
+        var up: Boolean = false,
+        var down: Boolean = false,
+        var left: Boolean = false,
+        var right: Boolean = false,
+        var hatX: Float = 0f,
+        var hatY: Float = 0f
+    )
+
+    private val portDpadKeyStates = mutableMapOf<Int, DpadKeyState>()
+    private val portHatAxisStates = mutableMapOf<Int, AxisPairState>()
+    private val portStickDpadDigitalStates = mutableMapOf<Int, StickDpadDigitalState>()
+
+    private var lastMouseX = Float.NaN
+    private var lastMouseY = Float.NaN
+    private var pendingRelDx = 0f
+    private var pendingRelDy = 0f
 
     private val controllerButtons = intArrayOf(
         KeyEvent.KEYCODE_BUTTON_A,
@@ -97,6 +136,221 @@ object InputHandler {
             ?: androidControllers.values.firstOrNull()
     }
 
+    fun toggleStickDpadSwap(): Boolean = synchronized(swapLock) {
+        neutralizeStickAndDpadOnAllPlayersLocked()
+        portDpadKeyStates.clear()
+        portHatAxisStates.clear()
+        portStickDpadDigitalStates.clear()
+        val nextState = !isStickDpadSwapped
+        isStickDpadSwapped = nextState
+        nextState
+    }
+
+    private fun neutralizeStickAndDpadOnAllPlayersLocked() {
+        val targets = LinkedHashSet<Pair<String, Int>>()
+        androidControllers.values.distinctBy { it.getPort() }.forEach { device ->
+            targets.add(device.getGUID() to device.getPort())
+        }
+        registeredControllers.forEach { pkg ->
+            val guid = pkg.get("guid", "")
+            val port = pkg.get("port", -1)
+            if (guid.isNotEmpty() &&
+                guid != "00000000000000000000000000000000" &&
+                port in 0..7
+            ) {
+                targets.add(guid to port)
+            }
+        }
+        for ((guid, port) in targets) {
+            NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_X, 0f)
+            NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_Y, 0f)
+            NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_HAT_X, 0f)
+            NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_HAT_Y, 0f)
+            NativeInput.onGamePadButtonEvent(
+                guid,
+                port,
+                KeyEvent.KEYCODE_DPAD_UP,
+                NativeInput.ButtonState.RELEASED
+            )
+            NativeInput.onGamePadButtonEvent(
+                guid,
+                port,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                NativeInput.ButtonState.RELEASED
+            )
+            NativeInput.onGamePadButtonEvent(
+                guid,
+                port,
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                NativeInput.ButtonState.RELEASED
+            )
+            NativeInput.onGamePadButtonEvent(
+                guid,
+                port,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                NativeInput.ButtonState.RELEASED
+            )
+        }
+    }
+
+    private fun isDpadKeyCode(buttonId: Int): Boolean =
+        buttonId == KeyEvent.KEYCODE_DPAD_UP ||
+            buttonId == KeyEvent.KEYCODE_DPAD_DOWN ||
+            buttonId == KeyEvent.KEYCODE_DPAD_LEFT ||
+            buttonId == KeyEvent.KEYCODE_DPAD_RIGHT
+
+    private fun handleSwappedDpadKeyLocked(
+        guid: String,
+        port: Int,
+        buttonId: Int,
+        pressed: Boolean
+    ) {
+        val keyState = portDpadKeyStates.getOrPut(port) { DpadKeyState() }
+        val hatState = portHatAxisStates.getOrPut(port) { AxisPairState() }
+        when (buttonId) {
+            KeyEvent.KEYCODE_DPAD_UP -> {
+                keyState.up = pressed
+                val keyY = (if (keyState.down) 1f else 0f) - (if (keyState.up) 1f else 0f)
+                val effectiveY = if (keyY != 0f) keyY else hatState.y
+                NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_Y, effectiveY)
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                keyState.down = pressed
+                val keyY = (if (keyState.down) 1f else 0f) - (if (keyState.up) 1f else 0f)
+                val effectiveY = if (keyY != 0f) keyY else hatState.y
+                NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_Y, effectiveY)
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                keyState.left = pressed
+                val keyX = (if (keyState.right) 1f else 0f) - (if (keyState.left) 1f else 0f)
+                val effectiveX = if (keyX != 0f) keyX else hatState.x
+                NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_X, effectiveX)
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                keyState.right = pressed
+                val keyX = (if (keyState.right) 1f else 0f) - (if (keyState.left) 1f else 0f)
+                val effectiveX = if (keyX != 0f) keyX else hatState.x
+                NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_X, effectiveX)
+            }
+        }
+    }
+
+    private fun handleSwappedMotionAxisLocked(
+        guid: String,
+        port: Int,
+        axis: Int,
+        value: Float,
+        hasHatAxes: Boolean
+    ) {
+        when (axis) {
+            MotionEvent.AXIS_HAT_X -> {
+                val hatState = portHatAxisStates.getOrPut(port) { AxisPairState() }
+                hatState.x = value
+                val keyState = portDpadKeyStates[port]
+                val keyX = if (keyState != null) {
+                    (if (keyState.right) 1f else 0f) - (if (keyState.left) 1f else 0f)
+                } else {
+                    0f
+                }
+                val effectiveX = if (keyX != 0f) keyX else value
+                NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_X, effectiveX)
+            }
+            MotionEvent.AXIS_HAT_Y -> {
+                val hatState = portHatAxisStates.getOrPut(port) { AxisPairState() }
+                hatState.y = value
+                val keyState = portDpadKeyStates[port]
+                val keyY = if (keyState != null) {
+                    (if (keyState.down) 1f else 0f) - (if (keyState.up) 1f else 0f)
+                } else {
+                    0f
+                }
+                val effectiveY = if (keyY != 0f) keyY else value
+                NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_Y, effectiveY)
+            }
+            MotionEvent.AXIS_X -> {
+                val digitalState = portStickDpadDigitalStates.getOrPut(port) {
+                    StickDpadDigitalState()
+                }
+                val leftPressed = value <= -STICK_TO_DPAD_THRESHOLD
+                val rightPressed = value >= STICK_TO_DPAD_THRESHOLD
+                if (leftPressed != digitalState.left) {
+                    digitalState.left = leftPressed
+                    NativeInput.onGamePadButtonEvent(
+                        guid,
+                        port,
+                        KeyEvent.KEYCODE_DPAD_LEFT,
+                        if (leftPressed) {
+                            NativeInput.ButtonState.PRESSED
+                        } else {
+                            NativeInput.ButtonState.RELEASED
+                        }
+                    )
+                }
+                if (rightPressed != digitalState.right) {
+                    digitalState.right = rightPressed
+                    NativeInput.onGamePadButtonEvent(
+                        guid,
+                        port,
+                        KeyEvent.KEYCODE_DPAD_RIGHT,
+                        if (rightPressed) {
+                            NativeInput.ButtonState.PRESSED
+                        } else {
+                            NativeInput.ButtonState.RELEASED
+                        }
+                    )
+                }
+                if (hasHatAxes) {
+                    val hatValX = if (rightPressed) 1f else if (leftPressed) -1f else 0f
+                    if (hatValX != digitalState.hatX) {
+                        digitalState.hatX = hatValX
+                        NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_HAT_X, hatValX)
+                    }
+                }
+            }
+            MotionEvent.AXIS_Y -> {
+                val digitalState = portStickDpadDigitalStates.getOrPut(port) {
+                    StickDpadDigitalState()
+                }
+                val upPressed = value <= -STICK_TO_DPAD_THRESHOLD
+                val downPressed = value >= STICK_TO_DPAD_THRESHOLD
+                if (upPressed != digitalState.up) {
+                    digitalState.up = upPressed
+                    NativeInput.onGamePadButtonEvent(
+                        guid,
+                        port,
+                        KeyEvent.KEYCODE_DPAD_UP,
+                        if (upPressed) {
+                            NativeInput.ButtonState.PRESSED
+                        } else {
+                            NativeInput.ButtonState.RELEASED
+                        }
+                    )
+                }
+                if (downPressed != digitalState.down) {
+                    digitalState.down = downPressed
+                    NativeInput.onGamePadButtonEvent(
+                        guid,
+                        port,
+                        KeyEvent.KEYCODE_DPAD_DOWN,
+                        if (downPressed) {
+                            NativeInput.ButtonState.PRESSED
+                        } else {
+                            NativeInput.ButtonState.RELEASED
+                        }
+                    )
+                }
+                if (hasHatAxes) {
+                    val hatValY = if (downPressed) 1f else if (upPressed) -1f else 0f
+                    if (hatValY != digitalState.hatY) {
+                        digitalState.hatY = hatValY
+                        NativeInput.onGamePadAxisEvent(guid, port, MotionEvent.AXIS_HAT_Y, hatValY)
+                    }
+                }
+            }
+            else -> NativeInput.onGamePadAxisEvent(guid, port, axis, value)
+        }
+    }
+
     fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val action = when (event.action) {
             KeyEvent.ACTION_DOWN -> NativeInput.ButtonState.PRESSED
@@ -110,10 +364,23 @@ object InputHandler {
             controllerData = getControllerForDevice(event.device) ?: return false
         }
 
+        val buttonId = getButtonIdFromEvent(event)
+        synchronized(swapLock) {
+            if (isStickDpadSwapped && isDpadKeyCode(buttonId)) {
+                handleSwappedDpadKeyLocked(
+                    controllerData.getGUID(),
+                    controllerData.getPort(),
+                    buttonId,
+                    action == NativeInput.ButtonState.PRESSED
+                )
+                return true
+            }
+        }
+
         NativeInput.onGamePadButtonEvent(
             controllerData.getGUID(),
             controllerData.getPort(),
-            getButtonIdFromEvent(event),
+            buttonId,
             action
         )
         return true
@@ -132,27 +399,188 @@ object InputHandler {
         return event.keyCode
     }
 
-    fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+    fun isMouseEvent(event: MotionEvent): Boolean {
+        if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            return true
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            event.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE)
+        ) {
+            return true
+        }
+        val hasPointerClass =
+            (event.source and InputDevice.SOURCE_CLASS_POINTER) == InputDevice.SOURCE_CLASS_POINTER
+        val isMouseTool = event.pointerCount > 0 &&
+            event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
+        return hasPointerClass && isMouseTool
+    }
+
+    fun resetMouseTracking() {
+        lastMouseX = Float.NaN
+        lastMouseY = Float.NaN
+        pendingRelDx = 0f
+        pendingRelDy = 0f
+    }
+
+    private fun mapAndroidMouseButton(actionButton: Int): Int = when (actionButton) {
+        MotionEvent.BUTTON_PRIMARY -> 0
+        MotionEvent.BUTTON_SECONDARY -> 1
+        MotionEvent.BUTTON_TERTIARY -> 2
+        MotionEvent.BUTTON_BACK -> 3
+        MotionEvent.BUTTON_FORWARD -> 4
+        else -> -1
+    }
+
+    fun handleMouseEvent(event: MotionEvent, surfaceWidth: Int, surfaceHeight: Int): Boolean {
+        if (!isMouseEvent(event)) {
+            return false
+        }
+
+        val isRelative = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            event.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE)
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_BUTTON_PRESS -> {
+                val button = mapAndroidMouseButton(event.actionButton)
+                if (button >= 0) {
+                    NativeInput.onMouseButton(button, true)
+                    return true
+                }
+                return false
+            }
+
+            MotionEvent.ACTION_BUTTON_RELEASE -> {
+                val button = mapAndroidMouseButton(event.actionButton)
+                if (button >= 0) {
+                    NativeInput.onMouseButton(button, false)
+                    return true
+                }
+                return false
+            }
+
+            MotionEvent.ACTION_SCROLL -> {
+                val hScroll = event.getAxisValue(MotionEvent.AXIS_HSCROLL)
+                val vScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
+                val dx = if (hScroll != 0f && hScroll.roundToInt() == 0) {
+                    if (hScroll > 0f) 1 else -1
+                } else {
+                    hScroll.roundToInt()
+                }
+                val dy = if (vScroll != 0f && vScroll.roundToInt() == 0) {
+                    if (vScroll > 0f) 1 else -1
+                } else {
+                    vScroll.roundToInt()
+                }
+                if (dx != 0 || dy != 0) {
+                    NativeInput.onMouseScroll(dx, dy)
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_HOVER_ENTER -> {
+                if (!isRelative) {
+                    lastMouseX = event.x
+                    lastMouseY = event.y
+                    val nx = if (surfaceWidth > 0) (event.x / surfaceWidth.toFloat()).coerceIn(0f, 1f) else 0f
+                    val ny = if (surfaceHeight > 0) (event.y / surfaceHeight.toFloat()).coerceIn(0f, 1f) else 0f
+                    NativeInput.onMouseMove(nx, ny, 0, 0, false)
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_MOVE,
+            MotionEvent.ACTION_HOVER_MOVE,
+            MotionEvent.ACTION_DOWN -> {
+                if (isRelative) {
+                    val relX = event.getAxisValue(MotionEvent.AXIS_RELATIVE_X)
+                    val relY = event.getAxisValue(MotionEvent.AXIS_RELATIVE_Y)
+                    val rawDx = if (relX != 0f || relY != 0f) relX else event.x
+                    val rawDy = if (relX != 0f || relY != 0f) relY else event.y
+                    pendingRelDx += rawDx
+                    pendingRelDy += rawDy
+                    val dx = pendingRelDx.roundToInt()
+                    val dy = pendingRelDy.roundToInt()
+                    pendingRelDx -= dx
+                    pendingRelDy -= dy
+                    if (dx != 0 || dy != 0) {
+                        NativeInput.onMouseMove(0f, 0f, dx, dy, true)
+                    }
+                } else {
+                    val nx = if (surfaceWidth > 0) (event.x / surfaceWidth.toFloat()).coerceIn(0f, 1f) else 0f
+                    val ny = if (surfaceHeight > 0) (event.y / surfaceHeight.toFloat()).coerceIn(0f, 1f) else 0f
+                    val dx: Int
+                    val dy: Int
+                    if (lastMouseX.isNaN() || lastMouseY.isNaN()) {
+                        lastMouseX = event.x
+                        lastMouseY = event.y
+                        dx = 0
+                        dy = 0
+                    } else {
+                        dx = (event.x - lastMouseX).roundToInt()
+                        dy = (event.y - lastMouseY).roundToInt()
+                        lastMouseX += dx
+                        lastMouseY += dy
+                    }
+                    NativeInput.onMouseMove(nx, ny, dx, dy, false)
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_HOVER_EXIT,
+            MotionEvent.ACTION_CANCEL -> {
+                resetMouseTracking()
+                return true
+            }
+
+            MotionEvent.ACTION_UP -> return true
+
+            else -> return false
+        }
+    }
+
+    fun dispatchGenericMotionEvent(
+        event: MotionEvent,
+        surfaceWidth: Int = 0,
+        surfaceHeight: Int = 0
+    ): Boolean {
+        if (isMouseEvent(event)) {
+            return handleMouseEvent(event, surfaceWidth, surfaceHeight)
+        }
         val device = event.device
         var controllerData = getControllerForDevice(device)
         if (controllerData == null) {
             updateControllerData()
             controllerData = getControllerForDevice(device) ?: return false
         }
-        device?.motionRanges?.forEach {
-            val rawValue = event.getAxisValue(it.axis)
-            val normalizedValue = if ((it.axis == MotionEvent.AXIS_GAS ||
-                                       it.axis == MotionEvent.AXIS_BRAKE) && it.min < 0f) {
-                (rawValue - it.min) / (it.max - it.min).coerceAtLeast(0.001f)
-            } else {
-                rawValue
+        val guid = controllerData.getGUID()
+        val port = controllerData.getPort()
+        synchronized(swapLock) {
+            val swapped = isStickDpadSwapped
+            val hasHatAxes = device?.getMotionRange(MotionEvent.AXIS_HAT_X) != null &&
+                device.getMotionRange(MotionEvent.AXIS_HAT_Y) != null
+            device?.motionRanges?.forEach {
+                val rawValue = event.getAxisValue(it.axis)
+                val normalizedValue = if ((
+                        it.axis == MotionEvent.AXIS_GAS ||
+                            it.axis == MotionEvent.AXIS_BRAKE
+                        ) && it.min < 0f
+                ) {
+                    (rawValue - it.min) / (it.max - it.min).coerceAtLeast(0.001f)
+                } else {
+                    rawValue
+                }
+                if (!swapped) {
+                    NativeInput.onGamePadAxisEvent(guid, port, it.axis, normalizedValue)
+                } else {
+                    handleSwappedMotionAxisLocked(
+                        guid,
+                        port,
+                        it.axis,
+                        normalizedValue,
+                        hasHatAxes
+                    )
+                }
             }
-            NativeInput.onGamePadAxisEvent(
-                controllerData.getGUID(),
-                controllerData.getPort(),
-                it.axis,
-                normalizedValue
-            )
         }
         return true
     }
@@ -271,7 +699,7 @@ object InputHandler {
 
         try {
             NativeInput.reloadInputDevices()
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[InputHandler] ${err.message ?: "error"}") }
     }
 
     fun InputDevice.getGUID(): String = String.format("%016x%016x", productId, vendorId)

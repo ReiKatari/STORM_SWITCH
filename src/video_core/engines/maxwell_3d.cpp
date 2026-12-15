@@ -255,7 +255,7 @@ void Maxwell3D::ProcessMacro(Core::System& system, u32 method, const u32* base_s
     // MacroEngine::Execute copies parameters directly into its reusable native_fifo buffer, so
     // skip the redundant stack copy and unused macro_segments tracking when clean.
     // EDEN_NX2_MACRO_COPY=1: always use the vector (for comparisons).
-    static const bool always_copy = std::getenv("EDEN_NX2_MACRO_COPY") != nullptr;
+    static const bool always_copy = Settings::GetDebugOverride("EDEN_NX2_MACRO_COPY") != nullptr;
     if (is_last_call && macro_params.empty() && !always_copy && !Settings::IsGPULevelHigh()) [[likely]] {
         if (cached_native_turing && !current_macro_dirty) [[likely]] {
             ConsumeSink(system);
@@ -567,6 +567,9 @@ void Maxwell3D::CallMethod(Core::System& system, u32 method, u32 method_argument
 }
 
 void Maxwell3D::CallNativeMacroMethod(u32 method, u32 method_argument) {
+    if (method >= Regs::NUM_REGS) {
+        return;
+    }
     if (VideoCommon::Nx2Profile::Enabled()) [[unlikely]] {
         VideoCommon::Nx2Profile::Add(VideoCommon::Nx2Profile::Counter::MethodWrites, 1);
         if (regs.reg_array[method] == method_argument) {

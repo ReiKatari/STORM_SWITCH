@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
 
-    <string name="app_disclaimer">Perangkat lunak ini akan menjalankan permainan dari konsol Nintendo Switch. Permainan maupun keys tidak disediakan.<br /><br />Sebelum memulai, tolong temukan berkas <![CDATA[<b> prod.keys </b>]]> didalam tempat penyimpanan mu.<br /><br /><![CDATA[<a href=\"https://yuzu-mirror.github.io/help/quickstart\">Pelajari lebih lanjut</a>]]></string>
+    <string name="app_disclaimer">Perangkat lunak ini akan menjalankan permainan dari konsol Nintendo Switch. Permainan maupun keys tidak disediakan.<br /><br />Sebelum memulai, tolong temukan berkas <![CDATA[<b> prod.keys </b>]]> didalam tempat penyimpanan mu.<br /><br /><![CDATA[<a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#guide-introduction\">Pelajari lebih lanjut</a>]]></string>
     <string name="notice_notification_channel_name">Pemberitahuan dan error</string>
     <string name="notice_notification_channel_description">Menampilkan pemberitahuan ketika terjadi kesalahan.</string>
     <string name="notification_permission_not_granted">Izin notifikasi tidak diberikan!</string>
-    <string name="app_notification_channel_description">Notifikasi emulator Eden</string>
-    <string name="app_notification_running">Eden sedang berjalan</string>
+    <string name="app_notification_channel_description">Notifikasi emulator STORM SWITCH</string>
+    <string name="app_notification_running">STORM SWITCH sedang berjalan</string>
     <string name="seconds">Detik</string>
 
     <!-- Spinbox strings -->
@@ -175,7 +175,7 @@
 
     <!-- Setup strings -->
     <string name="welcome">Selamat datang!</string>
-    <string name="welcome_description">Pelajari cara menyiapkan &lt;b>Eden&lt;/b> dan masuk ke dalam emulasi.</string>
+    <string name="welcome_description">Pelajari cara menyiapkan &lt;b>STORM SWITCH&lt;/b> dan masuk ke dalam emulasi.</string>
     <string name="get_started">Memulai</string>
     <string name="keys">Kunci</string>
     <string name="keys_description">Pilih file &lt;b>prod.keys&lt;/b> Anda dengan tombol di bawah ini.</string>
@@ -204,20 +204,17 @@
     <string name="home_settings">Pengaturan</string>
     <string name="empty_gamelist">Tidak ada file yang ditemukan atau belum ada direktori game yang dipilih.</string>
     <string name="manage_game_folders">Kelola folder game</string>
-    <string name="select_games_folder_description">Izinkan Eden mengisi daftar game</string>
+    <string name="select_games_folder_description">Izinkan STORM SWITCH mengisi daftar game</string>
     <string name="add_games_warning">Lewati pemilihan folder game?</string>
     <string name="add_games_warning_description">Game tidak akan muncul di list jika tidak ada folder yang dipilih.</string>
-    <string name="add_games_warning_help">https://yuzu-mirror.github.io/help/quickstart/#dumping-games</string>
     <string name="home_search_games">Cari permainan</string>
     <string name="search_settings">Cari pengaturan</string>
     <string name="install_prod_keys">Install prod.keys</string>
     <string name="install_prod_keys_description">Diperlukan untuk mendekripsi game retail</string>
     <string name="install_prod_keys_warning">Lewati penginstalan keys?</string>
     <string name="install_prod_keys_warning_description">Perlu keys yang valid untuk meng-emulate game retail. Hanya homebrew apps yang akan berfungsi jika kamu melanjutkan.</string>
-    <string name="install_prod_keys_warning_help">https://yuzu-mirror.github.io/help/quickstart/#guide-introduction</string>
     <string name="install_firmware_warning">Lewati penambahan firmware?</string>
     <string name="install_firmware_warning_description">Banyak game memerlukan akses ke firmware untuk berjalan dengan baik.</string>
-    <string name="install_firmware_warning_help">https://yuzu-mirror.github.io/help/quickstart/#guide-introduction</string>
     <string name="notifications">Notifikasi</string>
     <string name="notifications_description">Berikan izin notifikasi dengan tombol di bawah ini.</string>
     <string name="permission_denied">Izin ditolak</string>
@@ -237,10 +234,10 @@
     <string name="settings_description">Konfigurasikan pengaturan emulator</string>
     <string name="search_recently_played">Baru dimainkan</string>
     <string name="search_recently_added">baru ditambahkan</string>
-    <string name="open_user_folder">Buka folder Eden</string>
-    <string name="open_user_folder_description">Kelola file internal Eden\'s</string>
+    <string name="open_user_folder">Buka folder STORM SWITCH</string>
+    <string name="open_user_folder_description">Kelola file internal STORM SWITCH\'s</string>
     <string name="no_file_manager">Tidak menemukan file manager</string>
-    <string name="notification_no_directory_link">Tidak bisa membuka direktori Eden</string>
+    <string name="notification_no_directory_link">Tidak bisa membuka direktori STORM SWITCH</string>
     <string name="notification_no_directory_link_description">Silakan cari folder pengguna dengan panel samping manajer file secara manual.</string>
     <string name="manage_save_data">Kelola save data</string>
     <string name="manage_save_data_description">Data simpanan ditemukan. Silakan pilih opsi di bawah.</string>
@@ -258,7 +255,7 @@
     <string name="firmware_installed_failure_description">Pastikan file nca firmware terdapat pada folder utama dari file .zip dan coba lagi.</string>
     <string name="firmware_uninstalled_failure">Instalasi Firmware gagal</string>
     <string name="share_log">Bagikan log debug</string>
-    <string name="share_log_description">Bagikan file log Eden untuk mendebug isu</string>
+    <string name="share_log_description">Bagikan file log STORM SWITCH untuk mendebug isu</string>
     <string name="share_log_missing">Tidak ada log file yang ditemukan</string>
     <string name="install_game_content">Instal konten game.</string>
     <string name="install_game_content_description">Instal pembaruan game atau DLC</string>
@@ -270,10 +267,9 @@
     <string name="install_game_content_success">Konten(-konten) game sudah berhasil terinstal.</string>
     <string name="install_game_content_success_install">%1$d telah berhasil terinstal</string>
     <string name="install_game_content_success_overwrite">%1$d telah berhasil ditimpa.</string>
-    <string name="install_game_content_help_link">https://yuzu-mirror.github.io/help/quickstart/#dumping-installed-updates</string>
     <string name="custom_driver_not_supported">Driver kustom tidak didukung</string>
     <string name="custom_driver_not_supported_description">Pemuatan driver kustom tidak didukung oleh perangkat ini.\nPeriksa lagi opsi ini di masa mendatang untuk melihat apakah dukungan telah ditambahkan!</string>
-    <string name="manage_yuzu_data">Kelola data Eden.</string>
+    <string name="manage_yuzu_data">Kelola data STORM SWITCH.</string>
     <string name="manage_yuzu_data_description">Impor/expor firmware, key, data pengguna, dan sebagainya!</string>
     <string name="game_folders">Folder Game</string>
     <string name="deep_scan">Pemindaian mendalam</string>
@@ -281,10 +277,10 @@
     <string name="folder_already_added">Folder ini telah ditambahkan!</string>
     <string name="game_folder_properties">Properti folder game</string>
     <plurals name="saves_import_failed">
-        <item quantity="other">Gagal mengimpor %d simpanan.</item>
+        <item quantity="other">Gagal mengimpor %1$d simpanan.</item>
     </plurals>
     <plurals name="saves_import_success">
-        <item quantity="other">Berhasil mengimpor %d simpanan.</item>
+        <item quantity="other">Berhasil mengimpor %1$d simpanan.</item>
     </plurals>
     <string name="no_save_data_found">Tidak ada data simpanan yang ditemukan.</string>
     <string name="verify_installed_content">Verifikasi konten yang terinstal</string>
@@ -292,15 +288,13 @@
 
     <string name="keys_missing">Kunci enkripsi hilang</string>
     <string name="keys_missing_description">Firmware dan game retail tidak dapat didekripsi</string>
-    <string name="keys_missing_help">https://yuzu-mirror.github.io/help/quickstart/#dumping-decryption-keys</string>
 
     <string name="uninstall_firmware">Copot Firmware</string>
     <string name="uninstall_firmware_description">Mencopot firmware akan menghapusnya dari perangkat dan dapat memengaruhi kompatibilitas game.</string>
     <string name="firmware_uninstalling">Mencopot firmware...</string>
     <string name="firmware_uninstalled_success">Firmware berhasil dicopot</string>
 
-
-    <string name="keys_failed">Gagal menginstal kunci</string>
+<string name="keys_failed">Gagal menginstal kunci</string>
     <string name="keys_install_success">Kunci berhasil diinstal</string>
     <string name="error_keys_copy_failed">Satu atau lebih kunci gagal disalin.</string>
     <string name="error_keys_invalid_filename">Pastikan file kunci Anda memiliki ekstensi .keys dan coba lagi.</string>
@@ -329,13 +323,13 @@
     <string name="copied_to_clipboard">Salin ke papan klip</string>
     <string name="about_app_description">Emulator Switch Open-Source</string>
     <string name="contributors">Kontributor</string>
-    <string name="licenses_description">Proyek yang memungkinkan Eden untuk Android</string>
+    <string name="licenses_description">Proyek yang memungkinkan STORM SWITCH untuk Android</string>
     <string name="build">Versi</string>
     <string name="user_data">Data pengguna</string>
     <string name="user_data_description">Impor/Ekspor semua data aplikasi\n\nketika mengimpor data user, semua data user yang tersedia akan dihapus!\n\nMengimpor data dari Citron dapat menyebabkan masalah. Direkomendasikan untuk melakukan impor manual semua data yang dibutuhkan.</string>
     <string name="exporting_user_data">Mengekspor data pengguna</string>
     <string name="importing_user_data">Mengimpor data pengguna</string>
-    <string name="invalid_yuzu_backup">cadangan Eden tidak valid</string>
+    <string name="invalid_yuzu_backup">cadangan STORM SWITCH tidak valid</string>
     <string name="user_data_export_success">berhasil mengekspor data pengguna</string>
     <string name="user_data_import_success">Berhasil mengimpor data pengguna</string>
     <string name="user_data_export_cancelled">Ekspor Dibatalkan</string>
@@ -382,8 +376,7 @@
     <string name="renderer_scaling_filter">Filter penyesuaian jendela</string>
     <string name="renderer_anti_aliasing">Metode anti-aliasing</string>
 
-
-    <string name="dma_accuracy">Akurasi DMA</string>
+<string name="dma_accuracy">Akurasi DMA</string>
     <string name="dma_accuracy_description">Mengontrol keakuratan presisi DMA. Presisi aman dapat memperbaiki masalah di beberapa game, tetapi juga dapat memengaruhi kinerja dalam beberapa kasus. Jika tidak yakin, biarkan ini pada Bawaan.</string>
     <string name="anisotropic_filtering">Penyaringan Anisotropik</string>
     <string name="anisotropic_filtering_description">Meningkatkan kualitas tekstur bila dilihat pada sudut miring</string>
@@ -633,14 +626,14 @@
     <string name="verification_failed_for">Verifikasi gagal terkait file ini:\n%1$s</string>
     <!-- ROM loading errors -->
     <string name="loader_error_encrypted">ROM-mu ter-enkripsi</string>
-    <string name="loader_error_encrypted_roms_description"><![CDATA[Silakan ikuti panduan untuk mendump ulang <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-physical-titles-game-cards\">kartrid game</a> atau <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-digital-titles-eshop\">judul digital</a> Anda.]]></string>
-    <string name="loader_error_encrypted_keys_description"><![CDATA[Harap pastikan bahwa Anda <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-prodkeys-and-titlekeys\">prod.keys</a> diinstal sehingga game dapat didekripsi.]]></string>
+    <string name="loader_error_encrypted_roms_description"><![CDATA[Silakan ikuti panduan untuk mendump ulang <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-physical-titles-game-cards\">kartrid game</a> atau <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-digital-titles-eshop\">judul digital</a> Anda.]]></string>
+    <string name="loader_error_encrypted_keys_description"><![CDATA[Harap pastikan bahwa Anda <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\">prod.keys</a> diinstal sehingga game dapat didekripsi.]]></string>
     <string name="loader_error_video_core">Terjadi kesalahan ketika menginisialisasi inti video.</string>
     <string name="loader_error_video_core_description">Hal ini biasanya disebabkan oleh driver GPU yang tidak kompatibel. Menginstal driver GPU khusus dapat mengatasi masalah ini</string>
     <string name="loader_error_file_not_found">Berkas Tidak Ditemukan</string>
 
     <string name="loader_requires_firmware">Game memerlukan firmware</string>
-    <string name="loader_requires_firmware_description"><![CDATA[Game yang ingin Anda jalankan memerlukan firmware untuk boot atau melewati menu pembuka. Silakan <a href=\"https://yuzu-mirror.github.io/help/quickstart\"> dump dan instal firmware</a>, atau tekan \"OK\" untuk melanjutkan.]]></string>
+    <string name="loader_requires_firmware_description"><![CDATA[Game yang ingin Anda jalankan memerlukan firmware untuk boot atau melewati menu pembuka. Silakan <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#guide-introduction\"> dump dan instal firmware</a>, atau tekan \"OK\" untuk melanjutkan.]]></string>
 
     <!-- Intent Launch strings -->
     <string name="searching_for_game">Mencari game...</string>
@@ -978,7 +971,7 @@
     <string name="share_gpu_log_missing">No GPU log file found</string>
     <string name="resolution_change_warning">Changing resolution in-game may cause visual artifacts. Restarting the game is recommended.</string>
     <string name="applets_error_firmware">Firmware not installed</string>
-    <string name="applets_error_description">Please ensure your &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file and &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-system-firmware\"&gt;firmware&lt;/a&gt; are installed and try again.</string>
+    <string name="applets_error_description">Please ensure your &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file and &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware\"&gt;firmware&lt;/a&gt; are installed and try again.</string>
     <string name="about_fork_title">Eden Project Fork</string>
     <string name="about_fork_description">STORM SWITCH is a performance-focused fork of the Eden emulator. It integrates dedicated ARM64 NCE optimizations, custom GPU driver management (Turnip/Mesa), full GameBanana mod support, TitleDB metadata integration, and 10 exclusive STORM themes.</string>
     <string name="special_thanks_title">Special Thanks dan Acknowledgements</string>
@@ -1320,7 +1313,7 @@
     <string name="translator_auto_tts">Auto Text-to-Speech</string>
     <string name="overlay_skin_theme">Touch Controller Skin Theme</string>
     <string name="overlay_skin_theme_description">Choose color scheme and animations for virtual buttons and joysticks</string>
-    <string name="skin_cyberpunk_neon">Eden Cyberpunk Neon (Cyan / Hot Pink)</string>
+    <string name="skin_cyberpunk_neon">STORM Cyberpunk Neon (Cyan / Hot Pink)</string>
     <string name="skin_classic_switch">Classic Switch (Joy-Con Blue / Red)</string>
     <string name="skin_frost_glass_3d">Frosted Glass 3D (Translucent / Specular Glow)</string>
     <string name="skin_titanium_mecha">Titanium Mecha (Brushed Steel / Cyan Bevel)</string>
@@ -1979,7 +1972,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_unlock">Unlocks All Characters, Costumes dan Extras</string>
     <string name="cheat_desc_timer">Freezes In-Game Timer / Infinite Time</string>
     <string name="cheat_desc_master">Master Code (required for other cheats)</string>
-    <string name="cheat_desc_qty_fmt" formatted="false">%1$s (Value: %2$d)</string>
+    <string name="cheat_desc_qty_fmt">%1$s (Value: %2$d)</string>
     <string name="storm_world_unit_gb">Britania Raya</string>
     <string name="storm_world_unit_mb">MB</string>
     <string name="storm_world_unit_kb">KB</string>
@@ -2023,20 +2016,10 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="per_game_custom_badge">CUSTOM</string>
     <string name="vulkan_legacy_driver_warning">System Vulkan %1$s detected on %2$s. Many Switch titles require Vulkan 1.3 features. It is recommended to install a Mesa Turnip driver in Settings -> GPU Driver Manager.</string>
 
-    <string name="button_a">A</string>
-    <string name="button_b">B</string>
-    <string name="button_l">L</string>
-    <string name="button_r">R</string>
-    <string name="button_x">X</string>
-    <string name="button_y">Y</string>
-    <string name="button_z">Z</string>
-    <string name="button_zl">ZL</string>
-    <string name="button_zr">ZR</string>
     <string name="enable_fast_gpu_time">Enable Fast GPU Time</string>
     <string name="enable_fast_gpu_time_description">Speeds up GPU timer queries to boost performance in games with heavy CPU-GPU synchronization, but may cause visual timing glitches in some titles.</string>
     <string name="fsr2_quality_mode">Mode Kualitas FSR 2.0 / 3</string>
     <string name="fsr2_quality_mode_description">Memilih prasetel kualitas untuk peningkatan skala temporal AMD FSR 2.0 / 3</string>
-    <string name="scaling_filter_fsr">AMD FSR 2.0 (FidelityFX Super Resolution)</string>
     <string name="storm_check_updates_now">Check for Updates Now</string>
     <string name="storm_check_updates_now_desc">Check GitHub and STORM GAMES WORLD for a newer release and install it in place</string>
 
@@ -2065,11 +2048,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <!-- UI Design Styles -->
     <string name="ui_design_style">Desain Antarmuka</string>
     <string name="ui_design_style_description">Gaya 3D volumetrik dan animasi taktil untuk antarmuka</string>
-    <string name="ui_design_style_hyperion">STORM HYPERION GLASS 3D</string>
-    <string name="ui_design_style_cyberdeck">STORM CYBER-DECK TACTILE</string>
-    <string name="ui_design_style_aurora">STORM AURORA QUANTUM</string>
-    <string name="ui_design_style_orbital">STORM ORBITAL SPATIAL UI</string>
-    <string name="ui_design_style_chrono">STORM CHRONO-NEXUS COMMANDER</string>
     <string name="storm_use_device_sensors">Sensor Gerak Perangkat (Giroskop)</string>
     <string name="storm_use_device_sensors_desc">Mengaktifkan giroskop dan akselerometer bawaan untuk kontrol gerak dalam game.</string>
     <string name="storm_gyro_on">Giroskop: AKTIF</string>
@@ -2140,13 +2118,13 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_25">Super 2xSaI (Interpolasi Tepi 2xSaI yang Ditingkatkan)</string>
     <string name="post_shader_26">Super Eagle (Perpaduan Halus Tangga Diagonal)</string>
     <string name="post_shader_27">OmniScale (Rekonstruksi Piksel Bebas Resolusi)</string>
-    <string name="post_shader_28">SABR v3.0 (Penghalusan Tepi Diagonal Lanjutan)</string>
+    <string name="post_shader_28">SABR 3.0 (Penghalusan Tepi Diagonal Lanjutan)</string>
     <string name="post_shader_29">AdvMAME Scale4x (Scale4x Akurat Menjaga Palet)</string>
     <string name="post_shader_30">2xSal (Penyaringan Kontur 2D yang Halus)</string>
-    <string name="post_shader_31">Anime4K v4.0 Restore + Upscale (Rekonstruksi Garis untuk Anime, JRPG dan 3D)</string>
-    <string name="post_shader_32">Anime4K v4.0 Fast (Kejelasan Garis Kecepatan Tinggi untuk 60+ FPS)</string>
+    <string name="post_shader_31">Anime4K 4.0 Restore + Upscale (Rekonstruksi Garis untuk Anime, JRPG dan 3D)</string>
+    <string name="post_shader_32">Anime4K 4.0 Fast (Kejelasan Garis Kecepatan Tinggi untuk 60+ FPS)</string>
     <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS (FidelityFX Super Resolution)</string>
-    <string name="post_shader_34">Snapdragon SGSR v2 (Super Resolution Berarah Tepi)</string>
+    <string name="post_shader_34">Snapdragon SGSR 2 (Super Resolution Berarah Tepi)</string>
     <string name="post_shader_35">ScaleForce (Upscaler Tekstur 3D/2D Presisi Tinggi)</string>
     <string name="post_shader_36">RAVU-Zoom-R3 (Peningkatan Skala Video Cepat dan Akurat)</string>
     <string name="post_shader_37">NNEDI3 64-Neurons (Interpolator Tepi Jaringan Saraf)</string>
@@ -2158,7 +2136,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_43">Bicubic Catmull-Rom (Interpolasi Bikubik Tajam B=0, C=0.5)</string>
     <string name="post_shader_44">Sharp-Bilinear (Piksel Tajam Bebas Berkedip pada Skala Pecahan)</string>
     <string name="post_shader_45">Pixel-AA (Anti-Aliasing Grid Subpiksel Bebas Blur)</string>
-    <string name="post_shader_46">LCD-Grid v2 (Matriks LCD Subpiksel RGB Genggam)</string>
+    <string name="post_shader_46">LCD-Grid 2 (Matriks LCD Subpiksel RGB Genggam)</string>
     <string name="post_shader_47">ZFast-LCD (Grid LCD Genggam yang Cepat dan Ringan)</string>
     <string name="post_shader_48">GBA Color + LCD Grid (Warna Hangat dan Grid Game Boy Advance)</string>
     <string name="post_shader_49">GBC Dot-Matrix (Dot-Matrix Reflektif Game Boy Color)</string>
@@ -2191,7 +2169,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="menu_quick_load">Muat Cepat (Slot 1)</string>
     <string name="menu_save_state_manager">Manajer Save State (Slot 1-5)</string>
     <string name="menu_toggle_quick_save_load_overlay">Tombol Simpan/Muat Cepat di Layar (F5/F7)</string>
-    <string name="save_state_manager_title">MANAJER SAVE STATE (SESS v2)</string>
+    <string name="save_state_manager_title">MANAJER SAVE STATE (SESS 2)</string>
     <string name="save_state_slot_fmt">Slot %1$d</string>
     <string name="save_state_empty">[Slot Kosong]</string>
     <string name="save_state_no_preview">Tanpa Pratinjau</string>
@@ -2339,7 +2317,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_update_downloading_ver_fmt">Mengunduh STORM SWITCH %1$s...</string>
     <string name="storm_update_size_mb_fmt">%.1f MB</string>
     <string name="storm_update_size_kb_fmt">%1$d KB</string>
-    <string name="storm_update_progress_mb_total_fmt">%.1f / %.1f MB</string>
+    <string name="storm_update_progress_mb_total_fmt">%1$.1f / %2$.1f MB</string>
     <string name="storm_update_speed_mbs_fmt">%.1f MB/s</string>
     <string name="storm_update_checked_via_fmt">Sumber: %1$s</string>
     <string name="storm_update_background_toast">Mengunduh pembaruan di latar belakang</string>
@@ -2361,8 +2339,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_reverse_interlaced">Interlaced Terbalik 3D</string>
     <string name="depth_3d_wiggle">Wiggle 3D</string>
     <string name="filter_platform_all">All</string>
-    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
-    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
     <string name="adaptive_pipeline_workers">Thread Kompilasi Pipeline Adaptif</string>
     <string name="adaptive_pipeline_workers_description">Menyesuaikan jumlah thread kompilasi pipeline Vulkan di latar belakang secara otomatis sesuai FPS untuk mencegah micro-stutter.</string>
     <string name="skip_pipeline_optimization">Lewati Optimasi Pipeline Vulkan</string>

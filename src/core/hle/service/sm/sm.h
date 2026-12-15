@@ -7,6 +7,7 @@
 #pragma once
 
 #include <chrono>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -86,6 +87,9 @@ public:
 
     void WaitForService(std::unique_lock<std::mutex>& l, const std::string& name) const;
 
+    /// Wakes any WaitForService() callers immediately when emulation shutdown begins.
+    void NotifyShutdown();
+
     void InvokeControlRequest(HLERequestContext& context);
 
     void SetDeferralEvent(Kernel::KEvent* deferral_event_) {
@@ -98,6 +102,7 @@ private:
 
     /// Map of registered services, retrieved using GetServicePort.
     mutable std::mutex lock;
+    mutable std::condition_variable service_registered_cv;
     ankerl::unordered_dense::map<std::string, SessionRequestHandlerFactory> registered_services;
     ankerl::unordered_dense::map<std::string, Kernel::KClientPort*> service_ports;
 

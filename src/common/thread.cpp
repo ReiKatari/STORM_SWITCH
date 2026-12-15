@@ -459,20 +459,151 @@ void RememberCurrentThreadNice(pid_t tid, s32 nice_value) {
 
 namespace Common {
 
-void SetCurrentThreadPriority(ThreadPriority new_priority) {
-#ifdef _WIN32
-    int windows_priority = [&]() {
-        switch (new_priority) {
-        case ThreadPriority::Low: return THREAD_PRIORITY_BELOW_NORMAL;
-        case ThreadPriority::Normal: return THREAD_PRIORITY_NORMAL;
-        case ThreadPriority::High: return THREAD_PRIORITY_ABOVE_NORMAL;
-        case ThreadPriority::VeryHigh: return THREAD_PRIORITY_HIGHEST;
-        case ThreadPriority::Critical: return THREAD_PRIORITY_TIME_CRITICAL;
-        default: return THREAD_PRIORITY_NORMAL;
+namespace {
+
+std::atomic<bool> g_critical_slot_taken{false};
+
+struct CriticalSlotGuard {
+    bool owns_slot = false;
+
+    ~CriticalSlotGuard() noexcept {
+        Release();
+    }
+
+    bool TryAcquire() noexcept {
+        if (owns_slot) {
+            return true;
         }
-    }();
-    SetThreadPriority(GetCurrentThread(), windows_priority);
-    if (new_priority >= ThreadPriority::High) {
+        bool expected = false;
+        if (g_critical_slot_taken.compare_exchange_strong(expected, true,
+                                                          std::memory_order_acq_rel)) {
+            owns_slot = true;
+            return true;
+        }
+        return false;
+    }
+
+    void Release() noexcept {
+        if (owns_slot) {
+            owns_slot = false;
+            g_critical_slot_taken.store(false, std::memory_order_release);
+        }
+    }
+};
+
+#ifdef _WIN32
+struct MmcssApi {
+    using SetCharacteristicsFn = HANDLE(WINAPI*)(LPCWSTR, LPDWORD);
+    using SetPriorityFn = BOOL(WINAPI*)(HANDLE, int);
+    using RevertCharacteristicsFn = BOOL(WINAPI*)(HANDLE);
+
+    SetCharacteristicsFn set_characteristics = nullptr;
+    SetPriorityFn set_priority = nullptr;
+    RevertCharacteristicsFn revert_characteristics = nullptr;
+
+    MmcssApi() noexcept {
+        if (HMODULE avrt = ::LoadLibraryW(L"avrt.dll")) {
+            set_characteristics = reinterpret_cast<SetCharacteristicsFn>(
+                ::GetProcAddress(avrt, "AvSetMmThreadCharacteristicsW"));
+            set_priority = reinterpret_cast<SetPriorityFn>(
+                ::GetProcAddress(avrt, "AvSetMmThreadPriority"));
+            revert_characteristics = reinterpret_cast<RevertCharacteristicsFn>(
+                ::GetProcAddress(avrt, "AvRevertMmThreadCharacteristics"));
+        }
+    }
+
+    [[nodiscard]] bool Available() const noexcept {
+        return set_characteristics != nullptr && set_priority != nullptr &&
+               revert_characteristics != nullptr;
+    }
+};
+
+const MmcssApi& GetMmcssApi() noexcept {
+    static const MmcssApi api;
+    return api;
+}
+
+std::atomic<DWORD> g_mmcss_games_task_index{0};
+
+struct ThreadMmcssState {
+    HANDLE handle = nullptr;
+
+    ~ThreadMmcssState() noexcept {
+        Revert();
+    }
+
+    bool ApplyGamesTask(ThreadPriority priority) noexcept {
+        const auto& api = GetMmcssApi();
+        if (!api.Available()) {
+            return false;
+        }
+        if (!handle) {
+            DWORD task_index = g_mmcss_games_task_index.load(std::memory_order_relaxed);
+            handle = api.set_characteristics(L"Games", &task_index);
+            if (!handle && task_index != 0) {
+                // Previous MMCSS task group expired after all member threads exited; start a fresh one.
+                task_index = 0;
+                handle = api.set_characteristics(L"Games", &task_index);
+            }
+            if (!handle) {
+                return false;
+            }
+            g_mmcss_games_task_index.store(task_index, std::memory_order_relaxed);
+        }
+        // AVRT_PRIORITY values from <avrt.h>: NORMAL=0, HIGH=1, CRITICAL=2.
+        int avrt_priority = 0;
+        switch (priority) {
+        case ThreadPriority::Critical:
+            avrt_priority = 2;
+            break;
+        case ThreadPriority::VeryHigh:
+            avrt_priority = 1;
+            break;
+        case ThreadPriority::High:
+        default:
+            avrt_priority = 0;
+            break;
+        }
+        api.set_priority(handle, avrt_priority);
+        return true;
+    }
+
+    void Revert() noexcept {
+        if (handle) {
+            const auto& api = GetMmcssApi();
+            if (api.revert_characteristics) {
+                api.revert_characteristics(handle);
+            }
+            handle = nullptr;
+        }
+    }
+};
+#endif
+
+} // Anonymous namespace
+
+void SetCurrentThreadPriority(ThreadPriority new_priority) {
+    thread_local CriticalSlotGuard critical_slot;
+    ThreadPriority effective_priority = new_priority;
+    if (effective_priority == ThreadPriority::Critical) {
+        if (!critical_slot.TryAcquire()) {
+            // At most one thread process-wide may hold Critical priority; demote extras to High
+            // so DWM, audio, input, and background shader compilation are never starved.
+            effective_priority = ThreadPriority::High;
+        }
+    } else {
+        critical_slot.Release();
+    }
+
+#ifdef _WIN32
+    thread_local ThreadMmcssState mmcss_state;
+    if (effective_priority >= ThreadPriority::High) {
+        if (!mmcss_state.ApplyGamesTask(effective_priority)) {
+            const int windows_priority = effective_priority >= ThreadPriority::VeryHigh
+                                             ? THREAD_PRIORITY_HIGHEST
+                                             : THREAD_PRIORITY_ABOVE_NORMAL;
+            SetThreadPriority(GetCurrentThread(), windows_priority);
+        }
         struct POWER_THROTTLING_STATE {
             ULONG Version;
             ULONG ControlMask;
@@ -482,13 +613,20 @@ void SetCurrentThreadPriority(ThreadPriority new_priority) {
         if (Settings::values.cpu_affinity_pinning.GetValue()) {
             SetCurrentThreadToPerformanceCores();
         }
-    } else if (new_priority == ThreadPriority::Low && Settings::values.cpu_affinity_pinning.GetValue()) {
-        SetCurrentThreadToEfficiencyCores();
+    } else {
+        mmcss_state.Revert();
+        const int windows_priority = effective_priority == ThreadPriority::Low
+                                         ? THREAD_PRIORITY_BELOW_NORMAL
+                                         : THREAD_PRIORITY_NORMAL;
+        SetThreadPriority(GetCurrentThread(), windows_priority);
+        if (effective_priority == ThreadPriority::Low && Settings::values.cpu_affinity_pinning.GetValue()) {
+            SetCurrentThreadToEfficiencyCores();
+        }
     }
 #elif defined(__HAIKU__)
     // TODO: We have priorities for 3D rendering applications - may help lavapipe?
     int priority = [&]() {
-        switch (new_priority) {
+        switch (effective_priority) {
         case ThreadPriority::Low: return B_LOW_PRIORITY;
         case ThreadPriority::Normal: return B_NORMAL_PRIORITY;
         case ThreadPriority::High: return B_DISPLAY_PRIORITY;
@@ -499,7 +637,7 @@ void SetCurrentThreadPriority(ThreadPriority new_priority) {
     }();
     set_thread_priority(find_thread(NULL), priority);
 #elif defined(__ANDROID__)
-    const int nice_value = NiceValueForPriority(new_priority);
+    const int nice_value = NiceValueForPriority(effective_priority);
     const pid_t tid = gettid();
     if (setpriority(PRIO_PROCESS, static_cast<id_t>(tid), nice_value) == 0) {
         RememberCurrentThreadNice(tid, nice_value);
@@ -508,14 +646,14 @@ void SetCurrentThreadPriority(ThreadPriority new_priority) {
                     GetLastErrorMsg());
     }
     if (Settings::values.cpu_affinity_pinning.GetValue()) {
-        if (new_priority >= ThreadPriority::High) {
+        if (effective_priority >= ThreadPriority::High) {
             SetCurrentThreadToPerformanceCores();
-        } else if (new_priority == ThreadPriority::Low) {
+        } else if (effective_priority == ThreadPriority::Low) {
             SetCurrentThreadToEfficiencyCores();
         }
     }
 #elif defined(__linux__)
-    const int nice_value = NiceValueForPriority(new_priority);
+    const int nice_value = NiceValueForPriority(effective_priority);
     if (setpriority(PRIO_PROCESS, 0, nice_value) != 0) {
         LOG_DEBUG(Common, "Could not set thread nice value to {}: {}", nice_value,
                   GetLastErrorMsg());
@@ -524,12 +662,12 @@ void SetCurrentThreadPriority(ThreadPriority new_priority) {
         const unsigned int num_cores = std::min<unsigned int>(
             std::thread::hardware_concurrency(), static_cast<unsigned int>(CPU_SETSIZE));
         if (num_cores >= 4 &&
-            (new_priority >= ThreadPriority::High || new_priority == ThreadPriority::Low)) {
+            (effective_priority >= ThreadPriority::High || effective_priority == ThreadPriority::Low)) {
             cpu_set_t cpuset;
             CPU_ZERO(&cpuset);
             const unsigned int split = num_cores / 2;
-            const unsigned int start_core = (new_priority >= ThreadPriority::High) ? split : 0;
-            const unsigned int end_core = (new_priority >= ThreadPriority::High) ? num_cores : split;
+            const unsigned int start_core = (effective_priority >= ThreadPriority::High) ? split : 0;
+            const unsigned int end_core = (effective_priority >= ThreadPriority::High) ? num_cores : split;
             for (unsigned int c = start_core; c < end_core; ++c) {
                 CPU_SET(c, &cpuset);
             }
@@ -542,7 +680,7 @@ void SetCurrentThreadPriority(ThreadPriority new_priority) {
     const s32 max_prio = sched_get_priority_max(SCHED_OTHER);
     const s32 min_prio = sched_get_priority_min(SCHED_OTHER);
     if (max_prio > min_prio) {
-        const u32 level = (std::min)(static_cast<u32>(new_priority), 4U);
+        const u32 level = (std::min)(static_cast<u32>(effective_priority), 4U);
         sched_param params{};
         params.sched_priority =
             min_prio + static_cast<s32>(static_cast<u32>(max_prio - min_prio) * level) / 4;
@@ -598,11 +736,11 @@ struct WindowsCpuSets {
 const WindowsCpuSets& CpuSets() {
     static const WindowsCpuSets sets = [] {
         WindowsCpuSets result;
-        if (const char* text = std::getenv("STORM_HYBRID_CORES");
+        if (const char* text = Settings::GetDebugOverride("STORM_HYBRID_CORES");
             text != nullptr && std::strtol(text, nullptr, 10) == 0) {
             return result;
         }
-        if (const char* text = std::getenv("EDEN_HYBRID_CORES");
+        if (const char* text = Settings::GetDebugOverride("EDEN_HYBRID_CORES");
             text != nullptr && std::strtol(text, nullptr, 10) == 0) {
             return result;
         }

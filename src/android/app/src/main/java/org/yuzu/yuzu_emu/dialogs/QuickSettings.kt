@@ -50,7 +50,7 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
         NativeConfig.saveGlobalConfig()
         try {
             NativeLibrary.applySettings()
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[QuickSettings] ${err.message ?: "error"}") }
     }
 
     fun addPerGameConfigStatusIndicator(container: ViewGroup) {

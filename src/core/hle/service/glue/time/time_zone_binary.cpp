@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
+#include "core/hle/service/psc/time/errors.h"
 #include "core/file_sys/content_archive.h"
 #include "core/file_sys/nca_metadata.h"
 #include "core/file_sys/registered_cache.h"
@@ -16,7 +17,7 @@ constexpr u64 TimeZoneBinaryId = 0x10000000000080E;
 
 void TimeZoneBinary::Reset() {
     time_zone_binary_romfs = {};
-    time_zone_binary_mount_result = ResultUnknown;
+    time_zone_binary_mount_result = Service::PSC::Time::ResultFailed;
     time_zone_scratch_space.clear();
     time_zone_scratch_space.resize(0x2800, 0);
 }
@@ -29,7 +30,7 @@ Result TimeZoneBinary::Mount() {
 
     auto* bis_system = fsc.GetSystemNANDContents();
 
-    R_UNLESS(bis_system, ResultUnknown);
+    R_UNLESS(bis_system, Service::PSC::Time::ResultTimeNotFound);
 
     nca = bis_system->GetEntry(TimeZoneBinaryId, FileSys::ContentRecordType::Data);
 
@@ -53,7 +54,7 @@ Result TimeZoneBinary::Mount() {
             FileSys::SystemArchive::SynthesizeSystemArchive(TimeZoneBinaryId));
     }
 
-    R_UNLESS(time_zone_binary_romfs, ResultUnknown);
+    R_UNLESS(time_zone_binary_romfs, Service::PSC::Time::ResultTimeNotFound);
 
     time_zone_binary_mount_result = ResultSuccess;
     R_SUCCEED();
@@ -64,15 +65,15 @@ Result TimeZoneBinary::Read(size_t& out_read_size, std::span<u8> out_buffer, siz
     R_UNLESS(time_zone_binary_mount_result == ResultSuccess, time_zone_binary_mount_result);
 
     auto vfs_file{time_zone_binary_romfs->GetFileRelative(path)};
-    R_UNLESS(vfs_file, ResultUnknown);
+    R_UNLESS(vfs_file, Service::PSC::Time::ResultTimeZoneNotFound);
 
     auto file_size{vfs_file->GetSize()};
-    R_UNLESS(file_size > 0, ResultUnknown);
+    R_UNLESS(file_size > 0, Service::PSC::Time::ResultFailed);
 
     R_UNLESS(file_size <= out_buffer_size, Service::PSC::Time::ResultFailed);
 
     out_read_size = vfs_file->Read(out_buffer.data(), file_size);
-    R_UNLESS(out_read_size > 0, ResultUnknown);
+    R_UNLESS(out_read_size > 0, Service::PSC::Time::ResultFailed);
 
     R_SUCCEED();
 }

@@ -4,15 +4,19 @@
 #include "storm_switch/common/storm_design_engine.h"
 
 #include <algorithm>
+#include <unordered_map>
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QColor>
 #include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDynamicPropertyChangeEvent>
 #include <QEasingCurve>
 #include <QEvent>
 #include <QFont>
 #include <QFontDatabase>
+#include <QFontMetrics>
 #include <QGraphicsDropShadowEffect>
 #include <QGraphicsOpacityEffect>
 #include <QLineEdit>
@@ -21,14 +25,18 @@
 #include <QPushButton>
 #include <QTabWidget>
 #include <QTimer>
+#include <QToolButton>
 #include <QSet>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QStyleOptionButton>
 #include <QDialog>
+#include <QVariant>
 #include <QVariantAnimation>
 #include <QWidget>
 
 #include "qt_common/config/uisettings.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 
@@ -106,71 +114,27 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
     t.deepWell = pal.is_light ? t.cardAlt.darker(115) : t.bg.darker(185);
 
     const QColor btnTop = pal.is_light ? t.surface : MixColors(t.cardAlt, t.accent, 0.14).lighter(118);
-    const QColor btnMid = pal.is_light ? t.card : MixColors(t.card, t.surface, 0.35);
     const QColor btnBot = pal.is_light ? t.cardAlt : t.surface.darker(122);
     const QColor hoverTop = MixColors(btnTop, t.accentLight, pal.is_light ? 0.22 : 0.34);
     const QColor hoverBot = MixColors(btnBot, t.accentDark, pal.is_light ? 0.16 : 0.28);
 
-    const QString specBright = pal.is_light ? QStringLiteral("rgba(255, 255, 255, 0.92)")
-                                            : QStringLiteral("rgba(255, 255, 255, 0.34)");
-    const QString specSoft = pal.is_light ? QStringLiteral("rgba(255, 255, 255, 0.72)")
-                                          : QStringLiteral("rgba(255, 255, 255, 0.16)");
     const QString accentTintSoft = RgbaCss(t.accent, pal.is_light ? 28 : 42);
-    const QString accentTintMid = RgbaCss(t.accent, pal.is_light ? 48 : 78);
-    const QString accentTintStrong = RgbaCss(t.accent, pal.is_light ? 80 : 125);
-    const QString cardGlass = RgbaCss(t.card, pal.is_light ? 235 : 205);
     const QString surfGlass = RgbaCss(t.surface, pal.is_light ? 242 : 218);
 
     const QColor inputHoverBg = MixColors(QColor(pal.inputBg), t.accent, pal.is_light ? 0.08 : 0.14);
     const QColor inputFocusBg = MixColors(QColor(pal.surface), t.accent, pal.is_light ? 0.12 : 0.20);
-    const QString subtleDivider = RgbaCss(t.border, pal.is_light ? 110 : 90);
 
+    t.windowBackdrop = pal.bg;
     switch (preset) {
+    case Preset::CyberDeck: t.cardRadius = QStringLiteral("6px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("5px"); break;
+    case Preset::AuroraQuantum: t.cardRadius = QStringLiteral("14px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("10px"); break;
+    case Preset::OrbitalSpatial: t.cardRadius = QStringLiteral("14px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("9px"); break;
+    case Preset::ChronoNexus: t.cardRadius = QStringLiteral("8px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("6px"); break;
     case Preset::HyperionGlass:
-    default: {
-        t.cardRadius = QStringLiteral("12px");
-        t.btnRadius = QStringLiteral("8px");
-        t.inputRadius = QStringLiteral("8px");
-        t.tabRadius = QStringLiteral("8px");
-        t.windowBackdrop = pal.bg;
-        break;
-    }
-    case Preset::CyberDeck: {
-        t.cardRadius = QStringLiteral("6px");
-        t.btnRadius = QStringLiteral("5px");
-        t.inputRadius = QStringLiteral("5px");
-        t.tabRadius = QStringLiteral("5px");
-        t.windowBackdrop = pal.bg;
-        break;
-    }
-    case Preset::AuroraQuantum: {
-        t.cardRadius = QStringLiteral("14px");
-        t.btnRadius = QStringLiteral("10px");
-        t.inputRadius = QStringLiteral("10px");
-        t.tabRadius = QStringLiteral("10px");
-        t.windowBackdrop = pal.bg;
-        break;
-    }
-    case Preset::OrbitalSpatial: {
-        t.cardRadius = QStringLiteral("14px");
-        t.btnRadius = QStringLiteral("9px");
-        t.inputRadius = QStringLiteral("9px");
-        t.tabRadius = QStringLiteral("9px");
-        t.windowBackdrop = pal.bg;
-        break;
-    }
-    case Preset::ChronoNexus: {
-        t.cardRadius = QStringLiteral("8px");
-        t.btnRadius = QStringLiteral("6px");
-        t.inputRadius = QStringLiteral("6px");
-        t.tabRadius = QStringLiteral("6px");
-        t.windowBackdrop = pal.bg;
-        break;
-    }
+    default: t.cardRadius = QStringLiteral("12px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("8px"); break;
     }
 
     // 3D Volumetric tactile buttons with top specular highlight, subtle bottom bevel, hover glow, pressed state
-    const QColor btnBevel = pal.is_light ? t.border.darker(110) : t.deepShadow;
     const QColor btnBorderCol = pal.is_light ? t.border : MixColors(t.border, t.accent, 0.34);
     const QColor btnBotRich = pal.is_light ? btnBot : MixColors(btnTop, btnBot, 0.52);
 
@@ -178,7 +142,7 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
         "border: 1px solid %3;"
         "border-radius: %4;"
-        "padding: 5px 14px;"
+        "padding: 6px 16px;"
         "outline: none;")
         .arg(btnTop.name(), btnBotRich.name(), btnBorderCol.name(), t.btnRadius);
 
@@ -190,7 +154,7 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
     t.btnPressed = QStringLiteral(
         "background: %1;"
         "border: 1px solid %2;"
-        "padding: 6px 14px 4px 14px;")
+        "padding: 7px 16px 5px 16px;")
         .arg(btnBotRich.darker(110).name(), t.accent.name());
 
     // 3D Recessed input fields with top inner shadow and focus accent border
@@ -229,28 +193,29 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "color: %1; background-color: %2; border: 1px solid %3;")
         .arg(pal.is_light ? pal.accent : t.accentLight.name(), pal.surface, pal.border);
 
+    const QString accFg = StormTheme::ContrastTextForHex(t.accent.name());
     t.btnPrimaryNormal = QStringLiteral(
         "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-        "color: #FFFFFF;"
+        "color: %5;"
         "border: 1px solid %3;"
         "border-radius: %4;"
-        "padding: 5px 16px;"
+        "padding: 6px 16px;"
         "font-weight: 700;"
         "outline: none;")
-        .arg(t.accentLight.name(), t.accent.name(), t.accentLight.name(), t.btnRadius);
+        .arg(t.accentLight.name(), t.accent.name(), t.accentLight.name(), t.btnRadius, accFg);
 
     t.btnPrimaryHover = QStringLiteral(
         "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-        "color: #FFFFFF;"
-        "border: 1px solid #FFFFFF;")
-        .arg(t.accentLight.lighter(112).name(), t.accent.name());
+        "color: %3;"
+        "border: 1px solid %3;")
+        .arg(t.accentLight.lighter(112).name(), t.accent.name(), accFg);
 
     t.btnPrimaryPressed = QStringLiteral(
         "background: %1;"
-        "color: #FFFFFF;"
+        "color: %3;"
         "border: 1px solid %2;"
-        "padding: 6px 16px 4px 16px;")
-        .arg(t.accentDark.name(), t.accentLight.name());
+        "padding: 7px 16px 5px 16px;")
+        .arg(t.accentDark.name(), t.accentLight.name(), accFg);
 
     t.tabPaneRule = QStringLiteral(
         "border: none; border-radius: %1; background-color: %2; top: 0px;")
@@ -265,10 +230,10 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "  background-color: %4; color: %5; border: none;"
         "}"
         "QTabBar::tab:selected {"
-        "  background-color: %6; color: #FFFFFF; border: none; font-weight: 700;"
+        "  background-color: %6; color: %7; border: none; font-weight: 700;"
         "}")
         .arg(pal.card, pal.textSecondary, t.tabRadius,
-             accentTintSoft, pal.textPrimary, pal.accent);
+             accentTintSoft, pal.textPrimary, pal.accent, accFg);
 
     t.selectorListRule = QStringLiteral(
         "QListWidget#selectorList, QListWidget#perGameSelectorList {"
@@ -282,12 +247,94 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "  color: %3; background-color: %5; border: none;"
         "}"
         "QListWidget#selectorList::item:selected, QListWidget#perGameSelectorList::item:selected {"
-        "  color: #FFFFFF; background-color: %6; border: none; font-weight: 700;"
+        "  color: %7; background-color: %6; border: none; font-weight: 700;"
         "}")
-        .arg(surfGlass, t.cardRadius, pal.textPrimary, t.btnRadius, accentTintSoft, pal.accent);
+        .arg(surfGlass, t.cardRadius, pal.textPrimary, t.btnRadius, accentTintSoft, pal.accent, accFg);
 
-    Q_UNUSED(subtleDivider);
     return t;
+}
+
+QString BuildIndicatorControlsQss(const StormTheme::Palette& pal) {
+    const QColor border_col(pal.border);
+    const QColor input_col(pal.inputBg);
+    const QColor acc_col(pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent);
+    const QString acc = acc_col.name();
+    const QString acc_hover = pal.accentHover.isEmpty() ? acc : pal.accentHover;
+    const QString dis_border = RgbaCss(border_col, 120);
+    const QString dis_bg = RgbaCss(input_col, 120);
+    const QString dis_acc = RgbaCss(acc_col, 110);
+
+    return QStringLiteral(
+        "QCheckBox::indicator, QGroupBox::indicator, QTreeView::indicator, QTableView::indicator, QListView::indicator {"
+        "  width: 16px; height: 16px; border-radius: 4px; background: %1; border: 1.5px solid %2; image: none; }"
+        "QCheckBox::indicator:hover, QGroupBox::indicator:hover, QTreeView::indicator:hover, QTableView::indicator:hover, QListView::indicator:hover,"
+        "QCheckBox::indicator:unchecked:hover, QGroupBox::indicator:unchecked:hover, QTreeView::indicator:unchecked:hover, QTableView::indicator:unchecked:hover, QListView::indicator:unchecked:hover {"
+        "  border: 1.5px solid %3; image: none; }"
+        "QCheckBox::indicator:checked, QGroupBox::indicator:checked, QTreeView::indicator:checked, QTableView::indicator:checked, QListView::indicator:checked {"
+        "  width: 16px; height: 16px; border-radius: 4px;"
+        "  background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %3, stop:1 %4); border: 1.5px solid %3; image: none; }"
+        "QCheckBox::indicator:checked:hover, QGroupBox::indicator:checked:hover, QTreeView::indicator:checked:hover, QTableView::indicator:checked:hover, QListView::indicator:checked:hover {"
+        "  border: 1.5px solid %4; image: none; }"
+        "QCheckBox::indicator:disabled, QGroupBox::indicator:disabled, QTreeView::indicator:disabled, QTableView::indicator:disabled, QListView::indicator:disabled {"
+        "  border: 1.5px solid %5; background: %6; image: none; }"
+        "QCheckBox::indicator:checked:disabled, QGroupBox::indicator:checked:disabled, QTreeView::indicator:checked:disabled, QTableView::indicator:checked:disabled, QListView::indicator:checked:disabled {"
+        "  background: %7; border: 1.5px solid %7; image: none; }"
+        "QRadioButton::indicator { width: 16px; height: 16px; border-radius: 8px; border: 1.5px solid %2; background: %1; image: none; }"
+        "QRadioButton::indicator:hover, QRadioButton::indicator:unchecked:hover { border: 1.5px solid %3; image: none; }"
+        "QRadioButton::indicator:checked {"
+        "  width: 16px; height: 16px; border-radius: 8px; border: 2px solid %3;"
+        "  background: qradialgradient(cx:0.5, cy:0.5, radius:0.45, fx:0.5, fy:0.5, stop:0 %3, stop:0.65 %3, stop:0.72 %1, stop:1 %1); image: none; }"
+        "QRadioButton::indicator:checked:hover { border: 2px solid %4; image: none; }"
+        "QRadioButton::indicator:disabled { border: 1.5px solid %5; background: %6; image: none; }"
+        "QRadioButton::indicator:checked:disabled {"
+        "  border: 2px solid %7;"
+        "  background: qradialgradient(cx:0.5, cy:0.5, radius:0.45, fx:0.5, fy:0.5, stop:0 %7, stop:0.65 %7, stop:0.72 %1, stop:1 %1); image: none; }")
+        .arg(pal.inputBg, pal.border, acc, acc_hover, dis_border, dis_bg, dis_acc);
+}
+
+QString BuildInputSubcontrolsQss(const StormTheme::Palette& pal, const DerivedTokens& t) {
+    const QColor acc_col(pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent);
+    const QColor sec_col(pal.textSecondary);
+    const QString combo_arrow = StormIcons::GetThemedArrowPath(acc_col, false, 16);
+    const QString spin_up = StormIcons::GetThemedArrowPath(sec_col, true, 16);
+    const QString spin_down = StormIcons::GetThemedArrowPath(sec_col, false, 16);
+    const QString spin_hover = RgbaCss(acc_col, pal.is_light ? 35 : 55);
+    const QString spin_press = RgbaCss(acc_col, pal.is_light ? 70 : 100);
+
+    return QStringLiteral(
+        "QLineEdit { padding: 4px 11px; min-height: 32px; }"
+        "QPlainTextEdit, QTextEdit { padding: 5px 10px; }"
+        "QSpinBox, QDoubleSpinBox, QComboBox, QDateTimeEdit {"
+        "  padding: 0px 28px 0px 11px; min-height: 32px;"
+        "}"
+        "QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {"
+        "  padding: 0px; margin: 0px; border: none; background: transparent; min-height: 0px;"
+        "}"
+        "QComboBox::drop-down {"
+        "  subcontrol-origin: padding; subcontrol-position: top right; width: 24px;"
+        "  margin: 0px; border: none;"
+        "  border-top-right-radius: %1; border-bottom-right-radius: %1;"
+        "  background-color: transparent;"
+        "}"
+        "QComboBox::down-arrow { image: url(\"%2\"); width: 12px; height: 12px; }"
+        "QSpinBox::up-button, QDoubleSpinBox::up-button {"
+        "  subcontrol-origin: border; subcontrol-position: top right; width: 22px;"
+        "  border: none; border-left: 1px solid %3; border-bottom: 1px solid %3;"
+        "  border-top-right-radius: %1; background-color: %4;"
+        "}"
+        "QSpinBox::down-button, QDoubleSpinBox::down-button {"
+        "  subcontrol-origin: border; subcontrol-position: bottom right; width: 22px;"
+        "  border: none; border-left: 1px solid %3;"
+        "  border-bottom-right-radius: %1; background-color: %4;"
+        "}"
+        "QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,"
+        "QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover { background-color: %5; }"
+        "QSpinBox::up-button:pressed, QDoubleSpinBox::up-button:pressed,"
+        "QSpinBox::down-button:pressed, QDoubleSpinBox::down-button:pressed { background-color: %6; }"
+        "QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url(\"%7\"); width: 10px; height: 10px; }"
+        "QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url(\"%8\"); width: 10px; height: 10px; }")
+        .arg(t.inputRadius, combo_arrow, pal.border, pal.surface,
+             spin_hover, spin_press, spin_up, spin_down);
 }
 
 QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens& t) {
@@ -317,21 +364,14 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
     qss += t.tabRule;
     qss += t.selectorListRule;
 
-    // 3D Recessed Input Fields, SpinBoxes, PlainTextEdit, QTextEdit & Dropdowns across all 9 themes
+    const QString acc_fg = StormTheme::ContrastTextForHex(pal.accent);
+    // 3D Recessed Input Fields, SpinBoxes, PlainTextEdit, QTextEdit & Dropdowns
     qss += QStringLiteral(
         "QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QDateTimeEdit, QPlainTextEdit, QTextEdit {"
         "  %1"
         "  color: %2;"
-        "  padding: 5px 10px;"
         "  font-size: 12px;"
-        "  selection-background-color: %3; selection-color: #FFFFFF;"
-        "}"
-        "QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QDateTimeEdit {"
-        "  padding-top: 0px; padding-bottom: 0px; padding-left: 11px; padding-right: 28px;"
-        "  min-height: 32px;"
-        "}"
-        "QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {"
-        "  padding: 0px; margin: 0px; border: none; background: transparent;"
+        "  selection-background-color: %3; selection-color: %9;"
         "}"
         "QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover, QDateTimeEdit:hover, QPlainTextEdit:hover, QTextEdit:hover {"
         "  %4"
@@ -339,25 +379,19 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QComboBox:on, QDateTimeEdit:focus, QPlainTextEdit:focus, QTextEdit:focus {"
         "  %5"
         "}"
-        "QComboBox::drop-down {"
-        "  subcontrol-origin: padding; subcontrol-position: top right; width: 24px;"
-        "  margin: 0px; border: none;"
-        "  border-top-right-radius: %7; border-bottom-right-radius: %7;"
-        "  background-color: transparent;"
-        "}"
-        "QComboBox::down-arrow { image: url(:/icons/down_arrow.png); width: 12px; height: 12px; }"
         "QComboBoxPrivateContainer, QComboBox QListView, QComboBox QAbstractItemView {"
         "  background-color: %8; color: %2; border: 1px solid %6; border-radius: %7;"
-        "  selection-background-color: %3; selection-color: #FFFFFF; outline: none; padding: 4px;"
+        "  selection-background-color: %3; selection-color: %9; outline: none; padding: 4px;"
         "}"
         "QComboBox QAbstractItemView::item {"
         "  min-height: 26px; padding: 4px 10px; border-radius: 5px; color: %2; border: none; background: transparent;"
         "}"
         "QComboBox QAbstractItemView::item:selected, QComboBox QAbstractItemView::item:hover {"
-        "  background-color: %3; color: #FFFFFF; border: none;"
+        "  background-color: %3; color: %9; border: none;"
         "}")
         .arg(t.inputNormal, pal.textPrimary, pal.accent, t.inputHover, t.inputFocus,
-             pal.border, t.inputRadius, pal.card);
+             pal.border, t.inputRadius, pal.card, acc_fg);
+    qss += BuildInputSubcontrolsQss(pal, t);
 
     // Clean Sliders & Indicators (Zero harsh border glow)
     qss += QStringLiteral(
@@ -397,46 +431,11 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "}"
         "QSlider::handle:horizontal:hover { background: %4; border: 2px solid #FFFFFF; }"
         "QSlider::handle:horizontal:pressed { background: %3; border: 2px solid #FFFFFF; }"
-        "QSlider::handle:horizontal:disabled { background: #64748B; border: 2px solid #475569; }"
-        "QCheckBox::indicator, QGroupBox::indicator, QTreeView::indicator, QListView::indicator, QTableView::indicator {"
-        "  width: 16px; height: 16px; border-radius: 4px; border: 1px solid #EF4444; background: rgba(239, 68, 68, 0.18); image: none;"
-        "}"
-        "QCheckBox::indicator:unchecked:hover, QGroupBox::indicator:unchecked:hover, QTreeView::indicator:unchecked:hover, QListView::indicator:unchecked:hover, QTableView::indicator:unchecked:hover {"
-        "  border: 1px solid #F87171; background: rgba(239, 68, 68, 0.28); image: none;"
-        "}"
-        "QCheckBox::indicator:checked, QGroupBox::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked, QTableView::indicator:checked {"
-        "  width: 16px; height: 16px; background: #10B981; border: 1px solid #10B981; border-radius: 4px; image: url(:/icons/check_white.png);"
-        "}"
-        "QCheckBox::indicator:checked:hover, QGroupBox::indicator:checked:hover, QTreeView::indicator:checked:hover, QListView::indicator:checked:hover, QTableView::indicator:checked:hover {"
-        "  background: #34D399; border: 1px solid #34D399; image: url(:/icons/check_white.png);"
-        "}"
-        "QCheckBox::indicator:disabled, QGroupBox::indicator:disabled, QTreeView::indicator:disabled, QListView::indicator:disabled, QTableView::indicator:disabled {"
-        "  border: 1px solid #64748B; background: rgba(100, 116, 139, 0.20); image: none;"
-        "}"
-        "QCheckBox::indicator:checked:disabled, QGroupBox::indicator:checked:disabled, QTreeView::indicator:checked:disabled, QListView::indicator:checked:disabled, QTableView::indicator:checked:disabled {"
-        "  background: #065F46; border: 1px solid #065F46; image: url(:/icons/check_white.png);"
-        "}"
-        "QRadioButton::indicator {"
-        "  width: 16px; height: 16px; border-radius: 8px; border: 1px solid #EF4444; background: rgba(239, 68, 68, 0.18); image: none;"
-        "}"
-        "QRadioButton::indicator:unchecked:hover {"
-        "  border: 1px solid #F87171; background: rgba(239, 68, 68, 0.28); image: none;"
-        "}"
-        "QRadioButton::indicator:checked {"
-        "  width: 16px; height: 16px; border-radius: 8px; background: #10B981; border: 1px solid #10B981; image: none;"
-        "}"
-        "QRadioButton::indicator:checked:hover {"
-        "  background: #34D399; border: 1px solid #34D399; image: none;"
-        "}"
-        "QRadioButton::indicator:disabled {"
-        "  border: 1px solid #64748B; background: rgba(100, 116, 139, 0.20); image: none;"
-        "}"
-        "QRadioButton::indicator:checked:disabled {"
-        "  background: #065F46; border: 1px solid #065F46; image: none;"
-        "}")
+        "QSlider::handle:horizontal:disabled { background: #64748B; border: 2px solid #475569; }")
         .arg(pal.border, pal.inputBg, pal.accent, t.accentLight.name());
+    qss += BuildIndicatorControlsQss(pal);
 
-    // Cards, Volumetric Sections & Frames across all 9 themes
+    // Cards, Volumetric Sections & Frames across all 11 themes
     qss += QStringLiteral(
         "QFrame#StormCard, QFrame[stormCard=\"true\"] {"
         "  background-color: %1; border: 1px solid %2; border-radius: %3;"
@@ -448,7 +447,7 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "  padding: 5px 18px 5px 12px; border-radius: 4px; color: %4;"
         "}"
         "QMenu::item:selected {"
-        "  background-color: %5; color: #FFFFFF;"
+        "  background-color: %5; color: %6;"
         "}"
         "QMenu::separator {"
         "  height: 1px; background: %2; margin: 4px 6px;"
@@ -456,14 +455,14 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QToolTip {"
         "  background-color: %1; color: %4; border: 1px solid %2; border-radius: 5px; padding: 5px 9px; font-size: 11px;"
         "}")
-        .arg(pal.card, pal.border, t.cardRadius, pal.textPrimary, pal.accent);
+        .arg(pal.card, pal.border, t.cardRadius, pal.textPrimary, pal.accent, acc_fg);
 
     // Tables, Headers & Lists (No viewport-clipping border-radius or glowing outlines)
     qss += QStringLiteral(
         "QTableWidget, QTableView, QTreeWidget, QTreeView, QListWidget {"
         "  background-color: %1; alternate-background-color: %2; color: %3;"
         "  border: 1px solid %4; gridline-color: %4; outline: none;"
-        "  selection-background-color: %5; selection-color: #FFFFFF;"
+        "  selection-background-color: %5; selection-color: %7;"
         "}"
         "QTableWidget::item, QTableView::item, QTreeWidget::item, QTreeView::item, QListWidget::item {"
         "  border: none; outline: none; padding: 4px 6px;"
@@ -476,7 +475,7 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QTableCornerButton::section, QTableView QTableCornerButton::section, QTableWidget QTableCornerButton::section {"
         "  background-color: %6; border: none; border-right: 1px solid %4; border-bottom: 1px solid %4;"
         "}")
-        .arg(pal.inputBg, pal.card, pal.textPrimary, pal.border, pal.accent, pal.surface);
+        .arg(pal.inputBg, pal.card, pal.textPrimary, pal.border, pal.accent, pal.surface, acc_fg);
 
     // Themed ScrollBars
     qss += QStringLiteral(
@@ -525,7 +524,8 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "}"
         "QPushButton:default:pressed, QDialogButtonBox QPushButton:default:pressed, QWizard QPushButton:default:pressed, QMessageBox QPushButton:default:pressed, QPushButton[primary=\"true\"]:pressed, QToolButton[primary=\"true\"]:pressed {"
         "  %10"
-        "}")
+        "}"
+        "QDialogButtonBox QPushButton { min-width: 84px; }")
         .arg(t.btnNormal, pal.textPrimary, t.btnHover, t.btnPressed, t.btnPrimaryNormal,
              pal.inputBg, pal.textSecondary, t.btnRadius,
              t.btnPrimaryHover, t.btnPrimaryPressed);
@@ -547,9 +547,90 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
     return qss;
 }
 
+bool IsNativeSystemDialog(const QDialog* dlg) {
+    return !dlg || dlg->inherits("QFileDialog") || dlg->inherits("QColorDialog") ||
+           dlg->inherits("QFontDialog") || dlg->inherits("QPrintDialog") ||
+           dlg->inherits("QErrorMessage");
+}
+
+QString ComputeThemeSignature(const StormTheme::Palette& pal) {
+    return QStringLiteral("%1|%2|%3|%4|%5|%6").arg(
+        QString::fromStdString(GetActiveDesignId()),
+        pal.bg, pal.surface, pal.accent, pal.textPrimary,
+        QString::fromStdString(UISettings::values.ui_font.GetValue()));
+}
+
 class GlobalDesignAnimator final : public QObject {
 public:
     explicit GlobalDesignAnimator(QObject* parent = nullptr) : QObject(parent) {}
+
+private:
+    std::unordered_map<QWidget*, QPointer<QPropertyAnimation>> m_fade_anims;
+    std::unordered_map<QObject*, QPointer<QWidget>> m_last_pages;
+
+    void StopPageFadeAnim(QWidget* page) {
+        if (!page) {
+            return;
+        }
+        if (const auto it = m_fade_anims.find(page); it != m_fade_anims.end()) {
+            if (QPropertyAnimation* prev = it->second.data()) {
+                prev->stop();
+                prev->deleteLater();
+            }
+            m_fade_anims.erase(it);
+        }
+        if (auto* prev_eff = qobject_cast<QGraphicsOpacityEffect*>(page->graphicsEffect())) {
+            prev_eff->setOpacity(1.0);
+            page->setGraphicsEffect(nullptr);
+        }
+    }
+
+    void StartPageFadeIn(QObject* container, QWidget* page) {
+        if (const auto lit = m_last_pages.find(container); lit != m_last_pages.end()) {
+            if (QWidget* prev_page = lit->second.data(); prev_page && prev_page != page) {
+                StopPageFadeAnim(prev_page);
+            }
+        }
+        if (!page || page->inherits("GRenderWindow") || page->property("isGameView").toBool()) {
+            return;
+        }
+        // W-12: stop any running animation and reset opacity to 1.0 before starting a new fade.
+        StopPageFadeAnim(page);
+        if (!page->property("_stormFadeTracked").toBool()) {
+            page->setProperty("_stormFadeTracked", true);
+            connect(page, &QObject::destroyed, this, [this, page]() { m_fade_anims.erase(page); });
+        }
+
+        auto* effect = new QGraphicsOpacityEffect(page);
+        effect->setOpacity(1.0);
+        page->setGraphicsEffect(effect);
+        auto* anim = new QPropertyAnimation(effect, "opacity", page);
+        anim->setDuration(80);
+        anim->setStartValue(0.65);
+        anim->setEndValue(1.0);
+        anim->setEasingCurve(QEasingCurve::OutQuad);
+
+        QPointer<QWidget> safe_page(page);
+        QPointer<QPropertyAnimation> safe_anim(anim);
+        m_fade_anims[page] = safe_anim;
+        m_last_pages[container] = safe_page;
+        connect(anim, &QPropertyAnimation::finished, page, [this, safe_page, safe_anim]() {
+            if (safe_page) {
+                const auto it = m_fade_anims.find(safe_page.data());
+                if (it != m_fade_anims.end() && it->second == safe_anim) {
+                    if (auto* eff = qobject_cast<QGraphicsOpacityEffect*>(safe_page->graphicsEffect())) {
+                        eff->setOpacity(1.0);
+                    }
+                    safe_page->setGraphicsEffect(nullptr);
+                    m_fade_anims.erase(it);
+                }
+            }
+            if (safe_anim) {
+                safe_anim->deleteLater();
+            }
+        });
+        anim->start();
+    }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override {
@@ -558,53 +639,64 @@ protected:
         }
 
         const QEvent::Type type = event->type();
-
-        if (type == QEvent::Show) {
-            if (auto* themed_w = qobject_cast<QWidget*>(watched)) {
-                if (themed_w->property("_stormDialogThemed").toBool()) {
-                    const auto pal = StormTheme::GetThemePalette();
-                    const QString sig = QStringLiteral("%1|%2|%3|%4|%5|%6").arg(
-                        QString::fromStdString(GetActiveDesignId()),
-                        pal.bg, pal.surface, pal.accent, pal.textPrimary,
-                        QString::fromStdString(UISettings::values.ui_font.GetValue()));
-                    if (themed_w->property("_stormThemeSig").toString().isEmpty()) {
-                        themed_w->setProperty("_stormThemeSig", sig);
-                        themed_w->setProperty("_stormLastBaseQss", BuildDialogStylesheet(pal));
-                    }
+        // A-10: fast exit for all hot events (MouseMove, Paint, Timer, etc.) so this app-wide
+        // filter does not run qobject_cast on every event in the application.
+        if (type != QEvent::Show && type != QEvent::Hide && type != QEvent::Polish &&
+            type != QEvent::EnabledChange && type != QEvent::DynamicPropertyChange &&
+            type != QEvent::LayoutRequest && type != QEvent::PaletteChange &&
+            type != QEvent::ThemeChange && type != QEvent::ApplicationPaletteChange &&
+            type != QEvent::ApplicationFontChange && type != QEvent::FontChange &&
+            type != QEvent::StyleChange && type != QEvent::LanguageChange) {
+            return QObject::eventFilter(watched, event);
+        }
+        if (type == QEvent::LayoutRequest) {
+            if (auto* w = qobject_cast<QWidget*>(watched)) {
+                for (QAbstractButton* btn : w->findChildren<QAbstractButton*>(Qt::FindDirectChildrenOnly)) {
+                    EnsureButtonTextFit(btn);
                 }
             }
-            // 1. Smooth 130ms windowOpacity fade-in for top-level QDialogs (Zero-Idle-CPU)
-            if (auto* dialog = qobject_cast<QDialog*>(watched)) {
-                if (dialog->isWindow() &&
-                    !dialog->inherits("QFileDialog") &&
-                    !dialog->inherits("QColorDialog") &&
-                    !dialog->inherits("QFontDialog") &&
-                    dialog->windowType() != Qt::SubWindow &&
-                    !dialog->property("_stormAnimRunning").toBool()) {
+            return QObject::eventFilter(watched, event);
+        }
 
-                    dialog->setProperty("_stormAnimRunning", true);
-                    dialog->setWindowOpacity(0.0);
-
-                    auto* anim = new QVariantAnimation(dialog);
-                    anim->setDuration(130);
-                    anim->setStartValue(0.0);
-                    anim->setEndValue(1.0);
-                    anim->setEasingCurve(QEasingCurve::OutCubic);
-
-                    QPointer<QDialog> safe_dialog(dialog);
-                    connect(anim, &QVariantAnimation::valueChanged, dialog, [safe_dialog](const QVariant& value) {
-                        if (safe_dialog) {
-                            safe_dialog->setWindowOpacity(value.toReal());
+        if (type == QEvent::Show) {
+            if (auto* btn = qobject_cast<QAbstractButton*>(watched)) {
+                EnsureButtonTextFit(btn);
+            }
+            if (auto* themed_w = qobject_cast<QWidget*>(watched)) {
+                if (auto* dialog = qobject_cast<QDialog*>(themed_w)) {
+                    if (dialog->isWindow() && dialog->windowType() != Qt::SubWindow &&
+                        !IsNativeSystemDialog(dialog)) {
+                        // V-08: auto-theme all non-native QDialogs that haven't been prepared yet
+                        if (!dialog->property("_stormDialogThemed").toBool()) {
+                            PrepareDialog(dialog);
                         }
-                    });
-                    connect(anim, &QVariantAnimation::finished, dialog, [safe_dialog, anim]() {
-                        if (safe_dialog) {
-                            safe_dialog->setWindowOpacity(1.0);
-                            safe_dialog->setProperty("_stormAnimRunning", false);
+                        EnsureDialogButtonsFit(dialog);
+                        // 1. Smooth 130ms windowOpacity fade-in for top-level QDialogs (Zero-Idle-CPU)
+                        if (!dialog->property("_stormAnimRunning").toBool()) {
+                            dialog->setProperty("_stormAnimRunning", true);
+                            dialog->setWindowOpacity(0.0);
+                            auto* anim = new QVariantAnimation(dialog);
+                            anim->setDuration(130);
+                            anim->setStartValue(0.0);
+                            anim->setEndValue(1.0);
+                            anim->setEasingCurve(QEasingCurve::OutCubic);
+                            QPointer<QDialog> safe_dialog(dialog);
+                            connect(anim, &QVariantAnimation::valueChanged, dialog, [safe_dialog](const QVariant& value) {
+                                if (safe_dialog) { safe_dialog->setWindowOpacity(value.toReal()); }
+                            });
+                            connect(anim, &QVariantAnimation::finished, dialog, [safe_dialog, anim]() {
+                                if (safe_dialog) { safe_dialog->setWindowOpacity(1.0); safe_dialog->setProperty("_stormAnimRunning", false); }
+                                anim->deleteLater();
+                            });
+                            anim->start();
                         }
-                        anim->deleteLater();
-                    });
-                    anim->start();
+                    }
+                }
+                if (themed_w->property("_stormDialogThemed").toBool() &&
+                    themed_w->property("_stormThemeSig").toString().isEmpty()) {
+                    const auto pal = StormTheme::GetThemePalette();
+                    themed_w->setProperty("_stormThemeSig", ComputeThemeSignature(pal));
+                    themed_w->setProperty("_stormLastBaseQss", BuildDialogStylesheet(pal));
                 }
             }
 
@@ -619,89 +711,41 @@ protected:
                 if (!tabWidget->property("_stormTabHooked").toBool() &&
                     (tabWidget->window() && tabWidget->window()->inherits("QDialog"))) {
                     tabWidget->setProperty("_stormTabHooked", true);
-                    connect(tabWidget, &QTabWidget::currentChanged, tabWidget, [tabWidget](int index) {
-                        QWidget* page = tabWidget->widget(index);
-                        if (!page || page->inherits("GRenderWindow") || page->property("isGameView").toBool()) {
-                            return;
-                        }
-                        auto* effect = new QGraphicsOpacityEffect(page);
-                        page->setGraphicsEffect(effect);
-                        auto* anim = new QVariantAnimation(page);
-                        anim->setDuration(80);
-                        anim->setStartValue(0.65);
-                        anim->setEndValue(1.0);
-                        anim->setEasingCurve(QEasingCurve::OutQuad);
-                        QPointer<QWidget> safe_page(page);
-                        QPointer<QGraphicsOpacityEffect> safe_effect(effect);
-                        connect(anim, &QVariantAnimation::valueChanged, page, [safe_effect](const QVariant& val) {
-                            if (safe_effect) {
-                                safe_effect->setOpacity(val.toReal());
-                            }
-                        });
-                        connect(anim, &QVariantAnimation::finished, page, [safe_page, anim]() {
-                            if (safe_page) {
-                                safe_page->setGraphicsEffect(nullptr); // Clean removal: zero idle CPU!
-                            }
-                            anim->deleteLater();
-                        });
-                        anim->start();
-                    });
+                    connect(tabWidget, &QTabWidget::currentChanged, tabWidget,
+                            [this, tabWidget](int index) { StartPageFadeIn(tabWidget, tabWidget->widget(index)); });
                 }
             } else if (auto* stacked = qobject_cast<QStackedWidget*>(watched)) {
                 if (!stacked->property("_stormStackHooked").toBool() &&
                     (stacked->window() && stacked->window()->inherits("QDialog"))) {
                     stacked->setProperty("_stormStackHooked", true);
-                    connect(stacked, &QStackedWidget::currentChanged, stacked, [stacked](int index) {
-                        QWidget* page = stacked->widget(index);
-                        if (!page || page->inherits("GRenderWindow") || page->property("isGameView").toBool()) {
-                            return;
-                        }
-                        auto* effect = new QGraphicsOpacityEffect(page);
-                        page->setGraphicsEffect(effect);
-                        auto* anim = new QVariantAnimation(page);
-                        anim->setDuration(80);
-                        anim->setStartValue(0.65);
-                        anim->setEndValue(1.0);
-                        anim->setEasingCurve(QEasingCurve::OutQuad);
-                        QPointer<QWidget> safe_page(page);
-                        QPointer<QGraphicsOpacityEffect> safe_effect(effect);
-                        connect(anim, &QVariantAnimation::valueChanged, page, [safe_effect](const QVariant& val) {
-                            if (safe_effect) {
-                                safe_effect->setOpacity(val.toReal());
-                            }
-                        });
-                        connect(anim, &QVariantAnimation::finished, page, [safe_page, anim]() {
-                            if (safe_page) {
-                                safe_page->setGraphicsEffect(nullptr); // Clean removal: zero idle CPU!
-                            }
-                            anim->deleteLater();
-                        });
-                        anim->start();
-                    });
+                    connect(stacked, &QStackedWidget::currentChanged, stacked,
+                            [this, stacked](int index) { StartPageFadeIn(stacked, stacked->widget(index)); });
                 }
             }
         } else if (type == QEvent::Hide) {
-            // Restore opacity to 1.0 upon dialog hide
-            if (auto* dialog = qobject_cast<QDialog*>(watched)) {
-                if (dialog->isWindow()) {
-                    dialog->setWindowOpacity(1.0);
-                    dialog->setProperty("_stormAnimRunning", false);
-                }
+            if (auto* dialog = qobject_cast<QDialog*>(watched); dialog && dialog->isWindow()) {
+                dialog->setWindowOpacity(1.0);
+                dialog->setProperty("_stormAnimRunning", false);
             }
-        } else if (type == QEvent::PaletteChange || type == QEvent::ThemeChange ||
-                   type == QEvent::ApplicationPaletteChange || type == QEvent::ApplicationFontChange ||
-                   type == QEvent::FontChange) {
-            // Live Theme & Palette Refresh for dialogs (re-entrancy safe for Qt 6.11+)
+        } else if (type == QEvent::Polish || type == QEvent::EnabledChange ||
+                   type == QEvent::DynamicPropertyChange || type == QEvent::PaletteChange ||
+                   type == QEvent::ThemeChange || type == QEvent::ApplicationPaletteChange ||
+                   type == QEvent::ApplicationFontChange || type == QEvent::FontChange ||
+                   type == QEvent::StyleChange || type == QEvent::LanguageChange) {
+            if (type == QEvent::DynamicPropertyChange) {
+                const auto* pe = static_cast<const QDynamicPropertyChangeEvent*>(event);
+                if (pe && pe->propertyName().startsWith("_storm")) { return QObject::eventFilter(watched, event); }
+            }
+            if (auto* btn = qobject_cast<QAbstractButton*>(watched)) { EnsureButtonTextFit(btn); }
+            if (type == QEvent::Polish || type == QEvent::StyleChange || type == QEvent::LanguageChange ||
+                type == QEvent::FontChange || type == QEvent::ApplicationFontChange) {
+                if (auto* dlg = qobject_cast<QDialog*>(watched)) { EnsureDialogButtonsFit(dlg); }
+            }
             if (auto* w = qobject_cast<QWidget*>(watched)) {
-                if (w->property("_stormDialogThemed").toBool() &&
-                    !w->property("_stormCustomConfigDialog").toBool() &&
-                    w->isVisible() &&
-                    !w->property("_stormRefreshingStylesheet").toBool()) {
+                if (w->property("_stormDialogThemed").toBool() && !w->property("_stormCustomConfigDialog").toBool() &&
+                    w->isVisible() && !w->property("_stormRefreshingStylesheet").toBool()) {
                     const auto pal = StormTheme::GetThemePalette();
-                    const QString sig = QStringLiteral("%1|%2|%3|%4|%5|%6").arg(
-                        QString::fromStdString(GetActiveDesignId()),
-                        pal.bg, pal.surface, pal.accent, pal.textPrimary,
-                        QString::fromStdString(UISettings::values.ui_font.GetValue()));
+                    const QString sig = ComputeThemeSignature(pal);
                     const QString prev_sig = w->property("_stormThemeSig").toString();
                     if (prev_sig.isEmpty()) {
                         w->setProperty("_stormThemeSig", sig);
@@ -711,34 +755,19 @@ protected:
                         w->setProperty("_stormRefreshingStylesheet", true);
                         QPointer<QWidget> safe_w(w);
                         QTimer::singleShot(0, w, [safe_w]() {
-                            if (!safe_w) {
-                                return;
-                            }
-                            const auto cur_pal = StormTheme::GetThemePalette();
-                            const QString new_base = BuildDialogStylesheet(cur_pal);
+                            if (!safe_w) { return; }
+                            const QString new_base = BuildDialogStylesheet(StormTheme::GetThemePalette());
                             const QString last_base = safe_w->property("_stormLastBaseQss").toString();
                             const QString cur_qss = safe_w->styleSheet();
-                            QString suffix;
-                            if (!last_base.isEmpty() && cur_qss.startsWith(last_base)) {
-                                suffix = cur_qss.mid(last_base.size());
-                            }
+                            const QString suffix = (!last_base.isEmpty() && cur_qss.startsWith(last_base)) ? cur_qss.mid(last_base.size()) : QString();
                             const QString next_qss = new_base + suffix;
                             safe_w->setProperty("_stormLastBaseQss", new_base);
-                            if (cur_qss != next_qss) {
-                                safe_w->setStyleSheet(next_qss);
-                            }
+                            if (cur_qss != next_qss) { safe_w->setStyleSheet(next_qss); }
                             safe_w->setProperty("_stormRefreshingStylesheet", false);
+                            EnsureDialogButtonsFit(safe_w);
                         });
                     }
                 }
-            }
-        }
-
-        // Clean up any stale QGraphicsDropShadowEffect if attached to controls (zero opacity backing-store flicker)
-        if (auto* widget = qobject_cast<QWidget*>(watched)) {
-            if (widget->graphicsEffect() != nullptr &&
-                widget->graphicsEffect()->property("_stormAnimShadow").toBool()) {
-                widget->setGraphicsEffect(nullptr);
             }
         }
 
@@ -746,22 +775,138 @@ protected:
     }
 };
 
+QString MakeQssCacheKey(const StormTheme::Palette& pal, Preset preset, const QString& font,
+                        int kind) {
+    return QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9")
+        .arg(kind)
+        .arg(static_cast<int>(preset))
+        .arg(pal.is_light ? 1 : 0)
+        .arg(QString::fromStdString(pal.theme_id), pal.bg, pal.surface, pal.accent,
+             pal.textPrimary, font);
+}
+
+QString BuildSharedStructureQss(const StormTheme::Palette& pal) {
+    const QString accentHex = pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent;
+    const QColor accCol(accentHex);
+    const QString accFg = StormTheme::ContrastTextForHex(accentHex);
+    const QString accentRgba15 = RgbaCss(accCol, pal.is_light ? 28 : 38);
+    const QString accentRgba22 = RgbaCss(accCol, pal.is_light ? 48 : 58);
+    const QString pillBg =
+        pal.is_light ? QStringLiteral("rgba(0, 0, 0, 0.05)") : QStringLiteral("rgba(255, 255, 255, 0.08)");
+    const QString pillBorder =
+        pal.is_light ? QStringLiteral("rgba(0, 0, 0, 0.12)") : QStringLiteral("rgba(255, 255, 255, 0.16)");
+    const QString listHoverFg = pal.is_light ? pal.accentHover : accentHex;
+    const QString shaderBg =
+        pal.is_light ? QStringLiteral("rgba(225, 29, 72, 30)") : QStringLiteral("rgba(255, 64, 129, 30)");
+    const QString shaderFg = pal.is_light ? QStringLiteral("#BE123C") : QStringLiteral("#FF4081");
+    const QString shaderBorder =
+        pal.is_light ? QStringLiteral("rgba(225, 29, 72, 102)") : QStringLiteral("rgba(255, 64, 129, 90)");
+
+    QString out = QStringLiteral(
+        "QLabel#StormSectionBadge, QLabel[stormSectionBadge=\"true\"] {"
+        "  background: %1; border: 1px solid %2; color: %2; border-radius: 4px;"
+        "  padding: 2px 6px; font-weight: bold; font-size: 8.5pt;"
+        "}"
+        "QLabel#StormSectionSubtitle, QLabel[stormSectionSubtitle=\"true\"] {"
+        "  color: %3; font-size: 8.5pt; background: transparent; border: none;"
+        "}"
+        "QLabel#StormGameTitle, QLabel[stormGameTitle=\"true\"] {"
+        "  color: %4; font-weight: bold; background: transparent; border: none;"
+        "}"
+        "QPushButton#StormGamePill, QPushButton[stormGamePill=\"true\"] {"
+        "  background: %5; border: 1px solid %6; color: %4; border-radius: 12px;"
+        "  padding: 3px 10px; font-weight: 600; font-size: 8.5pt;"
+        "}"
+        "QPushButton#StormGamePill:hover, QPushButton[stormGamePill=\"true\"]:hover {"
+        "  background: %7; border-color: %2; color: %2;"
+        "}"
+        "QLineEdit#SettingsSearchEdit, QLineEdit#HotkeysSearchEdit, QLineEdit[stormSearchBox=\"true\"] {"
+        "  background-color: %8; border: 1px solid %9; border-radius: 8px;"
+        "  padding: 4px 12px; color: %4; font-size: 12.5px; min-height: 32px;"
+        "}"
+        "QLineEdit#SettingsSearchEdit:focus, QLineEdit#HotkeysSearchEdit:focus, QLineEdit[stormSearchBox=\"true\"]:focus {"
+        "  border: 1.5px solid %2; background-color: %10;"
+        "}"
+        "QListWidget#SettingsSearchResultsList {"
+        "  background-color: %10; color: %4; border: 1.5px solid %2; border-radius: 7px; padding: 4px; outline: none;"
+        "}"
+        "QListWidget#SettingsSearchResultsList::item {"
+        "  padding: 6px 10px; border-radius: 5px; margin: 1px 0px; color: %4;"
+        "}"
+        "QListWidget#SettingsSearchResultsList::item:hover, QListWidget#SettingsSearchResultsList::item:selected {"
+        "  background-color: %2; color: %11;"
+        "}")
+        .arg(accentRgba15, accentHex, pal.textSecondary, pal.textPrimary, pillBg, pillBorder,
+             accentRgba22, pal.inputBg, pal.border, pal.surface, accFg);
+
+    out += QStringLiteral(
+        "QListWidget#PerGameSelectorList, QListWidget[stormList=\"true\"] {"
+        "  background-color: %1; border: 1px solid %2; border-radius: 6px; outline: none; padding: 4px;"
+        "}"
+        "QListWidget#PerGameSelectorList::item, QListWidget[stormList=\"true\"]::item {"
+        "  padding: 8px 12px; border-radius: 5px; margin: 2px 0px; color: %3; font-weight: 600;"
+        "}"
+        "QListWidget#PerGameSelectorList::item:hover, QListWidget[stormList=\"true\"]::item:hover {"
+        "  background-color: %4; color: %5;"
+        "}"
+        "QListWidget#PerGameSelectorList::item:selected, QListWidget[stormList=\"true\"]::item:selected {"
+        "  background-color: %6; border-left: 3px solid %7; color: %5; font-weight: 700;"
+        "}"
+        "QGroupBox[stormCard=\"true\"], QGroupBox#groupBox[stormHeroCard=\"true\"], QGroupBox#BentoGameHeaderCard {"
+        "  background-color: %8; border: 1px solid %2; border-radius: 9px; margin-top: 10px; padding: 18px 10px 10px 10px;"
+        "}"
+        "QGroupBox[stormCard=\"true\"]::title, QGroupBox#groupBox[stormHeroCard=\"true\"]::title, QGroupBox#BentoGameHeaderCard::title {"
+        "  subcontrol-origin: margin; subcontrol-position: top left; left: 14px; padding: 2px 10px;"
+        "  color: %5; font-size: 12px; font-weight: bold; background-color: %1; border: 1px solid %2; border-radius: 4px;"
+        "}"
+        "QWidget[stormOverrideRow=\"true\"], ConfigurationShared--Widget[stormOverrideRow=\"true\"] {"
+        "  border-left: 3px solid %7; background-color: %4; border-radius: 4px;"
+        "}"
+        "QLabel#ShaderBuildingLabel[compiling=\"true\"] {"
+        "  background-color: %9; color: %10; border: 1px solid %11;"
+        "  border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-size: 7.4pt; font-weight: 700;"
+        "}")
+        .arg(pal.surface, pal.border, pal.textPrimary, accentRgba15, listHoverFg,
+             accentRgba22, accentHex, pal.card, shaderBg, shaderFg, shaderBorder);
+
+    // V-08: Semantic [stormTone] rules (V-11) & input mapping button role (W-09)
+    const QString okBg = pal.is_light ? QStringLiteral("rgba(16, 185, 129, 36)") : QStringLiteral("rgba(16, 185, 129, 38)");
+    const QString okFg = pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399");
+    const QString okBd = pal.is_light ? QStringLiteral("#059669") : QStringLiteral("#10B981");
+    const QString errBg = pal.is_light ? QStringLiteral("rgba(239, 68, 68, 32)") : QStringLiteral("rgba(239, 68, 68, 38)");
+    const QString errFg = pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5");
+    const QString errBd = pal.is_light ? QStringLiteral("#DC2626") : QStringLiteral("#EF4444");
+    const QString warnBg = pal.is_light ? QStringLiteral("rgba(245, 158, 11, 28)") : QStringLiteral("rgba(245, 158, 11, 38)");
+    const QString warnFg = pal.is_light ? QStringLiteral("#B45309") : QStringLiteral("#FBBF24");
+    const QString warnBd = pal.is_light ? QStringLiteral("#D97706") : QStringLiteral("#F59E0B");
+    const QString warnHoverFg = StormTheme::ContrastTextForHex(warnBd);
+    out += QStringLiteral(
+        "QLabel[stormTone=\"success\"] { color: %2; background: transparent; font-weight: 600; }"
+        "QLabel[stormTone=\"danger\"] { color: %5; background: transparent; font-weight: 600; }"
+        "QLabel[stormTone=\"warning\"] { color: %8; background: transparent; font-weight: 600; }"
+        "QLabel[stormTone=\"accent\"] { color: %11; background: transparent; font-weight: 600; }"
+        "QPushButton[stormTone=\"success\"], QToolButton[stormTone=\"success\"] { background-color: %1; color: %2; border: 1px solid %3; font-weight: 700; }"
+        "QPushButton[stormTone=\"success\"]:hover, QToolButton[stormTone=\"success\"]:hover { background-color: %3; color: #FFFFFF; border-color: %3; }"
+        "QPushButton[stormTone=\"danger\"], QToolButton[stormTone=\"danger\"] { background-color: %4; color: %5; border: 1px solid %6; font-weight: 700; }"
+        "QPushButton[stormTone=\"danger\"]:hover, QToolButton[stormTone=\"danger\"]:hover { background-color: %6; color: #FFFFFF; border-color: %6; }"
+        "QPushButton[stormTone=\"warning\"], QToolButton[stormTone=\"warning\"] { background-color: %7; color: %8; border: 1px solid %9; font-weight: 700; }"
+        "QPushButton[stormTone=\"warning\"]:hover, QToolButton[stormTone=\"warning\"]:hover { background-color: %9; color: %10; border-color: %9; }"
+        "QPushButton[stormTone=\"accent\"], QToolButton[stormTone=\"accent\"] { background-color: %12; color: %11; border: 1px solid %13; font-weight: 700; }"
+        "QPushButton[stormTone=\"accent\"]:hover, QToolButton[stormTone=\"accent\"]:hover { background-color: %13; color: %14; border-color: %13; }"
+        "QPushButton[stormButtonRole=\"mapping\"] { min-width: 64px; padding: 4px 10px; font-weight: 600; }")
+        .arg(okBg, okFg, okBd, errBg, errFg, errBd, warnBg, warnFg, warnBd, warnHoverFg,
+             listHoverFg, accentRgba15, accentHex, accFg);
+    return out;
+}
+
 } // namespace
 
 Preset GetActivePreset(const std::string& explicit_id) {
     const std::string id = explicit_id.empty() ? GetActiveDesignId() : explicit_id;
-    if (id == "cyber_deck") {
-        return Preset::CyberDeck;
-    }
-    if (id == "aurora_quantum") {
-        return Preset::AuroraQuantum;
-    }
-    if (id == "orbital_spatial") {
-        return Preset::OrbitalSpatial;
-    }
-    if (id == "chrono_nexus") {
-        return Preset::ChronoNexus;
-    }
+    if (id == "cyber_deck") { return Preset::CyberDeck; }
+    if (id == "aurora_quantum") { return Preset::AuroraQuantum; }
+    if (id == "orbital_spatial") { return Preset::OrbitalSpatial; }
+    if (id == "chrono_nexus") { return Preset::ChronoNexus; }
     return Preset::HyperionGlass;
 }
 
@@ -777,107 +922,82 @@ std::string GetActiveDesignId() {
 
 QString GetDesignSelectorLabel() {
     return StormLangStorm11(
-        QStringLiteral("Дизайн интерфейса:"),
-        QStringLiteral("UI Design:"),
-        QStringLiteral("UI-Design:"),
-        QStringLiteral("Design de l'interface :"),
-        QStringLiteral("界面设计架构："),
-        QStringLiteral("인터페이스 디자인:"),
-        QStringLiteral("UIデザイン："),
-        QStringLiteral("Diseño de interfaz:"),
-        QStringLiteral("Design dell'interfaccia:"),
-        QStringLiteral("Design da interface:"),
-        QStringLiteral("इंटरफ़ेस डिज़ाइन:"));
+        QStringLiteral("Дизайн интерфейса:"), QStringLiteral("UI Design:"), QStringLiteral("UI-Design:"),
+        QStringLiteral("Design de l'interface :"), QStringLiteral("界面设计架构："), QStringLiteral("인터페이스 디자인:"),
+        QStringLiteral("UIデザイン："), QStringLiteral("Diseño de interfaz:"), QStringLiteral("Design dell'interfaccia:"),
+        QStringLiteral("Design da interface:"), QStringLiteral("इंटरफ़ेस डिज़ाइन:"));
 }
 
 QString GetLocalizedDesignName(const std::string& design_id) {
     if (design_id == "cyber_deck") {
         return StormLangStorm11(
-            QStringLiteral("STORM CYBER-DECK TACTILE - Тактильная кибер-дека"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - Tactile Cyber-Deck"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - Taktiles Cyber-Deck"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - Cyber-Deck tactile"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - 战术赛博甲板"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - 택틸 사이버 덱"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - タクティカル・サイバーデッキ"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - Cyber-Deck táctil"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - Cyber-Deck tattile"),
-            QStringLiteral("STORM CYBER-DECK TACTILE - Cyber-Deck tátil"),
+            QStringLiteral("STORM CYBER-DECK TACTILE - Тактильная кибер-дека"), QStringLiteral("STORM CYBER-DECK TACTILE - Tactile Cyber-Deck"),
+            QStringLiteral("STORM CYBER-DECK TACTILE - Taktiles Cyber-Deck"), QStringLiteral("STORM CYBER-DECK TACTILE - Cyber-Deck tactile"),
+            QStringLiteral("STORM CYBER-DECK TACTILE - 战术赛博甲板"), QStringLiteral("STORM CYBER-DECK TACTILE - 택틸 사이버 덱"),
+            QStringLiteral("STORM CYBER-DECK TACTILE - タクティカル・サイバーデッキ"), QStringLiteral("STORM CYBER-DECK TACTILE - Cyber-Deck táctil"),
+            QStringLiteral("STORM CYBER-DECK TACTILE - Cyber-Deck tattile"), QStringLiteral("STORM CYBER-DECK TACTILE - Cyber-Deck tátil"),
             QStringLiteral("STORM CYBER-DECK TACTILE - टैक्टाइल साइबर-डेक"));
     }
     if (design_id == "aurora_quantum") {
         return StormLangStorm11(
-            QStringLiteral("STORM AURORA QUANTUM - Жидкий металл и Аврора"),
-            QStringLiteral("STORM AURORA QUANTUM - Liquid Metal and Aurora"),
-            QStringLiteral("STORM AURORA QUANTUM - Flüssigmetall und Aurora"),
-            QStringLiteral("STORM AURORA QUANTUM - Métal liquide et Aurore"),
-            QStringLiteral("STORM AURORA QUANTUM - 液态金属与极光"),
-            QStringLiteral("STORM AURORA QUANTUM - 리퀴드 메탈 & 오로라"),
-            QStringLiteral("STORM AURORA QUANTUM - リキッドメタル＆オーロラ"),
-            QStringLiteral("STORM AURORA QUANTUM - Metal líquido y Aurora"),
-            QStringLiteral("STORM AURORA QUANTUM - Metallo liquido e Aurora"),
-            QStringLiteral("STORM AURORA QUANTUM - Metal líquido e Aurora"),
+            QStringLiteral("STORM AURORA QUANTUM - Жидкий металл и Аврора"), QStringLiteral("STORM AURORA QUANTUM - Liquid Metal and Aurora"),
+            QStringLiteral("STORM AURORA QUANTUM - Flüssigmetall und Aurora"), QStringLiteral("STORM AURORA QUANTUM - Métal liquide et Aurore"),
+            QStringLiteral("STORM AURORA QUANTUM - 液态金属与极光"), QStringLiteral("STORM AURORA QUANTUM - 리퀴드 메탈 & 오로라"),
+            QStringLiteral("STORM AURORA QUANTUM - リキッドメタル＆オーロラ"), QStringLiteral("STORM AURORA QUANTUM - Metal líquido y Aurora"),
+            QStringLiteral("STORM AURORA QUANTUM - Metallo liquido e Aurora"), QStringLiteral("STORM AURORA QUANTUM - Metal líquido e Aurora"),
             QStringLiteral("STORM AURORA QUANTUM - लिक्विड मेटल और ऑरोरा"));
     }
     if (design_id == "orbital_spatial") {
         return StormLangStorm11(
-            QStringLiteral("STORM ORBITAL SPATIAL UI - Пространственный 3D-интерфейс"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - Spatial 3D Vision UI"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - Räumliches 3D-Interface"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - Interface spatiale 3D"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - 空间立体 3D 界面"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - 공간형 3D 인터페이스"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - 空間 3D インターフェース"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - Interfaz espacial 3D"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - Interfaccia spaziale 3D"),
-            QStringLiteral("STORM ORBITAL SPATIAL UI - Interface espacial 3D"),
+            QStringLiteral("STORM ORBITAL SPATIAL UI - Пространственный 3D-интерфейс"), QStringLiteral("STORM ORBITAL SPATIAL UI - Spatial 3D Vision UI"),
+            QStringLiteral("STORM ORBITAL SPATIAL UI - Räumliches 3D-Interface"), QStringLiteral("STORM ORBITAL SPATIAL UI - Interface spatiale 3D"),
+            QStringLiteral("STORM ORBITAL SPATIAL UI - 空间立体 3D 界面"), QStringLiteral("STORM ORBITAL SPATIAL UI - 공간형 3D 인터페이스"),
+            QStringLiteral("STORM ORBITAL SPATIAL UI - 空間 3D インターフェース"), QStringLiteral("STORM ORBITAL SPATIAL UI - Interfaz espacial 3D"),
+            QStringLiteral("STORM ORBITAL SPATIAL UI - Interfaccia spaziale 3D"), QStringLiteral("STORM ORBITAL SPATIAL UI - Interface espacial 3D"),
             QStringLiteral("STORM ORBITAL SPATIAL UI - स्पेशियल 3D इंटरफ़ेस"));
     }
     if (design_id == "chrono_nexus") {
         return StormLangStorm11(
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Командный центр киберспорта"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Esports Command Center"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - E-Sport-Kommandozentrale"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centre de commandement Esports"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - 电竞指挥中心"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - 이스포츠 커맨드 센터"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - eスポーツ・コマンドセンター"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centro de mando Esports"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centro di comando Esports"),
-            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centro de comando Esports"),
+            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Командный центр киберспорта"), QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Esports Command Center"),
+            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - E-Sport-Kommandozentrale"), QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centre de commandement Esports"),
+            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - 电竞指挥中心"), QStringLiteral("STORM CHRONO-NEXUS COMMANDER - 이스포츠 커맨드 센터"),
+            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - eスポーツ・コマンドセンター"), QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centro de mando Esports"),
+            QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centro di comando Esports"), QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centro de comando Esports"),
             QStringLiteral("STORM CHRONO-NEXUS COMMANDER - ई-स्पोर्ट्स कमांड सेंटर"));
     }
     return StormLangStorm11(
-        QStringLiteral("STORM HYPERION GLASS 3D - Голографическое 3D-стекло"),
-        QStringLiteral("STORM HYPERION GLASS 3D - Holographic 3D Glass"),
-        QStringLiteral("STORM HYPERION GLASS 3D - Holografisches 3D-Glas"),
-        QStringLiteral("STORM HYPERION GLASS 3D - Verre 3D holographique"),
-        QStringLiteral("STORM HYPERION GLASS 3D - 全息 3D 玻璃"),
-        QStringLiteral("STORM HYPERION GLASS 3D - 홀로그래픽 3D 글래스"),
-        QStringLiteral("STORM HYPERION GLASS 3D - ホログラフィック 3D グラス"),
-        QStringLiteral("STORM HYPERION GLASS 3D - Cristal 3D holográfico"),
-        QStringLiteral("STORM HYPERION GLASS 3D - Vetro 3D olografico"),
-        QStringLiteral("STORM HYPERION GLASS 3D - Vidro 3D holográfico"),
+        QStringLiteral("STORM HYPERION GLASS 3D - Голографическое 3D-стекло"), QStringLiteral("STORM HYPERION GLASS 3D - Holographic 3D Glass"),
+        QStringLiteral("STORM HYPERION GLASS 3D - Holografisches 3D-Glas"), QStringLiteral("STORM HYPERION GLASS 3D - Verre 3D holographique"),
+        QStringLiteral("STORM HYPERION GLASS 3D - 全息 3D 玻璃"), QStringLiteral("STORM HYPERION GLASS 3D - 홀로그래픽 3D 글래스"),
+        QStringLiteral("STORM HYPERION GLASS 3D - ホログラフィック 3D グラス"), QStringLiteral("STORM HYPERION GLASS 3D - Cristal 3D holográfico"),
+        QStringLiteral("STORM HYPERION GLASS 3D - Vetro 3D olografico"), QStringLiteral("STORM HYPERION GLASS 3D - Vidro 3D holográfico"),
         QStringLiteral("STORM HYPERION GLASS 3D - होलोग्राफिक 3D ग्लास"));
 }
 
 QString GetLocalizedDesignTooltip() {
     return StormLangStorm11(
-        QStringLiteral("Полная архитектурная смена 3D-оформления интерфейса, формы объёмных кнопок, полей ввода, фасок, теней, фонов и плавных 60/120 FPS анимаций. Полностью совместима со всеми 9 цветовыми темами и 13 акцентами."),
-        QStringLiteral("Complete architectural UI transformation changing 3D button geometry, input wells, bevels, shadows, ambient backdrops, and smooth 60/120 FPS animations. Works seamlessly across all 9 color themes and 13 accent colors."),
-        QStringLiteral("Vollständige 3D-UI-Architektur für Tastenformen, Eingabefelder, Schatten, Hintergründe und flüssige Animationen - kompatibel mit allen 9 Farbthemen."),
-        QStringLiteral("Architecture complète d'interface 3D transformant boutons, champs, ombres, arrière-plans et animations fluides - compatible avec les 9 thèmes."),
-        QStringLiteral("完整切换 3D 立体按钮几何造型、输入框凹槽、阴影、动态背景与流畅动画，完美兼容全部 9 款配色主题与 13 种强调色。"),
-        QStringLiteral("버튼 입체 형상, 입력창, 그림자, 배경 및 부드러운 애니메이션을 완전히 전환하며 모든 9개 컬러 테마와 완벽 호환됩니다."),
-        QStringLiteral("3Dボタン形状、入力欄、陰影、背景、滑らかなアニメーションを全面的に切り替えます（全9カラーテーマ対応）。"),
-        QStringLiteral("Transformación completa de la arquitectura 3D de botones, campos, sombras, fondos y animaciones fluidas, compatible con los 9 temas."),
-        QStringLiteral("Trasformazione completa dell'architettura 3D di pulsanti, campi, ombre, sfondi e animazioni fluide, compatibile con tutti i 9 temi."),
-        QStringLiteral("Transformação completa da arquitetura 3D de botões, campos, sombras, fundos e animações suaves, compatível com todos os 9 temas."),
-        QStringLiteral("बटन, इनपुट फ़ील्ड, शैडो, बैकग्राउंड और स्मूथ एनिमेशन का पूर्ण 3D डिज़ाइन बदलाव - सभी 9 थीम के साथ संगत।"));
+        QStringLiteral("Полная архитектурная смена 3D-оформления интерфейса, формы объёмных кнопок, полей ввода, фасок, теней, фонов и плавных 60/120 FPS анимаций. Полностью совместима со всеми 11 цветовыми темами и 13 акцентами."),
+        QStringLiteral("Complete architectural UI transformation changing 3D button geometry, input wells, bevels, shadows, ambient backdrops, and smooth 60/120 FPS animations. Works seamlessly across all 11 color themes and 13 accent colors."),
+        QStringLiteral("Vollständige 3D-UI-Architektur für Tastenformen, Eingabefelder, Schatten, Hintergründe und flüssige Animationen - kompatibel mit allen 11 Farbthemen."),
+        QStringLiteral("Architecture complète d'interface 3D transformant boutons, champs, ombres, arrière-plans et animations fluides - compatible avec les 11 thèmes."),
+        QStringLiteral("完整切换 3D 立体按钮几何造型、输入框凹槽、阴影、动态背景与流畅动画，完美兼容全部 11 款配色主题与 13 种强调色。"),
+        QStringLiteral("버튼 입체 형상, 입력창, 그림자, 배경 및 부드러운 애니메이션을 완전히 전환하며 모든 11개 컬러 테마와 완벽 호환됩니다."),
+        QStringLiteral("3Dボタン形状、入力欄、陰影、背景、滑らかなアニメーションを全面的に切り替えます（全11カラーテーマ対応）。"),
+        QStringLiteral("Transformación completa de la arquitectura 3D de botones, campos, sombras, fondos y animaciones fluidas, compatible con los 11 temas."),
+        QStringLiteral("Trasformazione completa dell'architettura 3D di pulsanti, campi, ombre, sfondi e animazioni fluide, compatibile con tutti i 11 temi."),
+        QStringLiteral("Transformação completa da arquitetura 3D de botões, campos, sombras, fundos e animações suaves, compatível com todos os 11 temas."),
+        QStringLiteral("बटन, इनपुट फ़ील्ड, शैडो, बैकग्राउंड और स्मूथ एनिमेशन का पूर्ण 3D डिज़ाइन बदलाव - सभी 11 थीम के साथ संगत।"));
 }
 
 QString BuildDialogStylesheet(const StormTheme::Palette& pal, const std::string& explicit_design) {
     const Preset preset = GetActivePreset(explicit_design);
+    const QString active_font = ResolveActiveUiFontFamily();
+    const std::string cache_key = MakeQssCacheKey(pal, preset, active_font, 0).toStdString();
+    static std::unordered_map<std::string, QString> s_cache;
+    if (const auto it = s_cache.find(cache_key); it != s_cache.end()) {
+        return it->second;
+    }
+
     const DerivedTokens t = ComputeTokens(pal, preset);
     QString qss = QStringLiteral(
         "QDialog {"
@@ -886,58 +1006,30 @@ QString BuildDialogStylesheet(const StormTheme::Palette& pal, const std::string&
         "  color: %3;"
         "}")
         .arg(t.windowBackdrop, pal.bg, pal.textPrimary);
-    const QString accentHex = pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent;
-    const QColor accCol(accentHex);
-    const QString accentRgba15 = RgbaCss(accCol, 38);
-    const QString accentRgba30 = RgbaCss(accCol, 76);
-
-    qss += QStringLiteral(
-        "QLineEdit#SettingsSearchEdit, QLineEdit[stormSearchBox=\"true\"] {"
-        "  background-color: %1; border: none; border-radius: 8px;"
-        "  padding: 6px 14px; color: %3; font-size: 12.5px; min-height: 32px;"
-        "}"
-        "QLineEdit#SettingsSearchEdit:focus, QLineEdit[stormSearchBox=\"true\"]:focus {"
-        "  border: none; background-color: %5;"
-        "}"
-        "QListWidget#SettingsSearchResultsList {"
-        "  background-color: %5; color: %3; border: 1px solid %2; border-radius: 7px; padding: 4px;"
-        "}"
-        "QListWidget#SettingsSearchResultsList::item {"
-        "  padding: 6px 10px; border-radius: 5px; color: %3;"
-        "}"
-        "QListWidget#SettingsSearchResultsList::item:hover, QListWidget#SettingsSearchResultsList::item:selected {"
-        "  background-color: %4; color: #FFFFFF;"
-        "}"
-        "QLabel#StormSectionBadge, QLabel[stormSectionBadge=\"true\"] {"
-        "  background: %6; border: none; color: %4; border-radius: 4px; padding: 2px 6px; font-weight: bold; font-size: 8.5pt;"
-        "}"
-        "QPushButton#StormGamePill, QPushButton[stormGamePill=\"true\"] {"
-        "  background: %9; border: 1px solid %2; color: %3; border-radius: 12px; padding: 3px 10px; font-weight: 600; font-size: 8.5pt;"
-        "}"
-        "QPushButton#StormGamePill:hover, QPushButton[stormGamePill=\"true\"]:hover {"
-        "  background: %7; border: 1px solid %4; color: %4;"
-        "}"
-        "QGroupBox[stormCard=\"true\"], QGroupBox#groupBox[stormHeroCard=\"true\"], QGroupBox#BentoGameHeaderCard {"
-        "  background-color: %8; border: 1px solid %2; border-radius: 9px; margin-top: 10px; padding: 18px 10px 10px 10px;"
-        "}"
-        "QGroupBox[stormCard=\"true\"]::title, QGroupBox#groupBox[stormHeroCard=\"true\"]::title, QGroupBox#BentoGameHeaderCard::title {"
-        "  subcontrol-origin: margin; subcontrol-position: top left; left: 14px; padding: 2px 10px;"
-        "  color: %4; font-size: 12px; font-weight: bold; background-color: %5; border: 1px solid %2; border-radius: 4px;"
-        "}"
-        "QWidget[stormOverrideRow=\"true\"], ConfigurationShared--Widget[stormOverrideRow=\"true\"] {"
-        "  border-left: 3px solid %4; background-color: %6; border-radius: 4px;"
-        "}"
-    ).arg(pal.inputBg, pal.border, pal.textPrimary, accentHex, pal.surface,
-         accentRgba15, accentRgba30, pal.card,
-         (pal.is_light ? QStringLiteral("rgba(0, 0, 0, 0.05)") : QStringLiteral("rgba(255, 255, 255, 0.08)")));
 
     qss += BuildCoreControlsQss(pal, t);
+    qss += BuildSharedStructureQss(pal);
+    qss += QStringLiteral("\nQGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; top: 0px; left: 12px; padding: 0 6px; }\n");
+    qss += StormCancelButtonQssRule();
+
+    if (s_cache.size() >= 64) {
+        s_cache.clear();
+    }
+    s_cache.emplace(cache_key, qss);
     return qss;
 }
 
 QString BuildConfigDialogStylesheet(const StormTheme::Palette& pal, bool is_per_game,
                                     const std::string& explicit_design) {
     const Preset preset = GetActivePreset(explicit_design);
+    const QString active_font = ResolveActiveUiFontFamily();
+    const std::string cache_key =
+        MakeQssCacheKey(pal, preset, active_font, is_per_game ? 2 : 1).toStdString();
+    static std::unordered_map<std::string, QString> s_cache;
+    if (const auto it = s_cache.find(cache_key); it != s_cache.end()) {
+        return it->second;
+    }
+
     const DerivedTokens t = ComputeTokens(pal, preset);
 
     QString qss = QStringLiteral(
@@ -949,6 +1041,46 @@ QString BuildConfigDialogStylesheet(const StormTheme::Palette& pal, bool is_per_
         .arg(t.windowBackdrop, pal.bg, pal.textPrimary);
 
     qss += BuildCoreControlsQss(pal, t);
+    qss += BuildSharedStructureQss(pal);
+
+    // A-10: consolidated config dialog child rules (quick action buttons, restore defaults,
+    // conflict banner); search box and results list come from BuildSharedStructureQss.
+    const QString accentHex = pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent;
+    qss += QStringLiteral(
+        "QPushButton#StormQuickProfilesBtn, QPushButton#StormQuickAutoConfigBtn {"
+        "  background: %5; color: %2; border: 1px solid %1; border-radius: 6px;"
+        "  padding: 5px 14px; min-height: 20px; font-weight: 600; font-size: 11px;"
+        "}"
+        "QPushButton#StormQuickProfilesBtn:hover, QPushButton#StormQuickAutoConfigBtn:hover {"
+        "  background: %6; color: %3; border: 1px solid %3;"
+        "}"
+        "QPushButton#RestoreDefaultsButton {"
+        "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %4, stop:1 %5);"
+        "  color: %2; border: 1px solid %1; border-radius: 7px; padding: 6px 16px; font-weight: 600;"
+        "}"
+        "QPushButton#RestoreDefaultsButton:hover {"
+        "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #dc2626, stop:1 #991b1b);"
+        "  border: 1px solid #ef4444; color: #FFFFFF;"
+        "}"
+        "QPushButton#RestoreDefaultsButton:pressed {"
+        "  background-color: #7f1d1d; border: 1px solid #991b1b; padding: 6px 16px; color: #FFFFFF;"
+        "}"
+        "QWidget#ConflictBanner {"
+        "  background-color: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55);"
+        "  border-radius: 6px;"
+        "}"
+        "QLabel#ConflictBannerLabel {"
+        "  border: none; background: transparent; color: %7; font-weight: 600; font-size: 9pt; padding: 0px;"
+        "}"
+        "QPushButton#ConflictBannerFixBtn {"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fbbf24, stop:1 #d97706);"
+        "  color: #1e1e2e; font-weight: bold; padding: 5px 14px; min-height: 24px; border-radius: 5px;"
+        "  border: 1px solid #b45309; border-top: 1px solid rgba(255,255,255,0.4); font-size: 8.5pt;"
+        "}"
+        "QPushButton#ConflictBannerFixBtn:hover { background: #f59e0b; }"
+        "QPushButton#ConflictBannerFixBtn:pressed { background: #d97706; }"
+    ).arg(pal.border, pal.textPrimary, accentHex, pal.surface, pal.card, pal.cardAlt,
+          pal.is_light ? QStringLiteral("#92400E") : QStringLiteral("#FBBF24"));
 
     if (is_per_game) {
         const bool is_light = QColor(pal.bg).lightness() > 140;
@@ -972,112 +1104,243 @@ QString BuildConfigDialogStylesheet(const StormTheme::Palette& pal, bool is_per_
             .arg(pal.surface, t.cardRadius, pal.inputBg, pal.border, t.inputRadius,
                  pal.textPrimary, titleIdColor);
     }
+
+    qss += StormCancelButtonQssRule();
+
+    if (s_cache.size() >= 64) {
+        s_cache.clear();
+    }
+    s_cache.emplace(cache_key, qss);
     return qss;
 }
 
 QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::string& explicit_design) {
     const Preset preset = GetActivePreset(explicit_design);
-    const DerivedTokens t = ComputeTokens(pal, preset);
+    const QString ui_font = ResolveActiveUiFontFamily();
+    const std::string cache_key = MakeQssCacheKey(pal, preset, ui_font, 3).toStdString();
+    static std::unordered_map<std::string, QString> s_cache;
+    if (const auto it = s_cache.find(cache_key); it != s_cache.end()) {
+        return it->second;
+    }
 
-    return QStringLiteral(
+    const DerivedTokens t = ComputeTokens(pal, preset);
+    const QString acc = pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent;
+    const QString acc_hover = pal.accentHover.isEmpty() ? acc : pal.accentHover;
+    const QColor acc_col(acc);
+    const QString acc_fg = StormTheme::ContrastTextForHex(acc);
+    const QString dis_menu_fg = RgbaCss(QColor(pal.textSecondary), 140);
+
+    QString qss = QStringLiteral(
         "\n/* === STORM 3D UI DESIGN ARCHITECTURE OVERLAY === */\n"
         "QMainWindow, QWidget#centralwidget {"
-        "  background: %1;"
-        "  background-color: %2;"
-        "  color: %3;"
+        "  background: %1; background-color: %2; color: %3;"
         "}"
         "QMenuBar {"
-        "  background-color: %4;"
-        "  color: %3;"
-        "  border-bottom: 1.5px solid %5;"
-        "  padding: 2px 6px;"
+        "  background-color: %4; color: %3; border-bottom: 1.5px solid %5; padding: 2px 6px;"
         "}"
         "QMenuBar::item {"
-        "  padding: 5px 11px;"
-        "  border-radius: %6;"
-        "  background: transparent;"
-        "  font-weight: 600;"
+        "  padding: 5px 11px; border-radius: %6; background: transparent; font-weight: 600;"
         "}"
-        "QMenuBar::item:selected {"
-        "  background-color: %7;"
-        "  color: #FFFFFF;"
-        "}"
+        "QMenuBar::item:selected { background-color: %7; color: %13; }"
         "QToolBar {"
-        "  background-color: %4;"
-        "  border: none;"
-        "  border-bottom: 2px solid %8;"
-        "  spacing: 6px;"
-        "  padding: 4px 8px;"
+        "  background-color: %4; border: none; border-bottom: 2px solid %8; spacing: 6px; padding: 4px 8px;"
         "}"
-        "QToolBar QToolButton {"
-        "  %9"
-        "  color: %3;"
-        "}"
-        "QToolBar QToolButton:hover {"
-        "  %10"
-        "  color: %3;"
-        "}"
-        "QToolBar QToolButton:pressed {"
-        "  %11"
-        "  color: %3;"
-        "}"
-        "QStatusBar {"
-        "  background-color: %4;"
-        "  color: %3;"
-        "  border-top: 1.5px solid %5;"
-        "}"
+        "QToolBar QToolButton { %9 color: %3; }"
+        "QToolBar QToolButton:hover { %10 color: %3; }"
+        "QToolBar QToolButton:pressed { %11 color: %3; }"
+        "QStatusBar { background-color: %4; color: %3; border-top: 1.5px solid %5; }"
+        "QStatusBar::item { border: none; }"
         "QHeaderView::section {"
         "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %12, stop:1 %4);"
-        "  color: %3;"
-        "  border: none;"
-        "  border-right: 1px solid %5;"
-        "  border-bottom: 1px solid %5;"
-        "  padding: 6px 10px;"
-        "  font-weight: 800;"
-        "  text-align: center;"
-        "  qproperty-alignment: AlignCenter;"
+        "  color: %3; border: none; border-right: 1px solid %5; border-bottom: 1px solid %5;"
+        "  padding: 6px 10px; font-weight: 800; text-align: center; qproperty-alignment: AlignCenter;"
         "}"
         "QTableCornerButton::section, QTableView QTableCornerButton::section, QTableWidget QTableCornerButton::section {"
-        "  background-color: %4;"
-        "  border: none;"
-        "  border-right: 1px solid %5;"
-        "  border-bottom: 1px solid %5;"
+        "  background-color: %4; border: none; border-right: 1px solid %5; border-bottom: 1px solid %5;"
         "}"
-        "QMenu::item:disabled {"
-        "  color: rgba(155, 162, 190, 0.42);"
-        "  background-color: transparent;"
-        "}"
-        "QComboBox::down-arrow {"
-        "  image: url(:/icons/down_arrow.png);"
-        "  width: 12px;"
-        "  height: 12px;"
-        "}"
-        "QCheckBox::indicator:checked {"
-        "  image: url(:/icons/check_white.png);"
-        "}"
-        "QGroupBox {"
-        "  margin-top: 14px;"
-        "  padding-top: 10px;"
-        "}"
-        "QGroupBox::title {"
-        "  subcontrol-origin: margin;"
-        "  subcontrol-position: top left;"
-        "  left: 10px;"
-        "  top: 2px;"
-        "  padding: 0px 6px;"
-        "}\n")
+        "QMenu::item:disabled { color: %14; background-color: transparent; }"
+        "QGroupBox { margin-top: 14px; padding-top: 10px; }"
+        "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; top: 2px; padding: 0px 6px; }\n")
         .arg(t.windowBackdrop, pal.bg, pal.textPrimary, pal.surface, pal.border,
-             t.btnRadius, RgbaCss(t.accent, 145), t.deepShadow.name(),
-             t.btnNormal, t.btnHover, t.btnPressed, pal.card);
+             t.btnRadius, acc, t.deepShadow.name(),
+             t.btnNormal, t.btnHover, t.btnPressed, pal.card, acc_fg, dis_menu_fg);
+
+    qss += BuildInputSubcontrolsQss(pal, t);
+    qss += BuildIndicatorControlsQss(pal);
+    qss += BuildSharedStructureQss(pal);
+
+    // V-01: Theme-derived footer customize button, status bar capsules, section icons, status pills
+    const QString grp_bg = RgbaCss(QColor(pal.card), pal.is_light ? 235 : 200);
+    const QString grp_hover_bg = RgbaCss(QColor(pal.cardAlt), pal.is_light ? 245 : 225);
+    const QString sec_hover_bg = RgbaCss(acc_col, pal.is_light ? 28 : 48);
+    const QString sec_hover_bd = RgbaCss(acc_col, pal.is_light ? 115 : 145);
+    const QString sec_press_bg = RgbaCss(acc_col, pal.is_light ? 52 : 82);
+    const QString pill_hover_bg = RgbaCss(acc_col, pal.is_light ? 26 : 44);
+    const QString pill_chk_bg = RgbaCss(acc_col, pal.is_light ? 34 : 58);
+    const QString pill_chk_hover_bg = RgbaCss(acc_col, pal.is_light ? 52 : 84);
+    const QString lbl_hover_bg = RgbaCss(acc_col, pal.is_light ? 24 : 40);
+
+    qss += QStringLiteral(
+        "QPushButton#FooterCustomizeButton {"
+        "  background-color: %1; color: %2; border: 1px solid %3; border-radius: 6px;"
+        "  font-size: 11pt; font-weight: bold; padding: 0px;"
+        "}"
+        "QPushButton#FooterCustomizeButton:hover { background-color: %4; color: %5; border-color: %4; }"
+        "QWidget#StatusBarGroup {"
+        "  background-color: %6; border: 1px solid %3; border-radius: 8px; margin: 0px 2px; padding: 1px 4px;"
+        "}"
+        "QWidget#StatusBarGroup:hover { background-color: %7; border: 1px solid %8; }"
+        "QWidget#StatusBarBtnRow { background: transparent; border: none; }"
+        "QToolButton[stormSectionIcon=\"true\"] {"
+        "  min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px;"
+        "  border-radius: 6px; padding: 2px; border: 1px solid transparent; background: transparent; color: %2;"
+        "}"
+        "QToolButton[stormSectionIcon=\"true\"]:hover { background-color: %9; border: 1px solid %10; }"
+        "QToolButton[stormSectionIcon=\"true\"]:pressed { background-color: %11; border: 1px solid %4; }"
+        "QPushButton[stormStatusPill=\"true\"], QToolButton[stormStatusPill=\"true\"], QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton, QWidget#StatusBarGroup QPushButton#FirmwareButton, QWidget#StatusBarGroup QPushButton#NetworkStatusButton {"
+        "  background-color: %12; color: %2; border: 1px solid %3; border-radius: 7px;"
+        "  padding: 2px 9px; font-size: 8pt; font-weight: 600; min-height: 26px; max-height: 28px;"
+        "}"
+        "QPushButton[stormStatusPill=\"true\"]:hover, QToolButton[stormStatusPill=\"true\"]:hover, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:hover, QWidget#StatusBarGroup QPushButton#FirmwareButton:hover, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:hover {"
+        "  background-color: %13; color: %2; border: 1px solid %4;"
+        "}"
+        "QPushButton[stormStatusPill=\"true\"]:pressed, QToolButton[stormStatusPill=\"true\"]:pressed, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:pressed, QWidget#StatusBarGroup QPushButton#FirmwareButton:pressed, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:pressed {"
+        "  background-color: %4; color: %5; border: 1px solid %4;"
+        "}"
+        "QPushButton[stormStatusPill=\"true\"]:checked, QToolButton[stormStatusPill=\"true\"]:checked, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:checked, QWidget#StatusBarGroup QPushButton#FirmwareButton:checked, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:checked {"
+        "  background-color: %14; color: %2; border: 1px solid %4;"
+        "}"
+        "QPushButton[stormStatusPill=\"true\"]:checked:hover, QToolButton[stormStatusPill=\"true\"]:checked:hover, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:checked:hover, QWidget#StatusBarGroup QPushButton#FirmwareButton:checked:hover, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:checked:hover {"
+        "  background-color: %15; color: %2; border: 1px solid %16;"
+        "}"
+        "QWidget#StatusBarGroup QLabel {"
+        "  color: %2; background: transparent; border: none; font-size: 8pt; font-weight: 600; padding: 0px 6px;"
+        "}"
+        "QWidget#StatusBarGroup QLabel:hover { background-color: %17; border-radius: 4px; }\n")
+        .arg(pal.card, pal.textPrimary, pal.border, acc, acc_fg, grp_bg, grp_hover_bg,
+             pal.borderHover, sec_hover_bg, sec_hover_bd, sec_press_bg, pal.surface,
+             pill_hover_bg, pill_chk_bg, pill_chk_hover_bg, acc_hover, lbl_hover_bg);
+
+    // Dynamic status button states (Add-ons & Auto-Fix) derived from pal.is_light
+    const QString ok_bg = pal.is_light ? QStringLiteral("rgba(16, 185, 129, 36)") : QStringLiteral("rgba(16, 185, 129, 38)");
+    const QString ok_fg = pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399");
+    const QString ok_bd = pal.is_light ? QStringLiteral("#059669") : QStringLiteral("#10B981");
+    const QString miss_bg = pal.is_light ? QStringLiteral("rgba(239, 68, 68, 32)") : QStringLiteral("rgba(239, 68, 68, 38)");
+    const QString miss_fg = pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5");
+    const QString miss_bd = pal.is_light ? QStringLiteral("#DC2626") : QStringLiteral("#EF4444");
+    const QString act_bg = RgbaCss(acc_col, pal.is_light ? 34 : 52);
+    const QString act_fg = pal.is_light ? acc_col.darker(135).name() : pal.textPrimary;
+
+    qss += QStringLiteral(
+        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"ok\"], QPushButton[stormStatusPill=\"true\"][stormStatusState=\"ok\"], QToolButton[stormStatusPill=\"true\"][stormStatusState=\"ok\"] {"
+        "  background-color: %1; color: %2; border: 1px solid %3; font-weight: 700;"
+        "}"
+        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"ok\"]:hover, QPushButton[stormStatusPill=\"true\"][stormStatusState=\"ok\"]:hover, QToolButton[stormStatusPill=\"true\"][stormStatusState=\"ok\"]:hover {"
+        "  background-color: %3; color: #FFFFFF; border: 1px solid %3;"
+        "}"
+        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"missing\"], QPushButton[stormStatusPill=\"true\"][stormStatusState=\"missing\"], QToolButton[stormStatusPill=\"true\"][stormStatusState=\"missing\"] {"
+        "  background-color: %4; color: %5; border: 1px solid %6; font-weight: 700;"
+        "}"
+        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"missing\"]:hover, QPushButton[stormStatusPill=\"true\"][stormStatusState=\"missing\"]:hover, QToolButton[stormStatusPill=\"true\"][stormStatusState=\"missing\"]:hover {"
+        "  background-color: %6; color: #FFFFFF; border: 1px solid %6;"
+        "}"
+        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"active\"], QPushButton[stormStatusPill=\"true\"][stormStatusState=\"active\"], QToolButton[stormStatusPill=\"true\"][stormStatusState=\"active\"] {"
+        "  background-color: %7; color: %8; border: 1px solid %9; font-weight: 700;"
+        "}"
+        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"active\"]:hover, QPushButton[stormStatusPill=\"true\"][stormStatusState=\"active\"]:hover, QToolButton[stormStatusPill=\"true\"][stormStatusState=\"active\"]:hover {"
+        "  background-color: %9; color: %10; border: 1px solid %9;"
+        "}\n")
+        .arg(ok_bg, ok_fg, ok_bd, miss_bg, miss_fg, miss_bd, act_bg, act_fg, acc, acc_fg);
+
+    // V-02: Telemetry badges (Speed, FPS, Frametime, RAM) parameterized for Light/Dark contrast
+    const QString spd_bg = pal.is_light ? QStringLiteral("rgba(4, 120, 87, 24)") : QStringLiteral("rgba(52, 211, 153, 30)");
+    const QString spd_fg = pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399");
+    const QString spd_bd = pal.is_light ? QStringLiteral("rgba(4, 120, 87, 96)") : QStringLiteral("rgba(52, 211, 153, 85)");
+    const QString fps_bg = pal.is_light ? QStringLiteral("rgba(3, 105, 161, 24)") : QStringLiteral("rgba(56, 189, 248, 30)");
+    const QString fps_fg = pal.is_light ? QStringLiteral("#0369A1") : QStringLiteral("#38BDF8");
+    const QString fps_bd = pal.is_light ? QStringLiteral("rgba(3, 105, 161, 96)") : QStringLiteral("rgba(56, 189, 248, 85)");
+    const QString ft_bg = pal.is_light ? QStringLiteral("rgba(217, 119, 6, 15)") : QStringLiteral("rgba(251, 191, 36, 30)");
+    const QString ft_fg = pal.is_light ? QStringLiteral("#B45309") : QStringLiteral("#FBBF24");
+    const QString ft_bd = pal.is_light ? QStringLiteral("rgba(180, 83, 9, 96)") : QStringLiteral("rgba(251, 191, 36, 85)");
+    const QString ram_bg = pal.is_light ? QStringLiteral("rgba(109, 40, 217, 22)") : QStringLiteral("rgba(192, 132, 252, 30)");
+    const QString ram_fg = pal.is_light ? QStringLiteral("#6D28D9") : QStringLiteral("#C084FC");
+    const QString ram_bd = pal.is_light ? QStringLiteral("rgba(109, 40, 217, 96)") : QStringLiteral("rgba(192, 132, 252, 85)");
+
+    qss += QStringLiteral(
+        "QLabel#EmuSpeedLabel { background-color: %2; color: %3; border: 1px solid %4; border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700; }"
+        "QLabel#GameFpsLabel, QLabel#EmuFpsLabel { background-color: %5; color: %6; border: 1px solid %7; border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700; }"
+        "QLabel#EmuFrametimeLabel { background-color: %8; color: %9; border: 1px solid %10; border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700; }"
+        "QLabel#EmuRamLabel { background-color: %11; color: %12; border: 1px solid %13; border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700; }\n")
+        .arg(ui_font, spd_bg, spd_fg, spd_bd, fps_bg, fps_fg, fps_bd, ft_bg, ft_fg, ft_bd, ram_bg, ram_fg, ram_bd);
+
+    qss += QStringLiteral(
+        "QLabel#TASlabel, QLabel#TASlabel:hover {"
+        "  background-color: %2; color: %3; border: 1px solid %4; border-radius: 7px;"
+        "  padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700;"
+        "}\n")
+        .arg(ui_font, pal.surface, pal.textPrimary, pal.border);
+
+    // System tray menu & volume popup (100% pal-derived)
+    qss += QStringLiteral(
+        "QMenu#StormSystemTrayMenu {"
+        "  background-color: %1; color: %2; border: 1px solid %3; padding: 4px 0px;"
+        "  font-family: \"%4\", \"Segoe UI\", sans-serif; font-size: 9pt; border-radius: 8px;"
+        "}"
+        "QMenu#StormSystemTrayMenu::item { background-color: transparent; color: %2; padding: 6px 20px 6px 14px; margin: 0px; }"
+        "QMenu#StormSystemTrayMenu::item:disabled { color: %5; font-weight: 600; }"
+        "QMenu#StormSystemTrayMenu::item:selected { background-color: %3; color: %6; }"
+        "QMenu#StormSystemTrayMenu::separator { height: 1px; background: %8; margin: 4px 8px; }"
+        "QMenu#StormSystemTrayMenu::icon { width: 0px; padding: 0px; margin: 0px; }"
+        "QWidget#StormVolumePopup {"
+        "  background-color: %1; color: %2; font-family: \"%4\", \"Segoe UI\", sans-serif;"
+        "  border: 1.5px solid %3; border-radius: 8px;"
+        "}"
+        "QWidget#StormVolumePopup QSlider::groove:horizontal { height: 6px; background: %7; border-radius: 3px; border: 1px solid %8; }"
+        "QWidget#StormVolumePopup QSlider::sub-page:horizontal { background: %3; border-radius: 3px; }"
+        "QWidget#StormVolumePopup QSlider::handle:horizontal { background: %3; border: 1px solid %1; width: 14px; margin-top: -5px; margin-bottom: -5px; border-radius: 7px; }"
+        "QWidget#StormVolumePopup QSlider::handle:horizontal:hover { background: %9; }"
+        "QWidget#StormVolumePopup QPushButton {"
+        "  background-color: %7; color: %2; border: 1px solid %8; border-radius: 4px; padding: 2px 8px; font-size: 8pt; font-weight: bold;"
+        "}"
+        "QWidget#StormVolumePopup QPushButton:hover { background-color: %3; color: %6; border-color: %3; }"
+        "QLabel#StormVolumeValLabel { font-family: \"%4\", \"Segoe UI\", sans-serif; font-weight: bold; color: %3; font-size: 9.5pt; border: none; background: transparent; }"
+        "QLabel#StormVolumeTickLabel { color: %5; font-size: 7.5pt; border: none; background: transparent; }\n")
+        .arg(pal.surface, pal.textPrimary, acc, ui_font, pal.textSecondary, acc_fg, pal.inputBg, pal.border, acc_hover);
+
+    qss += StormCancelButtonQssRule();
+
+    if (s_cache.size() >= 64) {
+        s_cache.clear();
+    }
+    s_cache.emplace(cache_key, qss);
+    return qss;
+}
+
+void PrepareDialog(QDialog* dialog) {
+    if (!dialog || dialog->property("_stormDialogThemed").toBool() ||
+        IsNativeSystemDialog(dialog) || dialog->windowType() == Qt::SubWindow) {
+        return;
+    }
+    const auto pal = StormTheme::GetThemePalette();
+    const QString base_qss = BuildDialogStylesheet(pal);
+    const QString sig = ComputeThemeSignature(pal);
+    const QString cur_qss = dialog->styleSheet();
+    if (cur_qss.isEmpty()) {
+        SetStyleSheetIfChanged(dialog, base_qss);
+        dialog->setProperty("_stormLastBaseQss", base_qss);
+        dialog->setProperty("_stormThemeSig", sig);
+        PropagateFontToWidgetTree(dialog, ResolveActiveUiFontFamily());
+    } else if (cur_qss.startsWith(base_qss)) {
+        dialog->setProperty("_stormLastBaseQss", base_qss);
+        dialog->setProperty("_stormThemeSig", sig);
+    } else {
+        dialog->setProperty("_stormCustomConfigDialog", true);
+    }
+    dialog->setProperty("_stormDialogThemed", true);
 }
 
 void InstallGlobalAnimator() {
-    if (!qApp) {
-        return;
-    }
-    if (qApp->property("_stormDesignAnimatorInstalled").toBool()) {
-        return;
-    }
+    if (!qApp || qApp->property("_stormDesignAnimatorInstalled").toBool()) { return; }
     qApp->setProperty("_stormDesignAnimatorInstalled", true);
     qApp->installEventFilter(new GlobalDesignAnimator(qApp));
 }
@@ -1087,33 +1350,44 @@ QString ResolveActiveUiFontFamily() {
     desired.replace(QLatin1Char('"'), QString());
     desired = desired.trimmed();
 
-    const QStringList installed = QFontDatabase::families();
+    // A-10: cache the OS font family list and last resolved family; QFontDatabase::families()
+    // used to enumerate all system fonts on every status bar tick and dialog open.
+    static QString s_last_desired;
+    static QString s_last_resolved;
+    static bool s_has_cached = false;
+    if (s_has_cached && desired == s_last_desired) { return s_last_resolved; }
+
+    static QStringList s_installed;
+    if (s_installed.isEmpty() && qApp) { s_installed = QFontDatabase::families(); }
+    const QStringList& installed = s_installed;
+
+    QString resolved;
     if (!desired.isEmpty()) {
         if (installed.contains(desired, Qt::CaseSensitive)) {
-            return desired;
-        }
-        for (const QString& fam : installed) {
-            if (fam.compare(desired, Qt::CaseInsensitive) == 0) {
-                return fam;
+            resolved = desired;
+        } else {
+            for (const QString& fam : installed) {
+                if (fam.compare(desired, Qt::CaseInsensitive) == 0) { resolved = fam; break; }
             }
         }
     }
 
-    for (const QString& fb : {QStringLiteral("Segoe UI"), QStringLiteral("Segoe UI Variable"),
-                              QStringLiteral("Roboto"), QStringLiteral("Noto Sans"),
-                              QStringLiteral("Arial"), QStringLiteral("Tahoma")}) {
-        if (installed.contains(fb, Qt::CaseInsensitive)) {
-            return fb;
+    if (resolved.isEmpty()) {
+        for (const QString& fb : {QStringLiteral("Segoe UI"), QStringLiteral("Segoe UI Variable"),
+                                  QStringLiteral("Roboto"), QStringLiteral("Noto Sans"),
+                                  QStringLiteral("Arial"), QStringLiteral("Tahoma")}) {
+            if (installed.contains(fb, Qt::CaseInsensitive)) { resolved = fb; break; }
         }
     }
+    if (resolved.isEmpty() && qApp) { resolved = qApp->font().family(); }
+    if (resolved.isEmpty()) { resolved = QStringLiteral("Sans Serif"); }
 
-    if (qApp) {
-        const QString app_fam = qApp->font().family();
-        if (!app_fam.isEmpty()) {
-            return app_fam;
-        }
+    if (!s_installed.isEmpty()) {
+        s_last_desired = desired;
+        s_last_resolved = resolved;
+        s_has_cached = true;
     }
-    return QStringLiteral("Sans Serif");
+    return resolved;
 }
 
 QString BuildUniversalFontQss(const QString& family) {
@@ -1149,54 +1423,150 @@ void PropagateFontToWidgetTree(QWidget* root, const QString& family, const QWidg
     };
 
     const auto apply_to_widget = [&](QWidget* w) {
-        if (!w || w == skip_widget || w->property("_stormSkipFontPropagate").toBool() ||
-            is_font_combo_popup(w)) {
-            return;
-        }
+        if (!w || w == skip_widget || w->property("_stormSkipFontPropagate").toBool() || is_font_combo_popup(w)) { return; }
         QFont f = w->font();
-        if (f.family() != family) {
-            f.setFamily(family);
-            w->setFont(f);
-        }
+        if (f.family() != family) { f.setFamily(family); w->setFont(f); }
         if (auto* view = qobject_cast<QAbstractItemView*>(w)) {
             if (view->viewport()) {
                 QFont vf = view->viewport()->font();
-                if (vf.family() != family) {
-                    vf.setFamily(family);
-                    view->viewport()->setFont(vf);
-                }
-                if (view->isVisible()) {
-                    view->viewport()->update();
-                }
+                if (vf.family() != family) { vf.setFamily(family); view->viewport()->setFont(vf); }
+                if (view->isVisible()) { view->viewport()->update(); }
             }
-            if (view->isVisible()) {
-                view->doItemsLayout();
-            }
+            if (view->isVisible()) { view->doItemsLayout(); }
         }
     };
 
     if (!root) {
-        if (!qApp) {
-            return;
-        }
+        if (!qApp) { return; }
         for (QWidget* top_w : QApplication::topLevelWidgets()) {
-            if (!top_w || (qobject_cast<QDialog*>(top_w) && !top_w->isVisible())) {
-                continue;
-            }
+            if (!top_w || (qobject_cast<QDialog*>(top_w) && !top_w->isVisible())) { continue; }
             apply_to_widget(top_w);
-            const QList<QWidget*> children = top_w->findChildren<QWidget*>();
-            for (QWidget* w : children) {
-                apply_to_widget(w);
-            }
+            for (QWidget* w : top_w->findChildren<QWidget*>()) { apply_to_widget(w); }
         }
         return;
     }
-
     apply_to_widget(root);
-    const QList<QWidget*> children = root->findChildren<QWidget*>();
-    for (QWidget* w : children) {
-        apply_to_widget(w);
+    for (QWidget* w : root->findChildren<QWidget*>()) { apply_to_widget(w); }
+}
+
+void ApplyDynamicProperty(QWidget* w, const char* name, const QVariant& value) {
+    if (!w || !name || w->property(name) == value) { return; }
+    w->setProperty(name, value);
+    if (QStyle* st = w->style()) { st->unpolish(w); st->polish(w); }
+}
+
+void SetStyleSheetIfChanged(QWidget* w, const QString& qss) {
+    if (w && w->styleSheet() != qss) { w->setStyleSheet(qss); }
+}
+
+void EnsureButtonTextFit(QAbstractButton* btn) {
+    static thread_local QSet<const QAbstractButton*> s_active_fits;
+    if (!btn || s_active_fits.contains(btn) ||
+        btn->property("stormSectionIcon").toBool() || btn->property("stormSkipTextFit").toBool()) {
+        return;
     }
+    struct FitGuard { QSet<const QAbstractButton*>& s; const QAbstractButton* k; ~FitGuard() { s.remove(k); } };
+    s_active_fits.insert(btn);
+    const FitGuard guard{s_active_fits, btn};
+    auto* pb = qobject_cast<QPushButton*>(btn);
+    auto* tb = qobject_cast<QToolButton*>(btn);
+    if (!pb && !tb) { return; }
+    if (tb && tb->toolButtonStyle() == Qt::ToolButtonIconOnly) { return; }
+    if (btn->window() && btn->window()->inherits("QtSoftwareKeyboard")) { return; }
+
+    const QString raw_text = btn->text();
+    QString clean = raw_text;
+    clean.replace(QStringLiteral("&&"), QStringLiteral("\x01"));
+    clean.remove(QLatin1Char('&'));
+    clean.replace(QLatin1Char('\x01'), QStringLiteral("&"));
+    clean = clean.trimmed();
+    if (clean.isEmpty()) { return; }
+    if (clean.size() <= 2 && !clean.at(0).isLetterOrNumber() && btn->maximumWidth() <= 44) { return; }
+
+    const QWidget* parent_w = btn->parentWidget();
+    const QString obj_name = btn->objectName();
+    const bool is_compact = btn->property("stormStatusPill").toBool() ||
+                            btn->property("stormGamePill").toBool() ||
+                            btn->property("syncActionState").isValid() ||
+                            btn->property("stormButtonRole").toString() == QLatin1String("mapping") ||
+                            obj_name == QLatin1String("FilterPill") ||
+                            (parent_w && (parent_w->objectName() == QLatin1String("StatusBarGroup") ||
+                                          parent_w->objectName() == QLatin1String("StatusBarBtnRow") ||
+                                          parent_w->objectName() == QLatin1String("StormVolumePopup")));
+
+    btn->ensurePolished();
+
+    QFont f = btn->font();
+    if (!is_compact && f.pointSizeF() > 0.0) {
+        const double min_pt = qApp ? std::max(9.0, qApp->font().pointSizeF()) : 9.0;
+        if (f.pointSizeF() < min_pt) { f.setPointSizeF(min_pt); }
+    }
+    if (f.weight() < QFont::Bold) { f.setWeight(QFont::Bold); }
+
+    const QString theme_sig = btn->window() ? btn->window()->property("_stormThemeSig").toString() : QString();
+    const QString fit_sig = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9")
+        .arg(clean, f.family()).arg(f.pointSizeF()).arg(f.pixelSize()).arg(f.weight())
+        .arg(btn->icon().isNull() ? 0 : 1).arg(btn->iconSize().width()).arg(btn->styleSheet(), theme_sig);
+    const int prev_auto_w = btn->property("_stormAutoMinW").toInt();
+    const int prev_auto_h = btn->property("_stormAutoMinH").toInt();
+    if (btn->property("_stormFitSig").toString() == fit_sig &&
+        btn->minimumWidth() >= prev_auto_w && btn->maximumWidth() >= prev_auto_w &&
+        (is_compact || (btn->minimumHeight() >= prev_auto_h && btn->maximumHeight() >= prev_auto_h))) {
+        return;
+    }
+
+    const QFontMetrics fm(f);
+    const int lb = std::max(0, -fm.leftBearing(clean.front()));
+    const int rb = std::max(0, -fm.rightBearing(clean.back()));
+    const int text_w = std::max(fm.horizontalAdvance(clean), fm.boundingRect(clean).width()) + lb + rb;
+    const int text_h = std::max(fm.height(), fm.boundingRect(clean).height());
+
+    int icon_w = 0, icon_h = 0;
+    if (!btn->icon().isNull() && btn->style()) {
+        const int sz = btn->iconSize().isValid() && btn->iconSize().width() > 0
+                           ? btn->iconSize().width() : btn->style()->pixelMetric(QStyle::PM_ButtonIconSize, nullptr, btn);
+        icon_w = std::max(sz, 16) + 10;
+        icon_h = btn->iconSize().isValid() && btn->iconSize().height() > 0 ? btn->iconSize().height() : sz;
+    }
+
+    int chrome_w = is_compact ? 18 : 34, chrome_h = is_compact ? 8 : 14;
+    if (pb && pb->style()) {
+        QStyleOptionButton opt;
+        opt.initFrom(pb);
+        opt.state |= QStyle::State_Enabled;
+        opt.text = raw_text;
+        opt.features |= QStyleOptionButton::DefaultButton;
+        constexpr int kProbeW = 480, kProbeH = 80;
+        opt.rect = QRect(0, 0, kProbeW, kProbeH);
+        const QRect cr = pb->style()->subElementRect(QStyle::SE_PushButtonContents, &opt, pb);
+        if (cr.isValid() && cr.width() > 0 && cr.width() < kProbeW) { chrome_w = std::max(chrome_w, kProbeW - cr.width()); }
+        if (cr.isValid() && cr.height() > 0 && cr.height() < kProbeH) { chrome_h = std::max(chrome_h, kProbeH - cr.height()); }
+    }
+
+    int needed_w = text_w + icon_w + chrome_w + (is_compact ? 8 : 14);
+    if (qobject_cast<const QDialogButtonBox*>(parent_w) != nullptr) { needed_w = std::max(needed_w, 84); }
+    const int needed_h = std::max(text_h, icon_h) + chrome_h + (is_compact ? 2 : 4);
+
+    btn->setProperty("_stormFitSig", fit_sig);
+    bool changed = false;
+    if (btn->maximumWidth() < needed_w) { btn->setMaximumWidth(QWIDGETSIZE_MAX); changed = true; }
+    const int cur_min_w = btn->minimumWidth();
+    const int final_min_w = std::max((cur_min_w == prev_auto_w) ? 0 : cur_min_w, needed_w);
+    btn->setProperty("_stormAutoMinW", final_min_w);
+    if (cur_min_w != final_min_w) { btn->setMinimumWidth(final_min_w); changed = true; }
+    if (!is_compact) {
+        if (btn->maximumHeight() < needed_h) { btn->setMaximumHeight(QWIDGETSIZE_MAX); changed = true; }
+        const int cur_min_h = btn->minimumHeight();
+        const int final_min_h = std::max((cur_min_h == prev_auto_h) ? 0 : cur_min_h, needed_h);
+        btn->setProperty("_stormAutoMinH", final_min_h);
+        if (cur_min_h != final_min_h) { btn->setMinimumHeight(final_min_h); changed = true; }
+    }
+    if (changed) { btn->updateGeometry(); }
+}
+
+void EnsureDialogButtonsFit(QWidget* root) {
+    if (!root) { return; }
+    for (QAbstractButton* btn : root->findChildren<QAbstractButton*>()) { EnsureButtonTextFit(btn); }
 }
 
 } // namespace StormDesign

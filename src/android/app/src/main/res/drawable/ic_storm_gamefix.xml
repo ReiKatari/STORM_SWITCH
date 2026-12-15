@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Shield Backing (Indigo) -->
+    <path
+        android:fillColor="#4F46E5"
+        android:pathData="M12,2L4,5.2v5.8c0,5.2 3.4,9.9 8,11.2c4.6,-1.3 8,-6 8,-11.2V5.2L12,2z" />
+    <!-- Inner Cyan Shield Core -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M12,4.3l-5.8,2.3v4.4c0,4.1 2.5,7.8 5.8,8.9c3.3,-1.1 5.8,-4.8 5.8,-8.9V6.6L12,4.3z" />
+    <!-- Turbo Lightning Bolt (Amber Gold) -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M13,6.5l-4.5,6.5h3.2L10.8,18l4.7,-6.5h-3.2z" />
+</vector>

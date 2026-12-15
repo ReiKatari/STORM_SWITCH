@@ -14,13 +14,39 @@
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 
+namespace {
+std::atomic<StormCatalogCache*> s_catalog_cache_instance{nullptr};
+} // namespace
+
 StormCatalogCache& StormCatalogCache::Instance() {
     static StormCatalogCache instance;
     return instance;
 }
 
+void StormCatalogCache::ShutdownIfCreated() {
+    if (auto* inst = s_catalog_cache_instance.load(std::memory_order_acquire)) {
+        inst->m_shutting_down.store(true, std::memory_order_release);
+        if (inst->m_load_thread.joinable()) {
+            inst->m_load_thread.request_stop();
+            inst->m_load_thread.join();
+        }
+    }
+}
+
 StormCatalogCache::StormCatalogCache() : QObject(nullptr) {
-    std::thread(&StormCatalogCache::LoadCache, this).detach();
+    s_catalog_cache_instance.store(this, std::memory_order_release);
+    // A-13: owned jthread with stop_token instead of detached std::thread holding `this`.
+    m_load_thread = std::jthread([this](std::stop_token stoken) { LoadCacheWithStop(stoken); });
+}
+
+StormCatalogCache::~StormCatalogCache() {
+    m_shutting_down.store(true, std::memory_order_release);
+    if (m_load_thread.joinable()) {
+        m_load_thread.request_stop();
+        m_load_thread.join();
+    }
+    StormCatalogCache* expected = this;
+    s_catalog_cache_instance.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
 }
 
 QString StormCatalogCache::GetCacheFilePath() const {
@@ -30,6 +56,13 @@ QString StormCatalogCache::GetCacheFilePath() const {
 }
 
 void StormCatalogCache::LoadCache() {
+    LoadCacheWithStop({});
+}
+
+void StormCatalogCache::LoadCacheWithStop(std::stop_token stoken) {
+    if (stoken.stop_requested() || m_shutting_down.load(std::memory_order_acquire)) {
+        return;
+    }
     bool expected = false;
     if (!m_loading.compare_exchange_strong(expected, true)) {
         return;
@@ -42,7 +75,15 @@ void StormCatalogCache::LoadCache() {
     }
     const QByteArray data = file.readAll();
     file.close();
-    ParseCatalogJson(data);
+    if (stoken.stop_requested() || m_shutting_down.load(std::memory_order_acquire)) {
+        m_loading = false;
+        return;
+    }
+    ParseCatalogJson(data, stoken);
+    if (stoken.stop_requested() || m_shutting_down.load(std::memory_order_acquire)) {
+        m_loading = false;
+        return;
+    }
     m_loaded = true;
     m_loading = false;
     emit CacheLoaded();
@@ -86,7 +127,7 @@ QByteArray StormCatalogCache::GetRawCacheData() const {
     return data;
 }
 
-void StormCatalogCache::ParseCatalogJson(const QByteArray& data) {
+void StormCatalogCache::ParseCatalogJson(const QByteArray& data, std::stop_token stoken) {
     const QJsonDocument doc = QJsonDocument::fromJson(data);
     if (!doc.isArray()) {
         return;
@@ -106,6 +147,9 @@ void StormCatalogCache::ParseCatalogJson(const QByteArray& data) {
     };
 
     for (const auto bitand val : arr) {
+        if (stoken.stop_requested() || m_shutting_down.load(std::memory_order_acquire)) {
+            return;
+        }
         if (!val.isObject()) continue;
         const QJsonObject obj = val.toObject();
 

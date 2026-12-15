@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Upper Cyan Arc -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8h2.5c0,-3.04 2.46,-5.5 5.49,-5.5c1.52,0 2.89,0.62 3.88,1.62L13.5,10.5H20V4l-2.35,2.35z" />
+    <!-- Lower Emerald Arc -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M6.35,17.65C7.8,19.1 9.79,20 12,20c4.42,0 7.99,-3.58 7.99,-8h-2.5c0,3.04 -2.46,5.5 -5.49,5.5c-1.52,0 -2.89,-0.62 -3.88,-1.62L10.5,13.5H4V20l2.35,-2.35z" />
+</vector>

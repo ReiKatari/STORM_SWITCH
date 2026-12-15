@@ -81,8 +81,9 @@ protected:
     /// Called when a configuration change affects the minimal size of the window
     void OnMinimalClientAreaChangeRequest(std::pair<u32, u32> minimal_size) override;
 
-    /// Periodic changer of titlebar (independent of event loop)
-    SDL_TimerID titlebar_timer;
+    /// Periodic changer of titlebar (posts custom SDL event to main loop)
+    SDL_TimerID titlebar_timer{};
+    Uint32 titlebar_event_type{};
 
     /// Is the window still open?
     bool is_open = true;

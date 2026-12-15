@@ -248,161 +248,156 @@ VkFormatFeatureFlags GetFormatFeatures(VkFormatProperties properties, FormatType
     }
 }
 
-ankerl::unordered_dense::map<VkFormat, VkFormatProperties> GetFormatProperties(vk::PhysicalDevice physical) {
+#pragma pack(push, 1)
+struct FormatPropsCacheHeader {
+    std::array<char, 8> magic{'s', 't', 'f', 'm', 't', 'p', 'c', '1'};
+    u32 version{1};
+    u32 vendor_id{};
+    u32 device_id{};
+    u32 driver_version{};
+    std::array<u8, VK_UUID_SIZE> uuid{};
+    u32 entry_count{};
+};
+struct FormatPropsCacheEntry {
+    u32 format{};
+    u32 linear_tiling_features{};
+    u32 optimal_tiling_features{};
+    u32 buffer_features{};
+};
+#pragma pack(pop)
+
+ankerl::unordered_dense::map<VkFormat, VkFormatProperties> GetFormatProperties(
+    vk::PhysicalDevice physical, const VkPhysicalDeviceProperties& props) {
     static constexpr std::array formats{
-        VK_FORMAT_A1R5G5B5_UNORM_PACK16,
-        VK_FORMAT_A2B10G10R10_SINT_PACK32,
-        VK_FORMAT_A2B10G10R10_SNORM_PACK32,
-        VK_FORMAT_A2B10G10R10_SSCALED_PACK32,
-        VK_FORMAT_A2B10G10R10_UINT_PACK32,
-        VK_FORMAT_A2B10G10R10_UNORM_PACK32,
-        VK_FORMAT_A2B10G10R10_USCALED_PACK32,
-        VK_FORMAT_A2R10G10B10_UNORM_PACK32,
-        VK_FORMAT_A8B8G8R8_SINT_PACK32,
-        VK_FORMAT_A8B8G8R8_SNORM_PACK32,
-        VK_FORMAT_A8B8G8R8_SRGB_PACK32,
-        VK_FORMAT_A8B8G8R8_UINT_PACK32,
-        VK_FORMAT_A8B8G8R8_UNORM_PACK32,
-        VK_FORMAT_ASTC_10x10_SRGB_BLOCK,
-        VK_FORMAT_ASTC_10x10_UNORM_BLOCK,
-        VK_FORMAT_ASTC_10x5_SRGB_BLOCK,
-        VK_FORMAT_ASTC_10x5_UNORM_BLOCK,
-        VK_FORMAT_ASTC_10x6_SRGB_BLOCK,
-        VK_FORMAT_ASTC_10x6_UNORM_BLOCK,
-        VK_FORMAT_ASTC_10x8_SRGB_BLOCK,
-        VK_FORMAT_ASTC_10x8_UNORM_BLOCK,
-        VK_FORMAT_ASTC_12x10_SRGB_BLOCK,
-        VK_FORMAT_ASTC_12x10_UNORM_BLOCK,
-        VK_FORMAT_ASTC_12x12_SRGB_BLOCK,
-        VK_FORMAT_ASTC_12x12_UNORM_BLOCK,
-        VK_FORMAT_ASTC_4x4_SRGB_BLOCK,
-        VK_FORMAT_ASTC_4x4_UNORM_BLOCK,
-        VK_FORMAT_ASTC_5x4_SRGB_BLOCK,
-        VK_FORMAT_ASTC_5x4_UNORM_BLOCK,
-        VK_FORMAT_ASTC_5x5_SRGB_BLOCK,
-        VK_FORMAT_ASTC_5x5_UNORM_BLOCK,
-        VK_FORMAT_ASTC_6x5_SRGB_BLOCK,
-        VK_FORMAT_ASTC_6x5_UNORM_BLOCK,
-        VK_FORMAT_ASTC_6x6_SRGB_BLOCK,
-        VK_FORMAT_ASTC_6x6_UNORM_BLOCK,
-        VK_FORMAT_ASTC_8x5_SRGB_BLOCK,
-        VK_FORMAT_ASTC_8x5_UNORM_BLOCK,
-        VK_FORMAT_ASTC_8x6_SRGB_BLOCK,
-        VK_FORMAT_ASTC_8x6_UNORM_BLOCK,
-        VK_FORMAT_ASTC_8x8_SRGB_BLOCK,
-        VK_FORMAT_ASTC_8x8_UNORM_BLOCK,
-        VK_FORMAT_B10G11R11_UFLOAT_PACK32,
-        VK_FORMAT_B4G4R4A4_UNORM_PACK16,
-        VK_FORMAT_B5G5R5A1_UNORM_PACK16,
-        VK_FORMAT_B5G6R5_UNORM_PACK16,
-        VK_FORMAT_B8G8R8A8_SRGB,
-        VK_FORMAT_B8G8R8A8_UNORM,
-        VK_FORMAT_BC1_RGBA_SRGB_BLOCK,
-        VK_FORMAT_BC1_RGBA_UNORM_BLOCK,
-        VK_FORMAT_BC2_SRGB_BLOCK,
-        VK_FORMAT_BC2_UNORM_BLOCK,
-        VK_FORMAT_BC3_SRGB_BLOCK,
-        VK_FORMAT_BC3_UNORM_BLOCK,
-        VK_FORMAT_BC4_SNORM_BLOCK,
-        VK_FORMAT_BC4_UNORM_BLOCK,
-        VK_FORMAT_BC5_SNORM_BLOCK,
-        VK_FORMAT_BC5_UNORM_BLOCK,
-        VK_FORMAT_BC6H_SFLOAT_BLOCK,
-        VK_FORMAT_BC6H_UFLOAT_BLOCK,
-        VK_FORMAT_BC7_SRGB_BLOCK,
-        VK_FORMAT_BC7_UNORM_BLOCK,
-        VK_FORMAT_D16_UNORM,
-        VK_FORMAT_D16_UNORM_S8_UINT,
-        VK_FORMAT_X8_D24_UNORM_PACK32,
-        VK_FORMAT_D24_UNORM_S8_UINT,
-        VK_FORMAT_D32_SFLOAT,
-        VK_FORMAT_D32_SFLOAT_S8_UINT,
-        VK_FORMAT_E5B9G9R9_UFLOAT_PACK32,
-        VK_FORMAT_R16G16B16A16_SFLOAT,
-        VK_FORMAT_R16G16B16A16_SINT,
-        VK_FORMAT_R16G16B16A16_SNORM,
-        VK_FORMAT_R16G16B16A16_SSCALED,
-        VK_FORMAT_R16G16B16A16_UINT,
-        VK_FORMAT_R16G16B16A16_UNORM,
-        VK_FORMAT_R16G16B16A16_USCALED,
-        VK_FORMAT_R16G16B16_SFLOAT,
-        VK_FORMAT_R16G16B16_SINT,
-        VK_FORMAT_R16G16B16_SNORM,
-        VK_FORMAT_R16G16B16_SSCALED,
-        VK_FORMAT_R16G16B16_UINT,
-        VK_FORMAT_R16G16B16_UNORM,
-        VK_FORMAT_R16G16B16_USCALED,
-        VK_FORMAT_R16G16_SFLOAT,
-        VK_FORMAT_R16G16_SINT,
-        VK_FORMAT_R16G16_SNORM,
-        VK_FORMAT_R16G16_SSCALED,
-        VK_FORMAT_R16G16_UINT,
-        VK_FORMAT_R16G16_UNORM,
-        VK_FORMAT_R16G16_USCALED,
-        VK_FORMAT_R16_SFLOAT,
-        VK_FORMAT_R16_SINT,
-        VK_FORMAT_R16_SNORM,
-        VK_FORMAT_R16_SSCALED,
-        VK_FORMAT_R16_UINT,
-        VK_FORMAT_R16_UNORM,
-        VK_FORMAT_R16_USCALED,
-        VK_FORMAT_R32G32B32A32_SFLOAT,
-        VK_FORMAT_R32G32B32A32_SINT,
-        VK_FORMAT_R32G32B32A32_UINT,
-        VK_FORMAT_R32G32B32_SFLOAT,
-        VK_FORMAT_R32G32B32_SINT,
-        VK_FORMAT_R32G32B32_UINT,
-        VK_FORMAT_R32G32_SFLOAT,
-        VK_FORMAT_R32G32_SINT,
-        VK_FORMAT_R32G32_UINT,
-        VK_FORMAT_R32_SFLOAT,
-        VK_FORMAT_R32_SINT,
-        VK_FORMAT_R32_UINT,
-        VK_FORMAT_R4G4B4A4_UNORM_PACK16,
-        VK_FORMAT_A4B4G4R4_UNORM_PACK16_EXT,
-        VK_FORMAT_R4G4_UNORM_PACK8,
-        VK_FORMAT_R5G5B5A1_UNORM_PACK16,
-        VK_FORMAT_R5G6B5_UNORM_PACK16,
-        VK_FORMAT_R8G8B8A8_SINT,
-        VK_FORMAT_R8G8B8A8_SNORM,
-        VK_FORMAT_R8G8B8A8_SRGB,
-        VK_FORMAT_R8G8B8A8_SSCALED,
-        VK_FORMAT_R8G8B8A8_UINT,
-        VK_FORMAT_R8G8B8A8_UNORM,
-        VK_FORMAT_R8G8B8A8_USCALED,
-        VK_FORMAT_R8G8B8_SINT,
-        VK_FORMAT_R8G8B8_SNORM,
-        VK_FORMAT_R8G8B8_SSCALED,
-        VK_FORMAT_R8G8B8_UINT,
-        VK_FORMAT_R8G8B8_UNORM,
-        VK_FORMAT_R8G8B8_USCALED,
-        VK_FORMAT_R8G8_SINT,
-        VK_FORMAT_R8G8_SNORM,
-        VK_FORMAT_R8G8_SSCALED,
-        VK_FORMAT_R8G8_UINT,
-        VK_FORMAT_R8G8_UNORM,
-        VK_FORMAT_R8G8_USCALED,
-        VK_FORMAT_R8_SINT,
-        VK_FORMAT_R8_SNORM,
-        VK_FORMAT_R8_SSCALED,
-        VK_FORMAT_R8_UINT,
-        VK_FORMAT_R8_UNORM,
-        VK_FORMAT_R8_USCALED,
-        VK_FORMAT_S8_UINT,
-        VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK,
-        VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK,
-        VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK,
-        VK_FORMAT_ETC2_R8G8B8_SRGB_BLOCK,
-        VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK,
-        VK_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK,
-        VK_FORMAT_EAC_R11_UNORM_BLOCK,
-        VK_FORMAT_EAC_R11_SNORM_BLOCK,
-        VK_FORMAT_EAC_R11G11_UNORM_BLOCK,
-        VK_FORMAT_EAC_R11G11_SNORM_BLOCK,
+        VK_FORMAT_A1R5G5B5_UNORM_PACK16, VK_FORMAT_A2B10G10R10_SINT_PACK32, VK_FORMAT_A2B10G10R10_SNORM_PACK32,
+        VK_FORMAT_A2B10G10R10_SSCALED_PACK32, VK_FORMAT_A2B10G10R10_UINT_PACK32, VK_FORMAT_A2B10G10R10_UNORM_PACK32,
+        VK_FORMAT_A2B10G10R10_USCALED_PACK32, VK_FORMAT_A2R10G10B10_UNORM_PACK32, VK_FORMAT_A8B8G8R8_SINT_PACK32,
+        VK_FORMAT_A8B8G8R8_SNORM_PACK32, VK_FORMAT_A8B8G8R8_SRGB_PACK32, VK_FORMAT_A8B8G8R8_UINT_PACK32,
+        VK_FORMAT_A8B8G8R8_UNORM_PACK32, VK_FORMAT_ASTC_10x10_SRGB_BLOCK, VK_FORMAT_ASTC_10x10_UNORM_BLOCK,
+        VK_FORMAT_ASTC_10x5_SRGB_BLOCK, VK_FORMAT_ASTC_10x5_UNORM_BLOCK, VK_FORMAT_ASTC_10x6_SRGB_BLOCK,
+        VK_FORMAT_ASTC_10x6_UNORM_BLOCK, VK_FORMAT_ASTC_10x8_SRGB_BLOCK, VK_FORMAT_ASTC_10x8_UNORM_BLOCK,
+        VK_FORMAT_ASTC_12x10_SRGB_BLOCK, VK_FORMAT_ASTC_12x10_UNORM_BLOCK, VK_FORMAT_ASTC_12x12_SRGB_BLOCK,
+        VK_FORMAT_ASTC_12x12_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_SRGB_BLOCK, VK_FORMAT_ASTC_4x4_UNORM_BLOCK,
+        VK_FORMAT_ASTC_5x4_SRGB_BLOCK, VK_FORMAT_ASTC_5x4_UNORM_BLOCK, VK_FORMAT_ASTC_5x5_SRGB_BLOCK,
+        VK_FORMAT_ASTC_5x5_UNORM_BLOCK, VK_FORMAT_ASTC_6x5_SRGB_BLOCK, VK_FORMAT_ASTC_6x5_UNORM_BLOCK,
+        VK_FORMAT_ASTC_6x6_SRGB_BLOCK, VK_FORMAT_ASTC_6x6_UNORM_BLOCK, VK_FORMAT_ASTC_8x5_SRGB_BLOCK,
+        VK_FORMAT_ASTC_8x5_UNORM_BLOCK, VK_FORMAT_ASTC_8x6_SRGB_BLOCK, VK_FORMAT_ASTC_8x6_UNORM_BLOCK,
+        VK_FORMAT_ASTC_8x8_SRGB_BLOCK, VK_FORMAT_ASTC_8x8_UNORM_BLOCK, VK_FORMAT_B10G11R11_UFLOAT_PACK32,
+        VK_FORMAT_B4G4R4A4_UNORM_PACK16, VK_FORMAT_B5G5R5A1_UNORM_PACK16, VK_FORMAT_B5G6R5_UNORM_PACK16,
+        VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_BC1_RGBA_SRGB_BLOCK,
+        VK_FORMAT_BC1_RGBA_UNORM_BLOCK, VK_FORMAT_BC2_SRGB_BLOCK, VK_FORMAT_BC2_UNORM_BLOCK,
+        VK_FORMAT_BC3_SRGB_BLOCK, VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC4_SNORM_BLOCK,
+        VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_BC5_SNORM_BLOCK, VK_FORMAT_BC5_UNORM_BLOCK,
+        VK_FORMAT_BC6H_SFLOAT_BLOCK, VK_FORMAT_BC6H_UFLOAT_BLOCK, VK_FORMAT_BC7_SRGB_BLOCK,
+        VK_FORMAT_BC7_UNORM_BLOCK, VK_FORMAT_D16_UNORM, VK_FORMAT_D16_UNORM_S8_UINT,
+        VK_FORMAT_X8_D24_UNORM_PACK32, VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_D32_SFLOAT,
+        VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_E5B9G9R9_UFLOAT_PACK32, VK_FORMAT_R16G16B16A16_SFLOAT,
+        VK_FORMAT_R16G16B16A16_SINT, VK_FORMAT_R16G16B16A16_SNORM, VK_FORMAT_R16G16B16A16_SSCALED,
+        VK_FORMAT_R16G16B16A16_UINT, VK_FORMAT_R16G16B16A16_UNORM, VK_FORMAT_R16G16B16A16_USCALED,
+        VK_FORMAT_R16G16B16_SFLOAT, VK_FORMAT_R16G16B16_SINT, VK_FORMAT_R16G16B16_SNORM,
+        VK_FORMAT_R16G16B16_SSCALED, VK_FORMAT_R16G16B16_UINT, VK_FORMAT_R16G16B16_UNORM,
+        VK_FORMAT_R16G16B16_USCALED, VK_FORMAT_R16G16_SFLOAT, VK_FORMAT_R16G16_SINT,
+        VK_FORMAT_R16G16_SNORM, VK_FORMAT_R16G16_SSCALED, VK_FORMAT_R16G16_UINT,
+        VK_FORMAT_R16G16_UNORM, VK_FORMAT_R16G16_USCALED, VK_FORMAT_R16_SFLOAT,
+        VK_FORMAT_R16_SINT, VK_FORMAT_R16_SNORM, VK_FORMAT_R16_SSCALED,
+        VK_FORMAT_R16_UINT, VK_FORMAT_R16_UNORM, VK_FORMAT_R16_USCALED,
+        VK_FORMAT_R32G32B32A32_SFLOAT, VK_FORMAT_R32G32B32A32_SINT, VK_FORMAT_R32G32B32A32_UINT,
+        VK_FORMAT_R32G32B32_SFLOAT, VK_FORMAT_R32G32B32_SINT, VK_FORMAT_R32G32B32_UINT,
+        VK_FORMAT_R32G32_SFLOAT, VK_FORMAT_R32G32_SINT, VK_FORMAT_R32G32_UINT,
+        VK_FORMAT_R32_SFLOAT, VK_FORMAT_R32_SINT, VK_FORMAT_R32_UINT,
+        VK_FORMAT_R4G4B4A4_UNORM_PACK16, VK_FORMAT_A4B4G4R4_UNORM_PACK16_EXT, VK_FORMAT_R4G4_UNORM_PACK8,
+        VK_FORMAT_R5G5B5A1_UNORM_PACK16, VK_FORMAT_R5G6B5_UNORM_PACK16, VK_FORMAT_R8G8B8A8_SINT,
+        VK_FORMAT_R8G8B8A8_SNORM, VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_R8G8B8A8_SSCALED,
+        VK_FORMAT_R8G8B8A8_UINT, VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R8G8B8A8_USCALED,
+        VK_FORMAT_R8G8B8_SINT, VK_FORMAT_R8G8B8_SNORM, VK_FORMAT_R8G8B8_SSCALED,
+        VK_FORMAT_R8G8B8_UINT, VK_FORMAT_R8G8B8_UNORM, VK_FORMAT_R8G8B8_USCALED,
+        VK_FORMAT_R8G8_SINT, VK_FORMAT_R8G8_SNORM, VK_FORMAT_R8G8_SSCALED,
+        VK_FORMAT_R8G8_UINT, VK_FORMAT_R8G8_UNORM, VK_FORMAT_R8G8_USCALED,
+        VK_FORMAT_R8_SINT, VK_FORMAT_R8_SNORM, VK_FORMAT_R8_SSCALED,
+        VK_FORMAT_R8_UINT, VK_FORMAT_R8_UNORM, VK_FORMAT_R8_USCALED,
+        VK_FORMAT_S8_UINT, VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK, VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK,
+        VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK, VK_FORMAT_ETC2_R8G8B8_SRGB_BLOCK, VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK,
+        VK_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK, VK_FORMAT_EAC_R11_UNORM_BLOCK, VK_FORMAT_EAC_R11_SNORM_BLOCK,
+        VK_FORMAT_EAC_R11G11_UNORM_BLOCK, VK_FORMAT_EAC_R11G11_SNORM_BLOCK,
     };
     ankerl::unordered_dense::map<VkFormat, VkFormatProperties> format_properties;
+    format_properties.reserve(formats.size());
+
+    std::filesystem::path cache_file;
+    const auto cache_dir = Common::FS::GetStormPath(Common::FS::StormPath::CacheDir);
+    if (!cache_dir.empty() && Common::FS::CreateDir(cache_dir)) {
+        cache_file = cache_dir / fmt::format("vulkan_format_properties_{:04x}_{:04x}.bin",
+                                              props.vendorID, props.deviceID);
+    }
+
+    const auto expected_bytes = sizeof(FormatPropsCacheHeader) + formats.size() * sizeof(FormatPropsCacheEntry);
+    if (!cache_file.empty()) {
+        std::ifstream in(cache_file, std::ios::binary | std::ios::ate);
+        if (in.is_open() && static_cast<size_t>(in.tellg()) == expected_bytes) {
+            in.seekg(0, std::ios::beg);
+            FormatPropsCacheHeader hdr{};
+            FormatPropsCacheHeader expected{};
+            std::vector<FormatPropsCacheEntry> entries(formats.size());
+            in.read(reinterpret_cast<char*>(&hdr), sizeof(hdr))
+              .read(reinterpret_cast<char*>(entries.data()),
+                    static_cast<std::streamsize>(entries.size() * sizeof(FormatPropsCacheEntry)));
+            const bool hdr_ok = in.good() && hdr.magic == expected.magic &&
+                hdr.version == expected.version && hdr.vendor_id == props.vendorID &&
+                hdr.device_id == props.deviceID && hdr.driver_version == props.driverVersion &&
+                hdr.entry_count == formats.size() &&
+                std::memcmp(hdr.uuid.data(), props.pipelineCacheUUID, VK_UUID_SIZE) == 0;
+            bool entries_ok = hdr_ok;
+            for (size_t i = 0; entries_ok && i < formats.size(); ++i) {
+                entries_ok = entries[i].format == static_cast<u32>(formats[i]);
+            }
+            if (entries_ok) {
+                for (const auto& e : entries) {
+                    format_properties.emplace(static_cast<VkFormat>(e.format),
+                        VkFormatProperties{e.linear_tiling_features, e.optimal_tiling_features, e.buffer_features});
+                }
+                return format_properties;
+            }
+        }
+    }
+
+    std::vector<FormatPropsCacheEntry> entries;
+    entries.reserve(formats.size());
     for (const auto format : formats) {
-        format_properties.emplace(format, physical.GetFormatProperties(format));
+        const auto fp = physical.GetFormatProperties(format);
+        format_properties.emplace(format, fp);
+        entries.push_back({static_cast<u32>(format), fp.linearTilingFeatures,
+                           fp.optimalTilingFeatures, fp.bufferFeatures});
+    }
+    if (!cache_file.empty()) {
+        auto tmp = cache_file;
+        tmp += ".tmp";
+        FormatPropsCacheHeader hdr{};
+        hdr.vendor_id = props.vendorID;
+        hdr.device_id = props.deviceID;
+        hdr.driver_version = props.driverVersion;
+        std::memcpy(hdr.uuid.data(), props.pipelineCacheUUID, VK_UUID_SIZE);
+        hdr.entry_count = static_cast<u32>(entries.size());
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (out.is_open()) {
+            out.write(reinterpret_cast<const char*>(&hdr), sizeof(hdr))
+               .write(reinterpret_cast<const char*>(entries.data()),
+                      static_cast<std::streamsize>(entries.size() * sizeof(FormatPropsCacheEntry)));
+            out.close();
+            if (out.good()) {
+                std::error_code ec;
+                std::filesystem::rename(tmp, cache_file, ec);
+                if (ec) {
+                    Common::FS::RemoveFile(cache_file);
+                    ec.clear();
+                    std::filesystem::rename(tmp, cache_file, ec);
+                    if (ec) {
+                        Common::FS::RemoveFile(tmp);
+                    }
+                }
+            } else {
+                Common::FS::RemoveFile(tmp);
+            }
+        }
     }
     return format_properties;
 }
@@ -547,10 +542,10 @@ void Device::RemoveExtensionFeatureIfUnsuitable(bool is_suitable, Feature& featu
 
 Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR surface,
                const vk::InstanceDispatch& dld_)
-    : instance{instance_}, dld{dld_}, physical{physical_},
-    format_properties(GetFormatProperties(physical)) {
+    : instance{instance_}, dld{dld_}, physical{physical_} {
     // Get suitability and device properties.
     const bool is_suitable = GetSuitability(surface != VkSurfaceKHR{});
+    format_properties = GetFormatProperties(physical, properties.properties);
 
     const VkDriverId driver_id = properties.driver.driverID;
 
@@ -871,13 +866,30 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
     const auto dyna_state = Settings::values.dyna_state.GetValue();
     auto effective_dyna_state = dyna_state;
 
-    if ((!is_turnip && is_adreno_8xx) || is_adreno_x1 ||
-        (!is_turnip && !is_malisx2 && (is_adreno_5xx || is_adreno_6xx || is_qualcomm || is_mali || is_xclipse || is_powervr))) {
-        LOG_INFO(Render_Vulkan, "Mobile GPU / driver auto-optimization: ExtendedDynamicState disabled for hardware pipeline stability");
+    // B-11: Mobile EDS whitelist - enable up to EDS1 only on verified stable mobile drivers:
+    // Mesa Turnip, malisx2, and Qualcomm proprietary on Adreno 7xx with driver >= 512.744.
+    // All other mobile GPUs/drivers (Adreno 5xx/6xx/8xx/X1 proprietary, stock Mali, Xclipse, PowerVR)
+    // force ExtendedDynamicState::Disabled for hardware pipeline stability.
+    const u32 qcom_major = (properties.properties.driverVersion >> 24) << 2;
+    const u32 qcom_minor = (properties.properties.driverVersion >> 12) & 0xFFFU;
+    const bool is_verified_adreno_7xx_qcom =
+        is_qualcomm && is_adreno_7xx && !is_adreno_8xx && !is_adreno_x1 &&
+        (qcom_major > 512U || (qcom_major == 512U && qcom_minor >= 744U));
+    const bool is_mobile_gpu =
+        is_adreno_5xx || is_adreno_6xx || is_adreno_7xx || is_adreno_8xx || is_adreno_x1 ||
+        is_qualcomm || is_turnip || is_mali || is_xclipse || is_powervr;
+    const bool is_whitelisted_mobile_eds =
+        !is_adreno_x1 && (is_turnip || is_malisx2 || is_verified_adreno_7xx_qcom);
+
+    if (is_mobile_gpu && !is_whitelisted_mobile_eds) {
+        LOG_INFO(Render_Vulkan,
+                 "Mobile GPU / driver not in EDS whitelist (driver={}.{}): ExtendedDynamicState disabled for hardware pipeline stability",
+                 qcom_major, qcom_minor);
         effective_dyna_state = Settings::ExtendedDynamicState::Disabled;
-    } else if ((is_turnip || is_malisx2 || (is_intel_windows && is_integrated)) &&
+    } else if ((is_whitelisted_mobile_eds || (is_intel_windows && is_integrated)) &&
                effective_dyna_state > Settings::ExtendedDynamicState::EDS1) {
-        LOG_INFO(Render_Vulkan, "Turnip/malisx2/Intel iGPU auto-optimization: Clamping ExtendedDynamicState to EDS1 to ensure pipeline stability");
+        LOG_INFO(Render_Vulkan,
+                 "Whitelisted mobile GPU / Intel iGPU auto-optimization: Clamping ExtendedDynamicState to EDS1 to ensure pipeline stability");
         effective_dyna_state = Settings::ExtendedDynamicState::EDS1;
     }
 
@@ -1261,7 +1273,9 @@ bool Device::ComputeIsOptimalAstcSupported() const {
         VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
         VK_FORMAT_FEATURE_TRANSFER_DST_BIT};
     for (const auto format : astc_formats) {
-        const auto physical_format_properties{physical.GetFormatProperties(format)};
+        const auto it = format_properties.find(format);
+        const auto physical_format_properties =
+            it != format_properties.end() ? it->second : physical.GetFormatProperties(format);
         if ((physical_format_properties.optimalTilingFeatures & format_feature_usage) !=
             format_feature_usage) {
             return false;
@@ -1372,6 +1386,11 @@ bool Device::GetSuitability(bool requires_swapchain) {
 
     FOR_EACH_VK_FEATURE_EXT(FEATURE_EXTENSION);
     FOR_EACH_VK_EXTENSION(EXTENSION);
+#ifdef VK_GOOGLE_display_timing
+    if (extensions.swapchain) {
+        EXTENSION(GOOGLE, DISPLAY_TIMING, google_display_timing);
+    }
+#endif
 
     if (supported_extensions.contains(VK_KHR_ROBUSTNESS_2_EXTENSION_NAME)) {
         loaded_extensions.erase(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME);
@@ -1993,15 +2012,10 @@ void Device::RemoveUnsuitableExtensions() {
                                        features.workgroup_memory_explicit_layout,
                                        VK_KHR_WORKGROUP_MEMORY_EXPLICIT_LAYOUT_EXTENSION_NAME);
 
-    // VK_KHR_maintenance1
     extensions.maintenance1 = loaded_extensions.contains(VK_KHR_MAINTENANCE_1_EXTENSION_NAME);
     RemoveExtensionIfUnsuitable(extensions.maintenance1, VK_KHR_MAINTENANCE_1_EXTENSION_NAME);
-
-    // VK_KHR_maintenance2
     extensions.maintenance2 = loaded_extensions.contains(VK_KHR_MAINTENANCE_2_EXTENSION_NAME);
     RemoveExtensionIfUnsuitable(extensions.maintenance2, VK_KHR_MAINTENANCE_2_EXTENSION_NAME);
-
-    // VK_KHR_maintenance3
     extensions.maintenance3 = loaded_extensions.contains(VK_KHR_MAINTENANCE_3_EXTENSION_NAME);
     RemoveExtensionIfUnsuitable(extensions.maintenance3, VK_KHR_MAINTENANCE_3_EXTENSION_NAME);
 
@@ -2249,6 +2263,7 @@ void Device::InitializeGPULogging() {
     const auto log_level = static_cast<GPU::Logging::LogLevel>(
         static_cast<u32>(Settings::values.gpu_log_level.GetValue()));
     if (log_level == GPU::Logging::LogLevel::Off) {
+        GPU::Logging::RefreshRuntimeFlags();
         return;
     }
 
@@ -2266,8 +2281,15 @@ void Device::InitializeGPULogging() {
     GPU::Logging::GPULogger::GetInstance().Initialize(log_level, detected_driver);
 
     // Configure feature flags
-    GPU::Logging::GPULogger::GetInstance().EnableVulkanCallTracking(
-        Settings::values.gpu_log_vulkan_calls.GetValue());
+    const bool log_vulkan_calls = Settings::values.gpu_log_vulkan_calls.GetValue();
+    GPU::Logging::GPULogger::GetInstance().EnableVulkanCallTracking(log_vulkan_calls);
+#if !STORM_ENABLE_GPU_CALL_LOGGING
+    if (log_vulkan_calls) {
+        LOG_INFO(Render_Vulkan,
+                 "[GPU Logging] Per-draw Vulkan call logging is disabled in Release builds "
+                 "(build Debug or pass -DSTORM_ENABLE_GPU_CALL_LOGGING=ON to enable)");
+    }
+#endif
     GPU::Logging::GPULogger::GetInstance().EnableMemoryTracking(
         Settings::values.gpu_log_memory_tracking.GetValue());
     GPU::Logging::GPULogger::GetInstance().EnableDriverDebugInfo(

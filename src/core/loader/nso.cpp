@@ -217,13 +217,16 @@ std::optional<AppLoader_NSO::DecompressedModule> AppLoader_NSO::DecompressModule
 
     // BananaNative / Ounce innovation: check for Switch 2 (Ounce) build spec string in .rodata
     // Switch 2 SDKs state "FS_ACCESS: { sdk_version: ..., spec: Ounce }" in the sdk module.
-    if (codeset.segments.size() > 1 && codeset.segments[1].size > 11) {
+    const std::string module_name = nso_file.GetName();
+    const bool is_sdk_module = (module_name == "sdk" || module_name == "sdk.nso" ||
+                                module_name == "SDK" || module_name == "SDK.NSO");
+    if (is_sdk_module && codeset.segments.size() > 1 && codeset.segments[1].size > 11) {
         const u8* const rodata = codeset.memory.data() + codeset.segments[1].offset;
         const size_t rodata_size = codeset.segments[1].size;
         constexpr std::string_view ounce_spec{"spec: Ounce"};
         auto it = std::search(rodata, rodata + rodata_size, ounce_spec.begin(), ounce_spec.end());
         if (it != rodata + rodata_size) {
-            LOG_INFO(Loader, "NSO '{}': detected Switch 2 build spec (spec: Ounce)", nso_file.GetName());
+            LOG_INFO(Loader, "NSO '{}': detected Switch 2 build spec (spec: Ounce)", module_name);
             Settings::SetCurrentProgramIsSwitch2(true);
         }
     }
@@ -248,19 +251,19 @@ std::optional<AppLoader_NSO::DecompressedModule> AppLoader_NSO::DecompressModule
     }
 
     // Apply patches if necessary
-    const auto name = nso_file.GetName();
-    if (pm && (pm->HasNSOPatch(nso_header.build_id, name) || Settings::values.dump_nso)) {
+    if (pm && (pm->HasNSOPatch(nso_header.build_id, module_name) || Settings::values.dump_nso)) {
         std::span<u8> patchable_section(codeset.memory.data() + module_start, codeset.memory.size() - module_start);
         std::vector<u8> pi_header(sizeof(NSOHeader) + patchable_section.size());
         std::memcpy(pi_header.data(), &nso_header, sizeof(NSOHeader));
         std::memcpy(pi_header.data() + sizeof(NSOHeader), patchable_section.data(),
                     patchable_section.size());
 
-        pi_header = pm->PatchNSO(pi_header, name);
+        pi_header = pm->PatchNSO(pi_header, module_name);
 
         std::copy(pi_header.begin() + sizeof(NSOHeader), pi_header.end(), patchable_section.data());
     }
 
+    bool relocated = false;
 #ifdef HAS_NCE
     // If we are computing the process code layout and using nce backend, patch.
     const auto& code = codeset.CodeSegment();
@@ -301,10 +304,10 @@ std::optional<AppLoader_NSO::DecompressedModule> AppLoader_NSO::DecompressModule
 
         // Refresh image_size to take account the patch section if it was added by RelocateAndCopy
         image_size = static_cast<u32>(codeset.memory.size());
+        relocated = true;
     }
 #endif
 
-    const std::string module_name = nso_file.GetName();
     const bool is_main_module = (module_name == "main" || module_name == "main.nso" ||
                                  module_name == "MAIN" || module_name == "MAIN.NSO" ||
                                  module_name.empty() || module_name.ends_with(".nso") ||
@@ -318,19 +321,74 @@ std::optional<AppLoader_NSO::DecompressedModule> AppLoader_NSO::DecompressModule
     result.module_name = module_name;
     result.should_pass_arguments = should_pass_arguments;
     result.is_main_module = is_main_module;
+    result.relocated = relocated;
     result.valid = true;
     return result;
 }
 
 bool AppLoader_NSO::InstallModule(Kernel::KProcess& process, Core::System& system,
                                   DecompressedModule&& decompressed,
-                                  std::optional<FileSys::PatchManager> pm) {
+                                  std::optional<FileSys::PatchManager> pm,
+                                  std::vector<Core::NCE::Patcher>* patches,
+                                  s32 patch_index,
+                                  u32* out_image_size) {
     if (!decompressed.valid) {
         return false;
     }
 
+#ifdef HAS_NCE
+    if (!decompressed.relocated && patches != nullptr && patch_index >= 0 &&
+        static_cast<size_t>(patch_index) < patches->size()) {
+        auto* patch = &patches->operator[](patch_index);
+        const auto patch_mode = patch->GetPatchMode();
+        size_t module_start = 0;
+        if (patch_mode == Core::NCE::PatchMode::PreText) {
+            module_start = patch->GetSectionSize();
+        } else if (patch_mode == Core::NCE::PatchMode::Split) {
+            module_start = patch->GetPreSectionSize();
+        }
+        if (module_start > 0) {
+            const size_t old_size = decompressed.codeset.memory.size();
+            decompressed.codeset.memory.resize(old_size + module_start);
+            std::memmove(decompressed.codeset.memory.data() + module_start,
+                         decompressed.codeset.memory.data(), old_size);
+            std::memset(decompressed.codeset.memory.data(), 0, module_start);
+            for (auto& seg : decompressed.codeset.segments) {
+                seg.addr += module_start;
+                seg.offset += module_start;
+            }
+            decompressed.image_size = static_cast<u32>(decompressed.codeset.memory.size());
+        }
+
+        const auto& code = decompressed.codeset.CodeSegment();
+        const size_t size_before_relocate = decompressed.codeset.memory.size();
+        if (patch->RelocateAndCopy(decompressed.load_base, code, decompressed.codeset.memory,
+                                   &process.GetPostHandlers())) {
+            auto& patch_segment = decompressed.codeset.PatchSegment();
+            auto& post_patch_segment = decompressed.codeset.PostPatchSegment();
+            if (patch_mode == Core::NCE::PatchMode::PreText) {
+                patch_segment.addr = 0;
+                patch_segment.size = static_cast<u32>(patch->GetSectionSize());
+            } else if (patch_mode == Core::NCE::PatchMode::Split) {
+                patch_segment.addr = 0;
+                patch_segment.size = static_cast<u32>(patch->GetPreSectionSize());
+                post_patch_segment.addr = size_before_relocate;
+                post_patch_segment.size = static_cast<u32>(patch->GetSectionSize());
+            } else {
+                patch_segment.addr = decompressed.image_size;
+                patch_segment.size = static_cast<u32>(patch->GetSectionSize());
+            }
+        }
+        decompressed.image_size = static_cast<u32>(decompressed.codeset.memory.size());
+        decompressed.relocated = true;
+    }
+#endif
+
     const VAddr load_base = decompressed.load_base;
     const u32 image_size = decompressed.image_size;
+    if (out_image_size != nullptr) {
+        *out_image_size = image_size;
+    }
     const auto& nso_header = decompressed.nso_header;
     const bool is_main_module = decompressed.is_main_module;
 

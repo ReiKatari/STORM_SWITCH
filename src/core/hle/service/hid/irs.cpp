@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include "core/hle/service/stub_telemetry.h"
 #include <random>
 
 #include "core/core.h"
@@ -9,6 +10,7 @@
 #include "core/hle/kernel/k_shared_memory.h"
 #include "core/hle/kernel/k_transfer_memory.h"
 #include "core/hle/kernel/kernel.h"
+#include "core/hle/kernel/svc_results.h"
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/hid/irs.h"
 #include "core/hle/service/ipc_helpers.h"
@@ -59,12 +61,12 @@ IRS::IRS(Core::System& system_) : ServiceFramework{system_, "irs"} {
 IRS::~IRS() = default;
 
 Result IRS::ActivateIrsensor(ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_IRS, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
     R_SUCCEED();
 }
 
 Result IRS::DeactivateIrsensor(ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_IRS, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, applet_resource_user_id={}", aruid.pid);
     R_SUCCEED();
 }
 
@@ -78,8 +80,7 @@ Result IRS::GetIrsensorSharedMemoryHandle(OutCopyHandle<Kernel::KSharedMemory> o
 
 Result IRS::StopImageProcessor(Core::IrSensor::IrCameraHandle camera_handle,
                                ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_IRS,
-                "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
                 camera_handle.npad_type, camera_handle.npad_id, aruid.pid);
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
@@ -93,8 +94,7 @@ Result IRS::StopImageProcessor(Core::IrSensor::IrCameraHandle camera_handle,
 Result IRS::RunMomentProcessor(
     Core::IrSensor::IrCameraHandle camera_handle, ClientAppletResourceUserId aruid,
     const Core::IrSensor::PackedMomentProcessorConfig& processor_config) {
-    LOG_WARNING(Service_IRS,
-                "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
                 camera_handle.npad_type, camera_handle.npad_id, aruid.pid);
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
@@ -112,8 +112,7 @@ Result IRS::RunMomentProcessor(
 Result IRS::RunClusteringProcessor(
     Core::IrSensor::IrCameraHandle camera_handle, ClientAppletResourceUserId aruid,
     const Core::IrSensor::PackedClusteringProcessorConfig& processor_config) {
-    LOG_WARNING(Service_IRS,
-                "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
                 camera_handle.npad_type, camera_handle.npad_id, aruid.pid);
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
@@ -133,9 +132,17 @@ Result IRS::RunImageTransferProcessor(
     const Core::IrSensor::PackedImageTransferProcessorConfig& processor_config,
     u64 transfer_memory_size, InCopyHandle<Kernel::KTransferMemory> t_mem) {
 
-    ASSERT_MSG(t_mem->GetSize() == transfer_memory_size, "t_mem has incorrect size");
+    if (!t_mem) {
+        LOG_DEBUG(Service_IRS, "t_mem handle is null");
+        R_THROW(Kernel::ResultInvalidHandle);
+    }
+    if (t_mem->GetSize() != transfer_memory_size) {
+        LOG_DEBUG(Service_IRS, "t_mem has incorrect size {:#x} != {:#x}", t_mem->GetSize(),
+                    transfer_memory_size);
+        R_THROW(Kernel::ResultInvalidSize);
+    }
 
-    LOG_INFO(Service_IRS,
+    LOG_DEBUG(Service_IRS,
              "called, npad_type={}, npad_id={}, transfer_memory_size={}, transfer_memory_size={}, "
              "applet_resource_user_id={}",
              camera_handle.npad_type, camera_handle.npad_id, transfer_memory_size, t_mem->GetSize(),
@@ -177,8 +184,7 @@ Result IRS::GetImageTransferProcessorState(
 Result IRS::RunTeraPluginProcessor(Core::IrSensor::IrCameraHandle camera_handle,
                                    Core::IrSensor::PackedTeraPluginProcessorConfig processor_config,
                                    ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_IRS,
-                "(STUBBED) called, npad_type={}, npad_id={}, mode={}, mcu_version={}.{}, "
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, mode={}, mcu_version={}.{}, "
                 "applet_resource_user_id={}",
                 camera_handle.npad_type, camera_handle.npad_id, processor_config.mode,
                 processor_config.required_mcu_version.major,
@@ -205,7 +211,7 @@ Result IRS::GetNpadIrCameraHandle(Out<Core::IrSensor::IrCameraHandle> out_camera
         .npad_type = Core::HID::NpadStyleIndex::None,
     };
 
-    LOG_INFO(Service_IRS, "called, npad_id={}, camera_npad_id={}, camera_npad_type={}", npad_id,
+    LOG_DEBUG(Service_IRS, "called, npad_id={}, camera_npad_id={}, camera_npad_type={}", npad_id,
              out_camera_handle->npad_id, out_camera_handle->npad_type);
 
     R_SUCCEED();
@@ -215,9 +221,7 @@ Result IRS::RunPointingProcessor(
     Core::IrSensor::IrCameraHandle camera_handle,
     const Core::IrSensor::PackedPointingProcessorConfig& processor_config,
     ClientAppletResourceUserId aruid) {
-    LOG_WARNING(
-        Service_IRS,
-        "(STUBBED) called, npad_type={}, npad_id={}, mcu_version={}.{}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, mcu_version={}.{}, applet_resource_user_id={}",
         camera_handle.npad_type, camera_handle.npad_id, processor_config.required_mcu_version.major,
         processor_config.required_mcu_version.minor, aruid.pid);
 
@@ -235,8 +239,7 @@ Result IRS::RunPointingProcessor(
 
 Result IRS::SuspendImageProcessor(Core::IrSensor::IrCameraHandle camera_handle,
                                   ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_IRS,
-                "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
                 camera_handle.npad_type, camera_handle.npad_id, aruid.pid);
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
@@ -249,9 +252,7 @@ Result IRS::SuspendImageProcessor(Core::IrSensor::IrCameraHandle camera_handle,
 Result IRS::CheckFirmwareVersion(Core::IrSensor::IrCameraHandle camera_handle,
                                  Core::IrSensor::PackedMcuVersion mcu_version,
                                  ClientAppletResourceUserId aruid) {
-    LOG_WARNING(
-        Service_IRS,
-        "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}, mcu_version={}.{}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}, mcu_version={}.{}",
         camera_handle.npad_type, camera_handle.npad_id, aruid.pid, mcu_version.major,
         mcu_version.minor);
 
@@ -265,9 +266,7 @@ Result IRS::CheckFirmwareVersion(Core::IrSensor::IrCameraHandle camera_handle,
 Result IRS::SetFunctionLevel(Core::IrSensor::IrCameraHandle camera_handle,
                              Core::IrSensor::PackedFunctionLevel function_level,
                              ClientAppletResourceUserId aruid) {
-    LOG_WARNING(
-        Service_IRS,
-        "(STUBBED) called, npad_type={}, npad_id={}, function_level={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, function_level={}, applet_resource_user_id={}",
         camera_handle.npad_type, camera_handle.npad_id, function_level.function_level, aruid.pid);
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
@@ -282,9 +281,17 @@ Result IRS::RunImageTransferExProcessor(
     const Core::IrSensor::PackedImageTransferProcessorExConfig& processor_config,
     u64 transfer_memory_size, InCopyHandle<Kernel::KTransferMemory> t_mem) {
 
-    ASSERT_MSG(t_mem->GetSize() == transfer_memory_size, "t_mem has incorrect size");
+    if (!t_mem) {
+        LOG_DEBUG(Service_IRS, "t_mem handle is null");
+        R_THROW(Kernel::ResultInvalidHandle);
+    }
+    if (t_mem->GetSize() != transfer_memory_size) {
+        LOG_DEBUG(Service_IRS, "t_mem has incorrect size {:#x} != {:#x}", t_mem->GetSize(),
+                    transfer_memory_size);
+        R_THROW(Kernel::ResultInvalidSize);
+    }
 
-    LOG_INFO(Service_IRS,
+    LOG_DEBUG(Service_IRS,
              "called, npad_type={}, npad_id={}, transfer_memory_size={}, "
              "applet_resource_user_id={}",
              camera_handle.npad_type, camera_handle.npad_id, transfer_memory_size, aruid.pid);
@@ -305,8 +312,7 @@ Result IRS::RunImageTransferExProcessor(
 Result IRS::RunIrLedProcessor(Core::IrSensor::IrCameraHandle camera_handle,
                               Core::IrSensor::PackedIrLedProcessorConfig processor_config,
                               ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_IRS,
-                "(STUBBED) called, npad_type={}, npad_id={}, light_target={}, mcu_version={}.{} "
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, light_target={}, mcu_version={}.{} "
                 "applet_resource_user_id={}",
                 camera_handle.npad_type, camera_handle.npad_id, processor_config.light_target,
                 processor_config.required_mcu_version.major,
@@ -326,13 +332,12 @@ Result IRS::RunIrLedProcessor(Core::IrSensor::IrCameraHandle camera_handle,
 
 Result IRS::StopImageProcessorAsync(Core::IrSensor::IrCameraHandle camera_handle,
                                     ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_IRS,
-                "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, npad_type={}, npad_id={}, applet_resource_user_id={}",
                 camera_handle.npad_type, camera_handle.npad_id, aruid.pid);
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
 
-    // TODO: Stop image processor async
+    // TODO: Stop image processor in background mode (matches StopImageProcessor)
     npad_device->SetPollingMode(Core::HID::EmulatedDeviceIndex::RightIndex,
                                 Common::Input::PollingMode::Active);
 
@@ -341,14 +346,15 @@ Result IRS::StopImageProcessorAsync(Core::IrSensor::IrCameraHandle camera_handle
 
 Result IRS::ActivateIrsensorWithFunctionLevel(Core::IrSensor::PackedFunctionLevel function_level,
                                               ClientAppletResourceUserId aruid) {
-    LOG_WARNING(Service_IRS, "(STUBBED) called, function_level={}, applet_resource_user_id={}",
+    STORM_LOG_STUB_ONCE(Service_IRS, "(STUBBED) called, function_level={}, applet_resource_user_id={}",
                 function_level.function_level, aruid.pid);
     R_SUCCEED();
 }
 
 Result IRS::IsIrCameraHandleValid(const Core::IrSensor::IrCameraHandle& camera_handle) const {
-    if (camera_handle.npad_id >
-        static_cast<u8>(HID::NpadIdTypeToIndex(Core::HID::NpadIdType::Handheld))) {
+    if (camera_handle.npad_id >= shared_memory->device.size() ||
+        camera_handle.npad_id >
+            static_cast<u8>(HID::NpadIdTypeToIndex(Core::HID::NpadIdType::Handheld))) {
         return InvalidIrCameraHandle;
     }
     if (camera_handle.npad_type != Core::HID::NpadStyleIndex::None) {
@@ -359,8 +365,11 @@ Result IRS::IsIrCameraHandleValid(const Core::IrSensor::IrCameraHandle& camera_h
 
 Core::IrSensor::DeviceFormat& IRS::GetIrCameraSharedMemoryDeviceEntry(
     const Core::IrSensor::IrCameraHandle& camera_handle) {
-    const auto npad_id_max_index = static_cast<u8>(sizeof(StatusManager::device));
-    ASSERT_MSG(camera_handle.npad_id < npad_id_max_index, "invalid npad_id");
+    const auto npad_id_max_index = static_cast<u8>(shared_memory->device.size());
+    if (camera_handle.npad_id >= npad_id_max_index) {
+        LOG_DEBUG(Service_IRS, "invalid npad_id={}, clamping to 0", camera_handle.npad_id);
+        return shared_memory->device[0];
+    }
     return shared_memory->device[camera_handle.npad_id];
 }
 

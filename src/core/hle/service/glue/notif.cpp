@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include "core/hle/kernel/svc_results.h"
 #include <cstring>
 
 #include "common/assert.h"
@@ -25,24 +26,27 @@ constexpr inline std::size_t MaxAlarms = 8;
 Result NotificationServiceImpl::RegisterAlarmSetting(AlarmSettingId* out_alarm_setting_id,
                                                      const AlarmSetting& alarm_setting,
                                                      std::span<const u8> application_parameter) {
-    if (alarms.size() > MaxAlarms) {
+    if (alarms.size() >= MaxAlarms) {
         LOG_ERROR(Service_NOTIF, "Alarm limit reached");
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultLimitReached);
     }
 
-    ASSERT_MSG(application_parameter.size() <= sizeof(ApplicationParameter),
-               "application_parameter_size is bigger than 0x400 bytes");
+    if (application_parameter.size() > sizeof(ApplicationParameter)) {
+        LOG_WARNING(Service_NOTIF, "application_parameter_size {} exceeds 0x400 bytes",
+                    application_parameter.size());
+        R_THROW(Kernel::ResultInvalidSize);
+    }
 
     AlarmSetting new_alarm = alarm_setting;
     new_alarm.alarm_setting_id = last_alarm_setting_id++;
     alarms.push_back(new_alarm);
+    application_parameters[new_alarm.alarm_setting_id].assign(application_parameter.begin(),
+                                                              application_parameter.end());
 
-    // TODO: Save application parameter data
-
-    LOG_WARNING(Service_NOTIF,
-                "(STUBBED) called, application_parameter_size={}, setting_id={}, kind={}, muted={}",
-                application_parameter.size(), new_alarm.alarm_setting_id, new_alarm.kind,
-                new_alarm.muted);
+    LOG_DEBUG(Service_NOTIF,
+              "called, application_parameter_size={}, setting_id={}, kind={}, muted={}",
+              application_parameter.size(), new_alarm.alarm_setting_id, new_alarm.kind,
+              new_alarm.muted);
 
     *out_alarm_setting_id = new_alarm.alarm_setting_id;
     R_SUCCEED();
@@ -50,19 +54,27 @@ Result NotificationServiceImpl::RegisterAlarmSetting(AlarmSettingId* out_alarm_s
 
 Result NotificationServiceImpl::UpdateAlarmSetting(const AlarmSetting& alarm_setting,
                                                    std::span<const u8> application_parameter) {
-    ASSERT_MSG(application_parameter.size() <= sizeof(ApplicationParameter),
-               "application_parameter_size is bigger than 0x400 bytes");
-
-    const auto alarm_it = GetAlarmFromId(alarm_setting.alarm_setting_id);
-    if (alarm_it != alarms.end()) {
-        LOG_DEBUG(Service_NOTIF, "Alarm updated");
-        *alarm_it = alarm_setting;
+    if (application_parameter.size() > sizeof(ApplicationParameter)) {
+        LOG_WARNING(Service_NOTIF, "application_parameter_size {} exceeds 0x400 bytes",
+                    application_parameter.size());
+        R_THROW(Kernel::ResultInvalidSize);
     }
 
-    LOG_WARNING(Service_NOTIF,
-                "(STUBBED) called, application_parameter_size={}, setting_id={}, kind={}, muted={}",
-                application_parameter.size(), alarm_setting.alarm_setting_id, alarm_setting.kind,
-                alarm_setting.muted);
+    const auto alarm_it = GetAlarmFromId(alarm_setting.alarm_setting_id);
+    if (alarm_it == alarms.end()) {
+        LOG_WARNING(Service_NOTIF, "Alarm setting id={} not found for update",
+                    alarm_setting.alarm_setting_id);
+        R_THROW(Kernel::ResultNotFound);
+    }
+
+    *alarm_it = alarm_setting;
+    application_parameters[alarm_setting.alarm_setting_id].assign(application_parameter.begin(),
+                                                                  application_parameter.end());
+
+    LOG_DEBUG(Service_NOTIF,
+              "called, application_parameter_size={}, setting_id={}, kind={}, muted={}",
+              application_parameter.size(), alarm_setting.alarm_setting_id, alarm_setting.kind,
+              alarm_setting.muted);
     R_SUCCEED();
 }
 
@@ -85,17 +97,22 @@ Result NotificationServiceImpl::LoadApplicationParameter(u32* out_size,
     const auto alarm_it = GetAlarmFromId(alarm_setting_id);
     if (alarm_it == alarms.end()) {
         LOG_ERROR(Service_NOTIF, "Invalid alarm setting id={}", alarm_setting_id);
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultNotFound);
     }
 
-    // TODO: Read application parameter related to this setting id
-    ApplicationParameter application_parameter{};
+    const auto param_it = application_parameters.find(alarm_setting_id);
+    const std::span<const u8> saved_param =
+        param_it != application_parameters.end() ? std::span<const u8>{param_it->second}
+                                                 : std::span<const u8>{};
+    const std::size_t copy_size = (std::min)(saved_param.size(), out_application_parameter.size());
 
-    LOG_WARNING(Service_NOTIF, "(STUBBED) called, alarm_setting_id={}", alarm_setting_id);
-    std::memcpy(out_application_parameter.data(), application_parameter.data(),
-                (std::min)(sizeof(application_parameter), out_application_parameter.size()));
+    LOG_DEBUG(Service_NOTIF, "called, alarm_setting_id={}, saved_size={}", alarm_setting_id,
+              saved_param.size());
+    if (copy_size > 0 && out_application_parameter.data() != nullptr) {
+        std::memcpy(out_application_parameter.data(), saved_param.data(), copy_size);
+    }
 
-    *out_size = static_cast<u32>(application_parameter.size());
+    *out_size = static_cast<u32>(saved_param.size());
     R_SUCCEED();
 }
 
@@ -103,6 +120,7 @@ Result NotificationServiceImpl::DeleteAlarmSetting(AlarmSettingId alarm_setting_
     std::erase_if(alarms, [alarm_setting_id](const AlarmSetting& alarm) {
         return alarm.alarm_setting_id == alarm_setting_id;
     });
+    application_parameters.erase(alarm_setting_id);
 
     LOG_INFO(Service_NOTIF, "called, alarm_setting_id={}", alarm_setting_id);
 

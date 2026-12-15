@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- STORM SEMANTIC COLORS (Dark / Night themes) -->
+    <color name="storm_semantic_cyan">#00E5FF</color>
+    <color name="storm_semantic_info">#38BDF8</color>
+    <color name="storm_semantic_warning">#FBBF24</color>
+    <color name="storm_semantic_success">#10B981</color>
+    <color name="storm_semantic_error">#F87171</color>
+    <color name="storm_semantic_accent">#A855F7</color>
+</resources>

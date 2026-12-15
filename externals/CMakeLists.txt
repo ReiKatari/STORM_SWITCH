@@ -255,6 +255,11 @@ target_include_directories(tz PUBLIC ./tz)
 
 add_library(bc_decoder bc_decoder/bc_decoder.cpp)
 target_include_directories(bc_decoder PUBLIC ./bc_decoder)
+if (ANDROID AND CXX_CLANG)
+    target_compile_options(bc_decoder PRIVATE
+        $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-O3>
+    )
+endif()
 
 if (NOT TARGET RenderDoc::API)
     add_library(renderdoc INTERFACE)

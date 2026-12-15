@@ -38,9 +38,20 @@ object StormWordIntegrity {
     @JvmStatic
     fun enforce(dialog: Dialog?) {
         if (dialog == null) return
-        dialog.window?.decorView?.let { enforce(it) }
-        dialog.setOnShowListener {
-            dialog.window?.decorView?.let { enforce(it) }
+        val decorView = dialog.window?.decorView ?: return
+        enforce(decorView)
+        decorView.post { enforce(decorView) }
+        if (!decorView.isAttachedToWindow) {
+            decorView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.removeOnAttachStateChangeListener(this)
+                    v.post { enforce(v) }
+                }
+
+                override fun onViewDetachedFromWindow(v: View) {
+                    v.removeOnAttachStateChangeListener(this)
+                }
+            })
         }
     }
 }

@@ -4,7 +4,6 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <thread>
 #include <tuple>
 #include "common/assert.h"
 #include "common/scope_exit.h"
@@ -45,6 +44,7 @@ ServiceManager::ServiceManager(Kernel::KernelCore& kernel_) : kernel{kernel_} {
 }
 
 ServiceManager::~ServiceManager() {
+    NotifyShutdown();
     for (auto& [name, port] : service_ports) {
         port->Close(kernel);
     }
@@ -54,25 +54,43 @@ ServiceManager::~ServiceManager() {
     }
 }
 
+void ServiceManager::NotifyShutdown() {
+    {
+        std::scoped_lock lk{lock};
+    }
+    service_registered_cv.notify_all();
+}
 
 void ServiceManager::WaitForService(std::unique_lock<std::mutex>& l,
                                     const std::string& name) const {
     using namespace std::literals::chrono_literals;
-    while (registered_services.find(name) == registered_services.end()) {
-        if (kernel.IsShuttingDown()) {
-            return;
+    const auto is_ready = [&] {
+        return registered_services.find(name) != registered_services.end() ||
+               kernel.IsShuttingDown();
+    };
+    if (is_ready()) {
+        return;
+    }
+
+    auto* const thread = Kernel::GetCurrentThreadPointer(kernel);
+    const bool single_core_guest_fiber = !kernel.IsMulticore() && thread != nullptr &&
+                                         thread->GetHostContext() != nullptr &&
+                                         kernel.System().CoreTiming().IsRunning();
+    if (single_core_guest_fiber) {
+        // Single-core guest fibers share one host thread and must yield cooperatively
+        // rather than blocking the host thread on a host condition variable.
+        while (!is_ready()) {
+            l.unlock();
+            Kernel::Svc::SleepThread(kernel.System(), 0);
+            l.lock();
         }
-        l.unlock();
-        auto* const thread = Kernel::GetCurrentThreadPointer(kernel);
-        if (thread != nullptr && thread->GetHostContext() != nullptr &&
-            kernel.System().CoreTiming().IsRunning()) {
-            Kernel::Svc::SleepThread(
-                kernel.System(),
-                std::chrono::duration_cast<std::chrono::nanoseconds>(10ms).count());
-        } else {
-            std::this_thread::sleep_for(5ms);
-        }
-        l.lock();
+        return;
+    }
+
+    // G-08: Wait event-driven on service_registered_cv (signaled immediately by
+    // RegisterService and NotifyShutdown) instead of polling with 5-10ms sleeps.
+    while (!is_ready()) {
+        service_registered_cv.wait_for(l, 25ms, is_ready);
     }
 }
 
@@ -105,6 +123,7 @@ Result ServiceManager::RegisterService(Kernel::KServerPort** out_server_port, st
 
     service_ports.emplace(name, std::addressof(port->GetClientPort()));
     registered_services.emplace(name, handler);
+    service_registered_cv.notify_all();
     if (deferral_event) {
         deferral_event->Signal(kernel);
     }
@@ -207,7 +226,12 @@ static std::string PopServiceName(IPC::RequestParser& rp) {
 
 namespace {
 
-// A session served by a Switch 2 stub interface named after the missing service (see
+bool IsAllowlistedSwitch2StubService(std::string_view name) {
+    return name.starts_with("stpl:") || name.starts_with("aud:") || name.starts_with("chat:") ||
+           name.starts_with("cam:");
+}
+
+// A session served by a typed Switch 2 stub interface named after the missing service (see
 // nx2_stub_interface.h), set up like a session handed out by a service.
 Kernel::KClientSession* CreateStubSession(Core::System& system, HLERequestContext& ctx,
                                           const std::string& name) {
@@ -221,11 +245,17 @@ Kernel::KClientSession* CreateStubSession(Core::System& system, HLERequestContex
 
     auto manager =
         std::make_shared<SessionRequestManager>(kernel, ctx.GetManager()->GetServerManager());
-    if (name == "stpl:u") {
+    const char* stub_name = INx2StubInterface::InternName(fmt::format("{}{}", Nx2StubPrefix, name));
+    if (name.starts_with("stpl:")) {
         manager->SetSessionHandler(std::make_shared<INx2StreamPlayService>(system));
+    } else if (name.starts_with("cam:")) {
+        manager->SetSessionHandler(std::make_shared<INx2CameraService>(system, stub_name));
+    } else if (name.starts_with("aud:")) {
+        manager->SetSessionHandler(std::make_shared<INx2AudioStubService>(system, stub_name));
+    } else if (name.starts_with("chat:")) {
+        manager->SetSessionHandler(std::make_shared<INx2ChatStubService>(system, stub_name));
     } else {
-        manager->SetSessionHandler(std::make_shared<INx2StubInterface>(
-            system, INx2StubInterface::InternName(fmt::format("{}{}", Nx2StubPrefix, name))));
+        manager->SetSessionHandler(std::make_shared<INx2StubInterface>(system, stub_name));
     }
     ctx.GetManager()->GetServerManager().RegisterSession(&session->GetServerSession(), manager);
     return &session->GetClientSession();
@@ -257,12 +287,22 @@ Result SM::GetServiceImpl(Kernel::KClientSession** out_client_session, HLEReques
     }
 
     if (port_result != ResultSuccess) {
-        // Switch 2 programs also ask for services Eden does not have at all (newer Mario Kart
-        // World updates open chat:u, GameChat, while booting). Nothing ever registers those, so
-        // waiting would hang them for good: hand out a placeholder whose commands are all
-        // auto-stubbed, like their unknown commands on existing services.
         const auto* const caller = ctx.GetThread().GetOwnerProcess();
-        if ((caller != nullptr && caller->IsSwitch2()) || Settings::values.use_auto_stub.GetValue()) {
+        const bool auto_stub_enabled = Settings::values.use_auto_stub.GetValue();
+        if (caller != nullptr && caller->IsSwitch2()) {
+            if (IsAllowlistedSwitch2StubService(name) || auto_stub_enabled) {
+                LOG_WARNING(Service_SM,
+                            "(STUBBED) Switch 2 service {} does not exist, returning typed stub",
+                            name);
+                *out_client_session = CreateStubSession(system, ctx, name);
+                return ResultSuccess;
+            }
+            LOG_WARNING(Service_SM,
+                        "Unknown non-allowlisted Switch 2 service '{}' requested; returning ResultInvalidServiceName",
+                        name);
+            return Service::SM::ResultInvalidServiceName;
+        }
+        if (auto_stub_enabled) {
             LOG_WARNING(Service_SM, "(STUBBED) service {} does not exist, returning a stub",
                         name);
             *out_client_session = CreateStubSession(system, ctx, name);

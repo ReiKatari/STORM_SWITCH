@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <span>
 
 #include "common/settings.h"
 #include "video_core/fsr.h"
@@ -122,13 +123,13 @@ void Pipeline::CreateImages(const Device& device) {
 void Pipeline::CreateRenderPasses(const Device& device) {
     m_temporal_renderpass = CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT,
                                                    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                                                   VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     m_history_framebuffers[0] = CreateWrappedFramebuffer(device, m_temporal_renderpass, m_history_views[0], m_extent);
     m_history_framebuffers[1] = CreateWrappedFramebuffer(device, m_temporal_renderpass, m_history_views[1], m_extent);
 
     m_rcas_renderpass = CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT,
                                                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     for (auto& frame : m_frames) {
         frame.rcas_framebuffer = CreateWrappedFramebuffer(device, m_rcas_renderpass, frame.rcas_output_view, m_extent);
     }
@@ -220,6 +221,17 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
                            VkExtent2D input_image_extent, const Common::Rectangle<f32>& crop_rect) {
     FrameResources& frame = m_frames[image_index];
 
+    const bool params_changed =
+        m_last_input_extent.width != input_image_extent.width ||
+        m_last_input_extent.height != input_image_extent.height ||
+        m_last_crop_rect.left != crop_rect.left || m_last_crop_rect.top != crop_rect.top ||
+        m_last_crop_rect.right != crop_rect.right || m_last_crop_rect.bottom != crop_rect.bottom;
+    if (params_changed) {
+        m_history_valid = false;
+        m_last_input_extent = input_image_extent;
+        m_last_crop_rect = crop_rect;
+    }
+
     const size_t write_hist_idx = m_history_index;
     const size_t read_hist_idx = 1 - m_history_index;
 
@@ -227,7 +239,6 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     VkFramebuffer history_framebuffer = *m_history_framebuffers[write_hist_idx];
     VkImageView history_write_view = *m_history_views[write_hist_idx];
 
-    VkImage history_read_image = *m_history_images[read_hist_idx];
     VkImageView history_read_view = m_history_valid ? *m_history_views[read_hist_idx] : source_image_view;
 
     VkImage rcas_output_image = *frame.rcas_output_image;
@@ -242,25 +253,29 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     VkRenderPass rcas_renderpass = *m_rcas_renderpass;
     VkExtent2D extent = m_extent;
 
-    // Quality preset configuration (guest frames are unjittered without motion vectors,
-    // so synthetic Halton jitter and temporal blending are disabled to prevent blur/flicker)
+    // Enable motion-clamped YCoCg temporal accumulation once valid history exists
     const auto fsr2_config = GetQualityConfig(Settings::values.fsr2_quality_mode.GetValue());
     ++m_frame_index;
 
-    const f32 inv_input_w = 1.0f / static_cast<f32>(input_image_extent.width);
-    const f32 inv_input_h = 1.0f / static_cast<f32>(input_image_extent.height);
-    const f32 inv_out_w = 1.0f / static_cast<f32>(extent.width);
-    const f32 inv_out_h = 1.0f / static_cast<f32>(extent.height);
+    const u32 safe_input_w = (std::max)(1u, input_image_extent.width);
+    const u32 safe_input_h = (std::max)(1u, input_image_extent.height);
+    const u32 safe_out_w = (std::max)(1u, extent.width);
+    const u32 safe_out_h = (std::max)(1u, extent.height);
+    const f32 inv_input_w = 1.0f / static_cast<f32>(safe_input_w);
+    const f32 inv_input_h = 1.0f / static_cast<f32>(safe_input_h);
+    const f32 inv_out_w = 1.0f / static_cast<f32>(safe_out_w);
+    const f32 inv_out_h = 1.0f / static_cast<f32>(safe_out_h);
 
     TemporalPushConstants temporal_con{};
-    temporal_con.render_size = {static_cast<f32>(input_image_extent.width),
-                                static_cast<f32>(input_image_extent.height),
+    temporal_con.render_size = {static_cast<f32>(safe_input_w),
+                                static_cast<f32>(safe_input_h),
                                 inv_input_w, inv_input_h};
-    temporal_con.display_size = {static_cast<f32>(extent.width),
-                                 static_cast<f32>(extent.height),
+    temporal_con.display_size = {static_cast<f32>(safe_out_w),
+                                 static_cast<f32>(safe_out_h),
                                  inv_out_w, inv_out_h};
+    const f32 temporal_weight = m_history_valid ? (m_enhanced_fsr31 ? 0.50f : 0.35f) : 0.0f;
     const f32 variance_gamma = m_enhanced_fsr31 ? 1.05f : 1.25f;
-    temporal_con.jitter_params = {0.0f, 0.0f, 0.0f, variance_gamma};
+    temporal_con.jitter_params = {0.0f, 0.0f, temporal_weight, variance_gamma};
 
     const f32 crop_w = crop_rect.right - crop_rect.left;
     const f32 crop_h = crop_rect.bottom - crop_rect.top;
@@ -279,7 +294,7 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     RcasPushConstants rcas_con{};
     ::FSR::FsrRcasCon(rcas_con.data(), sharpening);
 
-    // Update descriptor sets for Pass 1 (Temporal) and Pass 2 (RCAS)
+    // Update only descriptor bindings that changed since the previous use of this frame slot
     const std::array<VkDescriptorImageInfo, 3> image_infos{{
         {.sampler = *m_linear_sampler, .imageView = source_image_view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
         {.sampler = *m_linear_sampler, .imageView = history_read_view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
@@ -299,16 +314,32 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
             .pTexelBufferView = nullptr,
         };
     };
-    const std::array<VkWriteDescriptorSet, 3> updates{{
-        make_write(frame.temporal_sets[0], 0, image_infos[0]),
-        make_write(frame.temporal_sets[0], 1, image_infos[1]),
-        make_write(frame.rcas_sets[0], 0, image_infos[2]),
-    }};
-    device.GetLogical().UpdateDescriptorSets(updates, {});
+    std::array<VkWriteDescriptorSet, 3> updates{};
+    u32 update_count = 0;
+    if (frame.bound_source_view != source_image_view) {
+        updates[update_count++] = make_write(frame.temporal_sets[0], 0, image_infos[0]);
+        frame.bound_source_view = source_image_view;
+    }
+    if (frame.bound_history_read_view != history_read_view) {
+        updates[update_count++] = make_write(frame.temporal_sets[0], 1, image_infos[1]);
+        frame.bound_history_read_view = history_read_view;
+    }
+    if (frame.bound_history_write_view != history_write_view) {
+        updates[update_count++] = make_write(frame.rcas_sets[0], 0, image_infos[2]);
+        frame.bound_history_write_view = history_write_view;
+    }
+    if (update_count > 0) {
+        device.GetLogical().UpdateDescriptorSets(
+            std::span<const VkWriteDescriptorSet>(updates.data(), update_count), {});
+    }
 
     VkDescriptorSet temporal_set = frame.temporal_sets[0];
     VkDescriptorSet rcas_set = frame.rcas_sets[0];
-    const bool history_valid = m_history_valid;
+    const VkImageLayout history_write_old_layout = m_history_initialized[write_hist_idx]
+                                                       ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                                                       : VK_IMAGE_LAYOUT_UNDEFINED;
+    const VkImageLayout rcas_old_layout =
+        frame.rcas_initialized ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_UNDEFINED;
 
     scheduler.RequestOutsideRenderPassOperationContext();
     scheduler.Record([=](vk::CommandBuffer cmdbuf) {
@@ -316,17 +347,11 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
         TransitionImageLayout(cmdbuf, source_image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                               VK_IMAGE_LAYOUT_GENERAL);
 
-        // 2. Ensure read history is in SHADER_READ_ONLY_OPTIMAL
-        // (m_temporal_renderpass leaves history images in SHADER_READ_ONLY_OPTIMAL)
-        TransitionImageLayout(cmdbuf, history_read_image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                              history_valid ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-                                            : VK_IMAGE_LAYOUT_UNDEFINED);
-
-        // 3. Transition write history image to COLOR_ATTACHMENT_OPTIMAL
+        // 2. Transition write history image to COLOR_ATTACHMENT_OPTIMAL
         TransitionImageLayout(cmdbuf, history_write_image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                              VK_IMAGE_LAYOUT_UNDEFINED);
+                              history_write_old_layout);
 
-        // 4. Pass 1: Spatial Catmull-Rom + Variance Clamp (finalLayout: SHADER_READ_ONLY_OPTIMAL)
+        // 3. Pass 1: Spatial Catmull-Rom + Motion/Variance-Clamped Temporal Accumulation
         BeginRenderPass(cmdbuf, temporal_renderpass, history_framebuffer, extent);
         cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, temporal_pipeline);
         cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, temporal_pipeline_layout, 0,
@@ -339,16 +364,15 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
         TransitionImageLayout(cmdbuf, source_image, VK_IMAGE_LAYOUT_GENERAL,
                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
-        // 5. Synchronize newly written history (already in SHADER_READ_ONLY_OPTIMAL from
-        // m_temporal_renderpass finalLayout) for Pass 2 fragment sampling
+        // 4. Transition newly written history to SHADER_READ_ONLY_OPTIMAL for Pass 2 & next frame
         TransitionImageLayout(cmdbuf, history_write_image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                              VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
-        // 6. Transition RCAS output image to COLOR_ATTACHMENT_OPTIMAL
+        // 5. Transition RCAS output image to COLOR_ATTACHMENT_OPTIMAL
         TransitionImageLayout(cmdbuf, rcas_output_image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                              VK_IMAGE_LAYOUT_UNDEFINED);
+                              rcas_old_layout);
 
-        // 7. Pass 2: Contrast-Adaptive Sharpening (RCAS, finalLayout: SHADER_READ_ONLY_OPTIMAL)
+        // 6. Pass 2: Contrast-Adaptive Sharpening (RCAS)
         BeginRenderPass(cmdbuf, rcas_renderpass, rcas_framebuffer, extent);
         cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, rcas_pipeline);
         cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, rcas_pipeline_layout, 0,
@@ -357,13 +381,14 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
         cmdbuf.Draw(3, 1, 0, 0);
         cmdbuf.EndRenderPass();
 
-        // 8. Transition RCAS output from renderpass finalLayout (SHADER_READ_ONLY_OPTIMAL)
-        // to GENERAL for Layer::UpdateDescriptorSet presentation sampling
+        // 7. Transition RCAS output to GENERAL for Layer::UpdateDescriptorSet presentation sampling
         TransitionImageLayout(cmdbuf, rcas_output_image, VK_IMAGE_LAYOUT_GENERAL,
-                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                              VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     });
 
     // Advance history ping-pong state
+    m_history_initialized[write_hist_idx] = true;
+    frame.rcas_initialized = true;
     m_history_valid = true;
     m_history_index = 1 - m_history_index;
 

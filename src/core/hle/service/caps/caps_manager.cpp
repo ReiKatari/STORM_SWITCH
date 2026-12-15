@@ -380,11 +380,11 @@ Result AlbumManager::GetAlbumEntry(AlbumEntry& out_entry, const std::filesystem:
             },
         };
     } catch (const std::invalid_argument&) {
-        return ResultUnknown;
+        return ResultInvalidFileData;
     } catch (const std::out_of_range&) {
-        return ResultUnknown;
+        return ResultOutOfRange;
     } catch (const std::exception&) {
-        return ResultUnknown;
+        return ResultInvalidFileData;
     }
 
     return ResultSuccess;
@@ -393,7 +393,7 @@ Result AlbumManager::GetAlbumEntry(AlbumEntry& out_entry, const std::filesystem:
 Result AlbumManager::LoadImage(std::span<u8> out_image, const std::filesystem::path& path,
                                int width, int height, ScreenShotDecoderFlag flag) const {
     if (out_image.size() != static_cast<std::size_t>(width * height * STBI_rgb_alpha)) {
-        return ResultUnknown;
+        return ResultReadBufferShortage;
     }
 
     const Common::FS::IOFile db_file{path, Common::FS::FileAccessMode::Read,
@@ -401,7 +401,7 @@ Result AlbumManager::LoadImage(std::span<u8> out_image, const std::filesystem::p
 
     std::vector<u8> raw_file(db_file.GetSize());
     if (db_file.Read(raw_file) != raw_file.size()) {
-        return ResultUnknown;
+        return ResultInvalidFileContents;
     }
 
     int filter_flag = STBIR_FILTER_DEFAULT;
@@ -411,7 +411,7 @@ Result AlbumManager::LoadImage(std::span<u8> out_image, const std::filesystem::p
                               &original_height, &color_channels, STBI_rgb_alpha);
 
     if (dbi_image == nullptr) {
-        return ResultUnknown;
+        return ResultInvalidFileData;
     }
 
     switch (flag) {

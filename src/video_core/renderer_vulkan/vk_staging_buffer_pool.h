@@ -28,6 +28,7 @@ struct StagingBufferRef {
     MemoryUsage usage;
     u32 log2_level;
     u64 index;
+    u64 descriptor_generation{};
 };
 
 class StagingBufferPool {
@@ -45,6 +46,10 @@ public:
         return *stream_buffer;
     }
 
+    [[nodiscard]] size_t MaxStreamRequestSize() const noexcept {
+        return stream_ring.MaxRequestSize();
+    }
+
     void TickFrame();
 
 private:
@@ -60,6 +65,7 @@ private:
         MemoryUsage usage;
         u32 log2_level;
         u64 index;
+        u64 descriptor_generation{};
         u64 tick = 0;
         bool deferred{};
 
@@ -72,6 +78,7 @@ private:
                 .usage = usage,
                 .log2_level = log2_level,
                 .index = index,
+                .descriptor_generation = descriptor_generation,
             };
         }
     };
@@ -84,6 +91,8 @@ private:
 
     static constexpr size_t NUM_LEVELS = sizeof(size_t) * CHAR_BIT;
     using StagingBuffersCache = std::array<StagingBuffers, NUM_LEVELS>;
+
+    std::optional<StagingBufferRef> TryGetStreamBuffer(size_t size);
 
     StagingBufferRef GetStreamBuffer(size_t size);
 
@@ -101,6 +110,7 @@ private:
     void ReleaseLevel(StagingBuffersCache& cache, size_t log2, bool force_all = false,
                       bool keep_one_warm = false);
     void TrimUnusedBuffers();
+    void PurgeAllUnusedBuffers();
 
     const Device& device;
     MemoryAllocator& memory_allocator;
@@ -108,6 +118,7 @@ private:
 
     vk::Buffer stream_buffer;
     VkDeviceAddress stream_buffer_address{};
+    u64 stream_buffer_generation{};
     std::span<u8> stream_pointer;
     VkDeviceSize stream_buffer_size;
 

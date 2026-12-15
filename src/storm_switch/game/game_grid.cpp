@@ -18,7 +18,7 @@ GameGrid::GameGrid(QWidget* parent) : QListView{parent} {
     setItemDelegate(m_gameCard);
 
     setViewMode(QListView::ListMode);
-    setResizeMode(QListView::Fixed);
+    setResizeMode(QListView::Adjust);
     setUniformItemSizes(true);
     setSelectionMode(QAbstractItemView::SingleSelection);
     setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -39,7 +39,6 @@ GameGrid::GameGrid(QWidget* parent) : QListView{parent} {
     setWrapping(true);
 
     setLayoutMode(QListView::SinglePass);
-    setBatchSize(50);
 
     // Enable hover tracking for responsive highlights
     setMouseTracking(true);
@@ -48,7 +47,7 @@ GameGrid::GameGrid(QWidget* parent) : QListView{parent} {
     }
 
     connect(&StormCatalogCache::Instance(), &StormCatalogCache::CacheLoaded, this, [this]() {
-        if (viewport()) {
+        if (isVisible() && viewport()) {
             viewport()->update();
         }
     }, Qt::QueuedConnection);
@@ -56,7 +55,9 @@ GameGrid::GameGrid(QWidget* parent) : QListView{parent} {
 
 void GameGrid::SetModel(GameListModel* model) {
     QListView::setModel(model);
-    UpdateIconSize();
+    if (model) {
+        UpdateIconSize();
+    }
 }
 
 void GameGrid::ApplyFilter(const QString& edit_filter_text, GameListModel* model,

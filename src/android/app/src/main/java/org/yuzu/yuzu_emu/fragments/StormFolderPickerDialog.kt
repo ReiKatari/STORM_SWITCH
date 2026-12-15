@@ -690,7 +690,7 @@ class StormFolderPickerDialog : DialogFragment() {
             } catch (_: Exception) {
                 try {
                     permissionLauncher.launch(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormFolderPickerDialog] ${err.message ?: "error"}") }
             }
         }
     }

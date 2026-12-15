@@ -648,8 +648,10 @@ void FrameGen::GenerateInto(const Device& device, Frame* destination, size_t gen
                                        VK_PIPELINE_STAGE_TRANSFER_BIT,
                                    0, {}, {}, after_barrier);
         });
+    } catch (const std::exception& ex) {
+        LOG_WARNING(Render_Vulkan, "FrameGen fallback execution failed non-critically: {}", ex.what());
     } catch (...) {
-        // Fallback execution failed non-critically
+        LOG_WARNING(Render_Vulkan, "FrameGen fallback execution failed non-critically (unknown exception)");
     }
 }
 

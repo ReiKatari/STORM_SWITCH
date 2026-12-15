@@ -12,6 +12,7 @@
 #include "common/common_types.h"
 #include "common/logging.h"
 #include "common/cpu_features.h"
+#include "common/settings.h"
 
 // EDEN_NX2_GPU_PROFILE: time where the GPU thread spends its time. Each zone counts its own
 // (exclusive) time, nested zones excluded; every 10 s the thread logs each zone's share.
@@ -64,11 +65,9 @@ inline constexpr std::array<const char*, static_cast<size_t>(Zone::Count)> zone_
     "fence skipped", "method", "split drain", "split wait",
 };
 
-// Read once at startup: Enabled() runs several times per method write (no guard to check).
-inline const bool g_enabled = std::getenv("EDEN_NX2_GPU_PROFILE") != nullptr;
-
+// Updated by Settings::RefreshDebugOverrides(): Enabled() runs several times per method write.
 inline bool Enabled() {
-    return g_enabled;
+    return Settings::IsNx2GpuProfileEnabled();
 }
 
 // Nanoseconds; from the host's own counter where the wall clock reads it directly (the zones

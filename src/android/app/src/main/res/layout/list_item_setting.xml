@@ -36,8 +36,7 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="10dp"
                 android:visibility="gone"
-                app:tint="?attr/colorPrimary"
-                tools:src="@drawable/ic_settings" />
+                tools:src="@drawable/ic_storm_settings" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/text_setting_name"

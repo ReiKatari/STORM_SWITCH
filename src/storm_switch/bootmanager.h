@@ -24,6 +24,7 @@
 #include <qobjectdefs.h>
 
 #include "common/common_types.h"
+#include "common/thread_worker.h"
 #include "core/frontend/emu_window.h"
 
 class MainWindow;
@@ -35,6 +36,7 @@ class QFocusEvent;
 class QKeyEvent;
 class QMouseEvent;
 class QObject;
+class QPointF;
 class QResizeEvent;
 class QShowEvent;
 class QTouchEvent;
@@ -129,6 +131,28 @@ public:
     /// Instructs the window to exit the application.
     void Exit();
 
+    /// Shows or hides the system mouse cursor on both GRenderWindow and its native child_widget.
+    void SetCursorHidden(bool hidden);
+
+    /// Engages or releases mouse capture (cursor hide, Win32 Raw Input, ClipCursor, axis reset).
+    void SetMouseCaptured(bool captured);
+
+    bool IsMouseCaptured() const {
+        return mouse_captured;
+    }
+
+    bool IsUserReleasedCapture() const {
+        return user_released_capture;
+    }
+
+    void SetUserReleasedCapture(bool released) {
+        user_released_capture = released;
+    }
+
+    bool IsRawInputActive() const {
+        return raw_input_active;
+    }
+
 public slots:
     void OnFramebufferSizeChanged();
 
@@ -146,6 +170,11 @@ private:
     void TouchUpdateEvent(const QTouchEvent* event);
     void TouchEndEvent();
     void ConstrainMouse();
+    void HandlePointerMove(const QPointF& dip_pos, Qt::MouseButtons buttons);
+    void HandlePointerHover(const QPointF& dip_pos);
+    void SetRawInputEnabled(bool enable);
+    void UpdateClipCursor(bool clip);
+    void ReleaseMouseCapture();
 
     void RequestCameraCapture();
     void OnCameraCapture(int requestId, const QImage& img);
@@ -171,8 +200,15 @@ private:
     QByteArray geometry;
 
     QWidget* child_widget = nullptr;
+    MainWindow* main_window = nullptr;
 
     bool first_frame = false;
+    bool cursor_hidden = false;
+    bool mouse_captured = false;
+    bool user_released_capture = false;
+    bool raw_input_active = false;
+    bool clip_cursor_active = false;
+    void* raw_input_hwnd = nullptr;
     InputCommon::TasInput::TasState last_tas_state;
 
 #if YUZU_USE_QT_MULTIMEDIA
@@ -187,8 +223,10 @@ private:
 #endif
 
     QTimer mouse_constrain_timer;
+    std::shared_ptr<Common::ThreadWorker> screenshot_worker;
 
 protected:
     void showEvent(QShowEvent* event) override;
     bool eventFilter(QObject* object, QEvent* event) override;
+    bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
 };

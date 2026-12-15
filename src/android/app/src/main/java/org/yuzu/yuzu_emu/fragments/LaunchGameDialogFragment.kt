@@ -34,10 +34,10 @@ class LaunchGameDialogFragment : DialogFragment() {
                     val action = HomeNavigationDirections
                         .actionGlobalEmulationActivity(game, selectedItem != 0)
                     requireParentFragment().findNavController().navigate(action)
-                } catch (_: Throwable) {
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[LaunchGameDialogFragment] ${err.message ?: "error"}")
                     try {
                         game?.launchIntent?.let { requireContext().startActivity(it) }
-                    } catch (_: Throwable) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[LaunchGameDialogFragment] ${err.message ?: "error"}") }
                 }
             }
             .setSingleChoiceItems(launchOptions, 1) { _: DialogInterface, i: Int ->

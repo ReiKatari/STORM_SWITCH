@@ -1111,9 +1111,9 @@ void QtSoftwareKeyboardDialog::ChangeBottomOSKIndex() {
         ui->button_shift_shift->setStyleSheet(
             QStringLiteral("image: url(:/overlay/osk_button_shift_lock_off.png);"
                            "\nimage-position: left;"));
-
         ui->button_shift_shift->setIconSize(ui->button_shift->iconSize());
         ui->button_backspace_shift->setIconSize(ui->button_backspace->iconSize());
+        ui->label_shift_shift->setText(tr("Caps Lock"));
         break;
     case BottomOSKIndex::UpperCase:
         if (caps_lock_enabled) {
@@ -1126,7 +1126,7 @@ void QtSoftwareKeyboardDialog::ChangeBottomOSKIndex() {
             ui->button_shift_shift->setIconSize(ui->button_shift->iconSize());
             ui->button_backspace_shift->setIconSize(ui->button_backspace->iconSize());
 
-            ui->label_shift_shift->setText(QStringLiteral("Caps Lock"));
+            ui->label_shift_shift->setText(tr("Caps Lock"));
 
             bottom_osk_index = BottomOSKIndex::LowerCase;
             ui->bottomOSK->setCurrentIndex(static_cast<int>(bottom_osk_index));
@@ -1140,7 +1140,7 @@ void QtSoftwareKeyboardDialog::ChangeBottomOSKIndex() {
             ui->button_shift_shift->setIconSize(ui->button_shift->iconSize());
             ui->button_backspace_shift->setIconSize(ui->button_backspace->iconSize());
 
-            ui->label_shift_shift->setText(QStringLiteral("Caps Lock Off"));
+            ui->label_shift_shift->setText(tr("Caps Lock Off"));
         }
         break;
     case BottomOSKIndex::NumberPad:

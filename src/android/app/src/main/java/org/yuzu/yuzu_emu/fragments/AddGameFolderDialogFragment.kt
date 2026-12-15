@@ -85,9 +85,9 @@ class AddGameFolderDialogFragment : DialogFragment() {
                         job?.invokeOnCompletion {
                             try {
                                 hvm?.setGamesDirSelected(true)
-                            } catch (_: Exception) {}
+                            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AddGameFolderDialogFragment] ${err.message ?: "error"}") }
                         }
-                    } catch (e: Throwable) {
+                    } catch (e: Exception) {
                         android.util.Log.e("STORM_SWITCH", "addFolder error: ${e.message}")
                     }
                 }

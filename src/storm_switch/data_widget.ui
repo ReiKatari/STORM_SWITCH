@@ -69,12 +69,8 @@
        <property name="toolTip">
         <string>Open with your system file manager</string>
        </property>
-       <property name="styleSheet">
-        <string notr="true">QPushButton {
-min-width: 120px;
-min-height: 40px;
-padding: 6px 12px;
-}</string>
+       <property name="stormButtonRole" stdset="0">
+        <string>mapping</string>
        </property>
        <property name="text">
         <string/>
@@ -104,12 +100,8 @@ padding: 6px 12px;
        <property name="toolTip">
         <string>Delete all data in this directory. THIS IS 100% IRREVERSIBLE!</string>
        </property>
-       <property name="styleSheet">
-        <string notr="true">QPushButton {
-min-width: 120px;
-min-height: 40px;
-padding: 6px 12px;
-}</string>
+       <property name="stormButtonRole" stdset="0">
+        <string>mapping</string>
        </property>
        <property name="text">
         <string/>
@@ -139,12 +131,8 @@ padding: 6px 12px;
        <property name="toolTip">
         <string>Export all data in this directory. This may take a while!</string>
        </property>
-       <property name="styleSheet">
-        <string notr="true">QPushButton {
-min-width: 120px;
-min-height: 40px;
-padding: 6px 12px;
-}</string>
+       <property name="stormButtonRole" stdset="0">
+        <string>mapping</string>
        </property>
        <property name="text">
         <string/>
@@ -174,12 +162,8 @@ padding: 6px 12px;
        <property name="toolTip">
         <string>Import data for this directory. This may take a while, and will delete ALL EXISTING DATA!</string>
        </property>
-       <property name="styleSheet">
-        <string notr="true">QPushButton {
-min-width: 120px;
-min-height: 40px;
-padding: 6px 12px;
-}</string>
+       <property name="stormButtonRole" stdset="0">
+        <string>mapping</string>
        </property>
        <property name="text">
         <string/>

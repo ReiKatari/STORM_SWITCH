@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: Copyright 2018 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
@@ -7,7 +7,12 @@
 #include <QApplication>
 #include <QIcon>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPushButton>
 #include <QStandardItemModel>
+#include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_icons.h"
+#include "storm_switch/common/storm_lang.h"
 #include "common/announce_multiplayer_room.h"
 #include "common/logging.h"
 #include "core/core.h"
@@ -19,7 +24,6 @@
 #include "storm_switch/multiplayer/lobby.h"
 #include "storm_switch/multiplayer/message.h"
 #include "storm_switch/multiplayer/state.h"
-#include "storm_switch/util/clickable_label.h"
 
 MultiplayerState::MultiplayerState(QWidget* parent, QStandardItemModel* game_list_model_,
                                    QAction* leave_room_, QAction* show_room_, Core::System& system_)
@@ -44,11 +48,13 @@ MultiplayerState::MultiplayerState(QWidget* parent, QStandardItemModel* game_lis
         [this](const WebService::WebResult& result) { emit AnnounceFailed(result); });
     connect(this, &MultiplayerState::AnnounceFailed, this, &MultiplayerState::OnAnnounceFailed);
 
-    status_text = new ClickableLabel(this);
-    status_icon = new ClickableLabel(this);
+    status_button = new QPushButton(this);
+    status_button->setObjectName(QStringLiteral("NetworkStatusButton"));
+    status_button->setFocusPolicy(Qt::NoFocus);
+    status_button->setCursor(Qt::PointingHandCursor);
+    status_button->setIconSize(QSize(15, 15));
 
-    connect(status_text, &ClickableLabel::clicked, this, &MultiplayerState::OnOpenNetworkRoom);
-    connect(status_icon, &ClickableLabel::clicked, this, &MultiplayerState::OnOpenNetworkRoom);
+    connect(status_button, &QPushButton::clicked, this, &MultiplayerState::OnOpenNetworkRoom);
 
     connect(static_cast<QApplication*>(QApplication::instance()), &QApplication::focusChanged, this,
             [this](QWidget* /*old*/, QWidget* now) {
@@ -89,7 +95,15 @@ void MultiplayerState::Close() {
 }
 
 void MultiplayerState::retranslateUi() {
-    status_text->setToolTip(tr("Current connection status"));
+    if (status_button) {
+        status_button->setToolTip(StormLang(
+            QStringLiteral("Текущий статус сетевого подключения"),
+            QStringLiteral("Current network connection status"),
+            QStringLiteral("Aktueller Netzwerkverbindungsstatus"),
+            QStringLiteral("État actuel de la connexion réseau"),
+            QStringLiteral("当前网络连接状态"),
+            QStringLiteral("現在のネットワーク接続状態")));
+    }
 
     UpdateNotificationStatus();
 
@@ -112,40 +126,99 @@ void MultiplayerState::SetNotificationStatus(NotificationStatus status) {
     UpdateNotificationStatus();
 }
 
+static QPixmap MakeNetworkNotificationPixmap() {
+    QPixmap pm = StormIcons::GetPixmap(StormIcons::IconId::NetworkOnline, 16);
+    if (!pm.isNull()) {
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(QColor(QStringLiteral("#0B1120")), 1.0));
+        p.setBrush(QColor(QStringLiteral("#F59E0B")));
+        p.drawEllipse(QRectF(10.5, 0.5, 5.0, 5.0));
+    }
+    return pm;
+}
+
 void MultiplayerState::UpdateNotificationStatus() {
+    if (!status_button) {
+        return;
+    }
     switch (notification_status) {
     case NotificationStatus::Uninitialized:
-        status_icon->setPixmap(QIcon::fromTheme(QStringLiteral("disconnected")).pixmap(16));
-        status_text->setText(tr("СЕТЬ:\nОФФЛАЙН"));
-        status_text->setToolTip(tr("Не подключено. Нажмите для поиска комнаты!"));
+        status_button->setIcon(StormIcons::Get(StormIcons::IconId::NetworkOffline, 15));
+        status_button->setText(StormLangStorm11(
+            QStringLiteral("Сеть: Оффлайн"), QStringLiteral("Network: Offline"),
+            QStringLiteral("Netzwerk: Offline"), QStringLiteral("Réseau : Hors ligne"),
+            QStringLiteral("网络: 离线"), QStringLiteral("네트워크: 오프라인"),
+            QStringLiteral("ネットワーク: オフライン"), QStringLiteral("Red: Desconectado"),
+            QStringLiteral("Rete: Offline"), QStringLiteral("Rede: Offline"),
+            QStringLiteral("नेटवर्क: ऑफ़लाइन")));
+        status_button->setToolTip(StormLang(
+            QStringLiteral("Не подключено. Нажмите для поиска комнаты!"),
+            QStringLiteral("Not connected. Click to browse rooms!"),
+            QStringLiteral("Nicht verbunden. Klicken, um Räume zu suchen!"),
+            QStringLiteral("Non connecté. Cliquer pour parcourir les salons !"),
+            QStringLiteral("未连接。点击浏览房间！"),
+            QStringLiteral("未接続です。クリックしてルームを検索！")));
+        StormDesign::ApplyDynamicProperty(status_button, "stormStatusState", QString{});
         leave_room->setEnabled(false);
         show_room->setEnabled(false);
         break;
     case NotificationStatus::Disconnected:
-        status_icon->setPixmap(QIcon::fromTheme(QStringLiteral("disconnected")).pixmap(16));
-        status_text->setText(tr("СЕТЬ:\nОФФЛАЙН"));
-        status_text->setToolTip(tr("Не подключено"));
+        status_button->setIcon(StormIcons::Get(StormIcons::IconId::NetworkOffline, 15));
+        status_button->setText(StormLangStorm11(
+            QStringLiteral("Сеть: Оффлайн"), QStringLiteral("Network: Offline"),
+            QStringLiteral("Netzwerk: Offline"), QStringLiteral("Réseau : Hors ligne"),
+            QStringLiteral("网络: 离线"), QStringLiteral("네트워크: 오프라인"),
+            QStringLiteral("ネットワーク: オフライン"), QStringLiteral("Red: Desconectado"),
+            QStringLiteral("Rete: Offline"), QStringLiteral("Rede: Offline"),
+            QStringLiteral("नेटवर्क: ऑफ़लाइन")));
+        status_button->setToolTip(StormLang(
+            QStringLiteral("Не подключено"), QStringLiteral("Not connected"),
+            QStringLiteral("Nicht verbunden"), QStringLiteral("Non connecté"),
+            QStringLiteral("未连接"), QStringLiteral("未接続")));
+        StormDesign::ApplyDynamicProperty(status_button, "stormStatusState", QString{});
         leave_room->setEnabled(false);
         show_room->setEnabled(false);
         break;
     case NotificationStatus::Connected:
-        status_icon->setPixmap(QIcon::fromTheme(QStringLiteral("connected")).pixmap(16));
-        status_text->setText(tr("СЕТЬ:\nОНЛАЙН"));
-        status_text->setToolTip(tr("Подключено к комнате"));
+        status_button->setIcon(StormIcons::Get(StormIcons::IconId::NetworkOnline, 15));
+        status_button->setText(StormLangStorm11(
+            QStringLiteral("Сеть: Онлайн"), QStringLiteral("Network: Online"),
+            QStringLiteral("Netzwerk: Online"), QStringLiteral("Réseau : En ligne"),
+            QStringLiteral("网络: 在线"), QStringLiteral("네트워크: 온라인"),
+            QStringLiteral("ネットワーク: オンライン"), QStringLiteral("Red: En línea"),
+            QStringLiteral("Rete: Online"), QStringLiteral("Rede: Online"),
+            QStringLiteral("नेटवर्क: ऑनलाइन")));
+        status_button->setToolTip(StormLang(
+            QStringLiteral("Подключено к комнате"), QStringLiteral("Connected to room"),
+            QStringLiteral("Mit Raum verbunden"), QStringLiteral("Connecté au salon"),
+            QStringLiteral("已连接到房间"), QStringLiteral("ルームに接続済み")));
+        StormDesign::ApplyDynamicProperty(status_button, "stormStatusState",
+                                          QStringLiteral("ok"));
         leave_room->setEnabled(true);
         show_room->setEnabled(true);
         break;
     case NotificationStatus::Notification:
-        status_icon->setPixmap(
-            QIcon::fromTheme(QStringLiteral("connected_notification")).pixmap(16));
-        status_text->setText(tr("СЕТЬ:\nСООБЩЕНИЕ"));
-        status_text->setToolTip(tr("Получены новые сообщения"));
+        status_button->setIcon(QIcon(MakeNetworkNotificationPixmap()));
+        status_button->setText(StormLangStorm11(
+            QStringLiteral("Сеть: Сообщение"), QStringLiteral("Network: Message"),
+            QStringLiteral("Netzwerk: Nachricht"), QStringLiteral("Réseau : Message"),
+            QStringLiteral("网络: 新消息"), QStringLiteral("네트워크: 메시지"),
+            QStringLiteral("ネットワーク: メッセージ"), QStringLiteral("Red: Mensaje"),
+            QStringLiteral("Rete: Messaggio"), QStringLiteral("Rede: Mensagem"),
+            QStringLiteral("नेटवर्क: संदेश")));
+        status_button->setToolTip(StormLang(
+            QStringLiteral("Получены новые сообщения"), QStringLiteral("New messages received"),
+            QStringLiteral("Neue Nachrichten erhalten"), QStringLiteral("Nouveaux messages reçus"),
+            QStringLiteral("收到新消息"), QStringLiteral("新しいメッセージを受信しました")));
+        StormDesign::ApplyDynamicProperty(status_button, "stormStatusState",
+                                          QStringLiteral("active"));
         leave_room->setEnabled(true);
         show_room->setEnabled(true);
         break;
     }
 
-    // Keep network status text readable inside net_group during gameplay
+    StormDesign::EnsureButtonTextFit(status_button);
 }
 
 void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& state) {
@@ -219,15 +292,16 @@ void MultiplayerState::OnSaveConfig() {
 }
 
 void MultiplayerState::UpdateThemedIcons() {
-    if (show_notification) {
-        status_icon->setPixmap(
-            QIcon::fromTheme(QStringLiteral("connected_notification")).pixmap(16));
-    } else if (current_state == Network::RoomMember::State::Joined ||
-               current_state == Network::RoomMember::State::Moderator) {
-
-        status_icon->setPixmap(QIcon::fromTheme(QStringLiteral("connected")).pixmap(16));
-    } else {
-        status_icon->setPixmap(QIcon::fromTheme(QStringLiteral("disconnected")).pixmap(16));
+    if (status_button) {
+        if (show_notification) {
+            status_button->setIcon(QIcon(MakeNetworkNotificationPixmap()));
+        } else if (current_state == Network::RoomMember::State::Joined ||
+                   current_state == Network::RoomMember::State::Moderator) {
+            status_button->setIcon(StormIcons::Get(StormIcons::IconId::NetworkOnline, 15));
+        } else {
+            status_button->setIcon(StormIcons::Get(StormIcons::IconId::NetworkOffline, 15));
+        }
+        StormDesign::EnsureButtonTextFit(status_button);
     }
     if (client_room)
         client_room->UpdateIconDisplay();

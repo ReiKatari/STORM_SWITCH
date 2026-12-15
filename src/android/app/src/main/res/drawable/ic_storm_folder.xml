@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Folder Back Tab (Deep Amber) -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M10,4H4C2.9,4 2,4.9 2,6v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2h-8l-2,-2z" />
+    <!-- Folder Front Flap (Golden Amber) -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M2,9h20v9c0,1.1 -0.9,2 -2,2H4c-1.1,0 -2,-0.9 -2,-2V9z" />
+    <!-- Cyan Stripe Tag -->
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M5,13h7v2H5z" />
+</vector>

@@ -113,16 +113,20 @@ IAudioController::IAudioController(Core::System& system_)
                 auto& sink = system.AudioCore().GetOutputSink();
                 sink.SetSystemVolume(vol_f);
                 sink.SetDeviceVolume(vol_f);
+            } catch (const std::exception& e) {
+                LOG_WARNING(Audio, "Failed to apply initial sink volume from settings: {}", e.what());
             } catch (...) {
-                LOG_WARNING(Audio, "Failed to apply initial sink volume from settings");
+                LOG_WARNING(Audio, "Failed to apply initial sink volume from settings (unknown exception)");
             }
 
             if (auto audout_mgr = system.ServiceManager().GetService<Service::Audio::IAudioOutManager>("audout:u")) {
                 audout_mgr->SetAllAudioOutVolume(static_cast<float>(m_target_volumes[active_idx]) / 15.0f);
             }
         }
+    } catch (const std::exception& e) {
+        LOG_WARNING(Audio, "IAudioController constructor failed to sync initial volume: {}", e.what());
     } catch (...) {
-        // Catch if something fails, since this is constructor
+        LOG_WARNING(Audio, "IAudioController constructor failed to sync initial volume (unknown exception)");
     }
 }
 
@@ -270,8 +274,10 @@ Result IAudioController::SetTargetVolume(Set::AudioOutputModeTarget target, s32 
             auto& sink = system.AudioCore().GetOutputSink();
             sink.SetSystemVolume(vol);
             sink.SetDeviceVolume(vol);
+        } catch (const std::exception& e) {
+            LOG_WARNING(Audio, "Failed to set sink system volume: {}", e.what());
         } catch (...) {
-            LOG_WARNING(Audio, "Failed to set sink system volume");
+            LOG_WARNING(Audio, "Failed to set sink system volume (unknown exception)");
         }
 
         if (auto audout_mgr = system.ServiceManager().GetService<IAudioOutManager>("audout:u")) {
@@ -322,8 +328,10 @@ Result IAudioController::SetTargetMute(bool is_muted, Set::AudioOutputModeTarget
                 sink.SetSystemVolume(vol);
                 sink.SetDeviceVolume(vol);
             }
+        } catch (const std::exception& e) {
+            LOG_WARNING(Audio, "Failed to set sink system volume on mute change: {}", e.what());
         } catch (...) {
-            LOG_WARNING(Audio, "Failed to set sink system volume on mute change");
+            LOG_WARNING(Audio, "Failed to set sink system volume on mute change (unknown exception)");
         }
 
         // Also update any open audout sessions via the audout:u service.

@@ -15,6 +15,7 @@
 #include "common/logging.h"
 #include "common/scope_exit.h"
 #include "common/settings.h"
+#include "common/thread_worker.h"
 #include "core/memory.h"
 #include "video_core/host1x/ffmpeg.h"
 #include "video_core/memory_manager.h"
@@ -312,8 +313,9 @@ DecoderContext::DecoderContext(const Decoder& decoder) : m_decoder{decoder} {
     if (m_codec_context->priv_data) {
         av_opt_set(m_codec_context->priv_data, "tune", "zerolatency", 0);
     }
-    const int cpu_threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 2, 4);
-    m_codec_context->thread_count = cpu_threads;
+    // G-04: Respect unified host CPU thread budget so software video decode never oversubscribes
+    // emulation cores; hardware-accelerated decoders reduce thread_count to 1 below.
+    m_codec_context->thread_count = Common::ThreadBudget::VideoDecodeThreads(false);
     m_codec_context->thread_type = FF_THREAD_SLICE;
     m_codec_context->flags |= AV_CODEC_FLAG_LOW_DELAY;
     m_codec_context->flags2 |= AV_CODEC_FLAG2_FAST;
@@ -329,6 +331,8 @@ void DecoderContext::InitializeHardwareDecoder(const HardwareContext& context, A
     m_codec_context->hw_device_ctx = av_buffer_ref(context.GetBufferRef());
     m_codec_context->get_format = GetGpuFormat;
     m_codec_context->pix_fmt = hw_pix_fmt;
+    // Hardware GPU decoding runs on fixed-function ASICs and does not need a multi-thread CPU slice pool.
+    m_codec_context->thread_count = 1;
 }
 
 bool DecoderContext::OpenContext(const Decoder& decoder, std::span<const u8> extradata) {

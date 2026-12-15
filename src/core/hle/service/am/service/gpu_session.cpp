@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <limits>
 #include <mutex>
 #include <vector>
 #include "common/swap.h"
@@ -358,6 +359,22 @@ private:
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(result.raw);
     }
+    struct SparseMapRequest {
+        u64 gpu_address;
+        u64 size;
+        u8 no_write;
+        u8 cacheable;
+        u8 unknown_12;
+        u8 kind;
+        u8 fallback_kind;
+        u8 unknown_15;
+        u16 padding_16;
+        u32 memory_handle;
+        u32 padding_1c;
+        u64 memory_offset;
+    };
+    static_assert(sizeof(SparseMapRequest) == 40);
+
     void ExecuteSparseMapRequests(HLERequestContext& ctx) {
         const auto* packet = ctx.CommandBuffer();
         const std::scoped_lock device_lock{m_devices->mutex};
@@ -366,27 +383,40 @@ private:
 
         const auto in_buffer = ctx.ReadBuffer();
         if (!in_buffer.empty()) {
-            constexpr size_t RequestSize = 40;
-            const size_t num_requests = in_buffer.size() / RequestSize;
+            const size_t num_requests = in_buffer.size() / sizeof(SparseMapRequest);
+            auto& nvmap = m_module->GetContainer().GetNvMapFile();
+            auto& registry = Nvidia::Devices::Nx2GpuMemoryRegistry::Get();
             for (size_t i = 0; i < num_requests; ++i) {
-                const u8* req_ptr = in_buffer.data() + i * RequestSize;
-                u64 virtual_address = 0;
-                u64 physical_address = 0;
-                u64 size = 0;
-                u32 flags = 0;
-                std::memcpy(&virtual_address, req_ptr, sizeof(u64));
-                std::memcpy(&physical_address, req_ptr + 8, sizeof(u64));
-                std::memcpy(&size, req_ptr + 16, sizeof(u64));
-                std::memcpy(&flags, req_ptr + 24, sizeof(u32));
-
-                if (virtual_address != 0 && size != 0) {
-                    if (physical_address != 0) {
-                        Nvidia::Devices::Nx2GpuMemoryRegistry::Get().MapAt(virtual_address, physical_address, size);
-                        Tegra::Nx2MarkGpuWritten(virtual_address, size);
-                    } else {
-                        Nvidia::Devices::Nx2GpuMemoryRegistry::Get().Unmap(virtual_address, size);
-                    }
+                SparseMapRequest req{};
+                std::memcpy(&req, in_buffer.data() + i * sizeof(SparseMapRequest), sizeof(req));
+                if (req.gpu_address == 0 || req.size == 0 ||
+                    req.size > (std::numeric_limits<u64>::max)() - req.gpu_address) {
+                    continue;
                 }
+                if (req.memory_handle == 0) {
+                    registry.Unmap(req.gpu_address, req.size);
+                    continue;
+                }
+                if (std::find(m_memory.begin(), m_memory.end(), req.memory_handle) ==
+                    m_memory.end()) {
+                    continue;
+                }
+                const auto handle = nvmap.GetHandle(req.memory_handle);
+                if (!handle || handle->address == 0 || req.memory_offset > handle->orig_size ||
+                    req.size > handle->orig_size - req.memory_offset) {
+                    continue;
+                }
+                const bool in_gpu_only = std::any_of(
+                    m_gpu_only_regions.begin(), m_gpu_only_regions.end(), [&](const GpuOnlyRegion& r) {
+                        return !r.sparse && req.size <= r.size && req.gpu_address >= r.gpu_address &&
+                               req.gpu_address - r.gpu_address <= r.size - req.size;
+                    });
+                if (in_gpu_only) {
+                    continue;
+                }
+                const u64 cpu_address = handle->address + req.memory_offset;
+                registry.MapAt(req.gpu_address, cpu_address, req.size);
+                Tegra::Nx2MarkGpuWritten(req.gpu_address, req.size);
             }
         }
 

@@ -221,7 +221,7 @@
             <item>
              <widget class="QLabel" name="gpu_log_level_label">
               <property name="text">
-               <string>Логирование ГПУ</string>
+               <string>GPU Logging</string>
               </property>
              </widget>
             </item>

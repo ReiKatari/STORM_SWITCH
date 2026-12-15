@@ -78,6 +78,8 @@ public:
     void SetRearView(bool rear);
 
 protected:
+    void showEvent(QShowEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
@@ -151,7 +153,9 @@ private:
     void DrawDualController(QPainter& p, QPointF center);
     void DrawLeftController(QPainter& p, QPointF center);
     void DrawRightController(QPainter& p, QPointF center);
+    struct Pro3DView;
     void DrawProController(QPainter& p, QPointF center);
+    void DrawProFrontShellAndControls3D(QPainter& p, const Pro3DView& view);
     void DrawGCController(QPainter& p, QPointF center);
 
     // Draw body functions
@@ -281,4 +285,5 @@ private:
     bool is_rear_view{false};
     QPoint last_mouse_pos{};
     Common::Vec3f smooth_euler{};
+    QTimer* update_timer{nullptr};
 };

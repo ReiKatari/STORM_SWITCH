@@ -116,6 +116,9 @@ private:
     /// Handle mouse button press events.
     void mousePressEvent(QMouseEvent* event) override;
 
+    /// Handle mouse button release events.
+    void mouseReleaseEvent(QMouseEvent* event) override;
+
     /// Handle mouse wheel move events.
     void wheelEvent(QWheelEvent* event) override;
 

@@ -180,7 +180,7 @@ class GamePropertiesFragment : Fragment() {
                                 .setIntent(args.game.launchIntent)
                                 .build()
                             shortcutManager.requestPinShortcut(shortcut, null)
-                        } catch (e: Throwable) {
+                        } catch (e: Exception) {
                             org.yuzu.yuzu_emu.utils.Log.error("[GamePropertiesFragment] Failed to pin shortcut: ${e.message}")
                         }
                     }
@@ -205,7 +205,7 @@ class GamePropertiesFragment : Fragment() {
                         }
                     }
                     dialog.show(childFragmentManager, GameFixDialogFragment.TAG)
-                } catch (e: Throwable) {
+                } catch (e: Exception) {
                     org.yuzu.yuzu_emu.utils.Log.error("[GamePropertiesFragment] Failed to show GameFixDialogFragment: ${e.message}")
                 }
             }
@@ -216,14 +216,14 @@ class GamePropertiesFragment : Fragment() {
                     withContext(Dispatchers.IO) {
                         try {
                             GameHelper.restoreContentForGame(args.game)
-                        } catch (_: Throwable) {}
+                        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}") }
                     }
                     if (_binding == null) {
                         return@launch
                     }
                     try {
                         addonViewModel.onAddonsViewStarted(args.game)
-                    } catch (_: Throwable) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}") }
                     binding.buttonStart.isEnabled = true
                 }
             }
@@ -240,7 +240,7 @@ class GamePropertiesFragment : Fragment() {
             ) { if (it) reloadList() }
 
             setInsets()
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             org.yuzu.yuzu_emu.utils.Log.error("[GamePropertiesFragment] Error in onViewCreated: ${e.message}")
         }
     }
@@ -259,7 +259,7 @@ class GamePropertiesFragment : Fragment() {
             binding.playtime.text = buildString {
                 val playTimeSeconds = try {
                     NativeLibrary.playTimeManagerGetPlayTime(args.game.programIdHex)
-                } catch (_: Throwable) {
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}")
                     0L
                 }
 
@@ -279,7 +279,7 @@ class GamePropertiesFragment : Fragment() {
             binding.playtime.setOnClickListener {
                 showEditPlaytimeDialog()
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}") }
     }
 
     private fun showEditPlaytimeDialog() {
@@ -299,7 +299,7 @@ class GamePropertiesFragment : Fragment() {
 
         val playTimeSeconds = try {
             NativeLibrary.playTimeManagerGetPlayTime(args.game.programIdHex)
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}")
             0L
         }
         val hours = playTimeSeconds / 3600
@@ -354,7 +354,7 @@ class GamePropertiesFragment : Fragment() {
                     val totalSeconds = hoursValue * 3600 + minutesValue * 60 + secondsValue
                     try {
                         NativeLibrary.playTimeManagerSetPlayTime(args.game.programIdHex, totalSeconds)
-                    } catch (_: Throwable) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}") }
                     getPlayTime()
                     Toast.makeText(
                         requireContext(),
@@ -374,7 +374,7 @@ class GamePropertiesFragment : Fragment() {
 
         try {
             driverViewModel.updateDriverNameForGame(args.game)
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             org.yuzu.yuzu_emu.utils.Log.error("[GamePropertiesFragment] Failed to update driver name: ${e.message}")
         }
         val properties = mutableListOf<GameProperty>().apply {
@@ -382,7 +382,7 @@ class GamePropertiesFragment : Fragment() {
                 SubmenuProperty(
                     R.string.info,
                     R.string.info_description,
-                    R.drawable.ic_info_outline,
+                    R.drawable.ic_storm_info,
                     action = {
                         val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                             SettingsSubscreen.GAME_INFO,
@@ -396,7 +396,7 @@ class GamePropertiesFragment : Fragment() {
                 SubmenuProperty(
                     R.string.preferences_settings,
                     R.string.per_game_settings_description,
-                    R.drawable.ic_settings,
+                    R.drawable.ic_storm_settings,
                     action = {
                         val action = HomeNavigationDirections.actionGlobalSettingsActivity(
                             args.game,
@@ -479,7 +479,7 @@ class GamePropertiesFragment : Fragment() {
                     SubmenuProperty(
                         R.string.add_ons,
                         R.string.add_ons_description,
-                        R.drawable.ic_edit,
+                        R.drawable.ic_storm_mods,
                         action = {
                             val action =
                                 HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
@@ -494,7 +494,7 @@ class GamePropertiesFragment : Fragment() {
                     SubmenuProperty(
                         R.string.cheats,
                         R.string.cheats_description,
-                        R.drawable.ic_code,
+                        R.drawable.ic_storm_cheats,
                         action = {
                             CheatsDialogFragment.newInstance(args.game)
                                 .show(childFragmentManager, CheatsDialogFragment.TAG)
@@ -505,7 +505,7 @@ class GamePropertiesFragment : Fragment() {
                     SubmenuProperty(
                         R.string.gamebanana_mods,
                         R.string.gamebanana_mods_description,
-                        R.drawable.ic_install,
+                        R.drawable.ic_storm_download,
                         action = {
                             GameBananaDialogFragment.newInstance(args.game) {
                                 addonViewModel.refreshAddons(force = true)
@@ -517,7 +517,7 @@ class GamePropertiesFragment : Fragment() {
                     SubmenuProperty(
                         R.string.amiibo_database_title,
                         R.string.amiibo_database_description,
-                        R.drawable.ic_amiibo,
+                        R.drawable.ic_storm_amiibo,
                         action = {
                             AmiiboDialogFragment.newInstance(
                                 isEmulating = false,
@@ -537,7 +537,7 @@ class GamePropertiesFragment : Fragment() {
                     SubmenuProperty(
                         R.string.gpu_driver_manager,
                         R.string.install_gpu_driver_description,
-                        R.drawable.ic_build,
+                        R.drawable.ic_storm_gamefix,
                         detailsFlow = driverViewModel.selectedDriverTitle,
                         action = {
                             val action =
@@ -570,7 +570,7 @@ class GamePropertiesFragment : Fragment() {
                     SubmenuProperty(
                         R.string.freedreno_per_game_title,
                         R.string.freedreno_per_game_description,
-                        R.drawable.ic_graphics,
+                        R.drawable.ic_storm_graphics,
                         action = {
                             val action =
                                 HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
@@ -588,7 +588,7 @@ class GamePropertiesFragment : Fragment() {
                     InstallableProperty(
                         R.string.save_data,
                         R.string.save_data_description,
-                        R.drawable.ic_save,
+                        R.drawable.ic_storm_save_sync,
                         {
                             MessageDialogFragment.newInstance(
                                 requireActivity(),
@@ -660,7 +660,7 @@ class GamePropertiesFragment : Fragment() {
                     SubmenuProperty(
                         R.string.game_engine_mode,
                         R.string.game_engine_mode_description,
-                        R.drawable.ic_settings_outline,
+                        R.drawable.ic_storm_gear,
                         details = {
                             if (org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(requireContext(), args.game.programIdHex) ==
                                 org.yuzu.yuzu_emu.utils.GameEngine.ENGINE_BANANA_NATIVE) {
@@ -753,7 +753,7 @@ class GamePropertiesFragment : Fragment() {
                 }
                 val currentPlayTime = try {
                     NativeLibrary.playTimeManagerGetPlayTime(args.game.programIdHex)
-                } catch (_: Throwable) {
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}")
                     0L
                 }
                 if (currentPlayTime > 0) {
@@ -770,7 +770,7 @@ class GamePropertiesFragment : Fragment() {
                                     positiveAction = {
                                         try {
                                             NativeLibrary.playTimeManagerResetProgramPlayTime(args.game.programIdHex)
-                                        } catch (_: Throwable) {}
+                                        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}") }
                                         Toast.makeText(
                                             YuzuApplication.appContext,
                                             R.string.playtime_reset_successfully,
@@ -805,7 +805,7 @@ class GamePropertiesFragment : Fragment() {
             driverViewModel.updateDriverNameForGame(args.game)
             getPlayTime()
             reloadList()
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamePropertiesFragment] ${err.message ?: "error"}") }
     }
 
     private fun setInsets() =

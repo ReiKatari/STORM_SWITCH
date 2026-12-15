@@ -36,10 +36,7 @@ class ConfigureUi;
 class ConfigureWeb;
 
 class HotkeyRegistry;
-
-namespace StormUI {
-class LiveFilterEngine;
-}
+class QTimer;
 
 namespace InputCommon {
 class InputSubsystem;
@@ -92,6 +89,12 @@ private:
     void SetConfiguration();
     void UpdateVisibleTabs();
     void PopulateSelectionList();
+    void UpdateSelectorWidth();
+    void EnsureCategoryConstructed(int category_index);
+    void EnsureAllCategoriesConstructed();
+    void FinalizeLazyTab(QWidget* tab);
+    QList<QWidget*> GetTabsForCategory(int category_index) const;
+    void RunSearchFilter();
 
     std::unique_ptr<Ui::ConfigureDialog> ui;
     HotkeyRegistry& registry;
@@ -118,10 +121,12 @@ private:
     std::unique_ptr<ConfigureWeb> web_tab;
 
     std::vector<VkDeviceInfo::Record>& vk_records;
+    InputCommon::InputSubsystem* m_input_subsystem{nullptr};
+    bool m_enable_web_config{true};
     bool m_is_changing_language{false};
     bool m_theme_update_pending{false};
     QPushButton* m_restore_defaults_btn{nullptr};
-    StormUI::LiveFilterEngine* m_live_filter_engine{nullptr};
+    QTimer* m_search_debounce_timer{nullptr};
     class QLineEdit* m_search_edit{nullptr};
     class QListWidget* m_search_results_list{nullptr};
     QWidget* m_highlighted_widget{nullptr};

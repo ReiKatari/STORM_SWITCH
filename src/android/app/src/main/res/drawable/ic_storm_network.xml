@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Globe Sphere (Ocean Blue) -->
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2z" />
+    <!-- Meridian & Equator Grid (Bright Cyan) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M12,4c-1.93,0 -3.5,3.58 -3.5,8s1.57,8 3.5,8s3.5,-3.58 3.5,-8S13.93,4 12,4zM12,18.2c-0.96,0 -2,-2.67 -2,-6.2s1.04,-6.2 2,-6.2s2,2.67 2,6.2S12.96,18.2 12,18.2z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M4.2,11h15.6v2H4.2z" />
+    <!-- Signal Node Dot (Amber) -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M18.5,4a2.2,2.2 0 1,0 0,4.4a2.2,2.2 0 1,0 0,-4.4z" />
+</vector>

@@ -4,6 +4,9 @@
 #pragma once
 
 #include <QDialog>
+#include <QFutureWatcher>
+#include <QList>
+#include <QPointer>
 #include "frontend_common/data_manager.h"
 #include "qt_common/qt_string_lookup.h"
 
@@ -30,6 +33,7 @@ public:
     explicit DataWidget(FrontendCommon::DataManager::DataDir data_dir,
                         QtCommon::StringLookup::StringKey tooltip, const QString& exportName,
                         QWidget* parent = nullptr);
+    ~DataWidget() override;
 
 public slots:
     void clear();
@@ -43,6 +47,7 @@ private:
     std::unique_ptr<Ui::DataWidget> ui;
     FrontendCommon::DataManager::DataDir m_dir;
     const QString m_exportName;
+    QList<QPointer<QFutureWatcher<u64>>> m_scan_watchers;
 
     std::optional<std::string> selectProfile();
 };

@@ -52,7 +52,7 @@ KeplerCompute::KeplerCompute(MemoryManager& memory_manager_)
                              static_cast<u32>(KEPLER_COMPUTE_REG_INDEX(data_upload))}) {
         native_plain_methods[method] = false;
     }
-    static const bool native_draw_diag_ctor = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
+    static const bool native_draw_diag_ctor = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
     if (native_draw_diag_ctor) {
         native_plain_methods[0x5a] = false;
         for (u32 method = 0xc6; method <= 0x108; ++method) {
@@ -112,7 +112,7 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
 #ifdef ARCHITECTURE_x86_64
         // Compiled macro code, as for 3D macros (macro_turing_jit.h); EDEN_NX2_MME_JIT=0 off.
         static const bool use_jit = [] {
-            const char* value = std::getenv("EDEN_NX2_MME_JIT");
+            const char* value = Settings::GetDebugOverride("EDEN_NX2_MME_JIT");
             return value == nullptr || value[0] != '0';
         }();
         if (use_jit) {
@@ -142,7 +142,7 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
             [&](u32 address) { return address < native_registers.size() ? native_registers[address] : 0U; },
             emit);
         if (!result.success) {
-            static const bool native_draw_diag_mme = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
+            static const bool native_draw_diag_mme = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
             if (native_draw_diag_mme) {
                 std::ofstream dump("native-compute-mme.bin", std::ios::binary);
                 dump.write(reinterpret_cast<const char*>(native_macro->native_code.data()), sizeof(native_macro->native_code));
@@ -174,7 +174,7 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
         LOG_DEBUG(HW_GPU, "Native inline QMD: address={:#x}, program={:#x}, control={:#x}, grid={}/{}/{}",
             address, program, control, native_registers[0xc8 + 12],
             native_registers[0xc8 + 13] & 0xffff, native_registers[0xc8 + 14] & 0xffff);
-        static const bool native_draw_diag_iqmd = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
+        static const bool native_draw_diag_iqmd = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
         if (native_draw_diag_iqmd) [[unlikely]] {
             std::ofstream dump("native-inline-qmd.bin", std::ios::binary);
             dump.write(reinterpret_cast<const char*>(native_registers.data() + 0xc8), 256);
@@ -216,7 +216,7 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
             memory_manager.GpuToCpuAddress(qmd_address).value_or(0), method, argument, 0);
         if (method == 0xae || (method == 0xaf && !(argument & 2)) ||
             (method == 0xb0 && ((argument & 15) == 0 || (argument & 15) == 1))) return true;
-        static const bool native_draw_diag_inc = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
+        static const bool native_draw_diag_inc = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
         if (native_draw_diag_inc && (argument & 15) == 12) [[unlikely]] {
             static u32 captured{};
             if (captured++ == 0 && memory_manager.IsFullyMappedRange(qmd_address, 256)) {
@@ -292,7 +292,7 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
         if (native_qmd_warns++ < 16) {
             LOG_WARNING(HW_GPU, "Native QMD skipped: {}", error);
         }
-        static const bool native_draw_diag_skip = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
+        static const bool native_draw_diag_skip = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
         if (native_draw_diag_skip) [[unlikely]] {
             std::array<u32, 128> qmd{};
             if (memory_manager.IsFullyMappedRange(qmd_address, sizeof(qmd))) {
@@ -443,9 +443,8 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
         }
         return true;
     }
-    constexpr u64 OotProgramId = 0x0400486024DEC000ULL;
     if (!native_upscale_disabled &&
-        (Settings::GetCurrentProgramID() & ~0x1FFFULL) == OotProgramId &&
+        VideoCommon::OotNetwork::IsProfileActive() &&
         (launch_description.const_buffer_enable_mask & 1)) {
         const auto& cbuf = launch_description.const_buffer_config[0];
         const GPUVAddr cbuf_address = (GPUVAddr{cbuf.address_high} << 32) | cbuf.address_low;
@@ -1058,8 +1057,8 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
     auto source = surface(*input);
     const auto upscale_temporally = [&] {
         static const bool enabled = [] {
-            const char* value = std::getenv("EDEN_NX2_TEMPORAL_UPSCALE");
-            const char* dlss_opt = std::getenv("EDEN_NX2_DLSS_REPLACEMENT");
+            const char* value = Settings::GetDebugOverride("EDEN_NX2_TEMPORAL_UPSCALE");
+            const char* dlss_opt = Settings::GetDebugOverride("EDEN_NX2_DLSS_REPLACEMENT");
             if (dlss_opt && std::string_view{dlss_opt} == "spatial") {
                 return false;
             }

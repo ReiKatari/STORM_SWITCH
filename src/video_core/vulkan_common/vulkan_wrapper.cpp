@@ -233,6 +233,7 @@ void Load(VkDevice device, DeviceDispatch& dld) noexcept {
     X(vkMapMemory);
     X(vkQueueSubmit);
     X(vkQueueSubmit2);
+    X(vkQueueWaitIdle);
     X(vkResetFences);
     X(vkResetQueryPool);
     X(vkResetDescriptorPool);
@@ -544,6 +545,12 @@ void Image::Release() const noexcept {
 void Buffer::Flush() const {
     if (!is_coherent) {
         vmaFlushAllocation(allocator, allocation, 0, VK_WHOLE_SIZE);
+    }
+}
+
+void Buffer::FlushRange(VkDeviceSize offset, VkDeviceSize size) const {
+    if (!is_coherent && allocator != nullptr && allocation != nullptr) {
+        vmaFlushAllocation(allocator, allocation, offset, size);
     }
 }
 

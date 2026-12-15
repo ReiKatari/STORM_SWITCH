@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -33,6 +34,7 @@
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/file_sys/card_image.h"
+#include "core/file_sys/common_funcs.h"
 #include "core/file_sys/content_archive.h"
 #include "core/file_sys/control_metadata.h"
 #include "core/file_sys/fs_filesystem.h"
@@ -40,6 +42,7 @@
 #include "core/file_sys/patch_manager.h"
 #include "core/file_sys/registered_cache.h"
 #include "core/file_sys/submission_package.h"
+#include "core/hle/service/filesystem/filesystem.h"
 #include "core/loader/loader.h"
 
 #include "qt_common/config/uisettings.h"
@@ -243,15 +246,6 @@ void GetMetadataFromControlNCA(const FileSys::PatchManager& patch_manager, const
         });
 }
 
-[[maybe_unused]] bool HasSupportedFileExtension(const std::string& file_name) {
-    const QFileInfo file = QFileInfo(QString::fromStdString(file_name));
-    return QtCommon::supported_file_extensions.contains(file.suffix(), Qt::CaseInsensitive);
-}
-
-[[maybe_unused]] bool IsExtractedNCAMain(const std::string& file_name) {
-    return QFileInfo(QString::fromStdString(file_name)).fileName() == QStringLiteral("main");
-}
-
 // FormatGameName is defined inline in game_list_p.h
 
 QString FormatPatchNameVersions(const FileSys::PatchManager& patch_manager,
@@ -349,6 +343,117 @@ QString FormatAddonsColumnText(const QString& patch_versions, const QString& bas
     return result;
 }
 
+QString ResolveFileVersion(const FileSys::PatchManager& patch, Loader::AppLoader& loader,
+                           const std::string& path, const QString& patch_versions) {
+    QString ver_result;
+
+    // 1. Try parsing update version from already resolved patch_versions (zero overhead)
+    static const QRegularExpression update_ver_regex{QStringLiteral(R"(Update\s*\(([^)]+)\))")};
+    const auto um = update_ver_regex.match(patch_versions);
+    if (um.hasMatch() && !um.captured(1).isEmpty()) {
+        const auto uv = um.captured(1).trimmed();
+        if (uv != QStringLiteral("PACKED") && uv != QStringLiteral("NSP") &&
+            uv != QStringLiteral("XCI") && !uv.isEmpty()) {
+            ver_result = uv;
+        }
+    }
+
+    // 2. Try highest priority Update patch from PatchManager / ContentProvider if still needed
+    if (IsBaseVersion(ver_result)) {
+        FileSys::VirtualFile update_raw_file;
+        loader.ReadUpdateRaw(update_raw_file);
+        const auto all_patches = patch.GetPatches(update_raw_file);
+        for (const auto& p : all_patches) {
+            if (p.type == FileSys::PatchType::Update && p.enabled && !p.version.empty() &&
+                p.version != "PACKED") {
+                ver_result = QString::fromStdString(p.version);
+                break;
+            }
+        }
+    }
+
+    // Priority Check: If filename explicitly encodes an update container with internal_version > 0
+    // (e.g. "(1.0.6 - 65536 - 0100811027E58000) (1G+1U)"), extract that version directly,
+    // as embedded base NACP in multi-content packages only reports base game initial version (e.g. 1.0.1).
+    const QString qpath = QString::fromStdString(path);
+    static const QRegularExpression fn_pair_update_regex{
+        QStringLiteral(R"(\(([0-9]+\.[0-9]+(?:\.[0-9]+)*)\s*-\s*([0-9]+))")};
+    const auto pum = fn_pair_update_regex.match(qpath);
+    if (pum.hasMatch() && !pum.captured(1).isEmpty()) {
+        const u64 int_ver = pum.captured(2).toULongLong();
+        if (int_ver > 0) {
+            if (!IsBaseVersion(pum.captured(1))) {
+                ver_result = pum.captured(1);
+            } else if (IsBaseVersion(ver_result) && (int_ver % 65536ULL) == 0 &&
+                       (int_ver / 65536ULL) <= 200) {
+                ver_result = QStringLiteral("1.0.%1").arg(int_ver / 65536ULL);
+            }
+        }
+    }
+
+    // 3. Try reading control data directly from loader (fastest, zero PatchRomFS overhead)
+    if (IsBaseVersion(ver_result)) {
+        FileSys::NACP file_nacp;
+        if (loader.ReadControlData(file_nacp) == Loader::ResultStatus::Success) {
+            auto ver = file_nacp.GetVersionString();
+            if (!ver.empty() && ver != "0") {
+                ver_result = QString::fromStdString(ver);
+            }
+        }
+    }
+
+    // 4. Fallback to PatchManager control metadata (NACP)
+    if (IsBaseVersion(ver_result)) {
+        if (const auto nacp = patch.GetControlMetadata().first; nacp != nullptr) {
+            const auto ver = nacp->GetVersionString();
+            if (!ver.empty() && ver != "0") {
+                ver_result = QString::fromStdString(ver);
+            }
+        }
+    }
+
+    // 5. Try extracting paired version from filename (e.g. "(1.0.10 - 655360 - ...)")
+    if (IsBaseVersion(ver_result)) {
+        if (pum.hasMatch() && !pum.captured(1).isEmpty()) {
+            ver_result = pum.captured(1);
+        } else {
+            static const QRegularExpression fn_ver_regex{QStringLiteral(
+                R"((?:[\(\[\s_]v?|\b)([0-9]+\.[0-9]+(?:\.[0-9]+)*)(?!\s*(?:GB|MB|KB|TB|ГБ|МБ|КБ|Б|B)\b))")};
+            const auto m = fn_ver_regex.match(qpath);
+            if (m.hasMatch() && m.hasCaptured(1)) {
+                const QString parsed_ver = m.captured(1);
+                if (!parsed_ver.isEmpty() && !IsBaseVersion(parsed_ver)) {
+                    ver_result = parsed_ver;
+                }
+            }
+        }
+    }
+
+    // 6. Try [v12345] style numeric version in filename if still base version
+    if (IsBaseVersion(ver_result)) {
+        static const QRegularExpression fn_vnum_regex{QStringLiteral(R"(\[v([0-9]+)\])")};
+        const auto vm = fn_vnum_regex.match(qpath);
+        if (vm.hasMatch()) {
+            const u32 vnum = vm.captured(1).toUInt();
+            if (vnum > 0) {
+                ver_result = QString::number(vnum);
+            }
+        }
+    }
+
+    // Clean leading 'v' or whitespace
+    while (ver_result.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
+        ver_result.remove(0, 1);
+    }
+    ver_result = ver_result.trimmed();
+
+    if (ver_result.isEmpty() || ver_result == QStringLiteral("0")) {
+        ver_result = QStringLiteral("1.0.0");
+    }
+
+    return ver_result;
+}
+
 // MakeCachedGameListEntry is defined inline in game_list_p.h
 
 QList<QStandardItem*> MakeGameListEntry(const std::string& path, const std::string& name,
@@ -383,110 +488,7 @@ QList<QStandardItem*> MakeGameListEntry(const std::string& path, const std::stri
     // Determine the exact version for this specific file directly from metadata (cached)
     QString file_version = GetGameListCachedObject(
         cache_key, "fv.txt", [&patch, &loader, &path, &patch_versions]() {
-            QString ver_result;
-
-            // 1. Try parsing update version from already resolved patch_versions (zero overhead)
-            static const QRegularExpression update_ver_regex{QStringLiteral(R"(Update\s*\(([^)]+)\))")};
-            const auto um = update_ver_regex.match(patch_versions);
-            if (um.hasMatch() && !um.captured(1).isEmpty()) {
-                const auto uv = um.captured(1).trimmed();
-                if (uv != QStringLiteral("PACKED") && uv != QStringLiteral("NSP") && uv != QStringLiteral("XCI") && !uv.isEmpty()) {
-                    ver_result = uv;
-                }
-            }
-
-            // 2. Try highest priority Update patch from PatchManager / ContentProvider if still needed
-            if (IsBaseVersion(ver_result)) {
-                FileSys::VirtualFile update_raw_file;
-                loader.ReadUpdateRaw(update_raw_file);
-                const auto all_patches = patch.GetPatches(update_raw_file);
-                for (const auto& p : all_patches) {
-                    if (p.type == FileSys::PatchType::Update && p.enabled && !p.version.empty() && p.version != "PACKED") {
-                        ver_result = QString::fromStdString(p.version);
-                        break;
-                    }
-                }
-            }
-
-            // Priority Check: If filename explicitly encodes an update container with internal_version > 0
-            // (e.g. "(1.0.6 - 65536 - 0100811027E58000) (1G+1U)"), extract that version directly,
-            // as embedded base NACP in multi-content packages only reports base game initial version (e.g. 1.0.1).
-            const QString qpath = QString::fromStdString(path);
-            static const QRegularExpression fn_pair_update_regex{QStringLiteral(R"(\(([0-9]+\.[0-9]+(?:\.[0-9]+)*)\s*-\s*([0-9]+))")};
-            const auto pum = fn_pair_update_regex.match(qpath);
-            if (pum.hasMatch() && !pum.captured(1).isEmpty()) {
-                const u64 int_ver = pum.captured(2).toULongLong();
-                if (int_ver > 0) {
-                    if (!IsBaseVersion(pum.captured(1))) {
-                        ver_result = pum.captured(1);
-                    } else if (IsBaseVersion(ver_result) && (int_ver % 65536ULL) == 0 && (int_ver / 65536ULL) <= 200) {
-                        ver_result = QStringLiteral("1.0.%1").arg(int_ver / 65536ULL);
-                    }
-                }
-            }
-
-            // 3. Try reading control data directly from loader (fastest, zero PatchRomFS overhead)
-            if (IsBaseVersion(ver_result)) {
-                FileSys::NACP file_nacp;
-                if (loader.ReadControlData(file_nacp) == Loader::ResultStatus::Success) {
-                    auto ver = file_nacp.GetVersionString();
-                    if (!ver.empty() && ver != "0") {
-                        ver_result = QString::fromStdString(ver);
-                    }
-                }
-            }
-
-            // 4. Fallback to PatchManager control metadata (NACP)
-            if (IsBaseVersion(ver_result)) {
-                if (const auto nacp = patch.GetControlMetadata().first; nacp != nullptr) {
-                    const auto ver = nacp->GetVersionString();
-                    if (!ver.empty() && ver != "0") {
-                        ver_result = QString::fromStdString(ver);
-                    }
-                }
-            }
-
-            // 5. Try extracting paired version from filename (e.g. "(1.0.10 - 655360 - ...)")
-            if (IsBaseVersion(ver_result)) {
-                static const QRegularExpression fn_pair_ver_regex{QStringLiteral(R"(\(([0-9]+\.[0-9]+(?:\.[0-9]+)*)\s*-\s*([0-9]+))")};
-                const auto fm = fn_pair_ver_regex.match(qpath);
-                if (fm.hasMatch() && !fm.captured(1).isEmpty()) {
-                    ver_result = fm.captured(1);
-                } else {
-                    static const QRegularExpression fn_ver_regex{QStringLiteral(R"((?:[\(\[\s_]v?|\b)([0-9]+\.[0-9]+(?:\.[0-9]+)*)(?!\s*(?:GB|MB|KB|TB|ГБ|МБ|КБ|Б|B)\b))")};
-                    const auto m = fn_ver_regex.match(qpath);
-                    if (m.hasMatch() && m.hasCaptured(1)) {
-                        const QString parsed_ver = m.captured(1);
-                        if (!parsed_ver.isEmpty() && !IsBaseVersion(parsed_ver)) {
-                            ver_result = parsed_ver;
-                        }
-                    }
-                }
-            }
-
-            // 6. Try [v12345] style numeric version in filename if still base version
-            if (IsBaseVersion(ver_result)) {
-                static const QRegularExpression fn_vnum_regex{QStringLiteral(R"(\[v([0-9]+)\])")};
-                const auto vm = fn_vnum_regex.match(qpath);
-                if (vm.hasMatch()) {
-                    const u32 vnum = vm.captured(1).toUInt();
-                    if (vnum > 0) {
-                        ver_result = QString::number(vnum);
-                    }
-                }
-            }
-
-            // Clean leading 'v' or whitespace
-            while (ver_result.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
-                ver_result.remove(0, 1);
-            }
-            ver_result = ver_result.trimmed();
-
-            if (ver_result.isEmpty() || ver_result == QStringLiteral("0")) {
-                ver_result = QStringLiteral("1.0.0");
-            }
-
-            return ver_result;
+            return ResolveFileVersion(patch, loader, path, patch_versions);
         });
 
     QString addons_text = GetGameListCachedObject(
@@ -516,9 +518,11 @@ GameListWorker::GameListWorker(FileSys::VirtualFilesystem vfs_,
                                FileSys::ManualContentProvider* provider_,
                                QVector<UISettings::GameDir>& game_dirs_,
                                const PlayTime::PlayTimeManager& play_time_manager_,
-                               Core::System& system_)
+                               Core::System& system_,
+                               bool refresh_factories_)
     : vfs{std::move(vfs_)}, provider{provider_}, game_dirs{game_dirs_},
       play_time_manager{play_time_manager_},
+      refresh_factories{refresh_factories_},
       system{system_} {
     // We want the game list to manage our lifetime.
     setAutoDelete(false);
@@ -531,17 +535,8 @@ GameListWorker::~GameListWorker() {
 }
 
 struct CachedGameEntry {
-    u64 file_size = 0;
-    u64 mtime = 0;
-    u64 program_id = 0;
-    std::string name;
-    std::string file_type_string;
-    std::string patch_versions;
-    std::string file_version;
-    std::string addons_text;
+    GameListWorker::CachedGameMetadata meta;
     std::vector<u8> icon;
-    bool is_bootable = true;
-    u64 mods_mtime = 0;
 };
 
 static std::mutex s_mem_cache_mutex;
@@ -551,6 +546,111 @@ static std::mutex s_json_cache_mutex;
 static QJsonObject s_cached_json_root;
 static qint64 s_cached_json_size = -1;
 static qint64 s_cached_json_mtime_ms = -1;
+static std::unordered_map<std::string, GameListWorker::CachedGameMetadata> s_cached_bin_entries;
+static qint64 s_cached_bin_size = -1;
+static qint64 s_cached_bin_mtime_ms = -1;
+
+namespace {
+constexpr u32 META_BIN_MAGIC = 0x434D4753; // 'SGMC'
+constexpr u32 META_BIN_VERSION = 1;
+
+struct MetaBinFixed {
+    u64 file_size = 0;
+    u64 mtime = 0;
+    u64 program_id = 0;
+    u8 is_bootable = 0;
+};
+
+void AppendMetaStr(std::vector<u8>& out, const std::string& s) {
+    const u32 n = static_cast<u32>((std::min<std::size_t>)(s.size(), 65535));
+    const auto* np = reinterpret_cast<const u8*>(&n);
+    out.insert(out.end(), np, np + sizeof(n));
+    if (n > 0) out.insert(out.end(), s.data(), s.data() + n);
+}
+
+bool ReadMetaStr(const char* d, std::size_t sz, std::size_t& pos, std::string& out) {
+    u32 n = 0;
+    if (pos + sizeof(n) > sz) return false;
+    std::memcpy(&n, d + pos, sizeof(n));
+    pos += sizeof(n);
+    if (n > 65535 || pos + n > sz) return false;
+    out.assign(d + pos, n);
+    pos += n;
+    return true;
+}
+
+bool WriteBinaryMetadataCache(const std::filesystem::path& bin_path,
+                              const std::unordered_map<std::string, GameListWorker::CachedGameMetadata>& entries) {
+    std::vector<u8> buf;
+    buf.reserve(entries.size() * 160 + 12);
+    const std::array<u32, 3> hdr{META_BIN_MAGIC, META_BIN_VERSION, static_cast<u32>(entries.size())};
+    const auto* hp = reinterpret_cast<const u8*>(hdr.data());
+    buf.insert(buf.end(), hp, hp + sizeof(hdr));
+    for (const auto& [path, m] : entries) {
+        AppendMetaStr(buf, path);
+        const MetaBinFixed fx{m.file_size, m.mtime, m.program_id, static_cast<u8>(m.is_bootable ? 1 : 0)};
+        const auto* fp = reinterpret_cast<const u8*>(&fx);
+        buf.insert(buf.end(), fp, fp + sizeof(fx));
+        for (const auto* s : {&m.name, &m.file_type_string, &m.patch_versions, &m.file_version, &m.addons_text}) {
+            AppendMetaStr(buf, *s);
+        }
+    }
+    if (!AtomicWriteBytes(bin_path, reinterpret_cast<const char*>(buf.data()), buf.size())) return false;
+    const QFileInfo fi(QString::fromStdString(Common::FS::PathToUTF8String(bin_path)));
+    std::scoped_lock lk(s_json_cache_mutex);
+    s_cached_bin_entries = entries;
+    s_cached_bin_size = fi.size();
+    s_cached_bin_mtime_ms = fi.lastModified().toMSecsSinceEpoch();
+    return true;
+}
+
+bool ReadBinaryMetadataCache(const std::filesystem::path& bin_path,
+                             std::unordered_map<std::string, GameListWorker::CachedGameMetadata>& out_entries) {
+    const QString qpath = QString::fromStdString(Common::FS::PathToUTF8String(bin_path));
+    const QFileInfo fi(qpath);
+    if (!fi.exists() || !fi.isFile()) return false;
+    const qint64 cur_size = fi.size(), cur_mtime_ms = fi.lastModified().toMSecsSinceEpoch();
+    {
+        std::scoped_lock lk(s_json_cache_mutex);
+        if (s_cached_bin_size == cur_size && s_cached_bin_mtime_ms == cur_mtime_ms && !s_cached_bin_entries.empty()) {
+            out_entries = s_cached_bin_entries;
+            return true;
+        }
+    }
+    QFile f(qpath);
+    if (!f.open(QFile::ReadOnly)) return false;
+    const QByteArray bytes = f.readAll();
+    const char* data = bytes.constData();
+    const std::size_t size = static_cast<std::size_t>(bytes.size());
+    std::array<u32, 3> hdr{};
+    if (size < sizeof(hdr)) return false;
+    std::memcpy(hdr.data(), data, sizeof(hdr));
+    if (hdr[0] != META_BIN_MAGIC || hdr[1] != META_BIN_VERSION || hdr[2] > 200000) return false;
+    std::size_t pos = sizeof(hdr);
+    std::unordered_map<std::string, GameListWorker::CachedGameMetadata> parsed;
+    parsed.reserve(hdr[2]);
+    for (u32 i = 0; i < hdr[2]; ++i) {
+        std::string key;
+        MetaBinFixed fx{};
+        if (!ReadMetaStr(data, size, pos, key) || pos + sizeof(fx) > size) return false;
+        std::memcpy(&fx, data + pos, sizeof(fx));
+        pos += sizeof(fx);
+        GameListWorker::CachedGameMetadata m{fx.file_size, fx.mtime, fx.program_id, {}, {}, {}, {}, {}, fx.is_bootable != 0};
+        for (auto* s : {&m.name, &m.file_type_string, &m.patch_versions, &m.file_version, &m.addons_text}) {
+            if (!ReadMetaStr(data, size, pos, *s)) return false;
+        }
+        parsed.emplace(std::move(key), std::move(m));
+    }
+    {
+        std::scoped_lock lk(s_json_cache_mutex);
+        s_cached_bin_entries = parsed;
+        s_cached_bin_size = cur_size;
+        s_cached_bin_mtime_ms = cur_mtime_ms;
+    }
+    out_entries = std::move(parsed);
+    return true;
+}
+} // namespace
 
 void GameListWorker::ClearMemoryCache() {
     {
@@ -562,7 +662,148 @@ void GameListWorker::ClearMemoryCache() {
         s_cached_json_root = QJsonObject{};
         s_cached_json_size = -1;
         s_cached_json_mtime_ms = -1;
+        s_cached_bin_entries.clear();
+        s_cached_bin_size = -1;
+        s_cached_bin_mtime_ms = -1;
     }
+}
+
+void GameListWorker::InvalidateTitleCache(u64 program_id) {
+    if (program_id == 0) {
+        return;
+    }
+
+    {
+        std::scoped_lock lk(s_mem_cache_mutex);
+        for (auto it = s_mem_cache.begin(); it != s_mem_cache.end();) {
+            if (it->second.meta.program_id == program_id) {
+                it = s_mem_cache.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+
+    {
+        std::scoped_lock lk(s_json_cache_mutex);
+        s_cached_json_root = QJsonObject{};
+        s_cached_json_size = -1;
+        s_cached_json_mtime_ms = -1;
+        s_cached_bin_entries.clear();
+        s_cached_bin_size = -1;
+        s_cached_bin_mtime_ms = -1;
+    }
+
+    const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list";
+    const std::string prefix = fmt::format("{:016X}_", program_id);
+    std::error_code ec;
+    if (!std::filesystem::exists(cache_dir, ec) || ec) {
+        return;
+    }
+    for (const auto& entry : std::filesystem::directory_iterator(
+             cache_dir, std::filesystem::directory_options::skip_permission_denied, ec)) {
+        if (ec) {
+            break;
+        }
+        std::error_code fec;
+        if (!entry.is_regular_file(fec) || fec) {
+            continue;
+        }
+        const std::string fname = Common::FS::PathToUTF8String(entry.path().filename());
+        if (fname.starts_with(prefix) &&
+            (fname.ends_with(".pv.txt") || fname.ends_with(".fv.txt") ||
+             fname.ends_with(".addons.txt"))) {
+            std::error_code rm_ec;
+            std::filesystem::remove(entry.path(), rm_ec);
+        }
+    }
+}
+
+bool GameListWorker::ComputeTitleMetadata(Core::System& core_system,
+                                          const std::shared_ptr<FileSys::VfsFilesystem>& vfs_fs,
+                                          u64 program_id, const std::string& full_path,
+                                          QString& out_patch_versions, QString& out_file_version,
+                                          QString& out_addons_text) {
+    if (program_id == 0 || full_path.empty() || !vfs_fs) {
+        return false;
+    }
+
+    const auto vfile = Core::GetGameFileFromPath(vfs_fs, full_path);
+    if (!vfile) {
+        return false;
+    }
+
+    const auto loader = Loader::GetLoader(core_system, vfile);
+    if (!loader) {
+        return false;
+    }
+
+    const FileSys::PatchManager patch{program_id, core_system.GetFileSystemController(),
+                                      core_system.GetContentProvider()};
+    out_patch_versions = FormatPatchNameVersions(patch, *loader, loader->IsRomFSUpdatable());
+    out_file_version = ResolveFileVersion(patch, *loader, full_path, out_patch_versions);
+    out_addons_text = FormatAddonsColumnText(out_patch_versions, out_file_version, full_path);
+
+    if (UISettings::values.cache_game_list) {
+        const auto cache_dir =
+            Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list";
+        const u64 file_path_hash = Common::CityHash64(full_path.data(), full_path.size());
+        const std::string cache_key = fmt::format("{:016X}_{:016X}", program_id, file_path_hash);
+
+        const QByteArray pv_bytes = out_patch_versions.toUtf8();
+        const QByteArray fv_bytes = out_file_version.toUtf8();
+        const QByteArray addons_bytes = out_addons_text.toUtf8();
+        AtomicWriteBytes(cache_dir / fmt::format("{}.pv.txt", cache_key), pv_bytes.constData(),
+                         static_cast<size_t>(pv_bytes.size()));
+        AtomicWriteBytes(cache_dir / fmt::format("{}.fv.txt", cache_key), fv_bytes.constData(),
+                         static_cast<size_t>(fv_bytes.size()));
+        AtomicWriteBytes(cache_dir / fmt::format("{}.addons.txt", cache_key),
+                         addons_bytes.constData(), static_cast<size_t>(addons_bytes.size()));
+
+        const auto bin_path = cache_dir / "file_metadata_cache.bin";
+        std::unordered_map<std::string, CachedGameMetadata> bin_entries;
+        if (ReadBinaryMetadataCache(bin_path, bin_entries)) {
+            if (auto bit = bin_entries.find(full_path); bit != bin_entries.end()) {
+                bit->second.patch_versions = out_patch_versions.toStdString();
+                bit->second.file_version = out_file_version.toStdString();
+                bit->second.addons_text = out_addons_text.toStdString();
+                WriteBinaryMetadataCache(bin_path, bin_entries);
+            }
+        }
+
+        const QString qpath = QString::fromStdString(full_path);
+        QJsonObject root = ReadCachedMetadataRoot();
+        if (!root.isEmpty() && root.contains(qpath)) {
+            QJsonObject obj = root.value(qpath).toObject();
+            obj.insert(QStringLiteral("patches"), out_patch_versions);
+            obj.insert(QStringLiteral("version"), out_file_version);
+            obj.insert(QStringLiteral("addons"), out_addons_text);
+            root.insert(qpath, obj);
+
+            const auto json_path = cache_dir / "file_metadata_cache.json";
+            const QByteArray json_bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
+            if (AtomicWriteBytes(json_path, json_bytes.constData(),
+                                 static_cast<size_t>(json_bytes.size()))) {
+                const QFileInfo fi(QString::fromStdString(Common::FS::PathToUTF8String(json_path)));
+                std::scoped_lock lk(s_json_cache_mutex);
+                s_cached_json_root = root;
+                s_cached_json_size = fi.size();
+                s_cached_json_mtime_ms = fi.lastModified().toMSecsSinceEpoch();
+            }
+        }
+    }
+
+    {
+        std::scoped_lock lk(s_mem_cache_mutex);
+        auto it = s_mem_cache.find(full_path);
+        if (it != s_mem_cache.end()) {
+            it->second.meta.patch_versions = out_patch_versions.toStdString();
+            it->second.meta.file_version = out_file_version.toStdString();
+            it->second.meta.addons_text = out_addons_text.toStdString();
+        }
+    }
+
+    return true;
 }
 
 QJsonObject GameListWorker::ReadCachedMetadataRoot() {
@@ -607,44 +848,22 @@ QJsonObject GameListWorker::ReadCachedMetadataRoot() {
     return root;
 }
 
-static bool HasCachedCoverOnDisk(const std::filesystem::path& cache_dir_base, u64 program_id) {
-    if (program_id == 0) {
-        return true;
-    }
-    std::error_code ec;
-    const auto thumb = cache_dir_base / "icons" / fmt::format("{:016X}.png", program_id);
-    if (std::filesystem::exists(thumb, ec) && std::filesystem::file_size(thumb, ec) > 0) {
-        return true;
-    }
-    const auto raw = cache_dir_base / fmt::format("{:016X}.jpeg", program_id);
-    return std::filesystem::exists(raw, ec) && std::filesystem::file_size(raw, ec) > 0;
-}
-
-static u64 GetGameModsMtime(u64 program_id) {
-    if (program_id == 0) return 0;
-    const auto load_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) /
-                          fmt::format("{:016X}", program_id);
-    std::error_code ec;
-    if (std::filesystem::exists(load_dir, ec)) {
-        const auto lwt = std::filesystem::last_write_time(load_dir, ec);
-        if (!ec) {
-            return static_cast<u64>(lwt.time_since_epoch().count());
-        }
-    }
-    return 0;
-}
-
-void GameListWorker::LoadMetadataCache() {
-    metadata_cache.clear();
-    emitted_entries.clear();
-    metadata_cache_dirty = false;
+bool GameListWorker::ReadCachedMetadataEntries(
+    std::unordered_map<std::string, CachedGameMetadata>& out_entries) {
+    out_entries.clear();
     if (!UISettings::values.cache_game_list) {
-        return;
+        return false;
+    }
+    const auto bin_path =
+        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.bin";
+    if (ReadBinaryMetadataCache(bin_path, out_entries)) {
+        return true;
     }
     const auto root = ReadCachedMetadataRoot();
     if (root.isEmpty()) {
-        return;
+        return false;
     }
+    out_entries.reserve(static_cast<std::size_t>(root.size()));
     for (auto it = root.begin(); it != root.end(); ++it) {
         const auto obj = it.value().toObject();
         CachedGameMetadata meta;
@@ -657,7 +876,25 @@ void GameListWorker::LoadMetadataCache() {
         meta.file_version = obj.value(QStringLiteral("version")).toString().toStdString();
         meta.addons_text = obj.value(QStringLiteral("addons")).toString().toStdString();
         meta.is_bootable = obj.value(QStringLiteral("bootable")).toBool(true);
-        metadata_cache.emplace(it.key().toStdString(), std::move(meta));
+        out_entries.emplace(it.key().toStdString(), std::move(meta));
+    }
+    return !out_entries.empty();
+}
+
+void GameListWorker::LoadMetadataCache() {
+    metadata_cache.clear();
+    emitted_entries.clear();
+    metadata_cache_dirty = false;
+    if (!UISettings::values.cache_game_list) {
+        return;
+    }
+    const auto bin_path =
+        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.bin";
+    if (ReadBinaryMetadataCache(bin_path, metadata_cache)) {
+        return;
+    }
+    if (ReadCachedMetadataEntries(metadata_cache)) {
+        metadata_cache_dirty = true; // Migrate legacy JSON cache to compact binary format
     }
 }
 
@@ -665,38 +902,10 @@ void GameListWorker::SaveMetadataCache() {
     if (!UISettings::values.cache_game_list || !metadata_cache_dirty) {
         return;
     }
-    const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list";
-    void(Common::FS::CreateParentDirs(cache_dir / "file_metadata_cache.json"));
-    const auto cache_path = Common::FS::PathToUTF8String(cache_dir / "file_metadata_cache.json");
-    QJsonObject root;
-    for (const auto& [path, meta] : metadata_cache) {
-        QJsonObject obj;
-        obj.insert(QStringLiteral("size"), static_cast<qint64>(meta.file_size));
-        obj.insert(QStringLiteral("mtime"), static_cast<qint64>(meta.mtime));
-        obj.insert(QStringLiteral("id"), QStringLiteral("%1").arg(meta.program_id, 16, 16, QLatin1Char('0')).toUpper());
-        obj.insert(QStringLiteral("name"), QString::fromStdString(meta.name));
-        obj.insert(QStringLiteral("type"), QString::fromStdString(meta.file_type_string));
-        obj.insert(QStringLiteral("patches"), QString::fromStdString(meta.patch_versions));
-        obj.insert(QStringLiteral("version"), QString::fromStdString(meta.file_version));
-        obj.insert(QStringLiteral("addons"), QString::fromStdString(meta.addons_text));
-        obj.insert(QStringLiteral("bootable"), meta.is_bootable);
-        root.insert(QString::fromStdString(path), obj);
-    }
-    // Atomic write: write to temp file first, flush, close, then atomically rename
-    const auto tmp_path = Common::FS::PathToUTF8String(cache_dir / "file_metadata_cache.json.tmp");
-    const QString q_tmp = QString::fromStdString(tmp_path);
-    const QString q_dest = QString::fromStdString(cache_path);
-    QFile file(q_tmp);
-    if (file.open(QFile::WriteOnly)) {
-        file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
-        file.flush();
-        file.close();
-
-        // Atomically replace target
-        QFile::remove(q_dest);
-        if (QFile::rename(q_tmp, q_dest)) {
-            metadata_cache_dirty = false;
-        }
+    const auto bin_path =
+        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.bin";
+    if (WriteBinaryMetadataCache(bin_path, metadata_cache)) {
+        metadata_cache_dirty = false;
     }
 }
 
@@ -740,34 +949,39 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
     using namespace FileSys;
 
     const auto& cache = system.GetContentProviderUnion();
-
-    auto installed_games = cache.ListEntriesFilterOrigin(std::nullopt, TitleType::Application,
-                                                         ContentRecordType::Program);
-
+    auto slot_filter = std::optional<ContentProviderUnionSlot>{};
     if (parent_dir->type() == static_cast<int>(GameListItemType::SdmcDir)) {
-        installed_games = cache.ListEntriesFilterOrigin(
-            ContentProviderUnionSlot::SDMC, TitleType::Application, ContentRecordType::Program);
+        slot_filter = ContentProviderUnionSlot::SDMC;
     } else if (parent_dir->type() == static_cast<int>(GameListItemType::UserNandDir)) {
-        installed_games = cache.ListEntriesFilterOrigin(
-            ContentProviderUnionSlot::UserNAND, TitleType::Application, ContentRecordType::Program);
+        slot_filter = ContentProviderUnionSlot::UserNAND;
     } else if (parent_dir->type() == static_cast<int>(GameListItemType::SysNandDir)) {
-        installed_games = cache.ListEntriesFilterOrigin(
-            ContentProviderUnionSlot::SysNAND, TitleType::Application, ContentRecordType::Program);
+        slot_filter = ContentProviderUnionSlot::SysNAND;
     }
+    const auto installed_games =
+        cache.ListEntriesFilterOrigin(slot_filter, TitleType::Application, ContentRecordType::Program);
 
     std::vector<QList<QStandardItem*>> installed_batch;
     installed_batch.reserve(installed_games.size());
+
+    auto store_neg = [&](const std::string& path, u64 sz, u64 mt) {
+        CachedGameMetadata meta;
+        meta.file_size = sz;
+        meta.mtime = mt;
+        meta.is_bootable = false;
+        metadata_cache[path] = meta;
+        metadata_cache_dirty = true;
+        std::scoped_lock lk(s_mem_cache_mutex);
+        s_mem_cache[path] = CachedGameEntry{std::move(meta), {}};
+    };
 
     for (const auto& [slot, game] : installed_games) {
         if (slot == ContentProviderUnionSlot::FrontendManual || stop_requested) {
             continue;
         }
-
         const auto file = cache.GetEntryUnparsed(game.title_id, game.type);
         if (!file) {
             continue;
         }
-
         const std::string full_path = file->GetFullPath();
         const u64 file_sz = file->GetSize();
         std::error_code ec;
@@ -776,51 +990,30 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
 
         // 1. In-memory cache hit
         bool handled_installed = false;
-        const auto cache_dir_base =
-            Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list";
         if (UISettings::values.cache_game_list) {
             std::scoped_lock lk(s_mem_cache_mutex);
-            const auto it = s_mem_cache.find(full_path);
-            if (it != s_mem_cache.end()) {
-                const auto& mem_entry = it->second;
-                const bool cover_missing = mem_entry.is_bootable && mem_entry.program_id != 0 &&
-                                           mem_entry.icon.empty() &&
-                                           !HasCachedCoverOnDisk(cache_dir_base, mem_entry.program_id);
-                if (!cover_missing) {
-                    if (!mem_entry.is_bootable) {
-                        handled_installed = true;
-                    } else if (mem_entry.program_id != 0 && (mem_entry.program_id & 0xFFF) == 0) {
-                        const std::string dedup_key = BuildGameListDedupKey(
-                            mem_entry.program_id, mem_entry.file_type_string, full_path,
-                            mem_entry.file_version);
-                        if (!emitted_entries.contains(full_path) &&
-                            !emitted_entries.contains(dedup_key)) {
-                            installed_batch.push_back(MakeCachedGameListEntry(
-                                full_path, mem_entry.name, file_sz, mem_entry.icon,
-                                QString::fromStdString(mem_entry.file_type_string),
-                                mem_entry.program_id, play_time_manager,
-                                QString::fromStdString(mem_entry.patch_versions),
-                                QString::fromStdString(mem_entry.file_version),
-                                QString::fromStdString(mem_entry.addons_text)));
-                            emitted_entries.insert(full_path);
-                            emitted_entries.insert(dedup_key);
-                        }
-                        if (!metadata_cache.contains(full_path)) {
-                            CachedGameMetadata meta;
-                            meta.file_size = mem_entry.file_size;
-                            meta.mtime = mem_entry.mtime;
-                            meta.program_id = mem_entry.program_id;
-                            meta.name = mem_entry.name;
-                            meta.file_type_string = mem_entry.file_type_string;
-                            meta.patch_versions = mem_entry.patch_versions;
-                            meta.file_version = mem_entry.file_version;
-                            meta.addons_text = mem_entry.addons_text;
-                            meta.is_bootable = true;
-                            metadata_cache[full_path] = std::move(meta);
-                            metadata_cache_dirty = true;
-                        }
-                        handled_installed = true;
+            if (const auto it = s_mem_cache.find(full_path); it != s_mem_cache.end()) {
+                const auto& me = it->second;
+                const auto& m = me.meta;
+                if (!m.is_bootable) {
+                    handled_installed = true;
+                } else if (m.program_id != 0 && (m.program_id & 0xFFF) == 0) {
+                    const std::string dedup_key =
+                        BuildGameListDedupKey(m.program_id, m.file_type_string, full_path, m.file_version);
+                    if (!emitted_entries.contains(full_path) && !emitted_entries.contains(dedup_key)) {
+                        installed_batch.push_back(MakeCachedGameListEntry(
+                            full_path, m.name, file_sz, me.icon,
+                            QString::fromStdString(m.file_type_string), m.program_id, play_time_manager,
+                            QString::fromStdString(m.patch_versions), QString::fromStdString(m.file_version),
+                            QString::fromStdString(m.addons_text)));
+                        emitted_entries.insert(full_path);
+                        emitted_entries.insert(dedup_key);
                     }
+                    if (!metadata_cache.contains(full_path)) {
+                        metadata_cache[full_path] = m;
+                        metadata_cache_dirty = true;
+                    }
+                    handled_installed = true;
                 }
             }
         }
@@ -828,54 +1021,30 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
             continue;
         }
 
-        // 2. Persistent disk cache hit (file_metadata_cache.json)
+        // 2. Persistent metadata cache hit (zero per-file cover/mods disk stats on startup)
         const auto cache_it = metadata_cache.find(full_path);
         if (cache_it != metadata_cache.end() && cache_it->second.file_size == file_sz &&
             (mtime_val == 0 || cache_it->second.mtime == mtime_val)) {
             const auto& cached = cache_it->second;
             if (!cached.is_bootable) {
-                // Negative cache hit from persistent cache!
-                CachedGameEntry me;
-                me.file_size = file_sz;
-                me.mtime = mtime_val;
-                me.is_bootable = false;
-                {
-                    std::scoped_lock lk(s_mem_cache_mutex);
-                    s_mem_cache[full_path] = std::move(me);
-                }
-                continue; // SKIP in O(1)!
+                std::scoped_lock lk(s_mem_cache_mutex);
+                s_mem_cache[full_path] = CachedGameEntry{cached, {}};
+                continue;
             }
-
             const std::string dedup_key = BuildGameListDedupKey(
                 cached.program_id, cached.file_type_string, full_path, cached.file_version);
             if (!emitted_entries.contains(full_path) && !emitted_entries.contains(dedup_key) &&
                 cached.program_id != 0 && (cached.program_id & 0xFFF) == 0) {
-                std::vector<u8> icon_bytes;
                 installed_batch.push_back(MakeCachedGameListEntry(
-                    full_path, cached.name, cached.file_size, icon_bytes,
+                    full_path, cached.name, cached.file_size, {},
                     QString::fromStdString(cached.file_type_string), cached.program_id,
                     play_time_manager, QString::fromStdString(cached.patch_versions),
                     QString::fromStdString(cached.file_version),
                     QString::fromStdString(cached.addons_text)));
                 emitted_entries.insert(full_path);
                 emitted_entries.insert(dedup_key);
-
-                CachedGameEntry me;
-                me.file_size = cached.file_size;
-                me.mtime = cached.mtime;
-                me.program_id = cached.program_id;
-                me.name = cached.name;
-                me.file_type_string = cached.file_type_string;
-                me.patch_versions = cached.patch_versions;
-                me.file_version = cached.file_version;
-                me.addons_text = cached.addons_text;
-                me.icon = icon_bytes;
-                me.is_bootable = true;
-                me.mods_mtime = GetGameModsMtime(cached.program_id);
-                {
-                    std::scoped_lock lk(s_mem_cache_mutex);
-                    s_mem_cache[full_path] = std::move(me);
-                }
+                std::scoped_lock lk(s_mem_cache_mutex);
+                s_mem_cache[full_path] = CachedGameEntry{cached, {}};
             }
             continue;
         }
@@ -883,20 +1052,7 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
         // 3. Fallback: Parse loader and PatchManager for new/uncached NCAs
         std::unique_ptr<Loader::AppLoader> loader = Loader::GetLoader(system, file);
         if (!loader) {
-            CachedGameMetadata meta;
-            meta.file_size = file_sz;
-            meta.mtime = mtime_val;
-            meta.is_bootable = false;
-            metadata_cache[full_path] = std::move(meta);
-            metadata_cache_dirty = true;
-            CachedGameEntry me;
-            me.file_size = file_sz;
-            me.mtime = mtime_val;
-            me.is_bootable = false;
-            {
-                std::scoped_lock lk(s_mem_cache_mutex);
-                s_mem_cache[full_path] = std::move(me);
-            }
+            store_neg(full_path, file_sz, mtime_val);
             continue;
         }
 
@@ -904,73 +1060,38 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
         std::string name;
         u64 program_id = 0;
         const auto result = loader->ReadProgramId(program_id);
-
         if (result != Loader::ResultStatus::Success || program_id == 0 || (program_id & 0xFFF) != 0) {
-            CachedGameMetadata meta;
-            meta.file_size = file_sz;
-            meta.mtime = mtime_val;
-            meta.is_bootable = false;
-            metadata_cache[full_path] = std::move(meta);
-            metadata_cache_dirty = true;
-            CachedGameEntry me;
-            me.file_size = file_sz;
-            me.mtime = mtime_val;
-            me.is_bootable = false;
-            {
-                std::scoped_lock lk(s_mem_cache_mutex);
-                s_mem_cache[full_path] = std::move(me);
-            }
+            store_neg(full_path, file_sz, mtime_val);
             continue;
         }
 
         const PatchManager patch{program_id, system.GetFileSystemController(),
                                  system.GetContentProvider()};
         LOG_INFO(Frontend, "PatchManager initiated for id {:X}", program_id);
-        const auto control = cache.GetEntry(game.title_id, ContentRecordType::Control);
-        if (control != nullptr) {
+        if (const auto control = cache.GetEntry(game.title_id, ContentRecordType::Control)) {
             GetMetadataFromControlNCA(patch, *control, icon, name);
         }
 
         QString ftype, pvers, fvers, atext;
-        auto entry = MakeGameListEntry(full_path, name, file_sz, icon, *loader,
-                                       program_id, play_time_manager, patch,
-                                       &ftype, &pvers, &fvers, &atext);
+        auto entry = MakeGameListEntry(full_path, name, file_sz, icon, *loader, program_id,
+                                       play_time_manager, patch, &ftype, &pvers, &fvers, &atext);
 
-        CachedGameMetadata meta;
-        meta.file_size = file_sz;
-        meta.mtime = mtime_val;
-        meta.program_id = program_id;
-        meta.name = name;
-        meta.file_type_string = ftype.toStdString();
-        meta.patch_versions = pvers.toStdString();
-        meta.file_version = fvers.toStdString();
-        meta.addons_text = atext.toStdString();
-        meta.is_bootable = true;
-        metadata_cache[full_path] = std::move(meta);
+        CachedGameMetadata meta{file_sz, mtime_val, program_id, name, ftype.toStdString(),
+                                pvers.toStdString(), fvers.toStdString(), atext.toStdString(), true};
+        metadata_cache[full_path] = meta;
         metadata_cache_dirty = true;
-
-        CachedGameEntry me;
-        me.file_size = file_sz;
-        me.mtime = mtime_val;
-        me.program_id = program_id;
-        me.name = name;
-        me.file_type_string = ftype.toStdString();
-        me.patch_versions = pvers.toStdString();
-        me.file_version = fvers.toStdString();
-        me.addons_text = atext.toStdString();
-        me.icon = icon;
-        me.is_bootable = true;
-        me.mods_mtime = GetGameModsMtime(program_id);
         {
             std::scoped_lock lk(s_mem_cache_mutex);
-            s_mem_cache[full_path] = std::move(me);
+            s_mem_cache[full_path] = CachedGameEntry{meta, icon};
         }
 
+        const std::string canon_path = GameListItemPath::NormalizeCanonicalPath(
+            QString::fromStdString(full_path)).toStdString();
         const std::string dedup_key =
             BuildGameListDedupKey(program_id, ftype.toStdString(), full_path, fvers.toStdString());
-        if (!emitted_entries.contains(full_path) && !emitted_entries.contains(dedup_key)) {
-            installed_batch.push_back(entry);
-            emitted_entries.insert(full_path);
+        if (!emitted_entries.contains(canon_path) && !emitted_entries.contains(dedup_key)) {
+            installed_batch.push_back(std::move(entry));
+            emitted_entries.insert(canon_path);
             emitted_entries.insert(dedup_key);
         }
     }
@@ -985,81 +1106,179 @@ void GameListWorker::AddTitlesToGameList(GameListDir* parent_dir) {
     }
 }
 
-static bool ShouldPruneDirectory(const std::filesystem::path& p) {
-    const auto name = p.filename().native();
-    if (name.empty() || name.size() > 32) return false;
-    char ascii_lower[36];
-    for (std::size_t i = 0; i < name.size(); ++i) {
-        auto c = name[i];
-        if (c > 127) return false;
-        ascii_lower[i] = static_cast<char>(std::tolower(static_cast<int>(c)));
+namespace {
+struct ParsedContainer {
+    FileSys::VirtualFile file;
+    Loader::FileType file_type = Loader::FileType::Unknown;
+    std::shared_ptr<FileSys::NSP> nsp;
+    std::shared_ptr<FileSys::XCI> xci;
+};
+
+ParsedContainer ParseContainerOnce(const FileSys::VirtualFile& file, const std::string& path) {
+    ParsedContainer pc;
+    if (!file || file->GetSize() == 0) {
+        return pc;
     }
-    const std::string_view s(ascii_lower, name.size());
-    static const std::unordered_set<std::string_view> prune_dirs = {
-        "work", "romfs", "cheats", "mods", "load", "atmosphere", "layeredfs",
-        ".git", ".svn", ".hg", ".vs", ".vscode", ".idea", ".cxx", ".gradle",
-        "node_modules", "__pycache__", "venv", ".venv", "build", "build_ninja",
-        "obj", "temp", "tmp", "cache", "shaders", "screenshots",
-        "logs", "textures", "fonts", "extracted", "unpacked", "nand"
-    };
-    return prune_dirs.contains(s);
+    pc.file = file;
+    pc.file_type = Loader::IdentifyFile(file);
+    if (pc.file_type == Loader::FileType::Unknown || pc.file_type == Loader::FileType::Error) {
+        pc.file_type = Loader::GuessFromFilename(path);
+    }
+    if (pc.file_type == Loader::FileType::NSP || pc.file_type == Loader::FileType::NSZ) {
+        auto nsp = std::make_shared<FileSys::NSP>(file);
+        if (nsp->GetStatus() == Loader::ResultStatus::Success) {
+            pc.nsp = std::move(nsp);
+        }
+    } else if (pc.file_type == Loader::FileType::XCI || pc.file_type == Loader::FileType::XCZ) {
+        auto xci = std::make_shared<FileSys::XCI>(file);
+        auto sec = xci->GetSecurePartitionNSP();
+        if (xci->GetStatus() == Loader::ResultStatus::Success ||
+            (sec && (sec->GetStatus() == Loader::ResultStatus::Success || !sec->GetNCAsCollapsed().empty()))) {
+            pc.nsp = std::move(sec);
+            pc.xci = std::move(xci);
+        }
+    }
+    return pc;
 }
 
-static bool HasSupportedFileExtensionFast(const std::filesystem::path& p) {
-    const auto ext = p.extension().native();
-    if (ext.size() == 3) {
-        return (ext[0] == '.' && (ext[1] == 'n' || ext[1] == 'N') &&
-                (ext[2] == 'x' || ext[2] == 'X'));
-    }
-    if (ext.size() != 4) {
-        return false;
-    }
-    char buf[4];
-    for (int i = 0; i < 4; ++i) {
-        auto c = ext[i];
-        if (c > 127) return false;
-        buf[i] = static_cast<char>(std::tolower(static_cast<int>(c)));
-    }
-    const std::string_view sv(buf, 4);
-    return (sv == ".nsp" || sv == ".nsz" || sv == ".xci" || sv == ".xcz" ||
-            sv == ".nca" || sv == ".ncz" || sv == ".nro" || sv == ".nso" ||
-            sv == ".kip" || sv == ".nup");
-}
-
-static bool IsSupportedRomFileFast(const std::filesystem::path& p) {
-    if (HasSupportedFileExtensionFast(p)) {
-        return true;
-    }
-    const auto fn = p.filename().native();
-    if (fn.size() == 9) {
-        char buf[9];
-        for (int i = 0; i < 9; ++i) {
-            auto c = fn[i];
-            if (c > 127) return false;
-            buf[i] = static_cast<char>(std::tolower(static_cast<int>(c)));
-        }
-        if (std::string_view(buf, 9) == "main.npdm") {
-            return true;
-        }
-    }
-    if (fn.size() == 4) {
-        char buf[4];
-        for (int i = 0; i < 4; ++i) {
-            auto c = fn[i];
-            if (c > 127) return false;
-            buf[i] = static_cast<char>(std::tolower(static_cast<int>(c)));
-        }
-        if (std::string_view(buf, 4) == "main") {
-            // Avoid duplicate entry if main.npdm exists in the same directory
-            std::error_code check_ec;
-            if (std::filesystem::exists(p.parent_path() / "main.npdm", check_ec)) {
-                return false;
-            }
+bool IsBootableNspContainer(const std::shared_ptr<FileSys::NSP>& nsp) {
+    if (!nsp) return false;
+    if (nsp->IsExtractedType()) return true;
+    for (const auto& [tid, nca_map] : nsp->GetNCAs()) {
+        if (tid == 0 || (tid & 0xFFFULL) != 0) continue;
+        if (const auto it = nca_map.find({FileSys::TitleType::Application, FileSys::ContentRecordType::Program});
+            it != nca_map.end() && it->second != nullptr) {
             return true;
         }
     }
     return false;
 }
+
+class ContainerMetaLoader final : public Loader::AppLoader {
+public:
+    ContainerMetaLoader(Core::System& sys, const ParsedContainer& pc, u64 target_pid)
+        : AppLoader(pc.file), file_type(pc.file_type), nsp(pc.nsp), xci(pc.xci),
+          explicit_pid(target_pid) {
+        u64 base_tid = explicit_pid != 0 ? FileSys::GetBaseTitleID(explicit_pid) : 0;
+        if (base_tid == 0) {
+            u64 pid = 0;
+            ReadProgramId(pid);
+            base_tid = FileSys::GetBaseTitleID(pid);
+        }
+        std::shared_ptr<FileSys::NCA> ctrl;
+        if (xci && explicit_pid == 0) {
+            ctrl = xci->GetNCAByType(FileSys::NCAContentType::Control);
+        }
+        if ((!ctrl || ctrl->GetStatus() != Loader::ResultStatus::Success) && nsp) {
+            if (base_tid != 0) {
+                ctrl = nsp->GetNCA(FileSys::GetUpdateTitleID(base_tid), FileSys::ContentRecordType::Control);
+                if (!ctrl || ctrl->GetStatus() != Loader::ResultStatus::Success) {
+                    ctrl = nsp->GetNCA(base_tid, FileSys::ContentRecordType::Control);
+                }
+            }
+            if (!ctrl || ctrl->GetStatus() != Loader::ResultStatus::Success) {
+                for (const auto& item : nsp->GetNCAsCollapsed()) {
+                    if (!item || item->GetType() != FileSys::NCAContentType::Control ||
+                        item->GetStatus() != Loader::ResultStatus::Success) {
+                        continue;
+                    }
+                    if (explicit_pid != 0 && FileSys::GetBaseTitleID(item->GetTitleId()) != base_tid) {
+                        continue;
+                    }
+                    ctrl = item;
+                    if ((item->GetTitleId() & 0x800) != 0) break;
+                }
+            }
+        }
+        if (ctrl && ctrl->GetStatus() == Loader::ResultStatus::Success) {
+            const u64 pm_tid = base_tid != 0 ? base_tid : FileSys::GetBaseTitleID(ctrl->GetTitleId());
+            const FileSys::PatchManager pm{pm_tid, sys.GetFileSystemController(), sys.GetContentProvider()};
+            std::tie(nacp_file, icon_file) = pm.ParseControlNCA(*ctrl);
+        }
+    }
+
+    Loader::FileType GetFileType() const override { return file_type; }
+    LoadResult Load(Kernel::KProcess&, Core::System&) override {
+        return {Loader::ResultStatus::ErrorNotImplemented, {}};
+    }
+    Loader::ResultStatus ReadProgramId(u64& out_pid) override {
+        if (explicit_pid != 0) { out_pid = explicit_pid; return Loader::ResultStatus::Success; }
+        out_pid = xci ? xci->GetProgramTitleID() : (nsp ? nsp->GetProgramTitleID() : 0);
+        if (out_pid == 0 && nsp) {
+            for (const auto& item : nsp->GetNCAsCollapsed()) {
+                if (item && item->GetTitleId() != 0 && (item->GetTitleId() & 0xFFF) == 0 &&
+                    item->GetType() == FileSys::NCAContentType::Program) {
+                    out_pid = item->GetTitleId();
+                    return Loader::ResultStatus::Success;
+                }
+            }
+            for (const auto& item : nsp->GetNCAsCollapsed()) {
+                if (item && item->GetTitleId() != 0) {
+                    out_pid = xci ? FileSys::GetBaseTitleID(item->GetTitleId()) : item->GetTitleId();
+                    return Loader::ResultStatus::Success;
+                }
+            }
+        }
+        return out_pid != 0 ? Loader::ResultStatus::Success : Loader::ResultStatus::ErrorNotInitialized;
+    }
+    Loader::ResultStatus ReadProgramIds(std::vector<u64>& out_pids) override {
+        out_pids = xci ? xci->GetProgramTitleIDs() : (nsp ? nsp->GetProgramTitleIDs() : std::vector<u64>{});
+        if (out_pids.empty() && nsp) {
+            for (const auto& item : nsp->GetNCAsCollapsed()) {
+                if (item && item->GetTitleId() != 0) out_pids.push_back(item->GetTitleId());
+            }
+        }
+        return Loader::ResultStatus::Success;
+    }
+    Loader::ResultStatus ReadIcon(std::vector<u8>& buf) override {
+        if (!icon_file) return Loader::ResultStatus::ErrorNoControl;
+        buf = icon_file->ReadAllBytes();
+        return buf.empty() ? Loader::ResultStatus::ErrorNoControl : Loader::ResultStatus::Success;
+    }
+    Loader::ResultStatus ReadTitle(std::string& title) override {
+        if (!nacp_file) return Loader::ResultStatus::ErrorNoControl;
+        title = nacp_file->GetApplicationName();
+        return title.empty() ? Loader::ResultStatus::ErrorNoControl : Loader::ResultStatus::Success;
+    }
+    Loader::ResultStatus ReadControlData(FileSys::NACP& ctrl) override {
+        if (!nacp_file) return Loader::ResultStatus::ErrorNoControl;
+        ctrl = *nacp_file;
+        return Loader::ResultStatus::Success;
+    }
+    Loader::ResultStatus ReadUpdateRaw(FileSys::VirtualFile& out_file) override {
+        if (!nsp || nsp->IsExtractedType()) return Loader::ResultStatus::ErrorNoPackedUpdate;
+        u64 pid = 0;
+        ReadProgramId(pid);
+        if (pid != 0) {
+            if (const auto raw = nsp->GetNCAFile(FileSys::GetUpdateTitleID(pid), FileSys::ContentRecordType::Program)) {
+                const FileSys::NCA nca_test(raw);
+                if (nca_test.GetStatus() == Loader::ResultStatus::Success ||
+                    nca_test.GetStatus() == Loader::ResultStatus::ErrorMissingBKTRBaseRomFS) {
+                    out_file = raw;
+                    return Loader::ResultStatus::Success;
+                }
+            }
+        }
+        for (const auto& item : nsp->GetNCAsCollapsed()) {
+            if (item && item->GetType() == FileSys::NCAContentType::Program &&
+                ((item->GetTitleId() & 0x800) != 0 ||
+                 item->GetStatus() == Loader::ResultStatus::ErrorMissingBKTRBaseRomFS)) {
+                out_file = item->GetBaseFile();
+                return Loader::ResultStatus::Success;
+            }
+        }
+        return Loader::ResultStatus::ErrorNoPackedUpdate;
+    }
+
+private:
+    Loader::FileType file_type;
+    std::shared_ptr<FileSys::NSP> nsp;
+    std::shared_ptr<FileSys::XCI> xci;
+    u64 explicit_pid = 0;
+    FileSys::VirtualFile icon_file;
+    std::unique_ptr<FileSys::NACP> nacp_file;
+};
+} // namespace
 
 void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                                    GameListDir* parent_dir) {
@@ -1074,6 +1293,7 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
 
     struct FoundFileInfo {
         std::string physical_name;
+        std::string canonical_path;
         u64 file_sz = 0;
         u64 mtime_val = 0;
     };
@@ -1081,110 +1301,57 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
     std::vector<FoundFileInfo> found_files;
     found_files.reserve(128);
 
-    std::filesystem::path root_fs_path(Common::FS::ToU8String(dir_path));
-#ifdef _WIN32
-    std::wstring w = root_fs_path.lexically_normal().native();
-    for (auto& c : w) { if (c == L'/') c = L'\\'; }
-    if (w.size() == 2 && w[1] == L':') {
-        w.push_back(L'\\');
-    }
-    if (!w.starts_with(L"\\\\?\\") && !w.starts_with(L"\\\\.\\")) {
-        if (w.starts_with(L"\\\\")) {
-            root_fs_path = std::filesystem::path(L"\\\\?\\UNC\\" + w.substr(2));
-        } else if (w.size() >= 2 && w[1] == L':') {
-            root_fs_path = std::filesystem::path(L"\\\\?\\" + w);
+    const std::filesystem::path root_fs_path = GameListDirUtil::ToLongFsPath(dir_path);
+
+    auto try_collect_file = [&](const std::filesystem::directory_entry& de) {
+        std::error_code type_ec;
+        if (!de.is_regular_file(type_ec) || type_ec || !GameListDirUtil::IsSupportedRomFileFast(de.path())) return;
+        const auto physical_name = GameListDirUtil::CleanUtf8Path(de.path());
+        if (GameListDirUtil::IsIncompleteDownloadFilename(physical_name)) {
+            return;
         }
-    }
-    auto clean_utf8_path = [](const std::filesystem::path& p) -> std::string {
-        std::string s = Common::FS::PathToUTF8String(p);
-        if (s.starts_with("\\\\?\\UNC\\")) {
-            s = "\\\\" + s.substr(8);
-        } else if (s.starts_with("\\\\?\\") || s.starts_with("\\\\.\\")) {
-            s.erase(0, 4);
+        std::error_code last_ec, sz_ec;
+        const auto last_write = de.last_write_time(last_ec);
+        const u64 mtime_val = last_ec ? 0 : static_cast<u64>(last_write.time_since_epoch().count());
+        const u64 file_sz = de.file_size(sz_ec);
+        if (!sz_ec && file_sz > 0) {
+            std::string canon = GameListItemPath::NormalizeCanonicalPath(
+                QString::fromStdString(physical_name)).toStdString();
+            rom_snapshot.push_back(GameListDirUtil::RomSnapshotEntry{canon, file_sz, mtime_val});
+            found_files.push_back(FoundFileInfo{physical_name, std::move(canon), file_sz, mtime_val});
         }
-        return s;
     };
-#else
-    auto clean_utf8_path = [](const std::filesystem::path& p) -> std::string {
-        return Common::FS::PathToUTF8String(p);
-    };
-#endif
 
     std::error_code ec;
     if (deep_scan) {
         std::filesystem::recursive_directory_iterator it(root_fs_path, std::filesystem::directory_options::skip_permission_denied, ec);
-        const std::filesystem::recursive_directory_iterator end;
-
-        while (!ec && it != end && !stop_requested) {
+        for (const std::filesystem::recursive_directory_iterator end; !ec && it != end && !stop_requested;) {
             std::error_code type_ec;
-            if (it->is_directory(type_ec)) {
-                if (!type_ec) {
-                    if (ShouldPruneDirectory(it->path())) {
-                        it.disable_recursion_pending();
-                    } else if (watch_list.size() < 64) {
-                        const auto dir_phys = clean_utf8_path(it->path());
-                        watch_list.append(QString::fromStdString(dir_phys));
+            if (it->is_directory(type_ec) && !type_ec) {
+                if (GameListDirUtil::ShouldPruneDirectory(it->path())) {
+                    it.disable_recursion_pending();
+                } else if (watch_list.size() < 64) {
+                    const QString sub_q = QString::fromStdString(GameListDirUtil::CleanUtf8Path(it->path()));
+                    if (!GameListDirUtil::IsInternalEmulatorPath(sub_q)) {
+                        watch_list.append(sub_q);
                     }
                 }
-            } else if (it->is_regular_file(type_ec)) {
-                if (!type_ec && IsSupportedRomFileFast(it->path())) {
-                    const auto physical_name = clean_utf8_path(it->path());
-                    const auto l_phys = Common::ToLower(physical_name);
-                    if (!l_phys.ends_with(".part") && !l_phys.ends_with(".tmp") &&
-                        !l_phys.ends_with(".crdownload") && !l_phys.ends_with(".downloading") &&
-                        !l_phys.ends_with(".incomplete") && !l_phys.ends_with(".!ut")) {
-                        std::error_code last_ec;
-                        const auto last_write = it->last_write_time(last_ec);
-                        const u64 mtime_val = last_ec ? 0 : static_cast<u64>(last_write.time_since_epoch().count());
-                        std::error_code sz_ec;
-                        const u64 file_sz = it->file_size(sz_ec);
-                        if (!sz_ec && file_sz > 0) {
-                            found_files.push_back(FoundFileInfo{physical_name, file_sz, mtime_val});
-                        }
-                    }
-                }
+            } else {
+                try_collect_file(*it);
             }
             it.increment(ec);
             if (ec) {
                 ec.clear();
                 std::error_code pop_ec;
-                if (it.depth() > 0) {
-                    it.pop(pop_ec);
-                    if (pop_ec) break;
-                } else {
-                    break;
-                }
+                if (it.depth() > 0) { it.pop(pop_ec); if (pop_ec) break; } else break;
             }
         }
     } else {
         std::filesystem::directory_iterator it(root_fs_path, std::filesystem::directory_options::skip_permission_denied, ec);
-        const std::filesystem::directory_iterator end;
-
-        while (!ec && it != end && !stop_requested) {
-            std::error_code type_ec;
-            if (it->is_regular_file(type_ec)) {
-                if (!type_ec && IsSupportedRomFileFast(it->path())) {
-                    const auto physical_name = clean_utf8_path(it->path());
-                    const auto l_phys = Common::ToLower(physical_name);
-                    if (!l_phys.ends_with(".part") && !l_phys.ends_with(".tmp") &&
-                        !l_phys.ends_with(".crdownload") && !l_phys.ends_with(".downloading") &&
-                        !l_phys.ends_with(".incomplete") && !l_phys.ends_with(".!ut")) {
-                        std::error_code last_ec;
-                        const auto last_write = it->last_write_time(last_ec);
-                        const u64 mtime_val = last_ec ? 0 : static_cast<u64>(last_write.time_since_epoch().count());
-                        std::error_code sz_ec;
-                        const u64 file_sz = it->file_size(sz_ec);
-                        if (!sz_ec && file_sz > 0) {
-                            found_files.push_back(FoundFileInfo{physical_name, file_sz, mtime_val});
-                        }
-                    }
-                }
-            }
+        for (const std::filesystem::directory_iterator end; !ec && it != end && !stop_requested;) {
+            try_collect_file(*it);
             it.increment(ec);
-            if (ec) {
-                ec.clear();
-                break;
-            }
+            if (ec) { ec.clear(); break; }
         }
     }
 
@@ -1193,15 +1360,11 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
     }
 
     // Prefer newer files first so deduplication and cover cache always keep the latest build/dump
-    std::stable_sort(found_files.begin(), found_files.end(),
-                     [](const FoundFileInfo& a, const FoundFileInfo& b) {
-                         if (a.mtime_val != b.mtime_val) {
-                             return a.mtime_val > b.mtime_val;
-                         }
-                         return a.physical_name < b.physical_name;
-                     });
+    std::stable_sort(found_files.begin(), found_files.end(), [](const FoundFileInfo& a, const FoundFileInfo& b) {
+        return a.mtime_val != b.mtime_val ? (a.mtime_val > b.mtime_val) : (a.physical_name < b.physical_name);
+    });
 
-    // Step 1: Instant emission of all cached games (0 disk seeks, single batched UI update)
+    // Step 1: Instant emission of all cached games (0 per-file cover/mods disk stats on startup)
     std::vector<FoundFileInfo> uncached_files;
     uncached_files.reserve(found_files.size());
     std::vector<std::string> deferred_provider_files;
@@ -1216,58 +1379,36 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
             return;
         }
 
-        // 1. Ultra-fast in-memory cache hit (< 0.001 ms, 0 disk I/O, no JSON parsing, no Base64/JPEG decoding)
+        // 1. Ultra-fast in-memory cache hit
         bool handled_by_mem = false;
         if (UISettings::values.cache_game_list) {
             std::scoped_lock lk(s_mem_cache_mutex);
-            const auto it = s_mem_cache.find(file_info.physical_name);
-            if (it != s_mem_cache.end()) {
-                const auto& mem_entry = it->second;
-                if (mem_entry.file_size == file_info.file_sz &&
-                    mem_entry.mtime == file_info.mtime_val) {
-                    const u64 cur_mods_mtime = GetGameModsMtime(mem_entry.program_id);
-                    const bool cover_missing =
-                        mem_entry.is_bootable && mem_entry.program_id != 0 &&
-                        mem_entry.icon.empty() &&
-                        !HasCachedCoverOnDisk(cache_dir_base, mem_entry.program_id);
-                    if (mem_entry.mods_mtime == cur_mods_mtime && !cover_missing) {
-                        handled_by_mem = true;
-                        if (!mem_entry.is_bootable) {
-                            if (Settings::values.ext_content_from_game_dirs.GetValue()) {
-                                deferred_provider_files.push_back(file_info.physical_name);
-                            }
-                        } else {
-                            const std::string dedup_key = BuildGameListDedupKey(
-                                mem_entry.program_id, mem_entry.file_type_string,
-                                file_info.physical_name, mem_entry.file_version);
-                            if (!emitted_entries.contains(file_info.physical_name) &&
-                                !emitted_entries.contains(dedup_key) && mem_entry.program_id != 0 &&
-                                (mem_entry.program_id & 0xFFF) == 0) {
-                                cached_batch.push_back(MakeCachedGameListEntry(
-                                    file_info.physical_name, mem_entry.name, mem_entry.file_size,
-                                    mem_entry.icon,
-                                    QString::fromStdString(mem_entry.file_type_string),
-                                    mem_entry.program_id, play_time_manager,
-                                    QString::fromStdString(mem_entry.patch_versions),
-                                    QString::fromStdString(mem_entry.file_version),
-                                    QString::fromStdString(mem_entry.addons_text)));
-                                emitted_entries.insert(file_info.physical_name);
-                                emitted_entries.insert(dedup_key);
-                            }
-                            if (!metadata_cache.contains(file_info.physical_name)) {
-                                CachedGameMetadata meta;
-                                meta.file_size = mem_entry.file_size;
-                                meta.mtime = mem_entry.mtime;
-                                meta.program_id = mem_entry.program_id;
-                                meta.name = mem_entry.name;
-                                meta.file_type_string = mem_entry.file_type_string;
-                                meta.patch_versions = mem_entry.patch_versions;
-                                meta.file_version = mem_entry.file_version;
-                                meta.addons_text = mem_entry.addons_text;
-                                meta.is_bootable = true;
-                                metadata_cache[file_info.physical_name] = std::move(meta);
-                                metadata_cache_dirty = true;
-                            }
+            if (const auto it = s_mem_cache.find(file_info.physical_name); it != s_mem_cache.end()) {
+                const auto& me = it->second;
+                const auto& m = me.meta;
+                if (m.file_size == file_info.file_sz && m.mtime == file_info.mtime_val) {
+                    handled_by_mem = true;
+                    if (!m.is_bootable) {
+                        if (Settings::values.ext_content_from_game_dirs.GetValue()) {
+                            deferred_provider_files.push_back(file_info.physical_name);
+                        }
+                    } else {
+                        const std::string dedup_key = BuildGameListDedupKey(
+                            m.program_id, m.file_type_string, file_info.physical_name, m.file_version);
+                        if (!emitted_entries.contains(file_info.canonical_path) &&
+                            !emitted_entries.contains(dedup_key) && m.program_id != 0 &&
+                            (m.program_id & 0xFFF) == 0) {
+                            cached_batch.push_back(MakeCachedGameListEntry(
+                                file_info.physical_name, m.name, m.file_size, me.icon,
+                                QString::fromStdString(m.file_type_string), m.program_id,
+                                play_time_manager, QString::fromStdString(m.patch_versions),
+                                QString::fromStdString(m.file_version), QString::fromStdString(m.addons_text)));
+                            emitted_entries.insert(file_info.canonical_path);
+                            emitted_entries.insert(dedup_key);
+                        }
+                        if (!metadata_cache.contains(file_info.physical_name)) {
+                            metadata_cache[file_info.physical_name] = m;
+                            metadata_cache_dirty = true;
                         }
                     }
                 }
@@ -1277,62 +1418,33 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
             continue;
         }
 
-        // 2. Persistent disk cache fallback
+        // 2. Persistent metadata cache fallback
         const auto cache_it = metadata_cache.find(file_info.physical_name);
         if (cache_it != metadata_cache.end() && cache_it->second.file_size == file_info.file_sz &&
             cache_it->second.mtime == file_info.mtime_val) {
             const auto& cached = cache_it->second;
-            const bool cover_missing = cached.is_bootable && cached.program_id != 0 &&
-                                       !HasCachedCoverOnDisk(cache_dir_base, cached.program_id);
-            if (cover_missing) {
-                uncached_files.push_back(file_info);
-                continue;
-            }
             if (!cached.is_bootable) {
                 if (Settings::values.ext_content_from_game_dirs.GetValue()) {
                     deferred_provider_files.push_back(file_info.physical_name);
                 }
-                CachedGameEntry me;
-                me.file_size = cached.file_size;
-                me.mtime = cached.mtime;
-                me.program_id = cached.program_id;
-                me.is_bootable = false;
                 std::scoped_lock lk(s_mem_cache_mutex);
-                s_mem_cache[file_info.physical_name] = std::move(me);
+                s_mem_cache[file_info.physical_name] = CachedGameEntry{cached, {}};
                 continue;
             }
-
             const std::string dedup_key = BuildGameListDedupKey(
-                cached.program_id, cached.file_type_string, file_info.physical_name,
-                cached.file_version);
-            if (!emitted_entries.contains(file_info.physical_name) && !emitted_entries.contains(dedup_key) &&
+                cached.program_id, cached.file_type_string, file_info.physical_name, cached.file_version);
+            if (!emitted_entries.contains(file_info.canonical_path) && !emitted_entries.contains(dedup_key) &&
                 cached.program_id != 0 && (cached.program_id & 0xFFF) == 0) {
-                // Do NOT synchronously open/read jpeg here - thumbnails are loaded lazily & async
-                std::vector<u8> icon_bytes;
                 cached_batch.push_back(MakeCachedGameListEntry(
-                    file_info.physical_name, cached.name, cached.file_size, icon_bytes,
+                    file_info.physical_name, cached.name, cached.file_size, {},
                     QString::fromStdString(cached.file_type_string), cached.program_id,
                     play_time_manager, QString::fromStdString(cached.patch_versions),
                     QString::fromStdString(cached.file_version),
                     QString::fromStdString(cached.addons_text)));
-                emitted_entries.insert(file_info.physical_name);
+                emitted_entries.insert(file_info.canonical_path);
                 emitted_entries.insert(dedup_key);
-
-                // Populate in-memory cache so subsequent scans run with 0 ms latency
-                CachedGameEntry me;
-                me.file_size = cached.file_size;
-                me.mtime = cached.mtime;
-                me.program_id = cached.program_id;
-                me.name = cached.name;
-                me.file_type_string = cached.file_type_string;
-                me.patch_versions = cached.patch_versions;
-                me.file_version = cached.file_version;
-                me.addons_text = cached.addons_text;
-                me.icon = icon_bytes;
-                me.is_bootable = true;
-                me.mods_mtime = GetGameModsMtime(cached.program_id);
                 std::scoped_lock lk(s_mem_cache_mutex);
-                s_mem_cache[file_info.physical_name] = std::move(me);
+                s_mem_cache[file_info.physical_name] = CachedGameEntry{cached, {}};
             }
         } else {
             uncached_files.push_back(file_info);
@@ -1348,11 +1460,8 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
         });
     }
 
-    // Register external content containers (updates/DLCs) so ContentProvider has all updates & DLCs
     for (const auto& phys_path : deferred_provider_files) {
-        if (stop_requested) {
-            return;
-        }
+        if (stop_requested) return;
         const auto file = vfs->OpenFile(phys_path, FileSys::OpenMode::Read);
         if (file && file->GetSize() > 0) {
             provider->AddEntriesFromContainer(file, true);
@@ -1363,24 +1472,7 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
         return;
     }
 
-    // Pre-register all uncached containers in ContentProvider BEFORE building game entries
-    // so base games always see Updates and DLCs located in the same directory regardless of file order
-    if (Settings::values.ext_content_from_game_dirs.GetValue()) {
-        for (const auto& file_info : uncached_files) {
-            if (stop_requested) {
-                return;
-            }
-            const auto ext = Common::ToLower(std::string(Common::FS::GetExtensionFromFilename(file_info.physical_name)));
-            if (ext == "nsp" || ext == "nsz" || ext == "xci" || ext == "xcz" || ext == "nup") {
-                const auto file = vfs->OpenFile(file_info.physical_name, FileSys::OpenMode::Read);
-                if (file && file->GetSize() > 0) {
-                    provider->AddEntriesFromContainer(file, true);
-                }
-            }
-        }
-    }
-
-    // Step 2: Parallelized bounded processing of uncached games (cap to 2 threads on removable SD/USB)
+    // Step 2: Bounded parallelism (cap to 2 threads on removable SD/USB)
     bool is_removable_media = false;
 #ifdef _WIN32
     {
@@ -1396,19 +1488,53 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
     const std::size_t num_threads = std::min(max_scan_threads, std::max(std::size_t{2}, hardware_threads));
     const std::size_t actual_threads = std::min(num_threads, uncached_files.size());
 
+    // Parse each uncached NSP/NSZ/XCI/XCZ container ONCE and pre-register external content before building entries
+    std::vector<ParsedContainer> parsed_containers(uncached_files.size());
+    const bool register_ext = Settings::values.ext_content_from_game_dirs.GetValue();
+    {
+        std::atomic<std::size_t> next_pre{0};
+        auto preparse_one = [&](std::size_t idx) {
+            if (stop_requested) return;
+            const auto& fi = uncached_files[idx];
+            const auto ext = Common::ToLower(std::string(Common::FS::GetExtensionFromFilename(fi.physical_name)));
+            if (ext == "nsp" || ext == "nsz" || ext == "xci" || ext == "xcz") {
+                const auto file = vfs->OpenFile(fi.physical_name, FileSys::OpenMode::Read);
+                parsed_containers[idx] = ParseContainerOnce(file, fi.physical_name);
+                if (register_ext && parsed_containers[idx].nsp) {
+                    provider->AddEntriesFromNSP(parsed_containers[idx].nsp, true);
+                }
+            } else if (register_ext && ext == "nup") {
+                const auto file = vfs->OpenFile(fi.physical_name, FileSys::OpenMode::Read);
+                if (file && file->GetSize() > 0) {
+                    provider->AddEntriesFromContainer(file, true);
+                }
+            }
+        };
+        if (actual_threads <= 1) {
+            for (std::size_t i = 0; i < uncached_files.size() && !stop_requested; ++i) preparse_one(i);
+        } else {
+            std::vector<std::thread> pre_workers;
+            pre_workers.reserve(actual_threads);
+            for (std::size_t t = 0; t < actual_threads; ++t) {
+                pre_workers.emplace_back([&]() {
+                    for (std::size_t i = next_pre.fetch_add(1); i < uncached_files.size() && !stop_requested; i = next_pre.fetch_add(1)) {
+                        preparse_one(i);
+                    }
+                });
+            }
+            for (auto& th : pre_workers) if (th.joinable()) th.join();
+        }
+    }
+
+    if (stop_requested) {
+        return;
+    }
+
     struct PendingUncachedEntry {
         std::string physical_name;
-        u64 file_sz = 0;
-        u64 mtime_val = 0;
-        u64 id = 0;
-        std::string name;
+        CachedGameMetadata meta;
         std::vector<u8> icon;
         QList<QStandardItem*> entry;
-        QString file_type_str;
-        QString pv_str;
-        QString fv_str;
-        QString addons_str;
-        bool is_bootable = true;
     };
 
     std::mutex cache_mutex;
@@ -1427,70 +1553,35 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                 ready_results.erase(next_emit_idx);
                 ++next_emit_idx;
                 for (auto& item : entries) {
-                    if (!item.is_bootable) {
-                        CachedGameMetadata meta;
-                        meta.file_size = item.file_sz;
-                        meta.mtime = item.mtime_val;
-                        meta.is_bootable = false;
-                        metadata_cache[item.physical_name] = std::move(meta);
-                        metadata_cache_dirty = true;
-                        CachedGameEntry me;
-                        me.file_size = item.file_sz;
-                        me.mtime = item.mtime_val;
-                        me.is_bootable = false;
-                        std::scoped_lock lk(s_mem_cache_mutex);
-                        s_mem_cache[item.physical_name] = std::move(me);
-                        continue;
-                    }
-                    CachedGameMetadata meta;
-                    meta.file_size = item.file_sz;
-                    meta.mtime = item.mtime_val;
-                    meta.program_id = item.id;
-                    meta.name = item.name;
-                    meta.file_type_string = item.file_type_str.toStdString();
-                    meta.patch_versions = item.pv_str.toStdString();
-                    meta.file_version = item.fv_str.toStdString();
-                    meta.addons_text = item.addons_str.toStdString();
-                    meta.is_bootable = true;
-                    metadata_cache[item.physical_name] = std::move(meta);
+                    metadata_cache[item.physical_name] = item.meta;
                     metadata_cache_dirty = true;
-
-                    CachedGameEntry me;
-                    me.file_size = item.file_sz;
-                    me.mtime = item.mtime_val;
-                    me.program_id = item.id;
-                    me.name = item.name;
-                    me.file_type_string = item.file_type_str.toStdString();
-                    me.patch_versions = item.pv_str.toStdString();
-                    me.file_version = item.fv_str.toStdString();
-                    me.addons_text = item.addons_str.toStdString();
-                    me.icon = item.icon;
-                    me.is_bootable = true;
-                    me.mods_mtime = GetGameModsMtime(item.id);
                     {
                         std::scoped_lock lk(s_mem_cache_mutex);
-                        s_mem_cache[item.physical_name] = std::move(me);
+                        s_mem_cache[item.physical_name] = CachedGameEntry{item.meta, item.icon};
                     }
-
+                    if (!item.meta.is_bootable) {
+                        continue;
+                    }
+                    const std::string canon_path = GameListItemPath::NormalizeCanonicalPath(
+                        QString::fromStdString(item.physical_name)).toStdString();
                     const std::string dedup_key = BuildGameListDedupKey(
-                        item.id, item.file_type_str.toStdString(), item.physical_name,
-                        item.fv_str.toStdString());
-                    const bool already_emitted = emitted_entries.contains(item.physical_name) ||
+                        item.meta.program_id, item.meta.file_type_string, item.physical_name,
+                        item.meta.file_version);
+                    const bool already_emitted = emitted_entries.contains(canon_path) ||
                                                  emitted_entries.contains(dedup_key);
-                    emitted_entries.insert(item.physical_name);
+                    emitted_entries.insert(canon_path);
                     emitted_entries.insert(dedup_key);
 
                     if (!already_emitted) {
                         if (!item.icon.empty()) {
-                            SaveCachedCoverAtomic(cache_dir_base, fmt::format("{:016X}", item.id),
+                            SaveCachedCoverAtomic(cache_dir_base,
+                                                  fmt::format("{:016X}", item.meta.program_id),
                                                   item.icon);
                         }
                         uncached_batch.push_back(std::move(item.entry));
                         if (uncached_batch.size() >= 32) {
                             RecordEvent([batch = std::move(uncached_batch), parent_dir](GameListModel* model) mutable {
-                                for (auto& e : batch) {
-                                    model->AddEntry(e, parent_dir);
-                                }
+                                for (auto& e : batch) model->AddEntry(e, parent_dir);
                                 emit model->ShowList(true);
                             });
                             uncached_batch.clear();
@@ -1507,12 +1598,16 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
         }
 
         try {
-            const auto file = vfs->OpenFile(file_info.physical_name, FileSys::OpenMode::Read);
+            const auto& pc = parsed_containers[file_idx];
+            const bool use_preparsed = (pc.nsp != nullptr && !pc.nsp->IsExtractedType());
+            FileSys::VirtualFile file = pc.file ? pc.file : vfs->OpenFile(file_info.physical_name, FileSys::OpenMode::Read);
             if (!file || file->GetSize() == 0) {
                 return;
             }
 
-            auto loader = Loader::GetLoader(system, file);
+            std::unique_ptr<Loader::AppLoader> loader =
+                use_preparsed ? std::make_unique<ContainerMetaLoader>(system, pc, 0)
+                              : Loader::GetLoader(system, file);
             if (!loader) {
                 return;
             }
@@ -1524,33 +1619,28 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
 
             u64 program_id = 0;
             loader->ReadProgramId(program_id);
-
             std::vector<u64> program_ids;
             loader->ReadProgramIds(program_ids);
 
-            // Check if this container contains any base application (TitleId ending in 000)
             bool has_base_game = (program_id != 0 && (program_id & 0xFFF) == 0);
             if (!has_base_game) {
                 for (const auto id : program_ids) {
                     if ((id & 0xFFF) == 0) {
                         has_base_game = true;
-                        if (program_id == 0) {
-                            program_id = id;
-                        }
+                        if (program_id == 0) program_id = id;
                         break;
                     }
                 }
             }
 
-            // For NSP/NSZ containers, verify that the container actually holds a bootable base game NCA
-            // and is not a standalone Update (0x800) or DLC (0x001+) package
             if (file_type == Loader::FileType::NSP || file_type == Loader::FileType::NSZ) {
-                if (!Loader::IsBootableGameContainer(file, file_type)) {
+                const bool bootable = use_preparsed ? IsBootableNspContainer(pc.nsp)
+                                                    : Loader::IsBootableGameContainer(file, file_type);
+                if (!bootable) {
                     has_base_game = false;
                 }
             }
 
-            // Fallback: extract base Title ID from leaf filename ONLY for cartridge dumps (XCI/XCZ)
             if (!has_base_game && (file_type == Loader::FileType::XCI || file_type == Loader::FileType::XCZ)) {
                 const std::string leaf_name = std::filesystem::path(file_info.physical_name).filename().string();
                 static const std::regex base_id_pattern(R"([0-9a-fA-F]{13}000)");
@@ -1561,143 +1651,101 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                         if (parsed_id != 0) {
                             program_id = parsed_id;
                             has_base_game = true;
-                            auto specialized_loader = Loader::GetLoader(system, file, program_id);
-                            if (specialized_loader) {
-                                loader = std::move(specialized_loader);
-                            }
+                            auto specialized_loader =
+                                use_preparsed ? std::make_unique<ContainerMetaLoader>(system, pc, program_id)
+                                              : Loader::GetLoader(system, file, program_id);
+                            if (specialized_loader) loader = std::move(specialized_loader);
                         }
-                    } catch (...) {}
+                    } catch (const std::exception& e) {
+                        LOG_DEBUG(Frontend, "Specialized loader fallback failed for {}: {}", file_info.physical_name, e.what());
+                    } catch (...) {
+                        LOG_DEBUG(Frontend, "Specialized loader fallback failed for {} (unknown exception)", file_info.physical_name);
+                    }
                 }
             }
 
-            // Register in provider if NCA or container with external content enabled
-            if (file_type == Loader::FileType::NCA) {
-                if (program_id != 0) {
-                    std::scoped_lock cache_lock(cache_mutex);
-                    provider->AddEntry(FileSys::TitleType::Application,
-                                       FileSys::GetCRTypeFromNCAType(FileSys::NCA{file}.GetType()),
-                                       program_id, file);
-                }
-            } else if (Settings::values.ext_content_from_game_dirs.GetValue() &&
-                       (file_type == Loader::FileType::XCI || file_type == Loader::FileType::XCZ ||
-                        file_type == Loader::FileType::NSP || file_type == Loader::FileType::NSZ)) {
-                std::scoped_lock cache_lock(cache_mutex);
-                provider->AddEntriesFromContainer(file, true);
+            if (file_type == Loader::FileType::NCA && program_id != 0) {
+                provider->AddEntry(FileSys::TitleType::Application,
+                                   FileSys::GetCRTypeFromNCAType(FileSys::NCA{file}.GetType()),
+                                   program_id, file);
             }
 
             if (!has_base_game) {
                 PendingUncachedEntry non_bootable;
                 non_bootable.physical_name = file_info.physical_name;
-                non_bootable.file_sz = file_info.file_sz;
-                non_bootable.mtime_val = file_info.mtime_val;
-                non_bootable.is_bootable = false;
+                non_bootable.meta.file_size = file_info.file_sz;
+                non_bootable.meta.mtime = file_info.mtime_val;
+                non_bootable.meta.is_bootable = false;
                 file_results.push_back(std::move(non_bootable));
                 return;
             }
 
             const auto addEntry = [this, &file_info, &cache_dir_base, &file_results](
-                                      std::unique_ptr<Loader::AppLoader>& app_loader,
-                                      const u64 id) {
-                if (id == 0 || (id & 0xFFF) != 0) {
-                    return;
-                }
+                                      Loader::AppLoader& app_loader, const u64 id) {
+                if (id == 0 || (id & 0xFFF) != 0) return;
 
-                const FileSys::PatchManager patch{id, system.GetFileSystemController(),
-                                                  system.GetContentProvider()};
-
+                const FileSys::PatchManager patch{id, system.GetFileSystemController(), system.GetContentProvider()};
                 std::vector<u8> icon;
-                [[maybe_unused]] const auto res1 = app_loader->ReadIcon(icon);
+                [[maybe_unused]] const auto res1 = app_loader.ReadIcon(icon);
                 std::string name = " ";
-                [[maybe_unused]] const auto res3 = app_loader->ReadTitle(name);
+                [[maybe_unused]] const auto res3 = app_loader.ReadTitle(name);
 
                 if (icon.empty() || name.empty() || name == " ") {
                     const auto control = patch.GetControlMetadata();
-                    if (icon.empty() && control.second != nullptr) {
-                        icon = control.second->ReadAllBytes();
-                    }
-                    if ((name.empty() || name == " ") && control.first != nullptr) {
-                        name = control.first->GetApplicationName();
-                    }
+                    if (icon.empty() && control.second != nullptr) icon = control.second->ReadAllBytes();
+                    if ((name.empty() || name == " ") && control.first != nullptr) name = control.first->GetApplicationName();
                 }
                 if (name.empty() || name == " ") {
-                    const auto opt_entry = TitleDB::TitleDatabase::Instance().Lookup(id);
-                    if (opt_entry && !opt_entry->name.empty()) {
+                    if (const auto opt_entry = TitleDB::TitleDatabase::Instance().Lookup(id); opt_entry && !opt_entry->name.empty()) {
                         name = opt_entry->name;
-                    } else {
-                        const std::string filename_str =
-                            std::filesystem::path(file_info.physical_name).stem().string();
-                        if (!filename_str.empty()) {
-                            name = filename_str;
-                        }
+                    } else if (const auto stem = std::filesystem::path(file_info.physical_name).stem().string(); !stem.empty()) {
+                        name = stem;
                     }
                 }
-
                 if (icon.empty()) {
-                    const auto icon_file_path = Common::FS::PathToUTF8String(
-                        cache_dir_base / fmt::format("{:016X}.jpeg", id));
+                    const auto icon_file_path = Common::FS::PathToUTF8String(cache_dir_base / fmt::format("{:016X}.jpeg", id));
                     std::scoped_lock lk(s_icon_cache_mutex);
-                    QFile ifile(QString::fromStdString(icon_file_path));
-                    if (ifile.open(QFile::ReadOnly)) {
+                    if (QFile ifile(QString::fromStdString(icon_file_path)); ifile.open(QFile::ReadOnly)) {
                         const auto qdata = ifile.readAll();
                         icon.assign(qdata.begin(), qdata.end());
                     }
                 }
 
                 QString file_type_str, pv_str, fv_str, addons_str;
-                auto entry = MakeGameListEntry(
-                    file_info.physical_name, name, file_info.file_sz, icon, *app_loader,
-                    id, play_time_manager, patch,
-                    &file_type_str, &pv_str, &fv_str, &addons_str);
-
-                PendingUncachedEntry pending;
-                pending.physical_name = file_info.physical_name;
-                pending.file_sz = file_info.file_sz;
-                pending.mtime_val = file_info.mtime_val;
-                pending.id = id;
-                pending.name = std::move(name);
-                pending.icon = std::move(icon);
-                pending.entry = std::move(entry);
-                pending.file_type_str = std::move(file_type_str);
-                pending.pv_str = std::move(pv_str);
-                pending.fv_str = std::move(fv_str);
-                pending.addons_str = std::move(addons_str);
-                pending.is_bootable = true;
-                file_results.push_back(std::move(pending));
+                auto entry = MakeGameListEntry(file_info.physical_name, name, file_info.file_sz, icon,
+                                               app_loader, id, play_time_manager, patch,
+                                               &file_type_str, &pv_str, &fv_str, &addons_str);
+                file_results.push_back(PendingUncachedEntry{
+                    file_info.physical_name,
+                    CachedGameMetadata{file_info.file_sz, file_info.mtime_val, id, std::move(name),
+                                       file_type_str.toStdString(), pv_str.toStdString(),
+                                       fv_str.toStdString(), addons_str.toStdString(), true},
+                    std::move(icon), std::move(entry)});
             };
 
             if (program_ids.size() > 1 &&
                 (file_type == Loader::FileType::XCI || file_type == Loader::FileType::XCZ ||
                  file_type == Loader::FileType::NSP || file_type == Loader::FileType::NSZ)) {
                 for (const auto id : program_ids) {
-                    if (stop_requested || (id & 0xFFF) != 0) {
-                        continue;
-                    }
-                    auto sub_loader = Loader::GetLoader(system, file, id);
-                    if (!sub_loader) {
-                        continue;
-                    }
-                    addEntry(sub_loader, id);
+                    if (stop_requested || (id & 0xFFF) != 0) continue;
+                    auto sub_loader = use_preparsed
+                                          ? std::make_unique<ContainerMetaLoader>(system, pc, id)
+                                          : Loader::GetLoader(system, file, id);
+                    if (sub_loader) addEntry(*sub_loader, id);
                 }
-            } else {
-                if (!stop_requested && program_id != 0 && (program_id & 0xFFF) == 0) {
-                    addEntry(loader, program_id);
-                }
+            } else if (!stop_requested && program_id != 0 && (program_id & 0xFFF) == 0) {
+                addEntry(*loader, program_id);
             }
 
         } catch (const std::exception& e) {
-            LOG_WARNING(Frontend, "Exception while scanning file {}: {}", file_info.physical_name,
-                        e.what());
+            LOG_WARNING(Frontend, "Exception while scanning file {}: {}", file_info.physical_name, e.what());
         } catch (...) {
-            LOG_WARNING(Frontend, "Unknown exception while scanning file {}",
-                        file_info.physical_name);
+            LOG_WARNING(Frontend, "Unknown exception while scanning file {}", file_info.physical_name);
         }
     };
 
     if (actual_threads <= 1) {
-        for (std::size_t idx = 0; idx < uncached_files.size(); ++idx) {
-            if (stop_requested) {
-                break;
-            }
+        for (std::size_t idx = 0; idx < uncached_files.size() && !stop_requested; ++idx) {
             process_file(idx, uncached_files[idx]);
         }
     } else {
@@ -1707,27 +1755,19 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
             workers.emplace_back([&]() {
                 while (!stop_requested) {
                     const std::size_t idx = next_file_idx.fetch_add(1);
-                    if (idx >= uncached_files.size()) {
-                        break;
-                    }
+                    if (idx >= uncached_files.size()) break;
                     process_file(idx, uncached_files[idx]);
                 }
             });
         }
-        for (auto& worker_thread : workers) {
-            if (worker_thread.joinable()) {
-                worker_thread.join();
-            }
-        }
+        for (auto& th : workers) if (th.joinable()) th.join();
     }
 
     {
         std::scoped_lock cache_lock(cache_mutex);
         if (!uncached_batch.empty()) {
             RecordEvent([batch = std::move(uncached_batch), parent_dir](GameListModel* model) mutable {
-                for (auto& e : batch) {
-                    model->AddEntry(e, parent_dir);
-                }
+                for (auto& e : batch) model->AddEntry(e, parent_dir);
                 emit model->ShowList(true);
             });
             uncached_batch.clear();
@@ -1739,6 +1779,15 @@ void GameListWorker::run() {
     const auto start_time = std::chrono::steady_clock::now();
     try {
         watch_list.clear();
+        rom_snapshot.clear();
+        static std::mutex s_factories_mutex;
+        if (vfs && !system.IsPoweredOn()) {
+            std::scoped_lock lk(s_factories_mutex);
+            if (!system.IsPoweredOn() &&
+                (refresh_factories || system.GetFileSystemController().GetSystemNANDContents() == nullptr)) {
+                system.GetFileSystemController().CreateFactories(*vfs, refresh_factories);
+            }
+        }
         provider->ClearAllEntries();
         LoadMetadataCache();
 
@@ -1746,6 +1795,7 @@ void GameListWorker::run() {
             RecordEvent([=](GameListModel* model) { model->AddDirEntry(game_list_dir); });
         };
 
+        std::unordered_set<std::string> seen_scan_dirs;
         for (UISettings::GameDir& game_dir : game_dirs) {
             if (stop_requested) {
                 break;
@@ -1759,17 +1809,24 @@ void GameListWorker::run() {
             }
 
             if (game_dir.path == std::string("SDMC")) {
+                if (!seen_scan_dirs.insert("SDMC").second) continue;
                 game_list_dir = new GameListDir(game_dir, GameListItemType::SdmcDir);
             } else if (game_dir.path == std::string("UserNAND")) {
+                if (!seen_scan_dirs.insert("UserNAND").second) continue;
                 game_list_dir = new GameListDir(game_dir, GameListItemType::UserNandDir);
             } else if (game_dir.path == std::string("SysNAND")) {
+                if (!seen_scan_dirs.insert("SysNAND").second) continue;
                 game_list_dir = new GameListDir(game_dir, GameListItemType::SysNandDir);
             } else {
                 const QString qpath = QString::fromStdString(game_dir.path);
                 if (!QDir(qpath).exists()) {
                     continue;
                 }
-                if (watch_list.size() < 64) {
+                const std::string norm_dir = GameListItemPath::NormalizeCanonicalPath(qpath).toStdString();
+                if (!seen_scan_dirs.insert(norm_dir).second) {
+                    continue;
+                }
+                if (watch_list.size() < 64 && !GameListDirUtil::IsInternalEmulatorPath(qpath)) {
                     watch_list.append(qpath);
                 }
 
@@ -1789,6 +1846,17 @@ void GameListWorker::run() {
             SaveMetadataCache();
         }
 
+        std::sort(rom_snapshot.begin(), rom_snapshot.end(),
+                  [](const GameListDirUtil::RomSnapshotEntry& a, const GameListDirUtil::RomSnapshotEntry& b) {
+                      return a.canonical_path < b.canonical_path;
+                  });
+        rom_snapshot.erase(
+            std::unique(rom_snapshot.begin(), rom_snapshot.end(),
+                        [](const GameListDirUtil::RomSnapshotEntry& a, const GameListDirUtil::RomSnapshotEntry& b) {
+                            return a.canonical_path == b.canonical_path;
+                        }),
+            rom_snapshot.end());
+
         const auto end_time = std::chrono::steady_clock::now();
         const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
         LOG_INFO(Frontend, "GameList populated {} entries across {} dirs in {} ms", emitted_entries.size(), game_dirs.size(), elapsed_ms);
@@ -1799,6 +1867,9 @@ void GameListWorker::run() {
         LOG_ERROR(Frontend, "GameListWorker unknown exception");
     }
 
-    RecordEvent([this](GameListModel* model) { model->DonePopulating(watch_list); });
+    const bool completed = !stop_requested.load();
+    RecordEvent([this, snap = std::move(rom_snapshot), completed](GameListModel* model) mutable {
+        model->DonePopulating(watch_list, std::move(snap), completed);
+    });
     processing_completed.Set();
 }

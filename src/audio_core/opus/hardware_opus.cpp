@@ -80,6 +80,9 @@ u32 HardwareOpus::GetWorkBufferSize(u32 channel) {
 }
 
 u32 HardwareOpus::GetWorkBufferSizeForMultiStream(u32 total_stream_count, u32 stereo_stream_count) {
+    if (!opus_decoder.IsRunning()) {
+        return 0;
+    }
     std::scoped_lock l{mutex};
     shared_memory.host_send_data[0] = total_stream_count;
     shared_memory.host_send_data[1] = stereo_stream_count;

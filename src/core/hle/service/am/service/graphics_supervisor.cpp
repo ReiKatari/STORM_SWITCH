@@ -22,6 +22,7 @@
 #include "core/hle/kernel/svc_results.h"
 #include "core/hle/service/am/service/graphics_supervisor.h"
 #include "core/hle/service/nx2_gsv.h"
+#include "core/hle/service/nx2_stub_interface.h"
 #include "core/hle/service/am/service/graphics_session.h"
 #include "core/hle/service/am/service/gpu_session.h"
 #include "core/hle/service/am/service/graphics_supervisor_protocol.h"
@@ -724,7 +725,7 @@ private:
         if (packet[0] == 0x7a && packet[1] == 2) {
             result = Kernel::ResultNotFound;
             if (name == DefaultDisplay) {
-                static const char* forced = std::getenv("EDEN_VI2_MAX_RESOLUTION_MODE");
+                static const char* forced = Settings::GetDebugOverride("EDEN_VI2_MAX_RESOLUTION_MODE");
                 mode = forced ? std::strtoull(forced, nullptr, 0) : (Settings::IsDockedMode() ? 4ULL : 2ULL);
                 result = ResultSuccess;
             }
@@ -852,17 +853,17 @@ Result IGraphicsSupervisor::HandleSyncRequest(Kernel::KServerSession& session,
     }
     if (cmd == 902 || cmd == 906 || cmd == 1002 || cmd == 602 || cmd == 1202) {
         InvokeRequestTipc(ctx);
-        static auto s_nx2_objects = std::make_shared<Nx2NativeObjects>();
+        static auto s_nx2_objects = CreateNx2NativeObjects();
         Kernel::KClientSession* client{};
         Result res = ResultSuccess;
         if (cmd == 902 || cmd == 906 || cmd == 1002) {
             res = CreateGraphicsSession(
                 system, ctx,
-                std::make_shared<INx2VideoSession>(system, s_nx2_objects,
-                                                   cmd == 1002 ? "nx2:vdec2" : "nx2:vdec"),
+                CreateNx2VideoSession(system, s_nx2_objects,
+                                      cmd == 1002 ? "nx2:vdec2" : "nx2:vdec"),
                 &client);
         } else if (cmd == 1202) {
-            res = CreateGraphicsSession(system, ctx, std::make_shared<INx2ChatGsvSession>(system), &client);
+            res = CreateGraphicsSession(system, ctx, CreateNx2ChatGsvSession(system), &client);
         } else {
             res = CreateGraphicsSession(
                 system, ctx,

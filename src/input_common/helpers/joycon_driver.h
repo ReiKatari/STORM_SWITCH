@@ -4,6 +4,7 @@
 #pragma once
 
 #include <atomic>
+#include <condition_variable>
 #include <functional>
 #include <mutex>
 #include <span>
@@ -158,10 +159,14 @@ private:
     Common::SPSCQueue<VibrationValue> vibration_queue;
 
     // Thread related
+    void SetInputThreadDisabled(bool disabled);
+
     mutable std::mutex mutex;
+    std::mutex input_pause_mutex;
+    std::condition_variable_any input_pause_cv;
+    std::atomic<bool> input_thread_running{false};
+    std::atomic<bool> disable_input_thread{false};
     std::jthread input_thread;
-    bool input_thread_running{};
-    bool disable_input_thread{};
 };
 
 } // namespace InputCommon::Joycon

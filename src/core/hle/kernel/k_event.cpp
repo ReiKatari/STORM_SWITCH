@@ -24,9 +24,7 @@ void KEvent::Initialize(KernelCore& kernel, KProcess* owner) {
     // Initialize our readable event.
     m_readable_event.Initialize(kernel, this);
 
-    // Set our owner process.
-    // HACK: this should never be nullptr, but service threads don't have a
-    // proper parent process yet.
+    // Set our owner process (service threads may not have a parent process, which PostDestroy handles).
     if (owner != nullptr) {
         m_owner = owner;
         m_owner->Open(kernel);

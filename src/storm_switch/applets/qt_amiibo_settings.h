@@ -40,6 +40,7 @@ public:
     ~QtAmiiboSettingsDialog() override;
 
     int exec() override;
+    void accept() override;
 
     std::string GetName() const;
 

@@ -54,9 +54,11 @@ import org.yuzu.yuzu_emu.utils.ThemeHelper
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.EOFException
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.Inet4Address
@@ -64,8 +66,7 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
-import java.text.SimpleDateFormat
-import java.util.Date
+import org.yuzu.yuzu_emu.utils.StormDateFormat
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -365,20 +366,20 @@ class StormSaveSyncDialogFragment : DialogFragment() {
         try {
             serverSocket?.close()
             serverSocket = null
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
         serverJob?.cancel()
 
         try {
             udpSocket?.close()
             udpSocket = null
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
         udpJob?.cancel()
 
         try {
             if (multicastLock?.isHeld == true) {
                 multicastLock?.release()
             }
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
         multicastLock = null
     }
 
@@ -442,7 +443,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                 val broadcastTargets = mutableSetOf<InetAddress>()
                 try {
                     broadcastTargets.add(InetAddress.getByName("255.255.255.255"))
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
 
                 try {
                     val interfaces = NetworkInterface.getNetworkInterfaces()
@@ -464,7 +465,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                     try {
                         val packet = DatagramPacket(ping, ping.size, target, 28444)
                         udpSocket?.send(packet)
-                    } catch (_: Exception) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
                 }
             } catch (e: Exception) {
                 Log.error("[StormSaveSync] Broadcast error: ${e.message}")
@@ -550,7 +551,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
             val path = parts[1]
 
             val headers = mutableMapOf<String, String>()
-            var contentLength = 0
+            var contentLength = -1L
             for (i in 1 until headerLines.size) {
                 val line = headerLines[i]
                 if (line.isEmpty()) continue
@@ -560,7 +561,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                     val v = line.substring(colon + 1).trim()
                     headers[k] = v
                     if (k == "content-length") {
-                        contentLength = v.toIntOrNull() ?: 0
+                        contentLength = v.toLongOrNull() ?: -1L
                     }
                 }
             }
@@ -627,76 +628,59 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                     sendResponse(200, "application/json", arr.toString().toByteArray(Charsets.UTF_8))
                 }
                 method == "GET" && cleanPath == "/api/save/download" -> {
-                    val titleId = queryParams["title_id"]?.uppercase()
-                    if (titleId.isNullOrEmpty()) {
-                        sendResponse(400, "text/plain", "Missing title_id".toByteArray())
+                    val titleId = queryParams["title_id"]?.uppercase(Locale.ROOT)
+                    if (!isValidTitleId(titleId)) {
+                        sendResponse(400, "text/plain", "Invalid title_id".toByteArray())
                         return
                     }
-                    val saveFolder = getLocalSaveDirForTitle(titleId)
+                    val saveFolder = getLocalSaveDirForTitle(titleId!!)
                     if (saveFolder == null || !saveFolder.exists()) {
                         sendResponse(404, "text/plain", "Save not found".toByteArray())
                         return
                     }
-
                     val baos = ByteArrayOutputStream()
-                    ZipOutputStream(BufferedOutputStream(baos)).use { zos ->
-                        zipDirectory(saveFolder, saveFolder, zos)
-                    }
-                    val zipData = baos.toByteArray()
-                    sendResponse(200, "application/zip", zipData)
+                    ZipOutputStream(BufferedOutputStream(baos)).use { zos -> zipDirectory(saveFolder, saveFolder, zos) }
+                    sendResponse(200, "application/zip", baos.toByteArray())
                 }
                 method == "POST" && cleanPath == "/api/save/upload" -> {
-                    val titleId = queryParams["title_id"]?.uppercase()
-                    if (titleId.isNullOrEmpty()) {
-                        sendResponse(400, "text/plain", "Missing title_id".toByteArray())
+                    val titleId = queryParams["title_id"]?.uppercase(Locale.ROOT)
+                    if (!isValidTitleId(titleId)) {
+                        sendResponse(400, "text/plain", "Invalid title_id".toByteArray())
                         return
                     }
-
-                    val bodyBytes = ByteArray(contentLength)
-                    var read = 0
-                    while (read < contentLength) {
-                        val r = rawInput.read(bodyBytes, read, contentLength - read)
-                        if (r == -1) break
-                        read += r
+                    val maxUploadBytes = 512L * 1024L * 1024L
+                    if (contentLength <= 0L || contentLength > maxUploadBytes) {
+                        sendResponse(413, "text/plain", "Invalid Content-Length".toByteArray())
+                        return
                     }
-
-                    val targetDir = getTargetSaveDirForTitle(titleId)
-                    targetDir.mkdirs()
-
-                    ZipInputStream(bodyBytes.inputStream()).use { zis ->
-                        var entry = zis.nextEntry
-                        while (entry != null) {
-                            val entryName = entry.name.replace('\\', '/')
-                            val f = File(targetDir, entryName)
-                            if (entry.isDirectory || entryName.endsWith("/")) {
-                                f.mkdirs()
-                            } else {
-                                f.parentFile?.mkdirs()
-                                FileOutputStream(f).use { fos ->
-                                    zis.copyTo(fos)
-                                }
-                                if (entry.time > 0) {
-                                    f.setLastModified(entry.time)
-                                }
+                    val tempZip = File.createTempFile("storm_ul_", ".zip", YuzuApplication.appContext.cacheDir)
+                    try {
+                        val buf = ByteArray(64 * 1024)
+                        var remaining = contentLength
+                        FileOutputStream(tempZip).use { fos ->
+                            while (remaining > 0L) {
+                                val r = rawInput.read(buf, 0, minOf(buf.size.toLong(), remaining).toInt())
+                                if (r == -1) throw EOFException("Unexpected EOF")
+                                fos.write(buf, 0, r)
+                                remaining -= r
                             }
-                            entry = zis.nextEntry
                         }
+                        val targetDir = getTargetSaveDirForTitle(titleId!!)
+                        FileInputStream(tempZip).use { fis -> extractZipSafely(fis, targetDir) }
+                    } finally {
+                        tempZip.delete()
                     }
-
                     scanLocalSaves()
-                    withContext(Dispatchers.Main) {
-                        updateComparisonList()
-                        updateList()
-                    }
+                    withContext(Dispatchers.Main) { updateComparisonList(); updateList() }
                     sendResponse(200, "application/json", "{\"status\":\"ok\"}".toByteArray())
                 }
                 method == "POST" && cleanPath == "/api/save/backup" -> {
-                    val titleId = queryParams["title_id"]?.uppercase()
-                    if (titleId.isNullOrEmpty()) {
-                        sendResponse(400, "text/plain", "Missing title_id".toByteArray())
+                    val titleId = queryParams["title_id"]?.uppercase(Locale.ROOT)
+                    if (!isValidTitleId(titleId)) {
+                        sendResponse(400, "text/plain", "Invalid title_id".toByteArray())
                         return
                     }
-                    backupLocalSave(titleId)
+                    backupLocalSave(titleId!!)
                     sendResponse(200, "application/json", "{\"status\":\"ok\"}".toByteArray())
                 }
                 else -> {
@@ -706,7 +690,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
         } catch (e: Exception) {
             Log.error("[StormSaveSync] Client handler error: ${e.message}")
         } finally {
-            try { socket.close() } catch (_: Exception) {}
+            try { socket.close() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
         }
     }
 
@@ -747,7 +731,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                     }
                     return@launch
                 }
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
 
             withContext(Dispatchers.Main) {
                 isConnected = false
@@ -874,7 +858,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                 if (it.finalTitle.isNotBlank()) return cleanGameTitle(it.finalTitle)
                 if (it.title.isNotBlank()) return cleanGameTitle(it.title)
             }
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
 
         // 4. Installed game in library (cleaned of file brackets and tags)
         gamesViewModel.games.value.firstOrNull {
@@ -895,7 +879,6 @@ class StormSaveSyncDialogFragment : DialogFragment() {
         if (!saveRoot.exists() || !saveRoot.isDirectory) return
 
         val userDirs = saveRoot.listFiles { f -> f.isDirectory } ?: return
-        val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
 
         for (uDir in userDirs) {
             val titleDirs = uDir.listFiles { f -> f.isDirectory && f.name.length == 16 } ?: continue
@@ -928,7 +911,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                 item.localSizeBytes = totalBytes
                 item.localFileCount = fileCount
                 item.localTimestamp = latestModified / 1000L
-                item.localDateStr = if (latestModified > 0) dateFormat.format(Date(latestModified)) else "-"
+                item.localDateStr = if (latestModified > 0) StormDateFormat.formatDateTime(latestModified) else "-"
             }
         }
 
@@ -1042,39 +1025,44 @@ class StormSaveSyncDialogFragment : DialogFragment() {
         StormDesignEngine.applyToViewTree(conflictBinding.root, requireContext())
     }
 
+    private fun isValidTitleId(titleId: String?): Boolean =
+        titleId != null && Regex("^[0-9A-Fa-f]{16}$").matches(titleId)
+
+    private fun extractZipSafely(input: InputStream, targetDir: File) {
+        targetDir.mkdirs()
+        val canonicalBase = targetDir.canonicalPath + File.separator
+        ZipInputStream(BufferedInputStream(input)).use { zis ->
+            var entry = zis.nextEntry
+            while (entry != null) {
+                val entryName = entry.name.replace('\\', '/')
+                val outFile = File(targetDir, entryName)
+                val canonicalOut = outFile.canonicalPath
+                if (!canonicalOut.startsWith(canonicalBase) && !(entry.isDirectory && canonicalOut == targetDir.canonicalPath)) {
+                    throw SecurityException("Blocked Zip-Slip entry: $entryName")
+                }
+                if (entry.isDirectory || entryName.endsWith("/")) {
+                    outFile.mkdirs()
+                } else {
+                    outFile.parentFile?.mkdirs()
+                    FileOutputStream(outFile).use { fos -> zis.copyTo(fos) }
+                    if (entry.time > 0) outFile.setLastModified(entry.time)
+                }
+                entry = zis.nextEntry
+            }
+        }
+    }
+
     private suspend fun executeDownloadSync(titleId: String): Boolean = withContext(Dispatchers.IO) {
+        if (!isValidTitleId(titleId)) return@withContext false
         val ip = remoteIp ?: return@withContext false
         val port = remotePort
         try {
-            val req = Request.Builder()
-                .url("http://$ip:$port/api/save/download?title_id=$titleId")
-                .build()
+            val req = Request.Builder().url("http://$ip:$port/api/save/download?title_id=$titleId").build()
             val resp = httpClient.newCall(req).execute()
             if (resp.isSuccessful) {
                 val body = resp.body?.byteStream()
                 if (body != null) {
-                    val targetDir = getTargetSaveDirForTitle(titleId)
-                    targetDir.mkdirs()
-
-                    ZipInputStream(BufferedInputStream(body)).use { zis ->
-                        var entry = zis.nextEntry
-                        while (entry != null) {
-                            val entryName = entry.name.replace('\\', '/')
-                            val f = File(targetDir, entryName)
-                            if (entry.isDirectory || entryName.endsWith("/")) {
-                                f.mkdirs()
-                            } else {
-                                f.parentFile?.mkdirs()
-                                FileOutputStream(f).use { fos ->
-                                    zis.copyTo(fos)
-                                }
-                                if (entry.time > 0) {
-                                    f.setLastModified(entry.time)
-                                }
-                            }
-                            entry = zis.nextEntry
-                        }
-                    }
+                    extractZipSafely(body, getTargetSaveDirForTitle(titleId))
                     return@withContext true
                 }
             }
@@ -1103,6 +1091,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
     }
 
     private suspend fun executeUploadSync(titleId: String): Boolean = withContext(Dispatchers.IO) {
+        if (!isValidTitleId(titleId)) return@withContext false
         val ip = remoteIp ?: return@withContext false
         val port = remotePort
         val saveDir = getLocalSaveDirForTitle(titleId) ?: return@withContext false
@@ -1146,7 +1135,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
 
     private fun backupLocalSave(titleId: String) {
         val saveDir = getLocalSaveDirForTitle(titleId) ?: return
-        val stamp = SimpleDateFormat("dd.MM.yyyy_HH-mm", Locale.getDefault()).format(Date())
+        val stamp = StormDateFormat.formatDateTimeForFilename()
         val backupDir = File(saveDir.parentFile, "${titleId}_backup_$stamp")
         saveDir.copyRecursively(backupDir, overwrite = true)
     }
@@ -1226,6 +1215,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
     }
 
     private fun getLocalSaveDirForTitle(titleId: String): File? {
+        if (!isValidTitleId(titleId)) return null
         val userDirStr = DirectoryInitialization.userDirectory ?: YuzuApplication.appContext.filesDir.absolutePath
         val saveRoot = File(userDirStr, "nand/user/save/0000000000000000")
         if (!saveRoot.exists()) return null
@@ -1243,6 +1233,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
     }
 
     private fun getTargetSaveDirForTitle(titleId: String): File {
+        require(isValidTitleId(titleId)) { "Invalid title_id" }
         val userDirStr = DirectoryInitialization.userDirectory ?: YuzuApplication.appContext.filesDir.absolutePath
         val saveRoot = File(userDirStr, "nand/user/save/0000000000000000")
         val userDirs = saveRoot.listFiles { f -> f.isDirectory }
@@ -1307,7 +1298,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormSaveSyncDialogFragment] ${err.message ?: "error"}") }
 
         candidates.sortByDescending { it.second }
         return candidates.firstOrNull()?.first
@@ -1550,7 +1541,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
             }
 
             b.textGameTitle.text = finalTitle
-            b.textTitleId.text = "ID: $tid"
+            b.textTitleId.text = b.root.context.getString(R.string.id_value_fmt, tid)
 
             // Load Game Icon
             val localGame = gamesViewModel.games.value.firstOrNull {

@@ -294,15 +294,6 @@ private:
     Result SetNmouseButtonConfigJoyLeftJcms(ClientAppletResourceUserId aruid, u64 configuration);
     Result SetNmouseButtonConfigJoyRightJcms(ClientAppletResourceUserId aruid, u64 configuration);
     Result SetNmouseButtonConfiguration(ClientAppletResourceUserId aruid, u64 configuration, size_t side);
-    struct NativeInputMemory {
-        Kernel::KTransferMemory* memory;
-        u64 aruid;
-        u64 size;
-        std::array<u32, 4> parameters;
-        u32 merged_source_types{};
-        std::array<u64, 2> jcms_button_configurations{};
-    };
-    std::vector<NativeInputMemory> native_input_memories;
     std::shared_ptr<ResourceManager> resource_manager;
     std::shared_ptr<HidFirmwareSettings> firmware_settings;
 };

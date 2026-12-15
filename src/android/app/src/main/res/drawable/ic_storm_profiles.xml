@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer Card / Badge (Indigo) -->
+    <path
+        android:fillColor="#4F46E5"
+        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10s10,-4.48 10,-10S17.52,2 12,2z" />
+    <!-- Avatar Head (Cyan) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M12,6.2c1.93,0 3.5,1.57 3.5,3.5S13.93,13.2 12,13.2S8.5,11.63 8.5,9.7S10.07,6.2 12,6.2z" />
+    <!-- Avatar Shoulders (Emerald) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M12,14.5c-2.67,0 -5.6,1.34 -6,3.4c1.48,1.6 3.6,2.6 6,2.6s4.52,-1 6,-2.6C17.6,15.84 14.67,14.5 12,14.5z" />
+</vector>

@@ -128,6 +128,11 @@ public:
         return uses_attribute_handle;
     }
 
+    /// True when this pipeline matches an Ocarina of Time tonemapping shader (profile-gated).
+    [[nodiscard]] bool IsOotTonemapShader() const noexcept {
+        return is_oot_tonemap_shader;
+    }
+
     /// Handle bound to those textures by the next Configure.
     void SetAttributeHandle(u32 handle) noexcept {
         attribute_handle = handle;
@@ -142,8 +147,14 @@ public:
                                            : nullptr;
     }
 
+    static constexpr std::chrono::milliseconds DEFAULT_BUILD_WAIT_TIMEOUT{5000};
+
     [[nodiscard]] bool IsBuilt() const noexcept {
         return is_built.load(std::memory_order_acquire);
+    }
+
+    [[nodiscard]] bool HasPipeline() const noexcept {
+        return IsBuilt() && static_cast<bool>(pipeline);
     }
 
     [[nodiscard]] bool WaitBuilt(std::chrono::microseconds timeout) noexcept {
@@ -154,6 +165,17 @@ public:
         return build_condvar.wait_for(lock, timeout, [this] {
             return is_built.load(std::memory_order_acquire);
         });
+    }
+
+    /// Waits on the GPU emulation thread (never on the Vulkan scheduler thread) for the pipeline
+    /// to finish building, bounded by `timeout` and aborted early if the Vulkan device is lost.
+    /// Returns true only when compilation finished and produced a valid VkPipeline handle.
+    [[nodiscard]] bool WaitBuiltOnEmulationThread(
+        std::chrono::milliseconds timeout = DEFAULT_BUILD_WAIT_TIMEOUT) noexcept {
+        if (IsBuilt()) {
+            return static_cast<bool>(pipeline);
+        }
+        return WaitBuiltOnEmulationThreadSlow(timeout);
     }
 
     /// A stage writes memory (storage buffers, images, global memory)
@@ -197,6 +219,8 @@ private:
     template <typename Spec>
     bool ConfigureImpl(bool is_indexed);
 
+    bool WaitBuiltOnEmulationThreadSlow(std::chrono::milliseconds timeout) noexcept;
+
     bool ConfigureDraw(const RescalingPushConstant& rescaling,
                        const RenderAreaPushConstant& render_are);
 
@@ -233,6 +257,7 @@ private:
     bool fragment_has_color0_output{};
     bool has_side_effects{};
     bool uses_gs_scratch{};
+    bool is_oot_tonemap_shader{false};
 
     vk::DescriptorSetLayout descriptor_set_layout;
     DescriptorAllocator descriptor_allocator;
@@ -241,11 +266,13 @@ private:
     vk::Pipeline pipeline;
 
     DescriptorBufferLayout descriptor_buffer_layout;
-    std::vector<DescriptorUpdateEntry> last_descriptor_payload;
+    std::unique_ptr<DescriptorUpdateEntry[]> last_descriptor_payload;
     VkDeviceSize last_descriptor_buffer_offset{};
     u32 last_descriptor_buffer_chunk{};
     u64 last_descriptor_buffer_generation{};
-    u64 last_descriptor_resource_epoch{};
+    u64 last_descriptor_resource_signature{};
+    u64 last_descriptor_payload_hash{};
+    bool has_last_descriptor_payload{false};
 
     std::condition_variable build_condvar;
     std::mutex build_mutex;

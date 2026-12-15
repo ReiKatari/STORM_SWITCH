@@ -253,12 +253,12 @@ class OnlineToolsDialogFragment : DialogFragment() {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
 
         return if (toolType == TYPE_FIRMWARE) {
-            val isAvail = try { NativeLibrary.isFirmwareAvailable() } catch (_: Throwable) { false }
+            val isAvail = try { NativeLibrary.isFirmwareAvailable() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}"); false }
             val fwVerNative = if (isAvail) {
                 try {
                     val v = NativeLibrary.firmwareVersion()
                     if (v.isNotBlank() && !v.equals("N/A", ignoreCase = true)) v.trim() else null
-                } catch (_: Throwable) { null }
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}"); null }
             } else null
 
             val savedVer = prefs.getString("installed_online_firmware_version", null)
@@ -277,7 +277,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
         } else {
             val savedVer = prefs.getString("installed_online_keys_version", null)
             val diskVer = detectKeysVersionFromDisk(ctx)
-            val keysValid = try { NativeLibrary.reloadKeys() } catch (_: Throwable) { false }
+            val keysValid = try { NativeLibrary.reloadKeys() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}"); false }
 
             val detectedVer = when {
                 savedVer != null && (keysValid || diskVer != null) -> savedVer
@@ -347,7 +347,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
                             else -> null
                         }
                     }
-                } catch (_: Throwable) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
             }
         }
         return null
@@ -477,7 +477,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
                                 break
                             }
                         }
-                    } catch (_: Throwable) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
                 }
                     if (!body.isNullOrEmpty()) {
                         val json = JSONObject(body)
@@ -557,10 +557,10 @@ class OnlineToolsDialogFragment : DialogFragment() {
 
         try {
             call?.cancel()
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
         try {
             job?.cancel()
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
 
         try {
             val cacheDir = context?.cacheDir
@@ -569,7 +569,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
                 File(cacheDir, "keys_stream.tmp").delete()
                 File(cacheDir, "extracted_firmware").deleteRecursively()
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
 
         if (!cleanOnly && _binding != null) {
             binding.progressBar.isIndeterminate = false
@@ -728,7 +728,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
                     val primaryNand = try {
                         val nd = NativeConfig.getNandDir()
                         if (nd.isNotBlank()) File(nd, "system/Contents/registered") else null
-                    } catch (_: Throwable) { null } ?: File(appContext.filesDir, "nand/system/Contents/registered")
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}"); null } ?: File(appContext.filesDir, "nand/system/Contents/registered")
 
                     primaryNand.mkdirs()
 
@@ -763,7 +763,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
                             try {
                                 targetDir.mkdirs()
                                 primaryNand.copyRecursively(targetDir, overwrite = true)
-                            } catch (_: Throwable) {}
+                            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
                         }
                     }
 
@@ -773,10 +773,10 @@ class OnlineToolsDialogFragment : DialogFragment() {
                                 .edit()
                                 .putString("installed_online_firmware_version", asset.version)
                                 .apply()
-                        } catch (_: Throwable) {}
+                        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
                         try {
                             NativeLibrary.initializeSystem(true)
-                        } catch (_: Throwable) {}
+                        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
                         homeViewModel.setCheckKeys(true)
                         onInstalled?.invoke()
                         Toast.makeText(
@@ -821,7 +821,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
                                         FileOutputStream(targetFile).use { outStream ->
                                             outStream.write(content)
                                         }
-                                    } catch (_: Throwable) {}
+                                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
                                 }
                             }
                         }
@@ -835,12 +835,12 @@ class OnlineToolsDialogFragment : DialogFragment() {
                                 .edit()
                                 .putString("installed_online_keys_version", asset.version)
                                 .apply()
-                        } catch (_: Throwable) {}
+                        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
                         try {
                             NativeLibrary.reloadKeys()
                             NativeLibrary.initializeSystem(true)
                             gamesViewModel.reloadGames(true)
-                        } catch (_: Throwable) {}
+                        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[OnlineToolsDialogFragment] ${err.message ?: "error"}") }
                         homeViewModel.setCheckKeys(true)
                         onInstalled?.invoke()
                         Toast.makeText(

@@ -36,11 +36,7 @@ void ThreadManager::StartThread(VideoCore::RendererBase& renderer, Core::Fronten
     rasterizer.store(renderer.ReadRasterizer(), std::memory_order_release);
     thread = std::jthread([&](std::stop_token stop_token) {
         Common::SetCurrentThreadName("GPU");
-#ifdef __ANDROID__
         Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
-#else
-        Common::SetCurrentThreadPriority(Common::ThreadPriority::Critical);
-#endif
         system.RegisterHostThread();
 
         auto current_context = context.Acquire();

@@ -30,6 +30,7 @@ struct Frame {
     u32 width;
     u32 height;
     u32 index;
+    VkFormat image_view_format = VK_FORMAT_UNDEFINED;
     vk::Image image;
     vk::ImageView image_view;
     vk::ImageView storage_view;
@@ -37,7 +38,10 @@ struct Frame {
     vk::CommandBuffer cmdbuf;
     vk::Semaphore render_ready;
     vk::Fence present_done;
+    u64 blit_tick = 0;
+    u64 render_pass_generation = 0;
     bool is_submitted = false;
+    bool used_swapchain = false;
 };
 
 class PresentManager {
@@ -77,6 +81,10 @@ private:
     void CopyToSwapchainImpl(Frame* frame);
 
     void RecreateSwapchain(Frame* frame);
+
+    /// Waits only on fences of in-flight frames that submitted work to the current swapchain
+    /// (avoiding a full vkDeviceWaitIdle stall across unrelated graphics/compute queues).
+    void WaitSwapchainFrames();
 
     void SetImageCount();
 

@@ -36,7 +36,7 @@
           <string/>
          </property>
          <property name="pixmap">
-          <pixmap resource="../../dist/qt_themes/default/default.qrc">:/icons/default/256x256/eden.png</pixmap>
+          <pixmap resource="yuzu.qrc">:/img/storm_switch.png</pixmap>
          </property>
          <property name="scaledContents">
           <bool>true</bool>
@@ -127,7 +127,7 @@
   </layout>
  </widget>
  <resources>
-  <include location="../../dist/qt_themes/default/default.qrc"/>
+  <include location="yuzu.qrc"/>
  </resources>
  <connections>
   <connection>

@@ -461,92 +461,75 @@ namespace Kernel {
     void KThread::Pin(KernelCore& kernel, s32 current_core) {
         ASSERT(KScheduler::IsSchedulerLockedByCurrentThread(kernel));
 
-        // Set ourselves as pinned.
+        // Set ourselves as pinned and disable core migration.
         GetStackParameters().is_pinned = true;
-
-        // Disable core migration.
         ASSERT(m_num_core_migration_disables == 0);
-        {
-            ++m_num_core_migration_disables;
+        ++m_num_core_migration_disables;
 
-            // Save our ideal state to restore when we're unpinned.
-            m_original_physical_ideal_core_id = m_physical_ideal_core_id;
-            m_original_physical_affinity_mask = m_physical_affinity_mask;
-
-            // Bind ourselves to this core.
-            const s32 active_core = this->GetActiveCore();
-
-            this->SetActiveCore(current_core);
-            m_physical_ideal_core_id = current_core;
-            m_physical_affinity_mask.SetAffinityMask(1ULL << current_core);
-
-            if (active_core != current_core ||
-                m_physical_affinity_mask.GetAffinityMask() !=
-                    m_original_physical_affinity_mask.GetAffinityMask()) {
-                KScheduler::OnThreadAffinityMaskChanged(kernel, this,
-                                                        m_original_physical_affinity_mask, active_core);
-                    }
+        // Save our ideal state to restore when we're unpinned and bind to this core.
+        m_original_physical_ideal_core_id = m_physical_ideal_core_id;
+        m_original_physical_affinity_mask = m_physical_affinity_mask;
+        const s32 active_core = this->GetActiveCore();
+        this->SetActiveCore(current_core);
+        m_physical_ideal_core_id = current_core;
+        m_physical_affinity_mask.SetAffinityMask(1ULL << current_core);
+        if (active_core != current_core || m_physical_affinity_mask.GetAffinityMask() != m_original_physical_affinity_mask.GetAffinityMask()) {
+            KScheduler::OnThreadAffinityMaskChanged(kernel, this, m_original_physical_affinity_mask, active_core);
         }
 
-        // Disallow performing thread suspension.
-        {
-            // Update our allow flags.
-            m_suspend_allowed_flags &= ~(1 << (static_cast<u32>(SuspendType::Thread) +
-                                               static_cast<u32>(ThreadState::SuspendShift)));
+        // Disallow performing thread suspension and update our state.
+        m_suspend_allowed_flags &= ~(1 << (static_cast<u32>(SuspendType::Thread) + static_cast<u32>(ThreadState::SuspendShift)));
+        this->UpdateState(kernel);
 
-            // Update our state.
-            this->UpdateState(kernel);
-        }
-
-        // TODO(bunnei): Update our SVC access permissions.
+        // Update our SVC access permissions (only SynchronizePreemptionState and ReturnFromException while pinned).
         ASSERT(m_parent != nullptr);
+        auto& svc_permission = this->GetStackParameters().svc_permission;
+        std::fill(std::begin(svc_permission), std::end(svc_permission), u8{0});
+        for (const auto svc_id : {Svc::SvcId::SynchronizePreemptionState, Svc::SvcId::ReturnFromException}) {
+            const u32 id = static_cast<u32>(svc_id);
+            if (m_parent->IsPermittedSvc(id) && (id >> 3) < sizeof(svc_permission)) {
+                svc_permission[id >> 3] |= static_cast<u8>(1U << (id & 7));
+            }
+        }
     }
 
     void KThread::Unpin(KernelCore& kernel) {
         ASSERT(KScheduler::IsSchedulerLockedByCurrentThread(kernel));
 
-        // Set ourselves as unpinned.
+        // Set ourselves as unpinned and enable core migration.
         this->GetStackParameters().is_pinned = false;
-
-        // Enable core migration.
         ASSERT(m_num_core_migration_disables == 1);
-        {
-            m_num_core_migration_disables--;
+        m_num_core_migration_disables--;
 
-            // Restore our original state.
-            const KAffinityMask old_mask = m_physical_affinity_mask;
-
-            m_physical_ideal_core_id = m_original_physical_ideal_core_id;
-            m_physical_affinity_mask = m_original_physical_affinity_mask;
-
-            if (m_physical_affinity_mask.GetAffinityMask() != old_mask.GetAffinityMask()) {
-                const s32 active_core = this->GetActiveCore();
-
-                if (!m_physical_affinity_mask.GetAffinity(active_core)) {
-                    if (m_physical_ideal_core_id >= 0) {
-                        this->SetActiveCore(m_physical_ideal_core_id);
-                    } else {
-                        this->SetActiveCore(static_cast<s32>(
-                            Common::BitSize<u64>() - 1 -
-                            std::countl_zero(m_physical_affinity_mask.GetAffinityMask())));
-                    }
-                }
-                KScheduler::OnThreadAffinityMaskChanged(kernel, this, old_mask, active_core);
+        // Restore our original state.
+        const KAffinityMask old_mask = m_physical_affinity_mask;
+        m_physical_ideal_core_id = m_original_physical_ideal_core_id;
+        m_physical_affinity_mask = m_original_physical_affinity_mask;
+        if (m_physical_affinity_mask.GetAffinityMask() != old_mask.GetAffinityMask()) {
+            const s32 active_core = this->GetActiveCore();
+            if (!m_physical_affinity_mask.GetAffinity(active_core)) {
+                const s32 fallback_core = static_cast<s32>(Common::BitSize<u64>() - 1 - std::countl_zero(m_physical_affinity_mask.GetAffinityMask()));
+                this->SetActiveCore(m_physical_ideal_core_id >= 0 ? m_physical_ideal_core_id : fallback_core);
             }
+            KScheduler::OnThreadAffinityMaskChanged(kernel, this, old_mask, active_core);
         }
 
         // Allow performing thread suspension (if termination hasn't been requested).
         if (!this->IsTerminationRequested()) {
-            // Update our allow flags.
-            m_suspend_allowed_flags |= (1 << (static_cast<u32>(SuspendType::Thread) +
-                                              static_cast<u32>(ThreadState::SuspendShift)));
-
-            // Update our state.
+            m_suspend_allowed_flags |= (1 << (static_cast<u32>(SuspendType::Thread) + static_cast<u32>(ThreadState::SuspendShift)));
             this->UpdateState(kernel);
         }
 
-        // TODO(bunnei): Update our SVC access permissions.
+        // Restore our SVC access permissions from parent process.
         ASSERT(m_parent != nullptr);
+        const auto& process_perms = m_parent->GetSvcPermissions();
+        auto& svc_permission = this->GetStackParameters().svc_permission;
+        std::fill(std::begin(svc_permission), std::end(svc_permission), u8{0});
+        for (size_t id = 0; id < sizeof(svc_permission) * 8 && id < process_perms.size(); ++id) {
+            if (process_perms[id]) {
+                svc_permission[id >> 3] |= static_cast<u8>(1U << (id & 7));
+            }
+        }
 
         // Resume any threads that began waiting on us while we were pinned.
         for (auto it = m_pinned_waiter_list.begin(); it != m_pinned_waiter_list.end(); it = m_pinned_waiter_list.erase(it)) {
@@ -1365,10 +1348,6 @@ namespace Kernel {
     }
 
     void KThread::BeginWait(KernelCore& kernel, KThreadQueue* queue) {
-        if (kernel.IsShuttingDown() && this->IsDummyThread()) {
-            this->ClearWaitQueue();
-            return;
-        }
         // Set our state as waiting.
         this->SetState(kernel, ThreadState::Waiting);
 

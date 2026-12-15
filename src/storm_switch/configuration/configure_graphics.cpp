@@ -120,21 +120,7 @@ ConfigureGraphics::ConfigureGraphics(
                                                 Settings::values.bg_green.GetValue(),
                                                 Settings::values.bg_blue.GetValue()));
     UpdateAPILayout();
-    PopulateVSyncModeSelection(false); //< must happen after UpdateAPILayout
-
-    // VSync setting needs to be determined after populating the VSync combobox
-    const auto vsync_mode_setting = Settings::values.vsync_mode.GetValue();
-    const auto vsync_mode = VSyncSettingToMode(vsync_mode_setting);
-    int index{};
-    for (const auto mode : vsync_mode_combobox_enum_map) {
-        if (mode == vsync_mode) {
-            break;
-        }
-        index++;
-    }
-    if (static_cast<unsigned long>(index) < vsync_mode_combobox_enum_map.size()) {
-        vsync_mode_combobox->setCurrentIndex(index);
-    }
+    PopulateVSyncModeSelection(true); //< must happen after UpdateAPILayout
 
     connect(api_combobox, qOverload<int>(&QComboBox::activated), this, [this] {
         UpdateAPILayout();
@@ -228,6 +214,8 @@ void ConfigureGraphics::PopulateVSyncModeSelection(bool use_setting) {
     vsync_mode_combobox->clear();
     vsync_mode_combobox_enum_map.clear();
     vsync_mode_combobox_enum_map.reserve(present_modes.size());
+    int matched_index = -1;
+    int fifo_index = -1;
     for (const auto present_mode : present_modes) {
         const auto mode_name = TranslateVSyncMode(present_mode, backend);
         if (mode_name.isEmpty()) {
@@ -237,11 +225,39 @@ void ConfigureGraphics::PopulateVSyncModeSelection(bool use_setting) {
         vsync_mode_combobox->insertItem(index, mode_name);
         vsync_mode_combobox_enum_map.push_back(present_mode);
         if (present_mode == current_mode) {
-            vsync_mode_combobox->setCurrentIndex(index);
+            matched_index = index;
+        }
+        if (present_mode == VK_PRESENT_MODE_FIFO_KHR) {
+            fifo_index = index;
         }
         index++;
     }
+    if (matched_index >= 0) {
+        vsync_mode_combobox->setCurrentIndex(matched_index);
+    } else if (fifo_index >= 0) {
+        // E-09: Deterministic fallback to FIFO when a previously saved mode (e.g. Mailbox)
+        // is unsupported by the selected Vulkan driver.
+        vsync_mode_combobox->setCurrentIndex(fifo_index);
+    } else if (vsync_mode_combobox->count() > 0) {
+        vsync_mode_combobox->setCurrentIndex(0);
+    }
     vsync_mode_combobox->blockSignals(blocked);
+
+    const s32 active_raw = Settings::values.active_present_mode.load(std::memory_order_relaxed);
+    if (backend == Settings::RendererBackend::Vulkan && active_raw >= 0 &&
+        active_raw <= static_cast<s32>(Settings::VSyncMode::FifoRelaxed)) {
+        const auto active_mode = VSyncSettingToMode(static_cast<Settings::VSyncMode>(active_raw));
+        const QString active_label = TranslateVSyncMode(active_mode, backend);
+        vsync_mode_combobox->setToolTip(StormLang(
+            QStringLiteral("Фактический режим Vulkan swapchain: %1"),
+            QStringLiteral("Active Vulkan swapchain mode: %1"),
+            QStringLiteral("Aktiver Vulkan-Swapchain-Modus: %1"),
+            QStringLiteral("Mode swapchain Vulkan actif : %1"),
+            QStringLiteral("当前 Vulkan 交换链模式：%1"),
+            QStringLiteral("現在の Vulkan スワップチェーンモード: %1")).arg(active_label));
+    } else {
+        vsync_mode_combobox->setToolTip(QString{});
+    }
 
     if (!Settings::IsConfiguringGlobal() && vsync_restore_global_button) {
         vsync_restore_global_button->setVisible(!Settings::values.vsync_mode.UsingGlobal());
@@ -445,6 +461,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
     QWidget* api_grid_widget = new QWidget(this);
     QVBoxLayout* api_grid_layout = new QVBoxLayout(api_grid_widget);
     api_grid_layout->setContentsMargins(0, 0, 0, 0);
+    api_grid_layout->setSpacing(6);
     api_layout->addWidget(api_grid_widget);
 
     // 1-Click Performance Presets Bar
@@ -456,7 +473,6 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         "    background-color: %1;"
         "    border: none;"
         "    border-radius: 8px;"
-        "    margin-bottom: 6px;"
         "}"
     ).arg(presets_pal.card));
     auto* presets_vbox = new QVBoxLayout(presets_frame);
@@ -526,6 +542,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                   QStringLiteral("Maximum speed: Low GPU accuracy, async shaders")),
         [set_preset]() {
             set_preset(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Low);
+            set_preset(Settings::values.astc_recompression, Settings::AstcRecompression::Uncompressed);
             set_preset(Settings::values.use_asynchronous_shaders, true);
             set_preset(Settings::values.async_presentation, true);
             set_preset(Settings::values.use_reactive_flushing, false);
@@ -540,6 +557,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         [set_preset]() {
             set_preset(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Normal);
             set_preset(Settings::values.resolution_setup, Settings::ResolutionSetup::Res1X);
+            set_preset(Settings::values.astc_recompression, Settings::AstcRecompression::Uncompressed);
             set_preset(Settings::values.use_asynchronous_shaders, true);
             set_preset(Settings::values.async_presentation, true);
             set_preset(Settings::values.use_reactive_flushing, true);
@@ -572,7 +590,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         [set_preset]() {
             set_preset(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Low);
             set_preset(Settings::values.resolution_setup, Settings::ResolutionSetup::Res1X);
-            set_preset(Settings::values.astc_recompression, Settings::AstcRecompression::Bc1);
+            set_preset(Settings::values.astc_recompression, Settings::AstcRecompression::Bc3);
             set_preset(Settings::values.eco_thermal_mode, true);
             set_preset(Settings::values.eco_frame_pacing, true);
             set_preset(Settings::values.smart_shader_throttle, true);
@@ -903,22 +921,21 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         bool steam_detected = false;
         std::filesystem::path steam_lossless_path;
         if (!lossless_installed) {
-            const std::vector<std::filesystem::path> steam_search_dirs = {
-                std::filesystem::path("C:/Program Files (x86)/Steam/steamapps/common/Lossless Scaling/Lossless.dll"),
-                std::filesystem::path("C:/Program Files/Steam/steamapps/common/Lossless Scaling/Lossless.dll"),
-                std::filesystem::path("D:/Steam/steamapps/common/Lossless Scaling/Lossless.dll"),
-                std::filesystem::path("D:/SteamLibrary/steamapps/common/Lossless Scaling/Lossless.dll"),
-                std::filesystem::path("E:/SteamLibrary/steamapps/common/Lossless Scaling/Lossless.dll"),
-                std::filesystem::path("F:/SteamLibrary/steamapps/common/Lossless Scaling/Lossless.dll"),
-            };
-            for (const auto& sp : steam_search_dirs) {
-                std::error_code ec_sp;
-                if (std::filesystem::exists(sp, ec_sp)) {
-                    steam_detected = true;
-                    steam_lossless_path = sp;
-                    break;
+            static const std::filesystem::path cached_steam_path = []() -> std::filesystem::path {
+                for (const char* p : {
+                         "C:/Program Files (x86)/Steam/steamapps/common/Lossless Scaling/Lossless.dll",
+                         "C:/Program Files/Steam/steamapps/common/Lossless Scaling/Lossless.dll",
+                         "D:/Steam/steamapps/common/Lossless Scaling/Lossless.dll",
+                         "D:/SteamLibrary/steamapps/common/Lossless Scaling/Lossless.dll",
+                         "E:/SteamLibrary/steamapps/common/Lossless Scaling/Lossless.dll",
+                         "F:/SteamLibrary/steamapps/common/Lossless Scaling/Lossless.dll"}) {
+                    std::error_code ec_sp;
+                    if (std::filesystem::exists(p, ec_sp)) return std::filesystem::path(p);
                 }
-            }
+                return {};
+            }();
+            steam_detected = !cached_steam_path.empty();
+            steam_lossless_path = cached_steam_path;
         }
 
         auto* badge_layout = new QHBoxLayout();
@@ -1184,20 +1201,20 @@ const QString ConfigureGraphics::TranslateVSyncMode(VkPresentModeKHR mode,
                                QStringLiteral("Immediate (垂直同步关闭)"), QStringLiteral("Immediate (VSync オフ)"),
                                QStringLiteral("Immediate (إيقاف VSync)"), QStringLiteral("Immediate (VSync Desactivado)"));
     case VK_PRESENT_MODE_MAILBOX_KHR:
-        return StormLang(QStringLiteral("Mailbox (Рекомендуется)"), QStringLiteral("Mailbox (Recommended)"),
-                         QStringLiteral("Mailbox (Empfohlen)"), QStringLiteral("Mailbox (Recommandé)"),
-                         QStringLiteral("Mailbox (推荐)"), QStringLiteral("Mailbox (推奨)"),
-                         QStringLiteral("Mailbox (موصى به)"), QStringLiteral("Mailbox (Recomendado)"));
+        return StormLang(QStringLiteral("Mailbox (Минимальная задержка)"), QStringLiteral("Mailbox (Low Latency)"),
+                         QStringLiteral("Mailbox (Geringe Latenz)"), QStringLiteral("Mailbox (Faible latence)"),
+                         QStringLiteral("Mailbox (低延迟)"), QStringLiteral("Mailbox (低遅延)"),
+                         QStringLiteral("Mailbox (زمن استجابة منخفض)"), QStringLiteral("Mailbox (Baja latencia)"));
     case VK_PRESENT_MODE_FIFO_KHR:
         return is_ogl
                    ? StormLang(QStringLiteral("Включено"), QStringLiteral("On"),
                                QStringLiteral("Ein"), QStringLiteral("Activé"),
                                QStringLiteral("开启"), QStringLiteral("オン"),
                                QStringLiteral("تشغيل"), QStringLiteral("Activado"))
-                   : StormLang(QStringLiteral("FIFO (VSync Включено)"), QStringLiteral("FIFO (VSync On)"),
-                               QStringLiteral("FIFO (VSync Ein)"), QStringLiteral("FIFO (VSync Activé)"),
-                               QStringLiteral("FIFO (垂直同步开启)"), QStringLiteral("FIFO (VSync オン)"),
-                               QStringLiteral("FIFO (تشغيل VSync)"), QStringLiteral("FIFO (VSync Activado)"));
+                   : StormLang(QStringLiteral("FIFO (VSync, рекомендуется)"), QStringLiteral("FIFO (Recommended)"),
+                               QStringLiteral("FIFO (VSync, empfohlen)"), QStringLiteral("FIFO (VSync, recommandé)"),
+                               QStringLiteral("FIFO (垂直同步，推荐)"), QStringLiteral("FIFO (VSync、推奨)"),
+                               QStringLiteral("FIFO (موصى به)"), QStringLiteral("FIFO (VSync, recomendado)"));
     case VK_PRESENT_MODE_FIFO_RELAXED_KHR:
         return StormLang(QStringLiteral("FIFO Relaxed (Адаптивный VSync)"), QStringLiteral("FIFO Relaxed"),
                          QStringLiteral("FIFO Relaxed (Adaptives VSync)"), QStringLiteral("FIFO Relaxed (VSync adaptatif)"),
@@ -1613,7 +1630,7 @@ void ConfigureGraphics::ApplyPerformancePreset(int index) {
         target = {
             Settings::ResolutionSetup::Res1X,
             Settings::AstcDecodeMode::CpuAsynchronous,
-            Settings::AstcRecompression::Bc1,
+            Settings::AstcRecompression::Bc3,
             true,
             true,
             Settings::VSyncMode::Fifo,

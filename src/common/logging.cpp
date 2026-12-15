@@ -7,9 +7,14 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <cstdio>
 #include <climits>
+#include <condition_variable>
 #include <cstdlib>
+#include <deque>
 #include <filesystem>
+#include <functional>
+#include <memory>
 #include <mutex>
 #include <regex>
 #include <thread>
@@ -39,7 +44,6 @@
 #include "common/logging.h"
 #include "common/settings.h"
 #include "common/string_util.h"
-#include "common/bounded_threadsafe_queue.h"
 
 namespace Common::Log {
 
@@ -263,7 +267,11 @@ struct FileBackend final : public Backend {
             if (!file || !file->IsOpen()) {
                 enabled = false;
             }
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "[Log] Failed to open log file: %s\n", e.what());
+            enabled = false;
         } catch (...) {
+            std::fprintf(stderr, "[Log] Failed to open log file: unknown exception\n");
             enabled = false;
         }
     }
@@ -385,6 +393,91 @@ struct DedupState {
 
 static constexpr u64 DEDUP_WINDOW_US = 5'000'000ULL;
 static constexpr u32 DEDUP_BURST_LIMIT = 6U;
+static constexpr size_t LOG_QUEUE_CAPACITY = 8192;
+static constexpr size_t MAX_LOG_MESSAGE_LEN = 65535;
+
+/// @brief Item transferred lock-free from producer threads to the dedicated LogWriter thread.
+struct QueuedItem {
+    enum class Kind : u8 {
+        LogEntry = 0,
+        GameDiag = 1,
+    };
+    Kind kind = Kind::LogEntry;
+    std::string message;
+    std::string diag_category;
+    std::chrono::microseconds timestamp{};
+    Class log_class{};
+    Level log_level{};
+    const char* filename = nullptr;
+    const char* function = nullptr;
+    uint32_t line_num = 0;
+    bool force_flush = false;
+};
+
+/// @brief Bounded lock-free Vyukov MPSC ring buffer.
+/// Producers never take a mutex and never block on file I/O.
+template <typename T, size_t Capacity>
+class LockFreeMPSCQueue {
+    static_assert((Capacity & (Capacity - 1)) == 0, "Capacity must be a power of two.");
+    static constexpr size_t MASK = Capacity - 1;
+
+    struct Slot {
+        std::atomic<size_t> sequence{0};
+        T value{};
+    };
+
+public:
+    LockFreeMPSCQueue() {
+        for (size_t i = 0; i < Capacity; ++i) {
+            slots[i].sequence.store(i, std::memory_order_relaxed);
+        }
+    }
+
+    bool TryPush(T&& item) noexcept {
+        size_t pos = enqueue_pos.load(std::memory_order_relaxed);
+        for (;;) {
+            Slot& slot = slots[pos & MASK];
+            const size_t seq = slot.sequence.load(std::memory_order_acquire);
+            const std::ptrdiff_t diff = static_cast<std::ptrdiff_t>(seq - pos);
+            if (diff == 0) {
+                if (enqueue_pos.compare_exchange_weak(pos, pos + 1, std::memory_order_relaxed)) {
+                    slot.value = std::move(item);
+                    slot.sequence.store(pos + 1, std::memory_order_release);
+                    return true;
+                }
+            } else if (diff < 0) {
+                return false;
+            } else {
+                pos = enqueue_pos.load(std::memory_order_relaxed);
+            }
+        }
+    }
+
+    bool TryPop(T& out) noexcept {
+        Slot& slot = slots[dequeue_pos & MASK];
+        const size_t seq = slot.sequence.load(std::memory_order_acquire);
+        const std::ptrdiff_t diff = static_cast<std::ptrdiff_t>(seq - (dequeue_pos + 1));
+        if (diff == 0) {
+            out = std::move(slot.value);
+            slot.value = T{};
+            slot.sequence.store(dequeue_pos + Capacity, std::memory_order_release);
+            ++dequeue_pos;
+            return true;
+        }
+        return false;
+    }
+
+    [[nodiscard]] bool HasReadyEntry() const noexcept {
+        const Slot& slot = slots[dequeue_pos & MASK];
+        const size_t seq = slot.sequence.load(std::memory_order_acquire);
+        return static_cast<std::ptrdiff_t>(seq - (dequeue_pos + 1)) == 0;
+    }
+
+private:
+    alignas(64) std::atomic<size_t> enqueue_pos{0};
+    alignas(64) size_t dequeue_pos{0};
+    std::unique_ptr<Slot[]> slots{std::make_unique<Slot[]>(Capacity)};
+};
 
 std::string SanitizeGameLogName(std::string_view title) {
     std::string out;
@@ -409,9 +502,58 @@ std::string SanitizeGameLogName(std::string_view title) {
 }
 
 /// @brief Static state as a singleton.
+static std::atomic<bool> g_logging_initialized{false};
+
 struct Impl {
-    // Well, I mean it's the default constructor!
-    explicit Impl() noexcept : filter(Level::Trace) {}
+    explicit Impl() noexcept : filter(Level::Trace) {
+        for (auto& level : atomic_filter_levels) {
+            level.store(static_cast<u8>(Level::Trace), std::memory_order_relaxed);
+        }
+    }
+
+    ~Impl() noexcept {
+        g_logging_initialized.store(false, std::memory_order_release);
+        if (!stopped_once.load(std::memory_order_acquire)) {
+            StopWriterAndFlush();
+        } else {
+            if (writer_thread.joinable() &&
+                std::this_thread::get_id() != writer_thread.get_id()) {
+                writer_thread.request_stop();
+                {
+                    std::scoped_lock lock{wake_mutex};
+                    wake_cv.notify_all();
+                }
+                writer_thread.join();
+            }
+            std::scoped_lock io_lock{log_mutex};
+            dedup_map.clear();
+            ForEachBackend([](Backend& backend) { backend.Flush(); });
+            has_unflushed_output = false;
+        }
+    }
+
+    [[nodiscard]] bool CheckFilterFast(Class log_class, Level log_level) const noexcept {
+        return static_cast<u8>(log_level) >=
+               atomic_filter_levels[static_cast<size_t>(log_class)].load(std::memory_order_relaxed);
+    }
+
+    void ApplyFilter(const Filter& new_filter) noexcept {
+        for (size_t i = 0; i < static_cast<size_t>(Class::Count); ++i) {
+            atomic_filter_levels[i].store(static_cast<u8>(new_filter.class_levels[i]),
+                                          std::memory_order_relaxed);
+        }
+        std::scoped_lock lock{log_mutex};
+        filter = new_filter;
+    }
+
+    [[nodiscard]] std::chrono::microseconds CurrentTimestamp() const noexcept {
+        return std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - time_origin);
+    }
+
+    [[nodiscard]] u64 CurrentTimestampUs() const noexcept {
+        return static_cast<u64>(CurrentTimestamp().count());
+    }
 
     template<typename F>
     void ForEachBackend(F&& lambda) noexcept {
@@ -460,7 +602,307 @@ struct Impl {
         }
     }
 
+    void EmitDroppedSummaryLocked(u64 dropped, u64 now_us) noexcept {
+        if (dropped == 0) {
+            return;
+        }
+        const std::string summary =
+            fmt::format("[log] dropped {} log entries due to async queue saturation", dropped);
+        const Entry entry{
+            .message = summary.c_str(),
+            .message_len = summary.size(),
+            .timestamp = std::chrono::microseconds(now_us),
+            .log_class = Class::Log,
+            .log_level = Level::Warning,
+            .filename = "common/logging.cpp",
+            .function = "WriterLoop",
+            .line_num = 0,
+        };
+        ForEachBackend([&](Backend& backend) { backend.Write(entry); });
+    }
+
+    void ProcessItemLocked(const QueuedItem& item, bool& need_flush) noexcept {
+#ifndef __OPENORBIS__
+        if (item.kind == QueuedItem::Kind::GameDiag) {
+            if (!game_file_backend) {
+                return;
+            }
+            const u32 secs = static_cast<u32>(item.timestamp.count() / 1000000);
+            const u32 usecs = static_cast<u32>(item.timestamp.count() % 1000000);
+            const std::string line =
+                fmt::format("[{:4d}.{:06d}] DIAG.{} {}\n", secs, usecs, item.diag_category,
+                            item.message);
+            game_file_backend->WriteRaw(line);
+            has_unflushed_output = true;
+            return;
+        }
+#endif
+        const Class log_class = item.log_class;
+        const Level log_level = item.log_level;
+        const u64 now_us = static_cast<u64>(item.timestamp.count());
+
+        if ((log_level == Level::Info || log_level == Level::Warning) && log_class != Class::Config) {
+            u64 site_key = reinterpret_cast<uintptr_t>(item.filename) ^
+                           (static_cast<u64>(item.line_num) * 0x9e3779b97f4a7c15ULL);
+            if (log_level == Level::Info) {
+                u64 msg_hash = 14695981039346656037ULL;
+                const size_t prefix_len = (std::min)(item.message.size(), static_cast<size_t>(48));
+                for (size_t i = 0; i < prefix_len; ++i) {
+                    msg_hash ^= static_cast<unsigned char>(item.message[i]);
+                    msg_hash *= 1099511628211ULL;
+                }
+                site_key ^= msg_hash;
+            }
+            if (dedup_map.size() > 4096) {
+                FlushAllDedupLocked(now_us);
+                dedup_map.clear();
+            }
+            auto& st = dedup_map[site_key];
+            if (st.window_start_us == 0) {
+                st.window_start_us = now_us;
+                st.log_class = log_class;
+                st.log_level = log_level;
+                st.filename = item.filename;
+                st.function = item.function;
+                st.line_num = item.line_num;
+            } else if (now_us >= st.window_start_us && (now_us - st.window_start_us) >= DEDUP_WINDOW_US) {
+                EmitDedupSummaryLocked(st, now_us);
+                st.window_start_us = now_us;
+                st.count_in_window = 0;
+                st.suppressed = 0;
+            }
+            if (++st.count_in_window > DEDUP_BURST_LIMIT) {
+                if (st.suppressed == 0) {
+                    st.last_msg.assign(item.message.data(),
+                                       item.message.size() > 180 ? 180 : item.message.size());
+                }
+                ++st.suppressed;
+                return;
+            }
+        }
+
+        const Entry entry{
+            .message = item.message.c_str(),
+            .message_len = item.message.size(),
+            .timestamp = item.timestamp,
+            .log_class = log_class,
+            .log_level = log_level,
+            .filename = item.filename,
+            .function = item.function,
+            .line_num = item.line_num,
+        };
+        ForEachBackend([&](Backend& backend) { backend.Write(entry); });
+        has_unflushed_output = true;
+        if (item.force_flush || log_level >= Level::Error) {
+            need_flush = true;
+        }
+    }
+
+    void DrainQueueAndControls(bool final_drain) noexcept {
+        bool need_flush = final_drain;
+        QueuedItem item{};
+        size_t drained = 0;
+        const size_t max_batch = final_drain ? (LOG_QUEUE_CAPACITY * 2) : 256;
+
+        while (drained < max_batch && queue.TryPop(item)) {
+            std::scoped_lock io_lock{log_mutex};
+            ProcessItemLocked(item, need_flush);
+            ++drained;
+        }
+
+        const u64 dropped = dropped_entries.exchange(0, std::memory_order_relaxed);
+        if (dropped > 0) {
+            std::scoped_lock io_lock{log_mutex};
+            EmitDroppedSummaryLocked(dropped, CurrentTimestampUs());
+            has_unflushed_output = true;
+        }
+
+        // Execute any queued lifecycle control operations strictly after prior entries drain.
+        std::deque<std::function<void()>> local_controls;
+        {
+            std::scoped_lock lock{wake_mutex};
+            if (!control_queue.empty()) {
+                local_controls.swap(control_queue);
+            }
+        }
+        if (!local_controls.empty()) {
+            // Drain any remaining entries produced before the control barrier was posted.
+            while (queue.TryPop(item)) {
+                std::scoped_lock io_lock{log_mutex};
+                ProcessItemLocked(item, need_flush);
+            }
+            for (auto& fn : local_controls) {
+                fn();
+            }
+            need_flush = true;
+        }
+
+        const auto now = std::chrono::steady_clock::now();
+        if (need_flush ||
+            (has_unflushed_output &&
+             (startup_flushes < 16 ||
+              (now - last_flush_time) >= std::chrono::milliseconds(250)))) {
+            std::scoped_lock io_lock{log_mutex};
+            ForEachBackend([](Backend& backend) { backend.Flush(); });
+            has_unflushed_output = false;
+            last_flush_time = now;
+            if (startup_flushes < 16) {
+                ++startup_flushes;
+            }
+        }
+    }
+
+    void NotifyWriterIfSleeping() noexcept {
+        pending_hint.fetch_add(1, std::memory_order_seq_cst);
+        if (writer_sleeping.load(std::memory_order_seq_cst)) {
+            std::scoped_lock lock{wake_mutex};
+            wake_cv.notify_one();
+        }
+    }
+
+    void Enqueue(QueuedItem&& item, bool important) noexcept {
+        if (queue.TryPush(std::move(item))) {
+            NotifyWriterIfSleeping();
+            return;
+        }
+        if (important && writer_running.load(std::memory_order_acquire)) {
+            for (int attempt = 0; attempt < 4; ++attempt) {
+                std::this_thread::yield();
+                if (queue.TryPush(std::move(item))) {
+                    NotifyWriterIfSleeping();
+                    return;
+                }
+            }
+        }
+        dropped_entries.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    void WriterLoop(std::stop_token stop_token) noexcept {
+        Common::SetCurrentThreadName("LogWriter");
+        Common::SetCurrentThreadPriority(Common::ThreadPriority::Low);
+        Common::SetCurrentThreadToBackgroundWork();
+
+        while (!stop_token.stop_requested()) {
+            DrainQueueAndControls(false);
+
+            const u64 seen = pending_hint.load(std::memory_order_seq_cst);
+            if (queue.HasReadyEntry()) {
+                continue;
+            }
+            std::unique_lock lock{wake_mutex};
+            writer_sleeping.store(true, std::memory_order_seq_cst);
+            if (pending_hint.load(std::memory_order_seq_cst) == seen &&
+                !queue.HasReadyEntry() &&
+                control_queue.empty() &&
+                !stop_token.stop_requested()) {
+                wake_cv.wait_for(lock, std::chrono::milliseconds(50), [&] {
+                    return pending_hint.load(std::memory_order_seq_cst) != seen ||
+                           queue.HasReadyEntry() ||
+                           !control_queue.empty() ||
+                           stop_token.stop_requested();
+                });
+            }
+            writer_sleeping.store(false, std::memory_order_release);
+        }
+
+        DrainQueueAndControls(true);
+        {
+            std::scoped_lock io_lock{log_mutex};
+            FlushAllDedupLocked(CurrentTimestampUs());
+            ForEachBackend([](Backend& backend) { backend.Flush(); });
+            has_unflushed_output = false;
+        }
+    }
+
+    void StartWriter() noexcept {
+        std::scoped_lock ctrl_lock{control_mutex};
+        if (writer_running.load(std::memory_order_acquire)) {
+            return;
+        }
+        stopped_once.store(false, std::memory_order_release);
+        writer_running.store(true, std::memory_order_release);
+        writer_thread = std::jthread([this](std::stop_token st) { WriterLoop(st); });
+    }
+
+    void StopWriterAndFlush() noexcept {
+        std::scoped_lock ctrl_lock{control_mutex};
+        stopped_once.store(true, std::memory_order_release);
+        if (writer_thread.joinable()) {
+            if (std::this_thread::get_id() != writer_thread.get_id()) {
+                writer_thread.request_stop();
+                {
+                    std::scoped_lock lock{wake_mutex};
+                    wake_cv.notify_all();
+                }
+                writer_thread.join();
+            }
+        }
+        writer_running.store(false, std::memory_order_release);
+        {
+            std::scoped_lock lock{wake_mutex};
+            control_cv.notify_all();
+        }
+        DrainQueueAndControls(true);
+        std::scoped_lock io_lock{log_mutex};
+        FlushAllDedupLocked(CurrentTimestampUs());
+        dedup_map.clear();
+        ForEachBackend([](Backend& backend) { backend.Flush(); });
+        has_unflushed_output = false;
+    }
+
+    void RunControlOp(std::function<void()> op) noexcept {
+        std::scoped_lock ctrl_lock{control_mutex};
+        if (writer_running.load(std::memory_order_acquire) &&
+            writer_thread.joinable() &&
+            std::this_thread::get_id() != writer_thread.get_id()) {
+            bool done = false;
+            {
+                std::scoped_lock lock{wake_mutex};
+                control_queue.push_back([this, &op, &done] {
+                    {
+                        std::scoped_lock io_lock{log_mutex};
+                        op();
+                    }
+                    {
+                        std::scoped_lock done_lock{wake_mutex};
+                        done = true;
+                    }
+                    control_cv.notify_all();
+                });
+                wake_cv.notify_one();
+            }
+            std::unique_lock lock{wake_mutex};
+            control_cv.wait(lock, [&] {
+                return done || !writer_running.load(std::memory_order_acquire);
+            });
+            if (done) {
+                return;
+            }
+        }
+        std::scoped_lock io_lock{log_mutex};
+        op();
+    }
+
+    // Backend & control-path mutex (never acquired on the lock-free FmtLogMessageImpl/WriteGameDiag hot path).
     std::recursive_mutex log_mutex;
+    std::recursive_mutex control_mutex;
+    std::mutex wake_mutex;
+    std::condition_variable wake_cv;
+    std::condition_variable control_cv;
+    std::deque<std::function<void()>> control_queue;
+
+    LockFreeMPSCQueue<QueuedItem, LOG_QUEUE_CAPACITY> queue;
+    std::array<std::atomic<u8>, static_cast<size_t>(Class::Count)> atomic_filter_levels{};
+    std::atomic<u64> pending_hint{0};
+    std::atomic<u64> dropped_entries{0};
+    std::atomic<bool> writer_sleeping{false};
+    std::atomic<bool> writer_running{false};
+    std::atomic<bool> stopped_once{false};
+    std::atomic<bool> game_log_active{false};
+    bool has_unflushed_output = false;
+    u32 startup_flushes = 0;
+    std::chrono::steady_clock::time_point last_flush_time{std::chrono::steady_clock::now()};
+
     Filter filter;
     ColorConsoleBackend color_console_backend{};
 #ifndef __OPENORBIS__
@@ -476,6 +918,7 @@ struct Impl {
     LogcatBackend lc_backend{};
 #endif
     std::chrono::steady_clock::time_point time_origin{std::chrono::steady_clock::now()};
+    std::jthread writer_thread;
 };
 } // Anonymous namespace
 
@@ -502,11 +945,10 @@ void Filter::ParseFilterString(std::string_view filter_view) {
 static std::optional<Common::Log::Impl> logging_instance{};
 
 void Initialize() {
-    if (logging_instance) {
+    if (g_logging_initialized.load(std::memory_order_acquire) && logging_instance.has_value()) {
         LOG_WARNING(Log, "Reinitializing logging backend");
     } else {
         logging_instance.emplace();
-        logging_instance->filter.ParseFilterString(Settings::values.log_filter.GetValue());
 #ifndef __OPENORBIS__
         using namespace Common::FS;
         const auto& log_dir = GetEdenPath(EdenPath::LogDir);
@@ -514,59 +956,64 @@ void Initialize() {
         std::filesystem::create_directories(log_dir, ec);
         logging_instance->file_backend.emplace(log_dir / LOG_FILE);
 #endif
+        Filter initial_filter(Level::Info);
+        logging_instance->ApplyFilter(initial_filter);
+        g_logging_initialized.store(true, std::memory_order_release);
+        const std::string configured_filter = Settings::values.log_filter.GetValue();
+        if (!configured_filter.empty() && configured_filter != "*:Warning") {
+            initial_filter.ParseFilterString(configured_filter);
+            logging_instance->ApplyFilter(initial_filter);
+        }
     }
 }
 
 void Start() {
+    if (g_logging_initialized.load(std::memory_order_acquire) && logging_instance.has_value()) {
+        logging_instance->StartWriter();
+    }
 }
 
 void Stop() {
-    if (logging_instance) {
-        std::scoped_lock lock{logging_instance->log_mutex};
-        const u64 now_us = static_cast<u64>(
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                std::chrono::steady_clock::now() - logging_instance->time_origin)
-                .count());
-        logging_instance->FlushAllDedupLocked(now_us);
-        logging_instance->ForEachBackend([](Backend& backend) { backend.Flush(); });
+    if (g_logging_initialized.load(std::memory_order_acquire) && logging_instance.has_value()) {
+        logging_instance->StopWriterAndFlush();
     }
 }
 
 void AttachGameLog(u64 title_id, std::string_view title) {
 #ifndef __OPENORBIS__
-    if (!logging_instance || title_id == 0) {
+    if (!g_logging_initialized.load(std::memory_order_acquire) || !logging_instance.has_value() || title_id == 0) {
         return;
     }
-    std::scoped_lock lock{logging_instance->log_mutex};
-    const u64 now_us = static_cast<u64>(
-        std::chrono::duration_cast<std::chrono::microseconds>(
-            std::chrono::steady_clock::now() - logging_instance->time_origin)
-            .count());
-    logging_instance->FlushAllDedupLocked(now_us);
-    if (logging_instance->game_file_backend) {
-        logging_instance->game_file_backend->WriteRaw("=== END OF GAME DIAGNOSTIC SESSION ===\n");
+    std::string title_copy{title};
+    logging_instance->RunControlOp([title_id, title_copy = std::move(title_copy)] {
+        const u64 now_us = logging_instance->CurrentTimestampUs();
+        logging_instance->FlushAllDedupLocked(now_us);
+        if (logging_instance->game_file_backend) {
+            logging_instance->game_file_backend->WriteRaw("=== END OF GAME DIAGNOSTIC SESSION ===\n");
+            logging_instance->game_file_backend->Flush();
+            logging_instance->game_file_backend.reset();
+        }
+
+        using namespace Common::FS;
+        const auto games_dir = GetEdenPath(EdenPath::LogDir) / "games";
+        std::error_code ec;
+        std::filesystem::create_directories(games_dir, ec);
+        const auto safe_name = SanitizeGameLogName(title_copy);
+        const auto log_path = games_dir / fmt::format("{:016X}_{}.log", title_id, safe_name);
+
+        logging_instance->active_game_title_id = title_id;
+        logging_instance->game_file_backend.emplace(log_path, ".old.log");
+        const std::string banner = fmt::format(
+            "=== STORM SWITCH PER-GAME DIAGNOSTIC LOG ===\n"
+            "Title ID : {:016X}\n"
+            "Title    : {}\n"
+            "Started  : {:.6f}s\n"
+            "============================================\n",
+            title_id, title_copy, static_cast<double>(now_us) / 1'000'000.0);
+        logging_instance->game_file_backend->WriteRaw(banner);
         logging_instance->game_file_backend->Flush();
-        logging_instance->game_file_backend.reset();
-    }
-
-    using namespace Common::FS;
-    const auto games_dir = GetEdenPath(EdenPath::LogDir) / "games";
-    std::error_code ec;
-    std::filesystem::create_directories(games_dir, ec);
-    const auto safe_name = SanitizeGameLogName(title);
-    const auto log_path = games_dir / fmt::format("{:016X}_{}.log", title_id, safe_name);
-
-    logging_instance->active_game_title_id = title_id;
-    logging_instance->game_file_backend.emplace(log_path, ".old.log");
-    const std::string banner = fmt::format(
-        "=== STORM SWITCH PER-GAME DIAGNOSTIC LOG ===\n"
-        "Title ID : {:016X}\n"
-        "Title    : {}\n"
-        "Started  : {:.6f}s\n"
-        "============================================\n",
-        title_id, title, static_cast<double>(now_us) / 1'000'000.0);
-    logging_instance->game_file_backend->WriteRaw(banner);
-    logging_instance->game_file_backend->Flush();
+        logging_instance->game_log_active.store(true, std::memory_order_release);
+    });
 #else
     (void)title_id;
     (void)title;
@@ -575,42 +1022,41 @@ void AttachGameLog(u64 title_id, std::string_view title) {
 
 void DetachGameLog() {
 #ifndef __OPENORBIS__
-    if (!logging_instance) {
+    if (!g_logging_initialized.load(std::memory_order_acquire) || !logging_instance.has_value()) {
         return;
     }
-    std::scoped_lock lock{logging_instance->log_mutex};
-    const u64 now_us = static_cast<u64>(
-        std::chrono::duration_cast<std::chrono::microseconds>(
-            std::chrono::steady_clock::now() - logging_instance->time_origin)
-            .count());
-    logging_instance->FlushAllDedupLocked(now_us);
-    if (logging_instance->game_file_backend) {
-        logging_instance->game_file_backend->WriteRaw(
-            fmt::format("=== END OF GAME DIAGNOSTIC SESSION ({:016X} at {:.6f}s) ===\n",
-                        logging_instance->active_game_title_id,
-                        static_cast<double>(now_us) / 1'000'000.0));
-        logging_instance->game_file_backend->Flush();
-        logging_instance->game_file_backend.reset();
-    }
-    logging_instance->active_game_title_id = 0;
+    logging_instance->RunControlOp([] {
+        logging_instance->game_log_active.store(false, std::memory_order_release);
+        const u64 now_us = logging_instance->CurrentTimestampUs();
+        logging_instance->FlushAllDedupLocked(now_us);
+        if (logging_instance->game_file_backend) {
+            logging_instance->game_file_backend->WriteRaw(
+                fmt::format("=== END OF GAME DIAGNOSTIC SESSION ({:016X} at {:.6f}s) ===\n",
+                            logging_instance->active_game_title_id,
+                            static_cast<double>(now_us) / 1'000'000.0));
+            logging_instance->game_file_backend->Flush();
+            logging_instance->game_file_backend.reset();
+        }
+        logging_instance->active_game_title_id = 0;
+    });
 #endif
 }
 
 void WriteGameDiag(std::string_view category, std::string_view message) {
 #ifndef __OPENORBIS__
-    if (!logging_instance) {
+    if (!g_logging_initialized.load(std::memory_order_acquire) || !logging_instance.has_value()) {
         return;
     }
-    std::scoped_lock lock{logging_instance->log_mutex};
-    if (!logging_instance->game_file_backend) {
+    auto& inst = *logging_instance;
+    if (!inst.game_log_active.load(std::memory_order_acquire)) {
         return;
     }
-    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
-        std::chrono::steady_clock::now() - logging_instance->time_origin);
-    const u32 secs = static_cast<u32>(elapsed.count() / 1000000);
-    const u32 usecs = static_cast<u32>(elapsed.count() % 1000000);
-    const std::string line = fmt::format("[{:4d}.{:06d}] DIAG.{} {}\n", secs, usecs, category, message);
-    logging_instance->game_file_backend->WriteRaw(line);
+    QueuedItem item{};
+    item.kind = QueuedItem::Kind::GameDiag;
+    item.diag_category.assign(category.data(), category.size());
+    item.message.assign(message.data(), (std::min)(message.size(), MAX_LOG_MESSAGE_LEN));
+    item.timestamp = inst.CurrentTimestamp();
+    inst.Enqueue(std::move(item), false);
 #else
     (void)category;
     (void)message;
@@ -618,96 +1064,100 @@ void WriteGameDiag(std::string_view category, std::string_view message) {
 }
 
 void SetGlobalFilter(const Filter& filter) {
-    if (logging_instance) {
-        std::scoped_lock lock{logging_instance->log_mutex};
-        logging_instance->filter = filter;
+    if (g_logging_initialized.load(std::memory_order_acquire) && logging_instance.has_value()) {
+        logging_instance->ApplyFilter(filter);
     }
 }
 
 bool IsMessageEnabled(Class log_class, Level log_level) {
-    return logging_instance && logging_instance->filter.CheckMessage(log_class, log_level);
+    if (!g_logging_initialized.load(std::memory_order_acquire) || !logging_instance.has_value()) {
+        return false;
+    }
+    return logging_instance->CheckFilterFast(log_class, log_level);
 }
 
 void SetColorConsoleBackendEnabled(bool enabled) {
-    if (logging_instance)
+    if (g_logging_initialized.load(std::memory_order_acquire) && logging_instance.has_value()) {
         logging_instance->color_console_backend.enabled = enabled;
+    }
 }
 
 void SetFileBackendEnabled(bool enabled) {
-    if (logging_instance) {
-        std::scoped_lock lock{logging_instance->log_mutex};
-        if (logging_instance->file_backend)
-            logging_instance->file_backend->SetEnabled(enabled);
+    if (g_logging_initialized.load(std::memory_order_acquire) && logging_instance.has_value()) {
+        logging_instance->RunControlOp([enabled] {
+#ifndef __OPENORBIS__
+            if (logging_instance->file_backend) {
+                logging_instance->file_backend->SetEnabled(enabled);
+            }
+#else
+            (void)enabled;
+#endif
+        });
     }
 }
 
+static std::atomic<ServiceStubObserver> g_service_stub_observer{nullptr};
+
+void SetServiceStubObserver(ServiceStubObserver observer) {
+    g_service_stub_observer.store(observer, std::memory_order_release);
+}
+
 void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename, unsigned int line_num, const char* function, fmt::string_view format, const fmt::format_args& args) {
-    if (logging_instance && logging_instance->filter.CheckMessage(log_class, log_level)) {
-        auto const flush = ::Settings::values.log_flush_line.GetValue();
-        char buffer[65536];
-        auto result = fmt::vformat_to_n(buffer, sizeof(buffer) - 1, format, args);
-        const size_t msg_len = (std::min)(result.size, sizeof(buffer) - 1);
-        buffer[msg_len] = '\0';
-        const char* trimmed_file = TrimSourcePath(filename);
-
-        std::scoped_lock lock{logging_instance->log_mutex};
-        const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
-            std::chrono::steady_clock::now() - logging_instance->time_origin);
-        const u64 now_us = static_cast<u64>(elapsed.count());
-
-        if ((log_level == Level::Info || log_level == Level::Warning) && log_class != Class::Config) {
-            u64 site_key = reinterpret_cast<uintptr_t>(trimmed_file) ^
-                           (static_cast<u64>(line_num) * 0x9e3779b97f4a7c15ULL);
-            if (log_level == Level::Info) {
-                u64 msg_hash = 14695981039346656037ULL;
-                const size_t prefix_len = (std::min)(msg_len, static_cast<size_t>(48));
-                for (size_t i = 0; i < prefix_len; ++i) {
-                    msg_hash ^= static_cast<unsigned char>(buffer[i]);
-                    msg_hash *= 1099511628211ULL;
-                }
-                site_key ^= msg_hash;
-            }
-            if (logging_instance->dedup_map.size() > 4096) {
-                logging_instance->FlushAllDedupLocked(now_us);
-                logging_instance->dedup_map.clear();
-            }
-            auto& st = logging_instance->dedup_map[site_key];
-            if (st.window_start_us == 0) {
-                st.window_start_us = now_us;
-                st.log_class = log_class;
-                st.log_level = log_level;
-                st.filename = trimmed_file;
-                st.function = function;
-                st.line_num = line_num;
-            } else if (now_us >= st.window_start_us && (now_us - st.window_start_us) >= DEDUP_WINDOW_US) {
-                logging_instance->EmitDedupSummaryLocked(st, now_us);
-                st.window_start_us = now_us;
-                st.count_in_window = 0;
-                st.suppressed = 0;
-            }
-            if (++st.count_in_window > DEDUP_BURST_LIMIT) {
-                if (st.suppressed == 0) {
-                    st.last_msg.assign(buffer, msg_len > 180 ? 180 : msg_len);
-                }
-                ++st.suppressed;
-                return;
-            }
-        }
-
-        logging_instance->ForEachBackend([=](Backend& backend) {
-            backend.Write(Entry{
-                .message = buffer,
-                .message_len = msg_len,
-                .timestamp = elapsed,
-                .log_class = log_class,
-                .log_level = log_level,
-                .filename = trimmed_file,
-                .function = function,
-                .line_num = line_num,
-            });
-            if (flush)
-                backend.Flush();
-        });
+    if (!g_logging_initialized.load(std::memory_order_acquire) || !logging_instance.has_value()) {
+        return;
     }
+    auto& inst = *logging_instance;
+    if (!inst.CheckFilterFast(log_class, log_level)) {
+        return;
+    }
+
+    // G-12: Format into a small inline fmt::memory_buffer (~500B stack, heap-backed for rare
+    // long messages) instead of a 64 KiB stack array that risks overflowing fiber / JNI stacks.
+    fmt::memory_buffer format_buf;
+    try {
+        fmt::vformat_to(fmt::appender(format_buf), format, args);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "[Log] Format failure: %s\n", e.what());
+        return;
+    } catch (...) {
+        std::fprintf(stderr, "[Log] Format failure: unknown exception\n");
+        return;
+    }
+    const size_t msg_len = (std::min)(format_buf.size(), MAX_LOG_MESSAGE_LEN);
+
+    // H-01: Notify active per-game HLE stub telemetry observer for Service* "(STUBBED)" logs.
+    if (const auto observer = g_service_stub_observer.load(std::memory_order_acquire);
+        observer != nullptr && log_class >= Class::Service && log_class <= Class::Service_WLAN) {
+        const std::string_view formatted_sv{format_buf.data(), msg_len};
+        if (formatted_sv.find("(STUBBED)") != std::string_view::npos) {
+            observer(log_class, formatted_sv);
+        }
+    }
+
+    QueuedItem item{};
+    item.kind = QueuedItem::Kind::LogEntry;
+    item.message.assign(format_buf.data(), msg_len);
+    item.timestamp = inst.CurrentTimestamp();
+    item.log_class = log_class;
+    item.log_level = log_level;
+    item.filename = TrimSourcePath(filename);
+    item.function = function;
+    item.line_num = line_num;
+    item.force_flush = ::Settings::values.log_flush_line.GetValue();
+
+    // After Stop() has joined the writer thread, persist Error/Critical synchronously
+    // (e.g. post-assert diagnostics) without losing crash context.
+    if (!inst.writer_running.load(std::memory_order_acquire) &&
+        inst.stopped_once.load(std::memory_order_acquire)) {
+        if (log_level >= Level::Error) {
+            std::scoped_lock io_lock{inst.log_mutex};
+            bool need_flush = true;
+            inst.ProcessItemLocked(item, need_flush);
+            inst.ForEachBackend([](Backend& backend) { backend.Flush(); });
+        }
+        return;
+    }
+
+    inst.Enqueue(std::move(item), log_level >= Level::Error);
 }
 } // namespace Common::Log

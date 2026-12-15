@@ -4,9 +4,12 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <cstring>
 #include <memory>
+#include <string>
 
 #include "common/assert.h"
+#include "common/cityhash.h"
 #include "common/common_types.h"
 #include "common/string_util.h"
 #include "common/swap.h"
@@ -126,7 +129,142 @@ void ProcessDirectory(const RomFSTraversalContext& ctx, u32 this_dir_offset,
         this_dir_offset = entry.first.sibling;
     }
 }
+bool ReadRomFSHeaderAndRoot(const VirtualFile& file, RomFSHeader& header, DirectoryEntry& root) {
+    if (!file) {
+        return false;
+    }
+    if (file->ReadObject(&header) != sizeof(RomFSHeader)) {
+        return false;
+    }
+    if (header.header_size != sizeof(RomFSHeader)) {
+        return false;
+    }
+    if (header.directory_meta.size < sizeof(DirectoryEntry)) {
+        return false;
+    }
+    if (file->ReadObject(&root, static_cast<std::size_t>(header.directory_meta.offset)) !=
+        sizeof(DirectoryEntry)) {
+        return false;
+    }
+    return true;
+}
 } // Anonymous namespace
+
+std::optional<RomFSFileInfo> FindRomFSRootFile(const VirtualFile& file, std::string_view filename) {
+    RomFSHeader header{};
+    DirectoryEntry root{};
+    if (!ReadRomFSHeaderAndRoot(file, header, root)) {
+        return std::nullopt;
+    }
+
+    constexpr std::size_t max_entries = 100000;
+    std::string name_buf;
+    u32 cur = root.child_file;
+    for (std::size_t visited = 0; cur != ROMFS_ENTRY_EMPTY && visited < max_entries; ++visited) {
+        const u64 rel_offset = cur;
+        if (rel_offset + sizeof(FileEntry) > header.file_meta.size) {
+            break;
+        }
+        FileEntry entry{};
+        const std::size_t abs_offset = static_cast<std::size_t>(header.file_meta.offset + rel_offset);
+        if (file->ReadObject(&entry, abs_offset) != sizeof(FileEntry)) {
+            break;
+        }
+        const u32 name_len = entry.name_length;
+        if (name_len == filename.size() &&
+            rel_offset + sizeof(FileEntry) + name_len <= header.file_meta.size) {
+            name_buf.resize(name_len);
+            if (name_len == 0 ||
+                file->ReadBytes(name_buf.data(), name_len, abs_offset + sizeof(FileEntry)) == name_len) {
+                if (name_buf == filename) {
+                    return RomFSFileInfo{
+                        .offset = entry.offset + header.data_offset,
+                        .size = entry.size,
+                    };
+                }
+            }
+        }
+        if (entry.sibling == cur) {
+            break;
+        }
+        cur = entry.sibling;
+    }
+    return std::nullopt;
+}
+
+bool HasRomFSRootSubdirectory(const VirtualFile& file, std::string_view dirname) {
+    RomFSHeader header{};
+    DirectoryEntry root{};
+    if (!ReadRomFSHeaderAndRoot(file, header, root)) {
+        return false;
+    }
+
+    constexpr std::size_t max_entries = 100000;
+    std::string name_buf;
+    u32 cur = root.child_dir;
+    for (std::size_t visited = 0; cur != ROMFS_ENTRY_EMPTY && visited < max_entries; ++visited) {
+        const u64 rel_offset = cur;
+        if (rel_offset + sizeof(DirectoryEntry) > header.directory_meta.size) {
+            break;
+        }
+        DirectoryEntry entry{};
+        const std::size_t abs_offset =
+            static_cast<std::size_t>(header.directory_meta.offset + rel_offset);
+        if (file->ReadObject(&entry, abs_offset) != sizeof(DirectoryEntry)) {
+            break;
+        }
+        const u32 name_len = entry.name_length;
+        if (name_len == dirname.size() &&
+            rel_offset + sizeof(DirectoryEntry) + name_len <= header.directory_meta.size) {
+            name_buf.resize(name_len);
+            if (name_len == 0 ||
+                file->ReadBytes(name_buf.data(), name_len, abs_offset + sizeof(DirectoryEntry)) == name_len) {
+                if (name_buf == dirname) {
+                    return true;
+                }
+            }
+        }
+        if (entry.sibling == cur) {
+            break;
+        }
+        cur = entry.sibling;
+    }
+    return false;
+}
+
+std::optional<u128> ComputeRomFSMetadataHash(const VirtualFile& file) {
+    if (!file) {
+        return std::nullopt;
+    }
+    RomFSHeader header{};
+    if (file->ReadObject(&header) != sizeof(RomFSHeader) ||
+        header.header_size != sizeof(RomFSHeader)) {
+        return std::nullopt;
+    }
+
+    u128 hash = Common::CityHash128(reinterpret_cast<const char*>(&header), sizeof(header));
+    const u64 total_size = file->GetSize();
+    hash = Common::CityHash128WithSeed(reinterpret_cast<const char*>(&total_size),
+                                       sizeof(total_size), hash);
+
+    if (header.directory_meta.size > 0) {
+        const auto dir_meta = file->ReadBytes(static_cast<std::size_t>(header.directory_meta.size),
+                                              static_cast<std::size_t>(header.directory_meta.offset));
+        if (!dir_meta.empty()) {
+            hash = Common::CityHash128WithSeed(reinterpret_cast<const char*>(dir_meta.data()),
+                                               dir_meta.size(), hash);
+        }
+    }
+    if (header.file_meta.size > 0) {
+        const auto file_meta = file->ReadBytes(static_cast<std::size_t>(header.file_meta.size),
+                                               static_cast<std::size_t>(header.file_meta.offset));
+        if (!file_meta.empty()) {
+            hash = Common::CityHash128WithSeed(reinterpret_cast<const char*>(file_meta.data()),
+                                               file_meta.size(), hash);
+        }
+    }
+    return hash;
+}
 
 VirtualDir ExtractRomFS(VirtualFile file) {
     auto root_container = std::make_shared<VectorVfsDirectory>();

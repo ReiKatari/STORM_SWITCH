@@ -145,12 +145,26 @@ struct StorageInfo {
 };
 
 /// Returns true when the instruction is a global memory instruction
+bool IsGlobalMemoryWrite(const IR::Inst& inst);
+
 bool IsGlobalMemory(const IR::Inst& inst) {
     switch (inst.GetOpcode()) {
     case IR::Opcode::LoadGlobalS8:
     case IR::Opcode::LoadGlobalU8:
     case IR::Opcode::LoadGlobalS16:
     case IR::Opcode::LoadGlobalU16:
+    case IR::Opcode::LoadGlobal32:
+    case IR::Opcode::LoadGlobal64:
+    case IR::Opcode::LoadGlobal128:
+        return true;
+    default:
+        return IsGlobalMemoryWrite(inst);
+    }
+}
+
+/// Returns true when the backend can pick a global access's buffer among the bound ones at run time
+bool IsRuntimeRoutable(const IR::Inst& inst) {
+    switch (inst.GetOpcode()) {
     case IR::Opcode::LoadGlobal32:
     case IR::Opcode::LoadGlobal64:
     case IR::Opcode::LoadGlobal128:
@@ -181,15 +195,6 @@ bool IsGlobalMemory(const IR::Inst& inst) {
     case IR::Opcode::GlobalAtomicOr64:
     case IR::Opcode::GlobalAtomicXor64:
     case IR::Opcode::GlobalAtomicExchange64:
-    case IR::Opcode::GlobalAtomicIAdd32x2:
-    case IR::Opcode::GlobalAtomicSMin32x2:
-    case IR::Opcode::GlobalAtomicUMin32x2:
-    case IR::Opcode::GlobalAtomicSMax32x2:
-    case IR::Opcode::GlobalAtomicUMax32x2:
-    case IR::Opcode::GlobalAtomicAnd32x2:
-    case IR::Opcode::GlobalAtomicOr32x2:
-    case IR::Opcode::GlobalAtomicXor32x2:
-    case IR::Opcode::GlobalAtomicExchange32x2:
     case IR::Opcode::GlobalAtomicAddF32:
     case IR::Opcode::GlobalAtomicAddF16x2:
     case IR::Opcode::GlobalAtomicAddF32x2:
@@ -197,23 +202,6 @@ bool IsGlobalMemory(const IR::Inst& inst) {
     case IR::Opcode::GlobalAtomicMinF32x2:
     case IR::Opcode::GlobalAtomicMaxF16x2:
     case IR::Opcode::GlobalAtomicMaxF32x2:
-        return true;
-    default:
-        return false;
-    }
-}
-
-/// Returns true when the backend can pick a global access's buffer among the bound ones at run time
-bool IsRuntimeRoutable(const IR::Inst& inst) {
-    switch (inst.GetOpcode()) {
-    case IR::Opcode::LoadGlobal32:
-    case IR::Opcode::LoadGlobal64:
-    case IR::Opcode::LoadGlobal128:
-    case IR::Opcode::WriteGlobal32:
-    case IR::Opcode::WriteGlobal64:
-    case IR::Opcode::WriteGlobal128:
-    case IR::Opcode::GlobalAtomicIAdd32:
-    case IR::Opcode::GlobalAtomicUMax32:
         return true;
     default:
         return false;

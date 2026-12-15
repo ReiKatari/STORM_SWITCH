@@ -1,3 +1,4 @@
+#include "common/logging.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_lang.h"
 #include <QPainter>
@@ -33,6 +34,8 @@
 #include <QPixmap>
 #include <QMimeData>
 #include <QMessageBox>
+#include <QPointer>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -55,6 +58,13 @@
 #include "core/file_sys/registered_cache.h"
 #include "core/file_sys/submission_package.h"
 #include "core/file_sys/xts_archive.h"
+namespace {
+QString ModRgbaCss(const QString& hex, int alpha_255) {
+    const QColor c(hex);
+    const QColor v = c.isValid() ? c : QColor(14, 165, 233);
+    return QStringLiteral("rgba(%1, %2, %3, %4)").arg(v.red()).arg(v.green()).arg(v.blue()).arg(alpha_255);
+}
+} // namespace
 #include "core/frontend/framebuffer_layout.h"
 #include "core/hle/service/filesystem/filesystem.h"
 #include "core/loader/nso.h"
@@ -176,10 +186,7 @@ ModManagerDialog::ModManagerDialog(QWidget* parent, Core::System& system_, u64 t
 
     setProperty("_stormDialogThemed", true);
     const StormTheme::Palette pal = StormTheme::GetThemePalette();
-    setStyleSheet(StormDesign::BuildDialogStylesheet(pal) + QStringLiteral(
-        "QCheckBox::indicator:unchecked { border: 1px solid #EF4444; background-color: rgba(239, 68, 68, 0.18); border-radius: 4px; width: 15px; height: 15px; }"
-        "QCheckBox::indicator:checked { border: 1px solid #10B981; background-color: #10B981; border-radius: 4px; width: 15px; height: 15px; }"
-    ));
+    setStyleSheet(StormDesign::BuildDialogStylesheet(pal));
     StormUI::StructureEngine::InstallEscDismiss(this);
 
     auto* main_layout = new QVBoxLayout(this);
@@ -220,8 +227,8 @@ ModManagerDialog::ModManagerDialog(QWidget* parent, Core::System& system_, u64 t
     auto* gen_patch_btn = new QPushButton(StormLang(QStringLiteral("Генератор патчей 60/120 FPS и формата экрана..."), QStringLiteral("60/120 FPS and Aspect Ratio Patch Generator...")), this);
     gen_patch_btn->setIcon(MakeModIcon(ModIconType::Lightning, QColor(pal.accent)));
     gen_patch_btn->setStyleSheet(QStringLiteral(
-        "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0F766E, stop:1 #0284C7); "
-        "color: #FFFFFF; font-weight: bold; border: none;"));
+        "QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0F766E, stop:1 #0284C7); "
+        "color: #FFFFFF; font-weight: bold; border: none; border-radius: 7px; padding: 6px 16px; }"));
     connect(gen_patch_btn, &QPushButton::clicked, this, &ModManagerDialog::OnGenerateAutoPatch);
     bottom_layout->addWidget(gen_patch_btn);
 
@@ -235,8 +242,10 @@ ModManagerDialog::ModManagerDialog(QWidget* parent, Core::System& system_, u64 t
     bottom_layout->addWidget(cancel_btn);
 
     auto* apply_btn = new QPushButton(StormLang(QStringLiteral("Сохранить приоритеты и применить"), QStringLiteral("Save and Apply Priorities")), this);
-    apply_btn->setIcon(MakeModIcon(ModIconType::Check, QColor(QStringLiteral("#FFFFFF"))));
-    apply_btn->setStyleSheet(QStringLiteral("background: %1; color: #FFFFFF; font-weight: bold; border: none;").arg(pal.accent));
+    const QString apply_fg = StormTheme::ContrastTextForHex(pal.accent);
+    apply_btn->setIcon(MakeModIcon(ModIconType::Check, QColor(apply_fg)));
+    apply_btn->setProperty("primary", true);
+    apply_btn->setCursor(Qt::PointingHandCursor);
     connect(apply_btn, &QPushButton::clicked, this, &ModManagerDialog::OnApplyAndClose);
     bottom_layout->addWidget(apply_btn);
 
@@ -247,7 +256,12 @@ ModManagerDialog::ModManagerDialog(QWidget* parent, Core::System& system_, u64 t
     StormUI::StructureEngine::InstallEscDismiss(this);
 }
 
-ModManagerDialog::~ModManagerDialog() = default;
+ModManagerDialog::~ModManagerDialog() {
+    if (cnx_build_thread.joinable()) {
+        cnx_build_thread.request_stop();
+        cnx_build_thread.join();
+    }
+}
 
 void ModManagerDialog::SetupPriorityTab(QWidget* tab) {
     const auto& pal = StormTheme::GetThemePalette();
@@ -260,7 +274,7 @@ void ModManagerDialog::SetupPriorityTab(QWidget* tab) {
         tr("<b>Совет:</b> Перетаскивайте папки или ZIP-архивы модов прямо в это окно для быстрой установки.<br>"
            "Используйте кнопки «▲ Выше» и «▼ Ниже» для настройки порядка загрузки LayeredFS (верхние моды перекрывают файлы нижних)."),
         tab);
-    banner->setStyleSheet(QStringLiteral("background: rgba(14, 165, 233, 0.12); border: none; border-radius: 6px; padding: 8px; color: #BAE6FD;"));
+    banner->setStyleSheet(QStringLiteral("background: %1; border: none; border-radius: 6px; padding: 8px; color: %2;").arg(ModRgbaCss(pal.accent, 26), pal.textPrimary));
     layout->addWidget(banner);
 
     auto* content_layout = new QHBoxLayout();
@@ -298,14 +312,14 @@ void ModManagerDialog::SetupPriorityTab(QWidget* tab) {
     btn_layout->setSpacing(8);
 
     btn_up = new QPushButton(StormLang(QStringLiteral("Выше"), QStringLiteral("Move Up")), tab);
-    btn_up->setIcon(MakeModIcon(ModIconType::Up, QColor(QStringLiteral("#FFFFFF"))));
-    btn_up->setStyleSheet(QStringLiteral("font-weight: bold; color: #FFFFFF;"));
+    btn_up->setIcon(MakeModIcon(ModIconType::Up, QColor(pal.textPrimary)));
+    btn_up->setStyleSheet(QStringLiteral("font-weight: bold;"));
     connect(btn_up, &QPushButton::clicked, this, &ModManagerDialog::OnMoveUp);
     btn_layout->addWidget(btn_up);
 
     btn_down = new QPushButton(StormLang(QStringLiteral("Ниже"), QStringLiteral("Move Down")), tab);
-    btn_down->setIcon(MakeModIcon(ModIconType::Down, QColor(QStringLiteral("#FFFFFF"))));
-    btn_down->setStyleSheet(QStringLiteral("font-weight: bold; color: #FFFFFF;"));
+    btn_down->setIcon(MakeModIcon(ModIconType::Down, QColor(pal.textPrimary)));
+    btn_down->setStyleSheet(QStringLiteral("font-weight: bold;"));
     connect(btn_down, &QPushButton::clicked, this, &ModManagerDialog::OnMoveDown);
     btn_layout->addWidget(btn_down);
 
@@ -323,7 +337,7 @@ void ModManagerDialog::SetupPriorityTab(QWidget* tab) {
 
     auto* btn_auto_patch = new QPushButton(StormLang(QStringLiteral("Авто-патч 60 FPS / Экран..."), QStringLiteral("Auto Patch 60 FPS / Aspect...")), tab);
     btn_auto_patch->setIcon(MakeModIcon(ModIconType::Lightning, QColor(pal.accent)));
-    btn_auto_patch->setStyleSheet(QStringLiteral("color: #38BDF8; font-weight: bold;"));
+    btn_auto_patch->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(pal.accent));
     connect(btn_auto_patch, &QPushButton::clicked, this, &ModManagerDialog::OnGenerateAutoPatch);
     btn_layout->addWidget(btn_auto_patch);
 
@@ -358,7 +372,7 @@ void ModManagerDialog::RefreshModsList() {
     std::vector<std::string> saved_priorities;
     const QString prio_path = QDir(game_load_dir).filePath(QStringLiteral("mod_priorities.json"));
     if (QFile::exists(prio_path)) {
-        std::ifstream f(prio_path.toStdString());
+        std::ifstream f(std::filesystem::path(Common::FS::ToU8String(prio_path.toUtf8().toStdString())));
         if (f.is_open()) {
             try {
                 auto j = nlohmann::json::parse(f);
@@ -369,7 +383,9 @@ void ModManagerDialog::RefreshModsList() {
                         }
                     }
                 }
-            } catch (...) {}
+            } catch (const std::exception& e) {
+                LOG_WARNING(Frontend, "ModManager: failed to parse saved mod priority list: {}", e.what());
+            }
         }
     }
 
@@ -509,10 +525,12 @@ void ModManagerDialog::DetectConflicts() {
 
     if (total_conflicts > 0) {
         conflict_summary_lbl->setText(tr("Обнаружено пересечений файлов LayeredFS: %1. Моды, расположенные выше в списке, имеют наивысший приоритет.").arg(total_conflicts));
-        conflict_summary_lbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #F59E0B;"));
+        const auto pal = StormTheme::GetThemePalette();
+        conflict_summary_lbl->setStyleSheet(QStringLiteral("font-size: 11px; color: %1;").arg(pal.is_light ? QStringLiteral("#B45309") : QStringLiteral("#F59E0B")));
     } else {
+        const auto pal = StormTheme::GetThemePalette();
         conflict_summary_lbl->setText(tr("Пересечений файлов между активными модами не обнаружено. Все моды загружаются бесконфликтно."));
-        conflict_summary_lbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #34D399;"));
+        conflict_summary_lbl->setStyleSheet(QStringLiteral("font-size: 11px; color: %1;").arg(pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399")));
     }
 }
 
@@ -521,6 +539,7 @@ void ModManagerDialog::OnMoveUp() {
     if (row <= 0 || row >= static_cast<int>(mods_list.size())) return;
 
     std::swap(mods_list[row], mods_list[row - 1]);
+    SavePriorities();
     RefreshModsList();
     mod_table->selectRow(row - 1);
 }
@@ -530,6 +549,7 @@ void ModManagerDialog::OnMoveDown() {
     if (row < 0 || row >= static_cast<int>(mods_list.size()) - 1) return;
 
     std::swap(mods_list[row], mods_list[row + 1]);
+    SavePriorities();
     RefreshModsList();
     mod_table->selectRow(row + 1);
 }
@@ -541,7 +561,7 @@ void ModManagerDialog::OnItemChanged(QTableWidgetItem* item) {
         mods_list[row].enabled = (item->checkState() == Qt::Checked);
         DetectConflicts();
         for (size_t i = 0; i < mods_list.size(); ++i) {
-            auto* conf_item = mod_table->item(static_cast<int>(i), 4);
+            auto* conf_item = mod_table->item(static_cast<int>(i), 5);
             if (conf_item) {
                 conf_item->setText(mods_list[i].conflict_warning);
                 if (!mods_list[i].conflict_warning.startsWith(QLatin1String("Нет")) && !mods_list[i].conflict_warning.startsWith(QLatin1String("No"))) {
@@ -594,18 +614,72 @@ void ModManagerDialog::InstallDroppedPath(const QString& path) {
             QMessageBox::warning(this, tr("Ошибка"), tr("Не удалось распознать структуру мода в папке %1").arg(path));
         }
     } else {
-        const QString extracted = QtCommon::Mod::ExtractMod(path);
-        if (!extracted.isEmpty()) {
-            const bool ok = QtCommon::Mod::OrganizeModStructure(
-                std::filesystem::path(extracted.toStdString()), target_load_dir);
-            std::error_code ec;
-            std::filesystem::remove_all(std::filesystem::path(extracted.toStdString()), ec);
-            if (ok) {
-                QMessageBox::information(this, tr("Мод установлен"), tr("Мод «%1» успешно извлечен и установлен!").arg(safe_name));
-            } else {
-                QMessageBox::warning(this, tr("Ошибка"), tr("Не удалось структурировать распакованный мод из архива."));
+        auto* progress = new QProgressDialog(
+            tr("Распаковка архива мода «%1»...").arg(safe_name), tr("Отмена"), 0, 0, this);
+        progress->setWindowModality(Qt::NonModal);
+        progress->setAutoClose(false);
+        progress->setAutoReset(false);
+        progress->show();
+
+        QPointer<QProgressDialog> safe_progress(progress);
+        auto user_canceled = std::make_shared<bool>(false);
+
+        // A-15: asynchronous archive extraction with progress reporting and cancellation.
+        QPointer<QObject> job = QtCommon::Mod::ExtractModAsync(
+            this, path,
+            [this, target_load_dir, safe_name, safe_progress, user_canceled](
+                const QString& extracted, const QString& error_msg) {
+                if (safe_progress) {
+                    safe_progress->close();
+                    safe_progress->deleteLater();
+                }
+                if (*user_canceled) {
+                    if (!extracted.isEmpty()) {
+                        std::error_code ec;
+                        std::filesystem::remove_all(std::filesystem::path(extracted.toStdString()), ec);
+                    }
+                    return;
+                }
+                if (extracted.isEmpty()) {
+                    if (!error_msg.isEmpty()) {
+                        QtCommon::Frontend::Critical(tr("Mod Extract Failed"), error_msg);
+                    }
+                    return;
+                }
+                const bool ok = QtCommon::Mod::OrganizeModStructure(
+                    std::filesystem::path(extracted.toStdString()), target_load_dir);
+                std::error_code ec;
+                std::filesystem::remove_all(std::filesystem::path(extracted.toStdString()), ec);
+                RefreshModsList();
+                if (ok) {
+                    QMessageBox::information(this, tr("Мод установлен"), tr("Мод «%1» успешно извлечен и установлен!").arg(safe_name));
+                } else {
+                    QMessageBox::warning(this, tr("Ошибка"), tr("Не удалось структурировать распакованный мод из архива."));
+                }
+            },
+            [safe_progress](int percent) {
+                if (!safe_progress) {
+                    return;
+                }
+                if (percent < 0) {
+                    safe_progress->setRange(0, 0);
+                } else {
+                    if (safe_progress->maximum() != 100) {
+                        safe_progress->setRange(0, 100);
+                    }
+                    safe_progress->setValue(percent);
+                }
+            });
+
+        connect(progress, &QProgressDialog::canceled, this, [job, safe_progress, user_canceled]() {
+            *user_canceled = true;
+            if (job) {
+                job->deleteLater();
             }
-        }
+            if (safe_progress) {
+                safe_progress->deleteLater();
+            }
+        });
     }
 }
 
@@ -665,7 +739,7 @@ void ModManagerDialog::SavePriorities() {
     j["priorities"] = prio_array;
 
     const QString prio_file = QDir(game_load_dir).filePath(QStringLiteral("mod_priorities.json"));
-    std::ofstream f(prio_file.toStdString(), std::ios::trunc);
+    std::ofstream f(std::filesystem::path(Common::FS::ToU8String(prio_file.toUtf8().toStdString())), std::ios::trunc);
     if (f.is_open()) {
         f << std::setw(2) << j << std::endl;
     }
@@ -709,7 +783,7 @@ void ModManagerDialog::OnGenerateAutoPatch() {
             .arg(game_name.isEmpty() ? QStringLiteral("0x%1").arg(title_id, 16, 16, QLatin1Char('0')).toUpper() : game_name),
         &dlg);
     desc->setWordWrap(true);
-    desc->setStyleSheet(QStringLiteral("background: rgba(14, 165, 233, 0.12); border: none; border-radius: 6px; padding: 8px; color: #BAE6FD;"));
+    desc->setStyleSheet(QStringLiteral("background: %1; border: none; border-radius: 6px; padding: 8px; color: %2;").arg(ModRgbaCss(pal.accent, 26), pal.textPrimary));
     vbox->addWidget(desc);
 
     // Aspect Ratio Group (All 17 variants)
@@ -782,7 +856,7 @@ void ModManagerDialog::OnGenerateAutoPatch() {
     btn_row->addWidget(cancel_b);
 
     auto* create_b = new QPushButton(StormLang(QStringLiteral("Сгенерировать и активировать патч"), QStringLiteral("Generate and Apply Patch")), &dlg);
-    create_b->setStyleSheet(QStringLiteral("background: %1; color: #FFFFFF; font-weight: bold; border: none;").arg(pal.accent));
+    create_b->setStyleSheet(QStringLiteral("background: %1; color: %2; font-weight: bold; border: none;").arg(pal.accent, StormTheme::ContrastTextForHex(pal.accent)));
     connect(create_b, &QPushButton::clicked, &dlg, &QDialog::accept);
     btn_row->addWidget(create_b);
     vbox->addLayout(btn_row);
@@ -860,7 +934,9 @@ void ModManagerDialog::OnGenerateAutoPatch() {
                 main_nso = exefs->GetFile("main");
             }
         }
-    } catch (...) {}
+    } catch (const std::exception& e) {
+        LOG_WARNING(Frontend, "ModManager: failed to read patched ExeFS main NSO: {}", e.what());
+    }
 
     if (main_nso && main_nso->GetSize() >= sizeof(Loader::NSOHeader)) {
         Loader::NSOHeader nso_header{};
@@ -977,7 +1053,7 @@ void ModManagerDialog::SetupCnxBuilderTab(QWidget* tab) {
         tab);
     banner->setWordWrap(true);
     banner->setStyleSheet(QStringLiteral(
-        "background: rgba(14, 165, 233, 0.12); border: none; border-radius: 6px; padding: 10px; color: #BAE6FD;"));
+        "background: %1; border: none; border-radius: 6px; padding: 10px; color: %2;").arg(ModRgbaCss(pal.accent, 26), pal.textPrimary));
     root_layout->addWidget(banner);
 
     auto* mid_layout = new QHBoxLayout();
@@ -1074,15 +1150,17 @@ void ModManagerDialog::SetupCnxBuilderTab(QWidget* tab) {
     // Build action row
     auto* build_row = new QHBoxLayout();
     cnx_status_lbl = new QLabel(tr("Готов к сборке пакета автоустановщика."), tab);
-    cnx_status_lbl->setStyleSheet(QStringLiteral("color: #FFFFFF; font-weight: bold;"));
+    cnx_status_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(pal.textPrimary));
     build_row->addWidget(cnx_status_lbl, 1);
 
     btn_build = new QPushButton(StormLang(QStringLiteral("Собрать автоустановщик и установить мод"), QStringLiteral("Build Installer and Enable Mod")), tab);
-    btn_build->setIcon(MakeModIcon(ModIconType::Zip, QColor(QStringLiteral("#FFFFFF"))));
+    const QString build_fg = StormTheme::ContrastTextForHex(pal.accent);
+    const QString build_hover_fg = StormTheme::ContrastTextForHex(pal.accentHover);
+    btn_build->setIcon(MakeModIcon(ModIconType::Zip, QColor(build_fg)));
     btn_build->setStyleSheet(QStringLiteral(
-        "QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0284C7, stop:1 #2563EB); "
-        "border: none; border-radius: 6px; color: #FFFFFF; font-weight: bold; padding: 9px 22px; font-size: 13px; }"
-        "QPushButton:hover { background: #00D2FF; color: #000000; }"));
+        "QPushButton { background: %1; "
+        "border: none; border-radius: 6px; color: %2; font-weight: bold; padding: 9px 22px; font-size: 13px; }"
+        "QPushButton:hover { background: %3; color: %4; }").arg(pal.accent, build_fg, pal.accentHover, build_hover_fg));
     connect(btn_build, &QPushButton::clicked, this, &ModManagerDialog::OnCnxBuildInstaller);
     build_row->addWidget(btn_build);
 
@@ -1139,7 +1217,8 @@ void ModManagerDialog::OnCnxSaveConfig() {
     if (out.is_open()) {
         out << j.dump(4);
         cnx_status_lbl->setText(StormLang(QStringLiteral("Профиль успешно сохранён: %1").arg(QFileInfo(path).fileName()), QStringLiteral("Profile saved: %1").arg(QFileInfo(path).fileName())));
-        cnx_status_lbl->setStyleSheet(QStringLiteral("color: #34D399; font-weight: bold;"));
+        const auto pal = StormTheme::GetThemePalette();
+        cnx_status_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399")));
     }
 }
 
@@ -1171,8 +1250,10 @@ void ModManagerDialog::OnCnxLoadConfig() {
         if (j.contains("overwrite")) cnx_overwrite_chk->setChecked(j["overwrite"].get<bool>());
         if (j.contains("deploy_sdmc")) cnx_deploy_sdmc_chk->setChecked(j["deploy_sdmc"].get<bool>());
         cnx_status_lbl->setText(StormLang(QStringLiteral("Профиль загружен: %1").arg(QFileInfo(path).fileName()), QStringLiteral("Profile loaded: %1").arg(QFileInfo(path).fileName())));
-        cnx_status_lbl->setStyleSheet(QStringLiteral("color: #38BDF8; font-weight: bold;"));
-    } catch (...) {
+        cnx_status_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(StormTheme::GetThemePalette().accent));
+    } catch (const std::exception& e) {
+        LOG_WARNING(Frontend, "ModManager: failed to load CNX JSON profile '{}': {}",
+                    path.toStdString(), e.what());
         QMessageBox::warning(this, tr("Ошибка"), tr("Не удалось прочитать JSON-профиль."));
     }
 }
@@ -1224,14 +1305,26 @@ void ModManagerDialog::OnCnxBuildInstaller() {
         QStringLiteral("Сборка пакета CNX в фоновом режиме..."),
         QStringLiteral("Building CNX package in background...")
     ));
-    cnx_status_lbl->setStyleSheet(QStringLiteral("color: #38BDF8; font-weight: bold;"));
+    cnx_status_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(StormTheme::GetThemePalette().accent));
 
     const u64 cur_title_id = title_id;
 
-    std::thread([this, cur_title_id, src_path, tid_hex, pkg_name, safe_folder_name, author, version, allow_overwrite, deploy_sdmc, icon_src, target_mod_dir, sdmc_root]() {
+    if (cnx_build_thread.joinable()) {
+        cnx_build_thread.request_stop();
+        cnx_build_thread.join();
+    }
+
+    // A-13: owned jthread with stop_token + QPointer instead of detached thread capturing raw `this`.
+    QPointer<ModManagerDialog> safe_this(this);
+    cnx_build_thread = std::jthread(
+        [safe_this, cur_title_id, src_path, tid_hex, pkg_name, safe_folder_name, author, version,
+         allow_overwrite, deploy_sdmc, icon_src, target_mod_dir, sdmc_root](std::stop_token stoken) {
 #ifdef _WIN32
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
 #endif
+        if (stoken.stop_requested()) {
+            return;
+        }
         QDir().mkpath(target_mod_dir);
         QDir src_dir(src_path);
         const bool has_layered_subdirs =
@@ -1243,6 +1336,9 @@ void ModManagerDialog::OnCnxBuildInstaller() {
         int copied_files = 0;
         QDirIterator it(src_path, QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
         while (it.hasNext()) {
+            if (stoken.stop_requested()) {
+                return;
+            }
             const QString file_full = it.next();
             const QString rel = src_dir.relativeFilePath(file_full);
             const QString dst_full = has_layered_subdirs
@@ -1263,6 +1359,9 @@ void ModManagerDialog::OnCnxBuildInstaller() {
             QDir().mkpath(atmo_dir);
             QDirIterator it2(src_path, QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
             while (it2.hasNext()) {
+                if (stoken.stop_requested()) {
+                    return;
+                }
                 const QString file_full = it2.next();
                 const QString rel = src_dir.relativeFilePath(file_full);
                 const QString dst_full = QDir(atmo_dir).filePath(rel);
@@ -1272,6 +1371,10 @@ void ModManagerDialog::OnCnxBuildInstaller() {
                 }
                 QFile::copy(file_full, dst_full);
             }
+        }
+
+        if (stoken.stop_requested()) {
+            return;
         }
 
         if (!icon_src.isEmpty() && QFile::exists(icon_src)) {
@@ -1302,55 +1405,71 @@ void ModManagerDialog::OnCnxBuildInstaller() {
             }
         }
 
-        QMetaObject::invokeMethod(this, [this, cur_title_id, safe_folder_name, tid_hex, copied_files, target_mod_dir, author, version, allow_overwrite]() {
-            if (btn_build) {
-                btn_build->setEnabled(true);
-            }
-            if (cnx_progress_bar) {
-                cnx_progress_bar->setVisible(false);
-            }
-            std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
-            auto& disabled = Settings::values.disabled_addons[cur_title_id];
-            disabled.erase(std::remove(disabled.begin(), disabled.end(), safe_folder_name.toStdString()), disabled.end());
+        if (stoken.stop_requested() || !safe_this) {
+            return;
+        }
 
-            RefreshModsList();
-            SavePriorities();
+        QMetaObject::invokeMethod(
+            safe_this.data(),
+            [safe_this, cur_title_id, safe_folder_name, tid_hex, copied_files, target_mod_dir,
+             author, version, allow_overwrite]() {
+                if (!safe_this) {
+                    return;
+                }
+                if (safe_this->btn_build) {
+                    safe_this->btn_build->setEnabled(true);
+                }
+                if (safe_this->cnx_progress_bar) {
+                    safe_this->cnx_progress_bar->setVisible(false);
+                }
+                {
+                    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
+                    auto& disabled = Settings::values.disabled_addons[cur_title_id];
+                    disabled.erase(std::remove(disabled.begin(), disabled.end(),
+                                               safe_folder_name.toStdString()),
+                                   disabled.end());
+                }
 
-            cnx_status_lbl->setText(StormLang(
-                QStringLiteral("Пакет «%1» собран и установлен (%2 файлов)!").arg(safe_folder_name).arg(copied_files),
-                QStringLiteral("Package \"%1\" built and installed (%2 files)!").arg(safe_folder_name).arg(copied_files)
-            ));
-            cnx_status_lbl->setStyleSheet(QStringLiteral("color: #34D399; font-weight: bold;"));
+                safe_this->RefreshModsList();
+                safe_this->SavePriorities();
 
-            QMessageBox::information(
-                this,
-                StormLang(QStringLiteral("Автоустановщик CNX успешно собран"), QStringLiteral("CNX Installer Built")),
-                StormLang(
-                    QStringLiteral("Пакет мода <b>%1</b> успешно упакован и активирован!<br><br>"
-                                   "• <b>Title ID:</b> <code>%2</code><br>"
-                                   "• <b>Автор:</b> %3 | <b>Версия:</b> %4<br>"
-                                   "• <b>Скопировано файлов:</b> %5 (Перезапись: %6)<br>"
-                                   "• <b>Путь установки:</b> <code>%7</code>")
-                        .arg(safe_folder_name,
-                             tid_hex,
-                             author,
-                             version,
-                             QString::number(copied_files),
-                             allow_overwrite ? StormLang(QStringLiteral("Вкл"), QStringLiteral("On")) : StormLang(QStringLiteral("Выкл"), QStringLiteral("Off")),
-                             target_mod_dir),
-                    QStringLiteral("Mod package <b>%1</b> packaged and enabled!<br><br>"
-                                   "• <b>Title ID:</b> <code>%2</code><br>"
-                                   "• <b>Author:</b> %3 | <b>Version:</b> %4<br>"
-                                   "• <b>Files copied:</b> %5 (Overwrite: %6)<br>"
-                                   "• <b>Install path:</b> <code>%7</code>")
-                        .arg(safe_folder_name,
-                             tid_hex,
-                             author,
-                             version,
-                             QString::number(copied_files),
-                             allow_overwrite ? StormLang(QStringLiteral("Вкл"), QStringLiteral("On")) : StormLang(QStringLiteral("Выкл"), QStringLiteral("Off")),
-                             target_mod_dir)
+                safe_this->cnx_status_lbl->setText(StormLang(
+                    QStringLiteral("Пакет «%1» собран и установлен (%2 файлов)!").arg(safe_folder_name).arg(copied_files),
+                    QStringLiteral("Package \"%1\" built and installed (%2 files)!").arg(safe_folder_name).arg(copied_files)
                 ));
-        });
-    }).detach();
+                const auto pal = StormTheme::GetThemePalette();
+                safe_this->cnx_status_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399")));
+
+                QMessageBox::information(
+                    safe_this.data(),
+                    StormLang(QStringLiteral("Автоустановщик CNX успешно собран"), QStringLiteral("CNX Installer Built")),
+                    StormLang(
+                        QStringLiteral("Пакет мода <b>%1</b> успешно упакован и активирован!<br><br>"
+                                       "• <b>Title ID:</b> <code>%2</code><br>"
+                                       "• <b>Автор:</b> %3 | <b>Версия:</b> %4<br>"
+                                       "• <b>Скопировано файлов:</b> %5 (Перезапись: %6)<br>"
+                                       "• <b>Путь установки:</b> <code>%7</code>")
+                            .arg(safe_folder_name,
+                                 tid_hex,
+                                 author,
+                                 version,
+                                 QString::number(copied_files),
+                                 allow_overwrite ? StormLang(QStringLiteral("Вкл"), QStringLiteral("On")) : StormLang(QStringLiteral("Выкл"), QStringLiteral("Off")),
+                                 target_mod_dir),
+                        QStringLiteral("Mod package <b>%1</b> packaged and enabled!<br><br>"
+                                       "• <b>Title ID:</b> <code>%2</code><br>"
+                                       "• <b>Author:</b> %3 | <b>Version:</b> %4<br>"
+                                       "• <b>Files copied:</b> %5 (Overwrite: %6)<br>"
+                                       "• <b>Install path:</b> <code>%7</code>")
+                            .arg(safe_folder_name,
+                                 tid_hex,
+                                 author,
+                                 version,
+                                 QString::number(copied_files),
+                                 allow_overwrite ? StormLang(QStringLiteral("Вкл"), QStringLiteral("On")) : StormLang(QStringLiteral("Выкл"), QStringLiteral("Off")),
+                                 target_mod_dir)
+                    ));
+            },
+            Qt::QueuedConnection);
+    });
 }

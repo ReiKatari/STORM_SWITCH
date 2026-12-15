@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
@@ -37,8 +37,6 @@ void ConfigureTasDialog::LoadConfiguration() {
     ui->tas_pause_on_load->setChecked(Settings::values.pause_tas_on_load.GetValue());
     ui->tas_show_recording_dialog->setChecked(
         Settings::values.tas_show_recording_dialog.GetValue());
-    ui->tas_pause_on_load->setVisible(false);
-    ui->tas_show_recording_dialog->setVisible(false);
 }
 
 void ConfigureTasDialog::ApplyConfiguration() {

@@ -3797,6 +3797,10 @@ Required by some games for proper physics or rendering effects, but significantl
             <source>(bitmask)</source>
             <translation>(비트마스크)</translation>
         </message>
+        <message>
+            <source>GPU Logging</source>
+            <translation>GPU 로깅</translation>
+        </message>
     </context>
     <context>
         <name>ConfigureDebugController</name>
@@ -6003,6 +6007,14 @@ Current values are %1% and %2% respectively.</source>
             <source>Properties</source>
             <translation>속성</translation>
         </message>
+        <message>
+            <source>Application ID</source>
+            <translation>애플리케이션 ID</translation>
+        </message>
+        <message>
+            <source>File Name</source>
+            <translation>파일 이름</translation>
+        </message>
     </context>
     <context>
         <name>ConfigurePerGameAddons</name>
@@ -7056,6 +7068,22 @@ Drag points to change position, or double-click table cells to edit values.</sou
             <source>Username:</source>
             <translation>유저 이름:</translation>
         </message>
+        <message>
+            <source>Switch 2 Online / NPLN Server (playDB-CNT)</source>
+            <translation>Switch 2 Online / NPLN 서버 (playDB-CNT)</translation>
+        </message>
+        <message>
+            <source>Server / IP (Stand-in Host):</source>
+            <translation>서버 / IP (대체 호스트):</translation>
+        </message>
+        <message>
+            <source>Host Masks:</source>
+            <translation>호스트 마스크:</translation>
+        </message>
+        <message>
+            <source>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+            <translation>Switch 2 NPLN 및 네트워크 테스트 트래픽(예: The Duskbloods CNT)을 로컬 대체 서버로 라우팅합니다.</translation>
+        </message>
     </context>
     <context>
         <name>ControllerDialog</name>
@@ -7172,6 +7200,90 @@ Drag points to change position, or double-click table cells to edit values.</sou
             <location filename="../../src/yuzu/deps_dialog.cpp" line="22" />
             <source>Version</source>
             <translation>버전</translation>
+        </message>
+        <message>
+            <source>STORM SWITCH Dependencies and Components</source>
+            <translation>STORM SWITCH 종속성 및 구성 요소</translation>
+        </message>
+        <message>
+            <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH 종속성&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        </message>
+        <message>
+            <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;STORM SWITCH에서 사용되는 오픈소스 프로젝트 및 라이브러리&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        </message>
+        <message>
+            <source>Eden Emulator Project and Camille LaVey</source>
+            <translation>Eden Emulator Project 및 Camille LaVey</translation>
+        </message>
+        <message>
+            <source>Base Switch emulator fork</source>
+            <translation>기반 Switch 에뮬레이터 포크</translation>
+        </message>
+        <message>
+            <source>Core Switch emulation architecture</source>
+            <translation>핵심 Switch 에뮬레이션 아키텍처</translation>
+        </message>
+        <message>
+            <source>FS and Horizon OS research</source>
+            <translation>FS 및 Horizon OS 연구</translation>
+        </message>
+        <message>
+            <source>Sudachi and Citron Projects</source>
+            <translation>Sudachi 및 Citron Projects</translation>
+        </message>
+        <message>
+            <source>Performance optimizations</source>
+            <translation>성능 최적화</translation>
+        </message>
+        <message>
+            <source>Tinfoil and Blawar</source>
+            <translation>Tinfoil 및 Blawar</translation>
+        </message>
+        <message>
+            <source>NSZ/NCZ format and TitleDB database</source>
+            <translation>NSZ/NCZ 형식 및 TitleDB 데이터베이스</translation>
+        </message>
+        <message>
+            <source>ZSTD compression library (Meta)</source>
+            <translation>ZSTD 압축 라이브러리 (Meta)</translation>
+        </message>
+        <message>
+            <source>NVDEC video and audio decoder</source>
+            <translation>NVDEC 비디오 및 오디오 디코더</translation>
+        </message>
+        <message>
+            <source>ARMv8 JIT recompiler</source>
+            <translation>ARMv8 JIT 리컴파일러</translation>
+        </message>
+        <message>
+            <source>Cross-platform audio</source>
+            <translation>크로스 플랫폼 오디오</translation>
+        </message>
+        <message>
+            <source>Qt Project and The Qt Company</source>
+            <translation>Qt Project 및 The Qt Company</translation>
+        </message>
+        <message>
+            <source>Qt6 graphical user interface</source>
+            <translation>Qt6 그래픽 사용자 인터페이스</translation>
+        </message>
+        <message>
+            <source>Vulkan SDK and LunarG</source>
+            <translation>Vulkan SDK 및 LunarG</translation>
+        </message>
+        <message>
+            <source>Vulkan graphics API</source>
+            <translation>Vulkan 그래픽 API</translation>
+        </message>
+        <message>
+            <source>Project / Dependency</source>
+            <translation>프로젝트 / 종속성</translation>
+        </message>
+        <message>
+            <source>Purpose / Version</source>
+            <translation>용도 / 버전</translation>
         </message>
     </context>
     <context>
@@ -8023,6 +8135,10 @@ Debug Message: </source>
             <source>Estimated Time %1</source>
             <translation>예상 시간 %1</translation>
         </message>
+        <message>
+            <source>Loading shaders...</source>
+            <translation>셰이더 불러오는 중...</translation>
+        </message>
     </context>
     <context>
         <name>Lobby</name>
@@ -8105,6 +8221,26 @@ Debug Message: </source>
             <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="296" />
             <source>Refresh List</source>
             <translation>새로 고침 목록</translation>
+        </message>
+        <message>
+            <source>Filters:</source>
+            <translation>필터:</translation>
+        </message>
+        <message>
+            <source>Hide Empty</source>
+            <translation>빈 방 숨기기</translation>
+        </message>
+        <message>
+            <source>Hide Full</source>
+            <translation>가득 찬 방 숨기기</translation>
+        </message>
+        <message>
+            <source>Owned Games</source>
+            <translation>보유한 게임</translation>
+        </message>
+        <message>
+            <source>Search rooms...</source>
+            <translation>방 검색...</translation>
         </message>
     </context>
     <context>
@@ -10567,8 +10703,8 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="31" />
-            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
-            <translation>실행하려는 게임을 실행하거나 시작 메뉴를 넘어가려면 펌웨어가 필요합니다. &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;펌웨어를 덤프하여 설치하거나&lt;/a&gt;, 그냥 ​​"확인"을 눌러 게임을 실행해 주세요.</translation>
+            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
+            <translation>실행하려는 게임을 실행하거나 시작 메뉴를 넘어가려면 펌웨어가 필요합니다. &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;펌웨어를 덤프하여 설치하거나&lt;/a&gt;, 그냥 ​​"확인"을 눌러 게임을 실행해 주세요.</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="45" />
@@ -10661,8 +10797,8 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="329" />
-            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
-            <translation>이 내용을 읽지 않으면 예상치 못한 문제가 발생할 수 있습니다!&lt;br&gt;Eden이 프로필에 연결되지 않은 다음 저장 디렉터리를 발견했습니다:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;다음 프로필이 유효합니다:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;"확인"을 클릭하여 저장 폴더를 열고 프로필을 수정하세요.&lt;br&gt;힌트: 가장 크거나 마지막으로 수정된 폴더의 내용을 다른 곳에 복사하고, 연결되지 않은 프로필을 모두 삭제한 다음, 복사한 내용을 유효한 프로필로 이동하세요.&lt;br&gt;&lt;br&gt;여전히 이해가 안 되나요? &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;도움말 페이지&lt;/a&gt;를 참조하세요.&lt;br&gt;</translation>
+            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
+            <translation>이 내용을 읽지 않으면 예상치 못한 문제가 발생할 수 있습니다!&lt;br&gt;STORM SWITCH이 프로필에 연결되지 않은 다음 저장 디렉터리를 발견했습니다:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;다음 프로필이 유효합니다:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;"확인"을 클릭하여 저장 폴더를 열고 프로필을 수정하세요.&lt;br&gt;힌트: 가장 크거나 마지막으로 수정된 폴더의 내용을 다른 곳에 복사하고, 연결되지 않은 프로필을 모두 삭제한 다음, 복사한 내용을 유효한 프로필로 이동하세요.&lt;br&gt;&lt;br&gt;여전히 이해가 안 되나요? &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;도움말 페이지&lt;/a&gt;를 참조하세요.&lt;br&gt;</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="348" />
@@ -10808,8 +10944,8 @@ Only do this if you're 100% sure you want to delete this data.</source>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="502" />
-            <source>Install decryption keys and restart Eden before attempting to install firmware.</source>
-            <translation>펌웨어를 설치하기 전에 복호화 키를 설치하고 Eden을 재시작하세요.</translation>
+            <source>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</source>
+            <translation>펌웨어를 설치하기 전에 복호화 키를 설치하고 STORM SWITCH을 재시작하세요.</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="514" />
@@ -11744,6 +11880,14 @@ p, li { white-space: pre-wrap; }
             <source>Cancel</source>
             <translation>취소</translation>
         </message>
+        <message>
+            <source>Caps Lock</source>
+            <translation>Caps Lock</translation>
+        </message>
+        <message>
+            <source>Caps Lock Off</source>
+            <translation>Caps Lock 꺼짐</translation>
+        </message>
     </context>
     <context>
         <name>RyujinxDialog</name>
@@ -11821,6 +11965,10 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
             <location filename="../../src/yuzu/set_play_time_dialog.cpp" line="49" />
             <source>Total play time reached maximum.</source>
             <translation>총 플레이 시간이 최대치에 도달했습니다.</translation>
+        </message>
+        <message>
+            <source>Manage Play Time</source>
+            <translation>플레이 시간 관리</translation>
         </message>
     </context>
     <context>
@@ -12059,7 +12207,7 @@ Error code: %3</source>
             <source>Reset to Defaults</source>
             <translation>기본값으로 복원</translation>
         </message>
-        </context>
+    </context>
     <context>
         <name>QDialogButtonBox</name>
         <message>
@@ -12206,7 +12354,7 @@ Error code: %3</source>
             <source>Reset to Defaults</source>
             <translation>기본값으로 복원</translation>
         </message>
-        </context>
+    </context>
     <context>
         <name>QMessageBox</name>
         <message>
@@ -12353,7 +12501,7 @@ Error code: %3</source>
             <source>Reset to Defaults</source>
             <translation>기본값으로 복원</translation>
         </message>
-        </context>
+    </context>
     <context>
         <name>QGuiApplication</name>
         <message>
@@ -12500,7 +12648,7 @@ Error code: %3</source>
             <source>Reset to Defaults</source>
             <translation>기본값으로 복원</translation>
         </message>
-        </context>
+    </context>
     <context>
         <name>QAbstractButton</name>
         <message>
@@ -13098,6 +13246,13 @@ Error code: %3</source>
         <message>
             <source>Vibration</source>
             <translation>진동</translation>
+        </message>
+    </context>
+    <context>
+        <name>FloatingTranslateButton</name>
+        <message>
+            <source>STORM SWITCH - Translate</source>
+            <translation>STORM SWITCH - 번역</translation>
         </message>
     </context>
 </TS>

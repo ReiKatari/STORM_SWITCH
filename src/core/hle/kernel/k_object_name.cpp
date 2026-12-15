@@ -60,7 +60,8 @@ Result KObjectName::Delete(KernelCore& kernel, KAutoObject* obj, const char* com
     KObjectNameGlobalData& gd{kernel.ObjectNameGlobalData()};
 
     // Ensure we have exclusive access to the global list.
-    KScopedLightLock lk{gd.GetObjectListLock()};
+    KScopedCancelableLightLock lk{gd.GetObjectListLock()};
+    R_UNLESS(lk.IsAcquired(), ResultCancelled);
 
     // Find a matching entry in the list, and delete it.
     for (auto& name : gd.GetObjectList()) {

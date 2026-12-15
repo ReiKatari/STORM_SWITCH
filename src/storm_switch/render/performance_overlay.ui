@@ -25,8 +25,8 @@
          <bold>true</bold>
         </font>
        </property>
-       <property name="styleSheet">
-        <string notr="true">color: #0000ff;</string>
+       <property name="stormTone" stdset="0">
+        <string>accent</string>
        </property>
        <property name="text">
         <string>Frametime</string>
@@ -103,8 +103,8 @@
        <bold>true</bold>
       </font>
      </property>
-     <property name="styleSheet">
-      <string notr="true">color: #00d2ff;</string>
+     <property name="stormTone" stdset="0">
+      <string>accent</string>
      </property>
      <property name="text">
       <string/>
@@ -122,8 +122,8 @@
          <bold>true</bold>
         </font>
        </property>
-       <property name="styleSheet">
-        <string notr="true">color: #ff0000;</string>
+       <property name="stormTone" stdset="0">
+        <string>danger</string>
        </property>
        <property name="text">
         <string>FPS</string>

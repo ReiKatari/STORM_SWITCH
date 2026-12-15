@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/psc/ovln/receiver.h"
+#include "core/hle/kernel/svc_results.h"
 #include "core/hle/service/cmif_serialization.h"
 
 namespace Service::PSC {
@@ -112,7 +113,7 @@ Result IReceiver::ReceiveWithTick(Out<OverlayNotification> out_notification,
     *out_tick = 0;
 
     LOG_WARNING(Service_PSC, "No messages available");
-    R_THROW(ResultUnknown); // TODO: Use proper OvlnResult::NoMessages when available
+    R_THROW(Kernel::ResultNotFound); // TODO: Use proper OvlnResult::NoMessages when available
 }
 
 } // namespace Service::PSC

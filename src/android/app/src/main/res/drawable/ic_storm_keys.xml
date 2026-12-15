@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Key Head Ring (Amber Gold) -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M7.5,6C4.46,6 2,8.46 2,11.5S4.46,17 7.5,17c2.3,0 4.27,-1.41 5.09,-3.42L13,13.5h9v-4h-9l-0.41,-0.08C11.77,7.41 9.8,6 7.5,6z" />
+    <!-- Key Teeth Accent (Orange-Amber) -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M16,13.5h2v3h-2zM19.5,13.5h2v4h-2z" />
+    <!-- Keyhole Gem (Cyan) -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M7,9.5a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z" />
+</vector>

@@ -15,6 +15,7 @@ object PowerStateUpdater {
     private const val UPDATE_INTERVAL_MS = 1000L
     private var isStarted = false
 
+    @Synchronized
     fun start() {
         if (isStarted) {
             return
@@ -32,6 +33,7 @@ object PowerStateUpdater {
         isStarted = true
     }
 
+    @Synchronized
     fun stop() {
         if (!isStarted) {
             return

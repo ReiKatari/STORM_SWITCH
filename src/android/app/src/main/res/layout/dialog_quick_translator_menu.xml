@@ -40,8 +40,7 @@
                 <ImageView
                     android:layout_width="32dp"
                     android:layout_height="32dp"
-                    android:src="@drawable/ic_languages"
-                    app:tint="?attr/colorPrimary"
+                    android:src="@drawable/ic_storm_translate"
                     android:layout_marginEnd="10dp" />
 
                 <LinearLayout
@@ -53,7 +52,7 @@
                     <com.google.android.material.textview.MaterialTextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="STORM TRANSLATOR"
+                        android:text="@string/translator_title"
                         android:textColor="?attr/colorPrimary"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -75,10 +74,10 @@
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PRO"
+                    android:text="@string/label_pro_badge"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:textColor="#0A0E17"
+                    android:textColor="?attr/colorOnPrimary"
                     android:background="@drawable/theme_card_background"
                     android:backgroundTint="?attr/colorPrimary"
                     android:paddingHorizontal="6dp"
@@ -123,8 +122,7 @@
                     <ImageView
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:src="@drawable/ic_languages"
-                        app:tint="#00E5FF"
+                        android:src="@drawable/ic_storm_translate"
                         android:layout_marginEnd="12dp" />
 
                     <LinearLayout
@@ -158,7 +156,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_arrow_forward"
-                        app:tint="#38BDF8" />
+                        app:tint="?attr/colorPrimary" />
 
                 </LinearLayout>
 
@@ -183,8 +181,7 @@
                     <ImageView
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:src="@drawable/ic_refresh"
-                        app:tint="#38BDF8"
+                        android:src="@drawable/ic_storm_refresh"
                         android:layout_marginEnd="12dp" />
 
                     <LinearLayout
@@ -221,9 +218,6 @@
                         android:layout_height="wrap_content"
                         android:clickable="false"
                         android:focusable="false"
-        app:useMaterialThemeColors="false"
-        app:thumbTint="@color/switch_thumb_red_green"
-        app:trackTint="@color/switch_track_red_green"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
@@ -266,8 +260,7 @@
                     <ImageView
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:src="@drawable/ic_settings"
-                        app:tint="#A855F7"
+                        android:src="@drawable/ic_storm_gear"
                         android:layout_marginEnd="12dp" />
 
                     <LinearLayout
@@ -290,7 +283,7 @@
                             android:id="@+id/textCurrentEngine"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Google Translate"
+                            android:text="@string/label_google_translate"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="11sp"
     android:breakStrategy="simple"
@@ -302,7 +295,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_arrow_forward"
-                        app:tint="#38BDF8" />
+                        app:tint="?attr/colorPrimary" />
 
                 </LinearLayout>
 
@@ -328,7 +321,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:src="@drawable/ic_edit"
-                        app:tint="#F59E0B"
+                        app:tint="@color/storm_semantic_warning"
                         android:layout_marginEnd="12dp" />
 
                     <LinearLayout
@@ -362,7 +355,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_arrow_forward"
-                        app:tint="#38BDF8" />
+                        app:tint="?attr/colorPrimary" />
 
                 </LinearLayout>
 
@@ -387,8 +380,7 @@
                     <ImageView
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:src="@drawable/ic_audio"
-                        app:tint="#10B981"
+                        android:src="@drawable/ic_storm_audio"
                         android:layout_marginEnd="12dp" />
 
                     <LinearLayout
@@ -425,9 +417,6 @@
                         android:layout_height="wrap_content"
                         android:clickable="false"
                         android:focusable="false"
-        app:useMaterialThemeColors="false"
-        app:thumbTint="@color/switch_thumb_red_green"
-        app:trackTint="@color/switch_track_red_green"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
@@ -455,7 +444,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:src="@drawable/ic_eye"
-                        app:tint="#38BDF8"
+                        app:tint="@color/storm_semantic_info"
                         android:layout_marginEnd="12dp" />
 
                     <LinearLayout
@@ -492,9 +481,6 @@
                         android:layout_height="wrap_content"
                         android:clickable="false"
                         android:focusable="false"
-        app:useMaterialThemeColors="false"
-        app:thumbTint="@color/switch_thumb_red_green"
-        app:trackTint="@color/switch_track_red_green"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
@@ -511,7 +497,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:text="@string/translator_quick_all_settings"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/colorOnPrimary"
             android:textSize="13sp"
             android:textStyle="bold"
             app:backgroundTint="?attr/colorPrimary"

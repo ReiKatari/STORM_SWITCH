@@ -14,8 +14,12 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogSaveStateManagerBinding
@@ -23,8 +27,7 @@ import org.yuzu.yuzu_emu.databinding.ItemSaveStateSlotBinding
 import org.yuzu.yuzu_emu.features.quickresume.QuickResumeStore
 import org.yuzu.yuzu_emu.model.Game
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
+import org.yuzu.yuzu_emu.utils.StormDateFormat
 import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.pow
@@ -104,7 +107,7 @@ class SaveStateManagerDialogFragment : DialogFragment() {
         binding.root.requestApplyInsets()
         val currentGame = game ?: arguments?.getParcelable(ARG_GAME)
         val gameTitle = currentGame?.title ?: "STORM SWITCH"
-        binding.textGameTitle.text = "$gameTitle • SESS v2"
+        binding.textGameTitle.text = getString(R.string.save_state_session_fmt, gameTitle)
 
         // Remember last played game in QuickResumeStore
         currentGame?.let {
@@ -129,17 +132,22 @@ class SaveStateManagerDialogFragment : DialogFragment() {
     private fun formatRelativeTime(timestampMs: Long): String {
         val diff = System.currentTimeMillis() - timestampMs
         return when {
-            diff < 60_000L -> "Только что"
-            diff < 3600_000L -> "${diff / 60_000L} мин назад"
-            diff < 86400_000L -> "${diff / 3600_000L} ч назад"
-            diff < 172800_000L -> "Вчера"
-            else -> SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(timestampMs))
+            diff < 60_000L -> getString(R.string.time_just_now)
+            diff < 3600_000L -> getString(R.string.time_minutes_ago_fmt, diff / 60_000L)
+            diff < 86400_000L -> getString(R.string.time_hours_ago_fmt, diff / 3600_000L)
+            diff < 172800_000L -> getString(R.string.time_yesterday)
+            else -> StormDateFormat.formatDateTime(timestampMs)
         }
     }
 
     private fun formatFileSize(bytes: Long): String {
-        if (bytes <= 0) return "0 Б"
-        val units = arrayOf("Б", "КБ", "МБ", "ГБ")
+        if (bytes <= 0) return "0 ${getString(R.string.unit_b)}"
+        val units = arrayOf(
+            getString(R.string.unit_b),
+            getString(R.string.unit_kb),
+            getString(R.string.unit_mb),
+            getString(R.string.unit_gb)
+        )
         val digitGroups = (log10(bytes.toDouble()) / log10(1024.0)).toInt().coerceIn(0, 3)
         return String.format(Locale.US, "%.1f %s", bytes / 1024.0.pow(digitGroups.toDouble()), units[digitGroups])
     }
@@ -287,26 +295,31 @@ class SaveStateManagerDialogFragment : DialogFragment() {
                 ?.findFragmentById(R.id.fragment_container)?.childFragmentManager
                 ?.fragments?.firstOrNull { it is EmulationFragment } as? EmulationFragment
 
-            if (previewPath.isNotEmpty()) {
-                emulationFragment?.captureSaveStateScreenshot(previewPath)
-            }
-
-            // Before overwriting existing save state: automatically backup to .undo.bak
-            if (exists && statePath.isNotEmpty()) {
-                createUndoBackup(slot, statePath, previewPath)
-            }
-
-            val res = NativeLibrary.saveStateSlot(slot, previewPath)
-            if (res == 0) {
-                androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putInt("last_active_save_slot", slot).apply()
-                refreshAllSlots()
-                showUndoSnackbar(slot, getString(R.string.save_state_saved_toast, slot))
-            } else if (res == 9) {
-                Toast.makeText(requireContext(), getString(R.string.save_state_unsupported_toast), Toast.LENGTH_LONG).show()
-            } else if (res == 10) {
-                Toast.makeText(requireContext(), getString(R.string.save_states_mode_disabled_toast), Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(requireContext(), getString(R.string.save_state_save_failed, slot), Toast.LENGTH_LONG).show()
+            slotBinding.btnSave.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    if (previewPath.isNotEmpty()) {
+                        emulationFragment?.captureSaveStateScreenshot(previewPath)
+                    }
+                    // Before overwriting existing save state: automatically backup to .undo.bak
+                    if (exists && statePath.isNotEmpty()) {
+                        createUndoBackup(slot, statePath, previewPath)
+                    }
+                    NativeLibrary.saveStateSlot(slot, previewPath)
+                }
+                if (!isAdded || _binding == null) return@launch
+                slotBinding.btnSave.isEnabled = true
+                if (res == 0) {
+                    androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putInt("last_active_save_slot", slot).apply()
+                    refreshAllSlots()
+                    showUndoSnackbar(slot, getString(R.string.save_state_saved_toast, slot))
+                } else if (res == 9) {
+                    Toast.makeText(requireContext(), getString(R.string.save_state_unsupported_toast), Toast.LENGTH_LONG).show()
+                } else if (res == 10) {
+                    Toast.makeText(requireContext(), getString(R.string.save_states_mode_disabled_toast), Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(requireContext(), getString(R.string.save_state_save_failed, slot), Toast.LENGTH_LONG).show()
+                }
             }
         }
 

@@ -83,6 +83,19 @@ struct TransformFeedbackVarying {
     u32 components{};
 };
 
+/// Per-title shader compatibility flags populated by the active game profile (GameFixDatabase)
+/// rather than checking hardcoded Title IDs on shader and pipeline hot paths.
+struct ShaderCompatFlags {
+    /// Disable Switch 2 native geometry shader stage lowering.
+    bool disable_native_geometry_stage{};
+    /// Never skip unbuilt compute dispatches in async shader mode.
+    bool forbid_async_compute_skip{};
+    /// Allow discarding unbuilt screen-sized color-history overlay draws in async mode.
+    bool allow_async_screen_overlay_skip{};
+    /// Reject native Ampere tensor opcodes during Maxwell lowering.
+    bool reject_native_tensor_ops{};
+};
+
 struct RuntimeInfo {
     std::array<AttributeType, 32> generic_input_types{};
     VaryingState previous_stage_stores;
@@ -108,6 +121,8 @@ struct RuntimeInfo {
     bool y_negate{};
     /// Use storage buffers instead of global pointers on GLASM
     bool glasm_use_storage_buffers{};
+    /// Active per-title shader compatibility flags from game profile
+    ShaderCompatFlags compat{};
 
     /// Transform feedback state for each varying
     std::array<TransformFeedbackVarying, 256> xfb_varyings{};

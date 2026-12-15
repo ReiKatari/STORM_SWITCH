@@ -4,7 +4,19 @@
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <chrono>
+#include <cstring>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
+
 #include "common/assert.h"
+#include "common/input.h"
+#include "common/param_package.h"
+#include "common/settings.h"
+#include "core/core.h"
+#include "core/core_timing.h"
+#include "core/hle/kernel/kernel.h"
 #include "hid_core/frontend/emulated_console.h"
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/frontend/emulated_devices.h"
@@ -12,6 +24,99 @@
 #include "hid_core/hid_util.h"
 
 namespace Core::HID {
+
+namespace {
+
+constexpr auto tas_update_ns = std::chrono::nanoseconds{16'666'667}; // 60Hz TAS frame tick
+
+struct TasBridgeState {
+    std::shared_ptr<Core::Timing::EventType> tick_event;
+    std::shared_ptr<Common::Input::OutputDevice> tas_output;
+    bool scheduled{false};
+};
+
+std::mutex g_tas_bridge_mutex;
+std::unordered_map<const HIDCore*, TasBridgeState> g_tas_bridges;
+
+void TickTasFromHid(HIDCore& hid_core, Kernel::KernelCore& kernel) {
+    if (!Settings::values.tas_enable.GetValue() || kernel.IsShuttingDown() ||
+        !kernel.System().IsPoweredOn()) {
+        return;
+    }
+
+    std::shared_ptr<Common::Input::OutputDevice> tas_out;
+    {
+        std::scoped_lock lk{g_tas_bridge_mutex};
+        auto it = g_tas_bridges.find(&hid_core);
+        if (it == g_tas_bridges.end()) {
+            return;
+        }
+        if (!it->second.tas_output) {
+            it->second.tas_output = Common::Input::CreateOutputDevice(
+                Common::ParamPackage{{"engine", "tas"}});
+        }
+        tas_out = it->second.tas_output;
+    }
+    if (!tas_out) {
+        return;
+    }
+
+    const auto* controller = hid_core.GetEmulatedController(hid_core.GetLastActiveController());
+    if (!controller || !controller->IsConnected()) {
+        controller = hid_core.GetEmulatedController(hid_core.GetFirstNpadId());
+    }
+    if (controller && controller->IsConnected() && !controller->IsConfiguring()) {
+        const auto buttons_values = controller->GetButtonsValues();
+        const auto stick_values = controller->GetSticks();
+        u64 buttons = 0;
+        for (std::size_t idx = 0; idx < buttons_values.size() && idx < 64; ++idx) {
+            if (buttons_values[idx].value) {
+                buttons |= (1ULL << idx);
+            }
+        }
+        struct TasInputSnapshot {
+            u64 buttons;
+            f32 lx;
+            f32 ly;
+            f32 rx;
+            f32 ry;
+        } snap{
+            .buttons = buttons,
+            .lx = static_cast<f32>(stick_values.left.x) / 32767.0f,
+            .ly = static_cast<f32>(stick_values.left.y) / 32767.0f,
+            .rx = static_cast<f32>(stick_values.right.x) / 32767.0f,
+            .ry = static_cast<f32>(stick_values.right.y) / 32767.0f,
+        };
+        std::vector<u8> payload(sizeof(snap));
+        std::memcpy(payload.data(), &snap, sizeof(snap));
+        tas_out->WriteNfcData(payload);
+    }
+    tas_out->SetPollingMode(Common::Input::PollingMode::Active);
+}
+
+void UnscheduleTasTick(HIDCore& hid_core, Kernel::KernelCore& kernel, bool erase_entry) {
+    std::shared_ptr<Core::Timing::EventType> event_to_unschedule;
+    {
+        std::scoped_lock lk{g_tas_bridge_mutex};
+        auto it = g_tas_bridges.find(&hid_core);
+        if (it != g_tas_bridges.end()) {
+            if (it->second.scheduled) {
+                event_to_unschedule = it->second.tick_event;
+                it->second.scheduled = false;
+            }
+            it->second.tas_output.reset();
+            if (erase_entry) {
+                g_tas_bridges.erase(it);
+            }
+        }
+    }
+    if (event_to_unschedule) {
+        kernel.System().CoreTiming().UnscheduleEvent(
+            event_to_unschedule, Core::Timing::UnscheduleEventType::NoWait);
+    }
+}
+
+} // namespace
 
 HIDCore::HIDCore(Kernel::KernelCore& kernel_)
     : player_1{std::make_unique<EmulatedController>(NpadIdType::Player1)}
@@ -29,7 +134,9 @@ HIDCore::HIDCore(Kernel::KernelCore& kernel_)
     , kernel{kernel_}
 {}
 
-HIDCore::~HIDCore() = default;
+HIDCore::~HIDCore() {
+    UnscheduleTasTick(*this, kernel, true);
+}
 
 EmulatedController* HIDCore::GetEmulatedController(NpadIdType npad_id_type) {
     switch (npad_id_type) {
@@ -208,9 +315,34 @@ void HIDCore::ReloadInputDevices() {
     handheld->ReloadFromSettings();
     console->ReloadFromSettings();
     devices->ReloadFromSettings();
+
+    if (kernel.System().IsPoweredOn() && !kernel.IsShuttingDown()) {
+        std::shared_ptr<Core::Timing::EventType> event_to_schedule;
+        {
+            std::scoped_lock lk{g_tas_bridge_mutex};
+            auto& bridge = g_tas_bridges[this];
+            if (!bridge.tick_event) {
+                bridge.tick_event = Core::Timing::CreateEvent(
+                    "HIDCore::TasTickCallback",
+                    [this](s64, std::chrono::nanoseconds) -> std::optional<std::chrono::nanoseconds> {
+                        TickTasFromHid(*this, kernel);
+                        return std::nullopt;
+                    });
+            }
+            if (!bridge.scheduled) {
+                bridge.scheduled = true;
+                event_to_schedule = bridge.tick_event;
+            }
+        }
+        if (event_to_schedule) {
+            kernel.System().CoreTiming().ScheduleLoopingEvent(
+                tas_update_ns, tas_update_ns, event_to_schedule);
+        }
+    }
 }
 
 void HIDCore::UnloadInputDevices() {
+    UnscheduleTasTick(*this, kernel, false);
     player_1->UnloadInput();
     player_2->UnloadInput();
     player_3->UnloadInput();

@@ -126,6 +126,11 @@ private:
     void Destroy();
 
     bool NeedsPresentModeUpdate() const;
+#ifdef VK_GOOGLE_display_timing
+    void QueryDisplayTiming();
+    bool ShouldPacePresent() const;
+    u64 ComputeDesiredPresentTimeNs();
+#endif
 
     VkSurfaceKHR_T* surface;
 
@@ -158,6 +163,13 @@ private:
     bool is_suboptimal{};
     u32 suboptimal_recreations{0};
     VkExtent2D last_suboptimal_extent{0, 0};
+#ifdef VK_GOOGLE_display_timing
+    PFN_vkGetRefreshCycleDurationGOOGLE get_refresh_cycle_duration{};
+    PFN_vkGetPastPresentationTimingGOOGLE get_past_presentation_timing{};
+    u64 refresh_duration_ns{0};
+    u64 next_present_time_ns{0};
+    u32 google_present_id{0};
+#endif
 };
 
 } // namespace Vulkan

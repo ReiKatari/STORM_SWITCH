@@ -1532,8 +1532,8 @@ void MacroEngine::Execute(Core::System& system, Engines::Maxwell3D& maxwell3d, u
                           std::span<const u32> parameters) {
     if (native_turing) {
         maxwell3d.RefreshParameters();
-        static const bool capture_frame = std::getenv("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
-        static const bool draw_diag = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
+        static const bool capture_frame = Settings::GetDebugOverride("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
+        static const bool draw_diag = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
         if (capture_frame) [[unlikely]] {
             const auto context = reinterpret_cast<std::uintptr_t>(this);
             static std::unordered_set<std::uintptr_t> captured_contexts;
@@ -1573,7 +1573,7 @@ void MacroEngine::Execute(Core::System& system, Engines::Maxwell3D& maxwell3d, u
         // Macro code runs compiled to x86-64 (macro_turing_jit.h) instead of through the interpreter;
         // EDEN_NX2_MME_JIT=0 goes back to the interpreter.
         static const bool jit_env = [] {
-            const char* value = std::getenv("EDEN_NX2_MME_JIT");
+            const char* value = Settings::GetDebugOverride("EDEN_NX2_MME_JIT");
             return value == nullptr || value[0] != '0';
         }();
         const bool use_jit = jit_env && !Settings::values.disable_macro_jit.GetValue();

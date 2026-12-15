@@ -146,8 +146,10 @@ std::pair<std::span<u8>, size_t> StreamBuffer::Request(size_t size) noexcept {
     return {std::span(mapped_pointer + offset, size), offset};
 }
 
-StagingBufferMap StagingBufferPool::RequestUploadBuffer(size_t size) {
-    return upload_buffers.RequestMap(size, true);
+StagingBufferMap StagingBufferPool::RequestUploadBuffer(size_t size, bool deferred) {
+    auto map = upload_buffers.RequestMap(size, true, deferred);
+    map.is_upload = true;
+    return map;
 }
 
 StagingBufferMap StagingBufferPool::RequestDownloadBuffer(size_t size, bool deferred) {
@@ -155,6 +157,13 @@ StagingBufferMap StagingBufferPool::RequestDownloadBuffer(size_t size, bool defe
 }
 
 void StagingBufferPool::FreeDeferredStagingBuffer(StagingBufferMap& buffer) {
+    if (buffer.buffer == 0) {
+        return;
+    }
+    if (buffer.is_upload) {
+        upload_buffers.FreeDeferredStagingBuffer(buffer.index);
+        return;
+    }
     download_buffers.FreeDeferredStagingBuffer(buffer.index);
 }
 

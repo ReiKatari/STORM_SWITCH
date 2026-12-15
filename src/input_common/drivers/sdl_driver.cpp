@@ -266,6 +266,24 @@ public:
         return false;
     }
 
+    bool HasRumbleCapability() const {
+        if (sdl_controller) {
+            const SDL_PropertiesID props = SDL_GetGamepadProperties(sdl_controller.get());
+            if (props != 0 &&
+                SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false)) {
+                return true;
+            }
+        }
+        if (sdl_joystick) {
+            const SDL_PropertiesID props = SDL_GetJoystickProperties(sdl_joystick.get());
+            if (props != 0 &&
+                SDL_GetBooleanProperty(props, SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     bool HasHDRumble() const {
         constexpr Uint16 valve_vendor_id = 0x28DE;
         const auto is_known_hd_type = [](SDL_GamepadType type) {
@@ -616,8 +634,13 @@ void SDLDriver::CloseJoystick(SDL_Joystick* sdl_joystick) {
 }
 
 void SDLDriver::PumpEvents() const {
-    if (initialized) {
-        SDL_PumpEvents();
+    if (!initialized) {
+        return;
+    }
+    SDL_PumpEvents();
+    if (start_thread) {
+        SDL_Event unused{};
+        while (SDL_PollEvent(&unused)) {}
     }
 }
 
@@ -861,40 +884,29 @@ Common::Input::DriverResult SDLDriver::SetVibration(
 bool SDLDriver::IsVibrationEnabled(const PadIdentifier& identifier) {
     const auto joystick =
         GetSDLJoystickByGUID(identifier.guid.RawString(), static_cast<int>(identifier.port));
-
-    static constexpr Common::Input::VibrationStatus test_vibration{
-        .low_amplitude = 1,
-        .low_frequency = 160.0f,
-        .high_amplitude = 1,
-        .high_frequency = 320.0f,
-        .type = Common::Input::VibrationAmplificationType::Exponential,
-    };
-
-    static constexpr Common::Input::VibrationStatus zero_vibration{
-        .low_amplitude = 0,
-        .low_frequency = 160.0f,
-        .high_amplitude = 0,
-        .high_frequency = 320.0f,
-        .type = Common::Input::VibrationAmplificationType::Exponential,
-    };
+    if (!joystick) {
+        return false;
+    }
 
     if (joystick->IsVibrationTested()) {
         return joystick->HasVibration();
     }
 
-    // First vibration might fail
-    joystick->RumblePlay(test_vibration);
-
-    // Wait for about 15ms to ensure the controller is ready for the stop command
-    std::this_thread::sleep_for(std::chrono::milliseconds(15));
-
-    if (!joystick->RumblePlay(zero_vibration)) {
-        joystick->EnableVibration(false);
-        return false;
+    // I-02: Query SDL3 rumble capability properties synchronously without a 15ms blocking sleep.
+    bool supported = joystick->HasRumbleCapability();
+    if (!supported) {
+        static constexpr Common::Input::VibrationStatus zero_vibration{
+            .low_amplitude = 0,
+            .low_frequency = 160.0f,
+            .high_amplitude = 0,
+            .high_frequency = 320.0f,
+            .type = Common::Input::VibrationAmplificationType::Exponential,
+        };
+        supported = joystick->RumblePlay(zero_vibration);
     }
 
-    joystick->EnableVibration(true);
-    return true;
+    joystick->EnableVibration(supported);
+    return supported;
 }
 
 Common::ParamPackage SDLDriver::BuildAnalogParamPackageForButton(int port, const Common::UUID& guid,
@@ -1224,7 +1236,7 @@ MotionMapping SDLDriver::GetMotionMappingForDevice(const Common::ParamPackage& p
 
 Common::Input::ButtonNames SDLDriver::GetUIName(const Common::ParamPackage& params) const {
     if (params.Has("button")) {
-        // TODO(German77): Find how to substitute the values for real button names
+        // TODO(German77): Map SDL button indices to controller-specific display names
         return Common::Input::ButtonNames::Value;
     }
     if (params.Has("hat")) {

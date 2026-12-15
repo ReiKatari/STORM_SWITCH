@@ -68,7 +68,7 @@
                     android:background="@drawable/bg_storm_badge_capsule"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
-                    android:text="4"
+                    tools:text="4"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="11sp"
                     android:textStyle="bold"

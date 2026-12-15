@@ -116,8 +116,8 @@
                <height>16777215</height>
               </size>
              </property>
-             <property name="styleSheet">
-              <string notr="true">min-width: 68px;</string>
+             <property name="stormButtonRole" stdset="0">
+              <string>mapping</string>
              </property>
              <property name="text">
               <string>Pull</string>
@@ -165,8 +165,8 @@
                <height>16777215</height>
               </size>
              </property>
-             <property name="styleSheet">
-              <string notr="true">min-width: 68px;</string>
+             <property name="stormButtonRole" stdset="0">
+              <string>mapping</string>
              </property>
              <property name="text">
               <string>Push</string>

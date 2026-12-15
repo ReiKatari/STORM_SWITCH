@@ -11,6 +11,7 @@
 #include "core/hle/kernel/k_memory_manager.h"
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/k_resource_limit.h"
+#include "core/hle/kernel/kernel.h"
 #include "core/hle/kernel/svc.h"
 #include "core/hle/kernel/svc_results.h"
 #include "common/settings.h"
@@ -110,15 +111,27 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
                         static_cast<u32>(info_id_type), *result);
             R_SUCCEED();
         }
-        case InfoType::Nx2RemoteMemorySize:
-            // Unknown real value; nothing backs it yet.
-            *result = 0;
-            LOG_WARNING(Kernel_SVC, "(STUBBED) Switch 2 InfoType 31 (remote memory size), returning 0");
+        case InfoType::Nx2RemoteMemorySize: {
+            auto& memory_manager = system.Kernel().MemoryManager();
+            const u64 pool_total = memory_manager.GetSize(KMemoryManager::Pool::SystemNonSecure);
+            const auto* const sys_limit = system.Kernel().GetSystemResourceLimit();
+            const u64 limit_total =
+                sys_limit != nullptr
+                    ? static_cast<u64>(std::max<s64>(
+                          0, sys_limit->GetLimitValue(Svc::LimitableResource::PhysicalMemoryMax)))
+                    : pool_total;
+            *result = limit_total > 0 ? std::min(pool_total, limit_total) : pool_total;
+            LOG_DEBUG(Kernel_SVC, "Switch 2 InfoType 31 (remote memory size) -> {:#x}", *result);
             R_SUCCEED();
-        case InfoType::Nx2RemoteMemoryUsed:
-            *result = 0;
-            LOG_WARNING(Kernel_SVC, "(STUBBED) Switch 2 InfoType 32 (remote memory used), returning 0");
+        }
+        case InfoType::Nx2RemoteMemoryUsed: {
+            auto& memory_manager = system.Kernel().MemoryManager();
+            const u64 pool_total = memory_manager.GetSize(KMemoryManager::Pool::SystemNonSecure);
+            const u64 pool_free = memory_manager.GetFreeSize(KMemoryManager::Pool::SystemNonSecure);
+            *result = pool_total >= pool_free ? (pool_total - pool_free) : 0;
+            LOG_DEBUG(Kernel_SVC, "Switch 2 InfoType 32 (remote memory used) -> {:#x}", *result);
             R_SUCCEED();
+        }
         case InfoType::Nx2VammSize:
             // A page granule: the SDK checks module addresses/sizes against (value - 1) and
             // VAMM maps one granule up front. 4 KiB matches what Switch 1 kernels use.
@@ -381,7 +394,7 @@ Result GetInfo64(Core::System& system, uint64_t* out, InfoType info_type, Handle
                  uint64_t info_subtype) {
     const Result result = GetInfo(system, out, info_type, handle, info_subtype);
     // EDEN_NX2_MEM_TRACE: log the memory layout and size queries of a title (diagnostics).
-    static const bool trace = std::getenv("EDEN_NX2_MEM_TRACE") != nullptr;
+    static const bool trace = Settings::GetDebugOverride("EDEN_NX2_MEM_TRACE") != nullptr;
     const u32 type = static_cast<u32>(info_type);
     if (static u32 logs{}; trace && logs < 200 && (type <= 7 || (type >= 12 && type <= 33))) {
         ++logs;

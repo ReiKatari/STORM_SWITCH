@@ -434,7 +434,7 @@ Result IPlatformServiceManager::GetSharedMemoryNativeHandle(OutCopyHandle<Kernel
     // Create shared font memory object
     std::memcpy(kernel.GetFontSharedMem().GetPointer(), impl->shared_font.data(), impl->shared_font.size());
 
-    // FIXME: this shouldn't belong to the kernel
+    // Note: Font shared memory is hosted on KernelCore for guest process mapping.
     *out_shared_memory_native_handle = &kernel.GetFontSharedMem();
     R_SUCCEED();
 }

@@ -31,6 +31,7 @@ import org.yuzu.yuzu_emu.model.Game
 import org.yuzu.yuzu_emu.model.GamesViewModel
 import org.yuzu.yuzu_emu.utils.GameIconUtils
 import org.yuzu.yuzu_emu.utils.GpuDriverHelper
+import org.yuzu.yuzu_emu.utils.Log
 import org.yuzu.yuzu_emu.utils.ViewUtils.marquee
 import org.yuzu.yuzu_emu.viewholder.AbstractViewHolder
 import android.os.Build
@@ -190,7 +191,9 @@ class GameAdapter(private val activity: AppCompatActivity) :
                     val modIntVer = model.internalVersion.trim().toLongOrNull() ?: 0L
                     if (catIntVer > 0L && catIntVer > modIntVer) return true
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.warning("[GameAdapter] checkUpdateAvailable failed: ${e.message}")
+            }
             return false
         }
 
@@ -198,10 +201,10 @@ class GameAdapter(private val activity: AppCompatActivity) :
             if (badge == null) return
             badge.visibility = android.view.View.VISIBLE
             if (model.isSwitch2) {
-                badge.text = "Nintendo Switch 2"
+                badge.setText(R.string.platform_nintendo_switch_2)
                 badge.setBackgroundResource(R.drawable.badge_platform_switch2)
             } else {
-                badge.text = "Nintendo Switch"
+                badge.setText(R.string.platform_nintendo_switch)
                 badge.setBackgroundResource(R.drawable.badge_platform_switch1)
             }
             badge.setTextColor(0xFFFFFFFF.toInt())
@@ -224,7 +227,9 @@ class GameAdapter(private val activity: AppCompatActivity) :
                         ?.let { Game.extractModTag(it).ifBlank { Game.normalizeDashAscii(it) } }
                         ?: Game.extractModTag(catGame.finalTitle)
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.warning("[GameAdapter] bindBadgeMods failed: ${e.message}")
+            }
             when {
                 localModLabel.isNotEmpty() -> {
                     badge.visibility = android.view.View.VISIBLE
@@ -297,7 +302,9 @@ class GameAdapter(private val activity: AppCompatActivity) :
                     if (catGame != null && catGame.dlcCount > 0) {
                         count = catGame.dlcCount
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    Log.warning("[GameAdapter] bindBadgeAddons failed: ${e.message}")
+                }
             }
             if (count > 0) {
                 badge.visibility = android.view.View.VISIBLE
@@ -487,7 +494,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
                             val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity)
                             if (!prefs.getBoolean(warnedKey, false)) {
                                 prefs.edit().putBoolean(warnedKey, true).apply()
-                                val gpuModel = try { NativeLibrary.getGpuModel() } catch (_: Throwable) { "Adreno" }
+                                val gpuModel = try { NativeLibrary.getGpuModel() } catch (e: Exception) { Log.warning("[GameAdapter] getGpuModel failed: ${e.message}"); "Adreno" }
                                 android.widget.Toast.makeText(
                                     activity,
                                     activity.getString(R.string.vulkan_legacy_driver_warning, vulkanVer, gpuModel),
@@ -496,7 +503,9 @@ class GameAdapter(private val activity: AppCompatActivity) :
                             }
                         }
                     }
-                } catch (_: Throwable) {}
+                } catch (e: Exception) {
+                    Log.warning("[GameAdapter] Vulkan legacy check failed: ${e.message}")
+                }
 
                 if (GameFixDatabase.isDontAskAgain(activity, game)) {
                     val prefMode = GameFixDatabase.getPreferredLaunchMode(activity, game)
@@ -544,8 +553,8 @@ class GameAdapter(private val activity: AppCompatActivity) :
             try {
                 val action = HomeNavigationDirections.actionGlobalPerGamePropertiesFragment(game)
                 binding.root.findNavController().navigate(action)
-            } catch (e: Throwable) {
-                org.yuzu.yuzu_emu.utils.Log.error("[GameAdapter] Failed to open per-game properties: ${e.message}")
+            } catch (e: Exception) {
+                Log.error("[GameAdapter] Failed to open per-game properties: ${e.message}")
             }
             return true
         }

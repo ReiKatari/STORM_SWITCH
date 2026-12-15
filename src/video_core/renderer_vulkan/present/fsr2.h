@@ -59,10 +59,13 @@ private:
     std::array<vk::Image, 2> m_history_images;
     std::array<vk::ImageView, 2> m_history_views;
     std::array<vk::Framebuffer, 2> m_history_framebuffers;
+    std::array<bool, 2> m_history_initialized{false, false};
     size_t m_history_index{0};
     bool m_history_valid{false};
     bool m_enhanced_fsr31{false};
     u32 m_frame_index{0};
+    VkExtent2D m_last_input_extent{};
+    Common::Rectangle<f32> m_last_crop_rect{};
 
     // Shaders & render passes
     vk::ShaderModule m_vert_shader;
@@ -89,6 +92,10 @@ private:
         vk::Image rcas_output_image;
         vk::ImageView rcas_output_view;
         vk::Framebuffer rcas_framebuffer;
+        VkImageView bound_source_view{VK_NULL_HANDLE};
+        VkImageView bound_history_read_view{VK_NULL_HANDLE};
+        VkImageView bound_history_write_view{VK_NULL_HANDLE};
+        bool rcas_initialized{false};
     };
     std::vector<FrameResources> m_frames;
 };

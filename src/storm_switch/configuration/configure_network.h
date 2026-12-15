@@ -7,7 +7,9 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 #include <QWidget>
+#include "core/internal_network/network_interface.h"
 
 class QCheckBox;
 class QComboBox;
@@ -36,7 +38,9 @@ public:
 
 private:
     void BuildAdvancedCards();
-    void RefreshInterfacesAndStatus();
+    void RefreshInterfacesAndStatus(bool force_probe = false);
+    void ApplyInterfaceList(const std::vector<Network::NetworkInterface>& ifaces);
+    void UpdateSelectedInterfaceStatus();
     void SyncDnsPresetFields();
     void SyncProxyFields();
     void RunDiagnosticsProbe();
@@ -79,4 +83,5 @@ private:
     QPushButton* m_diag_btn{nullptr};
     QLabel* m_diag_result_lbl{nullptr};
     bool m_diag_running{false};
+    std::vector<Network::NetworkInterface> m_cached_ifaces;
 };

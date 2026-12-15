@@ -19,6 +19,8 @@
 
 #include <QGuiApplication>
 #include <QStringLiteral>
+#include <QThreadPool>
+#include <QTimer>
 #include "core/frontend/emu_window.h"
 #include "qt_common/util/meta.h"
 
@@ -172,32 +174,34 @@ static void LogRuntimes() {
 }
 
 static QString PrettyProductName() {
+    static const QString cached_product_name = []() -> QString {
 #ifdef _WIN32
-    // After Windows 10 Version 2004, Microsoft decided to switch to a different notation: 20H2
-    // With that notation change they changed the registry key used to denote the current version
-    QSettings windows_registry(
-        QStringLiteral("HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"),
-        QSettings::NativeFormat);
-    const QString release_id = windows_registry.value(QStringLiteral("ReleaseId")).toString();
-    if (release_id == QStringLiteral("2009")) {
-        const u32 current_build = windows_registry.value(QStringLiteral("CurrentBuild")).toUInt();
-        const QString display_version =
-            windows_registry.value(QStringLiteral("DisplayVersion")).toString();
-        const u32 ubr = windows_registry.value(QStringLiteral("UBR")).toUInt();
-        u32 version = 10;
-        if (current_build >= 22000) {
-            version = 11;
+        // After Windows 10 Version 2004, Microsoft decided to switch to a different notation: 20H2
+        // With that notation change they changed the registry key used to denote the current version
+        QSettings windows_registry(
+            QStringLiteral("HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"),
+            QSettings::NativeFormat);
+        const QString release_id = windows_registry.value(QStringLiteral("ReleaseId")).toString();
+        if (release_id == QStringLiteral("2009")) {
+            const u32 current_build = windows_registry.value(QStringLiteral("CurrentBuild")).toUInt();
+            const QString display_version =
+                windows_registry.value(QStringLiteral("DisplayVersion")).toString();
+            const u32 ubr = windows_registry.value(QStringLiteral("UBR")).toUInt();
+            u32 version = 10;
+            if (current_build >= 22000) {
+                version = 11;
+            }
+            return QStringLiteral("Windows %1 Version %2 (Build %3.%4)")
+                .arg(QString::number(version), display_version, QString::number(current_build),
+                     QString::number(ubr));
         }
-        return QStringLiteral("Windows %1 Version %2 (Build %3.%4)")
-            .arg(QString::number(version), display_version, QString::number(current_build),
-                 QString::number(ubr));
-    }
 #endif
-    return QSysInfo::prettyProductName();
+        return QSysInfo::prettyProductName();
+    }();
+    return cached_product_name;
 }
 
-static void RemoveCachedContents() {
-    const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
+static void RemoveCachedContentsInDir(const std::filesystem::path& cache_dir) {
     const auto offline_fonts = cache_dir / "fonts";
     const auto offline_manual = cache_dir / "offline_web_applet_manual";
     const auto offline_legal_information = cache_dir / "offline_web_applet_legal_information";
@@ -217,7 +221,7 @@ void Init(QWidget* root) {
     provider = std::make_unique<FileSys::ManualContentProvider>();
 
     // initialization stuff
-    Common::FS::CreateEdenPaths();
+    Common::FS::CreateStormPaths();
 
     system->Initialize();
 
@@ -264,7 +268,6 @@ void Init(QWidget* root) {
     }
 #endif
     LOG_INFO(Frontend, "Host CPU Threads: {}", processor_count);
-    LOG_INFO(Frontend, "Host OS: {}", PrettyProductName().toStdString());
     LOG_INFO(Frontend, "Host RAM: {:.2f} GiB",
              Common::GetMemInfo().TotalPhysicalMemory / f64{1_GiB});
     LOG_INFO(Frontend, "Host Swap: {:.2f} GiB", Common::GetMemInfo().TotalSwapMemory / f64{1_GiB});
@@ -277,8 +280,32 @@ void Init(QWidget* root) {
         Common::Windows::GetCurrentTimerResolution());
 #endif
 
-    // Remove cached contents generated during the previous session
-    RemoveCachedContents();
+    // M-07: Defer cached PrettyProductName() lookup and RemoveCachedContents() off UI thread after GUI start.
+    const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
+    auto run_post_init_cleanup = [cache_dir]() {
+        QThreadPool::globalInstance()->start([cache_dir]() {
+            LOG_INFO(Frontend, "Host OS: {}", PrettyProductName().toStdString());
+            RemoveCachedContentsInDir(cache_dir);
+        });
+    };
+    if (root) {
+        QTimer::singleShot(0, root, run_post_init_cleanup);
+    } else {
+        run_post_init_cleanup();
+    }
+}
+
+void Shutdown() {
+    emu_thread.reset();
+    if (system) {
+        system->DetachDebugger();
+        system->ShutdownMainProcess();
+        system->HIDCore().UnloadInputDevices();
+        system.reset();
+    }
+    provider.reset();
+    vfs.reset();
+    rootObject = nullptr;
 }
 
 std::filesystem::path GetEdenCommand() {

@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <cstdio>
+#include <memory>
 #include <QApplication>
+#include <QIcon>
 #include <QTimer>
 #include "startup_checks.h"
 
@@ -36,6 +39,13 @@
 
 #include <atomic>
 #include "storm_switch/single_instance_win.h"
+
+static DWORD WINAPI StormExitWatchdogProc(LPVOID param) {
+    ::Sleep(5000);
+    ::TerminateProcess(::GetCurrentProcess(),
+                       static_cast<UINT>(reinterpret_cast<uintptr_t>(param)));
+    return 0;
+}
 
 static LONG WINAPI StormCrashHandler(EXCEPTION_POINTERS* exception_info) {
     if (!exception_info || !exception_info->ExceptionRecord) {
@@ -98,8 +108,13 @@ static LONG WINAPI StormCrashHandler(EXCEPTION_POINTERS* exception_info) {
             HMODULE mod = nullptr;
             if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                                    (LPCSTR)exception_info->ExceptionRecord->ExceptionAddress, &mod)) {
-                char mod_name[MAX_PATH];
-                GetModuleFileNameA(mod, mod_name, sizeof(mod_name));
+                // A-04: Unicode module path, written to the report as UTF-8.
+                wchar_t mod_name_w[MAX_PATH] = {};
+                char mod_name[MAX_PATH * 3] = {};
+                if (GetModuleFileNameW(mod, mod_name_w, MAX_PATH) > 0) {
+                    WideCharToMultiByte(CP_UTF8, 0, mod_name_w, -1, mod_name,
+                                        static_cast<int>(sizeof(mod_name)), nullptr, nullptr);
+                }
                 fprintf(f, "Faulting Module: %s\n", mod_name);
                 fprintf(f, "Module Base: %p, Offset: 0x%llx\n", mod, (uintptr_t)exception_info->ExceptionRecord->ExceptionAddress - (uintptr_t)mod);
             }
@@ -174,27 +189,22 @@ int main(int argc, char* argv[]) {
     SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &power_throttling,
                           sizeof(power_throttling));
 
-    char exe_path[MAX_PATH];
-    if (GetModuleFileNameA(nullptr, exe_path, sizeof(exe_path)) > 0) {
-        char* last_slash = strrchr(exe_path, '\\');
-        if (last_slash != nullptr) {
-            *last_slash = '\0';
-            SetCurrentDirectoryA(exe_path);
+    // A-04: Unicode-safe working directory: the ANSI API lost characters outside the system code
+    // page (e.g. a user folder name in another language) and failed for paths over MAX_PATH, so
+    // the portable "user" folder was created in the wrong place.
+    {
+        std::wstring exe_dir = GetExecutablePathW();
+        const auto last_slash = exe_dir.find_last_of(L"\\/");
+        if (last_slash != std::wstring::npos) {
+            exe_dir.resize(last_slash);
+            if (exe_dir.size() == 2 && exe_dir[1] == L':') {
+                // Executable in a drive root: "C:" alone would mean "current dir of drive C".
+                exe_dir += L'\\';
+            }
+            SetCurrentDirectoryW(exe_dir.c_str());
         }
     }
     SetUnhandledExceptionFilter(StormCrashHandler);
-
-    // Law 22: UIPI bypass for Drag-and-Drop when running elevated as Administrator
-    typedef BOOL(WINAPI* PFN_ChangeWindowMessageFilter)(UINT, DWORD);
-    if (HMODULE user32 = GetModuleHandleW(L"user32.dll")) {
-        auto pfnFilter = reinterpret_cast<PFN_ChangeWindowMessageFilter>(
-            GetProcAddress(user32, "ChangeWindowMessageFilter"));
-        if (pfnFilter) {
-            pfnFilter(0x0233 /* WM_DROPFILES */, 1 /* MSGFLT_ADD */);
-            pfnFilter(0x004A /* WM_COPYDATA */, 1 /* MSGFLT_ADD */);
-            pfnFilter(0x0049 /* WM_COPYGLOBALDATA */, 1 /* MSGFLT_ADD */);
-        }
-    }
 #endif
     std::set_terminate([]() {
         std::string msg = "Unknown terminate reason";
@@ -207,6 +217,9 @@ int main(int argc, char* argv[]) {
                 msg = "Non-std exception";
             }
         }
+        LOG_CRITICAL(Frontend, "Fatal std::terminate called on thread {}: {}",
+                     static_cast<unsigned long>(GetCurrentThreadId()), msg);
+        Common::Log::Stop();
         CreateDirectoryA("user", nullptr);
         CreateDirectoryA("user\\crash_dumps", nullptr);
         FILE* f = fopen("user\\crash_dumps\\crash_report.txt", "w");
@@ -287,8 +300,10 @@ int main(int argc, char* argv[]) {
     }
 #endif
 
-    if (StartupChecks(argv[0], &has_broken_vulkan,
-                      Settings::values.perform_vulkan_check.GetValue())) {
+    // A-02: Settings are not loaded yet at this point, so read the user's choice from the ini.
+    const bool perform_vulkan_check =
+        ReadPerformVulkanCheckSetting(Settings::values.perform_vulkan_check.GetValue());
+    if (StartupChecks(argv[0], &has_broken_vulkan, perform_vulkan_check)) {
         return 0;
     }
 
@@ -350,7 +365,7 @@ int main(int argc, char* argv[]) {
 
     // Fix the Wayland appId. This needs to match the name of the .desktop file without the .desktop
     // suffix.
-    QGuiApplication::setDesktopFileName(QStringLiteral("dev.eden_emu.eden"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("dev.storm_switch.storm_switch"));
 #endif
 
     auto rounding_policy = GetHighDpiRoundingPolicy();
@@ -368,59 +383,76 @@ int main(int argc, char* argv[]) {
     QApplication::setStyle(QStringLiteral("windowsvista"));
 #endif
 
-    QApplication app(argc, argv);
-    app.setApplicationDisplayName({});
+    int exit_code = 0;
+    {
+        QApplication app(argc, argv);
+        app.setApplicationDisplayName({});
+        app.setWindowIcon(QIcon(QStringLiteral(":/img/eden.ico")));
 
 #ifdef _WIN32
-    OverrideWindowsFont();
+        OverrideWindowsFont();
 #endif
 
-    // Workaround for QTBUG-85409, for Suzhou numerals the number 1 is actually \u3021
-    // so we can see if we get \u3008 instead
-    // TL;DR all other number formats are consecutive in unicode code points
-    // This bug is fixed in Qt6, specifically 6.0.0-alpha1
+        // Workaround for QTBUG-85409, for Suzhou numerals the number 1 is actually \u3021
+        // so we can see if we get \u3008 instead
+        // TL;DR all other number formats are consecutive in unicode code points
+        // This bug is fixed in Qt6, specifically 6.0.0-alpha1
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    const QLocale locale = QLocale::system();
-    if (QStringLiteral("\u3008") == locale.toString(1)) {
-        QLocale::setDefault(QLocale::system().name());
-    }
+        const QLocale locale = QLocale::system();
+        if (QStringLiteral("\u3008") == locale.toString(1)) {
+            QLocale::setDefault(QLocale::system().name());
+        }
 #endif
 
-    // Qt changes the locale and causes issues in float conversion using std::to_string() when
-    // generating shaders
-    setlocale(LC_ALL, "C");
+        // Qt changes the locale and causes issues in float conversion using std::to_string() when
+        // generating shaders
+        setlocale(LC_ALL, "C");
 
-    MainWindow main_window{has_broken_vulkan};
-    // After settings have been loaded by GMainWindow, apply the filter
-    main_window.show();
-
-    for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--configure") == 0) {
-            QTimer::singleShot(500, [&main_window]() {
-                QMetaObject::invokeMethod(&main_window, "OnConfigure", Qt::QueuedConnection);
-            });
-            break;
+        auto main_window = std::make_unique<MainWindow>(has_broken_vulkan);
+        // After settings have been loaded by MainWindow, show the window once (unless CLI boot already showed it)
+        if (!main_window->isVisible()) {
+            main_window->show();
         }
-    }
+
+        for (int i = 1; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--configure") == 0) {
+                MainWindow* mw = main_window.get();
+                QTimer::singleShot(500, mw, [mw]() {
+                    QMetaObject::invokeMethod(mw, "OnConfigure", Qt::QueuedConnection);
+                });
+                break;
+            }
+        }
 
 #ifdef _WIN32
-    // Law 22: UIPI bypass for Drag-and-Drop window message filter
-    typedef BOOL(WINAPI* PFN_ChangeWindowMessageFilterEx)(HWND, UINT, DWORD, PCHANGEFILTERSTRUCT);
-    if (HMODULE user32 = GetModuleHandleW(L"user32.dll")) {
-        auto pfnFilterEx = reinterpret_cast<PFN_ChangeWindowMessageFilterEx>(
-            GetProcAddress(user32, "ChangeWindowMessageFilterEx"));
-        if (pfnFilterEx) {
-            HWND hwnd = reinterpret_cast<HWND>(main_window.winId());
-            pfnFilterEx(hwnd, 0x0233 /* WM_DROPFILES */, 1 /* MSGFLT_ALLOW */, nullptr);
-            pfnFilterEx(hwnd, 0x004A /* WM_COPYDATA */, 1 /* MSGFLT_ALLOW */, nullptr);
-            pfnFilterEx(hwnd, 0x0049 /* WM_COPYGLOBALDATA */, 1 /* MSGFLT_ALLOW */, nullptr);
+        // Law 22: UIPI bypass for Drag-and-Drop window message filter
+        typedef BOOL(WINAPI* PFN_ChangeWindowMessageFilterEx)(HWND, UINT, DWORD, PCHANGEFILTERSTRUCT);
+        if (HMODULE user32 = GetModuleHandleW(L"user32.dll")) {
+            auto pfnFilterEx = reinterpret_cast<PFN_ChangeWindowMessageFilterEx>(
+                GetProcAddress(user32, "ChangeWindowMessageFilterEx"));
+            if (pfnFilterEx) {
+                HWND hwnd = reinterpret_cast<HWND>(main_window->winId());
+                pfnFilterEx(hwnd, 0x0233 /* WM_DROPFILES */, 1 /* MSGFLT_ALLOW */, nullptr);
+                pfnFilterEx(hwnd, 0x004A /* WM_COPYDATA */, 1 /* MSGFLT_ALLOW */, nullptr);
+                pfnFilterEx(hwnd, 0x0049 /* WM_COPYGLOBALDATA */, 1 /* MSGFLT_ALLOW */, nullptr);
+            }
         }
-    }
 #endif
 
-    app.setQuitOnLastWindowClosed(true);
-    app.connect(&app, &QGuiApplication::applicationStateChanged, &main_window, &MainWindow::OnAppFocusStateChanged);
-    const int exit_code = app.exec();
+        // A-20: Emulator exits directly on window close (close-to-tray is intentionally disabled).
+        app.setQuitOnLastWindowClosed(true);
+        app.connect(&app, &QGuiApplication::applicationStateChanged, main_window.get(),
+                    &MainWindow::OnAppFocusStateChanged);
+        exit_code = app.exec();
+
+        // A-12: Explicitly stop emulation, drain PipelineCache::serialization_thread, flush
+        // playtime/save states/config, destroy MainWindow and QtCommon::system while QApplication
+        // is still alive, then allow QApplication to destruct cleanly.
+        main_window->PrepareForProcessExit();
+        main_window.reset();
+        QtCommon::Shutdown();
+    }
+
     Core::FlushPendingSaveStates();
     Common::Log::Stop();
     std::fflush(nullptr);
@@ -430,7 +462,15 @@ int main(int argc, char* argv[]) {
         CloseHandle(hSingleInstanceMutex);
         hSingleInstanceMutex = nullptr;
     }
-    ::TerminateProcess(::GetCurrentProcess(), static_cast<UINT>(exit_code));
+    // Last-resort safety watchdog AFTER all destructors, shader caches, playtime, save states,
+    // config, and logs are already flushed and closed: prevents a stuck GPU driver DLL_PROCESS_DETACH
+    // from leaving a zombie process while normal exits return cleanly in milliseconds.
+    if (HANDLE watchdog = ::CreateThread(
+            nullptr, 0, StormExitWatchdogProc,
+            reinterpret_cast<LPVOID>(static_cast<uintptr_t>(static_cast<UINT>(exit_code))),
+            0, nullptr)) {
+        ::CloseHandle(watchdog);
+    }
 #endif
     return exit_code;
 }

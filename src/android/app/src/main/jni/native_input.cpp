@@ -6,6 +6,7 @@
 
 #include <common/fs/fs.h>
 #include <common/fs/path_util.h>
+#include <common/scope_exit.h>
 #include <common/settings.h>
 #include <hid_core/hid_types.h>
 #include <jni.h>
@@ -16,6 +17,7 @@
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_core.h"
 #include "input_common/drivers/android.h"
+#include "input_common/drivers/mouse.h"
 #include "input_common/drivers/touch_screen.h"
 #include "input_common/drivers/virtual_amiibo.h"
 #include "input_common/drivers/virtual_gamepad.h"
@@ -247,9 +249,25 @@ void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_onGamePadMotionEvent(
 
 void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_onReadNfcTag(JNIEnv* env, jobject j_obj,
                                                                      jbyteArray j_data) {
+    if (j_data == nullptr) {
+        return;
+    }
+    const jsize length = env->GetArrayLength(j_data);
+    if (length <= 0) {
+        return;
+    }
     jboolean isCopy{false};
-    std::span<u8> data(reinterpret_cast<u8*>(env->GetByteArrayElements(j_data, &isCopy)),
-                       static_cast<size_t>(env->GetArrayLength(j_data)));
+    jbyte* bytes = env->GetByteArrayElements(j_data, &isCopy);
+    if (bytes == nullptr) {
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return;
+    }
+    SCOPE_EXIT {
+        env->ReleaseByteArrayElements(j_data, bytes, JNI_ABORT);
+    };
+    std::span<u8> data(reinterpret_cast<u8*>(bytes), static_cast<size_t>(length));
 
     if (EmulationSession::GetInstance().IsRunning()) {
         EmulationSession::GetInstance().GetInputSubsystem().GetVirtualAmiibo()->LoadAmiibo(data);
@@ -718,9 +736,24 @@ jboolean Java_org_yuzu_yuzu_1emu_features_input_NativeInput_getIsConnected(JNIEn
 
 void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_connectControllersImpl(
     JNIEnv* env, jobject j_obj, jbooleanArray j_connected) {
+    if (j_connected == nullptr) {
+        return;
+    }
+    const jsize j_connected_array_size = env->GetArrayLength(j_connected);
+    if (j_connected_array_size <= 0) {
+        return;
+    }
     jboolean isCopy = false;
-    auto j_connected_array_size = env->GetArrayLength(j_connected);
     jboolean* j_connected_array = env->GetBooleanArrayElements(j_connected, &isCopy);
+    if (j_connected_array == nullptr) {
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return;
+    }
+    SCOPE_EXIT {
+        env->ReleaseBooleanArrayElements(j_connected, j_connected_array, JNI_ABORT);
+    };
     for (int i = 0; i < j_connected_array_size; ++i) {
         ConnectController(i, j_connected_array[i]);
     }
@@ -739,6 +772,87 @@ void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_resetControllerMappings(
             controller->SetStickParam(analog_id, {});
         });
     }
+}
+
+void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_onMouseMove(
+    JNIEnv* env, jobject j_obj, jfloat j_x, jfloat j_y, jint j_dx, jint j_dy,
+    jboolean j_relative) {
+    auto& session = EmulationSession::GetInstance();
+    if (!session.IsRunning() || session.IsShuttingDown()) {
+        return;
+    }
+    if (auto* mouse = session.GetInputSubsystem().GetMouse()) {
+        if (j_dx != 0 || j_dy != 0) {
+            mouse->RawMove(static_cast<s32>(j_dx), static_cast<s32>(j_dy));
+        }
+        if (!j_relative) {
+            mouse->MouseMove(static_cast<f32>(j_x), static_cast<f32>(j_y));
+        }
+    }
+}
+
+void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_onMouseButton(
+    JNIEnv* env, jobject j_obj, jint j_button, jboolean j_pressed) {
+    auto& session = EmulationSession::GetInstance();
+    if (!session.IsRunning() || session.IsShuttingDown()) {
+        return;
+    }
+    auto* mouse = session.GetInputSubsystem().GetMouse();
+    if (!mouse) {
+        return;
+    }
+    InputCommon::MouseButton button = InputCommon::MouseButton::Undefined;
+    switch (j_button) {
+    case 0:
+        button = InputCommon::MouseButton::Left;
+        break;
+    case 1:
+        button = InputCommon::MouseButton::Right;
+        break;
+    case 2:
+        button = InputCommon::MouseButton::Wheel;
+        break;
+    case 3:
+        button = InputCommon::MouseButton::Backward;
+        break;
+    case 4:
+        button = InputCommon::MouseButton::Forward;
+        break;
+    default:
+        return;
+    }
+    if (j_pressed) {
+        mouse->PressMouseButton(button);
+    } else {
+        mouse->ReleaseButton(button);
+    }
+}
+
+void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_onMouseScroll(
+    JNIEnv* env, jobject j_obj, jint j_dx, jint j_dy) {
+    auto& session = EmulationSession::GetInstance();
+    if (!session.IsRunning() || session.IsShuttingDown()) {
+        return;
+    }
+    if (auto* mouse = session.GetInputSubsystem().GetMouse()) {
+        mouse->MouseWheelChange(static_cast<int>(j_dx), static_cast<int>(j_dy));
+    }
+}
+
+void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_resetMouseAxes(JNIEnv* env,
+                                                                       jobject j_obj) {
+    auto& session = EmulationSession::GetInstance();
+    if (session.IsShuttingDown()) {
+        return;
+    }
+    if (auto* mouse = session.GetInputSubsystem().GetMouse()) {
+        mouse->ResetAllAxes();
+    }
+}
+
+jboolean Java_org_yuzu_yuzu_1emu_features_input_NativeInput_isMouseModeActive(JNIEnv* env,
+                                                                             jobject j_obj) {
+    return Settings::IsAnyMouseModeActive() ? JNI_TRUE : JNI_FALSE;
 }
 
 } // extern "C"

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
+#include "core/hle/kernel/svc_results.h"
 #include "core/hle/service/am/applet_manager.h"
 #include "core/hle/service/am/service/all_system_applet_proxies_service.h"
 #include "core/hle/service/am/service/application_proxy.h"
@@ -51,7 +52,7 @@ Result IAllSystemAppletProxiesService::OpenSystemAppletProxy(
         R_SUCCEED();
     } else {
         LOG_ERROR(Service_AM, "Applet not found for PID {:016X}", pid.pid);
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultNotFound);
     }
 }
 
@@ -67,7 +68,7 @@ Result IAllSystemAppletProxiesService::OpenLibraryAppletProxy(
         R_SUCCEED();
     } else {
         LOG_ERROR(Service_AM, "Applet not found for PID {:016X}", pid.pid);
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultNotFound);
     }
 }
 
@@ -83,7 +84,7 @@ Result IAllSystemAppletProxiesService::OpenOverlayAppletProxy(
         R_SUCCEED();
     } else {
         LOG_ERROR(Service_AM, "Applet not found for PID {:016X}", pid.pid);
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultNotFound);
     }
 }
 
@@ -99,7 +100,7 @@ Result IAllSystemAppletProxiesService::OpenSystemApplicationProxy(
         R_SUCCEED();
     } else {
         LOG_ERROR(Service_AM, "Applet not found for PID {:016X}", pid.pid);
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultNotFound);
     }
 }
 

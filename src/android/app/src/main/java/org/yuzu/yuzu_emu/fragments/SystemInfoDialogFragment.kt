@@ -95,8 +95,8 @@ class SystemInfoDialogFragment : DialogFragment() {
     }
 
     private fun populateSystemInfo() {
-        val buildVer = try { NativeLibrary.getBuildVersion() } catch (_: Throwable) { "9.1.0" }
-        binding.textAppBuild.text = "STORM SWITCH $buildVer"
+        val buildVer = try { NativeLibrary.getBuildVersion() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SystemInfoDialogFragment] ${err.message ?: "error"}"); "9.1.0" }
+        binding.textAppBuild.text = getString(R.string.storm_switch_version_fmt, buildVer)
 
         // 1. Device Info
         val deviceInfo = buildString {
@@ -117,7 +117,7 @@ class SystemInfoDialogFragment : DialogFragment() {
             }
             val cpuSummary = try {
                 NativeLibrary.getCpuSummary()
-            } catch (_: Throwable) {
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SystemInfoDialogFragment] ${err.message ?: "error"}")
                 ""
             }
             if (cpuSummary.isNotEmpty() && cpuSummary != "Unknown") {
@@ -140,9 +140,9 @@ class SystemInfoDialogFragment : DialogFragment() {
                 val vulkanDriver = NativeLibrary.getVulkanDriverVersion()
                 append(getString(R.string.sysinfo_lbl_driver_ver)).append(if (vulkanDriver.isNotEmpty()) vulkanDriver else "Vulkan Hardware Driver").append("\n")
 
-                val frameGen = try { NativeLibrary.supportsFrameGeneration() } catch (_: Throwable) { false }
+                val frameGen = try { NativeLibrary.supportsFrameGeneration() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SystemInfoDialogFragment] ${err.message ?: "error"}"); false }
                 append(getString(R.string.sysinfo_lbl_frame_gen)).append(if (frameGen) getString(R.string.sysinfo_val_supported) else getString(R.string.sysinfo_val_not_supported))
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
                 append(getString(R.string.sysinfo_lbl_status)).append(e.message)
             }
         }
@@ -165,7 +165,7 @@ class SystemInfoDialogFragment : DialogFragment() {
     }
 
     private fun copyDiagnosticsToClipboard() {
-        val buildVer = try { NativeLibrary.getBuildVersion() } catch (_: Throwable) { "9.1.0" }
+        val buildVer = try { NativeLibrary.getBuildVersion() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SystemInfoDialogFragment] ${err.message ?: "error"}"); "9.1.0" }
         val fullInfo = buildString {
             appendLine("=== STORM SWITCH v$buildVer System Diagnostics ===")
             appendLine("Date: ${java.util.Date()}")

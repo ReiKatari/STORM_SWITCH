@@ -24,9 +24,10 @@ struct StagingBufferMap {
 
     std::span<u8> mapped_span;
     size_t offset = 0;
-    OGLSync* sync;
-    GLuint buffer;
-    size_t index;
+    OGLSync* sync = nullptr;
+    GLuint buffer = 0;
+    size_t index = 0;
+    bool is_upload = false;
 };
 
 struct StagingBuffers {
@@ -91,7 +92,7 @@ public:
     StagingBufferPool() = default;
     ~StagingBufferPool() = default;
 
-    StagingBufferMap RequestUploadBuffer(size_t size);
+    StagingBufferMap RequestUploadBuffer(size_t size, bool deferred = false);
     StagingBufferMap RequestDownloadBuffer(size_t size, bool deferred = false);
     void FreeDeferredStagingBuffer(StagingBufferMap& buffer);
 

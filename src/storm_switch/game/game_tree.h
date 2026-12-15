@@ -26,6 +26,7 @@ public:
 
     void UpdateColumnVisibility(GameListModel* model);
     void AdjustColumnsToViewport();
+    void SyncIconSize();
 
 protected:
     void resizeEvent(QResizeEvent* event) override;

@@ -10,6 +10,7 @@
 
 #include "common/common_funcs.h"
 #include "common/common_types.h"
+#include "common/thread_worker.h"
 #include "core/frontend/framebuffer_layout.h"
 #include "video_core/gpu.h"
 #include "video_core/rasterizer_interface.h"
@@ -108,6 +109,8 @@ protected:
 private:
     /// Updates the framebuffer layout of the contained render window handle.
     void UpdateCurrentFramebufferLayout();
+
+    std::shared_ptr<Common::ThreadWorker> screenshot_worker;
 };
 
 } // namespace VideoCore

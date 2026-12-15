@@ -3,6 +3,7 @@
 
 #include "storm_switch/cheats_dialog.h"
 
+#include <cmath>
 #include <QApplication>
 #include <QClipboard>
 #include <QFileInfo>
@@ -12,6 +13,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
+#include <QScreen>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -20,6 +22,7 @@
 #include "core/file_sys/vfs/vfs.h"
 #include "core/loader/loader.h"
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/configure_per_game_cheats.h"
@@ -33,10 +36,15 @@ enum class VectorIcon {
 };
 
 QIcon MakeVectorIcon(VectorIcon type, const QColor& color, int size = 16) {
-    QPixmap pix(size, size);
+    const qreal dpr = QApplication::primaryScreen() ? QApplication::primaryScreen()->devicePixelRatio() : 1.0;
+    const int px = static_cast<int>(std::ceil(size * dpr));
+    QPixmap pix(px, px);
+    pix.setDevicePixelRatio(dpr);
     pix.fill(Qt::transparent);
     QPainter p(&pix);
     p.setRenderHint(QPainter::Antialiasing, true);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    p.scale(static_cast<qreal>(size) / 16.0, static_cast<qreal>(size) / 16.0);
     QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);

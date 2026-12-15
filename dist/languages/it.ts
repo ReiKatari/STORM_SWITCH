@@ -3788,6 +3788,10 @@ Required by some games for proper physics or rendering effects, but significantl
             <source>(bitmask)</source>
             <translation>(bitmask)</translation>
         </message>
+        <message>
+            <source>GPU Logging</source>
+            <translation>Log GPU</translation>
+        </message>
     </context>
     <context>
         <name>ConfigureDebugController</name>
@@ -5999,6 +6003,14 @@ Per attivarlo, disattiva il mouse emulato.</translation>
             <source>Properties</source>
             <translation>Proprietà</translation>
         </message>
+        <message>
+            <source>Application ID</source>
+            <translation>ID applicazione</translation>
+        </message>
+        <message>
+            <source>File Name</source>
+            <translation>Nome file</translation>
+        </message>
     </context>
     <context>
         <name>ConfigurePerGameAddons</name>
@@ -7052,6 +7064,22 @@ Trascina i punti per cambiare posizione, oppure clicca due volte la cella in tab
             <source>Username:</source>
             <translation>Nome utente:</translation>
         </message>
+        <message>
+            <source>Switch 2 Online / NPLN Server (playDB-CNT)</source>
+            <translation>Server Switch 2 Online / NPLN (playDB-CNT)</translation>
+        </message>
+        <message>
+            <source>Server / IP (Stand-in Host):</source>
+            <translation>Server / IP (host sostitutivo):</translation>
+        </message>
+        <message>
+            <source>Host Masks:</source>
+            <translation>Maschere host:</translation>
+        </message>
+        <message>
+            <source>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+            <translation>Instrada il traffico Switch 2 NPLN e dei test di rete (es. The Duskbloods CNT) verso un server sostitutivo locale.</translation>
+        </message>
     </context>
     <context>
         <name>ControllerDialog</name>
@@ -7168,6 +7196,90 @@ Trascina i punti per cambiare posizione, oppure clicca due volte la cella in tab
             <location filename="../../src/yuzu/deps_dialog.cpp" line="22" />
             <source>Version</source>
             <translation>Versione</translation>
+        </message>
+        <message>
+            <source>STORM SWITCH Dependencies and Components</source>
+            <translation>Dipendenze e componenti di STORM SWITCH</translation>
+        </message>
+        <message>
+            <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;Dipendenze STORM SWITCH&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        </message>
+        <message>
+            <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Progetti e librerie open source utilizzati in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        </message>
+        <message>
+            <source>Eden Emulator Project and Camille LaVey</source>
+            <translation>Eden Emulator Project e Camille LaVey</translation>
+        </message>
+        <message>
+            <source>Base Switch emulator fork</source>
+            <translation>Fork base dell'emulatore Switch</translation>
+        </message>
+        <message>
+            <source>Core Switch emulation architecture</source>
+            <translation>Architettura principale di emulazione Switch</translation>
+        </message>
+        <message>
+            <source>FS and Horizon OS research</source>
+            <translation>Ricerche su FS e Horizon OS</translation>
+        </message>
+        <message>
+            <source>Sudachi and Citron Projects</source>
+            <translation>Sudachi e Citron Projects</translation>
+        </message>
+        <message>
+            <source>Performance optimizations</source>
+            <translation>Ottimizzazioni delle prestazioni</translation>
+        </message>
+        <message>
+            <source>Tinfoil and Blawar</source>
+            <translation>Tinfoil e Blawar</translation>
+        </message>
+        <message>
+            <source>NSZ/NCZ format and TitleDB database</source>
+            <translation>Formato NSZ/NCZ e database TitleDB</translation>
+        </message>
+        <message>
+            <source>ZSTD compression library (Meta)</source>
+            <translation>Libreria di compressione ZSTD (Meta)</translation>
+        </message>
+        <message>
+            <source>NVDEC video and audio decoder</source>
+            <translation>Decoder video e audio NVDEC</translation>
+        </message>
+        <message>
+            <source>ARMv8 JIT recompiler</source>
+            <translation>Ricompilatore JIT ARMv8</translation>
+        </message>
+        <message>
+            <source>Cross-platform audio</source>
+            <translation>Audio multipiattaforma</translation>
+        </message>
+        <message>
+            <source>Qt Project and The Qt Company</source>
+            <translation>Qt Project e The Qt Company</translation>
+        </message>
+        <message>
+            <source>Qt6 graphical user interface</source>
+            <translation>Interfaccia grafica Qt6</translation>
+        </message>
+        <message>
+            <source>Vulkan SDK and LunarG</source>
+            <translation>Vulkan SDK e LunarG</translation>
+        </message>
+        <message>
+            <source>Vulkan graphics API</source>
+            <translation>API grafica Vulkan</translation>
+        </message>
+        <message>
+            <source>Project / Dependency</source>
+            <translation>Progetto / Dipendenza</translation>
+        </message>
+        <message>
+            <source>Purpose / Version</source>
+            <translation>Scopo / Versione</translation>
         </message>
     </context>
     <context>
@@ -8021,6 +8133,10 @@ Messaggio debug:</translation>
             <source>Estimated Time %1</source>
             <translation>Tempo Stimato %1</translation>
         </message>
+        <message>
+            <source>Loading shaders...</source>
+            <translation>Caricamento shader...</translation>
+        </message>
     </context>
     <context>
         <name>Lobby</name>
@@ -8103,6 +8219,26 @@ Messaggio debug:</translation>
             <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="296" />
             <source>Refresh List</source>
             <translation>Aggiorna lista</translation>
+        </message>
+        <message>
+            <source>Filters:</source>
+            <translation>Filtri:</translation>
+        </message>
+        <message>
+            <source>Hide Empty</source>
+            <translation>Nascondi vuote</translation>
+        </message>
+        <message>
+            <source>Hide Full</source>
+            <translation>Nascondi piene</translation>
+        </message>
+        <message>
+            <source>Owned Games</source>
+            <translation>Giochi posseduti</translation>
+        </message>
+        <message>
+            <source>Search rooms...</source>
+            <translation>Cerca stanze...</translation>
         </message>
     </context>
     <context>
@@ -10576,8 +10712,8 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="31" />
-            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
-            <translation>Il gioco che stai cercando di avviare richiede il firmware per poter partire o per superare il menù iniziale. &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;Esegui il dump del firmware e installalo&lt;/a&gt;, o premi "OK" per continuare lo stesso.</translation>
+            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
+            <translation>Il gioco che stai cercando di avviare richiede il firmware per poter partire o per superare il menù iniziale. &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;Esegui il dump del firmware e installalo&lt;/a&gt;, o premi "OK" per continuare lo stesso.</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="45" />
@@ -10670,8 +10806,8 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="329" />
-            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
-            <translation>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</translation>
+            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
+            <translation>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="348" />
@@ -10817,8 +10953,8 @@ Procedi solo se sei assolutamente sicuro di voler eliminare questi dati.</transl
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="502" />
-            <source>Install decryption keys and restart Eden before attempting to install firmware.</source>
-            <translation>Install decryption keys and restart Eden before attempting to install firmware.</translation>
+            <source>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</source>
+            <translation>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="514" />
@@ -11754,6 +11890,14 @@ p, li { white-space: pre-wrap; }
             <source>Cancel</source>
             <translation>Annulla</translation>
         </message>
+        <message>
+            <source>Caps Lock</source>
+            <translation>Bloc Maiusc</translation>
+        </message>
+        <message>
+            <source>Caps Lock Off</source>
+            <translation>Bloc Maiusc disattivo</translation>
+        </message>
     </context>
     <context>
         <name>RyujinxDialog</name>
@@ -11831,6 +11975,10 @@ Selezionando "Da Eden", i dati di salvataggio pre-esistenti in Ryujinx verranno 
             <location filename="../../src/yuzu/set_play_time_dialog.cpp" line="49" />
             <source>Total play time reached maximum.</source>
             <translation>Il tempo di gioco totale ha raggiunto il limite massimo.</translation>
+        </message>
+        <message>
+            <source>Manage Play Time</source>
+            <translation>Gestisci tempo di gioco</translation>
         </message>
     </context>
     <context>
@@ -12069,7 +12217,7 @@ Error code: %3</translation>
             <source>Reset to Defaults</source>
             <translation>Ripristina impostazioni predefinite</translation>
         </message>
-        </context>
+    </context>
     <context>
         <name>QDialogButtonBox</name>
         <message>
@@ -12216,7 +12364,7 @@ Error code: %3</translation>
             <source>Reset to Defaults</source>
             <translation>Ripristina impostazioni predefinite</translation>
         </message>
-        </context>
+    </context>
     <context>
         <name>QMessageBox</name>
         <message>
@@ -12363,7 +12511,7 @@ Error code: %3</translation>
             <source>Reset to Defaults</source>
             <translation>Ripristina impostazioni predefinite</translation>
         </message>
-        </context>
+    </context>
     <context>
         <name>QGuiApplication</name>
         <message>
@@ -12510,7 +12658,7 @@ Error code: %3</translation>
             <source>Reset to Defaults</source>
             <translation>Ripristina impostazioni predefinite</translation>
         </message>
-        </context>
+    </context>
     <context>
         <name>QAbstractButton</name>
         <message>
@@ -13108,6 +13256,13 @@ Error code: %3</translation>
         <message>
             <source>Vibration</source>
             <translation>Vibrazione</translation>
+        </message>
+    </context>
+    <context>
+        <name>FloatingTranslateButton</name>
+        <message>
+            <source>STORM SWITCH - Translate</source>
+            <translation>STORM SWITCH - Traduci</translation>
         </message>
     </context>
 </TS>

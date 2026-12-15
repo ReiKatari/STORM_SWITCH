@@ -6,6 +6,7 @@
 #include <QBuffer>
 #include <QByteArray>
 #include <QClipboard>
+#include <QFile>
 #include <QFrame>
 #include <QGraphicsOpacityEffect>
 #include <QGridLayout>
@@ -13,22 +14,32 @@
 #include <QHBoxLayout>
 #include <QIODevice>
 #include <QImage>
+#include <QImageReader>
 #include <QLabel>
+#include <QMetaObject>
 #include <QPainter>
 #include <QPixmap>
+#include <QPointer>
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QStyleOption>
+#include <QThreadPool>
 #include <QTime>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <ankerl/unordered_dense.h>
+#include <fmt/format.h>
+#include "common/fs/fs.h"
+#include "common/fs/path_util.h"
 #include "common/settings.h"
 #include "core/frontend/framebuffer_layout.h"
 #include "core/hle/service/game_fix_database.h"
 #include "core/loader/loader.h"
 #include "qt_common/config/uisettings.h"
+#include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/game/game_cache.h"
 
 inline QString StormLang(const QString& ru, const QString& en,
                          const QString& de, const QString& fr,
@@ -59,6 +70,15 @@ namespace {
 struct LoadingDashboardWidgets {
     QLabel* engine_badge = nullptr;
     QLabel* meta_pills_label = nullptr;
+    QWidget* meta_row_widget = nullptr;
+    QLabel* meta_ver_icon = nullptr;
+    QLabel* meta_ver_text = nullptr;
+    QLabel* meta_sep1 = nullptr;
+    QLabel* meta_dev_icon = nullptr;
+    QLabel* meta_dev_text = nullptr;
+    QLabel* meta_sep2 = nullptr;
+    QLabel* meta_fmt_icon = nullptr;
+    QLabel* meta_fmt_text = nullptr;
     QPushButton* copy_tid_btn = nullptr;
     QString current_tid_hex;
 
@@ -76,6 +96,8 @@ struct LoadingDashboardWidgets {
     std::chrono::steady_clock::time_point boot_start_time{};
     int current_tip_index = 0;
     int active_step = 0;
+    int rendered_step = -1;
+    std::string rendered_lang;
 };
 
 static ankerl::unordered_dense::map<const LoadingScreen*, LoadingDashboardWidgets> s_dash_map;
@@ -93,7 +115,7 @@ static QString GetLocalizedTipText(int idx) {
             QStringLiteral("Schnellspeichern und Laden: Drücken Sie <b>F5</b> zum sofortigen Speichern und <b>F7</b> zum Schnellladen im Spiel."),
             QStringLiteral("Sauvegarde et chargement rapides : appuyez sur <b>F5</b> pour sauvegarder et <b>F7</b> pour charger instantanément."),
             QStringLiteral("快速保存与读取：在游戏过程中随时按 <b>F5</b> 立即保存，按 <b>F7</b> 快速读取进度。"),
-            QStringLiteral("クイックセーブ＆ロード：ゲーム中に <b>F5</b> で即座に保存、<b>F7</b> で素早くロードできます。"),
+            QStringLiteral("クイックセーブとロード：ゲーム中に <b>F5</b> で即座に保存、<b>F7</b> で素早くロードできます。"),
             QStringLiteral("الحفظ والتحميل السريع: اضغط <b>F5</b> للحفظ الفوري و <b>F7</b> للتحميل السريع في أي لحظة."),
             QStringLiteral("Guardado y carga rápida: pulsa <b>F5</b> para guardar al instante y <b>F7</b> para cargar rápidamente."),
             QStringLiteral("Salvataggio e caricamento rapido: premi <b>F5</b> per salvare e <b>F7</b> per caricare istantaneamente."),
@@ -169,34 +191,32 @@ static QString GetLocalizedTipText(int idx) {
 
 static void UpdateStepStyles(LoadingDashboardWidgets& dash, int active_step) {
     dash.active_step = active_step;
+    const std::string& lang = UISettings::values.language.GetValue();
+    if (dash.rendered_step == active_step && dash.rendered_lang == lang) {
+        return;
+    }
+    dash.rendered_step = active_step;
+    dash.rendered_lang = lang;
+
     const std::array<QString, 4> names = {
         StormLang(QStringLiteral("1. Файловая система"), QStringLiteral("1. Virtual FS"), QStringLiteral("1. Dateisystem"), QStringLiteral("1. Système VFS"), QStringLiteral("1. 虚拟文件系统"), QStringLiteral("1. ファイルシステム"), QStringLiteral("1. نظام الملفات"), QStringLiteral("1. Sistema VFS"), QStringLiteral("1. File System"), QStringLiteral("1. Sistema VFS"), QStringLiteral("1. 파일 시스템")),
-        StormLang(QStringLiteral("2. Загрузчик и метаданные"), QStringLiteral("2. Loader and NACP"), QStringLiteral("2. Loader & Metadaten"), QStringLiteral("2. Chargeur & NACP"), QStringLiteral("2. 加载器与元数据"), QStringLiteral("2. ローダー＆メタデータ"), QStringLiteral("2. المحمل والبيانات"), QStringLiteral("2. Cargador y NACP"), QStringLiteral("2. Loader e NACP"), QStringLiteral("2. Carregador e NACP"), QStringLiteral("2. 로더 및 메타데이터")),
+        StormLang(QStringLiteral("2. Загрузчик и метаданные"), QStringLiteral("2. Loader and NACP"), QStringLiteral("2. Loader und Metadaten"), QStringLiteral("2. Chargeur et NACP"), QStringLiteral("2. 加载器与元数据"), QStringLiteral("2. ローダーとメタデータ"), QStringLiteral("2. المحمل والبيانات"), QStringLiteral("2. Cargador y NACP"), QStringLiteral("2. Loader e NACP"), QStringLiteral("2. Carregador e NACP"), QStringLiteral("2. 로더 및 메타데이터")),
         StormLang(QStringLiteral("3. Конвейеры шейдеров"), QStringLiteral("3. Shader Pipelines"), QStringLiteral("3. Shader-Pipelines"), QStringLiteral("3. Pipelines Shaders"), QStringLiteral("3. 着色器管线编译"), QStringLiteral("3. シェーダーパイプライン"), QStringLiteral("3. أنابيب المظللات"), QStringLiteral("3. Pipelines de Shaders"), QStringLiteral("3. Pipeline Shader"), QStringLiteral("3. Pipelines de Shaders"), QStringLiteral("3. 셰이더 파이프라인")),
-        StormLang(QStringLiteral("4. Запуск ядра и GPU"), QStringLiteral("4. Kernel and GPU Launch"), QStringLiteral("4. Kernel- & GPU-Start"), QStringLiteral("4. Lancement Noyau & GPU"), QStringLiteral("4. 内核与 GPU 启动"), QStringLiteral("4. カーネル＆GPU起動"), QStringLiteral("4. تشغيل النواة و GPU"), QStringLiteral("4. Inicio de Kernel y GPU"), QStringLiteral("4. Avvio Kernel e GPU"), QStringLiteral("4. Início do Kernel e GPU"), QStringLiteral("4. 커널 및 GPU 시작")),
+        StormLang(QStringLiteral("4. Запуск ядра и GPU"), QStringLiteral("4. Kernel and GPU Launch"), QStringLiteral("4. Kernel- und GPU-Start"), QStringLiteral("4. Lancement Noyau et GPU"), QStringLiteral("4. 内核与 GPU 启动"), QStringLiteral("4. カーネルとGPU起動"), QStringLiteral("4. تشغيل النواة و GPU"), QStringLiteral("4. Inicio de Kernel y GPU"), QStringLiteral("4. Avvio Kernel e GPU"), QStringLiteral("4. Início do Kernel e GPU"), QStringLiteral("4. 커널 및 GPU 시작")),
     };
 
     for (int i = 0; i < 4; ++i) {
         if (!dash.step_frames[i] || !dash.step_labels[i]) {
             continue;
         }
+        const QString state = (i < active_step)
+            ? QStringLiteral("done")
+            : (i == active_step ? QStringLiteral("active") : QStringLiteral("pending"));
+        StormDesign::ApplyDynamicProperty(dash.step_frames[i], "stormStepState", state);
+        StormDesign::ApplyDynamicProperty(dash.step_labels[i], "stormStepState", state);
         if (i < active_step) {
-            dash.step_frames[i]->setStyleSheet(QStringLiteral(
-                "QFrame { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.48); border-radius: 7px; }"));
-            dash.step_labels[i]->setStyleSheet(QStringLiteral(
-                "QLabel { color: #34D399; font-size: 11px; font-weight: 700; background: transparent; border: none; }"));
             dash.step_labels[i]->setText(QStringLiteral("✓ ") + names[i]);
-        } else if (i == active_step) {
-            dash.step_frames[i]->setStyleSheet(QStringLiteral(
-                "QFrame { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(0, 229, 255, 0.22), stop:1 rgba(56, 189, 248, 0.14)); border: 1.5px solid #00E5FF; border-radius: 7px; }"));
-            dash.step_labels[i]->setStyleSheet(QStringLiteral(
-                "QLabel { color: #FFFFFF; font-size: 11px; font-weight: 800; background: transparent; border: none; }"));
-            dash.step_labels[i]->setText(QStringLiteral("") + names[i]);
         } else {
-            dash.step_frames[i]->setStyleSheet(QStringLiteral(
-                "QFrame { background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 7px; }"));
-            dash.step_labels[i]->setStyleSheet(QStringLiteral(
-                "QLabel { color: #FFFFFF; font-size: 11px; font-weight: 600; background: transparent; border: none; }"));
             dash.step_labels[i]->setText(names[i]);
         }
     }
@@ -218,8 +238,8 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
                 QStringLiteral("PROFILO AUTO-FIX ATTIVO"),
                 QStringLiteral("PERFIL AUTO-FIX ATIVO"),
                 QStringLiteral("자동 수정 프로필 활성")));
-            dash.engine_badge->setStyleSheet(QStringLiteral(
-                "QLabel { background: rgba(16, 185, 129, 0.16); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 6px; padding: 3px 10px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; }"));
+            StormDesign::ApplyDynamicProperty(dash.engine_badge, "stormEngineState",
+                                              QStringLiteral("autofix"));
         } else {
             dash.engine_badge->setText(StormLang(
                 QStringLiteral("ДВИЖОК STORM SWITCH"),
@@ -233,8 +253,8 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
                 QStringLiteral("MOTORE STORM SWITCH"),
                 QStringLiteral("MOTOR STORM SWITCH"),
                 QStringLiteral("STORM SWITCH 엔진")));
-            dash.engine_badge->setStyleSheet(QStringLiteral(
-                "QLabel { background: rgba(0, 210, 255, 0.14); color: #38BDF8; border: 1px solid rgba(0, 210, 255, 0.40); border-radius: 6px; padding: 3px 10px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; }"));
+            StormDesign::ApplyDynamicProperty(dash.engine_badge, "stormEngineState",
+                                              QStringLiteral("default"));
         }
     }
 
@@ -280,7 +300,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
         gpu_acc_str = StormLang(QStringLiteral("Высокая"), QStringLiteral("High"), QStringLiteral("Hoch"), QStringLiteral("Élevée"), QStringLiteral("高"), QStringLiteral("高"), QStringLiteral("عالية"), QStringLiteral("Alta"), QStringLiteral("Alta"), QStringLiteral("Alta"), QStringLiteral("높음"));
         break;
     }
-    if (dash.card_titles[0]) dash.card_titles[0]->setText(StormLang(QStringLiteral("ГРАФИКА И GPU"), QStringLiteral("GRAPHICS AND GPU"), QStringLiteral("GRAFIK & GPU"), QStringLiteral("GRAPHISMES & GPU"), QStringLiteral("图形接口与精度"), QStringLiteral("グラフィックス＆GPU"), QStringLiteral("الرسومات و GPU"), QStringLiteral("GRÁFICOS Y GPU"), QStringLiteral("GRAFICA E GPU"), QStringLiteral("GRÁFICOS E GPU"), QStringLiteral("그래픽 및 GPU")));
+    if (dash.card_titles[0]) dash.card_titles[0]->setText(StormLang(QStringLiteral("ГРАФИКА И GPU"), QStringLiteral("GRAPHICS AND GPU"), QStringLiteral("GRAFIK UND GPU"), QStringLiteral("GRAPHISMES ET GPU"), QStringLiteral("图形接口与精度"), QStringLiteral("グラフィックスとGPU"), QStringLiteral("الرسومات و GPU"), QStringLiteral("GRÁFICOS Y GPU"), QStringLiteral("GRAFICA E GPU"), QStringLiteral("GRÁFICOS E GPU"), QStringLiteral("그래픽 및 GPU")));
     if (dash.card_values[0]) dash.card_values[0]->setText(QStringLiteral("%1 · %2").arg(api_str, gpu_acc_str));
 
     // 2. Resolution & Console Mode
@@ -305,7 +325,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
     const QString dock_str = is_docked
         ? StormLang(QStringLiteral("Док-станция"), QStringLiteral("Docked"), QStringLiteral("Dock-Modus"), QStringLiteral("Docké"), QStringLiteral("主机底座"), QStringLiteral("ドック"), QStringLiteral("القاعدة"), QStringLiteral("Dock"), QStringLiteral("Dock"), QStringLiteral("Dock"), QStringLiteral("독 모드"))
         : StormLang(QStringLiteral("Портативный"), QStringLiteral("Handheld"), QStringLiteral("Handheld"), QStringLiteral("Portable"), QStringLiteral("掌机模式"), QStringLiteral("携帯"), QStringLiteral("محمول"), QStringLiteral("Portátil"), QStringLiteral("Portatile"), QStringLiteral("Portátil"), QStringLiteral("휴대 모드"));
-    if (dash.card_titles[1]) dash.card_titles[1]->setText(StormLang(QStringLiteral("МАСШТАБ И РЕЖИМ"), QStringLiteral("SCALE AND MODE"), QStringLiteral("SKALIERUNG & MODUS"), QStringLiteral("ÉCHELLE & MODE"), QStringLiteral("分辨率与模式"), QStringLiteral("解像度＆モード"), QStringLiteral("الدقة والوضع"), QStringLiteral("ESCALA Y MODO"), QStringLiteral("SCALA E MODALITÀ"), QStringLiteral("ESCALA E MODO"), QStringLiteral("해상도 및 모드")));
+    if (dash.card_titles[1]) dash.card_titles[1]->setText(StormLang(QStringLiteral("МАСШТАБ И РЕЖИМ"), QStringLiteral("SCALE AND MODE"), QStringLiteral("SKALIERUNG UND MODUS"), QStringLiteral("ÉCHELLE ET MODE"), QStringLiteral("分辨率与模式"), QStringLiteral("解像度とモード"), QStringLiteral("الدقة والوضع"), QStringLiteral("ESCALA Y MODO"), QStringLiteral("SCALA E MODALITÀ"), QStringLiteral("ESCALA E MODO"), QStringLiteral("해상도 및 모드")));
     if (dash.card_values[1]) dash.card_values[1]->setText(QStringLiteral("%1 · %2").arg(res_str, dock_str));
 
     // 3. Scaling Filter & Anti-Aliasing
@@ -332,10 +352,10 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
     case Settings::ScalingFilter::OmniScale: filter_str = QStringLiteral("OmniScale"); break;
     default: break;
     }
-    QString aa_str = StormLang(QStringLiteral("Отключено"), QStringLiteral("Off"), QStringLiteral("Aus"), QStringLiteral("Désactivé"), QStringLiteral("关闭"), QStringLiteral("オフ"), QStringLiteral("إيقاف"), QStringLiteral("Desact."), QStringLiteral("Disatt."), QStringLiteral("Desat."), QStringLiteral("끄기"));
+    QString aa_str = StormLang(QStringLiteral("Отключено"), QStringLiteral("Off"), QStringLiteral("Aus"), QStringLiteral("Désactivé"), QStringLiteral("关闭"), QStringLiteral("オフ"), QStringLiteral("إيقاف"), QStringLiteral("Desactivado"), QStringLiteral("Disattivato"), QStringLiteral("Desativado"), QStringLiteral("끄기"));
     if (Settings::values.anti_aliasing.GetValue() == Settings::AntiAliasing::Fxaa) aa_str = QStringLiteral("FXAA");
     else if (Settings::values.anti_aliasing.GetValue() == Settings::AntiAliasing::Smaa) aa_str = QStringLiteral("SMAA");
-    if (dash.card_titles[2]) dash.card_titles[2]->setText(StormLang(QStringLiteral("ФИЛЬТР И СГЛАЖИВАНИЕ"), QStringLiteral("FILTER & AA"), QStringLiteral("FILTER & GLÄTTUNG"), QStringLiteral("FILTRE & AA"), QStringLiteral("缩放滤镜与抗锯齿"), QStringLiteral("フィルター＆AA"), QStringLiteral("المرشح والتنعيم"), QStringLiteral("FILTRO Y AA"), QStringLiteral("FILTRO E AA"), QStringLiteral("FILTRO E AA"), QStringLiteral("필터 및 안티앨리어싱")));
+    if (dash.card_titles[2]) dash.card_titles[2]->setText(StormLang(QStringLiteral("ФИЛЬТР И СГЛАЖИВАНИЕ"), QStringLiteral("FILTER AND AA"), QStringLiteral("FILTER UND GLÄTTUNG"), QStringLiteral("FILTRE ET AA"), QStringLiteral("缩放滤镜与抗锯齿"), QStringLiteral("フィルターとAA"), QStringLiteral("المرشح والتنعيم"), QStringLiteral("FILTRO Y AA"), QStringLiteral("FILTRO E AA"), QStringLiteral("FILTRO E AA"), QStringLiteral("필터 및 안티앨리어싱")));
     if (dash.card_values[2]) dash.card_values[2]->setText(QStringLiteral("%1 · %2").arg(filter_str, aa_str));
 
     // 4. RetroArch Post-Processing Shader
@@ -343,7 +363,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
                                       static_cast<int>(StormShaders::GetRetroArchShaderCatalog().size()) - 1);
     QString shader_name = QString::fromUtf8(StormShaders::GetRetroArchShaderCatalog()[shader_idx].short_name);
     if (dash.card_titles[3]) dash.card_titles[3]->setText(StormLang(QStringLiteral("ШЕЙДЕР RETROARCH"), QStringLiteral("RETROARCH SHADER"), QStringLiteral("RETROARCH-SHADER"), QStringLiteral("SHADER RETROARCH"), QStringLiteral("RetroArch 着色器"), QStringLiteral("RetroArch シェーダー"), QStringLiteral("مظلل RETROARCH"), QStringLiteral("SHADER RETROARCH"), QStringLiteral("SHADER RETROARCH"), QStringLiteral("SHADER RETROARCH"), QStringLiteral("RetroArch 셰이더")));
-    if (dash.card_values[3]) dash.card_values[3]->setText(shader_idx == 0 ? StormLang(QStringLiteral("Отключено (Оригинал)"), QStringLiteral("Off (Original)"), QStringLiteral("Aus (Original)"), QStringLiteral("Désactivé (Original)"), QStringLiteral("关闭 (原始画面)"), QStringLiteral("オフ (オリジナル)"), QStringLiteral("إيقاف (الأصلي)"), QStringLiteral("Desact. (Original)"), QStringLiteral("Disatt. (Originale)"), QStringLiteral("Desat. (Original)"), QStringLiteral("꺼짐 (원본)")) : shader_name);
+    if (dash.card_values[3]) dash.card_values[3]->setText(shader_idx == 0 ? StormLang(QStringLiteral("Отключено (Оригинал)"), QStringLiteral("Off (Original)"), QStringLiteral("Aus (Original)"), QStringLiteral("Désactivé (Original)"), QStringLiteral("关闭 (原始画面)"), QStringLiteral("オフ (オリジナル)"), QStringLiteral("إيقاف (الأصلي)"), QStringLiteral("Desactivado (Original)"), QStringLiteral("Disattivato (Originale)"), QStringLiteral("Desativado (Original)"), QStringLiteral("꺼짐 (원본)")) : shader_name);
 
     // 5. CPU & Memory Layout
     const auto mem_mode = Settings::values.memory_layout_mode.GetValue();
@@ -352,7 +372,7 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
     else if (mem_mode == Settings::MemoryLayout::Memory_8Gb) ram_str = QStringLiteral("8 GB");
     else if (mem_mode == Settings::MemoryLayout::Memory_10Gb) ram_str = QStringLiteral("10 GB");
     else if (mem_mode == Settings::MemoryLayout::Memory_12Gb) ram_str = QStringLiteral("12 GB");
-    if (dash.card_titles[4]) dash.card_titles[4]->setText(StormLang(QStringLiteral("ПРОЦЕССОР И ОЗУ"), QStringLiteral("CPU AND MEMORY"), QStringLiteral("CPU & SPEICHER"), QStringLiteral("CPU & MÉMOIRE"), QStringLiteral("处理器与内存"), QStringLiteral("CPU＆メモリ"), QStringLiteral("المعالج والذاكرة"), QStringLiteral("CPU Y MEMORIA"), QStringLiteral("CPU E MEMORIA"), QStringLiteral("CPU E MEMÓRIA"), QStringLiteral("CPU 및 메모리")));
+    if (dash.card_titles[4]) dash.card_titles[4]->setText(StormLang(QStringLiteral("ПРОЦЕССОР И ОЗУ"), QStringLiteral("CPU AND MEMORY"), QStringLiteral("CPU UND SPEICHER"), QStringLiteral("CPU ET MÉMOIRE"), QStringLiteral("处理器与内存"), QStringLiteral("CPUとメモリ"), QStringLiteral("المعالج والذاكرة"), QStringLiteral("CPU Y MEMORIA"), QStringLiteral("CPU E MEMORIA"), QStringLiteral("CPU E MEMÓRIA"), QStringLiteral("CPU 및 메모리")));
     if (dash.card_values[4]) dash.card_values[4]->setText(QStringLiteral("STORM COMPILER · %1").arg(ram_str));
 
     // 6. VSync & Frame Pacing
@@ -372,12 +392,12 @@ static void RefreshDashboardTexts(LoadingDashboardWidgets& dash) {
 
     // 7. Shader Cache & ASTC
     const QString cache_str = Settings::values.use_disk_shader_cache.GetValue()
-        ? StormLang(QStringLiteral("Диск. кэш ВКЛ"), QStringLiteral("Disk Cache ON"), QStringLiteral("Disk-Cache EIN"), QStringLiteral("Cache disque ON"), QStringLiteral("磁盘缓存开启"), QStringLiteral("キャッシュ ON"), QStringLiteral("التخزين المؤقت مفعل"), QStringLiteral("Caché disco ON"), QStringLiteral("Cache disco ON"), QStringLiteral("Cache disco ON"), QStringLiteral("디스크 캐시 켜짐"))
-        : StormLang(QStringLiteral("Диск. кэш ВЫКЛ"), QStringLiteral("Disk Cache OFF"), QStringLiteral("Disk-Cache AUS"), QStringLiteral("Cache disque OFF"), QStringLiteral("磁盘缓存关闭"), QStringLiteral("キャッシュ OFF"), QStringLiteral("التخزين المؤقت معطل"), QStringLiteral("Caché disco OFF"), QStringLiteral("Cache disco OFF"), QStringLiteral("Cache disco OFF"), QStringLiteral("디스크 캐시 꺼짐"));
+        ? StormLang(QStringLiteral("Дисковый кэш ВКЛ"), QStringLiteral("Disk Cache ON"), QStringLiteral("Disk-Cache EIN"), QStringLiteral("Cache disque ON"), QStringLiteral("磁盘缓存开启"), QStringLiteral("キャッシュ ON"), QStringLiteral("التخزين المؤقت مفعل"), QStringLiteral("Caché disco ON"), QStringLiteral("Cache disco ON"), QStringLiteral("Cache disco ON"), QStringLiteral("디스크 캐시 켜짐"))
+        : StormLang(QStringLiteral("Дисковый кэш ВЫКЛ"), QStringLiteral("Disk Cache OFF"), QStringLiteral("Disk-Cache AUS"), QStringLiteral("Cache disque OFF"), QStringLiteral("磁盘缓存关闭"), QStringLiteral("キャッシュ OFF"), QStringLiteral("التخزين المؤقت معطل"), QStringLiteral("Caché disco OFF"), QStringLiteral("Cache disco OFF"), QStringLiteral("Cache disco OFF"), QStringLiteral("디스크 캐시 꺼짐"));
     QString astc_str = QStringLiteral("ASTC GPU");
     if (Settings::values.accelerate_astc.GetValue() == Settings::AstcDecodeMode::Cpu) astc_str = QStringLiteral("ASTC CPU");
     else if (Settings::values.accelerate_astc.GetValue() == Settings::AstcDecodeMode::CpuAsynchronous) astc_str = QStringLiteral("ASTC Async");
-    if (dash.card_titles[6]) dash.card_titles[6]->setText(StormLang(QStringLiteral("КЭШ И ТЕКСТУРЫ"), QStringLiteral("CACHE AND TEXTURES"), QStringLiteral("CACHE & TEXTUREN"), QStringLiteral("CACHE AND TEXTURES"), QStringLiteral("缓存与纹理加速"), QStringLiteral("キャッシュ＆テクスチャ"), QStringLiteral("التخزين والقوام"), QStringLiteral("CACHÉ Y TEXTURAS"), QStringLiteral("CACHE E TEXTURE"), QStringLiteral("CACHE E TEXTURAS"), QStringLiteral("캐시 및 텍스처")));
+    if (dash.card_titles[6]) dash.card_titles[6]->setText(StormLang(QStringLiteral("КЭШ И ТЕКСТУРЫ"), QStringLiteral("CACHE AND TEXTURES"), QStringLiteral("CACHE UND TEXTUREN"), QStringLiteral("CACHE ET TEXTURES"), QStringLiteral("缓存与纹理加速"), QStringLiteral("キャッシュとテクスチャ"), QStringLiteral("التخزين والقوام"), QStringLiteral("CACHÉ Y TEXTURAS"), QStringLiteral("CACHE E TEXTURE"), QStringLiteral("CACHE E TEXTURAS"), QStringLiteral("캐시 및 텍스처")));
     if (dash.card_values[6]) dash.card_values[6]->setText(QStringLiteral("%1 · %2").arg(cache_str, astc_str));
 
     // 8. Launch Profile & Audio
@@ -432,6 +452,8 @@ LoadingScreen::LoadingScreen(QWidget* parent)
     setMinimumSize(Layout::MinimumSize::Width, Layout::MinimumSize::Height);
 
     // Upgrade center_card into a sleek wide Aurora glassmorphic dashboard
+    // A-10: single consolidated stylesheet for the entire loading dashboard (replaces 26 child
+    // setStyleSheet calls and per-progress-tick repolish churn in UpdateStepStyles).
     ui->center_card->setMinimumSize(1080, 0);
     ui->center_card->setMaximumSize(1440, 16777215);
     ui->center_card->setStyleSheet(QStringLiteral(
@@ -441,7 +463,76 @@ LoadingScreen::LoadingScreen(QWidget* parent)
         "  border-radius: 18px;"
         "  padding: 20px;"
         "}"
-        "QLabel { background-color: transparent; background: transparent; border: none; }"));
+        "QLabel { background-color: transparent; background: transparent; border: none; }"
+        "QFrame#hero_frame {"
+        "  background: rgba(15, 23, 42, 0.62); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 14px;"
+        "}"
+        "QLabel#game_icon { background: transparent; border: none; padding: 0px; }"
+        "QLabel#game_title {"
+        "  color: #FFFFFF; font-size: 17.5pt; font-weight: 800; padding: 0px; background: transparent; border: none;"
+        "}"
+        "QLabel#game_title[stormTitleSize=\"md\"] { font-size: 15.5pt; }"
+        "QLabel#game_title[stormTitleSize=\"sm\"] { font-size: 14pt; }"
+        "QLabel#game_meta { color: #FFFFFF; font-size: 10.5pt; background: transparent; border: none; }"
+        "QLabel#loading_meta_pills { color: #FFFFFF; font-size: 10pt; background: transparent; border: none; }"
+        "QLabel#loading_engine_badge {"
+        "  background: rgba(0, 210, 255, 0.14); color: #38BDF8; border: 1px solid rgba(0, 210, 255, 0.40);"
+        "  border-radius: 6px; padding: 3px 10px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px;"
+        "}"
+        "QLabel#loading_engine_badge[stormEngineState=\"autofix\"] {"
+        "  background: rgba(16, 185, 129, 0.16); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.45);"
+        "}"
+        "QPushButton#loading_copy_tid_btn {"
+        "  background: rgba(0, 210, 255, 0.12); color: #38BDF8; border: 1px solid rgba(0, 210, 255, 0.38);"
+        "  border-radius: 6px; padding: 3px 10px; font-family: 'Consolas', monospace; font-size: 11px; font-weight: 700;"
+        "}"
+        "QPushButton#loading_copy_tid_btn:hover {"
+        "  background: rgba(0, 210, 255, 0.25); color: #FFFFFF; border: 1px solid #00E5FF;"
+        "}"
+        "QWidget#loading_grid_container, QWidget#loading_steps_container { background: transparent; border: none; }"
+        "QFrame[stormRole=\"infoCard\"] {"
+        "  background: rgba(15, 23, 42, 0.52); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 9px;"
+        "}"
+        "QLabel[stormRole=\"infoTitle\"] {"
+        "  color: #FFFFFF; font-size: 9.5px; font-weight: 800; letter-spacing: 0.4px; background: transparent; border: none;"
+        "}"
+        "QLabel[stormRole=\"infoValue\"] {"
+        "  color: #FFFFFF; font-size: 11.5px; font-weight: 700; background: transparent; border: none;"
+        "}"
+        "QFrame[stormRole=\"stepFrame\"][stormStepState=\"done\"] {"
+        "  background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.48); border-radius: 7px;"
+        "}"
+        "QFrame[stormRole=\"stepFrame\"][stormStepState=\"active\"] {"
+        "  background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(0, 229, 255, 0.22), stop:1 rgba(56, 189, 248, 0.14));"
+        "  border: 1.5px solid #00E5FF; border-radius: 7px;"
+        "}"
+        "QFrame[stormRole=\"stepFrame\"][stormStepState=\"pending\"] {"
+        "  background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 7px;"
+        "}"
+        "QLabel[stormRole=\"stepLabel\"] {"
+        "  color: #FFFFFF; font-size: 11px; font-weight: 600; background: transparent; border: none;"
+        "}"
+        "QLabel[stormRole=\"stepLabel\"][stormStepState=\"done\"] { color: #34D399; font-weight: 700; }"
+        "QLabel[stormRole=\"stepLabel\"][stormStepState=\"active\"] { color: #FFFFFF; font-weight: 800; }"
+        "QLabel#loading_timer_badge {"
+        "  background: rgba(0, 242, 254, 0.12); color: #00F2FE; border: 1px solid rgba(0, 242, 254, 0.32);"
+        "  border-radius: 5px; padding: 2px 8px; font-family: 'Consolas', monospace; font-size: 11px; font-weight: 700;"
+        "}"
+        "QFrame#loading_tip_frame {"
+        "  background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.24); border-radius: 10px;"
+        "}"
+        "QLabel#loading_tip_title {"
+        "  background: rgba(56, 189, 248, 0.16); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.35);"
+        "  border-radius: 5px; padding: 3px 8px; font-size: 10px; font-weight: 800;"
+        "}"
+        "QLabel#loading_tip_text { color: #FFFFFF; font-size: 11.5px; background: transparent; border: none; }"
+        "QPushButton#loading_next_tip_btn {"
+        "  background: rgba(0, 210, 255, 0.15); color: #67E8F9; border: 1px solid rgba(0, 210, 255, 0.38);"
+        "  border-radius: 5px; padding: 3px 10px; font-size: 11px; font-weight: 700;"
+        "}"
+        "QPushButton#loading_next_tip_btn:hover {"
+        "  background: rgba(0, 210, 255, 0.30); color: #FFFFFF; border: 1px solid #00E5FF;"
+        "}"));
 
     ui->card_layout->setSpacing(14);
     ui->card_layout->setContentsMargins(24, 20, 24, 20);
@@ -454,16 +545,12 @@ LoadingScreen::LoadingScreen(QWidget* parent)
     auto* hero_frame = new QFrame(ui->center_card);
     hero_frame->setObjectName(QStringLiteral("hero_frame"));
     hero_frame->setMinimumHeight(182);
-    hero_frame->setStyleSheet(QStringLiteral(
-        "QFrame#hero_frame { background: rgba(15, 23, 42, 0.62); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 14px; }"));
     auto* hero_layout = new QHBoxLayout(hero_frame);
     hero_layout->setContentsMargins(18, 16, 18, 16);
     hero_layout->setSpacing(20);
 
     ui->game_icon->setMinimumSize(148, 148);
     ui->game_icon->setMaximumSize(148, 148);
-    ui->game_icon->setStyleSheet(QStringLiteral(
-        "QLabel#game_icon { background: transparent; border: none; padding: 0px; }"));
     hero_layout->addWidget(ui->game_icon, 0, Qt::AlignVCenter);
 
     auto* hero_right = new QVBoxLayout();
@@ -482,25 +569,66 @@ LoadingScreen::LoadingScreen(QWidget* parent)
     dash.boot_start_time = std::chrono::steady_clock::now();
 
     dash.engine_badge = new QLabel(hero_frame);
+    dash.engine_badge->setObjectName(QStringLiteral("loading_engine_badge"));
     dash.engine_badge->setAlignment(Qt::AlignCenter);
     title_row->addWidget(dash.engine_badge, 0, Qt::AlignRight | Qt::AlignTop);
     hero_right->addLayout(title_row);
 
-    ui->game_meta->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    ui->game_meta->setStyleSheet(QStringLiteral("color: #FFFFFF; font-size: 10.5pt; background: transparent; border: none;"));
+    ui->game_meta->setVisible(false);
     hero_right->addWidget(ui->game_meta);
+
+    dash.meta_row_widget = new QWidget(hero_frame);
+    dash.meta_row_widget->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
+    auto* meta_lay = new QHBoxLayout(dash.meta_row_widget);
+    meta_lay->setContentsMargins(0, 0, 0, 0);
+    meta_lay->setSpacing(6);
+    auto make_meta_icon = [&](StormIcons::IconId id) -> QLabel* {
+        auto* lbl = new QLabel(dash.meta_row_widget);
+        lbl->setFixedSize(16, 16);
+        lbl->setAlignment(Qt::AlignCenter);
+        lbl->setPixmap(StormIcons::GetPixmap(id, 16));
+        lbl->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
+        return lbl;
+    };
+    auto make_meta_text = [&]() -> QLabel* {
+        auto* lbl = new QLabel(dash.meta_row_widget);
+        lbl->setStyleSheet(QStringLiteral("color: #FFFFFF; font-size: 10.5pt; background: transparent; border: none;"));
+        return lbl;
+    };
+    auto make_meta_sep = [&]() -> QLabel* {
+        auto* lbl = new QLabel(QStringLiteral("·"), dash.meta_row_widget);
+        lbl->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 10.5pt; font-weight: 700; padding: 0 4px; background: transparent; border: none;"));
+        return lbl;
+    };
+    dash.meta_ver_icon = make_meta_icon(StormIcons::IconId::TagLabel);
+    dash.meta_ver_text = make_meta_text();
+    dash.meta_sep1 = make_meta_sep();
+    dash.meta_dev_icon = make_meta_icon(StormIcons::IconId::PublisherBuilding);
+    dash.meta_dev_text = make_meta_text();
+    dash.meta_sep2 = make_meta_sep();
+    dash.meta_fmt_icon = make_meta_icon(StormIcons::IconId::PackageBox);
+    dash.meta_fmt_text = make_meta_text();
+    meta_lay->addWidget(dash.meta_ver_icon);
+    meta_lay->addWidget(dash.meta_ver_text);
+    meta_lay->addWidget(dash.meta_sep1);
+    meta_lay->addWidget(dash.meta_dev_icon);
+    meta_lay->addWidget(dash.meta_dev_text);
+    meta_lay->addWidget(dash.meta_sep2);
+    meta_lay->addWidget(dash.meta_fmt_icon);
+    meta_lay->addWidget(dash.meta_fmt_text);
+    meta_lay->addStretch(1);
+    dash.meta_row_widget->setVisible(false);
+    hero_right->addWidget(dash.meta_row_widget);
 
     auto* badges_row = new QHBoxLayout();
     badges_row->setSpacing(10);
     dash.meta_pills_label = new QLabel(hero_frame);
-    dash.meta_pills_label->setStyleSheet(QStringLiteral("color: #FFFFFF; font-size: 10pt; background: transparent; border: none;"));
+    dash.meta_pills_label->setObjectName(QStringLiteral("loading_meta_pills"));
     badges_row->addWidget(dash.meta_pills_label);
 
     dash.copy_tid_btn = new QPushButton(hero_frame);
+    dash.copy_tid_btn->setObjectName(QStringLiteral("loading_copy_tid_btn"));
     dash.copy_tid_btn->setCursor(Qt::PointingHandCursor);
-    dash.copy_tid_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background: rgba(0, 210, 255, 0.12); color: #38BDF8; border: 1px solid rgba(0, 210, 255, 0.38); border-radius: 6px; padding: 3px 10px; font-family: 'Consolas', monospace; font-size: 11px; font-weight: 700; }"
-        "QPushButton:hover { background: rgba(0, 210, 255, 0.25); color: #FFFFFF; border: 1px solid #00E5FF; }"));
     connect(dash.copy_tid_btn, &QPushButton::clicked, this, [this]() {
         auto it = s_dash_map.find(this);
         if (it == s_dash_map.end() || it->second.current_tid_hex.isEmpty()) {
@@ -508,21 +636,23 @@ LoadingScreen::LoadingScreen(QWidget* parent)
         }
         QGuiApplication::clipboard()->setText(it->second.current_tid_hex);
         if (it->second.copy_tid_btn) {
+            it->second.copy_tid_btn->setIcon(StormIcons::Get(StormIcons::IconId::Checked, 14));
             it->second.copy_tid_btn->setText(StormLang(
-                QStringLiteral("✅ ID скопирован: %1"),
-                QStringLiteral("✅ ID Copied: %1"),
-                QStringLiteral("✅ ID kopiert: %1"),
-                QStringLiteral("✅ ID copié : %1"),
-                QStringLiteral("✅ ID 已复制: %1"),
-                QStringLiteral("✅ ID コピー済: %1"),
-                QStringLiteral("✅ تم نسخ المعرف: %1"),
-                QStringLiteral("✅ ID copiado: %1"),
-                QStringLiteral("✅ ID copiato: %1"),
-                QStringLiteral("✅ ID copiado: %1"),
-                QStringLiteral("✅ ID 복사됨: %1")).arg(it->second.current_tid_hex));
+                QStringLiteral("ID скопирован: %1"),
+                QStringLiteral("ID Copied: %1"),
+                QStringLiteral("ID kopiert: %1"),
+                QStringLiteral("ID copié : %1"),
+                QStringLiteral("ID 已复制: %1"),
+                QStringLiteral("ID コピー済: %1"),
+                QStringLiteral("تم نسخ المعرف: %1"),
+                QStringLiteral("ID copiado: %1"),
+                QStringLiteral("ID copiato: %1"),
+                QStringLiteral("ID copiado: %1"),
+                QStringLiteral("ID 복사됨: %1")).arg(it->second.current_tid_hex));
             QTimer::singleShot(1800, this, [this]() {
                 auto it2 = s_dash_map.find(this);
                 if (it2 != s_dash_map.end() && it2->second.copy_tid_btn && !it2->second.current_tid_hex.isEmpty()) {
+                    it2->second.copy_tid_btn->setIcon(QIcon());
                     it2->second.copy_tid_btn->setText(QStringLiteral("%1").arg(it2->second.current_tid_hex));
                 }
             });
@@ -536,7 +666,7 @@ LoadingScreen::LoadingScreen(QWidget* parent)
 
     // 8-Card Hardware & Emulation Profile Grid (2 rows x 4 columns)
     auto* grid_container = new QWidget(ui->center_card);
-    grid_container->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
+    grid_container->setObjectName(QStringLiteral("loading_grid_container"));
     auto* profile_grid = new QGridLayout(grid_container);
     profile_grid->setContentsMargins(0, 0, 0, 0);
     profile_grid->setHorizontalSpacing(10);
@@ -544,16 +674,15 @@ LoadingScreen::LoadingScreen(QWidget* parent)
 
     for (int i = 0; i < 8; ++i) {
         auto* card = new QFrame(grid_container);
-        card->setStyleSheet(QStringLiteral(
-            "QFrame { background: rgba(15, 23, 42, 0.52); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 9px; }"));
+        card->setProperty("stormRole", QStringLiteral("infoCard"));
         auto* cl = new QVBoxLayout(card);
         cl->setContentsMargins(11, 7, 11, 7);
         cl->setSpacing(2);
 
         auto* t_lbl = new QLabel(card);
-        t_lbl->setStyleSheet(QStringLiteral("color: #FFFFFF; font-size: 9.5px; font-weight: 800; letter-spacing: 0.4px; background: transparent; border: none;"));
+        t_lbl->setProperty("stormRole", QStringLiteral("infoTitle"));
         auto* v_lbl = new QLabel(card);
-        v_lbl->setStyleSheet(QStringLiteral("color: #FFFFFF; font-size: 11.5px; font-weight: 700; background: transparent; border: none;"));
+        v_lbl->setProperty("stormRole", QStringLiteral("infoValue"));
 
         cl->addWidget(t_lbl);
         cl->addWidget(v_lbl);
@@ -565,15 +694,17 @@ LoadingScreen::LoadingScreen(QWidget* parent)
 
     // 4-Step Visual Pipeline Stepper Row
     auto* steps_container = new QWidget(ui->center_card);
-    steps_container->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
+    steps_container->setObjectName(QStringLiteral("loading_steps_container"));
     auto* steps_layout = new QHBoxLayout(steps_container);
     steps_layout->setContentsMargins(0, 2, 0, 0);
     steps_layout->setSpacing(8);
     for (int i = 0; i < 4; ++i) {
         auto* sf = new QFrame(steps_container);
+        sf->setProperty("stormRole", QStringLiteral("stepFrame"));
         auto* sl = new QHBoxLayout(sf);
         sl->setContentsMargins(10, 5, 10, 5);
         auto* st = new QLabel(sf);
+        st->setProperty("stormRole", QStringLiteral("stepLabel"));
         st->setAlignment(Qt::AlignCenter);
         sl->addWidget(st);
         dash.step_frames[i] = sf;
@@ -583,37 +714,31 @@ LoadingScreen::LoadingScreen(QWidget* parent)
 
     // Add live elapsed timer badge to stage_layout
     dash.timer_badge = new QLabel(ui->center_card);
-    dash.timer_badge->setStyleSheet(QStringLiteral(
-        "QLabel { background: rgba(0, 242, 254, 0.12); color: #00F2FE; border: 1px solid rgba(0, 242, 254, 0.32); border-radius: 5px; padding: 2px 8px; font-family: 'Consolas', monospace; font-size: 11px; font-weight: 700; }"));
+    dash.timer_badge->setObjectName(QStringLiteral("loading_timer_badge"));
     dash.timer_badge->setText(QStringLiteral("00:00.0"));
     ui->stage_layout->insertWidget(1, dash.timer_badge, 0, Qt::AlignRight | Qt::AlignVCenter);
 
     // Interactive Pro-Tips & Hotkeys Banner at the bottom of center_card
     auto* tip_frame = new QFrame(ui->center_card);
-    tip_frame->setStyleSheet(QStringLiteral(
-        "QFrame { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.24); border-radius: 10px; }"));
+    tip_frame->setObjectName(QStringLiteral("loading_tip_frame"));
     auto* tip_layout = new QHBoxLayout(tip_frame);
     tip_layout->setContentsMargins(12, 8, 12, 8);
     tip_layout->setSpacing(10);
 
     dash.tip_title_badge = new QLabel(tip_frame);
-    dash.tip_title_badge->setStyleSheet(QStringLiteral(
-        "QLabel { background: rgba(56, 189, 248, 0.16); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 5px; padding: 3px 8px; font-size: 10px; font-weight: 800; }"));
+    dash.tip_title_badge->setObjectName(QStringLiteral("loading_tip_title"));
     tip_layout->addWidget(dash.tip_title_badge, 0, Qt::AlignVCenter);
 
     dash.tip_text_label = new QLabel(tip_frame);
+    dash.tip_text_label->setObjectName(QStringLiteral("loading_tip_text"));
     dash.tip_text_label->setWordWrap(true);
     dash.tip_text_label->setTextFormat(Qt::RichText);
-    dash.tip_text_label->setStyleSheet(QStringLiteral("color: #FFFFFF; font-size: 11.5px; background: transparent; border: none;"));
     tip_layout->addWidget(dash.tip_text_label, 1);
 
-
     dash.next_tip_btn = new QPushButton(tip_frame);
+    dash.next_tip_btn->setObjectName(QStringLiteral("loading_next_tip_btn"));
     dash.next_tip_btn->setCursor(Qt::PointingHandCursor);
     dash.next_tip_btn->setMinimumHeight(26);
-    dash.next_tip_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background: rgba(0, 210, 255, 0.15); color: #67E8F9; border: 1px solid rgba(0, 210, 255, 0.38); border-radius: 5px; padding: 3px 10px; font-size: 11px; font-weight: 700; }"
-        "QPushButton:hover { background: rgba(0, 210, 255, 0.30); color: #FFFFFF; border: 1px solid #00E5FF; }"));
 
     connect(dash.next_tip_btn, &QPushButton::clicked, this, [this]() {
         auto it = s_dash_map.find(this);
@@ -701,10 +826,34 @@ LoadingScreen::~LoadingScreen() {
     s_dash_map.erase(this);
 }
 
+namespace {
+
+bool TryLookupCachedCover(u64 title_id, QPixmap* out_pixmap) {
+    if (title_id == 0 || !out_pixmap) {
+        return false;
+    }
+    const int pref_sz = static_cast<int>(
+        std::clamp<u32>(std::max<u32>(UISettings::values.game_icon_size.GetValue(), 152u), 152u, 256u));
+    for (const int sz : {pref_sz, 152, 256, 128, 64}) {
+        if (GameCoverLoader::Instance().TryGetCover(title_id, sz, out_pixmap) && !out_pixmap->isNull()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 void LoadingScreen::SetGameInfo(const QString& name, const QString& version, const QString& dev,
                                 u64 title_id, const QPixmap& icon, const QString& format) {
-    if (!icon.isNull()) {
-        ui->game_icon->setPixmap(icon.scaled(148, 148, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    current_title_id = title_id;
+    QPixmap resolved_icon = icon;
+    if (resolved_icon.isNull() && title_id != 0) {
+        TryLookupCachedCover(title_id, &resolved_icon);
+    }
+    if (!resolved_icon.isNull()) {
+        ui->game_icon->setPixmap(
+            resolved_icon.scaled(148, 148, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
     ui->game_title->setMinimumHeight(96);
     ui->game_title->setMaximumHeight(124);
@@ -713,38 +862,44 @@ void LoadingScreen::SetGameInfo(const QString& name, const QString& version, con
     const QString display_name = name.isEmpty()
         ? StormLang(QStringLiteral("Запуск игры..."), QStringLiteral("Launching Game..."), QStringLiteral("Spiel wird gestartet..."), QStringLiteral("Lancement du jeu..."), QStringLiteral("正在启动游戏..."), QStringLiteral("ゲームを起動中..."), QStringLiteral("جاري تشغيل اللعبة..."), QStringLiteral("Iniciando juego..."), QStringLiteral("Avvio gioco..."), QStringLiteral("Iniciando jogo..."), QStringLiteral("게임 실행 중..."))
         : name;
-    if (display_name.length() > 62) {
-        ui->game_title->setStyleSheet(QStringLiteral(
-            "color: #FFFFFF; font-size: 14pt; font-weight: 800; padding: 0px; "
-            "background: transparent; border: none;"));
-    } else if (display_name.length() > 36) {
-        ui->game_title->setStyleSheet(QStringLiteral(
-            "color: #FFFFFF; font-size: 15.5pt; font-weight: 800; padding: 0px; "
-            "background: transparent; border: none;"));
-    } else {
-        ui->game_title->setStyleSheet(QStringLiteral(
-            "color: #FFFFFF; font-size: 17.5pt; font-weight: 800; padding: 0px; "
-            "background: transparent; border: none;"));
-    }
+    const QString title_size = display_name.length() > 62
+        ? QStringLiteral("sm")
+        : (display_name.length() > 36 ? QStringLiteral("md") : QStringLiteral("lg"));
+    StormDesign::ApplyDynamicProperty(ui->game_title, "stormTitleSize", title_size);
     ui->game_title->setText(display_name);
 
-    QStringList game_info;
-    if (!version.isEmpty()) {
-        const QString ver_lbl = StormLang(QStringLiteral("Версия:"), QStringLiteral("Version:"), QStringLiteral("Version:"), QStringLiteral("Version :"), QStringLiteral("版本:"), QStringLiteral("バージョン:"), QStringLiteral("الإصدار:"), QStringLiteral("Versión:"), QStringLiteral("Versione:"), QStringLiteral("Versão:"), QStringLiteral("버전:"));
-        game_info << QStringLiteral("<span style='color:#FFFFFF;'>🏷️ %1</span> <span style='color:#FFFFFF; font-weight:700;'>%2</span>").arg(ver_lbl, version);
-    }
-    if (!dev.isEmpty()) {
-        const QString dev_lbl = StormLang(QStringLiteral("Разработчик:"), QStringLiteral("Developer:"), QStringLiteral("Entwickler:"), QStringLiteral("Développeur :"), QStringLiteral("开发商:"), QStringLiteral("開発元:"), QStringLiteral("المطور:"), QStringLiteral("Desarrollador:"), QStringLiteral("Sviluppatore:"), QStringLiteral("Desenvolvedor:"), QStringLiteral("개발사:"));
-        game_info << QStringLiteral("<span style='color:#FFFFFF;'>🏢 %1</span> <span style='color:#FFFFFF; font-weight:600;'>%2</span>").arg(dev_lbl, dev);
-    }
-    if (!format.isEmpty()) {
-        const QString fmt_lbl = StormLang(QStringLiteral("Контейнер:"), QStringLiteral("Container:"), QStringLiteral("Format:"), QStringLiteral("Format :"), QStringLiteral("封装格式:"), QStringLiteral("フォーマット:"), QStringLiteral("الصيغة:"), QStringLiteral("Formato:"), QStringLiteral("Formato:"), QStringLiteral("Formato:"), QStringLiteral("포맷:"));
-        game_info << QStringLiteral("<span style='color:#FFFFFF;'>📦 %1</span> <span style='color:#38bdf8; font-weight:700;'>%2</span>").arg(fmt_lbl, format.toUpper());
-    }
-
-    ui->game_meta->setText(game_info.join(QStringLiteral("&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;")));
-
     auto& dash = s_dash_map[this];
+    const bool has_ver = !version.isEmpty();
+    const bool has_dev = !dev.isEmpty();
+    const bool has_fmt = !format.isEmpty();
+    if (dash.meta_ver_icon && dash.meta_ver_text) {
+        dash.meta_ver_icon->setVisible(has_ver);
+        dash.meta_ver_text->setVisible(has_ver);
+        if (has_ver) {
+            const QString ver_lbl = StormLang(QStringLiteral("Версия:"), QStringLiteral("Version:"), QStringLiteral("Version:"), QStringLiteral("Version :"), QStringLiteral("版本:"), QStringLiteral("バージョン:"), QStringLiteral("الإصدار:"), QStringLiteral("Versión:"), QStringLiteral("Versione:"), QStringLiteral("Versão:"), QStringLiteral("버전:"));
+            dash.meta_ver_text->setText(QStringLiteral("<span style='color:#FFFFFF;'>%1</span> <span style='color:#FFFFFF; font-weight:700;'>%2</span>").arg(ver_lbl, version));
+        }
+    }
+    if (dash.meta_dev_icon && dash.meta_dev_text) {
+        dash.meta_dev_icon->setVisible(has_dev);
+        dash.meta_dev_text->setVisible(has_dev);
+        if (has_dev) {
+            const QString dev_lbl = StormLang(QStringLiteral("Разработчик:"), QStringLiteral("Developer:"), QStringLiteral("Entwickler:"), QStringLiteral("Développeur :"), QStringLiteral("开发商:"), QStringLiteral("開発元:"), QStringLiteral("المطور:"), QStringLiteral("Desarrollador:"), QStringLiteral("Sviluppatore:"), QStringLiteral("Desenvolvedor:"), QStringLiteral("개발사:"));
+            dash.meta_dev_text->setText(QStringLiteral("<span style='color:#FFFFFF;'>%1</span> <span style='color:#FFFFFF; font-weight:600;'>%2</span>").arg(dev_lbl, dev));
+        }
+    }
+    if (dash.meta_fmt_icon && dash.meta_fmt_text) {
+        dash.meta_fmt_icon->setVisible(has_fmt);
+        dash.meta_fmt_text->setVisible(has_fmt);
+        if (has_fmt) {
+            const QString fmt_lbl = StormLang(QStringLiteral("Контейнер:"), QStringLiteral("Container:"), QStringLiteral("Format:"), QStringLiteral("Format :"), QStringLiteral("封装格式:"), QStringLiteral("フォーマット:"), QStringLiteral("الصيغة:"), QStringLiteral("Formato:"), QStringLiteral("Formato:"), QStringLiteral("Formato:"), QStringLiteral("포맷:"));
+            dash.meta_fmt_text->setText(QStringLiteral("<span style='color:#FFFFFF;'>%1</span> <span style='color:#38bdf8; font-weight:700;'>%2</span>").arg(fmt_lbl, format.toUpper()));
+        }
+    }
+    if (dash.meta_sep1) dash.meta_sep1->setVisible(has_ver && (has_dev || has_fmt));
+    if (dash.meta_sep2) dash.meta_sep2->setVisible(has_dev && has_fmt);
+    if (dash.meta_row_widget) dash.meta_row_widget->setVisible(has_ver || has_dev || has_fmt);
+    ui->game_meta->clear();
     if (title_id != 0) {
         dash.current_tid_hex = QString::number(title_id, 16).toUpper().rightJustified(16, QLatin1Char('0'));
     } else {
@@ -759,37 +914,132 @@ void LoadingScreen::SetGameInfo(const QString& name, const QString& version, con
 }
 
 void LoadingScreen::Prepare(Loader::AppLoader& loader) {
-    std::vector<u8> buffer;
-    if (loader.ReadBanner(buffer) == Loader::ResultStatus::Success) {
-#ifdef YUZU_QT_MOVIE_MISSING
-        QPixmap map;
-        map.loadFromData(buffer.data(), static_cast<uint>(buffer.size()));
-        ui->banner->setPixmap(map);
-#else
-        backing_mem = std::make_unique<QByteArray>(reinterpret_cast<char*>(buffer.data()),
-                                                   static_cast<int>(buffer.size()));
-        backing_buf = std::make_unique<QBuffer>(backing_mem.get());
-        backing_buf->open(QIODevice::ReadOnly);
-        animation = std::make_unique<QMovie>(backing_buf.get(), QByteArray());
-        animation->start();
-        ui->banner->setMovie(animation.get());
-#endif
-        buffer.clear();
-    }
-    if (loader.ReadLogo(buffer) == Loader::ResultStatus::Success) {
-        QPixmap map;
-        map.loadFromData(buffer.data(), static_cast<uint>(buffer.size()));
-        ui->logo->setPixmap(map.scaled(120, 40, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        buffer.clear();
+    const u64 gen = ++prepare_generation;
+
+    QByteArray banner_bytes;
+    {
+        std::vector<u8> buffer;
+        if (loader.ReadBanner(buffer) == Loader::ResultStatus::Success && !buffer.empty()) {
+            banner_bytes = QByteArray(reinterpret_cast<const char*>(buffer.data()),
+                                      static_cast<int>(buffer.size()));
+        }
     }
 
-    if (ui->game_icon->pixmap().isNull()) {
-        std::vector<u8> icon_bytes;
-        if (loader.ReadIcon(icon_bytes) == Loader::ResultStatus::Success) {
-            QPixmap map;
-            map.loadFromData(icon_bytes.data(), static_cast<uint>(icon_bytes.size()));
-            ui->game_icon->setPixmap(map.scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    QByteArray logo_bytes;
+    {
+        std::vector<u8> buffer;
+        if (loader.ReadLogo(buffer) == Loader::ResultStatus::Success && !buffer.empty()) {
+            logo_bytes = QByteArray(reinterpret_cast<const char*>(buffer.data()),
+                                    static_cast<int>(buffer.size()));
         }
+    }
+
+    bool need_icon = ui->game_icon->pixmap().isNull();
+    if (need_icon && current_title_id != 0) {
+        QPixmap cached_cover;
+        if (TryLookupCachedCover(current_title_id, &cached_cover)) {
+            ui->game_icon->setPixmap(
+                cached_cover.scaled(148, 148, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            need_icon = false;
+        }
+    }
+
+    QByteArray icon_bytes;
+    if (need_icon) {
+        std::vector<u8> icon_buf;
+        if (loader.ReadIcon(icon_buf) == Loader::ResultStatus::Success && !icon_buf.empty()) {
+            icon_bytes = QByteArray(reinterpret_cast<const char*>(icon_buf.data()),
+                                    static_cast<int>(icon_buf.size()));
+        }
+    }
+
+    if (!banner_bytes.isEmpty() || !logo_bytes.isEmpty() || need_icon) {
+        QPointer<LoadingScreen> safe_this(this);
+        const u64 tid = current_title_id;
+        QThreadPool::globalInstance()->start([safe_this, gen, tid, banner_bytes = std::move(banner_bytes),
+                                              logo_bytes = std::move(logo_bytes),
+                                              icon_bytes = std::move(icon_bytes), need_icon]() {
+            bool is_animated_banner = false;
+            QImage banner_img;
+            if (!banner_bytes.isEmpty()) {
+#ifndef YUZU_QT_MOVIE_MISSING
+                QBuffer buf;
+                buf.setData(banner_bytes);
+                buf.open(QIODevice::ReadOnly);
+                QImageReader reader(&buf);
+                if (reader.supportsAnimation() && reader.imageCount() > 1) {
+                    is_animated_banner = true;
+                } else {
+                    banner_img = reader.read();
+                }
+#else
+                banner_img.loadFromData(banner_bytes);
+#endif
+            }
+
+            QImage logo_img;
+            if (!logo_bytes.isEmpty() && logo_img.loadFromData(logo_bytes)) {
+                logo_img = logo_img.scaled(120, 40, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            }
+
+            QImage icon_img;
+            if (need_icon) {
+                if (tid != 0) {
+                    const auto cache_dir =
+                        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list";
+                    const QString pre_thumb = QString::fromStdString(Common::FS::PathToUTF8String(
+                        cache_dir / "icons" / fmt::format("{:016X}.png", tid)));
+                    const QString legacy_jpeg = QString::fromStdString(
+                        Common::FS::PathToUTF8String(cache_dir / fmt::format("{:016X}.jpeg", tid)));
+                    if (QFile::exists(pre_thumb)) {
+                        icon_img.load(pre_thumb);
+                    }
+                    if (icon_img.isNull() && QFile::exists(legacy_jpeg)) {
+                        icon_img.load(legacy_jpeg);
+                    }
+                }
+                if (icon_img.isNull() && !icon_bytes.isEmpty()) {
+                    icon_img.loadFromData(icon_bytes);
+                }
+                if (!icon_img.isNull()) {
+                    icon_img = icon_img.scaled(148, 148, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+                }
+            }
+
+            if (!safe_this) {
+                return;
+            }
+            QMetaObject::invokeMethod(
+                safe_this.data(),
+                [safe_this, gen, is_animated_banner, banner_bytes,
+                 banner_img = std::move(banner_img), logo_img = std::move(logo_img),
+                 icon_img = std::move(icon_img)]() {
+                    if (!safe_this || safe_this->prepare_generation != gen) {
+                        return;
+                    }
+                    if (is_animated_banner) {
+#ifndef YUZU_QT_MOVIE_MISSING
+                        safe_this->backing_mem = std::make_unique<QByteArray>(banner_bytes);
+                        safe_this->backing_buf =
+                            std::make_unique<QBuffer>(safe_this->backing_mem.get());
+                        safe_this->backing_buf->open(QIODevice::ReadOnly);
+                        safe_this->animation =
+                            std::make_unique<QMovie>(safe_this->backing_buf.get(), QByteArray());
+                        safe_this->animation->start();
+                        safe_this->ui->banner->setMovie(safe_this->animation.get());
+#endif
+                    } else if (!banner_img.isNull()) {
+                        safe_this->ui->banner->setPixmap(QPixmap::fromImage(banner_img));
+                    }
+                    if (!logo_img.isNull()) {
+                        safe_this->ui->logo->setPixmap(QPixmap::fromImage(logo_img));
+                    }
+                    if (!icon_img.isNull() && safe_this->ui->game_icon->pixmap().isNull()) {
+                        safe_this->ui->game_icon->setPixmap(QPixmap::fromImage(icon_img));
+                    }
+                },
+                Qt::QueuedConnection);
+        });
     }
 
     load_completed = false;
@@ -984,9 +1234,9 @@ void LoadingScreen::OnLoadProgress(VideoCore::LoadCallbackStage stage, std::size
                         .addMSecs(std::max<long>(eta_mseconds - diff.count() + 1000, 1000))
                         .toString(QStringLiteral("mm:ss"));
                     estimate = StormLang(
-                        QStringLiteral("%1 шейд./с · Осталось: %2"),
+                        QStringLiteral("%1 шейдеров/с · Осталось: %2"),
                         QStringLiteral("%1 sh/s · ETA: %2"),
-                        QStringLiteral("%1 Sh./s · Restzeit: %2"),
+                        QStringLiteral("%1 Shader/s · Restzeit: %2"),
                         QStringLiteral("%1 sh/s · Restant : %2"),
                         QStringLiteral("%1 个/秒 · 剩余: %2"),
                         QStringLiteral("%1 sh/秒 · 残り: %2"),
@@ -1042,6 +1292,8 @@ void LoadingScreen::keyPressEvent(QKeyEvent* event) {
 }
 
 void LoadingScreen::Clear() {
+    ++prepare_generation;
+    current_title_id = 0;
 #ifndef YUZU_QT_MOVIE_MISSING
     animation.reset();
     backing_buf.reset();
@@ -1061,4 +1313,10 @@ void LoadingScreen::Clear() {
     ui->game_icon->clear();
     ui->game_title->clear();
     ui->game_meta->clear();
+    if (it != s_dash_map.end()) {
+        if (it->second.meta_row_widget) it->second.meta_row_widget->setVisible(false);
+        if (it->second.meta_ver_text) it->second.meta_ver_text->clear();
+        if (it->second.meta_dev_text) it->second.meta_dev_text->clear();
+        if (it->second.meta_fmt_text) it->second.meta_fmt_text->clear();
+    }
 }

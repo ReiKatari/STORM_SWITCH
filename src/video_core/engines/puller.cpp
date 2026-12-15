@@ -184,7 +184,7 @@ void Puller::ProcessSemaphoreTriggerMethod(DmaPusher& dma_pusher) {
                     dma_pusher.rasterizer->ReleaseFences(false);
                     word = ReadNativeSemaphoreWord(dma_pusher, regs.semaphore_address.SemaphoreAddress());
                     static u32 native_wait_traces{};
-                    static const bool native_draw_diag = std::getenv("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
+                    static const bool native_draw_diag = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
                     if (native_draw_diag && ready() && native_wait_traces++ < 8) [[unlikely]] {
                         LOG_WARNING(HW_GPU, "Native semaphore completed after pending GPU fences: address={:#x}, current={}, required={}",
                                     regs.semaphore_address.SemaphoreAddress(), word, regs.semaphore_sequence);

@@ -3,9 +3,11 @@
 
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <vector>
 #include <QComboBox>
+#include <QFile>
 #include <QLabel>
 #include <QLineEdit>
 #include <QNetworkAccessManager>
@@ -95,6 +97,8 @@ private:
     QNetworkReply* current_reply{nullptr};
     QNetworkReply* download_reply{nullptr};
     QNetworkReply* screenshot_reply{nullptr};
+    std::unique_ptr<QFile> download_file;
+    std::filesystem::path download_temp_path;
 
     // UI
     QStackedWidget* view_stack{nullptr};

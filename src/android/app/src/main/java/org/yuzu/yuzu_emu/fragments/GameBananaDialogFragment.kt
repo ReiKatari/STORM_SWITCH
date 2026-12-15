@@ -213,7 +213,7 @@ class GameBananaDialogFragment : DialogFragment() {
         }
     }
 
-    private fun formatFileSize(bytes: Long, isRu: Boolean): String {
+    private fun formatFileSize(bytes: Long): String {
         if (bytes <= 0L) return ""
         val oneKb = 1024.0
         val oneMb = 1024.0 * 1024.0
@@ -226,18 +226,15 @@ class GameBananaDialogFragment : DialogFragment() {
             } else {
                 String.format(java.util.Locale.US, "%.0f", kb)
             }
-            val unit = if (isRu) "КБ" else "KB"
-            if (isRu) "${formatted.replace('.', ',')} $unit" else "$formatted $unit"
+            "$formatted ${getString(R.string.unit_kb)}"
         } else if (bytes < oneGb) {
             val mb = bytes / oneMb
             val formatted = String.format(java.util.Locale.US, "%.2f", mb)
-            val unit = if (isRu) "МБ" else "MB"
-            if (isRu) "${formatted.replace('.', ',')} $unit" else "$formatted $unit"
+            "$formatted ${getString(R.string.unit_mb)}"
         } else {
             val gb = bytes / oneGb
             val formatted = String.format(java.util.Locale.US, "%.2f", gb)
-            val unit = if (isRu) "ГБ" else "GB"
-            if (isRu) "${formatted.replace('.', ',')} $unit" else "$formatted $unit"
+            "$formatted ${getString(R.string.unit_gb)}"
         }
     }
 
@@ -424,12 +421,7 @@ class GameBananaDialogFragment : DialogFragment() {
                 setPadding(48, 24, 48, 24)
             }
 
-            val isRu = resources.configuration.locales[0]?.language == "ru"
-            val statsText = if (isRu) {
-                "Скач.: ${mod.downloads} • Лайки: ${mod.likes} • Просм.: ${mod.views}"
-            } else {
-                "Downloads: ${mod.downloads} • Likes: ${mod.likes} • Views: ${mod.views}"
-            }
+            val statsText = getString(R.string.gamebanana_mod_stats_fmt, mod.downloads, mod.likes, mod.views)
             // Info header
             val headerText = android.widget.TextView(context).apply {
                 text = "${mod.category} • ${getString(R.string.gamebanana_author, mod.submitter)}\n$statsText"
@@ -498,9 +490,8 @@ class GameBananaDialogFragment : DialogFragment() {
                 orientation = android.widget.LinearLayout.VERTICAL
             }
 
-            val isRuLang = resources.configuration.locales[0]?.language == "ru"
             files.forEachIndexed { index, file ->
-                val sizeFormatted = formatFileSize(file.filesize, isRuLang)
+                val sizeFormatted = formatFileSize(file.filesize)
                 val sizeStr = if (sizeFormatted.isNotEmpty()) " ($sizeFormatted)" else ""
                 val rb = android.widget.RadioButton(context).apply {
                     id = index
@@ -547,7 +538,9 @@ class GameBananaDialogFragment : DialogFragment() {
                 file = file,
                 onProgress = { progress ->
                     lifecycleScope.launch(Dispatchers.Main) {
-                        progressDialog.setMessage("${file.filename}\n$progress%")
+                        progressDialog.setMessage(
+                            getString(R.string.download_progress_file_percent_fmt, file.filename, progress)
+                        )
                     }
                 }
             )
@@ -632,7 +625,7 @@ class GameBananaDialogFragment : DialogFragment() {
             binding.buttonTabInstalled.setTextColor(
                 MaterialColors.getColor(binding.buttonTabInstalled, com.google.android.material.R.attr.colorPrimary)
             )
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameBananaDialogFragment] ${err.message ?: "error"}") }
     }
 
     private fun switchToInstalledTab() {
@@ -650,7 +643,7 @@ class GameBananaDialogFragment : DialogFragment() {
             binding.buttonTabOnline.setTextColor(
                 MaterialColors.getColor(binding.buttonTabOnline, com.google.android.material.R.attr.colorPrimary)
             )
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameBananaDialogFragment] ${err.message ?: "error"}") }
         loadInstalledMods()
     }
 

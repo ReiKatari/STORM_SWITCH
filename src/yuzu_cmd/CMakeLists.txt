@@ -34,7 +34,7 @@ add_executable(yuzu-cmd
     sdl_config.cpp
     sdl_config.h
     yuzu.cpp
-    yuzu.rc
+    storm_switch_cmd.rc
     ${OPENGL_SOURCES}
 )
 

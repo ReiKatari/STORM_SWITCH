@@ -4,12 +4,14 @@
 #include "game/game_list.h"
 #include "game/search_field.h"
 
+#include <QAction>
 #include <QButtonGroup>
 #include <QComboBox>
 #include <QKeyEvent>
 #include <QToolButton>
 
 #include "qt_common/config/uisettings.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 
@@ -108,7 +110,13 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
     edit_filter = new QLineEdit(this);
     edit_filter->clear();
     edit_filter->installEventFilter(key_release_eater);
-    edit_filter->setClearButtonEnabled(true);
+    edit_filter->addAction(StormIcons::Get(StormIcons::IconId::Search, 15), QLineEdit::LeadingPosition);
+    auto* clear_act = edit_filter->addAction(StormIcons::Get(StormIcons::IconId::ClearClose, 14), QLineEdit::TrailingPosition);
+    clear_act->setVisible(false);
+    connect(clear_act, &QAction::triggered, edit_filter, &QLineEdit::clear);
+    connect(edit_filter, &QLineEdit::textChanged, clear_act, [clear_act](const QString& text) {
+        clear_act->setVisible(!text.isEmpty());
+    });
     connect(edit_filter, &QLineEdit::textChanged, parent, &GameList::OnTextChanged);
 
     label_filter_result = new QLabel(this);
@@ -148,12 +156,16 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
 
     // View mode toggle
     view_mode_toggle = new QToolButton(this);
+    view_mode_toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    view_mode_toggle->setIconSize(QSize(16, 16));
     view_mode_toggle->setCursor(Qt::PointingHandCursor);
     connect(view_mode_toggle, &QToolButton::clicked, this, &GameListSearchField::ToggleViewModeRequested);
 
     button_filter_close = new QToolButton(this);
     button_filter_close->setObjectName(QStringLiteral("FilterCloseButton"));
-    button_filter_close->setText(QStringLiteral("✕"));
+    button_filter_close->setIcon(StormIcons::Get(StormIcons::IconId::ClearClose, 14));
+    button_filter_close->setIconSize(QSize(14, 14));
+    button_filter_close->setToolButtonStyle(Qt::ToolButtonIconOnly);
     button_filter_close->setCursor(Qt::PointingHandCursor);
     button_filter_close->setStyleSheet(
         QStringLiteral("QToolButton#FilterCloseButton:hover { color: #FFFFFF; border: 1px solid #EF4444; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #EF4444, stop:1 #B91C1C); }"));
@@ -176,10 +188,12 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
 void GameListSearchField::UpdateViewMode(bool is_grid) {
     if (view_mode_toggle) {
         if (is_grid) {
-            view_mode_toggle->setText(StormLang(QStringLiteral("☰ Список"), QStringLiteral("☰ List"), QStringLiteral("☰ Liste"), QStringLiteral("☰ Liste"), QStringLiteral("☰ 列表"), QStringLiteral("☰ リスト")));
+            view_mode_toggle->setIcon(StormIcons::Get(StormIcons::IconId::ViewList, 16));
+            view_mode_toggle->setText(StormLang(QStringLiteral("Список"), QStringLiteral("List"), QStringLiteral("Liste"), QStringLiteral("Liste"), QStringLiteral("列表"), QStringLiteral("リスト")));
             view_mode_toggle->setToolTip(StormLang(QStringLiteral("Переключить в режим списка"), QStringLiteral("Switch to list view"), QStringLiteral("Zur Listenansicht wechseln"), QStringLiteral("Passer en vue liste"), QStringLiteral("切换到列表视图"), QStringLiteral("リスト表示に切り替え")));
         } else {
-            view_mode_toggle->setText(StormLang(QStringLiteral("⊞ Сетка"), QStringLiteral("⊞ Grid"), QStringLiteral("⊞ Raster"), QStringLiteral("⊞ Grille"), QStringLiteral("⊞ 网格"), QStringLiteral("⊞ グリッド")));
+            view_mode_toggle->setIcon(StormIcons::Get(StormIcons::IconId::ViewGrid, 16));
+            view_mode_toggle->setText(StormLang(QStringLiteral("Сетка"), QStringLiteral("Grid"), QStringLiteral("Raster"), QStringLiteral("Grille"), QStringLiteral("网格"), QStringLiteral("グリッド")));
             view_mode_toggle->setToolTip(StormLang(QStringLiteral("Переключить в режим сетки"), QStringLiteral("Switch to grid view"), QStringLiteral("Zur Rasteransicht wechseln"), QStringLiteral("Passer en vue grille"), QStringLiteral("切换到网格视图"), QStringLiteral("グリッド表示に切り替え")));
         }
     }

@@ -3,10 +3,12 @@
 
 #pragma once
 
-#include <memory>
-#include <vector>
+#include <condition_variable>
 #include <deque>
+#include <memory>
 #include <mutex>
+#include <thread>
+#include <vector>
 #include <QDialog>
 #include <QImage>
 #include <QString>
@@ -239,6 +241,14 @@ private:
     uint64_t ComputeDHash(const QImage& image) const;
     int ComputeHammingDistance(uint64_t h1, uint64_t h2) const;
     QString PerformWindowsOCR(const QImage& image, const QString& lang_code);
+    void OcrWorkerLoop();
+    void OnOcrCompleted(const QString& ocr_text, const QString& src_lang, const QString& tgt_lang);
+
+    struct OcrTask {
+        QImage image;
+        QString src_lang;
+        QString tgt_lang;
+    };
 
     Core::System& m_system;
     QNetworkAccessManager* m_network_mgr{nullptr};
@@ -252,6 +262,11 @@ private:
     uint64_t m_last_frame_dhash{0};
     bool m_has_last_dhash{false};
     std::atomic<bool> m_is_ocr_busy{false};
+    std::mutex m_ocr_mutex;
+    std::condition_variable m_ocr_cv;
+    std::deque<OcrTask> m_ocr_queue;
+    bool m_ocr_stop{false};
+    std::thread m_ocr_thread;
 
     // Tabs
     QTabWidget* m_tab_widget{nullptr};
@@ -319,5 +334,6 @@ private:
 
 #ifdef _WIN32
     struct ISpVoice* m_sapi_voice{nullptr};
+    bool m_sapi_com_initialized{false};
 #endif
 };

@@ -4,8 +4,6 @@
 // SPDX-FileCopyrightText: 2015 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <thread>
-
 #include "common/logging.h"
 #include "core/frontend/emu_window.h"
 #include "core/frontend/graphics_context.h"
@@ -19,7 +17,19 @@ RendererBase::RendererBase(Core::Frontend::EmuWindow& window_,
     RefreshBaseSettings();
 }
 
-RendererBase::~RendererBase() = default;
+RendererBase::~RendererBase() {
+    std::shared_ptr<Common::ThreadWorker> worker;
+    {
+        std::scoped_lock lk{screenshot_mutex};
+        renderer_settings.screenshot_requested = false;
+        renderer_settings.screenshot_bits = nullptr;
+        renderer_settings.screenshot_complete_callback = {};
+        worker = std::move(screenshot_worker);
+    }
+    if (worker) {
+        worker->WaitForRequests();
+    }
+}
 
 void RendererBase::RefreshBaseSettings() {
     UpdateCurrentFramebufferLayout();
@@ -43,12 +53,20 @@ void RendererBase::RequestScreenshot(void* data, std::function<void(bool)> callb
         LOG_ERROR(Render, "A screenshot is already requested or in progress, ignoring the request");
         return;
     }
-    auto async_callback{[callback_ = std::move(callback)](bool invert_y) {
-        std::thread t{callback_, invert_y};
-        t.detach();
+    // A-14: reuse an owned Common::ThreadWorker instead of spawning a detached std::thread per screenshot.
+    if (!screenshot_worker) {
+        screenshot_worker = std::shared_ptr<Common::ThreadWorker>(
+            new Common::ThreadWorker(1, "ScreenshotCallback", {},
+                                     Common::ThreadPlacement::Background));
+    }
+    std::weak_ptr<Common::ThreadWorker> weak_worker = screenshot_worker;
+    auto async_callback{[callback_ = std::move(callback), weak_worker](bool invert_y) {
+        if (auto worker = weak_worker.lock()) {
+            worker->QueueWork([cb = callback_, invert_y]() { cb(invert_y); });
+        }
     }};
     renderer_settings.screenshot_bits = data;
-    renderer_settings.screenshot_complete_callback = async_callback;
+    renderer_settings.screenshot_complete_callback = std::move(async_callback);
     renderer_settings.screenshot_framebuffer_layout = layout;
     renderer_settings.screenshot_requested = true;
 }

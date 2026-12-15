@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/configuration/shared_widget.h"
 
 #include "core/hle/service/game_fix_database.h"
@@ -38,7 +39,6 @@
 #include <QSizePolicy>
 #include <QSlider>
 #include <QSpinBox>
-#include <QStyle>
 #include <QValidator>
 #include <QVariant>
 #include <QtCore/qglobal.h>
@@ -161,9 +161,9 @@ static QString DefaultSuffix(QWidget* parent, Settings::BasicSetting& setting) {
 QPushButton* Widget::CreateRestoreGlobalButton(bool using_global, QWidget* parent) {
     restore_button_count++;
 
-    QStyle* style = parent->style();
-    QIcon* icon = new QIcon(style->standardIcon(QStyle::SP_LineEditClearButton));
-    QPushButton* restore_button = new QPushButton(*icon, QString(), parent);
+    const QIcon icon = StormIcons::Get(StormIcons::IconId::Refresh, 14);
+    QPushButton* restore_button = new QPushButton(icon, QString(), parent);
+    restore_button->setIconSize(QSize(14, 14));
     restore_button->setObjectName(QStringLiteral("RestoreButton%1").arg(restore_button_count));
     restore_button->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 
@@ -187,7 +187,6 @@ QLabel* Widget::CreateLabel(const QString& text) {
     qt_label->setMinimumWidth(0);
     qt_label->setMinimumHeight(24);
     qt_label->setAttribute(Qt::WA_TranslucentBackground, true);
-    qt_label->setStyleSheet(QStringLiteral("background: transparent; background-color: transparent;"));
     return qt_label;
 }
 
@@ -198,7 +197,6 @@ QWidget* Widget::CreateCheckBox(Settings::BasicSetting* bool_setting, const QStr
     checkbox = new QCheckBox(label, this);
     checkbox->setMinimumHeight(22);
     checkbox->setAttribute(Qt::WA_TranslucentBackground, true);
-    checkbox->setStyleSheet(QStringLiteral("background: transparent; background-color: transparent;"));
     checkbox->setCheckState(RelevantCurrentValue(*bool_setting) == "true" ? Qt::CheckState::Checked
                                                                : Qt::CheckState::Unchecked);
     checkbox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -528,12 +526,11 @@ QWidget* Widget::CreateSlider(bool reversed, float multiplier, const QString& gi
     QLabel* feedback = new QLabel(this);
 
     container->setObjectName(QStringLiteral("StormSliderContainer"));
-    container->setStyleSheet(QStringLiteral(
-        "QWidget#StormSliderContainer, QWidget#StormSliderContainer:disabled { background: transparent; background-color: transparent; border: none; }"));
+    container->setAttribute(Qt::WA_TranslucentBackground, true);
     slider->setProperty("stormReversed", reversed);
     feedback->setMinimumWidth(44);
     feedback->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    feedback->setStyleSheet(QStringLiteral("QLabel, QLabel:disabled { background: transparent; background-color: transparent; }"));
+    feedback->setAttribute(Qt::WA_TranslucentBackground, true);
     layout->setSpacing(10);
     layout->addWidget(slider, 1);
     layout->addWidget(feedback, 0);

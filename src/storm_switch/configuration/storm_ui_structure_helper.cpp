@@ -23,6 +23,7 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QAbstractButton>
+#include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 
@@ -66,92 +67,65 @@ bool EscDismissFilter::eventFilter(QObject* obj, QEvent* event) {
 // StructureEngine
 // -----------------------------------------------------------------------------
 void StructureEngine::ModernizeForm(QWidget* container, const CardStyleOptions& options) {
-    if (!container) return;
+    if (!container || container->property("_stormModernized").toBool()) return;
+    container->setProperty("_stormModernized", true);
 
-    // 1. Walk and style all QGroupBox widgets as volumetric cards
-    const auto group_boxes = container->findChildren<QGroupBox*>();
-    for (auto* gb : group_boxes) {
-        StyleAsVolumetricCard(gb, options);
-    }
-
-    // 2. Enforce scroll margins (Law 12 >= 18px clearance) on all QScrollAreas
-    const auto scroll_areas = container->findChildren<QScrollArea*>();
-    for (auto* sa : scroll_areas) {
-        EnforceScrollMargins(sa, 18);
-    }
-
-    // 3. Style recessed 3D capsule inputs, dropdowns and spinboxes (minHeight >= 32px)
-    const auto line_edits = container->findChildren<QLineEdit*>();
-    for (auto* le : line_edits) {
-        if (le->minimumHeight() < 32) {
-            le->setMinimumHeight(32);
-        }
-        le->setProperty("stormCapsule", true);
-        le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    }
-
-    const auto combo_boxes = container->findChildren<QComboBox*>();
-    for (auto* cb : combo_boxes) {
-        if (cb->minimumHeight() < 32) {
-            cb->setMinimumHeight(32);
-        }
-        cb->setProperty("stormCapsule", true);
-        if (auto* le = cb->lineEdit()) {
+    // Single-pass traversal across all child widgets (replaces 9 separate findChildren walks)
+    const auto all_widgets = container->findChildren<QWidget*>();
+    for (auto* w : all_widgets) {
+        if (auto* gb = qobject_cast<QGroupBox*>(w)) {
+            StyleAsVolumetricCard(gb, options);
+        } else if (auto* sa = qobject_cast<QScrollArea*>(w)) {
+            EnforceScrollMargins(sa, 18);
+        } else if (auto* le = qobject_cast<QLineEdit*>(w)) {
+            if (le->minimumHeight() < 32) {
+                le->setMinimumHeight(32);
+            }
+            le->setProperty("stormCapsule", true);
             le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        } else if (auto* cb = qobject_cast<QComboBox*>(w)) {
+            if (cb->minimumHeight() < 32) {
+                cb->setMinimumHeight(32);
+            }
+            cb->setProperty("stormCapsule", true);
+            if (auto* inner_le = cb->lineEdit()) {
+                inner_le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            }
+        } else if (auto* sb = qobject_cast<QSpinBox*>(w)) {
+            if (sb->minimumHeight() < 32) {
+                sb->setMinimumHeight(32);
+            }
+            sb->setProperty("stormCapsule", true);
+            sb->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            if (auto* inner_le = sb->findChild<QLineEdit*>()) {
+                inner_le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            }
+        } else if (auto* dsb = qobject_cast<QDoubleSpinBox*>(w)) {
+            if (dsb->minimumHeight() < 32) {
+                dsb->setMinimumHeight(32);
+            }
+            dsb->setProperty("stormCapsule", true);
+            dsb->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            if (auto* inner_le = dsb->findChild<QLineEdit*>()) {
+                inner_le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            }
+        } else if (auto* lbl = qobject_cast<QLabel*>(w)) {
+            const QString txt = lbl->text();
+            if (txt.length() > 36 || txt.contains(QLatin1Char('\n'))) {
+                lbl->setWordWrap(true);
+            }
+        } else if (qobject_cast<QTableView*>(w) || qobject_cast<QTreeView*>(w)) {
+            ModernizeDataView(w);
         }
     }
 
-    const auto spin_boxes = container->findChildren<QSpinBox*>();
-    for (auto* sb : spin_boxes) {
-        if (sb->minimumHeight() < 32) {
-            sb->setMinimumHeight(32);
-        }
-        sb->setProperty("stormCapsule", true);
-        sb->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        if (auto* le = sb->findChild<QLineEdit*>()) {
-            le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        }
-    }
-
-    const auto double_spin_boxes = container->findChildren<QDoubleSpinBox*>();
-    for (auto* dsb : double_spin_boxes) {
-        if (dsb->minimumHeight() < 32) {
-            dsb->setMinimumHeight(32);
-        }
-        dsb->setProperty("stormCapsule", true);
-        dsb->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        if (auto* le = dsb->findChild<QLineEdit*>()) {
-            le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        }
-    }
-
-    // 4. Description and subtext labels: enforce word wrap to eliminate truncation (Law 12/17)
-    const auto labels = container->findChildren<QLabel*>();
-    for (auto* lbl : labels) {
-        if (lbl->text().length() > 36 || lbl->text().contains(QLatin1Char('\n'))) {
-            lbl->setWordWrap(true);
-        }
-    }
-
-    // 5. Tables and trees: visible vertical 1px column dividers and alternating rows
-    const auto table_views = container->findChildren<QTableView*>();
-    for (auto* tv : table_views) {
-        ModernizeDataView(tv);
-    }
-    const auto tree_views = container->findChildren<QTreeView*>();
-    for (auto* trv : tree_views) {
-        ModernizeDataView(trv);
-    }
+    // Ensure all QPushButtons have enough horizontal width for bold/default rendering
+    StormDesign::EnsureDialogButtonsFit(container);
 }
 
 void StructureEngine::StyleAsVolumetricCard(QGroupBox* box, const CardStyleOptions& options) {
     if (!box) return;
     box->setProperty("stormCard", true);
-
-    const auto pal = StormTheme::GetThemePalette();
-    const QString bg = options.card_bg.isEmpty() ? pal.card : options.card_bg;
-    const QString border = options.border_color.isEmpty() ? pal.border : options.border_color;
-    const QString accent = options.accent_color.isEmpty() ? pal.accent : options.accent_color;
 
     QFont f = box->font();
     f.setBold(true);
@@ -195,11 +169,6 @@ QWidget* StructureEngine::CreateSectionHeader(const QString& title, const QStrin
         auto* badge = new QLabel(badge_text, top_row);
         badge->setObjectName(QStringLiteral("StormSectionBadge"));
         badge->setProperty("stormSectionBadge", true);
-        const auto badge_pal = StormTheme::GetThemePalette();
-        const QColor badge_acc(badge_pal.accent);
-        badge->setStyleSheet(QStringLiteral("background: rgba(%1, %2, %3, 0.15); border: 1px solid %4; "
-                                            "color: %4; border-radius: 4px; padding: 2px 6px; font-weight: bold; font-size: 8.5pt;")
-                                            .arg(badge_acc.red()).arg(badge_acc.green()).arg(badge_acc.blue()).arg(badge_pal.accent));
         top_lay->addWidget(badge);
     }
     top_lay->addStretch();
@@ -207,8 +176,8 @@ QWidget* StructureEngine::CreateSectionHeader(const QString& title, const QStrin
 
     if (!subtitle.isEmpty()) {
         auto* lbl_sub = new QLabel(subtitle, container);
-        const auto pal = StormTheme::GetThemePalette();
-        lbl_sub->setStyleSheet(QStringLiteral("color: %1; font-size: 8.5pt;").arg(pal.textSecondary));
+        lbl_sub->setObjectName(QStringLiteral("StormSectionSubtitle"));
+        lbl_sub->setProperty("stormSectionSubtitle", true);
         lbl_sub->setWordWrap(true);
         lay->addWidget(lbl_sub);
     }
@@ -231,12 +200,7 @@ void StructureEngine::ModernizeDataView(QWidget* table_or_tree) {
             hf.setBold(true);
             h->setFont(hf);
         }
-        const auto pal = StormTheme::GetThemePalette();
-        for (auto* corner_btn : tv->findChildren<QAbstractButton*>()) {
-            corner_btn->setStyleSheet(QStringLiteral(
-                "background-color: %1; border: none; border-right: 1px solid %2; border-bottom: 1px solid %2;")
-                .arg(pal.surface, pal.border));
-        }
+        // A-10: QTableCornerButton::section is already styled by the global/dialog QSS.
     } else if (auto* trv = qobject_cast<QTreeView*>(table_or_tree)) {
         trv->setAlternatingRowColors(true);
         if (auto* h = trv->header()) {
@@ -251,9 +215,9 @@ void StructureEngine::InstallEscDismiss(QDialog* dialog) {
     if (!dialog) return;
     auto* filter = new EscDismissFilter(dialog);
     dialog->installEventFilter(filter);
-    const auto children = dialog->findChildren<QWidget*>();
-    for (auto* child : children) {
-        child->installEventFilter(filter);
+    const auto line_edits = dialog->findChildren<QLineEdit*>();
+    for (auto* le : line_edits) {
+        le->installEventFilter(filter);
     }
 }
 
@@ -427,13 +391,13 @@ QWidget* PerGameOverrideManager::CreateGameHeaderCard(quint64 title_id, const QS
     info_lay->setContentsMargins(0, 0, 0, 0);
     info_lay->setSpacing(6);
 
-    const auto pal = StormTheme::GetThemePalette();
     auto* title_lbl = new QLabel(title, card);
+    title_lbl->setObjectName(QStringLiteral("StormGameTitle"));
+    title_lbl->setProperty("stormGameTitle", true);
     QFont tf = title_lbl->font();
     tf.setBold(true);
     tf.setPointSize(13);
     title_lbl->setFont(tf);
-    title_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(pal.textPrimary));
     title_lbl->setWordWrap(true);
     info_lay->addWidget(title_lbl);
 
@@ -443,32 +407,11 @@ QWidget* PerGameOverrideManager::CreateGameHeaderCard(quint64 title_id, const QS
     pills_lay->setContentsMargins(0, 0, 0, 0);
     pills_lay->setSpacing(8);
 
-    auto create_pill = [pills_row, &pal](const QString& text, const QString& tooltip = QString()) {
+    auto create_pill = [pills_row](const QString& text, const QString& tooltip = QString()) {
         auto* btn = new QPushButton(text, pills_row);
         btn->setObjectName(QStringLiteral("StormGamePill"));
         btn->setProperty("stormGamePill", true);
         btn->setCursor(Qt::PointingHandCursor);
-        const QColor pill_acc(pal.accent);
-        const QString pill_bg = pal.is_light ? QStringLiteral("rgba(0, 0, 0, 0.05)") : QStringLiteral("rgba(255, 255, 255, 0.08)");
-        const QString pill_border = pal.is_light ? QStringLiteral("rgba(0, 0, 0, 0.12)") : QStringLiteral("rgba(255, 255, 255, 0.16)");
-        btn->setStyleSheet(QStringLiteral(
-            "QPushButton {"
-            "    background: %1;"
-            "    border: 1px solid %2;"
-            "    color: %3;"
-            "    border-radius: 12px;"
-            "    padding: 3px 10px;"
-            "    font-weight: 600;"
-            "    font-size: 8.5pt;"
-            "}"
-            "QPushButton:hover {"
-            "    background: rgba(%4, %5, %6, 0.20);"
-            "    border-color: %7;"
-            "    color: %7;"
-            "}"
-        ).arg(pill_bg, pill_border, pal.textPrimary,
-             QString::number(pill_acc.red()), QString::number(pill_acc.green()), QString::number(pill_acc.blue()),
-             pal.accent));
         if (!tooltip.isEmpty()) btn->setToolTip(tooltip);
         return btn;
     };
@@ -482,8 +425,14 @@ QWidget* PerGameOverrideManager::CreateGameHeaderCard(quint64 title_id, const QS
     });
     pills_lay->addWidget(tid_btn);
 
-    auto* ver_btn = create_pill(QStringLiteral("v") + version,
-                                StormLang(QStringLiteral("Версия игры"), QStringLiteral("Game Version")));
+    // J-13: Display pure version number without leading 'v'/'V' prefix.
+    QString clean_version = version.trimmed();
+    while (clean_version.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
+        clean_version.remove(0, 1);
+        clean_version = clean_version.trimmed();
+    }
+    auto* ver_btn = create_pill(clean_version,
+                                StormLang(QStringLiteral("Версия игры"), QStringLiteral("Game version")));
     pills_lay->addWidget(ver_btn);
 
     if (!play_time.isEmpty()) {

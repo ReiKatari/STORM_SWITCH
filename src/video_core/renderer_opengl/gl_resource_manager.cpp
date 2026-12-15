@@ -152,6 +152,23 @@ bool OGLSync::IsSignaled() const noexcept {
     return sync_status != GL_TIMEOUT_EXPIRED;
 }
 
+bool OGLSync::Wait(GLbitfield flags) const noexcept {
+    if (handle == 0) {
+        return false;
+    }
+    for (;;) {
+        const GLenum sync_status = glClientWaitSync(handle, flags, GL_TIMEOUT_IGNORED);
+        if (sync_status == GL_ALREADY_SIGNALED || sync_status == GL_CONDITION_SATISFIED) {
+            return true;
+        }
+        if (sync_status == GL_TIMEOUT_EXPIRED) {
+            flags = 0;
+            continue;
+        }
+        return false;
+    }
+}
+
 void OGLFramebuffer::Create() {
     if (handle != 0)
         return;

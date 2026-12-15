@@ -347,6 +347,7 @@ struct DeviceDispatch : InstanceDispatch {
     PFN_vkMapMemory vkMapMemory{};
     PFN_vkQueueSubmit vkQueueSubmit{};
     PFN_vkQueueSubmit2 vkQueueSubmit2{};
+    PFN_vkQueueWaitIdle vkQueueWaitIdle{};
     PFN_vkResetFences vkResetFences{};
     PFN_vkResetQueryPool vkResetQueryPool{};
     PFN_vkResetDescriptorPool vkResetDescriptorPool{};
@@ -812,6 +813,8 @@ public:
 
     void Flush() const;
 
+    void FlushRange(VkDeviceSize offset, VkDeviceSize size) const;
+
     void Invalidate() const;
 
     void SetObjectNameEXT(const char* name) const;
@@ -850,6 +853,10 @@ public:
 
     VkResult Present(const VkPresentInfoKHR& present_info) const noexcept {
         return dld->vkQueuePresentKHR(queue, &present_info);
+    }
+
+    VkResult WaitIdle() const noexcept {
+        return dld->vkQueueWaitIdle(queue);
     }
 
 private:
@@ -1143,6 +1150,15 @@ public:
 
     VkResult WaitIdle() const noexcept {
         return dld->vkDeviceWaitIdle(handle);
+    }
+
+    VkResult WaitFences(Span<VkFence> fences, bool wait_all = true,
+                        u64 timeout = (std::numeric_limits<u64>::max)()) const noexcept {
+        return dld->vkWaitForFences(handle, fences.size(), fences.data(), wait_all, timeout);
+    }
+
+    void ResetFences(Span<VkFence> fences) const {
+        Check(dld->vkResetFences(handle, fences.size(), fences.data()));
     }
 
     void ResetQueryPool(VkQueryPool query_pool, u32 first, u32 count) const noexcept {

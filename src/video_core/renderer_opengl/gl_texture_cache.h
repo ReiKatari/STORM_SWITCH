@@ -193,7 +193,8 @@ public:
     Image& operator=(Image&&) = default;
 
     void UploadMemory(GLuint buffer_handle, size_t buffer_offset,
-                      std::span<const VideoCommon::BufferImageCopy> copies);
+                      std::span<const VideoCommon::BufferImageCopy> copies,
+                      size_t mapped_flush_size = 0);
 
     void UploadMemory(const StagingBufferMap& map,
                       std::span<const VideoCommon::BufferImageCopy> copies);
@@ -239,6 +240,7 @@ private:
     OGLTexture texture;
     OGLTexture upscaled_backup;
     OGLTextureView store_view;
+    GLuint store_view_texture{};
     GLenum gl_internal_format = GL_NONE;
     GLenum gl_format = GL_NONE;
     GLenum gl_type = GL_NONE;

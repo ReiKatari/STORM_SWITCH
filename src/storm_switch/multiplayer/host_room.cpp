@@ -1,18 +1,20 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2017 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <future>
 #include <QColor>
+#include <QCoreApplication>
 #include <QImage>
 #include <QList>
 #include <QLocale>
 #include <QMessageBox>
+#include <QMetaObject>
 #include <QMetaType>
+#include <QPointer>
+#include <QThreadPool>
 #include <QTime>
-#include <QtConcurrentRun>
 #include "common/logging.h"
 #include "common/settings.h"
 #include "core/core.h"
@@ -154,8 +156,14 @@ void HostRoomWindow::Host() {
             .name = ui->game_list->currentData(Qt::DisplayRole).toString().toStdString(),
             .id = ui->game_list->currentData(GameListItemPath::ProgramIdRole).toULongLong(),
         };
-        const auto port =
-            ui->port->isModified() ? ui->port->text().toInt() : Network::DefaultRoomPort;
+        bool port_ok = false;
+        const int parsed_port = ui->port->text().trimmed().toInt(&port_ok);
+        if (!port_ok || parsed_port < 1 || parsed_port > 65535) {
+            NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::PORT_NOT_VALID);
+            ui->host->setEnabled(true);
+            return;
+        }
+        const u16 port = static_cast<u16>(parsed_port);
         const auto password = ui->password->text().toStdString();
         const bool is_public = ui->host_type->currentIndex() == 0;
         Network::Room::BanList ban_list{};
@@ -176,70 +184,114 @@ void HostRoomWindow::Host() {
                 return;
             }
         }
-        // Start the announce session if they chose Public
-        if (is_public) {
-            if (auto session = announce_multiplayer_session.lock()) {
-                // Register the room first to ensure verify_uid is present when we connect
-                WebService::WebResult result = session->Register();
-                if (result.result_code != WebService::WebResult::Code::Success) {
-                    QMessageBox::warning(
-                        this, tr("Error"),
-                        tr("Failed to announce the room to the public lobby. In order to host a "
-                           "room publicly, you must have a valid Eden account configured in "
-                           "Emulation -> Configure -> Web. If you do not want to publish a room in "
-                           "the public lobby, then select Unlisted instead.\nDebug Message: ") +
-                            QString::fromStdString(result.result_string),
-                        QMessageBox::Ok);
-                    ui->host->setEnabled(true);
-                    if (auto room = Network::GetRoom().lock()) {
-                        room->Destroy();
-                    }
+        if (!is_public) {
+            FinishHosting(port, password, {});
+            return;
+        }
+
+        // Move blocking HTTP calls (session->Register() and GetExternalJWT()) off the GUI thread.
+        QPointer<HostRoomWindow> self(this);
+        const std::weak_ptr<Core::AnnounceMultiplayerSession> weak_session =
+            announce_multiplayer_session;
+        const std::string web_api_url = Settings::values.web_api_url.GetValue();
+        const std::string eden_username = Settings::values.eden_username.GetValue();
+        const std::string eden_token = Settings::values.eden_token.GetValue();
+
+        QThreadPool::globalInstance()->start(
+            [self, weak_session, port, password, web_api_url, eden_username, eden_token]() {
+                bool session_available = false;
+                WebService::WebResult reg_result{};
+                if (auto session = weak_session.lock()) {
+                    session_available = true;
+                    // Register the room first to ensure verify_uid is present when we connect
+                    reg_result = session->Register();
+                } else {
+                    LOG_ERROR(Network, "Starting announce session failed");
+                }
+
+                if (session_available &&
+                    reg_result.result_code != WebService::WebResult::Code::Success) {
+                    QMetaObject::invokeMethod(
+                        QCoreApplication::instance(),
+                        [self, reg_result]() {
+                            if (auto room = Network::GetRoom().lock()) {
+                                room->Destroy();
+                            }
+                            if (!self) {
+                                return;
+                            }
+                            QMessageBox::warning(
+                                self.data(), tr("Error"),
+                                tr("Failed to announce the room to the public lobby. In order to "
+                                   "host a room publicly, you must have a valid Eden account "
+                                   "configured in Emulation -> Configure -> Web. If you do not "
+                                   "want to publish a room in the public lobby, then select "
+                                   "Unlisted instead.\nDebug Message: ") +
+                                    QString::fromStdString(reg_result.result_string),
+                                QMessageBox::Ok);
+                            self->ui->host->setEnabled(true);
+                        },
+                        Qt::QueuedConnection);
                     return;
                 }
-                session->Start();
-            } else {
-                LOG_ERROR(Network, "Starting announce session failed");
-            }
-        }
-        std::string token;
+
+                std::string token;
 #ifdef ENABLE_WEB_SERVICE
-        if (is_public) {
-            WebService::Client client(Settings::values.web_api_url.GetValue(),
-                                      Settings::values.eden_username.GetValue(),
-                                      Settings::values.eden_token.GetValue());
-            if (auto room = Network::GetRoom().lock()) {
-                token = client.GetExternalJWT(room->GetVerifyUID()).returned_data;
-            }
-            if (token.empty()) {
-                LOG_ERROR(WebService, "Could not get external JWT, verification may fail");
-            } else {
-                LOG_INFO(WebService, "Successfully requested external JWT: size={}", token.size());
-            }
-        }
+                WebService::Client client(web_api_url, eden_username, eden_token);
+                if (auto room = Network::GetRoom().lock()) {
+                    token = client.GetExternalJWT(room->GetVerifyUID()).returned_data;
+                }
+                if (token.empty()) {
+                    LOG_ERROR(WebService, "Could not get external JWT, verification may fail");
+                } else {
+                    LOG_INFO(WebService, "Successfully requested external JWT: size={}",
+                             token.size());
+                }
 #endif
-        // TODO: Check what to do with this
+
+                QMetaObject::invokeMethod(
+                    QCoreApplication::instance(),
+                    [self, weak_session, session_available, port, password,
+                     token = std::move(token)]() {
+                        if (!self) {
+                            if (auto room = Network::GetRoom().lock()) {
+                                room->Destroy();
+                            }
+                            return;
+                        }
+                        if (session_available) {
+                            if (auto session = weak_session.lock()) {
+                                session->Start();
+                            }
+                        }
+                        self->FinishHosting(port, password, token);
+                    },
+                    Qt::QueuedConnection);
+            });
+    }
+}
+
+void HostRoomWindow::FinishHosting(u16 port, const std::string& password,
+                                   const std::string& token) {
+    if (auto member = Network::GetRoomMember().lock()) {
         member->Join(ui->username->text().toStdString(), "127.0.0.1", port, 0,
                      Network::NoPreferredIP, password, token);
-
-        // Store settings
-        UISettings::values.multiplayer_room_nickname = ui->username->text().toStdString();
-        UISettings::values.multiplayer_room_name = ui->room_name->text().toStdString();
-        UISettings::values.multiplayer_game_id =
-            ui->game_list->currentData(GameListItemPath::ProgramIdRole).toLongLong();
-        UISettings::values.multiplayer_max_player = ui->max_player->value();
-
-        UISettings::values.multiplayer_host_type = ui->host_type->currentIndex();
-        if (ui->port->isModified() && !ui->port->text().isEmpty()) {
-            UISettings::values.multiplayer_room_port = ui->port->text().toInt();
-        } else {
-            UISettings::values.multiplayer_room_port = Network::DefaultRoomPort;
-        }
-        UISettings::values.multiplayer_room_description =
-            ui->room_description->toPlainText().toStdString();
-        ui->host->setEnabled(true);
-        emit SaveConfig();
-        close();
     }
+
+    // Store settings
+    UISettings::values.multiplayer_room_nickname = ui->username->text().toStdString();
+    UISettings::values.multiplayer_room_name = ui->room_name->text().toStdString();
+    UISettings::values.multiplayer_game_id =
+        ui->game_list->currentData(GameListItemPath::ProgramIdRole).toLongLong();
+    UISettings::values.multiplayer_max_player = ui->max_player->value();
+
+    UISettings::values.multiplayer_host_type = ui->host_type->currentIndex();
+    UISettings::values.multiplayer_room_port = port;
+    UISettings::values.multiplayer_room_description =
+        ui->room_description->toPlainText().toStdString();
+    ui->host->setEnabled(true);
+    emit SaveConfig();
+    close();
 }
 
 QVariant ComboBoxProxyModel::data(const QModelIndex& idx, int role) const {

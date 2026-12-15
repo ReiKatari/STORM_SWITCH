@@ -21,7 +21,10 @@ add_executable(tests
     core/program_metadata.cpp
     core/native_gpu_characteristics.cpp
     core/graphics_supervisor.cpp
+    core/storm_tier2_rewrite.cpp
+    core/stub_telemetry.cpp
     core/internal_network/network.cpp
+    video_core/constant_propagation_pseudo_ops.cpp
     video_core/native_semaphore.cpp
     video_core/native_shader.cpp
     video_core/native_swizzle.cpp

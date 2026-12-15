@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <QDesktopServices>
@@ -12,6 +13,9 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QMessageBox>
+#include <QMetaObject>
+#include <QPointer>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QUrl>
@@ -20,7 +24,9 @@
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "core/core.h"
+#include "core/hle/service/filesystem/filesystem.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/qt_common.h"
 #include "storm_switch/nand_manager_dialog.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_theme.h"
@@ -57,10 +63,7 @@ NandManagerDialog::NandManagerDialog(QWidget* parent, Core::System& system_)
 
     setProperty("_stormDialogThemed", true);
     const StormTheme::Palette pal = StormTheme::GetThemePalette();
-    setStyleSheet(StormDesign::BuildDialogStylesheet(pal) + QStringLiteral(
-        "QCheckBox::indicator:unchecked { border: 1px solid #EF4444; background-color: rgba(239, 68, 68, 0.18); border-radius: 4px; width: 15px; height: 15px; }"
-        "QCheckBox::indicator:checked { border: 1px solid #10B981; background-color: #10B981; border-radius: 4px; width: 15px; height: 15px; }"
-    ));
+    setStyleSheet(StormDesign::BuildDialogStylesheet(pal));
 
     auto* main_layout = new QVBoxLayout(this);
     main_layout->setContentsMargins(14, 14, 14, 14);
@@ -72,12 +75,14 @@ NandManagerDialog::NandManagerDialog(QWidget* parent, Core::System& system_)
            "установленные игры, прошивки и сохранения по независимым изолированным контейнерам.<br>"
            "Переключение профилей применяется мгновенно при перезапуске эмуляции."),
         this);
-    banner->setStyleSheet(QStringLiteral("background: rgba(14, 165, 233, 0.12); border: 1px solid #0284C7; border-radius: 6px; padding: 10px; color: #BAE6FD;"));
+    const QColor acc(pal.accent);
+    const QString banner_bg = QStringLiteral("rgba(%1, %2, %3, 26)").arg(acc.red()).arg(acc.green()).arg(acc.blue());
+    banner->setStyleSheet(QStringLiteral("background: %1; border: 1px solid %2; border-radius: 6px; padding: 10px; color: %3;").arg(banner_bg, pal.accent, pal.textPrimary));
     main_layout->addWidget(banner);
 
     // Active profile indicator
     lbl_active_name = new QLabel(this);
-    lbl_active_name->setStyleSheet(QStringLiteral("font-size: 13px; font-weight: bold; color: #34D399; padding: 4px 0;"));
+    lbl_active_name->setStyleSheet(QStringLiteral("font-size: 13px; font-weight: bold; color: %1; padding: 4px 0;").arg(pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399")));
     main_layout->addWidget(lbl_active_name);
 
     auto* content_layout = new QHBoxLayout();
@@ -108,7 +113,8 @@ NandManagerDialog::NandManagerDialog(QWidget* parent, Core::System& system_)
     side_layout->setSpacing(8);
 
     btn_set_active = new QPushButton(tr("Сделать активным"), this);
-    btn_set_active->setStyleSheet(QStringLiteral("background: #0284C7; color: #FFFFFF; font-weight: bold; border-color: #00D2FF;"));
+    btn_set_active->setProperty("primary", true);
+    btn_set_active->setCursor(Qt::PointingHandCursor);
     connect(btn_set_active, &QPushButton::clicked, this, &NandManagerDialog::OnSetActive);
     side_layout->addWidget(btn_set_active);
 
@@ -144,10 +150,17 @@ NandManagerDialog::NandManagerDialog(QWidget* parent, Core::System& system_)
 
     main_layout->addLayout(content_layout);
 
-    // Details label
+    // Details label & background copy progress bar
     lbl_details = new QLabel(this);
     lbl_details->setStyleSheet(QStringLiteral("font-size: 11px; color: %1;").arg(pal.textPrimary));
     main_layout->addWidget(lbl_details);
+
+    progress_bar = new QProgressBar(this);
+    progress_bar->setRange(0, 100);
+    progress_bar->setValue(0);
+    progress_bar->setTextVisible(true);
+    progress_bar->setVisible(false);
+    main_layout->addWidget(progress_bar);
 
     // Bottom close button
     auto* bottom_layout = new QHBoxLayout();
@@ -162,7 +175,158 @@ NandManagerDialog::NandManagerDialog(QWidget* parent, Core::System& system_)
     StormUI::StructureEngine::InstallEscDismiss(this);
 }
 
-NandManagerDialog::~NandManagerDialog() = default;
+NandManagerDialog::~NandManagerDialog() {
+    cancel_copy.store(true);
+    if (copy_thread.joinable()) {
+        copy_thread.request_stop();
+        copy_thread.join();
+    }
+}
+
+void NandManagerDialog::SetUiBusy(bool busy) {
+    table->setEnabled(!busy);
+    btn_create->setEnabled(!busy);
+    btn_import->setEnabled(!busy);
+    if (busy) {
+        btn_set_active->setEnabled(false);
+        btn_clone->setEnabled(false);
+        btn_delete->setEnabled(false);
+        btn_open_folder->setEnabled(false);
+        btn_export->setEnabled(false);
+    } else {
+        OnProfileSelected();
+    }
+}
+
+void NandManagerDialog::StartAsyncCopy(const std::filesystem::path& src,
+                                       const std::filesystem::path& dst,
+                                       const QString& op_label,
+                                       std::function<void(bool ok, const QString& err)> on_finished) {
+    if (copy_thread.joinable()) {
+        copy_thread.request_stop();
+        copy_thread.join();
+    }
+    is_copying = true;
+    cancel_copy.store(false);
+    SetUiBusy(true);
+    progress_bar->setRange(0, 100);
+    progress_bar->setValue(0);
+    progress_bar->setVisible(true);
+    lbl_details->setText(tr("%1: подсчет файлов...").arg(op_label));
+
+    QPointer<NandManagerDialog> safe_this(this);
+    copy_thread = std::jthread([safe_this, src, dst, op_label,
+                                on_finished = std::move(on_finished)](std::stop_token st) {
+        namespace fs = std::filesystem;
+        auto is_canceled = [&]() -> bool {
+            return st.stop_requested() || !safe_this || safe_this->cancel_copy.load();
+        };
+
+        std::error_code ec;
+        struct CopyEntry {
+            fs::path rel;
+            std::uint64_t size{0};
+        };
+        std::vector<fs::path> dirs;
+        std::vector<CopyEntry> files;
+        std::uint64_t total_bytes = 0;
+
+        if (fs::exists(src, ec)) {
+            for (const auto& entry : fs::recursive_directory_iterator(
+                     src, fs::directory_options::skip_permission_denied, ec)) {
+                if (is_canceled()) break;
+                const fs::path rel = fs::relative(entry.path(), src, ec);
+                if (ec) continue;
+                if (entry.is_directory(ec)) {
+                    dirs.push_back(rel);
+                } else if (entry.is_regular_file(ec)) {
+                    const std::uint64_t sz = entry.file_size(ec);
+                    total_bytes += sz;
+                    files.push_back({rel, sz});
+                }
+            }
+        }
+
+        bool ok = !is_canceled();
+        QString err_msg;
+
+        if (ok) {
+            fs::create_directories(dst, ec);
+            if (ec) {
+                ok = false;
+                err_msg = QString::fromStdString(ec.message());
+            }
+        }
+
+        if (ok) {
+            for (const auto& d : dirs) {
+                if (is_canceled()) { ok = false; break; }
+                fs::create_directories(dst / d, ec);
+                if (ec) {
+                    ok = false;
+                    err_msg = QString::fromStdString(ec.message());
+                    break;
+                }
+            }
+        }
+
+        std::uint64_t copied_bytes = 0;
+        int last_pct = -1;
+        auto last_emit = std::chrono::steady_clock::now();
+
+        if (ok) {
+            for (size_t i = 0; i < files.size(); ++i) {
+                if (is_canceled()) {
+                    ok = false;
+                    err_msg = QStringLiteral("Operation canceled");
+                    break;
+                }
+                const auto& f = files[i];
+                const fs::path dst_file = dst / f.rel;
+                fs::create_directories(dst_file.parent_path(), ec);
+                fs::copy_file(src / f.rel, dst_file, fs::copy_options::overwrite_existing, ec);
+                if (ec) {
+                    ok = false;
+                    err_msg = QString::fromStdString(ec.message());
+                    break;
+                }
+                copied_bytes += f.size;
+                const int pct = (total_bytes > 0)
+                                    ? static_cast<int>((copied_bytes * 100) / total_bytes)
+                                    : static_cast<int>(((i + 1) * 100) / std::max<size_t>(1, files.size()));
+                const auto now = std::chrono::steady_clock::now();
+                if (pct >= last_pct + 2 || i + 1 == files.size() ||
+                    std::chrono::duration_cast<std::chrono::milliseconds>(now - last_emit).count() >= 150) {
+                    last_pct = pct;
+                    last_emit = now;
+                    const double done_mb = static_cast<double>(copied_bytes) / (1024.0 * 1024.0);
+                    const double tot_mb = static_cast<double>(total_bytes) / (1024.0 * 1024.0);
+                    QMetaObject::invokeMethod(safe_this.data(), [safe_this, pct, op_label, done_mb, tot_mb]() {
+                        if (!safe_this) return;
+                        safe_this->progress_bar->setValue(std::clamp(pct, 0, 100));
+                        safe_this->lbl_details->setText(
+                            tr("%1: %2% (%3 / %4 МБ)")
+                                .arg(op_label)
+                                .arg(pct)
+                                .arg(done_mb, 0, 'f', 1)
+                                .arg(tot_mb, 0, 'f', 1));
+                    }, Qt::QueuedConnection);
+                }
+            }
+        }
+
+        if (!safe_this) return;
+        QMetaObject::invokeMethod(safe_this.data(), [safe_this, ok, err_msg, on_finished]() {
+            if (!safe_this) return;
+            safe_this->is_copying = false;
+            safe_this->progress_bar->setVisible(false);
+            safe_this->SetUiBusy(false);
+            if (on_finished) {
+                on_finished(ok, err_msg);
+            }
+        }, Qt::QueuedConnection);
+    });
+}
 
 void NandManagerDialog::CalculateProfileDetails(NandProfileItem& item) {
     qint64 total_size = 0;
@@ -192,7 +356,10 @@ void NandManagerDialog::RefreshProfiles() {
     table->setRowCount(0);
 
     const QString active_name = QString::fromStdString(GetActiveNandProfileName());
-    lbl_active_name->setText(tr("Текущий активный профиль: <b>%1</b>").arg(active_name.isEmpty() ? QStringLiteral("Default") : active_name));
+    lbl_active_name->setText(
+        QStringLiteral("%1 <b>%2</b>")
+            .arg(tr("Текущий активный профиль:"),
+                 active_name.isEmpty() ? QStringLiteral("Default") : active_name));
 
     // 1. Default NAND Profile
     const QString default_nand_path = QString::fromStdString(Common::FS::PathToUTF8String(
@@ -265,6 +432,7 @@ void NandManagerDialog::RefreshProfiles() {
 }
 
 void NandManagerDialog::OnProfileSelected() {
+    if (is_copying) return;
     int row = table->currentRow();
     if (row < 0 || row >= static_cast<int>(profiles.size())) {
         btn_set_active->setEnabled(false);
@@ -287,6 +455,7 @@ void NandManagerDialog::OnProfileSelected() {
 }
 
 void NandManagerDialog::OnSetActive() {
+    if (is_copying) return;
     int row = table->currentRow();
     if (row < 0 || row >= static_cast<int>(profiles.size())) return;
 
@@ -298,10 +467,16 @@ void NandManagerDialog::OnSetActive() {
     }
 
     const auto& p = profiles[row];
-    const std::string new_active = p.is_default ? "Default" : p.name.toStdString();
+    const std::string new_active = p.is_default ? "Default" : p.name.toUtf8().toStdString();
     SetActiveNandProfileName(new_active);
 
-    Common::FS::SetEdenPath(Common::FS::EdenPath::NANDDir, p.path.toStdString());
+    Common::FS::SetEdenPath(Common::FS::EdenPath::NANDDir,
+                            std::filesystem::path(p.path.toStdU16String()));
+    if (QtCommon::vfs) {
+        system.GetFileSystemController().CreateFactories(*QtCommon::vfs);
+    }
+    UISettings::values.is_game_list_reload_pending.exchange(true);
+
     QMessageBox::information(
         this, tr("Профиль переключен"),
         tr("Профиль NAND «%1» успешно активирован!").arg(p.name));
@@ -343,6 +518,7 @@ void NandManagerDialog::OnCreateProfile() {
 }
 
 void NandManagerDialog::OnCloneProfile() {
+    if (is_copying) return;
     int row = table->currentRow();
     if (row < 0 || row >= static_cast<int>(profiles.size())) return;
     const auto& src = profiles[row];
@@ -364,22 +540,22 @@ void NandManagerDialog::OnCloneProfile() {
         return;
     }
 
-    std::error_code ec;
-    std::filesystem::copy(
-        std::filesystem::path(src.path.toStdString()),
-        std::filesystem::path(target_path.toStdString()),
-        std::filesystem::copy_options::recursive, ec);
-
-    if (!ec) {
-        QMessageBox::information(this, tr("Клонирование завершено"), tr("Профиль «%1» успешно склонирован!").arg(name));
-    } else {
-        QMessageBox::critical(this, tr("Ошибка"), tr("Не удалось скопировать данные: %1").arg(QString::fromStdString(ec.message())));
-    }
-
-    RefreshProfiles();
+    StartAsyncCopy(
+        std::filesystem::path(src.path.toStdU16String()),
+        std::filesystem::path(target_path.toStdU16String()),
+        tr("Клонирование «%1»").arg(name),
+        [this, name](bool copy_ok, const QString& err_msg) {
+            if (copy_ok) {
+                QMessageBox::information(this, tr("Клонирование завершено"), tr("Профиль «%1» успешно склонирован!").arg(name));
+            } else {
+                QMessageBox::critical(this, tr("Ошибка"), tr("Не удалось скопировать данные: %1").arg(err_msg));
+            }
+            RefreshProfiles();
+        });
 }
 
 void NandManagerDialog::OnDeleteProfile() {
+    if (is_copying) return;
     int row = table->currentRow();
     if (row < 0 || row >= static_cast<int>(profiles.size())) return;
     const auto& p = profiles[row];
@@ -395,7 +571,7 @@ void NandManagerDialog::OnDeleteProfile() {
         QMessageBox::Yes | QMessageBox::No);
     if (ans == QMessageBox::Yes) {
         std::error_code ec;
-        std::filesystem::remove_all(std::filesystem::path(p.path.toStdString()), ec);
+        std::filesystem::remove_all(std::filesystem::path(p.path.toStdU16String()), ec);
         RefreshProfiles();
     }
 }
@@ -408,6 +584,7 @@ void NandManagerDialog::OnOpenFolder() {
 }
 
 void NandManagerDialog::OnExportBackup() {
+    if (is_copying) return;
     int row = table->currentRow();
     if (row < 0 || row >= static_cast<int>(profiles.size())) return;
     const auto& p = profiles[row];
@@ -416,20 +593,21 @@ void NandManagerDialog::OnExportBackup() {
     if (dest.isEmpty()) return;
 
     const QString out_dir = QDir(dest).filePath(QStringLiteral("NAND_Backup_%1").arg(p.name));
-    std::error_code ec;
-    std::filesystem::copy(
-        std::filesystem::path(p.path.toStdString()),
-        std::filesystem::path(out_dir.toStdString()),
-        std::filesystem::copy_options::recursive, ec);
-
-    if (!ec) {
-        QMessageBox::information(this, tr("Экспорт завершен"), tr("Резервная копия профиля успешно создана в:\n%1").arg(out_dir));
-    } else {
-        QMessageBox::critical(this, tr("Ошибка экспорта"), tr("Не удалось экспортировать: %1").arg(QString::fromStdString(ec.message())));
-    }
+    StartAsyncCopy(
+        std::filesystem::path(p.path.toStdU16String()),
+        std::filesystem::path(out_dir.toStdU16String()),
+        tr("Экспорт «%1»").arg(p.name),
+        [this, out_dir](bool copy_ok, const QString& err_msg) {
+            if (copy_ok) {
+                QMessageBox::information(this, tr("Экспорт завершен"), tr("Резервная копия профиля успешно создана в:\n%1").arg(out_dir));
+            } else {
+                QMessageBox::critical(this, tr("Ошибка экспорта"), tr("Не удалось экспортировать: %1").arg(err_msg));
+            }
+        });
 }
 
 void NandManagerDialog::OnImportBackup() {
+    if (is_copying) return;
     const QString src = QFileDialog::getExistingDirectory(this, tr("Выберите папку с резервной копией NAND"));
     if (src.isEmpty()) return;
 
@@ -450,17 +628,16 @@ void NandManagerDialog::OnImportBackup() {
         return;
     }
 
-    std::error_code ec;
-    std::filesystem::copy(
-        std::filesystem::path(src.toStdString()),
-        std::filesystem::path(target_path.toStdString()),
-        std::filesystem::copy_options::recursive, ec);
-
-    if (!ec) {
-        QMessageBox::information(this, tr("Импорт завершен"), tr("Профиль «%1» успешно импортирован!").arg(name));
-    } else {
-        QMessageBox::critical(this, tr("Ошибка"), tr("Не удалось скопировать данные: %1").arg(QString::fromStdString(ec.message())));
-    }
-
-    RefreshProfiles();
+    StartAsyncCopy(
+        std::filesystem::path(src.toStdU16String()),
+        std::filesystem::path(target_path.toStdU16String()),
+        tr("Импорт «%1»").arg(name),
+        [this, name](bool copy_ok, const QString& err_msg) {
+            if (copy_ok) {
+                QMessageBox::information(this, tr("Импорт завершен"), tr("Профиль «%1» успешно импортирован!").arg(name));
+            } else {
+                QMessageBox::critical(this, tr("Ошибка"), tr("Не удалось скопировать данные: %1").arg(err_msg));
+            }
+            RefreshProfiles();
+        });
 }

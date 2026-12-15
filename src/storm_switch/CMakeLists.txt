@@ -84,6 +84,18 @@ add_executable(yuzu
     configuration/configure_dialog.h
     common/storm_design_engine.cpp
     common/storm_design_engine.h
+    common/storm_icons.cpp
+    common/storm_icons.h
+    common/storm_i18n_dict.cpp
+    common/storm_i18n_dict.h
+    common/storm_i18n_dict_en_ru_a.cpp
+    common/storm_i18n_dict_en_ru_b.cpp
+    common/storm_i18n_dict_multilang.cpp
+    common/storm_i18n_dict_multilang_ext_a.cpp
+    common/storm_i18n_dict_multilang_ext_b.cpp
+    common/storm_i18n_dict_ru_en_a.cpp
+    common/storm_i18n_dict_ru_en_b.cpp
+    common/storm_network_manager.h
     common/storm_theme.h
     configuration/storm_ui_structure_helper.cpp
     configuration/storm_ui_structure_helper.h
@@ -119,6 +131,11 @@ add_executable(yuzu
     configuration/configure_input_player.ui
     configuration/configure_input_player_widget.cpp
     configuration/configure_input_player_widget.h
+    configuration/configure_input_player_widget_joycon.cpp
+    configuration/configure_input_player_widget_primitives.cpp
+    configuration/configure_input_player_widget_pro.cpp
+    configuration/configure_input_player_widget_pro_front.cpp
+    configuration/configure_input_player_widget_shapes.h
     configuration/configure_input_profile_dialog.cpp
     configuration/configure_input_profile_dialog.h
     configuration/configure_input_profile_dialog.ui
@@ -228,8 +245,13 @@ add_executable(yuzu
     in_game_notification.h
     set_play_time_dialog.cpp
     set_play_time_dialog.h
+    storm_games_world_catalog.cpp
     storm_games_world_dialog.cpp
     storm_games_world_dialog.h
+    storm_games_world_downloads.cpp
+    storm_games_world_helpers.cpp
+    storm_games_world_internal.h
+    storm_games_world_scanner.cpp
     storm_catalog_cache.cpp
     storm_catalog_cache.h
     storm_save_sync_dialog.cpp
@@ -257,7 +279,8 @@ add_executable(yuzu
     user_data_migration.h user_data_migration.cpp
 
     yuzu.qrc
-    yuzu.rc
+    storm_icons.qrc
+    storm_switch.rc
     migration_dialog.h migration_dialog.cpp
     migration_worker.h migration_worker.cpp
     libqt_common.h libqt_common.cpp
@@ -268,6 +291,22 @@ add_executable(yuzu
     data_widget.ui
     ryujinx_dialog.h ryujinx_dialog.cpp ryujinx_dialog.ui
     main_window.h main_window.cpp main.ui
+    main_window_internal.h
+    main_window_applets.cpp
+    main_window_boot.cpp
+    main_window_connections.cpp
+    main_window_context_menus.cpp
+    main_window_dialogs.cpp
+    main_window_gamelist_actions.cpp
+    main_window_i18n.cpp
+    main_window_menus.cpp
+    main_window_save_states.cpp
+    main_window_save_states_dialog.cpp
+    main_window_statusbar.cpp
+    main_window_theme_tray.cpp
+    main_window_updates.cpp
+    main_window_widgets.cpp
+    main_window_widgets_statusbar.cpp
     single_instance_win.h
 
     configuration/system/new_user_dialog.h configuration/system/new_user_dialog.cpp configuration/system/new_user_dialog.ui
@@ -364,9 +403,30 @@ if (ENABLE_QT_TRANSLATION)
         add_custom_target(translation ALL DEPENDS ${YUZU_QT_LANGUAGES}/en.ts ${GENERATED_PLURALS_FILE})
     endif()
 
-    # Find all TS files except en.ts
-    file(GLOB_RECURSE LANGUAGES_TS ${YUZU_QT_LANGUAGES}/*.ts)
-    list(REMOVE_ITEM LANGUAGES_TS ${YUZU_QT_LANGUAGES}/en.ts)
+    # J-04: Bundle only 100%-complete Qt translations (incomplete legacy .ts files stay in
+    # dist/languages/ for translators but are hidden from builds and the language selector).
+    set(STORM_COMPLETE_QT_LOCALES
+        de
+        es
+        fr
+        hi_IN
+        it
+        ja_JP
+        ko_KR
+        pt_BR
+        pt_PT
+        ru_RU
+        zh_CN
+    )
+    set(LANGUAGES_TS)
+    foreach (LOCALE ${STORM_COMPLETE_QT_LOCALES})
+        set(_ts_file "${YUZU_QT_LANGUAGES}/${LOCALE}.ts")
+        if (EXISTS "${_ts_file}")
+            list(APPEND LANGUAGES_TS "${_ts_file}")
+        else()
+            message(FATAL_ERROR "Mandatory Qt translation missing: ${_ts_file}")
+        endif()
+    endforeach()
 
     # Compile TS files to QM files
     qt_add_translation(LANGUAGES_QM ${LANGUAGES_TS})
@@ -497,3 +557,26 @@ endif()
 target_link_libraries(yuzu PRIVATE OpenSSL::SSL OpenSSL::Crypto SDL3::SDL3)
 
 create_target_directory_groups(yuzu)
+
+# Keep MSVC /LTCG IR focused on hot emulation libraries (avoid cold Qt UI LTCG bloat/ICE).
+if (MSVC)
+    target_compile_options(yuzu PRIVATE $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Release>>:/GL->)
+endif()
+
+if (STORM_ENABLE_PCH AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
+    target_precompile_headers(yuzu PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:<algorithm>>
+        $<$<COMPILE_LANGUAGE:CXX>:<memory>>
+        $<$<COMPILE_LANGUAGE:CXX>:<string>>
+        $<$<COMPILE_LANGUAGE:CXX>:<vector>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QDialog>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QHBoxLayout>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QLabel>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QObject>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QPushButton>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QString>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QVBoxLayout>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QVariant>>
+        $<$<COMPILE_LANGUAGE:CXX>:<QWidget>>
+    )
+endif()

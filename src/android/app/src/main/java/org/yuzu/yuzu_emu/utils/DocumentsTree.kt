@@ -31,7 +31,7 @@ class DocumentsTree {
                 }
             }
             return FileUtil.openContentUri(filepath, openMode)
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DocumentsTree] ${err.message ?: "error"}")
             return -1
         }
     }
@@ -48,7 +48,7 @@ class DocumentsTree {
                 }
             }
             return FileUtil.getFileSize(filepath)
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DocumentsTree] ${err.message ?: "error"}")
             return 0L
         }
     }
@@ -58,7 +58,7 @@ class DocumentsTree {
         try {
             if (resolvePath(filepath) != null) return true
             return FileUtil.exists(filepath, suppressLog = true)
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DocumentsTree] ${err.message ?: "error"}")
             return false
         }
     }
@@ -68,7 +68,7 @@ class DocumentsTree {
         try {
             val node = resolvePath(filepath)
             return node != null && node.isDirectory
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DocumentsTree] ${err.message ?: "error"}")
             return false
         }
     }
@@ -83,7 +83,7 @@ class DocumentsTree {
                 return parentNode.uri?.toString() ?: filepath
             }
             return node.uri?.toString() ?: filepath
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DocumentsTree] ${err.message ?: "error"}")
             return filepath
         }
     }
@@ -96,7 +96,7 @@ class DocumentsTree {
             if (node != null && !node.name.isNullOrEmpty()) {
                 return node.name ?: filepath
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DocumentsTree] ${err.message ?: "error"}") }
         return filepath
     }
 
@@ -112,7 +112,7 @@ class DocumentsTree {
                 iterator = find(iterator, token) ?: return null
             }
             return iterator
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DocumentsTree] ${err.message ?: "error"}")
             return null
         }
     }
@@ -142,7 +142,7 @@ class DocumentsTree {
                 }
             }
             parent.loaded = true
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DocumentsTree] ${err.message ?: "error"}")
             parent.loaded = true
         }
     }

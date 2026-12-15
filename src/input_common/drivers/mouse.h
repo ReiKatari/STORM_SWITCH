@@ -6,9 +6,12 @@
 
 #pragma once
 
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <thread>
+#include <utility>
 
 #include "common/polyfill_thread.h"
 #include "common/vector_math.h"
@@ -59,6 +62,23 @@ public:
     void TouchMove(f32 touch_x, f32 touch_y);
 
     /**
+     * Signals unclipped relative mouse motion for hid:mouse, JCMS, and panning.
+     * @param dx horizontal delta in pixels/counts
+     * @param dy vertical delta in pixels/counts
+     */
+    void RawMove(s32 dx, s32 dy);
+
+    /**
+     * Atomically consumes accumulated raw mouse deltas.
+     */
+    [[nodiscard]] std::pair<s32, s32> ConsumeRawDelta();
+
+    /**
+     * Atomically consumes accumulated mouse wheel deltas.
+     */
+    [[nodiscard]] std::pair<s32, s32> ConsumeWheelDelta();
+
+    /**
      * Sets the status of a button to pressed
      * @param x the x-coordinate of the cursor
      * @param y the y-coordinate of the cursor
@@ -73,12 +93,24 @@ public:
     void PressMouseButton(MouseButton button);
 
     /**
+     * Sets the status of a mouse button to released without touching panning or touch channels
+     * @param button the id of the button to release
+     */
+    void ReleaseMouseButton(MouseButton button);
+
+    /**
      * Sets the status of touch finger to pressed
      * @param x the absolute position on the touchscreen of the cursor
      * @param y the absolute position on the touchscreen of the cursor
      * @param button the id of the button to press
      */
     void PressTouchButton(f32 touch_x, f32 touch_y, MouseButton button);
+
+    /**
+     * Sets the status of touch finger to released without touching mouse or panning channels
+     * @param button the id of the button to release
+     */
+    void ReleaseTouchButton(MouseButton button);
 
     /**
      * Sets the status of all buttons bound with the key to released
@@ -95,6 +127,9 @@ public:
 
     void ReleaseAllButtons();
 
+    /// Immediately zeroes stick/wheel/raw axes and panning drag state
+    void ResetAllAxes();
+
     /// @brief Notifies we changed something about the mouse state and we must update
     void NotifyChanged();
 
@@ -105,7 +140,8 @@ public:
 private:
     void UpdateStickInput();
     void UpdateMotionInput();
-    bool IsMousePanningEnabled();
+    void ApplyPanningDelta(f32 dx, f32 dy);
+    bool IsMousePanningEnabled() const;
 
     Common::Input::ButtonNames GetUIButtonName(const Common::ParamPackage& params) const;
 
@@ -118,8 +154,14 @@ private:
     bool button_pressed = false;
     std::atomic<bool> stick_active_{false};
     std::atomic<bool> motion_active_{false};
+    std::atomic<s32> raw_dx_{0};
+    std::atomic<s32> raw_dy_{0};
+    std::atomic<s32> raw_wheel_dx_{0};
+    std::atomic<s32> raw_wheel_dy_{0};
     std::chrono::steady_clock::time_point last_mouse_move_time{};
     std::mutex mouse_mutex;
+    std::mutex update_cv_mutex;
+    std::condition_variable_any update_cv;
     std::jthread update_thread;
 };
 

@@ -11,9 +11,11 @@
 #include <boost/container/static_vector.hpp>
 
 #include "common/common_types.h"
+#include "common/compat_registry.h"
 #include "common/settings.h"
 #include "video_core/control/channel_state_cache.h"
 #include "video_core/engines/maxwell_dma.h"
+#include "video_core/gpu_logging/gpu_logging.h"
 #include "video_core/host1x/gpu_device_memory_manager.h"
 #include "video_core/oot_network.h"
 #include "video_core/rasterizer_interface.h"
@@ -168,53 +170,10 @@ public:
                 title_id = Settings::values.current_program_id.GetValue();
             }
         }
-        const u64 base_id = title_id & ~0x1FFFULL;
-        for (const u64 id : NEEDS_D24) {
-            if (base_id == (id & ~0x1FFFULL)) {
-                return true;
-            }
-        }
-        return false;
+        return Common::Compat::HasQuirk(title_id, Common::Compat::Quirk::ForceD24DepthFormat);
     }
 
 private:
-    static constexpr const u64 NEEDS_D24[] = {
-        0x01007EF00011E000ULL, // The Legend of Zelda: Breath of the Wild
-        0x01006A800016E000ULL, // SSBU
-        0x0100FF500E34A000ULL, // Xenoblade Chronicles: Definitive Edition
-        0x0100E95004038000ULL, // XC2
-        0x010074F013262000ULL, // Xenoblade Chronicles 3
-        0x0100A6301214E000ULL, // FE:Engage
-        0x0100F2C0115B6000ULL, // Zelda: Tears of the Kingdom
-        0x01008CF01BAAC000ULL, // Zelda: Echoes of Wisdom
-        0x01008CF01BA04000ULL, // Zelda: Echoes of Wisdom (Alt)
-        0x01006BB00C6F0000ULL, // Zelda: Link's Awakening
-        0x01002DA013484000ULL, // Zelda: Skyward Sword HD
-        0x01000B900D8B0000ULL, // Cadence of Hyrule
-        0x0100D7C000B02000ULL, // Luigi's Mansion 3
-        0x0100D870045B6000ULL, // Luigi's Mansion 3 (Alt)
-        0x0100DCA0064A6000ULL, // Luigi's Mansion 3 (Alt 2)
-        0x010093801237C000ULL, // Metroid Dread
-        0x01005AF00BA7A000ULL, // Metroid Dread (Alt)
-        0x0100121014688000ULL, // Metroid Prime Remastered
-        0x01006560184E6000ULL, // Mortal Kombat 1
-        0x0100D2800D5C2000ULL, // Mortal Kombat 1 (Alt)
-        0x01002EF01A316000ULL, // Brotato
-        0x010089A0197E4000ULL, // Vampire Survivors
-        0x0100307018934000ULL, // Signalis
-        0x0100E65002BB8000ULL, // Stardew Valley
-        0x01002FC00412C000ULL, // Little Nightmares
-        0x010097100EDD6000ULL, // Little Nightmares II
-        0x010066101A55A000ULL, // Little Nightmares III
-        0x010042D00D900000ULL, // LEGO Star Wars: The Skywalker Saga
-        0x0100CEA007D08000ULL, // Crypt of the NecroDancer
-        0x0100BDA01AABC000ULL, // Rift of the NecroDancer
-        0x0100D59022590000ULL, // Scott Pilgrim vs. The World
-        0x010094D023A28000ULL, // Drill Core
-        0x0100000000010000ULL, // Super Mario Odyssey
-        0x010028600EBDA000ULL, // Super Mario 3D World + Bowser's Fury
-        0x01004D701742A000ULL, // Paper Mario: The Thousand-Year Door
-    };
     static constexpr size_t MAX_TEXTURES = 192;
     static constexpr size_t MAX_IMAGES = 48;
     static constexpr size_t MAX_IMAGE_VIEWS = MAX_TEXTURES + MAX_IMAGES;
@@ -238,6 +197,10 @@ private:
     GraphicsPipeline* attribute_handle_pipeline{};
     bool split_attribute_handles{};
 
+    void RefreshOotNetworkBypass() noexcept;
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    void RefreshGpuCallLoggingFlag() noexcept;
+#endif
     void TrackOotTonemappedImage(const GraphicsPipeline& pipeline);
     void FlushWork();
 
@@ -270,6 +233,88 @@ private:
     void UpdateLineRasterizationMode(Tegra::Engines::Maxwell3D::Regs& regs);
     void UpdateDepthBiasEnable(Tegra::Engines::Maxwell3D::Regs& regs);
     void UpdateLogicOpEnable(Tegra::Engines::Maxwell3D::Regs& regs);
+
+    [[nodiscard]] static constexpr bool IsFloatRenderTargetFormat(
+        Tegra::RenderTargetFormat format) noexcept {
+        switch (format) {
+        case Tegra::RenderTargetFormat::A16_FLOAT:
+        case Tegra::RenderTargetFormat::A32_FLOAT:
+        case Tegra::RenderTargetFormat::R16A16_FLOAT:
+        case Tegra::RenderTargetFormat::R32A32_FLOAT:
+        case Tegra::RenderTargetFormat::R32G32B32A32_FLOAT:
+        case Tegra::RenderTargetFormat::R32G32B32X32_FLOAT:
+        case Tegra::RenderTargetFormat::R16G16B16A16_FLOAT:
+        case Tegra::RenderTargetFormat::R32G32_FLOAT:
+        case Tegra::RenderTargetFormat::R16G16B16X16_FLOAT:
+        case Tegra::RenderTargetFormat::R16G16_FLOAT:
+        case Tegra::RenderTargetFormat::B10G11R11_FLOAT:
+        case Tegra::RenderTargetFormat::R32_FLOAT:
+        case Tegra::RenderTargetFormat::R16_FLOAT:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    [[nodiscard]] static constexpr bool HasFloatRenderTarget(
+        const Tegra::Engines::Maxwell3D::Regs& regs) noexcept {
+        const size_t rt_count = (std::min)(static_cast<size_t>(regs.rt_control.count),
+                                           Tegra::Engines::Maxwell3D::Regs::NumRenderTargets);
+        for (size_t i = 0; i < rt_count; ++i) {
+            if (IsFloatRenderTargetFormat(regs.rt[i].format)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    [[nodiscard]] static bool HasTessellationStages(
+        const GraphicsPipeline* pipeline, const Tegra::Engines::Maxwell3D::Regs& regs) noexcept {
+        using ShaderType = Tegra::Engines::Maxwell3D::Regs::ShaderType;
+        if (pipeline != nullptr) {
+            return !pipeline->IsMeshPipeline() &&
+                   (pipeline->Key().unique_hashes[static_cast<size_t>(
+                        ShaderType::TessellationInit)] != 0 ||
+                    pipeline->Key().unique_hashes[static_cast<size_t>(
+                        ShaderType::Tessellation)] != 0);
+        }
+        return !regs.IsMeshEnabled() &&
+               (regs.IsShaderConfigEnabled(ShaderType::TessellationInit) ||
+                regs.IsShaderConfigEnabled(ShaderType::Tessellation));
+    }
+
+    [[nodiscard]] static VkImageSubresourceRange SubresourceRangeFromView(
+        const ImageView& view) noexcept {
+        auto range = view.range;
+        if ((view.flags & VideoCommon::ImageViewFlagBits::Slice) !=
+            VideoCommon::ImageViewFlagBits{}) {
+            range.base.layer = 0;
+            range.extent.layers = 1;
+        }
+        VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT;
+        switch (VideoCore::Surface::GetFormatType(view.format)) {
+        case VideoCore::Surface::SurfaceType::Depth:
+            aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
+            break;
+        case VideoCore::Surface::SurfaceType::Stencil:
+            aspect = VK_IMAGE_ASPECT_STENCIL_BIT;
+            break;
+        case VideoCore::Surface::SurfaceType::DepthStencil:
+            aspect = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+            break;
+        default:
+            break;
+        }
+        return VkImageSubresourceRange{
+            .aspectMask = aspect,
+            .baseMipLevel = static_cast<u32>(range.base.level),
+            .levelCount = range.extent.levels > 0 ? static_cast<u32>(range.extent.levels)
+                                                  : VK_REMAINING_MIP_LEVELS,
+            .baseArrayLayer = static_cast<u32>(range.base.layer),
+            .layerCount = range.extent.layers > 0 ? static_cast<u32>(range.extent.layers)
+                                                  : VK_REMAINING_ARRAY_LAYERS,
+        };
+    }
     void UpdateDepthClampEnable(Tegra::Engines::Maxwell3D::Regs& regs);
     void UpdateAlphaToCoverageEnable(Tegra::Engines::Maxwell3D::Regs& regs, GraphicsPipeline* pipeline);
     void UpdateAlphaToOneEnable(Tegra::Engines::Maxwell3D::Regs& regs, GraphicsPipeline* pipeline);
@@ -321,7 +366,12 @@ private:
     u32 last_dynamic_fb_height = 0;
     u32 last_dynamic_fb_width = 0;
     bool last_dynamic_fb_rescaled = false;
+    u8 last_logic_op_enable = 2;
     VideoCommon::OotNetwork::BypassState oot_network_bypass;
+    bool oot_network_bypass_active{false};
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    bool log_vulkan_calls_active{false};
+#endif
     u64 current_title_id = 0;
     std::chrono::steady_clock::time_point last_tick_frame_time{};
     bool has_tick_frame_time{false};

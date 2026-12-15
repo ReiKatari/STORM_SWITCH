@@ -1095,7 +1095,8 @@ Result KServerSession::ReceiveRequest(KernelCore& kernel, uintptr_t server_messa
                                       std::shared_ptr<Service::HLERequestContext>* out_context,
                                       std::weak_ptr<Service::SessionRequestManager> manager) {
     // Lock the session.
-    KScopedLightLock lk{m_lock};
+    KScopedCancelableLightLock lk{m_lock};
+    R_UNLESS(lk.IsAcquired(), ResultSessionClosed);
 
     // Get the request and client thread.
     KSessionRequest* request;
@@ -1222,7 +1223,7 @@ Result KServerSession::ReceiveRequest(KernelCore& kernel, uintptr_t server_messa
 namespace {
 void HoldHleReply(KernelCore& kernel, KThread* client_thread) {
     static const auto hold = std::chrono::microseconds{[] {
-        const char* text = std::getenv("EDEN_NX2_IPC_MIN_US");
+        const char* text = Settings::GetDebugOverride("EDEN_NX2_IPC_MIN_US");
         return text ? std::strtoll(text, nullptr, 10) : 0LL;
     }()};
     if (hold.count() <= 0) {
@@ -1247,7 +1248,8 @@ void HoldHleReply(KernelCore& kernel, KThread* client_thread) {
 Result KServerSession::SendReply(KernelCore& kernel, uintptr_t server_message, uintptr_t server_buffer_size,
                                  KPhysicalAddress server_message_paddr, bool is_hle, bool session_closed) {
     // Lock the session.
-    KScopedLightLock lk{m_lock};
+    KScopedCancelableLightLock lk{m_lock};
+    R_UNLESS(lk.IsAcquired(), ResultSessionClosed);
 
     // Get the request.
     KSessionRequest* request;
@@ -1404,7 +1406,10 @@ bool KServerSession::IsSignaled(KernelCore& kernel) const {
 }
 
 void KServerSession::CleanupRequests(KernelCore& kernel) {
-    KScopedLightLock lk(m_lock);
+    KScopedCancelableLightLock lk(m_lock);
+    if (!lk.IsAcquired()) {
+        return;
+    }
 
     // Clean up any pending requests.
     while (true) {
@@ -1475,7 +1480,10 @@ void KServerSession::CleanupRequests(KernelCore& kernel) {
 }
 
 void KServerSession::OnClientClosed(KernelCore& kernel) {
-    KScopedLightLock lk{m_lock};
+    KScopedCancelableLightLock lk{m_lock};
+    if (!lk.IsAcquired()) {
+        return;
+    }
 
     // Handle any pending requests.
     KSessionRequest* prev_request = nullptr;

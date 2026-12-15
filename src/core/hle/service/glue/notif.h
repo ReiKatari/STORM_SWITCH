@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <unordered_map>
 #include <vector>
 
 #include "common/uuid.h"
@@ -75,6 +76,7 @@ public:
 private:
     std::vector<AlarmSetting>::iterator GetAlarmFromId(AlarmSettingId alarm_setting_id);
     std::vector<AlarmSetting> alarms{};
+    std::unordered_map<AlarmSettingId, std::vector<u8>> application_parameters{};
     AlarmSettingId last_alarm_setting_id{};
 };
 

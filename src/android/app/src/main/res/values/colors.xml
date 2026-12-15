@@ -2,7 +2,7 @@
 
 <resources>
 
-    <color name="ic_launcher_background">#1F143C</color>
+    <color name="ic_launcher_background">#080C17</color>
 
 
 
@@ -80,7 +80,11 @@
 
     <color name="storm_day_surface_variant">#F1F5F9</color>
 
-    <color name="storm_day_on_surface">#000000</color>
+    <color name="storm_day_on_surface">#0F172A</color>
+
+    <color name="storm_day_on_surface_variant">#475569</color>
+
+    <color name="storm_day_text_hint">#64748B</color>
 
     <color name="storm_day_outline">#CBD5E1</color>
 
@@ -395,5 +399,13 @@
     <color name="storm_accent_magenta_fuchsia">#EC4899</color>
 
     <color name="storm_accent_platinum_silver">#E2E8F0</color>
+
+    <!-- STORM SEMANTIC COLORS (Light / Day baseline, overridden in values-night/colors.xml) -->
+    <color name="storm_semantic_cyan">#0891B2</color>
+    <color name="storm_semantic_info">#0284C7</color>
+    <color name="storm_semantic_warning">#D97706</color>
+    <color name="storm_semantic_success">#059669</color>
+    <color name="storm_semantic_error">#DC2626</color>
+    <color name="storm_semantic_accent">#7C3AED</color>
 
 </resources>

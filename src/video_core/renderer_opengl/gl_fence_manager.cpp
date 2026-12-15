@@ -35,7 +35,9 @@ void GLInnerFence::Wait() {
         return;
     }
     ASSERT(sync_object.handle != 0);
-    glClientWaitSync(sync_object.handle, 0, GL_TIMEOUT_IGNORED);
+    if (!sync_object.Wait(GL_SYNC_FLUSH_COMMANDS_BIT)) {
+        glFinish();
+    }
 }
 
 FenceManagerOpenGL::FenceManagerOpenGL(VideoCore::RasterizerInterface& rasterizer_,

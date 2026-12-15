@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <vector>
+
 #include "common/polyfill_thread.h"
 #include "core/hle/service/sm/sm.h"
 
@@ -18,6 +20,10 @@ public:
     explicit Services(std::shared_ptr<SM::ServiceManager>& sm, Core::System& system,
                       std::stop_token token);
     ~Services() = default;
+
+private:
+    // Owned host service threads (joined on Services teardown after KernelCore::CloseServices).
+    std::vector<std::jthread> m_host_service_threads;
 };
 
 } // namespace Service

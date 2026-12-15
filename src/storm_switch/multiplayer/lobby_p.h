@@ -11,6 +11,7 @@
 #include <QStandardItem>
 #include <QStandardItemModel>
 #include "common/common_types.h"
+#include "storm_switch/common/storm_icons.h"
 
 namespace Column {
 enum List {
@@ -43,7 +44,8 @@ public:
     QVariant data(int role) const override {
         if (role == Qt::DecorationRole) {
             bool has_password = data(PasswordRole).toBool();
-            return has_password ? QIcon::fromTheme(QStringLiteral("lock")).pixmap(16) : QIcon();
+            return has_password ? QVariant(StormIcons::GetPixmap(StormIcons::IconId::Lock, 16))
+                                : QVariant(QIcon());
         }
         if (role != Qt::DisplayRole) {
             return LobbyItem::data(role);
@@ -94,7 +96,7 @@ public:
         if (!smdh_icon.isNull()) {
             setData(smdh_icon, GameIconRole);
         } else {
-            setData(QIcon::fromTheme(QStringLiteral("chip")).pixmap(32), GameIconRole);
+            setData(StormIcons::GetPixmap(StormIcons::IconId::Chip, 32), GameIconRole);
         }
     }
 
@@ -102,8 +104,15 @@ public:
         if (role == Qt::DecorationRole) {
             auto val = data(GameIconRole);
             if (val.isValid()) {
-                val = val.value<QPixmap>().scaled(32, 32, Qt::KeepAspectRatio,
-                                                  Qt::TransformationMode::SmoothTransformation);
+                QPixmap pm = val.value<QPixmap>();
+                const qreal dpr = pm.devicePixelRatio() > 0.0 ? pm.devicePixelRatio() : 1.0;
+                const int target_px = qRound(32 * dpr);
+                if (pm.width() != target_px || pm.height() != target_px) {
+                    pm = pm.scaled(target_px, target_px, Qt::KeepAspectRatio,
+                                   Qt::TransformationMode::SmoothTransformation);
+                    pm.setDevicePixelRatio(dpr);
+                }
+                val = pm;
             } else {
                 auto blank_image = QPixmap(32, 32);
                 blank_image.fill(Qt::black);

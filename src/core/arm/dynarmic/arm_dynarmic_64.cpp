@@ -68,8 +68,9 @@ std::optional<u32> DynarmicCallbacks64::MemoryReadCode(u64 vaddr) {
     if (!m_memory.IsValidVirtualAddressRange(vaddr, sizeof(u32)))
         return std::nullopt;
     m_memory.ReadBlock(aligned_vaddr, &g_last_code_page.page, sizeof(g_last_code_page.page));
-    static const bool enable_tier2_rewrite = std::getenv("STORM_TIER2_REWRITE") != nullptr;
-    if (enable_tier2_rewrite) {
+    // G-13: Controlled via Category::Debugging setting `storm_tier2_rewrite` (with legacy override compatibility).
+    static const bool env_tier2_rewrite = Settings::GetDebugOverride("STORM_TIER2_REWRITE") != nullptr;
+    if (Settings::values.storm_tier2_rewrite.GetValue() || env_tier2_rewrite) {
         StormTier2Compiler::OptimizePage64(g_last_code_page.page.inst);
     }
     g_last_code_page.process = m_process;
@@ -255,8 +256,7 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
 #endif
         return;
     case Dynarmic::A64::Exception::NoExecuteFault:
-        if ((Settings::values.cpuopt_ignore_memory_aborts.GetValue() || Settings::IsCurrentProgramSwitch2()) &&
-            !m_debugger_enabled) {
+        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue() && !m_debugger_enabled) {
             struct NoExecSite {
                 u64 pc = 0;
                 u64 lr = 0;
@@ -367,7 +367,7 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
             return;
         }
 
-        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue() || Settings::IsCurrentProgramSwitch2()) {
+        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue()) {
             const u64 lr = m_parent.m_jit->GetRegister(30);
             // 1. Try direct LR return if LR points outside the abort stub
             if (is_valid_return_target(lr)) {

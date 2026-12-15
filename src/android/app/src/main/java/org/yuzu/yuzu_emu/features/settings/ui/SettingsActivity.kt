@@ -122,7 +122,7 @@ class SettingsActivity : AppCompatActivity() {
                         val resetCount = GameFixDatabase.resetAllPerGameConfigs()
                         Toast.makeText(
                             this,
-                            getString(R.string.apply_global_to_all_games_success),
+                            getString(R.string.apply_global_to_all_games_success, resetCount),
                             Toast.LENGTH_LONG
                         ).show()
                         Log.info("[SettingsActivity] Applied global settings to all games. Reset configs count: $resetCount")
@@ -251,7 +251,7 @@ class SettingsActivity : AppCompatActivity() {
             NativeConfig.initializeGlobalConfig()
             try {
                 org.yuzu.yuzu_emu.utils.StormHardwareCalibrator.autoCalibrate(applicationContext, force = true)
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SettingsActivity] ${err.message ?: "error"}") }
         } else {
             NativeConfig.unloadPerGameConfig()
             val settingsFile = SettingsFile.getCustomSettingsFile(args.game!!)

@@ -112,12 +112,13 @@ QString LogViewerDialog::FindActiveLogPath() const {
 
     for (const auto& name : names) {
         const auto path = log_dir / name;
-        if (std::filesystem::exists(path) && std::filesystem::file_size(path) > 0) {
+        std::error_code ec;
+        if (std::filesystem::exists(path, ec) && std::filesystem::file_size(path, ec) > 0) {
             return QString::fromStdString(Common::FS::PathToUTF8String(path));
         }
     }
 
-    return QString::fromStdString(Common::FS::PathToUTF8String(log_dir / "yuzu_log.txt"));
+    return QString::fromStdString(Common::FS::PathToUTF8String(log_dir / "storm_switch.txt"));
 }
 
 void LogViewerDialog::SetupUI() {

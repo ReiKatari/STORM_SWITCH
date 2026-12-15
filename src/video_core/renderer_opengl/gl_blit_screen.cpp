@@ -29,7 +29,7 @@ BlitScreen::~BlitScreen() = default;
 
 void BlitScreen::DrawScreen(std::span<const Tegra::FramebufferConfig> framebuffers,
                             const Layout::FramebufferLayout& layout, bool invert_y) {
-    // TODO: Signal state tracker about these changes
+    // Notify state tracker of all OpenGL pipeline states modified during screen blit.
     state_tracker.NotifyScreenDrawVertexArray();
     state_tracker.NotifyPolygonModes();
     state_tracker.NotifyViewport0();

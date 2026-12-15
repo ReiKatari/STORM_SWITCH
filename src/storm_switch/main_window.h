@@ -6,19 +6,25 @@
 
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <optional>
 
 #include <filesystem>
+#include <QFuture>
+#include <QFutureWatcher>
 #include <QMainWindow>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QTimer>
 #include <QTranslator>
 #include <qaction.h>
 
 #include "common/common_types.h"
+#include "common/polyfill_thread.h"
 #include "common/settings_enums.h"
+#include "common/thread_worker.h"
 #include "frontend_common/content_manager.h"
 #include "input_common/drivers/tas_input.h"
 #include "qt_common/config/qt_config.h"
@@ -35,8 +41,6 @@
 #endif
 
 #ifdef ENABLE_UPDATE_CHECKER
-#include <QFuture>
-#include <QFutureWatcher>
 #include "common/net/net.h"
 #endif
 
@@ -179,6 +183,10 @@ public:
     explicit MainWindow(bool has_broken_vulkan);
     ~MainWindow() override;
 
+    // A-12: deterministic, idempotent teardown of emulation, shader serialization,
+    // playtime, save states, config, and input/network subsystems before exit.
+    void PrepareForProcessExit();
+
     bool DropAction(QDropEvent* event);
     void AcceptDropEvent(QDropEvent* event);
 
@@ -263,8 +271,15 @@ public slots:
     void WebBrowserOpenWebPage(const std::string& main_url, const std::string& additional_args,
                                bool is_local);
     void WebBrowserRequestExit();
+#ifdef YUZU_USE_QT_WEB_ENGINE
+    void WebBrowserShowPage(u64 session_id, const std::string& main_url,
+                            const std::string& additional_args, bool is_local);
+    void WebBrowserPollState(u64 session_id);
+    void WebBrowserFinishSession(u64 session_id, bool emit_closed = true);
+#endif
     void OnAppFocusStateChanged(Qt::ApplicationState state);
     void OnTasStateChanged();
+    void SetMouseCaptureState(bool active, bool show_osd = true);
 
 private:
     /// Updates an action's shortcut and text to reflect an updated hotkey from the hotkey registry.
@@ -272,6 +287,12 @@ private:
                             const bool tas_allowed = false);
 
     void InitializeWidgets();
+    void InitializeStatusBarControls();
+    void InitializeStatusBarVolumeControl();
+    void InitializeStatusBarRenderButtons();
+    void InitializeStatusBarGraphicsButtons();
+    void InitializeStatusBarModeButtons();
+    void InitializeStatusBarGroups();
     void InitializeDebugWidgets();
     void InitializeRecentFileMenuActions();
 
@@ -280,6 +301,7 @@ private:
 
     void ConnectWidgetEvents();
     void ConnectMenuEvents();
+    void EnsureHIDInitialized();
     void UpdateMenuState();
     void RefreshRuntimeCheats();
     void ClearRuntimeCheats();
@@ -496,11 +518,38 @@ private slots:
     void ApplyDynamicSettingChange();
 
 private:
+    // A-05: true when optional background work (library scans, cheat downloads) may run:
+    // no game is running, the window is visible and not minimized, the PC is not on battery.
+    bool IsIdleBackgroundWorkAllowed() const;
+    struct SaveStateSlotViewInfo {
+        bool exists{false};
+        double mb{0.0};
+        QString dt_str;
+        QString note_str;
+        u32 version{0};
+        u32 num_stored_pages{0};
+        u32 num_threads{0};
+        QPixmap preview;
+    };
+    static QString ResolveSaveStateGameTitle(u64 tid);
+    static void CaptureMissingSaveStatePreviews(u64 active_tid, GRenderWindow* render_window);
+    static SaveStateSlotViewInfo LoadSaveStateSlotViewInfo(u64 tid, int slot);
+    static QString ReadSaveStateSlotNote(u64 tid, int slot);
+    static void WriteSaveStateSlotNote(u64 tid, int slot, const QString& text);
+    static bool CopyOrSwapSaveStateSlot(QWidget* parent, u64 tid, int src_slot, bool is_swap,
+                                        int* out_dst_slot);
+    static bool ExportSaveStateSlot(QWidget* parent, u64 tid, int slot);
+    static bool ImportSaveStateSlot(QWidget* parent, u64 tid, int slot);
+    static bool DeleteSaveStateSlot(QWidget* parent, u64 tid, int slot, bool clear_all);
     void SetupMenuIcons();
     void RemovePlayTimeData(u64 program_id);
     bool SelectRomFSDumpTarget(const FileSys::ContentProvider&, u64 program_id,
                                u64* selected_title_id, u8* selected_content_record_type);
     ContentManager::InstallResult InstallNCA(const QString& filename);
+    void StartNextNANDInstallFile();
+    void RecordNANDInstallResult(const QString& file, ContentManager::InstallResult result);
+    void FinishNANDInstallSession();
+    void CancelAndWaitNANDInstall();
     void UpdateWindowTitle(std::string_view filename = {}, std::string_view display_version = {},
                            std::string_view internal_version = {}, std::string_view gpu_vendor = {});
     void UpdateDockedButton();
@@ -670,7 +719,7 @@ private:
     QLabel* emu_frametime_label = nullptr;
     QLabel* emu_ram_label = nullptr;
     QLabel* tas_label = nullptr;
-    QLabel* firmware_label = nullptr;
+    QPushButton* firmware_label = nullptr;
     QPushButton* gpu_accuracy_button = nullptr;
     QPushButton* renderer_status_button = nullptr;
     QPushButton* refresh_button = nullptr;
@@ -747,8 +796,21 @@ private:
 
     QTranslator translator;
 
+    struct NandInstallSession {
+        QStringList files;
+        qsizetype current_index{0};
+        QStringList new_files;
+        QStringList overwritten_files;
+        QStringList failed_files;
+        bool detected_base_install{false};
+        std::shared_ptr<std::atomic<bool>> canceled{std::make_shared<std::atomic<bool>>(false)};
+    };
+
     // Install progress dialog
-    QProgressDialog* install_progress = nullptr;
+    QPointer<QProgressDialog> install_progress;
+    std::unique_ptr<NandInstallSession> m_nand_install_session;
+    QFuture<ContentManager::InstallResult> m_nand_install_future;
+    QFutureWatcher<ContentManager::InstallResult>* m_nand_install_watcher = nullptr;
 
     // Last game booted, used for multi-process apps
     QString last_filename_booted;
@@ -760,6 +822,15 @@ private:
     QDialog* error_applet = nullptr;
     QtSoftwareKeyboardDialog* software_keyboard = nullptr;
     QtNXWebEngineView* web_applet = nullptr;
+#ifdef YUZU_USE_QT_WEB_ENGINE
+    QFuture<void> web_applet_extract_future;
+    QFutureWatcher<void>* web_applet_extract_watcher = nullptr;
+    QProgressDialog* web_applet_progress = nullptr;
+    QTimer* web_applet_poll_timer = nullptr;
+    QAction* web_applet_exit_action = nullptr;
+    u64 web_applet_session_id = 0;
+    bool web_applet_js_in_flight = false;
+#endif
 
     // True if amiibo file select is visible
     bool is_amiibo_file_select_active{};
@@ -770,6 +841,7 @@ private:
     // True if TAS recording dialog is visible
     bool is_tas_recording_dialog_active{};
     bool m_is_closing_window{false};
+    bool m_process_exit_prepared{false};
 
 #ifdef __unix__
     QSocketNotifier* sig_interrupt_notifier;
@@ -818,9 +890,13 @@ private:
     QAction* m_tray_settings_action{nullptr};
     QAction* m_tray_about_action{nullptr};
     QAction* m_tray_exit_action{nullptr};
-    bool m_is_quitting_from_tray{false};
-    bool is_exiting_from_tray{false};
     QPushButton* shader_status_button = nullptr;
+    std::atomic<u64> m_addons_scan_gen{0};
+    std::atomic<bool> m_addons_stop{false};
+    std::unique_ptr<Common::ThreadWorker> m_addons_worker;
+    std::jthread m_audio_warmup_thread;
+    std::optional<std::string> m_loaded_language;
+    bool m_hid_initialized{false};
 
 protected:
     void dropEvent(QDropEvent* event) override;

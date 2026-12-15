@@ -241,8 +241,7 @@ Result ILibraryAppletSelfAccessor::UnpopInData(SharedPointer<IStorage> storage) 
 
 Result ILibraryAppletSelfAccessor::GetMainAppletApplicationDesiredLanguage(
     Out<u64> out_desired_language) {
-    // FIXME: this is copied from IApplicationFunctions::GetDesiredLanguage
-    // FIXME: all of this stuff belongs to ns
+    // Note: Mirrors IApplicationFunctions::GetDesiredLanguage and delegates resolution to ns:am2.
     auto identity = GetCallerIdentity(*m_applet);
 
     // TODO(bunnei): This should be configurable

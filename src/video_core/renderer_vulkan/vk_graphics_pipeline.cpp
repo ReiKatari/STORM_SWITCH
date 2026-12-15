@@ -17,6 +17,7 @@
 #include "video_core/renderer_vulkan/pipeline_helper.h"
 
 #include "common/bit_field.h"
+#include "common/cityhash.h"
 #include "video_core/renderer_vulkan/maxwell_to_vk.h"
 #include "video_core/renderer_vulkan/pipeline_statistics.h"
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
@@ -27,6 +28,7 @@
 #include "video_core/renderer_vulkan/vk_update_descriptor.h"
 #include "video_core/nx2.h"
 #include "video_core/nx2_profile.h"
+#include "video_core/oot_network.h"
 #include "video_core/shader_notify.h"
 #include "video_core/texture_cache/texture_cache.h"
 #include "video_core/vulkan_common/vulkan_device.h"
@@ -301,6 +303,8 @@ GraphicsPipeline::GraphicsPipeline(
         num_descriptor_entries += NumDescriptorEntries(*info);
     }
     fragment_has_color0_output = stage_infos[NUM_STAGES - 1].stores_frag_color[0];
+    is_oot_tonemap_shader = VideoCommon::OotNetwork::IsProfileActive() &&
+                            VideoCommon::OotNetwork::HasTonemapShader(key.unique_hashes);
 
     DescriptorLayoutBuilder builder{MakeBuilder(device, stage_infos)};
     uses_push_descriptor = builder.CanUsePushDescriptor();
@@ -317,6 +321,10 @@ GraphicsPipeline::GraphicsPipeline(
             uses_descriptor_buffer = false;
             descriptor_buffer_layout = {};
             descriptor_set_layout = builder.CreateDescriptorSetLayout(uses_push_descriptor);
+        } else if (num_descriptor_entries > 0) {
+            static_assert(std::is_trivially_copyable_v<DescriptorUpdateEntry>);
+            last_descriptor_payload =
+                std::make_unique_for_overwrite<DescriptorUpdateEntry[]>(num_descriptor_entries);
         }
     }
 
@@ -350,7 +358,9 @@ GraphicsPipeline::GraphicsPipeline(
         };
         try {
             const VkRenderPass render_pass{render_pass_cache.Get(MakeRenderPassKey(key.state, device))};
-            Validate();
+            if (Settings::values.renderer_debug.GetValue()) {
+                Validate();
+            }
             MakePipeline(render_pass);
             if (pipeline_statistics) {
                 pipeline_statistics->Collect(device, *pipeline);
@@ -668,23 +678,78 @@ bool GraphicsPipeline::ConfigureImpl(bool is_indexed) {
     }
 }
 
+bool GraphicsPipeline::WaitBuiltOnEmulationThreadSlow(std::chrono::milliseconds timeout) noexcept {
+    if (scheduler.IsLost()) {
+        return false;
+    }
+    // Dispatch already-recorded commands to the Vulkan scheduler worker so prior draws keep
+    // encoding and submitting in parallel while the GPU emulation thread waits.
+    scheduler.DispatchWork();
+
+    static constexpr auto SLICE = std::chrono::milliseconds{25};
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    std::unique_lock lock{build_mutex};
+    while (!is_built.load(std::memory_order_acquire)) {
+        if (scheduler.IsLost()) {
+            return false;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= deadline) {
+            static std::atomic<u64> timeout_warn_count{0};
+            const u64 n = timeout_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
+            if (n <= 8 || (n & (n - 1)) == 0) {
+                LOG_WARNING(Render_Vulkan,
+                            "Graphics pipeline {:016X} build timed out after {} ms on GPU thread "
+                            "(skipping draw without blocking Vulkan scheduler; count={})",
+                            key.Hash(), timeout.count(), n);
+            }
+            return false;
+        }
+        const auto remaining =
+            std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now);
+        const auto step = (std::min)(SLICE, (std::max)(remaining, std::chrono::milliseconds{1}));
+        build_condvar.wait_for(lock, step, [this] {
+            return is_built.load(std::memory_order_acquire);
+        });
+    }
+    return static_cast<bool>(pipeline);
+}
+
 bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
                                      const RenderAreaPushConstant& render_area) {
+    if (!WaitBuiltOnEmulationThread()) {
+        return false;
+    }
+
     const void* const descriptor_data{guest_descriptor_queue.UpdateData()};
 
     VkDeviceSize descriptor_buffer_offset{};
     u32 descriptor_buffer_chunk{};
-    const u64 current_resource_epoch = DescriptorResourceEpoch();
+    const u64 current_resource_signature = guest_descriptor_queue.ResourceSignature();
     if (descriptor_set_layout && uses_descriptor_buffer) {
         const auto* const entries = static_cast<const DescriptorUpdateEntry*>(descriptor_data);
-        const bool is_turnip = device.GetDriverID() == VK_DRIVER_ID_MESA_TURNIP;
+        const size_t payload_bytes =
+            static_cast<size_t>(num_descriptor_entries) * sizeof(DescriptorUpdateEntry);
+        const bool can_check_reuse =
+            has_last_descriptor_payload &&
+            last_descriptor_resource_signature == current_resource_signature &&
+            last_descriptor_buffer_generation == descriptor_buffer_ring.CurrentGeneration();
+        u64 current_payload_hash{};
+        bool payload_hashed{false};
+        const auto compute_payload_hash = [&]() noexcept -> u64 {
+            if (!payload_hashed) {
+                current_payload_hash =
+                    payload_bytes > 0
+                        ? Common::CityHash64(reinterpret_cast<const char*>(entries), payload_bytes)
+                        : 0ULL;
+                payload_hashed = true;
+            }
+            return current_payload_hash;
+        };
         const bool reuse_allocation =
-            !is_turnip &&
-            last_descriptor_resource_epoch == current_resource_epoch &&
-            last_descriptor_buffer_generation == descriptor_buffer_ring.CurrentGeneration() &&
-            last_descriptor_payload.size() == num_descriptor_entries &&
-            std::memcmp(last_descriptor_payload.data(), entries,
-                        num_descriptor_entries * sizeof(DescriptorUpdateEntry)) == 0;
+            can_check_reuse && compute_payload_hash() == last_descriptor_payload_hash &&
+            (payload_bytes == 0 ||
+             std::memcmp(last_descriptor_payload.get(), entries, payload_bytes) == 0);
         if (reuse_allocation) {
             descriptor_buffer_offset = last_descriptor_buffer_offset;
             descriptor_buffer_chunk = last_descriptor_buffer_chunk;
@@ -693,24 +758,31 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
             const DescriptorBufferRing::Allocation alloc{
                 descriptor_buffer_ring.Allocate(scheduler, descriptor_buffer_layout.size)};
             if (!alloc.host) {
-                LOG_DEBUG(Render_Vulkan, "Failed to reserve descriptor memory, skipping draw");
+                static std::atomic<u64> desc_alloc_warn_count{0};
+                const u64 n = desc_alloc_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
+                if (n == 1 || (n & (n - 1)) == 0) {
+                    LOG_WARNING(Render_Vulkan,
+                                "Graphics pipeline {:016X} failed to reserve {} descriptor bytes "
+                                "(chunk_capacity={}); skipping draw (count={})",
+                                key.Hash(), descriptor_buffer_layout.size,
+                                descriptor_buffer_ring.ChunkCapacity(), n);
+                }
                 return false;
             }
             WriteDescriptorBuffer(device, descriptor_buffer_layout, entries, alloc.host);
+            descriptor_buffer_ring.Flush(alloc, descriptor_buffer_layout.size);
             descriptor_buffer_offset = alloc.offset;
             descriptor_buffer_chunk = alloc.chunk;
             last_descriptor_buffer_offset = alloc.offset;
             last_descriptor_buffer_chunk = alloc.chunk;
             last_descriptor_buffer_generation = alloc.generation;
-            last_descriptor_resource_epoch = current_resource_epoch;
-            if (!is_turnip) {
-                last_descriptor_payload.assign(entries, entries + num_descriptor_entries);
+            last_descriptor_resource_signature = current_resource_signature;
+            last_descriptor_payload_hash = compute_payload_hash();
+            if (payload_bytes > 0 && last_descriptor_payload) {
+                std::memcpy(last_descriptor_payload.get(), entries, payload_bytes);
             }
+            has_last_descriptor_payload = true;
         }
-    }
-
-    if (is_built.load(std::memory_order::relaxed) && !pipeline) {
-        return false;
     }
 
     const auto* current_fb = texture_cache.GetFramebuffer();
@@ -720,13 +792,6 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
     }
 
     scheduler.RequestRenderpass(current_fb);
-    if (!is_built.load(std::memory_order::relaxed)) {
-        // Wait for the pipeline to be built
-        scheduler.Record([this](vk::CommandBuffer) {
-            std::unique_lock lock{build_mutex};
-            build_condvar.wait(lock, [this] { return is_built.load(std::memory_order::relaxed); });
-        });
-    }
     const bool is_rescaling{current_fb->IsRescaled()};
     const bool push_rescaling{Settings::values.resolution_info.active ||
                               Settings::values.rescale_hack.GetValue()};
@@ -735,25 +800,27 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
     const bool bind_descriptor_buffer{
         descriptor_set_layout && uses_descriptor_buffer &&
         scheduler.UpdateDescriptorBufferChunk(descriptor_buffer_chunk)};
+    const VkDescriptorBufferBindingInfoEXT descriptor_binding_info =
+        bind_descriptor_buffer ? descriptor_buffer_ring.BindingInfo(descriptor_buffer_chunk)
+                               : VkDescriptorBufferBindingInfoEXT{};
 
+#if STORM_ENABLE_GPU_CALL_LOGGING
     // Log graphics pipeline binding
-    if (bind_pipeline && GPU::Logging::IsActive() &&
-        Settings::values.gpu_log_vulkan_calls.GetValue()) {
+    if (bind_pipeline && GPU::Logging::IsVulkanCallLoggingActive()) [[unlikely]] {
         const std::string pipeline_info = fmt::format("hash={:#016x}", key.Hash());
         GPU::Logging::GPULogger::GetInstance().LogPipelineBind(false, pipeline_info);
     }
+#endif
 
     constexpr bool update_descriptors = true;
     scheduler.Record([this, descriptor_data, bind_pipeline,
-                      descriptor_buffer_offset, descriptor_buffer_chunk, bind_descriptor_buffer,
+                      descriptor_buffer_offset, descriptor_binding_info, bind_descriptor_buffer,
                       rescaling_data = rescaling.Data(), is_rescaling, push_rescaling,
                       update_rescaling,
                       uses_render_area = render_area.uses_render_area,
                       render_area_data = render_area.words](vk::CommandBuffer cmdbuf) {
         if (bind_descriptor_buffer) {
-            const VkDescriptorBufferBindingInfoEXT binding_info{
-                descriptor_buffer_ring.BindingInfo(descriptor_buffer_chunk)};
-            cmdbuf.BindDescriptorBuffersEXT(binding_info);
+            cmdbuf.BindDescriptorBuffersEXT(descriptor_binding_info);
         }
         if (bind_pipeline) {
             if (!pipeline) {

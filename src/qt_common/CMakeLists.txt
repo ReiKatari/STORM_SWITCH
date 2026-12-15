@@ -104,3 +104,8 @@ if (UNIX AND NOT APPLE)
 endif()
 
 create_target_directory_groups(qt_common)
+
+# Keep MSVC /LTCG IR focused on hot emulation libraries (avoid cold Qt UI LTCG bloat/ICE).
+if (MSVC)
+    target_compile_options(qt_common PRIVATE $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Release>>:/GL->)
+endif()

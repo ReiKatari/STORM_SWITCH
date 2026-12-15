@@ -24,6 +24,18 @@
 #include "network/network.h"
 #include <common/settings.h>
 
+#ifdef _WIN32
+#include <ws2tcpip.h>
+#ifdef ERROR
+#undef ERROR
+#endif
+#else
+#include <cerrno>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#endif
+
 namespace Service::Sockets {
 
 namespace {
@@ -55,6 +67,88 @@ T GetValue(std::span<const u8> buffer) {
 template <typename T>
 void PutValue(std::span<u8> buffer, const T& t) {
     std::memcpy(buffer.data(), &t, (std::min)(sizeof(T), buffer.size()));
+}
+
+Errno TranslateLastHostSocketError() {
+#ifdef _WIN32
+    const int err = WSAGetLastError();
+    constexpr int kBadf = WSAEBADF, kNoOpt = WSAENOPROTOOPT, kNotConn = WSAENOTCONN;
+#else
+    const int err = errno;
+    constexpr int kBadf = EBADF, kNoOpt = ENOPROTOOPT, kNotConn = ENOTCONN;
+#endif
+    if (err == 0) return Errno::SUCCESS;
+    if (err == kBadf) return Errno::BADF;
+    if (err == kNoOpt) return Errno::OPNOTSUPP;
+    if (err == kNotConn) return Errno::NOTCONN;
+    return Errno::INVAL;
+}
+
+struct HostSockOptMapping { u32 guest_level; u32 guest_opt; int host_level; int host_opt; };
+
+std::optional<HostSockOptMapping> MapGuestSockOpt(u32 level, u32 optname) {
+    constexpr u32 kTcp = static_cast<u32>(SocketLevel::TCP);
+    constexpr u32 kIp = static_cast<u32>(SocketLevel::IP);
+    constexpr u32 kIpv6 = static_cast<u32>(Protocol::IPV6);
+    static constexpr HostSockOptMapping kMap[] = {
+        {kTcp, 1, IPPROTO_TCP, TCP_NODELAY},
+        {kIp, 3, IPPROTO_IP, IP_TOS}, {kIp, 4, IPPROTO_IP, IP_TTL},
+        {kIp, 10, IPPROTO_IP, IP_MULTICAST_TTL}, {kIp, 11, IPPROTO_IP, IP_MULTICAST_LOOP},
+        {kIpv6, 4, IPPROTO_IPV6, IPV6_UNICAST_HOPS}, {kIpv6, 10, IPPROTO_IPV6, IPV6_MULTICAST_HOPS},
+        {kIpv6, 11, IPPROTO_IPV6, IPV6_MULTICAST_LOOP}, {kIpv6, 27, IPPROTO_IPV6, IPV6_V6ONLY},
+#ifdef TCP_MAXSEG
+        {kTcp, 2, IPPROTO_TCP, TCP_MAXSEG},
+#endif
+#ifdef TCP_KEEPIDLE
+        {kTcp, 0x100, IPPROTO_TCP, TCP_KEEPIDLE},
+#endif
+#ifdef TCP_KEEPINTVL
+        {kTcp, 0x200, IPPROTO_TCP, TCP_KEEPINTVL},
+#endif
+#ifdef TCP_KEEPCNT
+        {kTcp, 0x400, IPPROTO_TCP, TCP_KEEPCNT},
+#endif
+#ifdef IPV6_TCLASS
+        {kIpv6, 61, IPPROTO_IPV6, IPV6_TCLASS},
+#endif
+    };
+    for (const auto& e : kMap) {
+        if (e.guest_level == level && e.guest_opt == optname) return e;
+    }
+    return std::nullopt;
+}
+
+Errno ForwardHostSockOpt(Network::SocketBase* socket, u32 level, u32 optname,
+                         std::vector<u8>* out_optval, std::span<const u8> in_optval) {
+    const auto mapping = MapGuestSockOpt(level, optname);
+    if (!mapping) {
+        LOG_WARNING(Service, "(STUBBED) {}sockopt unmapped level={}, optname={:#x}",
+                    out_optval ? "get" : "set", level, optname);
+        return Errno::SUCCESS;
+    }
+    const auto native_fd = socket->GetFD();
+    if (native_fd == static_cast<decltype(native_fd)>(-1)) return Errno::SUCCESS;
+    s32 value = 0;
+#ifdef _WIN32
+    int len = sizeof(value);
+#else
+    socklen_t len = sizeof(value);
+#endif
+    if (out_optval) {
+        if (out_optval->empty()) return Errno::INVAL;
+        if (::getsockopt(native_fd, mapping->host_level, mapping->host_opt,
+                         reinterpret_cast<char*>(&value), &len) != 0)
+            return TranslateLastHostSocketError();
+        if (out_optval->size() >= sizeof(s32)) { out_optval->resize(sizeof(s32)); PutValue(*out_optval, value); }
+        else { (*out_optval)[0] = static_cast<u8>(value != 0 ? 1 : 0); }
+        return Errno::SUCCESS;
+    }
+    if (in_optval.empty()) return Errno::INVAL;
+    value = in_optval.size() >= sizeof(s32) ? GetValue<s32>(in_optval) : static_cast<s32>(in_optval[0]);
+    if (::setsockopt(native_fd, mapping->host_level, mapping->host_opt,
+                     reinterpret_cast<const char*>(&value), sizeof(value)) != 0)
+        return TranslateLastHostSocketError();
+    return Errno::SUCCESS;
 }
 
 } // Anonymous namespace
@@ -856,7 +950,7 @@ std::pair<s32, Errno> BSD::FcntlImpl(s32 fd, FcntlCmd cmd, s32 arg) {
     }
     default:
         LOG_WARNING(Service, "(STUBBED) Unimplemented cmd={}", cmd);
-        return {-1, Errno::SUCCESS};
+        return {-1, Errno::INVAL};
     }
 }
 
@@ -919,12 +1013,11 @@ Errno BSD::GetSockOptImpl(s32 fd, u32 level, OptName optname, std::vector<u8>& o
         return Errno::BADF;
     }
 
-    if (level != static_cast<u32>(SocketLevel::SOCKET)) {
-        LOG_WARNING(Service, "(STUBBED) Unknown getsockopt level");
-        return Errno::SUCCESS;
-    }
-
     Network::SocketBase* const socket = file_descriptors[fd]->socket.get();
+
+    if (level != static_cast<u32>(SocketLevel::SOCKET)) {
+        return ForwardHostSockOpt(socket, level, static_cast<u32>(optname), &optval, {});
+    }
 
     switch (optname) {
     case OptName::ERROR_: {
@@ -954,12 +1047,11 @@ Errno BSD::SetSockOptImpl(s32 fd, u32 level, OptName optname, std::span<const u8
         return Errno::BADF;
     }
 
-    if (level != static_cast<u32>(SocketLevel::SOCKET)) {
-        LOG_WARNING(Service, "(STUBBED) setsockopt with level={}, optname={}", level, optname);
-        return Errno::SUCCESS;
-    }
-
     Network::SocketBase* const socket = file_descriptors[fd]->socket.get();
+
+    if (level != static_cast<u32>(SocketLevel::SOCKET)) {
+        return ForwardHostSockOpt(socket, level, static_cast<u32>(optname), nullptr, optval);
+    }
 
     if (optname == OptName::LINGER) {
         // Some guests pass just the on/off word; reading a whole Linger from that would run past

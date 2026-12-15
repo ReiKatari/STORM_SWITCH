@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: Copyright 2017 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
@@ -23,6 +23,7 @@
 #include "network/announce_multiplayer_session.h"
 #include "ui_chat_room.h"
 #include "qt_common/game_list/game_list_p.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/multiplayer/chat_room.h"
 #include "storm_switch/multiplayer/message.h"
 #ifdef ENABLE_WEB_SERVICE
@@ -32,9 +33,8 @@
 class ChatMessage {
 public:
     explicit ChatMessage(const Network::ChatEntry& chat, QTime ts = {}) {
-        /// Convert the time to their default locale defined format
-        QLocale locale;
-        timestamp = locale.toString(ts.isValid() ? ts : QTime::currentTime(), QLocale::ShortFormat);
+        /// Format time in 24-hour HH:mm per STORM standard
+        timestamp = (ts.isValid() ? ts : QTime::currentTime()).toString(QStringLiteral("HH:mm"));
         nickname = QString::fromStdString(chat.nickname);
         username = QString::fromStdString(chat.username);
         message = QString::fromStdString(chat.message);
@@ -108,9 +108,8 @@ private:
 class StatusMessage {
 public:
     explicit StatusMessage(const QString& msg, QTime ts = {}) {
-        /// Convert the time to their default locale defined format
-        QLocale locale;
-        timestamp = locale.toString(ts.isValid() ? ts : QTime::currentTime(), QLocale::ShortFormat);
+        /// Format time in 24-hour HH:mm per STORM standard
+        timestamp = (ts.isValid() ? ts : QTime::currentTime()).toString(QStringLiteral("HH:mm"));
         message = msg;
     }
 
@@ -260,7 +259,7 @@ bool ChatRoom::ValidateMessage(const std::string& msg) {
 }
 
 void ChatRoom::OnRoomUpdate(const Network::RoomInformation& info) {
-    // TODO(B3N30): change title
+    // Parent window title is updated by ClientRoomWindow::OnRoomUpdate.
     if (auto room_member = Network::GetRoomMember().lock()) {
         SetPlayerList(room_member->GetMemberInformation());
     }
@@ -374,7 +373,7 @@ void ChatRoom::UpdateIconDisplay() {
         if (icon_cache.count(avatar_url)) {
             item->setData(icon_cache.at(avatar_url), Qt::DecorationRole);
         } else {
-            item->setData(QIcon::fromTheme(QStringLiteral("no_avatar")).pixmap(48),
+            item->setData(StormIcons::GetPixmap(StormIcons::IconId::NoAvatar, 48),
                           Qt::DecorationRole);
         }
     }

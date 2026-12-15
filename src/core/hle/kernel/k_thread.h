@@ -293,7 +293,7 @@ public:
 
     void AddCpuTime(s32 core_id, s64 amount) {
         m_cpu_time += amount;
-        // TODO(bunnei): Debug kernels track per-core tick counts. Should we?
+        // TODO(bunnei): Horizon diagnostic kernels track per-core tick counts; evaluate if needed.
     }
 
     s64 GetCpuTime() const {

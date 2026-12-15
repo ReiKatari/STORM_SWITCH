@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/file_sys/ncz_virtual_file.h"
+#include "core/core.h"
 #include "common/zstd_compression.h"
 #include "common/logging.h"
 #include "common/fs/file.h"
@@ -9,9 +10,13 @@
 #include "core/crypto/key_manager.h"
 #include "core/file_sys/fssystem/fssystem_nca_header.h"
 
+#include <atomic>
 #include <cstring>
 #include <algorithm>
+#include <ios>
 #include <mutex>
+#include <stdexcept>
+#include <fmt/format.h>
 #include "core/file_sys/fssystem/fssystem_utility.h"
 #include "common/fs/path_util.h"
 #include <vector>
@@ -19,6 +24,20 @@
 #include <zstd.h>
 
 namespace {
+void EncryptSectionChunkCtr(const FileSys::NCZVirtualFile::NCZSection& sec, u64 nca_pos,
+                            Core::Crypto::AESCipher<Core::Crypto::Key128>& cipher,
+                            u8* data, std::size_t len) {
+    u64 blk = nca_pos / 16;
+    std::array<u8, 16> iv{};
+    std::memcpy(iv.data(), sec.crypto_counter.data(), 8);
+    for (std::size_t b = 0; b < 8; ++b) {
+        iv[15 - b] = static_cast<u8>(blk & 0xFF);
+        blk >>= 8;
+    }
+    cipher.SetIV(iv);
+    cipher.Transcode(data, len, data, Core::Crypto::Op::Encrypt);
+}
+
 Core::Crypto::Key128 ResolveNczSectionKey(const FileSys::NCZVirtualFile::NCZSection& sec, const FileSys::NcaHeader& nca_hdr) {
     bool has_direct_key = false;
     for (u8 b : sec.crypto_key) {
@@ -60,7 +79,7 @@ public:
         : path(std::move(path_)), name(std::move(name_)), embedded_key(embedded_key_) {
         std::error_code ec;
         std::filesystem::create_directories(path.parent_path(), ec);
-        file.Open(path, Common::FS::FileAccessMode::Read, Common::FS::FileType::BinaryFile, Common::FS::FileShareFlag::ShareReadOnly);
+        file.Open(path, Common::FS::FileAccessMode::Read, Common::FS::FileType::BinaryFile, Common::FS::FileShareFlag::ShareReadWrite);
     }
 
     std::string GetName() const override { return name; }
@@ -94,7 +113,117 @@ private:
     mutable std::mutex io_mutex;
 };
 
-static std::mutex s_global_solid_mutex;
+std::shared_ptr<std::mutex> GetSolidNcaMutex(const std::string& cache_key) {
+    static std::mutex s_map_mutex;
+    static std::unordered_map<std::string, std::weak_ptr<std::mutex>> s_nca_mutexes;
+    std::lock_guard<std::mutex> lock(s_map_mutex);
+    auto& weak = s_nca_mutexes[cache_key];
+    auto mtx = weak.lock();
+    if (!mtx) {
+        mtx = std::make_shared<std::mutex>();
+        weak = mtx;
+    }
+    if (s_nca_mutexes.size() > 64) {
+        for (auto it = s_nca_mutexes.begin(); it != s_nca_mutexes.end();) {
+            it = it->second.expired() ? s_nca_mutexes.erase(it) : std::next(it);
+        }
+    }
+    return mtx;
+}
+
+class SolidCacheLruTracker {
+public:
+    static SolidCacheLruTracker& Get() {
+        static SolidCacheLruTracker instance;
+        return instance;
+    }
+
+    void EvictIfNeeded(const std::filesystem::path& temp_dir, u64 needed_bytes) {
+        constexpr u64 MAX_CACHE_BUDGET = 80ULL * 1024 * 1024 * 1024;
+        constexpr u64 MIN_FREE_DISK_HEADROOM = 15ULL * 1024 * 1024 * 1024;
+        std::lock_guard<std::mutex> lock(mutex);
+        EnsureInitializedLocked(temp_dir);
+        std::error_code ec;
+        const auto space_info = std::filesystem::space(temp_dir, ec);
+        const u64 avail = (!ec) ? space_info.available : 0;
+        const bool space_critical = (avail > 0 && avail < needed_bytes + MIN_FREE_DISK_HEADROOM);
+        if (total_bytes.load(std::memory_order_relaxed) + needed_bytes <= MAX_CACHE_BUDGET && !space_critical) {
+            return;
+        }
+        std::vector<std::pair<std::string, Entry>> sorted(entries.begin(), entries.end());
+        std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
+            return a.second.mtime < b.second.mtime;
+        });
+        for (const auto& [key, entry] : sorted) {
+            const auto cur_space = std::filesystem::space(temp_dir, ec);
+            const u64 cur_avail = (!ec) ? cur_space.available : 0;
+            if (total_bytes.load(std::memory_order_relaxed) + needed_bytes <= MAX_CACHE_BUDGET &&
+                (cur_avail == 0 || cur_avail >= needed_bytes + MIN_FREE_DISK_HEADROOM)) {
+                break;
+            }
+            LOG_INFO(Service_FS, "NCZ LRU Cache: Evicting {} ({:.2f} GB)",
+                     entry.path.filename().string(), static_cast<double>(entry.size) / (1024.0 * 1024.0 * 1024.0));
+            std::filesystem::remove(entry.path, ec);
+            std::filesystem::remove(entry.marker, ec);
+            const u64 prev = total_bytes.load(std::memory_order_relaxed);
+            total_bytes.store(prev > entry.size ? (prev - entry.size) : 0, std::memory_order_relaxed);
+            entries.erase(key);
+        }
+    }
+
+    void RecordOrUpdate(const std::filesystem::path& path, const std::filesystem::path& marker,
+                        u64 size, std::filesystem::file_time_type mtime) {
+        std::lock_guard<std::mutex> lock(mutex);
+        const std::string key = path.string();
+        u64 total = total_bytes.load(std::memory_order_relaxed);
+        if (auto it = entries.find(key); it != entries.end()) {
+            total = (total > it->second.size) ? (total - it->second.size) : 0;
+            it->second.size = size;
+            it->second.mtime = mtime;
+        } else {
+            entries.emplace(key, Entry{path, marker, size, mtime});
+        }
+        total_bytes.store(total + size, std::memory_order_relaxed);
+    }
+
+private:
+    struct Entry {
+        std::filesystem::path path;
+        std::filesystem::path marker;
+        u64 size = 0;
+        std::filesystem::file_time_type mtime;
+    };
+
+    void EnsureInitializedLocked(const std::filesystem::path& temp_dir) {
+        if (initialized && tracked_dir == temp_dir) {
+            return;
+        }
+        entries.clear();
+        u64 sum = 0;
+        std::error_code ec;
+        for (const auto& dir_entry : std::filesystem::directory_iterator(temp_dir, ec)) {
+            if (ec) break;
+            if (!dir_entry.is_regular_file()) continue;
+            const auto p = dir_entry.path();
+            if (p.extension() == ".completed") continue;
+            if (p.string().find(".decompressed_cache") != std::string::npos) {
+                u64 sz = dir_entry.file_size(ec);
+                if (ec) sz = 0;
+                entries.emplace(p.string(), Entry{p, p.string() + ".completed", sz, dir_entry.last_write_time(ec)});
+                sum += sz;
+            }
+        }
+        total_bytes.store(sum, std::memory_order_relaxed);
+        tracked_dir = temp_dir;
+        initialized = true;
+    }
+
+    std::mutex mutex;
+    bool initialized = false;
+    std::filesystem::path tracked_dir;
+    std::atomic<u64> total_bytes{0};
+    std::unordered_map<std::string, Entry> entries;
+};
 
 class ZstdContextPool {
 private:
@@ -450,6 +579,10 @@ void NCZVirtualFile::ConfigureBlockSectionCrypto(const u8* dec_header_data, std:
 }
 
 NCZVirtualFile::~NCZVirtualFile() {
+    if (solid_out_file) {
+        solid_out_file->Close();
+        solid_out_file.reset();
+    }
     if (solid_dctx) {
         ZstdContextPool::Get().Release(static_cast<ZSTD_DCtx*>(solid_dctx));
     }
@@ -487,20 +620,35 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
     }
 
     auto SafeRead = [this](const VirtualFile& vfs_file, u8* buffer, std::size_t size, std::size_t off) -> std::size_t {
+        const std::string file_path =
+            vfs_file ? (!vfs_file->GetFullPath().empty() ? vfs_file->GetFullPath() : vfs_file->GetName())
+                     : GetName();
         try {
             std::lock_guard<std::mutex> lock(raw_io_mutex);
             std::size_t b_read = vfs_file->Read(buffer, size, off);
             if (b_read == 0 && size > 0) {
-                LOG_ERROR(Service_FS, "SafeRead: Failed to read {} bytes at {} (Disk disconnected?)", size, off);
+                LOG_ERROR(Service_FS,
+                          "SafeRead: Failed to read {} bytes at {:#x} from '{}' (file truncated or storage disconnected)",
+                          size, off, file_path);
+                Core::RecordLoadError(fmt::format(
+                    "NCZ read failed for '{}' at offset {:#x} ({} bytes)", file_path, off, size));
             } else if (b_read < size) {
-                LOG_ERROR(Service_FS, "SafeRead: Incomplete read! Read {} out of {} bytes at offset {}", b_read, size, off);
+                LOG_ERROR(Service_FS,
+                          "SafeRead: Incomplete read from '{}'! Read {} out of {} bytes at offset {:#x}",
+                          file_path, b_read, size, off);
             }
             return b_read;
-        } catch (const std::exception& e) {
-            LOG_CRITICAL(Service_FS, "SafeRead: Exception during I/O! {}", e.what());
+        } catch (const std::ios_base::failure& e) {
+            LOG_CRITICAL(Service_FS, "SafeRead: I/O error reading '{}' at {:#x} ({} bytes): {}",
+                         file_path, off, size, e.what());
+            Core::RecordLoadError(fmt::format(
+                "NCZ I/O error in '{}' at offset {:#x}: {}", file_path, off, e.what()));
             return 0;
-        } catch (...) {
-            LOG_CRITICAL(Service_FS, "SafeRead: Unknown exception during I/O!");
+        } catch (const std::exception& e) {
+            LOG_CRITICAL(Service_FS, "SafeRead: Exception reading '{}' at {:#x} ({} bytes): {}",
+                         file_path, off, size, e.what());
+            Core::RecordLoadError(fmt::format(
+                "NCZ read error in '{}' at offset {:#x}: {}", file_path, off, e.what()));
             return 0;
         }
     };
@@ -628,12 +776,15 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
         }
 
         if (is_solid_stream) {
+            const std::size_t needed_end = static_cast<std::size_t>(virtual_offset_in_nca) + copy_size;
             std::shared_ptr<VfsFile> cached_file;
+            bool cached_ready = false;
             {
                 std::lock_guard<std::mutex> solid_lock(solid_mutex);
                 cached_file = disk_cache_file;
+                cached_ready = cached_file && (solid_decompressed || needed_end <= solid_decomp_offset);
             }
-            if (cached_file) {
+            if (cached_ready) {
                 std::size_t r = cached_file->Read(data + bytes_read, copy_size, virtual_offset_in_nca);
                 if (r < copy_size) {
                     std::memset(data + bytes_read + r, 0, copy_size - r);
@@ -646,127 +797,49 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
             }
 
             // Fast in-memory prefix cache for Section 0 / ExeFS metadata reads (<= 64 MiB)
-            if (virtual_offset_in_nca + copy_size <= SOLID_PREFIX_MAX_SIZE) {
-                if (EnsureSolidPrefixCached(virtual_offset_in_nca + copy_size)) {
-                    bool copied_from_prefix = false;
-                    {
-                        std::lock_guard<std::mutex> solid_lock(solid_mutex);
-                        if (virtual_offset_in_nca + copy_size <= solid_prefix_cached_size &&
-                            virtual_offset_in_nca + copy_size <= solid_prefix_buffer.size()) {
-                            std::memcpy(data + bytes_read, solid_prefix_buffer.data() + virtual_offset_in_nca, copy_size);
-                            copied_from_prefix = true;
-                        }
+            if (!cached_file && needed_end <= SOLID_PREFIX_MAX_SIZE && EnsureSolidPrefixCached(needed_end)) {
+                bool copied_from_prefix = false;
+                {
+                    std::lock_guard<std::mutex> solid_lock(solid_mutex);
+                    if (needed_end <= solid_prefix_cached_size &&
+                        needed_end <= solid_prefix_buffer.size()) {
+                        std::memcpy(data + bytes_read, solid_prefix_buffer.data() + virtual_offset_in_nca, copy_size);
+                        copied_from_prefix = true;
                     }
-                    if (copied_from_prefix) {
-                        bytes_read += copy_size;
-                        current_offset += copy_size;
-                        remaining -= copy_size;
-                        continue;
-                    }
+                }
+                if (copied_from_prefix) {
+                    bytes_read += copy_size;
+                    current_offset += copy_size;
+                    remaining -= copy_size;
+                    continue;
                 }
             }
 
-            std::lock_guard<std::mutex> global_solid_lock(s_global_solid_mutex);
-            std::lock_guard<std::mutex> solid_lock(solid_mutex);
-            if (!disk_cache_file) {
-                std::filesystem::path temp_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
-                std::error_code ec;
-                std::filesystem::create_directories(temp_dir, ec);
-                std::filesystem::path cache_path = temp_dir / (GetName() + ".v3.decompressed_cache");
-                std::filesystem::path completed_path = cache_path.string() + ".completed";
-
-                bool cache_valid = std::filesystem::exists(cache_path, ec) &&
-                                   std::filesystem::file_size(cache_path, ec) >= decompressed_size &&
-                                   std::filesystem::exists(completed_path, ec);
-
-                if (!cache_valid) {
-                    // Enforce 80GB ring LRU cache budget before decompressing, maintaining 15GB disk headroom
-                    {
-                        constexpr u64 MAX_CACHE_BUDGET = 80ULL * 1024 * 1024 * 1024; // 80 GB
-                        constexpr u64 MIN_FREE_DISK_HEADROOM = 15ULL * 1024 * 1024 * 1024; // 15 GB
-                        struct CacheEntry {
-                            std::filesystem::path path;
-                            std::filesystem::path marker;
-                            u64 size = 0;
-                            std::filesystem::file_time_type mtime;
-                        };
-                        std::vector<CacheEntry> entries;
-                        u64 total_cache_size = 0;
-                        for (const auto& dir_entry : std::filesystem::directory_iterator(temp_dir, ec)) {
-                            if (ec) break;
-                            if (!dir_entry.is_regular_file()) continue;
-                            const auto p = dir_entry.path();
-                            if (p.extension() == ".completed") continue;
-                            if (p.string().find(".decompressed_cache") != std::string::npos) {
-                                u64 sz = dir_entry.file_size(ec);
-                                if (ec) sz = 0;
-                                auto mt = dir_entry.last_write_time(ec);
-                                entries.push_back({p, p.string() + ".completed", sz, mt});
-                                total_cache_size += sz;
-                            }
-                        }
-
-                        const auto space_info = std::filesystem::space(temp_dir, ec);
-                        const u64 available_space = (!ec) ? space_info.available : 0;
-                        const bool space_critical = (available_space > 0 && available_space < decompressed_size + MIN_FREE_DISK_HEADROOM);
-
-                        if (total_cache_size + decompressed_size > MAX_CACHE_BUDGET || space_critical) {
-                            std::sort(entries.begin(), entries.end(), [](const CacheEntry& a, const CacheEntry& b) {
-                                return a.mtime < b.mtime;
-                            });
-                            for (const auto& entry : entries) {
-                                const auto cur_space = std::filesystem::space(temp_dir, ec);
-                                const u64 cur_avail = (!ec) ? cur_space.available : 0;
-                                if (total_cache_size + decompressed_size <= MAX_CACHE_BUDGET &&
-                                    (cur_avail == 0 || cur_avail >= decompressed_size + MIN_FREE_DISK_HEADROOM)) {
-                                    break;
-                                }
-                                LOG_INFO(Service_FS, "NCZ LRU Cache: Evicting {} ({:.2f} GB) to maintain 80 GB cache budget / 15 GB headroom",
-                                         entry.path.filename().string(), (double)entry.size / (1024.0 * 1024.0 * 1024.0));
-                                std::filesystem::remove(entry.path, ec);
-                                std::filesystem::remove(entry.marker, ec);
-                                total_cache_size = (total_cache_size > entry.size) ? (total_cache_size - entry.size) : 0;
-                            }
-                        }
-                    }
-
-                    LOG_INFO(Service_FS, "NCZ: Decompressing solid stream to disk cache ({} bytes)...", decompressed_size);
-                    if (DecompressSolidTo(cache_path)) {
-                        if (std::FILE* marker = std::fopen(completed_path.string().c_str(), "w")) {
-                            std::fclose(marker);
-                        }
-                        cache_valid = true;
-                    } else {
-                        LOG_ERROR(Service_FS, "NCZ: Failed to decompress solid stream to disk cache");
-                    }
-                    disk_cache_checked = true;
+            if (EnsureSolidDiskCacheUpTo(needed_end)) {
+                std::shared_ptr<VfsFile> ready_file;
+                {
+                    std::lock_guard<std::mutex> solid_lock(solid_mutex);
+                    ready_file = disk_cache_file;
                 }
-
-                if (cache_valid) {
-                    std::filesystem::last_write_time(cache_path, std::filesystem::file_time_type::clock::now(), ec);
-                    disk_cache_file = std::make_shared<DiskVfsFile>(cache_path, GetName(), GetEmbeddedCryptoKey());
-                    solid_decompressed = true;
+                if (ready_file) {
+                    std::size_t r = ready_file->Read(data + bytes_read, copy_size, virtual_offset_in_nca);
+                    if (r < copy_size) {
+                        std::memset(data + bytes_read + r, 0, copy_size - r);
+                        r = copy_size;
+                    }
+                    bytes_read += r;
+                    current_offset += r;
+                    remaining -= r;
+                    continue;
                 }
             }
 
-            if (disk_cache_file) {
-                std::size_t r = disk_cache_file->Read(data + bytes_read, copy_size, virtual_offset_in_nca);
-                if (r < copy_size) {
-                    std::memset(data + bytes_read + r, 0, copy_size - r);
-                    r = copy_size;
-                }
-                bytes_read += r;
-                current_offset += r;
-                remaining -= r;
-                continue;
-            } else {
-                LOG_ERROR(Service_FS, "NCZ: Cannot read solid stream without valid disk cache!");
-                std::memset(data + bytes_read, 0, copy_size);
-                bytes_read += copy_size;
-                current_offset += copy_size;
-                remaining -= copy_size;
-                continue;
-            }
+            LOG_ERROR(Service_FS, "NCZ: Cannot read solid stream without valid disk cache!");
+            std::memset(data + bytes_read, 0, copy_size);
+            bytes_read += copy_size;
+            current_offset += copy_size;
+            remaining -= copy_size;
+            continue;
         }
 
         std::size_t block_index = 0;
@@ -1025,10 +1098,35 @@ bool NCZVirtualFile::EnsureSolidPrefixCached(std::size_t needed_end) const {
                 std::memcpy(solid_prefix_buffer.data(), decrypted_header.data(),
                             std::min(solid_prefix_buffer.size(), decrypted_header.size()));
             } else {
+                const std::string file_path =
+                    !file->GetFullPath().empty() ? file->GetFullPath() : file->GetName();
                 try {
                     std::lock_guard<std::mutex> rlock(raw_io_mutex);
-                    file->Read(solid_prefix_buffer.data(), 0x4000, 0);
-                } catch (...) {}
+                    const std::size_t read_hdr = file->Read(solid_prefix_buffer.data(), 0x4000, 0);
+                    if (read_hdr < 0x4000) {
+                        LOG_ERROR(Service_FS,
+                                  "NCZ: Truncated NCA header in '{}' ({} of {} bytes)",
+                                  file_path, read_hdr, 0x4000);
+                        Core::RecordLoadError(fmt::format(
+                            "Corrupted NCZ header in '{}' ({} of 16384 bytes)", file_path, read_hdr));
+                        solid_prefix_buffer.clear();
+                        return false;
+                    }
+                } catch (const std::ios_base::failure& e) {
+                    LOG_ERROR(Service_FS, "NCZ: I/O error reading NCA header from '{}': {}",
+                              file_path, e.what());
+                    Core::RecordLoadError(fmt::format(
+                        "NCZ header I/O error in '{}': {}", file_path, e.what()));
+                    solid_prefix_buffer.clear();
+                    return false;
+                } catch (const std::exception& e) {
+                    LOG_ERROR(Service_FS, "NCZ: Exception reading NCA header from '{}': {}",
+                              file_path, e.what());
+                    Core::RecordLoadError(fmt::format(
+                        "NCZ header error in '{}': {}", file_path, e.what()));
+                    solid_prefix_buffer.clear();
+                    return false;
+                }
             }
         }
         solid_prefix_cached_size = 0x4000;
@@ -1042,9 +1140,7 @@ bool NCZVirtualFile::EnsureSolidPrefixCached(std::size_t needed_end) const {
     std::memcpy(&nca_hdr, solid_prefix_buffer.data(), sizeof(NcaHeader));
 
     struct PooledZstdDeleter {
-        void operator()(ZSTD_DCtx* ctx) const {
-            ZstdContextPool::Get().Release(ctx);
-        }
+        void operator()(ZSTD_DCtx* ctx) const { ZstdContextPool::Get().Release(ctx); }
     };
     std::unique_ptr<ZSTD_DCtx, PooledZstdDeleter> dctx(ZstdContextPool::Get().Acquire());
     if (!dctx) {
@@ -1053,124 +1149,237 @@ bool NCZVirtualFile::EnsureSolidPrefixCached(std::size_t needed_end) const {
 
     std::size_t comp_offset = solid_compressed_offset;
     std::size_t remaining_comp = solid_compressed_size;
-    constexpr std::size_t kSolidChunkBytes = 2 * 1024 * 1024;
-    thread_local std::vector<u8> comp_chunk;
-    thread_local std::vector<u8> decomp_buffer;
-    if (comp_chunk.size() < kSolidChunkBytes) {
-        comp_chunk.resize(kSolidChunkBytes);
-    }
-    if (decomp_buffer.size() < kSolidChunkBytes) {
-        decomp_buffer.resize(kSolidChunkBytes);
-    }
+    thread_local std::vector<u8> comp_chunk(2 * 1024 * 1024);
     std::size_t carry_over = 0;
-
-    auto SafeRead = [this](u8* d, std::size_t l, std::size_t o) -> std::size_t {
-        try {
-            std::lock_guard<std::mutex> lock(raw_io_mutex);
-            return file->Read(d, l, o);
-        } catch (...) {
-            return 0;
-        }
-    };
-
-    for (std::size_t i = 0; i < sections.size(); i++) {
-        if (solid_prefix_cached_size >= target_size) {
-            break;
-        }
-
-        const auto& sec = sections[i];
-        u64 sec_offset = static_cast<u64>(sec.offset);
-        u64 sec_size = static_cast<u64>(sec.size);
-
-        u64 zstd_sec_start = is_header_uncompressed
-            ? std::max<u64>(sec_offset, 0x4000)
-            : sec_offset;
-
-        u64 remaining_in_sec = (sec_offset + sec_size) > zstd_sec_start
-            ? (sec_offset + sec_size) - zstd_sec_start
-            : 0;
-
-        if (remaining_in_sec == 0) {
-            continue;
-        }
-
-        const bool needs_re_encrypt = (sec.crypto_type == 3 || sec.crypto_type == 4);
-        std::optional<Core::Crypto::AESCipher<Core::Crypto::Key128>> section_cipher;
-        if (needs_re_encrypt) {
-            const Core::Crypto::Key128 sec_key = ResolveNczSectionKey(sec, nca_hdr);
-            section_cipher.emplace(sec_key, Core::Crypto::Mode::CTR);
-        }
-
-        u64 current_nca_pos = zstd_sec_start;
-
-        while (remaining_in_sec > 0 && solid_prefix_cached_size < target_size) {
-            std::size_t to_read = std::min<std::size_t>(comp_chunk.size() - carry_over, remaining_comp);
-            if (to_read > 0) {
-                std::size_t r = SafeRead(comp_chunk.data() + carry_over, to_read, comp_offset);
-                if (r > 0) {
-                    comp_offset += r;
-                    remaining_comp -= r;
-                    carry_over += r;
-                }
-            }
-
-            u64 needed_now = target_size - solid_prefix_cached_size;
-            ZSTD_inBuffer input = { comp_chunk.data(), carry_over, 0 };
-            ZSTD_outBuffer output = { decomp_buffer.data(),
-                                      std::min<std::size_t>({decomp_buffer.size(),
-                                                             static_cast<std::size_t>(remaining_in_sec),
-                                                             static_cast<std::size_t>(needed_now)}),
-                                      0 };
-
-            std::size_t ret = ZSTD_decompressStream(dctx.get(), &output, &input);
-            if (ZSTD_isError(ret)) {
-                LOG_ERROR(Service_FS, "EnsureSolidPrefixCached: ZSTD Error: {}", ZSTD_getErrorName(ret));
-                return false;
-            }
-
-            std::size_t consumed = input.pos;
-            std::size_t produced = output.pos;
-
-            if (produced > 0) {
-                if (needs_re_encrypt) {
-                    u64 block_index = current_nca_pos / 16;
-                    std::array<u8, 16> iv{};
-                    std::memcpy(iv.data(), sec.crypto_counter.data(), 8);
-                    for (std::size_t b = 0; b < 8; ++b) {
-                        iv[16 - b - 1] = block_index & 0xFF;
-                        block_index >>= 8;
-                    }
-
-                    section_cipher->SetIV(iv);
-                    section_cipher->Transcode(decomp_buffer.data(), produced, decomp_buffer.data(), Core::Crypto::Op::Encrypt);
-                }
-
-                if (solid_prefix_buffer.size() < current_nca_pos + produced) {
-                    solid_prefix_buffer.resize(current_nca_pos + produced);
-                }
-                std::memcpy(solid_prefix_buffer.data() + current_nca_pos, decomp_buffer.data(), produced);
-
-                remaining_in_sec -= produced;
-                current_nca_pos += produced;
-                solid_prefix_cached_size = current_nca_pos;
-            }
-
-            if (consumed > 0) {
-                carry_over -= consumed;
-                if (carry_over > 0) {
-                    std::memmove(comp_chunk.data(), comp_chunk.data() + consumed, carry_over);
-                }
-            }
-
-            if (consumed == 0 && produced == 0 && to_read == 0) {
-                break;
-            }
-        }
+    std::size_t section_idx = 0;
+    u64 section_pos = 0;
+    u64 section_rem = 0;
+    if (!AdvanceSolidStream(dctx.get(), comp_offset, remaining_comp, comp_chunk, carry_over,
+                            solid_prefix_cached_size, section_idx, section_pos, section_rem,
+                            &nca_hdr, nullptr, &solid_prefix_buffer, target_size)) {
+        return false;
     }
 
     LOG_DEBUG(Service_FS, "EnsureSolidPrefixCached: Cached {} KB in memory for {}",
               solid_prefix_cached_size / 1024, GetName());
     return solid_prefix_cached_size >= needed_end;
+}
+
+bool NCZVirtualFile::AdvanceSolidStream(void* dctx, std::size_t& comp_offset, std::size_t& remaining_comp,
+                                          std::vector<u8>& comp_chunk, std::size_t& carry_over,
+                                          std::size_t& decomp_offset, std::size_t& section_idx,
+                                          u64& section_pos, u64& section_rem, const void* nca_hdr_ptr,
+                                          Common::FS::IOFile* out_file, std::vector<u8>* out_mem,
+                                          std::size_t target_end) const {
+    const auto& nca_hdr = *reinterpret_cast<const NcaHeader*>(nca_hdr_ptr);
+    thread_local std::vector<u8> decomp_buf(4 * 1024 * 1024);
+
+    while (section_idx < sections.size() && decomp_offset < target_end) {
+        const auto& sec = sections[section_idx];
+        if (section_rem == 0) {
+            const u64 zstd_start = is_header_uncompressed ? std::max<u64>(sec.offset, 0x4000) : sec.offset;
+            const u64 sec_end = sec.offset + sec.size;
+            if (sec_end <= zstd_start) {
+                ++section_idx;
+                continue;
+            }
+            if (zstd_start >= target_end) {
+                decomp_offset = target_end;
+                break;
+            }
+            section_pos = zstd_start;
+            section_rem = sec_end - zstd_start;
+            if (out_file != nullptr && !out_file->Seek(static_cast<s64>(section_pos))) {
+                return false;
+            }
+        }
+
+        const bool needs_re_encrypt = (sec.crypto_type == 3 || sec.crypto_type == 4);
+        std::optional<Core::Crypto::AESCipher<Core::Crypto::Key128>> section_cipher;
+        if (needs_re_encrypt) {
+            section_cipher.emplace(ResolveNczSectionKey(sec, nca_hdr), Core::Crypto::Mode::CTR);
+        }
+
+        while (section_rem > 0 && section_pos < target_end) {
+            const std::size_t to_read = std::min<std::size_t>(comp_chunk.size() - carry_over, remaining_comp);
+            if (to_read > 0) {
+                std::size_t r = 0;
+                {
+                    std::lock_guard<std::mutex> rlock(raw_io_mutex);
+                    r = file->Read(comp_chunk.data() + carry_over, to_read, comp_offset);
+                }
+                comp_offset += r;
+                remaining_comp -= r;
+                carry_over += r;
+            }
+
+            const std::size_t max_out = std::min<std::size_t>({
+                decomp_buf.size(),
+                static_cast<std::size_t>(section_rem),
+                static_cast<std::size_t>(target_end - section_pos),
+            });
+            ZSTD_inBuffer input{comp_chunk.data(), carry_over, 0};
+            ZSTD_outBuffer output{decomp_buf.data(), max_out, 0};
+            const std::size_t ret = ZSTD_decompressStream(static_cast<ZSTD_DCtx*>(dctx), &output, &input);
+            if (ZSTD_isError(ret)) {
+                LOG_ERROR(Service_FS, "Solid NCZ ZSTD Error: {}", ZSTD_getErrorName(ret));
+                return false;
+            }
+
+            if (output.pos > 0) {
+                if (needs_re_encrypt) {
+                    EncryptSectionChunkCtr(sec, section_pos, *section_cipher, decomp_buf.data(), output.pos);
+                }
+                if (out_file != nullptr) {
+                    (void)out_file->WriteSpan(std::span<const u8>(decomp_buf.data(), output.pos));
+                }
+                if (out_mem != nullptr) {
+                    if (out_mem->size() < section_pos + output.pos) {
+                        out_mem->resize(section_pos + output.pos);
+                    }
+                    std::memcpy(out_mem->data() + section_pos, decomp_buf.data(), output.pos);
+                }
+                section_rem -= output.pos;
+                section_pos += output.pos;
+                decomp_offset = std::max<std::size_t>(decomp_offset, section_pos);
+            }
+
+            if (input.pos > 0) {
+                carry_over -= input.pos;
+                if (carry_over > 0) {
+                    std::memmove(comp_chunk.data(), comp_chunk.data() + input.pos, carry_over);
+                }
+            }
+            if (input.pos == 0 && output.pos == 0 && to_read == 0) {
+                section_rem = 0;
+                break;
+            }
+        }
+
+        if (section_rem == 0) {
+            ++section_idx;
+        }
+    }
+    return true;
+}
+
+bool NCZVirtualFile::EnsureSolidDiskCacheUpTo(std::size_t needed_end) const {
+    if (!is_solid_stream) {
+        return false;
+    }
+    const auto nca_mutex = GetSolidNcaMutex(GetName());
+    std::lock_guard<std::mutex> nca_lock(*nca_mutex);
+    std::lock_guard<std::mutex> solid_lock(solid_mutex);
+    if (disk_cache_file && (solid_decompressed || needed_end <= solid_decomp_offset)) {
+        return true;
+    }
+
+    std::error_code ec;
+    const std::filesystem::path temp_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
+    if (solid_cache_path.empty()) {
+        std::filesystem::create_directories(temp_dir, ec);
+        solid_cache_path = temp_dir / (GetName() + ".v3.decompressed_cache");
+    }
+    const std::filesystem::path completed_path = solid_cache_path.string() + ".completed";
+
+    if (!disk_cache_checked) {
+        disk_cache_checked = true;
+        if (std::filesystem::exists(solid_cache_path, ec) &&
+            std::filesystem::file_size(solid_cache_path, ec) >= decompressed_size &&
+            std::filesystem::exists(completed_path, ec)) {
+            const auto now = std::filesystem::file_time_type::clock::now();
+            std::filesystem::last_write_time(solid_cache_path, now, ec);
+            SolidCacheLruTracker::Get().RecordOrUpdate(solid_cache_path, completed_path, decompressed_size, now);
+            disk_cache_file = std::make_shared<DiskVfsFile>(solid_cache_path, GetName(), GetEmbeddedCryptoKey());
+            solid_decompressed = true;
+            solid_decomp_offset = decompressed_size;
+            return true;
+        }
+    }
+
+    if (!solid_out_file) {
+        SolidCacheLruTracker::Get().EvictIfNeeded(temp_dir, decompressed_size);
+        std::filesystem::remove(solid_cache_path, ec);
+        std::filesystem::remove(completed_path, ec);
+        solid_out_file = std::make_shared<Common::FS::IOFile>(
+            solid_cache_path, Common::FS::FileAccessMode::Write,
+            Common::FS::FileType::BinaryFile, Common::FS::FileShareFlag::ShareReadWrite);
+        if (!solid_out_file->IsOpen()) {
+            solid_out_file.reset();
+            return false;
+        }
+
+        solid_header_cache.resize(0x4000, 0);
+        {
+            std::lock_guard<std::mutex> hlock(header_mutex);
+            if (!decrypted_header.empty()) {
+                std::memcpy(solid_header_cache.data(), decrypted_header.data(),
+                            std::min(solid_header_cache.size(), decrypted_header.size()));
+            } else {
+                std::lock_guard<std::mutex> rlock(raw_io_mutex);
+                if (file->Read(solid_header_cache.data(), 0x4000, 0) < 0x4000) {
+                    solid_out_file->Close();
+                    solid_out_file.reset();
+                    return false;
+                }
+            }
+        }
+        (void)solid_out_file->Seek(0);
+        (void)solid_out_file->WriteSpan(std::span<const u8>(solid_header_cache));
+        solid_out_file->Flush();
+        solid_decomp_offset = 0x4000;
+        solid_dctx = ZstdContextPool::Get().Acquire();
+        if (!solid_dctx) {
+            solid_out_file->Close();
+            solid_out_file.reset();
+            return false;
+        }
+        solid_comp_offset = solid_compressed_offset;
+        solid_remaining_comp = solid_compressed_size;
+        solid_comp_chunk.resize(4 * 1024 * 1024);
+        solid_carry_over = 0;
+        solid_section_idx = 0;
+        solid_section_pos = 0;
+        solid_section_rem = 0;
+        disk_cache_file = std::make_shared<DiskVfsFile>(solid_cache_path, GetName(), GetEmbeddedCryptoKey());
+        std::vector<u8>().swap(solid_prefix_buffer);
+        solid_prefix_cached_size = 0;
+    }
+
+    constexpr std::size_t PROGRESSIVE_CHUNK = 32ULL * 1024 * 1024;
+    const std::size_t target_end = std::min<std::size_t>(
+        decompressed_size, ((needed_end + PROGRESSIVE_CHUNK - 1) / PROGRESSIVE_CHUNK) * PROGRESSIVE_CHUNK);
+
+    NcaHeader nca_hdr{};
+    std::memcpy(&nca_hdr, solid_header_cache.data(), sizeof(NcaHeader));
+    if (!AdvanceSolidStream(solid_dctx, solid_comp_offset, solid_remaining_comp, solid_comp_chunk,
+                            solid_carry_over, solid_decomp_offset, solid_section_idx,
+                            solid_section_pos, solid_section_rem, &nca_hdr, solid_out_file.get(),
+                            nullptr, target_end)) {
+        return false;
+    }
+
+    solid_out_file->Flush();
+    const auto now = std::filesystem::file_time_type::clock::now();
+    if (solid_section_idx >= sections.size()) {
+        solid_out_file->Close();
+        solid_out_file.reset();
+        if (decompressed_size > 0) {
+            std::filesystem::resize_file(solid_cache_path, decompressed_size, ec);
+        }
+        if (std::FILE* marker = std::fopen(completed_path.string().c_str(), "w")) {
+            std::fclose(marker);
+        }
+        ZstdContextPool::Get().Release(static_cast<ZSTD_DCtx*>(solid_dctx));
+        solid_dctx = nullptr;
+        std::vector<u8>().swap(solid_comp_chunk);
+        solid_decompressed = true;
+        solid_decomp_offset = decompressed_size;
+        SolidCacheLruTracker::Get().RecordOrUpdate(solid_cache_path, completed_path, decompressed_size, now);
+    } else {
+        SolidCacheLruTracker::Get().RecordOrUpdate(solid_cache_path, completed_path, solid_decomp_offset, now);
+    }
+    return true;
 }
 
 bool NCZVirtualFile::DecompressSolidTo(const std::filesystem::path& dest_path) const {
@@ -1185,162 +1394,40 @@ bool NCZVirtualFile::DecompressSolidTo(const std::filesystem::path& dest_path) c
         return false;
     }
 
-    if (decompressed_size > 0) {
-        std::filesystem::resize_file(dest_path, decompressed_size, ec);
-    }
-
-    // Initialize ZSTD stream decompression from shared STORM ZstdContextPool
     struct SolidPooledZstdDeleter {
-        void operator()(ZSTD_DCtx* ctx) const {
-            ZstdContextPool::Get().Release(ctx);
-        }
+        void operator()(ZSTD_DCtx* ctx) const { ZstdContextPool::Get().Release(ctx); }
     };
     std::unique_ptr<ZSTD_DCtx, SolidPooledZstdDeleter> dctx(ZstdContextPool::Get().Acquire());
     if (!dctx) return false;
 
-    std::size_t comp_offset = solid_compressed_offset;
-    std::size_t remaining_comp = solid_compressed_size;
-    std::vector<u8> comp_chunk(16 * 1024 * 1024);
-    std::vector<u8> decomp_buffer(16 * 1024 * 1024);
-    std::size_t carry_over = 0;
-
-    auto SafeRead = [](const VirtualFile& f, u8* d, std::size_t l, std::size_t o) -> std::size_t {
-        try {
-            return f->Read(d, l, o);
-        } catch (...) {
-            return 0;
-        }
-    };
-
-    u64 total_decompressed_size = 0;
-    for (const auto& sec : sections) {
-        total_decompressed_size += sec.size;
-    }
-    u64 total_decompressed_so_far = 0;
-    u64 last_log_progress = 0;
-
-    // Read and write original NCA header (0x4000)
-    std::vector<u8> header_data(0x4000);
+    std::vector<u8> header_data(0x4000, 0);
     if (!decrypted_header.empty()) {
         std::memcpy(header_data.data(), decrypted_header.data(), std::min(header_data.size(), decrypted_header.size()));
     } else {
-        SafeRead(file, header_data.data(), 0x4000, 0);
+        std::lock_guard<std::mutex> rlock(raw_io_mutex);
+        if (file->Read(header_data.data(), 0x4000, 0) < 0x4000) {
+            return false;
+        }
     }
     if (out_file.Seek(0)) {
-        (void)out_file.WriteSpan(std::span<const u8>(header_data.data(), header_data.size()));
-        total_decompressed_so_far += header_data.size();
+        (void)out_file.WriteSpan(std::span<const u8>(header_data));
     }
 
     NcaHeader nca_hdr{};
     std::memcpy(&nca_hdr, header_data.data(), sizeof(NcaHeader));
+    std::size_t comp_offset = solid_compressed_offset;
+    std::size_t remaining_comp = solid_compressed_size;
+    std::vector<u8> comp_chunk(16 * 1024 * 1024);
+    std::size_t carry_over = 0;
+    std::size_t decomp_offset = 0x4000;
+    std::size_t section_idx = 0;
+    u64 section_pos = 0;
+    u64 section_rem = 0;
 
-    auto GetSectionKey = [&](const NCZSection& sec) -> Core::Crypto::Key128 {
-        return ResolveNczSectionKey(sec, nca_hdr);
-    };
-
-    // Decompress each section sequentially
-    for (std::size_t i = 0; i < sections.size(); i++) {
-        const auto& sec = sections[i];
-        u64 sec_offset = static_cast<u64>(sec.offset);
-        u64 sec_size = static_cast<u64>(sec.size);
-
-        u64 zstd_sec_start = is_header_uncompressed
-            ? std::max<u64>(sec_offset, 0x4000)
-            : sec_offset;
-
-        u64 remaining_in_sec = (sec_offset + sec_size) > zstd_sec_start
-            ? (sec_offset + sec_size) - zstd_sec_start
-            : 0;
-
-        u64 write_offset = zstd_sec_start;
-        if (remaining_in_sec > 0) {
-            if (!out_file.Seek(static_cast<s64>(write_offset))) {
-                LOG_ERROR(Service_FS, "DecompressSolidTo: Failed to seek to offset 0x{:X}", write_offset);
-                return false;
-            }
-        }
-
-        const bool needs_re_encrypt = (sec.crypto_type == 3 || sec.crypto_type == 4);
-        std::optional<Core::Crypto::AESCipher<Core::Crypto::Key128>> section_cipher;
-        if (needs_re_encrypt) {
-            const Core::Crypto::Key128 sec_key = GetSectionKey(sec);
-            section_cipher.emplace(sec_key, Core::Crypto::Mode::CTR);
-            LOG_INFO(Service_FS, "DecompressSolidTo: Section [{}] (offset=0x{:X}, size=0x{:X}, crypto_type={}) will be AES-CTR re-encrypted",
-                     i, sec.offset, sec.size, sec.crypto_type);
-        } else {
-            LOG_INFO(Service_FS, "DecompressSolidTo: Section [{}] (offset=0x{:X}, size=0x{:X}, crypto_type={}) will be written as plaintext",
-                     i, sec.offset, sec.size, sec.crypto_type);
-        }
-
-        u64 current_nca_pos = zstd_sec_start;
-
-        while (remaining_in_sec > 0) {
-            // Fill input buffer if needed
-            std::size_t to_read = std::min<std::size_t>(comp_chunk.size() - carry_over, remaining_comp);
-            if (to_read > 0) {
-                std::size_t r = SafeRead(file, comp_chunk.data() + carry_over, to_read, comp_offset);
-                if (r > 0) {
-                    comp_offset += r;
-                    remaining_comp -= r;
-                    carry_over += r;
-                }
-            }
-
-            ZSTD_inBuffer input = { comp_chunk.data(), carry_over, 0 };
-            ZSTD_outBuffer output = { decomp_buffer.data(), std::min<std::size_t>(decomp_buffer.size(), remaining_in_sec), 0 };
-
-            std::size_t ret = ZSTD_decompressStream(dctx.get(), &output, &input);
-            if (ZSTD_isError(ret)) {
-                LOG_ERROR(Service_FS, "DecompressSolidTo: ZSTD Error: {}", ZSTD_getErrorName(ret));
-                return false;
-            }
-
-            std::size_t consumed = input.pos;
-            std::size_t produced = output.pos;
-
-            if (produced > 0) {
-                if (needs_re_encrypt) {
-                    // Calculate AES-CTR counter block index = absolute_nca_offset / 16
-                    u64 block_index = current_nca_pos / 16;
-                    std::array<u8, 16> iv{};
-                    // Upper 8 bytes = nonce from NCZSECTN
-                    std::memcpy(iv.data(), sec.crypto_counter.data(), 8);
-                    // Lower 8 bytes = block_index in big-endian
-                    for (std::size_t b = 0; b < 8; ++b) {
-                        iv[16 - b - 1] = block_index & 0xFF;
-                        block_index >>= 8;
-                    }
-
-                    section_cipher->SetIV(iv);
-                    section_cipher->Transcode(decomp_buffer.data(), produced, decomp_buffer.data(), Core::Crypto::Op::Encrypt);
-                }
-
-                (void)out_file.WriteSpan(std::span<const u8>(decomp_buffer.data(), produced));
-                remaining_in_sec -= produced;
-                current_nca_pos += produced;
-                total_decompressed_so_far += produced;
-
-                if (total_decompressed_so_far - last_log_progress >= 512ULL * 1024 * 1024 || total_decompressed_so_far == total_decompressed_size) {
-                    double progress_pct = total_decompressed_size > 0 ? ((double)total_decompressed_so_far / total_decompressed_size * 100.0) : 100.0;
-                    LOG_INFO(Service_FS, "DecompressSolidTo: Decompressed {:.1f}% ({:.2f} / {:.2f} GB)...",
-                             progress_pct, (double)total_decompressed_so_far / (1024*1024*1024),
-                             (double)total_decompressed_size / (1024*1024*1024));
-                    last_log_progress = total_decompressed_so_far;
-                }
-            }
-
-            if (consumed > 0) {
-                carry_over -= consumed;
-                if (carry_over > 0) {
-                    std::memmove(comp_chunk.data(), comp_chunk.data() + consumed, carry_over);
-                }
-            }
-
-            if (consumed == 0 && produced == 0 && to_read == 0) {
-                // Done or stuck
-                break;
-            }
-        }
+    if (!AdvanceSolidStream(dctx.get(), comp_offset, remaining_comp, comp_chunk, carry_over,
+                            decomp_offset, section_idx, section_pos, section_rem, &nca_hdr,
+                            &out_file, nullptr, decompressed_size)) {
+        return false;
     }
 
     out_file.Flush();
@@ -1348,7 +1435,7 @@ bool NCZVirtualFile::DecompressSolidTo(const std::filesystem::path& dest_path) c
     if (decompressed_size > 0) {
         std::filesystem::resize_file(dest_path, decompressed_size, ec);
     }
-    LOG_INFO(Service_FS, "DecompressSolidTo: Successfully finished decompression and re-encryption to {} ({} bytes)", dest_path.string(), decompressed_size);
+    LOG_INFO(Service_FS, "DecompressSolidTo: Finished {} ({} bytes)", dest_path.string(), decompressed_size);
     return true;
 }
 

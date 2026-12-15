@@ -65,37 +65,22 @@ class GamesViewModel : ViewModel() {
     var lastScrollPosition: Int = 0
 
     init {
-        // Frame 0 instant game list population from persistent cache without blocking on DocumentFile.exists()
-        try {
-            val storedGames = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
-                .getStringSet(GameHelper.KEY_GAMES, emptySet())
-            if (!storedGames.isNullOrEmpty()) {
-                val deserializedGames = ArrayList<Game>(storedGames.size)
-                for (it in storedGames) {
-                    try {
-                        deserializedGames.add(Json.decodeFromString(it))
-                    } catch (_: Exception) {}
-                }
+        // B-05: Load persistent game list from filesDir JSON off the main thread on Dispatchers.IO
+        // before waiting for DirectoryInitialization, keeping startup fast and avoiding
+        // main-thread SharedPreferences XML parsing.
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val deserializedGames = GameHelper.loadCachedGamesFromDisk(YuzuApplication.appContext)
                 if (deserializedGames.isNotEmpty()) {
                     if (GameHelper.cachedGameList.isEmpty()) {
                         GameHelper.cachedGameList.addAll(deserializedGames)
                     }
                     setGames(deserializedGames)
                 }
+            } catch (e: Exception) {
+                org.yuzu.yuzu_emu.utils.Log.error("[GamesViewModel] Error pre-loading cached games: ${e.message}")
             }
-        } catch (e: Exception) {
-            org.yuzu.yuzu_emu.utils.Log.error("[GamesViewModel] Error pre-loading cached games: ${e.message}")
-        }
-
-        viewModelScope.launch(Dispatchers.IO) {
-            if (!DirectoryInitialization.areDirectoriesReady) {
-                runCatching { DirectoryInitialization.start() }
-            }
-            var waitCount = 0
-            while (!DirectoryInitialization.areDirectoriesReady && waitCount < 100) {
-                delay(50)
-                waitCount++
-            }
+            DirectoryInitialization.awaitReady()
             NativeLibrary.reloadKeys()
             getGameDirsAndExternalContent()
             reloadGames(directoriesChanged = false, firstStartup = false)
@@ -151,14 +136,7 @@ class GamesViewModel : ViewModel() {
             try {
                 while (pendingReload.getAndSet(false)) {
                     withContext(Dispatchers.IO) {
-                        if (!DirectoryInitialization.areDirectoriesReady) {
-                            runCatching { DirectoryInitialization.start() }
-                        }
-                        var waitCount = 0
-                        while (!DirectoryInitialization.areDirectoriesReady && waitCount < 100) {
-                            delay(50)
-                            waitCount++
-                        }
+                        DirectoryInitialization.awaitReady()
                         NativeLibrary.reloadKeys()
                         getGameDirsAndExternalContent()
                         val newGames = GameHelper.getGames()
@@ -169,7 +147,7 @@ class GamesViewModel : ViewModel() {
                         }
                     }
                 }
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
                 org.yuzu.yuzu_emu.utils.Log.error("[GamesViewModel] Error reloading games: ${e.message}")
             } finally {
                 reloading.set(false)
@@ -249,7 +227,7 @@ class GamesViewModel : ViewModel() {
                         uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamesViewModel] ${err.message ?: "error"}") }
 
                 val prefs = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
                 val targetUri = gameDir.uriString
@@ -269,8 +247,7 @@ class GamesViewModel : ViewModel() {
                         NativeConfig.setGameDirs(remainingGameDirs.toTypedArray())
                         if (remainingGameDirs.isEmpty()) {
                             prefs.edit().remove("game_directories_backup").apply()
-                            prefs.edit().remove(GameHelper.KEY_GAMES).apply()
-                            GameHelper.cachedGameList.clear()
+                            GameHelper.clearCachedGamesOnDisk(YuzuApplication.appContext)
                             withContext(Dispatchers.Main) {
                                 setGames(emptyList())
                             }

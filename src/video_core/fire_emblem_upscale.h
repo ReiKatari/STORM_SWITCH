@@ -8,11 +8,11 @@
 #include <string_view>
 #include <utility>
 #include "common/common_types.h"
+#include "common/compat_registry.h"
 #include "video_core/textures/texture.h"
 
 namespace VideoCommon::FireEmblemUpscale {
 
-constexpr u64 ProgramId = 0x04007EF01F8AE000ULL;
 // NativeProgramKey of the captured DLSS final output pass, not its lowered shader hash.
 constexpr u64 OutputProgramKey = 0x14b4222bbe23abeeULL;
 constexpr u64 PrepassProgramKey = 0x4cbf6eff32525aecULL;
@@ -46,8 +46,9 @@ private:
     std::optional<JitterSample> sample;
 };
 
-inline bool IsFireEmblemProgram(u64 program_id) {
-    return (program_id & ~0x1FFFULL) == ProgramId;
+inline bool IsFireEmblemProgram(u64 program_id) noexcept {
+    return Common::Compat::HasQuirk(program_id,
+                                    Common::Compat::Quirk::FireEmblemDlssUpscaleStandIn);
 }
 
 inline bool IsPrepass(u64 program_id, u64 native_key) {

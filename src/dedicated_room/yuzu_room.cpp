@@ -8,12 +8,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <chrono>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <regex>
 #include <string>
 #include <thread>
+#include <vector>
 
 #ifdef _WIN32
 // windows.h needs to be included before shellapi.h
@@ -72,7 +74,7 @@ static void PrintHelp(const char* argv0) {
 }
 
 static void PrintVersion() {
-    LOG_INFO(Network, "Eden dedicated room {} {} Libnetwork: {}", Common::g_scm_branch,
+    LOG_INFO(Network, "STORM SWITCH dedicated room {} {} Libnetwork: {}", Common::g_scm_branch,
              Common::g_scm_desc, Network::network_version);
 }
 
@@ -81,33 +83,80 @@ static constexpr char BanListMagic[] = "YuzuRoom-BanList-1";
 
 static constexpr char token_delimiter{':'};
 
+static std::string DecodeDisplayToken(const std::string& display_token) {
+    if (display_token.empty()) {
+        return {};
+    }
+    const std::size_t max_decoded = 3 * ((display_token.length() + 3) / 4) + 4;
+    std::vector<unsigned char> output(max_decoded, 0);
+    const int decoded_len = EVP_DecodeBlock(
+        output.data(), reinterpret_cast<const unsigned char*>(display_token.data()),
+        static_cast<int>(display_token.length()));
+    if (decoded_len <= 0) {
+        return {};
+    }
+    std::size_t pad_bytes = 0;
+    if (display_token.back() == '=') {
+        pad_bytes = (display_token.length() >= 2 &&
+                     display_token[display_token.length() - 2] == '=')
+                        ? 2
+                        : 1;
+    }
+    const std::size_t actual_len =
+        static_cast<std::size_t>(decoded_len) > pad_bytes
+            ? static_cast<std::size_t>(decoded_len) - pad_bytes
+            : 0;
+    return std::string(reinterpret_cast<const char*>(output.data()), actual_len);
+}
+
 static void PadToken(std::string& token) {
-    std::array<unsigned char, 512> output{};
-    std::array<unsigned char, 2048> roundtrip{};
+    if (token.empty()) {
+        return;
+    }
     for (size_t i = 0; i < 3; i++) {
-        EVP_DecodeBlock(output.data(), reinterpret_cast<const unsigned char*>(token.c_str()), token.size());
-        EVP_EncodeBlock(output.data(), roundtrip.data(), roundtrip.size());
-        if (memcmp(roundtrip.data(), token.data(), token.size()) == 0) {
-            break;
+        const std::size_t decoded_cap = 3 * ((token.size() + 3) / 4) + 4;
+        std::vector<unsigned char> decoded(decoded_cap);
+        const int decoded_len = EVP_DecodeBlock(
+            decoded.data(), reinterpret_cast<const unsigned char*>(token.data()),
+            static_cast<int>(token.size()));
+        if (decoded_len > 0 && (token.size() % 4) == 0) {
+            std::size_t pad_bytes = 0;
+            if (token.back() == '=') {
+                pad_bytes = (token.size() >= 2 && token[token.size() - 2] == '=') ? 2 : 1;
+            }
+            const std::size_t actual_len =
+                static_cast<std::size_t>(decoded_len) > pad_bytes
+                    ? static_cast<std::size_t>(decoded_len) - pad_bytes
+                    : 0;
+            const std::size_t encoded_cap = 4 * ((actual_len + 2) / 3) + 1;
+            std::vector<unsigned char> roundtrip(encoded_cap);
+            const int encoded_len = EVP_EncodeBlock(roundtrip.data(), decoded.data(),
+                                                    static_cast<int>(actual_len));
+            if (encoded_len >= 0 && static_cast<std::size_t>(encoded_len) == token.size() &&
+                std::memcmp(roundtrip.data(), token.data(), token.size()) == 0) {
+                break;
+            }
         }
         token.push_back('=');
     }
 }
 
 static std::string UsernameFromDisplayToken(const std::string& display_token) {
-    std::size_t outlen = 4 * ((display_token.length() + 2) / 3);
-    std::array<unsigned char, 512> output{};
-    EVP_DecodeBlock(output.data(), reinterpret_cast<const unsigned char*>(display_token.c_str()), display_token.length());
-    std::string decoded_display_token(reinterpret_cast<char*>(&output), outlen);
-    return decoded_display_token.substr(0, decoded_display_token.find(token_delimiter));
+    const std::string decoded_display_token = DecodeDisplayToken(display_token);
+    const std::size_t delim_pos = decoded_display_token.find(token_delimiter);
+    if (delim_pos == std::string::npos) {
+        return {};
+    }
+    return decoded_display_token.substr(0, delim_pos);
 }
 
 static std::string TokenFromDisplayToken(const std::string& display_token) {
-    std::size_t outlen = 4 * ((display_token.length() + 2) / 3);
-    std::array<unsigned char, 512> output{};
-    EVP_DecodeBlock(output.data(), reinterpret_cast<const unsigned char*>(display_token.c_str()), display_token.length());
-    std::string decoded_display_token(reinterpret_cast<char*>(&output), outlen);
-    return decoded_display_token.substr(decoded_display_token.find(token_delimiter) + 1);
+    const std::string decoded_display_token = DecodeDisplayToken(display_token);
+    const std::size_t delim_pos = decoded_display_token.find(token_delimiter);
+    if (delim_pos == std::string::npos) {
+        return {};
+    }
+    return decoded_display_token.substr(delim_pos + 1);
 }
 
 static Network::Room::BanList LoadBanList(const std::string& path) {
@@ -175,9 +224,9 @@ void LaunchRoom(int argc, char** argv, bool called_by_option) {
     int option_index = 0;
     char* endarg;
 
-    char* new_argv0 = argv[0];
+    std::string argv0_str = (argc > 0 && argv && argv[0]) ? argv[0] : "";
     if (called_by_option) {
-        strncat(new_argv0, " --room", 8);
+        argv0_str += " --room";
     }
 
     std::string room_name;
@@ -220,7 +269,7 @@ void LaunchRoom(int argc, char** argv, bool called_by_option) {
     Common::Log::Start();
 
     while (optind < argc) {
-        int arg = getopt_long(argc, argv, "n:d:s:p:m:w:g:u:t:a:i:l:hv", long_options, &option_index);
+        int arg = getopt_long(argc, argv, "n:d:s:p:m:w:g:u:t:a:b:i:l:hv", long_options, &option_index);
         if (arg != -1) {
             char carg = static_cast<char>(arg);
 
@@ -265,10 +314,12 @@ void LaunchRoom(int argc, char** argv, bool called_by_option) {
                 log_file.assign(optarg);
                 break;
             case 'h':
-                PrintHelp(argv[0]);
+                PrintHelp(argv0_str.c_str());
+                Common::Log::Stop();
                 std::exit(0);
             case 'v':
                 PrintVersion();
+                Common::Log::Stop();
                 std::exit(0);
             default:
                 break;
@@ -278,12 +329,14 @@ void LaunchRoom(int argc, char** argv, bool called_by_option) {
 
     if (room_name.empty()) {
         LOG_ERROR(Network, "Room name is empty!");
-        PrintHelp(argv[0]);
+        PrintHelp(argv0_str.c_str());
+        Common::Log::Stop();
         std::exit(-1);
     }
     if (preferred_game.empty()) {
         LOG_ERROR(Network, "Preferred game is empty!");
-        PrintHelp(argv[0]);
+        PrintHelp(argv0_str.c_str());
+        Common::Log::Stop();
         std::exit(-1);
     }
     if (preferred_game_id == 0) {
@@ -295,7 +348,8 @@ void LaunchRoom(int argc, char** argv, bool called_by_option) {
         LOG_ERROR(Network,
                   "max_members needs to be in the range 2 - {}!",
                   Network::MaxConcurrentConnections);
-        PrintHelp(argv[0]);
+        PrintHelp(argv0_str.c_str());
+        Common::Log::Stop();
         std::exit(-1);
     }
     if (bind_address.empty()) {
@@ -303,7 +357,8 @@ void LaunchRoom(int argc, char** argv, bool called_by_option) {
     }
     if (port > UINT16_MAX) {
         LOG_ERROR(Network, "Port needs to be in the range 0 - 65535!");
-        PrintHelp(argv[0]);
+        PrintHelp(argv0_str.c_str());
+        Common::Log::Stop();
         std::exit(-1);
     }
     if (ban_list_file.empty()) {

@@ -4,6 +4,24 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <wincrypt.h>
+#undef X509_NAME
+#undef X509_EXTENSIONS
+#undef PKCS7_SIGNER_INFO
+#undef OCSP_REQUEST
+#undef OCSP_RESPONSE
+#undef CreateEvent
+#ifdef _MSC_VER
+#pragma comment(lib, "crypt32.lib")
+#endif
+#endif
+
+#include <functional>
 #include <mutex>
 
 #include <openssl/bio.h>
@@ -46,72 +64,72 @@ void OneTimeInitLogFile();
 bool OneTimeInitBIO();
 
 #ifdef YUZU_BUNDLED_OPENSSL
-// This is ported from httplib
-struct scope_exit {
-  explicit scope_exit(std::function<void(void)> &&f)
-      : exit_function(std::move(f)), execute_on_destruction{true} {}
-
-  scope_exit(scope_exit &&rhs) noexcept
-      : exit_function(std::move(rhs.exit_function)),
-        execute_on_destruction{rhs.execute_on_destruction} {
-    rhs.release();
-  }
-
-  ~scope_exit() {
-    if (execute_on_destruction) { this->exit_function(); }
-  }
-
-  void release() { this->execute_on_destruction = false; }
-
-private:
-  scope_exit(const scope_exit &) = delete;
-  void operator=(const scope_exit &) = delete;
-  scope_exit &operator=(scope_exit &&) = delete;
-
-  std::function<void(void)> exit_function;
-  bool execute_on_destruction;
-};
-
-inline X509_STORE *CreateCaCertStore(const char *ca_cert,
-                                                    std::size_t size) {
-    auto mem = BIO_new_mem_buf(ca_cert, static_cast<int>(size));
-    auto se = scope_exit([&] { BIO_free_all(mem); });
-    if (!mem) { return nullptr; }
-
-    auto inf = PEM_X509_INFO_read_bio(mem, nullptr, nullptr, nullptr);
-    if (!inf) { return nullptr; }
-
-    auto cts = X509_STORE_new();
-    if (cts) {
-        for (auto i = 0; i < static_cast<int>(sk_X509_INFO_num(inf)); i++) {
-            auto itmp = sk_X509_INFO_value(inf, i);
-            if (!itmp) { continue; }
-
-            if (itmp->x509) { X509_STORE_add_cert(cts, itmp->x509); }
-            if (itmp->crl) { X509_STORE_add_crl(cts, itmp->crl); }
-        }
+// Append bundled PEM CA certificates into an existing X509_STORE without discarding system CAs.
+std::size_t AppendPemCaCertsToStore(X509_STORE* store, const char* ca_cert, std::size_t size) {
+    if (!store || !ca_cert || size == 0) {
+        return 0;
+    }
+    BIO* mem = BIO_new_mem_buf(ca_cert, static_cast<int>(size));
+    if (!mem) {
+        return 0;
+    }
+    STACK_OF(X509_INFO)* inf = PEM_X509_INFO_read_bio(mem, nullptr, nullptr, nullptr);
+    BIO_free_all(mem);
+    if (!inf) {
+        return 0;
     }
 
-    sk_X509_INFO_pop_free(inf, X509_INFO_free);
-    return cts;
-}
-
-inline void SetCaCertStore(SSL_CTX *ctx, X509_STORE *ca_cert_store) {
-    if (ca_cert_store) {
-        if (ctx) {
-            if (SSL_CTX_get_cert_store(ctx) != ca_cert_store) {
-                // Free memory allocated for old cert and use new store `ca_cert_store`
-                SSL_CTX_set_cert_store(ctx, ca_cert_store);
+    std::size_t loaded = 0;
+    for (int i = 0; i < static_cast<int>(sk_X509_INFO_num(inf)); ++i) {
+        X509_INFO* itmp = sk_X509_INFO_value(inf, i);
+        if (!itmp) {
+            continue;
+        }
+        if (itmp->x509) {
+            if (X509_STORE_add_cert(store, itmp->x509) == 1) {
+                ++loaded;
+            } else {
+                ERR_clear_error(); // Ignore duplicate certificates already in store
             }
-        } else {
-            X509_STORE_free(ca_cert_store);
+        }
+        if (itmp->crl) {
+            if (X509_STORE_add_crl(store, itmp->crl) != 1) {
+                ERR_clear_error();
+            }
         }
     }
+    sk_X509_INFO_pop_free(inf, X509_INFO_free);
+    return loaded;
 }
+#endif
 
-inline void LoadCaCertStore(SSL_CTX* ctx, const char* ca_cert, std::size_t size)
-{
-    SetCaCertStore(ctx, CreateCaCertStore(ca_cert, size));
+#ifdef _WIN32
+// Load trusted Root CA certificates from the Windows System ROOT store into OpenSSL's X509_STORE.
+std::size_t LoadWindowsSystemCaStore(X509_STORE* store) {
+    if (!store) {
+        return 0;
+    }
+    HCERTSTORE hStore = CertOpenSystemStoreW(0, L"ROOT");
+    if (!hStore) {
+        LOG_WARNING(Service_SSL, "CertOpenSystemStoreW(ROOT) failed");
+        return 0;
+    }
+    std::size_t loaded = 0;
+    PCCERT_CONTEXT pContext = nullptr;
+    while ((pContext = CertEnumCertificatesInStore(hStore, pContext)) != nullptr) {
+        const unsigned char* encoded = pContext->pbCertEncoded;
+        X509* x509 = d2i_X509(nullptr, &encoded, static_cast<long>(pContext->cbCertEncoded));
+        if (x509) {
+            if (X509_STORE_add_cert(store, x509) == 1) {
+                ++loaded;
+            } else {
+                ERR_clear_error();
+            }
+            X509_free(x509);
+        }
+    }
+    CertCloseStore(hStore, 0);
+    return loaded;
 }
 #endif
 
@@ -120,10 +138,6 @@ inline void LoadCaCertStore(SSL_CTX* ctx, const char* ca_cert, std::size_t size)
 class SSLConnectionBackendOpenSSL final : public SSLConnectionBackend {
 public:
     Result Init() {
-        // on bundled OpenSSL, load ca cert store
-#ifdef YUZU_BUNDLED_OPENSSL
-        LoadCaCertStore(ssl_ctx, kCert, sizeof(kCert));
-#endif
         std::call_once(one_time_init_flag, OneTimeInit);
 
         if (!one_time_init_success) {
@@ -158,7 +172,9 @@ public:
     }
 
     Result SetHostName(const std::string& hostname) override {
-        if (!skip_cert_verification) {
+        target_hostname = hostname;
+        const bool verify_host_name = !skip_cert_verification && ((verify_option_mask & 0x2U) != 0);
+        if (verify_host_name && !hostname.empty()) {
             if (!SSL_set1_host(ssl, hostname.c_str())) {
                 LOG_ERROR(Service_SSL, "SSL_set1_host({}) failed", hostname);
                 return CheckOpenSSLErrors();
@@ -172,15 +188,29 @@ public:
     }
 
     void SetVerifyOption(u32 option) override {
-        skip_cert_verification = (option == 0);
-        LOG_WARNING(Service_SSL, "option={} skip_verification={}", option,
-                    skip_cert_verification);
+        verify_option_mask = option;
+        const bool verify_peer_ca = (option & 0x1U) != 0;
+        const bool verify_host_name = (option & 0x2U) != 0;
+        skip_cert_verification = !verify_peer_ca;
         if (skip_cert_verification) {
+            LOG_WARNING(
+                Service_SSL,
+                "Guest SSL verification mode=INSECURE_NO_VERIFY (option={:#x}, host='{}')",
+                option, target_hostname);
             SSL_set_verify(ssl, SSL_VERIFY_NONE, nullptr);
             SSL_set1_host(ssl, nullptr);
             SSL_set_hostflags(ssl, 0);
         } else {
+            LOG_INFO(
+                Service_SSL,
+                "Guest SSL verification mode=VERIFIED (option={:#x}, peer_ca={}, host_name={}, host='{}')",
+                option, verify_peer_ca, verify_host_name, target_hostname);
             SSL_set_verify(ssl, SSL_VERIFY_PEER, nullptr);
+            if (verify_host_name && !target_hostname.empty()) {
+                (void)SSL_set1_host(ssl, target_hostname.c_str());
+            } else {
+                (void)SSL_set1_host(ssl, nullptr);
+            }
         }
     }
 
@@ -348,6 +378,8 @@ public:
     BIO* bio = nullptr;
     bool got_read_eof = false;
     bool skip_cert_verification = false;
+    u32 verify_option_mask = 0x3;
+    std::string target_hostname;
 
     std::shared_ptr<Network::SocketBase> socket;
 };
@@ -404,10 +436,28 @@ void OneTimeInit() {
     SSL_CTX_set_verify(ssl_ctx, SSL_VERIFY_PEER, nullptr);
 
     if (!SSL_CTX_set_default_verify_paths(ssl_ctx)) {
-        LOG_ERROR(Service_SSL, "SSL_CTX_set_default_verify_paths failed");
-        CheckOpenSSLErrors();
-        return;
+        LOG_WARNING(Service_SSL, "SSL_CTX_set_default_verify_paths returned empty/error; continuing with system CA store");
+        ERR_clear_error();
     }
+
+    X509_STORE* store = SSL_CTX_get_cert_store(ssl_ctx);
+    std::size_t system_ca_count = 0;
+    std::size_t bundled_ca_count = 0;
+#ifdef _WIN32
+    system_ca_count = LoadWindowsSystemCaStore(store);
+#elif defined(__ANDROID__)
+    if (SSL_CTX_load_verify_locations(ssl_ctx, nullptr, "/system/etc/security/cacerts") == 1) {
+        system_ca_count = 1;
+    } else {
+        ERR_clear_error();
+    }
+#endif
+#ifdef YUZU_BUNDLED_OPENSSL
+    bundled_ca_count = AppendPemCaCertsToStore(store, kCert, sizeof(kCert));
+#endif
+    LOG_INFO(Service_SSL,
+             "Guest OpenSSL CA store initialized (system_certs={}, bundled_certs={})",
+             system_ca_count, bundled_ca_count);
 
     OneTimeInitLogFile();
 

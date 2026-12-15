@@ -11,11 +11,13 @@
 #include <QObject>
 #include <QString>
 #include "common/common_types.h"
+#include "common/polyfill_thread.h"
 
 class StormCatalogCache : public QObject {
     Q_OBJECT
 public:
     static StormCatalogCache& Instance();
+    static void ShutdownIfCreated();
 
     void LoadCache();
     void SaveCache(const QByteArray& json_data);
@@ -32,11 +34,15 @@ signals:
 
 private:
     StormCatalogCache();
+    ~StormCatalogCache() override;
     QString GetCacheFilePath() const;
-    void ParseCatalogJson(const QByteArray& data);
+    void LoadCacheWithStop(std::stop_token stoken);
+    void ParseCatalogJson(const QByteArray& data, std::stop_token stoken = {});
 
     mutable std::mutex m_mutex;
     QMap<u64, QString> m_latest_versions;
     std::atomic<bool> m_loaded{false};
     std::atomic<bool> m_loading{false};
+    std::atomic<bool> m_shutting_down{false};
+    std::jthread m_load_thread;
 };

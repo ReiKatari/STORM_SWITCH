@@ -1,14 +1,16 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: 2017 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <QAction>
 #include <QMenu>
 #include <QMessageBox>
 #include <QStandardItemModel>
 #include <QSortFilterProxyModel>
 #include <QLineEdit>
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include <QTimer>
 
@@ -44,16 +46,22 @@ ConfigureHotkeys::ConfigureHotkeys(Core::HID::HIDCore& hid_core, QWidget* parent
     search_edit = new QLineEdit(this);
     search_edit->setObjectName(QStringLiteral("HotkeysSearchEdit"));
     search_edit->setProperty("stormSearchBox", true);
-    search_edit->setClearButtonEnabled(true);
+    search_edit->addAction(StormIcons::Get(StormIcons::IconId::Search, 15), QLineEdit::LeadingPosition);
+    auto* clear_act = search_edit->addAction(StormIcons::Get(StormIcons::IconId::ClearClose, 14), QLineEdit::TrailingPosition);
+    clear_act->setVisible(false);
+    connect(clear_act, &QAction::triggered, search_edit, &QLineEdit::clear);
+    connect(search_edit, &QLineEdit::textChanged, clear_act, [clear_act](const QString& text) {
+        clear_act->setVisible(!text.isEmpty());
+    });
     search_edit->setPlaceholderText(StormLang(
-        QStringLiteral("🔍 Поиск горячей клавиши..."),
-        QStringLiteral("🔍 Search hotkey..."),
-        QStringLiteral("🔍 Hotkey suchen..."),
-        QStringLiteral("🔍 Rechercher un raccourci..."),
-        QStringLiteral("🔍 搜索快捷键..."),
-        QStringLiteral("🔍 ホットキーを検索..."),
-        QStringLiteral("🔍 بحث عن اختصار..."),
-        QStringLiteral("🔍 Buscar atajo...")));
+        QStringLiteral("Поиск горячей клавиши..."),
+        QStringLiteral("Search hotkey..."),
+        QStringLiteral("Hotkey suchen..."),
+        QStringLiteral("Rechercher un raccourci..."),
+        QStringLiteral("搜索快捷键..."),
+        QStringLiteral("ホットキーを検索..."),
+        QStringLiteral("بحث عن اختصار..."),
+        QStringLiteral("Buscar atajo...")));
     ui->verticalLayout_2->insertWidget(0, search_edit);
 
     connect(search_edit, &QLineEdit::textChanged, this, [this](const QString& text) {
@@ -156,14 +164,14 @@ void ConfigureHotkeys::RetranslateUI() {
 
     if (search_edit) {
         search_edit->setPlaceholderText(StormLang(
-            QStringLiteral("🔍 Поиск горячей клавиши..."),
-            QStringLiteral("🔍 Search hotkey..."),
-            QStringLiteral("🔍 Hotkey suchen..."),
-            QStringLiteral("🔍 Rechercher un raccourci..."),
-            QStringLiteral("🔍 搜索快捷键..."),
-            QStringLiteral("🔍 ホットキーを検索..."),
-            QStringLiteral("🔍 بحث عن اختصار..."),
-            QStringLiteral("🔍 Buscar atajo...")));
+            QStringLiteral("Поиск горячей клавиши..."),
+            QStringLiteral("Search hotkey..."),
+            QStringLiteral("Hotkey suchen..."),
+            QStringLiteral("Rechercher un raccourci..."),
+            QStringLiteral("搜索快捷键..."),
+            QStringLiteral("ホットキーを検索..."),
+            QStringLiteral("بحث عن اختصار..."),
+            QStringLiteral("Buscar atajo...")));
     }
 
     model->setHorizontalHeaderLabels({tr("Action"), tr("Hotkey"), tr("Controller Hotkey")});

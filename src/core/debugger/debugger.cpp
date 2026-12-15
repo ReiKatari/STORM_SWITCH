@@ -187,7 +187,14 @@ private:
     void ShutdownServer() {
         connection_thread.request_stop();
         io_context.stop();
-        connection_thread.join();
+        if (connection_thread.joinable() &&
+            connection_thread.get_id() != std::this_thread::get_id()) {
+            connection_thread.join();
+        }
+        if (shutdown_thread.joinable() &&
+            shutdown_thread.get_id() != std::this_thread::get_id()) {
+            shutdown_thread.join();
+        }
     }
 
     void PipeData(std::span<const u8> data) {
@@ -260,11 +267,13 @@ private:
                 break;
             }
             case DebuggerAction::ShutdownEmulation: {
-                // Spawn another thread that will exit after shutdown,
-                // to avoid a deadlock
+                // Spawn an owned thread that requests exit off connection_thread to avoid deadlock,
+                // and join it during ShutdownServer() so it never outlives DebuggerImpl/System.
                 Core::System* system_ref{&system};
-                std::thread t([system_ref] { system_ref->Exit(); });
-                t.detach();
+                if (shutdown_thread.joinable()) {
+                    shutdown_thread.join();
+                }
+                shutdown_thread = std::jthread([system_ref] { system_ref->Exit(); });
                 break;
             }
             }
@@ -347,6 +356,7 @@ private:
 
     boost::asio::io_context io_context;
     std::jthread connection_thread;
+    std::jthread shutdown_thread;
     std::mutex connection_lock;
 
     struct ConnectionState {

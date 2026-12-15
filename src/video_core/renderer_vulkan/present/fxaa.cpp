@@ -128,14 +128,23 @@ void FXAA::UploadImages(const Device& device, Scheduler& scheduler) {
         return;
     }
 
-    scheduler.Record([&](vk::CommandBuffer cmdbuf) {
+    m_images_ready = true;
+    scheduler.RequestOutsideRenderPassOperationContext();
+    scheduler.Record([this](vk::CommandBuffer cmdbuf) {
         for (auto& image : m_dynamic_images) {
             ClearColorImage(cmdbuf, *image.image);
         }
+        const VkMemoryBarrier barrier{
+            .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+            .pNext = nullptr,
+            .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+            .dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT,
+        };
+        cmdbuf.PipelineBarrier(
+            VK_PIPELINE_STAGE_TRANSFER_BIT,
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0,
+            barrier);
     });
-    scheduler.Finish();
-
-    m_images_ready = true;
 }
 
 void FXAA::Draw(const Device& device, Scheduler& scheduler, size_t image_index, VkImage* inout_image, VkImageView* inout_image_view) {

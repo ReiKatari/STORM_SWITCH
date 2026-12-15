@@ -182,6 +182,7 @@ struct SdlState {
     Core::System system{};
     InputCommon::InputSubsystem input_subsystem{};
     std::unique_ptr<EmuWindow_SDL3> emu_window;
+    bool system_loaded{false};
 };
 
 extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -259,7 +260,7 @@ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                 break;
             case 'h':
                 PrintHelp(argv[0]);
-                return SDL_APP_FAILURE;
+                return SDL_APP_SUCCESS;
             case 'g':
                 filepath = std::string(optarg);
                 break;
@@ -308,7 +309,7 @@ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                 break;
             case 'v':
                 PrintVersion();
-                return SDL_APP_FAILURE;
+                return SDL_APP_SUCCESS;
             case 'n':
                 force_null_render = true;
                 break;
@@ -414,6 +415,7 @@ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
     const Core::SystemResultStatus load_result = state->system.Load(*state->emu_window, filepath, load_parameters);
     switch (load_result) {
     case Core::SystemResultStatus::Success:
+        state->system_loaded = true;
         break; // Expected case
     case Core::SystemResultStatus::ErrorGetLoader:
         LOG_CRITICAL(Frontend, "Failed to obtain loader for {}!", filepath);
@@ -482,11 +484,15 @@ extern "C" SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 extern "C" void SDL_AppQuit(void *appstate, SDL_AppResult result) {
     SdlState *state = (SdlState *)appstate;
     if (!state) {
+        Common::Log::Stop();
         return;
     }
-    state->system.DetachDebugger();
-    void(state->system.Pause());
-    state->system.ShutdownMainProcess();
+    if (state->system_loaded || state->system.IsPoweredOn()) {
+        state->system.DetachDebugger();
+        void(state->system.Pause());
+        state->system.ShutdownMainProcess();
+    }
+    Common::Log::Stop();
     delete state;
 }
 

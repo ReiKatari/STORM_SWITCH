@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <optional>
 #include <QApplication>
 #include <QEasingCurve>
 #include <QFontMetrics>
@@ -12,6 +13,7 @@
 #include <QRadialGradient>
 #include <QScreen>
 #include "qt_common/config/uisettings.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/in_game_notification.h"
 
@@ -149,6 +151,40 @@ QString DefaultLocalizedBadgeText() {
         QStringLiteral("STORM SWITCH • إشعار"));
 }
 
+static std::optional<StormIcons::IconId> MapNotificationEmojiToIcon(const QString& icon_text) {
+    if (icon_text.isEmpty() || icon_text == QStringLiteral("⚡")) {
+        return StormIcons::IconId::BoltLightning;
+    }
+    if (icon_text == QStringLiteral("🖥️") || icon_text == QStringLiteral("🖥")) {
+        return StormIcons::IconId::Docked;
+    }
+    if (icon_text == QStringLiteral("📱")) {
+        return StormIcons::IconId::Handheld;
+    }
+    if (icon_text == QStringLiteral("⚙️") || icon_text == QStringLiteral("⚙")) {
+        return StormIcons::IconId::CustomizeGear;
+    }
+    if (icon_text == QStringLiteral("✨")) {
+        return StormIcons::IconId::StarFavorite;
+    }
+    if (icon_text == QStringLiteral("🔇")) {
+        return StormIcons::IconId::VolumeMute;
+    }
+    if (icon_text == QStringLiteral("🔊")) {
+        return StormIcons::IconId::VolumeHigh;
+    }
+    if (icon_text == QStringLiteral("🔉")) {
+        return StormIcons::IconId::VolumeLow;
+    }
+    if (icon_text == QStringLiteral("🎨")) {
+        return StormIcons::IconId::TabShaders;
+    }
+    if (icon_text == QStringLiteral("✅")) {
+        return StormIcons::IconId::Checked;
+    }
+    return std::nullopt;
+}
+
 } // namespace
 
 InGameNotificationOverlay::InGameNotificationOverlay(QWidget* parent)
@@ -202,7 +238,7 @@ void InGameNotificationOverlay::ShowNotification(const QString& title, const QSt
     m_title = title;
     m_message = message;
     m_accent_color = accent;
-    m_icon = iconText.isEmpty() ? QStringLiteral("⚡") : iconText;
+    m_icon = iconText;
     m_badge_text = badgeText.isEmpty() ? DefaultLocalizedBadgeText() : badgeText;
 
     RepositionToParent();
@@ -331,11 +367,16 @@ void InGameNotificationOverlay::paintEvent(QPaintEvent* /*event*/) {
     p.setPen(QPen(accent, 1.5));
     p.drawPath(iconBadge);
 
-    // Icon glyph
-    p.setPen(pal.is_light ? accent.darker(150) : QColor(255, 255, 255));
-    QFont iconFont(QStringLiteral("Segoe UI Emoji"), 17, QFont::Bold);
-    p.setFont(iconFont);
-    p.drawText(iconRect, Qt::AlignCenter, m_icon);
+    // Icon glyph (crisp HiDPI vector StormIcon)
+    if (const auto mapped_icon = MapNotificationEmojiToIcon(m_icon)) {
+        const QRect svgRect(iconRect.x() + 13, iconRect.y() + 13, 22, 22);
+        StormIcons::Get(*mapped_icon, 22).paint(&p, svgRect);
+    } else {
+        p.setPen(pal.is_light ? accent.darker(150) : QColor(255, 255, 255));
+        QFont iconFont(QStringLiteral("Segoe UI"), 16, QFont::Bold);
+        p.setFont(iconFont);
+        p.drawText(iconRect, Qt::AlignCenter, m_icon);
+    }
 
     const int textLeft = iconRect.right() + 15;
     const int textMaxWidth = r.right() - textLeft - 16;

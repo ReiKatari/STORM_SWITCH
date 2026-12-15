@@ -21,6 +21,7 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
     RESCALE_HACK("rescale_hack"),
     CPUOPT_UNSAFE_HOST_MMU("cpuopt_unsafe_host_mmu"),
     USE_DOCKED_MODE("use_docked_mode"),
+    EMULATE_CARTRIDGE_SPEED("emulate_cartridge_speed"),
     USE_AUTO_STUB("use_auto_stub"),
     RENDERER_USE_DISK_SHADER_CACHE("use_disk_shader_cache"),
     RENDERER_FORCE_MAX_CLOCK("force_max_clock"),
@@ -127,7 +128,8 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
     USE_DEVICE_SENSORS("use_device_sensors"),
     TCP_NODELAY("tcp_nodelay"),
     BLOCK_NINTENDO_TELEMETRY("block_nintendo_telemetry"),
-    WEB_ENABLE_CACHE("web_enable_cache");
+    WEB_ENABLE_CACHE("web_enable_cache"),
+    NX2_ONLINE_REDIRECT_ENABLED("nx2_online_redirect_enabled");
 
     override fun getBoolean(needsGlobal: Boolean): Boolean {
         if (this == SHOW_QUICK_SAVE_LOAD_OVERLAY || this == USE_DEVICE_SENSORS) {
@@ -135,7 +137,8 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
             return try {
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(org.yuzu.yuzu_emu.YuzuApplication.appContext)
                     .getBoolean(key, defVal)
-            } catch (_: Throwable) {
+            } catch (e: Exception) {
+                android.util.Log.w("BooleanSetting", "Failed to read pref $key: ${e.message}")
                 true
             }
         }
@@ -147,7 +150,9 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
             try {
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(org.yuzu.yuzu_emu.YuzuApplication.appContext)
                     .edit().putBoolean(key, value).apply()
-            } catch (_: Throwable) {}
+            } catch (e: Exception) {
+                android.util.Log.w("BooleanSetting", "Failed to write pref $key: ${e.message}")
+            }
             return
         }
         if (NativeConfig.isPerGameConfigLoaded()) {

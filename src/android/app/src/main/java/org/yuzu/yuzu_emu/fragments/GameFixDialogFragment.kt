@@ -86,62 +86,66 @@ class GameFixDialogFragment : DialogFragment() {
 
     private fun localizeFixesText(rawText: String): String {
         var text = rawText
-        val keyMap = mapOf(
-            "Airplane mode" to "Режим полёта (офлайн)",
-            "airplane_mode" to "Режим полёта (офлайн)",
-            "Vram garbage collection" to "Сборка мусора видеопамяти (VRAM)",
-            "vram_garbage_collection" to "Сборка мусора видеопамяти (VRAM)",
-            "Vram budget governor" to "Контроллер бюджета VRAM",
-            "vram_budget_governor" to "Контроллер бюджета VRAM",
-            "Vram usage mode" to "Режим использования видеопамяти",
-            "vram_usage_mode" to "Режим использования видеопамяти",
-            "Cpu clock" to "Тактовая частота ЦП",
-            "Gpu clock" to "Тактовая частота ГПУ",
-            "Anisotropy" to "Анизотропная фильтрация",
-            "Backend" to "Графический бэкенд (Vulkan)",
-            "Dyna state" to "Динамическое состояние Vulkan (EDS)",
-            "Vertex input dynamic state" to "Динамический ввод вершин",
-            "Drs resolution lock" to "Фиксация разрешения (DRS)",
-            "Dynamic performance scaler" to "Динамическое масштабирование производительности",
-            "Emulate bgr565" to "Эмуляция формата BGR565",
-            "Enable frame skipping" to "Пропуск кадров для стабильности",
-            "Fix bloom effects" to "Коррекция эффектов свечения (Bloom)",
-            "Force max clock" to "Принудительная максимальная частота ГПУ",
-            "Frame pacing mode" to "Режим синхронизации кадров (Pacing)",
-            "Fsr sharpening slider" to "Резкость фильтра AMD FSR",
-            "Rescale hack" to "Коррекция масштаба 2D-спрайтов",
-            "Smart shader throttle" to "Умное дросселирование шейдеров",
-            "Sync core speed" to "Синхронизация скорости ядер",
-            "Use auto stub" to "Автоматические заглушки сервисов",
-            "Use storm tier2 compiler" to "JIT-компилятор STORM Tier-2",
-            "Use video framerate" to "Синхронизация частоты видео",
-            "Cpuopt recompile exclusives" to "Перекомпиляция эксклюзивных инструкций",
-            "Cpuopt unsafe host mmu" to "Прямой доступ Host MMU",
-            "Cpuopt unsafe ignore standard fpcr" to "Игнорирование стандартного FPCR",
-            "Cpuopt unsafe reduce fp error" to "Уменьшение погрешности плавающей точки",
-            "Cpuopt unsafe unfuse fma" to "Разделение операций FMA",
-            "Disable macro hle" to "Отключение HLE макросов",
-            "Disable macro jit" to "Отключение JIT макросов",
-            "Disable web applet" to "Отключение веб-апплета",
-            "Language index" to "Язык системы Switch",
-            "Region index" to "Регион системы Switch",
-            "Custom" to "Пользовательский профиль",
-            "Default" to "Значение по умолчанию",
-            "Use global" to "Использовать глобальные настройки",
-            "Driver path" to "Пользовательский драйвер GPU"
+        val keyResMap = mapOf(
+            "Airplane mode" to R.string.game_fix_key_airplane_mode,
+            "airplane_mode" to R.string.game_fix_key_airplane_mode,
+            "Vram garbage collection" to R.string.game_fix_key_vram_gc,
+            "vram_garbage_collection" to R.string.game_fix_key_vram_gc,
+            "Vram budget governor" to R.string.game_fix_key_vram_budget_governor,
+            "vram_budget_governor" to R.string.game_fix_key_vram_budget_governor,
+            "Vram usage mode" to R.string.game_fix_key_vram_usage_mode,
+            "vram_usage_mode" to R.string.game_fix_key_vram_usage_mode,
+            "Cpu clock" to R.string.game_fix_key_cpu_clock,
+            "Gpu clock" to R.string.game_fix_key_gpu_clock,
+            "Anisotropy" to R.string.game_fix_key_max_anisotropy,
+            "Backend" to R.string.game_fix_key_backend,
+            "Dyna state" to R.string.game_fix_key_dyna_state,
+            "Vertex input dynamic state" to R.string.game_fix_key_vertex_input_ds,
+            "Drs resolution lock" to R.string.game_fix_key_drs_lock,
+            "Dynamic performance scaler" to R.string.game_fix_key_dyn_perf_scaler,
+            "Emulate bgr565" to R.string.game_fix_key_emulate_bgr565,
+            "Enable frame skipping" to R.string.game_fix_key_frame_skipping,
+            "Fix bloom effects" to R.string.game_fix_key_fix_bloom,
+            "Force max clock" to R.string.game_fix_key_force_max_clocks,
+            "Frame pacing mode" to R.string.game_fix_key_frame_pacing_mode,
+            "Fsr sharpening slider" to R.string.game_fix_key_fsr_sharpening,
+            "Rescale hack" to R.string.game_fix_key_rescale_hack,
+            "Smart shader throttle" to R.string.game_fix_key_smart_shader_throttle,
+            "Sync core speed" to R.string.game_fix_key_sync_core_speed,
+            "Use auto stub" to R.string.game_fix_key_auto_stub,
+            "Use storm tier2 compiler" to R.string.game_fix_key_storm_tier2,
+            "Use video framerate" to R.string.game_fix_key_video_framerate,
+            "Cpuopt recompile exclusives" to R.string.game_fix_key_recompile_exclusives,
+            "Cpuopt unsafe host mmu" to R.string.game_fix_key_unsafe_host_mmu,
+            "Cpuopt unsafe ignore standard fpcr" to R.string.game_fix_key_unsafe_fpcr,
+            "Cpuopt unsafe reduce fp error" to R.string.game_fix_key_unsafe_fp_error,
+            "Cpuopt unsafe unfuse fma" to R.string.game_fix_key_unsafe_unfuse_fma,
+            "Disable macro hle" to R.string.game_fix_key_disable_macro_hle,
+            "Disable macro jit" to R.string.game_fix_key_disable_macro_jit,
+            "Disable web applet" to R.string.game_fix_key_disable_web_applet,
+            "Language index" to R.string.game_fix_key_language_index,
+            "Region index" to R.string.game_fix_key_region_index,
+            "Custom" to R.string.game_fix_val_custom,
+            "Default" to R.string.game_fix_val_default,
+            "Use global" to R.string.game_fix_val_use_global,
+            "Driver path" to R.string.game_fix_key_driver_path
         )
-        for ((k, v) in keyMap) {
-            text = text.replace(k, v)
+        for ((k, resId) in keyResMap) {
+            val localized = getString(resId)
+            if (localized != k) {
+                text = text.replace("<b>$k</b>", "<b>$localized</b>")
+            }
         }
-        val valMap = mapOf(
-            "Disabled" to "Выключено",
-            "Enabled" to "Включено",
-            "disabled" to "Выключено",
-            "enabled" to "Включено"
+        val valResMap = mapOf(
+            "Disabled" to R.string.game_fix_val_disabled,
+            "Enabled" to R.string.game_fix_val_enabled,
+            "disabled" to R.string.game_fix_val_disabled,
+            "enabled" to R.string.game_fix_val_enabled
         )
-        for ((k, v) in valMap) {
-            text = text.replace("<b>$k</b>", "<b>$v</b>")
-            text = text.replace("→ $k", "→ $v")
+        for ((k, resId) in valResMap) {
+            val localized = getString(resId)
+            text = text.replace("<b>$k</b>", "<b>$localized</b>")
+            text = text.replace("→ $k", "→ $localized")
         }
         return text
     }
@@ -174,27 +178,24 @@ class GameFixDialogFragment : DialogFragment() {
         }
 
         binding.textGameFixTitle.text = currentGame.title
-        val idString = "ID: $hexId"
+        val idString = getString(R.string.id_value_fmt, hexId)
         binding.textGameFixId.text = idString
         binding.textGameFixTitleId.text = idString
-        val currentLang = resources.configuration.locales[0].language
-        val isRu = currentLang.equals("ru", ignoreCase = true) || currentLang.equals("uk", ignoreCase = true) || currentLang.equals("be", ignoreCase = true)
-        binding.textGameFixStatusBadge.text = if (isRu) "АВТО-ИСПРАВЛЕНИЕ" else "AUTO-FIX"
+        val activeLang = org.yuzu.yuzu_emu.YuzuApplication.getActiveAppLanguageCode(requireContext())
+        binding.textGameFixStatusBadge.text = getString(R.string.game_fix_status_badge)
 
         val cleanVer = currentGame.version.trim().removePrefix("v").removePrefix("V").trim()
         try {
             binding.textGameFixVersion.visibility = if (cleanVer.isNotEmpty()) View.VISIBLE else View.GONE
             binding.textGameFixVersion.text = cleanVer
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameFixDialogFragment] ${err.message ?: "error"}") }
 
         GameIconUtils.loadGameIcon(currentGame, binding.imageGameFixIcon)
 
         if (profile != null) {
-            val currentLang = resources.configuration.locales[0].language
-            val isRu = currentLang.equals("ru", ignoreCase = true) || currentLang.equals("uk", ignoreCase = true) || currentLang.equals("be", ignoreCase = true)
-            val issues = if (isRu && profile.issuesRu.isNotEmpty()) profile.issuesRu else profile.issuesEn
-            val fixes = GameFixDatabase.getFormattedFixes(profile, isRu)
-            val localizedFixes = if (isRu) localizeFixesText(fixes) else fixes
+            val issues = profile.localizedIssues(activeLang)
+            val fixes = GameFixDatabase.getFormattedFixes(profile, activeLang)
+            val localizedFixes = localizeFixesText(fixes)
             val issuesClean = sanitizeText(issues)
             val fixesHtml = androidx.core.text.HtmlCompat.fromHtml(
                 sanitizeText(localizedFixes).replace("\n", "<br>"),
@@ -293,7 +294,7 @@ class GameFixDialogFragment : DialogFragment() {
         }
         try {
             action()
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameFixDialogFragment] ${err.message ?: "error"}") }
         val cb = onLaunchCallback
         dismissAllowingStateLoss()
         cb?.invoke(mode)

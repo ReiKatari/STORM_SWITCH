@@ -16,7 +16,7 @@ void FreeMemoryPages(void* base, std::size_t size) noexcept;
 template <typename T>
 class VirtualBuffer final {
 public:
-    // TODO: Uncomment this and change Common::PageTable::PageInfo to be trivially constructible
+    // TODO: Uncomment this and make Common::PageTable::PageInfo trivially constructible
     // using std::atomic_ref once libc++ has support for it
     // static_assert(
     //     std::is_trivially_constructible_v<T>,

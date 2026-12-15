@@ -74,7 +74,8 @@ std::optional<Common::Net::Release> UpdateChecker::GetUpdate() {
                 if (!current.empty()) {
                     try {
                         components.push_back(std::stoi(current));
-                    } catch (...) {
+                    } catch (const std::exception& e) {
+                        LOG_DEBUG(Frontend, "Failed to parse version component '{}': {}", current, e.what());
                         components.push_back(0);
                     }
                     current.clear();
@@ -84,7 +85,8 @@ std::optional<Common::Net::Release> UpdateChecker::GetUpdate() {
         if (!current.empty()) {
             try {
                 components.push_back(std::stoi(current));
-            } catch (...) {
+            } catch (const std::exception& e) {
+                LOG_DEBUG(Frontend, "Failed to parse trailing version component '{}': {}", current, e.what());
                 components.push_back(0);
             }
         }

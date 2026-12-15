@@ -208,7 +208,7 @@ class ReleaseAdapter(
                         if (isCurrentlyActive) {
                             Toast.makeText(
                                 context,
-                                "⚡ " + context.getString(R.string.in_use_label, artifact.name),
+                                context.getString(R.string.in_use_bolt_fmt, context.getString(R.string.in_use_label, artifact.name)),
                                 Toast.LENGTH_SHORT
                             ).show()
                             return@setOnClickListener
@@ -235,7 +235,7 @@ class ReleaseAdapter(
                                         driverViewModel.updateDriverNameForGame(null)
                                         Toast.makeText(
                                             context,
-                                            "⚡ " + context.getString(R.string.in_use_label, artifact.name),
+                                            context.getString(R.string.in_use_bolt_fmt, context.getString(R.string.in_use_label, artifact.name)),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                         notifyDataSetChanged()

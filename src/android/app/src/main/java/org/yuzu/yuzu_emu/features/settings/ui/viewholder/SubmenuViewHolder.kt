@@ -19,6 +19,17 @@ class SubmenuViewHolder(val binding: ListItemSettingBinding, adapter: SettingsAd
         setting = item as SubmenuSetting
         binding.icon.setVisible(setting.iconId != 0)
         if (setting.iconId != 0) {
+            val resName = binding.icon.resources.getResourceEntryName(setting.iconId)
+            binding.icon.imageTintList = if (resName.startsWith("ic_storm_")) {
+                null
+            } else {
+                android.content.res.ColorStateList.valueOf(
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.getColorFromAttr(
+                        binding.icon.context,
+                        com.google.android.material.R.attr.colorPrimary
+                    )
+                )
+            }
             binding.icon.setImageDrawable(
                 ResourcesCompat.getDrawable(
                     binding.icon.resources,

@@ -61,6 +61,13 @@ struct BlitMSAAPipelineKey {
     VkSampleCountFlagBits samples;
 };
 
+struct ConvertABGR8DepthPipelineKey {
+    constexpr auto operator<=>(const ConvertABGR8DepthPipelineKey&) const noexcept = default;
+
+    VkRenderPass renderpass;
+    bool zero_stencil;
+};
+
 class BlitImageHelper {
 public:
     explicit BlitImageHelper(const Device& device, Scheduler& scheduler,
@@ -77,7 +84,8 @@ public:
     void BlitColor(const Framebuffer* dst_framebuffer, VkImageView src_image_view,
                    VkImage src_image, VkSampler src_sampler, const Region2D& dst_region,
                    const Region2D& src_region, const Extent3D& src_size,
-                   const std::optional<VkRect2D>& scissor = std::nullopt);
+                   const std::optional<VkRect2D>& scissor = std::nullopt,
+                   const std::optional<VkImageSubresourceRange>& src_subresource_range = std::nullopt);
 
     /// Temporal upscale (temporal_upscale.frag) into dst_framebuffer: the jittered input colour,
     /// accumulated with the history image reprojected along the motion vectors.
@@ -148,6 +156,10 @@ private:
     [[nodiscard]] VkPipeline FindOrEmplaceBlitColorMSAAPipeline(const BlitMSAAPipelineKey& key);
     [[nodiscard]] VkPipeline FindOrEmplaceResolveDepthStencilPipeline(VkRenderPass renderpass,
                                                                       bool resolve_stencil);
+    [[nodiscard]] VkPipeline FindOrEmplaceConvertABGR8ToD24S8DepthPipeline(VkRenderPass renderpass,
+                                                                           bool zero_stencil);
+    [[nodiscard]] VkPipeline FindOrEmplaceConvertABGR8ToD24S8StencilPipeline(
+        VkRenderPass renderpass);
 
     void ConvertPipeline(vk::Pipeline& pipeline, VkRenderPass renderpass, bool is_target_depth);
 
@@ -179,6 +191,7 @@ private:
     vk::PipelineLayout temporal_upscale_pipeline_layout;
     vk::PipelineLayout clear_color_pipeline_layout;
     vk::PipelineLayout msaa_copy_pipeline_layout;
+    vk::PipelineLayout abgr8_to_d24s8_fallback_pipeline_layout;
     vk::ShaderModule full_screen_vert;
     vk::ShaderModule blit_color_to_color_frag;
     vk::ShaderModule temporal_upscale_frag;
@@ -194,6 +207,8 @@ private:
     vk::ShaderModule convert_depth_to_float_frag;
     vk::ShaderModule convert_float_to_depth_frag;
     vk::ShaderModule convert_abgr8_to_d24s8_frag;
+    vk::ShaderModule convert_abgr8_to_d24s8_depth_frag;
+    vk::ShaderModule convert_abgr8_to_d24s8_stencil_frag;
     vk::ShaderModule convert_abgr8_to_d32f_frag;
     vk::ShaderModule convert_d32f_to_abgr8_frag;
     vk::ShaderModule convert_d24s8_to_abgr8_frag;
@@ -223,6 +238,10 @@ private:
     std::vector<vk::Pipeline> resolve_depth_pipelines;
     std::vector<VkRenderPass> resolve_depth_stencil_keys;
     std::vector<vk::Pipeline> resolve_depth_stencil_pipelines;
+    std::vector<ConvertABGR8DepthPipelineKey> convert_abgr8_to_d24s8_depth_keys;
+    std::vector<vk::Pipeline> convert_abgr8_to_d24s8_depth_pipelines;
+    std::vector<VkRenderPass> convert_abgr8_to_d24s8_stencil_keys;
+    std::vector<vk::Pipeline> convert_abgr8_to_d24s8_stencil_pipelines;
     struct MSAACopyResources {
         u64 tick;
         vk::ImageView src_view;

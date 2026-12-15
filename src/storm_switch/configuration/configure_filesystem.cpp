@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
@@ -7,7 +7,6 @@
 #include <atomic>
 #include <filesystem>
 #include <thread>
-#include <QEventLoop>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QMetaObject>
@@ -48,7 +47,9 @@ ConfigureFilesystem::ConfigureFilesystem(QWidget* parent)
             &ConfigureFilesystem::UpdateEnabledControls);
 }
 
-ConfigureFilesystem::~ConfigureFilesystem() = default;
+ConfigureFilesystem::~ConfigureFilesystem() {
+    CancelSaveMigration();
+}
 
 void ConfigureFilesystem::changeEvent(QEvent* event) {
     if (event->type() == QEvent::LanguageChange) {
@@ -146,6 +147,10 @@ void ConfigureFilesystem::SetDirectory(DirectoryTarget target, QLineEdit* edit) 
 }
 
 void ConfigureFilesystem::SetSaveDirectory() {
+    if (m_migrating_saves) {
+        return;
+    }
+
     const QString current_path = ui->save_directory_edit->text();
     const QString nand_path = ui->nand_directory_edit->text();
 
@@ -233,41 +238,60 @@ void ConfigureFilesystem::PromptSaveMigration(const QString& from_path, const QS
         return;
     }
 
-    QProgressDialog progress(tr("Migrating save data..."), tr("Cancel"), 0, 0, this);
-    progress.setWindowModality(Qt::WindowModal);
-    progress.setMinimumDuration(0);
-    progress.show();
+    if (m_migrating_saves) {
+        return;
+    }
 
     if (!Common::FS::Exists(dest_save_dir)) {
         if (!Common::FS::CreateDirs(dest_save_dir)) {
-            progress.close();
             QMessageBox::warning(this, tr("Migration Failed"),
                                  tr("Failed to create destination directory."));
             return;
         }
     }
 
-    std::atomic<bool> cancelled{false};
-    QObject::connect(&progress, &QProgressDialog::canceled, &progress,
-                     [&cancelled]() { cancelled.store(true, std::memory_order_release); });
+    if (m_migration_thread.joinable()) {
+        m_migration_thread.join();
+    }
 
-    QEventLoop wait_loop;
-    QPointer<QProgressDialog> progress_ptr(&progress);
-    std::jthread worker([&]() {
+    m_migrating_saves = true;
+    ui->save_directory_button->setEnabled(false);
+
+    auto* progress = new QProgressDialog(tr("Migrating save data..."), tr("Cancel"), 0, 0, this);
+    progress->setWindowModality(Qt::WindowModal);
+    progress->setMinimumDuration(0);
+    progress->setAutoClose(false);
+    progress->setAutoReset(false);
+    m_migration_progress = progress;
+
+    auto cancel_flag = std::make_shared<std::atomic<bool>>(false);
+    m_migration_cancelled = cancel_flag;
+
+    QObject::connect(progress, &QProgressDialog::canceled, this, [cancel_flag, progress]() {
+        cancel_flag->store(true, std::memory_order_release);
+        progress->setLabelText(tr("Cancelling save data migration..."));
+        progress->setCancelButton(nullptr);
+    });
+    progress->show();
+
+    QPointer<ConfigureFilesystem> self(this);
+    m_migration_thread = std::jthread([this, self, source_save_dir, dest_save_dir, cancel_flag]() {
+        std::error_code copy_ec;
         std::error_code iter_ec;
         fs::recursive_directory_iterator it(source_save_dir, iter_ec);
         fs::recursive_directory_iterator end;
         if (iter_ec) {
-            ec = iter_ec;
+            copy_ec = iter_ec;
         } else {
-            for (; it != end && !cancelled.load(std::memory_order_acquire); it.increment(iter_ec)) {
+            for (; it != end && !cancel_flag->load(std::memory_order_acquire);
+                 it.increment(iter_ec)) {
                 if (iter_ec) {
-                    ec = iter_ec;
+                    copy_ec = iter_ec;
                     break;
                 }
                 const fs::path rel = fs::relative(it->path(), source_save_dir, iter_ec);
                 if (iter_ec) {
-                    ec = iter_ec;
+                    copy_ec = iter_ec;
                     break;
                 }
                 const fs::path target = dest_save_dir / rel;
@@ -281,34 +305,47 @@ void ConfigureFilesystem::PromptSaveMigration(const QString& from_path, const QS
                     }
                 }
                 if (iter_ec) {
-                    ec = iter_ec;
+                    copy_ec = iter_ec;
                     break;
                 }
             }
         }
+        const bool was_cancelled = cancel_flag->load(std::memory_order_acquire);
         QMetaObject::invokeMethod(
-            &wait_loop,
-            [&wait_loop, progress_ptr]() {
-                if (progress_ptr) {
-                    progress_ptr->close();
+            this,
+            [self, source_save_dir, copy_ec, was_cancelled]() {
+                if (!self) {
+                    return;
                 }
-                wait_loop.quit();
+                self->OnSaveMigrationFinished(source_save_dir, copy_ec, was_cancelled);
             },
             Qt::QueuedConnection);
     });
-    wait_loop.exec();
-    if (worker.joinable()) {
-        worker.join();
-    }
+}
 
-    if (cancelled.load(std::memory_order_acquire)) {
+void ConfigureFilesystem::OnSaveMigrationFinished(const std::filesystem::path& source_save_dir,
+                                                  std::error_code copy_ec, bool was_cancelled) {
+    if (m_migration_thread.joinable()) {
+        m_migration_thread.join();
+    }
+    if (m_migration_progress) {
+        m_migration_progress->disconnect(this);
+        m_migration_progress->close();
+        m_migration_progress->deleteLater();
+        m_migration_progress = nullptr;
+    }
+    m_migration_cancelled.reset();
+    m_migrating_saves = false;
+    ui->save_directory_button->setEnabled(true);
+
+    if (was_cancelled) {
         return;
     }
 
-    if (ec) {
+    if (copy_ec) {
         QMessageBox::warning(
             this, tr("Migration Failed"),
-            tr("Failed to migrate save data:\n%1").arg(QString::fromStdString(ec.message())));
+            tr("Failed to migrate save data:\n%1").arg(QString::fromStdString(copy_ec.message())));
         return;
     }
 
@@ -321,6 +358,24 @@ void ConfigureFilesystem::PromptSaveMigration(const QString& from_path, const QS
     if (deleteReply == QMessageBox::Yes) {
         Common::FS::RemoveDirRecursively(source_save_dir);
     }
+}
+
+void ConfigureFilesystem::CancelSaveMigration() {
+    if (m_migration_cancelled) {
+        m_migration_cancelled->store(true, std::memory_order_release);
+    }
+    if (m_migration_thread.joinable()) {
+        m_migration_thread.request_stop();
+        m_migration_thread.join();
+    }
+    if (m_migration_progress) {
+        m_migration_progress->disconnect(this);
+        m_migration_progress->close();
+        m_migration_progress->deleteLater();
+        m_migration_progress = nullptr;
+    }
+    m_migration_cancelled.reset();
+    m_migrating_saves = false;
 }
 
 void ConfigureFilesystem::ResetMetadata() {

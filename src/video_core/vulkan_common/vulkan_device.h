@@ -89,7 +89,6 @@ VK_DEFINE_HANDLE(VmaAllocator)
     FEATURE(KHR, WorkgroupMemoryExplicitLayout, WORKGROUP_MEMORY_EXPLICIT_LAYOUT,                  \
             workgroup_memory_explicit_layout)
 
-
 // Define miscellaneous extensions which may be used by the implementation here.
 #define FOR_EACH_VK_EXTENSION(EXTENSION)                                                           \
     EXTENSION(EXT, ASTC_DECODE_MODE, astc_decode_mode)                                             \
@@ -647,6 +646,11 @@ FN_MAX_LIMIT_LIST
         return false;
     }
 
+    /// Returns true if VK_GOOGLE_display_timing is enabled.
+    bool IsGoogleDisplayTimingSupported() const {
+        return extensions.google_display_timing;
+    }
+
     /// Returns true if VK_KHR_shader_float_controls is enabled.
     bool IsKhrShaderFloatControlsSupported() const {
         return extensions.shader_float_controls;
@@ -1142,27 +1146,18 @@ FN_MAX_LIMIT_LIST
         return features2.features.multiViewport;
     }
 
-    /// Returns true if the device supports VK_KHR_maintenance1.
     bool IsKhrMaintenance1Supported() const {
         return extensions.maintenance1;
     }
-
-    /// Returns true if the device supports VK_KHR_maintenance2.
     bool IsKhrMaintenance2Supported() const {
         return extensions.maintenance2;
     }
-
-    /// Returns true if the device supports VK_KHR_maintenance3.
     bool IsKhrMaintenance3Supported() const {
         return extensions.maintenance3;
     }
-
-    /// Returns true if the device supports VK_KHR_maintenance4.
     bool IsKhrMaintenance4Supported() const {
         return extensions.maintenance4;
     }
-
-    /// Returns true if the device supports VK_KHR_maintenance5.
     bool IsKhrMaintenance5Supported() const {
         return extensions.maintenance5;
     }
@@ -1184,17 +1179,12 @@ FN_MAX_LIMIT_LIST
                properties.maintenance5.earlyFragmentSampleMaskTestBeforeSampleCounting;
     }
 
-    /// Returns true if the device supports VK_KHR_maintenance6.
     bool IsKhrMaintenance6Supported() const {
         return extensions.maintenance6;
     }
-
-    /// Returns true if the device supports VK_KHR_maintenance7.
     bool IsKhrMaintenance7Supported() const {
         return extensions.maintenance7;
     }
-
-    /// Returns true if the device supports VK_KHR_maintenance8.
     bool IsKhrMaintenance8Supported() const {
         return extensions.maintenance8;
     }
@@ -1396,7 +1386,7 @@ private:
         FOR_EACH_VK_FEATURE_1_4(FEATURE);
         FOR_EACH_VK_FEATURE_EXT(FEATURE);
         FOR_EACH_VK_EXTENSION(EXTENSION);
-
+        bool google_display_timing{};
 #undef EXTENSION
 #undef FEATURE
     };

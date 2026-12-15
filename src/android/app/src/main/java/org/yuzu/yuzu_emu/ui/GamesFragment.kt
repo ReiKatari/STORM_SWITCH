@@ -215,7 +215,7 @@ class GamesFragment : Fragment() {
                         }
                     }
                 }
-            } catch (_: Throwable) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GamesFragment] ${err.message ?: "error"}") }
         }
 
         binding.addDirectory.setOnClickListener {

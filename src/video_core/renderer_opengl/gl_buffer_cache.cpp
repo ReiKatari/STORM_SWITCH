@@ -207,7 +207,12 @@ void BufferCacheRuntime::PostCopyBarrier() {
 }
 
 void BufferCacheRuntime::Finish() {
-    glFinish();
+    glMemoryBarrier(GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT);
+    OGLSync sync;
+    sync.Create();
+    if (!sync.Wait(GL_SYNC_FLUSH_COMMANDS_BIT)) {
+        glFinish();
+    }
 }
 
 void BufferCacheRuntime::ClearBuffer(Buffer& dest_buffer, u32 offset, size_t size, u32 value) {

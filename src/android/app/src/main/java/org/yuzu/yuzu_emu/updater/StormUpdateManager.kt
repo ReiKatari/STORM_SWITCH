@@ -39,8 +39,19 @@ object StormUpdateManager {
         val release: NativeLibrary.UpdateResult,
         val sourceMirror: String,
         val assetSizeBytes: Long,
-        val publishedDateFormatted: String
+        val publishedDateFormatted: String,
+        val expectedSha256: String = ""
     )
+
+    private fun extractAssetSha256(aObj: JSONObject): String {
+        for (key in listOf("digest", "sha256", "sha256sum", "checksum")) {
+            val normalized = APKDownloader.normalizeSha256(aObj.optString(key, ""))
+            if (normalized.isNotEmpty()) {
+                return normalized
+            }
+        }
+        return ""
+    }
 
     private val isChecking = AtomicBoolean(false)
 
@@ -81,7 +92,7 @@ object StormUpdateManager {
         return try {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             StormUpdateDialogs.cleanVersionName(prefs.getString(PREF_SKIPPED_VERSION, "").orEmpty())
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}")
             ""
         }
     }
@@ -90,14 +101,14 @@ object StormUpdateManager {
         try {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             prefs.edit().putString(PREF_SKIPPED_VERSION, StormUpdateDialogs.cleanVersionName(version)).apply()
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
     }
 
     private fun clearSkippedVersion(context: Context) {
         try {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             prefs.edit().remove(PREF_SKIPPED_VERSION).apply()
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
     }
 
     private fun formatIsoDateToRu(iso: String): String {
@@ -119,7 +130,7 @@ object StormUpdateManager {
                 if (date != null) {
                     return outFmt.format(date)
                 }
-            } catch (_: Throwable) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
         }
         if (trimmed.length >= 10) {
             val datePart = trimmed.substring(0, 10)
@@ -163,7 +174,7 @@ object StormUpdateManager {
                     NativeConfig.saveGlobalConfig()
                 }
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
     }
 
     fun checkForUpdates(activity: Activity, manual: Boolean = false) {
@@ -175,7 +186,7 @@ object StormUpdateManager {
                 if (!BooleanSetting.ENABLE_UPDATE_CHECKS.getBoolean()) {
                     return
                 }
-            } catch (_: Throwable) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
 
             val now = System.currentTimeMillis()
             if (now - lastAutoCheckMs < AUTO_CHECK_COOLDOWN_MS) {
@@ -275,7 +286,7 @@ object StormUpdateManager {
                         }
                     )
                 }
-            } catch (_: Throwable) {
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}")
                 activity.runOnUiThread {
                     runCatching { checkingDialog?.dismiss() }
                     if (manual && !activity.isFinishing && !activity.isDestroyed && !checkCancelled.get()) {
@@ -315,6 +326,7 @@ object StormUpdateManager {
         var mergedBody = primary.release.body
         var mergedSize = primary.assetSizeBytes
         var mergedDate = primary.publishedDateFormatted
+        var mergedSha256 = primary.expectedSha256
         val mergedAssets = primary.release.assets.toMutableList()
         var mergedUrl = primary.release.url
 
@@ -328,6 +340,9 @@ object StormUpdateManager {
                 }
                 if (mergedDate.isBlank() && other.publishedDateFormatted.isNotBlank()) {
                     mergedDate = other.publishedDateFormatted
+                }
+                if (mergedSha256.isBlank() && other.expectedSha256.isNotBlank()) {
+                    mergedSha256 = other.expectedSha256
                 }
                 if (mergedUrl.isBlank() && other.release.url.isNotBlank()) {
                     mergedUrl = other.release.url
@@ -348,7 +363,8 @@ object StormUpdateManager {
         return primary.copy(
             release = finalRelease,
             assetSizeBytes = mergedSize,
-            publishedDateFormatted = mergedDate
+            publishedDateFormatted = mergedDate,
+            expectedSha256 = mergedSha256
         )
     }
 
@@ -385,6 +401,7 @@ object StormUpdateManager {
                                     rel.optString("publishedAt", rel.optString("createdAt", ""))
                                 )
                                 var matchingSize = 0L
+                                var matchingSha256 = ""
                                 val assets = mutableListOf<String>()
                                 val assetsArr = rel.optJSONArray("assets")
                                 if (assetsArr != null) {
@@ -395,11 +412,15 @@ object StormUpdateManager {
                                         val sz = aObj.optLong("size", 0L)
                                         if (dlUrl.isNotEmpty()) {
                                             assets.add(dlUrl)
-                                            if (matchingSize == 0L && sz > 0L &&
-                                                (isMatchingVariantNameOrUrl(context, aName) ||
-                                                    isMatchingVariantNameOrUrl(context, dlUrl))
+                                            if (isMatchingVariantNameOrUrl(context, aName) ||
+                                                isMatchingVariantNameOrUrl(context, dlUrl)
                                             ) {
-                                                matchingSize = sz
+                                                if (matchingSize == 0L && sz > 0L) {
+                                                    matchingSize = sz
+                                                }
+                                                if (matchingSha256.isEmpty()) {
+                                                    matchingSha256 = extractAssetSha256(aObj)
+                                                }
                                             }
                                         }
                                     }
@@ -427,7 +448,8 @@ object StormUpdateManager {
                                         ),
                                         sourceMirror = "STORM GAMES WORLD",
                                         assetSizeBytes = matchingSize,
-                                        publishedDateFormatted = pubDate
+                                        publishedDateFormatted = pubDate,
+                                        expectedSha256 = matchingSha256
                                     )
                                 )
                                 break
@@ -436,7 +458,7 @@ object StormUpdateManager {
                     }
                 }
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
 
         // Source 2: GitHub REST API (/releases/latest)
         try {
@@ -457,6 +479,7 @@ object StormUpdateManager {
                         val assetsArr = json.optJSONArray("assets")
                         val assetList = mutableListOf<String>()
                         var matchingSize = 0L
+                        var matchingSha256 = ""
                         if (assetsArr != null) {
                             for (i in 0 until assetsArr.length()) {
                                 val aObj = assetsArr.getJSONObject(i)
@@ -465,11 +488,15 @@ object StormUpdateManager {
                                 val sz = aObj.optLong("size", 0L)
                                 if (u.isNotEmpty()) {
                                     assetList.add(u)
-                                    if (matchingSize == 0L && sz > 0L &&
-                                        (isMatchingVariantNameOrUrl(context, aName) ||
-                                            isMatchingVariantNameOrUrl(context, u))
+                                    if (isMatchingVariantNameOrUrl(context, aName) ||
+                                        isMatchingVariantNameOrUrl(context, u)
                                     ) {
-                                        matchingSize = sz
+                                        if (matchingSize == 0L && sz > 0L) {
+                                            matchingSize = sz
+                                        }
+                                        if (matchingSha256.isEmpty()) {
+                                            matchingSha256 = extractAssetSha256(aObj)
+                                        }
                                     }
                                 }
                             }
@@ -497,13 +524,14 @@ object StormUpdateManager {
                                 ),
                                 sourceMirror = "GitHub",
                                 assetSizeBytes = matchingSize,
-                                publishedDateFormatted = pubDate
+                                publishedDateFormatted = pubDate,
+                                expectedSha256 = matchingSha256
                             )
                         )
                     }
                 }
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
 
         // Source 3: GitHub HTML redirect fallback (immune to REST API rate limits)
         if (candidates.isEmpty()) {
@@ -544,7 +572,7 @@ object StormUpdateManager {
                         )
                     }
                 }
-            } catch (_: Throwable) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
         }
 
         return candidates
@@ -627,7 +655,7 @@ object StormUpdateManager {
             onCancel = {
                 userCancelled.set(true)
                 downloader?.cancel()
-                try { if (targetApk.exists()) targetApk.delete() } catch (_: Throwable) {}
+                try { if (targetApk.exists()) targetApk.delete() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormUpdateManager] ${err.message ?: "error"}") }
             }
         )
 
@@ -636,7 +664,7 @@ object StormUpdateManager {
         var lastSpeedSampleBytes = 0L
         var smoothedSpeedBps = 0.0
 
-        downloader = APKDownloader(matchingUrls, targetApk)
+        downloader = APKDownloader(matchingUrls, targetApk, candidate.expectedSha256)
         downloader.download(
             onProgress = { percent, currentBytes, totalBytes ->
                 val now = System.currentTimeMillis()
@@ -732,7 +760,7 @@ object StormUpdateManager {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             Log.warning("[StormUpdateManager] Failed to open release URL $url: ${e.message}")
         }
     }

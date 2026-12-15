@@ -5,6 +5,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <cmath>
+#include <utility>
 #include <fmt/ranges.h>
 
 #include "common/assert.h"
@@ -55,6 +57,13 @@ void EmulatedDevices::ReloadInput() {
         key_index++;
     }
 
+    // Axes 4 and 5 carry unclipped raw mouse deltas
+    for (std::size_t raw_index = 0; raw_index < mouse_raw_devices.size(); ++raw_index) {
+        Common::ParamPackage mouse_raw_params = mouse_params;
+        mouse_raw_params.Set("axis", static_cast<int>(4 + raw_index));
+        mouse_raw_devices[raw_index] = Common::Input::CreateInputDevice(mouse_raw_params);
+    }
+
     key_index = 0;
     for (auto& keyboard_device : keyboard_devices) {
         Common::ParamPackage keyboard_key_params = keyboard_params;
@@ -93,6 +102,18 @@ void EmulatedDevices::ReloadInput() {
             .on_change =
                 [this, index](const Common::Input::CallbackStatus& callback) {
                     SetMouseWheel(callback, index);
+                },
+        });
+    }
+
+    for (std::size_t index = 0; index < mouse_raw_devices.size(); ++index) {
+        if (!mouse_raw_devices[index]) {
+            continue;
+        }
+        mouse_raw_devices[index]->SetCallback({
+            .on_change =
+                [this, index](const Common::Input::CallbackStatus& callback) {
+                    SetMouseRawDelta(callback, index);
                 },
         });
     }
@@ -136,6 +157,9 @@ void EmulatedDevices::UnloadInput() {
         button.reset();
     }
     for (auto& analog : mouse_wheel_devices) {
+        analog.reset();
+    }
+    for (auto& analog : mouse_raw_devices) {
         analog.reset();
     }
     mouse_stick_device.reset();
@@ -386,13 +410,47 @@ void EmulatedDevices::SetMouseWheel(const Common::Input::CallbackStatus& callbac
         return;
     }
 
+    const s32 delta = static_cast<s32>(std::lround(analog_value.value));
+    if (delta == 0) {
+        return;
+    }
+
     switch (index) {
     case Settings::NativeMouseWheel::X:
-        device_status.mouse_wheel_state.x = static_cast<s32>(analog_value.value);
+        device_status.mouse_wheel_state.x += delta;
         break;
     case Settings::NativeMouseWheel::Y:
-        device_status.mouse_wheel_state.y = static_cast<s32>(analog_value.value);
+        device_status.mouse_wheel_state.y += delta;
         break;
+    }
+
+    lock.unlock();
+    TriggerOnChange(DeviceTriggerType::Mouse);
+}
+
+void EmulatedDevices::SetMouseRawDelta(const Common::Input::CallbackStatus& callback,
+                                       std::size_t index) {
+    if (index >= mouse_raw_devices.size()) {
+        return;
+    }
+    std::unique_lock lock{mutex};
+    const auto analog_value = TransformToAnalog(callback);
+
+    if (is_configuring) {
+        device_status.mouse_raw_delta_x = 0;
+        device_status.mouse_raw_delta_y = 0;
+        return;
+    }
+
+    const s32 delta = static_cast<s32>(std::lround(analog_value.value));
+    if (delta == 0) {
+        return;
+    }
+
+    if (index == 0) {
+        device_status.mouse_raw_delta_x += delta;
+    } else {
+        device_status.mouse_raw_delta_y += delta;
     }
 
     lock.unlock();
@@ -456,7 +514,17 @@ MousePosition EmulatedDevices::GetMousePosition() const {
 
 AnalogStickState EmulatedDevices::GetMouseWheel() const {
     std::scoped_lock lock{mutex};
-    return device_status.mouse_wheel_state;
+    const auto state = device_status.mouse_wheel_state;
+    device_status.mouse_wheel_state = {};
+    return state;
+}
+
+std::pair<s32, s32> EmulatedDevices::ConsumeRawMouseDelta() {
+    std::scoped_lock lock{mutex};
+    return {
+        std::exchange(device_status.mouse_raw_delta_x, 0),
+        std::exchange(device_status.mouse_raw_delta_y, 0),
+    };
 }
 
 void EmulatedDevices::TriggerOnChange(DeviceTriggerType type) {

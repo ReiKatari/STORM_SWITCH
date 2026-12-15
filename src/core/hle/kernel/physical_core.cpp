@@ -229,22 +229,17 @@ void PhysicalCore::LogBacktrace(KernelCore& kernel) {
 }
 
 void PhysicalCore::Idle(KernelCore& kernel) {
-    // Guest job systems hand work between cores many times per frame; blocking at once adds the
-    // host's thread wake-up latency to every handoff. EDEN_NX2_IDLE_SPIN_US=<n>: poll for that
-    // many microseconds before blocking. Switch 2 titles poll 100 us by default on desktop.
-    static const long long spin_setting = [] {
-        const char* text = std::getenv("EDEN_NX2_IDLE_SPIN_US");
-        return text ? std::clamp(std::strtoll(text, nullptr, 10), 0LL, 200LL) : -1LL;
-    }();
-    long long spin_us = spin_setting;
-    if (spin_us < 0) {
-        (void)kernel;
-        spin_us = 0;
-    }
-    const auto spin = std::chrono::microseconds{spin_us};
-    if (spin.count() > 0) {
+    (void)kernel;
+    // G-10: Default idle spin is 0 us (block immediately on m_on_interrupt to avoid burning
+    // CPU/thermal headroom across idle cores). EDEN_NX2_IDLE_SPIN_US=<0..200> provides an
+    // explicit diagnostic override to briefly poll before blocking.
+    static const auto spin = std::chrono::microseconds{[] {
+        const char* text = Settings::GetDebugOverride("EDEN_NX2_IDLE_SPIN_US");
+        return text ? std::clamp(std::strtoll(text, nullptr, 10), 0LL, 200LL) : 0LL;
+    }()};
+    if (spin.count() > 0 && !Settings::values.eco_thermal_mode.GetValue()) {
         const auto deadline = std::chrono::steady_clock::now() + spin;
-        while (!m_is_interrupted &&
+        while (!m_is_interrupted.load(std::memory_order_acquire) &&
                std::chrono::steady_clock::now() < deadline) {
 #if defined(__aarch64__) && !defined(_MSC_VER)
             asm volatile("yield" ::: "memory");
@@ -256,11 +251,11 @@ void PhysicalCore::Idle(KernelCore& kernel) {
         }
     }
     std::unique_lock lk{m_guard};
-    m_on_interrupt.wait(lk, [this] { return m_is_interrupted; });
+    m_on_interrupt.wait(lk, [this] { return m_is_interrupted.load(std::memory_order_acquire); });
 }
 
 bool PhysicalCore::IsInterrupted() const {
-    return m_is_interrupted;
+    return m_is_interrupted.load(std::memory_order_acquire);
 }
 
 void PhysicalCore::Interrupt() {
@@ -272,7 +267,7 @@ void PhysicalCore::Interrupt() {
     auto* thread = m_current_thread;
 
     // Add interrupt flag.
-    m_is_interrupted = true;
+    m_is_interrupted.store(true, std::memory_order_release);
 
     // Interrupt ourselves.
     m_on_interrupt.notify_one();
@@ -288,7 +283,7 @@ void PhysicalCore::Interrupt() {
 
 void PhysicalCore::ClearInterrupt() {
     std::scoped_lock lk{m_guard};
-    m_is_interrupted = false;
+    m_is_interrupted.store(false, std::memory_order_release);
 }
 
 } // namespace Kernel

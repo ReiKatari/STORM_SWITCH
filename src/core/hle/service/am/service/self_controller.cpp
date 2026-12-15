@@ -104,7 +104,7 @@ void ISelfController::Unknown2400(HLERequestContext& ctx) {
 void ISelfController::GetNx2GraphicsSystemSession(HLERequestContext& ctx) {
     // nn::gsv::BootWithRemoteMemory sends TIPC on the handle this returns.
     LOG_WARNING(Service_AM, "(STUBBED) Switch 2 ISelfController::2000, returning a nx2:gsv session");
-    ReturnRawSession(system, ctx, std::make_shared<INx2GraphicsSystemSession>(system));
+    ReturnRawSession(system, ctx, CreateNx2GraphicsSystemSession(system));
 }
 
 void ISelfController::GetGraphicsSupervisor(HLERequestContext& ctx) {

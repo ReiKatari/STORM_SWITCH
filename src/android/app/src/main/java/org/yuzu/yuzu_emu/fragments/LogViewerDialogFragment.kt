@@ -109,7 +109,11 @@ class LogViewerDialogFragment : DialogFragment() {
         val isRunning = NativeLibrary.isRunning()
         val gameName = game?.title?.ifBlank { null } ?: game?.programIdHex ?: "STORM SWITCH"
         val progId = game?.programIdHex ?: ""
-        binding.textLogSubtitle.text = "$gameName ${if (progId.isNotEmpty()) "[$progId]" else ""} | ${if (isRunning) getString(R.string.log_viewer_status_ingame) else getString(R.string.log_viewer_status_offline)}"
+        val progSuffix = if (progId.isNotEmpty()) " [$progId]" else ""
+        val statusLabel = getString(
+            if (isRunning) R.string.log_viewer_status_ingame else R.string.log_viewer_status_offline
+        )
+        binding.textLogSubtitle.text = getString(R.string.log_viewer_subtitle_fmt, gameName, progSuffix, statusLabel)
 
         binding.btnClose.setOnClickListener { dismissAllowingStateLoss() }
         binding.btnRefreshLog.setOnClickListener {
@@ -357,7 +361,7 @@ class LogViewerDialogFragment : DialogFragment() {
                         val chooser = Intent.createChooser(intent, getString(R.string.log_viewer_share_title))
                         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         startActivity(chooser)
-                    } catch (t: Throwable) {
+                    } catch (t: Exception) {
                         Toast.makeText(requireContext(), getString(R.string.log_viewer_toast_share_err_fmt, e.localizedMessage ?: getString(R.string.storm_dl_error_default)), Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -414,7 +418,7 @@ class LogViewerDialogFragment : DialogFragment() {
                         val chooser = Intent.createChooser(intent, getString(R.string.log_viewer_share_tg_title))
                         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         startActivity(chooser)
-                    } catch (t: Throwable) {
+                    } catch (t: Exception) {
                         Toast.makeText(requireContext(), getString(R.string.log_viewer_toast_share_err_fmt, e.localizedMessage ?: getString(R.string.storm_dl_error_default)), Toast.LENGTH_SHORT).show()
                     }
                 }

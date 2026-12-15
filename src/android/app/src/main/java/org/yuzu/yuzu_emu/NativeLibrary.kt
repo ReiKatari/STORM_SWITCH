@@ -10,6 +10,7 @@ import android.content.DialogInterface
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.text.Html
+import android.text.TextUtils
 import android.text.method.LinkMovementMethod
 import android.view.Surface
 import android.view.View
@@ -72,7 +73,14 @@ object NativeLibrary {
         try {
             System.loadLibrary("yuzu-android")
             isNativeLoaded = true
-        } catch (ex: Throwable) {
+        } catch (ex: UnsatisfiedLinkError) {
+            org.yuzu.yuzu_emu.utils.CrashHandler.recordException(
+                Thread.currentThread(),
+                ex,
+                extraNotes = "NativeLibrary System.loadLibrary(yuzu-android) failed"
+            )
+            error("[NativeLibrary] $ex")
+        } catch (ex: Exception) {
             org.yuzu.yuzu_emu.utils.CrashHandler.recordException(
                 Thread.currentThread(),
                 ex,
@@ -104,7 +112,8 @@ object NativeLibrary {
             } else {
                 FileUtil.openContentUri(path, openmode)
             }
-        } catch (_: Throwable) {
+        } catch (e: Exception) {
+            Log.warning("[NativeLibrary] openContentUri failed for $path: ${e.message}")
             return -1
         }
     }
@@ -125,7 +134,8 @@ object NativeLibrary {
             } else {
                 FileUtil.getFileSize(path)
             }
-        } catch (_: Throwable) {
+        } catch (e: Exception) {
+            Log.warning("[NativeLibrary] getSize failed for $path: ${e.message}")
             return 0L
         }
     }
@@ -145,7 +155,8 @@ object NativeLibrary {
             } else {
                 FileUtil.exists(path, suppressLog = true)
             }
-        } catch (_: Throwable) {
+        } catch (e: Exception) {
+            Log.warning("[NativeLibrary] exists check failed for $path: ${e.message}")
             return false
         }
     }
@@ -166,7 +177,8 @@ object NativeLibrary {
             } else {
                 FileUtil.isDirectory(path)
             }
-        } catch (_: Throwable) {
+        } catch (e: Exception) {
+            Log.warning("[NativeLibrary] isDirectory check failed for $path: ${e.message}")
             return false
         }
     }
@@ -200,7 +212,9 @@ object NativeLibrary {
                                 return DocumentsContract.buildDocumentUriUsingTree(uri, treeDocId).toString()
                             }
                         }
-                    } catch (_: Throwable) {}
+                    } catch (e: Exception) {
+                        Log.warning("[NativeLibrary] Tree URI parent lookup failed: ${e.message}")
+                    }
                 }
 
                 val docMarker = "/document/"
@@ -249,13 +263,15 @@ object NativeLibrary {
             return if (DocumentsTree.isNativePath(path)) {
                 try {
                     YuzuApplication.documentsTree?.getParentDirectory(path) ?: path
-                } catch (_: Throwable) {
+                } catch (e: Exception) {
+                    Log.warning("[NativeLibrary] DocumentsTree getParentDirectory failed: ${e.message}")
                     path
                 }
             } else {
                 path
             }
-        } catch (_: Throwable) {
+        } catch (e: Exception) {
+            Log.warning("[NativeLibrary] getParentDirectory failed for $path: ${e.message}")
             return ""
         }
     }
@@ -275,7 +291,8 @@ object NativeLibrary {
             } else {
                 FileUtil.getFilename(Uri.parse(path))
             }
-        } catch (_: Throwable) {
+        } catch (e: Exception) {
+            Log.warning("[NativeLibrary] getFilename failed for $path: ${e.message}")
             return ""
         }
     }
@@ -424,7 +441,14 @@ object NativeLibrary {
     external fun getVulkanDriverVersion(): String
     external fun getVulkanApiVersion(): String
     external fun getGpuModel(): String
+    external fun getSystemDriverName(): String
     @JvmStatic external fun getActiveVulkanDriverSummary(): String
+
+    external fun flushRomMetadataCache()
+    external fun refreshGamesMetadataBatch(
+        paths: Array<String>,
+        programIds: Array<String>
+    ): Array<String>
 
     /**
      * Returns a summary of detailed information about the CPU.
@@ -583,11 +607,23 @@ object NativeLibrary {
             return
         }
 
+        val baseDescription = emulationActivity.getString(descriptionId)
+        val loadDetail = try {
+            getLastLoadError()
+        } catch (_: UnsatisfiedLinkError) {
+            ""
+        }
+        val fullDescription = if (loadDetail.isNotBlank()) {
+            "$baseDescription<br><br>${TextUtils.htmlEncode(loadDetail)}"
+        } else {
+            baseDescription
+        }
+
         val builder = MaterialAlertDialogBuilder(emulationActivity)
             .setTitle(captionId)
             .setMessage(
                 Html.fromHtml(
-                    emulationActivity.getString(descriptionId),
+                    fullDescription,
                     Html.FROM_HTML_MODE_LEGACY
                 )
             )
@@ -635,6 +671,8 @@ object NativeLibrary {
      * Logs the Yuzu version, Android version and, CPU.
      */
     external fun logDeviceInfo()
+
+    external fun getLastLoadError(): String
 
     /**
      * Submits inline keyboard text. Called on input for buttons that result text.

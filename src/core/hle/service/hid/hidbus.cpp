@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
+#include "core/hle/service/stub_telemetry.h"
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/core_timing.h"
@@ -14,6 +15,7 @@
 #include "core/hle/kernel/k_transfer_memory.h"
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/hid/hidbus.h"
+#include "hid_core/hid_result.h"
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/service.h"
 #include "core/memory.h"
@@ -99,7 +101,7 @@ std::optional<std::size_t> Hidbus::GetDeviceIndexFromHandle(BusHandle handle) co
 }
 
 Result Hidbus::GetBusHandle(Out<bool> out_is_valid, Out<BusHandle> out_bus_handle, Core::HID::NpadIdType npad_id, BusType bus_type, AppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, npad_id={}, bus_type={}, applet_resource_user_id={}", npad_id, bus_type, aruid.pid);
+    LOG_DEBUG(Service_HID, "called, npad_id={}, bus_type={}, applet_resource_user_id={}", npad_id, bus_type, aruid.pid);
     *out_is_valid = false;
     *out_bus_handle = devices[0].handle; //TODO: does it give 0th?
     if (auto const it = std::ranges::find_if(devices, [npad_id, bus_type](auto const& e) {
@@ -127,7 +129,7 @@ Result Hidbus::GetBusHandle(Out<bool> out_is_valid, Out<BusHandle> out_bus_handl
 }
 
 Result Hidbus::IsExternalDeviceConnected(Out<bool> out_is_connected, BusHandle bus_handle) {
-    LOG_INFO(Service_HID,
+    LOG_DEBUG(Service_HID,
              "Called, abstracted_pad_id={}, bus_type={}, internal_index={}, "
              "player_number={}, is_valid={}",
              bus_handle.abstracted_pad_id, bus_handle.bus_type_id, bus_handle.internal_index,
@@ -135,14 +137,14 @@ Result Hidbus::IsExternalDeviceConnected(Out<bool> out_is_connected, BusHandle b
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     *out_is_connected = devices[device_index.value()].device->IsDeviceActivated();
     R_SUCCEED();
 }
 
 Result Hidbus::Initialize(BusHandle bus_handle, AppletResourceUserId aruid) {
-    LOG_INFO(Service_HID,
+    LOG_DEBUG(Service_HID,
              "called, abstracted_pad_id={} bus_type={} internal_index={} "
              "player_number={} is_valid={}, applet_resource_user_id={}",
              bus_handle.abstracted_pad_id, bus_handle.bus_type_id, bus_handle.internal_index,
@@ -152,7 +154,7 @@ Result Hidbus::Initialize(BusHandle bus_handle, AppletResourceUserId aruid) {
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     const auto entry_index = devices[device_index.value()].handle.internal_index;
     auto& cur_entry = hidbus_status.entries[entry_index];
@@ -182,7 +184,7 @@ Result Hidbus::Initialize(BusHandle bus_handle, AppletResourceUserId aruid) {
 }
 
 Result Hidbus::Finalize(BusHandle bus_handle, AppletResourceUserId aruid) {
-    LOG_INFO(Service_HID,
+    LOG_DEBUG(Service_HID,
              "called, abstracted_pad_id={}, bus_type={}, internal_index={}, "
              "player_number={}, is_valid={}, applet_resource_user_id={}",
              bus_handle.abstracted_pad_id, bus_handle.bus_type_id, bus_handle.internal_index,
@@ -190,7 +192,7 @@ Result Hidbus::Finalize(BusHandle bus_handle, AppletResourceUserId aruid) {
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     const auto entry_index = devices[device_index.value()].handle.internal_index;
     auto& cur_entry = hidbus_status.entries[entry_index];
@@ -219,7 +221,7 @@ Result Hidbus::EnableExternalDevice(bool is_enabled, BusHandle bus_handle, u64 i
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
     devices[device_index.value()].device->Enable(is_enabled);
     R_SUCCEED();
 }
@@ -233,7 +235,7 @@ Result Hidbus::GetExternalDeviceId(Out<u32> out_device_id, BusHandle bus_handle)
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     *out_device_id = devices[device_index.value()].device->GetDeviceId();
     R_SUCCEED();
@@ -249,7 +251,7 @@ Result Hidbus::SendCommandAsync(BusHandle bus_handle,
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     devices[device_index.value()].device->SetCommand(buffer_data);
     R_SUCCEED();
@@ -265,7 +267,7 @@ Result Hidbus::GetSendCommandAsynceResult(Out<u64> out_data_size, BusHandle bus_
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     *out_data_size = devices[device_index.value()].device->GetReply(out_buffer_data);
     R_SUCCEED();
@@ -273,7 +275,7 @@ Result Hidbus::GetSendCommandAsynceResult(Out<u64> out_data_size, BusHandle bus_
 
 Result Hidbus::SetEventForSendCommandAsycResult(OutCopyHandle<Kernel::KReadableEvent> out_event,
                                                 BusHandle bus_handle) {
-    LOG_INFO(Service_HID,
+    LOG_DEBUG(Service_HID,
              "called, abstracted_pad_id={}, bus_type={}, internal_index={}, player_number={}, "
              "is_valid={}",
              bus_handle.abstracted_pad_id, bus_handle.bus_type_id, bus_handle.internal_index,
@@ -281,7 +283,7 @@ Result Hidbus::SetEventForSendCommandAsycResult(OutCopyHandle<Kernel::KReadableE
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     *out_event = &devices[device_index.value()].device->GetSendCommandAsycEvent();
     R_SUCCEED();
@@ -300,7 +302,7 @@ Result Hidbus::EnableJoyPollingReceiveMode(u32 t_mem_size, JoyPollingMode pollin
     ASSERT_MSG(t_mem_size == 0x1000, "t_mem_size is not 0x1000 bytes");
     ASSERT_MSG(t_mem->GetSize() == t_mem_size, "t_mem has incorrect size");
 
-    LOG_INFO(Service_HID,
+    LOG_DEBUG(Service_HID,
              "called, polling_mode={}, abstracted_pad_id={}, bus_type={}, "
              "internal_index={}, player_number={}, is_valid={}",
              polling_mode, bus_handle.abstracted_pad_id, bus_handle.bus_type_id,
@@ -308,7 +310,7 @@ Result Hidbus::EnableJoyPollingReceiveMode(u32 t_mem_size, JoyPollingMode pollin
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     auto& device = devices[device_index.value()].device;
     device->SetPollingMode(polling_mode);
@@ -317,7 +319,7 @@ Result Hidbus::EnableJoyPollingReceiveMode(u32 t_mem_size, JoyPollingMode pollin
 }
 
 Result Hidbus::DisableJoyPollingReceiveMode(BusHandle bus_handle) {
-    LOG_INFO(Service_HID,
+    LOG_DEBUG(Service_HID,
              "called, abstracted_pad_id={}, bus_type={}, internal_index={}, player_number={}, "
              "is_valid={}",
              bus_handle.abstracted_pad_id, bus_handle.bus_type_id, bus_handle.internal_index,
@@ -325,7 +327,7 @@ Result Hidbus::DisableJoyPollingReceiveMode(BusHandle bus_handle) {
 
     const auto device_index = GetDeviceIndexFromHandle(bus_handle);
 
-    R_UNLESS(device_index.has_value(), ResultUnknown);
+    R_UNLESS(device_index.has_value(), ResultInvalidBusHandle);
 
     auto& device = devices[device_index.value()].device;
     device->DisablePollingMode();
@@ -333,7 +335,7 @@ Result Hidbus::DisableJoyPollingReceiveMode(BusHandle bus_handle) {
 }
 
 Result Hidbus::SetStatusManagerType(StatusManagerType manager_type) {
-    LOG_WARNING(Service_HID, "(STUBBED) called, manager_type={}", manager_type);
+    STORM_LOG_STUB_ONCE(Service_HID, "(STUBBED) called, manager_type={}", manager_type);
     R_SUCCEED();
 };
 

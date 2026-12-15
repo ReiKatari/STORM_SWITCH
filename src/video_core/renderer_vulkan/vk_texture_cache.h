@@ -14,6 +14,7 @@
 #include "video_core/renderer_vulkan/vk_compute_pass.h"
 #include "video_core/renderer_vulkan/vk_render_pass_cache.h"
 #include "video_core/renderer_vulkan/vk_staging_buffer_pool.h"
+#include "video_core/renderer_vulkan/vk_update_descriptor.h"
 #include "video_core/texture_cache/image_view_base.h"
 #include "video_core/vulkan_common/vulkan_memory_allocator.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
@@ -50,6 +51,8 @@ public:
                                  DescriptorPool& descriptor_pool,
                                  ComputePassDescriptorQueue& compute_pass_descriptor_queue);
 
+    ~TextureCacheRuntime();
+
     void Finish();
 
     StagingBufferRef UploadStagingBuffer(size_t size, bool deferred = false);
@@ -57,6 +60,10 @@ public:
     StagingBufferRef DownloadStagingBuffer(size_t size, bool deferred = false);
 
     void FreeDeferredStagingBuffer(StagingBufferRef& ref);
+
+    [[nodiscard]] bool SupportsDeferredUploadStaging() const noexcept {
+        return true;
+    }
 
     void TickFrame();
 
@@ -148,6 +155,12 @@ public:
         bool up_to_date = false;
     };
 
+    struct DeferredShadow {
+        u64 tick;
+        vk::ImageView view;
+        vk::Image image;
+    };
+
     [[nodiscard]] VkImageView GetOrCreateResolveShadow(VkImage msaa_image, VkFormat format,
                                                        VkExtent2D extent, u32 layers);
 
@@ -167,6 +180,11 @@ public:
     bool IsFormatScalable(VideoCore::Surface::PixelFormat format);
     bool CanScaleExtent(u32 width, u32 height, bool is_2d) const noexcept;
     void ClearResolveShadows() {
+        for (auto& entry : deferred_resolve_shadows) {
+            entry.view.reset();
+            entry.image.reset();
+        }
+        deferred_resolve_shadows.clear();
         resolve_shadows.clear();
     }
 
@@ -200,8 +218,11 @@ public:
 
     static constexpr size_t indexing_slots = 8 * sizeof(size_t);
     std::array<vk::Buffer, indexing_slots> buffers{};
+    void DeferResolveShadow(ResolveShadow& shadow);
+
     std::vector<std::pair<u64, vk::Image>> pending_msaa_images;
     ankerl::unordered_dense::map<VkImage, ResolveShadow> resolve_shadows;
+    std::vector<DeferredShadow> deferred_resolve_shadows;
 };
 
 class Framebuffer {
@@ -237,7 +258,8 @@ public:
     }
 
     [[nodiscard]] VkRenderPass RenderPassVariant(u32 color_clear_mask, bool depth_stencil_clear,
-                                                 u32 color_discard_mask) const;
+                                                 u32 color_discard_mask,
+                                                 bool depth_stencil_discard = false) const;
 
     [[nodiscard]] VkExtent2D RenderArea() const noexcept {
         return render_area;
@@ -374,6 +396,10 @@ public:
 
     void ReleaseScaledImage();
 
+    [[nodiscard]] u64 DescriptorGeneration() const noexcept {
+        return descriptor_generation;
+    }
+
     u64 allocation_tick;
 
     friend class BlockLinearUnswizzle3DPass;
@@ -402,6 +428,7 @@ private:
 
     std::vector<vk::ImageView> storage_image_views;
     VkImageAspectFlags aspect_mask = 0;
+    u64 descriptor_generation{NextDescriptorResourceGeneration()};
     bool initialized = false;
 
     std::optional<Framebuffer> scale_framebuffer;
@@ -484,6 +511,14 @@ public:
         return buffer_size;
     }
 
+    [[nodiscard]] u64 DescriptorGeneration() const noexcept {
+        u64 gen = descriptor_generation;
+        if (slot_images != nullptr && image_id) {
+            gen ^= (*slot_images)[image_id].DescriptorGeneration() * 0x9E3779B97F4A7C15ULL;
+        }
+        return gen;
+    }
+
 private:
     struct StorageViews {
         std::array<vk::ImageView, Shader::NUM_TEXTURE_TYPES> signeds;
@@ -508,6 +543,7 @@ private:
     VkImageView render_target = VK_NULL_HANDLE;
     VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
     u32 buffer_size = 0;
+    u64 descriptor_generation{NextDescriptorResourceGeneration()};
 
     VkComponentMapping swizzle_mapping{};
 
@@ -555,6 +591,10 @@ public:
 
     [[nodiscard]] VkSampler HandleFor(const ImageView& image_view, bool is_depth);
 
+    [[nodiscard]] u64 DescriptorGeneration() const noexcept {
+        return descriptor_generation;
+    }
+
 private:
     struct VariantKey {
         bool reduce_anisotropy;
@@ -591,6 +631,7 @@ private:
     std::array<float, 4> border_color{};
     std::array<float, 4> srgb_border_color{};
     f32 default_anisotropy{1.0f};
+    u64 descriptor_generation{NextDescriptorResourceGeneration()};
 
     bool has_added_anisotropy{};
     bool has_linear_filtering{};

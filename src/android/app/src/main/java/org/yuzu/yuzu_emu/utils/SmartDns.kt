@@ -53,7 +53,7 @@ object SmartDns : Dns {
                 try {
                     val addrBytes = InetAddress.getByName(ip).address
                     InetAddress.getByAddress(hostname, addrBytes)
-                } catch (_: Throwable) {
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SmartDns] ${err.message ?: "error"}")
                     null
                 }
             }
@@ -100,7 +100,7 @@ object SmartDns : Dns {
                         if (result.isNotEmpty()) return result
                     }
                 }
-            } catch (_: Throwable) {
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SmartDns] ${err.message ?: "error"}")
             }
         }
         return emptyList()

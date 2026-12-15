@@ -87,6 +87,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
     private var thermalJob: Job? = null
     private var thermalListener: Any? = null
+    private var thermalListenerRegistered = false
+    private var savedSpeedLimitBeforePause: Boolean? = null
     private var isThermalThrottled = false
     private var isSelectPressed = false
     private var isL1Pressed = false
@@ -120,14 +122,72 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     private var romSwapNativeStopped = false
     private var romSwapThreadStopped = false
     private var romSwapGeneration = 0
+    private var romSwapStopRetryCount = 0
     private var hasEmulationSession = processHasEmulationSession
+    private var pointerCaptureReleasedByEscape = false
     private val romSwapStopTimeoutRunnable = Runnable { onRomSwapStopTimeout() }
 
-    private fun onRomSwapStopTimeout() {
-        if (!isWaitingForRomSwapStop) {
+    private fun setupPointerCapture() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            binding.root.setOnCapturedPointerListener { _, event ->
+                if (emulationViewModel.drawerOpen.value) {
+                    releaseEmulationPointerCapture()
+                    false
+                } else {
+                    InputHandler.handleMouseEvent(event, binding.root.width, binding.root.height)
+                }
+            }
+        }
+        lifecycleScope.launch {
+            emulationViewModel.drawerOpen.collect { isOpen ->
+                if (isOpen) releaseEmulationPointerCapture() else maybeRequestPointerCapture()
+            }
+        }
+    }
+
+    private fun maybeRequestPointerCapture() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (isFinishing || isDestroyed || !hasWindowFocus() || isInPictureInPictureMode ||
+            emulationViewModel.drawerOpen.value || pointerCaptureReleasedByEscape ||
+            !NativeLibrary.isRunning() || NativeLibrary.isPaused()
+        ) {
             return
         }
-        Log.warning("[EmulationActivity] ROM swap stop timed out; retrying native stop and continuing to wait")
+        if (NativeInput.isMouseModeActive() && !binding.root.hasPointerCapture()) {
+            binding.root.requestPointerCapture()
+        }
+    }
+
+    private fun releaseEmulationPointerCapture(byEscape: Boolean = false) {
+        if (byEscape) pointerCaptureReleasedByEscape = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            this::binding.isInitialized && binding.root.hasPointerCapture()
+        ) {
+            binding.root.releasePointerCapture()
+        }
+        InputHandler.resetMouseTracking()
+        NativeInput.resetMouseAxes()
+    }
+
+    private fun resetRomSwapState() {
+        pendingRomSwapIntent = null
+        isWaitingForRomSwapStop = false
+        romSwapNativeStopped = false
+        romSwapThreadStopped = false
+        romSwapStopRetryCount = 0
+        mainHandler.removeCallbacks(romSwapStopTimeoutRunnable)
+    }
+
+    private fun onRomSwapStopTimeout() {
+        if (!isWaitingForRomSwapStop) return
+        romSwapStopRetryCount += 1
+        if (romSwapStopRetryCount >= MAX_ROM_SWAP_STOP_RETRIES) {
+            Log.warning("[EmulationActivity] ROM swap stop exceeded $MAX_ROM_SWAP_STOP_RETRIES retries; aborting swap")
+            resetRomSwapState()
+            emulationViewModel.setIsEmulationStopping(false)
+            return
+        }
+        Log.warning("[EmulationActivity] ROM swap stop timed out (attempt $romSwapStopRetryCount/$MAX_ROM_SWAP_STOP_RETRIES); retrying native stop")
         NativeLibrary.stopEmulation()
         scheduleRomSwapStopTimeout()
     }
@@ -141,8 +201,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 window.setSustainedPerformanceMode(enable)
                 Log.info("[ThermalMonitor] Sustained Performance Mode set to $enable")
             }
-        } catch (t: Throwable) {
-            Log.warning("[ThermalMonitor] Sustained Performance Mode error: ${t.message}")
+        } catch (e: Exception) {
+            Log.warning("[ThermalMonitor] Sustained Performance Mode error: ${e.message}")
         }
     }
 
@@ -181,19 +241,30 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     private fun startThermalMonitor() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !thermalListenerRegistered) {
             try {
-                val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
-                if (powerManager != null && thermalListener == null) {
-                    val listener = PowerManager.OnThermalStatusChangedListener { status ->
-                        handleThermalStatus(status)
-                    }
-                    powerManager.addThermalStatusListener(listener)
-                    thermalListener = listener
-                    Log.info("[ThermalMonitor] Registered PowerManager OnThermalStatusChangedListener (graduated)")
-                }
+                val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+                val listener = (thermalListener as? PowerManager.OnThermalStatusChangedListener)
+                    ?: PowerManager.OnThermalStatusChangedListener { status -> handleThermalStatus(status) }.also { thermalListener = it }
+                powerManager.addThermalStatusListener(listener)
+                thermalListenerRegistered = true
+                Log.info("[ThermalMonitor] Registered PowerManager OnThermalStatusChangedListener (graduated)")
             } catch (e: Exception) {
                 Log.warning("[ThermalMonitor] Failed to register PowerManager thermal listener: ${e.message}")
+            }
+        }
+    }
+
+    private fun stopThermalMonitor() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && thermalListenerRegistered) {
+            try {
+                (thermalListener as? PowerManager.OnThermalStatusChangedListener)?.let {
+                    (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.removeThermalStatusListener(it)
+                }
+            } catch (e: Exception) {
+                Log.warning("[ThermalMonitor] Failed to remove PowerManager thermal listener: ${e.message}")
+            } finally {
+                thermalListenerRegistered = false
             }
         }
     }
@@ -213,15 +284,13 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             BundleCompat.getParcelable(intent.extras ?: Bundle(), "game", Game::class.java)
                 ?: BundleCompat.getParcelable(intent.extras ?: Bundle(), EXTRA_SELECTED_GAME, Game::class.java)
                 ?: processSessionGame
-        } catch (_: Throwable) {
-            null
-        }
+        } catch (e: Exception) { Log.warning("[EmulationActivity] getLaunchGame failed: ${e.message}"); null }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         try {
             intent.extras?.classLoader = Game::class.java.classLoader
-        } catch (_: Throwable) {}
+        } catch (e: Exception) { Log.warning("[EmulationActivity] extras classLoader failed: ${e.message}") }
         Log.gameLaunched = true
         CrashHandler.exportLiveLog(this)
         ThemeHelper.setTheme(this)
@@ -233,82 +302,10 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
         super.onCreate(savedInstanceState)
 
-        if (!YuzuApplication.driverInitDeferred.isCompleted) {
-            try {
-                runBlocking { YuzuApplication.driverInitDeferred.await() }
-            } catch (_: Throwable) {}
-        }
-
-        val startupGame = getLaunchGame()
-        if (startupGame != null &&
-            org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(this, startupGame.programIdHex) ==
-                org.yuzu.yuzu_emu.utils.GameEngine.ENGINE_BANANA_NATIVE) {
-            if (org.yuzu.yuzu_emu.utils.GameEngine.launchWithBananaNative(this, startupGame)) {
-                finish()
-                return
-            }
-            android.widget.Toast.makeText(
-                this,
-                R.string.game_engine_banana_missing_fallback,
-                android.widget.Toast.LENGTH_LONG
-            ).show()
-        }
-        NativeConfig.reloadGlobalConfig()
-
-        InputHandler.updateControllerData()
-        val players = NativeConfig.getInputSettings(true)
-        var hasConfiguredControllers = false
-        players.forEach {
-            if (it.hasMapping()) {
-                hasConfiguredControllers = true
-            }
-        }
-        if (!hasConfiguredControllers && InputHandler.androidControllers.isNotEmpty()) {
-            var params: ParamPackage? = null
-            for (controller in InputHandler.registeredControllers) {
-                if (controller.get("port", -1) == 0) {
-                    params = controller
-                    break
-                }
-            }
-
-            if (params != null) {
-                NativeInput.updateMappingsWithDefault(
-                    0,
-                    params,
-                    params.get("display", getString(R.string.unknown))
-                )
-                NativeConfig.saveGlobalConfig()
-            }
-        }
-
         binding = ActivityEmulationBinding.inflate(layoutInflater)
         setContentView(binding.root)
         org.yuzu.yuzu_emu.utils.StormWordIntegrity.enforce(binding.root)
-
-        val launchIntent = Intent(intent)
-        val shouldDeferLaunchForSwap = hasEmulationSession && isSwapIntent(launchIntent)
-        if (shouldDeferLaunchForSwap) {
-            Log.info("[EmulationActivity] onCreate detected existing session; deferring new game setup for swap")
-            emulationViewModel.setIsEmulationStopping(true)
-            emulationViewModel.setEmulationStopped(false)
-        }
-
-        val navHostFragment =
-            supportFragmentManager.findFragmentById(R.id.fragment_container) as NavHostFragment
-        val initialArgs = if (shouldDeferLaunchForSwap) {
-            Bundle(intent.extras ?: Bundle()).apply {
-                processSessionGame?.let { putParcelable("game", it) }
-            }
-        } else {
-            intent.extras
-        }
-        navHostFragment.navController.setGraph(R.navigation.emulation_navigation, initialArgs)
-        if (shouldDeferLaunchForSwap) {
-            mainHandler.post {
-                handleSwapIntent(launchIntent)
-            }
-        }
+        setupPointerCapture()
 
         isActivityRecreated = savedInstanceState != null
 
@@ -326,6 +323,25 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         foregroundService = Intent(this, ForegroundService::class.java)
         startForegroundService(foregroundService)
 
+        // B-03: Never block the main thread with runBlocking waiting for driver/cache initialization.
+        // If background driver initialization is still running, show the progress overlay and
+        // complete launch setup asynchronously once driverInitDeferred finishes.
+        if (YuzuApplication.driverInitDeferred.isCompleted) {
+            completeEmulationLaunch()
+        } else {
+            binding.driverInitProgressOverlay.visibility = View.VISIBLE
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) {
+                    runCatching { YuzuApplication.driverInitDeferred.await() }
+                }
+                if (isFinishing || isDestroyed) {
+                    return@launch
+                }
+                binding.driverInitProgressOverlay.visibility = View.GONE
+                completeEmulationLaunch()
+            }
+        }
+
         // Android 12+ (API 31+) GameManager API: declare GAMEPLAY mode
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
@@ -335,8 +351,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 }
                 val mode = gameManager?.gameMode ?: 0
                 Log.info("[EmulationActivity] Android OS Game Mode active: $mode")
-            } catch (t: Throwable) {
-                Log.warning("[EmulationActivity] GameManager API error: ${t.message}")
+            } catch (e: Exception) {
+                Log.warning("[EmulationActivity] GameManager API error: ${e.message}")
             }
         }
 
@@ -399,6 +415,76 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         }
     }
 
+    private fun completeEmulationLaunch() {
+        val startupGame = getLaunchGame()
+        if (startupGame != null &&
+            org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(this, startupGame.programIdHex) ==
+                org.yuzu.yuzu_emu.utils.GameEngine.ENGINE_BANANA_NATIVE
+        ) {
+            if (org.yuzu.yuzu_emu.utils.GameEngine.launchWithBananaNative(this, startupGame)) {
+                finish()
+                return
+            }
+            android.widget.Toast.makeText(
+                this,
+                R.string.game_engine_banana_missing_fallback,
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+
+        InputHandler.updateControllerData()
+        val players = NativeConfig.getInputSettings(true)
+        var hasConfiguredControllers = false
+        players.forEach {
+            if (it.hasMapping()) {
+                hasConfiguredControllers = true
+            }
+        }
+        if (!hasConfiguredControllers && InputHandler.androidControllers.isNotEmpty()) {
+            var params: ParamPackage? = null
+            for (controller in InputHandler.registeredControllers) {
+                if (controller.get("port", -1) == 0) {
+                    params = controller
+                    break
+                }
+            }
+
+            if (params != null) {
+                NativeInput.updateMappingsWithDefault(
+                    0,
+                    params,
+                    params.get("display", getString(R.string.unknown))
+                )
+                NativeConfig.saveGlobalConfig()
+            }
+        }
+
+        val launchIntent = Intent(intent)
+        val shouldDeferLaunchForSwap = hasEmulationSession && isSwapIntent(launchIntent)
+        if (shouldDeferLaunchForSwap) {
+            Log.info("[EmulationActivity] onCreate detected existing session; deferring new game setup for swap")
+            emulationViewModel.setIsEmulationStopping(true)
+            emulationViewModel.setEmulationStopped(false)
+        }
+
+        val navHostFragment =
+            supportFragmentManager.findFragmentById(R.id.fragment_container) as? NavHostFragment
+                ?: return
+        val initialArgs = if (shouldDeferLaunchForSwap) {
+            Bundle(intent.extras ?: Bundle()).apply {
+                processSessionGame?.let { putParcelable("game", it) }
+            }
+        } else {
+            intent.extras
+        }
+        navHostFragment.navController.setGraph(R.navigation.emulation_navigation, initialArgs)
+        if (shouldDeferLaunchForSwap) {
+            mainHandler.post {
+                handleSwapIntent(launchIntent)
+            }
+        }
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             if (keyCode == KeyEvent.KEYCODE_ENTER) {
@@ -430,9 +516,13 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 gameManager?.setGameState(GameState(false, GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE))
                 val mode = gameManager?.gameMode ?: 0
                 Log.info("[EmulationActivity] Resumed - Android OS Game Mode: $mode")
-            } catch (t: Throwable) {
-                Log.warning("[EmulationActivity] GameManager setGameState error: ${t.message}")
+            } catch (e: Exception) {
+                Log.warning("[EmulationActivity] GameManager setGameState error: ${e.message}")
             }
+        }
+        savedSpeedLimitBeforePause?.let { originalSpeedLimit ->
+            savedSpeedLimitBeforePause = null
+            NativeLibrary.setStandardSpeedLimit(originalSpeedLimit)
         }
         startThermalMonitor()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -445,6 +535,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         startMotionSensorListener()
         InputHandler.updateControllerData()
         notifyPhysicalControllerState()
+        pointerCaptureReleasedByEscape = false
+        maybeRequestPointerCapture()
 
         val targetRefreshRate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             display?.refreshRate?.coerceIn(60f, 120f) ?: 60f
@@ -462,42 +554,56 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             try {
                 val gameManager = getSystemService(GameManager::class.java)
                 gameManager?.setGameState(GameState(false, GameState.MODE_NONE))
-            } catch (_: Throwable) {}
+            } catch (e: Exception) { Log.warning("[EmulationActivity] GameManager pause error: ${e.message}") }
         }
+        stopThermalMonitor()
         thermalJob?.cancel()
         if (thermalLevel != 0 || isThermalThrottled) {
             thermalLevel = 0
             isThermalThrottled = false
             NativeLibrary.setThermalThrottle(false)
+            if (savedSpeedLimitBeforePause == null) {
+                savedSpeedLimitBeforePause = runCatching { BooleanSetting.RENDERER_USE_SPEED_LIMIT.getBoolean(false) }.getOrNull()
+            }
             NativeLibrary.setStandardSpeedLimit(true)
         }
         updateSustainedPerformance(false)
         org.yuzu.yuzu_emu.utils.AdpfManager.close()
         nfcReader.stopScanning()
         stopMotionSensorListener()
+        releaseEmulationPointerCapture()
         super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) maybeRequestPointerCapture() else releaseEmulationPointerCapture()
+    }
+
+    override fun onPointerCaptureChanged(hasCapture: Boolean) {
+        super.onPointerCaptureChanged(hasCapture)
+        if (!hasCapture) {
+            InputHandler.resetMouseTracking()
+            NativeInput.resetMouseAxes()
+        }
     }
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(romSwapStopTimeoutRunnable)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            (thermalListener as? PowerManager.OnThermalStatusChangedListener)?.let {
-                val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
-                powerManager?.removeThermalStatusListener(it)
-                thermalListener = null
-            }
-        }
+        stopThermalMonitor()
+        thermalListener = null
+        savedSpeedLimitBeforePause = null
         try {
             val game = getLaunchGame()
             org.yuzu.yuzu_emu.model.GameFixDatabase.cleanupSession(game)
-        } catch (_: Throwable) {}
+        } catch (e: Exception) { Log.warning("[EmulationActivity] cleanupSession error: ${e.message}") }
         super.onDestroy()
         try {
             inputManager.unregisterInputDeviceListener(this)
             stopForegroundService(this)
             NativeLibrary.playTimeManagerStop()
             CrashHandler.exportLiveLog(this)
-        } catch (_: Throwable) {}
+        } catch (e: Exception) { Log.warning("[EmulationActivity] onDestroy cleanup error: ${e.message}") }
     }
 
     override fun onUserLeaveHint() {
@@ -542,6 +648,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 isWaitingForRomSwapStop = true
                 romSwapNativeStopped = false
                 romSwapThreadStopped = false
+                romSwapStopRetryCount = 0
                 romSwapGeneration += 1
                 val thisSwapGeneration = romSwapGeneration
                 emulationViewModel.setIsEmulationStopping(true)
@@ -599,11 +706,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         }
         val swapIntent = pendingRomSwapIntent ?: return
         Log.info("[EmulationActivity] Launching pending ROM swap: data=${swapIntent.data}")
-        pendingRomSwapIntent = null
-        isWaitingForRomSwapStop = false
-        romSwapNativeStopped = false
-        romSwapThreadStopped = false
-        mainHandler.removeCallbacks(romSwapStopTimeoutRunnable)
+        resetRomSwapState()
         applyGameLaunchIntent(swapIntent)
     }
 
@@ -634,6 +737,13 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
             event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             return super.dispatchKeyEvent(event)
+        }
+
+        if (event.keyCode == KeyEvent.KEYCODE_ESCAPE && event.action == KeyEvent.ACTION_DOWN &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && binding.root.hasPointerCapture()
+        ) {
+            releaseEmulationPointerCapture(byEscape = true)
+            return true
         }
 
         val isPhysicalKeyboard = event.source and InputDevice.SOURCE_KEYBOARD == InputDevice.SOURCE_KEYBOARD &&
@@ -756,7 +866,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 val emulationFrag =
                     navHostFragment?.childFragmentManager?.primaryNavigationFragment as? EmulationFragment
                 emulationFrag?.closeDrawers()
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.warning("[EmulationActivity] closeDrawers on restart failed: ${e.message}") }
 
             startActivity(currentIntent)
             finish()
@@ -765,11 +875,12 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        val isMouseInput = InputHandler.isMouseEvent(event)
         val isControllerInput = InputHandler.isPhysicalGameController(event.device)
 
         if (!isControllerInput &&
-            event.source and InputDevice.SOURCE_KEYBOARD != InputDevice.SOURCE_KEYBOARD &&
-            event.source and InputDevice.SOURCE_MOUSE != InputDevice.SOURCE_MOUSE
+            !isMouseInput &&
+            event.source and InputDevice.SOURCE_KEYBOARD != InputDevice.SOURCE_KEYBOARD
         ) {
             return super.dispatchGenericMotionEvent(event)
         }
@@ -780,14 +891,20 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
         // Don't attempt to do anything if we are disconnecting a device.
         if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (isMouseInput) InputHandler.resetMouseTracking()
             return true
+        }
+
+        if (isMouseInput) {
+            maybeRequestPointerCapture()
+            return InputHandler.handleMouseEvent(event, binding.root.width, binding.root.height)
         }
 
         if (isControllerInput) {
             notifyControllerInput()
         }
 
-        return InputHandler.dispatchGenericMotionEvent(event)
+        return InputHandler.dispatchGenericMotionEvent(event, binding.root.width, binding.root.height)
     }
 
     private fun notifyControllerInput() {
@@ -812,6 +929,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     override fun onInputDeviceRemoved(deviceId: Int) {
         InputHandler.updateControllerData()
         notifyPhysicalControllerState()
+        pointerCaptureReleasedByEscape = false
+        maybeRequestPointerCapture()
     }
 
     override fun onInputDeviceChanged(deviceId: Int) {
@@ -1002,77 +1121,19 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
     private fun PictureInPictureParams.Builder.getPictureInPictureActionsBuilder():
         PictureInPictureParams.Builder {
-        val pictureInPictureActions: MutableList<RemoteAction> = mutableListOf()
         val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-
-        if (NativeLibrary.isPaused()) {
-            val playIcon = Icon.createWithResource(this@EmulationActivity, R.drawable.ic_pip_play)
-            val playPendingIntent = PendingIntent.getBroadcast(
-                this@EmulationActivity,
-                R.drawable.ic_pip_play,
-                Intent(actionPlay),
-                pendingFlags
-            )
-            val playRemoteAction = RemoteAction(
-                playIcon,
-                getString(R.string.play),
-                getString(R.string.play),
-                playPendingIntent
-            )
-            pictureInPictureActions.add(playRemoteAction)
-        } else {
-            val pauseIcon = Icon.createWithResource(this@EmulationActivity, R.drawable.ic_pip_pause)
-            val pausePendingIntent = PendingIntent.getBroadcast(
-                this@EmulationActivity,
-                R.drawable.ic_pip_pause,
-                Intent(actionPause),
-                pendingFlags
-            )
-            val pauseRemoteAction = RemoteAction(
-                pauseIcon,
-                getString(R.string.pause),
-                getString(R.string.pause),
-                pausePendingIntent
-            )
-            pictureInPictureActions.add(pauseRemoteAction)
+        fun pipAction(iconRes: Int, action: String, labelRes: Int): RemoteAction {
+            val pi = PendingIntent.getBroadcast(this@EmulationActivity, iconRes, Intent(action), pendingFlags)
+            val label = getString(labelRes)
+            return RemoteAction(Icon.createWithResource(this@EmulationActivity, iconRes), label, label, pi)
         }
-
-        if (BooleanSetting.AUDIO_MUTED.getBoolean()) {
-            val unmuteIcon = Icon.createWithResource(
-                this@EmulationActivity,
-                R.drawable.ic_pip_unmute
-            )
-            val unmutePendingIntent = PendingIntent.getBroadcast(
-                this@EmulationActivity,
-                R.drawable.ic_pip_unmute,
-                Intent(actionUnmute),
-                pendingFlags
-            )
-            val unmuteRemoteAction = RemoteAction(
-                unmuteIcon,
-                getString(R.string.unmute),
-                getString(R.string.unmute),
-                unmutePendingIntent
-            )
-            pictureInPictureActions.add(unmuteRemoteAction)
-        } else {
-            val muteIcon = Icon.createWithResource(this@EmulationActivity, R.drawable.ic_pip_mute)
-            val mutePendingIntent = PendingIntent.getBroadcast(
-                this@EmulationActivity,
-                R.drawable.ic_pip_mute,
-                Intent(actionMute),
-                pendingFlags
-            )
-            val muteRemoteAction = RemoteAction(
-                muteIcon,
-                getString(R.string.mute),
-                getString(R.string.mute),
-                mutePendingIntent
-            )
-            pictureInPictureActions.add(muteRemoteAction)
-        }
-
-        return this.apply { setActions(pictureInPictureActions) }
+        val actions = listOf(
+            if (NativeLibrary.isPaused()) pipAction(R.drawable.ic_pip_play, actionPlay, R.string.play)
+            else pipAction(R.drawable.ic_pip_pause, actionPause, R.string.pause),
+            if (BooleanSetting.AUDIO_MUTED.getBoolean()) pipAction(R.drawable.ic_pip_unmute, actionUnmute, R.string.unmute)
+            else pipAction(R.drawable.ic_pip_mute, actionMute, R.string.mute)
+        )
+        return this.apply { setActions(actions) }
     }
 
     fun buildPictureInPictureParams() {
@@ -1124,6 +1185,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         if (isInPictureInPictureMode) {
+            releaseEmulationPointerCapture()
             IntentFilter().apply {
                 addAction(actionPause)
                 addAction(actionPlay)
@@ -1139,8 +1201,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         } else {
             try {
                 unregisterReceiver(pictureInPictureReceiver)
-            } catch (ignored: Exception) {
-            }
+            } catch (e: Exception) { Log.warning("[EmulationActivity] unregister PiP receiver failed: ${e.message}") }
             // Always resume audio, since there is no UI button
             if (BooleanSetting.AUDIO_MUTED.getBoolean()) {
                 BooleanSetting.AUDIO_MUTED.setBoolean(false)
@@ -1162,6 +1223,20 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     private var cachedMaxHorizontalDrift = 0f
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (InputHandler.isMouseEvent(event) && !emulationViewModel.drawerOpen.value) {
+            if (NativeInput.isMouseModeActive()) {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    pointerCaptureReleasedByEscape = false
+                    maybeRequestPointerCapture()
+                }
+                return InputHandler.handleMouseEvent(event, binding.root.width, binding.root.height)
+            } else if (event.actionMasked == MotionEvent.ACTION_MOVE ||
+                event.actionMasked == MotionEvent.ACTION_BUTTON_PRESS ||
+                event.actionMasked == MotionEvent.ACTION_BUTTON_RELEASE
+            ) {
+                InputHandler.handleMouseEvent(event, binding.root.width, binding.root.height)
+            }
+        }
         val emulationFragment = cachedEmulationFragment?.get()?.takeIf { it.isAdded } ?: (
             (supportFragmentManager.findFragmentById(R.id.fragment_container) as? NavHostFragment)
                 ?.childFragmentManager?.fragments?.firstOrNull() as? org.yuzu.yuzu_emu.fragments.EmulationFragment
@@ -1274,6 +1349,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         emulationViewModel.setIsEmulationStopping(false)
         emulationViewModel.setEmulationStopped(false)
         NativeLibrary.playTimeManagerStart()
+        pointerCaptureReleasedByEscape = false
+        maybeRequestPointerCapture()
 
     }
 
@@ -1330,6 +1407,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         const val EXTRA_SELECTED_GAME = "SelectedGame"
         const val EXTRA_OVERLAY_GAMELESS_EDIT_MODE = "overlayGamelessEditMode"
         private const val ROM_SWAP_STOP_TIMEOUT_MS = 5000L
+        private const val MAX_ROM_SWAP_STOP_RETRIES = 6
         private var depth3dCenterX = 0f
         private var depth3dCenterY = 0f
         private var depth3dSmoothX = 0f

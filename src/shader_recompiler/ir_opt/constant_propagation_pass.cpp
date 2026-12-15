@@ -85,7 +85,8 @@ bool FoldCommutative(IR::Inst& inst, ImmFn&& imm_fn) {
 
 template <typename Func>
 bool FoldWhenAllImmediates(IR::Inst& inst, Func&& func) {
-    if (!inst.AreAllArgsImmediates() || inst.HasAssociatedPseudoOperation()) {
+    if (!inst.AreAllArgsImmediates() ||
+        (inst.HasAssociatedPseudoOperation() && inst.HasLiveAssociatedPseudoOperation())) {
         return false;
     }
     using Indices = std::make_index_sequence<LambdaTraits<decltype(func)>::NUM_ARGS>;
@@ -361,7 +362,7 @@ bool FoldHalvesRecombine(IR::Inst& inst) {
 
 template <typename T>
 void FoldAdd(IR::Block& block, IR::Inst& inst) {
-    if (inst.HasAssociatedPseudoOperation()) {
+    if (inst.HasAssociatedPseudoOperation() && inst.HasLiveAssociatedPseudoOperation()) {
         return;
     }
     if (!FoldCommutative<T>(inst, [](T a, T b) { return a + b; })) {
@@ -389,7 +390,7 @@ void FoldIMul32(IR::Inst& inst) {
     if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a * b; })) {
         return;
     }
-    if (inst.HasAssociatedPseudoOperation()) {
+    if (inst.HasAssociatedPseudoOperation() && inst.HasLiveAssociatedPseudoOperation()) {
         return;
     }
     for (size_t arg = 0; arg < 2; ++arg) {
@@ -1137,7 +1138,7 @@ void ConstantPropagation(Environment& env, IR::Block& block, IR::Inst& inst) {
         if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a & b; })) {
             return;
         }
-        if (inst.HasAssociatedPseudoOperation()) {
+        if (inst.HasAssociatedPseudoOperation() && inst.HasLiveAssociatedPseudoOperation()) {
             return;
         }
         const IR::Value lhs{inst.Arg(0)};
@@ -1157,7 +1158,7 @@ void ConstantPropagation(Environment& env, IR::Block& block, IR::Inst& inst) {
         if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a | b; })) {
             return;
         }
-        if (inst.HasAssociatedPseudoOperation()) {
+        if (inst.HasAssociatedPseudoOperation() && inst.HasLiveAssociatedPseudoOperation()) {
             return;
         }
         const IR::Value lhs{inst.Arg(0)};
@@ -1177,7 +1178,7 @@ void ConstantPropagation(Environment& env, IR::Block& block, IR::Inst& inst) {
         if (FoldWhenAllImmediates(inst, [](u32 a, u32 b) { return a ^ b; })) {
             return;
         }
-        if (inst.HasAssociatedPseudoOperation()) {
+        if (inst.HasAssociatedPseudoOperation() && inst.HasLiveAssociatedPseudoOperation()) {
             return;
         }
         const IR::Value lhs{inst.Arg(0)};

@@ -2074,12 +2074,12 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="643" />
       <source>Boost (1700MHz)</source>
-      <translation>Boost (1700MHz)</translation>
+      <translation>Повышенный (1700MHz)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="644" />
       <source>Fast (2000MHz)</source>
-      <translation>Fast (2000MHz)</translation>
+      <translation>Быстрый (2000MHz)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="649" />
@@ -3395,7 +3395,11 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>GPU Log Level</source>
       <translation>Уровень логирования ГПУ</translation>
     </message>
-  <message><source>(bitmask)</source><translation>(битовая маска)</translation></message></context>
+  <message><source>(bitmask)</source><translation>(битовая маска)</translation></message>    <message>
+      <source>GPU Logging</source>
+      <translation>Логирование ГПУ</translation>
+    </message>
+</context>
   <context>
     <name>ConfigureDebugController</name>
     <message>
@@ -5719,6 +5723,14 @@ Current values are %1% and %2% respectively.</source>
       <source>Properties</source>
       <translation>Параметры игры</translation>
     </message>
+    <message>
+      <source>Application ID</source>
+      <translation>ID приложения</translation>
+    </message>
+    <message>
+      <source>File Name</source>
+      <translation>Название файла</translation>
+    </message>
   </context>
   <context>
     <name>ConfigurePerGameAddons</name>
@@ -6806,12 +6818,12 @@ Drag points to change position, or double-click table cells to edit values.</sou
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="32" />
       <source>User NAND</source>
-      <translation>User NAND</translation>
+      <translation>Пользовательский NAND</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="33" />
       <source>System NAND</source>
-      <translation>System NAND</translation>
+      <translation>Системный NAND</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="34" />
@@ -6889,7 +6901,91 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <source>Version</source>
       <translation>Версия</translation>
     </message>
-  </context>
+      <message>
+        <source>STORM SWITCH Dependencies and Components</source>
+        <translation>Зависимости и компоненты STORM SWITCH</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;Зависимости STORM SWITCH&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Проекты и библиотеки с открытым исходным кодом, используемые в STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Eden Emulator Project and Camille LaVey</source>
+        <translation>Eden Emulator Project и Camille LaVey</translation>
+    </message>
+    <message>
+        <source>Base Switch emulator fork</source>
+        <translation>Базовый форк эмулятора Switch</translation>
+    </message>
+    <message>
+        <source>Core Switch emulation architecture</source>
+        <translation>Базовая архитектура ядра эмуляции Switch</translation>
+    </message>
+    <message>
+        <source>FS and Horizon OS research</source>
+        <translation>Исследования FS и Horizon OS</translation>
+    </message>
+    <message>
+        <source>Sudachi and Citron Projects</source>
+        <translation>Sudachi и Citron Projects</translation>
+    </message>
+    <message>
+        <source>Performance optimizations</source>
+        <translation>Оптимизации производительности</translation>
+    </message>
+    <message>
+        <source>Tinfoil and Blawar</source>
+        <translation>Tinfoil и Blawar</translation>
+    </message>
+    <message>
+        <source>NSZ/NCZ format and TitleDB database</source>
+        <translation>Формат NSZ/NCZ и база TitleDB</translation>
+    </message>
+    <message>
+        <source>ZSTD compression library (Meta)</source>
+        <translation>Библиотека сжатия ZSTD (Meta)</translation>
+    </message>
+    <message>
+        <source>NVDEC video and audio decoder</source>
+        <translation>Декодер NVDEC видео и аудио</translation>
+    </message>
+    <message>
+        <source>ARMv8 JIT recompiler</source>
+        <translation>JIT-рекомпилятор ARMv8</translation>
+    </message>
+    <message>
+        <source>Cross-platform audio</source>
+        <translation>Кросс-платформенный звук</translation>
+    </message>
+    <message>
+        <source>Qt Project and The Qt Company</source>
+        <translation>Qt Project и The Qt Company</translation>
+    </message>
+    <message>
+        <source>Qt6 graphical user interface</source>
+        <translation>Графический интерфейс Qt6</translation>
+    </message>
+    <message>
+        <source>Vulkan SDK and LunarG</source>
+        <translation>Vulkan SDK и LunarG</translation>
+    </message>
+    <message>
+        <source>Vulkan graphics API</source>
+        <translation>Графический API Vulkan</translation>
+    </message>
+    <message>
+        <source>Project / Dependency</source>
+        <translation>Проект / Зависимость</translation>
+    </message>
+    <message>
+        <source>Purpose / Version</source>
+        <translation>Назначение / Версия</translation>
+    </message>
+</context>
   <context>
     <name>DirectConnect</name>
     <message>
@@ -7199,7 +7295,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="473" />
       <source>Manage Play Time</source>
-      <translation>Manage Play Time</translation>
+      <translation>Управление временем игры</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="474" />
@@ -7777,6 +7873,10 @@ Debug Message: </source>
       <source>Estimated Time %1</source>
       <translation>Осталось примерно %1</translation>
     </message>
+    <message>
+      <source>Loading shaders...</source>
+      <translation>Загрузка шейдеров...</translation>
+    </message>
   </context>
   <context>
     <name>Lobby</name>
@@ -7860,6 +7960,26 @@ Debug Message: </source>
       <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="296" />
       <source>Refresh List</source>
       <translation>Обновить список</translation>
+    </message>
+    <message>
+      <source>Search rooms...</source>
+      <translation>Поиск комнат...</translation>
+    </message>
+    <message>
+      <source>Filters:</source>
+      <translation>Фильтры:</translation>
+    </message>
+    <message>
+      <source>Owned Games</source>
+      <translation>Игры в наличии</translation>
+    </message>
+    <message>
+      <source>Hide Empty</source>
+      <translation>Скрыть пустые</translation>
+    </message>
+    <message>
+      <source>Hide Full</source>
+      <translation>Скрыть заполненные</translation>
     </message>
   </context>
   <context>
@@ -10427,8 +10547,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="31" />
-      <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
-      <translation>Игра, которую вы пытаетесь запустить, требует прошивку для запуска или прохождения начального меню. Пожалуйста, &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;сделайте дамп и установите прошивку&lt;/a&gt;, или нажмите «OK», чтобы запустить игру в любом случае.</translation>
+      <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
+      <translation>Игра, которую вы пытаетесь запустить, требует прошивку для запуска или прохождения начального меню. Пожалуйста, &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;сделайте дамп и установите прошивку&lt;/a&gt;, или нажмите «OK», чтобы запустить игру в любом случае.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="45" />
@@ -10530,8 +10650,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="329" />
-      <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
-      <translation>МОГУТ ПРОИЗОЙТИ НЕПРЕДВИДЕННЫЕ ПРОБЛЕМЫ, ЕСЛИ ВЫ НЕ ПРОЧИТАЕТЕ ЭТО!&lt;br&gt;Eden обнаружил следующие папки сохранений без привязанного профиля:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Найдены следующие корректные профили:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Нажмите «OK», чтобы открыть папку сохранений и исправить профили.&lt;br&gt;Совет: скопируйте содержимое самой большой или последней измененной папки в другое место, удалите все «сиротские» профили и переместите скопированные данные в правильный профиль.&lt;br&gt;&lt;br&gt;Если есть вопросы, прочитайте &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;справку&lt;/a&gt;.&lt;br&gt;</translation>
+      <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
+      <translation>МОГУТ ПРОИЗОЙТИ НЕПРЕДВИДЕННЫЕ ПРОБЛЕМЫ, ЕСЛИ ВЫ НЕ ПРОЧИТАЕТЕ ЭТО!&lt;br&gt;STORM SWITCH обнаружил следующие папки сохранений без привязанного профиля:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Найдены следующие корректные профили:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Нажмите «OK», чтобы открыть папку сохранений и исправить профили.&lt;br&gt;Совет: скопируйте содержимое самой большой или последней измененной папки в другое место, удалите все «сиротские» профили и переместите скопированные данные в правильный профиль.&lt;br&gt;&lt;br&gt;Если есть вопросы, прочитайте &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;справку&lt;/a&gt;.&lt;br&gt;</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="348" />
@@ -10679,8 +10799,8 @@ Only do this if you're 100% sure you want to delete this data.</source>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="502" />
-      <source>Install decryption keys and restart Eden before attempting to install firmware.</source>
-      <translation>Установите ключи дешифрования и перезапустите Eden перед установкой прошивки.</translation>
+      <source>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</source>
+      <translation>Установите ключи дешифрования и перезапустите STORM SWITCH перед установкой прошивки.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="514" />
@@ -11674,6 +11794,14 @@ p, li { white-space: pre-wrap; }
       <source>Cancel</source>
       <translation>Отмена</translation>
     </message>
+    <message>
+      <source>Caps Lock</source>
+      <translation>Caps Lock</translation>
+    </message>
+    <message>
+      <source>Caps Lock Off</source>
+      <translation>Caps Lock Выкл.</translation>
+    </message>
   </context>
   <context>
     <name>RyujinxDialog</name>
@@ -11751,6 +11879,10 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
       <location filename="../../src/yuzu/set_play_time_dialog.cpp" line="49" />
       <source>Total play time reached maximum.</source>
       <translation>Общее игровое время достигло максимума.</translation>
+    </message>
+    <message>
+      <source>Manage Play Time</source>
+      <translation>Управление временем игры</translation>
     </message>
   </context>
   <context>
@@ -13032,6 +13164,13 @@ Error code: %3</source>
     <message>
       <source>Vibration</source>
       <translation>Вибрация и тактильная отдача</translation>
+    </message>
+  </context>
+  <context>
+    <name>FloatingTranslateButton</name>
+    <message>
+      <source>STORM SWITCH - Translate</source>
+      <translation>STORM SWITCH - Перевод</translation>
     </message>
   </context>
 </TS>

@@ -346,6 +346,7 @@ struct NpadStyleTag {
         BitField<9, 1, u32> lucia;
         BitField<10, 1, u32> lagoon;
         BitField<11, 1, u32> lager;
+        BitField<12, 1, u32> joy_dual_2;
         BitField<29, 1, u32> system_ext;
         BitField<30, 1, u32> system;
     };

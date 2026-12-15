@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Controller Shell (Slate Indigo) -->
+    <path
+        android:fillColor="#334155"
+        android:pathData="M17.5,6H6.5C3.46,6 1,8.46 1,11.5v5C1,18.43 2.57,20 4.5,20c1.38,0 2.6,-0.8 3.16,-2.03L8.8,15.5h6.4l1.14,2.47C16.9,19.2 18.12,20 19.5,20c1.93,0 3.5,-1.57 3.5,-3.5v-5C23,8.46 20.54,6 17.5,6z" />
+    <!-- Left Joy-Con Accent & D-Pad (Cyan) -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M6.5,6C3.46,6 1,8.46 1,11.5v5C1,18.43 2.57,20 4.5,20c0.9,0 1.72,-0.34 2.34,-0.9L6.84,6.02C6.73,6.01 6.62,6 6.5,6z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M4.6,10.2h1.4v1.4h1.4v1.4H6v1.4H4.6V13H3.2v-1.4h1.4z" />
+    <!-- Right Joy-Con Accent & Face Buttons (Rose-Red) -->
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M17.5,6c-0.12,0 -0.23,0.01 -0.34,0.02v13.08c0.62,0.56 1.44,0.9 2.34,0.9c1.93,0 3.5,-1.57 3.5,-3.5v-5C23,8.46 20.54,6 17.5,6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M19.5,9.5a0.9,0.9 0 1,0 0,1.8a0.9,0.9 0 1,0 0,-1.8zM19.5,13.5a0.9,0.9 0 1,0 0,1.8a0.9,0.9 0 1,0 0,-1.8z" />
+</vector>

@@ -1,4 +1,6 @@
+#include "common/logging.h"
 #include "storm_switch/common/storm_theme.h"
+#include "storm_switch/common/storm_network_manager.h"
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -31,6 +33,7 @@
 #include <QPainterPath>
 #include <QPen>
 #include <QPixmap>
+#include <QPointer>
 #include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
@@ -44,13 +47,12 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QVBoxLayout>
-#include <QtConcurrentRun>
-#include <QFutureWatcher>
 
 #include <filesystem>
 #include <fmt/format.h>
 
 #ifdef _WIN32
+#include <objbase.h>
 #include <sapi.h>
 #include <sphelper.h>
 #include <windows.h>
@@ -70,10 +72,154 @@
 #include "common/fs/path_util.h"
 #include "core/core.h"
 #include "qt_common/config/uisettings.h"
+#include "storm_switch/bootmanager.h"
 #include "storm_switch/translator/game_translator.h"
 #include "storm_switch/common/storm_design_engine.h"
 
 #include "storm_switch/common/storm_lang.h"
+
+#ifdef _WIN32
+namespace {
+struct ScopedComInit {
+    HRESULT hr{E_FAIL};
+    explicit ScopedComInit(DWORD coinit = COINIT_MULTITHREADED) noexcept : hr(CoInitializeEx(nullptr, coinit)) {}
+    ~ScopedComInit() noexcept { if (SUCCEEDED(hr)) CoUninitialize(); }
+    ScopedComInit(const ScopedComInit&) = delete;
+    ScopedComInit& operator=(const ScopedComInit&) = delete;
+};
+
+QString RunWindowsOcrWithEngine(const QImage& image, const QString& lang_code,
+                                std::wstring& cached_tag,
+                                winrt::Windows::Media::Ocr::OcrEngine& cached_engine) {
+    if (image.isNull()) return QString();
+    try {
+        QImage src_img = image;
+        if (src_img.height() > 0 && src_img.height() < 110 && src_img.width() < 2048) {
+            src_img = src_img.scaled(src_img.width() * 2, src_img.height() * 2,
+                                     Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        }
+        if (src_img.format() != QImage::Format_ARGB32 &&
+            src_img.format() != QImage::Format_RGB32) {
+            src_img = src_img.convertToFormat(QImage::Format_ARGB32);
+        }
+        winrt::Windows::Graphics::Imaging::SoftwareBitmap software_bitmap{nullptr};
+        const int w = src_img.width();
+        const int h = src_img.height();
+        if (w > 0 && h > 0 && src_img.bytesPerLine() == w * 4) {
+            const uint32_t byte_len = static_cast<uint32_t>(w * h * 4);
+            winrt::Windows::Storage::Streams::Buffer winrt_buf(byte_len);
+            winrt_buf.Length(byte_len);
+            std::memcpy(winrt_buf.data(), src_img.constBits(), byte_len);
+            software_bitmap = winrt::Windows::Graphics::Imaging::SoftwareBitmap::CreateCopyFromBuffer(
+                winrt_buf, winrt::Windows::Graphics::Imaging::BitmapPixelFormat::Bgra8,
+                w, h, winrt::Windows::Graphics::Imaging::BitmapAlphaMode::Ignore);
+        } else {
+            QByteArray bytes;
+            QBuffer qbuffer(&bytes);
+            qbuffer.open(QIODevice::WriteOnly);
+            src_img.save(&qbuffer, "BMP");
+            auto stream = winrt::Windows::Storage::Streams::InMemoryRandomAccessStream();
+            auto writer = winrt::Windows::Storage::Streams::DataWriter(stream);
+            writer.WriteBytes(winrt::array_view<const uint8_t>(
+                reinterpret_cast<const uint8_t*>(bytes.constData()),
+                reinterpret_cast<const uint8_t*>(bytes.constData()) + bytes.size()));
+            writer.StoreAsync().get();
+            writer.DetachStream();
+            stream.Seek(0);
+            auto decoder = winrt::Windows::Graphics::Imaging::BitmapDecoder::CreateAsync(stream).get();
+            software_bitmap = decoder.GetSoftwareBitmapAsync().get();
+        }
+        static const std::pair<const char*, const wchar_t*> kLangTags[] = {
+            {"ja", L"ja"}, {"zh-CN", L"zh-Hans-CN"}, {"zh", L"zh-Hans-CN"}, {"zh-TW", L"zh-Hant-TW"},
+            {"ko", L"ko"}, {"ru", L"ru-RU"}, {"de", L"de-DE"}, {"fr", L"fr-FR"}, {"es", L"es-ES"},
+        };
+        std::wstring lang_tag = L"en-US";
+        for (const auto& [code, tag] : kLangTags) {
+            if (lang_code == QLatin1String(code)) { lang_tag = tag; break; }
+        }
+        if (!cached_engine || cached_tag != lang_tag) {
+            winrt::Windows::Globalization::Language lang(lang_tag);
+            winrt::Windows::Media::Ocr::OcrEngine engine{nullptr};
+            if (winrt::Windows::Media::Ocr::OcrEngine::IsLanguageSupported(lang)) {
+                engine = winrt::Windows::Media::Ocr::OcrEngine::TryCreateFromLanguage(lang);
+            }
+            if (!engine) {
+                auto avail = winrt::Windows::Media::Ocr::OcrEngine::AvailableRecognizerLanguages();
+                engine = (avail.Size() > 0)
+                    ? winrt::Windows::Media::Ocr::OcrEngine::TryCreateFromLanguage(avail.GetAt(0))
+                    : winrt::Windows::Media::Ocr::OcrEngine::TryCreateFromUserProfileLanguages();
+            }
+            cached_engine = engine;
+            cached_tag = lang_tag;
+        }
+        if (cached_engine && software_bitmap) {
+            auto ocr_result = cached_engine.RecognizeAsync(software_bitmap).get();
+            auto ocr_lines = ocr_result.Lines();
+            if (ocr_lines.Size() == 0) {
+                return QString::fromStdWString(std::wstring(ocr_result.Text()));
+            }
+            struct SpatialLine {
+                QString text;
+                double left{0}, top{0}, right{0}, bottom{0};
+                double height() const { return std::max(1.0, bottom - top); }
+                double width() const { return std::max(1.0, right - left); }
+            };
+            std::vector<SpatialLine> lines;
+            lines.reserve(ocr_lines.Size());
+            for (uint32_t i = 0; i < ocr_lines.Size(); ++i) {
+                auto line = ocr_lines.GetAt(i);
+                QString ltext = QString::fromStdWString(std::wstring(line.Text())).trimmed();
+                if (ltext.isEmpty()) continue;
+                double min_x = 1e9, min_y = 1e9, max_x = 0.0, max_y = 0.0;
+                auto words = line.Words();
+                for (uint32_t w_idx = 0; w_idx < words.Size(); ++w_idx) {
+                    auto r = words.GetAt(w_idx).BoundingRect();
+                    min_x = std::min<double>(min_x, r.X); min_y = std::min<double>(min_y, r.Y);
+                    max_x = std::max<double>(max_x, r.X + r.Width); max_y = std::max<double>(max_y, r.Y + r.Height);
+                }
+                if (min_x > max_x) { min_x = 0; min_y = i * 24.0; max_x = 200; max_y = min_y + 20.0; }
+                lines.push_back(SpatialLine{ltext, min_x, min_y, max_x, max_y});
+            }
+            std::sort(lines.begin(), lines.end(), [](const SpatialLine& a, const SpatialLine& b) {
+                return (std::abs(a.top - b.top) > std::min(a.height(), b.height()) * 0.55) ? (a.top < b.top) : (a.left < b.left);
+            });
+            QStringList assembled_paragraphs;
+            QString current_paragraph;
+            for (size_t i = 0; i < lines.size(); ++i) {
+                const auto& cur = lines[i];
+                if (i == 0 && lines.size() >= 2) {
+                    const auto& next = lines[1];
+                    const bool is_short_name = (cur.text.size() >= 2 && cur.text.size() <= 22 && !cur.text.endsWith(QLatin1Char('.')) &&
+                        !cur.text.endsWith(QLatin1Char('!')) && !cur.text.endsWith(QLatin1Char('?')) && !cur.text.contains(QLatin1Char(':')));
+                    const bool is_above_body = (next.top >= cur.bottom - cur.height() * 0.25 && cur.width() < std::max(next.width() * 0.85, w * 0.40));
+                    if (is_short_name && is_above_body) { current_paragraph = cur.text + QStringLiteral(": "); continue; }
+                }
+                if (i > 0) {
+                    const auto& prev = lines[i - 1];
+                    const bool is_choice = cur.text.startsWith(QLatin1Char('-')) || cur.text.startsWith(QChar(0x2022)) || cur.text.startsWith(QChar(0x25B6));
+                    const bool is_new_spk = cur.text.contains(QRegularExpression(QStringLiteral(R"(^[A-ZА-ЯЁ][\w\s]{1,20}:\s)")));
+                    if ((cur.top - prev.bottom) > prev.height() * 1.35 || is_choice || is_new_spk) {
+                        if (!current_paragraph.trimmed().isEmpty()) { assembled_paragraphs.push_back(current_paragraph.trimmed()); current_paragraph.clear(); }
+                    }
+                }
+                if (!current_paragraph.isEmpty() && !current_paragraph.endsWith(QLatin1Char(' '))) {
+                    if (current_paragraph.endsWith(QLatin1Char('-'))) current_paragraph.chop(1);
+                    else current_paragraph += QLatin1Char(' ');
+                }
+                current_paragraph += cur.text;
+            }
+            if (!current_paragraph.trimmed().isEmpty()) assembled_paragraphs.push_back(current_paragraph.trimmed());
+            return assembled_paragraphs.join(QLatin1Char('\n'));
+        }
+    } catch (const winrt::hresult_error& ex) {
+        qWarning("Windows OCR exception: %ls", ex.message().c_str());
+    } catch (const std::exception& e) {
+        qWarning("Windows OCR error: %s", e.what());
+    }
+    return QString();
+}
+} // namespace
+#endif
 
 // ============================================================================
 // ROIPreviewWidget Implementation
@@ -467,7 +613,7 @@ GameTranslator::GameTranslator(Core::System& system, QWidget* parent)
         "QPushButton#subtleBtn:hover { background: %4; color: %3; border-color: %5; }"
     ).arg(gt_pal.buttonBg, gt_pal.buttonBorder, gt_pal.textPrimary, gt_pal.itemHover, gt_pal.accent));
 
-    m_network_mgr = new QNetworkAccessManager(this);
+    m_network_mgr = StormNetwork::SharedManager();
     m_hud_overlay = new TranslatorHUDOverlay();
     connect(m_hud_overlay, &TranslatorHUDOverlay::DismissRequested, this, &GameTranslator::DismissOverlay);
     m_speech_queue_timer = new QTimer(this);
@@ -854,6 +1000,14 @@ GameTranslator::GameTranslator(Core::System& system, QWidget* parent)
 }
 
 GameTranslator::~GameTranslator() {
+    {
+        std::lock_guard<std::mutex> lk(m_ocr_mutex);
+        m_ocr_stop = true;
+    }
+    m_ocr_cv.notify_all();
+    if (m_ocr_thread.joinable()) {
+        m_ocr_thread.join();
+    }
     SaveSettings();
     SaveCache();
     SaveVoiceCast();
@@ -865,7 +1019,10 @@ GameTranslator::~GameTranslator() {
         m_sapi_voice->Release();
         m_sapi_voice = nullptr;
     }
-    CoUninitialize();
+    if (m_sapi_com_initialized) {
+        CoUninitialize();
+        m_sapi_com_initialized = false;
+    }
 #endif
 }
 
@@ -902,8 +1059,8 @@ void GameTranslator::PopulateTTSVoices() {
     }
 
 #ifdef _WIN32
-    // Safely enumerate local Russian SAPI5 voices
-    CoInitialize(nullptr);
+    // Safely enumerate local Russian SAPI5 voices with balanced RAII COM init
+    ScopedComInit sapi_com(COINIT_APARTMENTTHREADED);
     ISpVoice* pVoice = nullptr;
     if (SUCCEEDED(CoCreateInstance(CLSID_SpVoice, nullptr, CLSCTX_ALL, IID_ISpVoice, (void**)&pVoice)) && pVoice) {
         IEnumSpObjectTokens* pEnum = nullptr;
@@ -1020,308 +1177,126 @@ int GameTranslator::ComputeHammingDistance(uint64_t h1, uint64_t h2) const {
 QString GameTranslator::PerformWindowsOCR(const QImage& image, const QString& lang_code) {
 #ifdef _WIN32
     if (image.isNull()) return QString();
-    try {
-        winrt::init_apartment(winrt::apartment_type::multi_threaded);
-    } catch (...) {
-        // Apartment already initialized on this worker thread
+    ScopedComInit com_guard(COINIT_MULTITHREADED);
+    if (FAILED(com_guard.hr) && com_guard.hr != RPC_E_CHANGED_MODE) {
+        LOG_WARNING(Frontend, "Windows OCR CoInitializeEx failed (HRESULT={:#010x})",
+                    static_cast<uint32_t>(com_guard.hr));
     }
-
-    try {
-        // Upscale small subtitle regions (< 110px height) 2x with smooth filtering for higher CJK/Latin OCR accuracy
-        QImage src_img = image;
-        if (src_img.height() > 0 && src_img.height() < 110 && src_img.width() < 2048) {
-            src_img = src_img.scaled(src_img.width() * 2, src_img.height() * 2,
-                                     Qt::KeepAspectRatio, Qt::SmoothTransformation);
-        }
-        if (src_img.format() != QImage::Format_ARGB32 &&
-            src_img.format() != QImage::Format_RGB32) {
-            src_img = src_img.convertToFormat(QImage::Format_ARGB32);
-        }
-
-        // Fast direct BGRA8 buffer copy when stride is tightly packed (avoids BMP encode/decode overhead)
-        winrt::Windows::Graphics::Imaging::SoftwareBitmap software_bitmap{nullptr};
-        const int w = src_img.width();
-        const int h = src_img.height();
-        if (w > 0 && h > 0 && src_img.bytesPerLine() == w * 4) {
-            const uint32_t byte_len = static_cast<uint32_t>(w * h * 4);
-            winrt::Windows::Storage::Streams::Buffer winrt_buf(byte_len);
-            winrt_buf.Length(byte_len);
-            std::memcpy(winrt_buf.data(), src_img.constBits(), byte_len);
-            software_bitmap =
-                winrt::Windows::Graphics::Imaging::SoftwareBitmap::CreateCopyFromBuffer(
-                    winrt_buf,
-                    winrt::Windows::Graphics::Imaging::BitmapPixelFormat::Bgra8,
-                    w, h,
-                    winrt::Windows::Graphics::Imaging::BitmapAlphaMode::Ignore);
-        } else {
-            QByteArray bytes;
-            QBuffer qbuffer(&bytes);
-            qbuffer.open(QIODevice::WriteOnly);
-            src_img.save(&qbuffer, "BMP");
-
-            auto stream = winrt::Windows::Storage::Streams::InMemoryRandomAccessStream();
-            auto writer = winrt::Windows::Storage::Streams::DataWriter(stream);
-            writer.WriteBytes(winrt::array_view<const uint8_t>(
-                reinterpret_cast<const uint8_t*>(bytes.constData()),
-                reinterpret_cast<const uint8_t*>(bytes.constData()) + bytes.size()));
-            writer.StoreAsync().get();
-            writer.DetachStream();
-            stream.Seek(0);
-
-            auto decoder = winrt::Windows::Graphics::Imaging::BitmapDecoder::CreateAsync(stream).get();
-            software_bitmap = decoder.GetSoftwareBitmapAsync().get();
-        }
-
-        std::wstring lang_tag = L"en-US";
-        if (lang_code == QStringLiteral("ja")) {
-            lang_tag = L"ja";
-        } else if (lang_code == QStringLiteral("zh-CN") || lang_code == QStringLiteral("zh")) {
-            lang_tag = L"zh-Hans-CN";
-        } else if (lang_code == QStringLiteral("zh-TW")) {
-            lang_tag = L"zh-Hant-TW";
-        } else if (lang_code == QStringLiteral("ko")) {
-            lang_tag = L"ko";
-        } else if (lang_code == QStringLiteral("ru")) {
-            lang_tag = L"ru-RU";
-        } else if (lang_code == QStringLiteral("de")) {
-            lang_tag = L"de-DE";
-        } else if (lang_code == QStringLiteral("fr")) {
-            lang_tag = L"fr-FR";
-        } else if (lang_code == QStringLiteral("es")) {
-            lang_tag = L"es-ES";
-        }
-
-        // Cache OcrEngine per thread + language tag to eliminate ~45 ms engine init per frame
-        thread_local std::wstring s_cached_tag;
-        thread_local winrt::Windows::Media::Ocr::OcrEngine s_cached_engine{nullptr};
-
-        if (!s_cached_engine || s_cached_tag != lang_tag) {
-            winrt::Windows::Globalization::Language lang(lang_tag);
-            winrt::Windows::Media::Ocr::OcrEngine engine{nullptr};
-            if (winrt::Windows::Media::Ocr::OcrEngine::IsLanguageSupported(lang)) {
-                engine = winrt::Windows::Media::Ocr::OcrEngine::TryCreateFromLanguage(lang);
-            }
-            if (!engine) {
-                auto avail = winrt::Windows::Media::Ocr::OcrEngine::AvailableRecognizerLanguages();
-                if (avail.Size() > 0) {
-                    engine = winrt::Windows::Media::Ocr::OcrEngine::TryCreateFromLanguage(avail.GetAt(0));
-                } else {
-                    engine = winrt::Windows::Media::Ocr::OcrEngine::TryCreateFromUserProfileLanguages();
-                }
-            }
-            s_cached_engine = engine;
-            s_cached_tag = lang_tag;
-        }
-
-        if (s_cached_engine && software_bitmap) {
-            auto ocr_result = s_cached_engine.RecognizeAsync(software_bitmap).get();
-            auto ocr_lines = ocr_result.Lines();
-            if (ocr_lines.Size() == 0) {
-                std::wstring recognized_text(ocr_result.Text());
-                return QString::fromStdWString(recognized_text);
-            }
-
-            // Spatial Line & Speaker Nameplate Assembler (ported from STORM DS architecture)
-            struct SpatialLine {
-                QString text;
-                double left{0};
-                double top{0};
-                double right{0};
-                double bottom{0};
-                double height() const { return std::max(1.0, bottom - top); }
-                double width() const { return std::max(1.0, right - left); }
-            };
-            std::vector<SpatialLine> lines;
-            lines.reserve(ocr_lines.Size());
-
-            for (uint32_t i = 0; i < ocr_lines.Size(); ++i) {
-                auto line = ocr_lines.GetAt(i);
-                QString ltext = QString::fromStdWString(std::wstring(line.Text())).trimmed();
-                if (ltext.isEmpty()) continue;
-
-                double min_x = 1e9, min_y = 1e9, max_x = 0.0, max_y = 0.0;
-                auto words = line.Words();
-                for (uint32_t w_idx = 0; w_idx < words.Size(); ++w_idx) {
-                    auto r = words.GetAt(w_idx).BoundingRect();
-                    min_x = std::min<double>(min_x, r.X);
-                    min_y = std::min<double>(min_y, r.Y);
-                    max_x = std::max<double>(max_x, r.X + r.Width);
-                    max_y = std::max<double>(max_y, r.Y + r.Height);
-                }
-                if (min_x > max_x) {
-                    min_x = 0; min_y = i * 24.0; max_x = 200; max_y = min_y + 20.0;
-                }
-                lines.push_back(SpatialLine{ltext, min_x, min_y, max_x, max_y});
-            }
-
-            std::sort(lines.begin(), lines.end(), [](const SpatialLine& a, const SpatialLine& b) {
-                if (std::abs(a.top - b.top) > std::min(a.height(), b.height()) * 0.55) {
-                    return a.top < b.top;
-                }
-                return a.left < b.left;
-            });
-
-            // Detect top-left Speaker Nameplate above main dialogue body
-            QStringList assembled_paragraphs;
-            QString current_paragraph;
-            for (size_t i = 0; i < lines.size(); ++i) {
-                const auto& cur = lines[i];
-                const bool is_first = (i == 0);
-                if (is_first && lines.size() >= 2) {
-                    const auto& next = lines[1];
-                    const bool is_short_name = (cur.text.size() >= 2 && cur.text.size() <= 22 &&
-                                                !cur.text.endsWith(QLatin1Char('.')) &&
-                                                !cur.text.endsWith(QLatin1Char('!')) &&
-                                                !cur.text.endsWith(QLatin1Char('?')) &&
-                                                !cur.text.contains(QLatin1Char(':')));
-                    const bool is_above_body = (next.top >= cur.bottom - cur.height() * 0.25 &&
-                                                cur.width() < std::max(next.width() * 0.85, w * 0.40));
-                    if (is_short_name && is_above_body) {
-                        current_paragraph = cur.text + QStringLiteral(": ");
-                        continue;
-                    }
-                }
-
-                if (i > 0) {
-                    const auto& prev = lines[i - 1];
-                    const double v_gap = cur.top - prev.bottom;
-                    const bool is_choice_item = cur.text.startsWith(QLatin1Char('-')) ||
-                                                cur.text.startsWith(QChar(0x2022)) ||
-                                                cur.text.startsWith(QChar(0x25B6));
-                    const bool is_new_speaker = cur.text.contains(QRegularExpression(QStringLiteral(R"(^[A-ZА-ЯЁ][\w\s]{1,20}:\s)")));
-                    if (v_gap > prev.height() * 1.35 || is_choice_item || is_new_speaker) {
-                        if (!current_paragraph.trimmed().isEmpty()) {
-                            assembled_paragraphs.push_back(current_paragraph.trimmed());
-                            current_paragraph.clear();
-                        }
-                    }
-                }
-
-                if (!current_paragraph.isEmpty() && !current_paragraph.endsWith(QLatin1Char(' '))) {
-                    if (current_paragraph.endsWith(QLatin1Char('-'))) {
-                        current_paragraph.chop(1);
-                    } else {
-                        current_paragraph += QLatin1Char(' ');
-                    }
-                }
-                current_paragraph += cur.text;
-            }
-            if (!current_paragraph.trimmed().isEmpty()) {
-                assembled_paragraphs.push_back(current_paragraph.trimmed());
-            }
-            return assembled_paragraphs.join(QLatin1Char('\n'));
-        }
-    } catch (const winrt::hresult_error& ex) {
-        qWarning("Windows OCR exception: %ls", ex.message().c_str());
-    } catch (const std::exception& e) {
-        qWarning("Windows OCR error: %s", e.what());
-    }
-#endif
+    std::wstring cached_tag;
+    winrt::Windows::Media::Ocr::OcrEngine cached_engine{nullptr};
+    return RunWindowsOcrWithEngine(image, lang_code, cached_tag, cached_engine);
+#else
+    Q_UNUSED(image);
+    Q_UNUSED(lang_code);
     return QString();
+#endif
+}
+
+void GameTranslator::OcrWorkerLoop() {
+#ifdef _WIN32
+    ScopedComInit com_guard(COINIT_MULTITHREADED);
+    if (FAILED(com_guard.hr) && com_guard.hr != RPC_E_CHANGED_MODE) {
+        LOG_WARNING(Frontend, "Windows OCR worker CoInitializeEx failed (HRESULT={:#010x})",
+                    static_cast<uint32_t>(com_guard.hr));
+    }
+    std::wstring cached_tag;
+    winrt::Windows::Media::Ocr::OcrEngine cached_engine{nullptr};
+#endif
+    for (;;) {
+        OcrTask task;
+        {
+            std::unique_lock<std::mutex> lk(m_ocr_mutex);
+            m_ocr_cv.wait(lk, [this]() { return m_ocr_stop || !m_ocr_queue.empty(); });
+            if (m_ocr_stop) break;
+            task = std::move(m_ocr_queue.front());
+            m_ocr_queue.pop_front();
+        }
+        QString ocr_text;
+#ifdef _WIN32
+        ocr_text = RunWindowsOcrWithEngine(task.image, task.src_lang, cached_tag, cached_engine);
+#endif
+        QPointer<GameTranslator> safe_this(this);
+        QMetaObject::invokeMethod(this, [safe_this, ocr_text, src = task.src_lang, tgt = task.tgt_lang]() {
+            if (safe_this) safe_this->OnOcrCompleted(ocr_text, src, tgt);
+        }, Qt::QueuedConnection);
+    }
+}
+
+void GameTranslator::OnOcrCompleted(const QString& ocr_text, const QString& src_lang, const QString& tgt_lang) {
+    m_is_ocr_busy = false;
+    const QString cleaned_text = SanitizeOcrText(ocr_text);
+    if (cleaned_text.isEmpty()) {
+        m_status_label->setText(tr("Текст на экране не обнаружен"));
+        return;
+    }
+    m_original_edit->setPlainText(cleaned_text);
+    if (IsDuplicateDialogue(cleaned_text)) {
+        m_status_label->setText(tr("0 мс (Анти-дубликат / фильтр кадров)"));
+        if (!m_last_translated_output.isEmpty()) {
+            m_translated_edit->setPlainText(m_last_translated_output);
+            if (m_hud_overlay && m_show_hud_check->isChecked()) {
+                m_hud_overlay->SetSubtitleText(m_last_translated_output);
+                m_hud_overlay->show();
+            }
+        }
+        return;
+    }
+    const QString cache_key = QStringLiteral("%1:%2:%3").arg(src_lang, tgt_lang, cleaned_text);
+    if (m_translation_cache.contains(cache_key)) {
+        const QString cached_trans = m_translation_cache.value(cache_key);
+        m_translated_edit->setPlainText(cached_trans);
+        m_last_translated_input = cleaned_text;
+        m_last_translated_output = cached_trans;
+        m_status_label->setText(tr("0 мс (Мгновенный перевод из кэша)"));
+        AddOrUpdateBacklog(cleaned_text, cached_trans, src_lang, tgt_lang);
+        if (m_hud_overlay && m_show_hud_check->isChecked()) {
+            m_hud_overlay->SetSubtitleText(cached_trans);
+            m_hud_overlay->show();
+        }
+        if (m_auto_speak_check->isChecked()) SpeakText(cached_trans);
+        return;
+    }
+    PerformOnlineTranslation(cleaned_text, src_lang, tgt_lang);
 }
 
 void GameTranslator::ExtractTextFromImageAndTranslate(const QImage& frame) {
     if (frame.isNull()) return;
-
     auto zones = m_roi_preview->GetZones();
     QImage process_image = frame;
     if (!zones.empty()) {
         QRect merged = zones[0];
-        for (size_t i = 1; i < zones.size(); ++i) {
-            merged = merged.united(zones[i]);
-        }
+        for (size_t i = 1; i < zones.size(); ++i) merged = merged.united(zones[i]);
         merged = merged.intersected(QRect(0, 0, frame.width(), frame.height()));
-        if (!merged.isEmpty()) {
-            process_image = frame.copy(merged);
-        }
+        if (!merged.isEmpty()) process_image = frame.copy(merged);
     } else {
-        // Default to lower 33% of the viewport (standard dialogue/subtitles zone)
         int sub_h = frame.height() / 3;
         process_image = frame.copy(0, frame.height() - sub_h, frame.width(), sub_h);
     }
-
-    // Step 1: Compute 64-bit dHash for perceptual motion diffing (0 ms instant cache hit)
     const uint64_t current_dhash = ComputeDHash(process_image);
-    if (m_has_last_dhash) {
-        const int diff = ComputeHammingDistance(current_dhash, m_last_frame_dhash);
-        if (diff <= 2) {
-            // Frame is identical or static dialogue - 0 ms instant cache hit!
-            m_status_label->setText(tr("0 мс (Кадр статичен / кэш)"));
-            if (!m_last_translated_output.isEmpty() && m_hud_overlay && m_show_hud_check->isChecked()) {
-                m_hud_overlay->SetSubtitleText(m_last_translated_output);
-                m_hud_overlay->show();
-            }
-            return;
+    if (m_has_last_dhash && ComputeHammingDistance(current_dhash, m_last_frame_dhash) <= 2) {
+        m_status_label->setText(tr("0 мс (Кадр статичен / кэш)"));
+        if (!m_last_translated_output.isEmpty() && m_hud_overlay && m_show_hud_check->isChecked()) {
+            m_hud_overlay->SetSubtitleText(m_last_translated_output);
+            m_hud_overlay->show();
         }
+        return;
     }
     m_last_frame_dhash = current_dhash;
     m_has_last_dhash = true;
-
-    // Step 2: Prevent overlapping background OCR tasks
     bool expected_busy = false;
-    if (!m_is_ocr_busy.compare_exchange_strong(expected_busy, true)) {
-        return;
-    }
-
+    if (!m_is_ocr_busy.compare_exchange_strong(expected_busy, true)) return;
     const QString src_lang = m_src_lang_combo->currentData().toString();
     const QString tgt_lang = m_tgt_lang_combo->currentData().toString();
     m_status_label->setText(tr("Распознавание текста (Windows GPU OCR)..."));
-
-    auto* watcher = new QFutureWatcher<QString>(this);
-    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, src_lang, tgt_lang]() {
-        m_is_ocr_busy = false;
-        const QString ocr_text = watcher->result();
-        watcher->deleteLater();
-
-        const QString cleaned_text = SanitizeOcrText(ocr_text);
-        if (cleaned_text.isEmpty()) {
-            m_status_label->setText(tr("Текст на экране не обнаружен"));
-            return;
+    {
+        std::lock_guard<std::mutex> lk(m_ocr_mutex);
+        if (!m_ocr_thread.joinable()) {
+            m_ocr_stop = false;
+            m_ocr_thread = std::thread(&GameTranslator::OcrWorkerLoop, this);
         }
-
-        m_original_edit->setPlainText(cleaned_text);
-
-        // Anti-Duplicate & Flicker Filter: Check dialogue similarity against recent dialogue turns (STORM DS)
-        if (IsDuplicateDialogue(cleaned_text)) {
-            m_status_label->setText(tr("0 мс (Анти-дубликат / фильтр кадров)"));
-            if (!m_last_translated_output.isEmpty()) {
-                m_translated_edit->setPlainText(m_last_translated_output);
-                if (m_hud_overlay && m_show_hud_check->isChecked()) {
-                    m_hud_overlay->SetSubtitleText(m_last_translated_output);
-                    m_hud_overlay->show();
-                }
-            }
-            return;
-        }
-
-        // Step 3: Check Title ID translation cache
-        const QString cache_key = QStringLiteral("%1:%2:%3").arg(src_lang, tgt_lang, cleaned_text);
-        if (m_translation_cache.contains(cache_key)) {
-            const QString cached_trans = m_translation_cache.value(cache_key);
-            m_translated_edit->setPlainText(cached_trans);
-            m_last_translated_input = cleaned_text;
-            m_last_translated_output = cached_trans;
-            m_status_label->setText(tr("0 мс (Мгновенный перевод из кэша)"));
-            AddOrUpdateBacklog(cleaned_text, cached_trans, src_lang, tgt_lang);
-
-            if (m_hud_overlay && m_show_hud_check->isChecked()) {
-                m_hud_overlay->SetSubtitleText(cached_trans);
-                m_hud_overlay->show();
-            }
-            if (m_auto_speak_check->isChecked()) {
-                SpeakText(cached_trans);
-            }
-            return;
-        }
-
-        // Cache miss -> perform tiered translation
-        PerformOnlineTranslation(cleaned_text, src_lang, tgt_lang);
-    });
-
-    QFuture<QString> future = QtConcurrent::run([this, process_image, src_lang]() {
-        return PerformWindowsOCR(process_image, src_lang);
-    });
-    watcher->setFuture(future);
+        m_ocr_queue.push_back(OcrTask{std::move(process_image), src_lang, tgt_lang});
+    }
+    m_ocr_cv.notify_one();
 }
 
 void GameTranslator::LoadCache() {
@@ -1834,7 +1809,7 @@ SpeechSegment::Persona GameTranslator::InferCharacterPersona(const QString& name
         if (fem_verb.match(dialogue).hasMatch()) {
             result = P::HeroFemale;
         } else {
-            const uint h = qHash(key);
+            const std::size_t h = qHash(key);
             static const std::array<P, 6> male_pool = {
                 P::HeroMale, P::StoicKnight, P::RivalHothead,
                 P::ScholarDetective, P::CommanderGeneral, P::PirateMercenary};
@@ -2051,7 +2026,10 @@ void GameTranslator::SpeakSingleSegment(const SpeechSegment& segment) {
     const int pitch = std::clamp(segment.pitch_Adjust, -10, 10);
 
     if (!m_sapi_voice) {
-        CoInitialize(nullptr);
+        if (!m_sapi_com_initialized) {
+            const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+            m_sapi_com_initialized = SUCCEEDED(hr);
+        }
         CoCreateInstance(CLSID_SpVoice, nullptr, CLSCTX_ALL, IID_ISpVoice, (void**)&m_sapi_voice);
     }
 
@@ -2203,8 +2181,29 @@ void GameTranslator::OnAutoIntervalToggled(bool checked) {
 }
 
 void GameTranslator::OnAutoIntervalTimerTimeout() {
-    // Background frame grab
-    OnTranslateClicked();
+    if (m_is_ocr_busy.load()) return;
+    GRenderWindow* render_win = parentWidget() ? parentWidget()->findChild<GRenderWindow*>() : nullptr;
+    if (!render_win) {
+        for (QWidget* w : QApplication::topLevelWidgets()) {
+            if (auto* rw = qobject_cast<GRenderWindow*>(w)) {
+                render_win = rw;
+                break;
+            }
+            if (auto* rw = w->findChild<GRenderWindow*>()) {
+                render_win = rw;
+                break;
+            }
+        }
+    }
+    if (render_win && m_system.IsPoweredOn()) {
+        QPointer<GameTranslator> safe_this(this);
+        render_win->CaptureFrame([safe_this](const QImage& frame) {
+            if (safe_this && !frame.isNull()) safe_this->TranslateFrame(frame, false);
+        });
+        return;
+    }
+    if (!m_captured_frame.isNull()) ExtractTextFromImageAndTranslate(m_captured_frame);
+    else OnTranslateClicked();
 }
 
 void GameTranslator::OnPresetSelected(int index) {
@@ -2414,38 +2413,39 @@ void GameTranslator::SaveSettings() {
 // =============================================================================
 
 int GameTranslator::ComputeLevenshteinDistance(const QString& s1, const QString& s2) {
-    const int len1 = s1.length();
-    const int len2 = s2.length();
-    if (len1 == 0) return len2;
-    if (len2 == 0) return len1;
+    const qsizetype len1 = s1.length();
+    const qsizetype len2 = s2.length();
+    if (len1 == 0) return static_cast<int>(len2);
+    if (len2 == 0) return static_cast<int>(len1);
 
-    std::vector<int> prev_row(len2 + 1);
-    std::vector<int> curr_row(len2 + 1);
+    std::vector<int> prev_row(static_cast<size_t>(len2) + 1);
+    std::vector<int> curr_row(static_cast<size_t>(len2) + 1);
 
-    for (int j = 0; j <= len2; ++j) {
-        prev_row[j] = j;
+    for (qsizetype j = 0; j <= len2; ++j) {
+        prev_row[static_cast<size_t>(j)] = static_cast<int>(j);
     }
 
-    for (int i = 0; i < len1; ++i) {
-        curr_row[0] = i + 1;
+    for (qsizetype i = 0; i < len1; ++i) {
+        curr_row[0] = static_cast<int>(i + 1);
         const QChar c1 = s1.at(i).toLower();
-        for (int j = 0; j < len2; ++j) {
+        for (qsizetype j = 0; j < len2; ++j) {
             const QChar c2 = s2.at(j).toLower();
             const int cost = (c1 == c2) ? 0 : 1;
-            curr_row[j + 1] = std::min({
-                curr_row[j] + 1,       // insertion
-                prev_row[j + 1] + 1,   // deletion
-                prev_row[j] + cost     // substitution
+            const size_t ju = static_cast<size_t>(j);
+            curr_row[ju + 1] = std::min({
+                curr_row[ju] + 1,       // insertion
+                prev_row[ju + 1] + 1,   // deletion
+                prev_row[ju] + cost     // substitution
             });
         }
         prev_row = curr_row;
     }
 
-    return prev_row[len2];
+    return prev_row[static_cast<size_t>(len2)];
 }
 
 double GameTranslator::ComputeJaccardSimilarity(const QString& s1, const QString& s2) {
-    static const QRegularExpression word_regex(QStringLiteral("[\\s,.;:!?\"'()\[\]{}\--_]+"));
+    static const QRegularExpression word_regex(QStringLiteral(R"([\s,.;:!?"'()\[\]{}\-_]+)"));
     const QStringList tokens1 = s1.toLower().split(word_regex, Qt::SkipEmptyParts);
     const QStringList tokens2 = s2.toLower().split(word_regex, Qt::SkipEmptyParts);
 
@@ -2455,14 +2455,14 @@ double GameTranslator::ComputeJaccardSimilarity(const QString& s1, const QString
     QSet<QString> set1(tokens1.begin(), tokens1.end());
     QSet<QString> set2(tokens2.begin(), tokens2.end());
 
-    int intersection_size = 0;
+    qsizetype intersection_size = 0;
     for (const auto& token : set1) {
         if (set2.contains(token)) {
             intersection_size++;
         }
     }
 
-    int union_size = set1.size() + set2.size() - intersection_size;
+    const qsizetype union_size = set1.size() + set2.size() - intersection_size;
     if (union_size <= 0) return 0.0;
 
     return static_cast<double>(intersection_size) / static_cast<double>(union_size);
@@ -2484,7 +2484,7 @@ bool GameTranslator::IsDuplicateDialogue(const QString& new_source, double simil
             return true;
         }
 
-        const int max_len = std::max(clean.length(), prev.source_text.length());
+        const qsizetype max_len = std::max(clean.length(), prev.source_text.length());
         if (max_len == 0) return true;
 
         const int lev = ComputeLevenshteinDistance(clean, prev.source_text);

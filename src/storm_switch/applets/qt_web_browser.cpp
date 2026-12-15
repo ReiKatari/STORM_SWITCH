@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
@@ -14,6 +14,8 @@
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QMetaObject>
+#include <QPointer>
 
 #include <QWebEngineProfile>
 #include <QWebEngineScript>
@@ -104,15 +106,15 @@ QtNXWebEngineView::QtNXWebEngineView(QWidget* parent, Core::System& system,
         page(), &QWebEnginePage::windowCloseRequested, page(),
         [this] {
             if (page()->url() == url_interceptor->GetRequestedURL()) {
-                SetFinished(true);
                 SetExitReason(Service::AM::Frontend::WebExitReason::WindowClosed);
+                SetFinished(true);
             }
         },
         Qt::QueuedConnection);
 }
 
 QtNXWebEngineView::~QtNXWebEngineView() {
-    SetFinished(true);
+    finished.store(true);
     StopInputThread();
 }
 
@@ -176,7 +178,10 @@ bool QtNXWebEngineView::IsFinished() const {
 }
 
 void QtNXWebEngineView::SetFinished(bool finished_) {
-    finished = finished_;
+    const bool was_finished = finished.exchange(finished_);
+    if (finished_ && !was_finished) {
+        emit Finished();
+    }
 }
 
 Service::AM::Frontend::WebExitReason QtNXWebEngineView::GetExitReason() const {
@@ -290,11 +295,21 @@ void QtNXWebEngineView::SendKeyPressEvent(int key) {
 }
 
 void QtNXWebEngineView::StartInputThread() {
-    input_thread = std::jthread([&](std::stop_token stoken) {
+    input_thread = std::jthread([this](std::stop_token stoken) {
         // Wait for 1 second before allowing any inputs to be processed.
         std::this_thread::sleep_for(std::chrono::seconds(1));
+        if (stoken.stop_requested()) {
+            return;
+        }
         if (is_local) {
-            QWidget::grabKeyboard();
+            QMetaObject::invokeMethod(
+                this,
+                [self = QPointer(this)] {
+                    if (self) {
+                        self->grabKeyboard();
+                    }
+                },
+                Qt::QueuedConnection);
         }
         while (!stoken.stop_requested()) {
             input_interpreter->PollInput();
@@ -321,10 +336,17 @@ void QtNXWebEngineView::StartInputThread() {
 }
 
 void QtNXWebEngineView::StopInputThread() {
-    if (is_local) {
-        QWidget::releaseKeyboard();
-    }
     input_thread.request_stop();
+    if (is_local) {
+        QMetaObject::invokeMethod(
+            this,
+            [self = QPointer(this)] {
+                if (self) {
+                    self->releaseKeyboard();
+                }
+            },
+            Qt::QueuedConnection);
+    }
 }
 
 void QtNXWebEngineView::LoadExtractedFonts() {
@@ -391,8 +413,10 @@ QtWebBrowser::QtWebBrowser(MainWindow& main_window) {
             &MainWindow::WebBrowserOpenWebPage, Qt::QueuedConnection);
     connect(this, &QtWebBrowser::MainWindowRequestExit, &main_window,
             &MainWindow::WebBrowserRequestExit, Qt::QueuedConnection);
+    // A-11: DirectConnection so extraction runs synchronously on the QtConcurrent worker thread
+    // and QFutureWatcher::finished fires strictly after RomFS extraction completes.
     connect(&main_window, &MainWindow::WebBrowserExtractOfflineRomFS, this,
-            &QtWebBrowser::MainWindowExtractOfflineRomFS, Qt::QueuedConnection);
+            &QtWebBrowser::MainWindowExtractOfflineRomFS, Qt::DirectConnection);
     connect(&main_window, &MainWindow::WebBrowserClosed, this,
             &QtWebBrowser::MainWindowWebBrowserClosed, Qt::QueuedConnection);
 }
@@ -400,15 +424,28 @@ QtWebBrowser::QtWebBrowser(MainWindow& main_window) {
 QtWebBrowser::~QtWebBrowser() = default;
 
 void QtWebBrowser::Close() const {
-    callback = {};
+    {
+        std::scoped_lock lock{extract_mutex};
+        extract_romfs_callback = {};
+    }
+    {
+        std::scoped_lock lock{callback_mutex};
+        callback = {};
+    }
     emit MainWindowRequestExit();
 }
 
 void QtWebBrowser::OpenLocalWebPage(const std::string& local_url,
                                     ExtractROMFSCallback extract_romfs_callback_,
                                     OpenWebPageCallback callback_) const {
-    extract_romfs_callback = std::move(extract_romfs_callback_);
-    callback = std::move(callback_);
+    {
+        std::scoped_lock lock{extract_mutex};
+        extract_romfs_callback = std::move(extract_romfs_callback_);
+    }
+    {
+        std::scoped_lock lock{callback_mutex};
+        callback = std::move(callback_);
+    }
 
     const auto index = local_url.find('?');
 
@@ -436,12 +473,21 @@ void QtWebBrowser::OpenExternalWebPage(const std::string& external_url,
 }
 
 void QtWebBrowser::MainWindowExtractOfflineRomFS() {
-    extract_romfs_callback();
+    std::scoped_lock lock{extract_mutex};
+    if (extract_romfs_callback) {
+        extract_romfs_callback();
+    }
 }
 
 void QtWebBrowser::MainWindowWebBrowserClosed(Service::AM::Frontend::WebExitReason exit_reason,
                                               std::string last_url) {
-    if (callback) {
-        callback(exit_reason, last_url);
+    OpenWebPageCallback cb;
+    {
+        std::scoped_lock lock{callback_mutex};
+        cb = std::move(callback);
+        callback = {};
+    }
+    if (cb) {
+        cb(exit_reason, std::move(last_url));
     }
 }

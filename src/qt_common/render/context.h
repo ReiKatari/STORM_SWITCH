@@ -25,7 +25,7 @@ public:
         if (Settings::values.renderer_debug) {
             format.setOption(QSurfaceFormat::FormatOption::DebugContext);
         }
-        // TODO: expose a setting for buffer value (ie default/single/double/triple)
+        // TODO: Expose a setting for swap behavior (default, single, 2x, or 3x buffering)
         format.setSwapBehavior(QSurfaceFormat::DefaultSwapBehavior);
         format.setSwapInterval(0);
 

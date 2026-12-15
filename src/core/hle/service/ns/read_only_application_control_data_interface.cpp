@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include "core/file_sys/errors.h"
 #include <vector>
 #include <optional>
 #include <string>
@@ -14,6 +15,7 @@
 #include <stb_image_resize.h>
 #include <stb_image_write.h>
 
+#include "common/compat_registry.h"
 #include "common/settings.h"
 #include "core/file_sys/control_metadata.h"
 #include "core/file_sys/patch_manager.h"
@@ -231,7 +233,7 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationControlData(
     if (size < total_size) {
         LOG_ERROR(Service_NS, "output buffer is too small! (actual={:016X}, expected_min=0x4000)",
                   size);
-        R_THROW(ResultUnknown);
+        R_THROW(FileSys::ResultInvalidSize);
     }
 
     if (control.has_nacp) {
@@ -305,7 +307,8 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationDesiredLanguage(
             }
         }
     }
-    const bool known_unflagged_rus = (base_tid == 0x0100A4601ECA8000ULL);
+    const bool known_unflagged_rus = Common::Compat::HasQuirk(
+        base_tid, Common::Compat::Quirk::AllowUnflaggedRussianLanguage);
     if (supported_languages == 0 || (supported_languages & desired_flag) == desired_flag ||
         has_romfs_mod || known_unflagged_rus) {
         *out_desired_language = *application_language;
@@ -372,7 +375,7 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationControlData2(
     if (size < nacp_size) {
         LOG_ERROR(Service_NS, "output buffer is too small! (actual={:016X}, expected_min={:08X})",
                   size, nacp_size);
-        R_THROW(ResultUnknown);
+        R_THROW(FileSys::ResultInvalidSize);
     }
 
     if (control.has_nacp) {
@@ -469,7 +472,7 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationControlData3(
     if (size < nacp_size) {
         LOG_ERROR(Service_NS, "output buffer is too small! (actual={:016X}, expected_min={:08X})",
                   size, nacp_size);
-        R_THROW(ResultUnknown);
+        R_THROW(FileSys::ResultInvalidSize);
     }
 
     if (control.has_nacp) {

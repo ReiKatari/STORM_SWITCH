@@ -6,6 +6,7 @@
 #include <memory>
 #include <QScrollArea>
 
+class QCheckBox;
 class QSpinBox;
 
 namespace Core {
@@ -32,6 +33,7 @@ private:
     void RetranslateUI();
 
     std::unique_ptr<Ui::ConfigureDebug> ui;
+    QCheckBox* storm_tier2_rewrite_checkbox{};
 
     const Core::System& system;
 

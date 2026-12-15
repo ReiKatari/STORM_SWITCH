@@ -10,6 +10,7 @@
 #include "storm_switch/common/storm_design_engine.h"
 
 #include <cctype>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <thread>
@@ -49,6 +50,7 @@
 #include "core/loader/loader.h"
 #include "core/file_sys/vfs/vfs.h"
 #include "qt_common/config/uisettings.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
@@ -72,8 +74,23 @@ enum class GameFixVectorIcon {
 };
 
 static QIcon DrawGameFixVectorIcon(GameFixVectorIcon kind, const QColor& color, int size = 16) {
-    const int px_sz = size * 2;
+    switch (kind) {
+    case GameFixVectorIcon::HardwareChip:   return StormIcons::Get(StormIcons::IconId::Chip, size);
+    case GameFixVectorIcon::FactoryReset:
+    case GameFixVectorIcon::Reset:          return StormIcons::Get(StormIcons::IconId::Refresh, size);
+    case GameFixVectorIcon::GraphicsVulkan: return StormIcons::Get(StormIcons::IconId::Vulkan, size);
+    case GameFixVectorIcon::CpuMemory:      return StormIcons::Get(StormIcons::IconId::RamChip, size);
+    case GameFixVectorIcon::SyncStability:  return StormIcons::Get(StormIcons::IconId::ShieldCheck, size);
+    case GameFixVectorIcon::SaveProfile:    return StormIcons::Get(StormIcons::IconId::SaveDisk, size);
+    case GameFixVectorIcon::Cancel:         return StormIcons::Get(StormIcons::IconId::ClearClose, size);
+    case GameFixVectorIcon::Info:           return StormIcons::Get(StormIcons::IconId::InfoCircle, size);
+    default: break;
+    }
+
+    const qreal dpr = QApplication::primaryScreen() ? QApplication::primaryScreen()->devicePixelRatio() : 1.0;
+    const int px_sz = static_cast<int>(std::ceil(size * dpr));
     QPixmap pix(px_sz, px_sz);
+    pix.setDevicePixelRatio(dpr);
     pix.fill(Qt::transparent);
 
     QPainter p(&pix);
@@ -81,32 +98,15 @@ static QIcon DrawGameFixVectorIcon(GameFixVectorIcon kind, const QColor& color, 
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
 
     QPen pen(color);
-    pen.setWidthF(qMax(1.6, 1.8 * (px_sz / 16.0)));
+    pen.setWidthF(qMax(1.6, 1.8 * (size / 16.0)));
     pen.setCapStyle(Qt::RoundCap);
     pen.setJoinStyle(Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);
 
-    const qreal s = px_sz;
+    const qreal s = static_cast<qreal>(size);
 
     switch (kind) {
-    case GameFixVectorIcon::HardwareChip: {
-        p.drawRoundedRect(QRectF(s * 0.28, s * 0.28, s * 0.44, s * 0.44), s * 0.06, s * 0.06);
-        p.drawRect(QRectF(s * 0.40, s * 0.40, s * 0.20, s * 0.20));
-        p.drawLine(QPointF(s * 0.38, s * 0.16), QPointF(s * 0.38, s * 0.28));
-        p.drawLine(QPointF(s * 0.50, s * 0.16), QPointF(s * 0.50, s * 0.28));
-        p.drawLine(QPointF(s * 0.62, s * 0.16), QPointF(s * 0.62, s * 0.28));
-        p.drawLine(QPointF(s * 0.38, s * 0.72), QPointF(s * 0.38, s * 0.84));
-        p.drawLine(QPointF(s * 0.50, s * 0.72), QPointF(s * 0.50, s * 0.84));
-        p.drawLine(QPointF(s * 0.62, s * 0.72), QPointF(s * 0.62, s * 0.84));
-        p.drawLine(QPointF(s * 0.16, s * 0.38), QPointF(s * 0.28, s * 0.38));
-        p.drawLine(QPointF(s * 0.16, s * 0.50), QPointF(s * 0.28, s * 0.50));
-        p.drawLine(QPointF(s * 0.16, s * 0.62), QPointF(s * 0.28, s * 0.62));
-        p.drawLine(QPointF(s * 0.72, s * 0.38), QPointF(s * 0.84, s * 0.38));
-        p.drawLine(QPointF(s * 0.72, s * 0.50), QPointF(s * 0.84, s * 0.50));
-        p.drawLine(QPointF(s * 0.72, s * 0.62), QPointF(s * 0.84, s * 0.62));
-        break;
-    }
     case GameFixVectorIcon::SpeedFast: {
         p.drawLine(QPointF(s * 0.20, s * 0.24), QPointF(s * 0.48, s * 0.50));
         p.drawLine(QPointF(s * 0.48, s * 0.50), QPointF(s * 0.20, s * 0.76));
@@ -135,61 +135,9 @@ static QIcon DrawGameFixVectorIcon(GameFixVectorIcon kind, const QColor& color, 
         p.drawLine(QPointF(s * 0.78, s * 0.50), QPointF(s * 0.88, s * 0.50));
         break;
     }
-    case GameFixVectorIcon::FactoryReset: {
-        QRectF arc_rect(s * 0.20, s * 0.20, s * 0.60, s * 0.60);
-        p.drawArc(arc_rect, 45 * 16, 270 * 16);
-        p.drawLine(QPointF(s * 0.74, s * 0.34), QPointF(s * 0.86, s * 0.20));
-        p.drawLine(QPointF(s * 0.74, s * 0.34), QPointF(s * 0.60, s * 0.20));
-        break;
-    }
-    case GameFixVectorIcon::GraphicsVulkan: {
-        p.drawRoundedRect(QRectF(s * 0.18, s * 0.20, s * 0.64, s * 0.48), s * 0.08, s * 0.08);
-        p.drawLine(QPointF(s * 0.38, s * 0.68), QPointF(s * 0.30, s * 0.82));
-        p.drawLine(QPointF(s * 0.62, s * 0.68), QPointF(s * 0.70, s * 0.82));
-        p.drawLine(QPointF(s * 0.26, s * 0.82), QPointF(s * 0.74, s * 0.82));
-        break;
-    }
-    case GameFixVectorIcon::CpuMemory: {
-        p.drawRoundedRect(QRectF(s * 0.16, s * 0.30, s * 0.68, s * 0.40), s * 0.06, s * 0.06);
-        p.drawRect(QRectF(s * 0.24, s * 0.38, s * 0.14, s * 0.24));
-        p.drawRect(QRectF(s * 0.43, s * 0.38, s * 0.14, s * 0.24));
-        p.drawRect(QRectF(s * 0.62, s * 0.38, s * 0.14, s * 0.24));
-        break;
-    }
-    case GameFixVectorIcon::SyncStability: {
-        QPainterPath path;
-        path.moveTo(s * 0.50, s * 0.18);
-        path.lineTo(s * 0.78, s * 0.28);
-        path.lineTo(s * 0.78, s * 0.52);
-        path.cubicTo(s * 0.78, s * 0.70, s * 0.50, s * 0.84, s * 0.50, s * 0.84);
-        path.cubicTo(s * 0.50, s * 0.84, s * 0.22, s * 0.70, s * 0.22, s * 0.52);
-        path.lineTo(s * 0.22, s * 0.28);
-        path.closeSubpath();
-        p.drawPath(path);
-        p.drawLine(QPointF(s * 0.36, s * 0.50), QPointF(s * 0.46, s * 0.60));
-        p.drawLine(QPointF(s * 0.46, s * 0.60), QPointF(s * 0.64, s * 0.38));
-        break;
-    }
-    case GameFixVectorIcon::SaveProfile: {
-        p.drawRoundedRect(QRectF(s * 0.20, s * 0.20, s * 0.60, s * 0.60), s * 0.08, s * 0.08);
-        p.drawRect(QRectF(s * 0.32, s * 0.50, s * 0.36, s * 0.30));
-        break;
-    }
-    case GameFixVectorIcon::Reset: {
-        QRectF arc_rect(s * 0.20, s * 0.20, s * 0.60, s * 0.60);
-        p.drawArc(arc_rect, 45 * 16, 270 * 16);
-        p.drawLine(QPointF(s * 0.74, s * 0.34), QPointF(s * 0.86, s * 0.20));
-        p.drawLine(QPointF(s * 0.74, s * 0.34), QPointF(s * 0.60, s * 0.20));
-        break;
-    }
     case GameFixVectorIcon::Apply: {
         p.drawLine(QPointF(s * 0.20, s * 0.52), QPointF(s * 0.42, s * 0.74));
         p.drawLine(QPointF(s * 0.42, s * 0.74), QPointF(s * 0.82, s * 0.26));
-        break;
-    }
-    case GameFixVectorIcon::Cancel: {
-        p.drawLine(QPointF(s * 0.24, s * 0.24), QPointF(s * 0.76, s * 0.76));
-        p.drawLine(QPointF(s * 0.76, s * 0.24), QPointF(s * 0.24, s * 0.76));
         break;
     }
     case GameFixVectorIcon::Copy: {
@@ -198,12 +146,8 @@ static QIcon DrawGameFixVectorIcon(GameFixVectorIcon kind, const QColor& color, 
         p.drawLine(QPointF(s * 0.20, s * 0.20), QPointF(s * 0.66, s * 0.20));
         break;
     }
-    case GameFixVectorIcon::Info: {
-        p.drawEllipse(QRectF(s * 0.20, s * 0.20, s * 0.60, s * 0.60));
-        p.drawLine(QPointF(s * 0.50, s * 0.44), QPointF(s * 0.50, s * 0.68));
-        p.drawPoint(QPointF(s * 0.50, s * 0.34));
+    default:
         break;
-    }
     }
 
     return QIcon(pix);
@@ -514,9 +458,9 @@ QString GameFixDialog::FormatSettingValue(const std::string& raw_key, const std:
         if (val == "4") return QStringLiteral("2x (1440p/2160p)");
     }
     if (k.find("vsync_mode") != std::string::npos) {
-        if (val == "0") return StormLang(QStringLiteral("Выкл"), QStringLiteral("Off"));
+        if (val == "0") return StormLang(QStringLiteral("Выключено"), QStringLiteral("Off"));
         if (val == "1") return QStringLiteral("Mailbox");
-        if (val == "2") return QStringLiteral("FIFO (Вкл)");
+        if (val == "2") return QStringLiteral("FIFO (Включено)");
         if (val == "3") return QStringLiteral("FIFO Relaxed");
     }
     if (k.find("scaling_filter") != std::string::npos) {
@@ -528,7 +472,7 @@ QString GameFixDialog::FormatSettingValue(const std::string& raw_key, const std:
         if (val == "5") return QStringLiteral("AMD FSR");
     }
     if (k.find("anti_aliasing") != std::string::npos) {
-        if (val == "0") return StormLang(QStringLiteral("Выкл"), QStringLiteral("None"));
+        if (val == "0") return StormLang(QStringLiteral("Выключено"), QStringLiteral("None"));
         if (val == "1") return QStringLiteral("FXAA");
         if (val == "2") return QStringLiteral("SMAA");
     }
@@ -550,7 +494,7 @@ QString GameFixDialog::FormatSettingValue(const std::string& raw_key, const std:
     }
     if (k.find("astc_recompression") != std::string::npos) {
         if (val == "0") return StormLang(QStringLiteral("Без сжатия"), QStringLiteral("Uncompressed"));
-        if (val == "1") return StormLang(QStringLiteral("BC1 (Макс. экономия)"), QStringLiteral("BC1 (Max RAM savings)"));
+        if (val == "1") return StormLang(QStringLiteral("BC1 (Максимальная экономия)"), QStringLiteral("BC1 (Maximum RAM savings)"));
         if (val == "2") return StormLang(QStringLiteral("BC3 (Экономия 50%)"), QStringLiteral("BC3 (Medium 50% savings)"));
         if (val == "3") return StormLang(QStringLiteral("BC5 (Высокое качество)"), QStringLiteral("BC5 (High quality normals)"));
     }
@@ -572,10 +516,10 @@ QString GameFixDialog::FormatSettingValue(const std::string& raw_key, const std:
         if (val == "3") return StormLang(QStringLiteral("12 ГБ (Switch 2 Pro)"), QStringLiteral("12 GB (Switch 2 Pro)"));
     }
     if (k.find("dyna_state") != std::string::npos || k.find("extended_dynamic_state") != std::string::npos) {
-        if (val == "0") return StormLang(QStringLiteral("Выкл"), QStringLiteral("Off"));
+        if (val == "0") return StormLang(QStringLiteral("Выключено"), QStringLiteral("Off"));
         if (val == "1") return QStringLiteral("Dynamic State 1");
         if (val == "2") return QStringLiteral("Dynamic State 2");
-        if (val == "3") return QStringLiteral("Dynamic State 3 (Вкл)");
+        if (val == "3") return QStringLiteral("Dynamic State 3 (Включено)");
     }
     if (k.find("backend") != std::string::npos) {
         if (val == "0") return QStringLiteral("OpenGL");
@@ -591,7 +535,7 @@ QString GameFixDialog::FormatSettingValue(const std::string& raw_key, const std:
     if (k.find("language_index") != std::string::npos) {
         const char* langs[] = {
             "Японский", "Английский (США)", "Французский", "Немецкий", "Итальянский",
-            "Испанский", "Китайский (упрощ.)", "Корейский", "Голландский", "Португальский",
+            "Испанский", "Китайский (упрощённый)", "Корейский", "Голландский", "Португальский",
             "Русский", "Тайваньский", "Английский (Британия)"
         };
         const char* langs_en[] = {
@@ -704,7 +648,7 @@ void GameFixDialog::SetupUI() {
         auto* p_icon = new QLabel(pill);
         p_icon->setFixedSize(26, 26);
         p_icon->setAlignment(Qt::AlignCenter);
-        p_icon->setPixmap(DrawGameFixVectorIcon(ico, acc, 13).pixmap(24, 24));
+        p_icon->setPixmap(DrawGameFixVectorIcon(ico, acc, 20).pixmap(20, 20));
         p_icon->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
         p_lay->addWidget(p_icon, 0, Qt::AlignVCenter);
 
@@ -825,7 +769,7 @@ void GameFixDialog::SetupUI() {
         target_lay->addLayout(ginfo_lay, 1);
     } else {
         auto* global_icon = new QLabel(target_row);
-        global_icon->setPixmap(DrawGameFixVectorIcon(GameFixVectorIcon::HardwareChip, acc, 24).pixmap(48, 48));
+        global_icon->setPixmap(DrawGameFixVectorIcon(GameFixVectorIcon::HardwareChip, acc, 36).pixmap(36, 36));
         global_icon->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
         target_lay->addWidget(global_icon);
 
@@ -885,7 +829,7 @@ void GameFixDialog::SetupUI() {
         hdr_row->setSpacing(7);
 
         auto* i_lbl = new QLabel(btn);
-        i_lbl->setPixmap(DrawGameFixVectorIcon(ico, acc, 14).pixmap(24, 24));
+        i_lbl->setPixmap(DrawGameFixVectorIcon(ico, acc, 20).pixmap(20, 20));
         i_lbl->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
         hdr_row->addWidget(i_lbl, 0, Qt::AlignVCenter);
 
@@ -961,7 +905,7 @@ void GameFixDialog::SetupUI() {
 
     auto* cg_hdr_lay = new QHBoxLayout();
     auto* cg_icon = new QLabel(cat_gfx_box);
-    cg_icon->setPixmap(DrawGameFixVectorIcon(GameFixVectorIcon::GraphicsVulkan, acc, 14).pixmap(28, 28));
+    cg_icon->setPixmap(DrawGameFixVectorIcon(GameFixVectorIcon::GraphicsVulkan, acc, 22).pixmap(22, 22));
     cg_icon->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
     cg_hdr_lay->addWidget(cg_icon);
 
@@ -989,7 +933,7 @@ void GameFixDialog::SetupUI() {
 
     auto* cc_hdr_lay = new QHBoxLayout();
     auto* cc_icon = new QLabel(cat_cpu_box);
-    cc_icon->setPixmap(DrawGameFixVectorIcon(GameFixVectorIcon::CpuMemory, acc, 14).pixmap(28, 28));
+    cc_icon->setPixmap(DrawGameFixVectorIcon(GameFixVectorIcon::CpuMemory, acc, 22).pixmap(22, 22));
     cc_icon->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
     cc_hdr_lay->addWidget(cc_icon);
 
@@ -1017,7 +961,7 @@ void GameFixDialog::SetupUI() {
 
     auto* cs_hdr_lay = new QHBoxLayout();
     auto* cs_icon = new QLabel(cat_sync_box);
-    cs_icon->setPixmap(DrawGameFixVectorIcon(GameFixVectorIcon::SyncStability, acc, 14).pixmap(28, 28));
+    cs_icon->setPixmap(DrawGameFixVectorIcon(GameFixVectorIcon::SyncStability, acc, 22).pixmap(22, 22));
     cs_icon->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
     cs_hdr_lay->addWidget(cs_icon);
 

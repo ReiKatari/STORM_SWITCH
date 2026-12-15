@@ -22,14 +22,14 @@ import org.yuzu.yuzu_emu.features.settings.model.StringSetting
 import org.yuzu.yuzu_emu.network.NetPlayManager
 import org.yuzu.yuzu_emu.utils.CompatUtils
 import org.yuzu.yuzu_emu.utils.FullscreenHelper
-import java.text.SimpleDateFormat
+import org.yuzu.yuzu_emu.utils.StormDateFormat
 import java.util.*
 
 class ChatMessage(
     val nickname: String, // This is the common name youll see on private servers
     val username: String, // Username is the community/forum username
     val message: String,
-    val timestamp: String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+    val timestamp: String = StormDateFormat.formatTime()
 )
 
 class ChatDialog(context: Context) : BottomSheetDialog(context) {
@@ -104,7 +104,7 @@ class ChatDialog(context: Context) : BottomSheetDialog(context) {
             nickname = username,
             username = "",
             message = message,
-            timestamp = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            timestamp = StormDateFormat.formatTime()
         )
 
         NetPlayManager.addChatMessage(chatMessage)

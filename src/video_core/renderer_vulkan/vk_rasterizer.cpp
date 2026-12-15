@@ -17,6 +17,7 @@
 #include "video_core/renderer_vulkan/renderer_vulkan.h"
 
 #include "common/assert.h"
+#include "common/compat_registry.h"
 #include "shader_recompiler/exception.h"
 #include "common/logging.h"
 #include "common/scope_exit.h"
@@ -259,6 +260,10 @@ RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra
       fence_manager(*this, gpu, texture_cache, buffer_cache, query_cache, device, scheduler),
       wfi_event(device.GetLogical().CreateEvent()) {
     scheduler.SetQueryCache(query_cache);
+    RefreshOotNetworkBypass();
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    RefreshGpuCallLoggingFlag();
+#endif
 }
 
 RasterizerVulkan::~RasterizerVulkan() {
@@ -286,7 +291,7 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
     if (!pipeline) {
         return;
     }
-    if (VideoCommon::OotNetwork::BypassEnabled(Settings::GetCurrentProgramID())) {
+    if (oot_network_bypass_active && pipeline->IsOotTonemapShader()) [[unlikely]] {
         TrackOotTonemappedImage(*pipeline);
     }
     // Task/mesh pipelines: the draw's vertex count is the number of task workgroups.
@@ -329,7 +334,7 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
         VideoCommon::Nx2Profile::Scope rscope{VideoCommon::Nx2Profile::Zone::DrawRecord};
         draw_func(pipeline);
     }
-    static const bool native_draw_capture = std::getenv("EDEN_NATIVE_DRAW_CAPTURE") != nullptr;
+    static const bool native_draw_capture = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_CAPTURE") != nullptr;
     static u32 native_capture_count{};
     if (native_draw_capture && maxwell3d->GetNativeMacroEngine().native_turing &&
         native_capture_count < 16) [[unlikely]] {
@@ -528,9 +533,9 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
             record_draw(draw_params);
         }
 
-        // Log draw call
-        if (GPU::Logging::IsActive() &&
-            Settings::values.gpu_log_vulkan_calls.GetValue()) {
+#if STORM_ENABLE_GPU_CALL_LOGGING
+        // Log draw call (compiled only in Debug / STORM_ENABLE_GPU_CALL_LOGGING builds)
+        if (log_vulkan_calls_active) [[unlikely]] {
             const std::string params = is_indexed ?
                 fmt::format("vertices={}, instances={}, firstIndex={}, baseVertex={}, baseInstance={}",
                     draw_params.num_vertices, draw_params.num_instances,
@@ -541,6 +546,7 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
             GPU::Logging::GPULogger::GetInstance().LogVulkanCall(
                 is_indexed ? "vkCmdDrawIndexed" : "vkCmdDraw", params, VK_SUCCESS);
         }
+#endif
     });
 }
 
@@ -615,15 +621,16 @@ void RasterizerVulkan::DrawIndirect() {
             }
         });
 
-        // Log indirect draw call
-        if (GPU::Logging::IsActive() &&
-            Settings::values.gpu_log_vulkan_calls.GetValue()) {
+#if STORM_ENABLE_GPU_CALL_LOGGING
+        // Log indirect draw call (compiled only in Debug / STORM_ENABLE_GPU_CALL_LOGGING builds)
+        if (log_vulkan_calls_active) [[unlikely]] {
             const std::string log_params = fmt::format("drawCount={}, stride={}",
                 params.max_draw_counts, params.stride);
             GPU::Logging::GPULogger::GetInstance().LogVulkanCall(
                 params.is_indexed ? "vkCmdDrawIndexedIndirect" : "vkCmdDrawIndirect",
                 log_params, VK_SUCCESS);
         }
+#endif
     });
     buffer_cache.SetDrawIndirect(nullptr);
 }
@@ -632,9 +639,19 @@ VideoCommon::OotNetwork::BypassState* RasterizerVulkan::OotNetworkBypass() {
     return &oot_network_bypass;
 }
 
+void RasterizerVulkan::RefreshOotNetworkBypass() noexcept {
+    oot_network_bypass_active = VideoCommon::OotNetwork::BypassEnabled();
+}
+
+#if STORM_ENABLE_GPU_CALL_LOGGING
+void RasterizerVulkan::RefreshGpuCallLoggingFlag() noexcept {
+    GPU::Logging::RefreshRuntimeFlags();
+    log_vulkan_calls_active = GPU::Logging::IsVulkanCallLoggingActive();
+}
+#endif
+
 void RasterizerVulkan::TrackOotTonemappedImage(const GraphicsPipeline& pipeline) {
-    const auto& hashes = pipeline.Key().unique_hashes;
-    if (std::none_of(hashes.begin(), hashes.end(), VideoCommon::OotNetwork::IsTonemapShader)) {
+    if (!oot_network_bypass_active || !pipeline.IsOotTonemapShader()) {
         return;
     }
     const auto& target = maxwell3d->regs.rt[0];
@@ -735,8 +752,9 @@ void RasterizerVulkan::DrawTexture() {
         return;
     }
 
-    blit_image.BlitColor(framebuffer, src_view, texture.ImageHandle(),
-                         sampler->Handle(), dst_region, src_region, src_size, scissor);
+    blit_image.BlitColor(framebuffer, src_view, texture.ImageHandle(), sampler->Handle(),
+                         dst_region, src_region, src_size, scissor,
+                         SubresourceRangeFromView(texture));
 }
 
 void RasterizerVulkan::Clear(u32 layer_count) {
@@ -983,6 +1001,9 @@ void RasterizerVulkan::DispatchCompute() {
         if (kepler_compute->IsNativeMode()) throw Shader::RuntimeError("Native compute pipeline unavailable");
         return;
     }
+    if (!kepler_compute->IsNativeMode() && !pipeline->WaitBuiltOnEmulationThread(scheduler)) {
+        return;
+    }
     std::scoped_lock lock{texture_cache.mutex, buffer_cache.mutex};
     // Command list pages the dispatch writes are copied for the split's front right after it.
     const bool nx2_active = VideoCore::Nx2IsActive();
@@ -1092,14 +1113,15 @@ void RasterizerVulkan::DispatchCompute() {
             0, DIRECT_POST_COMPUTE_BARRIER);
     });
 
-    // Log compute dispatch
-    if (GPU::Logging::IsActive() &&
-        Settings::values.gpu_log_vulkan_calls.GetValue()) {
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    // Log compute dispatch (compiled only in Debug / STORM_ENABLE_GPU_CALL_LOGGING builds)
+    if (log_vulkan_calls_active) [[unlikely]] {
         const std::string params = fmt::format("groupCountX={}, groupCountY={}, groupCountZ={}",
             dim[0], dim[1], dim[2]);
         GPU::Logging::GPULogger::GetInstance().LogVulkanCall(
             "vkCmdDispatch", params, VK_SUCCESS);
     }
+#endif
 }
 
 void RasterizerVulkan::ResetCounter(VideoCommon::QueryType type) {
@@ -1244,13 +1266,11 @@ bool RasterizerVulkan::MustFlushRegion(DAddr addr, u64 size, VideoCommon::CacheT
             return true;
         }
     }
-    const u64 base_tid = current_title_id & ~0x1FFFULL;
-    const bool is_d2r = (base_tid == 0x0100726014352000ULL ||
-                         base_tid == 0x01002A801458A000ULL ||
-                         base_tid == 0x0100916014D8C000ULL);
+    const bool force_flush_region = Common::Compat::HasQuirk(
+        current_title_id, Common::Compat::Quirk::ForceFlushRegion);
     if (!Settings::IsGPULevelNormal() && !Settings::IsGPULevelHigh() &&
         !Settings::IsGPULevelExtreme() && !Settings::values.use_reactive_flushing.GetValue() &&
-        !is_d2r) {
+        !force_flush_region) {
         return false;
     }
     if (True(which & VideoCommon::CacheType::TextureCache)) {
@@ -1409,13 +1429,11 @@ void RasterizerVulkan::ReleaseFences(bool force) {
 
 void RasterizerVulkan::FlushAndInvalidateRegion(DAddr addr, u64 size,
                                                 VideoCommon::CacheType which) {
-    const u64 base_tid = current_title_id & ~0x1FFFULL;
-    const bool is_d2r = (base_tid == 0x0100726014352000ULL ||
-                         base_tid == 0x01002A801458A000ULL ||
-                         base_tid == 0x0100916014D8C000ULL);
+    const bool force_flush_region = Common::Compat::HasQuirk(
+        current_title_id, Common::Compat::Quirk::ForceFlushRegion);
     if (Settings::IsGPULevelNormal() || Settings::IsGPULevelHigh() ||
         Settings::IsGPULevelExtreme() || Settings::values.use_reactive_flushing.GetValue() ||
-        is_d2r) {
+        force_flush_region) {
         FlushRegion(addr, size, which);
     }
     InvalidateRegion(addr, size, which);
@@ -1487,6 +1505,10 @@ void RasterizerVulkan::TickFrame() {
     last_tick_frame_time = tick_now;
     has_tick_frame_time = true;
     ApplyPendingResolutionChange();
+    RefreshOotNetworkBypass();
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    RefreshGpuCallLoggingFlag();
+#endif
     pipeline_cache.ResetNativeWaitBudget();
     draw_counter = 0;
     guest_descriptor_queue.TickFrame();
@@ -1574,7 +1596,7 @@ std::optional<FramebufferTextureInfo> RasterizerVulkan::AccelerateDisplay(
     std::scoped_lock lock{texture_cache.mutex};
     const auto [image_view, scaled] =
         texture_cache.TryFindFramebufferImageView(config, framebuffer_addr);
-    static const bool native_frame_capture = std::getenv("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
+    static const bool native_frame_capture = Settings::GetDebugOverride("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
     static u32 display_trace_count{};
     if (native_frame_capture && display_trace_count++ < 64) [[unlikely]] {
         LOG_INFO(HW_GPU, "Native display source: address={:#x}, offset={:#x}, dimensions={}x{}, stride={}, accelerated={}, mask={:#x}",
@@ -1608,6 +1630,10 @@ std::optional<FramebufferTextureInfo> RasterizerVulkan::AccelerateDisplay(
 void RasterizerVulkan::LoadDiskResources(u64 title_id, std::stop_token stop_loading,
                                          const VideoCore::DiskResourceLoadCallback& callback) {
     current_title_id = title_id;
+    RefreshOotNetworkBypass();
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    RefreshGpuCallLoggingFlag();
+#endif
     pipeline_cache.LoadDiskResources(title_id, stop_loading, callback);
 }
 
@@ -1686,7 +1712,7 @@ bool AccelerateDMA::DmaBufferImageCopy(const Tegra::DMA::ImageCopy& copy_info,
     const std::span copy_span{&copy, 1};
 
     if constexpr (IS_IMAGE_UPLOAD) {
-        static const char* const dump_dir = std::getenv("EDEN_NX2_VDEC_DUMP");
+        static const char* const dump_dir = Settings::GetDebugOverride("EDEN_NX2_VDEC_DUMP");
         if (dump_dir != nullptr) [[unlikely]] {
             const auto& sz = image->info.size;
             if ((sz.width == 960 && sz.height == 540) || (sz.width == 480 && sz.height == 270)) {
@@ -1726,7 +1752,9 @@ bool AccelerateDMA::BufferToImage(const Tegra::DMA::ImageCopy& copy_info,
 void RasterizerVulkan::UpdateDynamicStates(GraphicsPipeline* pipeline) {
     auto& regs = maxwell3d->regs;
     auto& flags = maxwell3d->dirty.flags;
-    const auto topology = maxwell3d->draw_manager.draw_state.topology;
+    const auto topology = HasTessellationStages(pipeline, regs)
+                              ? Maxwell::PrimitiveTopology::Patches
+                              : maxwell3d->draw_manager.draw_state.topology;
     const bool topology_changed = state_tracker.ChangePrimitiveTopology(topology);
     if (topology_changed) {
         flags[Dirty::DepthBiasEnable] = true;
@@ -1789,20 +1817,6 @@ void RasterizerVulkan::UpdateDynamicStates(GraphicsPipeline* pipeline) {
     }
 
     if (device.IsExtExtendedDynamicState3EnablesSupported()) {
-        using namespace Tegra::Engines;
-        // AMD Workaround: LogicOp incompatible with float render targets
-        if (device.GetDriverID() == VkDriverIdKHR::VK_DRIVER_ID_AMD_OPEN_SOURCE ||
-            device.GetDriverID() == VkDriverIdKHR::VK_DRIVER_ID_AMD_PROPRIETARY) {
-            const auto has_float = std::any_of(
-                regs.vertex_attrib_format.begin(), regs.vertex_attrib_format.end(),
-                [](const auto& attrib) {
-                    return attrib.type == Maxwell3D::Regs::VertexAttribute::Type::Float;
-                }
-            );
-            if (regs.logic_op.enable) {
-                regs.logic_op.enable = static_cast<u32>(!has_float);
-            }
-        }
         UpdateLogicOpEnable(regs);
         UpdateDepthClampEnable(regs);
         UpdateLineRasterizationMode(regs);
@@ -2356,14 +2370,20 @@ void RasterizerVulkan::UpdateDepthBiasEnable(Tegra::Engines::Maxwell3D::Regs& re
 }
 
 void RasterizerVulkan::UpdateLogicOpEnable(Tegra::Engines::Maxwell3D::Regs& regs) {
-    if (!state_tracker.TouchLogicOpEnable()) {
-        return;
-    }
+    const bool dirty = state_tracker.TouchLogicOpEnable();
     if (!device.SupportsDynamicState3LogicOpEnable()) {
         return;
     }
-    scheduler.Record([enable = regs.logic_op.enable](vk::CommandBuffer cmdbuf) {
-        cmdbuf.SetLogicOpEnableEXT(enable != 0);
+    const bool is_amd = device.GetDriverID() == VkDriverIdKHR::VK_DRIVER_ID_AMD_OPEN_SOURCE ||
+                        device.GetDriverID() == VkDriverIdKHR::VK_DRIVER_ID_AMD_PROPRIETARY;
+    const bool logic_op_enable = regs.logic_op.enable != 0 && !(is_amd && HasFloatRenderTarget(regs));
+    const u8 packed = logic_op_enable ? 1 : 0;
+    if (!dirty && last_logic_op_enable == packed) {
+        return;
+    }
+    last_logic_op_enable = packed;
+    scheduler.Record([logic_op_enable](vk::CommandBuffer cmdbuf) {
+        cmdbuf.SetLogicOpEnableEXT(logic_op_enable);
     });
 }
 
@@ -2715,6 +2735,10 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
 
 void RasterizerVulkan::InitializeChannel(Tegra::Control::ChannelState& channel) {
     current_title_id = channel.program_id;
+    RefreshOotNetworkBypass();
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    RefreshGpuCallLoggingFlag();
+#endif
     CreateChannel(channel);
     {
         std::scoped_lock lock{buffer_cache.mutex, texture_cache.mutex};
@@ -2730,6 +2754,10 @@ void RasterizerVulkan::BindChannel(Tegra::Control::ChannelState& channel) {
     if (channel.program_id != 0) {
         current_title_id = channel.program_id;
     }
+    RefreshOotNetworkBypass();
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    RefreshGpuCallLoggingFlag();
+#endif
     const s32 channel_id = channel.bind_id;
     BindToChannel(channel_id);
     {

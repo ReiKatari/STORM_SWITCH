@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <openssl/evp.h>
+#include "core/hle/kernel/svc_results.h"
 
 #include "common/hex_util.h"
 #include "common/settings.h"
@@ -175,7 +176,7 @@ Result IApplicationFunctions::EnsureSaveData(Out<u64> out_size, Common::UUID use
 }
 
 Result IApplicationFunctions::GetDesiredLanguage(Out<u64> out_language_code) {
-    // FIXME: all of this stuff belongs to ns
+    // Note: Language resolution is delegated to ns:am2; NACP lookup remains here for now.
     // TODO(bunnei): This should be configurable
     LOG_DEBUG(Service_AM, "called");
 
@@ -371,7 +372,7 @@ Result IApplicationFunctions::NotifyRunning(Out<bool> out_became_running) {
 
 Result IApplicationFunctions::GetPseudoDeviceId(Out<Common::UUID> out_pseudo_device_id) {
     LOG_WARNING(Service_AM, "(stubbed)");
-    R_UNLESS(out_pseudo_device_id != nullptr, ResultUnknown);
+    R_UNLESS(out_pseudo_device_id != nullptr, AM::ResultInvalidParameters);
 
     // This should be hashed with the device specific hash
     // for now this will do
@@ -494,7 +495,7 @@ Result IApplicationFunctions::CreateApplicationAndRequestToStart(u64 application
     }
 
     LOG_ERROR(Service_AM, "Launching a different application ({:016X}) is not implemented!", application_id);
-    R_THROW(ResultUnknown);
+    R_THROW(Kernel::ResultNotImplemented);
 }
 
 Result IApplicationFunctions::ClearUserChannel() {

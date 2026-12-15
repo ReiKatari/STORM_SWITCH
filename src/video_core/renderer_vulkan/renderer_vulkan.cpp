@@ -15,6 +15,7 @@
 
 #include <fmt/ranges.h>
 
+#include "common/compat_registry.h"
 #include "common/logging.h"
 #include <ranges>
 #include "common/scope_exit.h"
@@ -195,8 +196,8 @@ try
     if (!device.IsOptimalAstcSupported() && device.IsOptimalBcnSupported() &&
         (device.IsXclipse() ||
          (Settings::IsCurrentProgramSwitch2() &&
-          (Settings::GetCurrentProgramID() == 0x0400C3F00006E000ULL ||
-           Settings::GetCurrentProgramID() == 0x0400C3F00895E000ULL))) &&
+          Common::Compat::HasQuirk(Settings::GetCurrentProgramID(),
+                                   Common::Compat::Quirk::ForceAstcBc3Recompression))) &&
         Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Uncompressed) {
         LOG_INFO(Render_Vulkan,
                  "Mario Kart World on non-ASTC GPU: enabling BC3/BC1 ASTC recompression to prevent giant terrain atlas VRAM exhaustion");

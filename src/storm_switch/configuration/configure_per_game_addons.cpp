@@ -13,6 +13,8 @@
 #include <QDesktopServices>
 #include <QHeaderView>
 #include <QMenu>
+#include <QPointer>
+#include <QProgressDialog>
 #include <QStandardItemModel>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -260,46 +262,107 @@ void ConfigurePerGameAddons::InstallModZip() {
         return;
     }
 
-    const QString extracted = QtCommon::Mod::ExtractMod(path);
-    if (extracted.isEmpty()) {
-        return;
-    }
+    ui->zip->setEnabled(false);
+    ui->folder->setEnabled(false);
 
-    const QString default_name = QFileInfo(path).baseName();
-    QString name = QtCommon::Frontend::GetTextInput(
-        tr("Mod Name"), tr("What should this mod be called?"), default_name);
-    if (name.isEmpty()) {
-        name = default_name;
-    }
-    name = name.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_")).trimmed();
-    if (name.isEmpty()) {
-        name = QStringLiteral("CustomMod");
-    }
+    auto* progress = new QProgressDialog(tr("Extracting mod archive..."), tr("Cancel"), 0, 0, this);
+    progress->setWindowModality(Qt::NonModal);
+    progress->setAutoClose(false);
+    progress->setAutoReset(false);
+    progress->show();
 
-    const auto load_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) / fmt::format("{:016X}", title_id);
-    const auto target_mod_dir = load_dir / name.toStdString();
+    QPointer<QProgressDialog> safe_progress(progress);
+    auto user_canceled = std::make_shared<bool>(false);
 
-    const bool organized = QtCommon::Mod::OrganizeModStructure(
-        std::filesystem::path(extracted.toStdString()),
-        target_mod_dir);
+    // A-15: asynchronous QProcess extraction with live progress and cancellation.
+    QPointer<QObject> job = QtCommon::Mod::ExtractModAsync(
+        this, path,
+        [this, path, safe_progress, user_canceled](const QString& extracted,
+                                                   const QString& error_msg) {
+            if (safe_progress) {
+                safe_progress->close();
+                safe_progress->deleteLater();
+            }
+            ui->zip->setEnabled(true);
+            ui->folder->setEnabled(true);
 
-    std::error_code ec;
-    std::filesystem::remove_all(std::filesystem::path(extracted.toStdString()), ec);
+            if (*user_canceled) {
+                if (!extracted.isEmpty()) {
+                    std::error_code ec;
+                    std::filesystem::remove_all(std::filesystem::path(extracted.toStdString()), ec);
+                }
+                return;
+            }
+            if (extracted.isEmpty()) {
+                if (!error_msg.isEmpty()) {
+                    QtCommon::Frontend::Critical(tr("Mod Extract Failed"), error_msg);
+                }
+                return;
+            }
 
-    if (organized) {
-        std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
-        auto& disabled = Settings::values.disabled_addons[title_id];
-        disabled.erase(std::remove(disabled.begin(), disabled.end(), name.toStdString()), disabled.end());
-        item_model->removeRows(0, item_model->rowCount());
-        list_items.clear();
-        LoadConfiguration();
-        UISettings::values.is_game_list_reload_pending.exchange(true);
-        QtCommon::Frontend::Information(tr("Mod Install Succeeded"),
-                                        tr("Successfully installed mod «%1».").arg(name));
-    } else {
-        QtCommon::Frontend::Critical(tr("Mod Install Failed"),
-                                     tr("Could not recognize or organize mod files in %1").arg(path));
-    }
+            const QString default_name = QFileInfo(path).baseName();
+            QString name = QtCommon::Frontend::GetTextInput(
+                tr("Mod Name"), tr("What should this mod be called?"), default_name);
+            if (name.isEmpty()) {
+                name = default_name;
+            }
+            name = name.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_")).trimmed();
+            if (name.isEmpty()) {
+                name = QStringLiteral("CustomMod");
+            }
+
+            const auto load_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) / fmt::format("{:016X}", title_id);
+            const auto target_mod_dir = load_dir / name.toStdString();
+
+            const bool organized = QtCommon::Mod::OrganizeModStructure(
+                std::filesystem::path(extracted.toStdString()),
+                target_mod_dir);
+
+            std::error_code ec;
+            std::filesystem::remove_all(std::filesystem::path(extracted.toStdString()), ec);
+
+            if (organized) {
+                {
+                    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
+                    auto& disabled = Settings::values.disabled_addons[title_id];
+                    disabled.erase(std::remove(disabled.begin(), disabled.end(), name.toStdString()), disabled.end());
+                }
+                item_model->removeRows(0, item_model->rowCount());
+                list_items.clear();
+                LoadConfiguration();
+                UISettings::values.is_game_list_reload_pending.exchange(true);
+                QtCommon::Frontend::Information(tr("Mod Install Succeeded"),
+                                                tr("Successfully installed mod «%1».").arg(name));
+            } else {
+                QtCommon::Frontend::Critical(tr("Mod Install Failed"),
+                                             tr("Could not recognize or organize mod files in %1").arg(path));
+            }
+        },
+        [safe_progress](int percent) {
+            if (!safe_progress) {
+                return;
+            }
+            if (percent < 0) {
+                safe_progress->setRange(0, 0);
+            } else {
+                if (safe_progress->maximum() != 100) {
+                    safe_progress->setRange(0, 100);
+                }
+                safe_progress->setValue(percent);
+            }
+        });
+
+    connect(progress, &QProgressDialog::canceled, this, [this, job, safe_progress, user_canceled]() {
+        *user_canceled = true;
+        if (job) {
+            job->deleteLater();
+        }
+        if (safe_progress) {
+            safe_progress->deleteLater();
+        }
+        ui->zip->setEnabled(true);
+        ui->folder->setEnabled(true);
+    });
 }
 
 void ConfigurePerGameAddons::AddonDeleteRequested(QList<QModelIndex> selected) {

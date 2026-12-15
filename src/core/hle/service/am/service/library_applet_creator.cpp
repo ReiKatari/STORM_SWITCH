@@ -5,6 +5,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/settings.h"
+#include "core/hle/kernel/svc_results.h"
+#include "core/hle/service/am/am_results.h"
 #include "core/hle/kernel/k_transfer_memory.h"
 #include "core/hle/service/am/applet_data_broker.h"
 #include "core/hle/service/am/applet_manager.h"
@@ -211,7 +213,7 @@ Result ILibraryAppletCreator::CreateLibraryApplet(
     }
     if (!library_applet) {
         LOG_ERROR(Service_AM, "Applet doesn't exist! applet_id={}", applet_id);
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultLaunchFailed);
     }
 
     // Applet is created, can now be launched.
@@ -242,7 +244,7 @@ Result ILibraryAppletCreator::CreateLibraryAppletEx(
     }
     if (!library_applet) {
         LOG_ERROR(Service_AM, "Applet doesn't exist! applet_id={}", applet_id);
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultLaunchFailed);
     }
 
     // Applet is created, can now be launched.
@@ -256,7 +258,7 @@ Result ILibraryAppletCreator::CreateStorage(Out<SharedPointer<IStorage>> out_sto
 
     if (size <= 0) {
         LOG_ERROR(Service_AM, "size is less than or equal to 0");
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultInvalidInput);
     }
 
     *out_storage = std::make_shared<IStorage>(system, AM::CreateStorage(std::vector<u8>(size)));
@@ -270,12 +272,12 @@ Result ILibraryAppletCreator::CreateTransferMemoryStorage(
 
     if (size <= 0) {
         LOG_ERROR(Service_AM, "size is less than or equal to 0");
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultInvalidInput);
     }
 
     if (!transfer_memory_handle) {
         LOG_ERROR(Service_AM, "transfer_memory_handle is null");
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultInvalidHandle);
     }
 
     *out_storage = std::make_shared<IStorage>(
@@ -291,12 +293,12 @@ Result ILibraryAppletCreator::CreateHandleStorage(
 
     if (size <= 0) {
         LOG_ERROR(Service_AM, "size is less than or equal to 0");
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultInvalidInput);
     }
 
     if (!transfer_memory_handle) {
         LOG_ERROR(Service_AM, "transfer_memory_handle is null");
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultInvalidHandle);
     }
 
     *out_storage = std::make_shared<IStorage>(

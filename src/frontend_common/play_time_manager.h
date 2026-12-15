@@ -37,6 +37,7 @@ public:
     void SetPlayTime(u64 program_id, u64 play_time);
     void Start();
     void Stop();
+    void Save();
 
     static std::string GetReadablePlayTime(u64 time_seconds);
     static std::string GetPlayTimeHours(u64 time_seconds);
@@ -45,7 +46,6 @@ public:
 
 private:
     void AutoTimestamp(std::stop_token stop_token);
-    void Save();
 
     PlayTimeDatabase database;
     u64 running_program_id{};

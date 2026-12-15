@@ -88,15 +88,20 @@ def sync_derived_files(repo_root: pathlib.Path, version: str) -> list[str]:
         new_txt = CORE_INFO_FALLBACK_RE.sub(rf"\g<1>{version}\g<3>", txt, count=1)
         _write_if_changed(sci, new_txt)
 
-    # 3. src/storm_switch/yuzu.rc fallback version macros
-    rc = repo_root / "src" / "storm_switch" / "yuzu.rc"
-    if rc.is_file():
-        txt = rc.read_text(encoding="utf-8")
-        txt = RC_MAJOR_RE.sub(rf"\g<1>{major}", txt, count=1)
-        txt = RC_MINOR_RE.sub(rf"\g<1>{minor}", txt, count=1)
-        txt = RC_PATCH_RE.sub(rf"\g<1>{patch}", txt, count=1)
-        txt = RC_STR_RE.sub(rf"\g<1>{version}\g<3>", txt, count=1)
-        _write_if_changed(rc, txt)
+    # 3. Windows .rc fallback version macros (GUI, CLI, dedicated room)
+    for rc_rel in (
+        ("src", "storm_switch", "storm_switch.rc"),
+        ("src", "yuzu_cmd", "storm_switch_cmd.rc"),
+        ("src", "dedicated_room", "storm_switch_room.rc"),
+    ):
+        rc = repo_root.joinpath(*rc_rel)
+        if rc.is_file():
+            txt = rc.read_text(encoding="utf-8")
+            txt = RC_MAJOR_RE.sub(rf"\g<1>{major}", txt, count=1)
+            txt = RC_MINOR_RE.sub(rf"\g<1>{minor}", txt, count=1)
+            txt = RC_PATCH_RE.sub(rf"\g<1>{patch}", txt, count=1)
+            txt = RC_STR_RE.sub(rf"\g<1>{version}\g<3>", txt, count=1)
+            _write_if_changed(rc, txt)
 
     # 4. RELEASE_NOTES.md H1 version heading
     rn = repo_root / "RELEASE_NOTES.md"
@@ -171,23 +176,32 @@ def verify_version_parity(
     if "GIT-TAG" not in pkg_txt:
         errors.append("package_release.ps1 does not read version from GIT-TAG")
 
-    # 4. Fallback version macros in storm_core_info.h & yuzu.rc must match GIT-TAG
+    # 4. Fallback version macros in storm_core_info.h & storm_switch.rc must match GIT-TAG
     sci_txt = (repo_root / "src" / "core" / "storm_core_info.h").read_text(encoding="utf-8")
     m_sci = CORE_INFO_FALLBACK_RE.search(sci_txt)
     if not m_sci or m_sci.group(2) != version:
         errors.append(f"storm_core_info.h fallback ({m_sci.group(2) if m_sci else 'missing'}) != GIT-TAG ({version})")
 
-    rc_txt = (repo_root / "src" / "storm_switch" / "yuzu.rc").read_text(encoding="utf-8")
-    m_rc_maj = RC_MAJOR_RE.search(rc_txt)
-    m_rc_min = RC_MINOR_RE.search(rc_txt)
-    m_rc_pat = RC_PATCH_RE.search(rc_txt)
-    m_rc_str = RC_STR_RE.search(rc_txt)
-    if (
-        not (m_rc_maj and m_rc_min and m_rc_pat and m_rc_str)
-        or (int(m_rc_maj.group(2)), int(m_rc_min.group(2)), int(m_rc_pat.group(2))) != (major, minor, patch)
-        or m_rc_str.group(2) != version
+    for rc_rel in (
+        ("src", "storm_switch", "storm_switch.rc"),
+        ("src", "yuzu_cmd", "storm_switch_cmd.rc"),
+        ("src", "dedicated_room", "storm_switch_room.rc"),
     ):
-        errors.append(f"yuzu.rc fallback version macros out of sync with GIT-TAG ({version})")
+        rc_path = repo_root.joinpath(*rc_rel)
+        if not rc_path.is_file():
+            errors.append(f"{'/'.join(rc_rel)} missing")
+            continue
+        rc_txt = rc_path.read_text(encoding="utf-8")
+        m_rc_maj = RC_MAJOR_RE.search(rc_txt)
+        m_rc_min = RC_MINOR_RE.search(rc_txt)
+        m_rc_pat = RC_PATCH_RE.search(rc_txt)
+        m_rc_str = RC_STR_RE.search(rc_txt)
+        if (
+            not (m_rc_maj and m_rc_min and m_rc_pat and m_rc_str)
+            or (int(m_rc_maj.group(2)), int(m_rc_min.group(2)), int(m_rc_pat.group(2))) != (major, minor, patch)
+            or m_rc_str.group(2) != version
+        ):
+            errors.append(f"{rc_path.name} fallback version macros out of sync with GIT-TAG ({version})")
 
     # 5. about_dialog.cpp and main_window.cpp must not hardcode stale version literals in code
     about_txt = (repo_root / "src" / "storm_switch" / "about_dialog.cpp").read_text(encoding="utf-8")

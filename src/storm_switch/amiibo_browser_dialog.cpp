@@ -1,11 +1,11 @@
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
-#include "storm_switch/common/storm_design_engine.h"
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/amiibo_browser_dialog.h"
+#include "storm_switch/common/storm_network_manager.h"
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
 
 #include <algorithm>
@@ -41,7 +41,6 @@
 #include "common/fs/path_util.h"
 #include "common/logging.h"
 #include "core/core.h"
-
 
 #include <QPainter>
 #include <QPainterPath>
@@ -228,7 +227,7 @@ QIcon MakeAmiiboIcon(AmiiboIconType type, const QColor& color, int size = 16) {
 } // namespace
 
 AmiiboBrowserDialog::AmiiboBrowserDialog(QWidget* parent, Core::System& system, const QString& initial_game_hint)
-    : QDialog(parent), m_system(system), m_network_mgr(new QNetworkAccessManager(this)), m_initial_game_hint(initial_game_hint) {
+    : QDialog(parent), m_system(system), m_network_mgr(StormNetwork::SharedManager()), m_initial_game_hint(initial_game_hint) {
     SetupUi();
     StormUI::StructureEngine::InstallEscDismiss(this);
     FetchAmiiboDatabase();
@@ -488,7 +487,7 @@ void AmiiboBrowserDialog::SetupUi() {
 
     // Games compatibility
     auto* games_label = new QLabel(tr("Поддерживаемые игры на Nintendo Switch:"), this);
-    games_label->setStyleSheet(QStringLiteral("font-weight: bold; color: #ffca28; margin-top: 4px;"));
+    games_label->setStyleSheet(QStringLiteral("font-weight: bold; color: %1; margin-top: 4px;").arg(abd_pal.accent));
     details_layout->addWidget(games_label);
 
     m_games_text = new QTextEdit(this);
@@ -524,25 +523,26 @@ void AmiiboBrowserDialog::SetupUi() {
     act_btn_layout->addWidget(m_toggle_fav_btn);
 
     m_save_btn = new QPushButton(tr("Загрузить .bin"), this);
-    m_save_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Download, QColor(abd_pal.textPrimary)));
+    m_save_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Download, QColor(StormTheme::ContrastTextForHex(abd_pal.accent))));
     m_save_btn->setCursor(Qt::PointingHandCursor);
     m_save_btn->setEnabled(false);
-    m_save_btn->setStyleSheet(QStringLiteral("background-color: #004d40; border: none; color: #ffffff;"));
+    m_save_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %2;").arg(abd_pal.accent, StormTheme::ContrastTextForHex(abd_pal.accent)));
     connect(m_save_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnSaveAmiiboClicked);
     act_btn_layout->addWidget(m_save_btn);
 
     m_load_btn = new QPushButton(tr("Приложить Amiibo"), this);
-    m_load_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Controller, QColor(QStringLiteral("#FFFFFF"))));
+    m_load_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Controller, QColor(abd_pal.textPrimary)));
     m_load_btn->setCursor(Qt::PointingHandCursor);
     m_load_btn->setEnabled(false);
     m_load_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %3;").arg(abd_pal.card, abd_pal.accent, abd_pal.textPrimary));
     connect(m_load_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnLoadAmiiboClicked);
     act_btn_layout->addWidget(m_load_btn);
 
+    const QString disc_fg = abd_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FF8A80");
     m_disconnect_btn = new QPushButton(tr("Отключить"), this);
-    m_disconnect_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Disconnect, QColor(abd_pal.textSecondary)));
+    m_disconnect_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Disconnect, QColor(disc_fg)));
     m_disconnect_btn->setCursor(Qt::PointingHandCursor);
-    m_disconnect_btn->setStyleSheet(QStringLiteral("background-color: #3b1111; border: none; color: #ff8a80;"));
+    m_disconnect_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %2;").arg(abd_pal.is_light ? QStringLiteral("#FEE2E2") : QStringLiteral("#3B1111"), disc_fg));
     connect(m_disconnect_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnDisconnectAmiiboClicked);
     act_btn_layout->addWidget(m_disconnect_btn);
 
@@ -929,7 +929,7 @@ void AmiiboBrowserDialog::ApplyFilters() {
         m_filtered_indices.push_back(static_cast<int>(i));
 
         const QString label = m_favorites.contains(full_id)
-            ? QStringLiteral("%1 [%2] [Избранное]").arg(a.name, a.amiibo_series)
+            ? tr("%1 [%2] [Избранное]").arg(a.name, a.amiibo_series)
             : QStringLiteral("%1 [%2]").arg(a.name, a.amiibo_series);
         auto* item = new QListWidgetItem(label);
         item->setData(Qt::UserRole, static_cast<int>(i));
@@ -985,8 +985,9 @@ void AmiiboBrowserDialog::DisplayAmiiboDetails(const AmiiboEntry& entry) {
     auto local_path = amiibo_dir / clean_series.toStdString() / (clean_name.toStdString() + ".bin");
 
     if (std::filesystem::exists(local_path)) {
+        const auto abd_pal2 = StormTheme::GetThemePalette();
         m_status_badge->setText(tr("Статус: [Установлено локально (%1)]").arg(clean_name + QStringLiteral(".bin")));
-        m_status_badge->setStyleSheet(QStringLiteral("color: #00e676; font-weight: bold; padding: 2px 6px; background-color: #004d40; border-radius: 3px;"));
+        m_status_badge->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; padding: 2px 6px; background-color: %2; border-radius: 3px;").arg(abd_pal2.is_light ? QStringLiteral("#047857") : QStringLiteral("#00E676"), abd_pal2.is_light ? QStringLiteral("#DCFCE7") : QStringLiteral("#004D40")));
     } else {
         m_status_badge->setText(tr("Статус: [Доступно для загрузки]"));
         const auto abd_pal2 = StormTheme::GetThemePalette();

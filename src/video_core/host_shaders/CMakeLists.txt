@@ -74,6 +74,8 @@ set(SHADER_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_blit_depth_stencil.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_color_clear.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_color_clear.vert
+    ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_convert_abgr8_to_d24s8_depth.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_convert_abgr8_to_d24s8_stencil.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_depthstencil_clear.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/temporal_upscale.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_fidelityfx_fsr2_temporal.frag

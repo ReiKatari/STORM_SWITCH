@@ -57,6 +57,8 @@ constexpr Result ResultNpadResourceNotInitialized{ErrorModule::HID, 2002};
 
 constexpr Result InvalidPalmaHandle{ErrorModule::HID, 3302};
 
+constexpr Result ResultInvalidBusHandle{ErrorModule::HIDBUS, 4};
+
 } // namespace Service::HID
 
 namespace Service::IRS {

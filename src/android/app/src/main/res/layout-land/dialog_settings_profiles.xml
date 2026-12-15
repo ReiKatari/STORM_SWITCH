@@ -68,7 +68,7 @@
                     android:background="@drawable/bg_storm_badge_capsule"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
-                    android:text="4"
+                    tools:text="4"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -286,7 +286,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="4 готовых пресета оптимизированы под разные классы устройств и сценарии игры. Создавайте собственные профили под конкретные игры и делитесь ими."
+                        android:text="@string/storm_prof_land_hint"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp"
                         android:lineSpacingExtra="2dp" />

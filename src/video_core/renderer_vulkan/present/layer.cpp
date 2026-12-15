@@ -160,7 +160,10 @@ void Layer::ConfigureDraw(const Device& device, PresentPushConstants* out_push_c
         if (!is_applet) {
             source_image_view = sgsr->Draw(device, scheduler, image_index, source_image,
                                            source_image_view, current_render_extent, crop_rect);
-            crop_rect = {0, 0, 1, 1};
+            if (crop_rect.left == 0.0f && crop_rect.top == 0.0f &&
+                crop_rect.right >= crop_rect.left && crop_rect.bottom >= crop_rect.top) {
+                crop_rect = {0, 0, 1, 1};
+            }
         }
     }
 
@@ -254,10 +257,11 @@ void Layer::CreateRawImages(const Device& device, const Tegra::FramebufferConfig
 }
 
 void Layer::WaitForAllResources() {
-    scheduler.RequestOutsideRenderPassOperationContext();
-    scheduler.Finish();
-    for (const u64 tick : resource_ticks) {
-        scheduler.Wait(tick);
+    for (u64& tick : resource_ticks) {
+        if (tick != 0) {
+            scheduler.Wait(tick);
+            tick = 0;
+        }
     }
 }
 

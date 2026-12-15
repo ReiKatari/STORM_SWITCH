@@ -44,12 +44,25 @@ Sink::SinkStream* CommandListProcessor::GetOutputSinkStream() const {
 
 u64 CommandListProcessor::Process(u32 session_id) {
     const auto start_time_{system->CoreTiming().GetGlobalTimeUs().count()};
-    const auto command_base{CpuAddr(commands)};
+    const u64 start_time_u64{start_time_ > 0 ? static_cast<u64>(start_time_) : 0ULL};
+    const auto finish_timing = [this, start_time_]() -> u64 {
+        const auto now_s64{system->CoreTiming().GetGlobalTimeUs().count()};
+        end_time = now_s64 > 0 ? static_cast<u64>(now_s64) : 0ULL;
+        return now_s64 > start_time_ ? static_cast<u64>(now_s64 - start_time_) : 0ULL;
+    };
+
+    if (header == nullptr || commands == nullptr ||
+        commands_buffer_size < sizeof(Renderer::CommandListHeader)) {
+        return finish_timing();
+    }
+
+    const auto command_buffer_end{CpuAddr(header) + commands_buffer_size};
 
     if (processed_command_count > 0) {
-        current_processing_time += start_time_ - end_time;
+        current_processing_time +=
+            start_time_u64 >= end_time ? (start_time_u64 - end_time) : 0ULL;
     } else {
-        start_time = start_time_;
+        start_time = start_time_u64;
         current_processing_time = 0;
     }
 
@@ -59,23 +72,30 @@ u64 CommandListProcessor::Process(u32 session_id) {
         dump = fmt::format("\nSession {}\n", session_id);
     }
 
-    for (u32 index = 0; index < command_count; index++) {
+    for (u32 index = processed_command_count; index < command_count; index++) {
+        if (CpuAddr(commands) + sizeof(Renderer::ICommand) > command_buffer_end) {
+            LOG_ERROR(Service_Audio,
+                      "Command header exceeded command buffer, buffer size {:08X}, offset {:08X}",
+                      commands_buffer_size, CpuAddr(commands) - CpuAddr(header));
+            return finish_timing();
+        }
+
         auto& command{*reinterpret_cast<Renderer::ICommand*>(commands)};
 
         if (command.magic != 0xCAFEBABE) {
             LOG_ERROR(Service_Audio, "Command has invalid magic! Expected 0xCAFEBABE, got {:08X}",
                       command.magic);
-            return system->CoreTiming().GetGlobalTimeUs().count() - start_time_;
+            return finish_timing();
         }
 
-        auto current_offset{CpuAddr(commands) - command_base};
-
-        if (current_offset + command.size > commands_buffer_size) {
+        if (command.size <= 0 ||
+            CpuAddr(commands) + static_cast<u64>(command.size) > command_buffer_end) {
             LOG_ERROR(Service_Audio,
                       "Command exceeded command buffer, buffer size {:08X}, command ends at {:08X}",
                       commands_buffer_size,
-                      CpuAddr(commands) + command.size - sizeof(Renderer::CommandListHeader));
-            return system->CoreTiming().GetGlobalTimeUs().count() - start_time_;
+                      CpuAddr(commands) + static_cast<u64>(command.size) -
+                          sizeof(Renderer::CommandListHeader));
+            return finish_timing();
         }
 
         if (should_dump) {
@@ -94,6 +114,14 @@ u64 CommandListProcessor::Process(u32 session_id) {
 
         processed_command_count++;
         commands += command.size;
+
+        // Enforce the normalized time limit after advancing at least one command to prevent
+        // command starvation when remaining budget is zero or tight.
+        const auto now_s64{system->CoreTiming().GetGlobalTimeUs().count()};
+        const u64 elapsed_us{now_s64 > start_time_ ? static_cast<u64>(now_s64 - start_time_) : 0ULL};
+        if (elapsed_us >= max_process_time) {
+            break;
+        }
     }
 
     if (should_dump && dump != last_dump) {
@@ -101,8 +129,7 @@ u64 CommandListProcessor::Process(u32 session_id) {
         last_dump = dump;
     }
 
-    end_time = system->CoreTiming().GetGlobalTimeUs().count();
-    return end_time - start_time_;
+    return finish_timing();
 }
 
 } // namespace AudioCore::ADSP::AudioRenderer

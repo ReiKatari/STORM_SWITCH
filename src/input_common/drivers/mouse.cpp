@@ -27,6 +27,8 @@ constexpr int mouse_axis_x = 0;
 constexpr int mouse_axis_y = 1;
 constexpr int wheel_axis_x = 2;
 constexpr int wheel_axis_y = 3;
+constexpr int raw_axis_x = 4;
+constexpr int raw_axis_y = 5;
 constexpr PadIdentifier identifier = {
     .guid = Common::UUID{},
     .port = 0,
@@ -64,6 +66,10 @@ Mouse::Mouse(std::string input_engine_) : InputEngine(std::move(input_engine_)) 
     PreSetAxis(identifier, wheel_axis_y);
     PreSetAxis(real_mouse_identifier, mouse_axis_x);
     PreSetAxis(real_mouse_identifier, mouse_axis_y);
+    PreSetAxis(real_mouse_identifier, wheel_axis_x);
+    PreSetAxis(real_mouse_identifier, wheel_axis_y);
+    PreSetAxis(real_mouse_identifier, raw_axis_x);
+    PreSetAxis(real_mouse_identifier, raw_axis_y);
     PreSetAxis(touch_identifier, mouse_axis_x);
     PreSetAxis(touch_identifier, mouse_axis_y);
 
@@ -77,15 +83,54 @@ Mouse::Mouse(std::string input_engine_) : InputEngine(std::move(input_engine_)) 
 
     update_thread = std::jthread([this](std::stop_token stop_token) {
         Common::SetCurrentThreadName("MouseUpdate");
+        std::unique_lock lk{update_cv_mutex};
         while (!stop_token.stop_requested()) {
+            const bool active = stick_active_.load(std::memory_order_acquire) ||
+                                motion_active_.load(std::memory_order_acquire);
+            if (!active) {
+                // I-03: Sleep completely when mouse stick/motion is idle (0 wakeups/sec).
+                update_cv.wait(lk, stop_token, [this] {
+                    return stick_active_.load(std::memory_order_acquire) ||
+                           motion_active_.load(std::memory_order_acquire);
+                });
+                if (stop_token.stop_requested()) {
+                    break;
+                }
+            }
+            lk.unlock();
             NotifyChanged();
-            std::this_thread::sleep_for(std::chrono::milliseconds(update_time));
+            lk.lock();
+            if (stick_active_.load(std::memory_order_acquire) ||
+                motion_active_.load(std::memory_order_acquire)) {
+                update_cv.wait_for(lk, stop_token, std::chrono::milliseconds(update_time),
+                                   [] { return false; });
+            }
         }
     });
 }
 
 void Mouse::UpdateStickInput() {
-    if (!IsMousePanningEnabled() || !stick_active_.load(std::memory_order_relaxed)) {
+    const bool panning_setting_active =
+        Settings::values.mouse_panning.GetValue() ||
+        Settings::values.mouse_mode.GetValue() == Settings::MouseMode::MousePanning;
+    if (!panning_setting_active || !IsMousePanningEnabled()) {
+        const bool was_active = stick_active_.exchange(false, std::memory_order_acq_rel);
+        bool should_zero = was_active;
+        {
+            std::scoped_lock lock{mouse_mutex};
+            last_mouse_change = {};
+            smoothed_mouse_stick = {};
+            if (!button_pressed) {
+                should_zero = true;
+            }
+        }
+        if (should_zero) {
+            SetAxis(identifier, mouse_axis_x, 0.0f);
+            SetAxis(identifier, mouse_axis_y, 0.0f);
+        }
+        return;
+    }
+    if (!stick_active_.load(std::memory_order_relaxed)) {
         return;
     }
 
@@ -192,36 +237,40 @@ void Mouse::UpdateMotionInput() {
     SetMotion(motion_identifier, 0, motion_data);
 }
 
+void Mouse::ApplyPanningDelta(f32 dx, f32 dy) {
+    if (dx == 0.0f && dy == 0.0f) {
+        return;
+    }
+    std::scoped_lock lock{mouse_mutex};
+    last_mouse_move_time = std::chrono::steady_clock::now();
+    const float x_sensitivity =
+        Settings::values.mouse_panning_x_sensitivity.GetValue() * default_panning_sensitivity;
+    const float y_sensitivity =
+        Settings::values.mouse_panning_y_sensitivity.GetValue() * default_panning_sensitivity;
+    const float deadzone_counterweight =
+        Settings::values.mouse_panning_deadzone_counterweight.GetValue() *
+        default_deadzone_counterweight;
+
+    last_motion_change += {-dy * x_sensitivity, -dx * y_sensitivity, 0};
+    last_mouse_change.x += dx * x_sensitivity;
+    last_mouse_change.y += dy * y_sensitivity;
+    stick_active_.store(true, std::memory_order_release);
+    motion_active_.store(true, std::memory_order_release);
+
+    // Bind the mouse change to [0 <= deadzone_counterweight <= 1.0]
+    const float length = last_mouse_change.Length();
+    if (length < deadzone_counterweight && length != 0.0f) {
+        last_mouse_change /= length;
+        last_mouse_change *= deadzone_counterweight;
+    }
+    update_cv.notify_one();
+}
+
 void Mouse::Move(int x, int y, int center_x, int center_y) {
     if (IsMousePanningEnabled()) {
         const auto mouse_change =
             (Common::MakeVec(x, y) - Common::MakeVec(center_x, center_y)).Cast<float>();
-        if (mouse_change.x == 0.0f && mouse_change.y == 0.0f) {
-            return;
-        }
-        std::scoped_lock lock{mouse_mutex};
-        last_mouse_move_time = std::chrono::steady_clock::now();
-        const float x_sensitivity =
-            Settings::values.mouse_panning_x_sensitivity.GetValue() * default_panning_sensitivity;
-        const float y_sensitivity =
-            Settings::values.mouse_panning_y_sensitivity.GetValue() * default_panning_sensitivity;
-        const float deadzone_counterweight =
-            Settings::values.mouse_panning_deadzone_counterweight.GetValue() *
-            default_deadzone_counterweight;
-
-        last_motion_change += {-mouse_change.y * x_sensitivity, -mouse_change.x * y_sensitivity, 0};
-        last_mouse_change.x += mouse_change.x * x_sensitivity;
-        last_mouse_change.y += mouse_change.y * y_sensitivity;
-        stick_active_.store(true, std::memory_order_relaxed);
-        motion_active_.store(true, std::memory_order_relaxed);
-
-        // Bind the mouse change to [0 <= deadzone_counterweight <= 1.0]
-        const float length = last_mouse_change.Length();
-        if (length < deadzone_counterweight && length != 0.0f) {
-            last_mouse_change /= length;
-            last_mouse_change *= deadzone_counterweight;
-        }
-
+        ApplyPanningDelta(mouse_change.x, mouse_change.y);
         return;
     }
 
@@ -234,18 +283,55 @@ void Mouse::Move(int x, int y, int center_x, int center_y) {
         SetAxis(identifier, mouse_axis_x, static_cast<float>(mouse_move.x) * x_sensitivity);
         SetAxis(identifier, mouse_axis_y, static_cast<float>(-mouse_move.y) * y_sensitivity);
 
-        last_motion_change = {
-            static_cast<float>(-mouse_move.y) * x_sensitivity,
-            static_cast<float>(-mouse_move.x) * y_sensitivity,
-            last_motion_change.z,
-        };
-        motion_active_.store(true, std::memory_order_relaxed);
+        {
+            std::scoped_lock lock{mouse_mutex};
+            last_motion_change = {
+                static_cast<float>(-mouse_move.y) * x_sensitivity,
+                static_cast<float>(-mouse_move.x) * y_sensitivity,
+                last_motion_change.z,
+            };
+        }
+        motion_active_.store(true, std::memory_order_release);
+        update_cv.notify_one();
     }
 }
 
 void Mouse::NotifyChanged() {
     UpdateStickInput();
     UpdateMotionInput();
+}
+
+void Mouse::RawMove(s32 dx, s32 dy) {
+    if (dx == 0 && dy == 0) {
+        return;
+    }
+    raw_dx_.fetch_add(dx, std::memory_order_relaxed);
+    raw_dy_.fetch_add(dy, std::memory_order_relaxed);
+    if (dx != 0) {
+        SetAxis(real_mouse_identifier, raw_axis_x, static_cast<f32>(dx));
+        SetAxis(real_mouse_identifier, raw_axis_x, 0.0f);
+    }
+    if (dy != 0) {
+        SetAxis(real_mouse_identifier, raw_axis_y, static_cast<f32>(dy));
+        SetAxis(real_mouse_identifier, raw_axis_y, 0.0f);
+    }
+    if (IsMousePanningEnabled()) {
+        ApplyPanningDelta(static_cast<f32>(dx), static_cast<f32>(dy));
+    }
+}
+
+std::pair<s32, s32> Mouse::ConsumeRawDelta() {
+    return {
+        raw_dx_.exchange(0, std::memory_order_acq_rel),
+        raw_dy_.exchange(0, std::memory_order_acq_rel),
+    };
+}
+
+std::pair<s32, s32> Mouse::ConsumeWheelDelta() {
+    return {
+        raw_wheel_dx_.exchange(0, std::memory_order_acq_rel),
+        raw_wheel_dy_.exchange(0, std::memory_order_acq_rel),
+    };
 }
 
 void Mouse::MouseMove(f32 touch_x, f32 touch_y) {
@@ -271,10 +357,18 @@ void Mouse::PressMouseButton(MouseButton button) {
     SetButton(real_mouse_identifier, static_cast<int>(button), true);
 }
 
+void Mouse::ReleaseMouseButton(MouseButton button) {
+    SetButton(real_mouse_identifier, static_cast<int>(button), false);
+}
+
 void Mouse::PressTouchButton(f32 touch_x, f32 touch_y, MouseButton button) {
     SetAxis(touch_identifier, mouse_axis_x, touch_x);
     SetAxis(touch_identifier, mouse_axis_y, touch_y);
     SetButton(touch_identifier, static_cast<int>(button), true);
+}
+
+void Mouse::ReleaseTouchButton(MouseButton button) {
+    SetButton(touch_identifier, static_cast<int>(button), false);
 }
 
 void Mouse::ReleaseButton(MouseButton button) {
@@ -296,10 +390,24 @@ void Mouse::ReleaseButton(MouseButton button) {
 void Mouse::MouseWheelChange(int x, int y) {
     wheel_position.x += x;
     wheel_position.y += y;
-    last_motion_change.z += static_cast<f32>(y);
-    motion_active_.store(true, std::memory_order_relaxed);
+    raw_wheel_dx_.fetch_add(x, std::memory_order_relaxed);
+    raw_wheel_dy_.fetch_add(y, std::memory_order_relaxed);
+    {
+        std::scoped_lock lock{mouse_mutex};
+        last_motion_change.z += static_cast<f32>(y);
+    }
+    motion_active_.store(true, std::memory_order_release);
+    update_cv.notify_one();
     SetAxis(identifier, wheel_axis_x, static_cast<f32>(wheel_position.x));
     SetAxis(identifier, wheel_axis_y, static_cast<f32>(wheel_position.y));
+    if (x != 0) {
+        SetAxis(real_mouse_identifier, wheel_axis_x, static_cast<f32>(x));
+        SetAxis(real_mouse_identifier, wheel_axis_x, 0.0f);
+    }
+    if (y != 0) {
+        SetAxis(real_mouse_identifier, wheel_axis_y, static_cast<f32>(y));
+        SetAxis(real_mouse_identifier, wheel_axis_y, 0.0f);
+    }
 }
 
 void Mouse::ReleaseAllButtons() {
@@ -314,9 +422,41 @@ void Mouse::ReleaseAllButtons() {
     button_pressed = false;
 }
 
-bool Mouse::IsMousePanningEnabled() {
+void Mouse::ResetAllAxes() {
+    {
+        std::scoped_lock lock{mouse_mutex};
+        last_mouse_change = {};
+        smoothed_mouse_stick = {};
+        last_motion_change = {};
+        wheel_position = {};
+        button_pressed = false;
+    }
+    raw_dx_.store(0, std::memory_order_release);
+    raw_dy_.store(0, std::memory_order_release);
+    raw_wheel_dx_.store(0, std::memory_order_release);
+    raw_wheel_dy_.store(0, std::memory_order_release);
+    stick_active_.store(false, std::memory_order_release);
+    motion_active_.store(false, std::memory_order_release);
+
+    SetAxis(identifier, mouse_axis_x, 0.0f);
+    SetAxis(identifier, mouse_axis_y, 0.0f);
+    SetAxis(identifier, wheel_axis_x, 0.0f);
+    SetAxis(identifier, wheel_axis_y, 0.0f);
+    SetAxis(real_mouse_identifier, wheel_axis_x, 0.0f);
+    SetAxis(real_mouse_identifier, wheel_axis_y, 0.0f);
+    SetAxis(real_mouse_identifier, raw_axis_x, 0.0f);
+    SetAxis(real_mouse_identifier, raw_axis_y, 0.0f);
+    const BasicMotion zero_motion{.delta_timestamp = update_time * 1000};
+    SetMotion(motion_identifier, 0, zero_motion);
+}
+
+bool Mouse::IsMousePanningEnabled() const {
+    const auto mode = Settings::values.mouse_mode.GetValue();
+    if (mode != Settings::MouseMode::Off) {
+        return mode == Settings::MouseMode::MousePanning;
+    }
     // Disable mouse panning when a real mouse is connected
-    return Settings::values.mouse_panning && !Settings::values.mouse_enabled;
+    return Settings::values.mouse_panning.GetValue() && !Settings::values.mouse_enabled.GetValue();
 }
 
 std::vector<Common::ParamPackage> Mouse::GetInputDevices() const {

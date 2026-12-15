@@ -1,3 +1,4 @@
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_theme.h"
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -26,8 +27,8 @@ FloatingTranslateButton::FloatingTranslateButton(QWidget* parent)
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_ShowWithoutActivating);
     resize(60, 60);
-    setWindowTitle(QStringLiteral("STORM SWITCH - Translate"));
-    setToolTip(tr("🌐 Перевод экрана STORM SWITCH\n• Клик: мгновенный перевод экрана\n• Долгое нажатие / ПКМ: настройки и субтитры"));
+    setWindowTitle(tr("STORM SWITCH - Translate"));
+    setToolTip(tr("Перевод экрана STORM SWITCH\n• Клик: мгновенный перевод экрана\n• Долгое нажатие / ПКМ: настройки и субтитры"));
 }
 
 FloatingTranslateButton::~FloatingTranslateButton() = default;
@@ -96,25 +97,9 @@ void FloatingTranslateButton::paintEvent(QPaintEvent* /*event*/) {
     p.setBrush(Qt::NoBrush);
     p.drawEllipse(r.adjusted(3.5, 3.5, -3.5, -3.5));
 
-    // 5. Stylized Dual Translation Glyphs: "A" <-> "文"
-    QFont fontA(QStringLiteral("Segoe UI"), 11, QFont::Bold);
-    QFont fontKanji(QStringLiteral("Microsoft YaHei"), 11, QFont::Bold);
-
-    // "A" (Latin) on the left
-    p.setFont(fontA);
-    p.setPen(m_is_pressed ? QColor(245, 158, 11) : (m_is_hovered ? QColor(0, 229, 255) : QColor(241, 245, 249)));
-    p.drawText(QRectF(r.left() + 6, r.top() + 8, 18, 20), Qt::AlignCenter, QStringLiteral("A"));
-
-    // Subtle translation arrows in center
-    QFont arrowFont(QStringLiteral("Segoe UI"), 8, QFont::Bold);
-    p.setFont(arrowFont);
-    p.setPen(QColor(148, 163, 184, m_is_hovered ? 240 : 180));
-    p.drawText(QRectF(r.left() + 21, r.top() + 9, 14, 18), Qt::AlignCenter, QStringLiteral("⇄"));
-
-    // "文" (Kanji/Han) on the right
-    p.setFont(fontKanji);
-    p.setPen(m_is_pressed ? QColor(245, 158, 11) : (m_is_hovered ? QColor(168, 85, 247) : QColor(203, 213, 225)));
-    p.drawText(QRectF(r.right() - 24, r.top() + 8, 18, 20), Qt::AlignCenter, QStringLiteral("文"));
+    // 5. Crisp Vector Translate Globe Icon
+    const QRect iconRect(qRound(cx - 10.0), qRound(r.top() + 8.0), 20, 20);
+    StormIcons::Get(StormIcons::IconId::TranslateGlobe, 20).paint(&p, iconRect);
 
     // 6. Modern "STORM" Badge at Bottom
     QFont badgeFont(QStringLiteral("Segoe UI"), 7, QFont::Bold);
@@ -188,8 +173,8 @@ void FloatingTranslateButton::contextMenuEvent(QContextMenuEvent* event) {
         "QMenu::separator { height: 1px; background: %4; margin: 4px 8px; }"
     ).arg(ftb_pal.surface, ftb_pal.textPrimary, ftb_pal.accent, ftb_pal.border));
 
-    auto* act_translate = menu.addAction(tr("Перевести экран сейчас"));
-    auto* act_settings = menu.addAction(tr("Настройки переводчика..."));
+    auto* act_translate = menu.addAction(StormIcons::Get(StormIcons::IconId::TranslateGlobe, 16), tr("Перевести экран сейчас"));
+    auto* act_settings = menu.addAction(StormIcons::Get(StormIcons::IconId::CustomizeGear, 16), tr("Настройки переводчика..."));
     auto* act_hud = menu.addAction(tr("Показать / Скрыть HUD субтитры"));
     menu.addSeparator();
     auto* act_hide = menu.addAction(tr("Скрыть плавающую кнопку"));

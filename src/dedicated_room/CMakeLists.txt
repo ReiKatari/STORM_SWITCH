@@ -6,8 +6,7 @@
 
 add_library(yuzu-room STATIC EXCLUDE_FROM_ALL
     yuzu_room.cpp
-    yuzu_room.h
-    yuzu_room.rc)
+    yuzu_room.h)
 
 target_link_libraries(yuzu-room PRIVATE common network)
 if (ENABLE_WEB_SERVICE)

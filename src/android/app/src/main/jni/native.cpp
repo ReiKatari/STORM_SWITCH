@@ -10,8 +10,10 @@
 #include <codecvt>
 #include <cstdio>
 #include <cstring>
+#include <condition_variable>
 #include <locale>
 #include <map>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <span>
@@ -46,8 +48,13 @@ extern "C" {
 #include <libavcodec/jni.h>
 }
 
+#if defined(YUZU_PGO_INSTRUMENTED)
+extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
+#endif
+
 #include "common/android/multiplayer/multiplayer.h"
 #include "common/android/android_common.h"
+#include "common/compat_registry.h"
 #include "common/android/id_cache.h"
 #include "common/dynamic_library.h"
 #include "common/fs/fs_util.h"
@@ -150,7 +157,10 @@ Core::System& EmulationSession::System() {
     return m_system;
 }
 
+static std::recursive_mutex s_session_fs_mutex;
+
 FileSys::ManualContentProvider* EmulationSession::GetContentProvider() {
+    std::scoped_lock lock{s_session_fs_mutex};
     if (!m_manual_provider) {
         m_manual_provider = std::make_unique<FileSys::ManualContentProvider>();
         m_system.SetFilesystem(m_vfs);
@@ -669,12 +679,15 @@ void EmulationSession::InitializeSystem(bool reload) {
     }
 
     // Initialize filesystem.
+    std::scoped_lock lock{s_session_fs_mutex};
     m_system.SetFilesystem(m_vfs);
     m_system.GetUserChannel().clear();
-    m_manual_provider = std::make_unique<FileSys::ManualContentProvider>();
-    m_system.SetContentProvider(std::make_unique<FileSys::ContentProviderUnion>());
-    m_system.RegisterContentProvider(FileSys::ContentProviderUnionSlot::FrontendManual,
-                                     m_manual_provider.get());
+    if (reload || !m_manual_provider) {
+        m_manual_provider = std::make_unique<FileSys::ManualContentProvider>();
+        m_system.SetContentProvider(std::make_unique<FileSys::ContentProviderUnion>());
+        m_system.RegisterContentProvider(FileSys::ContentProviderUnionSlot::FrontendManual,
+                                         m_manual_provider.get());
+    }
     m_system.GetFileSystemController().CreateFactories(*m_vfs);
 }
 
@@ -686,22 +699,21 @@ void EmulationSession::SetAppletId(int applet_id) {
 
 static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
                                               std::string_view hint_text = {}) {
-    const u64 base_tid = title_id & ~0x1FFFULL;
+    const u64 effective_tid =
+        title_id != 0 ? title_id : Common::Compat::ExtractBaseTitleIdFromHint(hint_text);
     std::string lower_hint{hint_text};
     std::transform(lower_hint.begin(), lower_hint.end(), lower_hint.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     const bool is_wonder_match =
-        (title_id == 0x010015100B514000ULL || title_id == 0x010015100B514800ULL ||
-         base_tid == 0x010015100B514000ULL ||
-         lower_hint.find("010015100b514") != std::string::npos ||
-         (lower_hint.find("wonder") != std::string::npos &&
-          lower_hint.find("mario") != std::string::npos &&
-          lower_hint.find("0400") == std::string::npos &&
-          lower_hint.find("ns2") == std::string::npos));
+        Common::Compat::HasQuirk(effective_tid, Common::Compat::Quirk::SafetyOverrideWonder) ||
+        (lower_hint.find("wonder") != std::string::npos &&
+         lower_hint.find("mario") != std::string::npos &&
+         lower_hint.find("0400") == std::string::npos &&
+         lower_hint.find("ns2") == std::string::npos);
 
-    if (title_id == 0 && !is_wonder_match) return;
+    if (effective_tid == 0 && !is_wonder_match) return;
 
-    // 1) Super Mario Bros. Wonder (010015100B514000, Update 010015100B514800) Golden 60 FPS Lunchpack Matrix
+    // 1) Super Mario Bros. Wonder Golden 60 FPS Lunchpack Matrix
     if (is_wonder_match) {
         Settings::values.memory_layout_mode.SetGlobal(false);
         Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_4Gb);
@@ -739,8 +751,7 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
     }
 
     // 2) Diablo II: Resurrected
-    if (title_id == 0x0100726014352000ULL || title_id == 0x01002A801458A000ULL || title_id == 0x0100916014D8C000ULL ||
-        base_tid == 0x0100726014352000ULL || base_tid == 0x01002A801458A000ULL || base_tid == 0x0100916014D8C000ULL) {
+    if (Common::Compat::HasQuirk(effective_tid, Common::Compat::Quirk::SafetyOverrideD2R)) {
         auto force_d2r = [](auto& setting, auto val) {
             setting.SetGlobal(false);
             setting.SetValue(val);
@@ -768,8 +779,7 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
     }
 
     // 3) Unravel Two
-    if (title_id == 0x01008C3005A32000ULL || title_id == 0x0100E5D00CC0C000ULL || title_id == 0x010099900B22E000ULL ||
-        base_tid == 0x01008C3005A32000ULL || base_tid == 0x0100E5D00CC0C000ULL || base_tid == 0x010099900B22E000ULL) {
+    if (Common::Compat::HasQuirk(effective_tid, Common::Compat::Quirk::SafetyOverrideUnravel2)) {
         Settings::values.early_release_fences.SetGlobal(false);
         Settings::values.early_release_fences.SetValue(false);
         Settings::values.use_fast_gpu_time.SetGlobal(false);
@@ -787,8 +797,7 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
     }
 
     // 5) Mario + Rabbids: Kingdom Battle
-    if (title_id == 0x010067300059A000ULL || title_id == 0x010067300B762000ULL ||
-        base_tid == 0x010067300059A000ULL || base_tid == 0x010067300B762000ULL) {
+    if (Common::Compat::HasQuirk(effective_tid, Common::Compat::Quirk::SafetyOverrideMrKb)) {
         auto force_mr = [](auto& setting, auto val) {
             setting.SetGlobal(false);
             setting.SetValue(val);
@@ -812,11 +821,7 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
     }
 
     // 5b) Mario + Rabbids: Sparks of Hope
-    if (title_id == 0x0100317013770000ULL || title_id == 0x0100317013770800ULL ||
-        title_id == 0x01005CA00F966000ULL || title_id == 0x010068D01440C000ULL ||
-        title_id == 0x010032C00AC58000ULL ||
-        base_tid == 0x0100317013770000ULL || base_tid == 0x01005CA00F966000ULL ||
-        base_tid == 0x010068D01440C000ULL || base_tid == 0x010032C00AC58000ULL) {
+    if (Common::Compat::HasQuirk(effective_tid, Common::Compat::Quirk::SafetyOverrideMrSoh)) {
         auto force_soh = [](auto& setting, auto val) {
             setting.SetGlobal(false);
             setting.SetValue(val);
@@ -843,7 +848,7 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
     }
 
     // 6) Absolum
-    if (title_id == 0x0100A83022A22000ULL || base_tid == 0x0100A83022A22000ULL) {
+    if (Common::Compat::HasQuirk(effective_tid, Common::Compat::Quirk::SafetyOverrideAbsolum)) {
         auto force_abs = [](auto& setting, auto val) {
             setting.SetGlobal(false);
             setting.SetValue(val);
@@ -903,12 +908,16 @@ Core::SystemResultStatus EmulationSession::InitializeEmulation(const std::string
                 early_loader->ReadTitle(early_title);
             }
         }
-    } catch (...) {}
+    } catch (const std::exception& e) {
+        LOG_WARNING(Frontend, "Early loader probe failed for {}: {}", filepath, e.what());
+    } catch (...) {
+        LOG_WARNING(Frontend, "Early loader probe failed for {} with unknown exception", filepath);
+    }
 
 #ifdef __ANDROID__
-    // Darkest Dungeon title IDs: 0x01008F1008DA6000ULL and 0x01008F1008DA6800ULL
     // Darkest Dungeon fails with out-of-bounds guest memory space on 6GB/8GB DRAM on Snapdragon 8 Elite.
-    if (early_title_id == 0x01008F1008DA6000ULL || early_title_id == 0x01008F1008DA6800ULL) {
+    if (Common::Compat::HasQuirk(early_title_id,
+                                 Common::Compat::Quirk::AndroidDarkestDungeon4GbDram)) {
         Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_4Gb);
         LOG_INFO(Frontend, "Enforced 4GB DRAM for Darkest Dungeon on Android to prevent out-of-bounds crash");
     }
@@ -1073,6 +1082,12 @@ void EmulationSession::ShutdownEmulation() {
     m_load_result = Core::SystemResultStatus::ErrorNotInitialized;
     m_window.reset();
     OnEmulationStopped(result);
+#if defined(YUZU_PGO_INSTRUMENTED)
+    if (__llvm_profile_write_file != nullptr) {
+        const int pgo_rc = __llvm_profile_write_file();
+        LOG_INFO(Frontend, "PGO: Flushed LLVM profile data after game session (rc={})", pgo_rc);
+    }
+#endif
     m_shutting_down.store(false, std::memory_order_release);
 }
 
@@ -1174,7 +1189,8 @@ u64 EmulationSession::GetProgramId(JNIEnv* env, jstring jprogramId) {
         if (pos == program_id_string.size()) {
             return val;
         }
-    } catch (...) {
+    } catch (const std::exception& e) {
+        LOG_DEBUG(Frontend, "Hex program ID parse fallback for '{}': {}", program_id_string, e.what());
     }
     try {
         std::size_t pos = 0;
@@ -1182,7 +1198,8 @@ u64 EmulationSession::GetProgramId(JNIEnv* env, jstring jprogramId) {
         if (pos == program_id_string.size()) {
             return val;
         }
-    } catch (...) {
+    } catch (const std::exception& e) {
+        LOG_WARNING(Frontend, "Failed to parse program ID string '{}': {}", program_id_string, e.what());
     }
     return 0;
 }
@@ -1425,6 +1442,87 @@ const char* fallback_cpu_detection() {
     return s_result.c_str();
 }
 
+struct CachedSystemVulkanInfo {
+    VkPhysicalDeviceProperties props{};
+    std::string version_string{"1.1.0"};
+    std::string driver_name{"generic"};
+};
+
+const CachedSystemVulkanInfo& GetCachedSystemVulkanInfo(std::string_view hook_lib_dir = {}) {
+    static CachedSystemVulkanInfo cached;
+    static std::once_flag once;
+    std::call_once(once, [&]() {
+        try {
+            std::shared_ptr<Common::DynamicLibrary> driver_library;
+#ifdef ARCHITECTURE_arm64
+            const char* file_redirect_dir_{};
+            int featureFlags{};
+            std::string hook_dir(hook_lib_dir);
+            if (!hook_dir.empty() && hook_dir.back() != '/') {
+                hook_dir.push_back('/');
+            }
+            void* handle = nullptr;
+            if (SupportsCustomDriver() && !hook_dir.empty()) {
+                handle = adrenotools_open_libvulkan(RTLD_NOW, featureFlags, nullptr, hook_dir.c_str(),
+                                                     nullptr, nullptr, file_redirect_dir_, nullptr);
+            }
+            if (handle && !dlsym(handle, "vkGetInstanceProcAddr")) {
+                dlclose(handle);
+                handle = nullptr;
+            }
+            if (!handle) {
+                handle = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
+                if (!handle) {
+                    handle = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
+                }
+            }
+            if (handle) {
+                driver_library = std::make_shared<Common::DynamicLibrary>(handle);
+            }
+#else
+            auto lib = std::make_shared<Common::DynamicLibrary>();
+            if (lib->Open("libvulkan.so") || lib->Open("libvulkan.so.1")) {
+                driver_library = std::move(lib);
+            }
+#endif
+            if (driver_library && driver_library->IsOpen()) {
+                Vulkan::vk::InstanceDispatch dld;
+                Vulkan::vk::Instance vk_instance = Vulkan::CreateInstance(
+                    *driver_library, dld, VK_API_VERSION_1_1);
+                const auto physical_devices = vk_instance.EnumeratePhysicalDevices();
+                if (!physical_devices.empty()) {
+                    const Vulkan::vk::PhysicalDevice physical_device(physical_devices[0], dld);
+                    cached.props = physical_device.GetProperties();
+                    const auto driver_version = cached.props.driverVersion;
+                    cached.version_string = fmt::format(
+                        "{}.{}.{}", VK_API_VERSION_MAJOR(driver_version),
+                        VK_API_VERSION_MINOR(driver_version), VK_API_VERSION_PATCH(driver_version));
+                    VkPhysicalDeviceDriverProperties driver_properties{
+                        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
+                        .pNext = nullptr,
+                    };
+                    VkPhysicalDeviceProperties2 properties2{
+                        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+                        .pNext = &driver_properties,
+                    };
+                    if (dld.vkGetPhysicalDeviceProperties2) {
+                        dld.vkGetPhysicalDeviceProperties2(physical_devices[0], &properties2);
+                        cached.driver_name = Vulkan::vk::GetDriverName(driver_properties);
+                    }
+                    if (cached.driver_name.empty() || cached.driver_name == "Unknown") {
+                        cached.driver_name = cached.props.deviceName;
+                    }
+                }
+            }
+        } catch (const std::exception& e) {
+            LOG_WARNING(Frontend, "Failed to query cached system Vulkan info: {}", e.what());
+        } catch (...) {
+            LOG_WARNING(Frontend, "Failed to query cached system Vulkan info with unknown exception");
+        }
+    });
+    return cached;
+}
+
 } // namespace
 
 extern "C" {
@@ -1643,69 +1741,11 @@ jboolean JNICALL Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_supportsCustomDri
 jobjectArray Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getSystemDriverInfo(
     JNIEnv* env, jobject j_obj, jobject j_surf, jstring j_hook_lib_dir) {
 #ifdef ARCHITECTURE_arm64
-    std::string version_string = "1.1.0";
-    std::string driver_name = "generic";
-    try {
-        const char* file_redirect_dir_{};
-        int featureFlags{};
-        std::string hook_lib_dir = Common::Android::GetJString(env, j_hook_lib_dir);
-        if (!hook_lib_dir.empty() && hook_lib_dir.back() != '/') {
-            hook_lib_dir.push_back('/');
-        }
-        void* handle = nullptr;
-        if (SupportsCustomDriver() && hook_lib_dir.size()) {
-            handle = adrenotools_open_libvulkan(RTLD_NOW, featureFlags, nullptr, hook_lib_dir.c_str(),
-                                                 nullptr, nullptr, file_redirect_dir_, nullptr);
-        }
-        if (handle && !dlsym(handle, "vkGetInstanceProcAddr")) {
-            dlclose(handle);
-            handle = nullptr;
-        }
-        if (!handle) {
-            handle = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
-            if (!handle) {
-                handle = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
-            }
-        }
-        if (handle) {
-            auto driver_library = std::make_shared<Common::DynamicLibrary>(handle);
-            Vulkan::vk::InstanceDispatch dld;
-            Vulkan::vk::Instance vk_instance = Vulkan::CreateInstance(
-                *driver_library, dld, VK_API_VERSION_1_1, Core::Frontend::WindowSystemType::Android);
-
-            const auto physical_devices = vk_instance.EnumeratePhysicalDevices();
-            if (!physical_devices.empty()) {
-                const Vulkan::vk::PhysicalDevice physical_device(physical_devices[0], dld);
-                const auto props = physical_device.GetProperties();
-                const auto driver_version = props.driverVersion;
-                version_string =
-                    fmt::format("{}.{}.{}", VK_API_VERSION_MAJOR(driver_version),
-                                VK_API_VERSION_MINOR(driver_version), VK_API_VERSION_PATCH(driver_version));
-
-                VkPhysicalDeviceDriverProperties driver_properties{
-                    .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
-                    .pNext = nullptr,
-                };
-                VkPhysicalDeviceProperties2 properties2{
-                    .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
-                    .pNext = &driver_properties,
-                };
-                if (dld.vkGetPhysicalDeviceProperties2) {
-                    dld.vkGetPhysicalDeviceProperties2(physical_devices[0], &properties2);
-                    driver_name = Vulkan::vk::GetDriverName(driver_properties);
-                }
-                if (driver_name.empty() || driver_name == "Unknown") {
-                    driver_name = props.deviceName;
-                }
-            }
-        }
-    } catch (const std::exception& e) {
-        LOG_WARNING(Frontend, "Failed to query system driver info: {}", e.what());
-    } catch (...) {
-        LOG_WARNING(Frontend, "Failed to query system driver info with unknown exception");
-    }
+    const auto hook_lib_dir = Common::Android::GetJString(env, j_hook_lib_dir);
+    const auto& info = GetCachedSystemVulkanInfo(hook_lib_dir);
+    const auto& version_string = info.version_string;
+    const auto& driver_name = info.driver_name;
 #else
-    auto driver_version = "1.0.0";
     auto version_string = "1.1.0"; //Assume lowest Vulkan level
     auto driver_name = "generic";
 #endif
@@ -1841,25 +1881,54 @@ jboolean Java_org_yuzu_yuzu_1emu_NativeLibrary_setRuntimeCheatEnabled(JNIEnv* en
 
 jbyteArray Java_org_yuzu_yuzu_1emu_NativeLibrary_getAppletCaptureBuffer(JNIEnv* env, jclass clazz) {
     using namespace VideoCore::Capture;
-
     if (!EmulationSession::GetInstance().IsRunning()) {
         return env->NewByteArray(0);
     }
-
-    const auto tiled = EmulationSession::GetInstance().System().GPU().GetAppletCaptureBuffer();
-    if (tiled.size() < TiledSize) {
-        return env->NewByteArray(0);
+    auto& system = EmulationSession::GetInstance().System();
+    const std::size_t frame_bytes = static_cast<std::size_t>(LinearWidth) * LinearHeight * BytesPerPixel;
+    std::vector<u8> linear(frame_bytes);
+    bool captured = false;
+    if (system.IsPoweredOn() && !system.Renderer().IsScreenshotPending()) {
+        struct ScreenshotWait {
+            std::mutex mtx;
+            std::condition_variable cv;
+            bool done{false};
+            bool invert_y{false};
+        };
+        auto wait = std::make_shared<ScreenshotWait>();
+        auto raw_bgra = std::make_shared<std::vector<u8>>(frame_bytes);
+        system.Renderer().RequestScreenshot(
+            raw_bgra->data(),
+            [wait, raw_bgra](bool inv_y) {
+                { std::scoped_lock lk{wait->mtx}; wait->invert_y = inv_y; wait->done = true; }
+                wait->cv.notify_all();
+            },
+            VideoCore::Capture::Layout);
+        system.GPU().RefreshPresent();
+        std::unique_lock lk{wait->mtx};
+        if (wait->cv.wait_for(lk, std::chrono::milliseconds(300), [&] { return wait->done; })) {
+            const std::size_t row_bytes = static_cast<std::size_t>(LinearWidth) * BytesPerPixel;
+            for (u32 y = 0; y < LinearHeight; ++y) {
+                const u32 src_y = wait->invert_y ? (LinearHeight - 1U - y) : y;
+                const u8* src = raw_bgra->data() + static_cast<std::size_t>(src_y) * row_bytes;
+                u8* dst = linear.data() + static_cast<std::size_t>(y) * row_bytes;
+                for (u32 x = 0; x < LinearWidth; ++x) {
+                    const std::size_t off = static_cast<std::size_t>(x) * BytesPerPixel;
+                    dst[off + 0] = src[off + 2]; dst[off + 1] = src[off + 1];
+                    dst[off + 2] = src[off + 0]; dst[off + 3] = 0xFF;
+                }
+            }
+            captured = true;
+        }
     }
-
-    std::vector<u8> linear(LinearWidth * LinearHeight * BytesPerPixel);
-    Tegra::Texture::UnswizzleTexture(linear, tiled, BytesPerPixel, LinearWidth, LinearHeight,
-                                     LinearDepth, BlockHeight, BlockDepth);
-
+    if (!captured) {
+        const auto tiled = system.GPU().GetAppletCaptureBuffer();
+        if (tiled.size() < TiledSize) { return env->NewByteArray(0); }
+        Tegra::Texture::UnswizzleTexture(linear, tiled, BytesPerPixel, LinearWidth, LinearHeight,
+                                         LinearDepth, BlockHeight, BlockDepth);
+    }
     auto buffer = env->NewByteArray(static_cast<jsize>(linear.size()));
-    if (!buffer) {
-        return env->NewByteArray(0);
-    }
-
+    if (!buffer) { return env->NewByteArray(0); }
     env->SetByteArrayRegion(buffer, 0, static_cast<jsize>(linear.size()),
                             reinterpret_cast<const jbyte*>(linear.data()));
     return buffer;
@@ -2051,7 +2120,11 @@ jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getCpuSummary(JNIEnv* env, jobject
             s_cached_cpu_summary = result;
         }
         return Common::Android::ToJString(env, result);
+    } catch (const std::exception& e) {
+        LOG_WARNING(Frontend, "Failed to collect CPU summary: {}", e.what());
+        return Common::Android::ToJString(env, "Unknown");
     } catch (...) {
+        LOG_WARNING(Frontend, "Failed to collect CPU summary with unknown exception");
         return Common::Android::ToJString(env, "Unknown");
     }
 }
@@ -2062,24 +2135,7 @@ constexpr u32 VENDOR_QUALCOMM = 0x5143;
 constexpr u32 VENDOR_ARM = 0x13B5;
 
 VkPhysicalDeviceProperties GetVulkanDeviceProperties() {
-    try {
-        Common::DynamicLibrary library;
-        if (!library.Open("libvulkan.so")) {
-            return {};
-        }
-
-        Vulkan::vk::InstanceDispatch dld;
-        const auto instance = Vulkan::CreateInstance(library, dld, VK_API_VERSION_1_1);
-        const auto physical_devices = instance.EnumeratePhysicalDevices();
-        if (physical_devices.empty()) {
-            return {};
-        }
-
-        const Vulkan::vk::PhysicalDevice physical_device(physical_devices[0], dld);
-        return physical_device.GetProperties();
-    } catch (...) {
-        return {};
-    }
+    return GetCachedSystemVulkanInfo().props;
 }
 
 bool GetVulkanMemoryModelSupport() {
@@ -2112,76 +2168,40 @@ bool GetVulkanMemoryModelSupport() {
 } // namespace
 
 jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getVulkanDriverVersion(JNIEnv* env, jobject jobj) {
-    try {
-        const auto props = GetVulkanDeviceProperties();
-        if (props.deviceID == 0) {
-            return Common::Android::ToJString(env, "N/A");
-        }
-
-        const u32 driver_version = props.driverVersion;
-        const u32 vendor_id = props.vendorID;
-
-        if (driver_version == 0) {
-            return Common::Android::ToJString(env, "N/A");
-        }
-
-        std::string version_str;
-
-        if (vendor_id == VENDOR_QUALCOMM) {
-            const u32 major = (driver_version >> 24) << 2;
-            const u32 minor = (driver_version >> 12) & 0xFFF;
-            const u32 patch = driver_version & 0xFFF;
-            version_str = fmt::format("{}.{}.{}", major, minor, patch);
-        }
-        else if (vendor_id == VENDOR_ARM) {
-            u32 major = VK_API_VERSION_MAJOR(driver_version);
-            u32 minor = VK_API_VERSION_MINOR(driver_version);
-            u32 patch = VK_API_VERSION_PATCH(driver_version);
-
-            // ARM custom encoding for newer drivers
-            if (major > 10) {
-                major = (driver_version >> 22) & 0x3FF;
-                minor = (driver_version >> 12) & 0x3FF;
-                patch = driver_version & 0xFFF;
-            }
-            version_str = fmt::format("{}.{}.{}", major, minor, patch);
-        }
-        // Standard Vulkan version encoding for other vendors
-        else {
-            const u32 major = VK_API_VERSION_MAJOR(driver_version);
-            const u32 minor = VK_API_VERSION_MINOR(driver_version);
-            const u32 patch = VK_API_VERSION_PATCH(driver_version);
-            version_str = fmt::format("{}.{}.{}", major, minor, patch);
-        }
-
-        return Common::Android::ToJString(env, version_str);
-    } catch (...) {
+    const auto props = GetVulkanDeviceProperties();
+    const u32 driver_version = props.driverVersion;
+    if (props.deviceID == 0 || driver_version == 0) {
         return Common::Android::ToJString(env, "N/A");
     }
+    const u32 vendor_id = props.vendorID;
+    std::string version_str;
+    if (vendor_id == VENDOR_QUALCOMM) {
+        version_str = fmt::format("{}.{}.{}", (driver_version >> 24) << 2,
+                                  (driver_version >> 12) & 0xFFF, driver_version & 0xFFF);
+    } else if (vendor_id == VENDOR_ARM && VK_API_VERSION_MAJOR(driver_version) > 10) {
+        version_str = fmt::format("{}.{}.{}", (driver_version >> 22) & 0x3FF,
+                                  (driver_version >> 12) & 0x3FF, driver_version & 0xFFF);
+    } else {
+        version_str = fmt::format("{}.{}.{}", VK_API_VERSION_MAJOR(driver_version),
+                                  VK_API_VERSION_MINOR(driver_version), VK_API_VERSION_PATCH(driver_version));
+    }
+    return Common::Android::ToJString(env, version_str);
 }
 
 jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getVulkanApiVersion(JNIEnv* env, jobject jobj) {
-    try {
-        const auto props = GetVulkanDeviceProperties();
-        if (props.deviceID == 0) {
-            return Common::Android::ToJString(env, "N/A");
-        }
-
-        const u32 api_version = props.apiVersion;
-        const u32 major = VK_API_VERSION_MAJOR(api_version);
-        const u32 minor = VK_API_VERSION_MINOR(api_version);
-        const u32 patch = VK_API_VERSION_PATCH(api_version);
-        const u32 variant = VK_API_VERSION_VARIANT(api_version);
-
-        // Include variant if non-zero (rare on Android)
-        const std::string version_str = variant > 0
-            ? fmt::format("{}.{}.{}.{}", variant, major, minor, patch)
-            : fmt::format("{}.{}.{}", major, minor, patch);
-
-        return Common::Android::ToJString(env, version_str);
-    } catch (...) {
+    const auto props = GetVulkanDeviceProperties();
+    if (props.deviceID == 0) {
         return Common::Android::ToJString(env, "N/A");
     }
+    const u32 api_version = props.apiVersion;
+    const u32 major = VK_API_VERSION_MAJOR(api_version);
+    const u32 minor = VK_API_VERSION_MINOR(api_version);
+    const u32 patch = VK_API_VERSION_PATCH(api_version);
+    const u32 variant = VK_API_VERSION_VARIANT(api_version);
+    const std::string version_str = variant > 0
+        ? fmt::format("{}.{}.{}.{}", variant, major, minor, patch)
+        : fmt::format("{}.{}.{}", major, minor, patch);
+    return Common::Android::ToJString(env, version_str);
 }
 
 jboolean Java_org_yuzu_yuzu_1emu_NativeLibrary_supportsFrameGeneration(JNIEnv* env, jobject jobj) {
@@ -2189,16 +2209,17 @@ jboolean Java_org_yuzu_yuzu_1emu_NativeLibrary_supportsFrameGeneration(JNIEnv* e
 }
 
 jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getGpuModel(JNIEnv* env, jobject jobj) {
-    try {
-        const auto props = GetVulkanDeviceProperties();
-        if (props.deviceID == 0 || props.deviceName[0] == '\0') {
-            return Common::Android::ToJString(env, "Unknown");
-        }
+    const auto props = GetVulkanDeviceProperties();
+    const char* name = (props.deviceID == 0 || props.deviceName[0] == '\0') ? "Unknown" : props.deviceName;
+    return Common::Android::ToJString(env, name);
+}
 
-        return Common::Android::ToJString(env, props.deviceName);
-    } catch (...) {
-        return Common::Android::ToJString(env, "Unknown");
-    }
+jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getSystemDriverName(JNIEnv* env, jobject jobj) {
+#ifdef ARCHITECTURE_arm64
+    return Common::Android::ToJString(env, GetCachedSystemVulkanInfo().driver_name);
+#else
+    return Common::Android::ToJString(env, "generic");
+#endif
 }
 
 jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getEmulationBuildId(JNIEnv* env, jclass clazz) {
@@ -2286,6 +2307,10 @@ void Java_org_yuzu_yuzu_1emu_NativeLibrary_run(JNIEnv* env, jobject jobj, jstrin
                                   Common::Android::GetExitEmulationActivity(),
                                   static_cast<int>(result));
     }
+}
+
+jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getLastLoadError(JNIEnv* env, jobject jobj) {
+    return Common::Android::ToJString(env, Core::GetLastLoadError());
 }
 
 void Java_org_yuzu_yuzu_1emu_NativeLibrary_logDeviceInfo(JNIEnv* env, jclass clazz) {
@@ -3350,6 +3375,7 @@ JNIEXPORT jint JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_saveStateSlot(
     const auto path = Core::GetSaveStatePath(title_id, static_cast<u32>(slot));
     const auto res = Core::CreateSaveState(system, path);
     if (res == Core::SaveStateResult::Success) {
+        Core::WaitForPendingSaveStateFlush();
         if (screenshotPath != nullptr) {
             const char* s_str = env->GetStringUTFChars(screenshotPath, nullptr);
             if (s_str && strlen(s_str) > 0) {

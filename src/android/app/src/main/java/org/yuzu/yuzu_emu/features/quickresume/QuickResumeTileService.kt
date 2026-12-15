@@ -11,6 +11,8 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.annotation.RequiresApi
+import org.yuzu.yuzu_emu.R
+import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.ui.main.MainActivity
 
 /**
@@ -24,8 +26,8 @@ import org.yuzu.yuzu_emu.ui.main.MainActivity
 class QuickResumeTileService : TileService() {
 
     companion object {
-        private val isRu get() = java.util.Locale.getDefault().language == "ru"
-        val TILE_LABEL get() = if (isRu) "STORM SWITCH - Быстрый запуск" else "STORM SWITCH - Quick Resume"
+        fun getTileLabel(context: Context = YuzuApplication.getLocalizedContext()): String =
+            context.getString(R.string.quick_resume_tile_label)
 
         fun requestTileUpdate(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -79,19 +81,21 @@ class QuickResumeTileService : TileService() {
 
     private fun updateTileState() {
         val tile = qsTile ?: return
+        val locCtx = YuzuApplication.getLocalizedContext()
         val lastGame = QuickResumeStore.getLastGame(this)
+        val tileLabel = getTileLabel(locCtx)
 
         if (lastGame != null && lastGame.title.isNotEmpty()) {
             tile.state = Tile.STATE_ACTIVE
-            tile.label = TILE_LABEL
+            tile.label = tileLabel
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 tile.subtitle = lastGame.title
             }
         } else {
             tile.state = Tile.STATE_INACTIVE
-            tile.label = TILE_LABEL
+            tile.label = tileLabel
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.subtitle = if (isRu) "Запустить последнюю игру" else "Launch last played game"
+                tile.subtitle = locCtx.getString(R.string.quick_resume_launch_last)
             }
         }
         tile.updateTile()

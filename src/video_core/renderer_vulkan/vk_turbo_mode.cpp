@@ -53,13 +53,49 @@ TurboMode::~TurboMode() {
 void TurboMode::QueueSubmitted() {
     m_last_submission_ns.store(
         std::chrono::steady_clock::now().time_since_epoch().count(), std::memory_order_relaxed);
+    if (m_timer_released_on_pause.load(std::memory_order_acquire) &&
+        m_timer_released_on_pause.exchange(false, std::memory_order_acq_rel)) {
+        {
+            std::scoped_lock lk{m_submission_lock};
+            m_resume_requested.store(true, std::memory_order_release);
+        }
+        m_submission_cv.notify_one();
+    }
 }
 
 void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
                     const vk::InstanceDispatch& dld) {
     const bool eco_mode = Settings::values.eco_thermal_mode.GetValue();
 #ifdef _WIN32
-    const bool timer_period_active = (timeBeginPeriod(1) == TIMERR_NOERROR);
+    class ScopedTimerPeriod {
+    public:
+        ScopedTimerPeriod() noexcept = default;
+        ~ScopedTimerPeriod() noexcept {
+            Release();
+        }
+        void Acquire() noexcept {
+            if (!active) {
+                active = (timeBeginPeriod(1) == TIMERR_NOERROR);
+            }
+        }
+        void Release() noexcept {
+            if (active) {
+                timeEndPeriod(1);
+                active = false;
+            }
+        }
+        [[nodiscard]] bool IsActive() const noexcept {
+            return active;
+        }
+        ScopedTimerPeriod(const ScopedTimerPeriod&) = delete;
+        ScopedTimerPeriod& operator=(const ScopedTimerPeriod&) = delete;
+
+    private:
+        bool active{false};
+    };
+
+    ScopedTimerPeriod timer_period;
+    timer_period.Acquire();
     SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
     if (!eco_mode) {
         SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
@@ -77,9 +113,7 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
         LOG_INFO(Render_Vulkan, "STORM Eco Thermal Mode active: 1ms frame timer enabled, process priority elevation skipped");
     }
     SCOPE_EXIT {
-        if (timer_period_active) {
-            timeEndPeriod(1);
-        }
+        timer_period.Release();
         SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
         SetThreadExecutionState(ES_CONTINUOUS);
     };
@@ -87,7 +121,7 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
 #if defined(ARCHITECTURE_arm64)
     adrenotools_set_turbo(true);
 #endif
-    // Strictly target GPU power/frequency nodes ONLY — never force CPU prime cores (policy0/4/7)
+    // Strictly target GPU power/frequency nodes ONLY - never force CPU prime cores (policy0/4/7)
     // to 'performance' or setpriority(-20), avoiding thermal throttling (90C+) on Snapdragon 8 Gen 3 / 8 Elite.
     static const char* const gpu_perf_nodes[] = {
         "/sys/devices/platform/mali.0/power_policy",
@@ -242,10 +276,32 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
 #endif
 
     while (!stop_token.stop_requested()) {
-        std::unique_lock lk{m_submission_lock};
-        m_submission_cv.wait_for(lk, stop_token, std::chrono::seconds{2}, [&] {
-            return stop_token.stop_requested();
-        });
+        {
+            std::unique_lock lk{m_submission_lock};
+            m_submission_cv.wait_for(lk, stop_token, std::chrono::seconds{2}, [&] {
+                return stop_token.stop_requested() ||
+                       m_resume_requested.load(std::memory_order_acquire);
+            });
+            m_resume_requested.store(false, std::memory_order_release);
+        }
+#ifdef _WIN32
+        if (!stop_token.stop_requested()) {
+            const auto now_ns = std::chrono::steady_clock::now().time_since_epoch().count();
+            const auto last_ns = m_last_submission_ns.load(std::memory_order_relaxed);
+            // G-11: Pair timeEndPeriod(1) when paused/idle (>= 2s without GPU submissions)
+            // to restore normal Windows timer resolution and reduce idle power draw.
+            const bool is_paused_or_idle = (now_ns - last_ns) >= 2'000'000'000LL;
+            if (is_paused_or_idle && timer_period.IsActive()) {
+                timer_period.Release();
+                m_timer_released_on_pause.store(true, std::memory_order_release);
+                SetThreadExecutionState(ES_CONTINUOUS);
+            } else if (!is_paused_or_idle && !timer_period.IsActive()) {
+                m_timer_released_on_pause.store(false, std::memory_order_release);
+                timer_period.Acquire();
+                SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
+            }
+        }
+#endif
 #if defined(__ANDROID__)
         if (!stop_token.stop_requested()) {
             const int temp_c = read_max_thermal_celsius();

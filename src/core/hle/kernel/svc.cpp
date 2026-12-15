@@ -14,6 +14,7 @@
 #include "core/core.h"
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/svc.h"
+#include "common/settings.h"
 
 namespace Kernel::Svc {
 
@@ -2514,7 +2515,7 @@ void Call(Core::System& system, u32 imm) {
     // Set EDEN_NX2_SVC_TRACE=1 to log every SVC with its arguments and results, or
     // EDEN_NX2_SVC_TRACE=<first>:<last> for presents first..last only (a frame-time profile).
     static const std::pair<u64, u64> trace_range = [] {
-        const char* text = std::getenv("EDEN_NX2_SVC_TRACE");
+        const char* text = Settings::GetDebugOverride("EDEN_NX2_SVC_TRACE");
         if (text == nullptr) return std::pair<u64, u64>{1, 0};
         const char* colon = std::strchr(text, ':');
         if (colon == nullptr) return std::pair<u64, u64>{0, ~u64{}};
@@ -2556,8 +2557,8 @@ void Call(Core::System& system, u32 imm) {
                   address, size, mask, attr, result.raw);
         args[0] = result.raw;
     } else if (process.IsSwitch2() && imm >= 0x81) {
-        LOG_WARNING(Kernel_SVC, "(STUBBED) Switch 2 unhandled SVC {:#x}", imm);
-        args[0] = ResultSuccess.raw;
+        LOG_WARNING(Kernel_SVC, "Switch 2 unimplemented SVC {:#x}, returning ResultNotImplemented", imm);
+        args[0] = ResultNotImplemented.raw;
     } else if (process.Is64Bit()) {
         Call64(system, imm, args);
     } else {

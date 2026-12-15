@@ -9,12 +9,12 @@
 #include "network/announce_multiplayer_session.h"
 #include "network/network.h"
 
+class QPushButton;
 class QStandardItemModel;
 class Lobby;
 class HostRoomWindow;
 class ClientRoomWindow;
 class DirectConnectWindow;
-class ClickableLabel;
 
 namespace Core {
 class System;
@@ -44,12 +44,8 @@ public:
 
     void UpdateNotificationStatus();
 
-    ClickableLabel* GetStatusText() const {
-        return status_text;
-    }
-
-    ClickableLabel* GetStatusIcon() const {
-        return status_icon;
+    QPushButton* GetStatusButton() const {
+        return status_button;
     }
 
     void retranslateUi();
@@ -93,8 +89,7 @@ private:
     HostRoomWindow* host_room = nullptr;
     ClientRoomWindow* client_room = nullptr;
     DirectConnectWindow* direct_connect = nullptr;
-    ClickableLabel* status_icon = nullptr;
-    ClickableLabel* status_text = nullptr;
+    QPushButton* status_button = nullptr;
     QStandardItemModel* game_list_model = nullptr;
     QAction* leave_room;
     QAction* show_room;

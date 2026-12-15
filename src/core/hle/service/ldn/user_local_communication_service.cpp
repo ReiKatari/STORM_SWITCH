@@ -185,7 +185,7 @@ Result IUserLocalCommunicationService::ScanPrivate(
     LOG_INFO(Service_LDN, "called, channel={}, filter_scan_flag={}, filter_network_type={}",
              channel, scan_filter.flag, scan_filter.network_type);
 
-    R_UNLESS(out_network_info.empty(), ResultBadInput);
+    R_UNLESS(!out_network_info.empty(), ResultBadInput);
     R_RETURN(lan_discovery.Scan(out_network_info, *network_count, scan_filter));
 }
 

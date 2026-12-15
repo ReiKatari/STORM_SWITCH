@@ -102,8 +102,10 @@ std::vector<u8> DownloadImage(const std::string& url_path, const std::filesystem
             }
             return data;
         }
+    } catch (const std::exception& e) {
+        LOG_WARNING(Service_BCAT, "Failed to download {}: {}", url_path, e.what());
     } catch (...) {
-        LOG_WARNING(Service_BCAT, "Failed to download: {}", url_path);
+        LOG_WARNING(Service_BCAT, "Failed to download {} (unknown exception)", url_path);
     }
     return {};
 }
@@ -456,8 +458,22 @@ std::vector<u8> BuildMsgpack(std::string_view title, std::string_view body,
     return w.Take();
 }
 
+namespace {
+struct BuiltinNewsRefreshOwner {
+    std::jthread refresh_thread;
+
+    ~BuiltinNewsRefreshOwner() {
+        if (refresh_thread.joinable()) {
+            refresh_thread.request_stop();
+            refresh_thread.join();
+        }
+    }
+};
+} // namespace
+
 void EnsureBuiltinNewsLoaded() {
     static std::once_flag once;
+    static BuiltinNewsRefreshOwner refresh_owner;
     std::call_once(once, [] {
         LoadDefaultLogos();
 
@@ -469,16 +485,25 @@ void EnsureBuiltinNewsLoaded() {
             LOG_INFO(Service_BCAT, "news: {} entries loaded from cache", NewsStorage::Instance().ListAll().size());
         }
 
-        std::thread([] {
+        refresh_owner.refresh_thread = std::jthread([](std::stop_token stop_token) {
+            if (stop_token.stop_requested()) {
+                return;
+            }
             if (const auto fresh = Common::Net::GetReleasesBody()) {
+                if (stop_token.stop_requested()) {
+                    return;
+                }
                 const std::string_view body = fresh.value();
                 WriteCachedJson(body);
                 const auto releases = Common::Net::Release::ListFromJson(body, Common::g_build_auto_update_stable_api, Common::g_build_auto_update_stable_repo);
+                if (stop_token.stop_requested()) {
+                    return;
+                }
                 ImportReleases(releases);
 
                 LOG_INFO(Service_BCAT, "news: {} entries updated from Forgejo", NewsStorage::Instance().ListAll().size());
             }
-        }).detach();
+        });
     });
 }
 

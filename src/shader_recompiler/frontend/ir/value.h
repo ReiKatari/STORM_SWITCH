@@ -144,6 +144,10 @@ public:
         return associated_insts != nullptr;
     }
 
+    /// Invalidates any unused (zero-use, side-effect-free) associated pseudo-operations such as
+    /// dead condition-code flag reads and returns true if any live pseudo-operation remains.
+    [[nodiscard]] bool HasLiveAssociatedPseudoOperation() noexcept;
+
     /// Determines whether or not this instruction may have side effects.
     [[nodiscard]] bool MayHaveSideEffects() const noexcept;
 

@@ -1,5 +1,6 @@
-#include <chrono>
 #pragma once
+
+#include <chrono>
 
 #include "core/file_sys/fs_operate_range.h"
 #include "core/file_sys/vfs/vfs.h"
@@ -22,7 +23,7 @@ private:
     FileSys::VirtualFile backend;
 
     static constexpr s64 ReadBytesPerSecond = 40'000'000;
-    static constexpr u64 AgeOfImprisonmentProgramId = 0x04003F40232DE000ULL;
+    static constexpr s64 Switch2CartridgeReadBytesPerSecond = 100'000'000;
     static constexpr s64 AgeOfImprisonmentReadBytesPerSecond = 100'000'000;
     static constexpr s64 MaxChargedReadSize = 64 * 1024;
     s64 bytes_per_second = 0;

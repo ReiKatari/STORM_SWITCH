@@ -5556,12 +5556,21 @@ Result KPageTableBase::UnmapPhysicalMemory(KProcessAddress address, size_t size)
     R_SUCCEED();
 }
 
+static Result ValidateUnsafePhysicalMemoryRange(const KPageTableBase& pt, KProcessAddress address, size_t size) {
+    R_UNLESS(Common::IsAligned(GetInteger(address), PageSize), ResultInvalidAddress);
+    R_UNLESS(Common::IsAligned(size, PageSize) && size > 0, ResultInvalidSize);
+    R_UNLESS(address < address + size && pt.IsInUnsafeAliasRegion(address, size), ResultInvalidMemoryRegion);
+    R_SUCCEED();
+}
+
 Result KPageTableBase::MapPhysicalMemoryUnsafe(KProcessAddress address, size_t size) {
-    R_THROW(ResultNotImplemented);
+    R_TRY(ValidateUnsafePhysicalMemoryRange(*this, address, size));
+    R_RETURN(this->MapPhysicalMemory(address, size));
 }
 
 Result KPageTableBase::UnmapPhysicalMemoryUnsafe(KProcessAddress address, size_t size) {
-    R_THROW(ResultNotImplemented);
+    R_TRY(ValidateUnsafePhysicalMemoryRange(*this, address, size));
+    R_RETURN(this->UnmapPhysicalMemory(address, size));
 }
 
 Result KPageTableBase::UnmapProcessMemory(KProcessAddress dst_address, size_t size,
@@ -5575,16 +5584,12 @@ Result KPageTableBase::UnmapProcessMemory(KProcessAddress dst_address, size_t si
 
     // Check that the memory is mapped in the destination process.
     size_t num_allocator_blocks;
-    R_TRY(dst_page_table.CheckMemoryState(
-        std::addressof(num_allocator_blocks), dst_address, size, KMemoryState::All,
-        KMemoryState::SharedCode, KMemoryPermission::UserReadWrite,
-        KMemoryPermission::UserReadWrite, KMemoryAttribute::All, KMemoryAttribute::None));
+    R_TRY(dst_page_table.CheckMemoryState(std::addressof(num_allocator_blocks), dst_address, size, KMemoryState::All, KMemoryState::SharedCode,
+                                          KMemoryPermission::UserReadWrite, KMemoryPermission::UserReadWrite, KMemoryAttribute::All, KMemoryAttribute::None));
 
     // Check that the memory is mapped in the source process.
-    R_TRY(src_page_table.CheckMemoryState(src_address, size, KMemoryState::FlagCanMapProcess,
-                                          KMemoryState::FlagCanMapProcess, KMemoryPermission::None,
-                                          KMemoryPermission::None, KMemoryAttribute::All,
-                                          KMemoryAttribute::None));
+    R_TRY(src_page_table.CheckMemoryState(src_address, size, KMemoryState::FlagCanMapProcess, KMemoryState::FlagCanMapProcess,
+                                          KMemoryPermission::None, KMemoryPermission::None, KMemoryAttribute::All, KMemoryAttribute::None));
 
     // Validate that the memory ranges are compatible.
     {
@@ -5599,17 +5604,13 @@ Result KPageTableBase::UnmapProcessMemory(KProcessAddress dst_address, size_t si
             size_t m_remaining_size;
 
         public:
-            ContiguousRangeInfo(KPageTableBase& pt, KProcessAddress address, size_t size)
-                : m_pt(pt), m_remaining_size(size) {
+            ContiguousRangeInfo(KPageTableBase& pt, KProcessAddress address, size_t size) : m_pt(pt), m_remaining_size(size) {
                 // Begin a traversal.
-                ASSERT(m_pt.GetImpl().BeginTraversal(std::addressof(m_entry),
-                                                     std::addressof(m_context), address));
+                ASSERT(m_pt.GetImpl().BeginTraversal(std::addressof(m_entry), std::addressof(m_context), address));
 
                 // Setup tracking fields.
                 m_phys_addr = m_entry.phys_addr;
-                m_cur_size = std::min<size_t>(
-                    m_remaining_size,
-                    m_entry.block_size - (GetInteger(m_phys_addr) & (m_entry.block_size - 1)));
+                m_cur_size = std::min<size_t>(m_remaining_size, m_entry.block_size - (GetInteger(m_phys_addr) & (m_entry.block_size - 1)));
 
                 // Consume the whole contiguous block.
                 this->DetermineContiguousBlockExtents();
@@ -5633,8 +5634,7 @@ Result KPageTableBase::UnmapProcessMemory(KProcessAddress dst_address, size_t si
             void DetermineContiguousBlockExtents() {
                 // Continue traversing until we're not contiguous, or we have enough.
                 while (m_cur_size < m_remaining_size) {
-                    ASSERT(m_pt.GetImpl().ContinueTraversal(std::addressof(m_entry),
-                                                            std::addressof(m_context)));
+                    ASSERT(m_pt.GetImpl().ContinueTraversal(std::addressof(m_entry), std::addressof(m_context)));
 
                     // If we're not contiguous, we're done.
                     if (m_entry.phys_addr != m_phys_addr + m_cur_size) {
@@ -5666,8 +5666,7 @@ Result KPageTableBase::UnmapProcessMemory(KProcessAddress dst_address, size_t si
 
     // Create an update allocator.
     Result allocator_result;
-    KMemoryBlockManagerUpdateAllocator allocator(std::addressof(allocator_result),
-                                                 m_memory_block_slab_manager, num_allocator_blocks);
+    KMemoryBlockManagerUpdateAllocator allocator(std::addressof(allocator_result), m_memory_block_slab_manager, num_allocator_blocks);
     R_TRY(allocator_result);
 
     // We're going to perform an update, so create a helper.
@@ -5675,24 +5674,17 @@ Result KPageTableBase::UnmapProcessMemory(KProcessAddress dst_address, size_t si
 
     // Unmap the memory.
     const size_t num_pages = size / PageSize;
-    const KPageProperties unmap_properties = {KMemoryPermission::None, false, false,
-                                              DisableMergeAttribute::None};
-    R_TRY(this->Operate(updater.GetPageList(), dst_address, num_pages, 0, false, unmap_properties,
-                        OperationType::Unmap, false));
+    const KPageProperties unmap_properties = {KMemoryPermission::None, false, false, DisableMergeAttribute::None};
+    R_TRY(this->Operate(updater.GetPageList(), dst_address, num_pages, 0, false, unmap_properties, OperationType::Unmap, false));
 
     // Apply the memory block update.
-    m_memory_block_manager.Update(std::addressof(allocator), dst_address, num_pages,
-                                  KMemoryState::Free, KMemoryPermission::None,
-                                  KMemoryAttribute::None, KMemoryBlockDisableMergeAttribute::None,
-                                  KMemoryBlockDisableMergeAttribute::Normal);
+    m_memory_block_manager.Update(std::addressof(allocator), dst_address, num_pages, KMemoryState::Free, KMemoryPermission::None, KMemoryAttribute::None, KMemoryBlockDisableMergeAttribute::None, KMemoryBlockDisableMergeAttribute::Normal);
 
     R_SUCCEED();
 }
 
-Result KPageTableBase::Operate(PageLinkedList* page_list, KProcessAddress virt_addr,
-                               size_t num_pages, KPhysicalAddress phys_addr, bool is_pa_valid,
-                               const KPageProperties properties, OperationType operation,
-                               bool reuse_ll) {
+Result KPageTableBase::Operate(PageLinkedList* page_list, KProcessAddress virt_addr, size_t num_pages, KPhysicalAddress phys_addr,
+                               bool is_pa_valid, const KPageProperties properties, OperationType operation, bool reuse_ll) {
     ASSERT(this->IsLockedByCurrentThread());
     ASSERT(num_pages > 0);
     ASSERT(Common::IsAligned(GetInteger(virt_addr), PageSize));
@@ -5708,40 +5700,52 @@ Result KPageTableBase::Operate(PageLinkedList* page_list, KProcessAddress virt_a
 
         // Ensure that any pages we track are closed on exit.
         KPageGroup pages_to_close(m_system.Kernel(), this->GetBlockInfoManager());
-        SCOPE_EXIT {
-            pages_to_close.CloseAndReset(m_system.Kernel());
-        };
+        SCOPE_EXIT { pages_to_close.CloseAndReset(m_system.Kernel()); };
 
         // Make a page group representing the region to unmap.
         this->MakePageGroup(pages_to_close, virt_addr, num_pages);
 
         // Unmap.
         m_memory->UnmapRegion(m_impl, virt_addr, num_pages * PageSize, separate_heap);
-
         R_SUCCEED();
     }
     case OperationType::Map: {
         ASSERT(virt_addr != 0);
         ASSERT(Common::IsAligned(GetInteger(virt_addr), PageSize));
-        m_memory->MapMemoryRegion(m_impl, virt_addr, num_pages * PageSize, phys_addr,
-                                  ConvertToMemoryPermission(properties.perm), false);
+        m_memory->MapMemoryRegion(m_impl, virt_addr, num_pages * PageSize, phys_addr, ConvertToMemoryPermission(properties.perm), false);
 
         // Open references to pages, if we should.
         if (this->IsHeapPhysicalAddress(phys_addr)) {
             m_system.Kernel().MemoryManager().Open(phys_addr, num_pages);
         }
-
         R_SUCCEED();
     }
     case OperationType::Separate: {
-        // TODO: Unimplemented.
+        const auto it = m_memory_block_manager.FindIterator(virt_addr);
+        R_UNLESS(it != m_memory_block_manager.end(), ResultInvalidCurrentMemory);
+        const size_t start_page = GetInteger(virt_addr) / PageSize;
+        const size_t end_page = start_page + num_pages;
+        if (end_page <= m_impl.entries.size()) {
+            auto retag = [&](size_t begin_p, size_t limit_p, u64 old_blk, u64 new_blk) {
+                for (size_t p = begin_p; p < limit_p && m_impl.entries[p].block == old_blk; ++p) {
+                    m_impl.entries[p].block = new_blk;
+                }
+            };
+            const u64 start_block = m_impl.entries[start_page].block;
+            const u64 prev_end_block = m_impl.entries[end_page - 1].block;
+            if (start_block != 0 && start_block != GetInteger(virt_addr)) {
+                retag(start_page, end_page, start_block, GetInteger(virt_addr));
+            }
+            if (end_page < m_impl.entries.size() && prev_end_block != 0 && m_impl.entries[end_page].block == prev_end_block) {
+                retag(end_page, m_impl.entries.size(), prev_end_block, GetInteger(virt_addr) + num_pages * PageSize);
+            }
+        }
         R_SUCCEED();
     }
     case OperationType::ChangePermissions:
     case OperationType::ChangePermissionsAndRefresh:
     case OperationType::ChangePermissionsAndRefreshAndFlush: {
-        m_memory->ProtectRegion(m_impl, virt_addr, num_pages * PageSize,
-                                ConvertToMemoryPermission(properties.perm));
+        m_memory->ProtectRegion(m_impl, virt_addr, num_pages * PageSize, ConvertToMemoryPermission(properties.perm));
         R_SUCCEED();
     }
     default:
@@ -5749,10 +5753,8 @@ Result KPageTableBase::Operate(PageLinkedList* page_list, KProcessAddress virt_a
     }
 }
 
-Result KPageTableBase::Operate(PageLinkedList* page_list, KProcessAddress virt_addr,
-                               size_t num_pages, const KPageGroup& page_group,
-                               const KPageProperties properties, OperationType operation,
-                               bool reuse_ll) {
+Result KPageTableBase::Operate(PageLinkedList* page_list, KProcessAddress virt_addr, size_t num_pages, const KPageGroup& page_group,
+                               const KPageProperties properties, OperationType operation, bool reuse_ll) {
     ASSERT(this->IsLockedByCurrentThread());
     ASSERT(Common::IsAligned(GetInteger(virt_addr), PageSize));
     ASSERT(num_pages > 0);
@@ -5774,9 +5776,7 @@ Result KPageTableBase::Operate(PageLinkedList* page_list, KProcessAddress virt_a
             const size_t size{node.GetNumPages() * PageSize};
 
             // Map the pages.
-            m_memory->MapMemoryRegion(m_impl, virt_addr, size, node.GetAddress(),
-                                      ConvertToMemoryPermission(properties.perm), separate_heap);
-
+            m_memory->MapMemoryRegion(m_impl, virt_addr, size, node.GetAddress(), ConvertToMemoryPermission(properties.perm), separate_heap);
             virt_addr += size;
         }
 

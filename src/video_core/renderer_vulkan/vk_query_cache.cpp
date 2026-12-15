@@ -278,18 +278,6 @@ public:
             return;
         }
         PauseCounter();
-        const auto driver_id = device.GetDriverID();
-        if (driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
-            driver_id == VK_DRIVER_ID_ARM_PROPRIETARY || driver_id == VK_DRIVER_ID_MESA_TURNIP) {
-            AbandonCurrentQuery();
-            num_slots_used = 0;
-            first_accumulation_checkpoint = (std::numeric_limits<size_t>::max)();
-            last_accumulation_checkpoint = 0;
-            accumulation_since_last_sync = false;
-            pending_sync.clear();
-            sync_values_stash.clear();
-            return;
-        }
         sync_values_stash.clear();
         sync_values_stash.emplace_back();
         std::vector<HostSyncValues>* sync_values = &sync_values_stash.back();

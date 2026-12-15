@@ -3,9 +3,10 @@
 
 #include "storm_switch/settings_profiles_dialog.h"
 #include "storm_switch/common/storm_design_engine.h"
-#include "storm_switch/common/storm_design_engine.h"
 
+#include <cmath>
 #include <filesystem>
+#include <QApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -21,6 +22,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollArea>
 #include <QVBoxLayout>
 
@@ -28,6 +30,7 @@
 #include "common/fs/path_util.h"
 #include "common/settings.h"
 #include "core/core.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/configuration_shared.h"
@@ -53,8 +56,23 @@ enum class ProfileVectorIcon {
 };
 
 static QIcon DrawProfileVectorIcon(ProfileVectorIcon kind, const QColor& color, int size = 16) {
-    const int px_sz = size * 2;
+    switch (kind) {
+    case ProfileVectorIcon::Sliders:     return StormIcons::Get(StormIcons::IconId::Sliders, size);
+    case ProfileVectorIcon::Save:        return StormIcons::Get(StormIcons::IconId::SaveDisk, size);
+    case ProfileVectorIcon::Import:      return StormIcons::Get(StormIcons::IconId::DownloadArrow, size);
+    case ProfileVectorIcon::Delete:      return StormIcons::Get(StormIcons::IconId::TrashDelete, size);
+    case ProfileVectorIcon::Search:      return StormIcons::Get(StormIcons::IconId::Search, size);
+    case ProfileVectorIcon::Close:       return StormIcons::Get(StormIcons::IconId::ClearClose, size);
+    case ProfileVectorIcon::PresetStar:
+    case ProfileVectorIcon::PresetSpeed: return StormIcons::Get(StormIcons::IconId::BoltLightning, size);
+    case ProfileVectorIcon::CustomUser:  return StormIcons::Get(StormIcons::IconId::NoAvatar, size);
+    default: break;
+    }
+
+    const qreal dpr = QApplication::primaryScreen() ? QApplication::primaryScreen()->devicePixelRatio() : 1.0;
+    const int px_sz = static_cast<int>(std::ceil(size * dpr));
     QPixmap pix(px_sz, px_sz);
+    pix.setDevicePixelRatio(dpr);
     pix.fill(Qt::transparent);
 
     QPainter p(&pix);
@@ -62,56 +80,15 @@ static QIcon DrawProfileVectorIcon(ProfileVectorIcon kind, const QColor& color, 
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
 
     QPen pen(color);
-    pen.setWidthF(qMax(1.6, 1.8 * (px_sz / 16.0)));
+    pen.setWidthF(qMax(1.6, 1.8 * (size / 16.0)));
     pen.setCapStyle(Qt::RoundCap);
     pen.setJoinStyle(Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);
 
-    const qreal s = px_sz;
+    const qreal s = static_cast<qreal>(size);
 
     switch (kind) {
-    case ProfileVectorIcon::Sliders: {
-        // Line 1
-        p.drawLine(QPointF(s * 0.15, s * 0.28), QPointF(s * 0.85, s * 0.28));
-        p.setBrush(color);
-        p.drawEllipse(QRectF(s * 0.30, s * 0.20, s * 0.16, s * 0.16));
-        p.setBrush(Qt::NoBrush);
-        // Line 2
-        p.drawLine(QPointF(s * 0.15, s * 0.50), QPointF(s * 0.85, s * 0.50));
-        p.setBrush(color);
-        p.drawEllipse(QRectF(s * 0.60, s * 0.42, s * 0.16, s * 0.16));
-        p.setBrush(Qt::NoBrush);
-        // Line 3
-        p.drawLine(QPointF(s * 0.15, s * 0.72), QPointF(s * 0.85, s * 0.72));
-        p.setBrush(color);
-        p.drawEllipse(QRectF(s * 0.38, s * 0.64, s * 0.16, s * 0.16));
-        break;
-    }
-    case ProfileVectorIcon::Save: {
-        QPainterPath path;
-        path.moveTo(s * 0.20, s * 0.20);
-        path.lineTo(s * 0.68, s * 0.20);
-        path.lineTo(s * 0.82, s * 0.34);
-        path.lineTo(s * 0.82, s * 0.82);
-        path.lineTo(s * 0.20, s * 0.82);
-        path.closeSubpath();
-        p.drawPath(path);
-        // Inner window
-        p.drawRect(QRectF(s * 0.32, s * 0.52, s * 0.38, s * 0.30));
-        break;
-    }
-    case ProfileVectorIcon::Import: {
-        // Arrow pointing down into tray
-        p.drawLine(QPointF(s * 0.50, s * 0.18), QPointF(s * 0.50, s * 0.62));
-        p.drawLine(QPointF(s * 0.34, s * 0.46), QPointF(s * 0.50, s * 0.62));
-        p.drawLine(QPointF(s * 0.66, s * 0.46), QPointF(s * 0.50, s * 0.62));
-        // Tray
-        p.drawLine(QPointF(s * 0.20, s * 0.60), QPointF(s * 0.20, s * 0.82));
-        p.drawLine(QPointF(s * 0.20, s * 0.82), QPointF(s * 0.80, s * 0.82));
-        p.drawLine(QPointF(s * 0.80, s * 0.82), QPointF(s * 0.80, s * 0.60));
-        break;
-    }
     case ProfileVectorIcon::Export: {
         // Arrow pointing up out of tray
         p.drawLine(QPointF(s * 0.50, s * 0.62), QPointF(s * 0.50, s * 0.18));
@@ -121,22 +98,6 @@ static QIcon DrawProfileVectorIcon(ProfileVectorIcon kind, const QColor& color, 
         p.drawLine(QPointF(s * 0.20, s * 0.60), QPointF(s * 0.20, s * 0.82));
         p.drawLine(QPointF(s * 0.20, s * 0.82), QPointF(s * 0.80, s * 0.82));
         p.drawLine(QPointF(s * 0.80, s * 0.82), QPointF(s * 0.80, s * 0.60));
-        break;
-    }
-    case ProfileVectorIcon::Delete: {
-        // Lid
-        p.drawLine(QPointF(s * 0.22, s * 0.30), QPointF(s * 0.78, s * 0.30));
-        p.drawLine(QPointF(s * 0.40, s * 0.22), QPointF(s * 0.60, s * 0.22));
-        // Can body
-        QPainterPath path;
-        path.moveTo(s * 0.28, s * 0.30);
-        path.lineTo(s * 0.32, s * 0.82);
-        path.lineTo(s * 0.68, s * 0.82);
-        path.lineTo(s * 0.72, s * 0.30);
-        p.drawPath(path);
-        // Slits
-        p.drawLine(QPointF(s * 0.44, s * 0.42), QPointF(s * 0.44, s * 0.72));
-        p.drawLine(QPointF(s * 0.56, s * 0.42), QPointF(s * 0.56, s * 0.72));
         break;
     }
     case ProfileVectorIcon::Edit: {
@@ -151,31 +112,6 @@ static QIcon DrawProfileVectorIcon(ProfileVectorIcon kind, const QColor& color, 
     case ProfileVectorIcon::Check: {
         p.drawLine(QPointF(s * 0.20, s * 0.52), QPointF(s * 0.42, s * 0.74));
         p.drawLine(QPointF(s * 0.42, s * 0.74), QPointF(s * 0.82, s * 0.26));
-        break;
-    }
-    case ProfileVectorIcon::Search: {
-        p.drawEllipse(QRectF(s * 0.18, s * 0.18, s * 0.44, s * 0.44));
-        p.drawLine(QPointF(s * 0.52, s * 0.52), QPointF(s * 0.82, s * 0.82));
-        break;
-    }
-    case ProfileVectorIcon::Close: {
-        p.drawLine(QPointF(s * 0.24, s * 0.24), QPointF(s * 0.76, s * 0.76));
-        p.drawLine(QPointF(s * 0.76, s * 0.24), QPointF(s * 0.24, s * 0.76));
-        break;
-    }
-    case ProfileVectorIcon::PresetStar:
-    case ProfileVectorIcon::PresetSpeed: {
-        // Lightning bolt for Maximum FPS
-        QPainterPath bolt;
-        bolt.moveTo(s * 0.56, s * 0.14);
-        bolt.lineTo(s * 0.24, s * 0.54);
-        bolt.lineTo(s * 0.48, s * 0.54);
-        bolt.lineTo(s * 0.42, s * 0.86);
-        bolt.lineTo(s * 0.76, s * 0.44);
-        bolt.lineTo(s * 0.52, s * 0.44);
-        bolt.closeSubpath();
-        p.setBrush(QColor(color.red(), color.green(), color.blue(), 60));
-        p.drawPath(bolt);
         break;
     }
     case ProfileVectorIcon::PresetBalance: {
@@ -220,14 +156,8 @@ static QIcon DrawProfileVectorIcon(ProfileVectorIcon kind, const QColor& color, 
         p.drawLine(QPointF(s * 0.22, s * 0.78), QPointF(s * 0.68, s * 0.34));
         break;
     }
-    case ProfileVectorIcon::CustomUser: {
-        p.drawEllipse(QRectF(s * 0.34, s * 0.18, s * 0.32, s * 0.32));
-        QPainterPath path;
-        path.arcMoveTo(QRectF(s * 0.20, s * 0.56, s * 0.60, s * 0.36), 0);
-        path.arcTo(QRectF(s * 0.20, s * 0.56, s * 0.60, s * 0.36), 0, 180);
-        p.drawPath(path);
+    default:
         break;
-    }
     }
 
     return QIcon(pix);
@@ -331,7 +261,7 @@ void SettingsProfilesDialog::InitBuiltinPresets() {
         p.res_pill = QStringLiteral("1x (720p/1080p)");
         p.gpu_pill = StormLang(QStringLiteral("Точность GPU: Низкая"), QStringLiteral("GPU: Low"));
         p.shaders_pill = StormLang(QStringLiteral("Шейдеры: Асинхронно"), QStringLiteral("Shaders: Async"));
-        p.aa_pill = StormLang(QStringLiteral("Сжатие ASTC: BC1"), QStringLiteral("ASTC: BC1"));
+        p.aa_pill = StormLang(QStringLiteral("Сжатие ASTC: BC3"), QStringLiteral("ASTC: BC3"));
         p.cpu_pill = StormLang(QStringLiteral("Эко-режим: Включён"), QStringLiteral("Eco Thermal: On"));
         p.vsync_pill = QStringLiteral("VSync: FIFO");
         m_builtin_presets.push_back(p);
@@ -351,13 +281,14 @@ void SettingsProfilesDialog::SetupUI() {
     // -------------------------------------------------------------------------
     auto* header_card = new QWidget(this);
     header_card->setObjectName(QStringLiteral("ProfilesHeaderCard"));
+    header_card->setAttribute(Qt::WA_StyledBackground, true);
     auto* header_lay = new QHBoxLayout(header_card);
     header_lay->setContentsMargins(16, 12, 16, 12);
     header_lay->setSpacing(14);
 
     auto* header_icon_lbl = new QLabel(header_card);
-    header_icon_lbl->setPixmap(DrawProfileVectorIcon(ProfileVectorIcon::Sliders, acc, 24).pixmap(48, 48));
-    header_icon_lbl->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
+    header_icon_lbl->setProperty("stormProfileRole", QStringLiteral("icon"));
+    header_icon_lbl->setPixmap(DrawProfileVectorIcon(ProfileVectorIcon::Sliders, acc, 36).pixmap(36, 36));
     header_lay->addWidget(header_icon_lbl);
 
     auto* header_titles_lay = new QVBoxLayout();
@@ -367,15 +298,15 @@ void SettingsProfilesDialog::SetupUI() {
     auto* title_lbl = new QLabel(StormLang(
         QStringLiteral("Профили настроек"),
         QStringLiteral("Settings Profiles")), header_card);
+    title_lbl->setProperty("stormProfileRole", QStringLiteral("headerTitle"));
     QFont tf = title_lbl->font();
     tf.setBold(true);
     tf.setPointSize(14);
     title_lbl->setFont(tf);
-    title_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: 800; border: none; background: transparent;").arg(pal.textPrimary));
     header_titles_lay->addWidget(title_lbl);
 
     m_subtitle_label = new QLabel(header_card);
-    m_subtitle_label->setStyleSheet(QStringLiteral("color: %1; font-size: 11.5px; border: none; background: transparent;").arg(pal.textSecondary));
+    m_subtitle_label->setProperty("stormProfileRole", QStringLiteral("headerSubtitle"));
     header_titles_lay->addWidget(m_subtitle_label);
 
     header_lay->addLayout(header_titles_lay, 1);
@@ -479,11 +410,49 @@ void SettingsProfilesDialog::SetupUI() {
 void SettingsProfilesDialog::ApplyTheme() {
     setProperty("_stormDialogThemed", true);
     const auto pal = StormTheme::GetThemePalette();
-    setStyleSheet(StormDesign::BuildDialogStylesheet(pal) + QStringLiteral(
+    // A-10: consolidated styles for header, cards, pills, empty state and apply buttons so
+    // RebuildCards() creates zero per-widget stylesheets on search/filter updates.
+    StormDesign::SetStyleSheetIfChanged(this, StormDesign::BuildDialogStylesheet(pal) + QStringLiteral(
         "QWidget#ProfilesHeaderCard { background-color: %1; border: 1px solid %2; border-radius: 10px; }"
         "QScrollArea { background: transparent; border: none; }"
         "QWidget#ScrollContent { background: transparent; }"
-    ).arg(pal.card, pal.border));
+        "QLabel[stormProfileRole=\"icon\"] { border: none; background: transparent; }"
+        "QLabel[stormProfileRole=\"headerTitle\"] { color: %3; font-weight: 800; border: none; background: transparent; }"
+        "QLabel[stormProfileRole=\"headerSubtitle\"] { color: %4; font-size: 11.5px; border: none; background: transparent; }"
+        "QLabel[stormProfileRole=\"pill\"] {"
+        "  background-color: %5; color: %3; border: none; border-radius: 5px;"
+        "  padding: 3px 8px; font-size: 11px; font-weight: 600;"
+        "}"
+        "QLabel[stormProfileRole=\"sectionHdrTop\"] {"
+        "  color: %6; font-weight: 800; font-size: 11px; letter-spacing: 0.8px;"
+        "  margin-top: 4px; border: none; background: transparent;"
+        "}"
+        "QLabel[stormProfileRole=\"sectionHdrSub\"] {"
+        "  color: %6; font-weight: 800; font-size: 11px; letter-spacing: 0.8px;"
+        "  margin-top: 10px; border: none; background: transparent;"
+        "}"
+        "QWidget[stormProfileRole=\"card\"] { background-color: %1; border: none; border-radius: 10px; }"
+        "QWidget[stormProfileRole=\"emptyCard\"] { background-color: %1; border: none; border-radius: 10px; padding: 24px; }"
+        "QLabel[stormProfileRole=\"cardName\"] { color: %3; font-weight: bold; border: none; background: transparent; }"
+        "QLabel[stormProfileRole=\"cardDesc\"] { color: %4; font-size: 11px; border: none; background: transparent; }"
+        "QLabel[stormProfileRole=\"cardDate\"] { color: %4; font-size: 10.5px; border: none; background: transparent; }"
+        "QLabel[stormProfileRole=\"noMatch\"] { color: %4; font-size: 11px; padding: 6px; border: none; background: transparent; }"
+        "QLabel[stormProfileRole=\"emptyTitle\"] { color: %3; font-weight: bold; font-size: 13px; border: none; background: transparent; }"
+        "QLabel[stormProfileRole=\"emptySub\"] { color: %4; font-size: 11.5px; border: none; background: transparent; }"
+        "QPushButton[stormProfileRole=\"applyPreset\"] {"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %6, stop:1 %7);"
+        "  color: #FFFFFF; font-weight: 700; font-size: 12px; border: none;"
+        "  border-radius: 8px; padding: 8px 18px; min-width: 80px;"
+        "}"
+        "QPushButton[stormProfileRole=\"applyPreset\"]:hover { background: %6; }"
+        "QPushButton[stormProfileRole=\"applyPreset\"]:pressed { background: %7; }"
+        "QPushButton[stormProfileRole=\"applyCustom\"] {"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %6, stop:1 %7);"
+        "  color: #FFFFFF; font-weight: 700; font-size: 12px; border: none;"
+        "  border-radius: 7px; padding: 6px 14px;"
+        "}"
+        "QPushButton[stormProfileRole=\"applyCustom\"]:hover { background: %6; }"
+    ).arg(pal.card, pal.border, pal.textPrimary, pal.textSecondary, pal.surface, pal.accent, pal.accentHover));
 }
 
 void SettingsProfilesDialog::LoadCustomProfiles() {
@@ -593,17 +562,9 @@ void SettingsProfilesDialog::RebuildCards() {
                p.cpu_pill.toLower().contains(q);
     };
 
-    const auto make_pill = [&](const QString& text) {
+    const auto make_pill = [](const QString& text) {
         auto* pill = new QLabel(text);
-        pill->setStyleSheet(QStringLiteral(
-            "background-color: %1;"
-            "color: %2;"
-            "border: none;"
-            "border-radius: 5px;"
-            "padding: 3px 8px;"
-            "font-size: 11px;"
-            "font-weight: 600;"
-        ).arg(pal.surface, pal.textPrimary));
+        pill->setProperty("stormProfileRole", QStringLiteral("pill"));
         return pill;
     };
 
@@ -614,9 +575,7 @@ void SettingsProfilesDialog::RebuildCards() {
         auto* section_hdr = new QLabel(StormLang(
             QStringLiteral("БАЗОВЫЕ ПРЕСЕТЫ STORM"),
             QStringLiteral("STORM BUILT-IN PRESETS")), m_cards_container);
-        section_hdr->setStyleSheet(QStringLiteral(
-            "color: %1; font-weight: 800; font-size: 11px; letter-spacing: 0.8px; margin-top: 4px; border: none; background: transparent;"
-        ).arg(pal.accent));
+        section_hdr->setProperty("stormProfileRole", QStringLiteral("sectionHdrTop"));
         m_cards_layout->addWidget(section_hdr);
 
         int displayed_presets = 0;
@@ -626,19 +585,15 @@ void SettingsProfilesDialog::RebuildCards() {
             displayed_presets++;
 
             auto* card = new QWidget(m_cards_container);
-            card->setStyleSheet(QStringLiteral(
-                "QWidget {"
-                "  background-color: %1;"
-                "  border: none;"
-                "  border-radius: 10px;"
-                "}"
-            ).arg(pal.card));
+            card->setAttribute(Qt::WA_StyledBackground, true);
+            card->setProperty("stormProfileRole", QStringLiteral("card"));
 
             auto* card_lay = new QHBoxLayout(card);
             card_lay->setContentsMargins(16, 14, 16, 14);
             card_lay->setSpacing(14);
 
             auto* icon_lbl = new QLabel(card);
+            icon_lbl->setProperty("stormProfileRole", QStringLiteral("icon"));
             const ProfileVectorIcon p_ico = (i == 0) ? ProfileVectorIcon::PresetSpeed
                                           : (i == 1) ? ProfileVectorIcon::PresetBalance
                                           : (i == 2) ? ProfileVectorIcon::PresetUltra
@@ -649,8 +604,7 @@ void SettingsProfilesDialog::RebuildCards() {
                                           : QColor(QStringLiteral("#34D399"));
             icon_lbl->setFixedSize(40, 40);
             icon_lbl->setAlignment(Qt::AlignCenter);
-            icon_lbl->setPixmap(DrawProfileVectorIcon(p_ico, p_col, 18).pixmap(36, 36));
-            icon_lbl->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
+            icon_lbl->setPixmap(DrawProfileVectorIcon(p_ico, p_col, 28).pixmap(28, 28));
             card_lay->addWidget(icon_lbl, 0, Qt::AlignTop);
 
             auto* info_lay = new QVBoxLayout();
@@ -658,16 +612,16 @@ void SettingsProfilesDialog::RebuildCards() {
             info_lay->setSpacing(5);
 
             auto* name_lbl = new QLabel(p.name, card);
+            name_lbl->setProperty("stormProfileRole", QStringLiteral("cardName"));
             QFont nf = name_lbl->font();
             nf.setBold(true);
             nf.setPointSize(11);
             name_lbl->setFont(nf);
-            name_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; border: none; background: transparent;").arg(pal.textPrimary));
             info_lay->addWidget(name_lbl);
 
             auto* desc_lbl = new QLabel(p.description, card);
+            desc_lbl->setProperty("stormProfileRole", QStringLiteral("cardDesc"));
             desc_lbl->setWordWrap(true);
-            desc_lbl->setStyleSheet(QStringLiteral("color: %1; font-size: 11px; border: none; background: transparent;").arg(pal.textSecondary));
             info_lay->addWidget(desc_lbl);
 
             auto* pills_row1 = new QHBoxLayout();
@@ -691,25 +645,8 @@ void SettingsProfilesDialog::RebuildCards() {
             card_lay->addLayout(info_lay, 1);
 
             auto* apply_btn = new QPushButton(StormLang(QStringLiteral("Применить"), QStringLiteral("Apply")), card);
+            apply_btn->setProperty("stormProfileRole", QStringLiteral("applyPreset"));
             apply_btn->setCursor(Qt::PointingHandCursor);
-            apply_btn->setStyleSheet(QStringLiteral(
-                "QPushButton {"
-                "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-                "  color: #FFFFFF;"
-                "  font-weight: 700;"
-                "  font-size: 12px;"
-                "  border: none;"
-                "  border-radius: 8px;"
-                "  padding: 8px 18px;"
-                "  min-width: 80px;"
-                "}"
-                "QPushButton:hover {"
-                "  background: %1;"
-                "}"
-                "QPushButton:pressed {"
-                "  background: %2;"
-                "}"
-            ).arg(pal.accent, pal.accentHover));
             connect(apply_btn, &QPushButton::clicked, this, [this, i]() {
                 ApplyPreset(i);
             });
@@ -722,7 +659,7 @@ void SettingsProfilesDialog::RebuildCards() {
             auto* no_match = new QLabel(StormLang(
                 QStringLiteral("Нет пресетов, соответствующих запросу поиска."),
                 QStringLiteral("No presets matching the search query.")), m_cards_container);
-            no_match->setStyleSheet(QStringLiteral("color: %1; font-size: 11px; padding: 6px; border: none; background: transparent;").arg(pal.textSecondary));
+            no_match->setProperty("stormProfileRole", QStringLiteral("noMatch"));
             m_cards_layout->addWidget(no_match);
         }
     }
@@ -734,39 +671,36 @@ void SettingsProfilesDialog::RebuildCards() {
         auto* section_hdr = new QLabel(StormLang(
             QStringLiteral("ПОЛЬЗОВАТЕЛЬСКИЕ ПРОФИЛИ"),
             QStringLiteral("CUSTOM PROFILES")), m_cards_container);
-        section_hdr->setStyleSheet(QStringLiteral(
-            "color: %1; font-weight: 800; font-size: 11px; letter-spacing: 0.8px; margin-top: 10px; border: none; background: transparent;"
-        ).arg(pal.accent));
+        section_hdr->setProperty("stormProfileRole", QStringLiteral("sectionHdrSub"));
         m_cards_layout->addWidget(section_hdr);
 
         if (m_custom_profiles.empty()) {
             auto* empty_card = new QWidget(m_cards_container);
-            empty_card->setStyleSheet(QStringLiteral(
-                "background-color: %1; border: none; border-radius: 10px; padding: 24px;"
-            ).arg(pal.card));
+            empty_card->setAttribute(Qt::WA_StyledBackground, true);
+            empty_card->setProperty("stormProfileRole", QStringLiteral("emptyCard"));
             auto* empty_lay = new QVBoxLayout(empty_card);
             empty_lay->setAlignment(Qt::AlignCenter);
             empty_lay->setSpacing(8);
 
             auto* empty_icon = new QLabel(empty_card);
-            empty_icon->setPixmap(DrawProfileVectorIcon(ProfileVectorIcon::CustomUser, QColor(pal.textSecondary), 20).pixmap(40, 40));
+            empty_icon->setProperty("stormProfileRole", QStringLiteral("icon"));
+            empty_icon->setPixmap(DrawProfileVectorIcon(ProfileVectorIcon::CustomUser, QColor(pal.textSecondary), 32).pixmap(32, 32));
             empty_icon->setAlignment(Qt::AlignCenter);
-            empty_icon->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
             empty_lay->addWidget(empty_icon);
 
             auto* empty_lbl = new QLabel(StormLang(
                 QStringLiteral("Нет сохранённых пользовательских профилей"),
                 QStringLiteral("No custom profiles saved yet")), empty_card);
+            empty_lbl->setProperty("stormProfileRole", QStringLiteral("emptyTitle"));
             empty_lbl->setAlignment(Qt::AlignCenter);
-            empty_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; font-size: 13px; border: none; background: transparent;").arg(pal.textPrimary));
             empty_lay->addWidget(empty_lbl);
 
             auto* empty_sub = new QLabel(StormLang(
                 QStringLiteral("Нажмите кнопку «Сохранить текущие» вверху, чтобы сохранить текущие настройки в файл, или «Импорт» для загрузки профиля .stormprofile."),
                 QStringLiteral("Click 'Save Current' above to save your active settings to a file, or 'Import' to load a .stormprofile file.")), empty_card);
+            empty_sub->setProperty("stormProfileRole", QStringLiteral("emptySub"));
             empty_sub->setAlignment(Qt::AlignCenter);
             empty_sub->setWordWrap(true);
-            empty_sub->setStyleSheet(QStringLiteral("color: %1; font-size: 11.5px; border: none; background: transparent;").arg(pal.textSecondary));
             empty_lay->addWidget(empty_sub);
 
             m_cards_layout->addWidget(empty_card);
@@ -777,21 +711,16 @@ void SettingsProfilesDialog::RebuildCards() {
                 displayed_custom++;
 
                 auto* card = new QWidget(m_cards_container);
-                card->setStyleSheet(QStringLiteral(
-                    "QWidget {"
-                    "  background-color: %1;"
-                    "  border: none;"
-                    "  border-radius: 10px;"
-                    "}"
-                ).arg(pal.card));
+                card->setAttribute(Qt::WA_StyledBackground, true);
+                card->setProperty("stormProfileRole", QStringLiteral("card"));
 
                 auto* card_lay = new QHBoxLayout(card);
                 card_lay->setContentsMargins(16, 14, 16, 14);
                 card_lay->setSpacing(14);
 
                 auto* icon_lbl = new QLabel(card);
-                icon_lbl->setPixmap(DrawProfileVectorIcon(ProfileVectorIcon::CustomUser, acc, 18).pixmap(36, 36));
-                icon_lbl->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
+                icon_lbl->setProperty("stormProfileRole", QStringLiteral("icon"));
+                icon_lbl->setPixmap(DrawProfileVectorIcon(ProfileVectorIcon::CustomUser, acc, 28).pixmap(28, 28));
                 card_lay->addWidget(icon_lbl);
 
                 auto* info_lay = new QVBoxLayout();
@@ -803,17 +732,17 @@ void SettingsProfilesDialog::RebuildCards() {
                 title_row->setSpacing(8);
 
                 auto* name_lbl = new QLabel(cp.name, card);
+                name_lbl->setProperty("stormProfileRole", QStringLiteral("cardName"));
                 QFont nf = name_lbl->font();
                 nf.setBold(true);
                 nf.setPointSize(11);
                 name_lbl->setFont(nf);
-                name_lbl->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; border: none; background: transparent;").arg(pal.textPrimary));
                 title_row->addWidget(name_lbl);
 
                 if (cp.timestamp > 0) {
                     const QString date_str = QDateTime::fromMSecsSinceEpoch(cp.timestamp).toString(QStringLiteral("dd.MM.yyyy, hh:mm"));
                     auto* date_lbl = new QLabel(date_str, card);
-                    date_lbl->setStyleSheet(QStringLiteral("color: %1; font-size: 10.5px; border: none; background: transparent;").arg(pal.textSecondary));
+                    date_lbl->setProperty("stormProfileRole", QStringLiteral("cardDate"));
                     title_row->addWidget(date_lbl);
                 }
                 title_row->addStretch();
@@ -821,8 +750,8 @@ void SettingsProfilesDialog::RebuildCards() {
 
                 if (!cp.description.isEmpty()) {
                     auto* desc_lbl = new QLabel(cp.description, card);
+                    desc_lbl->setProperty("stormProfileRole", QStringLiteral("cardDesc"));
                     desc_lbl->setWordWrap(true);
-                    desc_lbl->setStyleSheet(QStringLiteral("color: %1; font-size: 11px; border: none; background: transparent;").arg(pal.textSecondary));
                     info_lay->addWidget(desc_lbl);
                 }
 
@@ -846,19 +775,8 @@ void SettingsProfilesDialog::RebuildCards() {
                 actions_lay->setSpacing(6);
 
                 auto* apply_btn = new QPushButton(StormLang(QStringLiteral("Применить"), QStringLiteral("Apply")), card);
+                apply_btn->setProperty("stormProfileRole", QStringLiteral("applyCustom"));
                 apply_btn->setCursor(Qt::PointingHandCursor);
-                apply_btn->setStyleSheet(QStringLiteral(
-                    "QPushButton {"
-                    "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-                    "  color: #FFFFFF;"
-                    "  font-weight: 700;"
-                    "  font-size: 12px;"
-                    "  border: none;"
-                    "  border-radius: 7px;"
-                    "  padding: 6px 14px;"
-                    "}"
-                    "QPushButton:hover { background: %1; }"
-                ).arg(pal.accent, pal.accentHover));
                 connect(apply_btn, &QPushButton::clicked, this, [this, cp]() {
                     ApplyCustomProfile(cp);
                 });
@@ -900,7 +818,7 @@ void SettingsProfilesDialog::RebuildCards() {
                 auto* no_match = new QLabel(StormLang(
                     QStringLiteral("Нет пользовательских профилей, соответствующих запросу поиска."),
                     QStringLiteral("No custom profiles matching the search query.")), m_cards_container);
-                no_match->setStyleSheet(QStringLiteral("color: %1; font-size: 11px; padding: 6px; border: none; background: transparent;").arg(pal.textSecondary));
+                no_match->setProperty("stormProfileRole", QStringLiteral("noMatch"));
                 m_cards_layout->addWidget(no_match);
             }
         }
@@ -921,7 +839,7 @@ void SettingsProfilesDialog::ApplyPreset(int index) {
         set_val(Settings::values.resolution_setup, Settings::ResolutionSetup::Res1X);
         set_val(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Low);
         set_val(Settings::values.accelerate_astc, Settings::AstcDecodeMode::CpuAsynchronous);
-        set_val(Settings::values.astc_recompression, Settings::AstcRecompression::Bc1);
+        set_val(Settings::values.astc_recompression, Settings::AstcRecompression::Bc3);
         set_val(Settings::values.use_asynchronous_shaders, true);
         set_val(Settings::values.use_disk_shader_cache, true);
         set_val(Settings::values.use_asynchronous_gpu_emulation, true);
@@ -984,7 +902,7 @@ void SettingsProfilesDialog::ApplyPreset(int index) {
         set_val(Settings::values.resolution_setup, Settings::ResolutionSetup::Res1X);
         set_val(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Low);
         set_val(Settings::values.accelerate_astc, Settings::AstcDecodeMode::CpuAsynchronous);
-        set_val(Settings::values.astc_recompression, Settings::AstcRecompression::Bc1);
+        set_val(Settings::values.astc_recompression, Settings::AstcRecompression::Bc3);
         set_val(Settings::values.use_asynchronous_shaders, true);
         set_val(Settings::values.use_disk_shader_cache, true);
         set_val(Settings::values.use_asynchronous_gpu_emulation, true);

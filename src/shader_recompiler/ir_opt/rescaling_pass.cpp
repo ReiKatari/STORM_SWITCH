@@ -67,19 +67,12 @@ void VisitMark(IR::Block& block, IR::Inst& inst) {
         if (must_patch_outside) {
             const auto it{IR::Block::InstructionList::s_iterator_to(inst)};
             IR::IREmitter ir{block, it};
-            if (Settings::values.rescale_hack.GetValue()) {
-                const IR::F32 new_inst{&*block.PrependNewInst(it, inst)};
-                const IR::F32 up_factor{ir.FPRecip(ir.ResolutionDownFactor())};
-                const IR::Value converted{ir.FPMul(new_inst, up_factor)};
-                inst.ReplaceUsesWith(converted);
-            } else {
-                IR::Inst* const new_inst{&*block.PrependNewInst(it, inst)};
-                const IR::F32 new_bitcast{ir.BitCast<IR::F32, IR::U32>(IR::U32{new_inst})};
-                const IR::F32 up_factor{ir.FPRecip(ir.ResolutionDownFactor())};
-                const IR::F32 scaled{ir.FPMul(new_bitcast, up_factor)};
-                const IR::Value converted{ir.BitCast<IR::U32, IR::F32>(scaled)};
-                inst.ReplaceUsesWith(converted);
-            }
+            IR::Inst* const new_inst{&*block.PrependNewInst(it, inst)};
+            const IR::F32 new_bitcast{ir.BitCast<IR::F32, IR::U32>(IR::U32{new_inst})};
+            const IR::F32 up_factor{ir.FPRecip(ir.ResolutionDownFactor())};
+            const IR::F32 scaled{ir.FPMul(new_bitcast, up_factor)};
+            const IR::Value converted{ir.BitCast<IR::U32, IR::F32>(scaled)};
+            inst.ReplaceUsesWith(converted);
         }
         break;
     }

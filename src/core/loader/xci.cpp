@@ -63,25 +63,52 @@ AppLoader_XCI::AppLoader_XCI(FileSys::VirtualFile file_,
 AppLoader_XCI::~AppLoader_XCI() = default;
 
 FileType AppLoader_XCI::IdentifyType(const FileSys::VirtualFile& xci_file) {
-    const FileSys::XCI xci(xci_file);
-
-    const bool is_xcz = xci_file && (xci_file->GetName().ends_with(".xcz") || xci_file->GetName().ends_with(".XCZ"));
-    const FileType return_type = is_xcz ? FileType::XCZ : FileType::XCI;
-
-    if (xci.GetStatus() == ResultStatus::Success || xci.GetSecurePartitionNSP() != nullptr) {
-        return return_type;
+    if (xci_file == nullptr) {
+        return FileType::Error;
     }
 
-    if (xci_file != nullptr) {
-        std::array<u8, 0x200> magic_buf{};
-        if (xci_file->Read(magic_buf.data(), magic_buf.size(), 0) >= 0x104) {
-            u32 direct_magic = 0;
-            std::memcpy(&direct_magic, magic_buf.data(), sizeof(u32));
-            u32 head_magic = 0;
-            std::memcpy(&head_magic, magic_buf.data() + 0x100, sizeof(u32));
-            if (direct_magic == Common::MakeMagic('H', 'E', 'A', 'D') ||
-                head_magic == Common::MakeMagic('H', 'E', 'A', 'D')) {
-                return return_type;
+    const bool is_xcz =
+        xci_file->GetName().ends_with(".xcz") || xci_file->GetName().ends_with(".XCZ");
+    const FileType return_type = is_xcz ? FileType::XCZ : FileType::XCI;
+
+    // Fast-path magic probe before constructing a full FileSys::XCI (avoids parsing HFS0/NSP/NCAs
+    // on non-XCI files or during directory scanning).
+    constexpr u32 HEAD_MAGIC = Common::MakeMagic('H', 'E', 'A', 'D');
+    std::array<u8, 0x200> magic_buf{};
+    const std::size_t bytes_read = xci_file->Read(magic_buf.data(), magic_buf.size(), 0);
+    if (bytes_read >= 0x104) {
+        u32 head_magic = 0;
+        std::memcpy(&head_magic, magic_buf.data() + 0x100, sizeof(u32));
+        if (head_magic == HEAD_MAGIC) {
+            return return_type;
+        }
+    }
+    if (bytes_read >= sizeof(u32)) {
+        u32 direct_magic = 0;
+        std::memcpy(&direct_magic, magic_buf.data(), sizeof(u32));
+        if (direct_magic == HEAD_MAGIC) {
+            return return_type;
+        }
+    }
+
+    // Offset-shifted gamecard dumps: check candidate header offsets before full XCI parse.
+    const std::size_t file_size = xci_file->GetSize();
+    for (const std::size_t offset : {0x1000ULL, 0x200ULL, 0x2000ULL, 0x10000ULL, 0x8000ULL}) {
+        if (file_size < offset + sizeof(FileSys::GamecardHeader)) {
+            continue;
+        }
+        std::array<u8, 0x104> offset_buf{};
+        if (xci_file->Read(offset_buf.data(), offset_buf.size(), offset) == offset_buf.size()) {
+            u32 off_head = 0;
+            u32 off_direct = 0;
+            std::memcpy(&off_head, offset_buf.data() + 0x100, sizeof(u32));
+            std::memcpy(&off_direct, offset_buf.data(), sizeof(u32));
+            if (off_head == HEAD_MAGIC || off_direct == HEAD_MAGIC) {
+                const FileSys::XCI xci(xci_file);
+                if (xci.GetStatus() == ResultStatus::Success ||
+                    xci.GetSecurePartitionNSP() != nullptr) {
+                    return return_type;
+                }
             }
         }
     }

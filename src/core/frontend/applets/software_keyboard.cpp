@@ -1,10 +1,8 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
-
-#include <thread>
 
 #include "common/logging.h"
 #include "common/string_util.h"
@@ -68,7 +66,11 @@ void DefaultSoftwareKeyboardApplet::ShowNormalKeyboard() const {
     LOG_WARNING(Service_AM,
                 "(STUBBED) called, backend requested to show the normal software keyboard.");
 
-    SubmitNormalText(u"STORM SWITCH");
+    std::u16string text = parameters.initial_text;
+    if (parameters.max_text_length > 0 && text.size() > parameters.max_text_length) {
+        text.resize(parameters.max_text_length);
+    }
+    SubmitNormalText(std::move(text));
 }
 
 void DefaultSoftwareKeyboardApplet::ShowTextCheckDialog(
@@ -103,7 +105,13 @@ void DefaultSoftwareKeyboardApplet::ShowInlineKeyboard(
              appear_parameters.key_top_as_floating, appear_parameters.enable_backspace_button,
              appear_parameters.enable_return_button, appear_parameters.disable_cancel_button);
 
-    std::thread([this] { SubmitInlineText(u"STORM SWITCH"); }).detach();
+    // G-09: Return synchronously (initial_text or empty string) without spawning a detached
+    // thread capturing `this` or injecting synthetic placeholder text.
+    std::u16string_view text{parameters.initial_text};
+    if (appear_parameters.max_text_length > 0 && text.size() > appear_parameters.max_text_length) {
+        text = text.substr(0, appear_parameters.max_text_length);
+    }
+    SubmitInlineText(text);
 }
 
 void DefaultSoftwareKeyboardApplet::HideInlineKeyboard() const {
@@ -121,8 +129,10 @@ void DefaultSoftwareKeyboardApplet::InlineTextChanged(InlineTextParameters text_
              "\ncursor_position={}",
              Common::UTF16ToUTF8(text_parameters.input_text), text_parameters.cursor_position);
 
-    submit_inline_callback(Service::AM::Frontend::SwkbdReplyType::ChangedString,
-                           text_parameters.input_text, text_parameters.cursor_position);
+    if (submit_inline_callback) {
+        submit_inline_callback(Service::AM::Frontend::SwkbdReplyType::ChangedString,
+                               text_parameters.input_text, text_parameters.cursor_position);
+    }
 }
 
 void DefaultSoftwareKeyboardApplet::ExitKeyboard() const {
@@ -130,22 +140,18 @@ void DefaultSoftwareKeyboardApplet::ExitKeyboard() const {
 }
 
 void DefaultSoftwareKeyboardApplet::SubmitNormalText(std::u16string text) const {
-    submit_normal_callback(Service::AM::Frontend::SwkbdResult::Ok, text, true);
+    if (!submit_normal_callback) {
+        return;
+    }
+    submit_normal_callback(Service::AM::Frontend::SwkbdResult::Ok, std::move(text), true);
 }
 
 void DefaultSoftwareKeyboardApplet::SubmitInlineText(std::u16string_view text) const {
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-
-    for (std::size_t index = 0; index < text.size(); ++index) {
-        submit_inline_callback(Service::AM::Frontend::SwkbdReplyType::ChangedString,
-                               std::u16string(text.data(), text.data() + index + 1),
-                               static_cast<s32>(index) + 1);
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    if (!submit_inline_callback) {
+        return;
     }
-
     submit_inline_callback(Service::AM::Frontend::SwkbdReplyType::DecidedEnter,
-                           std::u16string(text), static_cast<s32>(text.size()));
+                           std::u16string{text}, static_cast<s32>(text.size()));
 }
 
 } // namespace Core::Frontend

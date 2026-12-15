@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: Copyright 2026 STORM SOFT
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# STORM SWITCH cross-editor and ktlint formatting standard (L-05).
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{kt,kts}]
+indent_size = 4
+max_line_length = 120
+ktlint_code_style = android_studio
+ktlint_standard_no-consecutive-blank-lines = enabled
+ktlint_standard_no-empty-first-line-in-method-block = enabled
+ktlint_standard_no-trailing-spaces = enabled
+ktlint_standard_final-newline = enabled
+ktlint_standard_no-wildcard-imports = disabled
+ktlint_standard_max-line-length = disabled
+
+[*.{c,cc,cpp,cxx,h,hpp}]
+indent_size = 4
+max_line_length = 100
+
+[*.{json,yml,yaml,xml}]
+indent_size = 2
+
+[*.{bat,cmd}]
+end_of_line = crlf

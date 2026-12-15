@@ -4,6 +4,8 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <atomic>
 #include <span>
 #include <vector>
 
@@ -81,8 +83,10 @@ public:
      */
     CubebSinkStream(cubeb* ctx_, u32 device_channels_, u32 system_channels_,
                     cubeb_devid output_device, cubeb_devid input_device, const std::string& name_,
-                    StreamType type_, Core::System& system_)
-        : SinkStream(system_, type_), ctx{ctx_} {
+                    StreamType type_, Core::System& system_,
+                    std::atomic<u32>* sink_adaptive_latency_)
+        : SinkStream(system_, type_), ctx{ctx_}, output_device_id{output_device},
+          input_device_id{input_device}, sink_adaptive_latency{sink_adaptive_latency_} {
 #ifdef _WIN32
         CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 #endif
@@ -90,25 +94,25 @@ public:
         device_channels = device_channels_;
         system_channels = system_channels_;
 
-        cubeb_stream_params params{};
-        params.rate = TargetSampleRate;
-        params.channels = device_channels;
-        params.format = CUBEB_SAMPLE_S16LE;
-        params.prefs = CUBEB_STREAM_PREF_NONE;
-        switch (params.channels) {
+        stream_params = {};
+        stream_params.rate = TargetSampleRate;
+        stream_params.channels = device_channels;
+        stream_params.format = CUBEB_SAMPLE_S16LE;
+        stream_params.prefs = CUBEB_STREAM_PREF_NONE;
+        switch (stream_params.channels) {
         case 1:
-            params.layout = CUBEB_LAYOUT_MONO;
+            stream_params.layout = CUBEB_LAYOUT_MONO;
             break;
         case 2:
-            params.layout = CUBEB_LAYOUT_STEREO;
+            stream_params.layout = CUBEB_LAYOUT_STEREO;
             break;
         case 6:
-            params.layout = CUBEB_LAYOUT_3F2_LFE;
+            stream_params.layout = CUBEB_LAYOUT_3F2_LFE;
             break;
         }
 
         u32 minimum_latency{0};
-        const auto latency_error = cubeb_get_min_latency(ctx, &params, &minimum_latency);
+        const auto latency_error = cubeb_get_min_latency(ctx, &stream_params, &minimum_latency);
         if (latency_error != CUBEB_OK) {
             LOG_CRITICAL(Audio_Sink, "Error getting minimum latency, error: {}", latency_error);
             minimum_latency = TargetSampleCount * 2;
@@ -122,46 +126,61 @@ public:
             latency_floor = (std::max)(latency_floor, 960U);
 #endif
         }
+        if (sink_adaptive_latency != nullptr) {
+            latency_floor = (std::max)(
+                latency_floor, sink_adaptive_latency->load(std::memory_order_acquire));
+        }
         minimum_latency = (std::max)(minimum_latency, latency_floor);
         // Align latency to integer multiple of TargetSampleCount (240 frames / 5ms) to prevent jitter and underruns
         minimum_latency = Common::AlignUp(minimum_latency, TargetSampleCount);
 
+        (void)InitBackendStream(minimum_latency);
+    }
+
+    bool InitBackendStream(u32 requested_latency) {
         LOG_INFO(Service_Audio,
                  "Opening cubeb stream {} type {} with: rate {} channels {} (system channels {}) "
                  "latency {}",
-                 name, type, params.rate, params.channels, system_channels, minimum_latency);
+                 name, type, stream_params.rate, stream_params.channels, system_channels,
+                 requested_latency);
 
         auto init_error{0};
         if (type == StreamType::In) {
-            init_error = cubeb_stream_init(ctx, &stream_backend, name.c_str(), input_device,
-                                           &params, output_device, nullptr, minimum_latency,
-                                           &CubebSinkStream::DataCallback,
+            init_error = cubeb_stream_init(ctx, &stream_backend, name.c_str(), input_device_id,
+                                           &stream_params, output_device_id, nullptr,
+                                           requested_latency, &CubebSinkStream::DataCallback,
                                            &CubebSinkStream::StateCallback, this);
         } else {
-            init_error = cubeb_stream_init(ctx, &stream_backend, name.c_str(), input_device,
-                                           nullptr, output_device, &params, minimum_latency,
-                                           &CubebSinkStream::DataCallback,
+            init_error = cubeb_stream_init(ctx, &stream_backend, name.c_str(), input_device_id,
+                                           nullptr, output_device_id, &stream_params,
+                                           requested_latency, &CubebSinkStream::DataCallback,
                                            &CubebSinkStream::StateCallback, this);
         }
 
-        if (init_error != CUBEB_OK && output_device != nullptr) {
+        if (init_error != CUBEB_OK && output_device_id != nullptr) {
             LOG_WARNING(Audio_Sink, "Retrying cubeb stream init with default output device");
-            init_error = cubeb_stream_init(ctx, &stream_backend, name.c_str(), input_device,
-                                           nullptr, nullptr, &params, minimum_latency,
+            init_error = cubeb_stream_init(ctx, &stream_backend, name.c_str(), input_device_id,
+                                           nullptr, nullptr, &stream_params, requested_latency,
                                            &CubebSinkStream::DataCallback,
                                            &CubebSinkStream::StateCallback, this);
         }
+        u32 active_latency = requested_latency;
         if (init_error != CUBEB_OK) {
-            LOG_WARNING(Audio_Sink, "Retrying cubeb stream init with relaxed latency (1024 samples)");
-            init_error = cubeb_stream_init(ctx, &stream_backend, name.c_str(), input_device,
-                                           nullptr, nullptr, &params, TargetSampleCount * 4,
+            constexpr u32 fallback_latency = TargetSampleCount * 4;
+            LOG_WARNING(Audio_Sink, "Retrying cubeb stream init with relaxed latency ({} frames)",
+                        fallback_latency);
+            active_latency = (std::max)(requested_latency, fallback_latency);
+            init_error = cubeb_stream_init(ctx, &stream_backend, name.c_str(), input_device_id,
+                                           nullptr, nullptr, &stream_params, active_latency,
                                            &CubebSinkStream::DataCallback,
                                            &CubebSinkStream::StateCallback, this);
         }
         if (init_error != CUBEB_OK) {
             LOG_CRITICAL(Audio_Sink, "Error initializing cubeb stream, error: {}", init_error);
-            return;
+            return false;
         }
+        current_latency_frames = active_latency;
+        return true;
     }
 
     /**
@@ -205,6 +224,19 @@ public:
     void Start(bool resume = false) override {
         if (!ctx || !paused || !stream_backend) {
             return;
+        }
+
+        // I-04: If underruns raised the sink's adaptive latency target while stopped/paused,
+        // safely recreate the Cubeb stream at the higher latency off the audio thread.
+        if (sink_adaptive_latency != nullptr) {
+            const u32 target_latency = sink_adaptive_latency->load(std::memory_order_acquire);
+            if (target_latency > current_latency_frames) {
+                cubeb_stream_destroy(stream_backend);
+                stream_backend = nullptr;
+                if (!InitBackendStream(target_latency)) {
+                    return;
+                }
+            }
         }
 
         paused = false;
@@ -273,10 +305,34 @@ private:
      */
     static void StateCallback(cubeb_stream*, void*, cubeb_state) {}
 
+    void OnUnderrunBurst(u32 total_underruns_) override {
+        if (sink_adaptive_latency == nullptr) {
+            return;
+        }
+        constexpr u32 max_adaptive_latency = TargetSampleCount * 8; // 1920 frames (40 ms)
+        const u32 next_latency =
+            (std::min)(max_adaptive_latency,
+                       Common::AlignUp(current_latency_frames + TargetSampleCount,
+                                       TargetSampleCount));
+        u32 prev = sink_adaptive_latency->load(std::memory_order_acquire);
+        while (prev < next_latency &&
+               !sink_adaptive_latency->compare_exchange_weak(prev, next_latency,
+                                                             std::memory_order_acq_rel)) {}
+        LOG_DEBUG(Audio_Sink,
+                  "Cubeb stream {} underrun burst (total={}): cushion={}, adaptive_latency={}",
+                  name, total_underruns_, GetAdaptiveCushionBuffers(),
+                  sink_adaptive_latency->load(std::memory_order_relaxed));
+    }
+
     /// Main Cubeb context
     cubeb* ctx{};
     /// Cubeb stream backend
     cubeb_stream* stream_backend{};
+    cubeb_stream_params stream_params{};
+    cubeb_devid output_device_id{};
+    cubeb_devid input_device_id{};
+    std::atomic<u32>* sink_adaptive_latency{nullptr};
+    u32 current_latency_frames{0};
 };
 
 CubebSink::CubebSink(std::string_view target_device_name) {
@@ -352,7 +408,8 @@ SinkStream* CubebSink::AcquireSinkStream(Core::System& system, u32 system_channe
     std::scoped_lock lk{sink_mutex};
     system_channels = system_channels_;
     SinkStreamPtr& stream = sink_streams.emplace_back(std::make_unique<CubebSinkStream>(
-        ctx, device_channels, system_channels, output_device, input_device, name, type, system));
+        ctx, device_channels, system_channels, output_device, input_device, name, type, system,
+        &adaptive_latency_frames));
 
     return stream.get();
 }

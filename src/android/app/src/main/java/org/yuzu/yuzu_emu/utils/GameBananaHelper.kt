@@ -192,10 +192,10 @@ object GameBananaHelper {
     ): List<GameBananaMod> = withContext(Dispatchers.IO) {
         val programIdLong = try {
             game.programId.toULong(16).toLong()
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameBananaHelper] ${err.message ?: "error"}")
             try {
                 game.programId.toLong()
-            } catch (_: Throwable) {
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameBananaHelper] ${err.message ?: "error"}")
                 0L
             }
         }
@@ -573,13 +573,13 @@ object GameBananaHelper {
             try {
                 extract7z(archiveFile, destDir)
                 extracted = true
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameBananaHelper] ${err.message ?: "error"}") }
         }
         if (!extracted) {
             try {
                 Junrar.extract(archiveFile, destDir)
                 extracted = true
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameBananaHelper] ${err.message ?: "error"}") }
         }
         if (!extracted) {
             FileUtil.unzipToInternalStorage(archiveFile.absolutePath, destDir)
@@ -597,8 +597,10 @@ object GameBananaHelper {
                         System.loadLibrary("7-Zip-JBinding")
                         SevenZip.initLoadedLibraries()
                         sevenZipInitialized = true
-                    } catch (t: Throwable) {
-                        Log.error("[GameBananaHelper] SevenZip native init failed: ${t.message}")
+                    } catch (e: UnsatisfiedLinkError) {
+                        Log.error("[GameBananaHelper] SevenZip native init failed: ${e.message}")
+                    } catch (e: Exception) {
+                        Log.error("[GameBananaHelper] SevenZip native init failed: ${e.message}")
                     }
                 }
             }

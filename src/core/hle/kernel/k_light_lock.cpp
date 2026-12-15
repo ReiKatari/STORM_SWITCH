@@ -7,6 +7,7 @@
 #include <chrono>
 #include <thread>
 
+#include "common/logging.h"
 #include "core/hle/kernel/k_light_lock.h"
 #include "core/hle/kernel/k_scheduler.h"
 #include "core/hle/kernel/k_thread.h"
@@ -38,21 +39,94 @@ void KLightLock::Lock() {
     const uintptr_t cur_thread = uintptr_t(GetCurrentThreadPointer(m_kernel));
     KThread* cur_thread_ptr = reinterpret_cast<KThread*>(cur_thread);
     int shutdown_retries = 0;
+
     while (true) {
         uintptr_t old_tag = m_tag.load(std::memory_order_relaxed);
         if (m_kernel.IsShuttingDown() && cur_thread_ptr != nullptr &&
-            cur_thread_ptr->IsDummyThread() && old_tag != 0) {
-            if (shutdown_retries >= 100) {
+            cur_thread_ptr->IsDummyThread()) {
+            if (old_tag == 0) {
+                if (m_tag.compare_exchange_strong(old_tag, cur_thread,
+                                                  std::memory_order_acquire)) {
+                    break;
+                }
+                continue;
+            }
+            if (shutdown_retries >= 250) {
+                LOG_WARNING(Kernel,
+                            "KLightLock::Lock: timed out during shutdown while lock is still "
+                            "owned by another thread; skipping without corrupting wait state");
                 break;
+            }
+            {
+                KScopedSchedulerLock sl{m_kernel};
+                const uintptr_t locked_tag = m_tag.load(std::memory_order_relaxed);
+                if (locked_tag == 0) {
+                    continue;
+                }
+                if (KThread* owner_thread = reinterpret_cast<KThread*>(locked_tag & ~1ULL);
+                    owner_thread != nullptr && owner_thread != cur_thread_ptr &&
+                    owner_thread->IsSuspended()) {
+                    owner_thread->ContinueIfHasKernelWaiters(m_kernel);
+                }
             }
             ++shutdown_retries;
             std::this_thread::sleep_for(std::chrono::microseconds(200));
             continue;
         }
-        while (!m_tag.compare_exchange_weak(old_tag, (old_tag == 0) ? cur_thread : (old_tag | 1), std::memory_order_acquire))
+
+        while (!m_tag.compare_exchange_weak(
+            old_tag, (old_tag == 0) ? cur_thread : (old_tag | 1), std::memory_order_acquire))
             ;
         if (old_tag == 0 || this->LockSlowPath(old_tag | 1, cur_thread)) {
             break;
+        }
+    }
+}
+
+bool KLightLock::TryLockInterruptible() {
+    const uintptr_t cur_thread = uintptr_t(GetCurrentThreadPointer(m_kernel));
+    KThread* cur_thread_ptr = reinterpret_cast<KThread*>(cur_thread);
+    int shutdown_retries = 0;
+
+    while (true) {
+        uintptr_t old_tag = m_tag.load(std::memory_order_relaxed);
+        if (m_kernel.IsShuttingDown() && cur_thread_ptr != nullptr &&
+            cur_thread_ptr->IsDummyThread()) {
+            if (old_tag == 0) {
+                if (m_tag.compare_exchange_strong(old_tag, cur_thread,
+                                                  std::memory_order_acquire)) {
+                    return true;
+                }
+                continue;
+            }
+            if (shutdown_retries >= 100) {
+                LOG_WARNING(Kernel,
+                            "KLightLock::TryLockInterruptible: cancelled during shutdown while "
+                            "lock is still owned by another thread");
+                return false;
+            }
+            {
+                KScopedSchedulerLock sl{m_kernel};
+                const uintptr_t locked_tag = m_tag.load(std::memory_order_relaxed);
+                if (locked_tag == 0) {
+                    continue;
+                }
+                if (KThread* owner_thread = reinterpret_cast<KThread*>(locked_tag & ~1ULL);
+                    owner_thread != nullptr && owner_thread != cur_thread_ptr &&
+                    owner_thread->IsSuspended()) {
+                    owner_thread->ContinueIfHasKernelWaiters(m_kernel);
+                }
+            }
+            ++shutdown_retries;
+            std::this_thread::sleep_for(std::chrono::microseconds(200));
+            continue;
+        }
+
+        while (!m_tag.compare_exchange_weak(
+            old_tag, (old_tag == 0) ? cur_thread : (old_tag | 1), std::memory_order_acquire))
+            ;
+        if (old_tag == 0 || this->LockSlowPath(old_tag | 1, cur_thread)) {
+            return true;
         }
     }
 }
@@ -78,9 +152,10 @@ bool KLightLock::LockSlowPath(uintptr_t _owner, uintptr_t _cur_thread) {
         if (m_tag.load(std::memory_order_relaxed) != _owner) {
             return false;
         }
-        if (m_kernel.IsShuttingDown() && cur_thread->IsDummyThread()) {
+        if (m_kernel.IsShuttingDown() && cur_thread != nullptr && cur_thread->IsDummyThread()) {
             KThread* owner_thread = reinterpret_cast<KThread*>(_owner & ~1ULL);
-            if (owner_thread->IsSuspended()) {
+            if (owner_thread != nullptr && owner_thread != cur_thread &&
+                owner_thread->IsSuspended()) {
                 owner_thread->ContinueIfHasKernelWaiters(m_kernel);
             }
             return false;

@@ -899,6 +899,8 @@ AppLoader::LoadResult AppLoader_NX::Load(Kernel::KProcess& process, Core::System
         RegisterContent(*const_cast<FileSys::ManualContentProvider*>(
             static_cast<const FileSys::ManualContentProvider*>(slot)));
     }
+    // Set Switch 2 state before loading so KProcess::LoadFromMetadata sees accurate properties.
+    Settings::SetCurrentProgramIsSwitch2(IsSwitch2Program());
     const auto result = impl->tree ? impl->tree_executable->Load(process, system)
                                    : impl->native->Load(process, system);
     if (result.first != ResultStatus::Success) {
@@ -911,9 +913,6 @@ AppLoader::LoadResult AppLoader_NX::Load(Kernel::KProcess& process, Core::System
                 .IsError()) {
             return {ResultStatus::ErrorNotInitialized, {}};
         }
-    }
-    if (IsSwitch2Program()) {
-        Settings::SetCurrentProgramIsSwitch2(true);
     }
     Settings::values.current_program_id.SetValue(impl->program_id);
     is_loaded = true;

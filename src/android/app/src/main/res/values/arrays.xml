@@ -563,6 +563,8 @@
         <item>2</item>
     </integer-array>
 
+    <!-- J-05: Expose only verified >=95% (100%) complete app interface locales;
+         preserve exact integer IDs (e.g. 26 for Hindi) for saved settings compatibility. -->
     <string-array name="appLanguageNames">
         <item>@string/app_language_system</item>
         <item>@string/app_language_english</item>
@@ -577,19 +579,6 @@
         <item>@string/app_language_korean</item>
         <item>@string/app_language_simplified_chinese</item>
         <item>@string/app_language_traditional_chinese</item>
-        <item>@string/app_language_polish</item>
-        <item>@string/app_language_czech</item>
-        <item>@string/app_language_norwegian</item>
-        <item>@string/app_language_hungarian</item>
-        <item>@string/app_language_ukrainian</item>
-        <item>@string/app_language_vietnamese</item>
-        <item>@string/app_language_indonesian</item>
-        <item>@string/app_language_arabic</item>
-        <item>@string/app_language_central_kurdish</item>
-        <item>@string/app_language_persian</item>
-        <item>@string/app_language_hebrew</item>
-        <item>@string/app_language_serbian</item>
-        <item>@string/app_language_thai</item>
         <item>@string/app_language_hindi</item>
     </string-array>
     <integer-array name="appLanguageValues">
@@ -606,19 +595,6 @@
         <item>10</item>
         <item>11</item>
         <item>12</item>
-        <item>13</item>
-        <item>14</item>
-        <item>15</item>
-        <item>16</item>
-        <item>17</item>
-        <item>18</item>
-        <item>19</item>
-        <item>20</item>
-        <item>21</item>
-        <item>22</item>
-        <item>23</item>
-        <item>24</item>
-        <item>25</item>
         <item>26</item>
     </integer-array>
 

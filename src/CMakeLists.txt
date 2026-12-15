@@ -74,7 +74,7 @@ if (MSVC AND NOT CXX_CLANG)
     add_compile_definitions(UNICODE _UNICODE)
 
     # /W4                 - Level 4 warnings
-    # /MP1                 - Multi-threaded compilation
+    # /MP2                - Multi-threaded compilation (K-05 / Low-CPU Build <= 25% threads)
     # /Zm                 - Specifies the precompiled header memory allocation limit
     # /Zo                 - Enhanced debug info for optimized builds
     # /permissive-        - Enables stricter C++ standards conformance checks
@@ -87,7 +87,7 @@ if (MSVC AND NOT CXX_CLANG)
     # /Zc:throwingNew     - Let codegen assume `operator new` (without std::nothrow) will never return null
     # /GT                 - Supports fiber safety for data allocated using static thread-local storage
     add_compile_options(/wd4996
-        /MP1
+        /MP2
         /Zm200
         /Zo
         /permissive-
@@ -128,7 +128,7 @@ if (MSVC AND NOT CXX_CLANG)
         /wd4201 # nonstandard extension used : nameless struct/union
         /wd4702 # unreachable code (when used with LTO)
 
-        $<$<CONFIG:Release>:/GS->   # No stack buffer overflow checks
+        $<$<COMPILE_LANGUAGE:C,CXX>:/GS> # K-04: Enable stack buffer security checks (untrusted NSP/XCI/mod parsing)
         /Gw                         # Optimize global data for linker dead-stripping
         /Gy                         # Enable function level linking
         /GR-                        # Disable run time type information
@@ -147,7 +147,11 @@ if (MSVC AND NOT CXX_CLANG)
     endif()
 
     set(CMAKE_EXE_LINKER_FLAGS_DEBUG   "/DEBUG /MANIFEST:NO" CACHE STRING "" FORCE)
-    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "/DEBUG /MANIFEST:NO /INCREMENTAL:NO /OPT:REF /OPT:ICF=3" CACHE STRING "" FORCE)
+    if (STORM_RELEASE_PDB)
+        set(CMAKE_EXE_LINKER_FLAGS_RELEASE "/DEBUG /MANIFEST:NO /INCREMENTAL:NO /OPT:REF /OPT:ICF" CACHE STRING "" FORCE)
+    else()
+        set(CMAKE_EXE_LINKER_FLAGS_RELEASE "/MANIFEST:NO /INCREMENTAL:NO /OPT:REF /OPT:ICF" CACHE STRING "" FORCE)
+    endif()
 else()
     if (NOT MSVC)
         add_compile_options(-Wno-deprecated-declarations
@@ -205,7 +209,10 @@ else()
     endif()
 
     if (ANDROID AND CXX_CLANG)
-        # Safe High-Impact Clang Optimization Upgrades for Android (Release & RelWithDebInfo)
+        # K-11: Use -O2 as Android baseline for code size / icache efficiency;
+        # hot CPU/GPU translation targets (dynarmic, shader_recompiler, video_core/textures, bc_decoder)
+        # selectively upgrade to -O3 when STORM_ANDROID_HOT_O3=ON (default ON).
+        option(STORM_ANDROID_HOT_O3 "Enable -O3 on Android hot targets (dynarmic, video_core/textures, shader_recompiler)" ON)
         add_compile_options(-Wno-deprecated-declarations
             $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-O2>
             $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-fvisibility-inlines-hidden>

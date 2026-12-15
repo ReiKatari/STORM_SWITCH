@@ -11,11 +11,19 @@
 
 AndroidConfig::AndroidConfig(const std::string& config_name, ConfigType config_type)
     : Config(config_type) {
-    Initialize(config_name);
+    // B-02: Load existing config without forcing redundant SaveValues()/SaveAndroidValues() disk
+    // writes on every cold start. Only persist defaults when initializing a fresh empty file.
+    Initialize(config_name, false);
     if (config_type != ConfigType::InputProfile) {
+        CSimpleIniA::TNamesDepend sections;
+        if (config) {
+            config->GetAllSections(sections);
+        }
+        const bool is_fresh_config = sections.empty();
+        ReadValues();
         ReadAndroidValues();
-        if (global) {
-            SaveAndroidValues();
+        if (global && is_fresh_config) {
+            SaveAllValues();
         }
     }
 }

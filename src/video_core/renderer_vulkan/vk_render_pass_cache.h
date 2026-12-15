@@ -24,6 +24,7 @@ struct RenderPassKey {
     u32 color_clear_mask;
     bool depth_stencil_clear;
     u32 color_discard_mask;
+    bool depth_stencil_discard{false};
 };
 
 } // namespace Vulkan
@@ -38,6 +39,7 @@ struct hash<Vulkan::RenderPassKey> {
         value ^= static_cast<size_t>(key.color_clear_mask) << 54;
         value ^= static_cast<size_t>(key.depth_stencil_clear) << 62;
         value ^= static_cast<size_t>(key.color_discard_mask) << 24;
+        value ^= static_cast<size_t>(key.depth_stencil_discard) << 32;
         for (size_t i = 0; i < key.color_formats.size(); ++i) {
             value ^= static_cast<size_t>(key.color_formats[i]) << (i * 6);
         }

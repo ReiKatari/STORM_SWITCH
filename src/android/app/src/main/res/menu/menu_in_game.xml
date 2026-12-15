@@ -115,6 +115,12 @@
             android:title="@string/emulation_show_overlay"/>
 
         <item
+            android:id="@+id/menu_swap_stick_dpad"
+            android:checkable="true"
+            android:icon="@drawable/ic_sync"
+            android:title="@string/emulation_swap_stick_dpad" />
+
+        <item
             android:id="@+id/menu_controls"
             android:icon="@drawable/ic_controller"
             android:title="@string/preferences_controls" />

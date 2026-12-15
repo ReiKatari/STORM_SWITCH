@@ -152,6 +152,7 @@ void Tas::WriteTasFile(std::u8string_view file_name) {
 }
 
 void Tas::RecordInput(u64 buttons, TasAnalog left_axis, TasAnalog right_axis) {
+    std::scoped_lock lk{tas_mutex};
     last_input = {
         .buttons = buttons,
         .l_axis = left_axis,
@@ -159,7 +160,35 @@ void Tas::RecordInput(u64 buttons, TasAnalog left_axis, TasAnalog right_axis) {
     };
 }
 
+Common::Input::DriverResult Tas::SetPollingMode(
+    [[maybe_unused]] const PadIdentifier& identifier,
+    Common::Input::PollingMode polling_mode) {
+    if (polling_mode == Common::Input::PollingMode::Active) {
+        UpdateThread();
+    }
+    return Common::Input::DriverResult::Success;
+}
+
+Common::Input::NfcState Tas::WriteNfcData([[maybe_unused]] const PadIdentifier& identifier,
+                                          const std::vector<u8>& data) {
+    struct TasInputSnapshot {
+        u64 buttons;
+        f32 lx;
+        f32 ly;
+        f32 rx;
+        f32 ry;
+    };
+    if (data.size() < sizeof(TasInputSnapshot)) {
+        return Common::Input::NfcState::WriteFailed;
+    }
+    TasInputSnapshot snap{};
+    std::memcpy(&snap, data.data(), sizeof(snap));
+    RecordInput(snap.buttons, {snap.lx, snap.ly}, {snap.rx, snap.ry});
+    return Common::Input::NfcState::Success;
+}
+
 std::tuple<TasState, size_t, std::array<size_t, PLAYER_NUMBER>> Tas::GetStatus() const {
+    std::scoped_lock lk{tas_mutex};
     TasState state;
     std::array<size_t, PLAYER_NUMBER> lengths{0};
     if (is_recording) {
@@ -181,9 +210,10 @@ std::tuple<TasState, size_t, std::array<size_t, PLAYER_NUMBER>> Tas::GetStatus()
 }
 
 void Tas::UpdateThread() {
+    std::scoped_lock lk{tas_mutex};
     if (!Settings::values.tas_enable) {
         if (is_running) {
-            Stop();
+            is_running = false;
         }
         return;
     }
@@ -300,21 +330,24 @@ void Tas::SetTasAxis(const PadIdentifier& identifier, TasAxis axis, f32 value) {
 }
 
 void Tas::StartStop() {
+    std::scoped_lock lk{tas_mutex};
     if (!Settings::values.tas_enable) {
         return;
     }
     if (is_running) {
-        Stop();
+        is_running = false;
     } else {
         is_running = true;
     }
 }
 
 void Tas::Stop() {
+    std::scoped_lock lk{tas_mutex};
     is_running = false;
 }
 
 void Tas::Reset() {
+    std::scoped_lock lk{tas_mutex};
     if (!Settings::values.tas_enable) {
         return;
     }
@@ -322,6 +355,7 @@ void Tas::Reset() {
 }
 
 bool Tas::Record() {
+    std::scoped_lock lk{tas_mutex};
     if (!Settings::values.tas_enable) {
         return true;
     }
@@ -330,6 +364,7 @@ bool Tas::Record() {
 }
 
 void Tas::SaveRecording(bool overwrite_file) {
+    std::scoped_lock lk{tas_mutex};
     if (is_recording) {
         return;
     }

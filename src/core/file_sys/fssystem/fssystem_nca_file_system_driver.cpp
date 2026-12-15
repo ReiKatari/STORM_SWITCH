@@ -598,30 +598,30 @@ Result NcaFileSystemDriver::CreateSparseStorageMetaStorage(VirtualFile* out,
             if (IsValidBucketTreeNode(nsz_data)) {
                 meta_data = std::move(nsz_data);
             } else {
-                // Candidate 4: StormNczCompressor (undo AesCtrExXorBatched at meta_offset, then decrypt with sparse_upper_iv)
+                // Candidate 4: StormNczCompressor (undo AesCtrExXorBatched in-place with one AESCipher)
                 const void* aes_key = m_reader->HasExternalDecryptionKey()
                                           ? m_reader->GetExternalDecryptionKey()
                                           : m_reader->GetDecryptionKey(NcaHeader::DecryptionKey_AesCtr);
+                Core::Crypto::Key128 storm_key{};
+                if (aes_key != nullptr) {
+                    std::memcpy(storm_key.data(), aes_key, storm_key.size());
+                }
+                Core::Crypto::AESCipher<Core::Crypto::Key128> storm_cipher(storm_key, Core::Crypto::Mode::CTR);
                 std::vector<u8> storm_reenc = raw_data;
                 const size_t num_blocks = storm_reenc.size() / AesCtrStorage::BlockSize;
                 for (size_t b = 0; b < num_blocks; ++b) {
                     std::array<u8, AesCtrStorage::IvSize> ex_iv{};
                     const u32 blk_idx = static_cast<u32>((meta_offset >> 4) + b);
-                    const u64 low_val = (static_cast<u64>(sparse_info.generation) << 48) |
-                                        (static_cast<u64>(blk_idx) << 16);
+                    const u64 low_val = (static_cast<u64>(sparse_info.generation) << 48) | (static_cast<u64>(blk_idx) << 16);
                     *reinterpret_cast<u64_be*>(ex_iv.data() + 0) = sparse_upper_iv.value;
                     *reinterpret_cast<u64_be*>(ex_iv.data() + sizeof(u64)) = low_val;
-                    auto blk_file = std::make_shared<VectorVfsFile>(
-                        std::vector<u8>(storm_reenc.begin() + b * 16, storm_reenc.begin() + (b + 1) * 16));
-                    AesCtrStorage blk_ctr(std::move(blk_file), aes_key, AesCtrStorage::KeySize,
-                                          ex_iv.data(), AesCtrStorage::IvSize);
-                    blk_ctr.Read(storm_reenc.data() + b * 16, 16, 0);
+                    u8* const blk_ptr = storm_reenc.data() + b * AesCtrStorage::BlockSize;
+                    storm_cipher.SetIV(ex_iv);
+                    storm_cipher.Transcode(blk_ptr, AesCtrStorage::BlockSize, blk_ptr, Core::Crypto::Op::Decrypt);
                 }
-                auto storm_reenc_storage = std::make_shared<VectorVfsFile>(std::move(storm_reenc));
                 VirtualFile dec_storm;
-                R_TRY(this->CreateAesCtrStorage(std::addressof(dec_storm), std::move(storm_reenc_storage),
-                                                offset + meta_offset, sparse_upper_iv,
-                                                AlignmentStorageRequirement::None, true));
+                R_TRY(this->CreateAesCtrStorage(std::addressof(dec_storm), std::make_shared<VectorVfsFile>(std::move(storm_reenc)),
+                                                offset + meta_offset, sparse_upper_iv, AlignmentStorageRequirement::None, true));
                 std::vector<u8> storm_data(meta_size);
                 dec_storm->Read(storm_data.data(), meta_size, 0);
                 if (IsValidBucketTreeNode(storm_data)) {

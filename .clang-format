@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: Copyright 2026 STORM SOFT
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# STORM SWITCH C/C++ formatting standard (L-05).
+
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++20
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false
+BreakBeforeBraces: Attach
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+NamespaceIndentation: None
+AccessModifierOffset: -4
+IndentCaseLabels: false
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+SortIncludes: Never
+LineEnding: LF

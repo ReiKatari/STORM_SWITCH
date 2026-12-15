@@ -17,6 +17,7 @@
 #include "common/common_types.h"
 #include "common/div_ceil.h"
 #include "common/vector_math.h"
+#include "common/settings.h"
 #include "video_core/host_shaders/astc_decoder_comp_spv.h"
 #include "video_core/host_shaders/queries_prefix_scan_sum_comp_spv.h"
 #include "video_core/host_shaders/queries_prefix_scan_sum_nosubgroups_comp_spv.h"
@@ -536,6 +537,7 @@ void QueriesPrefixScanPass::Run(VkBuffer accumulation_buffer, VkBuffer dst_buffe
                                 VkBuffer src_buffer, size_t number_of_sums,
                                 size_t min_accumulation_limit, size_t max_accumulation_limit) {
     constexpr VkAccessFlags BASE_DST_ACCESS = VK_ACCESS_SHADER_READ_BIT |
+                                              VK_ACCESS_SHADER_WRITE_BIT |
                                               VK_ACCESS_TRANSFER_READ_BIT |
                                               VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT |
                                               VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
@@ -587,8 +589,12 @@ void QueriesPrefixScanPass::Run(VkBuffer accumulation_buffer, VkBuffer dst_buffe
             cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_COMPUTE, *layout, 0, set, {});
             cmdbuf.PushConstants(*layout, VK_SHADER_STAGE_COMPUTE_BIT, uniforms);
             cmdbuf.Dispatch(1, 1, 1);
-            cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                                   vk::PIPELINE_STAGE_GRAPHICS_COMPUTE, 0, write_barrier);
+            const VkPipelineStageFlags dst_stage =
+                vk::PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER |
+                VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
+                (conditional_access != 0 ? VK_PIPELINE_STAGE_CONDITIONAL_RENDERING_BIT_EXT : 0);
+            cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, dst_stage, 0,
+                                   write_barrier);
         });
     }
 }
@@ -708,7 +714,7 @@ void ASTCDecoderPass::Assemble(Image& image, const StagingBufferRef& map,
     // the active command buffer. Batch ASTC decodes (flush every 32 textures or 16 MiB)
     // to eliminate per-texture vkQueueSubmit overhead while keeping staging RAM bounded.
     static const int astc_sync_mode = [] {
-        const char* value = std::getenv("EDEN_NX2_ASTC_FLUSH");
+        const char* value = Settings::GetDebugOverride("EDEN_NX2_ASTC_FLUSH");
         if (value == nullptr) {
             return 2; // Smart batched flush (fastest, bounded RAM)
         }

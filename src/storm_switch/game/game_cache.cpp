@@ -3,12 +3,17 @@
 
 #include "storm_switch/game/game_cache.h"
 
+#include <algorithm>
+#include <cmath>
+
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QImageReader>
 #include <QMetaObject>
 #include <QPixmapCache>
-#include <QThreadPool>
+#include <QPointer>
+#include <QThread>
 
 #include <fmt/format.h>
 
@@ -22,60 +27,94 @@ GameCoverLoader& GameCoverLoader::Instance() {
 }
 
 GameCoverLoader::GameCoverLoader() {
-    // Increase QPixmapCache limit to 64 MB for silky smooth 60 FPS scrolling
-    if (QPixmapCache::cacheLimit() < 64 * 1024) {
-        QPixmapCache::setCacheLimit(64 * 1024);
+    if (QCoreApplication::instance()) {
+        moveToThread(QCoreApplication::instance()->thread());
+    }
+    m_pool.setMaxThreadCount(std::clamp(QThread::idealThreadCount() / 2, 2, 4));
+    // Increase QPixmapCache limit to 128 MB for HiDPI grid covers without eviction thrashing
+    if (QPixmapCache::cacheLimit() < 128 * 1024) {
+        QPixmapCache::setCacheLimit(128 * 1024);
     }
 }
 
 GameCoverLoader::~GameCoverLoader() {
+    m_pool.clear();
+    m_pool.waitForDone();
     Clear();
 }
 
-QString GameCoverLoader::MakeCacheKey(u64 program_id, int size) {
-    return QStringLiteral("storm_cover_%1_%2").arg(program_id, 16, 16, QLatin1Char('0')).arg(size);
+QString GameCoverLoader::MakeCacheKey(u64 program_id, int target_px) {
+    return QStringLiteral("storm_cover_%1_%2").arg(program_id, 16, 16, QLatin1Char('0')).arg(target_px);
 }
 
-bool GameCoverLoader::TryGetCover(u64 program_id, int size, QPixmap* out_pixmap) const {
+bool GameCoverLoader::TryGetCover(u64 program_id, int target_px, QPixmap* out_pixmap) const {
     if (program_id == 0) {
         return false;
     }
-    const QString key = MakeCacheKey(program_id, size);
+    const QString key = MakeCacheKey(program_id, target_px);
     return QPixmapCache::find(key, out_pixmap);
 }
 
+void GameCoverLoader::InvalidateRequests() {
+    m_generation.fetch_add(1, std::memory_order_acq_rel);
+    m_pool.clear();
+    std::scoped_lock lock(m_mutex);
+    m_pending_requests.clear();
+}
+
 void GameCoverLoader::Clear() {
+    InvalidateRequests();
     {
         std::scoped_lock lock(m_mutex);
-        m_pending_requests.clear();
+        m_missing_covers.clear();
     }
     QPixmapCache::clear();
 }
 
 void GameCoverLoader::RequestCover(u64 program_id, const QString& icon_path, int size,
-                                   const QPersistentModelIndex& index, QAbstractItemModel* model) {
+                                   const QPersistentModelIndex& index, QAbstractItemModel* model,
+                                   qreal dpr) {
     if (program_id == 0 || !model || !index.isValid()) {
         return;
     }
 
-    const QString cache_key = MakeCacheKey(program_id, size);
+    const qreal safe_dpr = std::max<qreal>(1.0, dpr);
+    const int target_px = std::max(64, static_cast<int>(std::round(size * safe_dpr)));
+    const QString cache_key = MakeCacheKey(program_id, target_px);
     QPixmap existing;
     if (QPixmapCache::find(cache_key, &existing)) {
-        model->setData(index, existing, GameListItemPath::ScaledPixmapRole);
-        model->setData(index, existing, Qt::DecorationRole);
+        const QPixmap current = index.data(GameListItemPath::ScaledPixmapRole).value<QPixmap>();
+        if (current.isNull() || current.cacheKey() != existing.cacheKey()) {
+            QPointer<QAbstractItemModel> safe_model(model);
+            QMetaObject::invokeMethod(
+                this,
+                [safe_model, index, existing]() {
+                    if (safe_model && index.isValid()) {
+                        safe_model->setData(index, existing, GameListItemPath::ScaledPixmapRole);
+                    }
+                },
+                Qt::QueuedConnection);
+        }
         return;
     }
 
+    const CoverRequestKey req_key{program_id, target_px};
+    const u64 req_gen = m_generation.load(std::memory_order_acquire);
+    QPointer<QAbstractItemModel> safe_model(model);
     {
         std::scoped_lock lock(m_mutex);
-        if (m_pending_requests.contains(program_id)) {
-            return; // Already being loaded asynchronously in thread pool
+        if (m_missing_covers.contains(req_key)) {
+            return; // Already known missing
         }
-        m_pending_requests.insert(program_id);
+        if (auto it = m_pending_requests.find(req_key); it != m_pending_requests.end()) {
+            it->second.push_back(PendingTarget{index, safe_model});
+            return; // Already loading asynchronously; target will be notified on completion
+        }
+        m_pending_requests.emplace(req_key, std::vector<PendingTarget>{PendingTarget{index, safe_model}});
     }
 
-    // Launch low-overhead task in global thread pool
-    QThreadPool::globalInstance()->start([this, program_id, icon_path, size, index, model, cache_key]() {
+    m_pool.start([this, program_id, icon_path, target_px, safe_dpr, req_key, req_gen,
+                  cache_key]() {
         QImage loaded_image;
 
         // 1. Check pre-scaled thumbnail in icons/ directory
@@ -96,6 +135,7 @@ void GameCoverLoader::RequestCover(u64 program_id, const QString& icon_path, int
                     QImage ji = jr.read();
                     if (!ji.isNull() && ji.width() >= 256) {
                         loaded_image = ji;
+                        void(Common::FS::CreateParentDirs(pre_thumb));
                         loaded_image.save(pre_thumb_str, "PNG", 95);
                     }
                 } else if (!icon_path.isEmpty() && QFile::exists(icon_path)) {
@@ -103,6 +143,7 @@ void GameCoverLoader::RequestCover(u64 program_id, const QString& icon_path, int
                     QImage ii = ir.read();
                     if (!ii.isNull() && ii.width() >= 256) {
                         loaded_image = ii;
+                        void(Common::FS::CreateParentDirs(pre_thumb));
                         loaded_image.save(pre_thumb_str, "PNG", 95);
                     }
                 }
@@ -112,6 +153,7 @@ void GameCoverLoader::RequestCover(u64 program_id, const QString& icon_path, int
             loaded_image = reader.read();
             if (!loaded_image.isNull()) {
                 QImage save_img = (loaded_image.width() >= 256) ? loaded_image.scaled(256, 256, Qt::KeepAspectRatio, Qt::SmoothTransformation) : loaded_image;
+                void(Common::FS::CreateParentDirs(pre_thumb));
                 save_img.save(pre_thumb_str, "PNG", 95);
             }
         } else if (QFile::exists(legacy_jpeg_str)) {
@@ -119,31 +161,46 @@ void GameCoverLoader::RequestCover(u64 program_id, const QString& icon_path, int
             loaded_image = reader.read();
             if (!loaded_image.isNull()) {
                 QImage save_img = (loaded_image.width() >= 256) ? loaded_image.scaled(256, 256, Qt::KeepAspectRatio, Qt::SmoothTransformation) : loaded_image;
+                void(Common::FS::CreateParentDirs(pre_thumb));
                 save_img.save(pre_thumb_str, "PNG", 95);
             }
         }
 
-        QPixmap pixmap;
         if (!loaded_image.isNull()) {
-            const int target_sz = std::max(size, 64);
-            if (loaded_image.width() != target_sz || loaded_image.height() != target_sz) {
-                loaded_image = loaded_image.scaled(target_sz, target_sz, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            if (loaded_image.width() != target_px || loaded_image.height() != target_px) {
+                loaded_image = loaded_image.scaled(target_px, target_px, Qt::KeepAspectRatio, Qt::SmoothTransformation);
             }
-            pixmap = QPixmap::fromImage(loaded_image);
         }
 
-        // Return to main thread via QMetaObject::invokeMethod
-        QMetaObject::invokeMethod(model, [this, program_id, cache_key, pixmap, index, model]() {
+        // Marshal QImage back to the GUI thread; QPixmap conversion MUST happen on GUI thread only.
+        QMetaObject::invokeMethod(this, [this, req_key, req_gen, cache_key, safe_dpr,
+                                         decoded_image = std::move(loaded_image)]() {
+            const bool is_stale = (req_gen != m_generation.load(std::memory_order_acquire));
+            std::vector<PendingTarget> waiters;
             {
                 std::scoped_lock lock(m_mutex);
-                m_pending_requests.erase(program_id);
+                if (auto it = m_pending_requests.find(req_key); it != m_pending_requests.end()) {
+                    waiters = std::move(it->second);
+                    m_pending_requests.erase(it);
+                }
+                if (!is_stale && decoded_image.isNull()) {
+                    m_missing_covers.insert(req_key);
+                }
             }
 
+            if (is_stale || decoded_image.isNull()) {
+                return;
+            }
+
+            QPixmap pixmap = QPixmap::fromImage(decoded_image);
             if (!pixmap.isNull()) {
+                pixmap.setDevicePixelRatio(safe_dpr);
                 QPixmapCache::insert(cache_key, pixmap);
-                if (index.isValid()) {
-                    model->setData(index, pixmap, GameListItemPath::ScaledPixmapRole);
-                    model->setData(index, pixmap, Qt::DecorationRole);
+                for (const auto& target : waiters) {
+                    if (target.model && target.index.isValid()) {
+                        target.model->setData(target.index, pixmap,
+                                              GameListItemPath::ScaledPixmapRole);
+                    }
                 }
             }
         }, Qt::QueuedConnection);

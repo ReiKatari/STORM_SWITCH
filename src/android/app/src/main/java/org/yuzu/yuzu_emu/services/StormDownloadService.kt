@@ -167,7 +167,7 @@ class StormDownloadService : Service() {
                 try {
                     NotificationManagerCompat.from(this).notify(DOWNLOAD_NOTIFICATION_ID + 1, builder.build())
                     stopForeground(STOP_FOREGROUND_REMOVE)
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelf()
             }
 
@@ -179,7 +179,7 @@ class StormDownloadService : Service() {
                 try {
                     NotificationManagerCompat.from(this).notify(DOWNLOAD_NOTIFICATION_ID + 2, builder.build())
                     stopForeground(STOP_FOREGROUND_REMOVE)
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelf()
             }
 
@@ -187,7 +187,7 @@ class StormDownloadService : Service() {
                 try {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     NotificationManagerCompat.from(this).cancel(DOWNLOAD_NOTIFICATION_ID)
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelf()
             }
         }
@@ -220,7 +220,7 @@ class StormDownloadService : Service() {
                 try {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     NotificationManagerCompat.from(this).cancel(DOWNLOAD_NOTIFICATION_ID)
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelfResult(startId)
                 return START_NOT_STICKY
             }
@@ -228,7 +228,7 @@ class StormDownloadService : Service() {
             ACTION_COMPLETE -> {
                 try {
                     stopForeground(STOP_FOREGROUND_REMOVE)
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelfResult(startId)
                 return START_NOT_STICKY
             }
@@ -240,7 +240,7 @@ class StormDownloadService : Service() {
         collectorJob?.cancel()
         try {
             NotificationManagerCompat.from(this).cancel(DOWNLOAD_NOTIFICATION_ID)
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
         super.onDestroy()
     }
 }

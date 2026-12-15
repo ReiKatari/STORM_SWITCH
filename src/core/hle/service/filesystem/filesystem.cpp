@@ -78,11 +78,11 @@ Result VfsDirectoryServiceWrapper::CreateFile(const std::string& path_, u64 size
     auto file = dir->CreateFile(Common::FS::GetFilename(path));
     if (file == nullptr) {
         // TODO(DarkLordZach): Find a better error code for this
-        return ResultUnknown;
+        return FileSys::ResultPermissionDenied;
     }
     if (!file->Resize(size)) {
         // TODO(DarkLordZach): Find a better error code for this
-        return ResultUnknown;
+        return FileSys::ResultUsableSpaceNotEnough;
     }
     return ResultSuccess;
 }
@@ -101,7 +101,7 @@ Result VfsDirectoryServiceWrapper::DeleteFile(const std::string& path_) const {
     }
     if (!dir->DeleteFile(filename)) {
         // TODO(DarkLordZach): Find a better error code for this
-        return ResultUnknown;
+        return FileSys::ResultTargetLocked;
     }
 
     return ResultSuccess;
@@ -123,7 +123,7 @@ Result VfsDirectoryServiceWrapper::CreateDirectory(const std::string& path_) con
         auto new_dir = backing->CreateSubdirectory(relative_path);
         if (new_dir == nullptr) {
             // TODO(DarkLordZach): Find a better error code for this
-            return ResultUnknown;
+            return FileSys::ResultPermissionDenied;
         }
     }
     return ResultSuccess;
@@ -141,11 +141,11 @@ Result VfsDirectoryServiceWrapper::DeleteDirectory(const std::string& path_) con
         return FileSys::ResultPathNotFound;
     }
     if (!target->GetFiles().empty() || !target->GetSubdirectories().empty()) {
-        return ResultUnknown;
+        return FileSys::ResultDirectoryNotEmpty;
     }
     if (!dir->DeleteSubdirectory(dirname)) {
         // TODO(DarkLordZach): Find a better error code for this
-        return ResultUnknown;
+        return FileSys::ResultTargetLocked;
     }
     return ResultSuccess;
 }
@@ -159,7 +159,7 @@ Result VfsDirectoryServiceWrapper::DeleteDirectoryRecursively(const std::string&
     }
     if (!dir->DeleteSubdirectoryRecursive(dirname)) {
         // TODO(DarkLordZach): Find a better error code for this
-        return ResultUnknown;
+        return FileSys::ResultTargetLocked;
     }
     return ResultSuccess;
 }
@@ -174,7 +174,7 @@ Result VfsDirectoryServiceWrapper::CleanDirectoryRecursively(const std::string& 
     }
     if (!dir->CleanSubdirectoryRecursive(dirname)) {
         // TODO(DarkLordZach): Find a better error code for this
-        return ResultUnknown;
+        return FileSys::ResultTargetLocked;
     }
 
     return ResultSuccess;
@@ -199,7 +199,7 @@ Result VfsDirectoryServiceWrapper::RenameFile(const std::string& src_path_,
 
         if (!src->Rename(Common::FS::GetFilename(dest_path))) {
             // TODO(DarkLordZach): Find a better error code for this
-            return ResultUnknown;
+            return FileSys::ResultTargetLocked;
         }
         return ResultSuccess;
     }
@@ -217,12 +217,12 @@ Result VfsDirectoryServiceWrapper::RenameFile(const std::string& src_path_,
 
     if (dest->WriteBytes(src->ReadAllBytes()) != src->GetSize()) {
         LOG_ERROR(Service_FS, "Failed to write all bytes to {}", dest_path);
-        return ResultUnknown;
+        return FileSys::ResultUsableSpaceNotEnough;
     }
 
     if (!src->GetContainingDirectory()->DeleteFile(Common::FS::GetFilename(src_path))) {
         // TODO(DarkLordZach): Find a better error code for this
-        return ResultUnknown;
+        return FileSys::ResultTargetLocked;
     }
 
     return ResultSuccess;

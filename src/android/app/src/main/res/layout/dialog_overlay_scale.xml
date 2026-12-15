@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="340dp"
     android:layout_height="wrap_content"
@@ -52,7 +53,7 @@
                 android:id="@+id/scaleValueText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="1.0x"
+                tools:text="1.0x"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -69,9 +70,9 @@
             android:stepSize="0.1"
             android:value="1.0"
             android:layout_marginBottom="8dp"
-            app:trackColorActive="#00D2FF"
-            app:thumbColor="#00D2FF"
-            app:trackColorInactive="#334155" />
+            app:trackColorActive="?attr/colorPrimary"
+            app:thumbColor="?attr/colorPrimary"
+            app:trackColorInactive="?attr/colorOutline" />
 
         <!-- Opacity Section -->
         <LinearLayout
@@ -96,8 +97,8 @@
                 android:id="@+id/opacityValueText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="100%"
-                android:textColor="#38BDF8"
+                tools:text="100%"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold"
     android:breakStrategy="simple"
@@ -113,9 +114,9 @@
             android:stepSize="0.05"
             android:value="1.0"
             android:layout_marginBottom="14dp"
-            app:trackColorActive="#00D2FF"
-            app:thumbColor="#00D2FF"
-            app:trackColorInactive="#334155" />
+            app:trackColorActive="?attr/colorPrimary"
+            app:thumbColor="?attr/colorPrimary"
+            app:trackColorInactive="?attr/colorOutline" />
 
         <!-- Buttons row: strictly 1 row, each width 0dp weight 1, compact padding -->
         <LinearLayout
@@ -145,8 +146,8 @@
                     app:autoSizeMaxTextSize="12sp"
                     android:text="@string/reset"
                     app:cornerRadius="8dp"
-                    android:textColor="#FFFFFF"
-                    app:backgroundTint="#1E293B"
+                    android:textColor="?attr/colorOnSurface"
+                    app:backgroundTint="?attr/colorSurfaceVariant"
                     app:strokeWidth="0dp"
                     app:strokeColor="?attr/colorOutline" />
 
@@ -165,8 +166,8 @@
                     app:autoSizeMaxTextSize="12sp"
                     android:text="@android:string/cancel"
                     app:cornerRadius="8dp"
-                    android:textColor="#FFFFFF"
-                    app:backgroundTint="#334155"
+                    android:textColor="?attr/colorOnSurface"
+                    app:backgroundTint="?attr/colorSurfaceVariant"
                     app:strokeWidth="0dp"
                     app:strokeColor="?attr/colorOutline" />
 
@@ -186,9 +187,9 @@
                 android:text="@string/confirm"
                 android:textSize="12sp"
                 app:cornerRadius="8dp"
-                android:textColor="#0F172A"
+                android:textColor="?attr/colorOnPrimary"
                 android:textStyle="bold"
-                app:backgroundTint="#00D2FF"
+                app:backgroundTint="?attr/colorPrimary"
                 app:strokeWidth="0dp"
                 app:strokeColor="?attr/colorOutline" />
 

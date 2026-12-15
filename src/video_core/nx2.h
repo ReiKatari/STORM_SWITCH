@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "common/common_types.h"
+#include "common/compat_registry.h"
 #include "common/settings.h"
 
 namespace Tegra {
@@ -36,18 +37,14 @@ inline std::atomic<u64> g_nx2_program_id{};
 
 inline bool Nx2CheckCommandPagesFirst() {
     static const int forced = [] {
-        const char* value = std::getenv("EDEN_NX2_CMD_DRAIN");
+        const char* value = Settings::GetDebugOverride("EDEN_NX2_CMD_DRAIN");
         return value == nullptr ? -1 : (value[0] == '0' ? 1 : 0);
     }();
     if (forced >= 0) {
         return forced == 1;
     }
-    switch (g_nx2_program_id.load(std::memory_order_relaxed) & ~0x1FFFULL) {
-    case 0x0400D4201C6EA000ULL: // Mario Tennis Fever
-        return true;
-    default:
-        return false;
-    }
+    return Common::Compat::HasQuirk(g_nx2_program_id.load(std::memory_order_relaxed),
+                                    Common::Compat::Quirk::Nx2CheckCommandPagesFirst);
 }
 
 class Nx2QueuedMaps {
@@ -235,8 +232,8 @@ inline void Nx2ClearSemaphoreRegions() {
 // Switch 2 sparse regions (nx2:gpu 214, word 7 bit 0x200: title 1's terrain texture arrays and
 // layer pools, 170 MB-5.8 GB each, of which the game fills a little) get memory per block when the
 // GPU first writes there, not in full. nx2:gpu installs the handler and the span its regions cover;
-// the GPU memory manager calls Nx2BackSparseWrite before each write.
-using Nx2SparseBackingHandler = std::function<void(u64 gpu_address, u64 size)>;
+// the GPU memory manager calls Nx2BackSparseWrite synchronously before each write.
+using Nx2SparseBackingHandler = std::function<void(u64 gpu_address, u64 size, bool synchronous)>;
 inline std::recursive_mutex g_nx2_sparse_backing_mutex;
 inline Nx2SparseBackingHandler g_nx2_sparse_backing;
 inline std::atomic<u64> g_nx2_sparse_low{~u64{0}};
@@ -260,15 +257,20 @@ inline void Nx2AddSparseSpan(u64 gpu_address, u64 size) {
     }
 }
 
-inline void Nx2BackSparseWrite(u64 gpu_address, u64 size) {
+inline void Nx2BackSparseWrite(u64 gpu_address, u64 size, bool synchronous = true) {
     if (!VideoCore::Nx2IsActive() || gpu_address + size <= g_nx2_sparse_low.load(std::memory_order_relaxed) ||
         gpu_address >= g_nx2_sparse_high.load(std::memory_order_relaxed)) [[likely]] {
         return;
     }
     std::scoped_lock lk{g_nx2_sparse_backing_mutex};
     if (g_nx2_sparse_backing) {
-        g_nx2_sparse_backing(gpu_address, size);
+        g_nx2_sparse_backing(gpu_address, size, synchronous);
     }
+}
+
+/// Non-blocking sparse pre-fault that may defer backing to FillReserve when m_reserve is empty.
+inline void Nx2PrefaultSparse(u64 gpu_address, u64 size) {
+    Nx2BackSparseWrite(gpu_address, size, false);
 }
 
 // Which blocks of each sparse region have been written (got memory), for the texture cache: an
@@ -342,9 +344,25 @@ inline void Nx2SparseMarkWritten(u64 gpu_address, u64 size) {
     }
 }
 
+/// Returns true when the Switch 2 unwritten-sparse deferral heuristic is enabled by explicit mode.
+[[nodiscard]] inline bool Nx2SparseHeuristicEnabled() noexcept {
+    return VideoCore::Nx2IsActive() &&
+           Settings::values.nx2_sparse_texture_mode.GetValue() !=
+               Settings::Nx2SparseTextureMode::Strict;
+}
+
+/// Minimum image byte size eligible for Switch 2 unbacked unwritten-sparse deferral.
+[[nodiscard]] inline u64 Nx2SparseUnwrittenMinBytes() noexcept {
+    return Settings::values.nx2_sparse_texture_mode.GetValue() ==
+                   Settings::Nx2SparseTextureMode::Aggressive
+               ? (8ULL << 20)
+               : (32ULL << 20);
+}
+
 /// True when [gpu_address, +size) is covered by contiguous sparse regions and none of it has been written.
 inline bool Nx2SparseUnwritten(u64 gpu_address, u64 size) {
-    if (!VideoCore::Nx2IsActive() || size == 0 || gpu_address + size <= g_nx2_sparse_low.load(std::memory_order_relaxed) ||
+    if (!Nx2SparseHeuristicEnabled() || size == 0 ||
+        gpu_address + size <= g_nx2_sparse_low.load(std::memory_order_relaxed) ||
         gpu_address >= g_nx2_sparse_high.load(std::memory_order_relaxed)) [[likely]] {
         return false;
     }

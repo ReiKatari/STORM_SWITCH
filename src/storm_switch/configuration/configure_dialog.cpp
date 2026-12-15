@@ -62,7 +62,56 @@
 #include "storm_switch/configuration/configure_web.h"
 #include "storm_switch/configuration/shared_widget.h"
 
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
+
+static QIcon GetIconForTab(const QString& accessible_name) {
+    if (accessible_name == QStringLiteral("General"))
+        return StormIcons::Get(StormIcons::IconId::CatGeneral, 18);
+    if (accessible_name == QStringLiteral("Hotkeys"))
+        return StormIcons::Get(StormIcons::IconId::TabHotkeys, 18);
+    if (accessible_name == QStringLiteral("UI") || accessible_name == QStringLiteral("Game List"))
+        return StormIcons::Get(StormIcons::IconId::TabUi, 18);
+    if (accessible_name == QStringLiteral("Web"))
+        return StormIcons::Get(StormIcons::IconId::CatWeb, 18);
+    if (accessible_name == QStringLiteral("Debug"))
+        return StormIcons::Get(StormIcons::IconId::CatDebug, 18);
+    if (accessible_name == QStringLiteral("System"))
+        return StormIcons::Get(StormIcons::IconId::CatSystem, 18);
+    if (accessible_name == QStringLiteral("Profiles"))
+        return StormIcons::Get(StormIcons::IconId::TabProfiles, 18);
+    if (accessible_name == QStringLiteral("Filesystem"))
+        return StormIcons::Get(StormIcons::IconId::CatFilesystem, 18);
+    if (accessible_name == QStringLiteral("Applets"))
+        return StormIcons::Get(StormIcons::IconId::PackageBox, 18);
+    if (accessible_name == QStringLiteral("CPU"))
+        return StormIcons::Get(StormIcons::IconId::CatCpu, 18);
+    if (accessible_name == QStringLiteral("Graphics"))
+        return StormIcons::Get(StormIcons::IconId::CatGraphics, 18);
+    if (accessible_name == QStringLiteral("Advanced") || accessible_name == QStringLiteral("GraphicsAdvanced"))
+        return StormIcons::Get(StormIcons::IconId::TabAdvanced, 18);
+    if (accessible_name == QStringLiteral("Extensions") || accessible_name == QStringLiteral("GraphicsExtra"))
+        return StormIcons::Get(StormIcons::IconId::TabShaders, 18);
+    if (accessible_name == QStringLiteral("Audio"))
+        return StormIcons::Get(StormIcons::IconId::CatAudio, 18);
+    if (accessible_name == QStringLiteral("Network"))
+        return StormIcons::Get(StormIcons::IconId::SecNetwork, 18);
+    if (accessible_name == QStringLiteral("Controls") || accessible_name == QStringLiteral("Input"))
+        return StormIcons::Get(StormIcons::IconId::CatControls, 18);
+    if (accessible_name == QStringLiteral("Input Profiles"))
+        return StormIcons::Get(StormIcons::IconId::TabProfiles, 18);
+    if (accessible_name == QStringLiteral("Add-Ons"))
+        return StormIcons::Get(StormIcons::IconId::SecAddons, 18);
+    if (accessible_name == QStringLiteral("GameBanana Mods"))
+        return StormIcons::Get(StormIcons::IconId::Mods, 18);
+    if (accessible_name == QStringLiteral("Amiibo"))
+        return StormIcons::Get(StormIcons::IconId::TabAmiibo, 18);
+    if (accessible_name == QStringLiteral("Cheats"))
+        return StormIcons::Get(StormIcons::IconId::Cheats, 18);
+    if (accessible_name.startsWith(QStringLiteral("Player ")))
+        return StormIcons::Get(StormIcons::IconId::Gamepad, 18);
+    return StormIcons::Get(StormIcons::IconId::CustomizeGear, 18);
+}
 
 static QString GetLocalizedTabText(const QString& accessible_name) {
     if (accessible_name == QStringLiteral("General"))
@@ -118,69 +167,28 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     : QDialog(parent), ui{std::make_unique<Ui::ConfigureDialog>()}, registry(registry_),
       system{system_},
       builder{std::make_unique<ConfigurationShared::Builder>(this, !system_.IsPoweredOn())},
-      applets_tab{std::make_unique<ConfigureApplets>(system_, nullptr, *builder, this)},
-      audio_tab{std::make_unique<ConfigureAudio>(system_, nullptr, *builder, this)},
-      cpu_tab{std::make_unique<ConfigureCpu>(system_, nullptr, *builder, this)},
-      debug_tab_tab{std::make_unique<ConfigureDebugTab>(system_, this)},
-      filesystem_tab{std::make_unique<ConfigureFilesystem>(this)},
-      general_tab{std::make_unique<ConfigureGeneral>(system_, nullptr, *builder, this)},
-      graphics_advanced_tab{
-          std::make_unique<ConfigureGraphicsAdvanced>(system_, nullptr, *builder, this)},
-      graphics_extensions_tab{
-          std::make_unique<ConfigureGraphicsExtensions>(system_, nullptr, *builder, this)},
-      ui_tab{std::make_unique<ConfigureUi>(system_, this)},
-      graphics_tab{std::make_unique<ConfigureGraphics>(
-          system_, vk_device_records, [&]() { graphics_advanced_tab->ExposeComputeOption(); },
-          [this](Settings::AspectRatio ratio, Settings::ResolutionSetup setup) {
-              ui_tab->UpdateScreenshotInfo(ratio, setup);
-          },
-          nullptr, *builder, this)},
-      hotkeys_tab{std::make_unique<ConfigureHotkeys>(system_.HIDCore(), this)},
-      input_tab{std::make_unique<ConfigureInput>(system_, this)},
-      network_tab{std::make_unique<ConfigureNetwork>(system_, this)},
-      profile_tab{std::make_unique<ConfigureProfileManager>(system_, this)},
-      system_tab{std::make_unique<ConfigureSystem>(system_, nullptr, *builder, this)},
-      web_tab{std::make_unique<ConfigureWeb>(this)},
-      vk_records{vk_device_records} {
+      vk_records{vk_device_records},
+      m_input_subsystem{input_subsystem},
+      m_enable_web_config{enable_web_config} {
     Settings::SetConfiguringGlobal(true);
     setUpdatesEnabled(false);
 
     ui->setupUi(this);
     setProperty("_stormCustomConfigDialog", true);
+    ui->tabWidget->setIconSize(QSize(18, 18));
+    ui->selectorList->setIconSize(QSize(18, 18));
 
-    ui->tabWidget->addTab(applets_tab.get(), tr("Applets"));
-    ui->tabWidget->addTab(audio_tab.get(), tr("Audio"));
-    ui->tabWidget->addTab(cpu_tab.get(), tr("CPU"));
-    ui->tabWidget->addTab(debug_tab_tab.get(), tr("Debug"));
-    ui->tabWidget->addTab(filesystem_tab.get(), tr("Filesystem"));
-    ui->tabWidget->addTab(general_tab.get(), tr("General"));
-    ui->tabWidget->addTab(graphics_tab.get(), tr("Graphics"));
-    ui->tabWidget->addTab(graphics_advanced_tab.get(), tr("GraphicsAdvanced"));
-    ui->tabWidget->addTab(graphics_extensions_tab.get(), tr("GraphicsExtra"));
-    ui->tabWidget->addTab(hotkeys_tab.get(), tr("Hotkeys"));
-    ui->tabWidget->addTab(input_tab.get(), tr("Controls"));
-    ui->tabWidget->addTab(profile_tab.get(), tr("Profiles"));
-    ui->tabWidget->addTab(network_tab.get(), tr("Network"));
-    ui->tabWidget->addTab(system_tab.get(), tr("System"));
-    ui->tabWidget->addTab(ui_tab.get(), tr("Game List"));
-    ui->tabWidget->addTab(web_tab.get(), tr("Web"));
-
-    web_tab->SetWebServiceConfigEnabled(enable_web_config);
-    hotkeys_tab->Populate(registry);
-
-    input_tab->Initialize(input_subsystem);
-
-    general_tab->SetResetCallback([&] { this->close(); });
+    // Construct ONLY Category 0 (General, UI, Debug) eagerly for instant dialog open;
+    // Categories 1..5 (System, Graphics, Audio, Controls, Network/Web) hydrate lazily on demand.
+    EnsureCategoryConstructed(0);
 
     SetConfiguration();
     PopulateSelectionList();
-    ui->selectorList->setMinimumWidth(158);
-    ui->selectorList->setMaximumWidth(182);
+    UpdateSelectorWidth();
     ui->verticalLayout->setContentsMargins(10, 8, 10, 8);
     ui->verticalLayout->setSpacing(6);
 
     // Unified compact top toolbar: [Quick Search] + [Profiles] + [Auto-Config] in ONE row!
-    const auto cd_pal = StormTheme::GetThemePalette();
     auto* top_toolbar = new QWidget(this);
     auto* qa_lay = new QHBoxLayout(top_toolbar);
     qa_lay->setContentsMargins(0, 0, 0, 2);
@@ -203,18 +211,12 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     ));
     qa_lay->addWidget(m_search_edit, 1);
 
-    const QString top_btn_qss = QStringLiteral(
-        "QPushButton { background: %1; color: %2; border: 1px solid %5; border-radius: 6px; padding: 5px 14px; min-height: 20px; font-weight: 600; font-size: 11px; }"
-        "QPushButton:hover { background: %3; color: %4; border: 1px solid %4; }"
-    ).arg(cd_pal.card, cd_pal.textPrimary, cd_pal.cardAlt, cd_pal.accent, cd_pal.border);
-
     auto* open_profiles_btn = new QPushButton(StormLang(
         QStringLiteral("Профили настроек"),
         QStringLiteral("Settings Profiles")), top_toolbar);
     open_profiles_btn->setObjectName(QStringLiteral("StormQuickProfilesBtn"));
     open_profiles_btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     open_profiles_btn->setCursor(Qt::PointingHandCursor);
-    open_profiles_btn->setStyleSheet(top_btn_qss);
     connect(open_profiles_btn, &QPushButton::clicked, this, [this]() {
         SettingsProfilesDialog dlg(this, const_cast<Core::System*>(&system));
         dlg.exec();
@@ -230,7 +232,6 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     open_autoconfig_btn->setObjectName(QStringLiteral("StormQuickAutoConfigBtn"));
     open_autoconfig_btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     open_autoconfig_btn->setCursor(Qt::PointingHandCursor);
-    open_autoconfig_btn->setStyleSheet(top_btn_qss);
     connect(open_autoconfig_btn, &QPushButton::clicked, this, [this]() {
         GameFixDialog dlg(this, 0, QString(), true, const_cast<Core::System&>(system));
         dlg.Execute();
@@ -251,25 +252,20 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     ui->verticalLayout->insertWidget(1, m_search_results_list);
     m_search_edit->installEventFilter(this);
 
-    connect(m_search_edit, &QLineEdit::textChanged, this, &ConfigureDialog::OnSearchTextChanged);
+    m_search_debounce_timer = new QTimer(this);
+    m_search_debounce_timer->setSingleShot(true);
+    m_search_debounce_timer->setInterval(110);
+    connect(m_search_debounce_timer, &QTimer::timeout, this, &ConfigureDialog::RunSearchFilter);
 
-    m_live_filter_engine = new StormUI::LiveFilterEngine(m_search_edit, ui->selectorList, ui->tabWidget, this);
-    m_live_filter_engine->RebuildIndex();
+    connect(m_search_edit, &QLineEdit::textChanged, this, &ConfigureDialog::OnSearchTextChanged);
     connect(m_search_results_list, &QListWidget::itemClicked, this, &ConfigureDialog::ActivateSearchResult);
     connect(m_search_results_list, &QListWidget::itemActivated, this, &ConfigureDialog::ActivateSearchResult);
 
     connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this](int index) {
-        if (index != -1) {
+        if (index != -1 && debug_tab_tab) {
             debug_tab_tab->SetCurrentIndex(0);
         }
     });
-    connect(ui_tab.get(), &ConfigureUi::LanguageChanged, this, &ConfigureDialog::OnLanguageChanged);
-    connect(ui_tab.get(), &ConfigureUi::ThemeChanged, this, &ConfigureDialog::OnThemeChanged);
-    connect(ui_tab.get(), &ConfigureUi::FontChanged, this, [this](const QString&) {
-        ApplyDesignTheme();
-    });
-    connect(general_tab.get(), &ConfigureGeneral::ExternalContentDirsChanged, this,
-            &ConfigureDialog::ExternalContentDirsChanged);
     connect(ui->selectorList, &QListWidget::itemSelectionChanged, this,
             &ConfigureDialog::UpdateVisibleTabs);
 
@@ -289,33 +285,11 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     ), QDialogButtonBox::ActionRole);
     m_restore_defaults_btn->setObjectName(QStringLiteral("RestoreDefaultsButton"));
     m_restore_defaults_btn->setCursor(Qt::PointingHandCursor);
-    m_restore_defaults_btn->setStyleSheet(QStringLiteral(
-                "QPushButton#RestoreDefaultsButton {"
-        "    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #25354e, stop:1 #0f172a);"
-        "    color: #FFFFFF;"
-        "    border: 1px solid #20354e;"
-        "    border-radius: 7px;"
-        "    padding: 6px 16px;"
-        "    font-weight: 600;"
-        "}"
-        "QPushButton#RestoreDefaultsButton:hover {"
-        "    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #dc2626, stop:1 #991b1b);"
-        "    border: 1px solid #ef4444;"
-        "    color: #FFFFFF;"
-        "}"
-        "QPushButton#RestoreDefaultsButton:pressed {"
-        "    background-color: #7f1d1d;"
-        "    border: 1px solid #991b1b;"
-        "    padding: 6px 16px;"
-        "    color: #FFFFFF;"
-        "}"
-    ));
     connect(m_restore_defaults_btn, &QPushButton::clicked, this, &ConfigureDialog::OnRestoreDefaultsClicked);
 
     if (auto* cancel_btn = ui->buttonBox->button(QDialogButtonBox::Cancel)) {
         cancel_btn->setProperty("isCancelButton", true);
         cancel_btn->setText(StormCancelText());
-        cancel_btn->setStyleSheet(StormCancelButtonStyle());
         cancel_btn->setCursor(Qt::PointingHandCursor);
     }
 
@@ -371,18 +345,6 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
         resize(1280, 540);
     }
 
-    for (auto* t : {static_cast<QWidget*>(applets_tab.get()), static_cast<QWidget*>(audio_tab.get()),
-                    static_cast<QWidget*>(cpu_tab.get()), static_cast<QWidget*>(debug_tab_tab.get()),
-                    static_cast<QWidget*>(filesystem_tab.get()), static_cast<QWidget*>(general_tab.get()),
-                    static_cast<QWidget*>(graphics_advanced_tab.get()), static_cast<QWidget*>(graphics_extensions_tab.get()),
-                    static_cast<QWidget*>(ui_tab.get()), static_cast<QWidget*>(graphics_tab.get()),
-                    static_cast<QWidget*>(hotkeys_tab.get()), static_cast<QWidget*>(input_tab.get()),
-                    static_cast<QWidget*>(network_tab.get()), static_cast<QWidget*>(profile_tab.get()),
-                    static_cast<QWidget*>(system_tab.get()), static_cast<QWidget*>(web_tab.get())}) {
-        if (t) {
-            StormUI::StructureEngine::ModernizeForm(t);
-        }
-    }
     StormUI::StructureEngine::ModernizeForm(this);
     StormUI::StructureEngine::InstallEscDismiss(this);
 
@@ -391,6 +353,173 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
         CheckConflicts();
     });
     CheckConflicts();
+}
+
+void ConfigureDialog::FinalizeLazyTab(QWidget* tab) {
+    if (!tab) return;
+    for (auto* sa : tab->findChildren<QScrollArea*>()) {
+        sa->setWidgetResizable(true);
+        sa->setFrameShape(QFrame::NoFrame);
+        sa->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        sa->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        sa->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
+        sa->setMinimumSize(200, 160);
+    }
+    StormUI::StructureEngine::ModernizeForm(tab);
+    const QString active_fnt = property("_stormConfigFont").toString();
+    if (!active_fnt.isEmpty()) {
+        StormDesign::PropagateFontToWidgetTree(tab, active_fnt);
+    }
+    for (auto* gb : tab->findChildren<QGroupBox*>()) {
+        if (!gb->title().isEmpty()) {
+            QFont f = gb->font();
+            f.setBold(true);
+            const QFontMetrics fm(f);
+            const int extra = gb->isCheckable() ? 58 : 38;
+            const int needed = fm.horizontalAdvance(gb->title()) + extra;
+            if (gb->minimumWidth() < needed) {
+                gb->setMinimumWidth(needed);
+            }
+        }
+    }
+}
+
+void ConfigureDialog::EnsureCategoryConstructed(int category_index) {
+    switch (category_index) {
+    case 0:
+        if (!general_tab) {
+            general_tab = std::make_unique<ConfigureGeneral>(system, nullptr, *builder, this);
+            general_tab->SetResetCallback([this] { this->close(); });
+            connect(general_tab.get(), &ConfigureGeneral::ExternalContentDirsChanged, this,
+                    &ConfigureDialog::ExternalContentDirsChanged);
+            FinalizeLazyTab(general_tab.get());
+        }
+        if (!ui_tab) {
+            ui_tab = std::make_unique<ConfigureUi>(system, this);
+            connect(ui_tab.get(), &ConfigureUi::LanguageChanged, this, &ConfigureDialog::OnLanguageChanged);
+            connect(ui_tab.get(), &ConfigureUi::ThemeChanged, this, &ConfigureDialog::OnThemeChanged);
+            connect(ui_tab.get(), &ConfigureUi::FontChanged, this, [this](const QString&) {
+                ApplyDesignTheme();
+            });
+            FinalizeLazyTab(ui_tab.get());
+        }
+        if (!debug_tab_tab) {
+            debug_tab_tab = std::make_unique<ConfigureDebugTab>(system, this);
+            FinalizeLazyTab(debug_tab_tab.get());
+        }
+        break;
+    case 1:
+        if (!system_tab) {
+            system_tab = std::make_unique<ConfigureSystem>(system, nullptr, *builder, this);
+            FinalizeLazyTab(system_tab.get());
+        }
+        if (!cpu_tab) {
+            cpu_tab = std::make_unique<ConfigureCpu>(system, nullptr, *builder, this);
+            FinalizeLazyTab(cpu_tab.get());
+        }
+        if (!filesystem_tab) {
+            filesystem_tab = std::make_unique<ConfigureFilesystem>(this);
+            FinalizeLazyTab(filesystem_tab.get());
+        }
+        if (!profile_tab) {
+            profile_tab = std::make_unique<ConfigureProfileManager>(system, this);
+            FinalizeLazyTab(profile_tab.get());
+        }
+        if (!applets_tab) {
+            applets_tab = std::make_unique<ConfigureApplets>(system, nullptr, *builder, this);
+            FinalizeLazyTab(applets_tab.get());
+        }
+        break;
+    case 2:
+        if (!graphics_advanced_tab) {
+            graphics_advanced_tab =
+                std::make_unique<ConfigureGraphicsAdvanced>(system, nullptr, *builder, this);
+            FinalizeLazyTab(graphics_advanced_tab.get());
+        }
+        if (!graphics_extensions_tab) {
+            graphics_extensions_tab =
+                std::make_unique<ConfigureGraphicsExtensions>(system, nullptr, *builder, this);
+            FinalizeLazyTab(graphics_extensions_tab.get());
+        }
+        if (!graphics_tab) {
+            graphics_tab = std::make_unique<ConfigureGraphics>(
+                system, vk_records,
+                [this]() {
+                    if (graphics_advanced_tab) {
+                        graphics_advanced_tab->ExposeComputeOption();
+                    }
+                },
+                [this](Settings::AspectRatio ratio, Settings::ResolutionSetup setup) {
+                    if (ui_tab) {
+                        ui_tab->UpdateScreenshotInfo(ratio, setup);
+                    }
+                },
+                nullptr, *builder, this);
+            FinalizeLazyTab(graphics_tab.get());
+        }
+        break;
+    case 3:
+        if (!audio_tab) {
+            audio_tab = std::make_unique<ConfigureAudio>(system, nullptr, *builder, this);
+            FinalizeLazyTab(audio_tab.get());
+        }
+        break;
+    case 4:
+        if (!hotkeys_tab) {
+            hotkeys_tab = std::make_unique<ConfigureHotkeys>(system.HIDCore(), this);
+            hotkeys_tab->Populate(registry);
+            FinalizeLazyTab(hotkeys_tab.get());
+        }
+        if (!input_tab) {
+            input_tab = std::make_unique<ConfigureInput>(system, this);
+            input_tab->Initialize(m_input_subsystem);
+            FinalizeLazyTab(input_tab.get());
+        }
+        break;
+    case 5:
+        if (!network_tab) {
+            network_tab = std::make_unique<ConfigureNetwork>(system, this);
+            FinalizeLazyTab(network_tab.get());
+        }
+        if (!web_tab) {
+            web_tab = std::make_unique<ConfigureWeb>(this);
+            web_tab->SetWebServiceConfigEnabled(m_enable_web_config);
+            FinalizeLazyTab(web_tab.get());
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+void ConfigureDialog::EnsureAllCategoriesConstructed() {
+    for (int cat = 0; cat < 6; ++cat) {
+        EnsureCategoryConstructed(cat);
+    }
+}
+
+QList<QWidget*> ConfigureDialog::GetTabsForCategory(int category_index) const {
+    switch (category_index) {
+    case 0:
+        return {general_tab.get(), ui_tab.get(), debug_tab_tab.get()};
+    case 1:
+        return {system_tab.get(), cpu_tab.get(), filesystem_tab.get(), profile_tab.get(), applets_tab.get()};
+    case 2:
+        return {graphics_tab.get(), graphics_advanced_tab.get(), graphics_extensions_tab.get()};
+    case 3:
+        return {audio_tab.get()};
+    case 4: {
+        QList<QWidget*> subtabs = input_tab ? input_tab->GetSubTabs() : QList<QWidget*>{};
+        if (hotkeys_tab) {
+            subtabs.append(hotkeys_tab.get());
+        }
+        return subtabs;
+    }
+    case 5:
+        return {network_tab.get(), web_tab.get()};
+    default:
+        return {};
+    }
 }
 
 ConfigureDialog::~ConfigureDialog() {
@@ -440,22 +569,22 @@ void ConfigureDialog::SetConfiguration() {
 }
 
 void ConfigureDialog::ApplyConfiguration() {
-    general_tab->ApplyConfiguration();
-    system_tab->ApplyConfiguration();
-    profile_tab->ApplyConfiguration();
-    filesystem_tab->ApplyConfiguration();
-    applets_tab->ApplyConfiguration();
-    ui_tab->ApplyConfiguration();
-    cpu_tab->ApplyConfiguration();
-    graphics_tab->ApplyConfiguration();
-    graphics_advanced_tab->ApplyConfiguration();
-    graphics_extensions_tab->ApplyConfiguration();
-    audio_tab->ApplyConfiguration();
-    input_tab->ApplyConfiguration();
-    hotkeys_tab->ApplyConfiguration(registry);
-    network_tab->ApplyConfiguration();
-    debug_tab_tab->ApplyConfiguration();
-    web_tab->ApplyConfiguration();
+    if (general_tab) general_tab->ApplyConfiguration();
+    if (system_tab) system_tab->ApplyConfiguration();
+    if (profile_tab) profile_tab->ApplyConfiguration();
+    if (filesystem_tab) filesystem_tab->ApplyConfiguration();
+    if (applets_tab) applets_tab->ApplyConfiguration();
+    if (ui_tab) ui_tab->ApplyConfiguration();
+    if (cpu_tab) cpu_tab->ApplyConfiguration();
+    if (graphics_tab) graphics_tab->ApplyConfiguration();
+    if (graphics_advanced_tab) graphics_advanced_tab->ApplyConfiguration();
+    if (graphics_extensions_tab) graphics_extensions_tab->ApplyConfiguration();
+    if (audio_tab) audio_tab->ApplyConfiguration();
+    if (input_tab) input_tab->ApplyConfiguration();
+    if (hotkeys_tab) hotkeys_tab->ApplyConfiguration(registry);
+    if (network_tab) network_tab->ApplyConfiguration();
+    if (debug_tab_tab) debug_tab_tab->ApplyConfiguration();
+    if (web_tab) web_tab->ApplyConfiguration();
     system.ApplySettings();
     Settings::LogSettings();
 }
@@ -532,57 +661,17 @@ void ConfigureDialog::RetranslateUI() {
     if (ui_tab) {
         ui_tab->RetranslateUI();
     }
-    if (general_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(general_tab.get(), &event);
-    }
-    if (system_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(system_tab.get(), &event);
-    }
-    if (applets_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(applets_tab.get(), &event);
-    }
-    if (filesystem_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(filesystem_tab.get(), &event);
-    }
-    if (graphics_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(graphics_tab.get(), &event);
-    }
-    if (graphics_advanced_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(graphics_advanced_tab.get(), &event);
-    }
-    if (graphics_extensions_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(graphics_extensions_tab.get(), &event);
-    }
-    if (audio_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(audio_tab.get(), &event);
-    }
-    if (cpu_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(cpu_tab.get(), &event);
-    }
-    if (debug_tab_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(debug_tab_tab.get(), &event);
-    }
-    if (web_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(web_tab.get(), &event);
-    }
-    if (profile_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(profile_tab.get(), &event);
-    }
-    if (network_tab) {
-        QEvent event(QEvent::LanguageChange);
-        QCoreApplication::sendEvent(network_tab.get(), &event);
+    QEvent lang_event(QEvent::LanguageChange);
+    for (QWidget* t : {static_cast<QWidget*>(general_tab.get()), static_cast<QWidget*>(system_tab.get()),
+                       static_cast<QWidget*>(applets_tab.get()), static_cast<QWidget*>(filesystem_tab.get()),
+                       static_cast<QWidget*>(graphics_tab.get()), static_cast<QWidget*>(graphics_advanced_tab.get()),
+                       static_cast<QWidget*>(graphics_extensions_tab.get()), static_cast<QWidget*>(audio_tab.get()),
+                       static_cast<QWidget*>(cpu_tab.get()), static_cast<QWidget*>(debug_tab_tab.get()),
+                       static_cast<QWidget*>(web_tab.get()), static_cast<QWidget*>(profile_tab.get()),
+                       static_cast<QWidget*>(network_tab.get())}) {
+        if (t) {
+            QCoreApplication::sendEvent(t, &lang_event);
+        }
     }
 
     PopulateSelectionList();
@@ -603,6 +692,7 @@ void ConfigureDialog::RetranslateUI() {
             }
         }
     }
+    StormDesign::EnsureDialogButtonsFit(this);
 }
 
 void ConfigureDialog::HandleApplyButtonClicked() {
@@ -614,49 +704,76 @@ void ConfigureDialog::HandleApplyButtonClicked() {
 Q_DECLARE_METATYPE(QList<QWidget*>);
 
 void ConfigureDialog::PopulateSelectionList() {
-    QList<QWidget*> input_subtabs = input_tab->GetSubTabs();
-    input_subtabs.append(hotkeys_tab.get());
-
-    const std::array<std::pair<QString, QList<QWidget*>>, 6> items{
-        {{StormLangStorm11(QStringLiteral("Общие"), QStringLiteral("General"), QStringLiteral("Allgemein"), QStringLiteral("Général"), QStringLiteral("通用"), QStringLiteral("일반"), QStringLiteral("全般"), QStringLiteral("General"), QStringLiteral("Generale"), QStringLiteral("Geral"), QStringLiteral("सामान्य")),
-          {general_tab.get(), ui_tab.get(), debug_tab_tab.get()}},
-         {StormLangStorm11(QStringLiteral("Система"), QStringLiteral("System"), QStringLiteral("System"), QStringLiteral("Système"), QStringLiteral("系统"), QStringLiteral("시스템"), QStringLiteral("システム"), QStringLiteral("Sistema"), QStringLiteral("Sistema"), QStringLiteral("Sistema"), QStringLiteral("सिस्टम")),
-          {system_tab.get(), cpu_tab.get(), filesystem_tab.get(), profile_tab.get(), applets_tab.get()}},
-         {StormLangStorm11(QStringLiteral("Графика"), QStringLiteral("Graphics"), QStringLiteral("Grafik"), QStringLiteral("Graphismes"), QStringLiteral("图形"), QStringLiteral("그래픽"), QStringLiteral("グラフィックス"), QStringLiteral("Gráficos"), QStringLiteral("Grafica"), QStringLiteral("Gráficos"), QStringLiteral("ग्राफिक्स")),
-          {graphics_tab.get(), graphics_advanced_tab.get(), graphics_extensions_tab.get()}},
-         {StormLangStorm11(QStringLiteral("Звук"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("音频"), QStringLiteral("오디오"), QStringLiteral("オーディオ"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Áudio"), QStringLiteral("ऑडियो")),
-          {audio_tab.get()}},
-         {StormLangStorm11(QStringLiteral("Управление"), QStringLiteral("Controls"), QStringLiteral("Steuerung"), QStringLiteral("Commandes"), QStringLiteral("控制"), QStringLiteral("컨트롤"), QStringLiteral("操作"), QStringLiteral("Controles"), QStringLiteral("Controlli"), QStringLiteral("Controles"), QStringLiteral("नियंत्रण")),
-          input_subtabs},
-         {StormLangStorm11(QStringLiteral("Сеть и веб"), QStringLiteral("Network and Web"), QStringLiteral("Netzwerk und Web"), QStringLiteral("Réseau et Web"), QStringLiteral("网络与 Web"), QStringLiteral("네트워크 및 웹"), QStringLiteral("ネットワーク & Web"), QStringLiteral("Red y Web"), QStringLiteral("Rete e Web"), QStringLiteral("Rede e Web"), QStringLiteral("नेटवर्क और वेब")),
-          {network_tab.get(), web_tab.get()}}},
+    struct SidebarCategory {
+        int id;
+        QString label;
+        StormIcons::IconId icon_id;
     };
+    const std::array<SidebarCategory, 6> items{{
+        {0, StormLangStorm11(QStringLiteral("Общие"), QStringLiteral("General"), QStringLiteral("Allgemein"), QStringLiteral("Général"), QStringLiteral("通用"), QStringLiteral("일반"), QStringLiteral("全般"), QStringLiteral("General"), QStringLiteral("Generale"), QStringLiteral("Geral"), QStringLiteral("सामान्य")),
+         StormIcons::IconId::CatGeneral},
+        {1, StormLangStorm11(QStringLiteral("Система"), QStringLiteral("System"), QStringLiteral("System"), QStringLiteral("Système"), QStringLiteral("系统"), QStringLiteral("시스템"), QStringLiteral("システム"), QStringLiteral("Sistema"), QStringLiteral("Sistema"), QStringLiteral("Sistema"), QStringLiteral("सिस्टम")),
+         StormIcons::IconId::CatSystem},
+        {2, StormLangStorm11(QStringLiteral("Графика"), QStringLiteral("Graphics"), QStringLiteral("Grafik"), QStringLiteral("Graphismes"), QStringLiteral("图形"), QStringLiteral("그래픽"), QStringLiteral("グラフィックス"), QStringLiteral("Gráficos"), QStringLiteral("Grafica"), QStringLiteral("Gráficos"), QStringLiteral("ग्राफिक्स")),
+         StormIcons::IconId::CatGraphics},
+        {3, StormLangStorm11(QStringLiteral("Звук"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("音频"), QStringLiteral("오디오"), QStringLiteral("オーディオ"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Áudio"), QStringLiteral("ऑडियो")),
+         StormIcons::IconId::CatAudio},
+        {4, StormLangStorm11(QStringLiteral("Управление"), QStringLiteral("Controls"), QStringLiteral("Steuerung"), QStringLiteral("Commandes"), QStringLiteral("控制"), QStringLiteral("컨트롤"), QStringLiteral("操作"), QStringLiteral("Controles"), QStringLiteral("Controlli"), QStringLiteral("Controles"), QStringLiteral("नियंत्रण")),
+         StormIcons::IconId::CatControls},
+        {5, StormLangStorm11(QStringLiteral("Сеть и веб"), QStringLiteral("Network and Web"), QStringLiteral("Netzwerk und Web"), QStringLiteral("Réseau et Web"), QStringLiteral("网络与 Web"), QStringLiteral("네트워크 및 웹"), QStringLiteral("ネットワークとWeb"), QStringLiteral("Red y Web"), QStringLiteral("Rete e Web"), QStringLiteral("Rede e Web"), QStringLiteral("नेटवर्क और वेब")),
+         StormIcons::IconId::SecNetwork},
+    }};
 
     QFont tab_font = ui->tabWidget->tabBar()->font();
     tab_font.setBold(true);
     ui->tabWidget->tabBar()->setFont(tab_font);
+    ui->tabWidget->setIconSize(QSize(18, 18));
 
     QFont list_font = ui->selectorList->font();
+    list_font.setPointSize(10);
     list_font.setBold(true);
     ui->selectorList->setFont(list_font);
+    ui->selectorList->setIconSize(QSize(18, 18));
 
     [[maybe_unused]] const QSignalBlocker blocker(ui->selectorList);
     ui->selectorList->clear();
-    const QFontMetrics fm(list_font);
-    int max_item_w = 220;
     for (const auto& entry : items) {
-        auto* const item = new QListWidgetItem(entry.first);
+        auto* const item = new QListWidgetItem(StormIcons::Get(entry.icon_id, 18), entry.label);
         item->setFont(list_font);
-        item->setData(Qt::UserRole, QVariant::fromValue(entry.second));
-        item->setData(Qt::UserRole + 10, entry.first);
-        max_item_w = std::max(max_item_w, fm.horizontalAdvance(entry.first) + 48);
+        item->setData(Qt::UserRole, QVariant::fromValue(GetTabsForCategory(entry.id)));
+        item->setData(Qt::UserRole + 10, entry.label);
+        item->setData(Qt::UserRole + 11, entry.id);
 
         ui->selectorList->addItem(item);
     }
-    ui->selectorList->setFixedWidth(max_item_w);
-    if (m_search_results_list) {
-        m_search_results_list->setFixedWidth(max_item_w);
+    UpdateSelectorWidth();
+}
+
+void ConfigureDialog::UpdateSelectorWidth() {
+    if (!ui || !ui->selectorList) {
+        return;
     }
+    ui->selectorList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    const QString active_fnt = StormDesign::ResolveActiveUiFontFamily();
+    QFont list_font = active_fnt.isEmpty() ? ui->selectorList->font() : QFont(active_fnt, 10, QFont::Bold);
+    list_font.setPointSize(10);
+    list_font.setBold(true);
+    ui->selectorList->setFont(list_font);
+    ui->selectorList->setIconSize(QSize(18, 18));
+
+    const QFontMetrics fm(list_font);
+    // icon (18) + icon gap (10) + list & item horizontal padding (48)
+    constexpr int kSidebarChromePad = 18 + 10 + 48;
+    int max_item_w = 188;
+    for (int i = 0; i < ui->selectorList->count(); ++i) {
+        if (auto* item = ui->selectorList->item(i)) {
+            item->setFont(list_font);
+            const QString raw_label = item->data(Qt::UserRole + 10).toString();
+            const QString text = raw_label.isEmpty() ? item->text() : raw_label;
+            max_item_w = (std::max)(max_item_w, fm.horizontalAdvance(text) + kSidebarChromePad);
+        }
+    }
+    ui->selectorList->setFixedWidth(max_item_w);
 }
 
 void ConfigureDialog::OnLanguageChanged(const QString& locale) {
@@ -668,6 +785,7 @@ void ConfigureDialog::OnLanguageChanged(const QString& locale) {
     //  Reloading the game list is needed to force retranslation.
     UISettings::values.is_game_list_reload_pending = true;
     RetranslateUI();
+    UpdateSelectorWidth();
     m_is_changing_language = false;
 }
 
@@ -687,40 +805,39 @@ void ConfigureDialog::ApplyDesignTheme() {
 }
 
 void ConfigureDialog::DoApplyDesignTheme() {
-    setUpdatesEnabled(false);
     const QString active_fnt = StormDesign::ResolveActiveUiFontFamily();
-    QFont base_fnt(active_fnt, 9);
-    setFont(base_fnt);
-    if (ui->tabWidget && ui->tabWidget->tabBar()) {
-        QFont tab_fnt(active_fnt, 9, QFont::Bold);
-        ui->tabWidget->tabBar()->setFont(tab_fnt);
-    }
-    if (ui->selectorList) {
-        QFont list_fnt(active_fnt, 10, QFont::Bold);
-        ui->selectorList->setFont(list_fnt);
-        const QFontMetrics fm(list_fnt);
-        int max_item_w = 220;
-        for (int i = 0; i < ui->selectorList->count(); ++i) {
-            if (auto* item = ui->selectorList->item(i)) {
-                item->setFont(list_fnt);
-                max_item_w = std::max(max_item_w, fm.horizontalAdvance(item->text()) + 48);
-            }
-        }
-        ui->selectorList->setFixedWidth(max_item_w);
-        if (m_search_results_list) {
-            m_search_results_list->setFixedWidth(max_item_w);
-        }
-    }
     const auto pal = StormTheme::GetThemePalette();
-    if (style()) {
-        style()->unpolish(this);
+    const QString theme_sig = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8").arg(
+        QString::fromStdString(StormDesign::GetActiveDesignId()),
+        pal.bg, pal.surface, pal.card, pal.accent, pal.border, pal.textPrimary, active_fnt);
+    if (property("_stormConfigThemeSig").toString() == theme_sig) {
+        return;
     }
-    setStyleSheet(QString());
-    StormDesign::PropagateFontToWidgetTree(this, active_fnt);
-    setStyleSheet(StormDesign::BuildConfigDialogStylesheet(pal, false) + StormCancelButtonQssRule());
-    if (style()) {
-        style()->polish(this);
+    const QString prev_font = property("_stormConfigFont").toString();
+    const bool font_changed = prev_font != active_fnt;
+    setProperty("_stormConfigThemeSig", theme_sig);
+    setProperty("_stormConfigFont", active_fnt);
+
+    setUpdatesEnabled(false);
+    if (font_changed) {
+        QFont base_fnt(active_fnt, 9);
+        setFont(base_fnt);
+        if (ui->tabWidget && ui->tabWidget->tabBar()) {
+            QFont tab_fnt(active_fnt, 9, QFont::Bold);
+            ui->tabWidget->tabBar()->setFont(tab_fnt);
+        }
+        UpdateSelectorWidth();
+        if (!prev_font.isEmpty()) {
+            // Flush Qt6 QStyleSheetStyle font cache only when switching away from a previous font.
+            setStyleSheet(QString());
+        }
+        StormDesign::PropagateFontToWidgetTree(this, active_fnt);
     }
+
+    // A-10: BuildConfigDialogStylesheet already bundles RestoreDefaultsButton, SettingsSearchEdit,
+    // SettingsSearchResultsList, StormQuick*Btn, ConflictBanner*, StormSectionBadge, and Cancel.
+    StormDesign::SetStyleSheetIfChanged(this, StormDesign::BuildConfigDialogStylesheet(pal, false));
+
     for (const QString& btn_name : {QStringLiteral("StormQuickProfilesBtn"), QStringLiteral("StormQuickAutoConfigBtn")}) {
         if (auto* qb = findChild<QPushButton*>(btn_name)) {
             qb->adjustSize();
@@ -728,84 +845,16 @@ void ConfigureDialog::DoApplyDesignTheme() {
         }
     }
 
-    if (m_restore_defaults_btn) {
-        m_restore_defaults_btn->setStyleSheet(QStringLiteral(
-            "QPushButton#RestoreDefaultsButton {"
-            "    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-            "    color: %3;"
-            "    border: 1px solid %4;"
-            "    border-radius: 7px;"
-            "    padding: 6px 16px;"
-            "    font-weight: 600;"
-            "}"
-            "QPushButton#RestoreDefaultsButton:hover {"
-            "    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #dc2626, stop:1 #991b1b);"
-            "    border: 1px solid #ef4444;"
-            "    color: #FFFFFF;"
-            "}"
-            "QPushButton#RestoreDefaultsButton:pressed {"
-            "    background-color: #7f1d1d;"
-            "    border: 1px solid #991b1b;"
-            "    padding: 6px 16px;"
-            "    color: #FFFFFF;"
-            "}"
-        ).arg(pal.surface, pal.card, pal.textPrimary, pal.border));
-    }
-
     if (auto* cancel_btn = ui->buttonBox->button(QDialogButtonBox::Cancel)) {
-        cancel_btn->setProperty("isCancelButton", true);
-        cancel_btn->setText(StormCancelText());
-        cancel_btn->setStyleSheet(StormCancelButtonStyle());
+        StormDesign::ApplyDynamicProperty(cancel_btn, "isCancelButton", true);
+        const QString cancel_text = StormCancelText();
+        if (cancel_btn->text() != cancel_text) {
+            cancel_btn->setText(cancel_text);
+        }
         cancel_btn->setCursor(Qt::PointingHandCursor);
     }
 
-    // Re-style search edit with active accent (Law 17 & 23)
-    if (m_search_edit) {
-        m_search_edit->setStyleSheet(QStringLiteral(
-            "QLineEdit#SettingsSearchEdit {"
-            "  background-color: %1;"
-            "  border: 1px solid %2;"
-            "  border-radius: 8px;"
-            "  padding: 6px 14px;"
-            "  color: %3;"
-            "  font-size: 12.5px;"
-            "  min-height: 32px;"
-            "}"
-            "QLineEdit#SettingsSearchEdit:focus {"
-            "  border: 1.5px solid %4;"
-            "  background-color: %5;"
-            "}"
-        ).arg(pal.inputBg, pal.border, pal.textPrimary, pal.accent, pal.surface));
-    }
-
-    // Re-style search results list with active accent
-    if (m_search_results_list) {
-        m_search_results_list->setStyleSheet(QStringLiteral(
-            "QListWidget#SettingsSearchResultsList {"
-            "  background-color: %1;"
-            "  color: %2;"
-            "  border: 1.5px solid %3;"
-            "  border-radius: 7px;"
-            "  padding: 4px;"
-            "}"
-            "QListWidget#SettingsSearchResultsList::item {"
-            "  padding: 6px 10px; border-radius: 5px; color: %2;"
-            "}"
-            "QListWidget#SettingsSearchResultsList::item:hover, QListWidget#SettingsSearchResultsList::item:selected {"
-            "  background-color: %3; color: #FFFFFF;"
-            "}"
-        ).arg(pal.surface, pal.textPrimary, pal.accent));
-    }
-
-    // Re-style any section badges with active accent
-    for (auto* badge : findChildren<QLabel*>(QStringLiteral("StormSectionBadge"))) {
-        const QColor acc(pal.accent);
-        badge->setStyleSheet(QStringLiteral(
-            "background: rgba(%1, %2, %3, 0.18); border: 1px solid %4; color: %4; "
-            "border-radius: 4px; padding: 2px 6px; font-weight: bold; font-size: 8.5pt;")
-            .arg(acc.red()).arg(acc.green()).arg(acc.blue()).arg(pal.accent));
-    }
-
+    StormDesign::EnsureDialogButtonsFit(this);
     setUpdatesEnabled(true);
 }
 
@@ -826,10 +875,18 @@ void ConfigureDialog::UpdateVisibleTabs() {
         return;
     }
 
+    const bool was_updates_enabled = updatesEnabled();
+    if (was_updates_enabled) {
+        setUpdatesEnabled(false);
+    }
+
+    const int cat_id = current_item->data(Qt::UserRole + 11).toInt();
+    EnsureCategoryConstructed(cat_id);
+    const QList<QWidget*> tabs = GetTabsForCategory(cat_id);
+    current_item->setData(Qt::UserRole, QVariant::fromValue(tabs));
+
     const QSize saved_size = size();
     [[maybe_unused]] const QSignalBlocker blocker(ui->tabWidget);
-
-    const auto tabs = qvariant_cast<QList<QWidget*>>(current_item->data(Qt::UserRole));
 
     // Check if current tabs match the requested list to avoid destructive clear() on active widgets
     bool tabs_match = (ui->tabWidget->count() == tabs.size());
@@ -845,6 +902,10 @@ void ConfigureDialog::UpdateVisibleTabs() {
     if (tabs_match) {
         for (int i = 0; i < tabs.size(); ++i) {
             ui->tabWidget->setTabText(i, GetLocalizedTabText(tabs[i]->accessibleName()));
+            ui->tabWidget->setTabIcon(i, GetIconForTab(tabs[i]->accessibleName()));
+        }
+        if (was_updates_enabled) {
+            setUpdatesEnabled(true);
         }
         return;
     }
@@ -852,9 +913,11 @@ void ConfigureDialog::UpdateVisibleTabs() {
     ui->tabWidget->clear();
 
     for (auto* const tab : tabs) {
+        if (!tab) continue;
         LOG_DEBUG(Frontend, "{}", tab->accessibleName().toStdString());
         tab->setMinimumSize(200, 160);
-        ui->tabWidget->addTab(tab, GetLocalizedTabText(tab->accessibleName()));
+        ui->tabWidget->addTab(tab, GetIconForTab(tab->accessibleName()),
+                              GetLocalizedTabText(tab->accessibleName()));
     }
     if (ui->tabWidget->count() > 0) {
         ui->tabWidget->setCurrentIndex(0);
@@ -862,6 +925,9 @@ void ConfigureDialog::UpdateVisibleTabs() {
 
     if (isVisible() && saved_size.isValid()) {
         resize(saved_size);
+    }
+    if (was_updates_enabled) {
+        setUpdatesEnabled(true);
     }
 }
 
@@ -1060,9 +1126,31 @@ void ConfigureDialog::ActivateSearchResult(QListWidgetItem* item) {
 }
 
 void ConfigureDialog::OnSearchTextChanged(const QString& text) {
-    const QString query = text.trimmed();
+    if (text.trimmed().length() < 2) {
+        if (m_search_debounce_timer) {
+            m_search_debounce_timer->stop();
+        }
+        RunSearchFilter();
+    } else if (m_search_debounce_timer) {
+        m_search_debounce_timer->start();
+    } else {
+        RunSearchFilter();
+    }
+}
+
+void ConfigureDialog::RunSearchFilter() {
+    const QString query = m_search_edit ? m_search_edit->text().trimmed() : QString{};
     const bool has_query = query.length() >= 2;
     const QStringList tokens = query.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+
+    const bool was_updates_enabled = updatesEnabled();
+    if (was_updates_enabled) {
+        setUpdatesEnabled(false);
+    }
+
+    if (has_query) {
+        EnsureAllCategoriesConstructed();
+    }
 
     ClearSearchHighlight();
 
@@ -1140,8 +1228,9 @@ void ConfigureDialog::OnSearchTextChanged(const QString& text) {
 
     for (int row = 0; row < ui->selectorList->count(); ++row) {
         auto* cat_item = ui->selectorList->item(row);
-        const QString cat_name = cat_item->text();
-        const auto tabs = qvariant_cast<QList<QWidget*>>(cat_item->data(Qt::UserRole));
+        const QString cat_name = cat_item->data(Qt::UserRole + 10).toString();
+        const int cat_id = cat_item->data(Qt::UserRole + 11).toInt();
+        const QList<QWidget*> tabs = GetTabsForCategory(cat_id);
 
         for (int t_idx = 0; t_idx < tabs.size(); ++t_idx) {
             QWidget* tab = tabs[t_idx];
@@ -1217,6 +1306,9 @@ void ConfigureDialog::OnSearchTextChanged(const QString& text) {
         if (graphics_tab) {
             graphics_tab->SetConfiguration();
         }
+        if (was_updates_enabled) {
+            setUpdatesEnabled(true);
+        }
         return;
     }
 
@@ -1291,6 +1383,9 @@ void ConfigureDialog::OnSearchTextChanged(const QString& text) {
         m_search_results_list->setFixedHeight(40);
         m_search_results_list->setVisible(true);
     }
+    if (was_updates_enabled) {
+        setUpdatesEnabled(true);
+    }
 }
 
 
@@ -1305,26 +1400,25 @@ void ConfigureDialog::keyPressEvent(QKeyEvent* event) {
 void ConfigureDialog::SetupConflictBanner() {
     m_conflict_banner = new QWidget(this);
     m_conflict_banner->setObjectName(QStringLiteral("ConflictBanner"));
+    m_conflict_banner->setAttribute(Qt::WA_StyledBackground, true);
     m_conflict_banner->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
-    m_conflict_banner->setMinimumHeight(40);
+    m_conflict_banner->setMinimumHeight(46);
     auto* banner_layout = new QHBoxLayout(m_conflict_banner);
     banner_layout->setContentsMargins(12, 8, 12, 8);
-    banner_layout->setSpacing(10);
+    banner_layout->setSpacing(12);
     m_conflict_label = new QLabel(m_conflict_banner);
+    m_conflict_label->setObjectName(QStringLiteral("ConflictBannerLabel"));
     m_conflict_label->setWordWrap(true);
-    m_conflict_label->setStyleSheet(QStringLiteral("border: none; background: transparent; color: #fbbf24; font-weight: 600; font-size: 9pt; padding: 0px;"));
+    m_conflict_label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_conflict_fix_btn = new QPushButton(StormLang(QStringLiteral("Исправить"), QStringLiteral("Fix")), m_conflict_banner);
+    m_conflict_fix_btn->setObjectName(QStringLiteral("ConflictBannerFixBtn"));
     m_conflict_fix_btn->setCursor(Qt::PointingHandCursor);
-    m_conflict_fix_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fbbf24, stop:1 #d97706); color: #1e1e2e; font-weight: bold; padding: 4px 14px; border-radius: 5px; border: 1px solid #b45309; border-top: 1px solid rgba(255,255,255,0.4); font-size: 8.5pt; }"
-        "QPushButton:hover { background: #f59e0b; }"
-        "QPushButton:pressed { background: #d97706; }"));
+    m_conflict_fix_btn->setMinimumHeight(28);
+    StormDesign::EnsureButtonTextFit(m_conflict_fix_btn);
 
-    banner_layout->addWidget(m_conflict_label, 1);
-    banner_layout->addWidget(m_conflict_fix_btn);
+    banner_layout->addWidget(m_conflict_label, 1, Qt::AlignVCenter);
+    banner_layout->addWidget(m_conflict_fix_btn, 0, Qt::AlignVCenter);
 
-    m_conflict_banner->setStyleSheet(QStringLiteral(
-        "QWidget#ConflictBanner { background-color: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55); border-radius: 6px; margin-bottom: 10px; }"));
     m_conflict_banner->setVisible(false);
 
     if (ui->verticalLayout) {

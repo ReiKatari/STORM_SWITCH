@@ -869,12 +869,11 @@ private fun showAddCustomCheatDialog() {
     }
 
     private fun showCheatActionMenu(item: CheatModel) {
-        val isRu = requireContext().resources.configuration.locales[0]?.language == "ru"
-        val options = if (isRu) {
-            arrayOf("Изменить значение", "Копировать код", "Удалить чит")
-        } else {
-            arrayOf("Edit value", "Copy code", "Delete cheat")
-        }
+        val options = arrayOf(
+            getString(R.string.cheat_action_edit_value),
+            getString(R.string.cheat_action_copy_code),
+            getString(R.string.cheat_action_delete)
+        )
         MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
             .setTitle(item.name)
             .setItems(options) { _, which ->
@@ -959,20 +958,19 @@ private fun showAddCustomCheatDialog() {
             }
             b.textBuildIdBadge.visibility = View.VISIBLE
 
-            val isRu = b.root.context.resources.configuration.locales[0]?.language == "ru"
-            b.btnEditValue.text = if (isRu) "Значение" else "Value"
+            b.btnEditValue.text = b.root.context.getString(R.string.storm_cheat_value_btn)
 
             fun updateStatusBadge(enabled: Boolean) {
                 if (isRunning && enabled) {
-                    b.textCheatStatus.text = if (isRu) "АКТИВЕН В ИГРЕ" else "ACTIVE IN GAME"
+                    b.textCheatStatus.text = b.root.context.getString(R.string.storm_cheat_active_in_game)
                     b.textCheatStatus.setBackgroundResource(R.drawable.badge_pill_emerald)
                     b.textCheatStatus.setTextColor(0xFF10B981.toInt())
                 } else if (enabled) {
-                    b.textCheatStatus.text = if (isRu) "ВКЛЮЧЁН" else "ENABLED"
+                    b.textCheatStatus.text = b.root.context.getString(R.string.cheat_status_enabled)
                     b.textCheatStatus.setBackgroundResource(R.drawable.badge_pill_blue)
                     b.textCheatStatus.setTextColor(0xFF38BDF8.toInt())
                 } else {
-                    b.textCheatStatus.text = if (isRu) "ВЫКЛЮЧЕН" else "DISABLED"
+                    b.textCheatStatus.text = b.root.context.getString(R.string.cheat_status_disabled)
                     b.textCheatStatus.background = null
                     b.textCheatStatus.setTextColor(secondaryTextColor)
                 }

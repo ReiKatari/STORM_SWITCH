@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Chip Pins (Amber Gold) -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M9,2h2v3H9zM13,2h2v3h-2zM9,19h2v3H9zM13,19h2v3h-2zM2,9h3v2H2zM2,13h3v2H2zM19,9h3v2h-3zM19,13h3v2h-3z" />
+    <!-- Silicon Package (Indigo) -->
+    <path
+        android:fillColor="#4F46E5"
+        android:pathData="M6,5h12c0.55,0 1,0.45 1,1v12c0,0.55 -0.45,1 -1,1H6c-0.55,0 -1,-0.45 -1,-1V6c0,-0.55 0.45,-1 1,-1z" />
+    <!-- Inner Die Core (Cyan) -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M8.5,8.5h7v7h-7z" />
+</vector>

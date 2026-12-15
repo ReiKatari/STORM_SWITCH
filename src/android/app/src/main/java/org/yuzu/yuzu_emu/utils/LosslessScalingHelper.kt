@@ -65,7 +65,7 @@ object LosslessScalingHelper {
         if (!result && DirectoryInitialization.areDirectoriesReady) {
             try {
                 BooleanSetting.RENDERER_FRAME_GEN.setBoolean(false)
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[LosslessScalingHelper] ${err.message ?: "error"}") }
         }
 
         try {
@@ -75,7 +75,7 @@ object LosslessScalingHelper {
             } else {
                 context.getString(R.string.lossless_scaling_not_installed)
             }
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[LosslessScalingHelper] ${err.message ?: "error"}") }
         return result
     }
 
@@ -109,7 +109,7 @@ object LosslessScalingHelper {
 
             val result = try { NativeLibrary.prepareLosslessDll() } catch (_: Exception) { RESULT_NOT_INSTALLED }
             if (result != RESULT_OK) {
-                try { NativeLibrary.removeLosslessDll() } catch (_: Exception) {}
+                try { NativeLibrary.removeLosslessDll() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[LosslessScalingHelper] ${err.message ?: "error"}") }
             } else {
                 BooleanSetting.RENDERER_FRAME_GEN.setBoolean(true)
                 NativeConfig.saveGlobalConfig()
@@ -181,7 +181,7 @@ object LosslessScalingHelper {
                             iniFile.writeText(newLines.joinToString("\n"))
                             Log.info("[LosslessScalingHelper] Disabled frame_gen in custom config: ${iniFile.name}")
                         }
-                    } catch (_: Exception) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[LosslessScalingHelper] ${err.message ?: "error"}") }
                 }
             }
         } catch (e: Exception) {

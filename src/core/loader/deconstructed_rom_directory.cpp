@@ -374,6 +374,10 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
 
     // Define an nce patch context for each potential module.
     PatchCollection patch_ctx{is_application};
+    const FileSys::PatchManager pm{metadata.GetTitleID(), system.GetFileSystemController(),
+                                   system.GetContentProvider()};
+    std::vector<std::optional<AppLoader_NSO::DecompressedModule>> cached_modules(
+        static_modules.size());
 
     // Use the NSO module loader to figure out the code layout
     for (size_t i = 0; i < static_modules.size(); i++) {
@@ -384,15 +388,38 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
         }
 
         const bool should_pass_arguments = std::strcmp(module, "rtld") == 0;
-        const auto tentative_next_load_addr = AppLoader_NSO::LoadModule(
-            process, system, *module_file, code_size, should_pass_arguments, false, {},
-            patch_ctx.GetPatchers(), patch_ctx.GetLastIndex());
-        if (!tentative_next_load_addr) {
-            return {ResultStatus::ErrorLoadingNSO, {}};
-        }
+        if (auto* patchers = patch_ctx.GetPatchers(); patchers != nullptr) {
+            auto decompressed = AppLoader_NSO::DecompressModule(
+                &process, system, *module_file, code_size, should_pass_arguments, false, pm,
+                patchers, patch_ctx.GetLastIndex());
+            if (!decompressed) {
+                return {ResultStatus::ErrorLoadingNSO, {}};
+            }
 
-        patch_ctx.SaveIndex(i);
-        code_size = *tentative_next_load_addr;
+            VAddr next_addr = code_size + decompressed->image_size;
+#ifdef HAS_NCE
+            auto* patch = !patchers->empty() ? &patchers->back() : nullptr;
+            if (patch && patch->GetPatchMode() == Core::NCE::PatchMode::Split) {
+                next_addr += patch->GetPreSectionSize() + patch->GetSectionSize();
+            } else if (patch && (patch->GetPatchMode() == Core::NCE::PatchMode::PreText ||
+                                 patch->GetPatchMode() == Core::NCE::PatchMode::PostData)) {
+                next_addr += patch->GetSectionSize();
+            }
+#endif
+            cached_modules[i] = std::move(*decompressed);
+            patch_ctx.SaveIndex(i);
+            code_size = next_addr;
+        } else {
+            const auto tentative_next_load_addr = AppLoader_NSO::LoadModule(
+                process, system, *module_file, code_size, should_pass_arguments, false, {},
+                nullptr, -1);
+            if (!tentative_next_load_addr) {
+                return {ResultStatus::ErrorLoadingNSO, {}};
+            }
+
+            patch_ctx.SaveIndex(i);
+            code_size = *tentative_next_load_addr;
+        }
     }
 
     // Enable direct memory mapping in case of NCE.
@@ -421,25 +448,35 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
     modules.clear();
     const VAddr base_address{GetInteger(process.GetEntryPoint())};
     VAddr next_load_addr{base_address};
-    const FileSys::PatchManager pm{metadata.GetTitleID(), system.GetFileSystemController(),
-                                   system.GetContentProvider()};
     for (size_t i = 0; i < static_modules.size(); i++) {
         const auto& module = static_modules[i];
-        const FileSys::VirtualFile module_file{dir->GetFile(module)};
-        if (!module_file) {
-            continue;
-        }
-
         const VAddr load_addr{next_load_addr};
-        const bool should_pass_arguments = std::strcmp(module, "rtld") == 0;
-        const auto tentative_next_load_addr = AppLoader_NSO::LoadModule(
-            process, system, *module_file, load_addr, should_pass_arguments, true, pm,
-            patch_ctx.GetPatchers(), patch_ctx.GetIndex(i));
-        if (!tentative_next_load_addr) {
-            return {ResultStatus::ErrorLoadingNSO, {}};
+        if (cached_modules[i].has_value()) {
+            cached_modules[i]->load_base = load_addr;
+            u32 image_size = cached_modules[i]->image_size;
+            if (!AppLoader_NSO::InstallModule(process, system, std::move(*cached_modules[i]), pm,
+                                              patch_ctx.GetPatchers(), patch_ctx.GetIndex(i),
+                                              &image_size)) {
+                return {ResultStatus::ErrorLoadingNSO, {}};
+            }
+            cached_modules[i].reset();
+            next_load_addr = load_addr + image_size;
+        } else {
+            const FileSys::VirtualFile module_file{dir->GetFile(module)};
+            if (!module_file) {
+                continue;
+            }
+
+            const bool should_pass_arguments = std::strcmp(module, "rtld") == 0;
+            const auto tentative_next_load_addr = AppLoader_NSO::LoadModule(
+                process, system, *module_file, load_addr, should_pass_arguments, true, pm,
+                patch_ctx.GetPatchers(), patch_ctx.GetIndex(i));
+            if (!tentative_next_load_addr) {
+                return {ResultStatus::ErrorLoadingNSO, {}};
+            }
+            next_load_addr = *tentative_next_load_addr;
         }
 
-        next_load_addr = *tentative_next_load_addr;
         modules.insert_or_assign(load_addr, module);
         LOG_DEBUG(Loader, "loaded module {} @ {:#x}", module, load_addr);
     }

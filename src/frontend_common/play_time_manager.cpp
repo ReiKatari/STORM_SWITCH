@@ -103,6 +103,7 @@ PlayTimeManager::PlayTimeManager() : running_program_id() {
 }
 
 PlayTimeManager::~PlayTimeManager() {
+    Stop();
     Save();
 }
 

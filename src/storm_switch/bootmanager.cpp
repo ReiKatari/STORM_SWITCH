@@ -27,10 +27,12 @@
 
 #endif
 
+#include <QApplication>
 #include <QCursor>
 #include <QEvent>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QHoverEvent>
 #include <QKeyEvent>
 #include <QLayout>
 #include <QList>
@@ -67,6 +69,30 @@
 
 #include "qt_common/render/context.h"
 #include "qt_common/render/emu_thread.h"
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+namespace {
+bool IsPanningModeActive() {
+    return Settings::values.mouse_panning.GetValue() ||
+           Settings::values.mouse_mode.GetValue() == Settings::MouseMode::MousePanning;
+}
+
+bool IsHidMouseModeActive() {
+    return Settings::values.mouse_enabled.GetValue() ||
+           Settings::values.mouse_mode.GetValue() == Settings::MouseMode::HidMouse ||
+           Settings::values.mouse_mode.GetValue() == Settings::MouseMode::JoyCon2Mouse;
+}
+
+bool IsTouchVirtualCursorActive() {
+    return Settings::values.mouse_mode.GetValue() == Settings::MouseMode::TouchVirtualCursor;
+}
+} // namespace
 
 class QObject;
 class QPaintEngine;
@@ -116,7 +142,7 @@ struct NullRenderWidget : public RenderWidget {
 
 GRenderWindow::GRenderWindow(MainWindow* parent,
                              std::shared_ptr<InputCommon::InputSubsystem> input_subsystem_)
-    : QWidget(parent), input_subsystem{std::move(input_subsystem_)} {
+    : QWidget(parent), input_subsystem{std::move(input_subsystem_)}, main_window{parent} {
     setWindowTitle(QStringLiteral("%1 %2")
                        .arg(QString::fromUtf8(Common::g_build_name),
                             QString::fromUtf8(Common::g_build_version)));
@@ -149,11 +175,15 @@ void GRenderWindow::Exit() {
 }
 
 GRenderWindow::~GRenderWindow() {
+    ReleaseMouseCapture();
+    if (screenshot_worker) {
+        screenshot_worker->WaitForRequests();
+        screenshot_worker.reset();
+    }
     input_subsystem->Shutdown();
 }
 
 void GRenderWindow::OnFrameDisplayed() {
-    input_subsystem->GetTas()->UpdateThread();
     const InputCommon::TasInput::TasState new_tas_state =
         std::get<0>(input_subsystem->GetTas()->GetStatus());
 
@@ -231,14 +261,16 @@ void GRenderWindow::closeEvent(QCloseEvent* event) {
 }
 
 void GRenderWindow::leaveEvent(QEvent* event) {
-    if (Settings::values.mouse_panning) {
-        const QRect& rect = QWidget::geometry();
-        QPoint position = QCursor::pos();
+    if (mouse_captured && IsPanningModeActive() && !IsHidMouseModeActive() &&
+        !IsRawInputActive() && isActiveWindow() && !QApplication::activePopupWidget() &&
+        !QApplication::activeModalWidget()) {
+        const QRect global_rect(mapToGlobal(QPoint(0, 0)), size());
+        const QPoint position = QCursor::pos();
 
-        qint32 x = qBound(rect.left(), position.x(), rect.right());
-        qint32 y = qBound(rect.top(), position.y(), rect.bottom());
+        const int x = qBound(global_rect.left(), position.x(), global_rect.right());
+        const int y = qBound(global_rect.top(), position.y(), global_rect.bottom());
         // Only start the timer if the mouse has left the window bound.
-        // The leave event is also triggered when the window looses focus.
+        // The leave event is also triggered when the window loses focus.
         if (x != position.x() || y != position.y()) {
             mouse_constrain_timer.start();
         }
@@ -391,34 +423,8 @@ int GRenderWindow::QtModifierToSwitchModifier(Qt::KeyboardModifiers qt_modifiers
     }
 
     // TODO: These keys can't be obtained with Qt::KeyboardModifier
-
-    // if ((qt_modifiers & 0x10) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::RightShift;
-    // }
-    // if ((qt_modifiers & 0x20) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::RightControl;
-    // }
-    // if ((qt_modifiers & 0x40) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::RightAlt;
-    // }
-    // if ((qt_modifiers & 0x80) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::RightMeta;
-    // }
-    // if ((qt_modifiers & 0x100) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::CapsLock;
-    // }
-    // if ((qt_modifiers & 0x200) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::NumLock;
-    // }
-    // if ((qt_modifiers & ???) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::ScrollLock;
-    // }
-    // if ((qt_modifiers & ???) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::Katakana;
-    // }
-    // if ((qt_modifiers & ???) != 0) {
-    //    modifier |= 1 << Settings::NativeKeyboard::Hiragana;
-    // }
+    // (RightShift, RightControl, RightAlt, RightMeta, CapsLock, NumLock, ScrollLock,
+    // Katakana, Hiragana require platform-specific nativeModifiers() handling).
     return modifier;
 }
 
@@ -431,6 +437,16 @@ void GRenderWindow::keyPressEvent(QKeyEvent* event) {
      * event->nativeModifiers() can distinguish between left and right keys and numlock,
      * capslock, scroll lock.
      */
+    if (!event->isAutoRepeat() && event->key() == Qt::Key_Escape && mouse_captured) {
+        user_released_capture = true;
+        if (main_window) {
+            main_window->SetMouseCaptureState(false, true);
+        } else {
+            ReleaseMouseCapture();
+        }
+        event->accept();
+        return;
+    }
     if (!event->isAutoRepeat()) {
         const auto modifier = QtModifierToSwitchModifier(event->modifiers());
         const auto key = QtKeyToSwitchKey(Qt::Key(event->key()));
@@ -484,64 +500,107 @@ void GRenderWindow::mousePressEvent(QMouseEvent* event) {
     if (event->source() == Qt::MouseEventSynthesizedBySystem) {
         return;
     }
-    // Qt sometimes returns the parent coordinates. To avoid this we read the global mouse
-    // coordinates and map them to the current render area
-    const auto pos = mapFromGlobal(QCursor::pos());
-    const auto [x, y] = ScaleTouch(pos);
+
+    if (!mouse_captured && Settings::IsAnyMouseModeActive() && main_window && isActiveWindow() &&
+        !QApplication::activePopupWidget() && !QApplication::activeModalWidget() &&
+        QtCommon::emu_thread != nullptr && QtCommon::emu_thread->IsRunning()) {
+        const bool pan_only = IsPanningModeActive() && !IsHidMouseModeActive() &&
+                              !IsTouchVirtualCursorActive();
+        main_window->SetMouseCaptureState(true, true);
+        if (pan_only) {
+            event->accept();
+            return;
+        }
+    }
+
+    // Keep event->position() in DIP for mouse/panning math; only ScaleTouch converts to physical pixels.
+    const QPointF dip_pos = event->position();
+    const int dip_x = static_cast<int>(std::round(dip_pos.x()));
+    const int dip_y = static_cast<int>(std::round(dip_pos.y()));
+    const auto [x, y] = ScaleTouch(dip_pos);
     const auto [touch_x, touch_y] = MapToTouchScreen(x, y);
     const auto button = QtButtonToMouseButton(event->button());
 
-    input_subsystem->GetMouse()->PressMouseButton(button);
-    input_subsystem->GetMouse()->PressButton(pos.x(), pos.y(), button);
-    input_subsystem->GetMouse()->PressTouchButton(touch_x, touch_y, button);
+    if (IsTouchVirtualCursorActive()) {
+        input_subsystem->GetMouse()->PressTouchButton(touch_x, touch_y, button);
+        if (event->button() == Qt::LeftButton) {
+            input_subsystem->GetTouchScreen()->TouchPressed(touch_x, touch_y, 0);
+        }
+    } else if (IsHidMouseModeActive()) {
+        // Strictly isolated HID mouse channel: never trigger panning PressButton or touch.
+        input_subsystem->GetMouse()->PressMouseButton(button);
+    } else if (IsPanningModeActive()) {
+        // Strictly isolated panning channel: never trigger touch.
+        input_subsystem->GetMouse()->PressButton(dip_x, dip_y, button);
+    } else {
+        input_subsystem->GetMouse()->PressButton(dip_x, dip_y, button);
+        input_subsystem->GetMouse()->PressTouchButton(touch_x, touch_y, button);
+    }
     input_subsystem->GetMouse()->NotifyChanged();
 
     emit MouseActivity();
 }
 
-void GRenderWindow::mouseMoveEvent(QMouseEvent* event) {
-    // Touch input is handled in TouchUpdateEvent
-    if (event->source() == Qt::MouseEventSynthesizedBySystem) {
-        return;
-    }
-    // Qt sometimes returns the parent coordinates. To avoid this we read the global mouse
-    // coordinates and map them to the current render area
-    const auto pos = mapFromGlobal(QCursor::pos());
-    const auto [x, y] = ScaleTouch(pos);
+void GRenderWindow::HandlePointerMove(const QPointF& dip_pos, Qt::MouseButtons buttons) {
+    const auto [x, y] = ScaleTouch(dip_pos);
     const auto [touch_x, touch_y] = MapToTouchScreen(x, y);
-    const int center_x = width() / 2;
-    const int center_y = height() / 2;
 
-    if (Settings::values.mouse_panning && !Settings::values.mouse_enabled &&
-        pos.x() == center_x && pos.y() == center_y) {
-        return;
-    }
+    if (IsTouchVirtualCursorActive()) {
+        input_subsystem->GetMouse()->TouchMove(touch_x, touch_y);
+        if ((buttons & Qt::LeftButton) != 0) {
+            input_subsystem->GetTouchScreen()->TouchMoved(touch_x, touch_y, 0);
+        }
+        input_subsystem->GetMouse()->NotifyChanged();
+    } else if (IsHidMouseModeActive()) {
+        // Strictly isolated HID mouse channel: never call TouchMove (prevents passthrough touch conflict).
+        input_subsystem->GetMouse()->MouseMove(touch_x, touch_y);
+        input_subsystem->GetMouse()->NotifyChanged();
 
-    input_subsystem->GetMouse()->MouseMove(touch_x, touch_y);
-    input_subsystem->GetMouse()->TouchMove(touch_x, touch_y);
-    input_subsystem->GetMouse()->Move(pos.x(), pos.y(), center_x, center_y);
-    input_subsystem->GetMouse()->NotifyChanged();
-
-    // Center mouse for mouse panning
-    if (Settings::values.mouse_panning && !Settings::values.mouse_enabled) {
-        QCursor::setPos(mapToGlobal(QPoint{center_x, center_y}));
-    }
-
-    // Constrain mouse for mouse emulation with mouse panning
-    if (Settings::values.mouse_panning && Settings::values.mouse_enabled) {
-        const auto [clamped_mouse_x, clamped_mouse_y] = ClipToTouchScreen(x, y);
-        QCursor::setPos(mapToGlobal(
-            QPoint{static_cast<int>(clamped_mouse_x), static_cast<int>(clamped_mouse_y)}));
+        if (Settings::values.mouse_panning.GetValue() && mouse_captured && isActiveWindow() &&
+            !QApplication::activePopupWidget() && !QApplication::activeModalWidget()) {
+            const auto [clamped_mouse_x, clamped_mouse_y] = ClipToTouchScreen(x, y);
+            const qreal dpr = windowPixelRatio();
+            const int target_dip_x = static_cast<int>(std::round(static_cast<qreal>(clamped_mouse_x) / dpr));
+            const int target_dip_y = static_cast<int>(std::round(static_cast<qreal>(clamped_mouse_y) / dpr));
+            if (std::abs(dip_pos.x() - target_dip_x) > 1.0 ||
+                std::abs(dip_pos.y() - target_dip_y) > 1.0) {
+                QCursor::setPos(mapToGlobal(QPoint{target_dip_x, target_dip_y}));
+            }
+        }
+    } else if (IsPanningModeActive()) {
+        if (!IsRawInputActive()) {
+            const int center_x = width() / 2;
+            const int center_y = height() / 2;
+            const int pos_x = static_cast<int>(std::round(dip_pos.x()));
+            const int pos_y = static_cast<int>(std::round(dip_pos.y()));
+            if (pos_x == center_x && pos_y == center_y) {
+                return;
+            }
+            input_subsystem->GetMouse()->Move(pos_x, pos_y, center_x, center_y);
+            input_subsystem->GetMouse()->NotifyChanged();
+            if (mouse_captured && isActiveWindow() && !QApplication::activePopupWidget() &&
+                !QApplication::activeModalWidget()) {
+                QCursor::setPos(mapToGlobal(QPoint{center_x, center_y}));
+            }
+        }
+    } else {
+        const int center_x = width() / 2;
+        const int center_y = height() / 2;
+        const int pos_x = static_cast<int>(std::round(dip_pos.x()));
+        const int pos_y = static_cast<int>(std::round(dip_pos.y()));
+        input_subsystem->GetMouse()->TouchMove(touch_x, touch_y);
+        input_subsystem->GetMouse()->Move(pos_x, pos_y, center_x, center_y);
+        input_subsystem->GetMouse()->NotifyChanged();
     }
 
     if (Settings::values.depth_3d_mode.GetValue() == Settings::Depth3DMode::GyroParallax &&
-        !Settings::values.mouse_panning && (event->buttons() == Qt::NoButton)) {
+        !IsPanningModeActive() && (buttons == Qt::NoButton)) {
         const auto now_ms = static_cast<u64>(std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count());
         const u64 last_imu_ms = Settings::values.depth_3d_last_input_ms.load(std::memory_order_relaxed);
         if (now_ms > last_imu_ms + 300ULL && width() > 0 && height() > 0) {
-            const f32 nx = std::clamp((static_cast<f32>(pos.x()) / static_cast<f32>(width())) * 2.0f - 1.0f, -1.0f, 1.0f);
-            const f32 ny = std::clamp((static_cast<f32>(pos.y()) / static_cast<f32>(height())) * 2.0f - 1.0f, -1.0f, 1.0f);
+            const f32 nx = std::clamp((static_cast<f32>(dip_pos.x()) / static_cast<f32>(width())) * 2.0f - 1.0f, -1.0f, 1.0f);
+            const f32 ny = std::clamp((static_cast<f32>(dip_pos.y()) / static_cast<f32>(height())) * 2.0f - 1.0f, -1.0f, 1.0f);
             const f32 prev_x = Settings::values.depth_3d_tilt_x.load(std::memory_order_relaxed);
             const f32 prev_y = Settings::values.depth_3d_tilt_y.load(std::memory_order_relaxed);
             Settings::values.depth_3d_tilt_x.store(prev_x * 0.72f + (nx * 0.85f) * 0.28f, std::memory_order_relaxed);
@@ -553,6 +612,18 @@ void GRenderWindow::mouseMoveEvent(QMouseEvent* event) {
     emit MouseActivity();
 }
 
+void GRenderWindow::HandlePointerHover(const QPointF& dip_pos) {
+    HandlePointerMove(dip_pos, Qt::NoButton);
+}
+
+void GRenderWindow::mouseMoveEvent(QMouseEvent* event) {
+    // Touch input is handled in TouchUpdateEvent
+    if (event->source() == Qt::MouseEventSynthesizedBySystem) {
+        return;
+    }
+    HandlePointerMove(event->position(), event->buttons());
+}
+
 void GRenderWindow::mouseReleaseEvent(QMouseEvent* event) {
     // Touch input is handled in TouchEndEvent
     if (event->source() == Qt::MouseEventSynthesizedBySystem) {
@@ -560,33 +631,30 @@ void GRenderWindow::mouseReleaseEvent(QMouseEvent* event) {
     }
 
     const auto button = QtButtonToMouseButton(event->button());
-    input_subsystem->GetMouse()->ReleaseButton(button);
+    if (IsTouchVirtualCursorActive()) {
+        input_subsystem->GetMouse()->ReleaseTouchButton(button);
+        if (event->button() == Qt::LeftButton) {
+            input_subsystem->GetTouchScreen()->TouchReleased(0);
+        }
+    } else if (IsHidMouseModeActive()) {
+        input_subsystem->GetMouse()->ReleaseMouseButton(button);
+    } else {
+        input_subsystem->GetMouse()->ReleaseButton(button);
+    }
     input_subsystem->GetMouse()->NotifyChanged();
 }
 
 void GRenderWindow::ConstrainMouse() {
-    if (QtCommon::emu_thread == nullptr || !Settings::values.mouse_panning) {
+    if (!mouse_captured || QtCommon::emu_thread == nullptr || !IsPanningModeActive() ||
+        IsHidMouseModeActive() || IsRawInputActive() || !isActiveWindow() ||
+        QApplication::activePopupWidget() != nullptr ||
+        QApplication::activeModalWidget() != nullptr) {
         mouse_constrain_timer.stop();
-        return;
-    }
-
-    if (!this->isActiveWindow()) {
-        mouse_constrain_timer.stop();
-        return;
-    }
-
-    if (Settings::values.mouse_enabled) {
-        const auto pos = mapFromGlobal(QCursor::pos());
-        const int new_pos_x = std::clamp(pos.x(), 0, width());
-        const int new_pos_y = std::clamp(pos.y(), 0, height());
-
-        QCursor::setPos(mapToGlobal(QPoint{new_pos_x, new_pos_y}));
         return;
     }
 
     const int center_x = width() / 2;
     const int center_y = height() / 2;
-
     QCursor::setPos(mapToGlobal(QPoint{center_x, center_y}));
 }
 
@@ -744,6 +812,24 @@ bool GRenderWindow::event(QEvent* event) {
     } else if (event->type() == QEvent::TouchEnd || event->type() == QEvent::TouchCancel) {
         TouchEndEvent();
         return true;
+    } else if (event->type() == QEvent::ShortcutOverride) {
+        auto* key_event = static_cast<QKeyEvent*>(event);
+        if (key_event->key() == Qt::Key_Escape && mouse_captured) {
+            event->accept();
+            return true;
+        }
+    } else if (event->type() == QEvent::WindowDeactivate ||
+               event->type() == QEvent::WindowBlocked || event->type() == QEvent::Hide) {
+        if (mouse_captured) {
+            if (main_window) {
+                main_window->SetMouseCaptureState(false, false);
+            } else {
+                ReleaseMouseCapture();
+            }
+        } else {
+            UpdateClipCursor(false);
+            SetCursorHidden(false);
+        }
     }
 
     return QWidget::event(event);
@@ -751,9 +837,21 @@ bool GRenderWindow::event(QEvent* event) {
 
 void GRenderWindow::focusOutEvent(QFocusEvent* event) {
     QWidget::focusOutEvent(event);
+    if (mouse_captured) {
+        if (main_window) {
+            main_window->SetMouseCaptureState(false, false);
+        } else {
+            ReleaseMouseCapture();
+        }
+    } else {
+        UpdateClipCursor(false);
+        SetRawInputEnabled(false);
+        SetCursorHidden(false);
+    }
     input_subsystem->GetKeyboard()->ReleaseAllKeys();
     input_subsystem->GetTouchScreen()->ReleaseAllTouch();
     input_subsystem->GetMouse()->ReleaseAllButtons();
+    input_subsystem->GetMouse()->ResetAllAxes();
     input_subsystem->GetMouse()->NotifyChanged();
 }
 
@@ -761,6 +859,9 @@ void GRenderWindow::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     if (child_widget) {
         child_widget->setGeometry(0, 0, this->width(), this->height());
+    }
+    if (mouse_captured && clip_cursor_active) {
+        UpdateClipCursor(true);
     }
     OnFramebufferSizeChanged();
 }
@@ -812,6 +913,12 @@ bool GRenderWindow::InitRenderTarget() {
 
     child_widget->resize(Layout::ScreenUndocked::Width, Layout::ScreenUndocked::Height);
     layout()->addWidget(child_widget);
+    child_widget->setMouseTracking(true);
+    child_widget->setAttribute(Qt::WA_Hover, true);
+    child_widget->installEventFilter(this);
+    if (cursor_hidden) {
+        child_widget->setCursor(QCursor(Qt::BlankCursor));
+    }
     // Reset minimum required size to avoid resizing issues on the main window after restarting.
     setMinimumSize(1, 1);
 
@@ -829,7 +936,10 @@ bool GRenderWindow::InitRenderTarget() {
 }
 
 void GRenderWindow::ReleaseRenderTarget() {
+    UpdateClipCursor(false);
+    SetRawInputEnabled(false);
     if (child_widget) {
+        child_widget->removeEventFilter(this);
         layout()->removeWidget(child_widget);
         child_widget->deleteLater();
         child_widget = nullptr;
@@ -882,9 +992,15 @@ void GRenderWindow::CaptureScreenshot(const QString& screenshot_path) {
     auto shared_img = std::make_shared<QImage>(QSize(layout.width, layout.height), QImage::Format_RGB32);
     screenshot_image = *shared_img;
 
+    if (!is_savestate && !screenshot_worker) {
+        screenshot_worker = std::shared_ptr<Common::ThreadWorker>(
+            new Common::ThreadWorker(1, "ScreenshotWriter", {}, Common::ThreadPlacement::Background));
+    }
+    std::weak_ptr<Common::ThreadWorker> weak_worker = screenshot_worker;
+
     renderer.RequestScreenshot(
         shared_img->bits(),
-        [shared_img, screenshot_path, is_savestate, sync_state](bool invert_y) {
+        [shared_img, screenshot_path, is_savestate, sync_state, weak_worker](bool invert_y) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
             QImage img = shared_img->flipped(invert_y ? Qt::Vertical : (Qt::Orientations)0);
 #else
@@ -902,15 +1018,16 @@ void GRenderWindow::CaptureScreenshot(const QString& screenshot_path) {
                     sync_state->done = true;
                 }
                 sync_state->cv.notify_all();
-            } else {
-                std::thread([img = std::move(img), screenshot_path]() {
+            } else if (auto worker = weak_worker.lock()) {
+                // A-13: owned background worker instead of detached std::thread per screenshot.
+                worker->QueueWork([img = std::move(img), screenshot_path]() {
                     const std::string std_screenshot_path = screenshot_path.toStdString();
                     if (img.save(screenshot_path)) {
                         LOG_INFO(Frontend, "Screenshot saved to \"{}\"", std_screenshot_path);
                     } else {
                         LOG_ERROR(Frontend, "Failed to save screenshot to \"{}\"", std_screenshot_path);
                     }
-                }).detach();
+                });
             }
         },
         layout);
@@ -1081,14 +1198,218 @@ void GRenderWindow::showEvent(QShowEvent* event) {
             Qt::UniqueConnection);
 }
 
+void GRenderWindow::SetCursorHidden(bool hidden) {
+    cursor_hidden = hidden;
+    if (hidden) {
+        const QCursor blank_cursor(Qt::BlankCursor);
+        setCursor(blank_cursor);
+        if (child_widget) {
+            child_widget->setCursor(blank_cursor);
+        }
+    } else {
+        unsetCursor();
+        if (child_widget) {
+            child_widget->unsetCursor();
+        }
+    }
+}
+
+void GRenderWindow::SetRawInputEnabled(bool enable) {
+#ifdef _WIN32
+    if (enable && Settings::values.enable_raw_input.GetValue()) {
+        if (!isVisible()) {
+            return;
+        }
+        HWND hwnd = reinterpret_cast<HWND>(winId());
+        if (!hwnd) {
+            return;
+        }
+        if (raw_input_active && raw_input_hwnd == hwnd) {
+            return;
+        }
+        RAWINPUTDEVICE rid{};
+        rid.usUsagePage = 0x01;
+        rid.usUsage = 0x02;
+        rid.dwFlags = 0;
+        rid.hwndTarget = hwnd;
+        if (RegisterRawInputDevices(&rid, 1, sizeof(rid))) {
+            raw_input_active = true;
+            raw_input_hwnd = hwnd;
+        }
+    } else if (raw_input_active) {
+        RAWINPUTDEVICE rid{};
+        rid.usUsagePage = 0x01;
+        rid.usUsage = 0x02;
+        rid.dwFlags = RIDEV_REMOVE;
+        rid.hwndTarget = nullptr;
+        RegisterRawInputDevices(&rid, 1, sizeof(rid));
+        raw_input_active = false;
+        raw_input_hwnd = nullptr;
+    }
+#else
+    (void)enable;
+    raw_input_active = false;
+#endif
+}
+
+void GRenderWindow::UpdateClipCursor(bool clip) {
+#ifdef _WIN32
+    if (!clip || !mouse_captured || !isVisible() || !isActiveWindow() ||
+        QApplication::activePopupWidget() != nullptr ||
+        QApplication::activeModalWidget() != nullptr) {
+        if (clip_cursor_active) {
+            ClipCursor(nullptr);
+            clip_cursor_active = false;
+        }
+        return;
+    }
+
+    QWidget* target_widget = child_widget ? child_widget : this;
+    if (!target_widget || !target_widget->isVisible() || target_widget->width() <= 0 ||
+        target_widget->height() <= 0) {
+        if (clip_cursor_active) {
+            ClipCursor(nullptr);
+            clip_cursor_active = false;
+        }
+        return;
+    }
+
+    HWND hwnd = reinterpret_cast<HWND>(target_widget->winId());
+    RECT client_rect{};
+    if (hwnd && GetClientRect(hwnd, &client_rect)) {
+        POINT top_left{client_rect.left, client_rect.top};
+        POINT bottom_right{client_rect.right, client_rect.bottom};
+        if (ClientToScreen(hwnd, &top_left) && ClientToScreen(hwnd, &bottom_right) &&
+            bottom_right.x > top_left.x && bottom_right.y > top_left.y) {
+            RECT screen_rect{top_left.x, top_left.y, bottom_right.x, bottom_right.y};
+            if (ClipCursor(&screen_rect)) {
+                clip_cursor_active = true;
+                return;
+            }
+        }
+    }
+    if (clip_cursor_active) {
+        ClipCursor(nullptr);
+        clip_cursor_active = false;
+    }
+#else
+    (void)clip;
+#endif
+}
+
+void GRenderWindow::ReleaseMouseCapture() {
+    mouse_constrain_timer.stop();
+    UpdateClipCursor(false);
+    SetRawInputEnabled(false);
+    mouse_captured = false;
+    if (input_subsystem && input_subsystem->GetMouse()) {
+        input_subsystem->GetMouse()->ResetAllAxes();
+        input_subsystem->GetMouse()->ReleaseAllButtons();
+        input_subsystem->GetMouse()->NotifyChanged();
+    }
+    SetCursorHidden(false);
+}
+
+void GRenderWindow::SetMouseCaptured(bool captured) {
+    if (!captured || !isVisible() || !isActiveWindow() ||
+        QApplication::activePopupWidget() != nullptr ||
+        QApplication::activeModalWidget() != nullptr) {
+        ReleaseMouseCapture();
+        return;
+    }
+
+    mouse_captured = true;
+    user_released_capture = false;
+    SetCursorHidden(true);
+    SetRawInputEnabled(Settings::values.enable_raw_input.GetValue());
+    UpdateClipCursor(true);
+    if (IsRawInputActive() || clip_cursor_active) {
+        mouse_constrain_timer.stop();
+    }
+}
+
 bool GRenderWindow::eventFilter(QObject* object, QEvent* event) {
     if (event->type() == QEvent::HoverMove) {
-        if (Settings::values.mouse_panning || Settings::values.mouse_enabled) {
-            auto* hover_event = static_cast<QMouseEvent*>(event);
-            mouseMoveEvent(hover_event);
+        if (QApplication::activePopupWidget() || QApplication::activeModalWidget()) {
+            if (mouse_captured) {
+                if (main_window) {
+                    main_window->SetMouseCaptureState(false, false);
+                } else {
+                    ReleaseMouseCapture();
+                }
+            }
+            return false;
+        }
+        if (Settings::IsAnyMouseModeActive()) {
+            auto* hover_event = static_cast<QHoverEvent*>(event);
+            HandlePointerHover(hover_event->position());
             return false;
         }
         emit MouseActivity();
+    } else if (object == child_widget) {
+        if (event->type() == QEvent::ShortcutOverride) {
+            auto* key_event = static_cast<QKeyEvent*>(event);
+            if (key_event->key() == Qt::Key_Escape && mouse_captured) {
+                event->accept();
+                return true;
+            }
+        } else if (event->type() == QEvent::KeyPress) {
+            auto* key_event = static_cast<QKeyEvent*>(event);
+            if (!key_event->isAutoRepeat() && key_event->key() == Qt::Key_Escape &&
+                mouse_captured) {
+                user_released_capture = true;
+                if (main_window) {
+                    main_window->SetMouseCaptureState(false, true);
+                } else {
+                    ReleaseMouseCapture();
+                }
+                return true;
+            }
+        } else if (event->type() == QEvent::FocusOut ||
+                   event->type() == QEvent::WindowDeactivate) {
+            if (mouse_captured) {
+                if (main_window) {
+                    main_window->SetMouseCaptureState(false, false);
+                } else {
+                    ReleaseMouseCapture();
+                }
+            }
+        }
     }
     return false;
+}
+
+bool GRenderWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result) {
+#ifdef _WIN32
+    if (raw_input_active && mouse_captured && Settings::values.enable_raw_input.GetValue() &&
+        eventType == "windows_generic_MSG") {
+        MSG* msg = static_cast<MSG*>(message);
+        if (msg && msg->message == WM_INPUT) {
+            if (!isActiveWindow() || QApplication::activePopupWidget() != nullptr ||
+                QApplication::activeModalWidget() != nullptr) {
+                return QWidget::nativeEvent(eventType, message, result);
+            }
+            UINT dwSize = 0;
+            HRAWINPUT hRawInput = reinterpret_cast<HRAWINPUT>(msg->lParam);
+            if (GetRawInputData(hRawInput, RID_INPUT, nullptr, &dwSize, sizeof(RAWINPUTHEADER)) == 0 &&
+                dwSize > 0 && dwSize <= 1024) {
+                std::array<BYTE, 1024> buffer{};
+                if (GetRawInputData(hRawInput, RID_INPUT, buffer.data(), &dwSize,
+                                    sizeof(RAWINPUTHEADER)) == dwSize) {
+                    const RAWINPUT* raw = reinterpret_cast<const RAWINPUT*>(buffer.data());
+                    if (raw->header.dwType == RIM_TYPEMOUSE) {
+                        const RAWMOUSE& mouse = raw->data.mouse;
+                        if ((mouse.usFlags & MOUSE_MOVE_ABSOLUTE) == 0 &&
+                            (mouse.lLastX != 0 || mouse.lLastY != 0)) {
+                            input_subsystem->GetMouse()->RawMove(
+                                static_cast<s32>(mouse.lLastX), static_cast<s32>(mouse.lLastY));
+                            input_subsystem->GetMouse()->NotifyChanged();
+                        }
+                    }
+                }
+            }
+        }
+    }
+#endif
+    return QWidget::nativeEvent(eventType, message, result);
 }

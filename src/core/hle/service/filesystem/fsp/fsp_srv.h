@@ -7,7 +7,9 @@
 #pragma once
 
 #include <memory>
+#include <span>
 #include "core/file_sys/fs_save_data_types.h"
+#include "core/file_sys/savedata_factory.h"
 #include "core/hle/service/cmif_types.h"
 #include "core/hle/service/filesystem/fsp/fsp_types.h"
 #include "core/hle/service/service.h"
@@ -119,6 +121,21 @@ private:
     Result ExtendSaveDataFileSystem(FileSys::SaveDataSpaceId space_id, u64 save_data_id,
                                     s64 available_size, s64 journal_size);
     Result GetCacheStorageSize(s32 index, Out<s64> out_data_size, Out<s64> out_journal_size);
+
+    Result ResolveSaveDataDirectory(FileSys::VirtualDir& out_dir,
+                                    FileSys::SaveDataAttribute& out_attr,
+                                    FileSys::SaveDataSpaceId space_id,
+                                    const FileSys::SaveDataAttribute& attribute) const;
+    Result FindSaveEntryById(FileSys::SaveDataFactory::SaveDataEntry& out_entry,
+                             FileSys::SaveDataSpaceId space_id, u64 save_data_id) const;
+    Result ReadExtraDataForDir(OutBuffer<BufferAttr_HipcMapAlias>& out_buffer,
+                               const FileSys::VirtualDir& save_dir,
+                               const FileSys::SaveDataAttribute& attr,
+                               std::span<const u8> mask = {}) const;
+    Result WriteExtraDataForDir(const FileSys::VirtualDir& save_dir,
+                                const FileSys::SaveDataAttribute& attr,
+                                std::span<const u8> in_bytes,
+                                std::span<const u8> mask = {}) const;
 
     FileSystemController& fsc;
     const FileSys::ContentProvider& content_provider;

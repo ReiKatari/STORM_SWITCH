@@ -51,12 +51,23 @@
 #include "video_core/shader_environment.h"
 #include "video_core/shader_notify.h"
 #include "video_core/surface.h"
+#include "video_core/textures/workers.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 #include "video_core/gpu_logging/gpu_logging.h"
 
 #ifdef __ANDROID__
 #include "../../android/app/src/main/jni/android_settings.h"
+#endif
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
 #endif
 
 namespace Vulkan {
@@ -221,6 +232,7 @@ Shader::RuntimeInfo MakeRuntimeInfo(std::span<const Shader::IR::Program> program
         }
     }
     const Shader::Stage stage{program.stage};
+    info.compat = VideoCommon::GetActiveShaderCompatFlags();
     const bool has_geometry{key.unique_hashes[4] != 0 && !programs[4].is_geometry_passthrough &&
                             device.UseGeometryShaders()};
     const bool gl_ndc{key.state.ndc_minus_one_to_one != 0};
@@ -372,15 +384,19 @@ size_t GetTotalPipelineWorkers(const Device& device) {
     if (user_threads > 0) {
         num_workers = std::clamp<size_t>(user_threads, 1ULL, std::max<size_t>(1ULL, hardware_threads));
     } else {
-        // Boost Desktop (NVIDIA/AMD/Intel) and Qualcomm Adreno / Turnip / Xclipse to hardware_threads / 2 (clamp 2..8)
-        const size_t auto_threads = std::clamp<size_t>(hardware_threads / 2ULL, 2ULL, 8ULL);
+        // Scale steady-state worker count with host core count (2..12 on Desktop, 2..4 on Android)
+#ifdef __ANDROID__
+        const size_t auto_threads = std::clamp<size_t>(hardware_threads / 2ULL, 2ULL, 4ULL);
+#else
+        const size_t auto_threads = std::clamp<size_t>(hardware_threads / 2ULL, 2ULL, 12ULL);
+#endif
         if (Settings::values.storm_lowend_turbo.GetValue()) {
             num_workers = 1ULL;
         } else if (Settings::values.eco_thermal_mode.GetValue()) {
 #ifdef __ANDROID__
             num_workers = std::min<size_t>(auto_threads, 2ULL);
 #else
-            num_workers = std::min<size_t>(auto_threads, 4ULL);
+            num_workers = std::min<size_t>(auto_threads, 6ULL);
 #endif
         } else {
             num_workers = auto_threads;
@@ -409,6 +425,105 @@ size_t GetTotalPipelineWorkers(const Device& device) {
     }
 
     return std::max<size_t>(num_workers, 1ULL);
+}
+
+size_t GetMaxPipelineWorkerCapacity(const Device& device) {
+    if (device.HasBrokenParallelShaderCompiling()) {
+        return 1ULL;
+    }
+    const size_t hardware_threads = static_cast<size_t>(std::thread::hardware_concurrency());
+    const u32 user_threads = Settings::values.pipeline_worker_threads.GetValue();
+    if (user_threads > 0) {
+        return std::clamp<size_t>(user_threads, 1ULL, std::max<size_t>(1ULL, hardware_threads));
+    }
+    if (Settings::values.storm_lowend_turbo.GetValue()) {
+        return 1ULL;
+    }
+    if (device.IsMalisx2()) {
+        return 3ULL;
+    }
+    if (device.IsMali() ||
+        device.GetDriverID() == VK_DRIVER_ID_ARM_PROPRIETARY ||
+        device.GetVendorName() == "ARM" ||
+        device.GetDriverName().find("panvk") != std::string::npos) {
+        return 2ULL;
+    }
+#ifdef __ANDROID__
+    const size_t burst_cap = Settings::values.eco_thermal_mode.GetValue()
+                                 ? 3ULL
+                                 : std::clamp<size_t>(hardware_threads > 2 ? hardware_threads - 2 : 2,
+                                                      2ULL, 6ULL);
+#else
+    // Reserve 4 logical threads for emulation CPU/GPU/audio/OS while letting 16-32 thread PCs
+    // dynamically scale background shader compilation up to 24 workers when CPU cores are idle.
+    const size_t desktop_headroom = hardware_threads > 4 ? (hardware_threads - 4) : hardware_threads;
+    const size_t burst_cap = Settings::values.eco_thermal_mode.GetValue()
+                                 ? std::clamp<size_t>(hardware_threads / 2ULL, 2ULL, 8ULL)
+                                 : std::clamp<size_t>(desktop_headroom, 2ULL, 24ULL);
+#endif
+    return std::max<size_t>(burst_cap, GetTotalPipelineWorkers(device));
+}
+
+std::optional<double> SampleHostCpuUtilizationPct(u64& prev_idle, u64& prev_total) {
+    u64 idle_ticks = 0;
+    u64 total_ticks = 0;
+#ifdef _WIN32
+    FILETIME ft_idle{}, ft_kernel{}, ft_user{};
+    if (!GetSystemTimes(&ft_idle, &ft_kernel, &ft_user)) {
+        return std::nullopt;
+    }
+    const auto to_u64 = [](const FILETIME& ft) -> u64 {
+        return (static_cast<u64>(ft.dwHighDateTime) << 32) | static_cast<u64>(ft.dwLowDateTime);
+    };
+    idle_ticks = to_u64(ft_idle);
+    total_ticks = to_u64(ft_kernel) + to_u64(ft_user);
+#elif defined(__linux__) || defined(__ANDROID__)
+    std::ifstream stat_file("/proc/stat");
+    std::string tag;
+    u64 user = 0, nice = 0, system = 0, idle = 0, iowait = 0, irq = 0, softirq = 0, steal = 0;
+    if (!(stat_file >> tag >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal) ||
+        tag != "cpu") {
+        return std::nullopt;
+    }
+    idle_ticks = idle + iowait;
+    total_ticks = user + nice + system + idle + iowait + irq + softirq + steal;
+#else
+    return std::nullopt;
+#endif
+    const u64 prev_i = prev_idle;
+    const u64 prev_t = prev_total;
+    prev_idle = idle_ticks;
+    prev_total = total_ticks;
+    if (prev_t == 0 || total_ticks <= prev_t) {
+        return std::nullopt;
+    }
+    const u64 delta_total = total_ticks - prev_t;
+    const u64 delta_idle = idle_ticks >= prev_i ? (idle_ticks - prev_i) : 0;
+    const double busy = delta_total > delta_idle
+                            ? static_cast<double>(delta_total - delta_idle)
+                            : 0.0;
+    return std::clamp((busy * 100.0) / static_cast<double>(delta_total), 0.0, 100.0);
+}
+
+size_t ComputeDynamicPipelineWorkers(size_t base_workers, size_t max_capacity, size_t floor_workers,
+                                     size_t current_workers, double ema_ms,
+                                     std::optional<double> cpu_pct, bool has_backlog,
+                                     bool allow_burst, bool protect_floor) {
+    if (allow_burst && has_backlog && ema_ms <= 24.0 &&
+        (cpu_pct.has_value() ? (*cpu_pct < 58.0) : (ema_ms <= 19.0))) {
+        const size_t step = (std::max<size_t>)(1, (max_capacity - base_workers) / 3);
+        return (std::min)(max_capacity, (std::max)(current_workers, base_workers) + step);
+    }
+    if (!protect_floor && (ema_ms > 40.0 || (cpu_pct.has_value() && *cpu_pct >= 85.0))) {
+        return floor_workers;
+    }
+    if (!protect_floor && (ema_ms > 32.0 || (cpu_pct.has_value() && *cpu_pct >= 72.0))) {
+        return (std::max)(floor_workers, (base_workers * 2) / 3);
+    }
+    if (current_workers > base_workers && !has_backlog) {
+        return current_workers - 1;
+    }
+    return base_workers;
 }
 
 } // Anonymous namespace
@@ -450,12 +565,14 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
       texture_cache{texture_cache_}, shader_notify{shader_notify_},
       use_asynchronous_shaders{Settings::values.use_asynchronous_shaders.GetValue()},
       use_vulkan_pipeline_cache{Settings::values.use_vulkan_driver_pipeline_cache.GetValue()},
-      workers(GetTotalPipelineWorkers(device),
+      workers(GetMaxPipelineWorkerCapacity(device),
               "VkPipelineBuilder", {},
               Common::ThreadPlacement::Default),
       base_worker_count{GetTotalPipelineWorkers(device)},
+      max_worker_capacity{GetMaxPipelineWorkerCapacity(device)},
       serialization_thread(1, "VkPipelineSerialization", {},
                            Common::ThreadPlacement::Background) {
+    workers.SetMaxActiveWorkers(base_worker_count);
     const auto& float_control{device.FloatControlProperties()};
     const VkDriverId driver_id{device.GetDriverID()};
     const VkShaderStageFlags subgroup_stages{device.GetSubgroupSupportedStages()};
@@ -581,6 +698,8 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
         .min_ssbo_alignment = device.GetStorageBufferAlignment(),
         .max_per_stage_descriptor_sampled_images = device.GetMaxPerStageDescriptorSampledImages(),
         .max_per_stage_resources = device.GetMaxPerStageResources(),
+        .max_per_stage_descriptor_storage_buffers = device.GetMaxPerStageDescriptorStorageBuffers(),
+        .max_per_stage_descriptor_samplers = device.GetMaxPerStageDescriptorSamplers(),
         .max_descriptor_set_samplers = device.GetMaxDescriptorSetSamplers(),
         .max_descriptor_set_uniform_buffers = device.GetMaxDescriptorSetUniformBuffers(),
         .max_descriptor_set_uniform_buffers_dynamic = device.GetMaxDescriptorSetUniformBuffersDynamic(),
@@ -675,7 +794,12 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
 PipelineCache::~PipelineCache() {
     workers.WaitForRequests();
     serialization_thread.WaitForRequests();
-    if (use_vulkan_pipeline_cache && !vulkan_pipeline_cache_filename.empty()) {
+    auto& texture_workers = Tegra::Texture::GetThreadWorkers();
+    texture_workers.SetMaxActiveWorkers(texture_workers.TotalWorkers());
+    VideoCommon::ClosePipelineCacheFile(pipeline_cache_filename);
+    VideoCommon::ClosePipelineCacheFile(mesh_pipeline_cache_filename);
+    if (use_vulkan_pipeline_cache && !vulkan_pipeline_cache_filename.empty() &&
+        pipeline_cache_dirty.load(std::memory_order_acquire)) {
         SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename, vulkan_pipeline_cache,
                                      CACHE_VERSION);
     }
@@ -726,14 +850,19 @@ ComputePipeline* PipelineCache::CurrentComputePipeline() {
         .shared_memory_size = qmd.shared_alloc,
         .workgroup_size{qmd.block_dim_x, qmd.block_dim_y, qmd.block_dim_z},
     };
-    if (has_last_compute_pipeline && last_compute_key == key && last_compute_pipeline != nullptr) {
+    const RuntimeComputePipelineKey runtime_key{
+        .key = key,
+        .fix_bloom_effects = Settings::values.fix_bloom_effects.GetValue() ? 1U : 0U,
+        .reserved_pad = 0U,
+    };
+    if (has_last_compute_pipeline && last_compute_key == runtime_key && last_compute_pipeline != nullptr) {
         return last_compute_pipeline;
     }
     {
         std::scoped_lock lock{compute_cache_mutex};
-        auto it = compute_cache.find(key);
+        auto it = compute_cache.find(runtime_key);
         if (it != compute_cache.end()) {
-            last_compute_key = key;
+            last_compute_key = runtime_key;
             last_compute_pipeline = it->second.get();
             has_last_compute_pipeline = true;
             return last_compute_pipeline;
@@ -746,12 +875,12 @@ ComputePipeline* PipelineCache::CurrentComputePipeline() {
     ComputePipeline* raw_pipeline = pipeline.get();
     {
         std::scoped_lock lock{compute_cache_mutex};
-        auto [it, is_new] = compute_cache.try_emplace(key, std::move(pipeline));
+        auto [it, is_new] = compute_cache.try_emplace(runtime_key, std::move(pipeline));
         if (!is_new) {
             raw_pipeline = it->second.get();
         }
     }
-    last_compute_key = key;
+    last_compute_key = runtime_key;
     last_compute_pipeline = raw_pipeline;
     has_last_compute_pipeline = true;
     return raw_pipeline;
@@ -762,9 +891,8 @@ bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
     if (pipeline.IsBuilt()) {
         return false;
     }
-    const u64 base_tid = Settings::GetCurrentProgramID() & ~0x1FFFULL;
-    if (base_tid == 0x040074A01BF12000ULL || base_tid == 0x040074A018F32000ULL) {
-        // Donkey Kong Bananza compute shaders generate GPU command/indirect buffers and cannot skip.
+    if (shader_compat.forbid_async_compute_skip) {
+        // Active game profile marks compute shaders as generating GPU command/indirect buffers.
         return false;
     }
     if (!use_asynchronous_shaders || !outputs_hold_gpu_data || !has_presented_native_frame) {
@@ -781,6 +909,7 @@ bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
 #endif
     s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
     const s64 prev_step = step_budget;
+    scheduler.DispatchWork();
     const bool built = WaitWithinBudget(
         step_budget, native_wait_used_us,
         [&pipeline](std::chrono::microseconds timeout) {
@@ -793,16 +922,21 @@ bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
 void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
     if (base_worker_count <= 1) {
         base_worker_count = GetTotalPipelineWorkers(device);
+        max_worker_capacity = (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device));
     }
-    if (!Settings::values.adaptive_pipeline_workers.GetValue() ||
-        Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4) {
+    const bool protect_floor =
+        Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4;
+    if (!Settings::values.adaptive_pipeline_workers.GetValue()) {
         if (workers.MaxActiveWorkers() != base_worker_count) {
             workers.SetMaxActiveWorkers(base_worker_count);
         }
+        auto& texture_workers = Tegra::Texture::GetThreadWorkers();
+        if (texture_workers.MaxActiveWorkers() != texture_workers.TotalWorkers()) {
+            texture_workers.SetMaxActiveWorkers(texture_workers.TotalWorkers());
+        }
         return;
     }
-    const double clamped = std::clamp(frame_time_ms, 1.0, 200.0);
-    ema_frame_time_ms = ema_frame_time_ms * 0.85 + clamped * 0.15;
+    ema_frame_time_ms = ema_frame_time_ms * 0.85 + std::clamp(frame_time_ms, 1.0, 200.0) * 0.15;
 
     const auto now = std::chrono::steady_clock::now();
     if (last_worker_adjust_time.time_since_epoch().count() != 0 &&
@@ -813,14 +947,28 @@ void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
 
     const size_t floor_workers =
         (std::min)(base_worker_count, (std::max<size_t>)(2, base_worker_count / 2));
-    size_t target = base_worker_count;
-    if (ema_frame_time_ms > 40.0) {
-        target = floor_workers;
-    } else if (ema_frame_time_ms > 32.0) {
-        target = (std::max)(floor_workers, (base_worker_count * 2) / 3);
-    }
-    if (workers.MaxActiveWorkers() != target) {
+    const size_t cur = workers.MaxActiveWorkers();
+    const bool has_backlog = shader_notify.InFlightCount() > 0 || workers.PendingCount() > 0;
+    const bool allow_burst = Settings::values.pipeline_worker_threads.GetValue() == 0 &&
+                             !Settings::values.storm_lowend_turbo.GetValue() &&
+                             max_worker_capacity > base_worker_count;
+    const auto cpu = SampleHostCpuUtilizationPct(prev_cpu_idle_ticks, prev_cpu_total_ticks);
+    const size_t target = ComputeDynamicPipelineWorkers(
+        base_worker_count, max_worker_capacity, floor_workers, cur, ema_frame_time_ms, cpu,
+        has_backlog, allow_burst, protect_floor);
+    if (cur != target) {
         workers.SetMaxActiveWorkers(target);
+    }
+    // Coordinate unified texture workers with D-10 pipeline scheduler: clamp background texture
+    // decode concurrency when host CPU is saturated, frame times spike, or shader compilation bursts.
+    auto& texture_workers = Tegra::Texture::GetThreadWorkers();
+    const bool throttle_texture_workers =
+        (cpu.has_value() && *cpu >= 82.0) || ema_frame_time_ms > 22.0 ||
+        (has_backlog && target > base_worker_count);
+    const size_t desired_texture_workers =
+        throttle_texture_workers ? size_t{1} : texture_workers.TotalWorkers();
+    if (texture_workers.MaxActiveWorkers() != desired_texture_workers) {
+        texture_workers.SetMaxActiveWorkers(desired_texture_workers);
     }
 }
 
@@ -870,7 +1018,7 @@ void PipelineCache::HandleLiveResolutionChange() {
         std::scoped_lock lock{compute_cache_mutex};
         serialized_compute_keys.reserve(serialized_compute_keys.size() + compute_cache.size());
         for (const auto& [k, _] : compute_cache) {
-            serialized_compute_keys.insert(k);
+            serialized_compute_keys.insert(k.key);
         }
         compute_cache.clear();
     }
@@ -889,9 +1037,20 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         return;
     }
     // Re-sync runtime flags in case GameSettings::LoadOverrides / ReapplyVendorOverrides updated them
+    RefreshShaderCompatFlags();
     use_asynchronous_shaders = Settings::values.use_asynchronous_shaders.GetValue();
     use_vulkan_pipeline_cache = Settings::values.use_vulkan_driver_pipeline_cache.GetValue();
+    const bool current_fix_bloom = Settings::values.fix_bloom_effects.GetValue();
+    const VkDriverId current_driver_id = device.GetDriverID();
+    host_info.support_float16 =
+        device.IsFloat16Supported() && !device.IsMali() &&
+        !(current_fix_bloom &&
+          (device.IsQualcomm() || device.IsTurnip() ||
+           current_driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
+           current_driver_id == VK_DRIVER_ID_MESA_TURNIP));
     base_worker_count = GetTotalPipelineWorkers(device);
+    max_worker_capacity =
+        (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device));
     if (!Settings::values.adaptive_pipeline_workers.GetValue() &&
         workers.MaxActiveWorkers() != base_worker_count) {
         workers.SetMaxActiveWorkers(base_worker_count);
@@ -911,57 +1070,81 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     mesh_pipeline_cache_filename = base_dir / "vulkan_mesh.bin";
     vulkan_pipeline_cache_filename = base_dir / "vulkan_pipelines.bin";
 
-    // Incorporate driver UUID, version, and bloom sanitizer flag for disk cache clean invalidation
+    // D-01: Track driver UUID, driver version, and compiler tag separately from guest shader inputs.
+    // vulkan.bin and vulkan_mesh.bin contain driver-independent guest shader environments that are
+    // recompiled into fresh SPIR-V and driver pipelines on boot; only vulkan_pipelines.bin is purged
+    // when the GPU driver or shader compiler changes. fix_bloom_effects is part of the pipeline key.
     const auto driver_tag_file = base_dir / "driver.tag";
     const auto current_uuid = device.GetPipelineCacheUUID();
     const u32 current_driver_ver = device.GetDriverVersion();
     constexpr u8 STORM_COMPILER_TAG = 2;
-    const u8 current_bloom_flag = static_cast<u8>(
-        (Settings::values.fix_bloom_effects.GetValue() ? 1 : 0) | (STORM_COMPILER_TAG << 4));
-    bool driver_mismatch = false;
+    const u8 current_compiler_byte = static_cast<u8>(STORM_COMPILER_TAG << 4);
+    bool driver_changed = false;
+    bool compiler_changed = false;
+    bool tag_needs_write = false;
+    u8 saved_compiler_tag = 0;
     if (std::ifstream tag{driver_tag_file, std::ios::binary}) {
         u32 saved_ver{};
         std::array<u8, VK_UUID_SIZE> saved_uuid{};
-        u8 saved_bloom_flag = 0xFF;
+        u8 saved_tag_byte = 0xFF;
         tag.read(reinterpret_cast<char*>(&saved_ver), sizeof(saved_ver));
         tag.read(reinterpret_cast<char*>(saved_uuid.data()), saved_uuid.size());
-        tag.read(reinterpret_cast<char*>(&saved_bloom_flag), sizeof(saved_bloom_flag));
+        tag.read(reinterpret_cast<char*>(&saved_tag_byte), sizeof(saved_tag_byte));
+        saved_compiler_tag = static_cast<u8>(saved_tag_byte >> 4);
         if (!tag || saved_ver != current_driver_ver ||
-            !std::ranges::equal(saved_uuid, current_uuid) ||
-            saved_bloom_flag != current_bloom_flag) {
-            driver_mismatch = true;
+            !std::ranges::equal(saved_uuid, current_uuid)) {
+            driver_changed = true;
+            tag_needs_write = true;
+        } else if (saved_compiler_tag != STORM_COMPILER_TAG) {
+            compiler_changed = true;
+            tag_needs_write = true;
+        } else if (saved_tag_byte != current_compiler_byte) {
+            // Migrate legacy tag byte (which packed fix_bloom_effects in bit 0) without purging cache.
+            tag_needs_write = true;
         }
     } else {
-        driver_mismatch = true;
+        driver_changed = true;
+        tag_needs_write = true;
     }
-    if (driver_mismatch) {
-        LOG_INFO(Render_Vulkan, "Driver, GPU, or shader sanitizer update detected. Invalidating shader disk cache for title {:016x}", title_id);
-        Common::FS::RemoveFile(pipeline_cache_filename);
-        Common::FS::RemoveFile(mesh_pipeline_cache_filename);
+    if (driver_changed || compiler_changed) {
+        if (driver_changed) {
+            LOG_INFO(Render_Vulkan,
+                     "Driver or GPU update detected for title {:016x}; purging vulkan_pipelines.bin while preserving guest shader cache (vulkan.bin / vulkan_mesh.bin)",
+                     title_id);
+        } else {
+            LOG_INFO(Render_Vulkan,
+                     "Shader compiler update detected (tag {} -> {}) for title {:016x}; purging vulkan_pipelines.bin and rebuilding from preserved vulkan.bin / vulkan_mesh.bin",
+                     saved_compiler_tag, STORM_COMPILER_TAG, title_id);
+        }
         Common::FS::RemoveFile(vulkan_pipeline_cache_filename);
-        std::ofstream tag{driver_tag_file, std::ios::binary};
+    }
+    if (tag_needs_write) {
+        std::ofstream tag{driver_tag_file, std::ios::binary | std::ios::trunc};
         tag.write(reinterpret_cast<const char*>(&current_driver_ver), sizeof(current_driver_ver));
         tag.write(reinterpret_cast<const char*>(current_uuid.data()), current_uuid.size());
-        tag.write(reinterpret_cast<const char*>(&current_bloom_flag), sizeof(current_bloom_flag));
+        tag.write(reinterpret_cast<const char*>(&current_compiler_byte), sizeof(current_compiler_byte));
     }
+    constexpr u32 CURRENT_NX2_CACHE_VER = 10;
+    static_assert(CURRENT_NX2_CACHE_VER == VideoCommon::NX2_SHADER_ABI_VERSION);
+    bool nx2_abi_migrated = false;
     if ((title_id >> 52) == 0x040ULL) {
-        constexpr u32 CURRENT_NX2_CACHE_VER = 10;
         const auto nx2_ver_file = base_dir / "nx2_cache.ver";
         u32 saved_nx2_ver{};
         if (std::ifstream nf{nx2_ver_file, std::ios::binary}) {
             nf.read(reinterpret_cast<char*>(&saved_nx2_ver), sizeof(saved_nx2_ver));
         }
         if (saved_nx2_ver != CURRENT_NX2_CACHE_VER) {
-            LOG_INFO(Render_Vulkan, "Switch 2 shader ABI updated (v{} -> v{}). Invalidating shader disk cache for title {:016x}",
+            nx2_abi_migrated = true;
+            LOG_INFO(Render_Vulkan,
+                     "Switch 2 shader ABI updated (v{} -> v{}) for title {:016x}; purging vulkan_pipelines.bin and rebuilding from preserved guest environments",
                      saved_nx2_ver, CURRENT_NX2_CACHE_VER, title_id);
-            Common::FS::RemoveFile(pipeline_cache_filename);
-            Common::FS::RemoveFile(mesh_pipeline_cache_filename);
             Common::FS::RemoveFile(vulkan_pipeline_cache_filename);
-            std::ofstream nf{nx2_ver_file, std::ios::binary};
+            std::ofstream nf{nx2_ver_file, std::ios::binary | std::ios::trunc};
             nf.write(reinterpret_cast<const char*>(&CURRENT_NX2_CACHE_VER), sizeof(CURRENT_NX2_CACHE_VER));
         }
     }
 
+    pipeline_cache_dirty.store(false, std::memory_order_release);
     bool has_warm_driver_cache = false;
     if (use_vulkan_pipeline_cache) {
         vulkan_pipeline_cache = LoadVulkanPipelineCache(
@@ -970,23 +1153,32 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
 
     struct LoadingState {
         std::mutex mutex;
-        std::condition_variable cv;
+        std::condition_variable_any cv;
         size_t total{};
         size_t built{};
+        size_t sync_target{};
+        size_t sync_done{};
         std::atomic_bool has_loaded{false};
         std::atomic_bool is_background{false};
+        std::atomic<size_t> nx2_relowered{0};
+        std::atomic<size_t> nx2_skipped_legacy{0};
+        VideoCore::DiskResourceLoadCallback callback;
+        std::stop_token stop_loading;
         std::unique_ptr<PipelineStatistics> statistics;
     };
     auto state = std::make_shared<LoadingState>();
+    state->callback = callback;
+    state->stop_loading = stop_loading;
 
     if (device.IsKhrPipelineExecutablePropertiesEnabled()) {
         state->statistics = std::make_unique<PipelineStatistics>(device);
     }
-    // Two-Phase Shader Worker Boost: Full worker count at ThreadPlacement::Default for disk preload,
-    // switching to throttled background workers for progressive async compilation.
+    // Unified priority-scheduled pipeline worker pool: boost active concurrency on the existing
+    // `workers` pool for the synchronous boot preload batch instead of spawning a second
+    // oversubscribing thread pool, then restore `base_worker_count` before gameplay begins.
     const size_t hardware_threads = static_cast<size_t>(std::thread::hardware_concurrency());
 #ifdef __ANDROID__
-    // Big.LITTLE thread cap: match Prime + Gold performance cores (e.g. SD 8 Gen 2/3/Elite) without spilling onto Silver cores
+    // Big.LITTLE thread cap: match Prime + Gold performance cores without spilling onto Silver cores
     const size_t preload_threads = device.HasBrokenParallelShaderCompiling()
         ? 1ULL
         : std::clamp<size_t>(hardware_threads > 2 ? hardware_threads - 2 : 2, 3ULL, 6ULL);
@@ -995,151 +1187,225 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         ? 1ULL
         : std::clamp<size_t>(hardware_threads > 2 ? hardware_threads - 2 : 2, 4ULL, 12ULL);
 #endif
-    Common::ThreadWorker preload_workers(preload_threads, "VkPipelinePreload", {},
-                                         Common::ThreadPlacement::Default);
+    workers.SetMaxActiveWorkers((std::min)(preload_threads, workers.TotalWorkers()));
+    auto& texture_workers = Tegra::Texture::GetThreadWorkers();
+    const size_t safe_texture_workers = device.HasBrokenParallelShaderCompiling()
+        ? size_t{1}
+        : std::clamp<size_t>(hardware_threads / 2ULL, 2ULL, 4ULL);
+    texture_workers.SetMaxActiveWorkers((std::min)(safe_texture_workers, texture_workers.TotalWorkers()));
+    SCOPE_EXIT {
+        texture_workers.SetMaxActiveWorkers(texture_workers.TotalWorkers());
+        workers.SetMaxActiveWorkers(base_worker_count);
+    };
     const bool is_switch2_title = (title_id >> 52) == 0x040ULL;
     const size_t CRITICAL_BATCH_SIZE = has_warm_driver_cache
         ? (is_switch2_title ? 64ULL : 256ULL)
         : (is_switch2_title ? 128ULL : 512ULL);
     // Switch 2 always enables two-phase background shader warmup (prefetch on workers after the
-    // critical batch) without ever skipping draw calls at render time (BuiltPipeline waits cleanly).
+    // critical batch); unbuilt mandatory draws wait on the GPU emulation thread with timeout,
+    // never on the Vulkan scheduler submission thread.
     const bool async_shaders =
         Settings::values.use_asynchronous_shaders.GetValue() || is_switch2_title;
 
-    const auto load_compute{[&](std::ifstream& file, FileEnvironment env) {
+    ankerl::unordered_dense::set<ComputePipelineCacheKey> queued_compute_keys;
+    ankerl::unordered_dense::set<GraphicsPipelineCacheKey> queued_graphics_keys;
+    const u32 bloom_key_flag = current_fix_bloom ? 1U : 0U;
+
+    const auto claim_slot = [&](auto& key_set, const auto& key, bool& is_sync_task) {
+        std::scoped_lock lock{state->mutex};
+        if (!key_set.insert(key).second) {
+            return false;
+        }
+        is_sync_task = !async_shaders || state->total < CRITICAL_BATCH_SIZE;
+        if (is_sync_task) {
+            ++state->sync_target;
+        }
+        ++state->total;
+        return true;
+    };
+    const auto task_priority = [async_shaders](bool is_sync) {
+        return is_sync ? (async_shaders ? Common::ThreadWorker::Priority::Critical
+                                         : Common::ThreadWorker::Priority::Preload)
+                       : Common::ThreadWorker::Priority::Background;
+    };
+    const auto finish_worker_item = [](const std::shared_ptr<LoadingState>& st, bool is_sync) {
+        if (!st) {
+            return;
+        }
+        std::scoped_lock lock{st->mutex};
+        if (is_sync) {
+            ++st->sync_done;
+        }
+        if (!st->stop_loading.stop_requested()) {
+            ++st->built;
+            if (st->has_loaded.load(std::memory_order_acquire) &&
+                !st->is_background.load(std::memory_order_acquire)) {
+                st->callback(VideoCore::LoadCallbackStage::Build, st->built, st->total);
+            }
+        }
+        st->cv.notify_all();
+    };
+
+    const auto load_compute{[&](std::istream& file, FileEnvironment env) {
         ComputePipelineCacheKey key;
         file.read(reinterpret_cast<char*>(&key), sizeof(key));
-
-        Common::ThreadWorker& target_pool =
-            (async_shaders && state->total >= CRITICAL_BATCH_SIZE) ? workers : preload_workers;
-
-        target_pool.QueueWork([this, key, env_ = std::move(env), state, callback, stop_loading]() mutable {
-            if (stop_loading.stop_requested()) {
+        bool is_sync_task = false;
+        if (!claim_slot(queued_compute_keys, key, is_sync_task)) {
+            return;
+        }
+        workers.QueueWork([this, key, bloom_key_flag, is_sync_task, nx2_abi_migrated,
+                           has_warm_driver_cache, env_ = std::move(env), state,
+                           finish_worker_item]() mutable {
+            SCOPE_EXIT { finish_worker_item(state, is_sync_task); };
+            if (state->stop_loading.stop_requested()) {
                 return;
+            }
+            std::optional<u64> updated_hash;
+            if (!env_.PrepareNativeForAbi(CURRENT_NX2_CACHE_VER, nx2_abi_migrated, updated_hash)) {
+                state->nx2_skipped_legacy.fetch_add(1, std::memory_order_relaxed);
+                return;
+            }
+            if (updated_hash.has_value()) {
+                key.unique_hash = *updated_hash;
+                state->nx2_relowered.fetch_add(1, std::memory_order_relaxed);
+            }
+            const RuntimeComputePipelineKey runtime_key{
+                .key = key, .fix_bloom_effects = bloom_key_flag, .reserved_pad = 0U};
+            if (updated_hash.has_value()) {
+                std::scoped_lock lock{compute_cache_mutex};
+                if (compute_cache.contains(runtime_key)) {
+                    return;
+                }
             }
             thread_local ShaderPools pools;
             pools.ReleaseContents();
-            SCOPE_EXIT {
-                pools.ReleaseContents();
-            };
-            PipelineStatistics* stats = state ? state->statistics.get() : nullptr;
-            auto pipeline{CreateComputePipeline(pools, key, env_, stats, false)};
-            {
+            SCOPE_EXIT { pools.ReleaseContents(); };
+            auto pipeline{CreateComputePipeline(pools, key, env_, state->statistics.get(), false)};
+            if (pipeline) {
                 std::scoped_lock lock{compute_cache_mutex};
-                if (pipeline) {
-                    compute_cache.emplace(key, std::move(pipeline));
-                    serialized_compute_keys.insert(key);
+                if (compute_cache.try_emplace(runtime_key, std::move(pipeline)).second &&
+                    !has_warm_driver_cache && use_vulkan_pipeline_cache) {
+                    pipeline_cache_dirty.store(true, std::memory_order_release);
                 }
+                serialized_compute_keys.insert(key);
             }
-            if (state) {
-                std::unique_lock lock{state->mutex};
-                ++state->built;
-                if (!stop_loading.stop_requested() &&
-                    state->has_loaded.load(std::memory_order_acquire) &&
-                    !state->is_background.load(std::memory_order_acquire)) {
-                    callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
-                }
-                state->cv.notify_one();
-            }
-        });
-        ++state->total;
+        }, task_priority(is_sync_task));
     }};
-    const auto queue_graphics{[&](std::ifstream& file, std::vector<FileEnvironment> envs,
+    const auto queue_graphics{[&](std::istream& file, std::vector<FileEnvironment> envs,
                                   bool allow_mesh) {
         GraphicsPipelineCacheKey key;
         file.read(reinterpret_cast<char*>(&key), sizeof(key));
+
+        // Normalize driver identity and bloom mode on preserved guest shader entries so keys loaded
+        // from an older driver or toggled fix_bloom_effects match runtime lookups cleanly.
+        key.state.driver_id = dynamic_features.driver_id;
+        key.state.driver_version = dynamic_features.driver_version;
+        key.state.fix_bloom_effects.Assign(bloom_key_flag);
 
         const bool has_mesh_stage = std::ranges::any_of(envs, [](const FileEnvironment& env) {
             return env.ShaderStage() == Shader::Stage::Task ||
                    env.ShaderStage() == Shader::Stage::Mesh;
         });
-        if (!allow_mesh && has_mesh_stage) {
+        if ((!allow_mesh && has_mesh_stage) ||
+            (allow_mesh && has_mesh_stage && !device.IsExtMeshShaderSupported())) {
             return;
         }
-        if (allow_mesh && has_mesh_stage && !device.IsExtMeshShaderSupported()) {
-            return;
-        }
-
-        if ((key.state.extended_dynamic_state != 0) !=
-                dynamic_features.has_extended_dynamic_state ||
-            (key.state.extended_dynamic_state_2 != 0) !=
-                dynamic_features.has_extended_dynamic_state_2 ||
-            (key.state.extended_dynamic_state_2_logic_op != 0) !=
-                dynamic_features.has_extended_dynamic_state_2_logic_op ||
-            (key.state.extended_dynamic_state_3_blend != 0) !=
-                dynamic_features.has_extended_dynamic_state_3_blend ||
-            (key.state.extended_dynamic_state_3_enables != 0) !=
-                dynamic_features.has_extended_dynamic_state_3_enables ||
-            (key.state.color_write_enable_dynamic != 0) !=
-                dynamic_features.has_color_write_enable ||
-            (key.state.dynamic_vertex_input != 0) !=
-                dynamic_features.has_dynamic_vertex_input) {
+        const auto& df = dynamic_features;
+        const auto& ks = key.state;
+        if ((ks.extended_dynamic_state != 0) != df.has_extended_dynamic_state ||
+            (ks.extended_dynamic_state_2 != 0) != df.has_extended_dynamic_state_2 ||
+            (ks.extended_dynamic_state_2_logic_op != 0) != df.has_extended_dynamic_state_2_logic_op ||
+            (ks.extended_dynamic_state_3_blend != 0) != df.has_extended_dynamic_state_3_blend ||
+            (ks.extended_dynamic_state_3_enables != 0) != df.has_extended_dynamic_state_3_enables ||
+            (ks.color_write_enable_dynamic != 0) != df.has_color_write_enable ||
+            (ks.dynamic_vertex_input != 0) != df.has_dynamic_vertex_input ||
+            (ks.provoking_vertex_last != 0 && !df.has_provoking_vertex_last_mode) ||
+            (ks.xfb_enabled != 0 && ks.provoking_vertex_last != 0 && !df.has_provoking_vertex_tf_preserve)) {
             return;
         }
 
-        const bool key_requests_provoking_last = key.state.provoking_vertex_last != 0;
-        if (key_requests_provoking_last && !dynamic_features.has_provoking_vertex_last_mode) {
+        bool is_sync_task = false;
+        if (!claim_slot(queued_graphics_keys, key, is_sync_task)) {
             return;
         }
-
-        const bool key_uses_transform_feedback = key.state.xfb_enabled != 0;
-        if (key_uses_transform_feedback && key_requests_provoking_last &&
-            !dynamic_features.has_provoking_vertex_tf_preserve) {
-            return;
-        }
-
-        Common::ThreadWorker& target_pool =
-            (async_shaders && state->total >= CRITICAL_BATCH_SIZE) ? workers : preload_workers;
-
-        target_pool.QueueWork([this, key, envs_ = std::move(envs), state, callback, stop_loading]() mutable {
-            if (stop_loading.stop_requested()) {
+        workers.QueueWork([this, key, is_sync_task, nx2_abi_migrated, has_warm_driver_cache,
+                           envs_ = std::move(envs), state, finish_worker_item]() mutable {
+            SCOPE_EXIT { finish_worker_item(state, is_sync_task); };
+            if (state->stop_loading.stop_requested()) {
                 return;
+            }
+            size_t env_idx = 0;
+            bool stage_relowered = false;
+            for (size_t slot = 0; slot < Maxwell::MaxShaderProgram; ++slot) {
+                if (key.unique_hashes[slot] == 0) {
+                    continue;
+                }
+                if (env_idx >= envs_.size()) {
+                    return;
+                }
+                std::optional<u64> updated_hash;
+                if (!envs_[env_idx].PrepareNativeForAbi(CURRENT_NX2_CACHE_VER, nx2_abi_migrated,
+                                                        updated_hash)) {
+                    state->nx2_skipped_legacy.fetch_add(1, std::memory_order_relaxed);
+                    return;
+                }
+                if (updated_hash.has_value()) {
+                    key.unique_hashes[slot] = *updated_hash;
+                    stage_relowered = true;
+                }
+                ++env_idx;
+            }
+            if (stage_relowered) {
+                state->nx2_relowered.fetch_add(1, std::memory_order_relaxed);
+                std::scoped_lock lock{cache_mutex};
+                if (graphics_cache.contains(key)) {
+                    return;
+                }
             }
             thread_local ShaderPools pools;
             pools.ReleaseContents();
-            SCOPE_EXIT {
-                pools.ReleaseContents();
-            };
+            SCOPE_EXIT { pools.ReleaseContents(); };
             boost::container::static_vector<Shader::Environment*, 5> env_ptrs;
             for (auto& env : envs_) {
                 env_ptrs.push_back(&env);
             }
-            PipelineStatistics* stats = state ? state->statistics.get() : nullptr;
-            auto pipeline{CreateGraphicsPipeline(pools, key, MakeSpan(env_ptrs), stats, false)};
-
-            {
+            auto pipeline{CreateGraphicsPipeline(pools, key, MakeSpan(env_ptrs),
+                                                 state->statistics.get(), false)};
+            if (pipeline) {
                 std::scoped_lock lock{cache_mutex};
-                if (pipeline) {
-                    graphics_cache.emplace(key, std::move(pipeline));
-                    serialized_graphics_keys.insert(key);
+                if (graphics_cache.try_emplace(key, std::move(pipeline)).second &&
+                    !has_warm_driver_cache && use_vulkan_pipeline_cache) {
+                    pipeline_cache_dirty.store(true, std::memory_order_release);
                 }
+                serialized_graphics_keys.insert(key);
             }
-            if (state) {
-                std::unique_lock lock{state->mutex};
-                ++state->built;
-                if (!stop_loading.stop_requested() &&
-                    state->has_loaded.load(std::memory_order_acquire) &&
-                    !state->is_background.load(std::memory_order_acquire)) {
-                    callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
-                }
-                state->cv.notify_one();
-            }
+        }, task_priority(is_sync_task));
+    }};
+    if (!mesh_pipeline_cache_filename.empty()) {
+        serialization_thread.QueueWork([&] {
+            VideoCommon::LoadMeshPipelines(
+                stop_loading, mesh_pipeline_cache_filename, CACHE_VERSION,
+                [&](std::istream& file, std::vector<FileEnvironment> envs) {
+                    queue_graphics(file, std::move(envs), true);
+                });
         });
-        ++state->total;
-    }};
-    const auto load_graphics{[&](std::ifstream& file, std::vector<FileEnvironment> envs) {
-        queue_graphics(file, std::move(envs), false);
-    }};
-    const auto load_mesh_graphics{[&](std::ifstream& file, std::vector<FileEnvironment> envs) {
-        queue_graphics(file, std::move(envs), true);
-    }};
-    VideoCommon::LoadPipelines(stop_loading, pipeline_cache_filename, CACHE_VERSION, load_compute,
-                               load_graphics);
-    VideoCommon::LoadMeshPipelines(stop_loading, mesh_pipeline_cache_filename, CACHE_VERSION,
-                                   load_mesh_graphics);
+    }
+    VideoCommon::LoadPipelines(
+        stop_loading, pipeline_cache_filename, CACHE_VERSION, load_compute,
+        [&](std::istream& file, std::vector<FileEnvironment> envs) {
+            queue_graphics(file, std::move(envs), false);
+        });
+    serialization_thread.WaitForRequests();
 
     LOG_INFO(Render_Vulkan, "Total Pipeline Count: {} (warm_driver_cache={})",
              state->total, has_warm_driver_cache);
+    const size_t relowered = state->nx2_relowered.load(std::memory_order_relaxed);
+    const size_t skipped_legacy = state->nx2_skipped_legacy.load(std::memory_order_relaxed);
+    if (relowered > 0 || skipped_legacy > 0) {
+        LOG_INFO(Render_Vulkan,
+                 "Switch 2 shader cache migration: re-lowered {} pipelines from guest source, skipped {} unversioned legacy records",
+                 relowered, skipped_legacy);
+    }
 
     {
         std::unique_lock lock{state->mutex};
@@ -1149,17 +1415,23 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         state->has_loaded.store(true, std::memory_order_release);
     }
 
+    const auto wait_sync_batch = [&] {
+        std::unique_lock lock{state->mutex};
+        state->cv.wait(lock, stop_loading, [&] {
+            return state->sync_done >= state->sync_target;
+        });
+    };
     if (async_shaders && state->total > CRITICAL_BATCH_SIZE) {
-        // Compile the first critical batch synchronously with full preload workers for instant game boot,
-        // allowing remaining pipelines to finish progressively in background workers.
-        preload_workers.WaitForRequests(stop_loading);
+        // Compile the first critical batch synchronously on the unified priority pool for instant
+        // boot, allowing remaining low-priority pipelines to finish progressively in background.
+        wait_sync_batch();
         state->is_background.store(true, std::memory_order_release);
         if (!stop_loading.stop_requested()) {
             callback(VideoCore::LoadCallbackStage::Build, state->built, state->total);
         }
     } else {
-        // Compile 100% of cached graphics, compute, & mesh pipelines via preload workers before gameplay.
-        preload_workers.WaitForRequests(stop_loading);
+        // Compile 100% of cached graphics, compute, & mesh pipelines on the unified pool before gameplay.
+        wait_sync_batch();
         std::unique_lock lock{state->mutex};
         state->is_background.store(false, std::memory_order_release);
         if (!stop_loading.stop_requested()) {
@@ -1265,10 +1537,13 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath() {
 
 GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const noexcept {
     if (pipeline->IsBuilt()) {
-        return pipeline;
+        return pipeline->HasPipeline() ? pipeline : nullptr;
     }
+    const auto wait_mandatory = [pipeline]() noexcept -> GraphicsPipeline* {
+        return pipeline->WaitBuiltOnEmulationThread() ? pipeline : nullptr;
+    };
     if (!use_asynchronous_shaders) {
-        return pipeline;
+        return wait_mandatory();
     }
     // Draws into small off-screen targets often build something used for a long time (lookup
     // tables, noise or fog textures, generated once): skipping one loses it for the session
@@ -1282,17 +1557,17 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
     const bool side_effects{pipeline->HasSideEffects() || regs.transform_feedback_enabled != 0 ||
                             regs.rasterize_enable == 0};
     if (side_effects) {
-        return pipeline;
+        return wait_mandatory();
     }
     const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
     if (native) {
         if (!has_presented_native_frame) {
-            return pipeline;
+            return wait_mandatory();
         }
         if (pipeline->IsMeshPipeline() &&
             !NativeMeshAllowsSkip(!device.IsExtMeshShaderSupported(), side_effects,
                                   regs.zpass_pixel_count_enable != 0)) {
-            return pipeline;
+            return wait_mandatory();
         }
         const auto writes_color = [&regs](u32 rt_index) {
             return rt_index < Maxwell::NumRenderTargets &&
@@ -1315,15 +1590,13 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         const bool screen_sized_overlay =
             color_history && !is_fullscreen_quad && rt0.width >= 640 && rt0.height >= 360 &&
             rt0.depth <= 1 && rt0.width != rt0.height;
-        const u64 base_tid = Settings::GetCurrentProgramID() & ~0x1FFFULL;
-        const bool is_fire_emblem = (base_tid == 0x04007EF01F8AE000ULL);
         const bool can_discard = CanDiscardPendingDraw(
-            true, depth_tested || (is_fire_emblem && screen_sized_overlay),
+            true, depth_tested || (shader_compat.allow_async_screen_overlay_skip && screen_sized_overlay),
             draw_state.index_buffer.count, draw_state.vertex_buffer.count, true);
         switch (DecideNativePending(NativePendingMode::Bounded, can_discard,
                                     native_wait_budget_us)) {
         case NativeDrawAction::Wait:
-            return pipeline;
+            return wait_mandatory();
         case NativeDrawAction::Skip:
             return nullptr;
         case NativeDrawAction::WaitTimed: {
@@ -1335,13 +1608,14 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
 #endif
             s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
             const s64 prev_step = step_budget;
+            scheduler.DispatchWork();
             const bool built = WaitWithinBudget(
                 step_budget, native_wait_used_us,
                 [pipeline](std::chrono::microseconds timeout) {
                     return pipeline->WaitBuilt(timeout);
                 });
             native_wait_budget_us -= (prev_step - step_budget);
-            return built ? pipeline : nullptr;
+            return (built && pipeline->HasPipeline()) ? pipeline : nullptr;
         }
         }
     }
@@ -1349,14 +1623,14 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         const auto& rt0 = regs.rt[0];
         const u64 area = u64{rt0.width} * u64{rt0.height};
         if (rt0.width != 0 && (area < u64{640} * 360 || rt0.depth > 1 || rt0.width == rt0.height)) {
-            return pipeline;
+            return wait_mandatory();
         }
     }
     // If games are using a small index count AND small vertex count, we can assume these are full screen quads.
     // Usually these shaders are only used once for building textures so we can assume they
     // can't be built async
     if (draw_state.index_buffer.count <= 6 && draw_state.vertex_buffer.count <= 6) {
-        return pipeline;
+        return wait_mandatory();
     }
     // 2D UI & Font Atlas pass: do not skip draw calls when rendering into a 2D color target without depth
     const auto& key = pipeline->Key();
@@ -1370,7 +1644,7 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
     const bool is_2d_ui_or_font = !has_tess_or_geom && key.state.depth_enabled == 0 && num_color_targets <= 1;
     const bool is_switch2_title = Settings::IsCurrentProgramSwitch2();
     if (is_2d_ui_or_font && (!has_presented_native_frame || is_switch2_title)) {
-        return pipeline;
+        return wait_mandatory();
     }
     return nullptr;
 }
@@ -1413,7 +1687,8 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
             (u32{key.state.attachment0_dual_source_blend != 0} << 10) |
             (u32{key.state.early_z != 0} << 11) |
             (u32{key.state.y_negate != 0} << 12) |
-            (u32{allow_geometry_shaders} << 13);
+            (u32{allow_geometry_shaders} << 13) |
+            (u32{key.state.fix_bloom_effects != 0} << 14);
         sk.res_flags =
             (Settings::values.resolution_info.up_scale & 0xFFU) |
             ((Settings::values.resolution_info.down_shift & 0xFFU) << 8) |
@@ -1661,6 +1936,9 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(bool* sh
     main_pools.ReleaseContents();
     auto pipeline{CreateGraphicsPipeline(main_pools, graphics_key, environments.Span(), nullptr,
                                          true, shader_failed)};
+    if (pipeline && use_vulkan_pipeline_cache) {
+        pipeline_cache_dirty.store(true, std::memory_order_release);
+    }
     if (!pipeline || pipeline_cache_filename.empty()) {
         return pipeline;
     }
@@ -1705,6 +1983,9 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
 
     main_pools.ReleaseContents();
     auto pipeline{CreateComputePipeline(main_pools, key, env, nullptr, true)};
+    if (pipeline && use_vulkan_pipeline_cache) {
+        pipeline_cache_dirty.store(true, std::memory_order_release);
+    }
     if (!pipeline || pipeline_cache_filename.empty()) {
         return pipeline;
     }
@@ -1735,11 +2016,16 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
     LOG_DEBUG(Render_Vulkan, "{:#016x}", hash);
 
     const bool can_cache_compute_spirv = !Settings::values.dump_guest_shaders;
+    const RuntimeComputePipelineKey compute_spirv_key{
+        .key = key,
+        .fix_bloom_effects = Settings::values.fix_bloom_effects.GetValue() ? 1U : 0U,
+        .reserved_pad = 0U,
+    };
     if (can_cache_compute_spirv) {
         std::shared_ptr<const CompiledComputeSpirvEntry> cached;
         {
             std::scoped_lock lock{spirv_cache_mutex};
-            if (const auto it = compiled_compute_spirv_cache.find(key);
+            if (const auto it = compiled_compute_spirv_cache.find(compute_spirv_key);
                 it != compiled_compute_spirv_cache.end()) {
                 cached = it->second;
             }
@@ -1798,8 +2084,8 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
                     compiled_compute_spirv_order.clear();
                 }
             }
-            if (compiled_compute_spirv_cache.try_emplace(key, std::move(entry)).second) {
-                compiled_compute_spirv_order.push_back(key);
+            if (compiled_compute_spirv_cache.try_emplace(compute_spirv_key, std::move(entry)).second) {
+                compiled_compute_spirv_order.push_back(compute_spirv_key);
             }
         }
     }
@@ -1844,6 +2130,17 @@ bool PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& fi
     if (!pipeline_cache) {
         return false;
     }
+    const bool clear_dirty = pipeline_cache_dirty.load(std::memory_order_acquire) &&
+                             workers.PendingCount() == 0 && shader_notify.InFlightCount() == 0;
+    if (clear_dirty) {
+        pipeline_cache_dirty.store(false, std::memory_order_release);
+    }
+    auto fail_dirty = [&] {
+        if (clear_dirty) {
+            pipeline_cache_dirty.store(true, std::memory_order_release);
+        }
+        return false;
+    };
     size_t cache_size = 0;
     std::vector<char> cache_data;
     {
@@ -1853,7 +2150,7 @@ bool PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& fi
             LOG_DEBUG(Render_Vulkan,
                       "Skipping Vulkan driver pipeline cache save (result={}, size={})",
                       static_cast<s32>(size_res), cache_size);
-            return false;
+            return fail_dirty();
         }
         cache_data.resize(cache_size);
         const VkResult data_res = pipeline_cache.Read(&cache_size, cache_data.data());
@@ -1861,7 +2158,7 @@ bool PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& fi
             LOG_DEBUG(Render_Vulkan,
                       "Skipping incomplete Vulkan driver pipeline cache read (result={}, size={})",
                       static_cast<s32>(data_res), cache_size);
-            return false;
+            return fail_dirty();
         }
     }
 
@@ -1873,7 +2170,7 @@ bool PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& fi
         if (!file.is_open()) {
             LOG_ERROR(Common_Filesystem, "Failed to open temp Vulkan driver pipeline cache file {}",
                       Common::FS::PathToUTF8String(temp_path));
-            return false;
+            return fail_dirty();
         }
 
         VulkanDriverPipelineCacheHeader header{
@@ -1903,7 +2200,7 @@ bool PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& fi
             LOG_ERROR(Common_Filesystem, "Failed to replace Vulkan driver pipeline cache {}: {}",
                       Common::FS::PathToUTF8String(filename), ec.message());
             Common::FS::RemoveFile(temp_path);
-            return false;
+            return fail_dirty();
         }
 
         last_cache_size.store(cache_size, std::memory_order_relaxed);
@@ -1913,7 +2210,7 @@ bool PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& fi
     } catch (const std::ios_base::failure& e) {
         LOG_ERROR(Common_Filesystem, "{}", e.what());
         Common::FS::RemoveFile(temp_path);
-        return false;
+        return fail_dirty();
     }
 }
 

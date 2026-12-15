@@ -557,11 +557,16 @@ TextureCacheRuntime::TextureCacheRuntime(const Device& device_, ProgramManager& 
 TextureCacheRuntime::~TextureCacheRuntime() = default;
 
 void TextureCacheRuntime::Finish() {
-    glFinish();
+    glMemoryBarrier(GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT);
+    OGLSync sync;
+    sync.Create();
+    if (!sync.Wait(GL_SYNC_FLUSH_COMMANDS_BIT)) {
+        glFinish();
+    }
 }
 
 StagingBufferMap TextureCacheRuntime::UploadStagingBuffer(size_t size, bool deferred) {
-    return staging_buffer_pool.RequestUploadBuffer(size);
+    return staging_buffer_pool.RequestUploadBuffer(size, deferred);
 }
 
 StagingBufferMap TextureCacheRuntime::DownloadStagingBuffer(size_t size, bool deferred) {
@@ -740,13 +745,16 @@ Image::Image(const VideoCommon::NullImageParams& params) : VideoCommon::ImageBas
 Image::~Image() = default;
 
 void Image::UploadMemory(GLuint buffer_handle, size_t buffer_offset,
-                         std::span<const VideoCommon::BufferImageCopy> copies) {
+                         std::span<const VideoCommon::BufferImageCopy> copies,
+                         size_t mapped_flush_size) {
     const bool is_rescaled = True(flags & ImageFlagBits::Rescaled);
     if (is_rescaled) {
         ScaleDown(true);
     }
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer_handle);
-    glFlushMappedBufferRange(GL_PIXEL_UNPACK_BUFFER, buffer_offset, unswizzled_size_bytes);
+    if (mapped_flush_size > 0) {
+        glFlushMappedBufferRange(GL_PIXEL_UNPACK_BUFFER, buffer_offset, mapped_flush_size);
+    }
 
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
@@ -774,7 +782,9 @@ void Image::UploadMemory(GLuint buffer_handle, size_t buffer_offset,
 
 void Image::UploadMemory(const StagingBufferMap& map,
                          std::span<const VideoCommon::BufferImageCopy> copies) {
-    UploadMemory(map.buffer, map.offset, copies);
+    const size_t flush_size =
+        map.mapped_span.data() != nullptr ? map.mapped_span.size() : 0;
+    UploadMemory(map.buffer, map.offset, copies, flush_size);
 }
 
 void Image::DownloadMemory(GLuint buffer_handle, size_t buffer_offset,
@@ -814,6 +824,9 @@ void Image::DownloadMemory(std::span<GLuint> buffer_handles, std::span<size_t> b
             CopyImageToBuffer(copy, buffer_offsets[i]);
         }
     }
+    // Ensure GPU pixel-pack writes into persistent non-coherent download buffers are visible to CPU
+    // once the corresponding fence sync signals.
+    glMemoryBarrier(GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT);
     if (is_rescaled) {
         ScaleUp(true);
     }
@@ -846,10 +859,12 @@ GLuint Image::StorageHandle() noexcept {
     case PixelFormat::ASTC_2D_12X12_SRGB:
     case PixelFormat::ASTC_2D_8X6_SRGB:
     case PixelFormat::ASTC_2D_6X5_SRGB:
-        if (store_view.handle != 0) {
+        if (store_view.handle != 0 && store_view_texture == current_texture) {
             return store_view.handle;
         }
+        store_view.Release();
         store_view.Create();
+        store_view_texture = current_texture;
         glTextureView(store_view.handle, ImageTarget(info), current_texture, GL_RGBA8, 0,
                       gl_num_levels, 0, info.resources.layers);
         return store_view.handle;
@@ -1053,7 +1068,11 @@ void Image::Scale(bool up_scale) {
                                    0, dst_level_width, dst_level_height, mask, filter);
         }
     }
-    current_texture = dst_handle;
+    if (current_texture != dst_handle) {
+        current_texture = dst_handle;
+        store_view.Release();
+        store_view_texture = 0;
+    }
     auto& state_tracker = runtime->GetStateTracker();
     state_tracker.NotifyViewport0();
     state_tracker.NotifyScissor0();
@@ -1082,7 +1101,11 @@ bool Image::ScaleUp(bool ignore) {
     flags |= ImageFlagBits::Rescaled;
     has_scaled = true;
     if (ignore) {
-        current_texture = upscaled_backup.handle;
+        if (current_texture != upscaled_backup.handle) {
+            current_texture = upscaled_backup.handle;
+            store_view.Release();
+            store_view_texture = 0;
+        }
         return true;
     }
     Scale(true);
@@ -1099,7 +1122,11 @@ bool Image::ScaleDown(bool ignore) {
     }
     flags &= ~ImageFlagBits::Rescaled;
     if (ignore) {
-        current_texture = texture.handle;
+        if (current_texture != texture.handle) {
+            current_texture = texture.handle;
+            store_view.Release();
+            store_view_texture = 0;
+        }
         return true;
     }
     Scale(false);
@@ -1399,35 +1426,63 @@ FormatConversionPass::FormatConversionPass(UtilShaders& util_shaders_)
 
 void FormatConversionPass::ConvertImage(Image& dst_image, Image& src_image,
                                         std::span<const VideoCommon::ImageCopy> copies) {
+    if (copies.empty() || dst_image.info.type == ImageType::Buffer ||
+        src_image.info.type == ImageType::Buffer || dst_image.info.num_samples > 1 ||
+        src_image.info.num_samples > 1) {
+        return;
+    }
     const GLenum dst_target = ImageTarget(dst_image.info);
     const GLenum src_target = ImageTarget(src_image.info);
-    const u32 img_bpp = BytesPerBlock(src_image.info.format);
+    const u32 src_bpp = BytesPerBlock(src_image.info.format);
+    const u32 dst_bpp = BytesPerBlock(dst_image.info.format);
     for (const ImageCopy& copy : copies) {
         const auto src_origin = MakeCopyOrigin(copy.src_offset, copy.src_subresource, src_target);
         const auto dst_origin = MakeCopyOrigin(copy.dst_offset, copy.dst_subresource, dst_target);
-        const auto region = MakeCopyRegion(copy.extent, copy.dst_subresource, dst_target);
-        const u32 copy_size = region.width * region.height * region.depth * img_bpp;
+        const auto src_region = MakeCopyRegion(copy.extent, copy.src_subresource, src_target);
+        const auto dst_region = MakeCopyRegion(copy.extent, copy.dst_subresource, dst_target);
+        const size_t src_bytes = static_cast<size_t>(src_region.width) * src_region.height *
+                                 src_region.depth * src_bpp;
+        const size_t dst_bytes = static_cast<size_t>(dst_region.width) * dst_region.height *
+                                 dst_region.depth * dst_bpp;
+        const size_t copy_size = (std::max)(src_bytes, dst_bytes);
+        if (copy_size == 0) {
+            continue;
+        }
         if (pbo_size < copy_size) {
             intermediate_pbo.Create();
             pbo_size = Common::NextPow2(copy_size);
-            glNamedBufferData(intermediate_pbo.handle, pbo_size, nullptr, GL_STREAM_COPY);
+            glNamedBufferData(intermediate_pbo.handle, static_cast<GLsizeiptr>(pbo_size), nullptr,
+                              GL_STREAM_COPY);
         }
         // Copy from source to PBO
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glPixelStorei(GL_PACK_ROW_LENGTH, copy.extent.width);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, intermediate_pbo.handle);
-        glGetTextureSubImage(src_image.Handle(), src_origin.level, src_origin.x, src_origin.y,
-                             src_origin.z, region.width, region.height, region.depth,
-                             src_image.GlFormat(), src_image.GlType(),
-                             static_cast<GLsizei>(pbo_size), nullptr);
+        if (src_target == GL_TEXTURE_1D_ARRAY) {
+            glGetTextureSubImage(src_image.Handle(), src_origin.level, src_origin.x, src_origin.z,
+                                 0, src_region.width, src_region.depth, 1, src_image.GlFormat(),
+                                 src_image.GlType(), static_cast<GLsizei>(pbo_size), nullptr);
+        } else {
+            glGetTextureSubImage(src_image.Handle(), src_origin.level, src_origin.x, src_origin.y,
+                                 src_origin.z, src_region.width, src_region.height,
+                                 src_region.depth, src_image.GlFormat(), src_image.GlType(),
+                                 static_cast<GLsizei>(pbo_size), nullptr);
+        }
 
         // Copy from PBO to destination in desired GL format
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, copy.extent.width);
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, intermediate_pbo.handle);
-        glTextureSubImage3D(dst_image.Handle(), dst_origin.level, dst_origin.x, dst_origin.y,
-                            dst_origin.z, region.width, region.height, region.depth,
-                            dst_image.GlFormat(), dst_image.GlType(), nullptr);
+        if (dst_target == GL_TEXTURE_1D_ARRAY) {
+            glTextureSubImage2D(dst_image.Handle(), dst_origin.level, dst_origin.x, dst_origin.z,
+                                dst_region.width, dst_region.depth, dst_image.GlFormat(),
+                                dst_image.GlType(), nullptr);
+        } else {
+            glTextureSubImage3D(dst_image.Handle(), dst_origin.level, dst_origin.x, dst_origin.y,
+                                dst_origin.z, dst_region.width, dst_region.height,
+                                dst_region.depth, dst_image.GlFormat(), dst_image.GlType(),
+                                nullptr);
+        }
     }
 
     // Swap component order of S8D24 to ABGR8 reinterprets

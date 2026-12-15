@@ -110,7 +110,11 @@ void NfcInterface::GetDeviceState(HLERequestContext& ctx) {
     const auto device_state = GetManager()->GetDeviceState(device_handle);
 
     if (device_state > DeviceState::Finalized) {
-        ASSERT_MSG(false, "Invalid device state");
+        LOG_WARNING(Service_NFC, "Invalid device state {} for device_handle={}",
+                    static_cast<u32>(device_state), device_handle);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(TranslateResultToServiceError(ResultWrongDeviceState));
+        return;
     }
 
     IPC::ResponseBuilder rb{ctx, 3};

@@ -34,8 +34,7 @@ void Controller::CloneCurrentObject(HLERequestContext& ctx) {
 
     auto session_manager = ctx.GetManager();
 
-    // FIXME: this is duplicated from the SVC, it should just call it instead
-    // once this is a proper process
+    // Note: Mirrors SVC session cloning directly since HLE services do not run as separate guest processes.
 
     // Reserve a new session from the process resource limit.
     Kernel::KScopedResourceReservation session_reservation(system.Kernel(), Kernel::GetCurrentProcessPointer(kernel), Kernel::LimitableResource::SessionCountMax);

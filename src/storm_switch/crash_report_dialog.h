@@ -29,6 +29,8 @@ public:
     explicit CrashReportDialog(QWidget* parent, const CrashReportInfo& info);
     ~CrashReportDialog() override;
 
+    static void CheckAndShowPendingCrashReport(QWidget* parent);
+
     bool ShouldRestart() const { return m_restart_requested; }
 
 private slots:

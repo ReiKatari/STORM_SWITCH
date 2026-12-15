@@ -202,7 +202,7 @@ Result SetThreadPriority(Core::System& system, Handle thread_handle, s32 priorit
 
 Result GetThreadList(Core::System& system, s32* out_num_threads, u64 out_thread_ids,
                      s32 out_thread_ids_size, Handle debug_handle) {
-    // TODO: Handle this case when debug events are supported.
+    // TODO: Filter by handle when kernel event inspection is supported.
     if (debug_handle != InvalidHandle) {
         LOG_WARNING(Kernel_SVC, "Unimplemented debug_handle={}", debug_handle);
     }

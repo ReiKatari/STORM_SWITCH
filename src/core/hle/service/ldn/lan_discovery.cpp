@@ -110,17 +110,44 @@ DisconnectReason LANDiscovery::GetDisconnectReason() const {
 Result LANDiscovery::Scan(std::span<NetworkInfo> out_networks, s16& out_count,
                           const ScanFilter& filter) {
     out_count = 0;
-    {
-        std::scoped_lock lock{packet_mutex};
-        scan_results.clear();
+    std::unique_lock lock{packet_mutex};
+    scan_results.clear();
 
-        SendBroadcast(Network::LDNPacketType::Scan);
+    if (!inited || !IsRoomConnected()) {
+        return ResultSuccess;
     }
 
-    LOG_INFO(Service_LDN, "Waiting for scan replies");
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    SendBroadcast(Network::LDNPacketType::Scan);
 
-    std::scoped_lock lock{packet_mutex};
+    LOG_DEBUG(Service_LDN, "Waiting for scan replies");
+    constexpr auto initial_timeout = std::chrono::milliseconds(150);
+    constexpr auto settle_window = std::chrono::milliseconds(50);
+    constexpr auto max_scan_wait = std::chrono::milliseconds(250);
+    const auto deadline = std::chrono::steady_clock::now() + max_scan_wait;
+
+    if (packet_cv.wait_for(lock, initial_timeout,
+                           [this] { return !inited || !scan_results.empty(); }) &&
+        inited && scan_results.size() < out_networks.size()) {
+        while (inited && scan_results.size() < out_networks.size()) {
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= deadline) {
+                break;
+            }
+            const std::size_t prev_count = scan_results.size();
+            const auto remaining =
+                std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now);
+            const auto wait_slice = (std::min)(settle_window, remaining);
+            if (wait_slice.count() <= 0) {
+                break;
+            }
+            if (!packet_cv.wait_for(lock, wait_slice, [this, prev_count] {
+                    return !inited || scan_results.size() > prev_count;
+                })) {
+                break;
+            }
+        }
+    }
+
     for (const auto& [key, info] : scan_results) {
         if (out_count >= static_cast<s16>(out_networks.size())) {
             break;
@@ -286,7 +313,7 @@ Result LANDiscovery::DestroyNetwork() {
 
 Result LANDiscovery::Connect(const NetworkInfo& network_info_, const UserConfig& user_config,
                              u16 local_communication_version) {
-    std::scoped_lock lock{packet_mutex};
+    std::unique_lock lock{packet_mutex};
     if (network_info_.ldn.node_count == 0) {
         return ResultInvalidNodeCount;
     }
@@ -303,7 +330,12 @@ Result LANDiscovery::Connect(const NetworkInfo& network_info_, const UserConfig&
 
     InitNodeStateChange();
 
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    if (IsRoomConnected()) {
+        constexpr auto connect_timeout = std::chrono::milliseconds(250);
+        packet_cv.wait_for(lock, connect_timeout, [this] {
+            return !inited || state == State::StationConnected || !host_ip.has_value();
+        });
+    }
 
     return ResultSuccess;
 }
@@ -354,6 +386,7 @@ Result LANDiscovery::Finalize() {
 
         ResetStations();
         inited = false;
+        packet_cv.notify_all();
     }
 
     SetState(State::None);
@@ -392,6 +425,7 @@ void LANDiscovery::OnSyncNetwork(const NetworkInfo& info) {
         SetState(State::StationConnected);
     }
     OnNetworkInfoChanged();
+    packet_cv.notify_all();
 }
 
 void LANDiscovery::OnDisconnectFromHost() {
@@ -401,6 +435,7 @@ void LANDiscovery::OnDisconnectFromHost() {
         SetState(State::StationOpened);
         lan_event();
     }
+    packet_cv.notify_all();
 }
 
 void LANDiscovery::OnNetworkInfoChanged() {
@@ -418,6 +453,13 @@ Network::IPv4Address LANDiscovery::GetLocalIp() const {
         }
     }
     return local_ip;
+}
+
+bool LANDiscovery::IsRoomConnected() const {
+    if (auto room_member = Network::GetRoomMember().lock()) {
+        return room_member->IsConnected();
+    }
+    return false;
 }
 
 template <typename Data>
@@ -495,6 +537,7 @@ void LANDiscovery::ReceivePacket(const Network::LDNPacket& packet) {
             NetworkInfo info{};
             std::memcpy(&info, packet.data.data(), sizeof(NetworkInfo));
             scan_results.insert_or_assign(info.common.bssid, info);
+            packet_cv.notify_all();
         }
         break;
     }

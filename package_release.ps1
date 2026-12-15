@@ -1,9 +1,12 @@
 [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal
-$version = "19.0.1"
 $baseDir = Split-Path -Parent $PSScriptRoot
-if (Test-Path "$PSScriptRoot\GIT-RELEASE") {
-    $v = (Get-Content "$PSScriptRoot\GIT-RELEASE" -Raw).Trim()
-    if ($v) { $version = $v }
+$gitTagPath = Join-Path $PSScriptRoot "GIT-TAG"
+if (-not (Test-Path $gitTagPath)) {
+    throw "K-07: Single version source '$gitTagPath' is missing."
+}
+$version = (Get-Content $gitTagPath -Raw -Encoding UTF8).Trim().TrimStart([char]0xFEFF)
+if ($version -notmatch '^\d+\.\d+\.\d+$') {
+    throw "K-07: Invalid version '$version' in GIT-TAG (expected MAJOR.MINOR.PATCH without 'v')."
 }
 
 $assemblingDir = Join-Path $baseDir "Assembling"
@@ -30,10 +33,27 @@ if (-not (Test-Path "$assemblingDir\7z.exe")) {
 }
 $sevenZip = "$assemblingDir\7z.exe"
 
-$crtDir = "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.52.37025\x64\Microsoft.VC145.CRT"
-$ompDir = "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Redist\MSVC\14.52.37025\x64\Microsoft.VC145.OpenMP"
-if (Test-Path $crtDir) { Copy-Item "$crtDir\*.dll" "$assemblingDir\" -Force }
-if (Test-Path $ompDir) { Copy-Item "$ompDir\*.dll" "$assemblingDir\" -Force }
+# K-10: Locate MSVC CRT/OpenMP redistributables dynamically via vswhere.exe
+$vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+$vsInstallDir = $null
+if (Test-Path $vswhere) {
+    $vsInstallDir = (& $vswhere -prerelease -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+    if (-not $vsInstallDir) {
+        $vsInstallDir = (& $vswhere -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+    }
+}
+if ($vsInstallDir) {
+    $redistParent = Join-Path $vsInstallDir "VC\Redist\MSVC"
+    $latestRedist = Get-ChildItem -Path $redistParent -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName "x64") } |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if ($latestRedist) {
+        $crtDir = Get-ChildItem -Path (Join-Path $latestRedist.FullName "x64") -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $ompDir = Get-ChildItem -Path (Join-Path $latestRedist.FullName "x64") -Directory -Filter "Microsoft.VC*.OpenMP" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($crtDir) { Copy-Item "$($crtDir.FullName)\*.dll" "$assemblingDir\" -Force }
+        if ($ompDir) { Copy-Item "$($ompDir.FullName)\*.dll" "$assemblingDir\" -Force }
+    }
+}
 
 $userDirs = @(
     "user\cache",
@@ -112,6 +132,32 @@ Push-Location $stageWin11
 if (Test-Path $sevenZip) { & $sevenZip a -tzip -mx=7 -mmt=4 "$zipWin11" * } else { & tar.exe -a -c -f "$zipWin11" * }
 Pop-Location
 
+# K-03: Separate x86-64-v3 (AVX2) artifact when build_ninja_avx2 has been compiled
+$buildNinjaAvx2Bin = Join-Path $PSScriptRoot "build_ninja_avx2\bin"
+if (Test-Path "$buildNinjaAvx2Bin\STORM_SWITCH.exe") {
+    $stageAvx2 = Join-Path $stagingRoot "win_avx2"
+    New-Item -ItemType Directory -Path $stageAvx2 -Force | Out-Null
+    foreach ($f in $commonFiles) {
+        if (Test-Path "$buildNinjaAvx2Bin\$f") {
+            Copy-Item "$buildNinjaAvx2Bin\$f" "$stageAvx2\" -Force
+        }
+    }
+    foreach ($f in $crtDlls) {
+        if (Test-Path "$assemblingDir\$f") {
+            Copy-Item "$assemblingDir\$f" "$stageAvx2\" -Force
+        }
+    }
+    Set-Content -Path (Join-Path $stageAvx2 "STORM_ARCH.txt") -Value "x86-64-v3 (AVX2/FMA/BMI1/BMI2/F16C)" -Encoding UTF8
+    New-Item -ItemType Directory -Path (Join-Path $stageAvx2 "user") -Force | Out-Null
+
+    $zipAvx2 = Join-Path $filesDir "STORM_SWITCH_${version}_Windows_AVX2.zip"
+    if (Test-Path $zipAvx2) { Remove-Item $zipAvx2 -Force }
+    Write-Host "Creating AVX2 artifact $zipAvx2..."
+    Push-Location $stageAvx2
+    if (Test-Path $sevenZip) { & $sevenZip a -tzip -mx=7 -mmt=4 "$zipAvx2" * } else { & tar.exe -a -c -f "$zipAvx2" * }
+    Pop-Location
+}
+
 Remove-Item $stagingRoot -Recurse -Force -ErrorAction SilentlyContinue
 
 Get-ChildItem -Path $filesDir | Unblock-File -ErrorAction SilentlyContinue
@@ -135,6 +181,12 @@ if (Test-Path $mTargetDir) {
             }
         }
     }
+}
+
+# K-09: Enforce 2-version artifact retention in Assembling/ and Files/
+$cleanupTool = Join-Path $PSScriptRoot "tools\storm_workspace_cleanup.py"
+if ((Test-Path $cleanupTool) -and (Get-Command python -ErrorAction SilentlyContinue)) {
+    & python $cleanupTool --apply --keep-versions 2
 }
 
 Write-Host "Packaging complete for $version!"

@@ -227,7 +227,7 @@ class GameInfoFragment : Fragment() {
     }
 
     private fun getGameBuildId(game: org.yuzu.yuzu_emu.model.Game): String {
-        val nativeBid = try { GameMetadata.getBuildId(game.path).trim().uppercase() } catch (_: Throwable) { "" }
+        val nativeBid = try { GameMetadata.getBuildId(game.path).trim().uppercase() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameInfoFragment] ${err.message ?: "error"}"); "" }
         if (nativeBid.length >= 16) {
             return nativeBid.take(16)
         }
@@ -245,7 +245,7 @@ class GameInfoFragment : Fragment() {
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameInfoFragment] ${err.message ?: "error"}") }
 
         // 2. Check load directory: userDirectory/load/<TID>/
         try {
@@ -276,7 +276,7 @@ class GameInfoFragment : Fragment() {
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameInfoFragment] ${err.message ?: "error"}") }
 
         // 3. Scan game file header for NSO0 magic (0x4E 0x53 0x4F 0x30)
         try {
@@ -309,7 +309,7 @@ class GameInfoFragment : Fragment() {
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameInfoFragment] ${err.message ?: "error"}") }
 
         return "-"
     }
@@ -320,7 +320,11 @@ class GameInfoFragment : Fragment() {
         val clip = ClipData.newPlainText(label, body)
         clipBoard.setPrimaryClip(clip)
 
-        Toast.makeText(requireContext(), "$label: ${getString(R.string.copied_to_clipboard)}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            requireContext(),
+            getString(R.string.copied_label_to_clipboard_fmt, label, getString(R.string.copied_to_clipboard)),
+            Toast.LENGTH_SHORT
+        ).show()
         ThemeHelper.showThemedSnackbar(binding.root, getString(R.string.copied_to_clipboard))
     }
 

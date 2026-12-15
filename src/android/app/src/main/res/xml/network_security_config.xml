@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Trust only system CA certificates; reject user-installed MITM roots in release builds. -->
+    <!-- Base cleartext remains permitted solely for user-initiated local LAN IP save sync. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Strict HTTPS-only + system CA verification for all remote updater and catalog hosts (I-01). -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">stormgamesworld.ru</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">cloudflare-dns.com</domain>
+        <domain includeSubdomains="true">dns.google</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

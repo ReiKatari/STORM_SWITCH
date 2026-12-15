@@ -17,21 +17,21 @@
 
 GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
     setAlternatingRowColors(true);
-    setSelectionMode(QHeaderView::SingleSelection);
-    setSelectionBehavior(QHeaderView::SelectRows);
-    setVerticalScrollMode(QHeaderView::ScrollPerPixel);
-    setHorizontalScrollMode(QHeaderView::ScrollPerPixel);
+    setSelectionMode(QAbstractItemView::SingleSelection);
+    setSelectionBehavior(QAbstractItemView::SelectRows);
+    setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setSortingEnabled(true);
-    setEditTriggers(QHeaderView::NoEditTriggers);
+    setEditTriggers(QAbstractItemView::NoEditTriggers);
     setContextMenuPolicy(Qt::CustomContextMenu);
     setAttribute(Qt::WA_AcceptTouchEvents, true);
-    setAlternatingRowColors(true);
     setAllColumnsShowFocus(true);
     setIndentation(16);
     header()->setDefaultAlignment(Qt::AlignCenter);
     header()->setSectionResizeMode(QHeaderView::Interactive);
-    header()->setStretchLastSection(true);
+    header()->setStretchLastSection(false);
+    SyncIconSize();
 
     connect(header(), &QHeaderView::sectionResized, this,
             [this](int logicalIndex, int /*oldSize*/, int /*newSize*/) {
@@ -46,12 +46,30 @@ GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
 }
 
 void GameTree::SetModel(GameListModel* model) {
+    if (!model) {
+        if (QTreeView::model()) {
+            SaveInterfaceLayout();
+        }
+        QTreeView::setModel(nullptr);
+        return;
+    }
     QTreeView::setModel(model);
     LoadInterfaceLayout();
-    header()->setStretchLastSection(true);
     UpdateColumnVisibility(model);
-    AdjustColumnsToViewport();
-    sortByColumn(GameListModel::COLUMN_NAME, Qt::AscendingOrder);
+    SyncIconSize();
+    if (isSortingEnabled()) {
+        sortByColumn(GameListModel::COLUMN_NAME, Qt::AscendingOrder);
+    }
+}
+
+void GameTree::SyncIconSize() {
+    const int game_sz = static_cast<int>(UISettings::values.game_icon_size.GetValue());
+    const int folder_sz = std::max(20, static_cast<int>(UISettings::values.folder_icon_size.GetValue()));
+    const int icon_sz = std::max(game_sz, folder_sz);
+    const QSize qsz(icon_sz, icon_sz);
+    if (iconSize() != qsz) {
+        setIconSize(qsz);
+    }
 }
 
 void GameTree::OnItemExpanded(const QModelIndex& item) {
@@ -73,6 +91,9 @@ void GameTree::OnItemExpanded(const QModelIndex& item) {
 }
 
 void GameTree::SaveInterfaceLayout() {
+    if (!model() || header()->count() < GameListModel::COLUMN_COUNT) {
+        return;
+    }
     UISettings::values.gamelist_header_state = header()->saveState();
 }
 
@@ -80,7 +101,7 @@ void GameTree::LoadInterfaceLayout() {
     m_adjusting_columns = true;
     auto* hdr = header();
     hdr->setDefaultAlignment(Qt::AlignCenter);
-    hdr->setStretchLastSection(true);
+    hdr->setStretchLastSection(false);
 
     if (UISettings::values.gamelist_header_state.isEmpty() ||
         !hdr->restoreState(UISettings::values.gamelist_header_state)) {
@@ -108,7 +129,6 @@ void GameTree::LoadInterfaceLayout() {
         }
     }
     hdr->setDefaultAlignment(Qt::AlignCenter);
-    hdr->setStretchLastSection(true);
     m_adjusting_columns = false;
     AdjustColumnsToViewport();
 }
@@ -144,12 +164,14 @@ void GameTree::AdjustColumnsToViewport() {
     // so ADD_ONS sits right against the right edge with zero horizontal scrolling.
     if (!m_user_resized_columns || (cur_name + right_cols > vw) || cur_name <= 600 ||
         hdr->sectionSize(GameListModel::COLUMN_ADD_ONS) > 240) {
+        hdr->setStretchLastSection(false);
         if (!isColumnHidden(GameListModel::COLUMN_ADD_ONS)) {
             hdr->resizeSection(GameListModel::COLUMN_ADD_ONS, w_addons);
         }
         hdr->resizeSection(GameListModel::COLUMN_NAME, target_name);
+    } else {
+        hdr->setStretchLastSection(true);
     }
-    hdr->setStretchLastSection(true);
     m_adjusting_columns = false;
 }
 
@@ -169,7 +191,6 @@ void GameTree::UpdateColumnVisibility(GameListModel* model) {
     setColumnHidden(GameListModel::COLUMN_FILE_TYPE, !UISettings::values.show_types);
     setColumnHidden(GameListModel::COLUMN_SIZE, !UISettings::values.show_size);
     setColumnHidden(GameListModel::COLUMN_PLAY_TIME, !UISettings::values.show_play_time);
-    header()->setStretchLastSection(true);
     AdjustColumnsToViewport();
 }
 

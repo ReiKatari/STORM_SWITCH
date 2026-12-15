@@ -31,6 +31,8 @@ private:
     std::mutex m_submission_lock;
     std::condition_variable_any m_submission_cv;
     std::atomic<s64> m_last_submission_ns{0};
+    std::atomic<bool> m_timer_released_on_pause{false};
+    std::atomic<bool> m_resume_requested{false};
 
     std::jthread m_thread;
 };

@@ -51,6 +51,7 @@ void UpdateDescriptorQueue::Acquire(Scheduler& scheduler, size_t required_entrie
         payload_cursor = payload_start;
     }
     upload_start = payload_cursor;
+    resource_signature = RESOURCE_SIGNATURE_SEED;
 }
 
 } // namespace Vulkan

@@ -1019,7 +1019,7 @@ Höhere Stufen ermöglichen mehr Funktionen und können die Leistung steigern, k
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="287" />
             <source>Vertex Input Dynamic State</source>
-            <translation>Vertex Input Dynamic State</translation>
+            <translation>Dynamischer Vertex-Eingabezustand</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="288" />
@@ -1519,7 +1519,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>OmniScale HQ (Pixel-Art &amp; 2D/3D)</source>
-            <translation>OmniScale HQ (Pixel-Art &amp; 2D/3D)</translation>
+            <translation>OmniScale HQ (Pixel-Art und 2D/3D)</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="495" />
@@ -2263,11 +2263,11 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Speed Limit</source>
-            <translation>Speed Limit</translation>
+            <translation>Geschwindigkeitsbegrenzung</translation>
         </message>
         <message>
             <source>Speed Limit:</source>
-            <translation>Speed Limit:</translation>
+            <translation>Geschwindigkeitsbegrenzung:</translation>
         </message>
         <message>
             <source>Предел скорости</source>
@@ -2279,11 +2279,11 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Fast-forward Speed</source>
-            <translation>Fast-forward Speed</translation>
+            <translation>Vorspulgeschwindigkeit</translation>
         </message>
         <message>
             <source>Fast-forward Speed:</source>
-            <translation>Fast-forward Speed:</translation>
+            <translation>Vorspulgeschwindigkeit:</translation>
         </message>
         <message>
             <source>Предел турбо-скорости</source>
@@ -2295,11 +2295,11 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Slow-motion Speed</source>
-            <translation>Slow-motion Speed</translation>
+            <translation>Zeitlupengeschwindigkeit</translation>
         </message>
         <message>
             <source>Slow-motion Speed:</source>
-            <translation>Slow-motion Speed:</translation>
+            <translation>Zeitlupengeschwindigkeit:</translation>
         </message>
         <message>
             <source>Предел замедленной скорости</source>
@@ -2315,7 +2315,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>System Language</source>
-            <translation>System Language</translation>
+            <translation>Systemsprache</translation>
         </message>
         <message>
             <source>Язык:</source>
@@ -2331,7 +2331,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Sync Core Speeds</source>
-            <translation>Sync Core Speeds</translation>
+            <translation>Kerngeschwindigkeiten synchronisieren</translation>
         </message>
         <message>
             <source>Синхронизировать скорость ядер</source>
@@ -2367,7 +2367,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Graphics API</source>
-            <translation>Graphics API</translation>
+            <translation>Grafik-API</translation>
         </message>
         <message>
             <source>Графический API:</source>
@@ -2379,7 +2379,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>VSync Mode</source>
-            <translation>VSync Mode</translation>
+            <translation>VSync-Modus</translation>
         </message>
         <message>
             <source>Режим VSync:</source>
@@ -2399,7 +2399,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Frame Gen FP16</source>
-            <translation>Frame Gen FP16</translation>
+            <translation>Frame-Gen FP16</translation>
         </message>
         <message>
             <source>Вычисления FP16</source>
@@ -2407,11 +2407,11 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Flow Scale Auto / Manual</source>
-            <translation>Flow Scale Auto / Manual</translation>
+            <translation>Flow-Skala Automatisch / Manuell</translation>
         </message>
         <message>
             <source>Flow Scale</source>
-            <translation>Flow Scale</translation>
+            <translation>Flow-Skala</translation>
         </message>
         <message>
             <source>Авто-масштаб потока</source>
@@ -2479,11 +2479,11 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Disk Shader Cache</source>
-            <translation>Disk Shader Cache</translation>
+            <translation>Festplatten-Shader-Cache</translation>
         </message>
         <message>
             <source>Use disk shader cache</source>
-            <translation>Use disk shader cache</translation>
+            <translation>Festplatten-Shader-Cache verwenden</translation>
         </message>
         <message>
             <source>Кэш шейдеров</source>
@@ -2495,7 +2495,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Force Maximum Clocks</source>
-            <translation>Force Maximum Clocks</translation>
+            <translation>Maximale Taktraten erzwingen</translation>
         </message>
         <message>
             <source>Максимальная частота</source>
@@ -2507,7 +2507,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>GPU Buffer Readback</source>
-            <translation>GPU Buffer Readback</translation>
+            <translation>GPU-Puffer-Rücklesen</translation>
         </message>
         <message>
             <source>Обратное чтение GPU</source>
@@ -2519,7 +2519,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Asynchronous GPU Emulation</source>
-            <translation>Asynchronous GPU Emulation</translation>
+            <translation>Asynchrone GPU-Emulation</translation>
         </message>
         <message>
             <source>Асинхронный ГПУ</source>
@@ -2531,11 +2531,11 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Texture Unswizzle</source>
-            <translation>Texture Unswizzle</translation>
+            <translation>Textur-Unswizzle</translation>
         </message>
         <message>
             <source>GPU Texture Unswizzle</source>
-            <translation>GPU Texture Unswizzle</translation>
+            <translation>GPU-Textur-Unswizzle</translation>
         </message>
         <message>
             <source>Ансвиззлинг текстур</source>
@@ -2547,7 +2547,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Fix Bloom</source>
-            <translation>Fix Bloom</translation>
+            <translation>Bloom korrigieren</translation>
         </message>
         <message>
             <source>Исправление Bloom</source>
@@ -2559,7 +2559,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Frame Pacing</source>
-            <translation>Frame Pacing</translation>
+            <translation>Frame-Pacing</translation>
         </message>
         <message>
             <source>Eco Frame Pacing</source>
@@ -2575,11 +2575,11 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Shader Throttling</source>
-            <translation>Shader Throttling</translation>
+            <translation>Shader-Drosselung</translation>
         </message>
         <message>
             <source>Smart Shader Throttle</source>
-            <translation>Smart Shader Throttle</translation>
+            <translation>Intelligente Shader-Drosselung</translation>
         </message>
         <message>
             <source>Троттлинг шейдеров</source>
@@ -2627,7 +2627,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Web Applet</source>
-            <translation>Web Applet</translation>
+            <translation>Web-Applet</translation>
         </message>
         <message>
             <source>Веб-апплет</source>
@@ -2679,7 +2679,7 @@ Wenn ein Programm versucht, das Controller-Applet zu öffnen, wird es sofort ges
         </message>
         <message>
             <source>Thermal Governor</source>
-            <translation>Thermal Governor</translation>
+            <translation>Thermischer Regler</translation>
         </message>
         <message>
             <source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
@@ -3102,7 +3102,7 @@ Wird von einigen Spielen für Physik oder Effekte benötigt, verringert jedoch d
         </message>
         <message>
             <source>Web Applet</source>
-            <translation>Web Applet</translation>
+            <translation>Web-Applet</translation>
         </message>
         <message>
             <source>Веб-апплет</source>
@@ -3261,9 +3261,9 @@ Wird von einigen Spielen für Physik oder Effekte benötigt, verringert jedoch d
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
             <translation>
-            &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it inlines accesses to PageTable::pointers into emitted code.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
+            &lt;div style="white-space: nowrap"&gt;Diese Optimierung beschleunigt Speicherzugriffe durch das Gastprogramm.&lt;/div&gt;
+            &lt;div style="white-space: nowrap"&gt;Bei Aktivierung werden Zugriffe auf PageTable::pointers direkt in den erzeugten Code eingebettet.&lt;/div&gt;
+            &lt;div style="white-space: nowrap"&gt;Bei Deaktivierung werden alle Speicherzugriffe über die Funktionen Memory::Read/Memory::Write geleitet.&lt;/div&gt;
            </translation>
         </message>
         <message>
@@ -3528,7 +3528,7 @@ Wird von einigen Spielen für Physik oder Effekte benötigt, verringert jedoch d
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="279" />
             <source>Enable Extended Logging</source>
-            <translation>Enable Extended Logging</translation>
+            <translation>Erweiterte Protokollierung aktivieren</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="298" />
@@ -3748,7 +3748,7 @@ Wird von einigen Spielen für Physik oder Effekte benötigt, verringert jedoch d
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="723" />
             <source>Dump Audio Commands To Console</source>
-            <translation>Dump Audio Commands To Console</translation>
+            <translation>Audio-Befehle in der Konsole ausgeben</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="730" />
@@ -3763,7 +3763,7 @@ Wird von einigen Spielen für Physik oder Effekte benötigt, verringert jedoch d
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="744" />
             <source>Enable Verbose Reporting Services</source>
-            <translation>Enable Verbose Reporting Services</translation>
+            <translation>Ausführliche Meldedienste aktivieren</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="751" />
@@ -3777,7 +3777,7 @@ Wird von einigen Spielen für Physik oder Effekte benötigt, verringert jedoch d
         </message>
         <message>
             <source>Flush by line</source>
-            <translation>Flush by line</translation>
+            <translation>Zeilenweise leeren</translation>
         </message>
         <message>
             <source>Сброс по строкам</source>
@@ -3789,11 +3789,15 @@ Wird von einigen Spielen für Physik oder Effekte benötigt, verringert jedoch d
         </message>
         <message>
             <source>GPU Log Level</source>
-            <translation>GPU Log Level</translation>
+            <translation>GPU-Protokollstufe</translation>
         </message>
         <message>
             <source>(bitmask)</source>
             <translation>(Bitmaske)</translation>
+        </message>
+        <message>
+            <source>GPU Logging</source>
+            <translation>GPU-Protokollierung</translation>
         </message>
     </context>
     <context>
@@ -4164,11 +4168,11 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Select SDMC Directory...</source>
-            <translation>Select SDMC Directory...</translation>
+            <translation>SDMC-Verzeichnis auswählen...</translation>
         </message>
         <message>
             <source>Gamecard Inserted / Current Game</source>
-            <translation>Gamecard Inserted / Current Game</translation>
+            <translation>Eingesteckte Gamecard / Aktuelles Spiel</translation>
         </message>
     </context>
     <context>
@@ -4330,7 +4334,7 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Graphics API</source>
-            <translation>Graphics API</translation>
+            <translation>Grafik-API</translation>
         </message>
         <message>
             <source>Графический API:</source>
@@ -4346,7 +4350,7 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>VSync Mode</source>
-            <translation>VSync Mode</translation>
+            <translation>VSync-Modus</translation>
         </message>
         <message>
             <source>Режим VSync</source>
@@ -4362,7 +4366,7 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Frame Gen FP16</source>
-            <translation>Frame Gen FP16</translation>
+            <translation>Frame-Gen FP16</translation>
         </message>
         <message>
             <source>Вычисления FP16</source>
@@ -4370,11 +4374,11 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Flow Scale Auto / Manual</source>
-            <translation>Flow Scale Auto / Manual</translation>
+            <translation>Flow-Skala Automatisch / Manuell</translation>
         </message>
         <message>
             <source>Flow Scale</source>
-            <translation>Flow Scale</translation>
+            <translation>Flow-Skala</translation>
         </message>
         <message>
             <source>Авто-масштаб потока</source>
@@ -4382,7 +4386,7 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Asynchronous GPU Emulation</source>
-            <translation>Asynchronous GPU Emulation</translation>
+            <translation>Asynchrone GPU-Emulation</translation>
         </message>
         <message>
             <source>Use asynchronous GPU emulation</source>
@@ -4398,7 +4402,7 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Frame Pacing</source>
-            <translation>Frame Pacing</translation>
+            <translation>Frame-Pacing</translation>
         </message>
         <message>
             <source>Eco Frame Pacing</source>
@@ -4496,11 +4500,11 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Disk Shader Cache</source>
-            <translation>Disk Shader Cache</translation>
+            <translation>Festplatten-Shader-Cache</translation>
         </message>
         <message>
             <source>Use disk shader cache</source>
-            <translation>Use disk shader cache</translation>
+            <translation>Festplatten-Shader-Cache verwenden</translation>
         </message>
         <message>
             <source>Кэш шейдеров</source>
@@ -4512,7 +4516,7 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Force Maximum Clocks</source>
-            <translation>Force Maximum Clocks</translation>
+            <translation>Maximale Taktraten erzwingen</translation>
         </message>
         <message>
             <source>Force maximum clocks (Vulkan only)</source>
@@ -4528,7 +4532,7 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>GPU Buffer Readback</source>
-            <translation>GPU Buffer Readback</translation>
+            <translation>GPU-Puffer-Rücklesen</translation>
         </message>
         <message>
             <source>Enable GPU buffer readback</source>
@@ -4544,11 +4548,11 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Texture Unswizzle</source>
-            <translation>Texture Unswizzle</translation>
+            <translation>Textur-Unswizzle</translation>
         </message>
         <message>
             <source>GPU Texture Unswizzle</source>
-            <translation>GPU Texture Unswizzle</translation>
+            <translation>GPU-Textur-Unswizzle</translation>
         </message>
         <message>
             <source>Ансвиззлинг текстур</source>
@@ -4560,7 +4564,7 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Fix Bloom</source>
-            <translation>Fix Bloom</translation>
+            <translation>Bloom korrigieren</translation>
         </message>
         <message>
             <source>Fix bloom effects</source>
@@ -4576,11 +4580,11 @@ Möchtest du die alten Speicherdaten löschen?</translation>
         </message>
         <message>
             <source>Shader Throttling</source>
-            <translation>Shader Throttling</translation>
+            <translation>Shader-Drosselung</translation>
         </message>
         <message>
             <source>Smart Shader Throttle</source>
-            <translation>Smart Shader Throttle</translation>
+            <translation>Intelligente Shader-Drosselung</translation>
         </message>
         <message>
             <source>Троттлинг шейдеров</source>
@@ -5505,7 +5509,7 @@ Um die Achsen umzukehren, bewege den Joystick zuerst vertikal und dann horizonta
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1373" />
             <source>Start / Pause</source>
-            <translation>Start / Pause</translation>
+            <translation>Starten / Pausieren</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1376" />
@@ -5942,7 +5946,7 @@ Aktuell liegen die Werte bei %1% bzw. %2%.</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game.cpp" line="78" />
             <source>Add-Ons</source>
-            <translation>Add-Ons</translation>
+            <translation>Add-ons</translation>
         </message>
         <message>
             <source>GameBanana Mods</source>
@@ -6002,6 +6006,14 @@ Aktuell liegen die Werte bei %1% bzw. %2%.</translation>
             <source>Properties</source>
             <translation>Einstellungen</translation>
         </message>
+        <message>
+            <source>Application ID</source>
+            <translation>Anwendungs-ID</translation>
+        </message>
+        <message>
+            <source>File Name</source>
+            <translation>Dateiname</translation>
+        </message>
     </context>
     <context>
         <name>ConfigurePerGameAddons</name>
@@ -6013,7 +6025,7 @@ Aktuell liegen die Werte bei %1% bzw. %2%.</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.ui" line="17" />
             <source>Add-Ons</source>
-            <translation>Add-Ons</translation>
+            <translation>Add-ons</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.ui" line="23" />
@@ -6415,7 +6427,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Limit Speed</source>
-            <translation>Limit Speed</translation>
+            <translation>Geschwindigkeit begrenzen</translation>
         </message>
         <message>
             <source>Ограничивать скорость</source>
@@ -6427,11 +6439,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Speed Limit</source>
-            <translation>Speed Limit</translation>
+            <translation>Geschwindigkeitsbegrenzung</translation>
         </message>
         <message>
             <source>Speed Limit:</source>
-            <translation>Speed Limit:</translation>
+            <translation>Geschwindigkeitsbegrenzung:</translation>
         </message>
         <message>
             <source>Предел скорости</source>
@@ -6443,11 +6455,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Fast-forward Speed</source>
-            <translation>Fast-forward Speed</translation>
+            <translation>Vorspulgeschwindigkeit</translation>
         </message>
         <message>
             <source>Fast-forward Speed:</source>
-            <translation>Fast-forward Speed:</translation>
+            <translation>Vorspulgeschwindigkeit:</translation>
         </message>
         <message>
             <source>Предел турбо-скорости</source>
@@ -6459,11 +6471,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Slow-motion Speed</source>
-            <translation>Slow-motion Speed</translation>
+            <translation>Zeitlupengeschwindigkeit</translation>
         </message>
         <message>
             <source>Slow-motion Speed:</source>
-            <translation>Slow-motion Speed:</translation>
+            <translation>Zeitlupengeschwindigkeit:</translation>
         </message>
         <message>
             <source>Предел замедленной скорости</source>
@@ -6483,7 +6495,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>System Language</source>
-            <translation>System Language</translation>
+            <translation>Systemsprache</translation>
         </message>
         <message>
             <source>Язык:</source>
@@ -6499,7 +6511,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Sync Core Speeds</source>
-            <translation>Sync Core Speeds</translation>
+            <translation>Kerngeschwindigkeiten synchronisieren</translation>
         </message>
         <message>
             <source>Синхронизировать скорость ядер</source>
@@ -7055,7 +7067,23 @@ Ziehe die Punkte, um ihre Position zu ändern, oder doppelklicke auf Tabellenzel
             <source>Username:</source>
             <translation>Benutzername:</translation>
         </message>
-    </context>
+        <message>
+        <source>Switch 2 Online / NPLN Server (playDB-CNT)</source>
+        <translation>Switch 2 Online / NPLN-Server (playDB-CNT)</translation>
+    </message>
+    <message>
+        <source>Server / IP (Stand-in Host):</source>
+        <translation>Server / IP (Ersatz-Host):</translation>
+    </message>
+    <message>
+        <source>Host Masks:</source>
+        <translation>Host-Masken:</translation>
+    </message>
+    <message>
+        <source>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+        <translation>Leitet Switch 2 NPLN- und Netzwerktest-Datenverkehr (z. B. The Duskbloods CNT) an einen lokalen Ersatzserver weiter.</translation>
+    </message>
+</context>
     <context>
         <name>ControllerDialog</name>
         <message>
@@ -7172,7 +7200,91 @@ Ziehe die Punkte, um ihre Position zu ändern, oder doppelklicke auf Tabellenzel
             <source>Version</source>
             <translation>Version</translation>
         </message>
-    </context>
+        <message>
+        <source>STORM SWITCH Dependencies and Components</source>
+        <translation>STORM SWITCH Abhängigkeiten und Komponenten</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Abhängigkeiten&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-Source-Projekte und Bibliotheken in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Eden Emulator Project and Camille LaVey</source>
+        <translation>Eden Emulator Project und Camille LaVey</translation>
+    </message>
+    <message>
+        <source>Base Switch emulator fork</source>
+        <translation>Basis-Fork des Switch-Emulators</translation>
+    </message>
+    <message>
+        <source>Core Switch emulation architecture</source>
+        <translation>Grundlegende Switch-Emulationsarchitektur</translation>
+    </message>
+    <message>
+        <source>FS and Horizon OS research</source>
+        <translation>FS- und Horizon-OS-Forschung</translation>
+    </message>
+    <message>
+        <source>Sudachi and Citron Projects</source>
+        <translation>Sudachi und Citron Projects</translation>
+    </message>
+    <message>
+        <source>Performance optimizations</source>
+        <translation>Leistungsoptimierungen</translation>
+    </message>
+    <message>
+        <source>Tinfoil and Blawar</source>
+        <translation>Tinfoil und Blawar</translation>
+    </message>
+    <message>
+        <source>NSZ/NCZ format and TitleDB database</source>
+        <translation>NSZ/NCZ-Format und TitleDB-Datenbank</translation>
+    </message>
+    <message>
+        <source>ZSTD compression library (Meta)</source>
+        <translation>ZSTD-Kompressionsbibliothek (Meta)</translation>
+    </message>
+    <message>
+        <source>NVDEC video and audio decoder</source>
+        <translation>NVDEC Video- und Audio-Decoder</translation>
+    </message>
+    <message>
+        <source>ARMv8 JIT recompiler</source>
+        <translation>ARMv8-JIT-Recompiler</translation>
+    </message>
+    <message>
+        <source>Cross-platform audio</source>
+        <translation>Plattformübergreifendes Audio</translation>
+    </message>
+    <message>
+        <source>Qt Project and The Qt Company</source>
+        <translation>Qt Project und The Qt Company</translation>
+    </message>
+    <message>
+        <source>Qt6 graphical user interface</source>
+        <translation>Grafische Benutzeroberfläche Qt6</translation>
+    </message>
+    <message>
+        <source>Vulkan SDK and LunarG</source>
+        <translation>Vulkan SDK und LunarG</translation>
+    </message>
+    <message>
+        <source>Vulkan graphics API</source>
+        <translation>Vulkan-Grafik-API</translation>
+    </message>
+    <message>
+        <source>Project / Dependency</source>
+        <translation>Projekt / Abhängigkeit</translation>
+    </message>
+    <message>
+        <source>Purpose / Version</source>
+        <translation>Zweck / Version</translation>
+    </message>
+</context>
     <context>
         <name>DirectConnect</name>
         <message>
@@ -8022,6 +8134,10 @@ Fehlerbehebungs-Meldung: </translation>
             <source>Estimated Time %1</source>
             <translation>Geschätzte Zeit: %1</translation>
         </message>
+        <message>
+            <source>Loading shaders...</source>
+            <translation>Shader werden geladen...</translation>
+        </message>
     </context>
     <context>
         <name>Lobby</name>
@@ -8104,6 +8220,26 @@ Fehlerbehebungs-Meldung: </translation>
             <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="296" />
             <source>Refresh List</source>
             <translation>Liste aktualisieren</translation>
+        </message>
+        <message>
+            <source>Search rooms...</source>
+            <translation>Räume suchen...</translation>
+        </message>
+        <message>
+            <source>Filters:</source>
+            <translation>Filter:</translation>
+        </message>
+        <message>
+            <source>Owned Games</source>
+            <translation>Eigene Spiele</translation>
+        </message>
+        <message>
+            <source>Hide Empty</source>
+            <translation>Leere ausblenden</translation>
+        </message>
+        <message>
+            <source>Hide Full</source>
+            <translation>Volle ausblenden</translation>
         </message>
     </context>
     <context>
@@ -9466,7 +9602,7 @@ Möchtest du diese Anweisung ignorieren und das Programm trotzdem beenden?</tran
         </message>
         <message>
             <source>F&amp;amp;ullscreen</source>
-            <translation>F&amp;amp;ullscreen</translation>
+            <translation>&amp;amp;Vollbild</translation>
         </message>
         <message>
             <source>Fullscreen</source>
@@ -9510,11 +9646,11 @@ Möchtest du diese Anweisung ignorieren und das Programm trotzdem beenden?</tran
         </message>
         <message>
             <source>&amp;Check for Updates</source>
-            <translation>&amp;Check for Updates</translation>
+            <translation>&amp;Nach Updates suchen</translation>
         </message>
         <message>
             <source>&amp;Check for updates...</source>
-            <translation>&amp;Check for updates...</translation>
+            <translation>&amp;Nach Updates suchen...</translation>
         </message>
         <message>
             <source>Check for Updates...</source>
@@ -9542,7 +9678,7 @@ Möchtest du diese Anweisung ignorieren und das Programm trotzdem beenden?</tran
         </message>
         <message>
             <source>Mii Editor</source>
-            <translation>Mii Editor</translation>
+            <translation>Mii-Editor</translation>
         </message>
         <message>
             <source>Mii Edit</source>
@@ -9570,7 +9706,7 @@ Möchtest du diese Anweisung ignorieren und das Programm trotzdem beenden?</tran
         </message>
         <message>
             <source>Create Home Menu Shortcut</source>
-            <translation>Create Home Menu Shortcut</translation>
+            <translation>Home-Menü-Verknüpfung erstellen</translation>
         </message>
         <message>
             <source>Create Shortcut</source>
@@ -9582,7 +9718,7 @@ Möchtest du diese Anweisung ignorieren und das Programm trotzdem beenden?</tran
         </message>
         <message>
             <source>&amp;Install Files to NAND</source>
-            <translation>&amp;Install Files to NAND</translation>
+            <translation>Dateien in NAND &amp;installieren</translation>
         </message>
         <message>
             <source>Install Files to NAND</source>
@@ -10573,8 +10709,8 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="31" />
-            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
-            <translation>Das Spiel, das du starten möchtest, benötigt Firmware, um zu booten oder das Startmenü zu verlassen. Bitte &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;lade die Firmware herunter und installiere sie&lt;/a&gt;, oder klicke auf „OK“, um das Spiel trotzdem zu starten.</translation>
+            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
+            <translation>Das Spiel, das du starten möchtest, benötigt Firmware, um zu booten oder das Startmenü zu verlassen. Bitte &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;lade die Firmware herunter und installiere sie&lt;/a&gt;, oder klicke auf „OK“, um das Spiel trotzdem zu starten.</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="45" />
@@ -10667,8 +10803,8 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="329" />
-            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
-            <translation>UNERWARTETE PROBLEME KÖNNTEN AUFTRETEN, WENN DU DIES NICHT LIEST!&lt;br&gt;Eden hat die folgenden Speicherverzeichnisse ohne zugeordnetes Profil erkannt:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Die folgenden Profile sind gültig:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Klicke auf „OK“, um deinen Speicherordner zu öffnen und deine Profile zu korrigieren.&lt;br&gt;Tipp: Kopiere den Inhalt des größten oder zuletzt geänderten Ordners an einen anderen Ort, lösche alle verwaisten Profile und verschiebe die kopierten Inhalte in das intakte Profil.&lt;br&gt;&lt;br&gt;Immer noch unsicher? Lies auf der &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;Hilfeseite&lt;/a&gt; nach.&lt;br&gt;</translation>
+            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
+            <translation>UNERWARTETE PROBLEME KÖNNTEN AUFTRETEN, WENN DU DIES NICHT LIEST!&lt;br&gt;STORM SWITCH hat die folgenden Speicherverzeichnisse ohne zugeordnetes Profil erkannt:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Die folgenden Profile sind gültig:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Klicke auf „OK“, um deinen Speicherordner zu öffnen und deine Profile zu korrigieren.&lt;br&gt;Tipp: Kopiere den Inhalt des größten oder zuletzt geänderten Ordners an einen anderen Ort, lösche alle verwaisten Profile und verschiebe die kopierten Inhalte in das intakte Profil.&lt;br&gt;&lt;br&gt;Immer noch unsicher? Lies auf der &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;Hilfeseite&lt;/a&gt; nach.&lt;br&gt;</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="348" />
@@ -10814,8 +10950,8 @@ Führe diesen Vorgang nur durch, wenn du dir zu 100 % sicher bist, dass du diese
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="502" />
-            <source>Install decryption keys and restart Eden before attempting to install firmware.</source>
-            <translation>Installiere die Entschlüsselungsschlüssel und starte Eden neu, bevor du versuchst, die Firmware zu installieren.</translation>
+            <source>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</source>
+            <translation>Installiere die Entschlüsselungsschlüssel und starte STORM SWITCH neu, bevor du versuchst, die Firmware zu installieren.</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="514" />
@@ -11751,6 +11887,14 @@ p, li { white-space: pre-wrap; }
             <source>Cancel</source>
             <translation>Abbrechen</translation>
         </message>
+        <message>
+            <source>Caps Lock</source>
+            <translation>Feststelltaste</translation>
+        </message>
+        <message>
+            <source>Caps Lock Off</source>
+            <translation>Feststelltaste Aus</translation>
+        </message>
     </context>
     <context>
         <name>RyujinxDialog</name>
@@ -11828,6 +11972,10 @@ Wenn du „Von Eden“ auswählst, werden die zuvor in Ryujinx gespeicherten Dat
             <location filename="../../src/yuzu/set_play_time_dialog.cpp" line="49" />
             <source>Total play time reached maximum.</source>
             <translation>Die maximale Spielzeit wurde erreicht.</translation>
+        </message>
+        <message>
+            <source>Manage Play Time</source>
+            <translation>Spielzeit verwalten</translation>
         </message>
     </context>
     <context>
@@ -11984,7 +12132,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>Standardwerte &amp;wiederherstellen</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -11996,7 +12144,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>Standardwerte zurücksetzen</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12020,7 +12168,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>Nicht speichern</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12032,7 +12180,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>&amp;Nein für alle</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12131,7 +12279,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>Standardwerte &amp;wiederherstellen</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12143,7 +12291,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>Standardwerte zurücksetzen</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12167,7 +12315,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>Nicht speichern</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12179,7 +12327,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>&amp;Nein für alle</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12278,7 +12426,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>Standardwerte &amp;wiederherstellen</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12290,7 +12438,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>Standardwerte zurücksetzen</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12314,7 +12462,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>Nicht speichern</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12326,7 +12474,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>&amp;Nein für alle</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12425,7 +12573,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>Standardwerte &amp;wiederherstellen</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12437,7 +12585,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>Standardwerte zurücksetzen</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12461,7 +12609,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>Nicht speichern</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12473,7 +12621,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>&amp;Nein für alle</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12572,7 +12720,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>Standardwerte &amp;wiederherstellen</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12584,7 +12732,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>Standardwerte zurücksetzen</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12608,7 +12756,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>Nicht speichern</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12620,7 +12768,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>&amp;Nein für alle</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12719,7 +12867,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>Standardwerte &amp;wiederherstellen</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12731,7 +12879,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>Standardwerte zurücksetzen</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12755,7 +12903,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>Nicht speichern</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12767,7 +12915,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>&amp;Nein für alle</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12866,7 +13014,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>Standardwerte &amp;wiederherstellen</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12878,7 +13026,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>Standardwerte zurücksetzen</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12902,7 +13050,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>Nicht speichern</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12914,7 +13062,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>&amp;Nein für alle</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -13013,7 +13161,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>Standardwerte &amp;wiederherstellen</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -13025,7 +13173,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>Standardwerte zurücksetzen</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -13049,7 +13197,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>Nicht speichern</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -13061,7 +13209,7 @@ Fehler-Code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>&amp;Nein für alle</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -13105,6 +13253,13 @@ Fehler-Code: %3</translation>
         <message>
             <source>Vibration</source>
             <translation>Vibration</translation>
+        </message>
+    </context>
+    <context>
+        <name>FloatingTranslateButton</name>
+        <message>
+            <source>STORM SWITCH - Translate</source>
+            <translation>STORM SWITCH - Übersetzen</translation>
         </message>
     </context>
 </TS>

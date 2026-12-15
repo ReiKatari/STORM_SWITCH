@@ -159,9 +159,17 @@ NvResult nvhost_ctrl::IocCtrlEventWait(IocCtrlEventWaitParams& params, bool is_a
 
     const auto check_failing = [&]() {
         if (events[slot].fails > 2) {
+            if (system.IsShuttingDown() || !system.IsPoweredOn()) {
+                return false;
+            }
             {
                 auto lk = system.StallApplication();
-                host1x_syncpoint_manager.WaitHost(fence_id, target_value);
+                while (!system.IsShuttingDown() && system.IsPoweredOn()) {
+                    if (host1x_syncpoint_manager.WaitHostFor(
+                            fence_id, target_value, std::chrono::milliseconds{50})) {
+                        break;
+                    }
+                }
                 system.UnstallApplication();
             }
             params.value.raw = target_value;

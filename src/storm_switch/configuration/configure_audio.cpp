@@ -6,9 +6,14 @@
 
 #include <map>
 #include <memory>
+#include <mutex>
+#include <unordered_map>
 #include <vector>
 #include <QComboBox>
+#include <QMetaObject>
+#include <QPointer>
 #include <QPushButton>
+#include <QtConcurrent/QtConcurrent>
 
 #include "audio_core/sink/sink.h"
 #include "audio_core/sink/sink_details.h"
@@ -305,29 +310,90 @@ void ConfigureAudio::changeEvent(QEvent* event) {
     QWidget::changeEvent(event);
 }
 
-void ConfigureAudio::UpdateAudioDevices(int sink_index) {
+namespace {
+struct AudioDeviceCacheEntry {
+    std::vector<std::string> outputs;
+    std::vector<std::string> inputs;
+};
+std::mutex s_audio_cache_mutex;
+std::unordered_map<int, AudioDeviceCacheEntry> s_audio_device_cache;
+} // namespace
+
+void ConfigureAudio::PopulateAudioDevicesFromLists(const std::vector<std::string>& outputs,
+                                                   const std::vector<std::string>& inputs) {
     updating_devices = true;
+    const QSignalBlocker out_blocker(output_device_combo_box);
+    const QSignalBlocker in_blocker(input_device_combo_box);
     const QString auto_canonical = QString::fromUtf8(AudioCore::Sink::auto_device_name);
     const QString auto_label = StormLang(QStringLiteral("Авто"), QStringLiteral("Auto"));
 
     output_device_combo_box->clear();
     output_device_combo_box->addItem(auto_label, auto_canonical);
-
-    const QString sink_key = sink_combo_box->itemData(sink_index).toString();
-    const auto sink_id = Settings::ToEnum<Settings::AudioEngine>(
-        (sink_key.isEmpty() ? sink_combo_box->itemText(sink_index) : sink_key).toStdString());
-    for (const auto& device : AudioCore::Sink::GetDeviceListForSink(sink_id, false)) {
+    for (const auto& device : outputs) {
         const QString dev_str = QString::fromStdString(device);
         output_device_combo_box->addItem(dev_str, dev_str);
     }
 
     input_device_combo_box->clear();
     input_device_combo_box->addItem(auto_label, auto_canonical);
-    for (const auto& device : AudioCore::Sink::GetDeviceListForSink(sink_id, true)) {
+    for (const auto& device : inputs) {
         const QString dev_str = QString::fromStdString(device);
         input_device_combo_box->addItem(dev_str, dev_str);
     }
     updating_devices = false;
+}
+
+void ConfigureAudio::UpdateAudioDevices(int sink_index) {
+    const QString sink_key = sink_combo_box->itemData(sink_index).toString();
+    const auto sink_id = Settings::ToEnum<Settings::AudioEngine>(
+        (sink_key.isEmpty() ? sink_combo_box->itemText(sink_index) : sink_key).toStdString());
+    const int cache_key = static_cast<int>(sink_id);
+
+    {
+        std::scoped_lock lk(s_audio_cache_mutex);
+        if (auto it = s_audio_device_cache.find(cache_key); it != s_audio_device_cache.end()) {
+            PopulateAudioDevicesFromLists(it->second.outputs, it->second.inputs);
+            return;
+        }
+    }
+
+    // Seed immediately with Auto + saved device IDs so UI never stalls or loses selection
+    std::vector<std::string> seed_out;
+    const auto cur_out = Settings::values.audio_output_device_id.GetValue();
+    if (!cur_out.empty() && cur_out != AudioCore::Sink::auto_device_name) {
+        seed_out.push_back(cur_out);
+    }
+    std::vector<std::string> seed_in;
+    const auto cur_in = Settings::values.audio_input_device_id.GetValue();
+    if (!cur_in.empty() && cur_in != AudioCore::Sink::auto_device_name) {
+        seed_in.push_back(cur_in);
+    }
+    PopulateAudioDevicesFromLists(seed_out, seed_in);
+
+    const u64 gen = ++m_probe_generation;
+    QPointer<ConfigureAudio> self(this);
+    (void)QtConcurrent::run([self, sink_id, cache_key, gen]() {
+        auto outputs = AudioCore::Sink::GetDeviceListForSink(sink_id, false);
+        auto inputs = AudioCore::Sink::GetDeviceListForSink(sink_id, true);
+        {
+            std::scoped_lock lk(s_audio_cache_mutex);
+            s_audio_device_cache[cache_key] = AudioDeviceCacheEntry{outputs, inputs};
+        }
+        if (!self) {
+            return;
+        }
+        QMetaObject::invokeMethod(
+            self.data(),
+            [self, gen, outputs = std::move(outputs), inputs = std::move(inputs)]() {
+                if (!self || self->m_probe_generation != gen) {
+                    return;
+                }
+                self->PopulateAudioDevicesFromLists(outputs, inputs);
+                self->SetOutputDevicesFromDeviceID();
+                self->SetInputDevicesFromDeviceID();
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void ConfigureAudio::InitializeAudioSinkComboBox() {

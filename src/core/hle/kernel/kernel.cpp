@@ -7,6 +7,8 @@
 #include <array>
 #include <atomic>
 #include <bitset>
+#include <chrono>
+#include <condition_variable>
 #include <functional>
 #include <memory>
 #include <thread>
@@ -860,6 +862,10 @@ struct KernelCore::Impl {
 
     bool is_multicore{};
     std::atomic_bool is_shutting_down{};
+    std::atomic<u64> core_switch_epoch{0};
+    std::atomic<u32> suspend_waiters{0};
+    std::mutex suspend_wait_mutex;
+    std::condition_variable_any suspend_wait_cv;
     u32 single_core_thread_id{};
 
     std::array<u64, Core::Hardware::NUM_CPU_CORES> svc_ticks{};
@@ -1233,7 +1239,11 @@ const Kernel::KSharedMemory& KernelCore::GetHidBusSharedMem() const {
 
 void KernelCore::RequestSuspendEmulation() {
     for (auto& process : GetProcessList()) {
-        KScopedLightLock ll{process->GetListLock()};
+        KScopedCancelableLightLock ll{process->GetListLock()};
+        if (!ll.IsAcquired()) {
+            LOG_WARNING(Kernel, "RequestSuspendEmulation: lock acquisition cancelled during shutdown");
+            continue;
+        }
 
         for (auto& thread : process->GetThreadList()) {
             thread.RequestSuspend(*this, SuspendType::System);
@@ -1241,19 +1251,34 @@ void KernelCore::RequestSuspendEmulation() {
     }
 }
 
-void KernelCore::SuspendEmulation(bool suspended) {
+void KernelCore::NotifyCoreContextSwitch() noexcept {
+    impl->core_switch_epoch.fetch_add(1, std::memory_order_seq_cst);
+    if (impl->suspend_waiters.load(std::memory_order_seq_cst) == 0) [[likely]] {
+        return;
+    }
+    {
+        std::scoped_lock lock{impl->suspend_wait_mutex};
+    }
+    impl->suspend_wait_cv.notify_all();
+}
+
+bool KernelCore::SuspendEmulation(bool suspended, std::stop_token stop_token) {
     const bool should_suspend{exception_exited || suspended};
     auto processes = GetProcessList();
 
     if (!should_suspend) {
         for (auto& process : processes) {
-            KScopedLightLock ll{process->GetListLock()};
+            KScopedCancelableLightLock ll{process->GetListLock()};
+            if (!ll.IsAcquired()) {
+                LOG_WARNING(Kernel, "SuspendEmulation(resume): lock acquisition cancelled during shutdown");
+                continue;
+            }
 
             for (auto& thread : process->GetThreadList()) {
                 thread.Resume(*this, SuspendType::System);
             }
         }
-        return;
+        return true;
     }
 
     RequestSuspendEmulation();
@@ -1278,25 +1303,49 @@ void KernelCore::SuspendEmulation(bool suspended) {
         return true;
     };
 
-    u32 wait_iterations = 0;
-    while (!TryWait()) {
-        if (IsShuttingDown() && ++wait_iterations > 200) {
-            break;
+    // G-06: Wait event-driven on condition_variable_any + stop_token (woken immediately by
+    // KScheduler::SwitchThread -> NotifyCoreContextSwitch). Never acquire KScopedSchedulerLock
+    // while holding suspend_wait_mutex (avoids AB-BA lock inversion).
+    impl->suspend_waiters.fetch_add(1, std::memory_order_seq_cst);
+    SCOPE_EXIT {
+        impl->suspend_waiters.fetch_sub(1, std::memory_order_release);
+    };
+
+    const auto shutdown_deadline =
+        std::chrono::steady_clock::now() + std::chrono::milliseconds{250};
+
+    while (true) {
+        const u64 seen_epoch = impl->core_switch_epoch.load(std::memory_order_seq_cst);
+        if (TryWait()) {
+            return true;
         }
-        if (wait_iterations > 50) {
-            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+        if (stop_token.stop_requested()) {
+            LOG_WARNING(Kernel, "SuspendEmulation: cancelled via stop_token while guest cores still active");
+            return false;
+        }
+        std::unique_lock lock{impl->suspend_wait_mutex};
+        if (IsShuttingDown()) {
+            if (std::chrono::steady_clock::now() >= shutdown_deadline) {
+                LOG_WARNING(Kernel,
+                            "SuspendEmulation: shutdown wait expired while a guest core remained blocked");
+                return false;
+            }
+            impl->suspend_wait_cv.wait_until(lock, stop_token, shutdown_deadline, [&] {
+                return impl->core_switch_epoch.load(std::memory_order_seq_cst) != seen_epoch;
+            });
         } else {
-            std::this_thread::yield();
+            impl->suspend_wait_cv.wait(lock, stop_token, [&] {
+                return impl->core_switch_epoch.load(std::memory_order_seq_cst) != seen_epoch || IsShuttingDown();
+            });
         }
     }
 }
 
-void KernelCore::PrepareShutdown() {
-    impl->is_shutting_down.store(true, std::memory_order_release);
-}
+void KernelCore::PrepareShutdown() { impl->is_shutting_down.store(true, std::memory_order_release); NotifyCoreContextSwitch(); }
 
 void KernelCore::ShutdownCores() {
-    impl->is_shutting_down.store(true, std::memory_order_relaxed);
+    impl->is_shutting_down.store(true, std::memory_order_release);
+    NotifyCoreContextSwitch();
     impl->TerminateAllProcesses();
     SetCurrentThread(*this, nullptr);
     KScopedSchedulerLock lk{*this};

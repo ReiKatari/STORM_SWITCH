@@ -32,6 +32,8 @@
 #include "video_core/host_shaders/vulkan_blit_depth_stencil_frag_spv.h"
 #include "video_core/host_shaders/vulkan_color_clear_frag_spv.h"
 #include "video_core/host_shaders/vulkan_color_clear_vert_spv.h"
+#include "video_core/host_shaders/vulkan_convert_abgr8_to_d24s8_depth_frag_spv.h"
+#include "video_core/host_shaders/vulkan_convert_abgr8_to_d24s8_stencil_frag_spv.h"
 #include "video_core/host_shaders/vulkan_depthstencil_clear_frag_spv.h"
 #include "video_core/renderer_vulkan/blit_image.h"
 #include "video_core/renderer_vulkan/maxwell_to_vk.h"
@@ -218,6 +220,25 @@ constexpr VkPipelineDynamicStateCreateInfo PIPELINE_DYNAMIC_STATE_CREATE_INFO{
     .flags = 0,
     .dynamicStateCount = static_cast<u32>(DYNAMIC_STATES.size()),
     .pDynamicStates = DYNAMIC_STATES.data(),
+};
+constexpr std::array VIEWPORT_SCISSOR_DYNAMIC_STATES{VK_DYNAMIC_STATE_VIEWPORT,
+                                                     VK_DYNAMIC_STATE_SCISSOR};
+constexpr VkPipelineDynamicStateCreateInfo PIPELINE_VIEWPORT_SCISSOR_DYNAMIC_STATE_CREATE_INFO{
+    .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+    .pNext = nullptr,
+    .flags = 0,
+    .dynamicStateCount = static_cast<u32>(VIEWPORT_SCISSOR_DYNAMIC_STATES.size()),
+    .pDynamicStates = VIEWPORT_SCISSOR_DYNAMIC_STATES.data(),
+};
+constexpr std::array STENCIL_WRITE_MASK_DYNAMIC_STATES{VK_DYNAMIC_STATE_VIEWPORT,
+                                                       VK_DYNAMIC_STATE_SCISSOR,
+                                                       VK_DYNAMIC_STATE_STENCIL_WRITE_MASK};
+constexpr VkPipelineDynamicStateCreateInfo PIPELINE_STENCIL_WRITE_MASK_DYNAMIC_STATE_CREATE_INFO{
+    .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+    .pNext = nullptr,
+    .flags = 0,
+    .dynamicStateCount = static_cast<u32>(STENCIL_WRITE_MASK_DYNAMIC_STATES.size()),
+    .pDynamicStates = STENCIL_WRITE_MASK_DYNAMIC_STATES.data(),
 };
 constexpr VkPipelineColorBlendStateCreateInfo PIPELINE_COLOR_BLEND_STATE_EMPTY_CREATE_INFO{
     .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
@@ -495,30 +516,31 @@ VkExtent2D GetConversionExtent(const ImageView& src_image_view) {
     };
 }
 
-void TransitionImageLayout(vk::CommandBuffer& cmdbuf, VkImage image, VkImageLayout target_layout,
-                           VkImageLayout source_layout = VK_IMAGE_LAYOUT_GENERAL) {
-    constexpr VkFlags flags{VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
-                            VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT};
+constexpr VkImageSubresourceRange WHOLE_COLOR_IMAGE_RANGE{
+    VK_IMAGE_ASPECT_COLOR_BIT, 0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS};
+
+void TransitionImageLayout(
+    vk::CommandBuffer& cmdbuf, VkImage image, VkImageLayout target_layout,
+    VkImageLayout source_layout = VK_IMAGE_LAYOUT_GENERAL,
+    const VkImageSubresourceRange& subresource_range = WHOLE_COLOR_IMAGE_RANGE) {
+    constexpr VkFlags dst_flags{VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
+                                VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT};
+    constexpr VkFlags src_flags{dst_flags | VK_ACCESS_SHADER_WRITE_BIT |
+                                VK_ACCESS_TRANSFER_WRITE_BIT};
     const VkImageMemoryBarrier barrier{
         .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
         .pNext = nullptr,
-        .srcAccessMask = flags,
-        .dstAccessMask = flags,
+        .srcAccessMask = src_flags,
+        .dstAccessMask = dst_flags,
         .oldLayout = source_layout,
         .newLayout = target_layout,
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .image = image,
-        .subresourceRange{
-            .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-            .baseMipLevel = 0,
-            .levelCount = 1,
-            .baseArrayLayer = 0,
-            .layerCount = 1,
-        },
+        .subresourceRange = subresource_range,
     };
-    cmdbuf.PipelineBarrier(vk::PIPELINE_STAGE_GRAPHICS_COMPUTE, vk::PIPELINE_STAGE_GRAPHICS_COMPUTE,
-                           0, barrier);
+    cmdbuf.PipelineBarrier(vk::PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER,
+                           vk::PIPELINE_STAGE_GRAPHICS_COMPUTE, 0, barrier);
 }
 
 void RecordShaderReadBarrier(Scheduler& scheduler, const ImageView& image_view) {
@@ -628,6 +650,10 @@ BlitImageHelper::BlitImageHelper(const Device& device_, Scheduler& scheduler_,
       msaa_copy_pipeline_layout(device.GetLogical().CreatePipelineLayout(PipelineLayoutCreateInfo(
           one_texture_set_layout.address(),
           PUSH_CONSTANT_RANGE<VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(MSAACopyPushConstants)>))),
+      abgr8_to_d24s8_fallback_pipeline_layout(
+          device.GetLogical().CreatePipelineLayout(PipelineLayoutCreateInfo(
+              one_texture_set_layout.address(),
+              PUSH_CONSTANT_RANGE<VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(u32)>))),
       full_screen_vert(BuildShader(device, FULL_SCREEN_TRIANGLE_VERT_SPV)),
       blit_color_to_color_frag(BuildShader(device, BLIT_COLOR_FLOAT_FRAG_SPV)),
       temporal_upscale_frag(BuildShader(device, TEMPORAL_UPSCALE_FRAG_SPV)),
@@ -649,6 +675,14 @@ BlitImageHelper::BlitImageHelper(const Device& device_, Scheduler& scheduler_,
       convert_abgr8_to_d24s8_frag(device.IsExtShaderStencilExportSupported()
                                  ? BuildShader(device, CONVERT_ABGR8_TO_D24S8_FRAG_SPV)
                                  : vk::ShaderModule{}),
+      convert_abgr8_to_d24s8_depth_frag(
+          !device.IsExtShaderStencilExportSupported()
+              ? BuildShader(device, VULKAN_CONVERT_ABGR8_TO_D24S8_DEPTH_FRAG_SPV)
+              : vk::ShaderModule{}),
+      convert_abgr8_to_d24s8_stencil_frag(
+          !device.IsExtShaderStencilExportSupported()
+              ? BuildShader(device, VULKAN_CONVERT_ABGR8_TO_D24S8_STENCIL_FRAG_SPV)
+              : vk::ShaderModule{}),
       convert_abgr8_to_d32f_frag(BuildShader(device, CONVERT_ABGR8_TO_D32F_FRAG_SPV)),
       convert_d32f_to_abgr8_frag(BuildShader(device, CONVERT_D32F_TO_ABGR8_FRAG_SPV)),
       convert_d24s8_to_abgr8_frag(BuildShader(device, CONVERT_D24S8_TO_ABGR8_FRAG_SPV)),
@@ -689,11 +723,11 @@ void BlitImageHelper::BlitColor(const Framebuffer* dst_framebuffer, const ImageV
     scheduler.InvalidateState();
 }
 
-void BlitImageHelper::BlitColor(const Framebuffer* dst_framebuffer, VkImageView src_image_view,
-                                VkImage src_image, VkSampler src_sampler,
-                                const Region2D& dst_region, const Region2D& src_region,
-                                const Extent3D& src_size,
-                                const std::optional<VkRect2D>& scissor) {
+void BlitImageHelper::BlitColor(
+    const Framebuffer* dst_framebuffer, VkImageView src_image_view, VkImage src_image,
+    VkSampler src_sampler, const Region2D& dst_region, const Region2D& src_region,
+    const Extent3D& src_size, const std::optional<VkRect2D>& scissor,
+    const std::optional<VkImageSubresourceRange>& src_subresource_range) {
     if (!dst_framebuffer || src_image_view == VK_NULL_HANDLE || src_image == VK_NULL_HANDLE ||
         src_sampler == VK_NULL_HANDLE) {
         return;
@@ -734,21 +768,19 @@ void BlitImageHelper::BlitColor(const Framebuffer* dst_framebuffer, VkImageView 
     const VkRenderPass render_pass = dst_framebuffer->RenderPass();
     const VkFramebuffer framebuffer_handle = dst_framebuffer->Handle();
     const VkExtent2D render_area = dst_framebuffer->RenderArea();
+    const VkImageSubresourceRange src_range = src_subresource_range.value_or(WHOLE_COLOR_IMAGE_RANGE);
     scheduler.RequestOutsideRenderPassOperationContext();
     scheduler.Record([this, render_pass, framebuffer_handle, render_area, src_image_view,
                       src_image, src_sampler, dst_region, src_region, src_size, pipeline, layout,
-                      clip](vk::CommandBuffer cmdbuf) {
+                      clip, src_range](vk::CommandBuffer cmdbuf) {
         // Images stay in GENERAL everywhere: only make earlier writes visible.
-        TransitionImageLayout(cmdbuf, src_image, VK_IMAGE_LAYOUT_GENERAL);
+        TransitionImageLayout(cmdbuf, src_image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, src_range);
         const VkRenderPassBeginInfo renderpass_bi{
             .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
             .pNext = nullptr,
             .renderPass = render_pass,
             .framebuffer = framebuffer_handle,
-            .renderArea = {
-                .offset = {0, 0},
-                .extent = render_area,
-            },
+            .renderArea = {.offset = {0, 0}, .extent = render_area},
             .clearValueCount = 0,
             .pClearValues = nullptr,
         };
@@ -944,14 +976,83 @@ void BlitImageHelper::ConvertR16ToD16(const Framebuffer* dst_framebuffer,
 
 void BlitImageHelper::ConvertABGR8ToD24S8(const Framebuffer* dst_framebuffer,
                                           const ImageView& src_image_view) {
-    if (!device.IsExtShaderStencilExportSupported()) {
-        // Shader requires VK_EXT_shader_stencil_export which is not available
-        LOG_WARNING(Render_Vulkan, "ConvertABGR8ToD24S8 requires shader_stencil_export, skipping");
+    if (!dst_framebuffer || !dst_framebuffer->RenderPass()) {
         return;
     }
-    ConvertPipelineDepthTargetEx(convert_abgr8_to_d24s8_pipeline, dst_framebuffer->RenderPass(),
-                                 convert_abgr8_to_d24s8_frag);
-    Convert(*convert_abgr8_to_d24s8_pipeline, dst_framebuffer, src_image_view);
+    if (device.IsExtShaderStencilExportSupported()) {
+        ConvertPipelineDepthTargetEx(convert_abgr8_to_d24s8_pipeline, dst_framebuffer->RenderPass(),
+                                     convert_abgr8_to_d24s8_frag);
+        Convert(*convert_abgr8_to_d24s8_pipeline, dst_framebuffer, src_image_view);
+        return;
+    }
+
+    // Core Vulkan 1.0 fallback when VK_EXT_shader_stencil_export is unavailable (e.g. Mali/Adreno):
+    // Pass 1 writes 24-bit depth and zeroes all 8 stencil bits; Pass 2 populates each stencil bit
+    // plane (bits 0..7) via dynamic stencil write masks inside the same tile-local render pass.
+    const VkImageView src_view = src_image_view.Handle(Shader::TextureType::Color2D);
+    if (!src_view) {
+        return;
+    }
+    const VkExtent2D src_extent = GetConversionExtent(src_image_view);
+    const VkExtent2D fb_extent = dst_framebuffer->RenderArea();
+    const VkExtent2D extent{
+        .width = (std::min)(src_extent.width, fb_extent.width),
+        .height = (std::min)(src_extent.height, fb_extent.height),
+    };
+    if (extent.width == 0 || extent.height == 0) {
+        return;
+    }
+
+    const bool has_stencil = dst_framebuffer->HasAspectStencilBit();
+    const VkRenderPass renderpass = dst_framebuffer->RenderPass();
+    const VkPipeline depth_pipeline =
+        FindOrEmplaceConvertABGR8ToD24S8DepthPipeline(renderpass, has_stencil);
+    const VkPipeline stencil_pipeline =
+        has_stencil ? FindOrEmplaceConvertABGR8ToD24S8StencilPipeline(renderpass) : VK_NULL_HANDLE;
+    if (!depth_pipeline) {
+        return;
+    }
+
+    const VkPipelineLayout layout = *abgr8_to_d24s8_fallback_pipeline_layout;
+    const VkSampler sampler = *nearest_sampler;
+
+    RecordShaderReadBarrier(scheduler, src_image_view);
+    scheduler.RequestRenderpass(dst_framebuffer);
+    scheduler.Record([this, depth_pipeline, stencil_pipeline, layout, sampler, src_view, extent,
+                      has_stencil](vk::CommandBuffer cmdbuf) {
+        const VkViewport viewport{
+            .x = 0.0f,
+            .y = 0.0f,
+            .width = static_cast<float>(extent.width),
+            .height = static_cast<float>(extent.height),
+            .minDepth = 0.0f,
+            .maxDepth = 1.0f,
+        };
+        const VkRect2D scissor{
+            .offset = {0, 0},
+            .extent = extent,
+        };
+        const VkDescriptorSet descriptor_set = one_texture_descriptor_allocator.Commit();
+        UpdateOneTextureDescriptorSet(device, descriptor_set, sampler, src_view);
+        cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, descriptor_set,
+                                  nullptr);
+        cmdbuf.SetViewport(0, viewport);
+        cmdbuf.SetScissor(0, scissor);
+
+        cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, depth_pipeline);
+        cmdbuf.Draw(3, 1, 0, 0);
+
+        if (has_stencil && stencil_pipeline) {
+            cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, stencil_pipeline);
+            for (u32 bit = 0; bit < 8; ++bit) {
+                const u32 bit_mask = 1U << bit;
+                cmdbuf.SetStencilWriteMask(VK_STENCIL_FACE_FRONT_AND_BACK, bit_mask);
+                cmdbuf.PushConstants(layout, VK_SHADER_STAGE_FRAGMENT_BIT, bit_mask);
+                cmdbuf.Draw(3, 1, 0, 0);
+            }
+        }
+    });
+    scheduler.InvalidateState();
 }
 
 void BlitImageHelper::ConvertABGR8ToD32F(const Framebuffer* dst_framebuffer,
@@ -1748,6 +1849,136 @@ VkPipeline BlitImageHelper::FindOrEmplaceResolveDepthStencilPipeline(VkRenderPas
         .basePipelineIndex = 0,
     }, device.StaticPipelineCache()));
     return *pipelines.back();
+}
+
+VkPipeline BlitImageHelper::FindOrEmplaceConvertABGR8ToD24S8DepthPipeline(VkRenderPass renderpass,
+                                                                          bool zero_stencil) {
+    if (!convert_abgr8_to_d24s8_depth_frag) {
+        return VK_NULL_HANDLE;
+    }
+    const ConvertABGR8DepthPipelineKey key{
+        .renderpass = renderpass,
+        .zero_stencil = zero_stencil,
+    };
+    const auto it = std::ranges::find(convert_abgr8_to_d24s8_depth_keys, key);
+    if (it != convert_abgr8_to_d24s8_depth_keys.end()) {
+        return *convert_abgr8_to_d24s8_depth_pipelines[std::distance(
+            convert_abgr8_to_d24s8_depth_keys.begin(), it)];
+    }
+    convert_abgr8_to_d24s8_depth_keys.push_back(key);
+    const std::array stages = MakeStages(*clear_color_vert, *convert_abgr8_to_d24s8_depth_frag);
+    const VkStencilOpState zero_stencil_op{
+        .failOp = VK_STENCIL_OP_ZERO,
+        .passOp = VK_STENCIL_OP_ZERO,
+        .depthFailOp = VK_STENCIL_OP_ZERO,
+        .compareOp = VK_COMPARE_OP_ALWAYS,
+        .compareMask = 0xFFU,
+        .writeMask = 0xFFU,
+        .reference = 0x00U,
+    };
+    const VkPipelineDepthStencilStateCreateInfo depth_stencil_ci{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+        .pNext = nullptr,
+        .flags = 0,
+        .depthTestEnable = VK_TRUE,
+        .depthWriteEnable = VK_TRUE,
+        .depthCompareOp = VK_COMPARE_OP_ALWAYS,
+        .depthBoundsTestEnable = VK_FALSE,
+        .stencilTestEnable = zero_stencil ? VK_TRUE : VK_FALSE,
+        .front = zero_stencil ? zero_stencil_op : VkStencilOpState{},
+        .back = zero_stencil ? zero_stencil_op : VkStencilOpState{},
+        .minDepthBounds = 0.0f,
+        .maxDepthBounds = 1.0f,
+    };
+    const VkPipelineInputAssemblyStateCreateInfo input_assembly_ci =
+        GetPipelineInputAssemblyStateCreateInfo(device);
+    convert_abgr8_to_d24s8_depth_pipelines.push_back(device.GetLogical().CreateGraphicsPipeline(
+        {
+            .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+            .pNext = nullptr,
+            .flags = 0,
+            .stageCount = static_cast<u32>(stages.size()),
+            .pStages = stages.data(),
+            .pVertexInputState = &PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+            .pInputAssemblyState = &input_assembly_ci,
+            .pTessellationState = nullptr,
+            .pViewportState = &PIPELINE_VIEWPORT_STATE_CREATE_INFO,
+            .pRasterizationState = &PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+            .pMultisampleState = &PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+            .pDepthStencilState = &depth_stencil_ci,
+            .pColorBlendState = &PIPELINE_COLOR_BLEND_STATE_EMPTY_CREATE_INFO,
+            .pDynamicState = &PIPELINE_VIEWPORT_SCISSOR_DYNAMIC_STATE_CREATE_INFO,
+            .layout = *abgr8_to_d24s8_fallback_pipeline_layout,
+            .renderPass = renderpass,
+            .subpass = 0,
+            .basePipelineHandle = VK_NULL_HANDLE,
+            .basePipelineIndex = 0,
+        },
+        device.StaticPipelineCache()));
+    return *convert_abgr8_to_d24s8_depth_pipelines.back();
+}
+
+VkPipeline BlitImageHelper::FindOrEmplaceConvertABGR8ToD24S8StencilPipeline(
+    VkRenderPass renderpass) {
+    if (!convert_abgr8_to_d24s8_stencil_frag) {
+        return VK_NULL_HANDLE;
+    }
+    const auto it = std::ranges::find(convert_abgr8_to_d24s8_stencil_keys, renderpass);
+    if (it != convert_abgr8_to_d24s8_stencil_keys.end()) {
+        return *convert_abgr8_to_d24s8_stencil_pipelines[std::distance(
+            convert_abgr8_to_d24s8_stencil_keys.begin(), it)];
+    }
+    convert_abgr8_to_d24s8_stencil_keys.push_back(renderpass);
+    const std::array stages = MakeStages(*clear_color_vert, *convert_abgr8_to_d24s8_stencil_frag);
+    const VkStencilOpState set_bit_stencil_op{
+        .failOp = VK_STENCIL_OP_KEEP,
+        .passOp = VK_STENCIL_OP_REPLACE,
+        .depthFailOp = VK_STENCIL_OP_KEEP,
+        .compareOp = VK_COMPARE_OP_ALWAYS,
+        .compareMask = 0xFFU,
+        .writeMask = 0xFFU,
+        .reference = 0xFFU,
+    };
+    const VkPipelineDepthStencilStateCreateInfo depth_stencil_ci{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+        .pNext = nullptr,
+        .flags = 0,
+        .depthTestEnable = VK_FALSE,
+        .depthWriteEnable = VK_FALSE,
+        .depthCompareOp = VK_COMPARE_OP_ALWAYS,
+        .depthBoundsTestEnable = VK_FALSE,
+        .stencilTestEnable = VK_TRUE,
+        .front = set_bit_stencil_op,
+        .back = set_bit_stencil_op,
+        .minDepthBounds = 0.0f,
+        .maxDepthBounds = 1.0f,
+    };
+    const VkPipelineInputAssemblyStateCreateInfo input_assembly_ci =
+        GetPipelineInputAssemblyStateCreateInfo(device);
+    convert_abgr8_to_d24s8_stencil_pipelines.push_back(device.GetLogical().CreateGraphicsPipeline(
+        {
+            .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+            .pNext = nullptr,
+            .flags = 0,
+            .stageCount = static_cast<u32>(stages.size()),
+            .pStages = stages.data(),
+            .pVertexInputState = &PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+            .pInputAssemblyState = &input_assembly_ci,
+            .pTessellationState = nullptr,
+            .pViewportState = &PIPELINE_VIEWPORT_STATE_CREATE_INFO,
+            .pRasterizationState = &PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+            .pMultisampleState = &PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+            .pDepthStencilState = &depth_stencil_ci,
+            .pColorBlendState = &PIPELINE_COLOR_BLEND_STATE_EMPTY_CREATE_INFO,
+            .pDynamicState = &PIPELINE_STENCIL_WRITE_MASK_DYNAMIC_STATE_CREATE_INFO,
+            .layout = *abgr8_to_d24s8_fallback_pipeline_layout,
+            .renderPass = renderpass,
+            .subpass = 0,
+            .basePipelineHandle = VK_NULL_HANDLE,
+            .basePipelineIndex = 0,
+        },
+        device.StaticPipelineCache()));
+    return *convert_abgr8_to_d24s8_stencil_pipelines.back();
 }
 
 VkPipeline BlitImageHelper::FindOrEmplaceMSAACopyPipeline(const MSAACopyPipelineKey& key) {

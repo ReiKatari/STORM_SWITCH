@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
@@ -13,6 +13,7 @@
 #include "core/hle/service/filesystem/filesystem.h"
 #include "new_user_dialog.h"
 #include "qt_common/qt_common.h"
+#include "storm_switch/common/storm_icons.h"
 #include "ui_new_user_dialog.h"
 
 #include <QFileDialog>
@@ -74,7 +75,7 @@ void NewUserDialog::setup(Common::UUID uuid, const std::string& username, const 
 
     // Byte reversing here is incredibly wack, but basically the way I've implemented it
     // is such that when you view it, it will match the folder name always.
-    // TODO: Add UUID changing
+    // Note: Existing user UUID is read-only because save directories are keyed by UUID.
     if (!m_editing) {
         ui->uuid->setText(QString::fromStdString(uuid.RawString()).toUpper());
     } else {
@@ -324,8 +325,8 @@ void NewUserDialog::generateUUID() {
 }
 
 void NewUserDialog::verifyUser() {
-    const QPixmap checked = QIcon::fromTheme(QStringLiteral("checked")).pixmap(16);
-    const QPixmap failed = QIcon::fromTheme(QStringLiteral("failed")).pixmap(16);
+    const QPixmap checked = StormIcons::GetPixmap(StormIcons::IconId::Checked, 16);
+    const QPixmap failed = StormIcons::GetPixmap(StormIcons::IconId::Failed, 16);
 
     const bool uuid_good = ui->uuid->hasAcceptableInput();
     const bool username_good = ui->username->hasAcceptableInput();

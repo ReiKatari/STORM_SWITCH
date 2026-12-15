@@ -170,7 +170,8 @@ static long long ParseIntegralSetting(const std::string& str, long long fallback
     }
     try {
         return std::stoll(str);
-    } catch (...) {
+    } catch (const std::exception& e) {
+        LOG_DEBUG(Config, "Failed to parse integer setting value '{}': {}", str, e.what());
         return fallback;
     }
 }
@@ -273,7 +274,8 @@ jfloat Java_org_yuzu_yuzu_1emu_utils_NativeConfig_getFloat(JNIEnv* env, jobject 
     const auto str = ReadSettingString(setting, needGlobal);
     try {
         return std::stof(str);
-    } catch (...) {
+    } catch (const std::exception& e) {
+        LOG_DEBUG(Config, "Failed to parse float setting value '{}': {}", str, e.what());
         return -1.0f;
     }
 }

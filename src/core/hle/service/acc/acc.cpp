@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
+#include <fstream>
 
 #include "common/common_types.h"
 #include "common/fs/file.h"
@@ -30,6 +32,7 @@
 #include "core/hle/service/acc/profile_manager.h"
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/glue/glue_manager.h"
+#include "core/hle/service/stub_telemetry.h"
 #include "core/hle/service/server_manager.h"
 #include "core/loader/loader.h"
 
@@ -84,8 +87,10 @@ static void SanitizeJPEGImageSize(std::vector<u8>& image) {
 
 class IManagerForSystemService final : public ServiceFramework<IManagerForSystemService> {
 public:
-    explicit IManagerForSystemService(Core::System& system_, Common::UUID uuid)
-        : ServiceFramework{system_, "IManagerForSystemService"}, account_id{uuid} {
+    explicit IManagerForSystemService(Core::System& system_, Common::UUID uuid,
+                                      std::shared_ptr<ProfileManager> profile_manager_)
+        : ServiceFramework{system_, "IManagerForSystemService"}, account_id{uuid},
+          profile_manager{std::move(profile_manager_)} {
         // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IManagerForSystemService::CheckAvailability>, "CheckAvailability"},
@@ -125,28 +130,35 @@ public:
 
 private:
     Result CheckAvailability() {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        LOG_DEBUG(Service_ACC, "called, uuid=0x{}", account_id.RawString());
+        if (account_id.IsInvalid() ||
+            (profile_manager && !profile_manager->UserExists(account_id))) {
+            R_THROW(Account::ResultInvalidUserId);
+        }
         R_SUCCEED();
     }
 
     Result GetAccountId(Out<u64> out_account_id) {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        LOG_DEBUG(Service_ACC, "called, uuid=0x{}", account_id.RawString());
+        if (account_id.IsInvalid()) {
+            R_THROW(Account::ResultInvalidUserId);
+        }
         *out_account_id = account_id.Hash();
         R_SUCCEED();
     }
 
     Result LoadIdTokenCacheDeprecated() {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
         R_SUCCEED();
     }
 
     Result LoadIdTokenCache() {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
         R_SUCCEED();
     }
 
     Result GetNetworkServiceLicenseCacheEx(Out<u32> out_license, Out<s64> out_expiration) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called.");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         *out_license = 0;
         *out_expiration = 0;
@@ -155,6 +167,7 @@ private:
     }
 
     Common::UUID account_id;
+    std::shared_ptr<ProfileManager> profile_manager;
 };
 
 // 3.0.0+
@@ -293,28 +306,28 @@ public:
 
 private:
     void GetSessionId(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called");
+        LOG_DEBUG(Service_ACC, "called, session_id={}", session_id.FormattedString());
         IPC::ResponseBuilder rb{ctx, 6};
         rb.Push(ResultSuccess);
         rb.PushRaw<Common::UUID>(session_id);
     }
 
     void InvokeWithoutInteractionAsync(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(ResultSuccess);
         rb.PushIpcInterface(ctx, async_ctx);
     }
 
     void IsAuthorized(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called -> returning false (offline)");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called -> returning false (offline)");
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
         rb.Push<u8>(0);
     }
 
     void GetAuthorizationCode(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
         if (ctx.CanWriteBuffer()) {
             std::vector<u8> empty(ctx.GetWriteBufferSize(), 0);
             ctx.WriteBuffer(empty);
@@ -325,7 +338,7 @@ private:
     }
 
     void GetIdToken(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
         if (ctx.CanWriteBuffer()) {
             std::vector<u8> empty(ctx.GetWriteBufferSize(), 0);
             ctx.WriteBuffer(empty);
@@ -336,7 +349,7 @@ private:
     }
 
     void GetState(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
         rb.Push<u32>(1);
@@ -462,7 +475,7 @@ public:
 
 protected:
     void Unknown20(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called.");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         // TODO (jarrodnorwell)
         // inbytes: 0x0, outbytes: 0x4
@@ -472,7 +485,7 @@ protected:
     }
 
     void Unknown21(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called.");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         // TODO (jarrodnorwell)
         // buffers: [0x6], inbytes: 0x0, outbytes: 0x4
@@ -482,7 +495,7 @@ protected:
     }
 
     void Unknown30(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called.");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         // TODO (jarrodnorwell)
         // inbytes: 0x0, outbytes: 0x10
@@ -492,7 +505,7 @@ protected:
     }
 
     void Unknown110(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called.");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         // TODO (jarrodnorwell)
         // buffer_entry_sizes: [0x80, 0x0], buffers: [0x19, 0x5], inbytes: 0x38, outbytes: 0x0
@@ -514,7 +527,7 @@ protected:
             LOG_ERROR(Service_ACC, "Failed to get profile base and data for user=0x{}",
                       user_id.RawString());
             IPC::ResponseBuilder rb{ctx, 2};
-            rb.Push(ResultUnknown); // TODO(ogniK): Get actual error code
+            rb.Push(Account::ResultInvalidUserId);
         }
     }
 
@@ -528,7 +541,7 @@ protected:
         } else {
             LOG_ERROR(Service_ACC, "Failed to get profile base for user=0x{}", user_id.RawString());
             IPC::ResponseBuilder rb{ctx, 2};
-            rb.Push(ResultUnknown); // TODO(ogniK): Get actual error code
+            rb.Push(Account::ResultInvalidUserId);
         }
     }
 
@@ -586,7 +599,7 @@ protected:
     }
 
     void LoadIdTokenCache(HLERequestContext& ctx) {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         std::vector<u8> token_data(0x100);
         std::fill(token_data.begin(), token_data.end(), u8(0));
@@ -599,7 +612,7 @@ protected:
     }
 
     void GetNintendoAccountUserResourceCacheForApplication(HLERequestContext& ctx) {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         std::vector<u8> nas_user_base_for_application(0x68);
         (void)ctx.WriteBuffer(nas_user_base_for_application);
@@ -745,11 +758,48 @@ public:
     ~EnsureTokenIdCacheAsyncInterface() = default;
 
     void LoadIdTokenCache(HLERequestContext& ctx) {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
+
+        std::vector<u8> token_data(0x100, u8{0});
+        const std::size_t write_size = (std::min)(ctx.GetWriteBufferSize(), token_data.size());
+        const std::size_t written =
+            write_size > 0 ? ctx.WriteBuffer(token_data.data(), write_size) : 0;
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
-        rb.Push(0);
+        rb.Push(static_cast<u32>(written));
+    }
+
+protected:
+    bool IsComplete() const override {
+        return true;
+    }
+
+    void Cancel() override {}
+
+    Result GetResult() const override {
+        return ResultSuccess;
+    }
+};
+
+class ILoadNetworkServiceLicenseKindAsync final : public IAsyncContext {
+public:
+    explicit ILoadNetworkServiceLicenseKindAsync(Core::System& system_) : IAsyncContext{system_} {
+        static const FunctionInfoTyped<ILoadNetworkServiceLicenseKindAsync> functions[] = {
+            {4, &ILoadNetworkServiceLicenseKindAsync::GetNetworkServiceLicenseKind,
+             "GetNetworkServiceLicenseKind"},
+        };
+        RegisterHandlers<ILoadNetworkServiceLicenseKindAsync>(functions);
+        MarkComplete();
+    }
+    ~ILoadNetworkServiceLicenseKindAsync() override = default;
+
+    void GetNetworkServiceLicenseKind(HLERequestContext& ctx) {
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
+
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(0);
     }
 
 protected:
@@ -770,6 +820,8 @@ public:
                                     const std::shared_ptr<ProfileManager>& profile_manager_)
         : ServiceFramework{system_, "IManagerForApplication"},
           ensure_token_id{std::make_shared<EnsureTokenIdCacheAsyncInterface>(system)},
+          load_network_service_license_kind{
+              std::make_shared<ILoadNetworkServiceLicenseKindAsync>(system)},
           profile_manager{profile_manager_} {
         // clang-format off
         static const FunctionInfo functions[] = {
@@ -791,22 +843,26 @@ public:
 
 private:
     void CreateAuthorizationRequest(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called");
+        const auto active_user = profile_manager->GetLastOpenedUser();
+        const auto session_uuid = active_user.IsValid() ? active_user : Common::UUID::MakeRandom();
+        LOG_DEBUG(Service_ACC, "called, session_uuid={}", session_uuid.FormattedString());
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(ResultSuccess);
-        rb.PushIpcInterface<IAuthorizationRequest>(ctx, system, Common::UUID{});
+        rb.PushIpcInterface<IAuthorizationRequest>(ctx, system, session_uuid);
     }
 
     void LoadNetworkServiceLicenseKindAsync(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(ResultSuccess);
-        rb.PushIpcInterface(ctx, ensure_token_id);
+        rb.PushIpcInterface(ctx, load_network_service_license_kind);
     }
     void CheckAvailability(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_ACC, "(STUBBED) called");
+        const bool available =
+            profile_manager->GetLastOpenedUser().IsValid() || profile_manager->GetUserCount() > 0;
+        LOG_DEBUG(Service_ACC, "called, available={}", available);
         IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
+        rb.Push(available ? ResultSuccess : Account::ResultInvalidUserId);
     }
 
     void GetAccountId(HLERequestContext& ctx) {
@@ -818,7 +874,7 @@ private:
     }
 
     void EnsureIdTokenCacheAsync(HLERequestContext& ctx) {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(ResultSuccess);
@@ -826,26 +882,26 @@ private:
     }
 
     void LoadIdTokenCacheDeprecated(HLERequestContext& ctx) {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
-        ensure_token_id->LoadIdTokenCache(ctx);
+        LoadIdTokenCache(ctx);
     }
 
     void LoadIdTokenCache(HLERequestContext& ctx) {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
-        std::vector<u8> token_data(0x100);
-        std::fill(token_data.begin(), token_data.end(), u8(0));
-
-        ctx.WriteBuffer(token_data);
+        std::vector<u8> token_data(0x100, u8{0});
+        const std::size_t write_size = (std::min)(ctx.GetWriteBufferSize(), token_data.size());
+        const std::size_t written =
+            write_size > 0 ? ctx.WriteBuffer(token_data.data(), write_size) : 0;
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
-        rb.Push(static_cast<u32>(token_data.size()));
+        rb.Push(static_cast<u32>(written));
     }
 
     void GetNintendoAccountUserResourceCacheForApplication(HLERequestContext& ctx) {
-        LOG_WARNING(Service_ACC, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
         std::vector<u8> nas_user_base_for_application(0x68);
         ctx.WriteBuffer(nas_user_base_for_application);
@@ -870,6 +926,7 @@ private:
     }
 
     std::shared_ptr<EnsureTokenIdCacheAsyncInterface> ensure_token_id{};
+    std::shared_ptr<ILoadNetworkServiceLicenseKindAsync> load_network_service_license_kind{};
     std::shared_ptr<ProfileManager> profile_manager;
 };
 
@@ -1018,7 +1075,7 @@ void Module::Interface::GetProfile(HLERequestContext& ctx) {
 }
 
 void Module::Interface::IsUserRegistrationRequestPermitted(HLERequestContext& ctx) {
-    LOG_WARNING(Service_ACC, "(STUBBED) called");
+    LOG_DEBUG(Service_ACC, "called");
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
     rb.Push(profile_manager->CanSystemRegisterUser());
@@ -1047,9 +1104,8 @@ Result Module::Interface::InitializeApplicationInfoBase() {
         return Account::ResultApplicationInfoAlreadyInitialized;
     }
 
-    // TODO(ogniK): This should be changed to reflect the target process for when we have multiple
-    // processes emulated. As we don't actually have pid support we should assume we're just using
-    // our own process
+    // TODO(ogniK): Update to reflect the target process when multi-process emulation is supported;
+    // without PID isolation we use the current application process.
     Glue::ApplicationLaunchProperty launch_property{};
     const auto result = system.GetARPManager().GetLaunchProperty(
         &launch_property, system.GetApplicationProcessProgramID());
@@ -1122,10 +1178,10 @@ void Module::Interface::IsUserAccountSwitchLocked(HLERequestContext& ctx) {
 }
 
 void Module::Interface::InitializeApplicationInfoV2(HLERequestContext& ctx) {
-    LOG_WARNING(Service_ACC, "(STUBBED) called");
+    LOG_DEBUG(Service_ACC, "called");
 
     IPC::ResponseBuilder rb{ctx, 2};
-    rb.Push(ResultSuccess);
+    rb.Push(InitializeApplicationInfoBase());
 }
 
 void Module::Interface::BeginUserRegistration(HLERequestContext& ctx) {
@@ -1238,12 +1294,12 @@ void Module::Interface::StoreSaveDataThumbnailApplication(HLERequestContext& ctx
     IPC::RequestParser rp{ctx};
     const auto uuid = rp.PopRaw<Common::UUID>();
 
-    LOG_WARNING(Service_ACC, "(STUBBED) called, uuid=0x{}", uuid.RawString());
-
-    // TODO(ogniK): Check if application ID is zero on acc initialize. As we don't have a reliable
-    // way of confirming things like the TID, we're going to assume a non zero value for the time
-    // being.
-    constexpr u64 tid{1};
+    u64 tid = application_info ? application_info.launch_property.title_id
+                               : system.GetApplicationProcessProgramID();
+    if (tid == 0) {
+        tid = 1;
+    }
+    LOG_DEBUG(Service_ACC, "called, uuid=0x{}, tid={:016X}", uuid.RawString(), tid);
     StoreSaveDataThumbnail(ctx, uuid, tid);
 }
 
@@ -1255,7 +1311,7 @@ void Module::Interface::GetBaasAccountManagerForSystemService(HLERequestContext&
 
     IPC::ResponseBuilder rb{ctx, 2, 0, 1};
     rb.Push(ResultSuccess);
-    rb.PushIpcInterface<IManagerForSystemService>(ctx, system, uuid);
+    rb.PushIpcInterface<IManagerForSystemService>(ctx, system, uuid, profile_manager);
 }
 
 void Module::Interface::StoreSaveDataThumbnailSystem(HLERequestContext& ctx) {
@@ -1263,12 +1319,12 @@ void Module::Interface::StoreSaveDataThumbnailSystem(HLERequestContext& ctx) {
     const auto uuid = rp.PopRaw<Common::UUID>();
     const auto tid = rp.Pop<u64_le>();
 
-    LOG_WARNING(Service_ACC, "(STUBBED) called, uuid=0x{}, tid={:016X}", uuid.RawString(), tid);
+    LOG_DEBUG(Service_ACC, "called, uuid=0x{}, tid={:016X}", uuid.RawString(), tid);
     StoreSaveDataThumbnail(ctx, uuid, tid);
 }
 
 void Module::Interface::GetPinCodeLength(HLERequestContext& ctx) {
-    LOG_WARNING(Service_ACC, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_ACC, "(STUBBED) called");
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
@@ -1298,7 +1354,22 @@ void Module::Interface::StoreSaveDataThumbnail(HLERequestContext& ctx, const Com
         return;
     }
 
-    // TODO(ogniK): Construct save data thumbnail
+    const auto thumbnail_data = ctx.ReadBuffer();
+    if (thumbnail_data.size() == THUMBNAIL_SIZE) {
+        std::error_code ec;
+        const auto thumb_dir =
+            Common::FS::GetEdenPath(Common::FS::EdenPath::NANDDir) / "user" / "save_thumbnails";
+        std::filesystem::create_directories(thumb_dir, ec);
+        if (!ec) {
+            const auto thumb_path =
+                thumb_dir / fmt::format("{}_{:016X}.bin", uuid.FormattedString(), tid);
+            std::ofstream out{thumb_path, std::ios::binary | std::ios::trunc};
+            if (out.is_open()) {
+                out.write(reinterpret_cast<const char*>(thumbnail_data.data()),
+                          static_cast<std::streamsize>(thumbnail_data.size()));
+            }
+        }
+    }
     rb.Push(ResultSuccess);
 }
 

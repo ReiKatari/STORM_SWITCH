@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -92,6 +93,11 @@ public:
      * @param right_axis Value of the right axis
      */
     void RecordInput(u64 buttons, TasAnalog left_axis, TasAnalog right_axis);
+
+    Common::Input::DriverResult SetPollingMode(const PadIdentifier& identifier,
+                                               Common::Input::PollingMode polling_mode) override;
+    Common::Input::NfcState WriteNfcData(const PadIdentifier& identifier,
+                                         const std::vector<u8>& data) override;
 
     // Main loop that records or executes input
     void UpdateThread();
@@ -196,5 +202,6 @@ private:
     std::vector<TASCommand> record_commands{};
     size_t current_command{0};
     TASCommand last_input{}; // only used for recording
+    mutable std::mutex tas_mutex;
 };
 } // namespace InputCommon::TasInput

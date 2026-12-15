@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <thread>
+#include <boost/container/static_vector.hpp>
 #include "common/settings.h"
 #include "common/thread.h"
 #include "core/frontend/emu_window.h"
@@ -37,6 +38,26 @@ bool CanStoreToFrame(const vk::PhysicalDevice& physical_device, VkFormat format)
 bool CanBlitToSwapchain(const vk::PhysicalDevice& physical_device, VkFormat format) {
     const VkFormatProperties props{physical_device.GetFormatProperties(format)};
     return (props.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT);
+}
+
+bool AreFormatsViewCompatible(VkFormat a, VkFormat b) {
+    if (a == VK_FORMAT_UNDEFINED || b == VK_FORMAT_UNDEFINED) {
+        return false;
+    }
+    if (a == b) {
+        return true;
+    }
+    const auto is_bgra8 = [](VkFormat f) {
+        return f == VK_FORMAT_B8G8R8A8_UNORM || f == VK_FORMAT_B8G8R8A8_SRGB;
+    };
+    const auto is_rgba8 = [](VkFormat f) {
+        return f == VK_FORMAT_R8G8B8A8_UNORM || f == VK_FORMAT_R8G8B8A8_SRGB;
+    };
+    const auto is_abgr8 = [](VkFormat f) {
+        return f == VK_FORMAT_A8B8G8R8_UNORM_PACK32 || f == VK_FORMAT_A8B8G8R8_SRGB_PACK32;
+    };
+    return (is_bgra8(a) && is_bgra8(b)) || (is_rgba8(a) && is_rgba8(b)) ||
+           (is_abgr8(a) && is_abgr8(b));
 }
 
 [[nodiscard]] VkImageSubresourceLayers MakeImageSubresourceLayers() {
@@ -155,7 +176,7 @@ PresentManager::PresentManager(const vk::Instance& instance_,
         frame.present_done = dld.CreateFence({
             .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
             .pNext = nullptr,
-            .flags = VK_FENCE_CREATE_SIGNALED_BIT,
+            .flags = 0,
         });
         free_queue.push_back(&frame);
     }
@@ -176,6 +197,7 @@ PresentManager::~PresentManager() {
             present_thread.join();
         }
     }
+    WaitSwapchainFrames();
 }
 
 Frame* PresentManager::GetRenderFrame() {
@@ -193,6 +215,8 @@ Frame* PresentManager::GetRenderFrame() {
         frame->present_done.Wait();
         frame->present_done.Reset();
         frame->is_submitted = false;
+        frame->used_swapchain = false;
+        frame->blit_tick = 0;
     }
 
     return frame;
@@ -222,18 +246,36 @@ void PresentManager::RecreateFrame(Frame* frame, u32 width, u32 height, VkFormat
                                    VkRenderPass rd) {
     auto& dld = device.GetLogical();
 
+    const VkFormat swapchain_image_format = swapchain.GetImageFormat();
+    const VkFormat effective_view_format =
+        (image_view_format != VK_FORMAT_UNDEFINED)
+            ? image_view_format
+            : (swapchain_image_format != VK_FORMAT_UNDEFINED ? swapchain.GetImageViewFormat()
+                                                             : VK_FORMAT_B8G8R8A8_UNORM);
+    const VkFormat frame_image_format =
+        (swapchain_image_format != VK_FORMAT_UNDEFINED &&
+         AreFormatsViewCompatible(swapchain_image_format, effective_view_format))
+            ? swapchain_image_format
+            : effective_view_format;
+
     frame->width = width;
     frame->height = height;
+    frame->image_view_format = effective_view_format;
+    frame->blit_tick = 0;
 
+    const bool frame_storage_supported =
+        (frame_image_format == swapchain_image_format)
+            ? storage_supported
+            : CanStoreToFrame(device.GetPhysical(), frame_image_format);
     const VkImageUsageFlags storage_usage =
-        storage_supported ? static_cast<VkImageUsageFlags>(VK_IMAGE_USAGE_STORAGE_BIT) : 0;
+        frame_storage_supported ? static_cast<VkImageUsageFlags>(VK_IMAGE_USAGE_STORAGE_BIT) : 0;
 
     frame->image = memory_allocator.CreateImage({
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         .pNext = nullptr,
         .flags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT | VK_IMAGE_CREATE_EXTENDED_USAGE_BIT,
         .imageType = VK_IMAGE_TYPE_2D,
-        .format = swapchain.GetImageFormat(),
+        .format = frame_image_format,
         .extent =
             {
                 .width = width,
@@ -258,7 +300,7 @@ void PresentManager::RecreateFrame(Frame* frame, u32 width, u32 height, VkFormat
         .flags = 0,
         .image = *frame->image,
         .viewType = VK_IMAGE_VIEW_TYPE_2D,
-        .format = image_view_format,
+        .format = effective_view_format,
         .components =
             {
                 .r = VK_COMPONENT_SWIZZLE_IDENTITY,
@@ -277,14 +319,14 @@ void PresentManager::RecreateFrame(Frame* frame, u32 width, u32 height, VkFormat
     });
 
     frame->storage_view = vk::ImageView{};
-    if (storage_supported) {
+    if (frame_storage_supported) {
         frame->storage_view = dld.CreateImageView({
             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
             .pNext = nullptr,
             .flags = 0,
             .image = *frame->image,
             .viewType = VK_IMAGE_VIEW_TYPE_2D,
-            .format = swapchain.GetImageFormat(),
+            .format = frame_image_format,
             .components =
                 {
                     .r = VK_COMPONENT_SWIZZLE_IDENTITY,
@@ -363,7 +405,61 @@ void PresentManager::PresentThread(std::stop_token token) {
     }
 }
 
+void PresentManager::WaitSwapchainFrames() {
+    bool waited_any = false;
+    {
+        std::scoped_lock lock{free_mutex};
+        boost::container::static_vector<VkFence, MAX_FRAMES_IN_FLIGHT> swapchain_fences;
+        boost::container::static_vector<Frame*, MAX_FRAMES_IN_FLIGHT> swapchain_frames;
+        for (Frame& f : frames) {
+            if (f.is_submitted && f.used_swapchain) {
+                swapchain_fences.push_back(*f.present_done);
+                swapchain_frames.push_back(&f);
+            }
+        }
+        if (!swapchain_fences.empty()) {
+            waited_any = true;
+            constexpr u64 WAIT_TIMEOUT_NS = 2'000'000'000ULL;
+            const VkResult wait_res =
+                device.GetLogical().WaitFences(swapchain_fences, true, WAIT_TIMEOUT_NS);
+            if (wait_res == VK_SUCCESS) {
+                device.GetLogical().ResetFences(swapchain_fences);
+                for (Frame* f : swapchain_frames) {
+                    f->is_submitted = false;
+                    f->used_swapchain = false;
+                    f->blit_tick = 0;
+                }
+            } else if (wait_res == VK_ERROR_DEVICE_LOST) {
+                device.ReportLoss("PresentManager::WaitSwapchainFrames");
+            } else {
+                LOG_WARNING(Render_Vulkan,
+                            "WaitSwapchainFrames timed out or failed ({}); waiting per-frame",
+                            static_cast<s32>(wait_res));
+                for (Frame* f : swapchain_frames) {
+                    const VkResult res = f->present_done.Wait();
+                    if (res == VK_SUCCESS) {
+                        f->present_done.Reset();
+                        f->is_submitted = false;
+                        f->used_swapchain = false;
+                        f->blit_tick = 0;
+                    } else if (res == VK_ERROR_DEVICE_LOST) {
+                        device.ReportLoss("PresentManager::WaitSwapchainFrames");
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    // If presentation uses a dedicated queue family distinct from graphics, drain only that queue
+    // so pending vkQueuePresentKHR calls finish consuming swapchain render semaphores.
+    if (waited_any && device.GetPresentFamily() != device.GetGraphicsFamily()) {
+        std::scoped_lock submit_lock{scheduler.submit_mutex};
+        static_cast<void>(device.GetPresentQueue().WaitIdle());
+    }
+}
+
 void PresentManager::RecreateSwapchain(Frame* frame) {
+    WaitSwapchainFrames();
     const auto& layout = render_window.GetFramebufferLayout();
     const u32 target_w = (layout.width > 0) ? layout.width : (frame ? frame->width : 0);
     const u32 target_h = (layout.height > 0) ? layout.height : (frame ? frame->height : 0);
@@ -429,7 +525,7 @@ void PresentManager::SetImageCount() {
             frame.present_done = dld.CreateFence({
                 .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
                 .pNext = nullptr,
-                .flags = VK_FENCE_CREATE_SIGNALED_BIT,
+                .flags = 0,
             });
             free_queue.push_back(&frame);
         }
@@ -465,6 +561,7 @@ void PresentManager::DrainSkippedFrame(Frame* frame) {
     std::scoped_lock submit_lock{scheduler.submit_mutex};
     if (device.GetGraphicsQueue().Submit(submit_info, *frame->present_done) == VK_SUCCESS) {
         frame->is_submitted = true;
+        frame->used_swapchain = false;
     }
 }
 
@@ -512,7 +609,9 @@ void PresentManager::CopyToSwapchain(Frame* frame) {
                 // Must tear down existing VkSwapchainKHR and VkSurfaceKHR BEFORE calling
                 // vkCreateAndroidSurfaceKHR, because Android allows only one connected Vulkan
                 // surface per ANativeWindow (otherwise VK_ERROR_INITIALIZATION_FAILED is thrown).
-                device.GetLogical().WaitIdle();
+                // Wait only on fences of frames that actually used the outgoing swapchain instead
+                // of stalling the entire device with vkDeviceWaitIdle.
+                WaitSwapchainFrames();
                 swapchain.Create(nullptr, 0, 0);
                 surface.reset();
                 if (render_window.GetWindowInfo().render_surface == nullptr) {
@@ -763,6 +862,7 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
                     device.GetGraphicsQueue().Submit(submit_info, *frame->present_done)) {
         case VK_SUCCESS:
             frame->is_submitted = true;
+            frame->used_swapchain = true;
             break;
         case VK_ERROR_DEVICE_LOST:
             device.ReportLoss("PresentManager::Submit");

@@ -78,15 +78,17 @@
 #include "storm_switch/configuration/configure_system.h"
 #include "storm_switch/util/util.h"
 
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::string& file_name,
                                    std::vector<VkDeviceInfo::Record>& vk_device_records,
                                    Core::System& system_)
     : QDialog(parent), ui(std::make_unique<Ui::ConfigurePerGame>()), title_id{title_id_},
-      system{system_},
+      m_file_name{file_name}, m_vk_records{vk_device_records}, system{system_},
       builder{std::make_unique<ConfigurationShared::Builder>(this, !system_.IsPoweredOn())},
       tab_group{std::make_shared<std::vector<ConfigurationShared::Tab*>>()} {
+    setUpdatesEnabled(false);
     ConfigurationShared::SetCurrentPerGameTitleId(title_id_);
     const auto file_path = std::filesystem::path(Common::FS::ToU8String(file_name));
     const auto file_path_hash = Common::CityHash64(file_name.data(), file_name.size());
@@ -102,41 +104,10 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
         std::filesystem::copy_file(custom_path / (legacy_config + ".ini"), custom_path / (specific_config + ".ini"), std::filesystem::copy_options::skip_existing, ec);
     }
     game_config = std::make_unique<QtConfig>(config_file_name, Config::ConfigType::PerGameConfig);
+
+    // Construct ONLY Add-Ons tab eagerly; GameBanana/Amiibo/Cheats/Applets and Categories 1..5
+    // hydrate lazily on demand when the user selects them or searches.
     addons_tab = std::make_unique<ConfigurePerGameAddons>(system_, this);
-    gamebanana_tab = std::make_unique<ConfigureGameBananaMods>(system_, title_id_, QString::fromStdString(file_name), addons_tab.get(), this);
-    amiibo_tab = std::make_unique<ConfigurePerGameAmiibo>(system_, title_id_, QString::fromStdString(file_name), this);
-    cheats_tab = std::make_unique<ConfigurePerGameCheats>(system_, title_id_, QString::fromStdString(file_name), this);
-    audio_tab = std::make_unique<ConfigureAudio>(system_, tab_group, *builder, this);
-    cpu_tab = std::make_unique<ConfigureCpu>(system_, tab_group, *builder, this);
-    graphics_advanced_tab =
-        std::make_unique<ConfigureGraphicsAdvanced>(system_, tab_group, *builder, this);
-    graphics_extensions_tab =
-        std::make_unique<ConfigureGraphicsExtensions>(system_, tab_group, *builder, this);
-    graphics_tab = std::make_unique<ConfigureGraphics>(
-        system_, vk_device_records, [&]() { graphics_advanced_tab->ExposeComputeOption(); },
-        [](Settings::AspectRatio, Settings::ResolutionSetup) {}, tab_group, *builder, this);
-    input_tab = std::make_unique<ConfigureInputPerGame>(system_, game_config.get(), this);
-    system_tab = std::make_unique<ConfigureSystem>(system_, tab_group, *builder, this);
-    network_tab = std::make_unique<ConfigureNetwork>(system_, this);
-    applets_tab = std::make_unique<ConfigureApplets>(system_, tab_group, *builder, this);
-
-    for (QWidget* t : {static_cast<QWidget*>(addons_tab.get()), static_cast<QWidget*>(gamebanana_tab.get()),
-                       static_cast<QWidget*>(amiibo_tab.get()), static_cast<QWidget*>(cheats_tab.get()),
-                       static_cast<QWidget*>(audio_tab.get()), static_cast<QWidget*>(cpu_tab.get()),
-                       static_cast<QWidget*>(graphics_advanced_tab.get()), static_cast<QWidget*>(graphics_extensions_tab.get()),
-                       static_cast<QWidget*>(graphics_tab.get()), static_cast<QWidget*>(input_tab.get()),
-                       static_cast<QWidget*>(system_tab.get()), static_cast<QWidget*>(network_tab.get()),
-                       static_cast<QWidget*>(applets_tab.get())}) {
-        if (t) {
-            t->hide();
-        }
-    }
-
-    connect(gamebanana_tab.get(), &ConfigureGameBananaMods::ModInstalled, this, [this]() {
-        if (file) {
-            addons_tab->LoadFromFile(file);
-        }
-    });
 
     ui->setupUi(this);
 
@@ -155,6 +126,10 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     if (ui->verticalLayout_3) {
         ui->verticalLayout_3->insertWidget(0, m_search_edit);
     }
+    m_search_debounce_timer = new QTimer(this);
+    m_search_debounce_timer->setSingleShot(true);
+    m_search_debounce_timer->setInterval(110);
+    connect(m_search_debounce_timer, &QTimer::timeout, this, &ConfigurePerGame::RunSearchFilter);
     connect(m_search_edit, &QLineEdit::textChanged, this, &ConfigurePerGame::OnSearchTextChanged);
     m_search_edit->setProperty("stormSearchBox", true);
     ui->groupBox->setProperty("stormHeroCard", true);
@@ -211,6 +186,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     m_selector_list = new QListWidget(this);
     m_selector_list->setObjectName(QStringLiteral("PerGameSelectorList"));
     m_selector_list->setProperty("stormList", true);
+    m_selector_list->setIconSize(QSize(18, 18));
     m_selector_list->setMinimumWidth(220);
     ui->horizontalLayout->insertWidget(1, m_selector_list);
 
@@ -229,6 +205,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
         tw->setObjectName(QString::fromUtf8(name));
         tw->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         tw->setMinimumSize(320, 200);
+        tw->setIconSize(QSize(18, 18));
         tw->tabBar()->setUsesScrollButtons(false);
         tw->tabBar()->setExpanding(false);
         QFont bold_font = font();
@@ -245,39 +222,19 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     m_input_tabs = create_category_tab_widget("InputTabWidget");
     m_network_tabs = create_category_tab_widget("NetworkTabWidget");
 
-    // Category 0: General (Общие)
-    m_general_tabs->addTab(addons_tab.get(), tr("Add-Ons"));
-    m_general_tabs->addTab(gamebanana_tab.get(), StormLang(QStringLiteral("Моды GameBanana"), QStringLiteral("GameBanana Mods")));
-    m_general_tabs->addTab(amiibo_tab.get(), tr("Amiibo"));
-    m_general_tabs->addTab(cheats_tab.get(), StormLang(QStringLiteral("Читы"), QStringLiteral("Cheats")));
-    m_general_tabs->addTab(applets_tab.get(), StormLang(QStringLiteral("Апплеты"), QStringLiteral("Applets")));
-
-    // Category 1: System (Система)
-    m_system_tabs->addTab(system_tab.get(), StormLang(QStringLiteral("Система"), QStringLiteral("System")));
-    m_system_tabs->addTab(cpu_tab.get(), StormLang(QStringLiteral("Процессор"), QStringLiteral("CPU")));
-
-    // Category 2: Graphics (Графика)
-    m_graphics_tabs->addTab(graphics_tab.get(), StormLang(QStringLiteral("Основное"), QStringLiteral("Main")));
-    m_graphics_tabs->addTab(graphics_advanced_tab.get(), StormLang(QStringLiteral("Расширенное"), QStringLiteral("Advanced")));
-    m_graphics_tabs->addTab(graphics_extensions_tab.get(), StormLang(QStringLiteral("Хаки и расширения"), QStringLiteral("Hacks and Extensions")));
-
-    // Category 3: Audio (Звук)
-    m_audio_tabs->addTab(audio_tab.get(), StormLang(QStringLiteral("Звук"), QStringLiteral("Audio")));
-
-    // Category 4: Controls (Управление)
-    m_input_tabs->addTab(input_tab.get(), StormLang(QStringLiteral("Управление"), QStringLiteral("Controls")));
-
-    // Category 5: Network (Сеть)
-    m_network_tabs->addTab(network_tab.get(), StormLang(QStringLiteral("Сеть"), QStringLiteral("Network")));
+    // Category 0: General (Add-Ons eager, remaining 4 subtabs lazy placeholders)
+    m_general_tabs->addTab(addons_tab.get(), StormIcons::Get(StormIcons::IconId::SecAddons, 18), tr("Add-Ons"));
+    m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::Mods, 18), StormLang(QStringLiteral("Моды GameBanana"), QStringLiteral("GameBanana Mods")));
+    m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::TabAmiibo, 18), tr("Amiibo"));
+    m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::Cheats, 18), StormLang(QStringLiteral("Читы"), QStringLiteral("Cheats")));
+    m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::PackageBox, 18), StormLang(QStringLiteral("Апплеты"), QStringLiteral("Applets")));
+    connect(m_general_tabs, &QTabWidget::currentChanged, this, &ConfigurePerGame::EnsureGeneralSubTabConstructed);
 
     PopulateSelectionList();
     connect(m_selector_list, &QListWidget::currentRowChanged, this, &ConfigurePerGame::UpdateVisibleTabs);
     connect(m_selector_list, &QListWidget::itemSelectionChanged, this, &ConfigurePerGame::UpdateVisibleTabs);
     m_selector_list->setCurrentRow(0);
     UpdateVisibleTabs();
-
-    m_live_filter_engine = new StormUI::LiveFilterEngine(m_search_edit, m_selector_list, m_category_stack, this);
-    m_live_filter_engine->RebuildIndex();
 
     setFocusPolicy(Qt::ClickFocus);
     setWindowTitle(tr("Properties"));
@@ -290,8 +247,29 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
         sa->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
         sa->setMinimumSize(200, 160);
     }
-    ui->groupBox->setMinimumWidth(290);
-    ui->groupBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    if (ui->horizontalLayout && ui->groupBox) {
+        const int gb_idx = ui->horizontalLayout->indexOf(ui->groupBox);
+        if (gb_idx >= 0) {
+            ui->horizontalLayout->removeWidget(ui->groupBox);
+            auto* sidebar_scroll = new QScrollArea(this);
+            sidebar_scroll->setObjectName(QStringLiteral("PerGameSidebarScroll"));
+            sidebar_scroll->setWidgetResizable(true);
+            sidebar_scroll->setFrameShape(QFrame::NoFrame);
+            sidebar_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+            sidebar_scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+            sidebar_scroll->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
+            sidebar_scroll->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+            sidebar_scroll->setMinimumWidth(290);
+            sidebar_scroll->setMaximumWidth(340);
+            ui->groupBox->setMinimumWidth(0);
+            ui->groupBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            sidebar_scroll->setWidget(ui->groupBox);
+            ui->horizontalLayout->insertWidget(gb_idx, sidebar_scroll);
+        }
+    } else {
+        ui->groupBox->setMinimumWidth(290);
+        ui->groupBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    }
     ui->icon_view->setFixedSize(144, 144);
     ui->verticalLayout->setSpacing(8);
     ui->name_layout->setSpacing(3);
@@ -303,32 +281,37 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
                    : (screen() ? screen() : QGuiApplication::primaryScreen());
     if (scr) {
         const QRect avail = scr->availableGeometry();
-        const int max_w = std::max(680, avail.width() - 48);
-        const int max_h = std::max(420, avail.height() - 56);
-        setMinimumSize(std::min(1240, max_w), std::min(500, max_h));
+        const int max_w = (std::max)(680, avail.width() - 48);
+        const int max_h = (std::max)(420, avail.height() - 56);
+        const int min_w = (std::min)(880, max_w);
+        const int min_h = (std::min)(500, max_h);
+        setMinimumSize(min_w, min_h);
         setMaximumSize(max_w, max_h);
 
-        int target_w = std::clamp(1280, std::min(1240, max_w), max_w);
-        int target_h = std::min(620, max_h);
+        const int icon_dim = (avail.height() <= 800) ? 112 : 144;
+        ui->icon_view->setFixedSize(icon_dim, icon_dim);
+
+        int target_w = std::clamp(1120, min_w, max_w);
+        int target_h = (std::min)(620, max_h);
         if (QWidget* main_win = parentWidget() ? parentWidget()->window() : nullptr) {
             if (main_win->isVisible() && !main_win->isMinimized()) {
-                target_w = std::clamp(std::max(1280, main_win->width() - 36), std::min(1240, max_w), max_w);
+                target_w = std::clamp(main_win->width() - 36, min_w, max_w);
                 if (avail.height() <= 920) {
-                    target_h = std::clamp(std::min(main_win->height() - 16, avail.height() - 68),
-                                          std::min(500, max_h), std::min(620, max_h));
+                    target_h = std::clamp((std::min)(main_win->height() - 16, avail.height() - 68),
+                                          min_h, (std::min)(680, max_h));
                 } else {
-                    target_h = std::clamp(main_win->height() - 60, std::min(720, max_h), std::min(840, max_h));
+                    target_h = std::clamp(main_win->height() - 60, (std::min)(720, max_h), (std::min)(840, max_h));
                 }
             }
         } else if (avail.height() <= 920) {
-            target_h = std::clamp(avail.height() - 48, std::min(700, max_h), std::min(820, max_h));
+            target_h = std::clamp(avail.height() - 56, min_h, (std::min)(780, max_h));
         } else {
-            target_h = std::clamp((avail.height() * 80) / 100, std::min(740, max_h), std::min(860, max_h));
+            target_h = std::clamp((avail.height() * 80) / 100, (std::min)(740, max_h), (std::min)(860, max_h));
         }
         resize(target_w, target_h);
     } else {
-        setMinimumSize(1240, 660);
-        resize(1360, 780);
+        setMinimumSize(880, 500);
+        resize(1120, 680);
     }
 
     ui->display_name->setLineWrapMode(QTextEdit::WidgetWidth);
@@ -456,33 +439,176 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     if (auto* cancel_btn = ui->buttonBox->button(QDialogButtonBox::Cancel)) {
         cancel_btn->setProperty("isCancelButton", true);
         cancel_btn->setText(StormCancelText());
-        cancel_btn->setStyleSheet(StormCancelButtonStyle());
         cancel_btn->setCursor(Qt::PointingHandCursor);
     }
 
-    for (auto* t : {static_cast<QWidget*>(addons_tab.get()), static_cast<QWidget*>(gamebanana_tab.get()),
-                    static_cast<QWidget*>(amiibo_tab.get()), static_cast<QWidget*>(cheats_tab.get()),
-                    static_cast<QWidget*>(system_tab.get()), static_cast<QWidget*>(cpu_tab.get()),
-                    static_cast<QWidget*>(graphics_tab.get()), static_cast<QWidget*>(graphics_advanced_tab.get()),
-                    static_cast<QWidget*>(graphics_extensions_tab.get()), static_cast<QWidget*>(audio_tab.get()),
-                    static_cast<QWidget*>(input_tab.get()), static_cast<QWidget*>(network_tab.get()),
-                    static_cast<QWidget*>(applets_tab.get())}) {
-        if (t) {
-            StormUI::StructureEngine::ModernizeForm(t);
-        }
-    }
+    FinalizeLazyTab(addons_tab.get());
     StormUI::StructureEngine::ModernizeForm(this);
     StormUI::StructureEngine::InstallEscDismiss(this);
 
-
     const StormTheme::Palette pal = StormTheme::GetThemePalette();
-    setStyleSheet(StormDesign::BuildConfigDialogStylesheet(pal, true) + StormCancelButtonQssRule());
+    setStyleSheet(StormDesign::BuildConfigDialogStylesheet(pal, true));
 
     RetranslateUI();
     LoadConfiguration();
 
     SetupConflictBanner();
     CheckConflicts();
+    setUpdatesEnabled(true);
+}
+
+void ConfigurePerGame::FinalizeLazyTab(QWidget* tab) {
+    if (!tab) return;
+    for (auto* sa : tab->findChildren<QScrollArea*>()) {
+        sa->setWidgetResizable(true);
+        sa->setFrameShape(QFrame::NoFrame);
+        sa->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        sa->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        sa->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
+        sa->setMinimumSize(200, 160);
+    }
+    StormUI::StructureEngine::ModernizeForm(tab);
+    for (auto* gb : tab->findChildren<QGroupBox*>()) {
+        if (!gb->title().isEmpty()) {
+            QFont f = gb->font();
+            f.setBold(true);
+            const QFontMetrics fm(f);
+            const int extra = gb->isCheckable() ? 58 : 38;
+            const int needed = fm.horizontalAdvance(gb->title()) + extra;
+            if (gb->minimumWidth() < needed) {
+                gb->setMinimumWidth(needed);
+            }
+        }
+    }
+}
+
+void ConfigurePerGame::EnsureGeneralSubTabConstructed(int tab_index) {
+    if (!m_general_tabs || tab_index <= 0) {
+        return;
+    }
+    QWidget* cur_w = m_general_tabs->widget(tab_index);
+    QWidget* new_w = nullptr;
+    if (tab_index == 1 && !gamebanana_tab) {
+        gamebanana_tab = std::make_unique<ConfigureGameBananaMods>(
+            system, title_id, QString::fromStdString(m_file_name), addons_tab.get(), this);
+        if (!m_title_text.isEmpty()) {
+            gamebanana_tab->SetGameInfo(title_id, m_title_text);
+        }
+        connect(gamebanana_tab.get(), &ConfigureGameBananaMods::ModInstalled, this, [this]() {
+            if (file && addons_tab) {
+                addons_tab->LoadFromFile(file);
+            }
+        });
+        new_w = gamebanana_tab.get();
+    } else if (tab_index == 2 && !amiibo_tab) {
+        amiibo_tab = std::make_unique<ConfigurePerGameAmiibo>(
+            system, title_id, QString::fromStdString(m_file_name), this);
+        if (!m_title_text.isEmpty()) {
+            amiibo_tab->SetGameInfo(title_id, m_title_text);
+        }
+        new_w = amiibo_tab.get();
+    } else if (tab_index == 3 && !cheats_tab) {
+        cheats_tab = std::make_unique<ConfigurePerGameCheats>(
+            system, title_id, QString::fromStdString(m_file_name), this);
+        new_w = cheats_tab.get();
+    } else if (tab_index == 4 && !applets_tab) {
+        applets_tab = std::make_unique<ConfigureApplets>(system, tab_group, *builder, this);
+        new_w = applets_tab.get();
+    }
+
+    if (new_w && cur_w && cur_w != new_w) {
+        const bool was_enabled = updatesEnabled();
+        if (was_enabled) setUpdatesEnabled(false);
+        [[maybe_unused]] const QSignalBlocker blocker(m_general_tabs);
+        const QString title = m_general_tabs->tabText(tab_index);
+        const QIcon icon = m_general_tabs->tabIcon(tab_index);
+        m_general_tabs->removeTab(tab_index);
+        cur_w->deleteLater();
+        m_general_tabs->insertTab(tab_index, new_w, icon, title);
+        m_general_tabs->setCurrentIndex(tab_index);
+        FinalizeLazyTab(new_w);
+        RefreshOverrideBadges();
+        if (was_enabled) setUpdatesEnabled(true);
+    }
+}
+
+void ConfigurePerGame::EnsureCategoryConstructed(int category_index) {
+    const bool was_enabled = updatesEnabled();
+    if (was_enabled) setUpdatesEnabled(false);
+    switch (category_index) {
+    case 0:
+        break;
+    case 1:
+        if (!system_tab && m_system_tabs) {
+            system_tab = std::make_unique<ConfigureSystem>(system, tab_group, *builder, this);
+            cpu_tab = std::make_unique<ConfigureCpu>(system, tab_group, *builder, this);
+            FinalizeLazyTab(system_tab.get());
+            FinalizeLazyTab(cpu_tab.get());
+            m_system_tabs->addTab(system_tab.get(), StormIcons::Get(StormIcons::IconId::CatSystem, 18), tr("System"));
+            m_system_tabs->addTab(cpu_tab.get(), StormIcons::Get(StormIcons::IconId::CatCpu, 18), tr("CPU"));
+        }
+        break;
+    case 2:
+        if (!graphics_tab && m_graphics_tabs) {
+            graphics_advanced_tab =
+                std::make_unique<ConfigureGraphicsAdvanced>(system, tab_group, *builder, this);
+            graphics_extensions_tab =
+                std::make_unique<ConfigureGraphicsExtensions>(system, tab_group, *builder, this);
+            graphics_tab = std::make_unique<ConfigureGraphics>(
+                system, m_vk_records,
+                [this]() {
+                    if (graphics_advanced_tab) {
+                        graphics_advanced_tab->ExposeComputeOption();
+                    }
+                },
+                [](Settings::AspectRatio, Settings::ResolutionSetup) {}, tab_group, *builder, this);
+            FinalizeLazyTab(graphics_tab.get());
+            FinalizeLazyTab(graphics_advanced_tab.get());
+            FinalizeLazyTab(graphics_extensions_tab.get());
+            m_graphics_tabs->addTab(graphics_tab.get(), StormIcons::Get(StormIcons::IconId::CatGraphics, 18), tr("Graphics"));
+            m_graphics_tabs->addTab(graphics_advanced_tab.get(), StormIcons::Get(StormIcons::IconId::TabAdvanced, 18),
+                                    StormLang(QStringLiteral("Расширенная графика"), QStringLiteral("Advanced Graphics"), QStringLiteral("Erweiterte Grafik"), QStringLiteral("Graphismes avancés"), QStringLiteral("高级图形"), QStringLiteral("拡張描画")));
+            m_graphics_tabs->addTab(graphics_extensions_tab.get(), StormIcons::Get(StormIcons::IconId::TabShaders, 18),
+                                    StormLang(QStringLiteral("Дополнительная графика"), QStringLiteral("Extended Graphics"), QStringLiteral("Zusätzliche Grafik"), QStringLiteral("Graphismes étendus"), QStringLiteral("扩展图形"), QStringLiteral("追加描画")));
+        }
+        break;
+    case 3:
+        if (!audio_tab && m_audio_tabs) {
+            audio_tab = std::make_unique<ConfigureAudio>(system, tab_group, *builder, this);
+            FinalizeLazyTab(audio_tab.get());
+            m_audio_tabs->addTab(audio_tab.get(), StormIcons::Get(StormIcons::IconId::CatAudio, 18), tr("Audio"));
+        }
+        break;
+    case 4:
+        if (!input_tab && m_input_tabs) {
+            input_tab = std::make_unique<ConfigureInputPerGame>(system, game_config.get(), this);
+            FinalizeLazyTab(input_tab.get());
+            m_input_tabs->addTab(input_tab.get(), StormIcons::Get(StormIcons::IconId::CatControls, 18),
+                                 StormLang(QStringLiteral("Управление"), QStringLiteral("Controls"), QStringLiteral("Steuerung"), QStringLiteral("Commandes"), QStringLiteral("控制"), QStringLiteral("操作"), QStringLiteral("التحكم"), QStringLiteral("Controles")));
+        }
+        break;
+    case 5:
+        if (!network_tab && m_network_tabs) {
+            network_tab = std::make_unique<ConfigureNetwork>(system, this);
+            FinalizeLazyTab(network_tab.get());
+            m_network_tabs->addTab(network_tab.get(), StormIcons::Get(StormIcons::IconId::SecNetwork, 18),
+                                   StormLang(QStringLiteral("Сеть"), QStringLiteral("Network"), QStringLiteral("Netzwerk"), QStringLiteral("Réseau"), QStringLiteral("网络"), QStringLiteral("ネットワーク"), QStringLiteral("الشبكة"), QStringLiteral("Red")));
+        }
+        break;
+    default:
+        break;
+    }
+    RefreshOverrideBadges();
+    if (was_enabled) setUpdatesEnabled(true);
+}
+
+void ConfigurePerGame::EnsureAllConstructed() {
+    for (int sub = 1; sub <= 4; ++sub) {
+        EnsureGeneralSubTabConstructed(sub);
+    }
+    for (int cat = 1; cat <= 5; ++cat) {
+        EnsureCategoryConstructed(cat);
+    }
 }
 
 ConfigurePerGame::~ConfigurePerGame() {
@@ -491,13 +617,13 @@ ConfigurePerGame::~ConfigurePerGame() {
 
 void ConfigurePerGame::ApplyConfiguration() {
     for (const auto tab : *tab_group) {
-        tab->ApplyConfiguration();
+        if (tab) tab->ApplyConfiguration();
     }
-    addons_tab->ApplyConfiguration();
-    cheats_tab->ApplyConfiguration();
-    input_tab->ApplyConfiguration();
-    network_tab->ApplyConfiguration();
-    applets_tab->ApplyConfiguration();
+    if (addons_tab) addons_tab->ApplyConfiguration();
+    if (cheats_tab) cheats_tab->ApplyConfiguration();
+    if (input_tab) input_tab->ApplyConfiguration();
+    if (network_tab) network_tab->ApplyConfiguration();
+    if (applets_tab) applets_tab->ApplyConfiguration();
 
     if (Settings::IsDockedMode() && Settings::values.players.GetValue()[0].controller_type ==
                                         Settings::ControllerType::Handheld) {
@@ -555,22 +681,22 @@ void ConfigurePerGame::RetranslateUI() {
         m_general_tabs->setTabText(3, StormLang(QStringLiteral("Читы"), QStringLiteral("Cheats"), QStringLiteral("Cheats"), QStringLiteral("Triche"), QStringLiteral("作弊码"), QStringLiteral("チート"), QStringLiteral("الغش"), QStringLiteral("Trucos")));
         m_general_tabs->setTabText(4, StormLang(QStringLiteral("Апплеты"), QStringLiteral("Applets"), QStringLiteral("Applets"), QStringLiteral("Applets"), QStringLiteral("小程序"), QStringLiteral("アプレット"), QStringLiteral("البريمجات"), QStringLiteral("Applets")));
     }
-    if (m_system_tabs) {
+    if (m_system_tabs && m_system_tabs->count() >= 2) {
         m_system_tabs->setTabText(0, tr("System"));
         m_system_tabs->setTabText(1, tr("CPU"));
     }
-    if (m_graphics_tabs) {
+    if (m_graphics_tabs && m_graphics_tabs->count() >= 3) {
         m_graphics_tabs->setTabText(0, tr("Graphics"));
         m_graphics_tabs->setTabText(1, StormLang(QStringLiteral("Расширенная графика"), QStringLiteral("Advanced Graphics"), QStringLiteral("Erweiterte Grafik"), QStringLiteral("Graphismes avancés"), QStringLiteral("高级图形"), QStringLiteral("拡張描画")));
         m_graphics_tabs->setTabText(2, StormLang(QStringLiteral("Дополнительная графика"), QStringLiteral("Extended Graphics"), QStringLiteral("Zusätzliche Grafik"), QStringLiteral("Graphismes étendus"), QStringLiteral("扩展图形"), QStringLiteral("追加描画")));
     }
-    if (m_audio_tabs) {
+    if (m_audio_tabs && m_audio_tabs->count() >= 1) {
         m_audio_tabs->setTabText(0, tr("Audio"));
     }
-    if (m_input_tabs) {
+    if (m_input_tabs && m_input_tabs->count() >= 1) {
         m_input_tabs->setTabText(0, StormLang(QStringLiteral("Управление"), QStringLiteral("Controls"), QStringLiteral("Steuerung"), QStringLiteral("Commandes"), QStringLiteral("控制"), QStringLiteral("操作"), QStringLiteral("التحكم"), QStringLiteral("Controles")));
     }
-    if (m_network_tabs) {
+    if (m_network_tabs && m_network_tabs->count() >= 1) {
         m_network_tabs->setTabText(0, StormLang(QStringLiteral("Сеть"), QStringLiteral("Network"), QStringLiteral("Netzwerk"), QStringLiteral("Réseau"), QStringLiteral("网络"), QStringLiteral("ネットワーク"), QStringLiteral("الشبكة"), QStringLiteral("Red")));
     }
 
@@ -594,8 +720,28 @@ void ConfigurePerGame::HandleApplyButtonClicked() {
 }
 
 void ConfigurePerGame::OnSearchTextChanged(const QString& text) {
-    const QString query = text.trimmed();
+    if (text.trimmed().isEmpty()) {
+        if (m_search_debounce_timer) {
+            m_search_debounce_timer->stop();
+        }
+        RunSearchFilter();
+    } else if (m_search_debounce_timer) {
+        m_search_debounce_timer->start();
+    } else {
+        RunSearchFilter();
+    }
+}
+
+void ConfigurePerGame::RunSearchFilter() {
+    const QString query = m_search_edit ? m_search_edit->text().trimmed() : QString{};
     const bool has_query = !query.isEmpty();
+
+    const bool was_enabled = updatesEnabled();
+    if (was_enabled) setUpdatesEnabled(false);
+
+    if (has_query) {
+        EnsureAllConstructed();
+    }
 
     const std::vector<QWidget*> all_tabs = {
         addons_tab.get(),
@@ -641,6 +787,7 @@ void ConfigurePerGame::OnSearchTextChanged(const QString& text) {
         if (graphics_tab) {
             graphics_tab->SetConfiguration();
         }
+        if (was_enabled) setUpdatesEnabled(true);
         return;
     }
 
@@ -742,6 +889,7 @@ void ConfigurePerGame::OnSearchTextChanged(const QString& text) {
             }
         }
     }
+    if (was_enabled) setUpdatesEnabled(true);
 }
 
 void ConfigurePerGame::LoadFromFile(FileSys::VirtualFile file_) {
@@ -870,6 +1018,7 @@ void ConfigurePerGame::LoadConfiguration() {
     ui->display_version->setCursorPosition(0);
     ui->display_version->home(false);
 
+    m_title_text = title_text;
     if (gamebanana_tab) {
         gamebanana_tab->SetGameInfo(title_id, title_text);
     }
@@ -905,7 +1054,7 @@ void ConfigurePerGame::LoadConfiguration() {
     }
 
     scene->clear();
-    const int icon_dim = 144;
+    const int icon_dim = (ui->icon_view->width() > 0) ? ui->icon_view->width() : 144;
     scene->setSceneRect(0, 0, icon_dim, icon_dim);
     ui->icon_view->setSceneRect(0, 0, icon_dim, icon_dim);
 
@@ -996,36 +1145,48 @@ void ConfigurePerGame::RefreshOverrideBadges() {
 }
 
 void ConfigurePerGame::PopulateSelectionList() {
-    const std::array<std::pair<QString, QList<QWidget*>>, 6> items{
-        {{StormLang(QStringLiteral("Общие"), QStringLiteral("General"), QStringLiteral("Allgemein"), QStringLiteral("Général"), QStringLiteral("通用"), QStringLiteral("全般")),
-          {addons_tab.get(), gamebanana_tab.get(), amiibo_tab.get(), cheats_tab.get(), applets_tab.get()}},
-         {StormLang(QStringLiteral("Система"), QStringLiteral("System"), QStringLiteral("System"), QStringLiteral("Système"), QStringLiteral("系统"), QStringLiteral("システム")),
-          {system_tab.get(), cpu_tab.get()}},
-         {StormLang(QStringLiteral("Графика"), QStringLiteral("Graphics"), QStringLiteral("Grafik"), QStringLiteral("Graphismes"), QStringLiteral("图形"), QStringLiteral("グラフィックス")),
-          {graphics_tab.get(), graphics_advanced_tab.get(), graphics_extensions_tab.get()}},
-         {StormLang(QStringLiteral("Звук"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("音频"), QStringLiteral("オーディオ")),
-          {audio_tab.get()}},
-         {StormLang(QStringLiteral("Управление"), QStringLiteral("Controls"), QStringLiteral("Steuerung"), QStringLiteral("Commandes"), QStringLiteral("控制"), QStringLiteral("操作")),
-          {input_tab.get()}},
-         {StormLang(QStringLiteral("Сеть"), QStringLiteral("Network"), QStringLiteral("Netzwerk"), QStringLiteral("Réseau"), QStringLiteral("网络"), QStringLiteral("ネットワーク")),
-          {network_tab.get()}}},
+    struct SidebarCategory {
+        QString label;
+        StormIcons::IconId icon_id;
+        QList<QWidget*> tabs;
     };
+    const std::array<SidebarCategory, 6> items{{
+        {StormLang(QStringLiteral("Общие"), QStringLiteral("General"), QStringLiteral("Allgemein"), QStringLiteral("Général"), QStringLiteral("通用"), QStringLiteral("全般")),
+         StormIcons::IconId::CatGeneral,
+         {addons_tab.get(), gamebanana_tab.get(), amiibo_tab.get(), cheats_tab.get(), applets_tab.get()}},
+        {StormLang(QStringLiteral("Система"), QStringLiteral("System"), QStringLiteral("System"), QStringLiteral("Système"), QStringLiteral("系统"), QStringLiteral("システム")),
+         StormIcons::IconId::CatSystem,
+         {system_tab.get(), cpu_tab.get()}},
+        {StormLang(QStringLiteral("Графика"), QStringLiteral("Graphics"), QStringLiteral("Grafik"), QStringLiteral("Graphismes"), QStringLiteral("图形"), QStringLiteral("グラフィックス")),
+         StormIcons::IconId::CatGraphics,
+         {graphics_tab.get(), graphics_advanced_tab.get(), graphics_extensions_tab.get()}},
+        {StormLang(QStringLiteral("Звук"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("音频"), QStringLiteral("オーディオ")),
+         StormIcons::IconId::CatAudio,
+         {audio_tab.get()}},
+        {StormLang(QStringLiteral("Управление"), QStringLiteral("Controls"), QStringLiteral("Steuerung"), QStringLiteral("Commandes"), QStringLiteral("控制"), QStringLiteral("操作")),
+         StormIcons::IconId::CatControls,
+         {input_tab.get()}},
+        {StormLang(QStringLiteral("Сеть"), QStringLiteral("Network"), QStringLiteral("Netzwerk"), QStringLiteral("Réseau"), QStringLiteral("网络"), QStringLiteral("ネットワーク")),
+         StormIcons::IconId::SecNetwork,
+         {network_tab.get()}},
+    }};
 
     if (!m_selector_list) return;
 
     QFont list_font = m_selector_list->font();
     list_font.setBold(true);
     m_selector_list->setFont(list_font);
+    m_selector_list->setIconSize(QSize(18, 18));
 
     [[maybe_unused]] const QSignalBlocker blocker(m_selector_list);
     m_selector_list->clear();
     const QFontMetrics fm(list_font);
     int max_item_w = 220;
     for (const auto& entry : items) {
-        auto* const item = new QListWidgetItem(entry.first);
+        auto* const item = new QListWidgetItem(StormIcons::Get(entry.icon_id, 18), entry.label);
         item->setFont(list_font);
-        item->setData(Qt::UserRole, QVariant::fromValue(entry.second));
-        max_item_w = std::max(max_item_w, fm.horizontalAdvance(entry.first) + 48);
+        item->setData(Qt::UserRole, QVariant::fromValue(entry.tabs));
+        max_item_w = std::max(max_item_w, fm.horizontalAdvance(entry.label) + 72);
         m_selector_list->addItem(item);
     }
     m_selector_list->setFixedWidth(max_item_w);
@@ -1037,6 +1198,7 @@ void ConfigurePerGame::UpdateVisibleTabs() {
     }
     const int row = m_selector_list->currentRow();
     if (row >= 0 && row < m_category_stack->count()) {
+        EnsureCategoryConstructed(row);
         m_category_stack->setCurrentIndex(row);
     }
 }
@@ -1044,26 +1206,25 @@ void ConfigurePerGame::UpdateVisibleTabs() {
 void ConfigurePerGame::SetupConflictBanner() {
     m_conflict_banner = new QWidget(this);
     m_conflict_banner->setObjectName(QStringLiteral("ConflictBanner"));
+    m_conflict_banner->setAttribute(Qt::WA_StyledBackground, true);
     m_conflict_banner->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
-    m_conflict_banner->setMinimumHeight(40);
+    m_conflict_banner->setMinimumHeight(46);
     auto* banner_layout = new QHBoxLayout(m_conflict_banner);
     banner_layout->setContentsMargins(12, 8, 12, 8);
-    banner_layout->setSpacing(10);
+    banner_layout->setSpacing(12);
     m_conflict_label = new QLabel(m_conflict_banner);
+    m_conflict_label->setObjectName(QStringLiteral("ConflictBannerLabel"));
     m_conflict_label->setWordWrap(true);
-    m_conflict_label->setStyleSheet(QStringLiteral("border: none; background: transparent; color: #fbbf24; font-weight: 600; font-size: 9pt; padding: 0px;"));
+    m_conflict_label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_conflict_fix_btn = new QPushButton(StormLang(QStringLiteral("Исправить"), QStringLiteral("Fix")), m_conflict_banner);
+    m_conflict_fix_btn->setObjectName(QStringLiteral("ConflictBannerFixBtn"));
     m_conflict_fix_btn->setCursor(Qt::PointingHandCursor);
-    m_conflict_fix_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fbbf24, stop:1 #d97706); color: #1e1e2e; font-weight: bold; padding: 4px 14px; border-radius: 5px; border: 1px solid #b45309; border-top: 1px solid rgba(255,255,255,0.4); font-size: 8.5pt; }"
-        "QPushButton:hover { background: #f59e0b; }"
-        "QPushButton:pressed { background: #d97706; }"));
+    m_conflict_fix_btn->setMinimumHeight(28);
+    StormDesign::EnsureButtonTextFit(m_conflict_fix_btn);
 
-    banner_layout->addWidget(m_conflict_label, 1);
-    banner_layout->addWidget(m_conflict_fix_btn);
+    banner_layout->addWidget(m_conflict_label, 1, Qt::AlignVCenter);
+    banner_layout->addWidget(m_conflict_fix_btn, 0, Qt::AlignVCenter);
 
-    m_conflict_banner->setStyleSheet(QStringLiteral(
-        "QWidget#ConflictBanner { background-color: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55); border-radius: 6px; margin-bottom: 10px; }"));
     m_conflict_banner->setVisible(false);
 
     if (ui->verticalLayout_3) {

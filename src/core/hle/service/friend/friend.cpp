@@ -5,7 +5,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
+#include <cstring>
 #include <queue>
+#include <unordered_map>
+#include <fmt/format.h>
 #include "common/logging.h"
 #include "common/uuid.h"
 #include "core/core.h"
@@ -17,6 +20,9 @@
 #include "core/hle/service/kernel_helpers.h"
 #include "core/hle/service/nx2_stub_interface.h"
 #include "core/hle/service/server_manager.h"
+#include "core/hle/service/stub_telemetry.h"
+#include "network/network.h"
+#include "network/room_member.h"
 
 namespace Service::Friend {
 
@@ -28,21 +34,21 @@ public:
         static const FunctionInfo functions[] = {
             {0, &IFriendService::GetCompletionEvent, "GetCompletionEvent"},
             {1, &IFriendService::Cancel, "Cancel"},
-            {10100, nullptr, "GetFriendListIds"},
+            {10100, &IFriendService::GetFriendListIds, "GetFriendListIds"},
             {10101, &IFriendService::GetFriendList, "GetFriendList"},
             {10102, nullptr, "UpdateFriendInfo"},
             {10110, nullptr, "GetFriendProfileImage"},
             {10111, nullptr, "GetFriendProfileImageWithImageSize"}, // 18.0.0+
             {10120, &IFriendService::CheckFriendListAvailability, "CheckFriendListAvailability"},
-            {10121, nullptr, "EnsureFriendListAvailable"},
+            {10121, &IFriendService::EnsureFriendListAvailable, "EnsureFriendListAvailable"},
             {10200, nullptr, "SendFriendRequestForApplication"},
             {10211, nullptr, "AddFacedFriendRequestForApplication"},
             {10400, &IFriendService::GetBlockedUserListIds, "GetBlockedUserListIds"},
             {10420, &IFriendService::CheckBlockedUserListAvailability, "CheckBlockedUserListAvailability"},
-            {10421, nullptr, "EnsureBlockedUserListAvailable"},
+            {10421, &IFriendService::EnsureBlockedUserListAvailable, "EnsureBlockedUserListAvailable"},
             {10500, nullptr, "GetProfileList"},
             {10501, nullptr, "GetProfileListV2"}, // 18.0.0+
-            {10600, nullptr, "DeclareOpenOnlinePlaySession"},
+            {10600, &IFriendService::DeclareOpenOnlinePlaySession, "DeclareOpenOnlinePlaySession"},
             {10601, &IFriendService::DeclareCloseOnlinePlaySession, "DeclareCloseOnlinePlaySession"},
             {10610, &IFriendService::UpdateUserPresence, "UpdateUserPresence"},
             {10700, &IFriendService::GetPlayHistoryRegistrationKey, "GetPlayHistoryRegistrationKey"},
@@ -190,12 +196,31 @@ private:
     }
 
     void Cancel(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_Friend, "(STUBBED) called.");
+        LOG_DEBUG(Service_Friend, "called");
 
-        // TODO (jarrodnorwell)
+        completion_event->Signal(system.Kernel());
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
+    }
+
+    void GetFriendListIds(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const auto friend_offset = rp.Pop<u32>();
+        const auto uuid = rp.PopRaw<Common::UUID>();
+        [[maybe_unused]] const auto filter = rp.PopRaw<SizedFriendFilter>();
+        const auto pid = rp.Pop<u64>();
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called, offset={}, uuid=0x{}, pid={}",
+                            friend_offset, uuid.RawString(), pid);
+
+        if (ctx.CanWriteBuffer()) {
+            std::vector<u8> empty(ctx.GetWriteBufferSize(), 0);
+            ctx.WriteBuffer(empty);
+        }
+
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(uuid.IsValid() ? ResultSuccess : Account::ResultInvalidUserId);
+        rb.Push<u32>(0);
     }
 
     void GetFriendList(HLERequestContext& ctx) {
@@ -204,31 +229,44 @@ private:
         const auto uuid = rp.PopRaw<Common::UUID>();
         [[maybe_unused]] const auto filter = rp.PopRaw<SizedFriendFilter>();
         const auto pid = rp.Pop<u64>();
-        LOG_WARNING(Service_Friend, "(STUBBED) called, offset={}, uuid=0x{}, pid={}", friend_offset,
-                    uuid.RawString(), pid);
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called, offset={}, uuid=0x{}, pid={}",
+                            friend_offset, uuid.RawString(), pid);
+
+        if (ctx.CanWriteBuffer()) {
+            std::vector<u8> empty(ctx.GetWriteBufferSize(), 0);
+            ctx.WriteBuffer(empty);
+        }
 
         IPC::ResponseBuilder rb{ctx, 3};
-        rb.Push(ResultSuccess);
-
+        rb.Push(uuid.IsValid() ? ResultSuccess : Account::ResultInvalidUserId);
         rb.Push<u32>(0); // Friend count
-        // TODO(ogniK): Return a buffer of u64s which are the "NetworkServiceAccountId"
     }
 
     void CheckFriendListAvailability(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
         const auto uuid{rp.PopRaw<Common::UUID>()};
 
-        LOG_WARNING(Service_Friend, "(STUBBED) called, uuid=0x{}", uuid.RawString());
+        const bool available = uuid.IsValid();
+        LOG_DEBUG(Service_Friend, "called, uuid=0x{}, available={}", uuid.RawString(), available);
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
-        rb.Push(true);
+        rb.Push(available);
+    }
+
+    void EnsureFriendListAvailable(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const auto uuid{rp.PopRaw<Common::UUID>()};
+
+        LOG_DEBUG(Service_Friend, "called, uuid=0x{}", uuid.RawString());
+
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(uuid.IsValid() ? ResultSuccess : Account::ResultInvalidUserId);
     }
 
     void GetBlockedUserListIds(HLERequestContext& ctx) {
-        // This is safe to stub, as there should be no adverse consequences from reporting no
-        // blocked users.
-        LOG_WARNING(Service_Friend, "(STUBBED) called");
+        // Safe empty blocked list for offline/local play.
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
         rb.Push<u32>(0); // Indicates there are no blocked users
@@ -238,23 +276,52 @@ private:
         IPC::RequestParser rp{ctx};
         const auto uuid{rp.PopRaw<Common::UUID>()};
 
-        LOG_WARNING(Service_Friend, "(STUBBED) called, uuid=0x{}", uuid.RawString());
+        const bool available = uuid.IsValid();
+        LOG_DEBUG(Service_Friend, "called, uuid=0x{}, available={}", uuid.RawString(), available);
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
-        rb.Push(true);
+        rb.Push(available);
+    }
+
+    void EnsureBlockedUserListAvailable(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const auto uuid{rp.PopRaw<Common::UUID>()};
+
+        LOG_DEBUG(Service_Friend, "called, uuid=0x{}", uuid.RawString());
+
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(uuid.IsValid() ? ResultSuccess : Account::ResultInvalidUserId);
+    }
+
+    void DeclareOpenOnlinePlaySession(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const auto uuid{rp.PopRaw<Common::UUID>()};
+        online_play_session_open = true;
+        LOG_DEBUG(Service_Friend, "called, uuid=0x{}", uuid.RawString());
+
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
     }
 
     void DeclareCloseOnlinePlaySession(HLERequestContext& ctx) {
-        // Stub used by Splatoon 2
-        LOG_WARNING(Service_Friend, "(STUBBED) called");
+        online_play_session_open = false;
+        LOG_DEBUG(Service_Friend, "called");
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void UpdateUserPresence(HLERequestContext& ctx) {
-        // Stub used by Retro City Rampage
-        LOG_WARNING(Service_Friend, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        const auto uuid{rp.PopRaw<Common::UUID>()};
+        if (ctx.CanReadBuffer()) {
+            const auto in_buf = ctx.ReadBuffer();
+            auto& stored = user_presences[uuid];
+            stored.fill(0);
+            const std::size_t copy_len = (std::min)(stored.size(), in_buf.size());
+            std::memcpy(stored.data(), in_buf.data(), copy_len);
+        }
+        LOG_DEBUG(Service_Friend, "called, uuid=0x{}", uuid.RawString());
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
@@ -264,15 +331,27 @@ private:
         const auto local_play = rp.Pop<bool>();
         const auto uuid = rp.PopRaw<Common::UUID>();
 
-        LOG_WARNING(Service_Friend, "(STUBBED) called, local_play={}, uuid=0x{}", local_play,
-                    uuid.RawString());
+        LOG_DEBUG(Service_Friend, "called, local_play={}, uuid=0x{}", local_play,
+                  uuid.RawString());
+
+        if (ctx.CanWriteBuffer()) {
+            std::vector<u8> key(ctx.GetWriteBufferSize(), 0);
+            if (key.size() >= 0x18) {
+                key[0] = local_play ? 1 : 0;
+                const u64 h = uuid.Hash();
+                std::memcpy(key.data() + 8, &h, sizeof(h));
+                const u64 tid = system.GetApplicationProcessProgramID();
+                std::memcpy(key.data() + 16, &tid, sizeof(tid));
+            }
+            ctx.WriteBuffer(key);
+        }
 
         IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
+        rb.Push(uuid.IsValid() ? ResultSuccess : Account::ResultInvalidUserId);
     }
 
     void GetFriendCount(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_Friend, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
@@ -280,7 +359,7 @@ private:
     }
 
     void GetNewlyFriendCount(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_Friend, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
@@ -288,16 +367,14 @@ private:
     }
 
     void RequestSyncFriendList(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_Friend, "(STUBBED) called.");
-
-        // TODO (jarrodnorwell)
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void GetFriendListForViewer(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_Friend, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
@@ -308,7 +385,7 @@ private:
         IPC::RequestParser rp{ctx};
         [[maybe_unused]] const auto uuid = rp.PopRaw<Common::UUID>();
 
-        LOG_DEBUG(Service_Friend, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 4};
         rb.Push(ResultSuccess);
@@ -319,17 +396,28 @@ private:
     void GetUserPresenceView(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
         const auto uuid = rp.PopRaw<Common::UUID>();
-        LOG_DEBUG(Service_Friend, "(STUBBED) called, uuid={}.", uuid.RawString());
+        LOG_DEBUG(Service_Friend, "called, uuid={}", uuid.RawString());
 
-        u8 buf[0xe0]{};
+        std::array<u8, 0xe0> buf{};
+        if (const auto it = user_presences.find(uuid); it != user_presences.end()) {
+            buf = it->second;
+        }
+        bool room_connected = false;
+        if (auto room_member = Network::GetRoomMember().lock()) {
+            room_connected = room_member->IsConnected();
+        }
+        const u32 status = online_play_session_open ? 2U : (room_connected ? 1U : 0U);
+        std::memcpy(buf.data() + 0x08, &status, sizeof(status));
+        const u64 app_id = system.GetApplicationProcessProgramID();
+        std::memcpy(buf.data() + 0x10, &app_id, sizeof(app_id));
         ctx.WriteBuffer(buf);
 
-        IPC::ResponseBuilder rb{ctx, 3};
+        IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void GetPlayHistoryStatistics(HLERequestContext& ctx) {
-        LOG_ERROR(Service_Friend, "(STUBBED) called, check in out");
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
@@ -339,30 +427,38 @@ private:
         IPC::RequestParser rp{ctx};
         const auto uuid = rp.PopRaw<Common::UUID>();
 
-        LOG_WARNING(Service_Friend, "(STUBBED) called");
+        LOG_DEBUG(Service_Friend, "called, uuid=0x{}", uuid.RawString());
 
-        FriendsUserSetting setting{};
-        setting.uuid = uuid;
-        setting.presence_permission = 2;
-        setting.play_log_permission = 5;
-        setting.friend_request_reception = 1;
-        setting.friend_code_next_issuable_time = 99999999999;
-        strcpy(setting.friend_code, "0000-0000-0000");
-        ctx.WriteBuffer(setting);
+        auto it = user_settings.find(uuid);
+        if (it == user_settings.end()) {
+            FriendsUserSetting setting{};
+            setting.uuid = uuid;
+            setting.presence_permission = 2;
+            setting.play_log_permission = 5;
+            setting.friend_request_reception = 1;
+            setting.friend_code_next_issuable_time = 99999999999;
+            const u64 h = uuid.Hash();
+            const auto code = fmt::format("{:04d}-{:04d}-{:04d}", static_cast<u32>(h % 10000),
+                                          static_cast<u32>((h / 10000) % 10000),
+                                          static_cast<u32>((h / 100000000ULL) % 10000));
+            std::strncpy(setting.friend_code, code.c_str(), sizeof(setting.friend_code) - 1);
+            it = user_settings.emplace(uuid, setting).first;
+        }
+        ctx.WriteBuffer(it->second);
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void RequestListSummaryOverlayNotification(HLERequestContext& ctx) {
-        LOG_INFO(Service_Friend, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void GetReceivedFriendInvitationCountCache(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_Friend, "(STUBBED) called, check in out");
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) called");
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
@@ -372,6 +468,9 @@ private:
     KernelHelpers::ServiceContext service_context;
 
     Kernel::KEvent* completion_event;
+    bool online_play_session_open{false};
+    std::unordered_map<Common::UUID, FriendsUserSetting> user_settings;
+    std::unordered_map<Common::UUID, std::array<u8, 0xe0>> user_presences;
 };
 
 class INotificationService final : public ServiceFramework<INotificationService> {
@@ -592,7 +691,8 @@ public:
 
 private:
     void GetEvent(HLERequestContext& ctx) {
-        LOG_WARNING(Service_Friend, "(STUBBED) chat:u::0 1 [5]={:#x}", ctx.CommandBuffer()[5]);
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) chat:u::0 1 [5]={:#x}",
+                            ctx.CommandBuffer()[5]);
         IPC::ResponseBuilder rb{ctx, 2, 1};
         rb.Push(ResultSuccess);
         rb.PushCopyObjects(ctx, event->GetReadableEvent());
@@ -627,7 +727,8 @@ public:
 
 private:
     void OpenSession(HLERequestContext& ctx) {
-        LOG_WARNING(Service_Friend, "(STUBBED) chat:u {}, returning a chat session", ctx.GetCommand());
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) chat:u {}, returning a chat session",
+                            ctx.GetCommand());
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(ResultSuccess);
         rb.PushIpcInterface<IChatSession>(ctx, system);
@@ -648,7 +749,8 @@ private:
             "nx2:chat:IUserSelectiveTalkShimScopedObject",
         };
         const char* name = names[ctx.GetCommand() - 2];
-        LOG_WARNING(Service_Friend, "(STUBBED) chat:u {}, returning {}", ctx.GetCommand(), name);
+        STORM_LOG_STUB_ONCE(Service_Friend, "(STUBBED) chat:u {}, returning {}", ctx.GetCommand(),
+                            name);
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(ResultSuccess);
         rb.PushIpcInterface<INx2StubInterface>(ctx, system, name);

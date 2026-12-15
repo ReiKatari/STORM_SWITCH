@@ -7,6 +7,7 @@
 #pragma once
 
 #include <array>
+#include <condition_variable>
 #include <cstring>
 #include <functional>
 #include <memory>
@@ -103,6 +104,7 @@ protected:
                        u16 local_communication_version);
 
     Network::IPv4Address GetLocalIp() const;
+    bool IsRoomConnected() const;
     template <typename Data>
     void SendPacket(Network::LDNPacketType type, const Data& data, Ipv4Address remote_ip);
     void SendPacket(Network::LDNPacketType type, Ipv4Address remote_ip);
@@ -116,6 +118,7 @@ protected:
 
     bool inited{};
     std::mutex packet_mutex;
+    std::condition_variable packet_cv;
     std::array<LanStation, StationCountMax> stations;
     std::array<NodeLatestUpdate, NodeCountMax> node_changes{};
     std::array<u8, NodeCountMax> node_last_states{};

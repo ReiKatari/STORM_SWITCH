@@ -32,6 +32,7 @@
 #include "storm_switch/configuration/configure_touchscreen_advanced.h"
 #include "storm_switch/configuration/configure_vibration.h"
 #include "storm_switch/configuration/input_profiles.h"
+#include "storm_switch/configuration/storm_ui_structure_helper.h"
 
 namespace {
 template <typename Dialog, typename... Args>
@@ -70,28 +71,74 @@ ConfigureInput::ConfigureInput(Core::System& system_, QWidget* parent)
 
 ConfigureInput::~ConfigureInput() = default;
 
+ConfigureInputPlayer* ConfigureInput::EnsurePlayerInitialized(std::size_t i) {
+    if (i >= player_controllers.size() || !player_tabs[i]) {
+        return nullptr;
+    }
+    if (player_controllers[i]) {
+        return player_controllers[i];
+    }
+
+    auto* ctrl = new ConfigureInputPlayer(this, i, ui->consoleInputSettings, m_input_subsystem,
+                                          profiles.get(), system.HIDCore(), m_is_powered_on);
+    player_controllers[i] = ctrl;
+
+    QHBoxLayout* tab_layout = new QHBoxLayout(player_tabs[i]);
+    tab_layout->setContentsMargins(0, 0, 0, 0);
+    auto* scroll_area = new QScrollArea(player_tabs[i]);
+    scroll_area->setWidgetResizable(true);
+    scroll_area->setFrameShape(QFrame::NoFrame);
+    scroll_area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll_area->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scroll_area->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
+    scroll_area->setWidget(ctrl);
+    tab_layout->addWidget(scroll_area);
+
+    connect(ctrl, &ConfigureInputPlayer::Connected, [this, i](bool checked) {
+        if (connected_controller_checkboxes[i]->isChecked() != checked) {
+            PropagatePlayerNumberChanged(i, checked);
+        }
+    });
+    connect(ctrl, &ConfigureInputPlayer::RefreshInputDevices, this,
+            &ConfigureInput::UpdateAllInputDevices);
+    connect(ctrl, &ConfigureInputPlayer::RefreshInputProfiles, this,
+            &ConfigureInput::UpdateAllInputProfiles, Qt::QueuedConnection);
+
+    if (i == 0) {
+        connect(ctrl, &ConfigureInputPlayer::HandheldStateChanged,
+                [this](bool is_handheld) { UpdateDockedState(is_handheld); });
+    } else if (connected_controller_checkboxes[i]) {
+        const bool cb_checked = connected_controller_checkboxes[i]->isChecked();
+        if (cb_checked != initial_connected_states[i]) {
+            ctrl->ConnectPlayer(cb_checked);
+        }
+    }
+
+    StormUI::StructureEngine::ModernizeForm(player_tabs[i]);
+    return ctrl;
+}
+
+bool ConfigureInput::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::Show) {
+        for (std::size_t i = 1; i < player_tabs.size(); ++i) {
+            if (watched == player_tabs[i]) {
+                if (!player_controllers[i]) {
+                    setUpdatesEnabled(false);
+                    EnsurePlayerInitialized(i);
+                    setUpdatesEnabled(true);
+                }
+                break;
+            }
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
 void ConfigureInput::Initialize(InputCommon::InputSubsystem* input_subsystem,
                                 std::size_t max_players) {
-    const bool is_powered_on = system.IsPoweredOn();
+    m_input_subsystem = input_subsystem;
+    m_is_powered_on = system.IsPoweredOn();
     auto& hid_core = system.HIDCore();
-    player_controllers = {
-        new ConfigureInputPlayer(this, 0, ui->consoleInputSettings, input_subsystem, profiles.get(),
-                                 hid_core, is_powered_on),
-        new ConfigureInputPlayer(this, 1, ui->consoleInputSettings, input_subsystem, profiles.get(),
-                                 hid_core, is_powered_on),
-        new ConfigureInputPlayer(this, 2, ui->consoleInputSettings, input_subsystem, profiles.get(),
-                                 hid_core, is_powered_on),
-        new ConfigureInputPlayer(this, 3, ui->consoleInputSettings, input_subsystem, profiles.get(),
-                                 hid_core, is_powered_on),
-        new ConfigureInputPlayer(this, 4, ui->consoleInputSettings, input_subsystem, profiles.get(),
-                                 hid_core, is_powered_on),
-        new ConfigureInputPlayer(this, 5, ui->consoleInputSettings, input_subsystem, profiles.get(),
-                                 hid_core, is_powered_on),
-        new ConfigureInputPlayer(this, 6, ui->consoleInputSettings, input_subsystem, profiles.get(),
-                                 hid_core, is_powered_on),
-        new ConfigureInputPlayer(this, 7, ui->consoleInputSettings, input_subsystem, profiles.get(),
-                                 hid_core, is_powered_on),
-    };
 
     player_tabs = {
         ui->tabPlayer1, ui->tabPlayer2, ui->tabPlayer3, ui->tabPlayer4,
@@ -109,39 +156,24 @@ void ConfigureInput::Initialize(InputCommon::InputSubsystem* input_subsystem,
         ui->label_6, ui->label_7, ui->label_8, ui->label_9,
     };
 
+    // Construct ONLY Player 1 eagerly; Players 2..8 hydrate lazily on first tab show
+    EnsurePlayerInitialized(0);
+
     for (std::size_t i = 0; i < player_tabs.size(); ++i) {
-        QHBoxLayout* tab_layout = new QHBoxLayout(player_tabs[i]);
-        tab_layout->setContentsMargins(0, 0, 0, 0);
-        auto* scroll_area = new QScrollArea(player_tabs[i]);
-        scroll_area->setWidgetResizable(true);
-        scroll_area->setFrameShape(QFrame::NoFrame);
-        scroll_area->setWidget(player_controllers[i]);
-        tab_layout->addWidget(scroll_area);
-        connect(player_controllers[i], &ConfigureInputPlayer::Connected, [this, i](bool checked) {
-            // Ensures that connecting a controller changes the number of players
-            if (connected_controller_checkboxes[i]->isChecked() != checked) {
-                // Ensures that the players are always connected in sequential order
-                PropagatePlayerNumberChanged(i, checked);
-            }
-        });
+        if (i > 0 && i < max_players && player_tabs[i]) {
+            player_tabs[i]->installEventFilter(this);
+        }
         connect(connected_controller_checkboxes[i], &QCheckBox::clicked, [this, i](bool checked) {
-            // Reconnect current controller if it was the last one checked
-            // (player number was reduced by more than one)
             const bool reconnect_first = !checked &&
                                          i < connected_controller_checkboxes.size() - 1 &&
                                          connected_controller_checkboxes[i + 1]->isChecked();
-
-            // Ensures that the players are always connected in sequential order
             PropagatePlayerNumberChanged(i, checked, reconnect_first);
         });
-        connect(player_controllers[i], &ConfigureInputPlayer::RefreshInputDevices, this,
-                &ConfigureInput::UpdateAllInputDevices);
-        connect(player_controllers[i], &ConfigureInputPlayer::RefreshInputProfiles, this,
-                &ConfigureInput::UpdateAllInputProfiles, Qt::QueuedConnection);
         connect(connected_controller_checkboxes[i], &QCheckBox::STATE_CHANGED,
                 [this, i](int state) {
-                    // Keep activated controllers synced with the "Connected Controllers" checkboxes
-                    player_controllers[i]->ConnectPlayer(state == Qt::Checked);
+                    if (player_controllers[i]) {
+                        player_controllers[i]->ConnectPlayer(state == Qt::Checked);
+                    }
                 });
 
         // Remove/hide all the elements that exceed max_players, if applicable.
@@ -151,9 +183,6 @@ void ConfigureInput::Initialize(InputCommon::InputSubsystem* input_subsystem,
             connected_controller_labels[i]->hide();
         }
     }
-    // Only the first player can choose handheld mode so connect the signal just to player 1
-    connect(player_controllers[0], &ConfigureInputPlayer::HandheldStateChanged,
-            [this](bool is_handheld) { UpdateDockedState(is_handheld); });
 
     advanced = new ConfigureInputAdvanced(hid_core, this);
 
@@ -166,9 +195,9 @@ void ConfigureInput::Initialize(InputCommon::InputSubsystem* input_subsystem,
     advancedLayout->addWidget(adv_scroll);
 
     connect(advanced, &ConfigureInputAdvanced::CallDebugControllerDialog,
-            [this, input_subsystem, &hid_core, is_powered_on] {
+            [this, input_subsystem, &hid_core] {
                 CallConfigureDialog<ConfigureDebugController>(
-                    *this, input_subsystem, profiles.get(), hid_core, is_powered_on);
+                    *this, input_subsystem, profiles.get(), hid_core, m_is_powered_on);
             });
     connect(advanced, &ConfigureInputAdvanced::CallTouchscreenConfigDialog,
             [this] { CallConfigureDialog<ConfigureTouchscreenAdvanced>(*this); });
@@ -229,11 +258,19 @@ QList<QWidget*> ConfigureInput::GetSubTabs() const {
 void ConfigureInput::ApplyConfiguration() {
     const bool was_global = Settings::values.players.UsingGlobal();
     Settings::values.players.SetGlobal(true);
-    for (auto* controller : player_controllers) {
-        controller->ApplyConfiguration();
+    for (std::size_t i = 0; i < player_controllers.size(); ++i) {
+        if (!player_controllers[i] && connected_controller_checkboxes[i] &&
+            connected_controller_checkboxes[i]->isChecked() != initial_connected_states[i]) {
+            EnsurePlayerInitialized(i);
+        }
+        if (player_controllers[i]) {
+            player_controllers[i]->ApplyConfiguration();
+        }
     }
 
-    advanced->ApplyConfiguration();
+    if (advanced) {
+        advanced->ApplyConfiguration();
+    }
 
     if (ui->handheldGroup->isVisible()) {
         const bool pre_docked_mode = Settings::IsDockedMode();
@@ -290,21 +327,32 @@ void ConfigureInput::LoadPlayerControllerIndices() {
             auto* handheld =
                 system.HIDCore().GetEmulatedController(Core::HID::NpadIdType::Handheld);
             if (handheld->IsConnected()) {
+                initial_connected_states[i] = true;
                 connected_controller_checkboxes[i]->setChecked(true);
                 continue;
             }
         }
         const auto* controller = system.HIDCore().GetEmulatedControllerByIndex(i);
-        connected_controller_checkboxes[i]->setChecked(controller->IsConnected());
+        const bool is_conn = controller->IsConnected();
+        initial_connected_states[i] = is_conn;
+        connected_controller_checkboxes[i]->setChecked(is_conn);
     }
 }
 
 void ConfigureInput::ClearAll() {
     auto* player_tab = qobject_cast<ConfigureInputPlayer*>(ui->consoleInputSettings->parentWidget());
     if (!player_tab) {
+        for (std::size_t i = 0; i < player_tabs.size(); ++i) {
+            if (player_tabs[i] && player_tabs[i]->isVisible()) {
+                player_tab = EnsurePlayerInitialized(i);
+                break;
+            }
+        }
+    }
+    if (!player_tab) {
         const int idx = std::clamp(ui->tabWidget->currentIndex(), 0,
                                    static_cast<int>(player_controllers.size()) - 1);
-        player_tab = player_controllers[idx];
+        player_tab = EnsurePlayerInitialized(static_cast<std::size_t>(idx));
     }
     if (player_tab) {
         player_tab->ClearAll();
@@ -314,9 +362,17 @@ void ConfigureInput::ClearAll() {
 void ConfigureInput::RestoreDefaults() {
     auto* player_tab = qobject_cast<ConfigureInputPlayer*>(ui->consoleInputSettings->parentWidget());
     if (!player_tab) {
+        for (std::size_t i = 0; i < player_tabs.size(); ++i) {
+            if (player_tabs[i] && player_tabs[i]->isVisible()) {
+                player_tab = EnsurePlayerInitialized(i);
+                break;
+            }
+        }
+    }
+    if (!player_tab) {
         const int idx = std::clamp(ui->tabWidget->currentIndex(), 0,
                                    static_cast<int>(player_controllers.size()) - 1);
-        player_tab = player_controllers[idx];
+        player_tab = EnsurePlayerInitialized(static_cast<std::size_t>(idx));
     }
     if (player_tab) {
         player_tab->RestoreDefaults();
@@ -344,13 +400,15 @@ void ConfigureInput::UpdateDockedState(bool is_handheld) {
 
 void ConfigureInput::UpdateAllInputDevices() {
     for (const auto& player : player_controllers) {
-        player->UpdateInputDeviceCombobox();
+        if (player) {
+            player->UpdateInputDeviceCombobox();
+        }
     }
 }
 
 void ConfigureInput::UpdateAllInputProfiles(std::size_t player_index) {
     for (std::size_t i = 0; i < player_controllers.size(); ++i) {
-        if (i == player_index) {
+        if (i == player_index || !player_controllers[i]) {
             continue;
         }
 

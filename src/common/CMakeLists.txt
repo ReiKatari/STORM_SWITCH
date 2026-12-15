@@ -36,6 +36,9 @@ add_library(
     cityhash.h
     common_funcs.h
     common_types.h
+    compat_registry.h
+    compat_registry.json
+    compat_registry_data.inc
     concepts.h
     container_hash.h
     demangle.cpp
@@ -87,6 +90,7 @@ add_library(
     page_table.h
     param_package.cpp
     param_package.h
+    online_host_whitelist.h
     parent_of_member.h
     point.h
     quaternion.h

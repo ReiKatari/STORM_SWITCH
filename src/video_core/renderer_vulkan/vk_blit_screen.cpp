@@ -18,7 +18,6 @@
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 
 namespace Vulkan {
-namespace { thread_local int post_shader_id = 0; }
 
 BlitScreen::BlitScreen(Tegra::MaxwellDeviceMemoryManager& device_memory_, const Device& device_, MemoryAllocator& memory_allocator_, PresentManager& present_manager_, Scheduler& scheduler_, const PresentFilters& filters_)
     : device_memory{device_memory_}
@@ -31,12 +30,46 @@ BlitScreen::BlitScreen(Tegra::MaxwellDeviceMemoryManager& device_memory_, const 
     , swapchain_view_format{VK_FORMAT_B8G8R8A8_UNORM}
 {}
 
-BlitScreen::~BlitScreen() = default;
+BlitScreen::~BlitScreen() {
+    WaitForResources();
+}
 
-void BlitScreen::WaitIdle(const Device& device) {
-    present_manager.WaitPresent();
-    scheduler.Finish();
-    device.GetLogical().WaitIdle();
+void BlitScreen::WaitForResources() {
+    if (last_draw_tick == 0) {
+        return;
+    }
+    scheduler.Wait(last_draw_tick);
+    last_draw_tick = 0;
+}
+
+void BlitScreen::WaitForFrame(Frame* frame) {
+    if (!frame) {
+        return;
+    }
+    if (frame->is_submitted) {
+        if (frame->present_done.Wait() == VK_SUCCESS) {
+            frame->present_done.Reset();
+        }
+        frame->is_submitted = false;
+        frame->used_swapchain = false;
+        frame->blit_tick = 0;
+        return;
+    }
+    if (frame->blit_tick != 0) {
+        scheduler.Wait(frame->blit_tick);
+        frame->blit_tick = 0;
+    }
+}
+
+bool BlitScreen::NeedsWindowAdaptRecreate(size_t current_swapchain_image_count,
+                                          VkFormat current_view_format) const {
+    const int want_post_shader = Settings::values.post_processing_shader.GetValue();
+    const bool want_depth_3d =
+        Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off;
+    return !window_adapt || scaling_filter != filters.get_scaling_filter() ||
+           post_shader_id != want_post_shader || depth_3d_active != want_depth_3d ||
+           image_count != current_swapchain_image_count ||
+           swapchain_view_format != current_view_format;
 }
 
 void BlitScreen::SetWindowAdaptPass(const Device& device) {
@@ -44,6 +77,7 @@ void BlitScreen::SetWindowAdaptPass(const Device& device) {
     scaling_filter = filters.get_scaling_filter();
     post_shader_id = Settings::values.post_processing_shader.GetValue();
     depth_3d_active = Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off;
+    ++window_adapt_generation;
 
     if (depth_3d_active) {
         window_adapt = Make3DDepthPass(device, swapchain_view_format);
@@ -111,15 +145,20 @@ void BlitScreen::SetWindowAdaptPass(const Device& device) {
     }
 }
 
-void BlitScreen::PrepareFrame(const Device& device, Frame* frame,
+void BlitScreen::PrepareFrame([[maybe_unused]] const Device& device, Frame* frame,
                               const Layout::FramebufferLayout& layout) {
-    if (!window_adapt || (frame->width == layout.width && frame->height == layout.height)) {
+    if (!window_adapt || !frame ||
+        (frame->width == layout.width && frame->height == layout.height &&
+         frame->render_pass_generation == window_adapt_generation &&
+         (frame->image_view_format == VK_FORMAT_UNDEFINED ||
+          frame->image_view_format == swapchain_view_format))) {
         return;
     }
 
-    WaitIdle(device);
+    WaitForFrame(frame);
     present_manager.RecreateFrame(frame, layout.width, layout.height, swapchain_view_format,
                                   window_adapt->GetRenderPass());
+    frame->render_pass_generation = window_adapt_generation;
 }
 
 void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer, Frame* frame,
@@ -137,38 +176,15 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
     };
     const float up_factor = Settings::values.resolution_info.up_factor;
     const auto active_aa = filters.get_anti_aliasing();
-    const auto active_scaling = filters.get_scaling_filter();
 
-    bool resource_update_required = false;
-    bool presentation_recreate_required = false;
+    const bool resource_update_required =
+        NeedsWindowAdaptRecreate(current_swapchain_image_count, current_swapchain_view_format);
 
-    const int want_post_shader = Settings::values.post_processing_shader.GetValue();
-    const bool want_depth_3d = Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off;
-    if (!window_adapt || scaling_filter != active_scaling || post_shader_id != want_post_shader ||
-        depth_3d_active != want_depth_3d) {
-        resource_update_required = true;
-    }
-
-    if (image_count != current_swapchain_image_count) {
-        resource_update_required = true;
-        image_count = current_swapchain_image_count;
-    }
-
-    if (swapchain_view_format != current_swapchain_view_format) {
-        resource_update_required = true;
-        presentation_recreate_required = true;
-        swapchain_view_format = current_swapchain_view_format;
-    } else if (layout.width != frame->width || layout.height != frame->height) {
-        presentation_recreate_required = true;
-    }
-
-    bool waited_idle = false;
     if (current_window_size.width != window_size.width ||
         current_window_size.height != window_size.height ||
         current_up_factor != up_factor ||
         current_anti_aliasing != active_aa) {
-        WaitIdle(device);
-        waited_idle = true;
+        WaitForResources();
         layers.clear();
         current_window_size = window_size;
         current_up_factor = up_factor;
@@ -176,25 +192,39 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
     }
 
     if (resource_update_required) {
-        if (!waited_idle) {
-            WaitIdle(device);
-            waited_idle = true;
-        }
+        WaitForResources();
+        image_count = current_swapchain_image_count;
+        swapchain_view_format = current_swapchain_view_format;
         SetWindowAdaptPass(device);
         image_index = 0;
     }
 
-    if (presentation_recreate_required) {
-        if (!waited_idle) {
-            WaitIdle(device);
+    const bool is_managed_frame =
+        !frame->image || frame->image_view_format != VK_FORMAT_UNDEFINED;
+    if (is_managed_frame) {
+        if (resource_update_required || layout.width != frame->width ||
+            layout.height != frame->height || frame->image_view_format != swapchain_view_format ||
+            frame->render_pass_generation != window_adapt_generation) {
+            WaitForFrame(frame);
+            present_manager.RecreateFrame(frame, layout.width, layout.height, swapchain_view_format,
+                                          window_adapt->GetRenderPass());
+            frame->render_pass_generation = window_adapt_generation;
         }
-        present_manager.RecreateFrame(frame, layout.width, layout.height, swapchain_view_format,
-                                      window_adapt->GetRenderPass());
+    } else if (resource_update_required ||
+               (frame->render_pass_generation != 0 &&
+                frame->render_pass_generation != window_adapt_generation)) {
+        WaitForFrame(frame);
+        frame->framebuffer = CreateFramebuffer(device, *frame->image_view,
+                                               VkExtent2D{frame->width, frame->height},
+                                               window_adapt->GetRenderPass());
+        frame->render_pass_generation = window_adapt_generation;
+    } else if (frame->render_pass_generation == 0) {
+        frame->render_pass_generation = window_adapt_generation;
     }
 
     if (layers.size() != framebuffers.size()) {
         if (!layers.empty()) {
-            WaitIdle(device);
+            WaitForResources();
         }
         layers.clear();
         for (size_t i = 0; i < framebuffers.size(); ++i) {
@@ -205,6 +235,9 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
     }
 
     window_adapt->Draw(device, rasterizer, scheduler, image_index, layers, framebuffers, layout, frame);
+    const u64 draw_tick = scheduler.CurrentTick();
+    last_draw_tick = draw_tick;
+    frame->blit_tick = draw_tick;
 
     if (++image_index >= image_count) {
         image_index = 0;
@@ -214,11 +247,9 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
 vk::Framebuffer BlitScreen::CreateFramebuffer(const Device& device, const Layout::FramebufferLayout& layout,
                                               VkImageView image_view,
                                               VkFormat current_view_format) {
-    bool format_updated = swapchain_view_format != current_view_format;
-    swapchain_view_format = current_view_format;
-
-    if (!window_adapt || scaling_filter != filters.get_scaling_filter() || format_updated) {
-        WaitIdle(device);
+    if (NeedsWindowAdaptRecreate(image_count, current_view_format)) {
+        WaitForResources();
+        swapchain_view_format = current_view_format;
         SetWindowAdaptPass(device);
         image_index = 0;
     }

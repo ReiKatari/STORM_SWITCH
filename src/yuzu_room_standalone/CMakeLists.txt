@@ -1,7 +1,11 @@
 # SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-add_executable(yuzu_room_standalone yuzu_room_standalone.cpp)
+if(WIN32)
+    add_executable(yuzu_room_standalone yuzu_room_standalone.cpp ../dedicated_room/storm_switch_room.rc)
+else()
+    add_executable(yuzu_room_standalone yuzu_room_standalone.cpp)
+endif()
 
 set_target_properties(yuzu_room_standalone PROPERTIES OUTPUT_NAME "STORM_SWITCH-room")
 

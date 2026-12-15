@@ -32,7 +32,7 @@ GameCarousel::GameCarousel(QWidget* parent) : QListView{parent} {
     setWrapping(false);
 
     connect(&StormCatalogCache::Instance(), &StormCatalogCache::CacheLoaded, this, [this]() {
-        if (viewport()) {
+        if (isVisible() && viewport()) {
             viewport()->update();
         }
     }, Qt::QueuedConnection);
@@ -40,7 +40,9 @@ GameCarousel::GameCarousel(QWidget* parent) : QListView{parent} {
 
 void GameCarousel::SetModel(GameListModel* model) {
     QListView::setModel(model);
-    UpdateIconSize();
+    if (model) {
+        UpdateIconSize();
+    }
 }
 
 void GameCarousel::ApplyFilter(const QString& edit_filter_text, GameListModel* model,

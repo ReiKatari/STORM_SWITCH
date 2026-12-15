@@ -9,15 +9,18 @@
 #include <QStringList>
 #include "common/net/net.h"
 
+class QCloseEvent;
 class QFrame;
 class QLabel;
 class QMouseEvent;
 class QNetworkAccessManager;
 class QNetworkReply;
+class QProcess;
 class QProgressBar;
 class QPushButton;
 class QScrollArea;
 class QStackedWidget;
+class QTimer;
 class QVBoxLayout;
 
 struct StormUpdateInfo {
@@ -28,6 +31,7 @@ struct StormUpdateInfo {
     QString source_mirror;
     QString published_date;
     qint64 package_size_bytes{0};
+    QString sha256;
     QStringList download_urls;
     QString release_page_url;
 };
@@ -72,6 +76,7 @@ protected:
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    void closeEvent(QCloseEvent* event) override;
 
 private slots:
     void StartDownload();
@@ -87,8 +92,16 @@ private:
     void UpdateHeaderAppearance(Mode mode);
     void DownloadFromMirrorIndex(int mirror_index);
     void FinalizeDownloadedPackage(const QString& temp_dir, const QString& package_path,
-                                   const QString& source_url, int mirror_index);
+                                   const QString& source_url, int mirror_index,
+                                   const QString& header_sha256 = {});
+    void StartExtractWithTar(const QString& temp_dir, const QString& package_path,
+                             const QString& extract_dir, int mirror_index);
+    void StartExtractWithPowerShell(const QString& temp_dir, const QString& package_path,
+                                    const QString& extract_dir, int mirror_index);
+    void CompleteExtractedPackage(const QString& temp_dir, const QString& extract_dir,
+                                  int mirror_index);
     void AbortActiveDownload();
+    void AbortActiveExtract();
 
     Mode m_mode{Mode::Checking};
     StormUpdateInfo m_info{};
@@ -162,6 +175,8 @@ private:
     // Download tracking
     QNetworkAccessManager* m_nam{nullptr};
     QPointer<QNetworkReply> m_active_reply;
+    QPointer<QProcess> m_extract_proc;
+    QPointer<QTimer> m_extract_timer;
     bool m_download_cancelled{false};
     bool m_installing{false};
 };

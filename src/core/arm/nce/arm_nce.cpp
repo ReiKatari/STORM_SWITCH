@@ -202,20 +202,23 @@ bool ArmNce::HandleFailedGuestFault(GuestContext* guest_ctx, void* raw_info, voi
         }
         host_ctx.pc += 4;
         return true;
-    } else if (Settings::values.cpuopt_ignore_memory_aborts.GetValue() ||
-               info->si_signo == SIGILL) {
+    } else if (ignore_aborts) {
         const u64 lr = host_ctx.regs[30];
         if (lr != 0 && (lr & 3) == 0 && lr != host_ctx.pc && ResolveProcessAddr(lr).has_value()) {
             const u64 host_lr = (lr >= fastmem_base) ? lr : (fastmem_base + lr);
-            host_ctx.regs[0] = 0;
-            host_ctx.regs[1] = 0;
-            host_ctx.pc = host_lr;
-            return true;
+            if (host_lr != host_ctx.pc) {
+                host_ctx.regs[0] = 0;
+                host_ctx.regs[1] = 0;
+                host_ctx.pc = host_lr;
+                return true;
+            }
         }
     }
 
     // Set appropriate halt reason.
-    if (is_prefetch_abort) {
+    if (info->si_signo == SIGILL) {
+        guest_ctx->esr_el1.fetch_or(static_cast<u64>(HaltReason::InstructionBreakpoint));
+    } else if (is_prefetch_abort) {
         guest_ctx->esr_el1.fetch_or(static_cast<u64>(HaltReason::PrefetchAbort));
     } else {
         guest_ctx->esr_el1.fetch_or(static_cast<u64>(HaltReason::DataAbort));
@@ -324,15 +327,19 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
 
     const auto resolved_pc = ResolveProcessAddr(host_ctx.pc);
     if (!resolved_pc.has_value()) {
-        const u64 lr = host_ctx.regs[30];
-        if (lr != 0 && (lr & 3) == 0 && lr != host_ctx.pc && ResolveProcessAddr(lr).has_value()) {
-            const u64 host_lr = (lr >= fastmem_base) ? lr : (fastmem_base + lr);
-            LOG_WARNING(Core_ARM, "NCE SIGILL at unmapped PC {:#x}, returning to LR {:#x}",
-                        host_ctx.pc, host_lr);
-            host_ctx.regs[0] = 0;
-            host_ctx.regs[1] = 0;
-            host_ctx.pc = host_lr;
-            return true;
+        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue()) {
+            const u64 lr = host_ctx.regs[30];
+            if (lr != 0 && (lr & 3) == 0 && lr != host_ctx.pc && ResolveProcessAddr(lr).has_value()) {
+                const u64 host_lr = (lr >= fastmem_base) ? lr : (fastmem_base + lr);
+                if (host_lr != host_ctx.pc) {
+                    LOG_WARNING(Core_ARM, "NCE SIGILL at unmapped PC {:#x}, returning to LR {:#x}",
+                                host_ctx.pc, host_lr);
+                    host_ctx.regs[0] = 0;
+                    host_ctx.regs[1] = 0;
+                    host_ctx.pc = host_lr;
+                    return true;
+                }
+            }
         }
         return HandleFailedGuestFault(guest_ctx, raw_info, raw_context);
     }
@@ -406,7 +413,11 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
         return true;
     }
 
-    // 3. Handle UDF (#0x0000xxxx), BRK (#0xD420xxxx), or trapped instructions (e.g. Frostbite Career Mode OOM/assert traps)
+    // 3. Handle UDF (#0x0000xxxx), BRK (#0xD420xxxx), or trapped instructions only when ignore-aborts is enabled.
+    if (!Settings::values.cpuopt_ignore_memory_aborts.GetValue()) {
+        return HandleFailedGuestFault(guest_ctx, raw_info, raw_context);
+    }
+
     u32 next_inst = 0;
     if (ResolveProcessAddr(host_ctx.pc + 4).has_value()) {
         std::memcpy(&next_inst, reinterpret_cast<const void*>(host_ctx.pc + 4), sizeof(u32));

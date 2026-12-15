@@ -6,6 +6,7 @@
 
 package org.yuzu.yuzu_emu.utils
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -20,23 +21,42 @@ import org.yuzu.yuzu_emu.model.GameDir
 import org.yuzu.yuzu_emu.model.MinimalDocumentFile
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import androidx.documentfile.provider.DocumentFile
 import java.util.Locale
+import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
-import java.util.Collections
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
+import java.util.concurrent.Future
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.yuzu.yuzu_emu.features.settings.model.BooleanSetting
 
 object GameHelper {
     private const val KEY_OLD_GAME_PATH = "game_path"
     const val KEY_GAMES = "Games"
-
-    fun reinitializeSystem() {
-        NativeLibrary.initializeSystem(true)
+    private const val GAMES_CACHE_FILENAME = "games_cache.json"
+    private val cacheFileLock = Any()
+    private val cacheJson = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = false
     }
+
+    private val mountedGameFolderStamps = ConcurrentHashMap<String, Long>()
+    private val mountedGamePaths = ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var lastMountedContentEnvStamp: Long = 0L
+    @Volatile private var lastMountedExternalEnvStamp: Long = 0L
+    @Volatile private var lastMountedExternalDirsKey: String = ""
+
+    private fun resetMountedContentTracking() {
+        lastMountedContentEnvStamp = 0L; lastMountedExternalEnvStamp = 0L; lastMountedExternalDirsKey = ""
+        mountedGameFolderStamps.clear(); mountedGamePaths.clear()
+    }
+
+    private fun getGameFolderKey(gameUri: Uri): String? =
+        if (gameUri.scheme == "content") getParentDocumentUri(gameUri)?.toString()
+        else File(gameUri.path ?: gameUri.toString()).parentFile?.absolutePath
+
+    fun reinitializeSystem() { resetMountedContentTracking(); NativeLibrary.initializeSystem(true) }
 
     private val ignoredDirectoryNames: Set<String> = setOf(
         "work", "romfs", "cheats", "mods", "load", "atmosphere",
@@ -58,16 +78,268 @@ object GameHelper {
                 val path = if (uri.scheme == "file") uri.path ?: "" else uri.toString()
                 File(path).canonicalPath
             } else {
-                uri.toString()
+                val realPath = PathUtil.getPathFromUri(uri)
+                if (!realPath.isNullOrEmpty()) {
+                    File(realPath).canonicalPath
+                } else {
+                    uri.toString()
+                }
             }
         } catch (_: Exception) {
             uri.toString()
         }
     }
 
+    private fun extractFastFilename(rawPath: String): String {
+        if (rawPath.isEmpty()) return ""
+        if (!rawPath.startsWith("content://")) {
+            val clean = if (rawPath.startsWith("file://")) {
+                runCatching { rawPath.toUri().path }.getOrNull() ?: Uri.decode(rawPath.substring(7))
+            } else {
+                rawPath
+            }
+            return File(clean).name
+        }
+        val uri = rawPath.toUri()
+        val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+        if (!docId.isNullOrEmpty()) {
+            val leaf = docId.substringAfterLast('/').substringAfterLast(':')
+            if (leaf.isNotEmpty() && leaf.contains('.')) {
+                return leaf
+            }
+        }
+        val realPath = PathUtil.getPathFromUri(uri)
+        if (!realPath.isNullOrEmpty()) {
+            val leaf = File(realPath).name
+            if (leaf.isNotEmpty() && leaf.contains('.')) {
+                return leaf
+            }
+        }
+        return try {
+            FileUtil.getFilename(uri)
+        } catch (e: Exception) {
+            Log.error("[GameHelper] Error extracting filename for $rawPath: ${e.message}")
+            ""
+        }
+    }
+
+    private fun getExtensionFast(item: MinimalDocumentFile): String {
+        val name = item.filename
+        if (name.isNotEmpty()) {
+            val dot = name.lastIndexOf('.')
+            return if (dot >= 0 && dot < name.length - 1) {
+                name.substring(dot + 1).lowercase(Locale.ROOT)
+            } else {
+                ""
+            }
+        }
+        return FileUtil.getExtension(item.uri).lowercase(Locale.ROOT)
+    }
+
+    private data class ScanRoot(
+        val uri: Uri,
+        val externalDepth: Int,
+        val gameDepth: Int
+    )
+
+    private data class SinglePassScanResult(
+        val externalContainers: List<MinimalDocumentFile>,
+        val gameDirContainers: List<MinimalDocumentFile>,
+        val gameCandidates: List<Pair<MinimalDocumentFile, String>>
+    )
+
+    private val scanExecutor: ThreadPoolExecutor by lazy {
+        val workers = minOf(4, maxOf(2, Runtime.getRuntime().availableProcessors() / 2))
+        val threadIndex = AtomicInteger(1)
+        ThreadPoolExecutor(
+            workers,
+            workers,
+            15L,
+            TimeUnit.SECONDS,
+            LinkedBlockingQueue()
+        ) { runnable ->
+            Thread(runnable, "StormSafScanner-${threadIndex.getAndIncrement()}").apply {
+                isDaemon = true
+            }
+        }.apply {
+            allowCoreThreadTimeOut(true)
+        }
+    }
+
     var cachedGameList = mutableListOf<Game>()
 
     private lateinit var preferences: SharedPreferences
+
+    private fun computeModsDirStamp(programIdHex: String): Long {
+        val basePid = getBaseProgramIdHex(programIdHex)
+        if (basePid == "0" || basePid.length != 16) {
+            return 0L
+        }
+        val userDir = DirectoryInitialization.rawUserPath ?: DirectoryInitialization.userDirectory
+        if (userDir.isNullOrEmpty()) {
+            return 0L
+        }
+        return try {
+            val modDir = File(userDir, "load/$basePid")
+            if (!modDir.exists() || !modDir.isDirectory) {
+                0L
+            } else {
+                var stamp = modDir.lastModified() * 31L
+                val children = modDir.listFiles()
+                if (children != null) {
+                    stamp = stamp * 31L + children.size.toLong()
+                    for (child in children) {
+                        stamp = stamp xor
+                            (child.name.hashCode().toLong() * 1315423911L + child.lastModified())
+                    }
+                }
+                if (stamp == 0L) 1L else stamp
+            }
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameHelper] ${err.message ?: "error"}")
+            0L
+        }
+    }
+
+    private fun computeContentEnvStamp(containerStamps: Collection<String>): Long {
+        var h = 1125899906842597L
+        val sorted = containerStamps.sorted()
+        for (entry in sorted) {
+            h = h * 31L + entry.hashCode().toLong()
+        }
+        val userDir = DirectoryInitialization.rawUserPath ?: DirectoryInitialization.userDirectory
+        if (!userDir.isNullOrEmpty()) {
+            for (rel in arrayOf("nand/user/Contents/registered", "sdmc/Nintendo/Contents/registered")) {
+                try {
+                    val dir = File(userDir, rel)
+                    if (dir.exists() && dir.isDirectory) {
+                        val files = dir.listFiles()
+                        h = h * 31L + dir.lastModified()
+                        h = h * 31L + (files?.size?.toLong() ?: 0L)
+                        if (files != null) {
+                            var maxChildMtime = 0L
+                            for (f in files) {
+                                val m = f.lastModified()
+                                if (m > maxChildMtime) {
+                                    maxChildMtime = m
+                                }
+                            }
+                            h = h * 31L + maxChildMtime
+                        }
+                    }
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameHelper] ${err.message ?: "error"}") }
+            }
+        }
+        return if (h == 0L) 1L else h
+    }
+
+    fun invalidateMetadataCache(programIdHex: String? = null) {
+        resetMountedContentTracking()
+        val targetBasePid = programIdHex?.let { getBaseProgramIdHex(it) }
+        for (game in cachedGameList) {
+            if (targetBasePid == null || getBaseProgramIdHex(game.programIdHex) == targetBasePid) {
+                game.modsStamp = -1L
+                game.metadataEnvStamp = 0L
+            }
+        }
+    }
+
+    private fun getGamesCacheFile(context: Context = YuzuApplication.appContext): File =
+        File(context.filesDir, GAMES_CACHE_FILENAME)
+
+    /**
+     * B-05: Loads cached games from a dedicated JSON file in filesDir (always called on
+     * Dispatchers.IO). On first run after upgrade, seamlessly migrates and purges the legacy
+     * SharedPreferences KEY_GAMES StringSet so default SharedPreferences XML stays small.
+     */
+    fun loadCachedGamesFromDisk(context: Context = YuzuApplication.appContext): List<Game> =
+        synchronized(cacheFileLock) {
+            val cacheFile = getGamesCacheFile(context)
+            if (cacheFile.exists() && cacheFile.isFile && cacheFile.length() > 0L) {
+                try {
+                    val decoded = cacheJson.decodeFromString<List<Game>>(
+                        cacheFile.readText(Charsets.UTF_8)
+                    )
+                    return@synchronized decoded.mapNotNull { game ->
+                        if (!isUpdateOrDlcPath(game.path) && !isUpdateOrDlcPath(game.title)) {
+                            upgradeGameVersionIfNeeded(game, allowNativeQuery = false)
+                        } else {
+                            null
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.error("[GameHelper] Failed to read $GAMES_CACHE_FILENAME: ${e.message}")
+                }
+            }
+
+            // One-time migration from legacy SharedPreferences StringSet
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val legacySet = prefs.getStringSet(KEY_GAMES, null)
+            if (legacySet.isNullOrEmpty()) {
+                return@synchronized emptyList()
+            }
+
+            val migrated = ArrayList<Game>(legacySet.size)
+            for (item in legacySet) {
+                try {
+                    val game = cacheJson.decodeFromString<Game>(item)
+                    if (!isUpdateOrDlcPath(game.path) && !isUpdateOrDlcPath(game.title)) {
+                        migrated.add(upgradeGameVersionIfNeeded(game, allowNativeQuery = false))
+                    }
+                } catch (e: Exception) {
+                    Log.error("[GameHelper] Error migrating legacy cached game: ${e.message}")
+                }
+            }
+            if (migrated.isNotEmpty()) {
+                saveCachedGamesToDisk(migrated, context)
+            } else {
+                prefs.edit().remove(KEY_GAMES).apply()
+            }
+            migrated
+        }
+
+    fun saveCachedGamesToDisk(games: List<Game>, context: Context = YuzuApplication.appContext) =
+        synchronized(cacheFileLock) {
+            val cacheFile = getGamesCacheFile(context)
+            val tmpFile = File(context.filesDir, "$GAMES_CACHE_FILENAME.tmp")
+            try {
+                cacheFile.parentFile?.mkdirs()
+                val encoded = cacheJson.encodeToString(games)
+                tmpFile.writeText(encoded, Charsets.UTF_8)
+                if (!tmpFile.renameTo(cacheFile)) {
+                    cacheFile.delete()
+                    if (!tmpFile.renameTo(cacheFile)) {
+                        cacheFile.writeText(encoded, Charsets.UTF_8)
+                        tmpFile.delete()
+                    }
+                }
+            } catch (e: Exception) {
+                Log.error("[GameHelper] Failed to write $GAMES_CACHE_FILENAME: ${e.message}")
+                try {
+                    tmpFile.delete()
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameHelper] ${err.message ?: "error"}") }
+            }
+            try {
+                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+                if (prefs.contains(KEY_GAMES)) {
+                    prefs.edit().remove(KEY_GAMES).apply()
+                }
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameHelper] ${err.message ?: "error"}") }
+        }
+
+    fun clearCachedGamesOnDisk(context: Context = YuzuApplication.appContext) =
+        synchronized(cacheFileLock) {
+            try {
+                getGamesCacheFile(context).delete()
+                File(context.filesDir, "$GAMES_CACHE_FILENAME.tmp").delete()
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameHelper] ${err.message ?: "error"}") }
+            try {
+                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+                if (prefs.contains(KEY_GAMES)) {
+                    prefs.edit().remove(KEY_GAMES).apply()
+                }
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameHelper] ${err.message ?: "error"}") }
+            cachedGameList.clear()
+        }
 
     fun getGames(): List<Game> {
         val games = mutableListOf<Game>()
@@ -103,19 +375,9 @@ object GameHelper {
         }
 
         if (gameDirs.isEmpty()) {
-            // NEVER clear KEY_GAMES or cachedGameList when directories are temporarily empty
+            // NEVER clear persistent cache or cachedGameList when directories are temporarily empty
             if (cachedGameList.isEmpty()) {
-                val stored = preferences.getStringSet(KEY_GAMES, emptySet()) ?: emptySet()
-                for (item in stored) {
-                    try {
-                        val game = Json.decodeFromString<Game>(item)
-                        if (!isUpdateOrDlcPath(game.path) && !isUpdateOrDlcPath(game.title)) {
-                            cachedGameList.add(upgradeGameVersionIfNeeded(game))
-                        }
-                    } catch (e: Exception) {
-                        Log.error("[GameHelper] Error decoding cached game: ${e.message}")
-                    }
-                }
+                cachedGameList.addAll(loadCachedGamesFromDisk(context))
             }
             return cachedGameList.toList()
         } else {
@@ -124,17 +386,7 @@ object GameHelper {
         }
 
         if (cachedGameList.isEmpty()) {
-            val stored = preferences.getStringSet(KEY_GAMES, emptySet()) ?: emptySet()
-            for (item in stored) {
-                try {
-                    val game = Json.decodeFromString<Game>(item)
-                    if (!isUpdateOrDlcPath(game.path) && !isUpdateOrDlcPath(game.title)) {
-                        cachedGameList.add(upgradeGameVersionIfNeeded(game))
-                    }
-                } catch (e: Exception) {
-                    Log.error("[GameHelper] Error decoding stored game: ${e.message}")
-                }
-            }
+            cachedGameList.addAll(loadCachedGamesFromDisk(context))
         }
 
         // Ensure keys are loaded so that ROM metadata can be decrypted.
@@ -144,10 +396,11 @@ object GameHelper {
         if (cachedGameList.isEmpty()) {
             GameMetadata.resetMetadata()
             NativeLibrary.clearFilesystemProvider()
+            resetMountedContentTracking()
         }
 
         val mountedContainerUris = ConcurrentHashMap.newKeySet<String>()
-        mountExternalContentDirectories(mountedContainerUris)
+        val containerStamps = ConcurrentHashMap.newKeySet<String>()
 
         val discoveredUpdateVersionsByPid = mutableMapOf<String, Pair<String, String>>()
         val discoveredUpdateVersionsByTitle = mutableMapOf<String, Pair<String, String>>()
@@ -187,96 +440,137 @@ object GameHelper {
             }
         }
 
-        // Pass 1: Mount all external content containers (.nsp, .nsz, .xci, .xcz) across all gameDirs FIRST
-        // so ContentProvider knows about 100% of Updates and DLCs before Pass 2 queries GameMetadata!
-        val dirFilesCache = mutableListOf<Pair<Array<MinimalDocumentFile>, Int>>()
-        val visitedDirsPass1 = mutableSetOf<String>()
+        // B-06: Perform ONE unified single-pass SAF/filesystem traversal across both external
+        // content directories and game directories, with parallel top-level directory scanning.
+        val rootsByUri = LinkedHashMap<String, ScanRoot>()
+        NativeConfig.getExternalContentDirs().forEach { externalDir ->
+            if (externalDir.isNotEmpty()) {
+                val existing = rootsByUri[externalDir]
+                if (existing == null) {
+                    rootsByUri[externalDir] = ScanRoot(externalDir.toUri(), externalDepth = 3, gameDepth = 0)
+                } else {
+                    rootsByUri[externalDir] = existing.copy(externalDepth = maxOf(existing.externalDepth, 3))
+                }
+            }
+        }
         gameDirs.forEach { gameDir ->
-            val gameDirUri = gameDir.uriString.toUri()
-            if (FileUtil.isTreeUriValid(gameDirUri)) {
-                val scanDepth = if (gameDir.deepScan) 7 else 5
-                val topFiles = FileUtil.listFiles(gameDirUri)
-                dirFilesCache.add(Pair(topFiles, scanDepth))
-                visitedDirsPass1.add(getDirectoryKey(gameDirUri))
-                scanContentContainersRecursive(topFiles, scanDepth, visitedDirsPass1) { containerFile ->
-                    val containerUri = containerFile.uri.toString()
-                    recordDiscoveredVersion(containerFile.filename, containerUri)
-                    if (mountedContainerUris.add(containerUri)) {
-                        NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
-                    }
+            val scanDepth = if (gameDir.deepScan) 7 else 5
+            val existing = rootsByUri[gameDir.uriString]
+            if (existing == null) {
+                rootsByUri[gameDir.uriString] = ScanRoot(gameDir.uriString.toUri(), externalDepth = 0, gameDepth = scanDepth)
+            } else {
+                rootsByUri[gameDir.uriString] = existing.copy(gameDepth = maxOf(existing.gameDepth, scanDepth))
+            }
+        }
+
+        val scanResult = scanDirectoryTreesSinglePass(rootsByUri.values.toList())
+
+        // Mount all external and game-folder content containers FIRST (zero extra SAF queries)
+        // so ContentProvider knows about 100% of Updates and DLCs before querying GameMetadata!
+        for (containerFile in scanResult.externalContainers) {
+            val containerUri = containerFile.uri.toString()
+            containerStamps.add("$containerUri|${containerFile.fileSize}|${containerFile.lastModified}")
+            if (mountedContainerUris.add(containerUri)) {
+                try {
+                    NativeLibrary.addFileToFilesystemProvider(containerUri)
+                } catch (e: Exception) {
+                    Log.error("[GameHelper] Failed to mount external container ${containerFile.filename}: ${e.message}")
+                }
+            }
+        }
+        for (containerFile in scanResult.gameDirContainers) {
+            val containerUri = containerFile.uri.toString()
+            recordDiscoveredVersion(containerFile.filename, containerUri)
+            containerStamps.add("$containerUri|${containerFile.fileSize}|${containerFile.lastModified}")
+            if (mountedContainerUris.add(containerUri)) {
+                try {
+                    NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
+                } catch (e: Exception) {
+                    Log.error("[GameHelper] Failed to mount container ${containerFile.filename}: ${e.message}")
                 }
             }
         }
 
         val cachedMapByPath = cachedGameList.associateBy { it.path }
         val cachedMapByName = cachedGameList.groupBy {
-            try { FileUtil.getFilename(it.path.toUri()) } catch (e: Exception) {
-                Log.error("[GameHelper] Error extracting filename for ${it.path}: ${e.message}")
-                ""
-            }
+            extractFastFilename(it.path)
         }.filter { it.key.isNotEmpty() && it.value.size == 1 }
          .mapValues { it.value.first() }
 
-        // Pass 2: Discover bootable base games sequentially on the caller's Dispatchers.IO thread
-        val visitedDirsPass2 = mutableSetOf<String>()
-        dirFilesCache.forEach { (topFiles, scanDepth) ->
-            runCatching {
-                scanAndAddGamesRecursive(
-                    games,
-                    topFiles,
-                    scanDepth,
-                    mountedContainerUris,
-                    cachedMapByPath,
-                    cachedMapByName,
-                    visitedDirsPass2
-                )
-            }.onFailure { e ->
-                Log.error("[GameHelper] Error scanning directory for games: ${e.message}")
-            }
-        }
+        // Resolve bootable base games sequentially on the caller's Dispatchers.IO thread
+        // from the already-collected single-pass file list (zero extra SAF queries).
+        val reusedFromCachePaths = mutableSetOf<String>()
+        resolveScannedGames(
+            games = games,
+            gameCandidates = scanResult.gameCandidates,
+            cachedMapByPath = cachedMapByPath,
+            cachedMapByName = cachedMapByName,
+            reusedFromCachePaths = reusedFromCachePaths
+        )
 
         val finalGames = deduplicateGames(games)
+        val contentEnvStamp = computeContentEnvStamp(containerStamps)
+        val extDirsKey = NativeConfig.getExternalContentDirs().joinToString("|")
+        val extFromGameDirs = BooleanSetting.EXT_CONTENT_FROM_GAME_DIRS.getBoolean()
+        lastMountedContentEnvStamp = contentEnvStamp
+        lastMountedExternalEnvStamp = contentEnvStamp
+        lastMountedExternalDirsKey = extDirsKey
+        if (extFromGameDirs) {
+            for (containerFile in scanResult.gameDirContainers) {
+                val uri = containerFile.uri
+                mountedGamePaths.add(uri.toString())
+                getGameFolderKey(uri)?.let { mountedGameFolderStamps[it] = contentEnvStamp }
+            }
+        }
 
-        // Upgrade and sanitize versions and addon counts for all deduplicated games
-        // Avoid heavy JNI metadata queries for already cached games for 0 ms instant reloads
+        // B-04 / M-17: Query mod counts per-game when load/<TID> changed, and batch-refresh
+        // contentEnvChanged games in a single JNI pass under one s_metadata_mutex lock.
+        val envChangedGames = mutableListOf<Game>()
         finalGames.forEach { game ->
-            val wasCached = cachedMapByPath.containsKey(game.path)
-            if (!wasCached) {
-                upgradeGameVersionIfNeeded(game)
+            val reusedFromCache = reusedFromCachePaths.contains(game.path)
+            val currentModsStamp = computeModsDirStamp(game.programIdHex)
+            if (reusedFromCache && game.modsStamp != currentModsStamp) {
+                val freshMods = runCatching { GameMetadata.getModCount(game.path) }.getOrDefault(0)
+                if (freshMods != game.modCount) game.modCount = freshMods
             }
-            val freshMods = runCatching { GameMetadata.getModCount(game.path) }.getOrDefault(0)
-            if (freshMods != game.modCount) {
-                game.modCount = freshMods
+            game.modsStamp = currentModsStamp
+            if (reusedFromCache && game.metadataEnvStamp != contentEnvStamp) {
+                envChangedGames.add(game)
             }
-            val freshAddons = runCatching { GameMetadata.getAddonCount(game.path) }.getOrDefault(0)
-            if (freshAddons > game.addonCount) {
-                game.addonCount = freshAddons
-            }
-            val freshVer = runCatching { GameMetadata.getVersion(game.path, !wasCached) }.getOrDefault("")
-            val freshIntVer = runCatching { GameMetadata.getInternalVersion(game.path) }.getOrDefault("")
-            if (compareVersionStrings(freshVer, freshIntVer, game.version, game.internalVersion) > 0) {
-                if (!isBaseVersion(freshVer)) game.version = freshVer
-                if ((freshIntVer.toLongOrNull() ?: 0L) > (game.internalVersion.toLongOrNull() ?: 0L)) {
-                    game.internalVersion = freshIntVer
-                }
-            }
-            val basePid = getBaseProgramIdHex(game.programIdHex)
-            val discPid = discoveredUpdateVersionsByPid[basePid]
-            if (discPid != null && compareVersionStrings(discPid.first, discPid.second, game.version, game.internalVersion) > 0) {
-                if (!isBaseVersion(discPid.first)) game.version = discPid.first
-                if ((discPid.second.toLongOrNull() ?: 0L) > (game.internalVersion.toLongOrNull() ?: 0L)) {
-                    game.internalVersion = discPid.second
-                }
-            }
-            val cleanT = cleanGameTitle(game.title).lowercase(Locale.ROOT).trim()
-            val discTitle = discoveredUpdateVersionsByTitle[cleanT]
-            if (discTitle != null && compareVersionStrings(discTitle.first, discTitle.second, game.version, game.internalVersion) > 0) {
-                if (!isBaseVersion(discTitle.first)) game.version = discTitle.first
-                if ((discTitle.second.toLongOrNull() ?: 0L) > (game.internalVersion.toLongOrNull() ?: 0L)) {
-                    game.internalVersion = discTitle.second
+            game.metadataEnvStamp = contentEnvStamp
+        }
+        fun mergeHigherVersion(game: Game, ver: String, intVer: String) {
+            if (compareVersionStrings(ver, intVer, game.version, game.internalVersion) > 0) {
+                if (!isBaseVersion(ver)) game.version = ver
+                if ((intVer.toLongOrNull() ?: 0L) > (game.internalVersion.toLongOrNull() ?: 0L)) {
+                    game.internalVersion = intVer
                 }
             }
         }
+        if (envChangedGames.isNotEmpty()) {
+            val batch = runCatching {
+                NativeLibrary.refreshGamesMetadataBatch(
+                    envChangedGames.map { it.path }.toTypedArray(),
+                    envChangedGames.map { it.programIdHex }.toTypedArray()
+                )
+            }.getOrNull()
+            if (batch != null && batch.size >= envChangedGames.size * 3) {
+                for (i in envChangedGames.indices) {
+                    val game = envChangedGames[i]
+                    val freshAddons = batch[i * 3 + 2].toIntOrNull() ?: -1
+                    if (freshAddons >= 0 && freshAddons != game.addonCount) game.addonCount = freshAddons
+                    mergeHigherVersion(game, batch[i * 3], batch[i * 3 + 1])
+                    upgradeGameVersionIfNeeded(game, allowNativeQuery = false)
+                }
+            }
+        }
+        finalGames.forEach { game ->
+            val basePid = getBaseProgramIdHex(game.programIdHex)
+            discoveredUpdateVersionsByPid[basePid]?.let { mergeHigherVersion(game, it.first, it.second) }
+            val cleanT = cleanGameTitle(game.title).lowercase(Locale.ROOT).trim()
+            discoveredUpdateVersionsByTitle[cleanT]?.let { mergeHigherVersion(game, it.first, it.second) }
+        }
+        runCatching { NativeLibrary.flushRomMetadataCache() }
 
         // Preserve higher addon counts and versions from cached metadata across any same-ProgramID entry (O(1) lookup)
         if (cachedGameList.isNotEmpty()) {
@@ -288,56 +582,25 @@ object GameHelper {
                     if (prev == null) {
                         cachedByBasePid[pid] = cached
                     } else {
-                        if (cached.addonCount > prev.addonCount) {
-                            prev.addonCount = cached.addonCount
-                        }
-                        if (compareVersionStrings(cached.version, cached.internalVersion, prev.version, prev.internalVersion) > 0) {
-                            if (!isBaseVersion(cached.version)) {
-                                prev.version = cached.version
-                            }
-                            val cIv = cached.internalVersion.toLongOrNull() ?: 0L
-                            val pIv = prev.internalVersion.toLongOrNull() ?: 0L
-                            if (cIv > pIv) {
-                                prev.internalVersion = cached.internalVersion
-                            }
-                        }
+                        if (cached.addonCount > prev.addonCount) prev.addonCount = cached.addonCount
+                        mergeHigherVersion(prev, cached.version, cached.internalVersion)
                     }
                 }
             }
-
             finalGames.forEach { game ->
                 val basePid = getBaseProgramIdHex(game.programIdHex)
                 if (basePid != "0") {
-                    val cached = cachedByBasePid[basePid]
-                    if (cached != null) {
-                        if (cached.addonCount > game.addonCount) {
-                            game.addonCount = cached.addonCount
-                        }
-                        if (compareVersionStrings(cached.version, cached.internalVersion, game.version, game.internalVersion) > 0) {
-                            if (!isBaseVersion(cached.version)) {
-                                game.version = cached.version
-                            }
-                            val cachedIv = cached.internalVersion.toLongOrNull() ?: 0L
-                            val currentIv = game.internalVersion.toLongOrNull() ?: 0L
-                            if (cachedIv > currentIv) {
-                                game.internalVersion = cached.internalVersion
-                            }
-                        }
+                    cachedByBasePid[basePid]?.let { cached ->
+                        if (cached.addonCount > game.addonCount) game.addonCount = cached.addonCount
+                        mergeHigherVersion(game, cached.version, cached.internalVersion)
                     }
                 }
             }
         }
 
         if (finalGames.isNotEmpty()) {
-            // Cache list of games found on disk
-            val serializedGames = mutableSetOf<String>()
-            finalGames.forEach {
-                serializedGames.add(Json.encodeToString(it))
-            }
-            preferences.edit() {
-                remove(KEY_GAMES)
-                    .putStringSet(KEY_GAMES, serializedGames)
-            }
+            // B-05: Persist game list atomically to filesDir JSON instead of SharedPreferences XML
+            saveCachedGamesToDisk(finalGames, context)
             cachedGameList = finalGames.toMutableList()
             return finalGames
         } else {
@@ -352,10 +615,7 @@ object GameHelper {
 
             if (verified.isEmpty()) {
                 // All games were deleted from the folder! Purge cache and clear the list
-                preferences.edit() {
-                    remove(KEY_GAMES)
-                }
-                cachedGameList.clear()
+                clearCachedGamesOnDisk(context)
                 return emptyList()
             }
 
@@ -510,320 +770,445 @@ object GameHelper {
 
     fun restoreContentForGame(game: Game) {
         NativeLibrary.reloadKeys()
-
+        val gameUri = Uri.parse(game.path)
+        val envStamp = game.metadataEnvStamp
+        val extDirsKey = NativeConfig.getExternalContentDirs().joinToString("|")
+        val extEnabled = BooleanSetting.EXT_CONTENT_FROM_GAME_DIRS.getBoolean()
+        val folderKey = getGameFolderKey(gameUri)
+        val externalMounted = envStamp != 0L && lastMountedExternalEnvStamp == envStamp &&
+            lastMountedExternalDirsKey == extDirsKey
+        val folderMounted = envStamp != 0L && envStamp == lastMountedContentEnvStamp &&
+            folderKey != null && mountedGameFolderStamps[folderKey] == envStamp
+        if (externalMounted && (folderMounted || !extEnabled) && mountedGamePaths.contains(game.path)) return
         val mountedContainerUris = mutableSetOf<String>()
-        mountExternalContentDirectories(mountedContainerUris)
-        mountGameFolderContent(Uri.parse(game.path), mountedContainerUris, force = true)
-        NativeLibrary.addFileToFilesystemProvider(game.path)
+        if (!externalMounted) {
+            mountExternalContentDirectories(mountedContainerUris)
+            if (envStamp != 0L) {
+                lastMountedExternalEnvStamp = envStamp
+                lastMountedExternalDirsKey = extDirsKey
+            }
+        }
+        if (!folderMounted) {
+            mountGameFolderContent(gameUri, mountedContainerUris, force = false)
+            if (extEnabled && folderKey != null && envStamp != 0L) mountedGameFolderStamps[folderKey] = envStamp
+        }
+        if (mountedGamePaths.add(game.path)) NativeLibrary.addFileToFilesystemProvider(game.path)
     }
 
     // File extensions considered as external content, buuut should
     // be done better imo.
     private val externalContentExtensions = setOf("nsp", "xci", "nsz", "xcz", "nup")
 
-    private fun scanContentContainersRecursive(
-        files: Array<MinimalDocumentFile>,
-        depth: Int,
-        visitedDirs: MutableSet<String> = mutableSetOf(),
-        onContainerFound: (MinimalDocumentFile) -> Unit
-    ) {
-        if (depth <= 0) {
-            return
+    private fun claimDepth(map: ConcurrentHashMap<String, Int>, key: String, depth: Int): Boolean {
+        if (depth <= 0) return false
+        while (true) {
+            val prev = map[key]
+            if (prev != null && prev >= depth) return false
+            if (prev == null) {
+                if (map.putIfAbsent(key, depth) == null) return true
+            } else {
+                if (map.replace(key, prev, depth)) return true
+            }
         }
+    }
 
-        files.forEach { item ->
+    private fun listDirectoryCached(
+        uri: Uri,
+        dirCache: ConcurrentHashMap<String, Array<MinimalDocumentFile>>
+    ): Array<MinimalDocumentFile>? {
+        val key = getDirectoryKey(uri)
+        dirCache[key]?.let { return it }
+        val listed = FileUtil.listFilesOrNull(uri) ?: return null
+        val prev = dirCache.putIfAbsent(key, listed)
+        return prev ?: listed
+    }
+
+    private fun processDirectoryEntries(
+        dirKey: String,
+        entries: Array<MinimalDocumentFile>,
+        extDepth: Int,
+        gameDepth: Int,
+        dirCache: ConcurrentHashMap<String, Array<MinimalDocumentFile>>,
+        visitedExtDepth: ConcurrentHashMap<String, Int>,
+        visitedGameDepth: ConcurrentHashMap<String, Int>,
+        emittedExtDirs: MutableSet<String>,
+        emittedGameDirs: MutableSet<String>,
+        outExternalContainers: MutableList<MinimalDocumentFile>,
+        outGameDirContainers: MutableList<MinimalDocumentFile>,
+        outGameCandidates: MutableList<Pair<MinimalDocumentFile, String>>,
+        collectSubdirsInto: MutableList<ScanRoot>? = null
+    ) {
+        val emitExtFiles = extDepth > 0 && emittedExtDirs.add(dirKey)
+        val emitGameFiles = gameDepth > 0 && emittedGameDirs.add(dirKey)
+        val nextExt = if (extDepth > 1) extDepth - 1 else 0
+        val nextGame = if (gameDepth > 1) gameDepth - 1 else 0
+
+        for (item in entries) {
             runCatching {
                 if (item.isDirectory) {
+                    if (nextExt <= 0 && nextGame <= 0) {
+                        return@runCatching
+                    }
                     if (isIgnoredDirectory(item.filename)) {
                         return@runCatching
                     }
-                    val dirKey = getDirectoryKey(item.uri)
-                    if (visitedDirs.add(dirKey)) {
-                        scanContentContainersRecursive(
-                            FileUtil.listFiles(item.uri),
-                            depth - 1,
-                            visitedDirs,
-                            onContainerFound
+                    val childKey = getDirectoryKey(item.uri)
+                    val needExt = claimDepth(visitedExtDepth, childKey, nextExt)
+                    val needGame = claimDepth(visitedGameDepth, childKey, nextGame)
+                    val childExtDepth = if (needExt) nextExt else 0
+                    val childGameDepth = if (needGame) nextGame else 0
+                    if (childExtDepth <= 0 && childGameDepth <= 0) {
+                        return@runCatching
+                    }
+                    if (collectSubdirsInto != null) {
+                        collectSubdirsInto.add(ScanRoot(item.uri, childExtDepth, childGameDepth))
+                    } else {
+                        val childEntries = listDirectoryCached(item.uri, dirCache) ?: return@runCatching
+                        processDirectoryEntries(
+                            dirKey = childKey,
+                            entries = childEntries,
+                            extDepth = childExtDepth,
+                            gameDepth = childGameDepth,
+                            dirCache = dirCache,
+                            visitedExtDepth = visitedExtDepth,
+                            visitedGameDepth = visitedGameDepth,
+                            emittedExtDirs = emittedExtDirs,
+                            emittedGameDirs = emittedGameDirs,
+                            outExternalContainers = outExternalContainers,
+                            outGameDirContainers = outGameDirContainers,
+                            outGameCandidates = outGameCandidates,
+                            collectSubdirsInto = null
                         )
                     }
                 } else {
-                    val extension = if (item.filename.isNotEmpty() && item.filename.contains('.')) {
-                        item.filename.substringAfterLast('.').lowercase()
-                    } else {
-                        FileUtil.getExtension(item.uri).lowercase()
+                    if (!emitExtFiles && !emitGameFiles) {
+                        return@runCatching
                     }
-                    if (externalContentExtensions.contains(extension)) {
-                        try {
-                            onContainerFound(item)
-                        } catch (e: Throwable) {
-                            Log.error("[GameHelper] Failed to mount container ${item.filename}: ${e.message}")
+                    val extension = getExtensionFast(item)
+                    if (emitExtFiles && externalContentExtensions.contains(extension)) {
+                        outExternalContainers.add(item)
+                    }
+                    if (emitGameFiles) {
+                        if (externalContentExtensions.contains(extension)) {
+                            outGameDirContainers.add(item)
+                        }
+                        if (Game.extensions.contains(extension)) {
+                            if (extension == "npdm" && !item.filename.equals("main.npdm", ignoreCase = true)) {
+                                return@runCatching
+                            }
+                            outGameCandidates.add(Pair(item, extension))
                         }
                     }
                 }
             }.onFailure { e ->
-                Log.error("[GameHelper] Failed to inspect container entry ${item.filename}: ${e.message}")
+                Log.error("[GameHelper] Failed to inspect entry ${item.filename}: ${e.message}")
             }
         }
     }
 
-    private fun scanAndAddGamesRecursive(
+    /**
+     * B-06: Single-pass SAF/filesystem directory traversal with shared directory cache
+     * and parallel top-level directory scanning across a bounded daemon thread pool.
+     */
+    private fun scanDirectoryTreesSinglePass(roots: List<ScanRoot>): SinglePassScanResult {
+        if (roots.isEmpty()) {
+            return SinglePassScanResult(emptyList(), emptyList(), emptyList())
+        }
+
+        val dirCache = ConcurrentHashMap<String, Array<MinimalDocumentFile>>()
+        val visitedExtDepth = ConcurrentHashMap<String, Int>()
+        val visitedGameDepth = ConcurrentHashMap<String, Int>()
+        val emittedExtDirs = ConcurrentHashMap.newKeySet<String>()
+        val emittedGameDirs = ConcurrentHashMap.newKeySet<String>()
+
+        val externalContainers = ArrayList<MinimalDocumentFile>()
+        val gameDirContainers = ArrayList<MinimalDocumentFile>()
+        val gameCandidates = ArrayList<Pair<MinimalDocumentFile, String>>()
+
+        // Step 1: List top-level roots once (in parallel if multiple roots) - no separate isTreeUriValid call.
+        val rootListings: List<Pair<ScanRoot, Array<MinimalDocumentFile>?>> = if (roots.size >= 2) {
+            val futures = roots.map { root ->
+                scanExecutor.submit(Callable {
+                    root to runCatching { listDirectoryCached(root.uri, dirCache) }.getOrNull()
+                })
+            }
+            futures.mapNotNull { future ->
+                runCatching { future.get() }.onFailure { e ->
+                    Log.error("[GameHelper] Failed to list root directory: ${e.message}")
+                }.getOrNull()
+            }
+        } else {
+            val root = roots[0]
+            listOf(root to runCatching { listDirectoryCached(root.uri, dirCache) }.getOrNull())
+        }
+
+        // Step 2: Inspect root-level entries and queue top-level subdirectories for parallel traversal.
+        val queuedTopSubdirs = ArrayList<ScanRoot>()
+        for ((root, topEntries) in rootListings) {
+            if (topEntries == null) continue
+            val rootKey = getDirectoryKey(root.uri)
+            val needExt = claimDepth(visitedExtDepth, rootKey, root.externalDepth)
+            val needGame = claimDepth(visitedGameDepth, rootKey, root.gameDepth)
+            val effExt = if (needExt) root.externalDepth else 0
+            val effGame = if (needGame) root.gameDepth else 0
+            if (effExt <= 0 && effGame <= 0) continue
+
+            processDirectoryEntries(
+                dirKey = rootKey,
+                entries = topEntries,
+                extDepth = effExt,
+                gameDepth = effGame,
+                dirCache = dirCache,
+                visitedExtDepth = visitedExtDepth,
+                visitedGameDepth = visitedGameDepth,
+                emittedExtDirs = emittedExtDirs,
+                emittedGameDirs = emittedGameDirs,
+                outExternalContainers = externalContainers,
+                outGameDirContainers = gameDirContainers,
+                outGameCandidates = gameCandidates,
+                collectSubdirsInto = queuedTopSubdirs
+            )
+        }
+
+        if (queuedTopSubdirs.isEmpty()) {
+            return SinglePassScanResult(externalContainers, gameDirContainers, gameCandidates)
+        }
+
+        // Merge overlapping top-level subdirectories that share the same canonical directory key
+        val mergedTopSubdirs = LinkedHashMap<String, ScanRoot>(queuedTopSubdirs.size)
+        for (sub in queuedTopSubdirs) {
+            val key = getDirectoryKey(sub.uri)
+            val existing = mergedTopSubdirs[key]
+            if (existing == null) {
+                mergedTopSubdirs[key] = sub
+            } else {
+                mergedTopSubdirs[key] = existing.copy(
+                    externalDepth = maxOf(existing.externalDepth, sub.externalDepth),
+                    gameDepth = maxOf(existing.gameDepth, sub.gameDepth)
+                )
+            }
+        }
+
+        val tasks = mergedTopSubdirs.values.toList()
+        if (tasks.size == 1) {
+            val sub = tasks[0]
+            runCatching {
+                val subEntries = listDirectoryCached(sub.uri, dirCache)
+                if (subEntries != null) {
+                    processDirectoryEntries(
+                        dirKey = getDirectoryKey(sub.uri),
+                        entries = subEntries,
+                        extDepth = sub.externalDepth,
+                        gameDepth = sub.gameDepth,
+                        dirCache = dirCache,
+                        visitedExtDepth = visitedExtDepth,
+                        visitedGameDepth = visitedGameDepth,
+                        emittedExtDirs = emittedExtDirs,
+                        emittedGameDirs = emittedGameDirs,
+                        outExternalContainers = externalContainers,
+                        outGameDirContainers = gameDirContainers,
+                        outGameCandidates = gameCandidates,
+                        collectSubdirsInto = null
+                    )
+                }
+            }.onFailure { e ->
+                Log.error("[GameHelper] Error scanning directory ${sub.uri}: ${e.message}")
+            }
+        } else {
+            // Step 3: Fan out top-level subdirectories in parallel with thread-local result lists,
+            // then merge in deterministic submission order.
+            val futures: List<Future<SinglePassScanResult>> = tasks.map { sub ->
+                scanExecutor.submit(Callable {
+                    val localExt = ArrayList<MinimalDocumentFile>()
+                    val localGameContainers = ArrayList<MinimalDocumentFile>()
+                    val localGameCandidates = ArrayList<Pair<MinimalDocumentFile, String>>()
+                    runCatching {
+                        val subEntries = listDirectoryCached(sub.uri, dirCache)
+                        if (subEntries != null) {
+                            processDirectoryEntries(
+                                dirKey = getDirectoryKey(sub.uri),
+                                entries = subEntries,
+                                extDepth = sub.externalDepth,
+                                gameDepth = sub.gameDepth,
+                                dirCache = dirCache,
+                                visitedExtDepth = visitedExtDepth,
+                                visitedGameDepth = visitedGameDepth,
+                                emittedExtDirs = emittedExtDirs,
+                                emittedGameDirs = emittedGameDirs,
+                                outExternalContainers = localExt,
+                                outGameDirContainers = localGameContainers,
+                                outGameCandidates = localGameCandidates,
+                                collectSubdirsInto = null
+                            )
+                        }
+                    }.onFailure { e ->
+                        Log.error("[GameHelper] Error scanning directory ${sub.uri}: ${e.message}")
+                    }
+                    SinglePassScanResult(localExt, localGameContainers, localGameCandidates)
+                })
+            }
+
+            for (future in futures) {
+                runCatching { future.get() }.onSuccess { partial ->
+                    externalContainers.addAll(partial.externalContainers)
+                    gameDirContainers.addAll(partial.gameDirContainers)
+                    gameCandidates.addAll(partial.gameCandidates)
+                }.onFailure { e ->
+                    Log.error("[GameHelper] Error collecting parallel directory scan result: ${e.message}")
+                }
+            }
+        }
+
+        return SinglePassScanResult(externalContainers, gameDirContainers, gameCandidates)
+    }
+
+    private fun resolveScannedGames(
         games: MutableList<Game>,
-        files: Array<MinimalDocumentFile>,
-        depth: Int,
-        mountedContainerUris: MutableSet<String>,
+        gameCandidates: List<Pair<MinimalDocumentFile, String>>,
         cachedMapByPath: Map<String, Game>,
         cachedMapByName: Map<String, Game>,
-        visitedDirs: MutableSet<String> = mutableSetOf()
+        reusedFromCachePaths: MutableSet<String>
     ) {
-        if (depth <= 0) {
-            return
-        }
-
-        for (it in files) {
+        for ((it, extension) in gameCandidates) {
             runCatching {
-                if (it.isDirectory) {
-                    if (isIgnoredDirectory(it.filename)) {
-                        return@runCatching
-                    }
-                    val dirKey = getDirectoryKey(it.uri)
-                    if (visitedDirs.add(dirKey)) {
-                        scanAndAddGamesRecursive(
-                            games,
-                            FileUtil.listFiles(it.uri),
-                            depth - 1,
-                            mountedContainerUris,
-                            cachedMapByPath,
-                            cachedMapByName,
-                            visitedDirs
+                val filePath = it.uri.toString()
+                val cached = cachedMapByPath[filePath] ?: cachedMapByName[it.filename]?.let { old ->
+                    if (old.path != filePath) {
+                        Game(
+                            title = old.title,
+                            path = filePath,
+                            programId = old.programId,
+                            developer = old.developer,
+                            version = old.version,
+                            internalVersion = old.internalVersion,
+                            isHomebrew = old.isHomebrew,
+                            addonCount = old.addonCount,
+                            modCount = old.modCount,
+                            modLabel = old.modLabel.ifBlank { Game.extractModTag(filePath, old.path, old.title) },
+                            lastModified = old.lastModified,
+                            fileSize = old.fileSize,
+                            modsStamp = old.modsStamp,
+                            metadataEnvStamp = old.metadataEnvStamp
                         )
+                    } else old
+                }
+                val isCartridge = extension == "xci" || extension == "xcz"
+                if (cached != null) {
+                    val matchesSize = cached.fileSize <= 0L || it.fileSize <= 0L || cached.fileSize == it.fileSize
+                    val matchesMtime = cached.lastModified <= 0L || it.lastModified <= 0L || cached.lastModified == it.lastModified
+
+                    if (matchesSize && matchesMtime) {
+                        // Fast Cache Hit in O(1): reuse cached Game directly without JNI GameMetadata or DocumentFile.exists()!
+                        if (cached.fileSize <= 0L && it.fileSize > 0L) {
+                            cached.fileSize = it.fileSize
+                        }
+                        if (cached.lastModified <= 0L && it.lastModified > 0L) {
+                            cached.lastModified = it.lastModified
+                        }
+                        if (isCartridge || (!isUpdateOrDlcPath(filePath) && !isUpdateOrDlcPath(it.filename))) {
+                            reusedFromCachePaths.add(filePath)
+                            games.add(cached)
+                        }
+                    } else {
+                        // File changed on disk! Re-query metadata
+                        val game = getGame(
+                            uri = it.uri,
+                            addedToLibrary = true,
+                            registerFilesystemProvider = false,
+                            lastModified = it.lastModified,
+                            fileSize = it.fileSize,
+                            knownFilename = it.filename
+                        )
+                        if (game != null) {
+                            games.add(game)
+                        }
                     }
                 } else {
-                    val extension = if (it.filename.isNotEmpty() && it.filename.contains('.')) {
-                        it.filename.substringAfterLast('.').lowercase()
-                    } else {
-                        FileUtil.getExtension(it.uri).lowercase()
-                    }
-                    val filePath = it.uri.toString()
-
-                    if (externalContentExtensions.contains(extension)) {
-                        if (mountedContainerUris.add(filePath)) {
-                            try {
-                                NativeLibrary.addGameFolderFileToFilesystemProvider(filePath)
-                            } catch (e: Throwable) {
-                                Log.error("[GameHelper] Failed to mount container ${it.filename}: ${e.message}")
-                            }
-                        }
-                    }
-
-                    if (Game.extensions.contains(extension)) {
-                        if (extension == "npdm" && !it.filename.equals("main.npdm", ignoreCase = true)) {
-                            return@runCatching
-                        }
-                        try {
-                            val cached = cachedMapByPath[filePath] ?: cachedMapByName[it.filename]?.let { old ->
-                                if (old.path != filePath) {
-                                    Game(
-                                        title = old.title,
-                                        path = filePath,
-                                        programId = old.programId,
-                                        developer = old.developer,
-                                        version = old.version,
-                                        internalVersion = old.internalVersion,
-                                        isHomebrew = old.isHomebrew,
-                                        addonCount = old.addonCount,
-                                        modCount = old.modCount,
-                                        modLabel = old.modLabel.ifBlank { Game.extractModTag(filePath, old.path, old.title) },
-                                        lastModified = old.lastModified,
-                                        fileSize = old.fileSize
-                                    )
-                                } else old
-                            }
-                            val isCartridge = extension == "xci" || extension == "xcz"
-                            if (cached != null) {
-                                val matchesSize = cached.fileSize <= 0L || it.fileSize <= 0L || cached.fileSize == it.fileSize
-                                val matchesMtime = cached.lastModified <= 0L || it.lastModified <= 0L || cached.lastModified == it.lastModified
-
-                                if (matchesSize && matchesMtime) {
-                                    // Fast Cache Hit in O(1): reuse cached Game directly without JNI GameMetadata or DocumentFile.exists()!
-                                    if (cached.fileSize <= 0L && it.fileSize > 0L) {
-                                        cached.fileSize = it.fileSize
-                                    }
-                                    if (cached.lastModified <= 0L && it.lastModified > 0L) {
-                                        cached.lastModified = it.lastModified
-                                    }
-                                    if (isCartridge || (!isUpdateOrDlcPath(filePath) && !isUpdateOrDlcPath(it.filename))) {
-                                        games.add(cached)
-                                    }
-                                } else {
-                                    // File changed on disk! Re-query metadata
-                                    val game = getGame(it.uri, true, false, lastModified = it.lastModified, fileSize = it.fileSize)
-                                    if (game != null) {
-                                        games.add(game)
-                                    }
-                                }
-                            } else {
-                                val game = getGame(it.uri, true, false, lastModified = it.lastModified, fileSize = it.fileSize)
-                                if (game != null) {
-                                    games.add(game)
-                                }
-                            }
-                        } catch (e: Throwable) {
-                            Log.error("[GameHelper] Failed to parse game ${it.filename}: ${e.message}")
-                        }
+                    val game = getGame(
+                        uri = it.uri,
+                        addedToLibrary = true,
+                        registerFilesystemProvider = false,
+                        lastModified = it.lastModified,
+                        fileSize = it.fileSize,
+                        knownFilename = it.filename
+                    )
+                    if (game != null) {
+                        games.add(game)
                     }
                 }
             }.onFailure { e ->
-                Log.error("[GameHelper] Failed to inspect entry ${it.filename}: ${e.message}")
+                Log.error("[GameHelper] Failed to parse game ${it.filename}: ${e.message}")
             }
         }
     }
 
-    private fun addGamesRecursive(
-        games: MutableList<Game>,
-        files: Array<MinimalDocumentFile>,
-        depth: Int,
-        cachedMapByPath: Map<String, Game> = emptyMap(),
-        visitedDirs: MutableSet<String> = mutableSetOf()
+    private fun mountExternalContentDirectories(
+        mountedContainerUris: MutableSet<String>,
+        containerStamps: MutableSet<String>? = null
     ) {
-        if (depth <= 0) {
-            return
-        }
-
-        files.forEach {
-            runCatching {
-                if (it.isDirectory) {
-                    if (isIgnoredDirectory(it.filename)) {
-                        return@runCatching
-                    }
-                    val dirKey = getDirectoryKey(it.uri)
-                    if (visitedDirs.add(dirKey)) {
-                        addGamesRecursive(
-                            games,
-                            FileUtil.listFiles(it.uri),
-                            depth - 1,
-                            cachedMapByPath,
-                            visitedDirs
-                        )
-                    }
-                } else {
-                    val extension = if (it.filename.isNotEmpty() && it.filename.contains('.')) {
-                        it.filename.substringAfterLast('.').lowercase()
-                    } else {
-                        FileUtil.getExtension(it.uri).lowercase()
-                    }
-                    if (Game.extensions.contains(extension)) {
-                        try {
-                            val filePath = it.uri.toString()
-                            val cached = cachedMapByPath[filePath]
-                            val isCartridge = extension == "xci" || extension == "xcz"
-                            if (cached != null) {
-                                val matchesSize = cached.fileSize <= 0L || it.fileSize <= 0L || cached.fileSize == it.fileSize
-                                val matchesMtime = cached.lastModified <= 0L || it.lastModified <= 0L || cached.lastModified == it.lastModified
-                                if (matchesSize && matchesMtime) {
-                                    if (cached.fileSize <= 0L && it.fileSize > 0L) {
-                                        cached.fileSize = it.fileSize
-                                    }
-                                    if (cached.lastModified <= 0L && it.lastModified > 0L) {
-                                        cached.lastModified = it.lastModified
-                                    }
-                                    if (isCartridge || (!isUpdateOrDlcPath(filePath) && !isUpdateOrDlcPath(it.filename))) {
-                                        games.add(cached)
-                                    }
-                                } else {
-                                    val game = getGame(it.uri, true, false, lastModified = it.lastModified, fileSize = it.fileSize)
-                                    if (game != null) {
-                                        games.add(game)
-                                    }
-                                }
-                            } else {
-                                val game = getGame(it.uri, true, false, lastModified = it.lastModified, fileSize = it.fileSize)
-                                if (game != null) {
-                                    games.add(game)
-                                }
-                            }
-                        } catch (e: Throwable) {
-                            Log.error("[GameHelper] Failed to parse game ${it.filename}: ${e.message}")
-                        }
-                    }
-                }
-            }.onFailure { e ->
-                Log.error("[GameHelper] Failed to inspect entry ${it.filename}: ${e.message}")
-            }
-        }
-    }
-
-    private fun mountExternalContentDirectories(mountedContainerUris: MutableSet<String>) {
-        val uniqueExternalContentDirs = linkedSetOf<String>()
+        val externalRoots = LinkedHashMap<String, ScanRoot>()
         NativeConfig.getExternalContentDirs().forEach { externalDir ->
-            if (externalDir.isNotEmpty()) {
-                uniqueExternalContentDirs.add(externalDir)
+            if (externalDir.isNotEmpty() && !externalRoots.containsKey(externalDir)) {
+                externalRoots[externalDir] = ScanRoot(externalDir.toUri(), externalDepth = 3, gameDepth = 0)
             }
         }
+        if (externalRoots.isEmpty()) {
+            return
+        }
 
-        for (externalDir in uniqueExternalContentDirs) {
-            val externalDirUri = externalDir.toUri()
-            if (FileUtil.isTreeUriValid(externalDirUri)) {
-                scanContentContainersRecursive(FileUtil.listFiles(externalDirUri), 3) {
-                    val containerUri = it.uri.toString()
-                    if (mountedContainerUris.add(containerUri)) {
-                        NativeLibrary.addFileToFilesystemProvider(containerUri)
-                    }
+        val scanResult = scanDirectoryTreesSinglePass(externalRoots.values.toList())
+        for (containerFile in scanResult.externalContainers) {
+            val containerUri = containerFile.uri.toString()
+            containerStamps?.add("$containerUri|${containerFile.fileSize}|${containerFile.lastModified}")
+            if (mountedContainerUris.add(containerUri)) {
+                try {
+                    NativeLibrary.addFileToFilesystemProvider(containerUri)
+                } catch (e: Exception) {
+                    Log.error("[GameHelper] Failed to mount external container ${containerFile.filename}: ${e.message}")
                 }
             }
         }
     }
 
     private fun mountGameFolderContent(gameUri: Uri, mountedContainerUris: MutableSet<String>, force: Boolean = false) {
-        if (!force && !BooleanSetting.EXT_CONTENT_FROM_GAME_DIRS.getBoolean()) {
-            return
-        }
+        if (!force && !BooleanSetting.EXT_CONTENT_FROM_GAME_DIRS.getBoolean()) return
         if (gameUri.scheme == "content") {
             val parentUri = getParentDocumentUri(gameUri) ?: return
-            scanContentContainersRecursive(FileUtil.listFiles(parentUri), 1) {
-                val containerUri = it.uri.toString()
+            for (item in FileUtil.listFiles(parentUri)) {
+                if (item.isDirectory || !externalContentExtensions.contains(getExtensionFast(item))) continue
+                val containerUri = item.uri.toString()
                 if (mountedContainerUris.add(containerUri)) {
-                    NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
+                    runCatching {
+                        NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
+                        mountedGamePaths.add(containerUri)
+                    }.onFailure { Log.error("[GameHelper] Failed to mount container ${item.filename}: ${it.message}") }
                 }
             }
             return
         }
-
-        val gameFile = File(gameUri.path ?: gameUri.toString())
-        val parentDir = gameFile.parentFile ?: return
+        val parentDir = File(gameUri.path ?: gameUri.toString()).parentFile ?: return
         parentDir.listFiles()?.forEach { sibling ->
-            if (!sibling.isFile) {
-                return@forEach
-            }
-
-            val extension = sibling.extension.lowercase()
-            if (externalContentExtensions.contains(extension)) {
-                val containerUri = Uri.fromFile(sibling).toString()
-                if (mountedContainerUris.add(containerUri)) {
-                    NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
-                }
+            if (!sibling.isFile || !externalContentExtensions.contains(sibling.extension.lowercase())) return@forEach
+            val containerUri = Uri.fromFile(sibling).toString()
+            if (mountedContainerUris.add(containerUri)) {
+                NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
+                mountedGamePaths.add(containerUri)
             }
         }
     }
 
-    private fun getParentDocumentUri(uri: Uri): Uri? {
-        return try {
-            val documentId = DocumentsContract.getDocumentId(uri)
-            val separatorIndex = documentId.lastIndexOf('/')
-            if (separatorIndex == -1) {
-                val colonIndex = documentId.indexOf(':')
-                if (colonIndex != -1 && colonIndex < documentId.length - 1) {
-                    DocumentsContract.buildDocumentUriUsingTree(uri, documentId.substring(0, colonIndex + 1))
-                } else {
-                    null
-                }
-            } else {
-                val parentDocumentId = documentId.substring(0, separatorIndex)
-                DocumentsContract.buildDocumentUriUsingTree(uri, parentDocumentId)
-            }
-        } catch (_: Exception) {
-            null
+    private fun getParentDocumentUri(uri: Uri): Uri? = try {
+        val documentId = DocumentsContract.getDocumentId(uri)
+        val separatorIndex = documentId.lastIndexOf('/')
+        if (separatorIndex == -1) {
+            val colonIndex = documentId.indexOf(':')
+            if (colonIndex != -1 && colonIndex < documentId.length - 1) {
+                DocumentsContract.buildDocumentUriUsingTree(uri, documentId.substring(0, colonIndex + 1))
+            } else null
+        } else {
+            DocumentsContract.buildDocumentUriUsingTree(uri, documentId.substring(0, separatorIndex))
         }
-    }
+    } catch (_: Exception) { null }
 
     fun cleanGameTitle(rawTitle: String): String {
         var clean = rawTitle.trim()
@@ -867,10 +1252,11 @@ object GameHelper {
         addedToLibrary: Boolean = false,
         registerFilesystemProvider: Boolean = true,
         lastModified: Long = 0L,
-        fileSize: Long = 0L
+        fileSize: Long = 0L,
+        knownFilename: String? = null
     ): Game? {
         val filePath = if (uri.scheme == "file") (android.net.Uri.decode(uri.path ?: uri.toString())) else uri.toString()
-        val filename = FileUtil.getFilename(uri)
+        val filename = if (!knownFilename.isNullOrEmpty()) knownFilename else FileUtil.getFilename(uri)
         val isCartridge = filename.endsWith(".xci", ignoreCase = true) || filename.endsWith(".xcz", ignoreCase = true) || filename.endsWith(".nup", ignoreCase = true) || filename.endsWith(".nx", ignoreCase = true) || filename.equals("main.npdm", ignoreCase = true)
 
         if (addedToLibrary && isUpdateOrDlcPath(filename)) {
@@ -1109,23 +1495,19 @@ object GameHelper {
         return Pair(cleanVersion, cleanInternalVersion)
     }
 
-    fun upgradeGameVersionIfNeeded(game: Game): Game {
+    fun upgradeGameVersionIfNeeded(game: Game, allowNativeQuery: Boolean = true): Game {
         val intVer = game.internalVersion.toLongOrNull() ?: 0L
         // Only skip if game has a real non-base internal version (>= 65536) and a valid non-base display version
         if (!isBaseVersion(game.version) && intVer >= 65536L) {
             return game
         }
-        val filename = try {
-            FileUtil.getFilename(game.path.toUri())
-        } catch (_: Exception) {
-            ""
-        }
+        val filename = extractFastFilename(game.path)
         val decodedFilename = runCatching { Uri.decode(filename) }.getOrDefault(filename)
         val decodedFilePath = runCatching { Uri.decode(game.path) }.getOrDefault(game.path)
         val candidateNames = listOf(filename, decodedFilename, decodedFilePath, game.path)
 
-        // Try getting fresh internal version from native metadata if currently 0 or corrupted (< 65536)
-        val rawNativeInternal = if (intVer < 65536L) {
+        // Try getting fresh internal version from native metadata only when explicitly allowed
+        val rawNativeInternal = if (allowNativeQuery && intVer < 65536L) {
             runCatching { GameMetadata.getInternalVersion(game.path) }.getOrDefault("")
         } else {
             game.internalVersion

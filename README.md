@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" width="220" alt="STORM SWITCH Logo" />
+</p>
+
 <h1 align="center">STORM SWITCH</h1>
 
 ## **О проекте**

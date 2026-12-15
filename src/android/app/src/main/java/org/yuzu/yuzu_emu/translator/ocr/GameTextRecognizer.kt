@@ -69,7 +69,7 @@ class GameTextRecognizer {
 
                 val cropBitmap = try {
                     Bitmap.createBitmap(safeBitmap, leftPx, topPx, cropW, cropH)
-                } catch (_: Throwable) {
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTextRecognizer] ${err.message ?: "error"}")
                     null
                 } ?: continue
 
@@ -111,7 +111,7 @@ class GameTextRecognizer {
         // Pass 2: Upscaling x2 for small pixel font rendering
         val upscaled = try {
             Bitmap.createScaledBitmap(bitmap, bitmap.width * 2, bitmap.height * 2, true)
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTextRecognizer] ${err.message ?: "error"}")
             null
         }
 

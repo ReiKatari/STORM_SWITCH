@@ -3,6 +3,10 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QMetaObject>
+#include <QPointer>
+#include <algorithm>
+#include <unordered_map>
 #include <unordered_set>
 #include <QLocale>
 #include <QIcon>
@@ -41,9 +45,10 @@ GameListModel::GameListModel(std::shared_ptr<FileSys::VfsFilesystem> vfs_,
 
     refresh_timer = new QTimer(this);
     refresh_timer->setSingleShot(true);
-    connect(refresh_timer, &QTimer::timeout, this, &GameListModel::Repopulate);
+    connect(refresh_timer, &QTimer::timeout, this, &GameListModel::OnRefreshTimerTimeout);
 
     ResetExternalWatcher();
+    m_last_ext_snapshot = GameListDirUtil::CollectExternalSnapshot(Settings::values.external_content_dirs);
 
     insertColumns(0, COLUMN_COUNT);
     RetranslateUI();
@@ -57,33 +62,109 @@ bool GameListModel::LoadFromCache(const QVector<UISettings::GameDir>& game_dirs)
     if (!UISettings::values.cache_game_list) {
         return false;
     }
-    if (!m_flat) {
-        return false;
-    }
-    const auto root = GameListWorker::ReadCachedMetadataRoot();
-    if (root.isEmpty()) {
+    std::unordered_map<std::string, GameListWorker::CachedGameMetadata> cached_entries;
+    if (!GameListWorker::ReadCachedMetadataEntries(cached_entries) || cached_entries.empty()) {
         return false;
     }
 
     struct ValidGameDir {
+        std::size_t orig_index = 0;
+        GameListItemType dir_type = GameListItemType::CustomDir;
         QString path;
-        bool deep_scan;
+        QString raw_path;
+        bool deep_scan = false;
     };
     QVector<ValidGameDir> valid_dirs;
-    for (const auto& gd : game_dirs) {
-        if (gd.path.empty() || gd.path == "SDMC" || gd.path == "UserNAND" || gd.path == "SysNAND") {
+    valid_dirs.reserve(game_dirs.size());
+    std::unordered_map<std::string, int> dir_slot_by_canon;
+    for (int i = 0; i < game_dirs.size(); ++i) {
+        const auto& gd = game_dirs[i];
+        if (gd.path.empty()) {
             continue;
         }
-        QDir dir(QString::fromStdString(gd.path));
-        if (dir.exists()) {
-            valid_dirs.append({QDir::cleanPath(dir.canonicalPath()), gd.deep_scan});
+        if (gd.path == "SDMC") {
+            if (!dir_slot_by_canon.contains("SDMC")) {
+                const QString p = QDir::cleanPath(
+                    QString::fromStdString(Common::FS::GetEdenPathString(Common::FS::EdenPath::SDMCDir)));
+                dir_slot_by_canon.emplace("SDMC", static_cast<int>(valid_dirs.size()));
+                valid_dirs.append({static_cast<std::size_t>(i), GameListItemType::SdmcDir, p, p, true});
+            }
+        } else if (gd.path == "UserNAND") {
+            if (!dir_slot_by_canon.contains("UserNAND")) {
+                const QString p = QDir::cleanPath(QString::fromStdString(
+                    Common::FS::PathToUTF8String(Common::FS::GetEdenPath(Common::FS::EdenPath::NANDDir) / "user")));
+                dir_slot_by_canon.emplace("UserNAND", static_cast<int>(valid_dirs.size()));
+                valid_dirs.append({static_cast<std::size_t>(i), GameListItemType::UserNandDir, p, p, true});
+            }
+        } else if (gd.path == "SysNAND") {
+            if (!dir_slot_by_canon.contains("SysNAND")) {
+                const QString p = QDir::cleanPath(QString::fromStdString(
+                    Common::FS::PathToUTF8String(Common::FS::GetEdenPath(Common::FS::EdenPath::NANDDir) / "system")));
+                dir_slot_by_canon.emplace("SysNAND", static_cast<int>(valid_dirs.size()));
+                valid_dirs.append({static_cast<std::size_t>(i), GameListItemType::SysNandDir, p, p, true});
+            }
+        } else {
+            const QString raw_q = QDir::cleanPath(QString::fromStdString(gd.path));
+            QDir dir(raw_q);
+            if (dir.exists()) {
+                const QString canon_dir = QDir::cleanPath(dir.canonicalPath());
+                const std::string norm_key = GameListItemPath::NormalizeCanonicalPath(canon_dir).toStdString();
+                if (const auto it = dir_slot_by_canon.find(norm_key); it != dir_slot_by_canon.end()) {
+                    valid_dirs[it->second].deep_scan = valid_dirs[it->second].deep_scan || gd.deep_scan;
+                } else {
+                    dir_slot_by_canon.emplace(norm_key, static_cast<int>(valid_dirs.size()));
+                    valid_dirs.append({static_cast<std::size_t>(i), GameListItemType::CustomDir,
+                                       canon_dir, raw_q, gd.deep_scan});
+                }
+            }
         }
     }
+    if (valid_dirs.isEmpty()) {
+        return false;
+    }
 
+    auto matches_dir = [](const QString& clean_file, const QString& parent_path,
+                          const ValidGameDir& vd) -> bool {
+        auto match_root = [&](const QString& root) -> bool {
+            if (root.isEmpty()) {
+                return false;
+            }
+            if (!vd.deep_scan) {
+                return parent_path.compare(root, Qt::CaseInsensitive) == 0;
+            }
+            const QString prefix = root.endsWith(QLatin1Char('/')) ? root : (root + QLatin1Char('/'));
+            return clean_file.startsWith(prefix, Qt::CaseInsensitive) ||
+                   parent_path.compare(root, Qt::CaseInsensitive) == 0;
+        };
+        return match_root(vd.path) || (vd.raw_path != vd.path && match_root(vd.raw_path));
+    };
+
+    // Sort cached entries deterministically (mtime descending, path ascending) to match GameListWorker
+    using CachedPair = std::pair<const std::string*, const GameListWorker::CachedGameMetadata*>;
+    std::vector<CachedPair> sorted_cached;
+    sorted_cached.reserve(cached_entries.size());
+    for (const auto& [path_str, meta] : cached_entries) {
+        sorted_cached.emplace_back(&path_str, &meta);
+    }
+    std::stable_sort(sorted_cached.begin(), sorted_cached.end(),
+                     [](const CachedPair& a, const CachedPair& b) {
+                         if (a.second->mtime != b.second->mtime) {
+                             return a.second->mtime > b.second->mtime;
+                         }
+                         return *a.first < *b.first;
+                     });
+
+    std::vector<std::vector<QList<QStandardItem*>>> grouped_rows(valid_dirs.size());
     std::unordered_set<std::string> seen_keys;
     int loaded_count = 0;
-    for (auto it = root.begin(); it != root.end(); ++it) {
-        const QString qpath = it.key();
+
+    for (const auto& [path_ptr, meta_ptr] : sorted_cached) {
+        const auto& path_str = *path_ptr;
+        const auto& meta = *meta_ptr;
+        if (!meta.is_bootable || meta.program_id == 0 || (meta.program_id & 0xFFF) != 0) {
+            continue;
+        }
+        const QString qpath = QString::fromStdString(path_str);
         const QString clean_file_path = QDir::cleanPath(qpath);
         const int last_slash = clean_file_path.lastIndexOf(QLatin1Char('/'));
         QString parent_path = (last_slash != -1) ? clean_file_path.left(last_slash) : clean_file_path;
@@ -91,66 +172,72 @@ bool GameListModel::LoadFromCache(const QVector<UISettings::GameDir>& game_dirs)
             parent_path += QLatin1Char('/');
         }
 
-        bool in_active_dir = false;
-        for (const auto& vd : valid_dirs) {
-            const QString vd_prefix =
-                vd.path.endsWith(QLatin1Char('/')) ? vd.path : (vd.path + QLatin1Char('/'));
-            if (vd.deep_scan) {
-                if (clean_file_path.startsWith(vd_prefix, Qt::CaseInsensitive) ||
-                    parent_path.compare(vd.path, Qt::CaseInsensitive) == 0) {
-                    in_active_dir = true;
-                    break;
-                }
-            } else {
-                if (parent_path.compare(vd.path, Qt::CaseInsensitive) == 0) {
-                    in_active_dir = true;
-                    break;
-                }
+        int matched_slot = -1;
+        for (int s = 0; s < valid_dirs.size(); ++s) {
+            if (matches_dir(clean_file_path, parent_path, valid_dirs[s])) {
+                matched_slot = s;
+                break;
             }
         }
-        if (!in_active_dir) {
+        if (matched_slot < 0) {
             continue;
         }
 
-        const auto obj = it.value().toObject();
-        const bool is_bootable = obj.value(QStringLiteral("bootable")).toBool(true);
-        if (!is_bootable) {
-            continue;
-        }
-
-        const u64 program_id = obj.value(QStringLiteral("id")).toString().toULongLong(nullptr, 16);
-        if (program_id == 0 || (program_id & 0xFFF) != 0) {
-            continue;
-        }
-
-        const QString file_type = obj.value(QStringLiteral("type")).toString();
-        const QString version = obj.value(QStringLiteral("version")).toString();
+        const std::string canon_path = GameListItemPath::NormalizeCanonicalPath(qpath).toStdString();
         const std::string dedup_key = BuildGameListDedupKey(
-            program_id, file_type.toStdString(), qpath.toStdString(), version.toStdString());
-        if (seen_keys.contains(dedup_key)) {
+            meta.program_id, meta.file_type_string, path_str, meta.file_version);
+        if (canon_path.empty() || m_existing_canonical_paths.contains(canon_path) ||
+            seen_keys.contains(dedup_key)) {
             continue;
         }
         seen_keys.insert(dedup_key);
 
-        const u64 file_size = static_cast<u64>(obj.value(QStringLiteral("size")).toVariant().toULongLong());
-        const std::string name = obj.value(QStringLiteral("name")).toString().toStdString();
-        const QString patches = obj.value(QStringLiteral("patches")).toString();
-        const QString addons = obj.value(QStringLiteral("addons")).toString();
-
-        const auto entry = MakeCachedGameListEntry(qpath.toStdString(), name, file_size, {}, file_type,
-                                                   program_id, play_time_manager, patches, version, addons);
-        invisibleRootItem()->appendRow(entry);
-        m_existing_full_paths.insert(qpath.toStdString());
+        auto entry = MakeCachedGameListEntry(
+            path_str, meta.name, meta.file_size, {}, QString::fromStdString(meta.file_type_string),
+            meta.program_id, play_time_manager, QString::fromStdString(meta.patch_versions),
+            QString::fromStdString(meta.file_version), QString::fromStdString(meta.addons_text));
+        grouped_rows[static_cast<std::size_t>(matched_slot)].push_back(std::move(entry));
+        m_existing_canonical_paths.insert(canon_path);
         loaded_count++;
     }
 
-    if (loaded_count > 0) {
-        m_list_shown = true;
-        emit ShowList(true);
-        emit StatusMessage(tr("Обновление списка игр..."));
-        return true;
+    if (loaded_count == 0) {
+        return false;
     }
-    return false;
+
+    if (m_flat) {
+        for (auto& rows : grouped_rows) {
+            for (auto& entry : rows) {
+                invisibleRootItem()->appendRow(entry);
+            }
+        }
+    } else {
+        invisibleRootItem()->appendRow(new GameListFavorites());
+        for (int s = 0; s < valid_dirs.size(); ++s) {
+            auto& rows = grouped_rows[static_cast<std::size_t>(s)];
+            const auto& vd = valid_dirs[s];
+            if (vd.dir_type != GameListItemType::CustomDir && rows.empty()) {
+                continue;
+            }
+            auto* dir_item = new GameListDir(
+                const_cast<UISettings::GameDir&>(game_dirs[static_cast<qsizetype>(vd.orig_index)]),
+                vd.dir_type);
+            for (auto& entry : rows) {
+                dir_item->appendRow(entry);
+            }
+            invisibleRootItem()->appendRow(dir_item);
+        }
+        invisibleRootItem()->appendRow(new GameListAddDir());
+        m_has_chrome_rows = true;
+        for (const auto id : std::as_const(UISettings::values.favorited_ids)) {
+            AddFavorite(id);
+        }
+    }
+
+    m_list_shown = true;
+    emit ShowList(true);
+    emit StatusMessage(tr("Обновление списка игр..."));
+    return true;
 }
 
 void GameListModel::SortGames(int sort_mode) {
@@ -186,20 +273,27 @@ void GameListModel::PopulateAsync(QVector<UISettings::GameDir>& game_dirs) {
     if (refresh_timer) {
         refresh_timer->stop();
     }
+    ++m_snapshot_probe_gen;
     emit PopulatingStarted();
 
     current_worker.reset();
     removeRows(0, rowCount());
     m_list_shown = false;
-    m_existing_full_paths.clear();
-    m_confirmed_full_paths.clear();
+    m_has_chrome_rows = false;
+    m_worker_running = true;
+    m_pending_watcher_recheck = false;
+    m_existing_canonical_paths.clear();
+    m_confirmed_canonical_paths.clear();
+    m_dir_redirects.clear();
 
-    // 1. Fast Cache Hydration (<= 0.015s): show game cards immediately!
+    // 1. Fast Cache Hydration (<= 0.015s): show game cards/tree immediately!
     LoadFromCache(game_dirs);
 
-    // 2. Incremental Background Rescan
+    // 2. Incremental Background Rescan (with optional factory refresh off the UI thread)
+    const bool do_refresh_factories = m_refresh_factories;
+    m_refresh_factories = false;
     current_worker = std::make_unique<GameListWorker>(vfs, provider, game_dirs,
-                                                      play_time_manager, system);
+                                                      play_time_manager, system, do_refresh_factories);
 
     connect(current_worker.get(), &GameListWorker::DataAvailable, this, &GameListModel::WorkerEvent,
             Qt::QueuedConnection);
@@ -211,41 +305,203 @@ void GameListModel::CancelPopulate() {
     if (refresh_timer) {
         refresh_timer->stop();
     }
+    ++m_snapshot_probe_gen;
+    m_pending_watcher_recheck = false;
     if (current_worker) {
         current_worker->Cancel();
     }
+    m_worker_running = false;
 }
 
 void GameListModel::WorkerEvent() {
     current_worker->ProcessEvents(this);
 }
 
-void GameListModel::AddDirEntry(GameListDir* entry_items) {
+bool GameListModel::RefreshTitle(u64 program_id, bool refresh_addons) {
+    if (program_id == 0) {
+        return false;
+    }
+
+    if (refresh_addons) {
+        GameListWorker::InvalidateTitleCache(program_id);
+        FileSys::PatchManager::ClearControlCache();
+    }
+
+    struct ResolvedAddons {
+        bool valid{false};
+        QString patch_versions;
+        QString file_version;
+        QString addons_text;
+    };
+    std::unordered_map<std::string, ResolvedAddons> resolved_by_path;
+    const u64 play_time = play_time_manager.GetPlayTime(program_id);
+    bool found_any = false;
+
+    auto refresh_row = [&](QStandardItem* parent_item, int row) {
+        if (!parent_item) {
+            return;
+        }
+        auto* path_item = parent_item->child(row, COLUMN_NAME);
+        if (!path_item) {
+            return;
+        }
+        if (path_item->data(GameListItem::TypeRole).value<GameListItemType>() !=
+            GameListItemType::Game) {
+            return;
+        }
+        if (path_item->data(GameListItemPath::ProgramIdRole).toULongLong() != program_id) {
+            return;
+        }
+
+        const QString full_path = path_item->data(GameListItemPath::FullPathRole).toString();
+        path_item->setData(qulonglong(play_time), GameListItemPath::PlayTimeRole);
+        path_item->setData(GameListItemPath::HasCustomConfigOnDisk(program_id, full_path),
+                           GameListItemPath::HasCustomConfigRole);
+
+        if (auto* pt_item = parent_item->child(row, COLUMN_PLAY_TIME)) {
+            pt_item->setData(
+                QString::fromStdString(
+                    PlayTime::PlayTimeManager::GetReadablePlayTime(play_time)),
+                Qt::DisplayRole);
+            pt_item->setData(qulonglong(play_time), GameListItemPlayTime::PlayTimeRole);
+        }
+
+        if (refresh_addons && !full_path.isEmpty()) {
+            const std::string full_path_std = full_path.toStdString();
+            auto it = resolved_by_path.find(full_path_std);
+            if (it == resolved_by_path.end()) {
+                ResolvedAddons meta;
+                meta.valid = GameListWorker::ComputeTitleMetadata(
+                    system, vfs, program_id, full_path_std, meta.patch_versions, meta.file_version,
+                    meta.addons_text);
+                it = resolved_by_path.emplace(full_path_std, std::move(meta)).first;
+            }
+            if (it->second.valid) {
+                GameListItemPath::UpdatePatchMetadataOnItem(
+                    path_item, full_path, program_id, it->second.patch_versions,
+                    it->second.file_version);
+                if (auto* addons_item = parent_item->child(row, COLUMN_ADD_ONS)) {
+                    addons_item->setText(it->second.addons_text);
+                    addons_item->setData(it->second.addons_text, GameListItem::SortRole);
+                }
+            }
+        }
+
+        const QModelIndex parent_idx =
+            (parent_item == invisibleRootItem()) ? QModelIndex{} : parent_item->index();
+        emit dataChanged(index(row, 0, parent_idx), index(row, COLUMN_COUNT - 1, parent_idx));
+        found_any = true;
+    };
+
+    QStandardItem* root = invisibleRootItem();
+    if (!root) {
+        return false;
+    }
+
     if (m_flat) {
+        for (int row = 0; row < root->rowCount(); ++row) {
+            refresh_row(root, row);
+        }
+    } else {
+        for (int i = 0; i < root->rowCount(); ++i) {
+            QStandardItem* folder = root->child(i, 0);
+            if (!folder) {
+                continue;
+            }
+            for (int row = 0; row < folder->rowCount(); ++row) {
+                refresh_row(folder, row);
+            }
+        }
+    }
+
+    return found_any;
+}
+
+void GameListModel::NotifyAllRowsDataChanged() {
+    QStandardItem* root = invisibleRootItem();
+    if (!root) {
         return;
     }
-    invisibleRootItem()->appendRow(entry_items);
+
+    if (m_flat) {
+        if (root->rowCount() > 0) {
+            emit dataChanged(index(0, 0), index(root->rowCount() - 1, COLUMN_COUNT - 1));
+        }
+        return;
+    }
+
+    for (int i = 0; i < root->rowCount(); ++i) {
+        QStandardItem* folder = root->child(i, 0);
+        if (!folder || folder->rowCount() == 0) {
+            continue;
+        }
+        const QModelIndex folder_idx = folder->index();
+        emit dataChanged(index(0, 0, folder_idx),
+                         index(folder->rowCount() - 1, COLUMN_COUNT - 1, folder_idx));
+    }
+}
+
+void GameListModel::AddDirEntry(GameListDir* entry_items) {
+    if (!entry_items) {
+        return;
+    }
+    if (m_flat) {
+        delete entry_items;
+        return;
+    }
+    auto* root = invisibleRootItem();
+    for (int i = 0; i < root->rowCount(); ++i) {
+        auto* existing = root->child(i, 0);
+        if (!existing || existing->type() != entry_items->type()) {
+            continue;
+        }
+        if (entry_items->type() != static_cast<int>(GameListItemType::CustomDir) ||
+            QDir::cleanPath(existing->data(Qt::DisplayRole).toString())
+                    .compare(QDir::cleanPath(entry_items->data(Qt::DisplayRole).toString()),
+                             Qt::CaseInsensitive) == 0) {
+            m_dir_redirects[entry_items] = static_cast<GameListDir*>(existing);
+            delete entry_items;
+            return;
+        }
+    }
+    if (m_has_chrome_rows && root->rowCount() > 0) {
+        root->insertRow(root->rowCount() - 1, entry_items);
+    } else {
+        root->appendRow(entry_items);
+    }
 }
 
 void GameListModel::AddEntry(const QList<QStandardItem*>& entry_items, GameListDir* parent) {
     if (entry_items.isEmpty()) return;
     const QString new_path = entry_items.first()->data(GameListItemPath::FullPathRole).toString();
 
-    // Check if entry already exists in model (e.g. from fast cache hydration) - O(1)
+    // Check if entry already exists in model using normalized canonical path - O(1)
     if (!new_path.isEmpty()) {
-        const std::string s_path = new_path.toStdString();
-        m_confirmed_full_paths.insert(s_path);
-        if (m_existing_full_paths.contains(s_path)) {
+        QString canon_q = entry_items.first()->data(GameListItemPath::CanonicalPathRole).toString();
+        if (canon_q.isEmpty()) {
+            canon_q = GameListItemPath::NormalizeCanonicalPath(new_path);
+        }
+        const std::string s_canon = canon_q.toStdString();
+        m_confirmed_canonical_paths.insert(s_canon);
+        if (m_existing_canonical_paths.contains(s_canon)) {
             qDeleteAll(entry_items);
             return;
         }
-        m_existing_full_paths.insert(s_path);
+        m_existing_canonical_paths.insert(s_canon);
     }
 
     if (m_flat) {
         invisibleRootItem()->appendRow(entry_items);
     } else {
-        parent->appendRow(entry_items);
+        GameListDir* target = parent;
+        if (const auto it = m_dir_redirects.find(parent); it != m_dir_redirects.end()) {
+            target = it->second;
+        }
+        if (!target) {
+            qDeleteAll(entry_items);
+            return;
+        }
+        target->appendRow(entry_items);
     }
     if (!m_list_shown) {
         m_list_shown = true;
@@ -253,32 +509,86 @@ void GameListModel::AddEntry(const QList<QStandardItem*>& entry_items, GameListD
     }
 }
 
-void GameListModel::DonePopulating(const QStringList& watch_list) {
+void GameListModel::DonePopulating(const QStringList& watch_list,
+                                   std::vector<GameListDirUtil::RomSnapshotEntry> rom_snapshot,
+                                   bool completed) {
+    m_worker_running = false;
+    if (completed) {
+        m_last_rom_snapshot = std::move(rom_snapshot);
+        m_last_ext_snapshot =
+            GameListDirUtil::CollectExternalSnapshot(Settings::values.external_content_dirs);
+    }
+
+    auto prune_stale_rows = [this, completed](QStandardItem* container) {
+        if (!container) {
+            return;
+        }
+        for (int i = container->rowCount() - 1; i >= 0; --i) {
+            auto* item = container->child(i);
+            if (!item) {
+                continue;
+            }
+            const QString full_path = item->data(GameListItemPath::FullPathRole).toString();
+            if (full_path.isEmpty()) {
+                continue;
+            }
+            QString canon_q = item->data(GameListItemPath::CanonicalPathRole).toString();
+            if (canon_q.isEmpty()) {
+                canon_q = GameListItemPath::NormalizeCanonicalPath(full_path);
+            }
+            const std::string canon_str = canon_q.toStdString();
+            if (!m_confirmed_canonical_paths.contains(canon_str) &&
+                (completed || !QFileInfo::exists(full_path) || !QFileInfo(full_path).isFile())) {
+                m_existing_canonical_paths.erase(canon_str);
+                container->removeRow(i);
+            }
+        }
+    };
+
+    if (!m_flat) {
+        auto* root = invisibleRootItem();
+        for (int i = 0; i < root->rowCount(); ++i) {
+            auto* child = root->child(i, 0);
+            if (!child) {
+                continue;
+            }
+            const int t = child->type();
+            if (t == static_cast<int>(GameListItemType::CustomDir) ||
+                t == static_cast<int>(GameListItemType::SdmcDir) ||
+                t == static_cast<int>(GameListItemType::UserNandDir) ||
+                t == static_cast<int>(GameListItemType::SysNandDir)) {
+                prune_stale_rows(child);
+            }
+        }
+        if (!m_has_chrome_rows) {
+            root->appendRow(new GameListAddDir());
+            root->insertRow(0, new GameListFavorites());
+            m_has_chrome_rows = true;
+        }
+        if (auto* fav = item(0); fav && fav->type() == static_cast<int>(GameListItemType::Favorites)) {
+            fav->removeRows(0, fav->rowCount());
+            for (const auto id : std::as_const(UISettings::values.favorited_ids)) {
+                AddFavorite(id);
+            }
+        }
+    } else {
+        prune_stale_rows(invisibleRootItem());
+    }
+
+    m_dir_redirects.clear();
     m_list_shown = !IsEmpty();
     emit ShowList(m_list_shown);
 
-    if (!m_flat) {
-        invisibleRootItem()->appendRow(new GameListAddDir());
-        invisibleRootItem()->insertRow(0, new GameListFavorites());
-
-        for (const auto id : std::as_const(UISettings::values.favorited_ids)) {
-            AddFavorite(id);
-        }
-    } else {
-        for (int i = invisibleRootItem()->rowCount() - 1; i >= 0; --i) {
-            auto* item = invisibleRootItem()->child(i);
-            if (item) {
-                const QString full_path = item->data(GameListItemPath::FullPathRole).toString();
-                if (!full_path.isEmpty() && !m_confirmed_full_paths.contains(full_path.toStdString()) &&
-                    (!QFileInfo::exists(full_path) || !QFileInfo(full_path).isFile())) {
-                    invisibleRootItem()->removeRow(i);
-                }
-            }
-        }
-    }
-
+    ResetExternalWatcher();
     emit StatusMessage(QString{});
     emit PopulatingCompleted(watch_list);
+
+    if (m_pending_watcher_recheck) {
+        m_pending_watcher_recheck = false;
+        if (!UISettings::values.game_dirs.empty() && refresh_timer) {
+            refresh_timer->start(1500);
+        }
+    }
 }
 
 bool GameListModel::IsEmpty() const {
@@ -343,6 +653,58 @@ void GameListModel::RemoveFavorite(u64 program_id) {
     }
 }
 
+void GameListModel::OnRefreshTimerTimeout() {
+    if (QtCommon::system && QtCommon::system->IsPoweredOn()) {
+        return;
+    }
+    if (m_worker_running) {
+        m_pending_watcher_recheck = true;
+        return;
+    }
+    if (UISettings::values.game_dirs.empty()) {
+        return;
+    }
+
+    const u64 probe_gen = ++m_snapshot_probe_gen;
+    QVector<UISettings::GameDir> dirs_copy = UISettings::values.game_dirs;
+    std::vector<std::string> ext_dirs_copy = Settings::values.external_content_dirs;
+    QPointer<GameListModel> self(this);
+
+    QThreadPool::globalInstance()->start(
+        [self, probe_gen, dirs_copy = std::move(dirs_copy),
+         ext_dirs_copy = std::move(ext_dirs_copy)]() mutable {
+            auto rom_snap = GameListDirUtil::CollectRomSnapshot(dirs_copy);
+            auto ext_snap = GameListDirUtil::CollectExternalSnapshot(ext_dirs_copy);
+            QMetaObject::invokeMethod(
+                self,
+                [self, probe_gen, rom_snap = std::move(rom_snap),
+                 ext_snap = std::move(ext_snap)]() mutable {
+                    if (!self || probe_gen != self->m_snapshot_probe_gen ||
+                        self->m_worker_running) {
+                        return;
+                    }
+                    if (QtCommon::system && QtCommon::system->IsPoweredOn()) {
+                        return;
+                    }
+                    const bool rom_changed = (rom_snap != self->m_last_rom_snapshot);
+                    const bool ext_changed =
+                        self->m_external_content_dirty && (ext_snap != self->m_last_ext_snapshot);
+                    self->m_external_content_dirty = false;
+                    if (!rom_changed && !ext_changed) {
+                        LOG_DEBUG(Frontend,
+                                  "Directory change ignored: ROM snapshot unchanged ({} files).",
+                                  rom_snap.size());
+                        return;
+                    }
+                    if (ext_changed) {
+                        QtCommon::Game::ResetMetadata(false);
+                    }
+                    self->Repopulate();
+                },
+                Qt::QueuedConnection);
+        });
+}
+
 void GameListModel::Repopulate() {
     if (QtCommon::system && QtCommon::system->IsPoweredOn()) {
         LOG_INFO(Frontend, "Game emulation is active. Postponing game list reload to prevent I/O and VFS conflicts.");
@@ -350,20 +712,26 @@ void GameListModel::Repopulate() {
     }
     LOG_INFO(Frontend, "Executing debounced game list reload.");
     current_worker.reset();
-    QtCommon::system->GetFileSystemController().CreateFactories(*QtCommon::vfs);
+    m_refresh_factories = true;
     PopulateAsync(UISettings::values.game_dirs);
 }
 
-void GameListModel::RefreshGameDirectory() {
+void GameListModel::RefreshGameDirectory(const QString& changed_dir) {
     if (QtCommon::system && QtCommon::system->IsPoweredOn()) {
         return;
     }
-    ResetExternalWatcher();
+    if (!changed_dir.isEmpty() && GameListDirUtil::IsInternalEmulatorPath(changed_dir)) {
+        return;
+    }
     if (!UISettings::values.game_dirs.empty()) {
-        if (!refresh_timer->isActive()) {
-            LOG_INFO(Frontend, "Change detected in the games directory. Debouncing reload (2.5s)...");
+        if (m_worker_running) {
+            m_pending_watcher_recheck = true;
+            return;
         }
-        refresh_timer->start(2500);
+        if (!refresh_timer->isActive()) {
+            LOG_DEBUG(Frontend, "Change detected in the games directory. Debouncing check (1.5s)...");
+        }
+        refresh_timer->start(1500);
     }
 }
 
@@ -372,22 +740,35 @@ void GameListModel::RefreshExternalContent() {
         return;
     }
     if (!UISettings::values.game_dirs.empty()) {
-        QtCommon::Game::ResetMetadata(false);
-        if (!refresh_timer->isActive()) {
-            LOG_INFO(Frontend, "External content changed. Debouncing reload (2.5s)...");
+        m_external_content_dirty = true;
+        if (m_worker_running) {
+            m_pending_watcher_recheck = true;
+            return;
         }
-        refresh_timer->start(2500);
+        if (!refresh_timer->isActive()) {
+            LOG_DEBUG(Frontend, "External content changed. Debouncing check (1.5s)...");
+        }
+        refresh_timer->start(1500);
     }
 }
 
 void GameListModel::ResetExternalWatcher() {
+    if (m_watched_external_dirs == Settings::values.external_content_dirs) {
+        return;
+    }
+    m_watched_external_dirs = Settings::values.external_content_dirs;
+
+    const QSignalBlocker blocker(external_watcher);
     auto watch_dirs = external_watcher->directories();
     if (!watch_dirs.isEmpty()) {
         external_watcher->removePaths(watch_dirs);
     }
 
     for (const std::string& dir : Settings::values.external_content_dirs) {
-        external_watcher->addPath(QString::fromStdString(dir));
+        const QString qdir = QString::fromStdString(dir);
+        if (!qdir.isEmpty() && QDir(qdir).exists() && !GameListDirUtil::IsInternalEmulatorPath(qdir)) {
+            external_watcher->addPath(qdir);
+        }
     }
 }
 

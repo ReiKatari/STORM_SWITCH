@@ -110,6 +110,15 @@ DataWidget::DataWidget(FrontendCommon::DataManager::DataDir data_dir,
     scan();
 }
 
+DataWidget::~DataWidget() {
+    for (const auto& w : m_scan_watchers) {
+        if (w) {
+            w->disconnect(this);
+            w->waitForFinished();
+        }
+    }
+}
+
 void DataWidget::clear() {
     std::optional<std::string> user_id = selectProfile();
     if (!user_id)
@@ -137,23 +146,37 @@ void DataWidget::download() {
     std::optional<std::string> user_id = selectProfile();
     if (!user_id)
         return;
-    QtCommon::Content::ImportDataDir(m_dir, user_id.value(), std::bind(&DataWidget::scan, this));
+    QPointer<DataWidget> self(this);
+    QtCommon::Content::ImportDataDir(m_dir, user_id.value(), [self]() {
+        if (self) {
+            self->scan();
+        }
+    });
 }
 
 void DataWidget::scan() {
     ui->size->setText(tr("Calculating..."));
 
-    QFutureWatcher<u64>* watcher = new QFutureWatcher<u64>(this);
+    const auto dir = m_dir;
+    auto* watcher = new QFutureWatcher<u64>(this);
+    m_scan_watchers.append(watcher);
+    QPointer<DataWidget> self(this);
+    QPointer<QFutureWatcher<u64>> safe_watcher(watcher);
 
-    connect(watcher, &QFutureWatcher<u64>::finished, this, [=, this]() {
-        u64 size = watcher->result();
-        ui->size->setText(
-            QString::fromStdString(FrontendCommon::DataManager::ReadableBytesSize(size)));
-        watcher->deleteLater();
+    connect(watcher, &QFutureWatcher<u64>::finished, this, [self, safe_watcher]() {
+        if (self && safe_watcher) {
+            const u64 size = safe_watcher->result();
+            self->ui->size->setText(
+                QString::fromStdString(FrontendCommon::DataManager::ReadableBytesSize(size)));
+            self->m_scan_watchers.removeAll(safe_watcher);
+        }
+        if (safe_watcher) {
+            safe_watcher->deleteLater();
+        }
     });
 
     watcher->setFuture(
-        QtConcurrent::run([this]() { return FrontendCommon::DataManager::DataDirSize(m_dir); }));
+        QtConcurrent::run([dir]() { return FrontendCommon::DataManager::DataDirSize(dir); }));
 }
 
 std::optional<std::string> DataWidget::selectProfile() {

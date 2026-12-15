@@ -19,6 +19,7 @@
 #include "common/settings.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_staging_buffer_pool.h"
+#include "video_core/renderer_vulkan/vk_update_descriptor.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
@@ -92,6 +93,7 @@ StagingBufferPool::StagingBufferPool(const Device& device_, MemoryAllocator& mem
         stream_ci.usage |= VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
     }
     stream_buffer = memory_allocator.CreateBuffer(stream_ci, MemoryUsage::Stream);
+    stream_buffer_generation = NextDescriptorResourceGeneration();
     if (device.HasDebuggingToolAttached()) {
         stream_buffer.SetObjectNameEXT("Stream Buffer");
     }
@@ -155,7 +157,7 @@ void StagingBufferPool::TickFrame() {
     }
 }
 
-StagingBufferRef StagingBufferPool::GetStreamBuffer(size_t size) {
+std::optional<StagingBufferRef> StagingBufferPool::TryGetStreamBuffer(size_t size) {
     u64 gpu_tick = scheduler.GetMasterSemaphore().KnownGpuTick();
     std::optional<size_t> offset = stream_ring.Allocate(
         size, scheduler.CurrentTick(), [gpu_tick](u64 tick) { return gpu_tick >= tick; });
@@ -166,8 +168,7 @@ StagingBufferRef StagingBufferPool::GetStreamBuffer(size_t size) {
             size, scheduler.CurrentTick(), [gpu_tick](u64 tick) { return gpu_tick >= tick; });
     }
     if (!offset) {
-        // Avoid waiting for the previous usages to be free
-        return GetStagingBuffer(size, MemoryUsage::Upload);
+        return std::nullopt;
     }
     return StagingBufferRef{
         .buffer = *stream_buffer,
@@ -177,7 +178,16 @@ StagingBufferRef StagingBufferPool::GetStreamBuffer(size_t size) {
         .usage{},
         .log2_level{},
         .index{},
+        .descriptor_generation = stream_buffer_generation,
     };
+}
+
+StagingBufferRef StagingBufferPool::GetStreamBuffer(size_t size) {
+    if (const auto ref = TryGetStreamBuffer(size)) {
+        return *ref;
+    }
+    // Avoid waiting for the previous usages to be free
+    return GetStagingBuffer(size, MemoryUsage::Upload);
 }
 
 StagingBufferRef StagingBufferPool::GetStagingBuffer(size_t size, MemoryUsage usage,
@@ -242,25 +252,48 @@ StagingBufferRef StagingBufferPool::CreateStagingBuffer(size_t size, MemoryUsage
         buffer_ci.usage |= VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
     }
     vk::Buffer buffer;
-    try {
-        buffer = memory_allocator.CreateBuffer(buffer_ci, usage);
-    } catch (const vk::Exception& ex) {
-        LOG_WARNING(Render_Vulkan, "Staging buffer allocation failed for size {}: {}. Freeing unused buffers and retrying...", size, ex.what());
-        TrimUnusedBuffers();
+    auto try_create = [&]() -> bool {
         try {
             buffer = memory_allocator.CreateBuffer(buffer_ci, usage);
-        } catch (const vk::Exception& ex2) {
-            LOG_ERROR(Render_Vulkan, "Staging buffer allocation retry failed: {}. Falling back to stream buffer or empty", ex2.what());
-            if (usage == MemoryUsage::Upload && size <= stream_buffer_size) {
-                return GetStreamBuffer(size);
+            return static_cast<bool>(buffer);
+        } catch (const vk::Exception&) {
+            buffer.reset();
+            return false;
+        }
+    };
+    if (!try_create()) {
+        LOG_WARNING(Render_Vulkan,
+                    "Staging buffer allocation failed for size {}; purging unused buffers and retrying",
+                    size);
+        PurgeAllUnusedBuffers();
+        if (const auto reserved = TryGetReservedBuffer(size, usage, deferred)) {
+            return *reserved;
+        }
+        if (!try_create() && !scheduler.IsLost()) {
+            // F-03: Flush and drain in-flight GPU ticks so stream ring and completed staging
+            // buffers can be reclaimed without recursing back into GetStreamBuffer -> GetStagingBuffer.
+            LOG_WARNING(Render_Vulkan,
+                        "Staging buffer retry failed for size {}; finishing GPU queue to reclaim staging memory",
+                        size);
+            scheduler.Finish();
+            PurgeAllUnusedBuffers();
+            if (!deferred && usage == MemoryUsage::Upload && size <= stream_ring.MaxRequestSize()) {
+                if (const auto stream_ref = TryGetStreamBuffer(size)) {
+                    return *stream_ref;
+                }
             }
-            return StagingBufferRef{};
+            if (const auto reserved = TryGetReservedBuffer(size, usage, deferred)) {
+                return *reserved;
+            }
+            if (!try_create()) {
+                LOG_ERROR(Render_Vulkan,
+                          "Staging buffer allocation failed after GPU drain for size {} bytes",
+                          size);
+                return StagingBufferRef{};
+            }
         }
     }
     if (!buffer) {
-        if (usage == MemoryUsage::Upload && size <= stream_buffer_size) {
-            return GetStreamBuffer(size);
-        }
         return StagingBufferRef{};
     }
     if (device.HasDebuggingToolAttached()) {
@@ -279,6 +312,7 @@ StagingBufferRef StagingBufferPool::CreateStagingBuffer(size_t size, MemoryUsage
         .usage = usage,
         .log2_level = log2_size,
         .index = unique_ids++,
+        .descriptor_generation = NextDescriptorResourceGeneration(),
         .tick = deferred ? (std::numeric_limits<u64>::max)() : scheduler.CurrentTick(),
         .deferred = deferred,
     });
@@ -309,6 +343,14 @@ void StagingBufferPool::TrimUnusedBuffers() {
         ReleaseLevel(device_local_cache, i, true, keep_one_warm);
         ReleaseLevel(upload_cache, i, true, keep_one_warm);
         ReleaseLevel(download_cache, i, true, keep_one_warm);
+    }
+}
+
+void StagingBufferPool::PurgeAllUnusedBuffers() {
+    for (size_t i = 0; i < NUM_LEVELS; ++i) {
+        ReleaseLevel(device_local_cache, i, true, false);
+        ReleaseLevel(upload_cache, i, true, false);
+        ReleaseLevel(download_cache, i, true, false);
     }
 }
 

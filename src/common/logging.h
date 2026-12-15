@@ -84,6 +84,8 @@ enum class Class : u8 {
     Count,
 };
 
+[[nodiscard]] bool IsMessageEnabled(Class log_class, Level log_level);
+
 /// Logs a message to the global logger, using fmt
 void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename, unsigned int line_num, const char* function, fmt::string_view format, const fmt::format_args& args);
 
@@ -94,6 +96,9 @@ void FmtLogMessage(Class log_class, Level log_level, const char* filename, unsig
         return;
     }
 #endif
+    if (!IsMessageEnabled(log_class, log_level)) {
+        return;
+    }
     FmtLogMessageImpl(log_class, log_level, filename, line_num, function, format.get(), fmt::make_format_args(args...));
 }
 
@@ -143,7 +148,6 @@ void Stop();
 
 /// The global filter will prevent any messages from even being processed if they are filtered.
 void SetGlobalFilter(const Filter& filter);
-[[nodiscard]] bool IsMessageEnabled(Class log_class, Level log_level);
 void SetColorConsoleBackendEnabled(bool enabled);
 void SetFileBackendEnabled(bool enabled);
 
@@ -153,5 +157,9 @@ void AttachGameLog(u64 title_id, std::string_view title);
 void DetachGameLog();
 /// Writes a structured diagnostic record exclusively to the active per-game diagnostic log.
 void WriteGameDiag(std::string_view category, std::string_view message);
+
+/// Observer callback invoked for Service* log messages containing "(STUBBED)" (H-01 telemetry).
+using ServiceStubObserver = void (*)(Class log_class, std::string_view message);
+void SetServiceStubObserver(ServiceStubObserver observer);
 
 } // namespace Common::Log

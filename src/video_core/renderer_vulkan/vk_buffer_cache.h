@@ -51,6 +51,10 @@ public:
         return device_address;
     }
 
+    [[nodiscard]] u64 DescriptorGeneration() const noexcept {
+        return descriptor_generation;
+    }
+
     [[nodiscard]] bool IsRegionUsed(u64 offset, u64 size) const noexcept {
         return tracker.IsUsed(offset, size);
     }
@@ -83,6 +87,7 @@ private:
     std::vector<BufferView> views;
     VideoCommon::UsageTracker tracker;
     VkDeviceAddress device_address{};
+    u64 descriptor_generation{NextDescriptorResourceGeneration()};
     u64 last_usage_tick{};
     bool is_null{};
     bool track_usage{true};
@@ -129,6 +134,10 @@ public:
     u32 GetStorageBufferAlignment() const;
 
     [[nodiscard]] StagingBufferRef UploadStagingBuffer(size_t size);
+
+    [[nodiscard]] size_t MaxStreamUploadSize() const noexcept {
+        return staging_pool.MaxStreamRequestSize();
+    }
 
     [[nodiscard]] StagingBufferRef DownloadStagingBuffer(size_t size, bool deferred = false);
 
@@ -193,7 +202,8 @@ public:
                                           u32 size) {
         const StagingBufferRef ref = staging_pool.Request(size, MemoryUsage::Upload);
         guest_descriptor_queue.AddBuffer(ref.buffer, ref.device_address,
-                                         static_cast<u32>(ref.offset), size);
+                                         static_cast<u32>(ref.offset), size,
+                                         ref.descriptor_generation);
         return ref.mapped_span;
     }
 
@@ -212,31 +222,33 @@ public:
 
     void BindTextureBuffer(Buffer& buffer, u32 offset, u32 size,
                            VideoCore::Surface::PixelFormat format) {
+        const u64 buffer_gen = buffer.DescriptorGeneration();
         if (guest_descriptor_queue.UsesDescriptorBuffer()) {
             const VkDeviceAddress address = buffer.DeviceAddress();
             const VkFormat vk_format = address == 0 ? VK_FORMAT_UNDEFINED : TexelBufferFormat(format);
-            guest_descriptor_queue.AddTexelBuffer(VK_NULL_HANDLE, address, offset, size, vk_format);
+            guest_descriptor_queue.AddTexelBuffer(VK_NULL_HANDLE, address, offset, size, vk_format,
+                                                  buffer_gen);
         } else {
-            guest_descriptor_queue.AddTexelBuffer(TexelBufferView(buffer, offset, size, format));
+            guest_descriptor_queue.AddTexelBuffer(TexelBufferView(buffer, offset, size, format),
+                                                  buffer_gen);
         }
     }
 
-    bool ShouldLimitDynamicStorageBuffers() const {
-        return limit_dynamic_storage_buffers;
-    }
-
-    u32 GetMaxDynamicStorageBuffers() const {
-        return max_dynamic_storage_buffers;
+    /// Returns the device's non-dynamic descriptor-set storage buffer limit
+    /// (all SSBOs in Vulkan pipelines use VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).
+    [[nodiscard]] u32 GetMaxStorageBuffers() const noexcept {
+        return max_storage_buffers;
     }
 
 private:
     void BindBuffer(const Buffer& buffer, u32 offset, u32 size) {
         const VkBuffer handle = buffer.Handle();
         if (handle == VK_NULL_HANDLE) {
-            guest_descriptor_queue.AddBuffer(handle, 0, 0, VK_WHOLE_SIZE);
+            guest_descriptor_queue.AddBuffer(handle, 0, 0, VK_WHOLE_SIZE, 0);
         } else {
             guest_descriptor_queue.AddBuffer(handle, buffer.DeviceAddress(), offset,
-                                             size == 0 ? VK_WHOLE_SIZE : size);
+                                             size == 0 ? VK_WHOLE_SIZE : size,
+                                             buffer.DescriptorGeneration());
         }
     }
 
@@ -278,13 +290,13 @@ private:
     vk::Buffer null_buffer;
     vk::Buffer gs_scratch_buffer;
     VkDeviceAddress gs_scratch_address{};
+    u64 gs_scratch_generation{};
 
     std::unique_ptr<Uint8Pass> uint8_pass;
     std::unique_ptr<VertexRepackPass> vertex_repack_pass;
     QuadIndexedPass quad_index_pass;
 
-    bool limit_dynamic_storage_buffers = false;
-    u32 max_dynamic_storage_buffers = (std::numeric_limits<u32>::max)();
+    u32 max_storage_buffers = (std::numeric_limits<u32>::max)();
 };
 
 struct BufferCacheParams {

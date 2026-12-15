@@ -7,6 +7,7 @@ import android.os.Environment
 import androidx.preference.PreferenceManager
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.features.settings.model.BooleanSetting
@@ -19,6 +20,7 @@ import org.yuzu.yuzu_emu.overlay.model.OverlayLayout
 import org.yuzu.yuzu_emu.utils.PreferenceUtil.migratePreference
 
 object DirectoryInitialization {
+    private const val PREF_LEGACY_SHARED_STORAGE_MIGRATED_V1 = "legacy_shared_storage_migrated_v1"
     private var userPath: String? = null
     @Volatile
     private var isInitializing: Boolean = false
@@ -28,6 +30,19 @@ object DirectoryInitialization {
 
     @Volatile
     private var sharedStorageInitialized = false
+
+    private val readyDeferred = CompletableDeferred<Unit>()
+
+    suspend fun awaitReady() {
+        if (!areDirectoriesReady) {
+            readyDeferred.await()
+        }
+    }
+
+    internal fun markReadyFallback() {
+        areDirectoriesReady = true
+        readyDeferred.complete(Unit)
+    }
 
     val rawUserPath: String?
         get() = userPath
@@ -40,8 +55,6 @@ object DirectoryInitialization {
             initializeInternalStorage()
             try {
                 NativeConfig.initializeGlobalConfig()
-                org.yuzu.yuzu_emu.features.settings.utils.SettingsFile.sanitizePoisonedConfigs(YuzuApplication.appContext)
-                GpuDriverHelper.checkAndAutoUpgradeStormDriver(YuzuApplication.appContext)
                 val stormExternalDir = File(Environment.getExternalStorageDirectory(), "STORM SWITCH").canonicalPath
                 val defaultNand = "$stormExternalDir/nand"
                 val defaultSdmc = "$stormExternalDir/sdmc"
@@ -64,20 +77,44 @@ object DirectoryInitialization {
                 if (pathsUpdated) {
                     NativeConfig.saveGlobalConfig()
                 }
-                StormHardwareCalibrator.autoCalibrate(YuzuApplication.appContext)
-            } catch (e: Throwable) {
+            } catch (e: UnsatisfiedLinkError) {
+                android.util.Log.e("STORM_SWITCH", "NativeConfig JNI unavailable: ${e.message}")
+            } catch (e: Exception) {
                 android.util.Log.e("STORM_SWITCH", "Failed NativeConfig.initializeGlobalConfig: ${e.message}")
             }
-            try {
-                NativeLibrary.initializeSystem(false)
-                NativeLibrary.reloadProfiles()
-                LosslessScalingHelper.invalidateCache()
-            } catch (e: Throwable) {
-                android.util.Log.e("STORM_SWITCH", "Failed NativeLibrary.initializeSystem: ${e.message}")
-            }
             migrateSettings()
+            try {
+                ThemeHelper.cacheThemeMode(IntSetting.THEME_MODE.getInt())
+            } catch (e: UnsatisfiedLinkError) {
+                android.util.Log.w("STORM_SWITCH", "ThemeMode JNI unavailable: ${e.message}")
+            } catch (e: Exception) {
+                android.util.Log.w("STORM_SWITCH", "Failed to cache theme mode: ${e.message}")
+            }
+            try {
+                val rootExternal = File(Environment.getExternalStorageDirectory(), "STORM SWITCH")
+                val prefs = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
+                if (prefs.getBoolean(PREF_LEGACY_SHARED_STORAGE_MIGRATED_V1, false) &&
+                    rootExternal.exists() && userPath == rootExternal.canonicalPath
+                ) {
+                    sharedStorageInitialized = true
+                } else {
+                    val internalBaseDir =
+                        YuzuApplication.appContext.getExternalFilesDir(null) ?: YuzuApplication.appContext.filesDir
+                    val needsLegacyMigration = internalBaseDir != null &&
+                        internalBaseDir.exists() &&
+                        internalBaseDir.canonicalPath != rootExternal.canonicalPath &&
+                        (File(internalBaseDir, "keys").exists() ||
+                            File(internalBaseDir, "config").exists() ||
+                            File(internalBaseDir, "nand").exists())
+                    if (rootExternal.exists() && userPath == rootExternal.canonicalPath && !needsLegacyMigration) {
+                        sharedStorageInitialized = true
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("STORM_SWITCH", "Legacy shared storage check failed: ${e.message}")
+            }
             areDirectoriesReady = true
-            LosslessScalingHelper.invalidateCache()
+            readyDeferred.complete(Unit)
             } finally {
                 isInitializing = false
             }
@@ -92,10 +129,16 @@ object DirectoryInitialization {
             return userPath ?: (File(Environment.getExternalStorageDirectory(), "STORM SWITCH").canonicalPath)
         }
 
+    @Synchronized
     fun initializeSharedStorage() {
         try {
             val rootExternal = File(Environment.getExternalStorageDirectory(), "STORM SWITCH")
-            if (sharedStorageInitialized && areDirectoriesReady && rootExternal.exists() && userPath == rootExternal.canonicalPath) {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
+            val alreadyMigrated = prefs.getBoolean(PREF_LEGACY_SHARED_STORAGE_MIGRATED_V1, false)
+            if ((sharedStorageInitialized || alreadyMigrated) &&
+                areDirectoriesReady && rootExternal.exists() && userPath == rootExternal.canonicalPath
+            ) {
+                sharedStorageInitialized = true
                 return
             }
             if (rootExternal.exists() || rootExternal.mkdirs()) {
@@ -127,6 +170,7 @@ object DirectoryInitialization {
                 userPath = rootExternal.canonicalPath
                 NativeLibrary.setAppDirectory(userPath!!)
                 areDirectoriesReady = true
+                readyDeferred.complete(Unit)
                 NativeConfig.initializeGlobalConfig()
                 org.yuzu.yuzu_emu.features.settings.utils.SettingsFile.sanitizePoisonedConfigs(YuzuApplication.appContext)
                 GpuDriverHelper.checkAndAutoUpgradeStormDriver(YuzuApplication.appContext)
@@ -155,9 +199,12 @@ object DirectoryInitialization {
 
                 NativeLibrary.reloadProfiles()
                 LosslessScalingHelper.invalidateCache()
+                prefs.edit().putBoolean(PREF_LEGACY_SHARED_STORAGE_MIGRATED_V1, true).apply()
                 sharedStorageInitialized = true
             }
-        } catch (e: Throwable) {
+        } catch (e: UnsatisfiedLinkError) {
+            android.util.Log.e("STORM_SWITCH", "JNI unavailable in initializeSharedStorage: ${e.message}")
+        } catch (e: Exception) {
             android.util.Log.e("STORM_SWITCH", "Failed to initializeSharedStorage: ${e.message}")
         }
     }
@@ -182,7 +229,9 @@ object DirectoryInitialization {
                                 } else {
                                     file.copyTo(targetFile, overwrite = false)
                                 }
-                            } catch (_: Throwable) {}
+                            } catch (e: Exception) {
+                                android.util.Log.w("STORM_SWITCH", "Failed migrating ${file.name}: ${e.message}")
+                            }
                         }
                     }
                 }
@@ -190,9 +239,13 @@ object DirectoryInitialization {
             if (sourceDir.canonicalPath.contains("dev.storm_switch/files") || sourceDir.canonicalPath.contains("Android/data/dev.storm_switch")) {
                 try {
                     sourceDir.deleteRecursively()
-                } catch (t: Throwable) {}
+                } catch (e: Exception) {
+                    android.util.Log.w("STORM_SWITCH", "Failed cleanup of legacy dir: ${e.message}")
+                }
             }
-        } catch (t: Throwable) {}
+        } catch (e: Exception) {
+            android.util.Log.w("STORM_SWITCH", "migrateDirectoryIfMissing failed: ${e.message}")
+        }
     }
 
     private fun initializeInternalStorage() {
@@ -215,7 +268,8 @@ object DirectoryInitialization {
                 "crash_reports",
                 "screenshots",
                 "profiles",
-                "keys"
+                "keys",
+                "lossless"
             )
             for (subdir in subdirs) {
                 File(stormExternalDir, subdir).mkdirs()
@@ -249,7 +303,10 @@ object DirectoryInitialization {
             saveConfig = true
         }
 
-        BooleanSetting.BLACK_BACKGROUNDS.setBoolean(false)
+        if (BooleanSetting.BLACK_BACKGROUNDS.getBoolean()) {
+            BooleanSetting.BLACK_BACKGROUNDS.setBoolean(false)
+            saveConfig = true
+        }
 
         val joystickRelCenter =
             preferences.migratePreference<Boolean>(Settings.PREF_MENU_SETTINGS_JOYSTICK_REL_CENTER)

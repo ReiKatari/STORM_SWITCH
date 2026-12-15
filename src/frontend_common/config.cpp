@@ -98,13 +98,42 @@ void Config::WriteToIni() const {
         static std::mutex s_write_cache_mutex;
         static std::unordered_map<std::string, CachedIniWrite> s_write_cache;
         const auto now = std::chrono::steady_clock::now();
-        std::scoped_lock lk(s_write_cache_mutex);
-        auto it = s_write_cache.find(config_loc);
-        if (it != s_write_cache.end() && it->second.content == serialized &&
-            (now - it->second.timestamp) < std::chrono::milliseconds(1500)) {
-            return;
+        {
+            std::scoped_lock lk(s_write_cache_mutex);
+            auto it = s_write_cache.find(config_loc);
+            if (it != s_write_cache.end() && it->second.content == serialized &&
+                (now - it->second.timestamp) < std::chrono::milliseconds(1500)) {
+                return;
+            }
+            if (it == s_write_cache.end() && !serialized.empty()) {
+                // B-02: Avoid rewriting config.ini on startup when on-disk bytes are already identical.
+                FILE* existing_fp = nullptr;
+#ifdef _WIN32
+                const auto w_existing = Common::UTF8ToUTF16W(config_loc);
+                existing_fp = _wfsopen(w_existing.data(), L"rb", _SH_DENYNO);
+#else
+                existing_fp = fopen(config_loc.c_str(), "rb");
+#endif
+                if (existing_fp != nullptr) {
+                    if (fseek(existing_fp, 0, SEEK_END) == 0) {
+                        const long existing_size = ftell(existing_fp);
+                        if (existing_size == static_cast<long>(serialized.size()) &&
+                            fseek(existing_fp, 0, SEEK_SET) == 0) {
+                            std::string existing_bytes(static_cast<std::size_t>(existing_size), '\0');
+                            if (fread(existing_bytes.data(), 1, existing_bytes.size(), existing_fp) ==
+                                    existing_bytes.size() &&
+                                existing_bytes == serialized) {
+                                fclose(existing_fp);
+                                s_write_cache[config_loc] = CachedIniWrite{std::move(serialized), now};
+                                return;
+                            }
+                        }
+                    }
+                    fclose(existing_fp);
+                }
+            }
+            s_write_cache[config_loc] = CachedIniWrite{std::move(serialized), now};
         }
-        s_write_cache[config_loc] = CachedIniWrite{std::move(serialized), now};
     }
 
     std::string config_type;
@@ -862,7 +891,8 @@ s64 Config::ReadIntegerSetting(const std::string& key, const std::optional<s64> 
     if (!default_value.has_value()) {
         try {
             return std::stoll(std::string(config->GetValue(GetSection().c_str(), full_key.c_str(), "0")));
-        } catch (...) {
+        } catch (const std::exception& e) {
+            LOG_WARNING(Config, "Invalid signed integer setting '{}': {}", full_key, e.what());
             return 0;
         }
     }
@@ -873,7 +903,9 @@ s64 Config::ReadIntegerSetting(const std::string& key, const std::optional<s64> 
     } else {
         try {
             result = std::stoll(std::string(config->GetValue(GetSection().c_str(), full_key.c_str(), ToString(default_value.value()).c_str())));
-        } catch (...) {
+        } catch (const std::exception& e) {
+            LOG_WARNING(Config, "Invalid signed integer setting '{}', falling back to default: {}",
+                        full_key, e.what());
             result = default_value.value();
         }
     }
@@ -887,7 +919,8 @@ u64 Config::ReadUnsignedIntegerSetting(const std::string& key,
         try {
             return std::stoull(
                 std::string(config->GetValue(GetSection().c_str(), full_key.c_str(), "0")));
-        } catch (...) {
+        } catch (const std::exception& e) {
+            LOG_WARNING(Config, "Invalid unsigned integer setting '{}': {}", full_key, e.what());
             return 0;
         }
     }
@@ -900,7 +933,9 @@ u64 Config::ReadUnsignedIntegerSetting(const std::string& key,
         try {
             result = std::stoull(std::string(config->GetValue(
                 GetSection().c_str(), full_key.c_str(), ToString(default_value.value()).c_str())));
-        } catch (...) {
+        } catch (const std::exception& e) {
+            LOG_WARNING(Config, "Invalid unsigned integer setting '{}', falling back to default: {}",
+                        full_key, e.what());
             result = default_value.value();
         }
     }

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/bcat/news/news_data_service.h"
+#include "core/file_sys/errors.h"
 #include "core/hle/service/bcat/news/builtin_news.h"
 #include "core/hle/service/bcat/news/news_storage.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -73,7 +74,7 @@ Result INewsDataService::Open(InBuffer<BufferAttr_HipcMapAlias> name) {
         R_SUCCEED();
     }
 
-    R_RETURN(ResultUnknown);
+    R_RETURN(FileSys::ResultPathNotFound);
 }
 
 Result INewsDataService::OpenWithNewsRecordV1(NewsRecordV1 record) {
@@ -86,7 +87,7 @@ Result INewsDataService::OpenWithNewsRecordV1(NewsRecordV1 record) {
         R_SUCCEED();
     }
 
-    R_RETURN(ResultUnknown);
+    R_RETURN(FileSys::ResultPathNotFound);
 }
 
 Result INewsDataService::OpenWithNewsRecord(NewsRecord record) {
@@ -99,7 +100,7 @@ Result INewsDataService::OpenWithNewsRecord(NewsRecord record) {
         R_SUCCEED();
     }
 
-    R_RETURN(ResultUnknown);
+    R_RETURN(FileSys::ResultPathNotFound);
 }
 
 Result INewsDataService::Read(Out<u64> out_size, s64 offset,

@@ -145,7 +145,7 @@ class GameFoldersFragment : Fragment() {
                 result,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             android.util.Log.e("STORM_SWITCH", "takePersistableUriPermission error: ${e.message}")
         }
 
@@ -170,7 +170,7 @@ class GameFoldersFragment : Fragment() {
                 result,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             android.util.Log.e("STORM_SWITCH", "processExternalContentDir takePermission error: ${e.message}")
         }
 

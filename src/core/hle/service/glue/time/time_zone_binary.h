@@ -4,6 +4,7 @@
 #pragma once
 
 #include <span>
+#include "core/hle/service/psc/time/errors.h"
 #include <string>
 #include <string_view>
 #include <vector>
@@ -40,7 +41,7 @@ private:
     void GetTimeZonePath(std::string& out_path, const Service::PSC::Time::LocationName& name);
 
     FileSys::VirtualDir time_zone_binary_romfs{};
-    Result time_zone_binary_mount_result{ResultUnknown};
+    Result time_zone_binary_mount_result{Service::PSC::Time::ResultFailed};
     std::vector<u8> time_zone_scratch_space;
 
     Core::System& system;

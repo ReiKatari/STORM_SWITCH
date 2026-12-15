@@ -121,12 +121,14 @@ void Scheduler::BeginRenderPassImpl(const Framebuffer* framebuffer, VkRenderPass
     state.framebuffer = framebuffer_handle;
     state.render_area = render_area;
 
-    if (GPU::Logging::IsActive() && Settings::values.gpu_log_vulkan_calls.GetValue()) {
+#if STORM_ENABLE_GPU_CALL_LOGGING
+    if (GPU::Logging::IsVulkanCallLoggingActive()) [[unlikely]] {
         const std::string render_pass_info =
             fmt::format("renderArea={}x{}, numImages={}", render_area.width, render_area.height,
                         framebuffer->NumImages());
         GPU::Logging::GPULogger::GetInstance().LogRenderPassBegin(render_pass_info);
     }
+#endif
 
     std::array<VkClearValue, 9> values{};
     for (u32 i = 0; i < clear_value_count && i < values.size(); ++i) {
@@ -195,8 +197,9 @@ void Scheduler::RealizeDeferredClear() {
     }
     const u32 color_discard_mask =
         dc.framebuffer->DiscardsMsaaColor() ? dc.color_clear_mask : 0u;
+    const bool depth_discard = dc.framebuffer->DiscardsMsaaColor() && dc.depth_stencil;
     const VkRenderPass renderpass = dc.framebuffer->RenderPassVariant(
-        dc.color_clear_mask, dc.depth_stencil, color_discard_mask);
+        dc.color_clear_mask, dc.depth_stencil, color_discard_mask, depth_discard);
     if (renderpass == VK_NULL_HANDLE) {
         return;
     }
@@ -377,7 +380,7 @@ bool Scheduler::UpdateVertexBuffers(u32 min_binding, u32 count, const VkBuffer* 
 
 void Scheduler::WorkerThread(std::stop_token stop_token) {
     Common::SetCurrentThreadName("VulkanWorker");
-    Common::SetCurrentThreadPriority(Common::ThreadPriority::Critical);
+    Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
     Common::SetCurrentThreadToPerformanceCores();
 
     const auto TryPopQueue{[this](auto& work) -> bool {
@@ -499,12 +502,13 @@ u64 Scheduler::SubmitExecution(VkSemaphore signal_semaphore, VkSemaphore wait_se
         switch (const VkResult result = master_semaphore->SubmitQueue(
                     cmdbuf, upload_cmdbuf, signal_semaphore, wait_semaphore, signal_value)) {
         case VK_SUCCESS:
+#if STORM_ENABLE_GPU_CALL_LOGGING
             // Log successful queue submission
-            if (GPU::Logging::IsActive() &&
-                Settings::values.gpu_log_vulkan_calls.GetValue()) {
+            if (GPU::Logging::IsVulkanCallLoggingActive()) [[unlikely]] {
                 GPU::Logging::GPULogger::GetInstance().LogVulkanCall(
                     "vkQueueSubmit", "", VK_SUCCESS);
             }
+#endif
             break;
         case VK_ERROR_DEVICE_LOST:
             is_lost.store(true, std::memory_order_release);
@@ -560,11 +564,12 @@ void Scheduler::EndRenderPass()
 
         query_cache->CounterClose(VideoCommon::QueryType::StreamingByteCount);
 
+#if STORM_ENABLE_GPU_CALL_LOGGING
         // Log render pass end
-        if (GPU::Logging::IsActive() &&
-            Settings::values.gpu_log_vulkan_calls.GetValue()) {
+        if (GPU::Logging::IsVulkanCallLoggingActive()) [[unlikely]] {
             GPU::Logging::GPULogger::GetInstance().LogRenderPassEnd();
         }
+#endif
 
         query_cache->CounterEnable(VideoCommon::QueryType::ZPassPixelCount64, false);
         query_cache->NotifySegment(false);
@@ -607,7 +612,9 @@ void Scheduler::EndRenderPass()
                                          | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT
                                          | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT
                                          | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT
-                                         | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                                         | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
+                                         | VK_ACCESS_TRANSFER_READ_BIT
+                                         | VK_ACCESS_TRANSFER_WRITE_BIT,
                         .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
                         .newLayout = VK_IMAGE_LAYOUT_GENERAL,
                         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
@@ -619,7 +626,8 @@ void Scheduler::EndRenderPass()
             cmdbuf.EndRenderPass();
             if (valid_barriers > 0) {
                 cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT |
-                                       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, vk::PIPELINE_STAGE_GRAPHICS_COMPUTE,
+                                       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                                       vk::PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER,
                                        0, nullptr, nullptr, vk::Span(barriers.data(), valid_barriers));
             }
             if (emit_xfb_barrier) {

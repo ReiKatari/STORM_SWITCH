@@ -216,13 +216,21 @@ public:
      */
     virtual void WaitFreeSpace(std::stop_token stop_token);
 
+    /**
+     * Get the current adaptive underrun jitter cushion in buffers (I-04).
+     */
+    u32 GetAdaptiveCushionBuffers() const noexcept {
+        return adaptive_cushion_buffers.load(std::memory_order_acquire);
+    }
+
 protected:
     /**
      * Unblocks the ADSP if the stream is paused.
      */
     void SignalPause();
 
-protected:
+    /// Optional backend hook invoked on repeated audio underrun bursts (called on audio thread).
+    virtual void OnUnderrunBurst([[maybe_unused]] u32 total_underruns_) {}
     /// Core system
     Core::System& system;
     /// Type of this stream
@@ -268,6 +276,21 @@ private:
     std::condition_variable_any release_cv;
     std::mutex release_mutex;
     std::mutex consumer_mutex;
+    /// Adaptive jitter-cushion state for underrun recovery under CPU load (I-04)
+    std::atomic<bool> has_received_audio{false};
+    std::atomic<u32> adaptive_cushion_buffers{0};
+    u32 underrun_streak{0};
+    u32 total_underruns{0};
+    u32 clean_callbacks{0};
+    bool priming_after_underrun{false};
+    u32 priming_callbacks{0};
+    /// Zero-allocation dynamic rate control (OutputPacer) state (protected by consumer_mutex)
+    double pacer_ratio{1.0};
+    double pacer_frac{0.0};
+    std::array<s16, 6> pacer_prev_frame{};
+    bool pacer_has_prev{false};
+    std::array<s16, 6> pacer_next_frame{};
+    bool pacer_has_next{false};
 };
 
 using SinkStreamPtr = std::unique_ptr<SinkStream>;

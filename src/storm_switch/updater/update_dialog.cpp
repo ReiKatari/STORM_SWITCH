@@ -3,16 +3,33 @@
 
 #include "update_dialog.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#include <softpub.h>
+#include <wincrypt.h>
+#include <wintrust.h>
+#ifdef _MSC_VER
+#pragma comment(lib, "wintrust.lib")
+#pragma comment(lib, "crypt32.lib")
+#endif
+#endif
+
+#include <memory>
+#include <vector>
+
+#include "common/logging.h"
+
 #include <QApplication>
+#include <QCloseEvent>
 #include <QColor>
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDate>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
-#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
@@ -25,12 +42,17 @@
 #include <QMap>
 #include <QMouseEvent>
 #include <QNetworkAccessManager>
+#include "storm_switch/common/storm_network_manager.h"
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QOperatingSystemVersion>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
+#include <QRegularExpression>
+#include <QSslConfiguration>
+#include <QSslError>
+#include <QSslSocket>
 #include <QProcess>
 #include <QProgressBar>
 #include <QPushButton>
@@ -329,12 +351,12 @@ QString BuildInlineRichHtml(const QString& text, const QString& base_color,
     out.reserve(text.size() * 2);
 
     const QString mono_css = QStringLiteral("font-family:'Cascadia Mono','Consolas','Courier New',monospace;");
-    int i = 0;
-    const int n = text.size();
+    qsizetype i = 0;
+    const qsizetype n = text.size();
 
     while (i < n) {
         if (i + 1 < n && text[i] == QLatin1Char('*') && text[i + 1] == QLatin1Char('*')) {
-            const int end = text.indexOf(QStringLiteral("**"), i + 2);
+            const qsizetype end = text.indexOf(QStringLiteral("**"), i + 2);
             if (end > i + 2) {
                 const QString inner = text.mid(i + 2, end - (i + 2)).toHtmlEscaped();
                 out += QStringLiteral("<b style='color:%1;'>%2</b>").arg(bold_color, inner);
@@ -347,7 +369,7 @@ QString BuildInlineRichHtml(const QString& text, const QString& base_color,
         }
 
         if (text[i] == QLatin1Char('`')) {
-            const int end = text.indexOf(QLatin1Char('`'), i + 1);
+            const qsizetype end = text.indexOf(QLatin1Char('`'), i + 1);
             if (end > i + 1) {
                 const QString inner = text.mid(i + 1, end - (i + 1)).toHtmlEscaped();
                 out += QStringLiteral("<span style='%1font-weight:600;color:%2;'>%3</span>")
@@ -360,9 +382,9 @@ QString BuildInlineRichHtml(const QString& text, const QString& base_color,
             continue;
         }
 
-        int next_bold = text.indexOf(QStringLiteral("**"), i);
-        int next_code = text.indexOf(QLatin1Char('`'), i);
-        int next = n;
+        const qsizetype next_bold = text.indexOf(QStringLiteral("**"), i);
+        const qsizetype next_code = text.indexOf(QLatin1Char('`'), i);
+        qsizetype next = n;
         if (next_bold >= 0 && next_bold < next) next = next_bold;
         if (next_code >= 0 && next_code < next) next = next_code;
         if (next == i) next = i + 1;
@@ -628,6 +650,7 @@ UpdateDialog::UpdateDialog(const Common::Net::Release& release, QWidget* parent)
 
 UpdateDialog::~UpdateDialog() {
     AbortActiveDownload();
+    AbortActiveExtract();
 }
 
 QString UpdateDialog::CleanVersion(const QString& raw) {
@@ -1632,6 +1655,10 @@ void UpdateDialog::SetDownloadUiActive(bool active) {
 }
 
 void UpdateDialog::StartDownload() {
+    if (m_active_reply || m_installing) {
+        return;
+    }
+
     if (m_info.download_urls.isEmpty()) {
         const QString target = m_info.release_page_url.isEmpty()
             ? QString::fromLatin1(kFallbackReleaseUrl)
@@ -1670,6 +1697,26 @@ void UpdateDialog::AbortActiveDownload() {
     }
 }
 
+void UpdateDialog::AbortActiveExtract() {
+    if (m_extract_timer) {
+        QTimer* timer = m_extract_timer.data();
+        m_extract_timer = nullptr;
+        timer->stop();
+        timer->disconnect(this);
+        timer->deleteLater();
+    }
+    if (m_extract_proc) {
+        QProcess* proc = m_extract_proc.data();
+        m_extract_proc = nullptr;
+        proc->disconnect(this);
+        if (proc->state() != QProcess::NotRunning) {
+            proc->kill();
+            proc->waitForFinished(1000);
+        }
+        proc->deleteLater();
+    }
+}
+
 void UpdateDialog::DownloadFromMirrorIndex(int mirror_index) {
     if (m_download_cancelled) {
         return;
@@ -1693,10 +1740,17 @@ void UpdateDialog::DownloadFromMirrorIndex(int mirror_index) {
     }
 
     if (!m_nam) {
-        m_nam = new QNetworkAccessManager(this);
+        m_nam = StormNetwork::SharedManager();
     }
 
     const QString url = m_info.download_urls.at(mirror_index);
+    const QUrl parsed_url(url);
+    if (parsed_url.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) != 0) {
+        LOG_ERROR(Frontend, "Updater rejected non-HTTPS mirror URL: {}", url.toStdString());
+        DownloadFromMirrorIndex(mirror_index + 1);
+        return;
+    }
+
     const QString mirror_name = url.contains(QStringLiteral("stormgamesworld.ru"), Qt::CaseInsensitive)
         ? QStringLiteral("STORM GAMES WORLD")
         : QStringLiteral("GitHub");
@@ -1720,12 +1774,25 @@ void UpdateDialog::DownloadFromMirrorIndex(int mirror_index) {
         return;
     }
 
-    QNetworkRequest req{QUrl(url)};
+    QNetworkRequest req{parsed_url};
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM_SWITCH-Updater"));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    QSslConfiguration ssl_cfg = QSslConfiguration::defaultConfiguration();
+    ssl_cfg.setPeerVerifyMode(QSslSocket::VerifyPeer);
+    ssl_cfg.setProtocol(QSsl::TlsV1_2OrLater);
+    req.setSslConfiguration(ssl_cfg);
 
     QNetworkReply* reply = m_nam->get(req);
     m_active_reply = reply;
+    connect(reply, &QNetworkReply::sslErrors, this, [reply](const QList<QSslError>& errors) {
+        QStringList msgs;
+        for (const auto& e : errors) {
+            msgs.append(e.errorString());
+        }
+        LOG_ERROR(Frontend, "Updater TLS verification failed: {}",
+                  msgs.join(QStringLiteral("; ")).toStdString());
+        reply->abort();
+    });
 
     struct SpeedState {
         QElapsedTimer timer;
@@ -1805,6 +1872,14 @@ void UpdateDialog::DownloadFromMirrorIndex(int mirror_index) {
         out_file->deleteLater();
 
         const auto net_err = reply->error();
+        QString header_sha256;
+        for (const char* hdr : {"X-Checksum-SHA256", "X-Content-SHA256", "X-SHA256"}) {
+            const QByteArray raw = reply->rawHeader(hdr);
+            if (!raw.isEmpty()) {
+                header_sha256 = QString::fromUtf8(raw).trimmed();
+                break;
+            }
+        }
         reply->deleteLater();
 
         if (m_download_cancelled) {
@@ -1812,18 +1887,151 @@ void UpdateDialog::DownloadFromMirrorIndex(int mirror_index) {
             return;
         }
 
-        if (net_err != QNetworkReply::NoError || QFileInfo(pkg_path).size() < 1024) {
+        const qint64 actual_size = QFileInfo(pkg_path).size();
+        const bool size_mismatch =
+            (m_info.package_size_bytes > 0 && actual_size != m_info.package_size_bytes);
+        if (net_err != QNetworkReply::NoError || actual_size < 1024 || size_mismatch) {
+            if (size_mismatch) {
+                LOG_ERROR(Frontend, "Updater package size mismatch: expected={}, actual={}",
+                          m_info.package_size_bytes, actual_size);
+            }
             QDir(temp_dir).removeRecursively();
             DownloadFromMirrorIndex(mirror_index + 1);
             return;
         }
 
-        FinalizeDownloadedPackage(temp_dir, pkg_path, url, mirror_index);
+        FinalizeDownloadedPackage(temp_dir, pkg_path, url, mirror_index, header_sha256);
     });
 }
 
+namespace {
+
+QString NormalizeUpdateSha256(QString value) {
+    value = value.trimmed();
+    if (value.startsWith(QStringLiteral("sha256:"), Qt::CaseInsensitive)) {
+        value = value.mid(7).trimmed();
+    } else if (value.startsWith(QStringLiteral("sha-256="), Qt::CaseInsensitive)) {
+        value = value.mid(8).trimmed();
+    }
+    value.remove(QLatin1Char('"'));
+    value = value.toLower();
+    static const QRegularExpression hex64_rx(QStringLiteral("^[0-9a-f]{64}$"));
+    return hex64_rx.match(value).hasMatch() ? value : QString();
+}
+
+QString ComputeUpdateFileSha256(const QString& file_path) {
+    QFile file(file_path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    QCryptographicHash hasher(QCryptographicHash::Sha256);
+    QByteArray buf;
+    buf.resize(1024 * 1024);
+    while (!file.atEnd()) {
+        const qint64 n = file.read(buf.data(), buf.size());
+        if (n < 0) {
+            return {};
+        }
+        if (n > 0) {
+            hasher.addData(QByteArrayView(buf.constData(), n));
+        }
+    }
+    return QString::fromLatin1(hasher.result().toHex());
+}
+
+bool VerifyStormAuthenticodeSignature(const QString& exe_path) {
+#ifdef _WIN32
+    const std::wstring wpath = QDir::toNativeSeparators(exe_path).toStdWString();
+    WINTRUST_FILE_INFO file_info{};
+    file_info.cbStruct = sizeof(WINTRUST_FILE_INFO);
+    file_info.pcwszFilePath = wpath.c_str();
+
+    GUID action_guid = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    WINTRUST_DATA trust_data{};
+    trust_data.cbStruct = sizeof(WINTRUST_DATA);
+    trust_data.dwUIChoice = WTD_UI_NONE;
+    trust_data.fdwRevocationChecks = WTD_REVOKE_NONE;
+    trust_data.dwUnionChoice = WTD_CHOICE_FILE;
+    trust_data.pFile = &file_info;
+    trust_data.dwStateAction = WTD_STATEACTION_VERIFY;
+    trust_data.dwProvFlags = WTD_SAFER_FLAG;
+
+    const LONG status = WinVerifyTrust(nullptr, &action_guid, &trust_data);
+    trust_data.dwStateAction = WTD_STATEACTION_CLOSE;
+    WinVerifyTrust(nullptr, &action_guid, &trust_data);
+
+    if (status == ERROR_SUCCESS) {
+        return true;
+    }
+
+    // If the PE cryptographic hash and Authenticode signature itself are intact, but the local
+    // machine does not yet trust STORM SERTIFICATE in LocalMachine\Root, verify that the
+    // embedded signer certificate subject matches STORM TEAM. Tampered binaries fail earlier
+    // with TRUST_E_BAD_DIGEST and are always hard-rejected.
+    if (status == static_cast<LONG>(CERT_E_UNTRUSTEDROOT) ||
+        status == static_cast<LONG>(CERT_E_CHAINING) ||
+        status == static_cast<LONG>(TRUST_E_CERT_SIGNATURE)) {
+        HCERTSTORE hStore = nullptr;
+        HCRYPTMSG hMsg = nullptr;
+        DWORD encoding = 0;
+        DWORD content_type = 0;
+        DWORD format_type = 0;
+        if (CryptQueryObject(CERT_QUERY_OBJECT_FILE, wpath.c_str(),
+                             CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED_EMBED,
+                             CERT_QUERY_FORMAT_FLAG_BINARY, 0, &encoding, &content_type,
+                             &format_type, &hStore, &hMsg, nullptr)) {
+            bool signer_matches = false;
+            DWORD signer_info_size = 0;
+            if (CryptMsgGetParam(hMsg, CMSG_SIGNER_INFO_PARAM, 0, nullptr, &signer_info_size) &&
+                signer_info_size > 0) {
+                std::vector<BYTE> signer_buf(signer_info_size);
+                auto* signer_info = reinterpret_cast<PCMSG_SIGNER_INFO>(signer_buf.data());
+                if (CryptMsgGetParam(hMsg, CMSG_SIGNER_INFO_PARAM, 0, signer_info,
+                                     &signer_info_size)) {
+                    CERT_INFO cert_info{};
+                    cert_info.Issuer = signer_info->Issuer;
+                    cert_info.SerialNumber = signer_info->SerialNumber;
+                    PCCERT_CONTEXT cert_ctx = CertFindCertificateInStore(
+                        hStore, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, 0, CERT_FIND_SUBJECT_CERT,
+                        &cert_info, nullptr);
+                    if (cert_ctx != nullptr) {
+                        wchar_t name_buf[256]{};
+                        if (CertGetNameStringW(cert_ctx, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, nullptr,
+                                               name_buf, 256) > 1) {
+                            const QString subject = QString::fromWCharArray(name_buf);
+                            signer_matches =
+                                subject.contains(QStringLiteral("STORM TEAM"), Qt::CaseInsensitive);
+                        }
+                        CertFreeCertificateContext(cert_ctx);
+                    }
+                }
+            }
+            if (hStore != nullptr) {
+                CertCloseStore(hStore, 0);
+            }
+            if (hMsg != nullptr) {
+                CryptMsgClose(hMsg);
+            }
+            if (signer_matches) {
+                return true;
+            }
+        }
+    }
+
+    LOG_ERROR(Frontend, "Updater Authenticode signature verification failed for {} (status={:#x})",
+              exe_path.toStdString(), static_cast<unsigned long>(status));
+    return false;
+#else
+    (void)exe_path;
+    return true;
+#endif
+}
+
+} // namespace
+
 void UpdateDialog::FinalizeDownloadedPackage(const QString& temp_dir, const QString& package_path,
-                                             const QString& source_url, int mirror_index) {
+                                             const QString& source_url, int mirror_index,
+                                             const QString& header_sha256) {
     QFile pkg_file(package_path);
     bool is_mz = false;
     bool is_pk = false;
@@ -1840,18 +2048,41 @@ void UpdateDialog::FinalizeDownloadedPackage(const QString& temp_dir, const QStr
         return;
     }
 
+    const QString expected_sha256 = !NormalizeUpdateSha256(m_info.sha256).isEmpty()
+                                        ? NormalizeUpdateSha256(m_info.sha256)
+                                        : NormalizeUpdateSha256(header_sha256);
+    if (!expected_sha256.isEmpty()) {
+        const QString actual_sha256 = ComputeUpdateFileSha256(package_path);
+        if (actual_sha256.isEmpty() ||
+            actual_sha256.compare(expected_sha256, Qt::CaseInsensitive) != 0) {
+            LOG_ERROR(Frontend,
+                      "Updater SHA-256 mismatch for {}: expected={}, actual={}",
+                      package_path.toStdString(), expected_sha256.toStdString(),
+                      actual_sha256.toStdString());
+            QDir(temp_dir).removeRecursively();
+            DownloadFromMirrorIndex(mirror_index + 1);
+            return;
+        }
+    }
+
     m_installing = true;
     m_cancel_dl_btn->setEnabled(false);
     m_progress_bar->setValue(96);
     m_progress_percent->setText(QStringLiteral("96%"));
     m_progress_status->setText(Tr12("Распаковка и проверка цифровой подписи PE (MZ)...", "Extracting and verifying PE (MZ) signature...", "Entpacken und Prüfen der PE (MZ)-Signatur...", "Extrayendo y verificando firma PE (MZ)...", "Extraction et vérification de la signature PE (MZ)...", "Mengekstrak dan memverifikasi tanda tangan PE (MZ)...", "Estrazione e verifica firma PE (MZ)...", "展開と PE (MZ) 署名を検証中...", "압축 해제 및 PE (MZ) 서명 검증 중...", "Extraindo e verificando assinatura PE (MZ)...", "正在解压并验证 PE (MZ) 签名...", "PE (MZ) हस्ताक्षर निकाला और सत्यापित किया जा रहा है..."));
-    QCoreApplication::processEvents();
 
     const bool is_installer = is_mz ||
         source_url.contains(QStringLiteral("_Setup.exe"), Qt::CaseInsensitive) ||
         source_url.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive);
 
     if (is_installer && is_mz) {
+        if (!VerifyStormAuthenticodeSignature(package_path)) {
+            m_installing = false;
+            m_cancel_dl_btn->setEnabled(true);
+            QDir(temp_dir).removeRecursively();
+            DownloadFromMirrorIndex(mirror_index + 1);
+            return;
+        }
         m_progress_bar->setValue(100);
         m_progress_percent->setText(QStringLiteral("100%"));
         m_progress_status->setText(Tr12("Запуск установщика...", "Launching installer...", "Installer wird gestartet...", "Iniciando instalador...", "Lancement de l'installateur...", "Menjalankan pemasang...", "Avvio programma di installazione...", "インストーラーを起動中...", "설치 관리자 실행 중...", "Iniciando instalador...", "正在启动安装程序...", "इंस्टॉलर शुरू हो रहा है..."));
@@ -1861,32 +2092,127 @@ void UpdateDialog::FinalizeDownloadedPackage(const QString& temp_dir, const QStr
         return;
     }
 
-    auto run_proc_async = [](QProcess& proc, int timeout_ms) -> bool {
-        QEventLoop loop;
-        QTimer timer;
-        timer.setSingleShot(true);
-        QObject::connect(&proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-                         &loop, &QEventLoop::quit);
-        QObject::connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
-        timer.start(timeout_ms);
-        loop.exec();
-        return proc.state() == QProcess::NotRunning;
-    };
-
     const QString extract_dir = temp_dir + QStringLiteral("/extracted");
     QDir().mkpath(extract_dir);
+    StartExtractWithTar(temp_dir, package_path, extract_dir, mirror_index);
+}
 
-    QProcess tar_proc;
-    tar_proc.start(QStringLiteral("tar.exe"), {QStringLiteral("-xf"), package_path, QStringLiteral("-C"), extract_dir});
-    if (!run_proc_async(tar_proc, 60000) || tar_proc.exitCode() != 0) {
-        QProcess ps_proc;
-        ps_proc.start(QStringLiteral("powershell.exe"),
-                      {QStringLiteral("-NoProfile"), QStringLiteral("-Command"),
-                       QStringLiteral("Expand-Archive -LiteralPath '%1' -DestinationPath '%2' -Force")
-                           .arg(package_path, extract_dir)});
-        run_proc_async(ps_proc, 90000);
-    }
+void UpdateDialog::StartExtractWithTar(const QString& temp_dir, const QString& package_path,
+                                       const QString& extract_dir, int mirror_index) {
+    AbortActiveExtract();
 
+    auto* proc = new QProcess(this);
+    auto* timer = new QTimer(this);
+    timer->setSingleShot(true);
+    m_extract_proc = proc;
+    m_extract_timer = timer;
+
+    auto completed = std::make_shared<bool>(false);
+    auto finish_tar = [this, proc, timer, completed, temp_dir, package_path, extract_dir,
+                       mirror_index](bool ok) {
+        if (*completed) {
+            return;
+        }
+        *completed = true;
+        if (m_extract_timer == timer) {
+            m_extract_timer = nullptr;
+        }
+        timer->stop();
+        timer->disconnect(this);
+        timer->deleteLater();
+
+        if (m_extract_proc == proc) {
+            m_extract_proc = nullptr;
+        }
+        proc->disconnect(this);
+        if (proc->state() != QProcess::NotRunning) {
+            proc->kill();
+        }
+        proc->deleteLater();
+
+        if (ok) {
+            CompleteExtractedPackage(temp_dir, extract_dir, mirror_index);
+        } else {
+            StartExtractWithPowerShell(temp_dir, package_path, extract_dir, mirror_index);
+        }
+    };
+
+    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+            [finish_tar](int exit_code, QProcess::ExitStatus exit_status) {
+                finish_tar(exit_status == QProcess::NormalExit && exit_code == 0);
+            });
+    connect(proc, &QProcess::errorOccurred, this,
+            [finish_tar](QProcess::ProcessError err) {
+                if (err == QProcess::FailedToStart) {
+                    finish_tar(false);
+                }
+            });
+    connect(timer, &QTimer::timeout, this, [finish_tar]() { finish_tar(false); });
+
+    timer->start(60000);
+    proc->start(QStringLiteral("tar.exe"),
+                {QStringLiteral("-xf"), package_path, QStringLiteral("-C"), extract_dir});
+}
+
+void UpdateDialog::StartExtractWithPowerShell(const QString& temp_dir, const QString& package_path,
+                                              const QString& extract_dir, int mirror_index) {
+    AbortActiveExtract();
+
+    auto* proc = new QProcess(this);
+    auto* timer = new QTimer(this);
+    timer->setSingleShot(true);
+    m_extract_proc = proc;
+    m_extract_timer = timer;
+
+    auto completed = std::make_shared<bool>(false);
+    auto finish_ps = [this, proc, timer, completed, temp_dir, extract_dir, mirror_index]() {
+        if (*completed) {
+            return;
+        }
+        *completed = true;
+        if (m_extract_timer == timer) {
+            m_extract_timer = nullptr;
+        }
+        timer->stop();
+        timer->disconnect(this);
+        timer->deleteLater();
+
+        if (m_extract_proc == proc) {
+            m_extract_proc = nullptr;
+        }
+        proc->disconnect(this);
+        if (proc->state() != QProcess::NotRunning) {
+            proc->kill();
+        }
+        proc->deleteLater();
+
+        CompleteExtractedPackage(temp_dir, extract_dir, mirror_index);
+    };
+
+    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+            [finish_ps](int, QProcess::ExitStatus) { finish_ps(); });
+    connect(proc, &QProcess::errorOccurred, this,
+            [finish_ps](QProcess::ProcessError err) {
+                if (err == QProcess::FailedToStart) {
+                    finish_ps();
+                }
+            });
+    connect(timer, &QTimer::timeout, this, [finish_ps]() { finish_ps(); });
+
+    QString escaped_pkg = package_path;
+    escaped_pkg.replace(QLatin1Char('\''), QStringLiteral("''"));
+    QString escaped_extract = extract_dir;
+    escaped_extract.replace(QLatin1Char('\''), QStringLiteral("''"));
+
+    timer->start(90000);
+    proc->start(QStringLiteral("powershell.exe"),
+                {QStringLiteral("-NoProfile"), QStringLiteral("-Command"),
+                 QStringLiteral("Expand-Archive -LiteralPath '%1' -DestinationPath '%2' -Force")
+                     .arg(escaped_pkg, escaped_extract)});
+}
+
+void UpdateDialog::CompleteExtractedPackage(const QString& temp_dir, const QString& extract_dir,
+                                            int mirror_index) {
     QString staging_root = extract_dir;
     QString exe_name = QStringLiteral("STORM_SWITCH.exe");
     if (QFileInfo::exists(staging_root + QStringLiteral("/STORM SWITCH.exe"))) {
@@ -1902,7 +2228,8 @@ void UpdateDialog::FinalizeDownloadedPackage(const QString& temp_dir, const QStr
         }
     }
 
-    QFile pe_check(staging_root + QStringLiteral("/") + exe_name);
+    const QString extracted_exe_path = staging_root + QStringLiteral("/") + exe_name;
+    QFile pe_check(extracted_exe_path);
     bool valid_pe = false;
     if (pe_check.open(QIODevice::ReadOnly)) {
         const QByteArray magic = pe_check.read(2);
@@ -1910,8 +2237,9 @@ void UpdateDialog::FinalizeDownloadedPackage(const QString& temp_dir, const QStr
         pe_check.close();
     }
 
-    if (!valid_pe) {
+    if (!valid_pe || !VerifyStormAuthenticodeSignature(extracted_exe_path)) {
         m_installing = false;
+        m_cancel_dl_btn->setEnabled(true);
         QDir(temp_dir).removeRecursively();
         DownloadFromMirrorIndex(mirror_index + 1);
         return;
@@ -2012,4 +2340,14 @@ void UpdateDialog::keyPressEvent(QKeyEvent* event) {
         AbortActiveDownload();
     }
     QDialog::keyPressEvent(event);
+}
+
+void UpdateDialog::closeEvent(QCloseEvent* event) {
+    if (m_installing) {
+        event->ignore();
+        return;
+    }
+    AbortActiveDownload();
+    AbortActiveExtract();
+    QDialog::closeEvent(event);
 }

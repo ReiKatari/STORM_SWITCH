@@ -61,7 +61,10 @@ AppLoader_NSP::AppLoader_NSP(FileSys::VirtualFile file_,
             if (std::regex_search(fname, match, id_regex)) {
                 try {
                     base_tid = std::stoull(match.str(), nullptr, 16);
-                } catch (...) {}
+                } catch (const std::exception& e) {
+                    LOG_DEBUG(Loader, "Failed to parse base title ID '{}' from NSP '{}': {}",
+                              match.str(), fname, e.what());
+                }
             }
         }
         const u64 update_tid = FileSys::GetUpdateTitleID(base_tid);
@@ -542,7 +545,10 @@ ResultStatus AppLoader_NSP::ReadProgramId(u64& out_program_id) {
                 try {
                     out_program_id = std::stoull(match.str(), nullptr, 16);
                     return ResultStatus::Success;
-                } catch (...) {}
+                } catch (const std::exception& e) {
+                    LOG_DEBUG(Loader, "Failed to parse fallback program ID '{}' from NSP '{}': {}",
+                              match.str(), fname, e.what());
+                }
             }
         }
         return ResultStatus::ErrorNotInitialized;

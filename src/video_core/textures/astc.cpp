@@ -8,9 +8,12 @@
 // <http://gamma.cs.unc.edu/FasTC/>
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <cassert>
+#include <condition_variable>
 #include <cstring>
+#include <mutex>
 #include <span>
 #include <vector>
 
@@ -18,6 +21,7 @@
 
 #include "common/alignment.h"
 #include "common/common_types.h"
+#include "common/scope_exit.h"
 #include <ranges>
 #include "video_core/textures/astc.h"
 #include "video_core/textures/workers.h"
@@ -2003,40 +2007,78 @@ void Decompress(std::span<const uint8_t> data, uint32_t width, uint32_t height, 
                 uint32_t block_width, uint32_t block_height, std::span<uint8_t> output) {
     const u32 rows = Common::DivideUp(height, block_height);
     const u32 cols = Common::DivideUp(width, block_width);
+    const size_t total_rows = size_t{depth} * rows;
+    if (total_rows == 0 || cols == 0) {
+        return;
+    }
+
+    const auto decompress_row = [data, width, height, block_width, block_height, output, rows,
+                                 cols](u32 z, u32 y_index) {
+        const size_t depth_offset = size_t{z} * height * width * 4;
+        const u32 y = y_index * block_height;
+        for (u32 x_index = 0; x_index < cols; ++x_index) {
+            const size_t block_index =
+                (size_t{z} * rows * cols) + (size_t{y_index} * cols) + x_index;
+            const u32 x = x_index * block_width;
+
+            const std::span<const u8, 16> blockPtr{data.subspan(block_index * 16, 16)};
+
+            // Blocks can be at most 12x12
+            std::array<u32, 12 * 12> uncompData;
+            DecompressBlock(blockPtr, block_width, block_height, uncompData);
+
+            const u32 decompWidth = (std::min)(block_width, width - x);
+            const u32 decompHeight = (std::min)(block_height, height - y);
+
+            const std::span<u8> outRow =
+                output.subspan(depth_offset + (size_t{y} * width + x) * 4);
+            for (u32 h = 0; h < decompHeight; ++h) {
+                std::memcpy(outRow.data() + size_t{h} * width * 4,
+                            uncompData.data() + h * block_width, decompWidth * 4);
+            }
+        }
+    };
+
+    const size_t total_blocks = total_rows * cols;
+    if (total_rows <= 1 || total_blocks <= 16) {
+        for (u32 z = 0; z < depth; ++z) {
+            for (u32 y_index = 0; y_index < rows; ++y_index) {
+                decompress_row(z, y_index);
+            }
+        }
+        return;
+    }
 
     Common::ThreadWorker& workers{GetThreadWorkers()};
+    std::atomic<size_t> remaining{total_rows};
+    std::mutex done_mutex;
+    std::condition_variable done_cv;
 
     for (u32 z = 0; z < depth; ++z) {
-        const size_t depth_offset = size_t{z} * height * width * 4;
         for (u32 y_index = 0; y_index < rows; ++y_index) {
-            auto decompress_stride = [data, width, height, block_width, block_height, output, rows,
-                                      cols, z, depth_offset, y_index] {
-                const u32 y = y_index * block_height;
-                for (u32 x_index = 0; x_index < cols; ++x_index) {
-                    const size_t block_index =
-                        (size_t{z} * rows * cols) + (size_t{y_index} * cols) + x_index;
-                    const u32 x = x_index * block_width;
-
-                    const std::span<const u8, 16> blockPtr{data.subspan(block_index * 16, 16)};
-
-                    // Blocks can be at most 12x12
-                    std::array<u32, 12 * 12> uncompData;
-                    DecompressBlock(blockPtr, block_width, block_height, uncompData);
-
-                    u32 decompWidth = (std::min)(block_width, width - x);
-                    u32 decompHeight = (std::min)(block_height, height - y);
-
-                    const std::span<u8> outRow =
-                        output.subspan(depth_offset + (size_t{y} * width + x) * 4);
-                    for (u32 h = 0; h < decompHeight; ++h) {
-                        std::memcpy(outRow.data() + size_t{h} * width * 4,
-                                    uncompData.data() + h * block_width, decompWidth * 4);
-                    }
-                }
-            };
-            workers.QueueWork(std::move(decompress_stride));
+            workers.QueueWork(
+                [decompress_row, z, y_index, &remaining, &done_mutex, &done_cv] {
+                    SCOPE_EXIT {
+                        if (remaining.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+                            std::scoped_lock lock{done_mutex};
+                            done_cv.notify_all();
+                        }
+                    };
+                    decompress_row(z, y_index);
+                },
+                Common::ThreadWorker::Priority::High);
         }
-        workers.WaitForRequests();
+    }
+
+    // Help drain High-priority leaf subtasks on the calling thread to prevent deadlock when all
+    // unified TextureWorker threads are concurrently executing nested async texture decodes.
+    while (remaining.load(std::memory_order_acquire) > 0) {
+        if (!workers.RunOneTask(Common::ThreadWorker::Priority::High)) {
+            std::unique_lock lock{done_mutex};
+            done_cv.wait(lock, [&remaining] {
+                return remaining.load(std::memory_order_acquire) == 0;
+            });
+        }
     }
 }
 

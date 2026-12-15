@@ -73,13 +73,17 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
 
     private val CHECKED_DECRYPTION = "CheckedDecryption"
     private var checkedDecryption = false
+    private var hasPassedInitialResume = false
 
     private val requestStoragePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             if (android.os.Environment.isExternalStorageManager()) {
-                DirectoryInitialization.initializeSharedStorage()
+                lifecycleScope.launch(Dispatchers.IO) {
+                    DirectoryInitialization.awaitReady()
+                    DirectoryInitialization.initializeSharedStorage()
+                }
             }
         }
     }
@@ -89,7 +93,10 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
     ) { permissions ->
         if (permissions[android.Manifest.permission.WRITE_EXTERNAL_STORAGE] == true ||
             permissions[android.Manifest.permission.READ_EXTERNAL_STORAGE] == true) {
-            DirectoryInitialization.initializeSharedStorage()
+            lifecycleScope.launch(Dispatchers.IO) {
+                DirectoryInitialization.awaitReady()
+                DirectoryInitialization.initializeSharedStorage()
+            }
         }
     }
 
@@ -105,10 +112,17 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
                     try {
                         val intent = Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
                         requestStoragePermissionLauncher.launch(intent)
-                    } catch (_: Exception) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[MainActivity] ${err.message ?: "error"}") }
                 }
             } else {
-                DirectoryInitialization.initializeSharedStorage()
+                val migrated = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+                    .getBoolean("legacy_shared_storage_migrated_v1", false)
+                if (!migrated) {
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        DirectoryInitialization.awaitReady()
+                        DirectoryInitialization.initializeSharedStorage()
+                    }
+                }
             }
         } else {
             val writeGranted = ContextCompat.checkSelfPermission(this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -119,7 +133,14 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
                     android.Manifest.permission.WRITE_EXTERNAL_STORAGE
                 ))
             } else {
-                DirectoryInitialization.initializeSharedStorage()
+                val migrated = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+                    .getBoolean("legacy_shared_storage_migrated_v1", false)
+                if (!migrated) {
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        DirectoryInitialization.awaitReady()
+                        DirectoryInitialization.initializeSharedStorage()
+                    }
+                }
             }
         }
     }
@@ -133,14 +154,14 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
         try {
             val splashScreen = installSplashScreen()
             splashScreen.setKeepOnScreenCondition { !DirectoryInitialization.areDirectoriesReady }
-        } catch (t: Throwable) {
+        } catch (t: Exception) {
             CrashHandler.logError(this, "MainActivity.installSplashScreen", t)
         }
 
         try {
             ThemeHelper.ThemeChangeListener(this)
             ThemeHelper.setTheme(this)
-        } catch (t: Throwable) {
+        } catch (t: Exception) {
             CrashHandler.logError(this, "MainActivity.ThemeHelper", t)
         }
 
@@ -159,9 +180,17 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
+                DirectoryInitialization.awaitReady()
                 NativeLibrary.initMultiplayer()
-            } catch (t: Throwable) {
+            } catch (t: Exception) {
                 CrashHandler.logError(this@MainActivity, "MainActivity.initMultiplayer", t)
+            }
+        }
+
+        lifecycleScope.launch {
+            DirectoryInitialization.awaitReady()
+            if (!isFinishing && !isDestroyed) {
+                ThemeHelper.setCorrectTheme(this@MainActivity)
             }
         }
 
@@ -186,9 +215,6 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
             checkedDecryption = savedInstanceState.getBoolean(CHECKED_DECRYPTION)
         }
         if (!checkedDecryption) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                StormHardwareCalibrator.autoCalibrate(applicationContext)
-            }
             val firstTimeSetup = PreferenceManager.getDefaultSharedPreferences(applicationContext)
                 .getBoolean(Settings.PREF_FIRST_APP_LAUNCH, true)
             if (!firstTimeSetup) {
@@ -257,17 +283,22 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
         val isFirstLaunch = PreferenceManager.getDefaultSharedPreferences(applicationContext)
                 .getBoolean(Settings.PREF_FIRST_APP_LAUNCH, true)
 
-        if (!isFirstLaunch) {
-            StormUpdateManager.checkForUpdates(this, manual = false)
-        }
         setInsets()
         applyFullscreenPreference()
 
-        // Synchronize STORM GAMES WORLD catalog in background on app launch
-        CoroutineScope(Dispatchers.IO).launch {
+        // M-16: Defer background update check and catalog sync until after initial game list renders
+        lifecycleScope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(3000L)
+            if (!isFirstLaunch) {
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed) {
+                        StormUpdateManager.checkForUpdates(this@MainActivity, manual = false)
+                    }
+                }
+            }
             try {
                 org.yuzu.yuzu_emu.fragments.StormGamesWorldDialogFragment.syncCatalogInBackground(applicationContext)
-            } catch (_: Throwable) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[MainActivity] ${err.message ?: "error"}") }
         }
     }
 
@@ -281,12 +312,18 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
     }
 
     private fun checkKeys() {
-        if (!NativeLibrary.areKeysPresent()) {
-            MessageDialogFragment.newInstance(
-                titleId = R.string.keys_missing,
-                descriptionId = R.string.keys_missing_description,
-                helpLinkId = R.string.keys_missing_help
-            ).show(supportFragmentManager, MessageDialogFragment.TAG)
+        lifecycleScope.launch {
+            val keysPresent = withContext(Dispatchers.IO) {
+                DirectoryInitialization.awaitReady()
+                runCatching { NativeLibrary.areKeysPresent() }.getOrDefault(true)
+            }
+            if (!keysPresent && !isFinishing && !isDestroyed && !supportFragmentManager.isStateSaved) {
+                MessageDialogFragment.newInstance(
+                    titleId = R.string.keys_missing,
+                    descriptionId = R.string.keys_missing_description,
+                    helpLinkId = R.string.keys_missing_help
+                ).show(supportFragmentManager, MessageDialogFragment.TAG)
+            }
         }
     }
     override fun onSaveInstanceState(outState: Bundle) {
@@ -342,18 +379,28 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
                 gamesViewModel.reloadGames(directoriesChanged = true)
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (android.os.Environment.isExternalStorageManager()) {
-                DirectoryInitialization.initializeSharedStorage()
+        val isInitialResume = !hasPassedInitialResume
+        hasPassedInitialResume = true
+        if (!isInitialResume) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                DirectoryInitialization.awaitReady()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    android.os.Environment.isExternalStorageManager()
+                ) {
+                    DirectoryInitialization.initializeSharedStorage()
+                }
+                YuzuApplication.driverInitDeferred.await()
+                org.yuzu.yuzu_emu.features.settings.utils.SettingsFile.sanitizePoisonedConfigs(applicationContext)
+                org.yuzu.yuzu_emu.utils.GpuDriverHelper.checkAndAutoUpgradeStormDriver(applicationContext)
             }
         }
         APKInstaller.resumePendingInstall(this)
-        org.yuzu.yuzu_emu.features.settings.utils.SettingsFile.sanitizePoisonedConfigs(this)
-        org.yuzu.yuzu_emu.utils.GpuDriverHelper.checkAndAutoUpgradeStormDriver(this)
-        val isFirstLaunch = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-            .getBoolean(Settings.PREF_FIRST_APP_LAUNCH, true)
-        if (!isFirstLaunch) {
-            StormUpdateManager.checkForUpdates(this, manual = false)
+        if (!isInitialResume) {
+            val isFirstLaunch = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+                .getBoolean(Settings.PREF_FIRST_APP_LAUNCH, true)
+            if (!isFirstLaunch) {
+                StormUpdateManager.checkForUpdates(this, manual = false)
+            }
         }
     }
 
@@ -425,7 +472,7 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
                     result,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
                 android.util.Log.e("STORM_SWITCH", "takePersistableUriPermission error: ${e.message}")
             }
         }
@@ -467,7 +514,7 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
                         result,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
-                } catch (e: Throwable) {
+                } catch (e: Exception) {
                     android.util.Log.e("STORM_SWITCH", "takePersistableUriPermission error: ${e.message}")
                 }
             }
@@ -492,7 +539,7 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
             runOnUiThread {
                 try {
                     homeViewModel.setGamesDirSelected(true)
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[MainActivity] ${err.message ?: "error"}") }
                 Toast.makeText(
                     applicationContext,
                     getString(R.string.storm_folder_picker_added_count, newGameDirs.size),
@@ -509,7 +556,7 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
                     result,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
                 android.util.Log.e("STORM_SWITCH", "processExternalContentDir takePermission error: ${e.message}")
             }
         }

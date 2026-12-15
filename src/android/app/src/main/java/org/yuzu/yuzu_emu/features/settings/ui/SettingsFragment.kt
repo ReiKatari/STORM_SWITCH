@@ -447,7 +447,7 @@ class SettingsFragment : Fragment() {
         try {
             NativeConfig.saveGlobalConfig()
             NativeConfig.reloadGlobalConfig()
-        } catch (_: Exception) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SettingsFragment] ${err.message ?: "error"}")
         }
         GameHelper.reinitializeSystem()
         activity.runOnUiThread {
@@ -550,7 +550,7 @@ class SettingsFragment : Fragment() {
         try {
             NativeConfig.saveGlobalConfig()
             NativeConfig.reloadGlobalConfig()
-        } catch (_: Exception) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SettingsFragment] ${err.message ?: "error"}")
         }
 
         if (pathSetting.pathType == PathSetting.PathType.NAND) {

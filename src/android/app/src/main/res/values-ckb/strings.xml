@@ -156,7 +156,7 @@
 
     <!-- Setup strings -->
     <string name="welcome">بەخێربێیت!</string>
-    <string name="welcome_description">فێربە چۆن &lt;b>Eden&lt;/b> ڕێکبخەیت و بچییە ناو ئیمولەیشن.</string>
+    <string name="welcome_description">فێربە چۆن &lt;b>STORM SWITCH&lt;/b> ڕێکبخەیت و بچییە ناو ئیمولەیشن.</string>
     <string name="get_started">دەست پێبکە</string>
     <string name="keys">کلیلەکان</string>
     <string name="keys_description">فایلی &lt;b>prod.keys&lt;/b> هەڵبژێرە بە دوگمەی خوارەوە.</string>
@@ -242,12 +242,12 @@
     <string name="folder_already_added">ئەم فۆڵدەرە پێشتر زیادکراوە!</string>
     <string name="game_folder_properties">تایبەتمەندییەکانی فۆڵدەری یاری</string>
     <plurals name="saves_import_failed">
-        <item quantity="one">هەڵە لە هاوردەکردنی %d پاشەکەوتکراو</item>
-        <item quantity="other">هەڵە لە هاوردەکردنی %d پاشەکەوتکراو</item>
+        <item quantity="one">هەڵە لە هاوردەکردنی %1$d پاشەکەوتکراو</item>
+        <item quantity="other">هەڵە لە هاوردەکردنی %1$d پاشەکەوتکراو</item>
     </plurals>
     <plurals name="saves_import_success">
-        <item quantity="one">%d پاشەکەوتکراو بە سەرکەوتوویی هاوردە کرا</item>
-        <item quantity="other">%d پاشەکەوتکراو بە سەرکەوتوویی هاوردە کرا</item>
+        <item quantity="one">%1$d پاشەکەوتکراو بە سەرکەوتوویی هاوردە کرا</item>
+        <item quantity="other">%1$d پاشەکەوتکراو بە سەرکەوتوویی هاوردە کرا</item>
     </plurals>
     <string name="no_save_data_found">هیچ داتای پاشەکەوتکراوێک نەدۆزرایەوە</string>
     <string name="verify_installed_content">پشکنینی ناوەڕۆکی دامەزراو</string>
@@ -260,8 +260,7 @@
     <string name="firmware_uninstalling">جاري إزالة البرنامج الثابت</string>
     <string name="firmware_uninstalled_success">تم إزالة البرنامج الثابت بنجاح</string>
 
-
-    <string name="keys_failed">سەرکەوتوو نەبوو لە ناساندنی کلیلی</string>
+<string name="keys_failed">سەرکەوتوو نەبوو لە ناساندنی کلیلی</string>
     <string name="keys_install_success">کلیلەکان بە سەرکەوتوویی ناسێندران</string>
     <string name="error_keys_copy_failed">یەک یان زیاتر کلیل سەرکەوتوو نەبوو لە ناساندن.</string>
     <string name="error_keys_invalid_filename">دڵنیا بەرەوە کە فایلی کلیلی تۆ پاشگرەکەی .keys هەیە و هەوڵ بدەرەوە.</string>
@@ -331,8 +330,7 @@
     <string name="renderer_scaling_filter">فلتەری گونجاندنی پەنجەرە</string>
     <string name="renderer_anti_aliasing">شێوازی دژە-خاوڕۆیی</string>
 
-
-    <string name="dma_accuracy">وردیی DMA</string>
+<string name="dma_accuracy">وردیی DMA</string>
     <string name="dma_accuracy_description">کۆنتڕۆڵی وردیی وردیی DMA دەکات. وردییی پارێزراو دەتوانێت کێشەکان لە هەندێک یاری چارەسەر بکات، بەڵام لە هەندێک حاڵەتدا کاریگەری لەسەر کارایی هەیە. ئەگەر دڵنیا نیت، ئەمە بە سەر ڕەھەوادا بهێڵە.</string>
     <string name="anisotropic_filtering">فلتەری anisotropic</string>
     <string name="anisotropic_filtering_description">کوالێتی تێکستەرەکان باشتر دەکات لە کاتی سەیرکردنی لە گۆشە.</string>
@@ -469,14 +467,14 @@
     <string name="version">وەشان</string>
     <!-- ROM loading errors -->
     <string name="loader_error_encrypted">ڕۆمەکەت کۆدکراوە</string>
-    <string name="loader_error_encrypted_roms_description"><![CDATA[تکایە ڕێنمایییەکان بە شوێن بکەوە بۆ دووبارە دامپکردنی <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-physical-titles-game-cards\">یارییە کارتەکان</a> یان <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-digital-titles-eshop\">ناونیشانە دیجیتاڵییەکان</a>.]]></string>
-    <string name="loader_error_encrypted_keys_description"><![CDATA[تکایە دڵنیابەوە لەدامەزراوی <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-prodkeys-and-titlekeys\">prod.keys</a> فایلەکەت بۆ ئەوەی بتوانرێت یارییەکان کۆد بکرێنەوە.]]></string>
+    <string name="loader_error_encrypted_roms_description"><![CDATA[تکایە ڕێنمایییەکان بە شوێن بکەوە بۆ دووبارە دامپکردنی <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-physical-titles-game-cards\">یارییە کارتەکان</a> یان <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-digital-titles-eshop\">ناونیشانە دیجیتاڵییەکان</a>.]]></string>
+    <string name="loader_error_encrypted_keys_description"><![CDATA[تکایە دڵنیابەوە لەدامەزراوی <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\">prod.keys</a> فایلەکەت بۆ ئەوەی بتوانرێت یارییەکان کۆد بکرێنەوە.]]></string>
     <string name="loader_error_video_core">هەڵەیەک لە دەستپێکردنی ناوەکی ڤیدیۆکەدا ڕوویدا</string>
     <string name="loader_error_video_core_description">ئەمەش بەزۆری بەهۆی وەگەڕخەرێکی ناتەبای GPU ەوەیە. دامەزراندنی وەگەڕخەری GPU ی تایبەتمەندکراو لەوانەیە ئەم کێشەیە چارەسەر بکات.</string>
     <string name="loader_error_file_not_found">فایلی ڕۆم بوونی نییە</string>
 
     <string name="loader_requires_firmware">یارییەکە فریموێر پێویستە</string>
-    <string name="loader_requires_firmware_description"><![CDATA[یارییەکە کە تۆ هەوڵ دەدەیت بیخەیتە کار فریموێر پێویستە بۆ کردنەوە یان تێپەڕاندنی مێنیوی کردنەوە. تکایە <a href=\"https://yuzu-mirror.github.io/help/quickstart\"> فریموێر دامپ بکە و دابنێ</a>, یان پەنجە بنێ سەر \"باشە\" بۆ بەردەوامبوون هەرچۆنێک بێت.]]></string>
+    <string name="loader_requires_firmware_description"><![CDATA[یارییەکە کە تۆ هەوڵ دەدەیت بیخەیتە کار فریموێر پێویستە بۆ کردنەوە یان تێپەڕاندنی مێنیوی کردنەوە. تکایە <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#guide-introduction\"> فریموێر دامپ بکە و دابنێ</a>, یان پەنجە بنێ سەر \"باشە\" بۆ بەردەوامبوون هەرچۆنێک بێت.]]></string>
 
     <!-- Intent Launch strings -->
     <string name="searching_for_game">گەڕان بە دوای یارییە...</string>
@@ -647,7 +645,7 @@
     <string name="licenses">مۆڵەتەکان</string>
     <string name="license_fidelityfx_fsr_description">بەرزکردنەوەی کوالێتی بەرز لە کۆمپانیای AMD</string>
 
-    <string name="app_disclaimer">This software will run games for the Nintendo Switch game console. No game titles or keys are included.&lt;br /&gt;&lt;br /&gt;Before you begin, please locate your &lt;b&gt; prod.keys &lt;/b&gt; file on your device storage.&lt;br /&gt;&lt;br /&gt;&lt;a href=\"https://yuzu-mirror.github.io/help/quickstart\"&gt;Learn more&lt;/a&gt;</string>
+    <string name="app_disclaimer">This software will run games for the Nintendo Switch game console. No game titles or keys are included.&lt;br /&gt;&lt;br /&gt;Before you begin, please locate your &lt;b&gt; prod.keys &lt;/b&gt; file on your device storage.&lt;br /&gt;&lt;br /&gt;&lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#guide-introduction\"&gt;Learn more&lt;/a&gt;</string>
     <string name="app_notification_channel_description">STORM SWITCH Switch emulator notifications</string>
     <string name="app_notification_running">STORM SWITCH is Running</string>
     <string name="seconds">Seconds</string>
@@ -716,9 +714,7 @@
     <string name="update_installed_successfully">Update installed successfully</string>
     <string name="update_install_failed">Failed to install update: %1$s</string>
     <string name="manage_game_folders">Manage game folders</string>
-    <string name="add_games_warning_help">https://yuzu-mirror.github.io/help/quickstart/#dumping-games</string>
     <string name="search_settings">Search settings</string>
-    <string name="install_prod_keys_warning_help">https://yuzu-mirror.github.io/help/quickstart/#guide-introduction</string>
     <string name="emulator_data">Setup Emulator Data</string>
     <string name="emulator_data_description">Keys are required in order for the emulator to work and firmware is recommended and required for using the QLaunch applet</string>
     <string name="permissions">Grant Permissions</string>
@@ -726,7 +722,6 @@
     <string name="storage_permission">All files access (Required)</string>
     <string name="storage_permission_description">Grant access to manage all files to create and use the shared STORM SWITCH directory</string>
     <string name="storage_permission_required_notice">All files access is required to continue setup and run STORM SWITCH</string>
-    <string name="install_firmware_warning_help">https://yuzu-mirror.github.io/help/quickstart/#guide-introduction</string>
     <string name="system_information">System Information</string>
     <string name="system_information_description">View detailed device information</string>
     <string name="device_manufacturer">Manufacturer</string>
@@ -821,12 +816,10 @@
     <string name="share_gpu_log">Share GPU logs</string>
     <string name="share_gpu_log_description">Share STORM SWITCH\'s GPU log file to debug graphics issues</string>
     <string name="share_gpu_log_missing">No GPU log file found</string>
-    <string name="install_game_content_help_link">https://yuzu-mirror.github.io/help/quickstart/#dumping-installed-updates</string>
     <string name="resolution_change_warning">Changing resolution in-game may cause visual artifacts. Restarting the game is recommended.</string>
     <string name="custom_driver_not_supported_description">Custom driver loading isn\'t currently supported for this device.\nCheck this option again in the future to see if support was added!</string>
-    <string name="keys_missing_help">https://yuzu-mirror.github.io/help/quickstart/#dumping-decryption-keys</string>
     <string name="applets_error_firmware">Firmware not installed</string>
-    <string name="applets_error_description">Please ensure your &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file and &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-system-firmware\"&gt;firmware&lt;/a&gt; are installed and try again.</string>
+    <string name="applets_error_description">Please ensure your &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file and &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware\"&gt;firmware&lt;/a&gt; are installed and try again.</string>
     <string name="about_fork_title">Eden Project Fork</string>
     <string name="about_fork_description">STORM SWITCH is a performance-focused fork of the Eden emulator. It integrates dedicated ARM64 NCE optimizations, custom GPU driver management (Turnip/Mesa), full GameBanana mod support, TitleDB metadata integration, and 10 exclusive STORM themes.</string>
     <string name="special_thanks_title">Special Thanks and Acknowledgements</string>
@@ -836,7 +829,7 @@
     <string name="user_data_description">Import/export all app data.\n\nWhen importing user data, all existing user data will be deleted!\n\nImporting data from Citron may cause issues. It\'s recommended to manually import all needed data.</string>
     <string name="exporting_user_data">Exporting user data…</string>
     <string name="importing_user_data">Importing user data…</string>
-    <string name="invalid_yuzu_backup">Invalid Eden backup</string>
+    <string name="invalid_yuzu_backup">Invalid STORM SWITCH backup</string>
     <string name="user_data_export_success">User data exported successfully</string>
     <string name="user_data_import_success">User data imported successfully</string>
     <string name="user_data_export_cancelled">Export cancelled</string>
@@ -1306,7 +1299,7 @@
     <string name="translator_auto_tts">Auto Text-to-Speech</string>
     <string name="overlay_skin_theme">Touch Controller Skin Theme</string>
     <string name="overlay_skin_theme_description">Choose color scheme and animations for virtual buttons and joysticks</string>
-    <string name="skin_cyberpunk_neon">Eden Cyberpunk Neon (Cyan / Hot Pink)</string>
+    <string name="skin_cyberpunk_neon">STORM Cyberpunk Neon (Cyan / Hot Pink)</string>
     <string name="skin_classic_switch">Classic Switch (Joy-Con Blue / Red)</string>
     <string name="skin_frost_glass_3d">Frosted Glass 3D (Translucent / Specular Glow)</string>
     <string name="skin_titanium_mecha">Titanium Mecha (Brushed Steel / Cyan Bevel)</string>
@@ -1965,7 +1958,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_unlock">Unlocks All Characters, Costumes and Extras</string>
     <string name="cheat_desc_timer">Freezes In-Game Timer / Infinite Time</string>
     <string name="cheat_desc_master">Master Code (required for other cheats)</string>
-    <string name="cheat_desc_qty_fmt" formatted="false">%1$s (Value: %2$d)</string>
+    <string name="cheat_desc_qty_fmt">%1$s (Value: %2$d)</string>
     <string name="storm_world_unit_gb">GB</string>
     <string name="storm_world_unit_mb">MB</string>
     <string name="storm_world_unit_kb">KB</string>
@@ -2009,20 +2002,10 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="per_game_custom_badge">CUSTOM</string>
     <string name="vulkan_legacy_driver_warning">System Vulkan %1$s detected on %2$s. Many Switch titles require Vulkan 1.3 features. It is recommended to install a Mesa Turnip driver in Settings -> GPU Driver Manager.</string>
 
-    <string name="button_a">A</string>
-    <string name="button_b">B</string>
-    <string name="button_l">L</string>
-    <string name="button_r">R</string>
-    <string name="button_x">X</string>
-    <string name="button_y">Y</string>
-    <string name="button_z">Z</string>
-    <string name="button_zl">ZL</string>
-    <string name="button_zr">ZR</string>
     <string name="enable_fast_gpu_time">Enable Fast GPU Time</string>
     <string name="enable_fast_gpu_time_description">Speeds up GPU timer queries to boost performance in games with heavy CPU-GPU synchronization, but may cause visual timing glitches in some titles.</string>
     <string name="fsr2_quality_mode">دۆخی کوالیتی FSR 2.0 / 3</string>
     <string name="fsr2_quality_mode_description">پێشوەختەی کوالیتی بۆ بەرزکردنەوەی کاتیی AMD FSR 2.0 / 3 هەڵدەبژێرێت</string>
-    <string name="scaling_filter_fsr">AMD FSR 2.0 (FidelityFX Super Resolution)</string>
     <string name="storm_check_updates_now">Check for Updates Now</string>
     <string name="storm_check_updates_now_desc">Check GitHub and STORM GAMES WORLD for a newer release and install it in place</string>
 
@@ -2051,11 +2034,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <!-- UI Design Styles -->
     <string name="ui_design_style">دیزاینی رووکار</string>
     <string name="ui_design_style_description">شێوازی قەبارەیی 3D و ئەنیمەیشنی دەستلێدان بۆ ڕووکار</string>
-    <string name="ui_design_style_hyperion">STORM HYPERION GLASS 3D</string>
-    <string name="ui_design_style_cyberdeck">STORM CYBER-DECK TACTILE</string>
-    <string name="ui_design_style_aurora">STORM AURORA QUANTUM</string>
-    <string name="ui_design_style_orbital">STORM ORBITAL SPATIAL UI</string>
-    <string name="ui_design_style_chrono">STORM CHRONO-NEXUS COMMANDER</string>
     <string name="storm_use_device_sensors">هەستەوەرەکانی جووڵەی ئامێر (جایرۆسکۆپ)</string>
     <string name="storm_use_device_sensors_desc">جایرۆسکۆپ و خێراییپێوی ناوخۆیی کارا دەکات بۆ کۆنترۆڵی جووڵە لە یارییەکاندا.</string>
     <string name="storm_gyro_on">جایرۆسکۆپ: کارایە</string>
@@ -2124,13 +2102,13 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_25">Super 2xSaI (ئینتەرپۆڵەیشنی پێشکەوتووی لێوارەکان 2xSaI)</string>
     <string name="post_shader_26">Super Eagle (تێکەڵکردنی نەرمی پلە لارەکان)</string>
     <string name="post_shader_27">OmniScale (دروستکردنەوەی پیکسڵی سەربەخۆ لە ڕوونی)</string>
-    <string name="post_shader_28">SABR v3.0 (نەرمکردنەوەی پێشکەوتووی لێوارە لارەکان)</string>
+    <string name="post_shader_28">SABR 3.0 (نەرمکردنەوەی پێشکەوتووی لێوارە لارەکان)</string>
     <string name="post_shader_29">AdvMAME Scale4x (Scale4xـی ورد بە پاراستنی پاڵێتی ڕەنگ)</string>
     <string name="post_shader_30">2xSal (فلتەرکردنی نەرمی چوارچێوەی گرافیکی دوو ڕەهەندی)</string>
-    <string name="post_shader_31">Anime4K v4.0 Restore + Upscale (دروستکردنەوەی هێڵەکان بۆ ئەنیمێ، JRPG و سێ ڕەهەندی)</string>
-    <string name="post_shader_32">Anime4K v4.0 Fast (ڕوونی خێرای هێڵەکان بۆ 60+ FPS)</string>
+    <string name="post_shader_31">Anime4K 4.0 Restore + Upscale (دروستکردنەوەی هێڵەکان بۆ ئەنیمێ، JRPG و سێ ڕەهەندی)</string>
+    <string name="post_shader_32">Anime4K 4.0 Fast (ڕوونی خێرای هێڵەکان بۆ 60+ FPS)</string>
     <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS (FidelityFX Super Resolution)</string>
-    <string name="post_shader_34">Snapdragon SGSR v2 (سەروو-ڕوونی ئاراستەکراو بە لێوار)</string>
+    <string name="post_shader_34">Snapdragon SGSR 2 (سەروو-ڕوونی ئاراستەکراو بە لێوار)</string>
     <string name="post_shader_35">ScaleForce (گەورەکردنی تێکسچەری 3D/2D بە وردی بەرز)</string>
     <string name="post_shader_36">RAVU-Zoom-R3 (گەورەکردنی خێرا و وردی ڤیدیۆ)</string>
     <string name="post_shader_37">NNEDI3 64-Neurons (ئینتەرپۆڵەیتەری لێوار بە تۆڕی دەماری)</string>
@@ -2142,7 +2120,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_43">Bicubic Catmull-Rom (ئینتەرپۆڵەیشنی دوو-سێجایی تیژ B=0, C=0.5)</string>
     <string name="post_shader_44">Sharp-Bilinear (پیکسڵی تیژ بەبێ لەرینەوە لە پێوانەی کەرتیدا)</string>
     <string name="post_shader_45">Pixel-AA (نەرمکردنەوەی تۆڕی ژێر-پیکسڵ بەبێ لێڵبوون)</string>
-    <string name="post_shader_46">LCD-Grid v2 (ماتریکسی LCDـی ژێر-پیکسڵی RGBـی ئامێری دەستی)</string>
+    <string name="post_shader_46">LCD-Grid 2 (ماتریکسی LCDـی ژێر-پیکسڵی RGBـی ئامێری دەستی)</string>
     <string name="post_shader_47">ZFast-LCD (تۆڕی LCDـی خێرا و سووکی ئامێری دەستی)</string>
     <string name="post_shader_48">GBA Color + LCD Grid (ڕەنگی گەرم و تۆڕی LCDـی Game Boy Advance)</string>
     <string name="post_shader_49">GBC Dot-Matrix (ماتریکسی خاڵیی پەرچدەرەوەی Game Boy Color)</string>
@@ -2175,7 +2153,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="menu_quick_load">بارکردنی خێرا (خانەی 1)</string>
     <string name="menu_save_state_manager">بەڕێوەبەری دۆخی پاشەکەوت (خانەکانی 1-5)</string>
     <string name="menu_toggle_quick_save_load_overlay">دوگمەکانی پاشەکەوت/بارکردنی خێرا لەسەر شاشە (F5/F7)</string>
-    <string name="save_state_manager_title">بەڕێوەبەری دۆخی پاشەکەوت (SESS v2)</string>
+    <string name="save_state_manager_title">بەڕێوەبەری دۆخی پاشەکەوت (SESS 2)</string>
     <string name="save_state_slot_fmt">خانەی %1$d</string>
     <string name="save_state_empty">[خانەی بەتاڵ]</string>
     <string name="save_state_no_preview">پێشبینین نییە</string>
@@ -2306,8 +2284,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_sync_tooltip_refresh">نوێکردنەوەی لیست</string>
     <string name="storm_world_tooltip_download">داگرتنی یاری</string>
     <string name="filter_platform_all">All</string>
-    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
-    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
     <string name="network_mode">Network Mode</string>
     <string name="network_mode_description">Selects how emulated console networking operates (Offline, LAN/LDN, Room Relay, or Switch 2 Online).</string>
     <string name="network_mode_offline">Offline (Airplane Mode)</string>

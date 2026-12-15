@@ -77,6 +77,7 @@ SaveStateResult LoadSaveState(System& system, const std::filesystem::path& path)
 
 /// Wait for any pending background disk flush operations to finish
 void FlushPendingSaveStates();
+void WaitForPendingSaveStateFlush();
 
 /// Get the default save state directory for a given title
 std::filesystem::path GetSaveStatePath(u64 title_id, u32 slot);

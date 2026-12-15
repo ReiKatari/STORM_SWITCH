@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer Info Circle (Cyan) -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10s10,-4.48 10,-10S17.52,2 12,2z" />
+    <!-- Inner Contrast Core (Deep Slate) -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M12,4.2c-4.31,0 -7.8,3.49 -7.8,7.8s3.49,7.8 7.8,7.8s7.8,-3.49 7.8,-7.8S16.31,4.2 12,4.2z" />
+    <!-- Info 'i' Glyph (Amber Dot + White Stem) -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M10.8,7h2.4v2.4h-2.4z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.8,10.8h2.4v6.4h-2.4z" />
+</vector>

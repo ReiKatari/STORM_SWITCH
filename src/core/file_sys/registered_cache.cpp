@@ -5,10 +5,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <atomic>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
 #include <random>
 #include <regex>
+#include <thread>
 #include <openssl/evp.h>
 #include "common/assert.h"
+#include "common/cityhash.h"
+#include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "common/hex_util.h"
 #include "common/logging.h"
@@ -541,48 +549,41 @@ NcaID PlaceholderCache::Generate() {
     return out;
 }
 
+static VirtualFile ResolveSplitNcaDir(const VirtualDir& nca_dir) {
+    if (nca_dir == nullptr) {
+        return nullptr;
+    }
+    const auto files = nca_dir->GetFiles();
+    if (files.size() == 1 && files[0]->GetName() == "00") {
+        return files[0];
+    }
+    std::vector<VirtualFile> concat;
+    for (std::size_t i = 0; i < 0x100; ++i) {
+        auto next = nca_dir->GetFile(fmt::format("{:02X}", i));
+        if (next == nullptr) {
+            next = nca_dir->GetFile(fmt::format("{:02x}", i));
+        }
+        if (next == nullptr) {
+            break;
+        }
+        concat.push_back(std::move(next));
+    }
+    if (concat.empty()) {
+        return nullptr;
+    }
+    auto name = concat.front()->GetName();
+    return ConcatenatedVfsFile::MakeConcatenatedFile(std::move(name), std::move(concat));
+}
+
 VirtualFile RegisteredCache::OpenFileOrDirectoryConcat(const VirtualDir& open_dir,
                                                        std::string_view path) const {
     if (open_dir == nullptr) {
         return nullptr;
     }
-    const auto file = open_dir->GetFileRelative(path);
-    if (file != nullptr) {
+    if (const auto file = open_dir->GetFileRelative(path); file != nullptr) {
         return file;
     }
-
-    const auto nca_dir = open_dir->GetDirectoryRelative(path);
-    if (nca_dir == nullptr) {
-        return nullptr;
-    }
-
-    const auto files = nca_dir->GetFiles();
-    if (files.size() == 1 && files[0]->GetName() == "00") {
-        return files[0];
-    }
-
-    std::vector<VirtualFile> concat;
-    // Since the files are a two-digit hex number, max is FF.
-    for (std::size_t i = 0; i < 0x100; ++i) {
-        auto next = nca_dir->GetFile(fmt::format("{:02X}", i));
-        if (next != nullptr) {
-            concat.push_back(std::move(next));
-        } else {
-            next = nca_dir->GetFile(fmt::format("{:02x}", i));
-            if (next != nullptr) {
-                concat.push_back(std::move(next));
-            } else {
-                break;
-            }
-        }
-    }
-
-    if (concat.empty()) {
-        return nullptr;
-    }
-
-    auto name = concat.front()->GetName();
-    return ConcatenatedVfsFile::MakeConcatenatedFile(std::move(name), std::move(concat));
+    return ResolveSplitNcaDir(open_dir->GetDirectoryRelative(path));
 }
 
 VirtualFile RegisteredCache::GetFileAtID(NcaID id) const {
@@ -634,176 +635,246 @@ std::optional<NcaID> RegisteredCache::GetNcaIDFromMetadata(u64 title_id,
     return CheckMapForContentRecord(meta, title_id, type);
 }
 
-std::vector<NcaID> RegisteredCache::AccumulateFiles() const {
-    std::vector<NcaID> ids;
-    for (const auto& d2_dir : dir->GetSubdirectories()) {
-        if (FollowsNcaIdFormat(d2_dir->GetName())) {
-            ids.push_back(Common::HexStringToArray<0x10, true>(d2_dir->GetName().substr(0, 0x20)));
-            continue;
-        }
+namespace {
 
-        if (!FollowsTwoDigitDirFormat(d2_dir->GetName()))
-            continue;
+constexpr u32 CNMT_CACHE_MAGIC = 0x434E4D54; // 'CNMT'
+constexpr u32 CNMT_CACHE_VERSION = 1;
 
-        for (const auto& nca_dir : d2_dir->GetSubdirectories()) {
-            if (nca_dir == nullptr || !FollowsNcaIdFormat(nca_dir->GetName())) {
-                continue;
-            }
+struct CachedCnmtFixed {
+    u64 file_size = 0;
+    u64 mtime = 0;
+    u64 nca_title_id = 0;
+    NcaID nca_id{};
+    CNMTHeader header{};
+    OptionalHeader opt_header{};
+    u32 crecs = 0;
+    u32 mrecs = 0;
+    u16 klen = 0;
+    u8 is_meta = 0;
+};
 
-            ids.push_back(Common::HexStringToArray<0x10, true>(nca_dir->GetName().substr(0, 0x20)));
-        }
+struct CachedCnmtEntry {
+    CachedCnmtFixed fixed{};
+    std::vector<ContentRecord> content_records;
+    std::vector<MetaRecord> meta_records;
+};
 
-        for (const auto& nca_file : d2_dir->GetFiles()) {
-            if (nca_file == nullptr || !FollowsNcaIdFormat(nca_file->GetName())) {
-                continue;
-            }
-
-            ids.push_back(
-                Common::HexStringToArray<0x10, true>(nca_file->GetName().substr(0, 0x20)));
-        }
-    }
-
-    for (const auto& d2_file : dir->GetFiles()) {
-        if (FollowsNcaIdFormat(d2_file->GetName()))
-            ids.push_back(Common::HexStringToArray<0x10, true>(d2_file->GetName().substr(0, 0x20)));
-    }
-    return ids;
+template <typename T>
+void AppendBytes(std::vector<u8>& out, const T* ptr, std::size_t count = 1) {
+    const auto* p = reinterpret_cast<const u8*>(ptr);
+    out.insert(out.end(), p, p + sizeof(T) * count);
 }
 
-void RegisteredCache::ProcessFiles(const std::vector<NcaID>& ids) {
-    for (const auto& id : ids) {
-        const auto file = GetFileAtID(id);
+template <typename T>
+bool ReadBytes(const std::vector<u8>& buf, std::size_t& pos, T* ptr, std::size_t count = 1) {
+    const std::size_t n = sizeof(T) * count;
+    if (pos + n > buf.size()) return false;
+    if (n > 0) std::memcpy(ptr, buf.data() + pos, n);
+    pos += n;
+    return true;
+}
 
-        if (file == nullptr)
-            continue;
-        const auto nca = std::make_shared<NCA>(parser(file, id));
-        if (nca->GetStatus() != Loader::ResultStatus::Success ||
-            nca->GetType() != NCAContentType::Meta || nca->GetSubdirectories().empty()) {
-            continue;
+ankerl::unordered_dense::map<std::string, CachedCnmtEntry> LoadCnmtDiskCache(const std::filesystem::path& path) {
+    ankerl::unordered_dense::map<std::string, CachedCnmtEntry> out;
+    std::ifstream ifs(path, std::ios::binary | std::ios::ate);
+    if (!ifs.is_open()) return out;
+    const auto sz = ifs.tellg();
+    if (sz < 12 || sz > 64 * 1024 * 1024) return out;
+    std::vector<u8> buf(static_cast<std::size_t>(sz));
+    ifs.seekg(0);
+    if (!ifs.read(reinterpret_cast<char*>(buf.data()), sz)) return out;
+    std::size_t pos = 0;
+    std::array<u32, 3> hdr{};
+    if (!ReadBytes(buf, pos, hdr.data(), 3) || hdr[0] != CNMT_CACHE_MAGIC || hdr[1] != CNMT_CACHE_VERSION || hdr[2] > 200000) return out;
+    out.reserve(hdr[2]);
+    for (u32 i = 0; i < hdr[2]; ++i) {
+        CachedCnmtEntry e;
+        if (!ReadBytes(buf, pos, &e.fixed) || pos + e.fixed.klen > buf.size() || e.fixed.crecs > 65535 || e.fixed.mrecs > 65535) return {};
+        std::string key(reinterpret_cast<const char*>(buf.data() + pos), e.fixed.klen);
+        pos += e.fixed.klen;
+        if (e.fixed.is_meta) {
+            e.content_records.resize(e.fixed.crecs);
+            e.meta_records.resize(e.fixed.mrecs);
+            if (!ReadBytes(buf, pos, e.content_records.data(), e.fixed.crecs) ||
+                !ReadBytes(buf, pos, e.meta_records.data(), e.fixed.mrecs)) return {};
         }
+        out.emplace(std::move(key), std::move(e));
+    }
+    return out;
+}
 
-        const auto section0 = nca->GetSubdirectories()[0];
-
-        for (const auto& section0_file : section0->GetFiles()) {
-            if (section0_file->GetExtension() != "cnmt")
-                continue;
-
-            meta.insert_or_assign(nca->GetTitleId(), CNMT(section0_file));
-            meta_id.insert_or_assign(nca->GetTitleId(), id);
-            break;
+void SaveCnmtDiskCache(const std::filesystem::path& path, const std::vector<std::pair<std::string, CachedCnmtEntry>>& entries) {
+    std::vector<u8> buf;
+    buf.reserve(entries.size() * (sizeof(CachedCnmtFixed) + 48) + 12);
+    const std::array<u32, 3> hdr{CNMT_CACHE_MAGIC, CNMT_CACHE_VERSION, static_cast<u32>(entries.size())};
+    AppendBytes(buf, hdr.data(), 3);
+    for (const auto& [key, src] : entries) {
+        CachedCnmtFixed f = src.fixed;
+        f.klen = static_cast<u16>((std::min<std::size_t>)(key.size(), 65535));
+        f.crecs = f.is_meta ? static_cast<u32>(src.content_records.size()) : 0;
+        f.mrecs = f.is_meta ? static_cast<u32>(src.meta_records.size()) : 0;
+        AppendBytes(buf, &f);
+        AppendBytes(buf, key.data(), f.klen);
+        if (f.is_meta) {
+            AppendBytes(buf, src.content_records.data(), f.crecs);
+            AppendBytes(buf, src.meta_records.data(), f.mrecs);
         }
     }
+    void(Common::FS::CreateParentDirs(path));
+    auto tmp = path;
+    tmp += ".tmp";
+    if (std::ofstream ofs(tmp, std::ios::binary | std::ios::trunc);
+        !ofs.is_open() || !ofs.write(reinterpret_cast<const char*>(buf.data()), static_cast<std::streamsize>(buf.size()))) return;
+    std::error_code ec;
+    std::filesystem::rename(tmp, path, ec);
+    if (ec) {
+        std::filesystem::remove(path, ec);
+        ec.clear();
+        std::filesystem::rename(tmp, path, ec);
+        if (ec) std::filesystem::remove(tmp, ec);
+    }
 }
+
+} // namespace
 
 void RegisteredCache::AccumulateYuzuMeta() {
     const auto meta_dir = dir->GetSubdirectory("yuzu_meta");
-    if (meta_dir == nullptr) {
-        return;
-    }
-
+    if (meta_dir == nullptr) return;
     for (const auto& file : meta_dir->GetFiles()) {
-        if (file->GetExtension() != "cnmt") {
-            continue;
+        if (file->GetExtension() == "cnmt") {
+            CNMT cnmt(file);
+            yuzu_meta.insert_or_assign(cnmt.GetTitleID(), std::move(cnmt));
         }
-
-        CNMT cnmt(file);
-        yuzu_meta.insert_or_assign(cnmt.GetTitleID(), std::move(cnmt));
     }
 }
 
 void RegisteredCache::Refresh() {
-    if (dir == nullptr) {
-        return;
-    }
+    if (dir == nullptr) return;
+    meta.clear();
+    meta_id.clear();
+    yuzu_meta.clear();
 
-    auto resolve_split_dir = [](const VirtualDir& nca_dir) -> VirtualFile {
-        if (nca_dir == nullptr) {
-            return nullptr;
-        }
-        const auto files = nca_dir->GetFiles();
-        if (files.size() == 1 && files[0]->GetName() == "00") {
-            return files[0];
-        }
-        std::vector<VirtualFile> concat;
-        for (std::size_t i = 0; i < 0x100; ++i) {
-            auto next = nca_dir->GetFile(fmt::format("{:02X}", i));
-            if (next == nullptr) {
-                next = nca_dir->GetFile(fmt::format("{:02x}", i));
-            }
-            if (next != nullptr) {
-                concat.push_back(std::move(next));
-            } else {
-                break;
-            }
-        }
-        if (concat.empty()) {
-            return nullptr;
-        }
-        auto name = concat.front()->GetName();
-        return ConcatenatedVfsFile::MakeConcatenatedFile(std::move(name), std::move(concat));
+    struct DirectEntry {
+        NcaID id{};
+        VirtualFile file;
+        std::string cache_key;
+        u64 file_size = 0;
+        u64 mtime = 0;
+    };
+    auto get_mtime = [](const std::string& p) -> u64 {
+        if (p.empty()) return 0;
+        std::error_code ec;
+        const auto lwt = std::filesystem::last_write_time(Common::FS::ToU8String(p), ec);
+        return ec ? 0 : static_cast<u64>(lwt.time_since_epoch().count());
+    };
+    std::vector<DirectEntry> direct_entries;
+    auto push_file = [&](const std::string& prefix, const std::string& name, const VirtualFile& f, const std::string& sp) {
+        if (f != nullptr) direct_entries.push_back({Common::HexStringToArray<0x10, true>(name.substr(0, 0x20)), f, prefix + name, f->GetSize(), get_mtime(sp)});
+    };
+    auto push_dir = [&](const std::string& prefix, const VirtualDir& nca_dir) {
+        if (nca_dir == nullptr || !FollowsNcaIdFormat(nca_dir->GetName())) return;
+        const auto f = ResolveSplitNcaDir(nca_dir);
+        if (f == nullptr) return;
+        std::string sp = f->GetFullPath();
+        if (sp.empty()) { if (const auto p0 = nca_dir->GetFile("00")) sp = p0->GetFullPath(); }
+        push_file(prefix, nca_dir->GetName(), f, sp);
     };
 
-    std::vector<std::pair<NcaID, VirtualFile>> direct_entries;
-    for (const auto& d2_dir : dir->GetSubdirectories()) {
-        if (FollowsNcaIdFormat(d2_dir->GetName())) {
-            direct_entries.emplace_back(
-                Common::HexStringToArray<0x10, true>(d2_dir->GetName().substr(0, 0x20)),
-                resolve_split_dir(d2_dir));
-            continue;
-        }
+    for (const auto& d2 : dir->GetSubdirectories()) {
+        const auto name = d2->GetName();
+        if (FollowsNcaIdFormat(name)) { push_dir({}, d2); continue; }
+        if (!FollowsTwoDigitDirFormat(name)) continue;
+        const std::string prefix = name + "/";
+        for (const auto& sub : d2->GetSubdirectories()) push_dir(prefix, sub);
+        for (const auto& f : d2->GetFiles()) if (f && FollowsNcaIdFormat(f->GetName())) push_file(prefix, f->GetName(), f, f->GetFullPath());
+    }
+    for (const auto& f : dir->GetFiles()) if (f && FollowsNcaIdFormat(f->GetName())) push_file({}, f->GetName(), f, f->GetFullPath());
 
-        if (!FollowsTwoDigitDirFormat(d2_dir->GetName())) {
-            continue;
-        }
+    const std::string dir_path = dir->GetFullPath();
+    const bool use_cache = !dir_path.empty() && Common::FS::Exists(dir_path);
+    const std::filesystem::path cache_path = use_cache
+        ? Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / fmt::format("cnmt_cache_{:016X}.bin", Common::CityHash64(dir_path.data(), dir_path.size()))
+        : std::filesystem::path{};
+    auto disk_cache = use_cache ? LoadCnmtDiskCache(cache_path) : ankerl::unordered_dense::map<std::string, CachedCnmtEntry>{};
 
-        for (const auto& nca_dir : d2_dir->GetSubdirectories()) {
-            if (nca_dir == nullptr || !FollowsNcaIdFormat(nca_dir->GetName())) {
+    std::vector<CachedCnmtEntry> results(direct_entries.size());
+    std::vector<std::size_t> uncached;
+    uncached.reserve(direct_entries.size());
+    std::size_t cache_hits = 0;
+    for (std::size_t i = 0; i < direct_entries.size(); ++i) {
+        const auto& e = direct_entries[i];
+        if (use_cache && e.mtime != 0) {
+            if (const auto it = disk_cache.find(e.cache_key); it != disk_cache.end() && it->second.fixed.file_size == e.file_size && it->second.fixed.mtime == e.mtime) {
+                results[i] = it->second;
+                ++cache_hits;
                 continue;
             }
-            direct_entries.emplace_back(
-                Common::HexStringToArray<0x10, true>(nca_dir->GetName().substr(0, 0x20)),
-                resolve_split_dir(nca_dir));
         }
-
-        for (const auto& nca_file : d2_dir->GetFiles()) {
-            if (nca_file == nullptr || !FollowsNcaIdFormat(nca_file->GetName())) {
-                continue;
-            }
-            direct_entries.emplace_back(
-                Common::HexStringToArray<0x10, true>(nca_file->GetName().substr(0, 0x20)),
-                nca_file);
-        }
+        uncached.push_back(i);
     }
 
-    for (const auto& d2_file : dir->GetFiles()) {
-        if (FollowsNcaIdFormat(d2_file->GetName())) {
-            direct_entries.emplace_back(
-                Common::HexStringToArray<0x10, true>(d2_file->GetName().substr(0, 0x20)),
-                d2_file);
+    std::mutex parser_mutex;
+    auto parse_entry = [&](std::size_t idx) {
+        const auto& e = direct_entries[idx];
+        CachedCnmtEntry out;
+        out.fixed.file_size = e.file_size;
+        out.fixed.mtime = e.mtime;
+        out.fixed.nca_id = e.id;
+        VirtualFile parsed_file;
+        { std::scoped_lock lk(parser_mutex); parsed_file = parser(e.file, e.id); }
+        if (parsed_file == nullptr) { results[idx] = std::move(out); return; }
+        const auto nca = std::make_shared<NCA>(std::move(parsed_file));
+        if (nca->GetStatus() != Loader::ResultStatus::Success || nca->GetType() != NCAContentType::Meta || nca->GetSubdirectories().empty()) {
+            results[idx] = std::move(out);
+            return;
         }
-    }
-
-    for (const auto& [id, file] : direct_entries) {
-        if (file == nullptr) {
-            continue;
-        }
-        const auto nca = std::make_shared<NCA>(parser(file, id));
-        if (nca->GetStatus() != Loader::ResultStatus::Success ||
-            nca->GetType() != NCAContentType::Meta || nca->GetSubdirectories().empty()) {
-            continue;
-        }
-
-        const auto section0 = nca->GetSubdirectories()[0];
-        for (const auto& section0_file : section0->GetFiles()) {
-            if (section0_file->GetExtension() != "cnmt") {
-                continue;
+        for (const auto& s0_file : nca->GetSubdirectories()[0]->GetFiles()) {
+            if (s0_file->GetExtension() != "cnmt") continue;
+            const CNMT cnmt(s0_file);
+            out.fixed.is_meta = 1;
+            out.fixed.nca_title_id = nca->GetTitleId();
+            out.fixed.header = cnmt.GetHeader();
+            if (out.fixed.header.type >= TitleType::Application && out.fixed.header.type <= TitleType::AOC) {
+                s0_file->ReadObject(&out.fixed.opt_header, sizeof(CNMTHeader));
             }
-            meta.insert_or_assign(nca->GetTitleId(), CNMT(section0_file));
-            meta_id.insert_or_assign(nca->GetTitleId(), id);
+            out.content_records = cnmt.GetContentRecords();
+            out.meta_records = cnmt.GetMetaRecords();
             break;
         }
+        results[idx] = std::move(out);
+    };
+
+    if (uncached.size() >= 4) {
+        const std::size_t n_threads = std::min<std::size_t>({4, uncached.size(), std::max<std::size_t>(2, std::thread::hardware_concurrency())});
+        std::atomic<std::size_t> next_pos{0};
+        std::vector<std::thread> workers;
+        workers.reserve(n_threads);
+        for (std::size_t t = 0; t < n_threads; ++t) {
+            workers.emplace_back([&]() {
+                for (std::size_t pos = next_pos.fetch_add(1, std::memory_order_relaxed); pos < uncached.size(); pos = next_pos.fetch_add(1, std::memory_order_relaxed)) {
+                    parse_entry(uncached[pos]);
+                }
+            });
+        }
+        for (auto& w : workers) if (w.joinable()) w.join();
+    } else {
+        for (const std::size_t idx : uncached) parse_entry(idx);
     }
 
+    for (std::size_t i = 0; i < direct_entries.size(); ++i) {
+        const auto& r = results[i];
+        if (!r.fixed.is_meta) continue;
+        meta.insert_or_assign(r.fixed.nca_title_id, CNMT(r.fixed.header, r.fixed.opt_header, r.content_records, r.meta_records));
+        meta_id.insert_or_assign(r.fixed.nca_title_id, r.fixed.nca_id);
+    }
+    if (use_cache && (!uncached.empty() || cache_hits != disk_cache.size())) {
+        std::vector<std::pair<std::string, CachedCnmtEntry>> to_save;
+        to_save.reserve(direct_entries.size());
+        for (std::size_t i = 0; i < direct_entries.size(); ++i) {
+            if (direct_entries[i].mtime != 0) to_save.emplace_back(direct_entries[i].cache_key, results[i]);
+        }
+        SaveCnmtDiskCache(cache_path, to_save);
+    }
     AccumulateYuzuMeta();
 }
 
@@ -895,20 +966,13 @@ std::vector<ContentProviderEntry> RegisteredCache::ListEntriesFilter(
 }
 
 static std::shared_ptr<NCA> GetNCAFromNSPForID(const NSP& nsp, const NcaID& id) {
-    auto file = nsp.GetFile(fmt::format("{}.nca", Common::HexToString(id, false)));
-    if (file == nullptr) {
-        file = nsp.GetFile(fmt::format("{}.ncz", Common::HexToString(id, false)));
+    const auto hex = Common::HexToString(id, false);
+    for (const char* ext : {".nca", ".ncz", ".NCA", ".NCZ"}) {
+        if (auto file = nsp.GetFile(hex + ext)) {
+            return std::make_shared<NCA>(std::move(file));
+        }
     }
-    if (file == nullptr) {
-        file = nsp.GetFile(fmt::format("{}.NCA", Common::HexToString(id, false)));
-    }
-    if (file == nullptr) {
-        file = nsp.GetFile(fmt::format("{}.NCZ", Common::HexToString(id, false)));
-    }
-    if (file == nullptr) {
-        return nullptr;
-    }
-    return std::make_shared<NCA>(std::move(file));
+    return nullptr;
 }
 
 InstallResult RegisteredCache::InstallEntry(const XCI& xci, bool overwrite_if_exists,
@@ -1001,20 +1065,7 @@ InstallResult RegisteredCache::InstallEntry(const NSP& nsp, bool overwrite_if_ex
 
 InstallResult RegisteredCache::InstallEntry(const NCA& nca, TitleType type,
                                             bool overwrite_if_exists, const VfsCopyFunction& copy) {
-    const CNMTHeader header{
-        .title_id = nca.GetTitleId(),
-        .title_version = 0,
-        .type = type,
-        .reserved = {},
-        .table_offset = 0x10,
-        .number_content_entries = 1,
-        .number_meta_entries = 0,
-        .attributes = 0,
-        .reserved2 = {},
-        .is_committed = 0,
-        .required_download_system_version = 0,
-        .reserved3 = {},
-    };
+    const CNMTHeader header{nca.GetTitleId(), 0, type, {}, 0x10, 1, 0, 0, {}, 0, 0, {}};
     const OptionalHeader opt_header{0, 0};
     ContentRecord c_rec{{}, {}, {}, GetCRTypeFromNCAType(nca.GetType()), {}};
     const auto& data = nca.GetBaseFile()->ReadBytes(0x100000);
@@ -1035,20 +1086,8 @@ InstallResult RegisteredCache::InstallEntry(const NCA& nca, TitleType type,
 InstallResult RegisteredCache::InstallEntry(const NCA& nca, const CNMTHeader& base_header,
                                             const ContentRecord& base_record,
                                             bool overwrite_if_exists, const VfsCopyFunction& copy) {
-    const CNMTHeader header{
-        .title_id = nca.GetTitleId(),
-        .title_version = base_header.title_version,
-        .type = base_header.type,
-        .reserved = {},
-        .table_offset = 0x10,
-        .number_content_entries = 1,
-        .number_meta_entries = 0,
-        .attributes = 0,
-        .reserved2 = {},
-        .is_committed = 0,
-        .required_download_system_version = 0,
-        .reserved3 = {},
-    };
+    const CNMTHeader header{nca.GetTitleId(), base_header.title_version, base_header.type, {},
+                            0x10, 1, 0, 0, {}, 0, 0, {}};
     const OptionalHeader opt_header{0, 0};
     const CNMT new_cnmt(header, opt_header, {base_record}, {});
     if (!RawInstallYuzuMeta(new_cnmt)) {
@@ -1062,49 +1101,28 @@ bool RegisteredCache::RemoveExistingEntry(u64 title_id) const {
 
     const auto delete_nca = [this](const NcaID& id) {
         const auto path = GetRelativePathFromNcaID(id, false, true, false);
-
-        const bool isFile = dir->GetFileRelative(path) != nullptr;
-        const bool isDir = dir->GetDirectoryRelative(path) != nullptr;
-
-        if (isFile) {
-            return dir->DeleteFile(path);
-        } else if (isDir) {
-            return dir->DeleteSubdirectoryRecursive(path);
-        }
-
+        if (dir->GetFileRelative(path) != nullptr) return dir->DeleteFile(path);
+        if (dir->GetDirectoryRelative(path) != nullptr) return dir->DeleteSubdirectoryRecursive(path);
         return false;
     };
 
-    // If an entry exists in the registered cache, remove it
     if (HasEntry(title_id, ContentRecordType::Meta)) {
         LOG_INFO(Loader,
                  "Previously installed entry (v{}) for title_id={:016X} detected! "
                  "Attempting to remove...",
                  GetEntryVersion(title_id).value_or(0), title_id);
 
-        // Get all the ncas associated with the current CNMT and delete them
-        const auto meta_old_id =
-            GetNcaIDFromMetadata(title_id, ContentRecordType::Meta).value_or(NcaID{});
-        const auto program_id =
-            GetNcaIDFromMetadata(title_id, ContentRecordType::Program).value_or(NcaID{});
-        const auto data_id =
-            GetNcaIDFromMetadata(title_id, ContentRecordType::Data).value_or(NcaID{});
-        const auto control_id =
-            GetNcaIDFromMetadata(title_id, ContentRecordType::Control).value_or(NcaID{});
-        const auto html_id =
-            GetNcaIDFromMetadata(title_id, ContentRecordType::HtmlDocument).value_or(NcaID{});
-        const auto legal_id =
-            GetNcaIDFromMetadata(title_id, ContentRecordType::LegalInformation).value_or(NcaID{});
-
-        const auto deleted_meta = delete_nca(meta_old_id);
-        const auto deleted_program = delete_nca(program_id);
-        const auto deleted_data = delete_nca(data_id);
-        const auto deleted_control = delete_nca(control_id);
-        const auto deleted_html = delete_nca(html_id);
-        const auto deleted_legal = delete_nca(legal_id);
-
-        removed_data |= (deleted_meta || deleted_program || deleted_data || deleted_control ||
-                         deleted_html || deleted_legal);
+        std::array<NcaID, 6> ids{};
+        constexpr std::array<ContentRecordType, 6> types{
+            ContentRecordType::Meta,         ContentRecordType::Program,
+            ContentRecordType::Data,         ContentRecordType::Control,
+            ContentRecordType::HtmlDocument, ContentRecordType::LegalInformation};
+        for (std::size_t i = 0; i < types.size(); ++i) {
+            ids[i] = GetNcaIDFromMetadata(title_id, types[i]).value_or(NcaID{});
+        }
+        for (const auto& id : ids) {
+            removed_data |= delete_nca(id);
+        }
     }
 
     // If patch entries for any program exist in yuzu meta, remove them
@@ -1214,54 +1232,38 @@ void ContentProviderUnion::SetSlot(ContentProviderUnionSlot slot, ContentProvide
 }
 
 void ContentProviderUnion::Refresh() {
-    for (auto e : providers)
-        if (e != nullptr)
-            e->Refresh();
+    for (auto e : providers) if (e != nullptr) e->Refresh();
 }
 
 bool ContentProviderUnion::HasEntry(u64 title_id, ContentRecordType type) const {
-    for (auto const e : providers)
-        if (e && e->HasEntry(title_id, type))
-            return true;
+    for (auto const e : providers) if (e && e->HasEntry(title_id, type)) return true;
     return false;
 }
 
 std::optional<u32> ContentProviderUnion::GetEntryVersion(u64 title_id) const {
     for (auto const e : providers) {
-        if (e == nullptr)
-            continue;
-        if (auto const res = e->GetEntryVersion(title_id); res != std::nullopt)
-            return res;
+        if (e != nullptr) if (auto const res = e->GetEntryVersion(title_id)) return res;
     }
     return std::nullopt;
 }
 
 VirtualFile ContentProviderUnion::GetEntryUnparsed(u64 title_id, ContentRecordType type) const {
     for (auto const e : providers) {
-        if (e == nullptr)
-            continue;
-        if (auto const res = e->GetEntryUnparsed(title_id, type); res != nullptr)
-            return res;
+        if (e != nullptr) if (auto const res = e->GetEntryUnparsed(title_id, type)) return res;
     }
     return nullptr;
 }
 
 VirtualFile ContentProviderUnion::GetEntryRaw(u64 title_id, ContentRecordType type) const {
     for (auto const e : providers) {
-        if (e == nullptr)
-            continue;
-        if (auto const res = e->GetEntryRaw(title_id, type); res != nullptr)
-            return res;
+        if (e != nullptr) if (auto const res = e->GetEntryRaw(title_id, type)) return res;
     }
     return nullptr;
 }
 
 std::unique_ptr<NCA> ContentProviderUnion::GetEntry(u64 title_id, ContentRecordType type) const {
     for (auto const e : providers) {
-        if (e == nullptr)
-            continue;
-        if (auto res = e->GetEntry(title_id, type); res != nullptr)
-            return res;
+        if (e != nullptr) if (auto res = e->GetEntry(title_id, type)) return res;
     }
     return nullptr;
 }
@@ -1383,9 +1385,8 @@ void ManualContentProvider::AddEntryWithVersion(TitleType title_type, ContentRec
     }
 }
 
-bool ManualContentProvider::AddEntriesFromContainer(VirtualFile file, bool only_content,
-                                                    std::optional<u64> base_program_id) {
-    const auto nsp = OpenContainerAsNsp(file, Loader::FileType::Unknown);
+bool ManualContentProvider::AddEntriesFromNSP(const std::shared_ptr<NSP>& nsp, bool only_content,
+                                              std::optional<u64> base_program_id) {
     if (!nsp) {
         return false;
     }
@@ -1401,6 +1402,12 @@ bool ManualContentProvider::AddEntriesFromContainer(VirtualFile file, bool only_
                 AddEntry(title_type, content_type, title_id, entry_file);
             }
         });
+}
+
+bool ManualContentProvider::AddEntriesFromContainer(VirtualFile file, bool only_content,
+                                                    std::optional<u64> base_program_id) {
+    return AddEntriesFromNSP(OpenContainerAsNsp(file, Loader::FileType::Unknown), only_content,
+                             base_program_id);
 }
 
 void ManualContentProvider::ClearAllEntries() {
@@ -1604,37 +1611,16 @@ VirtualFile ExternalContentProvider::GetEntryUnparsed(u64 title_id, ContentRecor
 }
 
 VirtualFile ExternalContentProvider::GetEntryRaw(u64 title_id, ContentRecordType type) const {
-    // Try to find in AOC (DLC) entries
-    {
-        const auto it = entries.find({title_id, type, TitleType::AOC});
-        if (it != entries.end()) {
+    for (const auto ttype : {TitleType::AOC, TitleType::Update, TitleType::Application}) {
+        if (const auto it = entries.find({title_id, type, ttype}); it != entries.end()) {
             return it->second;
         }
     }
-
-    // Try to find in Update entries
-    {
-        const auto it = entries.find({title_id, type, TitleType::Update});
-        if (it != entries.end()) {
-            return it->second;
-        }
-    }
-
-    // Try to find in Application entries
-    {
-        const auto it = entries.find({title_id, type, TitleType::Application});
-        if (it != entries.end()) {
-            return it->second;
-        }
-    }
-
-    // Fallback: search across all registered TitleTypes for this title_id & type
     for (const auto& [key, vfile] : entries) {
         if (std::get<0>(key) == title_id && std::get<1>(key) == type) {
             return vfile;
         }
     }
-
     return nullptr;
 }
 

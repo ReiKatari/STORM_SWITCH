@@ -41,8 +41,7 @@
                 <ImageView
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:src="@drawable/ic_languages"
-                    app:tint="?attr/colorPrimary"
+                    android:src="@drawable/ic_storm_translate"
                     android:layout_marginEnd="12dp" />
 
                 <LinearLayout
@@ -55,7 +54,7 @@
                         style="@style/SynthwaveText.Header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="STORM TRANSLATOR"
+                        android:text="@string/translator_title"
                         android:textColor="?attr/colorPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold"
@@ -78,10 +77,10 @@
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PRO"
+                    android:text="@string/label_pro_badge"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:textColor="#0A0E17"
+                    android:textColor="?attr/colorOnPrimary"
                     android:background="@drawable/theme_card_background"
                     android:backgroundTint="?attr/colorPrimary"
                     android:paddingHorizontal="6dp"
@@ -244,7 +243,7 @@
                     <View
                         android:layout_width="3dp"
                         android:layout_height="14dp"
-                        android:background="@color/synthwave_neon_cyan"
+                        android:background="@color/storm_semantic_cyan"
                         android:layout_marginEnd="8dp" />
 
                     <com.google.android.material.textview.MaterialTextView
@@ -252,7 +251,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/translator_sec_style"
-                        android:textColor="@color/synthwave_neon_cyan"
+                        android:textColor="@color/storm_semantic_cyan"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.05"
@@ -310,7 +309,7 @@
                     <View
                         android:layout_width="3dp"
                         android:layout_height="14dp"
-                        android:background="@color/synthwave_neon_green"
+                        android:background="@color/storm_semantic_success"
                         android:layout_marginEnd="8dp" />
 
                     <com.google.android.material.textview.MaterialTextView
@@ -318,7 +317,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/translator_sec_roi"
-                        android:textColor="@color/synthwave_neon_green"
+                        android:textColor="@color/storm_semantic_success"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.05"
@@ -391,7 +390,7 @@
                     <View
                         android:layout_width="3dp"
                         android:layout_height="14dp"
-                        android:background="@color/synthwave_neon_pink"
+                        android:background="@color/storm_semantic_accent"
                         android:layout_marginEnd="8dp" />
 
                     <com.google.android.material.textview.MaterialTextView
@@ -399,7 +398,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/translator_sec_tts"
-                        android:textColor="@color/synthwave_neon_pink"
+                        android:textColor="@color/storm_semantic_accent"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.05"
@@ -430,9 +429,6 @@
                         android:id="@+id/switch_auto_tts"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-        app:useMaterialThemeColors="false"
-        app:thumbTint="@color/switch_thumb_red_green"
-        app:trackTint="@color/switch_track_red_green"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
@@ -460,9 +456,6 @@
                         android:id="@+id/switch_smart_voices"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-        app:useMaterialThemeColors="false"
-        app:thumbTint="@color/switch_thumb_red_green"
-        app:trackTint="@color/switch_track_red_green"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
@@ -575,9 +568,6 @@
                         android:id="@+id/switch_floating_btn"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-        app:useMaterialThemeColors="false"
-        app:thumbTint="@color/switch_thumb_red_green"
-        app:trackTint="@color/switch_track_red_green"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 

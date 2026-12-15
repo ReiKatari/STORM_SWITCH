@@ -1,16 +1,21 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <algorithm>
 #include <array>
 #include <atomic>
+#include <charconv>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <unordered_map>
 #include <utility>
 
 #include "game_settings.h"
 #include "core/hle/service/game_fix_database.h"
+#include "core/hle/service/stub_telemetry.h"
 #include "audio_core/audio_core.h"
+#include "common/compat_registry.h"
 #include "common/fs/fs.h"
 #include "common/logging.h"
 #include "common/adpf.h"
@@ -88,6 +93,31 @@
 
 namespace Core {
 
+namespace {
+std::mutex s_load_error_mutex;
+std::string s_last_load_error;
+} // namespace
+
+void ClearLastLoadError() {
+    std::scoped_lock lock{s_load_error_mutex};
+    s_last_load_error.clear();
+}
+
+void RecordLoadError(std::string detail) {
+    if (detail.empty()) {
+        return;
+    }
+    std::scoped_lock lock{s_load_error_mutex};
+    if (s_last_load_error.empty()) {
+        s_last_load_error = std::move(detail);
+    }
+}
+
+std::string GetLastLoadError() {
+    std::scoped_lock lock{s_load_error_mutex};
+    return s_last_load_error;
+}
+
 std::atomic<u64> g_nx2_present_count{};
 
 FileSys::VirtualFile GetGameFileFromPath(const FileSys::VirtualFilesystem& vfs,
@@ -136,14 +166,11 @@ constexpr bool IsSwitch2TitleId(u64 title_id) noexcept {
 }
 
 bool HasSwitch2ExeFS(const FileSys::VirtualDir& exefs) {
-    if (exefs == nullptr) {
-        return false;
-    }
+    if (exefs == nullptr) return false;
     if (const auto pkg_npdm = exefs->GetFile("main.npdm"); pkg_npdm != nullptr) {
         FileSys::ProgramMetadata metadata;
-        if (metadata.Load(pkg_npdm) == Loader::ResultStatus::Success &&
-            (metadata.IsSwitch2() || IsSwitch2TitleId(metadata.GetTitleID()))) {
-            return true;
+        if (metadata.Load(pkg_npdm) == Loader::ResultStatus::Success) {
+            return metadata.IsSwitch2() || IsSwitch2TitleId(metadata.GetTitleID());
         }
     }
     for (const char* nso_name : {"sdk", "main", "subsdk0"}) {
@@ -152,102 +179,81 @@ bool HasSwitch2ExeFS(const FileSys::VirtualDir& exefs) {
             std::vector<u8> buf((std::min<size_t>)(0x40000, nso_file->GetSize()));
             nso_file->Read(buf.data(), buf.size(), 0);
             constexpr std::string_view ounce_spec{"spec: Ounce"};
-            if (std::search(buf.begin(), buf.end(), ounce_spec.begin(), ounce_spec.end()) != buf.end()) {
-                return true;
-            }
+            if (std::search(buf.begin(), buf.end(), ounce_spec.begin(), ounce_spec.end()) != buf.end()) return true;
         }
     }
     return false;
 }
 
 // Switch 2 titles boot as a loose ExeFS or packaged NSP/NSZ/XCI/XCZ/NCA/NCZ/NUP.
-bool IsSwitch2Program(const FileSys::VirtualFile& file, u64 known_program_id = 0) {
-    if (IsSwitch2TitleId(known_program_id)) {
-        return true;
-    }
-    if (file == nullptr) {
-        return false;
-    }
-    const std::string fname = file->GetName();
-    std::string lower_name = fname;
+bool IsSwitch2Program(const FileSys::VirtualFile& file, u64 known_program_id = 0,
+                      Loader::AppLoader* loader = nullptr) {
+    if (IsSwitch2TitleId(known_program_id)) return true;
+    if (file == nullptr && loader == nullptr) return false;
+    std::string lower_name = file != nullptr ? file->GetName() : std::string{};
     std::transform(lower_name.begin(), lower_name.end(), lower_name.begin(),
                    [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-
-    // FAST-PATH: check if filename explicitly carries a 16-hex Switch 2 Title ID (0400...)
-    // This avoids opening expensive containers (.nsp/.xci/.ncz) on disk!
-    for (size_t i = 0; i + 16 <= lower_name.size(); ++i) {
-        if (lower_name.compare(i, 4, "0400") == 0) {
-            bool all_hex = true;
-            for (size_t k = 0; k < 16; ++k) {
-                if (!std::isxdigit(static_cast<unsigned char>(lower_name[i + k]))) {
-                    all_hex = false;
-                    break;
-                }
-            }
-            const bool left_ok = (i == 0) || !std::isxdigit(static_cast<unsigned char>(lower_name[i - 1]));
-            const bool right_ok = (i + 16 == lower_name.size()) || !std::isxdigit(static_cast<unsigned char>(lower_name[i + 16]));
-            if (all_hex && left_ok && right_ok) {
-                return true;
-            }
+    if (loader != nullptr) {
+        const auto type = loader->GetFileType();
+        if (type == Loader::FileType::NUP) return true;
+        if (type == Loader::FileType::NX) return static_cast<Loader::AppLoader_NX*>(loader)->IsSwitch2Program();
+        if (const auto nca = loader->GetNCA(); nca != nullptr) {
+            return IsSwitch2TitleId(nca->GetTitleId()) || HasSwitch2ExeFS(nca->GetExeFS());
+        }
+        if (type == Loader::FileType::DeconstructedRomDirectory && !lower_name.ends_with(".edenpack")) {
+            return file != nullptr && HasSwitch2ExeFS(file->GetContainingDirectory());
+        }
+        if (type != Loader::FileType::NSP && type != Loader::FileType::NSZ &&
+            type != Loader::FileType::XCI && type != Loader::FileType::XCZ &&
+            !lower_name.ends_with(".edenpack")) {
+            return false;
         }
     }
-
-    // Check packaged NUP (Switch 2 container)
-    if (FileSys::NupContainer::IsNupFile(file)) {
-        return true;
+    if (file != nullptr) {
+        if (FileSys::NupContainer::IsNupFile(file)) return true;
+        if (lower_name.ends_with(".edenpack")) {
+            const auto root = FileSys::EdenPackVfsFilesystem::Open(file);
+            const auto exefs = root ? root->GetSubdirectory("ExeFS") : nullptr;
+            const auto npdm = exefs ? exefs->GetFile("main.npdm") : nullptr;
+            FileSys::ProgramMetadata metadata;
+            return npdm != nullptr && metadata.Load(npdm) == Loader::ResultStatus::Success && metadata.IsSwitch2();
+        }
+        if (lower_name == "main" || lower_name == "main.npdm") return HasSwitch2ExeFS(file->GetContainingDirectory());
+        if (lower_name.ends_with(".nca") || lower_name.ends_with(".ncz")) {
+            FileSys::NCA nca(file);
+            if (nca.GetStatus() == Loader::ResultStatus::Success) {
+                return IsSwitch2TitleId(nca.GetTitleId()) || HasSwitch2ExeFS(nca.GetExeFS());
+            }
+        }
+        if (lower_name.ends_with(".nsp") || lower_name.ends_with(".nsz")) {
+            FileSys::NSP nsp(file);
+            if (nsp.GetStatus() == Loader::ResultStatus::Success) {
+                return IsSwitch2TitleId(nsp.GetProgramTitleID()) || HasSwitch2ExeFS(nsp.GetExeFS());
+            }
+        }
+        if (lower_name.ends_with(".xci") || lower_name.ends_with(".xcz")) {
+            FileSys::XCI xci(file);
+            if (xci.GetStatus() == Loader::ResultStatus::Success) {
+                if (IsSwitch2TitleId(xci.GetProgramTitleID())) return true;
+                if (const auto prog_nca = xci.GetProgramNCAFile(); prog_nca != nullptr) {
+                    FileSys::NCA nca(prog_nca);
+                    if (nca.GetStatus() == Loader::ResultStatus::Success) {
+                        return IsSwitch2TitleId(nca.GetTitleId()) || HasSwitch2ExeFS(nca.GetExeFS());
+                    }
+                }
+                return false;
+            }
+        }
+        if (lower_name.ends_with(".nx")) return Loader::AppLoader_NX::ReadPlatform(file, known_program_id) == 2;
     }
-
-    if (lower_name.ends_with(".edenpack")) {
-        const auto root = FileSys::EdenPackVfsFilesystem::Open(file);
-        const auto exefs = root ? root->GetSubdirectory("ExeFS") : nullptr;
-        const auto npdm = exefs ? exefs->GetFile("main.npdm") : nullptr;
-        FileSys::ProgramMetadata metadata;
-        if (npdm != nullptr && metadata.Load(npdm) == Loader::ResultStatus::Success &&
-            metadata.IsSwitch2()) {
+    for (size_t i = 0; i + 16 <= lower_name.size(); ++i) {
+        if (lower_name.compare(i, 4, "0400") == 0 &&
+            (i == 0 || !std::isxdigit(static_cast<unsigned char>(lower_name[i - 1]))) &&
+            (i + 16 == lower_name.size() || !std::isxdigit(static_cast<unsigned char>(lower_name[i + 16]))) &&
+            std::all_of(lower_name.begin() + i, lower_name.begin() + i + 16,
+                        [](unsigned char ch) { return std::isxdigit(ch) != 0; })) {
             return true;
         }
-    }
-
-    // Check loose ExeFS directory when booting loose main / main.npdm
-    if (lower_name == "main" || lower_name == "main.npdm") {
-        return HasSwitch2ExeFS(file->GetContainingDirectory());
-    }
-    // Check raw NCA / NCZ file
-    if (lower_name.ends_with(".nca") || lower_name.ends_with(".ncz")) {
-        FileSys::NCA nca(file);
-        if (nca.GetStatus() == Loader::ResultStatus::Success) {
-            if (IsSwitch2TitleId(nca.GetTitleId()) || HasSwitch2ExeFS(nca.GetExeFS())) {
-                return true;
-            }
-        }
-    }
-    // Check packaged NSP / NSZ
-    if (lower_name.ends_with(".nsp") || lower_name.ends_with(".nsz")) {
-        FileSys::NSP nsp(file);
-        if (nsp.GetStatus() == Loader::ResultStatus::Success) {
-            if (IsSwitch2TitleId(nsp.GetProgramTitleID()) || HasSwitch2ExeFS(nsp.GetExeFS())) {
-                return true;
-            }
-        }
-    }
-    // Check cartridge image XCI / XCZ
-    if (lower_name.ends_with(".xci") || lower_name.ends_with(".xcz")) {
-        FileSys::XCI xci(file);
-        if (xci.GetStatus() == Loader::ResultStatus::Success) {
-            if (IsSwitch2TitleId(xci.GetProgramTitleID())) {
-                return true;
-            }
-            if (const auto prog_nca = xci.GetProgramNCAFile(); prog_nca != nullptr) {
-                FileSys::NCA nca(prog_nca);
-                if (nca.GetStatus() == Loader::ResultStatus::Success &&
-                    (IsSwitch2TitleId(nca.GetTitleId()) || HasSwitch2ExeFS(nca.GetExeFS()))) {
-                    return true;
-                }
-            }
-        }
-    }
-    if (lower_name.ends_with(".nx")) {
-        return Loader::AppLoader_NX::ReadPlatform(file, known_program_id) == 2;
     }
     return false;
 }
@@ -265,12 +271,9 @@ struct System::Impl {
         memory_layout_mode = Settings::values.memory_layout_mode.GetValue();
         is_multicore = Settings::values.use_multi_core.GetValue();
         extended_memory_layout = memory_layout_mode != Settings::MemoryLayout::Memory_4Gb;
-
-        device_memory.emplace();
-
+        device_memory.reset();
         core_timing.SetMulticore(is_multicore);
         core_timing.Initialize([&system]() { system.RegisterHostThread(); });
-
         // Create a default fs if one doesn't already exist.
         if (virtual_filesystem == nullptr) {
             virtual_filesystem = std::make_shared<FileSys::RealVfsFilesystem>();
@@ -278,32 +281,31 @@ struct System::Impl {
         if (content_provider == nullptr) {
             content_provider = std::make_unique<FileSys::ContentProviderUnion>();
         }
-
         // Create default implementations of applets if one is not provided.
         frontend_applets.SetDefaultAppletsIfMissing();
-
         auto const is_async_gpu = Settings::values.use_asynchronous_gpu_emulation.GetValue();
-
         kernel.SetMulticore(is_multicore);
         cpu_manager.SetMulticore(is_multicore);
         cpu_manager.SetAsyncGpu(is_async_gpu);
     }
 
+    void EnsureDeviceMemoryInitialized() {
+        if (!device_memory.has_value()) [[unlikely]]
+            device_memory.emplace();
+    }
+
     void ReinitializeIfNecessary(System& system) {
-        const bool must_reinitialize =
-            !device_memory.has_value() ||
-            is_multicore != Settings::values.use_multi_core.GetValue() ||
+        const bool layout_changed =
             memory_layout_mode != Settings::values.memory_layout_mode.GetValue();
-
-        if (!must_reinitialize) {
-            return;
+        const bool must_reinitialize =
+            layout_changed || is_multicore != Settings::values.use_multi_core.GetValue();
+        if (must_reinitialize) {
+            LOG_DEBUG(Kernel, "Re-initializing (memory layout: {}, multicore: {})",
+                      Settings::values.memory_layout_mode.GetValue(),
+                      Settings::values.use_multi_core.GetValue());
+            Initialize(system);
         }
-
-        LOG_DEBUG(Kernel, "Re-initializing (memory layout: {}, multicore: {})",
-                  Settings::values.memory_layout_mode.GetValue(),
-                  Settings::values.use_multi_core.GetValue());
-
-        Initialize(system);
+        EnsureDeviceMemoryInitialized();
     }
 
     void RefreshTime(System& system) {
@@ -411,9 +413,9 @@ struct System::Impl {
 
     void InitializeKernel(System& system) {
         LOG_DEBUG(Core, "initialized OK");
-
         // Setting changes may require a full system reinitialization (e.g., disabling multicore).
         ReinitializeIfNecessary(system);
+        EnsureDeviceMemoryInitialized();
         kernel.Initialize();
     }
 
@@ -442,41 +444,51 @@ struct System::Impl {
     }
 
     SystemResultStatus Load(System& system, Frontend::EmuWindow& emu_window, const std::string& filepath, Service::AM::FrontendAppletParameters& params) {
+        ClearLastLoadError();
+        Settings::RefreshDebugOverrides();
         SetShuttingDown(false);
         if (params.launch_type == Service::AM::LaunchType::FrontendInitiated) {
             fs_controller.InitTempStorage();
         }
 
-        const auto file = GetGameFileFromPath(virtual_filesystem, filepath);
+        FileSys::VirtualFile file;
+        app_loader.reset();
+        if (preloaded_loader != nullptr && preloaded_filepath == filepath &&
+            params.program_index >= 0 &&
+            preloaded_program_index == static_cast<std::size_t>(params.program_index) &&
+            (params.program_id == 0 || preloaded_program_id == params.program_id)) {
+            file = std::move(preloaded_file);
+            app_loader = std::move(preloaded_loader);
+        }
+        ClearPreloadedLoader();
+        if (file == nullptr) {
+            file = GetGameFileFromPath(virtual_filesystem, filepath);
+        }
+        if (file == nullptr) {
+            LOG_ERROR(Core, "Failed to open game file '{}'", filepath);
+            RecordLoadError(fmt::format("Failed to open game file '{}'", filepath));
+        }
 
-        // Pre-identify program_id FIRST so Switch 2 detection, memory layout (12 GiB), and clock
-        // (31.25 MHz) are configured before kernel/device_memory initialization for ALL formats (.nsz/.xci/.nsp).
+        // Obtain app_loader and read container metadata FIRST so Switch 2 detection, 12 GiB
+        // layout, and 31.25 MHz clock prioritize NPDM/container metadata over filename heuristics.
+        if (!app_loader && file != nullptr) {
+            app_loader = Loader::GetLoader(system, file, params.program_id, params.program_index);
+        }
+        if (params.program_id == 0 && app_loader != nullptr) {
+            app_loader->ReadProgramId(params.program_id);
+        }
         if (params.program_id == 0 && file != nullptr) {
-            // First check if filename carries a 16-hex Title ID (0400... or 0100...) to avoid opening container
             const std::string fname = file->GetName();
             for (size_t i = 0; i + 16 <= fname.size(); ++i) {
-                if (fname.compare(i, 4, "0400") == 0 || fname.compare(i, 4, "0100") == 0) {
-                    bool all_hex = true;
-                    for (size_t k = 0; k < 16; ++k) {
-                        if (!std::isxdigit(static_cast<unsigned char>(fname[i + k]))) {
-                            all_hex = false;
-                            break;
-                        }
+                if ((fname.compare(i, 4, "0400") == 0 || fname.compare(i, 4, "0100") == 0) &&
+                    (i == 0 || !std::isxdigit(static_cast<unsigned char>(fname[i - 1]))) &&
+                    (i + 16 == fname.size() || !std::isxdigit(static_cast<unsigned char>(fname[i + 16])))) {
+                    u64 parsed = 0;
+                    const auto [ptr, ec] = std::from_chars(fname.data() + i, fname.data() + i + 16, parsed, 16);
+                    if (ec == std::errc{} && ptr == fname.data() + i + 16 && parsed != 0) {
+                        params.program_id = parsed;
+                        break;
                     }
-                    const bool left_ok = (i == 0) || !std::isxdigit(static_cast<unsigned char>(fname[i - 1]));
-                    const bool right_ok = (i + 16 == fname.size()) || !std::isxdigit(static_cast<unsigned char>(fname[i + 16]));
-                    if (all_hex && left_ok && right_ok) {
-                        try {
-                            params.program_id = std::stoull(fname.substr(i, 16), nullptr, 16);
-                            break;
-                        } catch (...) {}
-                    }
-                }
-            }
-            if (params.program_id == 0) {
-                auto temp_loader = Loader::GetLoader(system, file, params.program_id, params.program_index);
-                if (temp_loader) {
-                    temp_loader->ReadProgramId(params.program_id);
                 }
             }
         }
@@ -487,7 +499,7 @@ struct System::Impl {
 
         const bool switch2_program =
             IsSwitch2TitleId(params.program_id) ||
-            (virtual_filesystem != nullptr && IsSwitch2Program(file, params.program_id));
+            (virtual_filesystem != nullptr && IsSwitch2Program(file, params.program_id, app_loader.get()));
         Settings::SetCurrentProgramIsSwitch2(switch2_program);
         Settings::SetAstcRecompressionOverride(std::nullopt);
 
@@ -515,204 +527,120 @@ struct System::Impl {
         }
 
         // Switch 2 games use a 31.25 MHz counter clock instead of the Switch 1 19.2 MHz clock.
-        // EDEN_NX2_CNTFRQ allows forcing a specific frequency for profiling / experiments.
-        static const u64 forced_cntfrq = [] {
-            const char* value = std::getenv("EDEN_NX2_CNTFRQ");
-            return value != nullptr ? std::strtoull(value, nullptr, 10) : 0ULL;
-        }();
-        if (switch2_program) {
-            const u64 s2_base_tid = params.program_id & ~0x1FFFULL;
-            const bool is_dkb = (s2_base_tid == 0x040074A01BF12000ULL ||
-                                 s2_base_tid == 0x040074A018F32000ULL);
-#ifndef __ANDROID__
-            Settings::values.eco_thermal_mode.SetGlobal(false);
-            Settings::values.eco_thermal_mode.SetValue(false);
-#endif
-#ifdef __ANDROID__
-            if (Common::GetMemInfo().TotalPhysicalMemory < (10ULL * 1024ULL * 1024ULL * 1024ULL) &&
-                Settings::values.resolution_setup.UsingGlobal() &&
-                Settings::values.resolution_setup.GetValue() > Settings::ResolutionSetup::Res1X) {
-                Settings::values.resolution_setup.SetGlobal(false);
-                Settings::values.resolution_setup.SetValue(Settings::ResolutionSetup::Res1X);
-                Settings::UpdateRescalingInfo();
-                LOG_INFO(Core, "Switch 2 program ({:016X}): keeping 1X scaling on <10 GiB Android host",
-                         params.program_id);
-            }
-#endif
-            Settings::values.early_release_fences.SetGlobal(false);
-            Settings::values.early_release_fences.SetValue(false);
-            Settings::values.enable_frame_skipping.SetGlobal(false);
-            Settings::values.enable_frame_skipping.SetValue(false);
-            if (s2_base_tid != 0x0400D4201C6EA000ULL) {
-                Settings::values.drs_resolution_lock.SetGlobal(false);
-                Settings::values.drs_resolution_lock.SetValue(false);
-            }
-            Settings::values.sync_memory_operations.SetGlobal(false);
-            Settings::values.sync_memory_operations.SetValue(false);
-            Settings::values.use_fast_gpu_time.SetGlobal(false);
-            Settings::values.use_fast_gpu_time.SetValue(false);
-            Settings::values.dynamic_performance_scaler.SetGlobal(false);
-            Settings::values.dynamic_performance_scaler.SetValue(false);
-#ifdef __ANDROID__
-            constexpr bool enable_vram_governor = true;
-#else
-            const bool enable_vram_governor =
-                Common::GetMemInfo().TotalPhysicalMemory < (16ULL * 1024ULL * 1024ULL * 1024ULL);
-#endif
-            Settings::values.vram_budget_governor.SetGlobal(false);
-            Settings::values.vram_budget_governor.SetValue(enable_vram_governor);
-            Settings::values.smart_shader_throttle.SetGlobal(false);
-            Settings::values.smart_shader_throttle.SetValue(false);
-            Settings::values.use_video_framerate.SetGlobal(false);
-            Settings::values.use_video_framerate.SetValue(false);
-            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-            Settings::values.enable_gpu_buffer_readback.SetValue(false);
-            if (is_dkb) {
-                Settings::values.skip_cpu_inner_invalidation.SetGlobal(false);
-                Settings::values.skip_cpu_inner_invalidation.SetValue(false);
+        // Debugging\nx2_cntfrq_override (or opted-in EDEN_NX2_CNTFRQ) allows forcing a specific
+        // frequency for profiling / experiments without silently altering release timing.
+        u64 forced_cntfrq = 0;
+        if (const char* value = Settings::GetDebugOverride("EDEN_NX2_CNTFRQ");
+            value != nullptr && *value != '\0') {
+            char* endptr = nullptr;
+            const u64 parsed = std::strtoull(value, &endptr, 10);
+            if (endptr != value && *endptr == '\0' && parsed > 0) {
+                forced_cntfrq = parsed;
             } else {
-                Settings::values.use_reactive_flushing.SetGlobal(false);
-                Settings::values.use_reactive_flushing.SetValue(false);
-            }
-            Settings::values.use_asynchronous_shaders.SetGlobal(false);
-            Settings::values.use_asynchronous_shaders.SetValue(true);
-            Settings::values.gpu_fence_behavior.SetGlobal(false);
-            Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
-            if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Hybrid) {
-                Settings::values.nvdec_emulation.SetGlobal(false);
-                Settings::values.nvdec_emulation.SetValue(Settings::NvdecEmulation::Gpu);
-            }
-            Settings::values.cpu_clock.SetGlobal(false);
-            Settings::values.cpu_clock.SetValue(Settings::CpuClock::Normal);
-            Settings::values.gpu_clock.SetGlobal(false);
-            Settings::values.gpu_clock.SetValue(Settings::GpuClock::Normal);
-            if (Settings::values.gpu_accuracy.GetValue() != Settings::GpuAccuracy::Normal) {
-                Settings::values.gpu_accuracy.SetGlobal(false);
-                Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::Normal);
+                LOG_WARNING(Core, "Ignoring invalid nx2_cntfrq_override value '{}'", value);
             }
         }
+        // Apply unified compatibility profile (GameFixDatabase) before kernel init so memory layout
+        // and per-game compatibility overrides take effect consistently across Desktop, Android,
+        // and CLI while respecting user opt-out, per-game custom settings, and key exclusions.
+        if (Core::GameFixDatabase::AreFixesEnabled()) {
+            if (!Core::GameFixDatabase::HasSessionAppliedProfile(params.program_id)) {
+                Core::GameFixDatabase::ApplyProfileDirectly(params.program_id, filepath);
+            }
 
-        // Xenoblade Chronicles 3 & X: Definitive Edition (Monolith Soft engine)
-        // Require >=6GB DRAM before kernel init and fail/deadlock at 0 FPS when
-        // enable_gpu_buffer_readback, sync shaders, DRS lock, or Boost clocks are active.
-        const u64 monolith_base_tid = params.program_id & ~0x1FFFULL;
-        if (monolith_base_tid == 0x010074F013262000ULL || monolith_base_tid == 0x0100453019AA8000ULL) {
-            if (Settings::values.memory_layout_mode.GetValue() == Settings::MemoryLayout::Memory_4Gb) {
-                Settings::values.memory_layout_mode.SetGlobal(false);
-                Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_6Gb);
+            // Switch 2 platform baseline for titles without a dedicated JSON profile entry
+            // (applied only to global, non-excluded settings; user per-game overrides are preserved).
+            if (switch2_program) {
+                auto apply_s2_default = [](const char* key_name, auto& setting, auto target_val) {
+                    if (Core::GameFixDatabase::IsKeyExcluded(key_name)) {
+                        LOG_INFO(Core, "[GameFix] Skipped Switch 2 baseline '{}' (excluded by user)", key_name);
+                        return;
+                    }
+                    if (!setting.UsingGlobal()) {
+                        return;
+                    }
+                    const auto prev_val = setting.GetValue();
+                    setting.SetGlobal(false);
+                    setting.SetValue(target_val);
+                    if (prev_val != target_val) {
+                        LOG_INFO(Core, "[GameFix] Applied Switch 2 baseline override: {}", key_name);
+                    }
+                };
+
+                const bool is_dkb = Common::Compat::HasQuirk(
+                    params.program_id, Common::Compat::Quirk::DkbSwitch2Baseline);
+#ifndef __ANDROID__
+                apply_s2_default("System\\eco_thermal_mode", Settings::values.eco_thermal_mode, false);
+#else
+                if (Common::GetMemInfo().TotalPhysicalMemory < (10ULL * 1024ULL * 1024ULL * 1024ULL) &&
+                    Settings::values.resolution_setup.GetValue() > Settings::ResolutionSetup::Res1X) {
+                    apply_s2_default("Renderer\\resolution_setup", Settings::values.resolution_setup,
+                                     Settings::ResolutionSetup::Res1X);
+                    Settings::UpdateRescalingInfo();
+                }
+#endif
+                apply_s2_default("Renderer\\early_release_fences", Settings::values.early_release_fences, false);
+                apply_s2_default("Renderer\\enable_frame_skipping", Settings::values.enable_frame_skipping, false);
+                if (!Common::Compat::HasQuirk(params.program_id,
+                                              Common::Compat::Quirk::PreserveDrsResolutionLock)) {
+                    apply_s2_default("Renderer\\drs_resolution_lock", Settings::values.drs_resolution_lock, false);
+                }
+                apply_s2_default("Renderer\\sync_memory_operations", Settings::values.sync_memory_operations, false);
+                apply_s2_default("Renderer\\use_fast_gpu_time", Settings::values.use_fast_gpu_time, false);
+                apply_s2_default("Renderer\\dynamic_performance_scaler", Settings::values.dynamic_performance_scaler, false);
+#ifdef __ANDROID__
+                constexpr bool enable_vram_governor = true;
+#else
+                const bool enable_vram_governor =
+                    Common::GetMemInfo().TotalPhysicalMemory < (16ULL * 1024ULL * 1024ULL * 1024ULL);
+#endif
+                apply_s2_default("Renderer\\vram_budget_governor", Settings::values.vram_budget_governor, enable_vram_governor);
+                apply_s2_default("Renderer\\smart_shader_throttle", Settings::values.smart_shader_throttle, false);
+                apply_s2_default("Renderer\\use_video_framerate", Settings::values.use_video_framerate, false);
+                apply_s2_default("Renderer\\enable_gpu_buffer_readback", Settings::values.enable_gpu_buffer_readback, false);
+                apply_s2_default("Renderer\\optimize_spirv_output", Settings::values.optimize_spirv_output,
+                                 Settings::SpirvOptimizeMode::Never);
+                if (is_dkb) {
+                    apply_s2_default("Renderer\\skip_cpu_inner_invalidation", Settings::values.skip_cpu_inner_invalidation, false);
+                } else {
+                    apply_s2_default("Renderer\\use_reactive_flushing", Settings::values.use_reactive_flushing, false);
+                }
+                apply_s2_default("Renderer\\use_asynchronous_shaders", Settings::values.use_asynchronous_shaders, true);
+                apply_s2_default("Renderer\\gpu_fence_behavior", Settings::values.gpu_fence_behavior,
+                                 Settings::GpuFenceBehavior::Default);
+                if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Hybrid) {
+                    apply_s2_default("Renderer\\nvdec_emulation", Settings::values.nvdec_emulation,
+                                     Settings::NvdecEmulation::Gpu);
+                }
+                if (Settings::values.cpu_accuracy.GetValue() == Settings::CpuAccuracy::Unsafe) {
+                    apply_s2_default("Cpu\\cpu_accuracy", Settings::values.cpu_accuracy, Settings::CpuAccuracy::Auto);
+                }
+                if (Settings::values.max_anisotropy.GetValue() > Settings::AnisotropyMode::X16 &&
+                    Settings::values.max_anisotropy.GetValue() != Settings::AnisotropyMode::None) {
+                    apply_s2_default("Renderer\\max_anisotropy", Settings::values.max_anisotropy,
+                                     Settings::AnisotropyMode::Automatic);
+                }
+                apply_s2_default("Core\\cpu_clock", Settings::values.cpu_clock, Settings::CpuClock::Normal);
+                apply_s2_default("Core\\gpu_clock", Settings::values.gpu_clock, Settings::GpuClock::Normal);
+                if (Settings::values.gpu_accuracy.GetValue() != Settings::GpuAccuracy::Normal) {
+                    apply_s2_default("Renderer\\gpu_accuracy", Settings::values.gpu_accuracy,
+                                     Settings::GpuAccuracy::Normal);
+                }
             }
-            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-            Settings::values.enable_gpu_buffer_readback.SetValue(false);
-            Settings::values.gpu_accuracy.SetGlobal(false);
-            Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::High);
-            Settings::values.use_asynchronous_shaders.SetGlobal(false);
-            Settings::values.use_asynchronous_shaders.SetValue(false);
-            Settings::values.use_reactive_flushing.SetGlobal(false);
-            Settings::values.use_reactive_flushing.SetValue(true);
-            Settings::values.dynamic_performance_scaler.SetGlobal(false);
-            Settings::values.dynamic_performance_scaler.SetValue(false);
-            Settings::values.vram_budget_governor.SetGlobal(false);
-            Settings::values.vram_budget_governor.SetValue(false);
-            Settings::values.vram_garbage_collection.SetGlobal(false);
-            Settings::values.vram_garbage_collection.SetValue(false);
-            Settings::values.smart_shader_throttle.SetGlobal(false);
-            Settings::values.smart_shader_throttle.SetValue(false);
-            Settings::values.use_video_framerate.SetGlobal(false);
-            Settings::values.use_video_framerate.SetValue(false);
-            Settings::values.early_release_fences.SetGlobal(false);
-            Settings::values.early_release_fences.SetValue(false);
-            Settings::values.enable_frame_skipping.SetGlobal(false);
-            Settings::values.enable_frame_skipping.SetValue(false);
-            Settings::values.drs_resolution_lock.SetGlobal(false);
-            Settings::values.drs_resolution_lock.SetValue(false);
-            Settings::values.use_fast_gpu_time.SetGlobal(false);
-            Settings::values.use_fast_gpu_time.SetValue(false);
-            Settings::values.sync_memory_operations.SetGlobal(false);
-            Settings::values.sync_memory_operations.SetValue(false);
-            Settings::values.gpu_fence_behavior.SetGlobal(false);
-            Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
-            if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Hybrid) {
-                Settings::values.nvdec_emulation.SetGlobal(false);
-                Settings::values.nvdec_emulation.SetValue(Settings::NvdecEmulation::Gpu);
-            }
-            // Monolith Soft deferred TAA/post-processing pipeline turns 3D scene black under
-            // non-1X emulator rescaling (resolution_info.active == true); keep native 1X safely.
-            if (Settings::values.resolution_setup.GetValue() != Settings::ResolutionSetup::Res1X) {
-                Settings::values.resolution_setup.SetGlobal(false);
-                Settings::values.resolution_setup.SetValue(Settings::ResolutionSetup::Res1X);
-                Settings::UpdateRescalingInfo();
-            }
-            // Xenoblade Chronicles X:DE -> EnglishAmerican, Xenoblade Chronicles 3 -> EnglishBritish
-            // session-locally (so XC3 keeps loading bdat/gb/ for MOD - M. RUS while unmodded 3.0.0 runs English).
-            if (monolith_base_tid == 0x010074F013262000ULL &&
-                Settings::values.language_index.GetValue() == Settings::Language::Russian) {
-                Settings::values.language_index.SetGlobal(false);
-                Settings::values.language_index.SetValue(Settings::Language::EnglishBritish);
-                LOG_INFO(Core, "Xenoblade {:016X}: remapped session language Russian -> EnglishBritish",
-                         monolith_base_tid);
-            } else if (monolith_base_tid == 0x0100453019AA8000ULL &&
-                       Settings::values.language_index.GetValue() == Settings::Language::Russian) {
-                Settings::values.language_index.SetGlobal(false);
-                Settings::values.language_index.SetValue(Settings::Language::EnglishAmerican);
-                LOG_INFO(Core, "Xenoblade {:016X}: remapped session language Russian -> EnglishAmerican",
-                         monolith_base_tid);
-            }
-            Settings::values.gpu_clock.SetGlobal(false);
-            Settings::values.gpu_clock.SetValue(Settings::GpuClock::Normal);
-            Settings::values.cpu_clock.SetGlobal(false);
-            Settings::values.cpu_clock.SetValue(Settings::CpuClock::Normal);
-            LOG_INFO(Core, "Applied Monolith Soft Xenoblade safe boot profile for {:016X}", params.program_id);
-        } else if ((params.program_id & ~0xFFFULL) == 0x0400D4201C6EA000ULL &&
-                   Settings::values.language_index.GetValue() == Settings::Language::Russian) {
-            // Mario Tennis Fever [US] Switch 2 NACP reports supported_languages=0 and lacks
-            // Russian assets, causing the game to fall back to Japanese when sent "ru".
-            Settings::values.language_index.SetGlobal(false);
-            Settings::values.language_index.SetValue(Settings::Language::EnglishAmerican);
-            LOG_INFO(Core, "Mario Tennis Fever: remapped session language Russian -> EnglishAmerican to prevent Japanese fallback");
-        } else if (monolith_base_tid == 0x0100FF500E34A000ULL || monolith_base_tid == 0x0100E95004038000ULL) {
-            // Xenoblade Chronicles: DE & Xenoblade Chronicles 2 (Monolith Soft engine):
-            // Experimental fence/async/GC/DRS toggles cause stretched black polygons and missing geometry
-            // while preserving user-selected resolution scaling (1X..8X).
-            if (Settings::values.memory_layout_mode.GetValue() == Settings::MemoryLayout::Memory_4Gb) {
-                Settings::values.memory_layout_mode.SetGlobal(false);
-                Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_6Gb);
-            }
-            Settings::values.gpu_accuracy.SetGlobal(false);
-            Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::High);
-            Settings::values.use_asynchronous_shaders.SetGlobal(false);
-            Settings::values.use_asynchronous_shaders.SetValue(false);
-            Settings::values.use_reactive_flushing.SetGlobal(false);
-            Settings::values.use_reactive_flushing.SetValue(true);
-            Settings::values.early_release_fences.SetGlobal(false);
-            Settings::values.early_release_fences.SetValue(false);
-            Settings::values.enable_frame_skipping.SetGlobal(false);
-            Settings::values.enable_frame_skipping.SetValue(false);
-            Settings::values.drs_resolution_lock.SetGlobal(false);
-            Settings::values.drs_resolution_lock.SetValue(false);
-            Settings::values.use_fast_gpu_time.SetGlobal(false);
-            Settings::values.use_fast_gpu_time.SetValue(false);
-            Settings::values.dynamic_performance_scaler.SetGlobal(false);
-            Settings::values.dynamic_performance_scaler.SetValue(false);
-            Settings::values.vram_budget_governor.SetGlobal(false);
-            Settings::values.vram_budget_governor.SetValue(false);
-            Settings::values.vram_garbage_collection.SetGlobal(false);
-            Settings::values.vram_garbage_collection.SetValue(false);
-            Settings::values.smart_shader_throttle.SetGlobal(false);
-            Settings::values.smart_shader_throttle.SetValue(false);
-            Settings::values.sync_memory_operations.SetGlobal(false);
-            Settings::values.sync_memory_operations.SetValue(false);
-            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-            Settings::values.enable_gpu_buffer_readback.SetValue(false);
-            Settings::values.gpu_fence_behavior.SetGlobal(false);
-            Settings::values.gpu_fence_behavior.SetValue(Settings::GpuFenceBehavior::Default);
-            LOG_INFO(Core, "Applied Xenoblade DE/2 stability & graphics protection for {:016X}", params.program_id);
+        } else {
+            LOG_INFO(Core, "[GameFix] Compatibility overrides disabled by user for {:016X}; preserving all user settings",
+                     params.program_id);
         }
 
         const u64 cntfrq = forced_cntfrq != 0 ? forced_cntfrq
                            : switch2_program  ? Common::WallClock::Switch2CNTFRQ
                                               : Common::WallClock::CNTFRQ;
         Common::g_wall_clock.SetGuestCNTFRQ(cntfrq);
-        LOG_INFO(Core, "Guest counter frequency: {} Hz", cntfrq);
+        if (forced_cntfrq != 0) {
+            LOG_WARNING(Core, "Guest counter frequency OVERRIDDEN via Debugging setting: {} Hz", cntfrq);
+        } else {
+            LOG_INFO(Core, "Guest counter frequency: {} Hz", cntfrq);
+        }
 
         InitializeKernel(system);
 
@@ -746,6 +674,7 @@ struct System::Impl {
                  Core::StormEngine::STORM_COMPILER_NAME,
                  name, params.program_id);
         Common::Log::AttachGameLog(params.program_id, name);
+        Service::StubTelemetry::Get().BeginSession(params.program_id, name);
 
         // Expose program id to dump sites and other global readers.
         Settings::SetCurrentProgramID(params.program_id);
@@ -758,25 +687,6 @@ struct System::Impl {
 
         // Apply base/known-vendor GameFix overrides BEFORE GPU / PipelineCache / DmaPusher initialization
         Core::GameFixDatabase::ReapplyVendorOverrides(params.program_id);
-        if (switch2_program) {
-            const u64 s2_base_tid = params.program_id & ~0x1FFFULL;
-            Settings::values.sync_memory_operations.SetGlobal(false);
-            Settings::values.sync_memory_operations.SetValue(false);
-            Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
-            Settings::values.enable_gpu_buffer_readback.SetValue(false);
-            Settings::values.optimize_spirv_output.SetGlobal(false);
-            Settings::values.optimize_spirv_output.SetValue(Settings::SpirvOptimizeMode::Never);
-            if (s2_base_tid != 0x0400D4201C6EA000ULL) {
-                Settings::values.drs_resolution_lock.SetGlobal(false);
-                Settings::values.drs_resolution_lock.SetValue(false);
-            }
-#ifndef __ANDROID__
-            if (Common::GetMemInfo().TotalPhysicalMemory >= (16ULL * 1024ULL * 1024ULL * 1024ULL)) {
-                Settings::values.vram_budget_governor.SetGlobal(false);
-                Settings::values.vram_budget_governor.SetValue(false);
-            }
-#endif
-        }
 
         // Set up the rest of the system.
         SystemResultStatus init_result{SetupForApplicationProcess(system, emu_window)};
@@ -827,11 +737,21 @@ struct System::Impl {
         GetAndResetPerfStats();
         perf_stats->BeginSystemFrame();
 
-        const FileSys::PatchManager pm(params.program_id, system.GetFileSystemController(), system.GetContentProvider());
-        auto const metadata = pm.GetControlMetadata();
-        std::string title_version = metadata.first != nullptr ? metadata.first->GetVersionString() : "";
-
-        if (auto room_member = Network::GetRoomMember().lock()) {
+        if (auto room_member = Network::GetRoomMember().lock();
+            room_member && room_member->IsConnected()) {
+            std::string title_version;
+            FileSys::NACP app_nacp;
+            if (app_loader && app_loader->ReadControlData(app_nacp) == Loader::ResultStatus::Success) {
+                title_version = app_nacp.GetVersionString();
+            }
+            if (title_version.empty()) {
+                const FileSys::PatchManager pm(params.program_id, system.GetFileSystemController(),
+                                               system.GetContentProvider());
+                const auto metadata = pm.GetControlMetadata();
+                if (metadata.first != nullptr) {
+                    title_version = metadata.first->GetVersionString();
+                }
+            }
             Network::GameInfo game_info;
             game_info.name = name;
             game_info.id = params.program_id;
@@ -847,38 +767,46 @@ struct System::Impl {
             SetShuttingDown(false);
             return;
         }
+        const auto shutdown_t0 = std::chrono::steady_clock::now();
+        const auto elapsed_ms = [&] { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - shutdown_t0).count(); };
         SetShuttingDown(true);
         Common::ADPF::Shutdown();
 
         // Reset per-game flags
         Settings::values.use_squashed_iterated_blend = false;
         Settings::RestoreGlobalState(false);
+        Core::GameFixDatabase::ResetSessionTracking();
 
         // Once powered off, services stop writing replies, so a guest thread whose IPC call
         // completes would read its own request back and abort (2010-0212, a Userspace PANIC on
         // every stop). Keep guest threads from running again first; the wait for running ones
         // comes after the GPU has released any that it holds in host code.
         kernel.PrepareShutdown();
+        if (service_manager) service_manager->NotifyShutdown();
         kernel.RequestSuspendEmulation();
         const bool was_powered_on = is_powered_on.exchange(false);
         exit_locked = false;
         exit_requested = false;
-        if (gpu_core)
+        if (gpu_core) {
+            LOG_INFO(Core, "ShutdownMainProcess: [0/10] gpu_core.NotifyShutdown (+{} ms)", elapsed_ms());
             gpu_core->NotifyShutdown();
-
+        }
         stop_event.request_stop();
         core_timing.SyncPause(false);
         Network::CancelPendingSocketOperations();
-        LOG_DEBUG(Core, "ShutdownMainProcess: [1/10] kernel.SuspendEmulation");
-        kernel.SuspendEmulation(true);
+        LOG_INFO(Core, "ShutdownMainProcess: [1/10] kernel.SuspendEmulation (+{} ms)", elapsed_ms());
+        const bool all_suspended = kernel.SuspendEmulation(true);
+        if (!all_suspended) {
+            LOG_WARNING(Core, "ShutdownMainProcess: guest cores remained active during suspend wait; closing services and joining CPU threads before teardown");
+        }
         core_timing.SyncPause(true);
-        LOG_DEBUG(Core, "ShutdownMainProcess: [2/10] kernel.CloseServices");
+        LOG_INFO(Core, "ShutdownMainProcess: [2/10] kernel.CloseServices (+{} ms)", elapsed_ms());
         kernel.CloseServices();
-        if (was_powered_on) {
-            LOG_DEBUG(Core, "ShutdownMainProcess: [3/10] kernel.ShutdownCores");
+        if (was_powered_on || !all_suspended) {
+            LOG_INFO(Core, "ShutdownMainProcess: [3/10] kernel.ShutdownCores (+{} ms)", elapsed_ms());
             kernel.ShutdownCores();
         }
-        LOG_DEBUG(Core, "ShutdownMainProcess: [4/10] cpu_manager.Shutdown");
+        LOG_INFO(Core, "ShutdownMainProcess: [4/10] cpu_manager.Shutdown (+{} ms)", elapsed_ms());
         cpu_manager.Shutdown();
 
         // Stop and clear cheat engines first so a running cheat tick cannot access freed mutexes.
@@ -889,28 +817,29 @@ struct System::Impl {
         }
         // Tear down services (nvdrv/nvmap/vi/am) BEFORE host1x & gpu_core so DeviceMemoryManager::Unmap()
         // always runs while Tegra::GPU (device_inter) is still alive (fixes 0xC0000005 crash on Stop!).
-        LOG_DEBUG(Core, "ShutdownMainProcess: [5/10] services.reset");
+        LOG_INFO(Core, "ShutdownMainProcess: [5/10] services.reset (+{} ms)", elapsed_ms());
         services.reset();
-        LOG_DEBUG(Core, "ShutdownMainProcess: [6/10] service_manager.reset");
+        LOG_INFO(Core, "ShutdownMainProcess: [6/10] service_manager.reset (+{} ms)", elapsed_ms());
         service_manager.reset();
-        LOG_DEBUG(Core, "ShutdownMainProcess: [7/10] audio_core.reset");
+        LOG_INFO(Core, "ShutdownMainProcess: [7/10] audio_core.reset (+{} ms)", elapsed_ms());
         audio_core.reset();
         if (host1x_core) {
             host1x_core->MemoryManager().BindInterface(nullptr);
         }
-        LOG_DEBUG(Core, "ShutdownMainProcess: [8/10] gpu_core.reset");
+        LOG_INFO(Core, "ShutdownMainProcess: [8/10] gpu_core.reset (+{} ms)", elapsed_ms());
         gpu_core.reset();
-        LOG_DEBUG(Core, "ShutdownMainProcess: [9/10] host1x_core.reset");
+        LOG_INFO(Core, "ShutdownMainProcess: [9/10] host1x_core.reset (+{} ms)", elapsed_ms());
         host1x_core.reset();
         fs_controller.Reset();
         main_nso_begin = 0;
         main_nso_size = 0;
         core_timing.ClearPendingEvents();
         app_loader.reset();
+        ClearPreloadedLoader();
         perf_stats.reset();
 
         debugger.reset();
-        LOG_DEBUG(Core, "ShutdownMainProcess: [10/10] kernel.Shutdown");
+        LOG_INFO(Core, "ShutdownMainProcess: [10/10] kernel.Shutdown (+{} ms)", elapsed_ms());
         kernel.Shutdown();
         device_memory.reset();
         stop_event = {};
@@ -926,7 +855,8 @@ struct System::Impl {
         Settings::SetCurrentProgramID(0);
         SetShuttingDown(false);
 
-        LOG_DEBUG(Core, "ShutdownMainProcess: DONE");
+        LOG_INFO(Core, "ShutdownMainProcess: DONE ({} ms)", elapsed_ms());
+        Service::StubTelemetry::Get().EndSession();
         Common::Log::DetachGameLog();
     }
 
@@ -1012,6 +942,18 @@ struct System::Impl {
     std::unique_ptr<FileSys::ContentProviderUnion> content_provider;
     /// AppLoader used to load the current executing application
     std::unique_ptr<Loader::AppLoader> app_loader;
+    std::string preloaded_filepath;
+    FileSys::VirtualFile preloaded_file;
+    std::unique_ptr<Loader::AppLoader> preloaded_loader;
+    u64 preloaded_program_id{0};
+    std::size_t preloaded_program_index{0};
+    void ClearPreloadedLoader() {
+        preloaded_filepath.clear();
+        preloaded_file.reset();
+        preloaded_loader.reset();
+        preloaded_program_id = 0;
+        preloaded_program_index = 0;
+    }
     std::stop_source stop_event;
 
     mutable std::mutex suspend_guard;
@@ -1049,76 +991,43 @@ const CpuManager& System::GetCpuManager() const {
     return impl->cpu_manager;
 }
 
-void System::Initialize() {
-    impl->Initialize(*this);
-}
-
-void System::Run() {
-    impl->Run();
-}
-
-void System::Pause() {
-    impl->Pause();
-}
-
-bool System::IsPaused() const {
-    return impl->IsPaused();
-}
-
-void System::ShutdownMainProcess() {
-    impl->ShutdownMainProcess();
-}
-
-bool System::IsShuttingDown() const {
-    return impl->IsShuttingDown();
-}
-
-void System::SetShuttingDown(bool shutting_down) {
-    impl->SetShuttingDown(shutting_down);
-}
-
+void System::Initialize() { impl->Initialize(*this); }
+void System::Run() { impl->Run(); }
+void System::Pause() { impl->Pause(); }
+bool System::IsPaused() const { return impl->IsPaused(); }
+void System::ShutdownMainProcess() { impl->ShutdownMainProcess(); }
+bool System::IsShuttingDown() const { return impl->IsShuttingDown(); }
+void System::SetShuttingDown(bool shutting_down) { impl->SetShuttingDown(shutting_down); }
 void System::DetachDebugger() {
-    if (impl->debugger) {
-        impl->debugger->NotifyShutdown();
+    if (impl->debugger) impl->debugger->NotifyShutdown();
+}
+std::unique_lock<std::mutex> System::StallApplication() { return impl->StallApplication(); }
+void System::UnstallApplication() { impl->UnstallApplication(); }
+void System::SetNVDECActive(bool is_nvdec_active) { impl->SetNVDECActive(is_nvdec_active); }
+bool System::GetNVDECActive() { return impl->GetNVDECActive(); }
+void System::InitializeDebugger() { impl->InitializeDebugger(*this, Settings::values.gdbstub_port.GetValue()); }
+SystemResultStatus System::Load(Frontend::EmuWindow& emu_window, const std::string& filepath, Service::AM::FrontendAppletParameters& params) { return impl->Load(*this, emu_window, filepath, params); }
+void System::SetPreloadedLoader(const std::string& filepath, FileSys::VirtualFile file, std::unique_ptr<Loader::AppLoader> loader, u64 program_id, std::size_t program_index) {
+    impl->preloaded_filepath = filepath;
+    impl->preloaded_file = std::move(file);
+    impl->preloaded_loader = std::move(loader);
+    impl->preloaded_program_id = program_id;
+    impl->preloaded_program_index = program_index;
+}
+u64 System::GetPreloadedProgramId(const std::string& filepath) const {
+    if (!impl->preloaded_loader || impl->preloaded_filepath != filepath) return 0;
+    if (impl->preloaded_program_id == 0) {
+        if (impl->preloaded_loader->ReadProgramId(impl->preloaded_program_id) != Loader::ResultStatus::Success || impl->preloaded_program_id == 0) {
+            std::vector<u64> pids;
+            if (impl->preloaded_loader->ReadProgramIds(pids) == Loader::ResultStatus::Success && !pids.empty()) impl->preloaded_program_id = pids[0];
+        }
     }
+    return impl->preloaded_program_id;
 }
-
-std::unique_lock<std::mutex> System::StallApplication() {
-    return impl->StallApplication();
-}
-
-void System::UnstallApplication() {
-    impl->UnstallApplication();
-}
-
-void System::SetNVDECActive(bool is_nvdec_active) {
-    impl->SetNVDECActive(is_nvdec_active);
-}
-
-bool System::GetNVDECActive() {
-    return impl->GetNVDECActive();
-}
-
-void System::InitializeDebugger() {
-    impl->InitializeDebugger(*this, Settings::values.gdbstub_port.GetValue());
-}
-
-SystemResultStatus System::Load(Frontend::EmuWindow& emu_window, const std::string& filepath,
-                                Service::AM::FrontendAppletParameters& params) {
-    return impl->Load(*this, emu_window, filepath, params);
-}
-
-bool System::IsPoweredOn() const {
-    return impl->is_powered_on.load(std::memory_order::relaxed);
-}
-
-void System::PrepareReschedule(const u32 core_index) {
-    impl->kernel.PrepareReschedule(core_index);
-}
-
-size_t System::GetCurrentHostThreadID() const {
-    return impl->kernel.GetCurrentHostThreadID();
-}
+void System::ClearPreloadedLoader() { impl->ClearPreloadedLoader(); }
+bool System::IsPoweredOn() const { return impl->is_powered_on.load(std::memory_order::relaxed); }
+void System::PrepareReschedule(const u32 core_index) { impl->kernel.PrepareReschedule(core_index); }
+size_t System::GetCurrentHostThreadID() const { return impl->kernel.GetCurrentHostThreadID(); }
 
 std::span<GPUDirtyMemoryManager> System::GetGPUDirtyMemoryManager() {
     return impl->gpu_dirty_memory_managers;
@@ -1156,11 +1065,13 @@ Kernel::KProcess* System::ApplicationProcess() {
     return impl->kernel.ApplicationProcess();
 }
 
+void System::EnsureDeviceMemoryInitialized() { impl->EnsureDeviceMemoryInitialized(); }
 Core::DeviceMemory& System::DeviceMemory() {
+    impl->EnsureDeviceMemoryInitialized();
     return *impl->device_memory;
 }
-
 const Core::DeviceMemory& System::DeviceMemory() const {
+    impl->EnsureDeviceMemoryInitialized();
     return *impl->device_memory;
 }
 

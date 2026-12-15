@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "common/common_types.h"
+#include "common/compat_registry.h"
 #include "common/settings_common.h"
 #include "common/settings_enums.h"
 #include "common/settings_input.h"
@@ -83,11 +84,13 @@ SWITCHABLE(GpuAccuracy, true);
 SWITCHABLE(GpuClock, true);
 SWITCHABLE(Language, true);
 SWITCHABLE(MemoryLayout, true);
+SWITCHABLE(MouseMode, false);
 SWITCHABLE(NvdecEmulation, false);
 SWITCHABLE(Region, true);
 SWITCHABLE(RendererBackend, true);
 SWITCHABLE(ScalingFilter, false);
 SWITCHABLE(FrameAheadMode, false);
+SWITCHABLE(Nx2SparseTextureMode, false);
 SWITCHABLE(SpirvOptimizeMode, true);
 SWITCHABLE(TimeZone, true);
 SETTING(VSyncMode, true);
@@ -372,19 +375,18 @@ struct Values {
                                                         "resolution_setup", Category::Renderer,
                                                         Specialization::Default, true, true};
 
-#ifdef __ANDROID__
+    // E-09: Default to FIFO across all platforms for predictable frame pacing and lower thermals;
+    // Mailbox remains available as an optional low-latency mode where supported by the driver.
     SwitchableSetting<VSyncMode, true> vsync_mode{linkage,
                                                   VSyncMode::Fifo,
-#else
-    SwitchableSetting<VSyncMode, true> vsync_mode{linkage,
-                                                  VSyncMode::Mailbox,
-#endif
                                                   "use_vsync",
                                                   Category::Renderer,
                                                   Specialization::RuntimeList,
                                                   true,
                                                   true};
 
+    // F-09: Default to Bilinear across Desktop and Android for clean non-integer 3D scaling
+    // (720p/1080p -> display); NearestNeighbor (pixel-sharp) and AMD FSR 1/3/3.1 remain optional.
     SwitchableSetting<ScalingFilter> scaling_filter{linkage,
                                                     ScalingFilter::Bilinear,
                                                     "scaling_filter",
@@ -627,6 +629,9 @@ struct Values {
     SwitchableSetting<FrameAheadMode> nx2_frames_ahead{
         linkage, FrameAheadMode::Auto, "nx2_frames_ahead", Category::RendererAdvanced,
         Specialization::Default, true, true};
+    SwitchableSetting<Nx2SparseTextureMode> nx2_sparse_texture_mode{
+        linkage, Nx2SparseTextureMode::Auto, "nx2_sparse_texture_mode", Category::RendererAdvanced,
+        Specialization::Default, true, true};
 
     SwitchableSetting<bool> enable_compute_pipelines{linkage, true, "enable_compute_pipelines",
                                                      Category::RendererAdvanced, Specialization::Default, true, true};
@@ -815,7 +820,11 @@ struct Values {
 
     SwitchableSetting<ExtendedDynamicState> dyna_state{linkage,
 #if defined(__ANDROID__)
-                                           ExtendedDynamicState::Disabled,
+                                           // B-11: Default to EDS1 on Android; Vulkan Device::Device
+                                           // enforces a strict mobile driver whitelist (Turnip,
+                                           // malisx2, verified Adreno 7xx >= 512.744) and disables
+                                           // EDS on all other mobile GPUs/drivers for stability.
+                                           ExtendedDynamicState::EDS1,
 #elif defined(__APPLE__)
                                            ExtendedDynamicState::Disabled,
 #else
@@ -900,6 +909,11 @@ struct Values {
                                                    true,
                                                    true};
 
+    // C-01: Cartridge IStorage read speed throttling (disabled by default for full NVMe/UFS speed;
+    // can be enabled per-game for titles with confirmed fast-load timing races).
+    SwitchableSetting<bool> emulate_cartridge_speed{
+        linkage, false, "emulate_cartridge_speed", Category::System};
+
     // Controls
     InputSetting<std::array<PlayerInput, 10>> players;
     Setting<bool> disable_wgi_xinput{
@@ -940,10 +954,11 @@ struct Values {
     Setting<bool> tas_loop{linkage, false, "tas_loop", Category::Controls};
     Setting<bool> tas_show_recording_dialog{linkage, true, "tas_show_recording_dialog", Category::Controls};
 
-    Setting<bool> mouse_panning{linkage, false, "mouse_panning", Category::Controls};
+    SwitchableSetting<MouseMode> mouse_mode{linkage, MouseMode::Off, "mouse_mode", Category::Controls, Specialization::Default, true, true};
+    SwitchableSetting<bool> mouse_panning{linkage, false, "mouse_panning", Category::Controls, Specialization::Default, true, true};
     Setting<u8, true> mouse_panning_sensitivity{
                                                 linkage, 50, 1, 100, "mouse_panning_sensitivity", Category::Controls};
-    Setting<bool> mouse_enabled{linkage, false, "mouse_enabled", Category::Controls};
+    SwitchableSetting<bool> mouse_enabled{linkage, false, "mouse_enabled", Category::Controls, Specialization::Default, true, true};
 
     Setting<u8, true> mouse_panning_x_sensitivity{
                                                   linkage, 50, 1, 100, "mouse_panning_x_sensitivity", Category::Controls};
@@ -1043,8 +1058,53 @@ struct Values {
                                            true,
                                            true};
 
+    // Debugging overrides (migrated from hidden EDEN_*/STORM_*/NX2_* environment variables)
+    Setting<bool> enable_debug_env_overrides{linkage, false, "enable_debug_env_overrides",
+                                             Category::Debugging};
+    Setting<std::string> debug_env_overrides{linkage, std::string(), "debug_env_overrides",
+                                             Category::Debugging};
+    Setting<std::string> nx2_sparse_lazy{linkage, std::string(), "nx2_sparse_lazy",
+                                         Category::Debugging};
+    Setting<std::string> nx2_gpu_only_lazy{linkage, std::string(), "nx2_gpu_only_lazy",
+                                           Category::Debugging};
+    Setting<std::string> nx2_present_queue{linkage, std::string(), "nx2_present_queue",
+                                           Category::Debugging};
+    Setting<std::string> nx2_frames_ahead_override{linkage, std::string(),
+                                                   "nx2_frames_ahead_override",
+                                                   Category::Debugging};
+    Setting<u32> nx2_crop_width{linkage, 0, "nx2_crop_width", Category::Debugging};
+    Setting<u32> nx2_crop_height{linkage, 0, "nx2_crop_height", Category::Debugging};
+    Setting<std::string> nx2_frame_capture_dir{linkage, std::string(), "nx2_frame_capture_dir",
+                                               Category::Debugging};
+    Setting<std::string> nx2_dump_spec{linkage, std::string(), "nx2_dump_spec",
+                                       Category::Debugging};
+    Setting<std::string> nx2_vi2_max_resolution_mode{
+        linkage, std::string(), "nx2_vi2_max_resolution_mode", Category::Debugging};
+    Setting<u32> nx2_vsync_hz{linkage, 0, "nx2_vsync_hz", Category::Debugging};
+    Setting<std::string> nx2_vdec_eos_release_now{
+        linkage, std::string(), "nx2_vdec_eos_release_now", Category::Debugging};
+    Setting<std::string> nx2_vdec_dump_dir{linkage, std::string(), "nx2_vdec_dump_dir",
+                                           Category::Debugging};
+    Setting<std::string> native_frame_capture_dir{
+        linkage, std::string(), "native_frame_capture_dir", Category::Debugging};
+    Setting<bool> native_frame_sequence{linkage, false, "native_frame_sequence",
+                                        Category::Debugging};
+    Setting<bool> native_frame_on_demand{linkage, false, "native_frame_on_demand",
+                                         Category::Debugging};
+    Setting<bool> native_draw_diagnostics{linkage, false, "native_draw_diagnostics",
+                                          Category::Debugging};
+    Setting<bool> native_draw_capture{linkage, false, "native_draw_capture",
+                                      Category::Debugging};
+    Setting<bool> nx2_gpu_profile{linkage, false, "nx2_gpu_profile", Category::Debugging};
+    Setting<u64> nx2_cntfrq_override{linkage, 0, "nx2_cntfrq_override", Category::Debugging};
+    Setting<bool> storm_tier2_rewrite{linkage, false, "storm_tier2_rewrite", Category::Debugging};
+
     // Miscellaneous
+#ifdef NDEBUG
+    Setting<std::string> log_filter{linkage, "*:Warning", "log_filter", Category::Miscellaneous};
+#else
     Setting<std::string> log_filter{linkage, "*:Info", "log_filter", Category::Miscellaneous};
+#endif
     Setting<bool> log_flush_line{linkage, false, "flush_line", Category::Miscellaneous, Specialization::Default, true, true};
     Setting<bool> censor_username{linkage, true, "censor_username", Category::Miscellaneous};
     Setting<bool> first_launch{linkage, true, "first_launch", Category::Miscellaneous};
@@ -1074,6 +1134,8 @@ struct Values {
     // WebService
     Setting<std::string> web_api_url{linkage, "api.ynet-fun.xyz", "web_api_url",
                                      Category::WebService};
+    Setting<bool> nx2_online_redirect_enabled{linkage, false, "nx2_online_redirect_enabled",
+                                              Category::WebService};
     Setting<std::string> nx2_online_server{linkage, std::string(), "nx2_online_server", Category::WebService};
     Setting<std::string> nx2_online_hosts{linkage, "*.fromsoftware-game.net,*.srv.nintendo.net,*.npln.srv.nintendo.net", "nx2_online_hosts", Category::WebService};
     Setting<std::string> eden_username{linkage, "STORM SWITCH", "eden_username",
@@ -1092,7 +1154,18 @@ struct Values {
     std::map<u64, std::vector<std::string>> disabled_addons;
 
     // Per-game overrides
-    bool use_squashed_iterated_blend;
+    bool use_squashed_iterated_blend{false};
+    // D-07: Profile-driven shader compatibility flags (populated by GameFixDatabase profiles)
+    bool shader_disable_native_geometry_stage{false};
+    bool shader_forbid_async_compute_skip{false};
+    bool shader_allow_async_screen_overlay_skip{false};
+    bool shader_reject_native_tensor_ops{false};
+    // E-05: Profile-driven Ocarina of Time (Switch 2) neural AA / tonemap bypass flag
+    bool enable_oot_network_bypass{false};
+    // E-09: Runtime swapchain present mode telemetry (-1 when no swapchain is active) and
+    // supported VkPresentModeKHR bitmask indexed by Settings::VSyncMode.
+    std::atomic<s32> active_present_mode{-1};
+    std::atomic<u32> supported_present_modes_mask{0};
 
     // Dynamic Performance Scaler
     SwitchableSetting<bool> dynamic_performance_scaler{linkage,
@@ -1197,6 +1270,12 @@ struct Values {
 };
 
 extern Values values;
+
+[[nodiscard]] inline bool IsAnyMouseModeActive() {
+    return values.mouse_mode.GetValue() != MouseMode::Off ||
+           values.mouse_enabled.GetValue() ||
+           values.mouse_panning.GetValue();
+}
 extern std::mutex disabled_addons_mutex;
 std::vector<std::string> GetDisabledAddons(u64 title_id);
 
@@ -1250,6 +1329,18 @@ std::string GetTimeZoneString(TimeZone time_zone);
 
 void LogSettings();
 
+/// Resolves a Debugging override value by its canonical variable name (e.g. "EDEN_NX2_SPLIT").
+/// Precedence: dedicated [Debugging] setting -> [Debugging]\debug_env_overrides -> OS env var
+/// (only when [Debugging]\enable_debug_env_overrides is true). Returns a permanently-valid
+/// C-string pointer or nullptr when unset.
+[[nodiscard]] const char* GetDebugOverride(const char* key);
+/// Refreshes cached hot-path Debugging override flags (such as nx2_gpu_profile).
+void RefreshDebugOverrides();
+/// Logs all active Debugging overrides and any ignored OS EDEN_*/STORM_*/NX2_* env vars.
+void LogDebugOverrides();
+/// Fast lock-free query for hot-path Switch 2 GPU zone profiling.
+[[nodiscard]] bool IsNx2GpuProfileEnabled() noexcept;
+
 void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info);
 void UpdateRescalingInfo();
 void RequestResolutionUpdate() noexcept;
@@ -1271,9 +1362,8 @@ inline bool IsEglantineProgram() {
     if (!CurrentProgramIsSwitch2()) {
         return false;
     }
-    const u64 tid = GetCurrentProgramID();
-    return tid == 0x040000B00006C000ULL || tid == 0x0400C3F00006E000ULL ||
-           tid == 0x0400C3F00895E000ULL;
+    return Common::Compat::HasQuirk(GetCurrentProgramID(),
+                                    Common::Compat::Quirk::IsEglantineProgram);
 }
 inline bool IsBananaNativeProgram() {
     return CurrentProgramIsSwitch2() && !IsEglantineProgram();

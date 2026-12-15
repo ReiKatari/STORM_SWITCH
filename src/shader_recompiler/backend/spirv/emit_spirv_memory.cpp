@@ -76,6 +76,47 @@ void WriteStorageByCasLoop(EmitContext& ctx, const IR::Value& binding, const IR:
     ctx.OpFunctionCall(ctx.TypeVoid(), ctx.write_storage_cas_loop_func, pointer, value, bit_offset,
                        bit_count);
 }
+void WriteGlobalByCasLoop(EmitContext& ctx, Id address, Id value, u32 byte_mask, u32 bit_count) {
+    if (!ctx.profile.support_int64) {
+        LOG_WARNING(Shader_SPIRV, "Int64 not supported, ignoring memory operation");
+        return;
+    }
+    if (!Sirit::ValidId(ctx.atomic_cmpxchg_global_func_u32)) {
+        LOG_WARNING(Shader_SPIRV, "Global sub-word write has no routable CAS helper");
+        return;
+    }
+    const Id aligned_addr{ctx.OpBitwiseAnd(ctx.U64, address, ctx.Constant(ctx.U64, ~u64{3}))};
+    const Id low_addr{ctx.OpUConvert(ctx.U32[1], address)};
+    const Id byte_offset{ctx.OpBitwiseAnd(ctx.U32[1], low_addr, ctx.Const(byte_mask))};
+    const Id bit_offset{ctx.OpShiftLeftLogical(ctx.U32[1], byte_offset, ctx.Const(3u))};
+    const Id count_id{ctx.Const(bit_count)};
+
+    const Id beginloop_label{ctx.OpLabel()};
+    const Id body_label{ctx.OpLabel()};
+    const Id continue_label{ctx.OpLabel()};
+    const Id endloop_label{ctx.OpLabel()};
+    ctx.OpBranch(beginloop_label);
+
+    ctx.AddLabel(beginloop_label);
+    ctx.OpLoopMerge(endloop_label, continue_label, spv::LoopControlMask::MaskNone);
+    ctx.OpBranch(body_label);
+
+    ctx.AddLabel(body_label);
+    const Id expected_value{
+        ctx.OpFunctionCall(ctx.U32[1], ctx.load_global_func_u32, aligned_addr)};
+    const Id desired_value{
+        ctx.OpBitFieldInsert(ctx.U32[1], expected_value, value, bit_offset, count_id)};
+    const Id actual_value{ctx.OpFunctionCall(ctx.U32[1], ctx.atomic_cmpxchg_global_func_u32,
+                                             aligned_addr, expected_value, desired_value)};
+    const Id store_successful{ctx.OpIEqual(ctx.U1, expected_value, actual_value)};
+    ctx.OpBranchConditional(store_successful, endloop_label, continue_label);
+
+    ctx.AddLabel(continue_label);
+    ctx.OpBranch(beginloop_label);
+
+    ctx.AddLabel(endloop_label);
+}
+
 bool VectorViewIsExact(EmitContext& ctx, const IR::Value& offset, u32 size) {
     if (!ctx.profile.support_descriptor_aliasing) {
         return false;
@@ -164,20 +205,20 @@ Id EmitLoadGlobal128(EmitContext& ctx, Id address) {
     return ctx.Const(0u, 0u, 0u, 0u);
 }
 
-void EmitWriteGlobalU8(EmitContext&) {
-    throw NotImplementedException("SPIR-V Instruction");
+void EmitWriteGlobalU8(EmitContext& ctx, Id address, Id value) {
+    WriteGlobalByCasLoop(ctx, address, value, 3u, 8u);
 }
 
-void EmitWriteGlobalS8(EmitContext&) {
-    throw NotImplementedException("SPIR-V Instruction");
+void EmitWriteGlobalS8(EmitContext& ctx, Id address, Id value) {
+    WriteGlobalByCasLoop(ctx, address, value, 3u, 8u);
 }
 
-void EmitWriteGlobalU16(EmitContext&) {
-    throw NotImplementedException("SPIR-V Instruction");
+void EmitWriteGlobalU16(EmitContext& ctx, Id address, Id value) {
+    WriteGlobalByCasLoop(ctx, address, value, 2u, 16u);
 }
 
-void EmitWriteGlobalS16(EmitContext&) {
-    throw NotImplementedException("SPIR-V Instruction");
+void EmitWriteGlobalS16(EmitContext& ctx, Id address, Id value) {
+    WriteGlobalByCasLoop(ctx, address, value, 2u, 16u);
 }
 
 void EmitWriteGlobal32(EmitContext& ctx, Id address, Id value) {

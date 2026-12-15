@@ -2,6 +2,7 @@
 #include <chrono>
 #include <thread>
 
+#include "common/compat_registry.h"
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/file_sys/common_funcs.h"
@@ -13,10 +14,15 @@ namespace Service::FileSystem {
 
 IStorage::IStorage(Core::System& system_, FileSys::VirtualFile backend_)
     : ServiceFramework{system_, "IStorage"}, backend(std::move(backend_)) {
-    if (!Settings::CurrentProgramIsSwitch2()) {
-        bytes_per_second = ReadBytesPerSecond;
-    } else if (FileSys::GetBaseTitleID(system.GetApplicationProcessProgramID()) ==
-               AgeOfImprisonmentProgramId) {
+    // C-01: Unthrottled native storage speed by default. Enable cartridge speed emulation only
+    // when explicitly configured (globally or per-game profile) or for confirmed timing-race titles.
+    if (Settings::values.emulate_cartridge_speed.GetValue()) {
+        bytes_per_second = Settings::CurrentProgramIsSwitch2()
+                               ? Switch2CartridgeReadBytesPerSecond
+                               : ReadBytesPerSecond;
+    } else if (Settings::CurrentProgramIsSwitch2() &&
+               Common::Compat::HasQuirk(system.GetApplicationProcessProgramID(),
+                                        Common::Compat::Quirk::ThrottleSwitch2CartridgeReads)) {
         bytes_per_second = AgeOfImprisonmentReadBytesPerSecond;
     }
     static const FunctionInfo functions[] = {
@@ -67,6 +73,7 @@ Result IStorage::Read(
 
     const std::size_t to_read = std::min<std::size_t>(static_cast<std::size_t>(length), out_bytes.size());
     const std::size_t read_bytes = backend->Read(out_bytes.data(), to_read, offset);
+#ifdef _DEBUG
     if (offset == 0 || length <= 128) {
         std::string hex_preview;
         const std::size_t preview_len = std::min<std::size_t>(read_bytes, 16);
@@ -79,6 +86,7 @@ Result IStorage::Read(
         LOG_TRACE(Service_FS, "IStorage::Read: backend='{}' offset={:#x} length={} read_bytes={}",
                   backend->GetName(), offset, length, read_bytes);
     }
+#endif
     if (read_bytes < static_cast<std::size_t>(length)) {
         LOG_WARNING(Service_FS, "IStorage::Read: short read for '{}'! Requested {}, read {}. Zero-filling remainder.",
                     backend->GetName(), length, read_bytes);
@@ -116,7 +124,9 @@ Result IStorage::SetSize(s64 size) {
 
 Result IStorage::OperateRange(Out<FsRangeInfo> out_info, u32 operation_type, s64 offset, s64 size) {
     LOG_DEBUG(Service_FS, "IStorage::OperateRange: op={}, offset={:#x}, size={}", operation_type, offset, size);
-    *out_info = FsRangeInfo{};
+    FsRangeInfo info{};
+    info.speed_emulation_type = bytes_per_second > 0 ? 1 : 0;
+    *out_info = info;
     R_SUCCEED();
 }
 

@@ -20,6 +20,7 @@
 #include <QPainterPath>
 #include <cmath>
 #include <QMessageBox>
+#include <QScreen>
 #include <QScrollBar>
 #include <QSettings>
 #include <QScroller>
@@ -33,6 +34,7 @@
 
 #include "common/cityhash.h"
 #include "common/common_types.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
@@ -46,6 +48,7 @@
 #include "qt_common/qt_common.h"
 #include "qt_common/util/game.h"
 #include "storm_switch/game/carousel.h"
+#include "storm_switch/game/game_cache.h"
 #include "storm_switch/game/game_grid.h"
 #include "storm_switch/game/game_list.h"
 #include "storm_switch/storm_catalog_cache.h"
@@ -180,6 +183,15 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     connect(item_model, &GameListModel::SaveConfig, this, &GameList::SaveConfig);
     connect(item_model, &GameListModel::PopulatingStarted, this, &GameList::OnPopulate);
 
+    m_populate_debounce_timer = new QTimer(this);
+    m_populate_debounce_timer->setSingleShot(true);
+    connect(m_populate_debounce_timer, &QTimer::timeout, this, [this]() {
+        if (system.IsPoweredOn()) {
+            return;
+        }
+        PopulateAsync(UISettings::values.game_dirs);
+    });
+
     m_filter_update_timer = new QTimer(this);
     m_filter_update_timer->setSingleShot(true);
     m_filter_update_timer->setInterval(0);
@@ -265,42 +277,64 @@ void GameList::SetupViews() {
     grid_view = new GameGrid(this);
     carousel_view = new GameCarousel(this);
 
-    tree_view->SetModel(item_model);
-    grid_view->SetModel(item_model);
-    carousel_view->SetModel(item_model);
-
     connect(&StormCatalogCache::Instance(), &StormCatalogCache::CacheLoaded, this, [this]() {
-        if (tree_view && tree_view->viewport()) {
-            tree_view->viewport()->update();
-        }
-        if (grid_view && grid_view->viewport()) {
-            grid_view->viewport()->update();
-        }
-        if (carousel_view && carousel_view->viewport()) {
-            carousel_view->viewport()->update();
+        if (m_currentView && m_currentView->viewport()) {
+            m_currentView->viewport()->update();
         }
     }, Qt::QueuedConnection);
+}
 
-    auto connect_selection = [this](QAbstractItemView* view) {
-        if (!view) return;
-        if (auto* sm = view->selectionModel()) {
-            connect(sm, &QItemSelectionModel::selectionChanged, this, [this]() {
-                auto [tid, path] = GetSelectedGameInfo();
-                if (!path.isEmpty() || tid != 0) {
-                    QSettings s;
-                    s.setValue(QStringLiteral("gamelist/last_selected_path"), path);
-                    s.setValue(QStringLiteral("gamelist/last_selected_tid"), static_cast<qulonglong>(tid));
-                }
-            });
+void GameList::ConnectActiveViewSelection() {
+    disconnect(m_selection_connection);
+    if (!m_currentView || !m_currentView->selectionModel()) {
+        return;
+    }
+    m_selection_connection = connect(
+        m_currentView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
+            auto [tid, path] = GetSelectedGameInfo();
+            if (!path.isEmpty() || tid != 0) {
+                QSettings s;
+                s.setValue(QStringLiteral("gamelist/last_selected_path"), path);
+                s.setValue(QStringLiteral("gamelist/last_selected_tid"),
+                           static_cast<qulonglong>(tid));
+            }
+        });
+}
+
+void GameList::ApplyTreeExpansionState() {
+    if (!m_isTreeMode || !tree_view || !item_model || !item_model->invisibleRootItem()) {
+        return;
+    }
+    auto* root = item_model->invisibleRootItem();
+    if (root->rowCount() == 0) {
+        return;
+    }
+    if (auto* fav = root->child(0);
+        fav && fav->type() == static_cast<int>(GameListItemType::Favorites)) {
+        tree_view->setRowHidden(0, root->index(), UISettings::values.favorited_ids.isEmpty());
+        tree_view->setExpanded(fav->index(), UISettings::values.favorites_expanded.GetValue());
+    }
+    for (int i = 0; i < root->rowCount(); ++i) {
+        const auto* dir_item = root->child(i);
+        if (!dir_item) {
+            continue;
         }
-    };
-    connect_selection(tree_view);
-    connect_selection(grid_view);
-    connect_selection(carousel_view);
+        const auto type = dir_item->data(GameListItem::TypeRole).value<GameListItemType>();
+        if (type == GameListItemType::CustomDir || type == GameListItemType::SdmcDir ||
+            type == GameListItemType::UserNandDir || type == GameListItemType::SysNandDir) {
+            const int dir_index = dir_item->data(GameListDir::GameDirRole).toInt();
+            bool expand_dir = true;
+            if (dir_index >= 0 && dir_index < UISettings::values.game_dirs.size()) {
+                expand_dir = UISettings::values.game_dirs[dir_index].expanded;
+            }
+            tree_view->setExpanded(dir_item->index(), expand_dir);
+        }
+    }
 }
 
 QString GameList::GetLastFilterResultItem() const {
-    return tree_view->GetLastFilterResultItem();
+    return (m_isTreeMode && tree_view && tree_view->model()) ? tree_view->GetLastFilterResultItem()
+                                                             : QString{};
 }
 
 void GameList::ClearFilter() {
@@ -341,13 +375,56 @@ void GameList::OnPopulate() {
 }
 
 void GameList::PopulateAsync(QVector<UISettings::GameDir>& game_dirs) {
+    if (m_populate_debounce_timer) {
+        m_populate_debounce_timer->stop();
+    }
+    GameCoverLoader::Instance().InvalidateRequests();
     if (tree_view) {
         tree_view->setSortingEnabled(false);
     }
     item_model->PopulateAsync(game_dirs);
 }
 
+void GameList::SchedulePopulateAsync(int delay_ms) {
+    if (!m_populate_debounce_timer) {
+        PopulateAsync(UISettings::values.game_dirs);
+        return;
+    }
+    m_populate_debounce_timer->start(delay_ms > 0 ? delay_ms : 0);
+}
+
+bool GameList::RefreshTitle(u64 program_id, bool refresh_addons) {
+    if (!item_model || program_id == 0) {
+        return false;
+    }
+    const bool updated = item_model->RefreshTitle(program_id, refresh_addons);
+    if (updated && m_currentView && m_currentView->viewport()) {
+        m_currentView->viewport()->update();
+    }
+    return updated;
+}
+
+void GameList::RefreshVisuals() {
+    if (!item_model) {
+        return;
+    }
+    item_model->NotifyAllRowsDataChanged();
+    UpdateIconSizes();
+    if (tree_view) {
+        tree_view->doItemsLayout();
+        if (tree_view->viewport()) {
+            tree_view->viewport()->update();
+        }
+    }
+    if (m_currentView && m_currentView->viewport()) {
+        m_currentView->viewport()->update();
+    }
+}
+
 void GameList::CancelPopulate() {
+    if (m_populate_debounce_timer) {
+        m_populate_debounce_timer->stop();
+    }
     if (item_model) {
         item_model->CancelPopulate();
     }
@@ -385,71 +462,76 @@ void GameList::ResetViewMode() {
     game_list_mode = mode;
 
     const bool was_initialized = (m_currentView != nullptr);
-    if (m_currentView)
+    GameCoverLoader::Instance().InvalidateRequests();
+    if (vertical_scroll) vertical_scroll->stop();
+    if (horizontal_scroll) horizontal_scroll->stop();
+    if (m_currentView) {
+        if (m_currentView->viewport()) m_currentView->viewport()->removeEventFilter(this);
         layout->removeWidget(m_currentView);
+    }
+    disconnect(m_selection_connection);
 
-    bool newTreeMode = false;
+    const bool newTreeMode = (mode != Settings::GameListMode::GridView &&
+                              mode != Settings::GameListMode::CarouselView);
+    m_currentView = (mode == Settings::GameListMode::GridView)
+                        ? static_cast<QAbstractItemView*>(grid_view)
+                        : ((mode == Settings::GameListMode::CarouselView)
+                               ? static_cast<QAbstractItemView*>(carousel_view)
+                               : static_cast<QAbstractItemView*>(tree_view));
 
-    switch (mode) {
-    case Settings::GameListMode::TreeView:
-        m_currentView = tree_view;
-        newTreeMode = true;
-
-        break;
-    case Settings::GameListMode::GridView:
-        m_currentView = grid_view;
-        newTreeMode = false;
-
-        break;
-    case Settings::GameListMode::CarouselView:
-        m_currentView = carousel_view;
-        newTreeMode = false;
-
-        break;
-    default:
-        m_currentView = tree_view;
-        newTreeMode = true;
-        break;
+    auto set_view_model = [this](QAbstractItemView* v, GameListModel* m) {
+        if (v == tree_view) tree_view->SetModel(m);
+        else if (v == grid_view) grid_view->SetModel(m);
+        else if (v == carousel_view) carousel_view->SetModel(m);
+    };
+    for (QAbstractItemView* v : {static_cast<QAbstractItemView*>(tree_view),
+                                 static_cast<QAbstractItemView*>(grid_view),
+                                 static_cast<QAbstractItemView*>(carousel_view)}) {
+        if (v && v != m_currentView) {
+            v->setVisible(false);
+            v->setEnabled(false);
+            if (v->model() != nullptr) set_view_model(v, nullptr);
+        }
     }
 
-    tree_view->setVisible(false);
-    grid_view->setVisible(false);
-    carousel_view->setVisible(false);
+    const bool mode_changed = (m_isTreeMode != newTreeMode);
+    m_isTreeMode = newTreeMode;
+    item_model->SetFlat(!m_isTreeMode);
 
-    tree_view->setEnabled(false);
-    grid_view->setEnabled(false);
-    carousel_view->setEnabled(false);
+    if (was_initialized && mode_changed && !UISettings::values.game_dirs.empty()) {
+        set_view_model(m_currentView, nullptr);
+        PopulateAsync(UISettings::values.game_dirs);
+    }
+    if (m_currentView->model() != item_model) {
+        set_view_model(m_currentView, item_model);
+    }
+    if (m_isTreeMode) {
+        ApplyTreeExpansionState();
+    }
 
     m_currentView->setVisible(true);
     m_currentView->setEnabled(true);
     layout->insertWidget(0, m_currentView);
-    if (search_field) {
-        search_field->UpdateViewMode(mode == Settings::GameListMode::GridView);
-    }
+    ConnectActiveViewSelection();
+    if (search_field) search_field->UpdateViewMode(mode == Settings::GameListMode::GridView);
 
-    auto view = m_currentView->viewport();
+    auto* view = m_currentView->viewport();
     view->installEventFilter(this);
-
-    view->grabGesture(Qt::SwipeGesture);
-    view->grabGesture(Qt::PanGesture);
-
-    QScroller::grabGesture(view, QScroller::LeftMouseButtonGesture);
-
-    auto scroller = QScroller::scroller(view);
-    QScrollerProperties props;
-    props.setScrollMetric(QScrollerProperties::HorizontalOvershootPolicy,
-                          QScrollerProperties::OvershootAlwaysOff);
-    props.setScrollMetric(QScrollerProperties::VerticalOvershootPolicy,
-                          QScrollerProperties::OvershootAlwaysOff);
-    scroller->setScrollerProperties(props);
-
-    if (m_isTreeMode != newTreeMode) {
-        m_isTreeMode = newTreeMode;
-        item_model->SetFlat(!m_isTreeMode);
-        if (was_initialized && !UISettings::values.game_dirs.empty()) {
-            item_model->PopulateAsync(UISettings::values.game_dirs);
-        }
+    if (!view->property("_stormScrollerInit").toBool()) {
+        view->setProperty("_stormScrollerInit", true);
+        view->grabGesture(Qt::SwipeGesture);
+        view->grabGesture(Qt::PanGesture);
+        QScroller::grabGesture(view, QScroller::LeftMouseButtonGesture);
+        auto* scroller = QScroller::scroller(view);
+        QScrollerProperties props;
+        props.setScrollMetric(QScrollerProperties::HorizontalOvershootPolicy,
+                              QScrollerProperties::OvershootAlwaysOff);
+        props.setScrollMetric(QScrollerProperties::VerticalOvershootPolicy,
+                              QScrollerProperties::OvershootAlwaysOff);
+        scroller->setScrollerProperties(props);
     }
+
+    if (was_initialized) OnFilterChanged();
 }
 
 void GameList::OnSortChanged(int mode) {
@@ -468,10 +550,7 @@ void GameList::OnToggleViewMode() {
     }
     UISettings::values.game_list_mode.SetValue(current_mode);
     ResetViewMode();
-    if (search_field) {
-        search_field->UpdateViewMode(current_mode == Settings::GameListMode::GridView);
-    }
-    OnFilterChanged();
+    emit ViewModeChanged(current_mode);
 }
 
 void GameList::OnTextChanged(const QString& /*new_text*/) {
@@ -501,54 +580,13 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
     }
     emit ShowList(!item_model->IsEmpty());
 
-    // favorites row
-    if (m_isTreeMode) {
-        tree_view->setRowHidden(0, item_model->invisibleRootItem()->index(),
-                                UISettings::values.favorited_ids.size() == 0);
-        tree_view->setExpanded(item_model->invisibleRootItem()->child(0)->index(),
-                               UISettings::values.favorites_expanded.GetValue());
-    }
+    ApplyTreeExpansionState();
 
-    // restore collapsed/expanded flags
-    if (m_isTreeMode) {
-        const auto* root = item_model->invisibleRootItem();
-        for (int i = 1; i < root->rowCount() - 1; ++i) {
-            const auto* dir_item = root->child(i);
-            if (!dir_item) continue;
-            const auto type = dir_item->data(GameListItem::TypeRole).value<GameListItemType>();
-            if (type == GameListItemType::CustomDir || type == GameListItemType::SdmcDir ||
-                type == GameListItemType::UserNandDir || type == GameListItemType::SysNandDir) {
-                const int dir_index = dir_item->data(GameListDir::GameDirRole).toInt();
-                bool expand_dir = true;
-                if (dir_index >= 0 && dir_index < UISettings::values.game_dirs.size()) {
-                    expand_dir = UISettings::values.game_dirs[dir_index].expanded;
-                }
-                tree_view->setExpanded(dir_item->index(), expand_dir);
-                if (expand_dir) {
-                    tree_view->expand(dir_item->index());
-                }
-            }
-        }
-    }
-
-    // Watcher updates
+    // Watcher updates (normalize paths and never watch internal emulator cache/log/NAND dirs)
     auto* watcher = item_model->GetWatcher();
     if (watcher) {
         const QSignalBlocker blocker(watcher);
         const auto current_watch_list = watcher->directories();
-
-        constexpr qsizetype LIMIT_WATCH_DIRECTORIES = 5000;
-        QStringList to_remove, to_add;
-
-        // remove any paths not in the new watch list
-        for (const auto& path : std::as_const(current_watch_list)) {
-            if (!watch_list.contains(path)) {
-                to_remove.emplaceBack(path);
-            }
-        }
-        if (!to_remove.isEmpty()) {
-            watcher->removePaths(to_remove);
-        }
 
         auto is_removable_win_path = [](const QString& p) -> bool {
 #ifdef _WIN32
@@ -562,9 +600,28 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
             return false;
         };
 
-        // add any paths not in the old watch list (skip removable SD/USB drives so Safe Eject is never blocked)
+        QStringList filtered_watch;
+        filtered_watch.reserve(watch_list.size());
         for (const auto& path : std::as_const(watch_list)) {
-            if (!current_watch_list.contains(path) && !is_removable_win_path(path)) {
+            const QString clean = QDir::cleanPath(path);
+            if (!clean.isEmpty() && !filtered_watch.contains(clean) &&
+                !GameListDirUtil::IsInternalEmulatorPath(clean) && !is_removable_win_path(clean)) {
+                filtered_watch.emplaceBack(clean);
+            }
+        }
+
+        constexpr qsizetype LIMIT_WATCH_DIRECTORIES = 5000;
+        QStringList to_remove, to_add;
+        for (const auto& path : std::as_const(current_watch_list)) {
+            if (!filtered_watch.contains(QDir::cleanPath(path))) {
+                to_remove.emplaceBack(path);
+            }
+        }
+        if (!to_remove.isEmpty()) {
+            watcher->removePaths(to_remove);
+        }
+        for (const auto& path : std::as_const(filtered_watch)) {
+            if (!current_watch_list.contains(path)) {
                 to_add.emplaceBack(path);
             }
         }
@@ -577,17 +634,31 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
     m_currentView->setEnabled(true);
 
     int children_total = 0;
-    for (int i = 1; i < item_model->rowCount() - 1; ++i) {
-        children_total += item_model->item(i, 0)->rowCount();
+    if (m_isTreeMode) {
+        for (int i = 1; i < item_model->rowCount() - 1; ++i) {
+            if (auto* folder = item_model->item(i, 0)) {
+                children_total += folder->rowCount();
+            }
+        }
+    } else {
+        for (int i = 0; i < item_model->rowCount(); ++i) {
+            const auto* it = item_model->item(i, 0);
+            if (it && it->data(GameListItem::TypeRole).value<GameListItemType>() == GameListItemType::Game) {
+                ++children_total;
+            }
+        }
     }
 
-    if (children_total > 0) {
+    if (!m_initial_selection_done && children_total > 0) {
         search_field->setFocus();
     }
 
-    // TODO: carousel/grid impl.
-    item_model->sort(tree_view->header()->sortIndicatorSection(),
-                     tree_view->header()->sortIndicatorOrder());
+    if (m_isTreeMode && tree_view && tree_view->header()) {
+        item_model->sort(tree_view->header()->sortIndicatorSection(),
+                         tree_view->header()->sortIndicatorOrder());
+    } else {
+        item_model->sort(0, Qt::AscendingOrder);
+    }
 
     const bool filter_active = search_field &&
         (!search_field->filterText().isEmpty() ||
@@ -598,13 +669,23 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
         search_field->setFilterResult(children_total, children_total);
     }
 
-    // Law 21: Scroll & Selection Persistence + 1st-Game Auto-Select in 1st Second
+    // Preserve current selection/scroll on background refreshes; restore from QSettings only on startup
+    auto [cur_tid, cur_path] = GetSelectedGameInfo();
+    const int cur_scroll = (m_currentView && m_currentView->verticalScrollBar())
+                               ? m_currentView->verticalScrollBar()->value()
+                               : 0;
     QSettings settings;
-    QString last_path = settings.value(QStringLiteral("gamelist/last_selected_path")).toString();
-    u64 last_tid = settings.value(QStringLiteral("gamelist/last_selected_tid"), 0).toULongLong();
-    int last_scroll = settings.value(QStringLiteral("gamelist/last_scroll_pos"), 0).toInt();
+    const QString target_path = (!cur_path.isEmpty() || m_initial_selection_done)
+                                    ? cur_path
+                                    : settings.value(QStringLiteral("gamelist/last_selected_path")).toString();
+    const u64 target_tid = (cur_tid != 0 || m_initial_selection_done)
+                               ? cur_tid
+                               : settings.value(QStringLiteral("gamelist/last_selected_tid"), 0).toULongLong();
+    const int target_scroll = m_initial_selection_done
+                                  ? cur_scroll
+                                  : settings.value(QStringLiteral("gamelist/last_scroll_pos"), 0).toInt();
 
-    QModelIndex target_idx = FindGameIndex(item_model, last_path, last_tid);
+    QModelIndex target_idx = FindGameIndex(item_model, target_path, target_tid);
     if (!target_idx.isValid()) {
         target_idx = FindFirstGameIndex(item_model);
     }
@@ -613,18 +694,20 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
         m_currentView->selectionModel()->setCurrentIndex(
             target_idx, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         m_currentView->setCurrentIndex(target_idx);
-        m_currentView->scrollTo(target_idx, QAbstractItemView::EnsureVisible);
+        if (!m_initial_selection_done) {
+            m_currentView->scrollTo(target_idx, QAbstractItemView::EnsureVisible);
+        }
         const auto sel = target_idx.sibling(target_idx.row(), 0);
         if (sel.data(GameListItem::TypeRole).value<GameListItemType>() == GameListItemType::Game) {
-            u64 tid = sel.data(GameListItemPath::ProgramIdRole).toULongLong();
-            QString path = sel.data(GameListItemPath::FullPathRole).toString();
-            emit GameSelected(tid, path);
+            emit GameSelected(sel.data(GameListItemPath::ProgramIdRole).toULongLong(),
+                              sel.data(GameListItemPath::FullPathRole).toString());
         }
     }
 
-    if (tree_view && tree_view->verticalScrollBar() && last_scroll > 0) {
-        tree_view->verticalScrollBar()->setValue(last_scroll);
+    if (m_currentView && m_currentView->verticalScrollBar() && target_scroll > 0) {
+        m_currentView->verticalScrollBar()->setValue(target_scroll);
     }
+    m_initial_selection_done = true;
 
     emit PopulatingCompleted();
 }
@@ -646,6 +729,13 @@ void GameList::UpdateIconSizes() {
         carousel_view->UpdateIconSize();
         break;
     case Settings::GameListMode::TreeView:
+        if (tree_view) {
+            tree_view->SyncIconSize();
+            tree_view->doItemsLayout();
+            if (tree_view->viewport()) {
+                tree_view->viewport()->update();
+            }
+        }
         break;
     }
 }
@@ -826,33 +916,44 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
     };
 
     const auto make_vector_icon = [](ContextVectorIcon type, const QColor& override_color = QColor()) -> QIcon {
-        QPixmap pixmap(18, 18);
+        if (!override_color.isValid()) {
+            switch (type) {
+            case ContextVectorIcon::Star:    return StormIcons::Get(StormIcons::IconId::StarFavorite, 18);
+            case ContextVectorIcon::Play:    return StormIcons::Get(StormIcons::IconId::Play, 18);
+            case ContextVectorIcon::Save:    return StormIcons::Get(StormIcons::IconId::SaveDisk, 18);
+            case ContextVectorIcon::Sync:    return StormIcons::Get(StormIcons::IconId::CloudSync, 18);
+            case ContextVectorIcon::Puzzle:  return StormIcons::Get(StormIcons::IconId::Mods, 18);
+            case ContextVectorIcon::Bolt:    return StormIcons::Get(StormIcons::IconId::BoltLightning, 18);
+            case ContextVectorIcon::Trash:   return StormIcons::Get(StormIcons::IconId::TrashDelete, 18);
+            case ContextVectorIcon::Package: return StormIcons::Get(StormIcons::IconId::PackageBox, 18);
+            case ContextVectorIcon::Search:  return StormIcons::Get(StormIcons::IconId::Search, 18);
+            case ContextVectorIcon::Shield:  return StormIcons::Get(StormIcons::IconId::ShieldCheck, 18);
+            case ContextVectorIcon::Reset:   return StormIcons::Get(StormIcons::IconId::Refresh, 18);
+            default: break;
+            }
+        }
+
+        const qreal dpr = QApplication::primaryScreen() ? QApplication::primaryScreen()->devicePixelRatio() : 1.0;
+        const int px = static_cast<int>(std::ceil(18.0 * dpr));
+        QPixmap pixmap(px, px);
+        pixmap.setDevicePixelRatio(dpr);
         pixmap.fill(Qt::transparent);
         QPainter painter(&pixmap);
         painter.setRenderHint(QPainter::Antialiasing);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
         // Vibrant standalone vector color palette matching the top menu bar
         QColor accent = override_color;
         if (!accent.isValid()) {
             switch (type) {
-            case ContextVectorIcon::Star:    accent = QColor(255, 193, 7);   break; // Amber Gold
-            case ContextVectorIcon::Play:    accent = QColor(102, 187, 106); break; // Emerald Green
-            case ContextVectorIcon::Fast:    accent = QColor(38, 198, 218);  break; // Teal
-            case ContextVectorIcon::Save:    accent = QColor(66, 165, 245);  break; // Sky Blue
-            case ContextVectorIcon::Sync:    accent = QColor(0, 229, 255);   break; // Cyan
-            case ContextVectorIcon::Puzzle:  accent = QColor(171, 71, 188);  break; // Purple
-            case ContextVectorIcon::Bolt:    accent = QColor(255, 193, 7);   break; // Yellow
-            case ContextVectorIcon::Link:    accent = QColor(121, 134, 203); break; // Indigo
-            case ContextVectorIcon::Trash:   accent = QColor(239, 83, 80);   break; // Coral Red
-            case ContextVectorIcon::Clock:   accent = QColor(38, 198, 218);  break; // Cyan Teal
-            case ContextVectorIcon::Package: accent = QColor(255, 167, 38);  break; // Amber Orange
-            case ContextVectorIcon::Search:  accent = QColor(156, 204, 101); break; // Lime Green
-            case ContextVectorIcon::Copy:    accent = QColor(66, 165, 245);  break; // Blue
-            case ContextVectorIcon::Sparkle: accent = QColor(236, 64, 122);  break; // Pink Magenta
-            case ContextVectorIcon::Shield:    accent = QColor(102, 187, 106); break; // Shield Green
-            case ContextVectorIcon::FolderMod: accent = QColor(186, 104, 200); break; // Lavender Folder
-            case ContextVectorIcon::Shortcut:  accent = QColor(38, 198, 218);  break; // Teal Launch
-            case ContextVectorIcon::Reset:     accent = QColor(255, 167, 38);  break; // Amber Reset
+            case ContextVectorIcon::Fast:      accent = QColor(38, 198, 218);  break;
+            case ContextVectorIcon::Link:      accent = QColor(121, 134, 203); break;
+            case ContextVectorIcon::Clock:     accent = QColor(38, 198, 218);  break;
+            case ContextVectorIcon::Copy:      accent = QColor(66, 165, 245);  break;
+            case ContextVectorIcon::Sparkle:   accent = QColor(236, 64, 122);  break;
+            case ContextVectorIcon::FolderMod: accent = QColor(186, 104, 200); break;
+            case ContextVectorIcon::Shortcut:  accent = QColor(38, 198, 218);  break;
+            default:                           accent = QColor(56, 189, 248);  break;
             }
         }
         const auto fill_alpha = [&](int alpha) {
@@ -866,33 +967,6 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
         painter.setBrush(Qt::NoBrush);
 
         switch (type) {
-        case ContextVectorIcon::Star: {
-            QPainterPath path;
-            const qreal cx = 9.0, cy = 9.0;
-            const qreal r_out = 6.5, r_in = 2.8;
-            for (int i = 0; i < 10; ++i) {
-                const qreal angle = -1.57079632679 + i * (3.14159265359 / 5.0);
-                const qreal r = (i % 2 == 0) ? r_out : r_in;
-                const qreal x = cx + r * std::cos(angle);
-                const qreal y = cy + r * std::sin(angle);
-                if (i == 0) path.moveTo(x, y);
-                else path.lineTo(x, y);
-            }
-            path.closeSubpath();
-            painter.setBrush(fill_alpha(120));
-            painter.drawPath(path);
-            break;
-        }
-        case ContextVectorIcon::Play: {
-            QPainterPath path;
-            path.moveTo(6.0, 4.0);
-            path.lineTo(13.5, 9.0);
-            path.lineTo(6.0, 14.0);
-            path.closeSubpath();
-            painter.setBrush(fill_alpha(150));
-            painter.drawPath(path);
-            break;
-        }
         case ContextVectorIcon::Fast: {
             QPainterPath p1, p2;
             p1.moveTo(4.5, 5.0); p1.lineTo(9.5, 9.0); p1.lineTo(4.5, 13.0); p1.closeSubpath();
@@ -902,57 +976,10 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
             painter.drawPath(p2);
             break;
         }
-        case ContextVectorIcon::Save: {
-            painter.setBrush(fill_alpha(45));
-            painter.drawRoundedRect(QRectF(3.5, 3.5, 11.0, 11.0), 1.5, 1.5);
-            painter.fillRect(QRectF(5.5, 3.5, 7.0, 3.5), accent);
-            painter.fillRect(QRectF(6.0, 9.5, 6.0, 4.5), fill_alpha(110));
-            break;
-        }
-        case ContextVectorIcon::Sync: {
-            painter.drawArc(QRectF(3.5, 3.5, 11.0, 11.0), 45 * 16, 270 * 16);
-            QPainterPath arrow;
-            arrow.moveTo(13.0, 6.0);
-            arrow.lineTo(15.5, 8.5);
-            arrow.lineTo(11.5, 9.5);
-            arrow.closeSubpath();
-            painter.setBrush(accent);
-            painter.drawPath(arrow);
-            break;
-        }
-        case ContextVectorIcon::Puzzle: {
-            painter.setBrush(fill_alpha(55));
-            painter.drawRoundedRect(QRectF(4.0, 4.0, 10.0, 10.0), 2.0, 2.0);
-            painter.drawEllipse(QPointF(9.0, 4.0), 2.0, 2.0);
-            painter.drawEllipse(QPointF(14.0, 9.0), 2.0, 2.0);
-            break;
-        }
-        case ContextVectorIcon::Bolt: {
-            QPainterPath path;
-            path.moveTo(10.0, 3.0);
-            path.lineTo(5.5, 9.5);
-            path.lineTo(9.0, 9.5);
-            path.lineTo(8.0, 15.0);
-            path.lineTo(13.0, 8.0);
-            path.lineTo(9.8, 8.0);
-            path.closeSubpath();
-            painter.setBrush(fill_alpha(150));
-            painter.drawPath(path);
-            break;
-        }
         case ContextVectorIcon::Link: {
             painter.drawRoundedRect(QRectF(3.5, 6.5, 6.5, 5.0), 2.5, 2.5);
             painter.drawRoundedRect(QRectF(8.0, 6.5, 6.5, 5.0), 2.5, 2.5);
             painter.drawLine(QPointF(7.0, 9.0), QPointF(11.0, 9.0));
-            break;
-        }
-        case ContextVectorIcon::Trash: {
-            painter.setBrush(fill_alpha(45));
-            painter.drawLine(QPointF(4.0, 5.5), QPointF(14.0, 5.5));
-            painter.drawRoundedRect(QRectF(5.0, 5.5, 8.0, 9.0), 1.0, 1.0);
-            painter.drawLine(QPointF(7.5, 7.5), QPointF(7.5, 12.5));
-            painter.drawLine(QPointF(10.5, 7.5), QPointF(10.5, 12.5));
-            painter.drawArc(QRectF(7.0, 3.0, 4.0, 3.0), 0, 180 * 16);
             break;
         }
         case ContextVectorIcon::Clock: {
@@ -960,19 +987,6 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
             painter.drawEllipse(QPointF(9.0, 9.0), 5.5, 5.5);
             painter.drawLine(QPointF(9.0, 9.0), QPointF(9.0, 5.5));
             painter.drawLine(QPointF(9.0, 9.0), QPointF(12.0, 9.0));
-            break;
-        }
-        case ContextVectorIcon::Package: {
-            painter.setBrush(fill_alpha(45));
-            painter.drawRect(QRectF(4.0, 4.0, 10.0, 10.0));
-            painter.drawLine(QPointF(4.0, 9.0), QPointF(14.0, 9.0));
-            painter.drawLine(QPointF(9.0, 4.0), QPointF(9.0, 14.0));
-            break;
-        }
-        case ContextVectorIcon::Search: {
-            painter.setBrush(fill_alpha(40));
-            painter.drawEllipse(QPointF(7.5, 7.5), 4.0, 4.0);
-            painter.drawLine(QPointF(10.5, 10.5), QPointF(14.5, 14.5));
             break;
         }
         case ContextVectorIcon::Copy: {
@@ -990,19 +1004,6 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
             path.quadTo(cx, cy, cx - 6.5, cy);
             path.quadTo(cx, cy, cx, cy - 6.5);
             painter.setBrush(fill_alpha(150));
-            painter.drawPath(path);
-            break;
-        }
-        case ContextVectorIcon::Shield: {
-            QPainterPath path;
-            path.moveTo(9.0, 3.5);
-            path.lineTo(14.0, 5.5);
-            path.lineTo(14.0, 9.5);
-            path.quadTo(14.0, 14.0, 9.0, 15.5);
-            path.quadTo(4.0, 14.0, 4.0, 9.5);
-            path.lineTo(4.0, 5.5);
-            path.closeSubpath();
-            painter.setBrush(fill_alpha(95));
             painter.drawPath(path);
             break;
         }
@@ -1029,39 +1030,15 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
             painter.drawLine(QPointF(14.8, 3.2), QPointF(14.8, 7.0));
             break;
         }
-        case ContextVectorIcon::Reset: {
-            painter.drawArc(QRectF(3.2, 3.2, 11.6, 11.6), 140 * 16, -260 * 16);
-            painter.drawLine(QPointF(4.6, 4.8), QPointF(3.2, 8.4));
-            painter.drawLine(QPointF(6.8, 7.8), QPointF(3.2, 8.4));
-            painter.setBrush(accent);
-            painter.drawEllipse(QPointF(9.0, 9.0), 1.5, 1.5);
+        default:
             break;
-        }
         }
 
         return QIcon(pixmap);
     };
 
     QAction* properties = context_menu.addAction(item_tr(QString(), "Configure Game", QStringLiteral("Настройки игры...")));
-    {
-        QPixmap pixmap(18, 18);
-        pixmap.fill(Qt::transparent);
-        QPainter painter(&pixmap);
-        painter.setRenderHint(QPainter::Antialiasing);
-        const QColor gear_col(255, 193, 7); // Gold gear matching top menu Settings
-        QPen pen(gear_col, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-        painter.setPen(pen);
-        painter.setBrush(QColor(255, 193, 7, 55));
-        painter.drawEllipse(QPointF(9, 9), 5.2, 5.2);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawEllipse(QPointF(9, 9), 2.3, 2.3);
-        for (int i = 0; i < 8; ++i) {
-            qreal a = i * 3.14159265 / 4.0;
-            painter.drawLine(QPointF(9 + 5.2 * cos(a), 9 + 5.2 * sin(a)),
-                             QPointF(9 + 7.8 * cos(a), 9 + 7.8 * sin(a)));
-        }
-        properties->setIcon(QIcon(pixmap));
-    }
+    properties->setIcon(StormIcons::Get(StormIcons::IconId::CustomizeGear, 18));
     const bool is_fav = UISettings::values.favorited_ids.contains(program_id);
     QAction* favorite = context_menu.addAction(
         is_fav ? item_tr(QString(), "Favorite", QStringLiteral("В избранном (убрать)"))
@@ -1077,14 +1054,10 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
     QAction* open_save_location = context_menu.addAction(item_tr(QString(), "Open Save Data Location", QStringLiteral("Открыть папку сохранений")));
     open_save_location->setIcon(make_vector_icon(ContextVectorIcon::Save));
     QAction* sync_save = context_menu.addAction(storm_tr(
-        QStringLiteral("Синхронизация сохранений (STORM SAVE SYNC)..."),
-        QStringLiteral("Save Data Sync (STORM SAVE SYNC)..."),
-        QStringLiteral("存档同步 (STORM SAVE SYNC)..."),
-        QStringLiteral("セーブデータ同期 (STORM SAVE SYNC)..."),
-        QStringLiteral("세이브 데이터 동기화 (STORM SAVE SYNC)..."),
-        QStringLiteral("Speicherdaten-Synchronisation (STORM SAVE SYNC)..."),
-        QStringLiteral("Synchronisation des sauvegardes (STORM SAVE SYNC)..."),
-        QStringLiteral("Sincronización de partidas (STORM SAVE SYNC)..."),
+        QStringLiteral("Синхронизация сохранений (STORM SAVE SYNC)..."), QStringLiteral("Save Data Sync (STORM SAVE SYNC)..."),
+        QStringLiteral("存档同步 (STORM SAVE SYNC)..."), QStringLiteral("セーブデータ同期 (STORM SAVE SYNC)..."),
+        QStringLiteral("세이브 데이터 동기화 (STORM SAVE SYNC)..."), QStringLiteral("Speicherdaten-Synchronisation (STORM SAVE SYNC)..."),
+        QStringLiteral("Synchronisation des sauvegardes (STORM SAVE SYNC)..."), QStringLiteral("Sincronización de partidas (STORM SAVE SYNC)..."),
         QStringLiteral("مزامنة بيانات الحفظ (STORM SAVE SYNC)...")));
     sync_save->setIcon(make_vector_icon(ContextVectorIcon::Sync));
     QAction* open_mod_location = context_menu.addAction(item_tr(QString(), "Open Mod Data Location", QStringLiteral("Открыть папку модов")));
@@ -1093,45 +1066,29 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
         context_menu.addAction(item_tr(QString(), "Open Transferable Pipeline Cache", QStringLiteral("Открыть кэш шейдеров")));
     open_transferable_shader_cache->setIcon(make_vector_icon(ContextVectorIcon::Bolt));
     QMenu* nxspack_menu = context_menu.addMenu(storm_tr(
-        QStringLiteral("Пакет шейдеров Vulkan (.nxspack)"),
-        QStringLiteral("Portable Shader Pack (.nxspack)"),
-        QStringLiteral("便携着色器包 (.nxspack)"),
-        QStringLiteral("ポータブルシェーダーパック (.nxspack)"),
-        QStringLiteral("포터블 셰이더 팩 (.nxspack)"),
-        QStringLiteral("Portables Shader-Paket (.nxspack)"),
-        QStringLiteral("Pack de shaders portable (.nxspack)"),
-        QStringLiteral("Paquete portátil de shaders (.nxspack)"),
+        QStringLiteral("Пакет шейдеров Vulkan (.nxspack)"), QStringLiteral("Portable Shader Pack (.nxspack)"),
+        QStringLiteral("便携着色器包 (.nxspack)"), QStringLiteral("ポータブルシェーダーパック (.nxspack)"),
+        QStringLiteral("포터블 셰이더 팩 (.nxspack)"), QStringLiteral("Portables Shader-Paket (.nxspack)"),
+        QStringLiteral("Pack de shaders portable (.nxspack)"), QStringLiteral("Paquete portátil de shaders (.nxspack)"),
         QStringLiteral("حزمة المظللات المحمولة (.nxspack)")));
     nxspack_menu->setIcon(make_vector_icon(ContextVectorIcon::Bolt));
     QAction* export_nxspack = nxspack_menu->addAction(storm_tr(
-        QStringLiteral("Экспортировать .nxspack..."),
-        QStringLiteral("Export .nxspack..."),
-        QStringLiteral("导出 .nxspack..."),
-        QStringLiteral(".nxspack をエクスポート..."),
-        QStringLiteral(".nxspack 내보내기..."),
-        QStringLiteral(".nxspack exportieren..."),
-        QStringLiteral("Exporter .nxspack..."),
-        QStringLiteral("Exportar .nxspack..."),
+        QStringLiteral("Экспортировать .nxspack..."), QStringLiteral("Export .nxspack..."),
+        QStringLiteral("导出 .nxspack..."), QStringLiteral(".nxspack をエクスポート..."),
+        QStringLiteral(".nxspack 내보내기..."), QStringLiteral(".nxspack exportieren..."),
+        QStringLiteral("Exporter .nxspack..."), QStringLiteral("Exportar .nxspack..."),
         QStringLiteral("تصدير .nxspack...")));
     QAction* import_nxspack = nxspack_menu->addAction(storm_tr(
-        QStringLiteral("Импортировать .nxspack (заменить)..."),
-        QStringLiteral("Import .nxspack (Replace)..."),
-        QStringLiteral("导入 .nxspack (替换)..."),
-        QStringLiteral(".nxspack をインポート (置換)..."),
-        QStringLiteral(".nxspack 가져오기 (교체)..."),
-        QStringLiteral(".nxspack importieren (Ersetzen)..."),
-        QStringLiteral("Importer .nxspack (Remplacer)..."),
-        QStringLiteral("Importar .nxspack (Reemplazar)..."),
+        QStringLiteral("Импортировать .nxspack (заменить)..."), QStringLiteral("Import .nxspack (Replace)..."),
+        QStringLiteral("导入 .nxspack (替换)..."), QStringLiteral(".nxspack をインポート (置換)..."),
+        QStringLiteral(".nxspack 가져오기 (교체)..."), QStringLiteral(".nxspack importieren (Ersetzen)..."),
+        QStringLiteral("Importer .nxspack (Remplacer)..."), QStringLiteral("Importar .nxspack (Reemplazar)..."),
         QStringLiteral("استيراد .nxspack (استبدال)...")));
     QAction* merge_nxspack = nxspack_menu->addAction(storm_tr(
-        QStringLiteral("Объединить с .nxspack..."),
-        QStringLiteral("Merge with .nxspack..."),
-        QStringLiteral("合并 .nxspack..."),
-        QStringLiteral(".nxspack と統合..."),
-        QStringLiteral(".nxspack 병합..."),
-        QStringLiteral("Mit .nxspack zusammenführen..."),
-        QStringLiteral("Fusionner avec .nxspack..."),
-        QStringLiteral("Combinar con .nxspack..."),
+        QStringLiteral("Объединить с .nxspack..."), QStringLiteral("Merge with .nxspack..."),
+        QStringLiteral("合并 .nxspack..."), QStringLiteral(".nxspack と統合..."),
+        QStringLiteral(".nxspack 병합..."), QStringLiteral("Mit .nxspack zusammenführen..."),
+        QStringLiteral("Fusionner avec .nxspack..."), QStringLiteral("Combinar con .nxspack..."),
         QStringLiteral("دمج مع .nxspack...")));
     QAction* ryujinx = context_menu.addAction(item_tr(QString(), "Link to Ryujinx", QStringLiteral("Связать с Ryujinx")));
     ryujinx->setIcon(make_vector_icon(ContextVectorIcon::Link));
@@ -1168,51 +1125,29 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
 #endif
     context_menu.addSeparator();
     QAction* mod_manager_action = context_menu.addAction(storm_tr(
-        QStringLiteral("Менеджер модов..."),
-        QStringLiteral("Mod Manager..."),
-        QStringLiteral("模组管理器..."),
-        QStringLiteral("Mod マネージャー..."),
-        QStringLiteral("모드 매니저..."),
-        QStringLiteral("Mod-Manager..."),
-        QStringLiteral("Gestionnaire de mods..."),
-        QStringLiteral("Gestor de mods..."),
-        QStringLiteral("مدير التعديلات...")));
+        QStringLiteral("Менеджер модов..."), QStringLiteral("Mod Manager..."), QStringLiteral("模组管理器..."),
+        QStringLiteral("Mod マネージャー..."), QStringLiteral("모드 매니저..."), QStringLiteral("Mod-Manager..."),
+        QStringLiteral("Gestionnaire de mods..."), QStringLiteral("Gestor de mods..."), QStringLiteral("مدير التعديلات...")));
     mod_manager_action->setIcon(make_vector_icon(ContextVectorIcon::Puzzle));
     QAction* cheats_action = context_menu.addAction(storm_tr(
-        QStringLiteral("Чит-коды..."),
-        QStringLiteral("Cheats..."),
-        QStringLiteral("金手指 / 作弊码..."),
-        QStringLiteral("チートコード..."),
-        QStringLiteral("치트 코드..."),
-        QStringLiteral("Cheats..."),
-        QStringLiteral("Codes de triche..."),
-        QStringLiteral("Trucos..."),
-        QStringLiteral("رموز الغش...")));
+        QStringLiteral("Чит-коды..."), QStringLiteral("Cheats..."), QStringLiteral("金手指 / 作弊码..."),
+        QStringLiteral("チートコード..."), QStringLiteral("치트 코드..."), QStringLiteral("Cheats..."),
+        QStringLiteral("Codes de triche..."), QStringLiteral("Trucos..."), QStringLiteral("رموز الغش...")));
     cheats_action->setIcon(make_vector_icon(ContextVectorIcon::Sparkle));
     QAction* game_fix_action = nullptr;
     if (Core::GameFixDatabase::GetProfileByTitleOrPath(program_id, path) != nullptr) {
         game_fix_action = context_menu.addAction(storm_tr(
-            QStringLiteral("Авто-исправление игры..."),
-            QStringLiteral("Game Auto-Fix..."),
-            QStringLiteral("游戏自动修复..."),
-            QStringLiteral("ゲーム自動修復..."),
-            QStringLiteral("게임 자동 수정..."),
-            QStringLiteral("Spiel-Auto-Korrektur..."),
-            QStringLiteral("Correction automatique du jeu..."),
-            QStringLiteral("Corrección automática del juego..."),
-            QStringLiteral("الإصلاح التلقائي للعبة...")));
+            QStringLiteral("Авто-исправление игры..."), QStringLiteral("Game Auto-Fix..."), QStringLiteral("游戏自动修复..."),
+            QStringLiteral("ゲーム自動修復..."), QStringLiteral("게임 자동 수정..."), QStringLiteral("Spiel-Auto-Korrektur..."),
+            QStringLiteral("Correction automatique du jeu..."), QStringLiteral("Corrección automática del juego..."), QStringLiteral("الإصلاح التلقائي للعبة...")));
         game_fix_action->setIcon(make_vector_icon(ContextVectorIcon::Shield));
     }
     // properties action moved to top of context menu per Item 21
     QAction* reset_game_settings = context_menu.addAction(storm_tr(
-        QStringLiteral("Сбросить настройки игры на стандартные"),
-        QStringLiteral("Reset Per-Game Settings to Defaults"),
-        QStringLiteral("重置游戏独立设置为默认值"),
-        QStringLiteral("ゲーム個別設定をデフォルトにリセット"),
-        QStringLiteral("게임별 설정을 기본값으로 초기화"),
-        QStringLiteral("Spielspezifische Einstellungen zurücksetzen"),
-        QStringLiteral("Réinitialiser les paramètres du jeu par défaut"),
-        QStringLiteral("Restablecer configuración del juego a valores predeterminados"),
+        QStringLiteral("Сбросить настройки игры на стандартные"), QStringLiteral("Reset Per-Game Settings to Defaults"),
+        QStringLiteral("重置游戏独立设置为默认值"), QStringLiteral("ゲーム個別設定をデフォルトにリセット"),
+        QStringLiteral("게임별 설정을 기본값으로 초기화"), QStringLiteral("Spielspezifische Einstellungen zurücksetzen"),
+        QStringLiteral("Réinitialiser les paramètres du jeu par défaut"), QStringLiteral("Restablecer configuración del juego a valores predeterminados"),
         QStringLiteral("إعادة تعيين إعدادات اللعبة إلى الافتراضية")));
     reset_game_settings->setIcon(make_vector_icon(ContextVectorIcon::Reset));
 
@@ -1363,7 +1298,7 @@ void GameList::AddCustomDirPopup(QMenu& context_menu, QModelIndex selected) {
 
     connect(deep_scan, &QAction::triggered, this, [this, &game_dir] {
         game_dir.deep_scan = !game_dir.deep_scan;
-        PopulateAsync(UISettings::values.game_dirs);
+        SchedulePopulateAsync();
     });
     connect(delete_dir, &QAction::triggered, this, [this, &game_dir, selected] {
         UISettings::values.game_dirs.removeOne(game_dir);
@@ -1451,21 +1386,23 @@ void GameList::RetranslateUI() {
 }
 
 void GameList::SetupScrollAnimation() {
-    auto setup = [this](QVariantAnimation* anim, QScrollBar* bar) {
-        anim->setEasingCurve(QEasingCurve::OutCubic);
-        anim->setDuration(200);
-        connect(anim, &QVariantAnimation::valueChanged, this,
-                [bar](const QVariant& value) { bar->setValue(value.toInt()); });
-    };
-
     vertical_scroll = new QVariantAnimation(this);
+    vertical_scroll->setEasingCurve(QEasingCurve::OutCubic);
+    vertical_scroll->setDuration(200);
+    connect(vertical_scroll, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
+        if (m_currentView && m_currentView->verticalScrollBar()) {
+            m_currentView->verticalScrollBar()->setValue(value.toInt());
+        }
+    });
+
     horizontal_scroll = new QVariantAnimation(this);
-
-    setup(vertical_scroll, tree_view->verticalScrollBar());
-    setup(horizontal_scroll, tree_view->horizontalScrollBar());
-
-    setup(vertical_scroll, grid_view->verticalScrollBar());
-    setup(horizontal_scroll, grid_view->horizontalScrollBar());
+    horizontal_scroll->setEasingCurve(QEasingCurve::OutCubic);
+    horizontal_scroll->setDuration(200);
+    connect(horizontal_scroll, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
+        if (m_currentView && m_currentView->horizontalScrollBar()) {
+            m_currentView->horizontalScrollBar()->setValue(value.toInt());
+        }
+    });
 }
 
 bool GameList::eventFilter(QObject* obj, QEvent* event) {
@@ -1523,8 +1460,6 @@ bool GameList::eventFilter(QObject* obj, QEvent* event) {
         }
     }
 
-
-
     if (obj == carousel_view->viewport() && event->type() == QEvent::Resize) {
         carousel_view->UpdateIconSize();
         return true;
@@ -1538,7 +1473,7 @@ GameListPlaceholder::GameListPlaceholder(MainWindow* parent) : QWidget{parent} {
     image = new QLabel;
     text = new QLabel;
     layout->setAlignment(Qt::AlignCenter);
-    image->setPixmap(QIcon::fromTheme(QStringLiteral("plus_folder")).pixmap(200));
+    image->setPixmap(StormIcons::GetPixmap(StormIcons::IconId::PlusFolder, 128));
 
     QFont font = text->font();
     font.setPointSize(18);

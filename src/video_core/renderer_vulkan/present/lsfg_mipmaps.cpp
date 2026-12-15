@@ -46,8 +46,8 @@ LsfgMipmaps::LsfgMipmaps(const Device& device, MemoryAllocator& memory_allocator
 
     for (size_t i = 0; i < LSFG_MIP_LEVELS; ++i) {
         const VkExtent2D level_extent{
-            .width = flow_extent.width >> i,
-            .height = flow_extent.height >> i,
+            .width = (std::max)(1u, flow_extent.width >> i),
+            .height = (std::max)(1u, flow_extent.height >> i),
         };
         out_images[i] = LsfgImage(device, memory_allocator, level_extent, LSFG_FLOW_FORMAT);
     }

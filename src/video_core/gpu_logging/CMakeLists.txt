@@ -19,6 +19,11 @@ endif()
 
 target_link_libraries(gpu_logging PUBLIC common)
 
+option(STORM_ENABLE_GPU_CALL_LOGGING "Compile hot-path per-draw/per-bind Vulkan call logging in Release builds" OFF)
+if(STORM_ENABLE_GPU_CALL_LOGGING)
+    target_compile_definitions(gpu_logging PUBLIC STORM_ENABLE_GPU_CALL_LOGGING=1)
+endif()
+
 if(ANDROID)
     # Link with adrenotools when available for future Qualcomm integration
     # target_link_libraries(gpu_logging PUBLIC adrenotools)

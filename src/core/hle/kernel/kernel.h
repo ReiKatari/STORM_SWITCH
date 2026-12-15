@@ -264,7 +264,12 @@ public:
     const Kernel::KSharedMemory& GetHidBusSharedMem() const;
 
     /// Suspend/unsuspend emulated processes.
-    void SuspendEmulation(bool suspend);
+    /// Returns true once all running process threads have switched off every CPU core,
+    /// or false if cancelled via stop_token or bounded shutdown wait.
+    bool SuspendEmulation(bool suspend, std::stop_token stop_token = {});
+
+    /// Notifies any SuspendEmulation() waiter that a CPU core switched its scheduled thread.
+    void NotifyCoreContextSwitch() noexcept;
 
     /// Asks every emulated thread to suspend, without waiting for running ones to stop.
     void RequestSuspendEmulation();

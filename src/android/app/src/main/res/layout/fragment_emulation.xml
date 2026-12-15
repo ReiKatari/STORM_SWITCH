@@ -192,8 +192,7 @@
                     android:background="@drawable/circle_white"
                     android:contentDescription="@string/emulation_unpause"
                     android:padding="12dp"
-                    android:src="@drawable/ic_play"
-                    app:tint="@android:color/black" />
+                    android:src="@drawable/ic_storm_play" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/paused_cooling_title"
@@ -298,12 +297,12 @@
                 android:layout_marginEnd="16dp"
                 android:layout_marginBottom="80dp"
                 android:contentDescription="@string/auto_correction_title"
-                app:backgroundTint="#33000000"
+                app:backgroundTint="?attr/colorSurfaceVariant"
                 app:borderWidth="1dp"
-                app:rippleColor="#4000F0FF"
-                app:tint="#00F0FF"
+                app:rippleColor="?attr/colorPrimaryContainer"
+                app:tint="@null"
                 app:fabSize="mini"
-                android:src="@drawable/ic_build"
+                android:src="@drawable/ic_storm_gamefix"
                 android:visibility="gone" />
 
             <!-- Floating Quick Save (F5) / Quick Load (F7) Buttons (Hidden by default, enabled via settings) -->
@@ -332,7 +331,7 @@
                     android:paddingEnd="10dp"
                     android:drawableStart="@drawable/ic_storm_hud_quicksave"
                     android:drawablePadding="5dp"
-                    android:text="F5"
+                    android:text="@string/label_key_f5"
                     android:textColor="#00F0FF"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -355,7 +354,7 @@
                     android:paddingEnd="10dp"
                     android:drawableStart="@drawable/ic_storm_hud_quickload"
                     android:drawablePadding="5dp"
-                    android:text="F7"
+                    android:text="@string/label_key_f7"
                     android:textColor="#38BDF8"
                     android:textSize="12sp"
                     android:textStyle="bold"

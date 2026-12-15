@@ -84,7 +84,7 @@ public:
             {3, &ISslConnection::SetIoMode, "SetIoMode"},
             {4, nullptr, "GetSocketDescriptor"},
             {5, nullptr, "GetHostName"},
-            {6, nullptr, "GetVerifyOption"},
+            {6, &ISslConnection::GetVerifyOption, "GetVerifyOption"},
             {7, nullptr, "GetIoMode"},
             {8, &ISslConnection::DoHandshake, "DoHandshake"},
             {9, &ISslConnection::DoHandshakeGetServerCert, "DoHandshakeGetServerCert"},
@@ -155,7 +155,8 @@ private:
     std::shared_ptr<Network::SocketBase> socket;
     std::vector<u8> next_alpn_proto;
     bool did_handshake = false;
-    u32 verify_option = 0;
+    // Default Horizon VerifyOption: PeerCa (0x1) | HostName (0x2)
+    u32 verify_option = 0x3;
 
     Result SetSocketDescriptorImpl(s32* out_fd, s32 fd) {
         LOG_DEBUG(Service_SSL, "called, fd={}", fd);
@@ -193,10 +194,21 @@ private:
 
     Result SetVerifyOptionImpl(u32 option) {
         ASSERT_OR_EXECUTE(!did_handshake, { return ResultAlreadyDone; });
-        LOG_DEBUG(Service_SSL, "called. option={} (forcing 0)", option);
-        verify_option = 0;
-        backend->SetVerifyOption(0);
+        verify_option = option;
+        if (option == 0) {
+            LOG_WARNING(Service_SSL, "SetVerifyOption called with option=0 (guest disabled TLS verification)");
+        } else {
+            LOG_DEBUG(Service_SSL, "SetVerifyOption called with option={:#x}", option);
+        }
+        backend->SetVerifyOption(verify_option);
         return ResultSuccess;
+    }
+
+    void GetVerifyOption(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_SSL, "called, verify_option={:#x}", verify_option);
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push(verify_option);
     }
 
     Result SetIoModeImpl(u32 input_mode) {

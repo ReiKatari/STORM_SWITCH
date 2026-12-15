@@ -43,10 +43,6 @@ enum class GPUVendor {
     Unknown,
 };
 
-enum class TitleID : std::uint64_t {
-    NinjaGaidenRagebound = 0x0100781020710000ULL
-};
-
 struct EnvironmentInfo {
     OS os{OS::Unknown};
     GPUVendor vendor{GPUVendor::Unknown};

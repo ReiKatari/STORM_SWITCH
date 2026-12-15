@@ -9,6 +9,7 @@
 #include <QDialog>
 #include <QTableWidget>
 #include "common/common_types.h"
+#include "common/polyfill_thread.h"
 
 namespace Core {
 class System;
@@ -98,4 +99,5 @@ private:
     QPushButton* btn_build{nullptr};
 
     std::vector<ModEntryInfo> mods_list;
+    std::jthread cnx_build_thread;
 };

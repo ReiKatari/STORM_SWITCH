@@ -10,6 +10,8 @@ import org.yuzu.yuzu_emu.utils.Log
 import org.yuzu.yuzu_emu.utils.SmartDns
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -20,9 +22,10 @@ import java.util.concurrent.TimeUnit
  */
 class APKDownloader(
     private val urls: List<String>,
-    private val outputFile: File
+    private val outputFile: File,
+    private val expectedSha256: String = ""
 ) {
-    constructor(url: String, outputFile: File) : this(listOf(url), outputFile)
+    constructor(url: String, outputFile: File) : this(listOf(url), outputFile, "")
 
     @Volatile
     private var isCancelled = false
@@ -53,7 +56,11 @@ class APKDownloader(
                         outputFile.delete()
                     }
 
-                    var currentUrl = candidateUrl
+                    var currentUrl = candidateUrl.trim()
+                    if (!currentUrl.startsWith("https://", ignoreCase = true)) {
+                        Log.error("[APKDownloader] Rejected non-HTTPS mirror URL: $currentUrl")
+                        continue
+                    }
                     var redirects = 0
                     var activeResponse: Response? = null
 
@@ -73,6 +80,10 @@ class APKDownloader(
                                 break
                             }
                             val resolved = response.request.url.resolve(location)?.toString() ?: location
+                            if (!resolved.startsWith("https://", ignoreCase = true)) {
+                                Log.error("[APKDownloader] Blocked insecure HTTP redirect downgrade: $resolved")
+                                break
+                            }
                             currentUrl = resolved
                             redirects++
                         } else if (response.isSuccessful) {
@@ -89,9 +100,15 @@ class APKDownloader(
 
                     if (response != null && response.isSuccessful && !isCancelled) {
                         response.use { resp ->
+                            val headerSha = listOf("X-Checksum-SHA256", "X-Content-SHA256", "X-SHA256")
+                                .firstNotNullOfOrNull { h ->
+                                    normalizeSha256(resp.header(h)).takeIf { it.isNotEmpty() }
+                                } ?: ""
+                            val effectiveExpectedSha = normalizeSha256(expectedSha256).ifEmpty { headerSha }
                             val body = resp.body
                             if (body != null) {
                                 val contentLength = body.contentLength()
+                                val digest = MessageDigest.getInstance("SHA-256")
                                 body.byteStream().use { inputStream ->
                                     FileOutputStream(outputFile).use { outputStream ->
                                         val buffer = ByteArray(64 * 1024)
@@ -99,6 +116,7 @@ class APKDownloader(
                                         var totalBytesRead: Long = 0L
                                         while (!isCancelled && inputStream.read(buffer).also { bytesRead = it } != -1) {
                                             outputStream.write(buffer, 0, bytesRead)
+                                            digest.update(buffer, 0, bytesRead)
                                             totalBytesRead += bytesRead
                                             val progress = if (contentLength > 0) {
                                                 ((totalBytesRead * 100L) / contentLength).toInt().coerceIn(0, 100)
@@ -110,7 +128,13 @@ class APKDownloader(
                                         outputStream.flush()
                                     }
                                 }
-                                if (!isCancelled && isValidApkFile(outputFile)) {
+                                val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
+                                val shaOk = effectiveExpectedSha.isEmpty() ||
+                                    actualSha.equals(effectiveExpectedSha, ignoreCase = true)
+                                if (!shaOk) {
+                                    Log.error("[APKDownloader] SHA-256 mismatch for $candidateUrl: expected=$effectiveExpectedSha actual=$actualSha")
+                                }
+                                if (!isCancelled && shaOk && isValidApkFile(outputFile)) {
                                     succeeded = true
                                 }
                             }
@@ -118,7 +142,7 @@ class APKDownloader(
                     }
 
                     if (isCancelled) {
-                        try { if (outputFile.exists()) outputFile.delete() } catch (_: Throwable) {}
+                        try { if (outputFile.exists()) outputFile.delete() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[APKDownloader] ${err.message ?: "error"}") }
                         onComplete(false)
                         return@Thread
                     }
@@ -131,13 +155,13 @@ class APKDownloader(
                         return@Thread
                     } else {
                         Log.warning("[APKDownloader] Download incomplete or invalid from $candidateUrl, trying next mirror...")
-                        try { if (outputFile.exists()) outputFile.delete() } catch (_: Throwable) {}
+                        try { if (outputFile.exists()) outputFile.delete() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[APKDownloader] ${err.message ?: "error"}") }
                     }
-                } catch (e: Throwable) {
+                } catch (e: Exception) {
                     Log.warning("[APKDownloader] Error downloading from $candidateUrl: ${e.message}")
                     try {
                         if (outputFile.exists()) outputFile.delete()
-                    } catch (_: Throwable) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[APKDownloader] ${err.message ?: "error"}") }
                 }
             }
             onComplete(false)
@@ -153,6 +177,19 @@ class APKDownloader(
 
     companion object {
         const val MIN_VALID_APK_BYTES = 15_000_000L
+        private val SHA256_REGEX = Regex("^[0-9a-f]{64}$")
+
+        fun normalizeSha256(raw: String?): String {
+            if (raw.isNullOrBlank()) return ""
+            var v = raw.trim()
+            if (v.startsWith("sha256:", ignoreCase = true)) {
+                v = v.substring(7).trim()
+            } else if (v.startsWith("sha-256=", ignoreCase = true)) {
+                v = v.substring(8).trim()
+            }
+            v = v.replace("\"", "").lowercase(Locale.ROOT)
+            return if (SHA256_REGEX.matches(v)) v else ""
+        }
 
         fun isValidApkFile(file: File): Boolean {
             return try {
@@ -167,7 +204,7 @@ class APKDownloader(
                         magic[2] == 0x03.toByte() &&
                         magic[3] == 0x04.toByte()
                 }
-            } catch (_: Throwable) {
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[APKDownloader] ${err.message ?: "error"}")
                 false
             }
         }

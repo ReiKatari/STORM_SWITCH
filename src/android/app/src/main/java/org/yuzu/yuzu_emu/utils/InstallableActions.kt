@@ -190,7 +190,7 @@ object InstallableActions {
                         }
                     }
                     keysCopied++
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[InstallableActions] ${err.message ?: "error"}") }
             }
         }
         NativeLibrary.reloadKeys()

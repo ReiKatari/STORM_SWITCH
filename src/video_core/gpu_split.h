@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <functional>
@@ -174,6 +175,54 @@ private:
     bool front_macros{};
     std::unique_ptr<u64[]> ring;
 
+    /// Adaptive spin-before-WaitOnAddress/futex controller (G-03).
+    /// Shrinks rapidly to 0 on sustained long waits to save CPU/thermal headroom on laptops
+    /// and handhelds, and grows conservatively only when short spins catch arrivals.
+    struct AdaptiveSpinBudget {
+        static constexpr u32 MIN_SPINS = 0;
+        static constexpr u32 INITIAL_SPINS = 16;
+        static constexpr u32 MAX_SPINS = 64;
+
+        u32 budget = INITIAL_SPINS;
+        u32 consecutive_sleeps = 0;
+        u32 zero_probe_counter = 0;
+
+        [[nodiscard]] u32 CurrentLimit(bool eco_mode) noexcept {
+            if (eco_mode) {
+                return 0;
+            }
+            if (budget == 0 && (++zero_probe_counter & 63U) == 0) {
+                return 4U;
+            }
+            return budget;
+        }
+
+        void RecordSpinHit(u32 spins_used) noexcept {
+            consecutive_sleeps = 0;
+            const u32 target = (std::min)(MAX_SPINS, (std::max)(spins_used + 8U, u32{8}));
+            if (budget < target) {
+                budget = (std::min)(MAX_SPINS, budget + 4U);
+            } else if (budget > target + 8U) {
+                budget -= 2U;
+            }
+        }
+
+        void RecordSleepFallback() noexcept {
+            ++consecutive_sleeps;
+            if (consecutive_sleeps >= 4) {
+                budget = MIN_SPINS;
+            } else {
+                budget /= 2U;
+            }
+        }
+
+        void Reset() noexcept {
+            budget = INITIAL_SPINS;
+            consecutive_sleeps = 0;
+            zero_probe_counter = 0;
+        }
+    };
+
     // Front side (own 128B block avoids x86 paired-line false sharing with back_engine).
     alignas(128) u64 write_position{};
     u64 last_writer_position{};
@@ -184,9 +233,11 @@ private:
     Tegra::Engines::EngineInterface* front_engine{};
     /// Semaphore releases sent to the back: address, write position after them.
     std::unordered_map<GPUVAddr, u64> sent_releases;
+    AdaptiveSpinBudget front_spin_budget{};
 
     // Back side.
     alignas(128) Tegra::Engines::EngineInterface* back_engine{};
+    AdaptiveSpinBudget back_spin_budget{};
 
     static GpuSplit instance;
 

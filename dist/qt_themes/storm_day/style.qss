@@ -43,68 +43,6 @@ QCheckBox:disabled, QRadioButton:disabled {
     color: #64748B;
 }
 
-/* Law 12 & Law 19: Red OFF / Green ON Checkboxes */
-QCheckBox::indicator, QGroupBox::indicator, QRadioButton::indicator,
-QTreeView::indicator, QTableView::indicator, QListView::indicator, QAbstractItemView::indicator {
-    width: 15px;
-    height: 15px;
-    border-radius: 4px;
-    border: 1px solid #EF4444;
-    background-color: rgba(239, 68, 68, 0.18);
-    image: none;
-}
-QCheckBox::indicator:hover, QGroupBox::indicator:hover, QRadioButton::indicator:hover,
-QTreeView::indicator:hover, QTableView::indicator:hover, QListView::indicator:hover, QAbstractItemView::indicator:hover {
-    border-color: #F87171;
-    background-color: rgba(239, 68, 68, 0.28);
-    image: none;
-}
-QCheckBox::indicator:unchecked, QGroupBox::indicator:unchecked, QRadioButton::indicator:unchecked,
-QTreeView::indicator:unchecked, QTableView::indicator:unchecked, QListView::indicator:unchecked, QAbstractItemView::indicator:unchecked {
-    border: 1px solid #EF4444;
-    background-color: rgba(239, 68, 68, 0.18);
-    border-radius: 4px;
-    image: none;
-}
-QCheckBox::indicator:unchecked:hover, QGroupBox::indicator:unchecked:hover, QRadioButton::indicator:unchecked:hover,
-QTreeView::indicator:unchecked:hover, QTableView::indicator:unchecked:hover, QListView::indicator:unchecked:hover, QAbstractItemView::indicator:unchecked:hover {
-    border-color: #F87171;
-    background-color: rgba(239, 68, 68, 0.28);
-    image: none;
-}
-QCheckBox::indicator:checked, QGroupBox::indicator:checked, QRadioButton::indicator:checked,
-QTreeView::indicator:checked, QTableView::indicator:checked, QListView::indicator:checked, QAbstractItemView::indicator:checked {
-    background-color: #10B981;
-    border: 1px solid #10B981;
-    border-radius: 4px;
-    image: url(:/icons/check_white.png);
-}
-QCheckBox::indicator:checked:hover, QGroupBox::indicator:checked:hover, QRadioButton::indicator:checked:hover,
-QTreeView::indicator:checked:hover, QTableView::indicator:checked:hover, QListView::indicator:checked:hover, QAbstractItemView::indicator:checked:hover {
-    background-color: #34D399;
-    border-color: #34D399;
-    image: url(:/icons/check_white.png);
-}
-QCheckBox::indicator:disabled, QGroupBox::indicator:disabled, QRadioButton::indicator:disabled,
-QTreeView::indicator:disabled, QTableView::indicator:disabled, QListView::indicator:disabled, QAbstractItemView::indicator:disabled {
-    border-color: #4B5563;
-    background-color: rgba(75, 85, 99, 0.2);
-    image: none;
-}
-QCheckBox::indicator:checked:disabled, QGroupBox::indicator:checked:disabled, QRadioButton::indicator:checked:disabled,
-QTreeView::indicator:checked:disabled, QTableView::indicator:checked:disabled, QListView::indicator:checked:disabled, QAbstractItemView::indicator:checked:disabled {
-    background-color: #065F46;
-    border-color: #065F46;
-    image: url(:/icons/check_white.png);
-}
-QRadioButton::indicator, QRadioButton::indicator:unchecked, QRadioButton::indicator:checked {
-    border-radius: 8px;
-}
-QRadioButton::indicator:checked, QRadioButton::indicator:checked:hover, QRadioButton::indicator:checked:disabled {
-    image: none;
-}
-
-
 QScrollArea, QScrollArea > QWidget > QWidget {
     border: none;
     background-color: transparent;
@@ -182,7 +120,7 @@ QToolButton[flat="true"] {
     border-radius: 6px;
     padding: 6px 16px;
     font-weight: 600;
-    min-height: 22px;
+    min-height: 24px;
 }
 
 QPushButton:hover,
@@ -263,7 +201,7 @@ QToolButton[primary="true"] {
     border-radius: 6px;
     padding: 6px 16px;
     font-weight: 700;
-    min-height: 22px;
+    min-height: 24px;
 }
 
 QPushButton:default:hover,
@@ -293,6 +231,11 @@ QToolButton[primary="true"]:pressed {
     color: #FFFFFF;
 }
 
+QDialogButtonBox QPushButton {
+    min-width: 84px;
+}
+
+
 
 /* Line Edits & Text Inputs */
 QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox {
@@ -300,13 +243,14 @@ QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox {
     color: #000000;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
-    padding-top: 0px;
-    padding-bottom: 0px;
-    padding-left: 10px;
-    padding-right: 28px;
+    padding: 4px 11px;
     selection-background-color: #2563eb;
     selection-color: #ffffff;
     min-height: 32px;
+}
+
+QSpinBox, QDoubleSpinBox {
+    padding: 0px 26px 0px 11px;
 }
 
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {
@@ -560,9 +504,9 @@ QPushButton#StatusBarGroupLabel:checked {
 }
 
 QPushButton#RefreshButton {
-    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(0, 230, 118, 0.25), stop:1 rgba(0, 200, 83, 0.15));
-    color: #00e676;
-    border: 1px solid #00e676;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(4, 120, 87, 0.16), stop:1 rgba(5, 150, 105, 0.10));
+    color: #047857;
+    border: 1px solid #047857;
     border-radius: 6px;
     padding: 3px 8px;
     font-size: 8pt;
@@ -571,14 +515,14 @@ QPushButton#RefreshButton {
 }
 
 QPushButton#RefreshButton:hover {
-    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00e676, stop:1 #00c853);
-    border: 1px solid #69f0ae;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #059669, stop:1 #047857);
+    border: 1px solid #047857;
     color: #FFFFFF;
 }
 
 QPushButton#RefreshButton:pressed {
-    background-color: #00a844;
-    border: 1px solid #008f3a;
+    background-color: #065f46;
+    border: 1px solid #064e3b;
     padding: 4px 7px 2px 9px;
     color: #FFFFFF;
 }
@@ -602,7 +546,7 @@ QScrollBar:vertical {
 }
 
 QScrollBar::handle:vertical {
-    background-color: #000000;
+    background-color: rgba(100, 116, 139, 0.55);
     min-height: 20px;
     border-radius: 5px;
 }
@@ -624,7 +568,7 @@ QScrollBar:horizontal {
 }
 
 QScrollBar::handle:horizontal {
-    background-color: #000000;
+    background-color: rgba(100, 116, 139, 0.55);
     min-width: 20px;
     border-radius: 5px;
 }
@@ -903,142 +847,4 @@ QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {
     margin: 0px;
     border: none;
     background: transparent;
-}
-
-/* --- STORM SWITCH Structured UI & Status Bar Rules (Day / Light) --- */
-QLineEdit#SettingsSearchEdit,
-QLineEdit#HotkeysSearchEdit,
-QLineEdit[stormSearchBox="true"] {
-    background-color: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 7px;
-    padding: 6px 12px;
-    color: #0F172A;
-    font-size: 12.5px;
-    margin-bottom: 4px;
-}
-QLineEdit#SettingsSearchEdit:focus,
-QLineEdit#HotkeysSearchEdit:focus,
-QLineEdit[stormSearchBox="true"]:focus {
-    border: 1px solid #0284C7;
-    background-color: #F8FAFC;
-}
-
-QListWidget#SettingsSearchResultsList {
-    background-color: #FFFFFF;
-    border: 1px solid #0284C7;
-    border-radius: 7px;
-    padding: 4px;
-    color: #0F172A;
-    font-size: 12px;
-    margin-bottom: 6px;
-    outline: none;
-}
-QListWidget#SettingsSearchResultsList::item {
-    padding: 6px 10px;
-    border-radius: 5px;
-    margin: 1px 0px;
-    color: #0F172A;
-}
-QListWidget#SettingsSearchResultsList::item:hover {
-    background-color: rgba(2, 132, 199, 0.12);
-    color: #0284C7;
-}
-QListWidget#SettingsSearchResultsList::item:selected {
-    background-color: rgba(2, 132, 199, 0.22);
-    border-left: 3px solid #0284C7;
-    color: #0369A1;
-    font-weight: 600;
-}
-
-QLabel#ShaderBuildingLabel[compiling="true"] {
-    background-color: rgba(225, 29, 72, 0.12);
-    color: #be123c;
-    border: 1px solid rgba(225, 29, 72, 0.40);
-    border-radius: 4px;
-    padding: 2px 6px;
-    font-size: 7.2pt;
-    font-weight: 700;
-}
-
-QLabel#EmuSpeedLabel {
-    background-color: rgba(16, 185, 129, 0.15);
-    color: #047857;
-    border: 1px solid rgba(16, 185, 129, 0.40);
-    border-radius: 4px;
-    padding: 2px 6px;
-    font-size: 7.2pt;
-    font-weight: 700;
-}
-
-QLabel#GameFpsLabel {
-    background-color: rgba(2, 132, 199, 0.15);
-    color: #0369A1;
-    border: 1px solid rgba(2, 132, 199, 0.40);
-    border-radius: 4px;
-    padding: 2px 6px;
-    font-size: 7.2pt;
-    font-weight: 700;
-}
-
-QLabel#EmuFrametimeLabel {
-    background-color: rgba(217, 119, 6, 0.15);
-    color: #b45309;
-    border: 1px solid rgba(217, 119, 6, 0.40);
-    border-radius: 4px;
-    padding: 2px 6px;
-    font-size: 7.2pt;
-    font-weight: 700;
-}
-
-QListWidget#PerGameSelectorList,
-QListWidget[stormList="true"] {
-    background-color: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    outline: none;
-    padding: 4px;
-}
-QListWidget#PerGameSelectorList::item,
-QListWidget[stormList="true"]::item {
-    padding: 8px 12px;
-    border-radius: 5px;
-    margin: 2px 0px;
-    color: #0F172A;
-    font-weight: 600;
-}
-QListWidget#PerGameSelectorList::item:hover,
-QListWidget[stormList="true"]::item:hover {
-    background-color: rgba(2, 132, 199, 0.12);
-    color: #0284C7;
-}
-QListWidget#PerGameSelectorList::item:selected,
-QListWidget[stormList="true"]::item:selected {
-    background-color: rgba(2, 132, 199, 0.22);
-    border-left: 3px solid #0284C7;
-    color: #0369A1;
-}
-
-QGroupBox#BentoGameHeaderCard,
-QGroupBox[stormHeroCard="true"] {
-    background-color: #F1F5F9;
-    border: 1px solid #CBD5E1;
-    border-radius: 10px;
-    padding: 10px;
-}
-
-/* Dim disabled menu items clearly */
-QMenu::item:disabled {
-    color: rgba(155, 162, 190, 0.42);
-    background-color: transparent;
-}
-
-QCheckBox::indicator:checked {
-    image: url(:/icons/check_white.png);
-}
-
-QComboBox::down-arrow {
-    image: url(:/icons/down_arrow.png);
-    width: 12px;
-    height: 12px;
 }

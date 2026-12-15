@@ -23,38 +23,114 @@
 
 namespace TitleDB {
 
+namespace {
+std::atomic<TitleDatabase*> s_titledb_instance{nullptr};
+
+#ifdef _WIN32
+class StopTokenBindCallback final : public IBindStatusCallback {
+public:
+    explicit StopTokenBindCallback(std::stop_token stoken_, const std::atomic<bool>& shutting_down_)
+        : stoken(std::move(stoken_)), shutting_down(shutting_down_) {}
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject) override {
+        if (!ppvObject) {
+            return E_POINTER;
+        }
+        if (riid == IID_IUnknown || riid == IID_IBindStatusCallback) {
+            *ppvObject = static_cast<IBindStatusCallback*>(this);
+            return S_OK;
+        }
+        *ppvObject = nullptr;
+        return E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    HRESULT STDMETHODCALLTYPE OnStartBinding(DWORD, IBinding*) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE GetPriority(LONG*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE OnLowResource(DWORD) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnProgress(ULONG, ULONG, ULONG, LPCWSTR) override {
+        return (stoken.stop_requested() || shutting_down.load(std::memory_order_acquire))
+                   ? E_ABORT
+                   : S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE OnStopBinding(HRESULT, LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE GetBindInfo(DWORD*, BINDINFO*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE OnDataAvailable(DWORD, DWORD, FORMATETC*, STGMEDIUM*) override {
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE OnObjectAvailable(REFIID, IUnknown*) override { return S_OK; }
+
+private:
+    std::stop_token stoken;
+    const std::atomic<bool>& shutting_down;
+};
+#endif
+} // namespace
+
 TitleDatabase& TitleDatabase::Instance() {
     static TitleDatabase instance;
     return instance;
 }
 
+void TitleDatabase::ShutdownIfCreated() {
+    if (auto* inst = s_titledb_instance.load(std::memory_order_acquire)) {
+        inst->Stop();
+    }
+}
+
 TitleDatabase::TitleDatabase() {
+    s_titledb_instance.store(this, std::memory_order_release);
     EnsureLoaded();
 }
 
-TitleDatabase::~TitleDatabase() = default;
+TitleDatabase::~TitleDatabase() {
+    Stop();
+    TitleDatabase* expected = this;
+    s_titledb_instance.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
+}
+
+void TitleDatabase::Stop() {
+    shutting_down.store(true, std::memory_order_release);
+    cv.notify_all();
+    std::jthread worker;
+    {
+        std::lock_guard<std::mutex> lock(thread_mutex);
+        worker = std::move(load_thread);
+    }
+    if (worker.joinable()) {
+        worker.request_stop();
+        worker.join();
+    }
+}
 
 void TitleDatabase::EnsureLoaded() {
-    if (is_loaded.load(std::memory_order_relaxed)) {
+    if (shutting_down.load(std::memory_order_acquire) ||
+        is_loaded.load(std::memory_order_relaxed)) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(thread_mutex);
+    if (shutting_down.load(std::memory_order_acquire) ||
+        is_loaded.load(std::memory_order_relaxed)) {
         return;
     }
     bool expected = false;
     if (is_loading.compare_exchange_strong(expected, true)) {
-        std::thread([this]() {
-            LoadDataSync();
-        }).detach();
+        // A-13: owned jthread with stop_token instead of detached std::thread holding `this`.
+        load_thread = std::jthread([this](std::stop_token stoken) { LoadDataSync(stoken); });
     }
 }
 
 void TitleDatabase::WaitLoaded(std::chrono::milliseconds timeout) {
-    if (is_loaded.load(std::memory_order_acquire)) {
+    if (is_loaded.load(std::memory_order_acquire) ||
+        shutting_down.load(std::memory_order_acquire)) {
         return;
     }
     EnsureLoaded();
     const auto safe_timeout = std::min(timeout, std::chrono::milliseconds(2500));
     std::unique_lock<std::mutex> lock(db_mutex);
     cv.wait_for(lock, safe_timeout, [this]() {
-        return is_loaded.load(std::memory_order_acquire);
+        return is_loaded.load(std::memory_order_acquire) ||
+               shutting_down.load(std::memory_order_acquire);
     });
 }
 
@@ -247,7 +323,8 @@ void SaveBinaryTitleDB(const std::filesystem::path& bin_path, u64 src_size, s64 
         if (key.length() == 16) {
             try {
                 tid_val = std::stoull(key, nullptr, 16);
-            } catch (...) {
+            } catch (const std::exception& e) {
+                LOG_DEBUG(Frontend, "TitleDB: invalid 16-hex key '{}': {}", key, e.what());
                 tid_val = 0;
             }
         }
@@ -287,7 +364,21 @@ void SaveBinaryTitleDB(const std::filesystem::path& bin_path, u64 src_size, s64 
 
 } // namespace
 
-void TitleDatabase::LoadDataSync() {
+void TitleDatabase::LoadDataSync(std::stop_token stop_token) {
+    const auto is_stopped = [&]() {
+        return stop_token.stop_requested() || shutting_down.load(std::memory_order_acquire);
+    };
+    const auto finish_load = [&](bool mark_loaded) {
+        if (mark_loaded) {
+            is_loaded.store(true, std::memory_order_release);
+        }
+        is_loading.store(false, std::memory_order_release);
+        cv.notify_all();
+    };
+    if (is_stopped()) {
+        finish_load(false);
+        return;
+    }
     std::vector<std::filesystem::path> candidate_paths;
 
     // 1. Check userprofile ~/.switch/titledb.json (from STORM SWITCH BOX)
@@ -326,27 +417,31 @@ void TitleDatabase::LoadDataSync() {
         }
     }
 
-    if (found_path.empty()) {
+    if (found_path.empty() && !is_stopped()) {
 #ifdef _WIN32
         const auto dl_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::ConfigDir) / "titledb";
         std::error_code dl_ec;
         std::filesystem::create_directories(dl_dir, dl_ec);
         const auto dl_target = dl_dir / "titledb.json";
         LOG_INFO(Frontend, "TitleDB missing locally; downloading official Tinfoil US.en.json...");
+        StopTokenBindCallback bind_cb{stop_token, shutting_down};
         const HRESULT hr = URLDownloadToFileW(
             nullptr, L"https://raw.githubusercontent.com/blawar/titledb/master/US.en.json",
-            dl_target.c_str(), 0, nullptr);
-        if (SUCCEEDED(hr) && std::filesystem::exists(dl_target) && std::filesystem::file_size(dl_target, dl_ec) > 100000) {
+            dl_target.c_str(), 0, &bind_cb);
+        if (!is_stopped() && SUCCEEDED(hr) && std::filesystem::exists(dl_target) &&
+            std::filesystem::file_size(dl_target, dl_ec) > 100000) {
             found_path = dl_target;
             LOG_INFO(Frontend, "Downloaded Tinfoil TitleDB successfully to {}", Common::FS::PathToUTF8String(dl_target));
         }
 #endif
     }
+    if (is_stopped()) {
+        finish_load(false);
+        return;
+    }
     if (found_path.empty()) {
         LOG_DEBUG(Frontend, "TitleDB database file not found in search paths");
-        is_loaded.store(true, std::memory_order_release);
-        is_loading.store(false, std::memory_order_release);
-        cv.notify_all();
+        finish_load(true);
         return;
     }
 
@@ -417,12 +512,18 @@ void TitleDatabase::LoadDataSync() {
             return;
         }
 
+        if (is_stopped()) {
+            finish_load(false);
+            return;
+        }
         const auto json_data = nlohmann::json::parse(json_buffer, nullptr, false);
+        if (is_stopped()) {
+            finish_load(false);
+            return;
+        }
         if (json_data.is_discarded() || !json_data.is_object()) {
             LOG_WARNING(Frontend, "Failed to parse TitleDB JSON");
-            is_loaded.store(true, std::memory_order_release);
-            is_loading.store(false, std::memory_order_release);
-            cv.notify_all();
+            finish_load(true);
             return;
         }
 
@@ -433,7 +534,12 @@ void TitleDatabase::LoadDataSync() {
         temp_db.reserve(json_data.size() + 16);
         temp_by_id.reserve(json_data.size() + 16);
 
+        size_t entry_idx = 0;
         for (auto it = json_data.begin(); it != json_data.end(); ++it) {
+            if ((++entry_idx & 0xFFU) == 0 && is_stopped()) {
+                finish_load(false);
+                return;
+            }
             const auto& val = it.value();
             if (!val.is_object()) continue;
 
@@ -465,7 +571,8 @@ void TitleDatabase::LoadDataSync() {
             if (key.length() == 16) {
                 try {
                     tid_val = std::stoull(key, nullptr, 16);
-                } catch (...) {
+                } catch (const std::exception& e) {
+                    LOG_DEBUG(Frontend, "TitleDB: invalid JSON key '{}': {}", key, e.what());
                     tid_val = 0;
                 }
             }
@@ -547,6 +654,11 @@ void TitleDatabase::LoadDataSync() {
             std::sort(dlc_list.begin(), dlc_list.end(), [](const Entry& a, const Entry& b) {
                 return a.id < b.id;
             });
+        }
+
+        if (is_stopped()) {
+            finish_load(false);
+            return;
         }
 
         if (!stat_ec && src_size > 0) {
@@ -646,7 +758,8 @@ std::optional<Entry> TitleDatabase::Lookup(std::string_view hex_id) {
     try {
         u64 tid = std::stoull(std::string(hex_id), nullptr, 16);
         return Lookup(tid);
-    } catch (...) {
+    } catch (const std::exception& e) {
+        LOG_DEBUG(Frontend, "TitleDB::Lookup hex parse fallback for '{}': {}", hex_id, e.what());
         std::string key(hex_id);
         std::transform(key.begin(), key.end(), key.begin(), ::toupper);
 

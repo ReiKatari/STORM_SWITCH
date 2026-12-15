@@ -31,7 +31,7 @@ bool CheckGameFirmware(u64 program_id) {
         auto result = QtCommon::Frontend::Warning(
             tr("Game Requires Firmware"),
             tr("The game you are trying to launch requires firmware to boot or to get past the "
-               "opening menu. Please <a href='https://yuzu-mirror.github.io/help/quickstart'>"
+               "opening menu. Please <a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'>"
                "dump and install firmware</a>, or press \"OK\" to launch anyways."),
             QtCommon::Frontend::Ok | QtCommon::Frontend::Cancel);
 
@@ -410,7 +410,7 @@ void FixProfiles() {
     QtCommon::Frontend::Critical(
         tr("Orphaned Profiles Detected!"),
         tr("UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!<br>"
-           "Eden has detected the following save directories with no attached profile:<br>"
+           "STORM SWITCH has detected the following save directories with no attached profile:<br>"
            "%1<br><br>"
            "The following profiles are valid:<br>"
            "%2<br><br>"
@@ -582,7 +582,7 @@ bool CheckKeys() {
     if (!ContentManager::AreKeysPresent()) {
         QtCommon::Frontend::Information(
             tr("Keys not installed"),
-            tr("Install decryption keys and restart Eden before attempting to install firmware."));
+            tr("Install decryption keys and restart STORM SWITCH before attempting to install firmware."));
         return false;
     }
 
@@ -632,8 +632,9 @@ void InstallFirmwareZip() {
 }
 
 void configureFilesystemProvider(const std::string& filepath) {
-    // Ensure all NCAs are registered before launching the game
-    const auto file = QtCommon::vfs->OpenFile(filepath, FileSys::OpenMode::Read);
+    // Ensure all NCAs are registered before launching the game, and cache the opened
+    // file/loader on Core::System so BootGame and System::Load avoid re-parsing containers.
+    const auto file = Core::GetGameFileFromPath(QtCommon::vfs, filepath);
     if (!file) {
         return;
     }
@@ -651,14 +652,19 @@ void configureFilesystemProvider(const std::string& filepath) {
     u64 program_id = 0;
     const auto res2 = loader->ReadProgramId(program_id);
     if (res2 == Loader::ResultStatus::Success && file_type == Loader::FileType::NCA) {
+        const auto nca = loader->GetNCA();
+        const auto nca_type = nca ? nca->GetType() : FileSys::NCA{file}.GetType();
         QtCommon::provider->AddEntry(FileSys::TitleType::Application,
-                                     FileSys::GetCRTypeFromNCAType(FileSys::NCA{file}.GetType()),
-                                     program_id, file);
+                                     FileSys::GetCRTypeFromNCAType(nca_type), program_id, file);
     } else if (res2 == Loader::ResultStatus::Success &&
                (file_type == Loader::FileType::XCI || file_type == Loader::FileType::XCZ ||
                 file_type == Loader::FileType::NSP || file_type == Loader::FileType::NSZ)) {
         QtCommon::provider->AddEntriesFromContainer(file, false,
                                                     FileSys::GetBaseTitleID(program_id));
+    }
+
+    if (QtCommon::system != nullptr) {
+        QtCommon::system->SetPreloadedLoader(filepath, file, std::move(loader), program_id, 0);
     }
 }
 

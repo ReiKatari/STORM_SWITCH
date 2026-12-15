@@ -273,9 +273,13 @@ else()
         # And this in turns limits the size of a std::array.
         $<$<CXX_COMPILER_ID:Clang>:-fbracket-depth=1024>
         $<$<CXX_COMPILER_ID:AppleClang>:-fbracket-depth=1024>
-        $<$<CONFIG:Release>:-O3 -fomit-frame-pointer>
-        $<$<CONFIG:RelWithDebInfo>:-O3 -fomit-frame-pointer>
     )
+    if (NOT ANDROID OR STORM_ANDROID_HOT_O3)
+        target_compile_options(shader_recompiler PRIVATE
+            $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-O3>
+            $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-fomit-frame-pointer>
+        )
+    endif()
 endif()
 
 create_target_directory_groups(shader_recompiler)

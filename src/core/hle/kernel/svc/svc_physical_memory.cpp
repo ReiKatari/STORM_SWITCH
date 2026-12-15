@@ -11,6 +11,7 @@
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/k_system_control.h"
 #include "core/hle/kernel/svc.h"
+#include "common/settings.h"
 
 namespace Kernel::Svc {
 
@@ -151,7 +152,7 @@ Result SetUnsafeLimit(Core::System& system, uint64_t limit) {
 
 // EDEN_NX2_MEM_TRACE: log the heap and physical memory requests of a title (diagnostics).
 static bool MemTrace() {
-    static const bool trace = std::getenv("EDEN_NX2_MEM_TRACE") != nullptr;
+    static const bool trace = Settings::GetDebugOverride("EDEN_NX2_MEM_TRACE") != nullptr;
     return trace;
 }
 

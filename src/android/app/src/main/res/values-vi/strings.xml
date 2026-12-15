@@ -156,7 +156,7 @@
 
     <!-- Setup strings -->
     <string name="welcome">Chào mừng!</string>
-    <string name="welcome_description">Tìm hiểu cách cài đặt &lt;b>Eden&lt;/b> và bắt đầu giả lập.</string>
+    <string name="welcome_description">Tìm hiểu cách cài đặt &lt;b>STORM SWITCH&lt;/b> và bắt đầu giả lập.</string>
     <string name="get_started">Bắt đầu</string>
     <string name="keys">Chìa khóa</string>
     <string name="keys_description">Chọn file &lt;b>prod.keys&lt;/b> của bạn bằng nút bên dưới.</string>
@@ -178,7 +178,7 @@
     <string name="home_search">Tìm</string>
     <string name="home_settings">Cài đặt</string>
     <string name="empty_gamelist">Không tìm thấy files hoặc chưa có thư mục trò chơi nào được chọn.</string>
-    <string name="select_games_folder_description">Cho phép Eden thêm các trò chơi vào danh sách</string>
+    <string name="select_games_folder_description">Cho phép STORM SWITCH thêm các trò chơi vào danh sách</string>
     <string name="add_games_warning">Bỏ qua lựa chọn thư mục trò chơi?</string>
     <string name="add_games_warning_description">Trò chơi sẽ không hiển thị trong danh sách nếu một thư mục không được chọn</string>
     <string name="home_search_games">Tìm kiếm games</string>
@@ -206,10 +206,10 @@
     <string name="settings_description">Tinh chỉnh cài đặt giả lập</string>
     <string name="search_recently_played">Đã chơi gần đây</string>
     <string name="search_recently_added">Đã thêm gần đây</string>
-    <string name="open_user_folder">Mở thư mục Eden</string>
-    <string name="open_user_folder_description">Quản lý file nội bộ của Eden</string>
+    <string name="open_user_folder">Mở thư mục STORM SWITCH</string>
+    <string name="open_user_folder_description">Quản lý file nội bộ của STORM SWITCH</string>
     <string name="no_file_manager">Không tìm thấy trình quản lý tệp</string>
-    <string name="notification_no_directory_link">Không thể mở thư mục Eden</string>
+    <string name="notification_no_directory_link">Không thể mở thư mục STORM SWITCH</string>
     <string name="notification_no_directory_link_description">Vui lòng xác định thư mục người dùng với bảng điều khiển bên của trình quản lý tệp thủ công.</string>
     <string name="manage_save_data">Quản lý dữ liệu save</string>
     <string name="manage_save_data_description">Đã tìm thấy dữ liệu save. Vui lòng chọn một tuỳ chọn bên dưới.</string>
@@ -221,7 +221,7 @@
     <string name="firmware_installing">Đang cài đặt firmware</string>
     <string name="firmware_installed_failure">Cài đặt firmware thất bại</string>
     <string name="share_log">Chia sẽ log gỡ lỗi</string>
-    <string name="share_log_description">Chia sẻ tệp log của Eden để gỡ lỗi vấn đề</string>
+    <string name="share_log_description">Chia sẻ tệp log của STORM SWITCH để gỡ lỗi vấn đề</string>
     <string name="share_log_missing">Không tìm thấy tệp log</string>
     <string name="install_game_content">Cài đặt nội dung game</string>
     <string name="install_game_content_description">Cài đặt cập nhật game hoặc DLC</string>
@@ -242,10 +242,10 @@
     <string name="folder_already_added">Thư mục đã tồn tại</string>
     <string name="game_folder_properties">Thuộc tính thư mục</string>
     <plurals name="saves_import_failed">
-        <item quantity="other">Lỗi nhập %d saves</item>
+        <item quantity="other">Lỗi nhập %1$d bản lưu</item>
     </plurals>
     <plurals name="saves_import_success">
-        <item quantity="other">Nhập thành công %d saves</item>
+        <item quantity="other">Nhập thành công %1$d bản lưu</item>
     </plurals>
     <string name="no_save_data_found">Không tìm thấy save</string>
     <string name="verify_installed_content">Kiểm tra nội dung</string>
@@ -258,8 +258,7 @@
     <string name="firmware_uninstalling">Đang gỡ cài đặt firmware...</string>
     <string name="firmware_uninstalled_success">Gỡ cài đặt firmware thành công</string>
 
-
-    <string name="keys_failed">Không thể cài đặt khóa</string>
+<string name="keys_failed">Không thể cài đặt khóa</string>
     <string name="keys_install_success">Đã cài đặt khóa thành công</string>
     <string name="error_keys_copy_failed">Không thể sao chép một hoặc nhiều khóa.</string>
     <string name="error_keys_invalid_filename">Đảm bảo tệp khóa của bạn có phần mở rộng .keys và thử lại.</string>
@@ -288,7 +287,7 @@
     <string name="copied_to_clipboard">Đã sao chép vào bộ nhớ tạm</string>
     <string name="about_app_description">Một giả lập Switch mã nguồn mở</string>
     <string name="contributors">Người đóng góp</string>
-    <string name="licenses_description">Các dự án làm cho Eden trên Android trở thành điều có thể</string>
+    <string name="licenses_description">Các dự án làm cho STORM SWITCH trên Android trở thành điều có thể</string>
     <string name="build">Dựng</string>
     <!-- General settings strings -->
     <string name="frame_limit_enable">Giới hạn tốc độ</string>
@@ -329,8 +328,7 @@
     <string name="renderer_scaling_filter">Bộ lọc điều chỉnh cửa sổ</string>
     <string name="renderer_anti_aliasing">Phương pháp khử răng cưa</string>
 
-
-    <string name="dma_accuracy">Độ chính xác DMA</string>
+<string name="dma_accuracy">Độ chính xác DMA</string>
     <string name="dma_accuracy_description">Điều khiển độ chính xác của DMA. Độ chính xác an toàn có thể khắc phục sự cố trong một số trò chơi, nhưng trong một số trường hợp cũng có thể ảnh hưởng đến hiệu suất. Nếu không chắc chắn, hãy để giá trị này ở Mặc định.</string>
     <string name="anisotropic_filtering">Lọc dị hướng</string>
     <string name="anisotropic_filtering_description">Cải thiện chất lượng texture</string>
@@ -478,14 +476,14 @@
     <string name="verify_failure">Kiểm tra tính toàn vẹn thất bại!</string>
     <!-- ROM loading errors -->
     <string name="loader_error_encrypted">ROM của bạn đã bị mã hoá</string>
-    <string name="loader_error_encrypted_roms_description"><![CDATA[Vui lòng làm theo hướng dẫn để dump lại <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-physical-titles-game-cards\">băng trò chơi</a> hoặc <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-digital-titles-eshop\">tựa game kỹ thuật số</a> của bạn.]]></string>
-    <string name="loader_error_encrypted_keys_description"><![CDATA[Vui lòng đảm bảo file <a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-prodkeys-and-titlekeys\">prod.keys</a> đã được cài đặt để game có thể được giải mã.]]></string>
+    <string name="loader_error_encrypted_roms_description"><![CDATA[Vui lòng làm theo hướng dẫn để dump lại <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-physical-titles-game-cards\">băng trò chơi</a> hoặc <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-digital-titles-eshop\">tựa game kỹ thuật số</a> của bạn.]]></string>
+    <string name="loader_error_encrypted_keys_description"><![CDATA[Vui lòng đảm bảo file <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\">prod.keys</a> đã được cài đặt để game có thể được giải mã.]]></string>
     <string name="loader_error_video_core">Đã xảy ra lỗi khi khởi tạo lõi video</string>
     <string name="loader_error_video_core_description">Việc này thường do driver GPU không tương thích. Cài đặt một driver GPU tùy chỉnh có thể giải quyết vấn đề này.</string>
     <string name="loader_error_file_not_found">Tệp ROM không tồn tại</string>
 
     <string name="loader_requires_firmware">Trò chơi yêu cầu firmware</string>
-    <string name="loader_requires_firmware_description"><![CDATA[Trò chơi bạn đang cố khởi chạy yêu cầu firmware để khởi động hoặc vượt qua menu mở đầu. Vui lòng <a href=\"https://yuzu-mirror.github.io/help/quickstart\"> dump và cài đặt firmware</a>, hoặc nhấn \"OK\" để tiếp tục dù sao đi nữa.]]></string>
+    <string name="loader_requires_firmware_description"><![CDATA[Trò chơi bạn đang cố khởi chạy yêu cầu firmware để khởi động hoặc vượt qua menu mở đầu. Vui lòng <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#guide-introduction\"> dump và cài đặt firmware</a>, hoặc nhấn \"OK\" để tiếp tục dù sao đi nữa.]]></string>
 
     <!-- Intent Launch strings -->
     <string name="searching_for_game">Đang tìm kiếm trò chơi...</string>
@@ -648,7 +646,7 @@
     <string name="licenses">Giấy phép</string>
     <string name="license_fidelityfx_fsr_description">Upscaling chất lượng cao từ AMD</string>
 
-    <string name="app_disclaimer">This software will run games for the Nintendo Switch game console. No game titles or keys are included.&lt;br /&gt;&lt;br /&gt;Before you begin, please locate your &lt;b&gt; prod.keys &lt;/b&gt; file on your device storage.&lt;br /&gt;&lt;br /&gt;&lt;a href=\"https://yuzu-mirror.github.io/help/quickstart\"&gt;Learn more&lt;/a&gt;</string>
+    <string name="app_disclaimer">This software will run games for the Nintendo Switch game console. No game titles or keys are included.&lt;br /&gt;&lt;br /&gt;Before you begin, please locate your &lt;b&gt; prod.keys &lt;/b&gt; file on your device storage.&lt;br /&gt;&lt;br /&gt;&lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#guide-introduction\"&gt;Learn more&lt;/a&gt;</string>
     <string name="app_notification_channel_description">STORM SWITCH Switch emulator notifications</string>
     <string name="app_notification_running">STORM SWITCH is Running</string>
     <string name="seconds">Seconds</string>
@@ -717,9 +715,7 @@
     <string name="update_installed_successfully">Update installed successfully</string>
     <string name="update_install_failed">Failed to install update: %1$s</string>
     <string name="manage_game_folders">Manage game folders</string>
-    <string name="add_games_warning_help">https://yuzu-mirror.github.io/help/quickstart/#dumping-games</string>
     <string name="search_settings">Search settings</string>
-    <string name="install_prod_keys_warning_help">https://yuzu-mirror.github.io/help/quickstart/#guide-introduction</string>
     <string name="emulator_data">Setup Emulator Data</string>
     <string name="emulator_data_description">Keys are required in order for the emulator to work and firmware is recommended and required for using the QLaunch applet</string>
     <string name="permissions">Grant Permissions</string>
@@ -727,7 +723,6 @@
     <string name="storage_permission">All files access (Required)</string>
     <string name="storage_permission_description">Grant access to manage all files to create and use the shared STORM SWITCH directory</string>
     <string name="storage_permission_required_notice">All files access is required to continue setup and run STORM SWITCH</string>
-    <string name="install_firmware_warning_help">https://yuzu-mirror.github.io/help/quickstart/#guide-introduction</string>
     <string name="system_information">System Information</string>
     <string name="system_information_description">View detailed device information</string>
     <string name="device_manufacturer">Manufacturer</string>
@@ -822,12 +817,10 @@
     <string name="share_gpu_log">Share GPU logs</string>
     <string name="share_gpu_log_description">Share STORM SWITCH\'s GPU log file to debug graphics issues</string>
     <string name="share_gpu_log_missing">No GPU log file found</string>
-    <string name="install_game_content_help_link">https://yuzu-mirror.github.io/help/quickstart/#dumping-installed-updates</string>
     <string name="resolution_change_warning">Changing resolution in-game may cause visual artifacts. Restarting the game is recommended.</string>
     <string name="custom_driver_not_supported_description">Custom driver loading isn\'t currently supported for this device.\nCheck this option again in the future to see if support was added!</string>
-    <string name="keys_missing_help">https://yuzu-mirror.github.io/help/quickstart/#dumping-decryption-keys</string>
     <string name="applets_error_firmware">Firmware not installed</string>
-    <string name="applets_error_description">Please ensure your &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file and &lt;a href=\"https://yuzu-mirror.github.io/help/quickstart/#dumping-system-firmware\"&gt;firmware&lt;/a&gt; are installed and try again.</string>
+    <string name="applets_error_description">Please ensure your &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; file and &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware\"&gt;firmware&lt;/a&gt; are installed and try again.</string>
     <string name="about_fork_title">Eden Project Fork</string>
     <string name="about_fork_description">STORM SWITCH is a performance-focused fork of the Eden emulator. It integrates dedicated ARM64 NCE optimizations, custom GPU driver management (Turnip/Mesa), full GameBanana mod support, TitleDB metadata integration, and 10 exclusive STORM themes.</string>
     <string name="special_thanks_title">Special Thanks and Acknowledgements</string>
@@ -837,7 +830,7 @@
     <string name="user_data_description">Import/export all app data.\n\nWhen importing user data, all existing user data will be deleted!\n\nImporting data from Citron may cause issues. It\'s recommended to manually import all needed data.</string>
     <string name="exporting_user_data">Exporting user data…</string>
     <string name="importing_user_data">Importing user data…</string>
-    <string name="invalid_yuzu_backup">Invalid Eden backup</string>
+    <string name="invalid_yuzu_backup">Invalid STORM SWITCH backup</string>
     <string name="user_data_export_success">User data exported successfully</string>
     <string name="user_data_import_success">User data imported successfully</string>
     <string name="user_data_export_cancelled">Export cancelled</string>
@@ -1302,7 +1295,7 @@
     <string name="translator_auto_tts">Auto Text-to-Speech</string>
     <string name="overlay_skin_theme">Touch Controller Skin Theme</string>
     <string name="overlay_skin_theme_description">Choose color scheme and animations for virtual buttons and joysticks</string>
-    <string name="skin_cyberpunk_neon">Eden Cyberpunk Neon (Cyan / Hot Pink)</string>
+    <string name="skin_cyberpunk_neon">STORM Cyberpunk Neon (Cyan / Hot Pink)</string>
     <string name="skin_classic_switch">Classic Switch (Joy-Con Blue / Red)</string>
     <string name="skin_frost_glass_3d">Frosted Glass 3D (Translucent / Specular Glow)</string>
     <string name="skin_titanium_mecha">Titanium Mecha (Brushed Steel / Cyan Bevel)</string>
@@ -1961,7 +1954,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_unlock">Unlocks All Characters, Costumes and Extras</string>
     <string name="cheat_desc_timer">Freezes In-Game Timer / Infinite Time</string>
     <string name="cheat_desc_master">Master Code (required for other cheats)</string>
-    <string name="cheat_desc_qty_fmt" formatted="false">%1$s (Value: %2$d)</string>
+    <string name="cheat_desc_qty_fmt">%1$s (Value: %2$d)</string>
     <string name="storm_world_unit_gb">GB</string>
     <string name="storm_world_unit_mb">MB</string>
     <string name="storm_world_unit_kb">KB</string>
@@ -2005,20 +1998,10 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="per_game_custom_badge">CUSTOM</string>
     <string name="vulkan_legacy_driver_warning">System Vulkan %1$s detected on %2$s. Many Switch titles require Vulkan 1.3 features. It is recommended to install a Mesa Turnip driver in Settings -> GPU Driver Manager.</string>
 
-    <string name="button_a">A</string>
-    <string name="button_b">B</string>
-    <string name="button_l">L</string>
-    <string name="button_r">R</string>
-    <string name="button_x">X</string>
-    <string name="button_y">Y</string>
-    <string name="button_z">Z</string>
-    <string name="button_zl">ZL</string>
-    <string name="button_zr">ZR</string>
     <string name="enable_fast_gpu_time">Enable Fast GPU Time</string>
     <string name="enable_fast_gpu_time_description">Speeds up GPU timer queries to boost performance in games with heavy CPU-GPU synchronization, but may cause visual timing glitches in some titles.</string>
     <string name="fsr2_quality_mode">Chế độ chất lượng FSR 2.0 / 3</string>
     <string name="fsr2_quality_mode_description">Chọn mức chất lượng cho nâng cấp thời gian thực AMD FSR 2.0 / 3</string>
-    <string name="scaling_filter_fsr">AMD FSR 2.0 (FidelityFX Super Resolution)</string>
     <string name="storm_check_updates_now">Check for Updates Now</string>
     <string name="storm_check_updates_now_desc">Check GitHub and STORM GAMES WORLD for a newer release and install it in place</string>
 
@@ -2047,11 +2030,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <!-- UI Design Styles -->
     <string name="ui_design_style">Thiết kế giao diện</string>
     <string name="ui_design_style_description">Kiểu dáng 3D đa chiều và hiệu ứng động xúc giác cho giao diện</string>
-    <string name="ui_design_style_hyperion">STORM HYPERION GLASS 3D</string>
-    <string name="ui_design_style_cyberdeck">STORM CYBER-DECK TACTILE</string>
-    <string name="ui_design_style_aurora">STORM AURORA QUANTUM</string>
-    <string name="ui_design_style_orbital">STORM ORBITAL SPATIAL UI</string>
-    <string name="ui_design_style_chrono">STORM CHRONO-NEXUS COMMANDER</string>
     <string name="storm_use_device_sensors">Cảm biến chuyển động thiết bị (Con quay hồi chuyển)</string>
     <string name="storm_use_device_sensors_desc">Bật con quay hồi chuyển và gia tốc kế tích hợp để điều khiển chuyển động trong trò chơi.</string>
     <string name="storm_gyro_on">Con quay: BẬT</string>
@@ -2121,13 +2099,13 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_25">Super 2xSaI (Nội suy cạnh 2xSaI nâng cao)</string>
     <string name="post_shader_26">Super Eagle (Làm mịn các bậc thang chéo)</string>
     <string name="post_shader_27">OmniScale (Tái tạo điểm ảnh độc lập độ phân giải)</string>
-    <string name="post_shader_28">SABR v3.0 (Làm mịn cạnh chéo nâng cao)</string>
+    <string name="post_shader_28">SABR 3.0 (Làm mịn cạnh chéo nâng cao)</string>
     <string name="post_shader_29">AdvMAME Scale4x (Scale4x giữ nguyên bảng màu chính xác)</string>
     <string name="post_shader_30">2xSal (Lọc đường viền 2D mượt mà)</string>
-    <string name="post_shader_31">Anime4K v4.0 Restore + Upscale (Tái tạo nét vẽ cho Anime, JRPG and 3D)</string>
-    <string name="post_shader_32">Anime4K v4.0 Fast (Độ rõ nét đường vẽ tốc độ cao cho 60+ FPS)</string>
+    <string name="post_shader_31">Anime4K 4.0 Restore + Upscale (Tái tạo nét vẽ cho Anime, JRPG and 3D)</string>
+    <string name="post_shader_32">Anime4K 4.0 Fast (Độ rõ nét đường vẽ tốc độ cao cho 60+ FPS)</string>
     <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS (FidelityFX Super Resolution)</string>
-    <string name="post_shader_34">Snapdragon SGSR v2 (Siêu phân giải định hướng cạnh)</string>
+    <string name="post_shader_34">Snapdragon SGSR 2 (Siêu phân giải định hướng cạnh)</string>
     <string name="post_shader_35">ScaleForce (Nâng cấp độ phân giải kết cấu 3D/2D độ chính xác cao)</string>
     <string name="post_shader_36">RAVU-Zoom-R3 (Phóng to video nhanh và chính xác)</string>
     <string name="post_shader_37">NNEDI3 64-Neurons (Bộ nội suy cạnh định hướng bằng mạng nơ-ron)</string>
@@ -2139,7 +2117,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="post_shader_43">Bicubic Catmull-Rom (Nội suy song lập phương sắc nét B=0, C=0.5)</string>
     <string name="post_shader_44">Sharp-Bilinear (Điểm ảnh sắc nét không nhòe ở tỷ lệ phân số)</string>
     <string name="post_shader_45">Pixel-AA (Khử răng cưa lưới điểm ảnh phụ không gây mờ)</string>
-    <string name="post_shader_46">LCD-Grid v2 (Ma trận LCD điểm ảnh phụ RGB cầm tay)</string>
+    <string name="post_shader_46">LCD-Grid 2 (Ma trận LCD điểm ảnh phụ RGB cầm tay)</string>
     <string name="post_shader_47">ZFast-LCD (Lưới LCD cầm tay nhanh và nhẹ)</string>
     <string name="post_shader_48">GBA Color + LCD Grid (Màu ấm and lưới LCD của Game Boy Advance)</string>
     <string name="post_shader_49">GBC Dot-Matrix (Ma trận điểm phản quang của Game Boy Color)</string>
@@ -2172,7 +2150,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="menu_quick_load">Tải nhanh (Ô 1)</string>
     <string name="menu_save_state_manager">Trình quản lý trạng thái lưu (Ô 1-5)</string>
     <string name="menu_toggle_quick_save_load_overlay">Nút Lưu/Tải nhanh trên màn hình (F5/F7)</string>
-    <string name="save_state_manager_title">TRÌNH QUẢN LÝ TRẠNG THÁI LƯU (SESS v2)</string>
+    <string name="save_state_manager_title">TRÌNH QUẢN LÝ TRẠNG THÁI LƯU (SESS 2)</string>
     <string name="save_state_slot_fmt">Ô %1$d</string>
     <string name="save_state_empty">[Ô trống]</string>
     <string name="save_state_no_preview">Không có xem trước</string>
@@ -2302,8 +2280,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_sync_tooltip_refresh">Làm mới danh sách</string>
     <string name="storm_world_tooltip_download">Tải xuống trò chơi</string>
     <string name="filter_platform_all">All</string>
-    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
-    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
     <string name="network_mode">Network Mode</string>
     <string name="network_mode_description">Selects how emulated console networking operates (Offline, LAN/LDN, Room Relay, or Switch 2 Online).</string>
     <string name="network_mode_offline">Offline (Airplane Mode)</string>

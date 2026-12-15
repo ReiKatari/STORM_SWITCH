@@ -1,0 +1,874 @@
+{
+  "schema_version": 1,
+  "description": "STORM SWITCH unified data-driven compatibility quirk registry (single source of truth for C++ core/video_core/HLE/frontends and Android Kotlin).",
+  "quirk_definitions": {
+    "IsEglantineProgram": {
+      "bit": 0,
+      "subsystem": "common/settings",
+      "description": "Switch 2 Eglantine-family title (affects IsEglantineProgram / IsBananaNativeProgram dispatch)."
+    },
+    "ForceSquashedIteratedBlend": {
+      "bit": 1,
+      "subsystem": "core/game_settings",
+      "description": "Force use_squashed_iterated_blend=true when GameFixDatabase overrides are enabled."
+    },
+    "DkbSwitch2Baseline": {
+      "bit": 2,
+      "subsystem": "core/core",
+      "description": "Switch 2 Donkey Kong Bananza baseline: force skip_cpu_inner_invalidation=false while preserving use_reactive_flushing."
+    },
+    "PreserveDrsResolutionLock": {
+      "bit": 3,
+      "subsystem": "core/core",
+      "description": "Do not override drs_resolution_lock=false during Switch 2 baseline setup."
+    },
+    "RepairDarkestDungeonFilelist": {
+      "bit": 4,
+      "subsystem": "core/patch_manager",
+      "description": "Detect and repair truncated Shieldbreaker-clobbered RomFS /filelist.csv."
+    },
+    "ForceD24DepthFormat": {
+      "bit": 5,
+      "subsystem": "video_core/vk_rasterizer",
+      "description": "Force D24 depth format compatibility on titles that exhibit depth artifacts on D32F."
+    },
+    "ForceFlushRegion": {
+      "bit": 6,
+      "subsystem": "video_core/vk_rasterizer",
+      "description": "Always consider texture cache GPU modifications and flush region in Vulkan rasterizer."
+    },
+    "DisableBufferUsageTracking": {
+      "bit": 7,
+      "subsystem": "video_core/vk_buffer_cache",
+      "description": "Disable Vulkan buffer usage tracking and upload reordering to prevent transient corruption."
+    },
+    "ForceAstcBc3Recompression": {
+      "bit": 8,
+      "subsystem": "video_core/renderer_vulkan",
+      "description": "Auto-select BC3 ASTC recompression on non-ASTC GPUs with optimal BCn support to prevent terrain atlas OOM."
+    },
+    "UsePaddedTargetWidths": {
+      "bit": 9,
+      "subsystem": "video_core/texture_cache",
+      "description": "Clip padded render target widths against surface_clip when native Switch 2 tiling is active."
+    },
+    "UseSwitch2MemoryLimits": {
+      "bit": 10,
+      "subsystem": "video_core/texture_cache",
+      "description": "Apply Switch 2 texture cache memory clamp thresholds."
+    },
+    "Protect2DRenderTargetsFromLru": {
+      "bit": 11,
+      "subsystem": "video_core/texture_cache",
+      "description": "Protect active 2D color render targets and font atlases <=16 MiB from premature LRU GC eviction."
+    },
+    "BlockQueryCpuPayloadFastPath": {
+      "bit": 12,
+      "subsystem": "video_core/query_cache",
+      "description": "Bypass immediate CPU payload query write fast-path to keep GPU query ordering intact."
+    },
+    "FireEmblemDlssUpscaleStandIn": {
+      "bit": 13,
+      "subsystem": "video_core/fire_emblem_upscale",
+      "description": "Enable spatial upscale stand-in path for Fire Emblem Switch 2 DLSS output shader."
+    },
+    "Nx2CheckCommandPagesFirst": {
+      "bit": 14,
+      "subsystem": "video_core/nx2",
+      "description": "Drain NX2 command pages before pending async work."
+    },
+    "OotNetworkBypassTarget": {
+      "bit": 15,
+      "subsystem": "video_core/oot_network",
+      "description": "Target Switch 2 program for OotNetwork tonemap output bypass."
+    },
+    "Nx2KeepsConstantsInGpuOnlyRegions": {
+      "bit": 16,
+      "subsystem": "core/nx2_gsv",
+      "description": "Keep constant buffers mapped inside GPU-only regions instead of lazy backing."
+    },
+    "Nx2AutoFrameAheadOff": {
+      "bit": 17,
+      "subsystem": "core/nx2_gsv",
+      "description": "Set Switch 2 FrameAheadMode::Auto to false."
+    },
+    "Nx2AutoFrameAheadOn": {
+      "bit": 18,
+      "subsystem": "core/nx2_gsv",
+      "description": "Set Switch 2 FrameAheadMode::Auto to true."
+    },
+    "Nx2CropDocked4kTo1440p": {
+      "bit": 19,
+      "subsystem": "core/nx2_gsv",
+      "description": "Crop 3840x2160 docked presentation surface to 2560x1440 when shown size is unset."
+    },
+    "NifmForceConnectedStatus": {
+      "bit": 20,
+      "subsystem": "core/nifm",
+      "description": "Report Wi-Fi connected status in NIFM GetCurrentPrimaryIpAddress/network state checks."
+    },
+    "ThrottleSwitch2CartridgeReads": {
+      "bit": 21,
+      "subsystem": "core/fsp",
+      "description": "Apply 100 MB/s cartridge read pacing on Switch 2 to prevent streaming timing races."
+    },
+    "SynthesizeDefaultDlcIds123": {
+      "bit": 22,
+      "subsystem": "core/aoc",
+      "description": "Synthesize default DLC IDs {1, 2, 3} when no registered AOC content or DLC patches are present."
+    },
+    "AllowUnflaggedRussianLanguage": {
+      "bit": 23,
+      "subsystem": "core/ns",
+      "description": "Allow Russian application language even when NACP supported_languages bitmask omits it."
+    },
+    "SafetyOverrideWonder": {
+      "bit": 24,
+      "subsystem": "frontend/safety",
+      "description": "Apply Super Mario Bros. Wonder guaranteed runtime safety matrix."
+    },
+    "SafetyOverrideD2R": {
+      "bit": 25,
+      "subsystem": "frontend/safety",
+      "description": "Apply Diablo II: Resurrected guaranteed runtime safety matrix."
+    },
+    "SafetyOverrideUnravel2": {
+      "bit": 26,
+      "subsystem": "frontend/safety",
+      "description": "Apply Unravel Two guaranteed runtime safety overrides."
+    },
+    "SafetyOverrideMrKb": {
+      "bit": 27,
+      "subsystem": "frontend/safety",
+      "description": "Apply Mario + Rabbids: Kingdom Battle guaranteed Android runtime overrides."
+    },
+    "SafetyOverrideMrSoh": {
+      "bit": 28,
+      "subsystem": "frontend/safety",
+      "description": "Apply Mario + Rabbids: Sparks of Hope guaranteed Snowdrop runtime overrides."
+    },
+    "SafetyOverrideAbsolum": {
+      "bit": 29,
+      "subsystem": "frontend/safety",
+      "description": "Apply Absolum guaranteed Android runtime overrides."
+    },
+    "AndroidDarkestDungeon4GbDram": {
+      "bit": 30,
+      "subsystem": "android/jni",
+      "description": "Enforce 4GB DRAM on Android for Darkest Dungeon WW to avoid Snapdragon 8 Elite OOB crash."
+    },
+    "AndroidBotwStorm8DriverGuard": {
+      "bit": 31,
+      "subsystem": "android/driver",
+      "description": "Return empty Turnip debug hints for Breath of the Wild when Storm Driver < 8."
+    },
+    "AndroidMrStormConfFlag": {
+      "bit": 32,
+      "subsystem": "android/driver",
+      "description": "Identify Mario + Rabbids titles for Storm per-game 00-storm.conf handling."
+    }
+  },
+  "profiles": [
+    {
+      "title_id": "040000B00006C000",
+      "name": "Switch 2 Eglantine System/Title",
+      "platform": "switch2",
+      "quirks": [
+        "IsEglantineProgram"
+      ],
+      "regression_notes": "Eglantine-family Switch 2 title; must stay isolated from DKB and Fire Emblem."
+    },
+    {
+      "title_id": "0400C3F00006E000",
+      "alt_title_ids": [
+        "0400C3F00895E000"
+      ],
+      "name": "Mario Kart World",
+      "platform": "switch2",
+      "quirks": [
+        "IsEglantineProgram",
+        "ForceAstcBc3Recompression",
+        "Nx2CropDocked4kTo1440p"
+      ],
+      "regression_notes": "Requires BC3 ASTC recompression on non-ASTC GPUs and docked 4K->1440p crop; must not activate DKB or Fire Emblem quirks."
+    },
+    {
+      "title_id": "040074A01BF12000",
+      "alt_title_ids": [
+        "040074A018F32000"
+      ],
+      "name": "Donkey Kong Bananza",
+      "platform": "switch2",
+      "quirks": [
+        "DkbSwitch2Baseline",
+        "UsePaddedTargetWidths",
+        "Nx2AutoFrameAheadOn"
+      ],
+      "regression_notes": "18.8.x-18.9.x regression guard: DKB requires padded target widths, skip_cpu_inner_invalidation=false, and auto frame-ahead ON; strictly isolated from Fire Emblem and Eglantine."
+    },
+    {
+      "title_id": "04007EF01F8AE000",
+      "name": "Fire Emblem (Switch 2)",
+      "platform": "switch2",
+      "quirks": [
+        "FireEmblemDlssUpscaleStandIn",
+        "Nx2AutoFrameAheadOn"
+      ],
+      "regression_notes": "18.8.x-18.9.x regression guard: Fire Emblem requires DLSS spatial stand-in and auto frame-ahead ON; must NEVER trigger DKB padded target widths or DKB baseline."
+    },
+    {
+      "title_id": "0400D4201C6EA000",
+      "name": "Mario Tennis Fever",
+      "platform": "switch2",
+      "quirks": [
+        "PreserveDrsResolutionLock",
+        "Nx2CheckCommandPagesFirst"
+      ],
+      "regression_notes": "Preserves DRS resolution lock and drains NX2 command pages first."
+    },
+    {
+      "title_id": "0400486024DEC000",
+      "name": "Switch 2 OotNetwork Title",
+      "platform": "switch2",
+      "quirks": [
+        "OotNetworkBypassTarget",
+        "Nx2AutoFrameAheadOn"
+      ],
+      "regression_notes": "Uses OotNetwork tonemap bypass and auto frame-ahead ON; isolated from DKB and Fire Emblem."
+    },
+    {
+      "title_id": "0400D1D02399A000",
+      "name": "Switch 2 GPU-Only Constants Title",
+      "platform": "switch2",
+      "quirks": [
+        "Nx2KeepsConstantsInGpuOnlyRegions"
+      ],
+      "regression_notes": "Keeps constants in GPU-only regions instead of lazy backing."
+    },
+    {
+      "title_id": "0400380020056000",
+      "name": "Switch 2 Frame-Ahead-Off Title",
+      "platform": "switch2",
+      "quirks": [
+        "Nx2AutoFrameAheadOff"
+      ],
+      "regression_notes": "Explicitly disables FrameAheadMode::Auto."
+    },
+    {
+      "title_id": "04003F40232DE000",
+      "name": "Hyrule Warriors: Age of Imprisonment",
+      "platform": "switch2",
+      "quirks": [
+        "ThrottleSwitch2CartridgeReads"
+      ],
+      "regression_notes": "Requires 100 MB/s cartridge read pacing on Switch 2 to prevent streaming timing races."
+    },
+    {
+      "title_id": "040015100B514000",
+      "alt_title_ids": [
+        "040015100B5B4000"
+      ],
+      "name": "Super Mario Bros. Wonder (Switch 2 Edition)",
+      "platform": "switch2",
+      "quirks": [
+        "UseSwitch2MemoryLimits"
+      ],
+      "ini_sanitize_group": "wonder",
+      "regression_notes": "Switch 2 Edition: applies Switch 2 texture cache limits and Wonder INI sanitizer; must NEVER trigger Switch 1 SafetyOverrideWonder."
+    },
+    {
+      "title_id": "04004D300C5AE000",
+      "name": "Kirby and the Forgotten Land (Switch 2 Edition)",
+      "platform": "switch2",
+      "quirks": [],
+      "regression_notes": "Switch 2 Edition registered for TID parity (04004D300C5AF000 maps to base 04004D300C5AE000 via kBaseTitleIdMask); GPU/INI profile lives in game_fix_profiles.json."
+    },
+    {
+      "title_id": "04006000040C2000",
+      "alt_title_ids": [
+        "040089000C1B0000"
+      ],
+      "name": "Yoshi and the Mysterious Book",
+      "platform": "switch2",
+      "quirks": [],
+      "regression_notes": "Switch 2 title registered for TID parity across primary and alternate IDs; GPU/INI profile lives in game_fix_profiles.json."
+    },
+    {
+      "title_id": "0400A3A01EE4C000",
+      "name": "Pokémon Pokopia",
+      "platform": "switch2",
+      "quirks": [],
+      "regression_notes": "Switch 2 title registered for TID parity; GPU/INI profile lives in game_fix_profiles.json."
+    },
+    {
+      "title_id": "0400DB100C300000",
+      "alt_title_ids": [
+        "0400DB000C0DE000"
+      ],
+      "name": "The Duskbloods (Network Test)",
+      "platform": "switch2",
+      "quirks": [],
+      "regression_notes": "Switch 2 Network Test registered for TID parity (0400DB100C300800 maps to base 0400DB100C300000 via kBaseTitleIdMask); network/INI profile lives in game_fix_profiles.json."
+    },
+    {
+      "title_id": "0100781020710000",
+      "name": "Ninja Gaiden: Ragebound",
+      "platform": "switch1",
+      "quirks": [
+        "ForceSquashedIteratedBlend"
+      ],
+      "regression_notes": "Requires use_squashed_iterated_blend=true when GameFixDatabase overrides are enabled."
+    },
+    {
+      "title_id": "01008F1008DA6000",
+      "name": "Darkest Dungeon (WW)",
+      "platform": "switch1",
+      "quirks": [
+        "RepairDarkestDungeonFilelist",
+        "AndroidDarkestDungeon4GbDram"
+      ],
+      "ini_sanitize_group": "darkest_dungeon",
+      "regression_notes": "Repairs truncated /filelist.csv and enforces 4GB DRAM on Android."
+    },
+    {
+      "title_id": "01008F1008C06000",
+      "name": "Darkest Dungeon (JP)",
+      "platform": "switch1",
+      "quirks": [
+        "RepairDarkestDungeonFilelist"
+      ],
+      "regression_notes": "Repairs truncated /filelist.csv for JP release."
+    },
+    {
+      "title_id": "010015100B514000",
+      "name": "Super Mario Bros. Wonder",
+      "platform": "switch1",
+      "quirks": [
+        "UseSwitch2MemoryLimits",
+        "SafetyOverrideWonder"
+      ],
+      "ini_sanitize_group": "wonder",
+      "regression_notes": "Golden 60 FPS safety matrix and texture cache threshold clamp."
+    },
+    {
+      "title_id": "0100726014352000",
+      "alt_title_ids": [
+        "01002A801458A000",
+        "0100916014D8C000"
+      ],
+      "name": "Diablo II: Resurrected",
+      "platform": "switch1",
+      "quirks": [
+        "ForceFlushRegion",
+        "DisableBufferUsageTracking",
+        "Protect2DRenderTargetsFromLru",
+        "BlockQueryCpuPayloadFastPath",
+        "SafetyOverrideD2R"
+      ],
+      "turnip_debug_hints": [
+        "nolrz"
+      ],
+      "ini_sanitize_group": "d2r",
+      "delete_stale_ini": true,
+      "regression_notes": "Requires reactive flush, no buffer reorder, 2D RT LRU protection, query CPU fast-path bypass, and nolrz on Turnip."
+    },
+    {
+      "title_id": "0100FF500E34A000",
+      "name": "Xenoblade Chronicles: Definitive Edition",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat",
+        "DisableBufferUsageTracking"
+      ],
+      "regression_notes": "Needs D24 depth format and disabled Vulkan buffer usage tracking."
+    },
+    {
+      "title_id": "0100E95004038000",
+      "name": "Xenoblade Chronicles 2",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat",
+        "DisableBufferUsageTracking"
+      ],
+      "regression_notes": "Needs D24 depth format and disabled Vulkan buffer usage tracking."
+    },
+    {
+      "title_id": "010074F013262000",
+      "name": "Xenoblade Chronicles 3",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat",
+        "DisableBufferUsageTracking"
+      ],
+      "regression_notes": "Needs D24 depth format and disabled Vulkan buffer usage tracking."
+    },
+    {
+      "title_id": "0100453019AA8000",
+      "name": "Xenoblade Chronicles X: Definitive Edition",
+      "platform": "switch1",
+      "quirks": [
+        "DisableBufferUsageTracking"
+      ],
+      "regression_notes": "Needs disabled Vulkan buffer usage tracking."
+    },
+    {
+      "title_id": "01007EF00011E000",
+      "name": "The Legend of Zelda: Breath of the Wild",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat",
+        "AndroidBotwStorm8DriverGuard"
+      ],
+      "regression_notes": "Needs D24 depth format and Storm8 Turnip debug guard."
+    },
+    {
+      "title_id": "01006A800016E000",
+      "name": "Super Smash Bros. Ultimate",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100A6301214E000",
+      "name": "Fire Emblem Engage",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ],
+      "regression_notes": "Switch 1 Fire Emblem Engage needs D24 only; must NOT activate Switch 2 FireEmblemDlssUpscaleStandIn."
+    },
+    {
+      "title_id": "0100F2C0115B6000",
+      "name": "The Legend of Zelda: Tears of the Kingdom",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01008CF01BAAC000",
+      "alt_title_ids": [
+        "01008CF01BA04000"
+      ],
+      "name": "The Legend of Zelda: Echoes of Wisdom",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01006BB00C6F0000",
+      "name": "The Legend of Zelda: Link's Awakening",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01002DA013484000",
+      "name": "The Legend of Zelda: Skyward Sword HD",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01000B900D8B0000",
+      "name": "Cadence of Hyrule",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100D7C000B02000",
+      "alt_title_ids": [
+        "0100D870045B6000",
+        "0100DCA0064A6000"
+      ],
+      "name": "Luigi's Mansion 3",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "010093801237C000",
+      "alt_title_ids": [
+        "01005AF00BA7A000"
+      ],
+      "name": "Metroid Dread",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100121014688000",
+      "name": "Metroid Prime Remastered",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01006560184E6000",
+      "alt_title_ids": [
+        "0100D2800D5C2000"
+      ],
+      "name": "Mortal Kombat 1",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01002EF01A316000",
+      "name": "Brotato",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "010089A0197E4000",
+      "name": "Vampire Survivors",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100307018934000",
+      "name": "Signalis",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100E65002BB8000",
+      "name": "Stardew Valley",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01002FC00412C000",
+      "name": "Little Nightmares",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "010097100EDD6000",
+      "name": "Little Nightmares II",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "010066101A55A000",
+      "name": "Little Nightmares III",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "010042D00D900000",
+      "name": "LEGO Star Wars: The Skywalker Saga",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100CEA007D08000",
+      "name": "Crypt of the NecroDancer",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100BDA01AABC000",
+      "name": "Rift of the NecroDancer",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100D59022590000",
+      "name": "Scott Pilgrim vs. The World",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "010094D023A28000",
+      "name": "Drill Core",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "0100000000010000",
+      "name": "Super Mario Odyssey",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "010028600EBDA000",
+      "name": "Super Mario 3D World + Bowser's Fury",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01004D701742A000",
+      "name": "Paper Mario: The Thousand-Year Door",
+      "platform": "switch1",
+      "quirks": [
+        "ForceD24DepthFormat"
+      ]
+    },
+    {
+      "title_id": "01008C3005A32000",
+      "alt_title_ids": [
+        "0100E5D00CC0C000",
+        "010099900B22E000"
+      ],
+      "name": "Unravel Two",
+      "platform": "switch1",
+      "quirks": [
+        "SafetyOverrideUnravel2"
+      ],
+      "ini_sanitize_group": "unravel2"
+    },
+    {
+      "title_id": "010067300059A000",
+      "alt_title_ids": [
+        "010067300B762000"
+      ],
+      "name": "Mario + Rabbids: Kingdom Battle",
+      "platform": "switch1",
+      "quirks": [
+        "SafetyOverrideMrKb",
+        "AndroidMrStormConfFlag"
+      ],
+      "turnip_debug_hints": [
+        "nolrz",
+        "noubwc"
+      ],
+      "ini_sanitize_group": "mr_kb",
+      "delete_stale_ini": true
+    },
+    {
+      "title_id": "0100317013770000",
+      "alt_title_ids": [
+        "01005CA00F966000",
+        "010068D01440C000",
+        "010032C00AC58000"
+      ],
+      "name": "Mario + Rabbids: Sparks of Hope",
+      "platform": "switch1",
+      "quirks": [
+        "SafetyOverrideMrSoh",
+        "AndroidMrStormConfFlag"
+      ],
+      "turnip_debug_hints": [
+        "nolrz",
+        "noubwc"
+      ],
+      "ini_sanitize_group": "mr_soh"
+    },
+    {
+      "title_id": "0100A83022A22000",
+      "name": "Absolum",
+      "platform": "switch1",
+      "quirks": [
+        "SafetyOverrideAbsolum"
+      ],
+      "turnip_debug_hints": [
+        "nolrz"
+      ],
+      "ini_sanitize_group": "absolum",
+      "delete_stale_ini": true
+    },
+    {
+      "title_id": "0100AD5013BB6000",
+      "name": "Alan Wake Remastered",
+      "platform": "switch1",
+      "quirks": [],
+      "delete_stale_ini": true,
+      "regression_notes": "Stale Android per-game config cleanup target."
+    },
+    {
+      "title_id": "010034B00E14C000",
+      "alt_title_ids": [
+        "0100C60010228000",
+        "01008F400E75A000",
+        "0100BA700E340000",
+        "010003000E146000"
+      ],
+      "name": "Olympic Games Tokyo 2020",
+      "platform": "switch1",
+      "quirks": [
+        "NifmForceConnectedStatus"
+      ]
+    },
+    {
+      "title_id": "010044700DEB0000",
+      "name": "Assassin's Creed: The Rebel Collection",
+      "platform": "switch1",
+      "quirks": [
+        "SynthesizeDefaultDlcIds123"
+      ]
+    },
+    {
+      "title_id": "0100A4601ECA8000",
+      "name": "Unflagged Russian Language Title",
+      "platform": "switch1",
+      "quirks": [
+        "AllowUnflaggedRussianLanguage"
+      ]
+    }
+  ],
+  "isolation_invariants": [
+    {
+      "name": "DKB isolated from Fire Emblem and Eglantine",
+      "title_ids": [
+        "040074A01BF12000",
+        "040074A018F32000"
+      ],
+      "must_have": [
+        "DkbSwitch2Baseline",
+        "UsePaddedTargetWidths",
+        "Nx2AutoFrameAheadOn"
+      ],
+      "must_not_have": [
+        "FireEmblemDlssUpscaleStandIn",
+        "IsEglantineProgram",
+        "OotNetworkBypassTarget",
+        "ForceAstcBc3Recompression",
+        "Nx2AutoFrameAheadOff"
+      ]
+    },
+    {
+      "name": "Fire Emblem Switch 2 isolated from DKB and Switch 1 Fire Emblem",
+      "title_ids": [
+        "04007EF01F8AE000"
+      ],
+      "must_have": [
+        "FireEmblemDlssUpscaleStandIn",
+        "Nx2AutoFrameAheadOn"
+      ],
+      "must_not_have": [
+        "DkbSwitch2Baseline",
+        "UsePaddedTargetWidths",
+        "IsEglantineProgram",
+        "ForceD24DepthFormat",
+        "Nx2AutoFrameAheadOff"
+      ]
+    },
+    {
+      "name": "Fire Emblem Engage (Switch 1) isolated from Switch 2 DLSS stand-in",
+      "title_ids": [
+        "0100A6301214E000"
+      ],
+      "must_have": [
+        "ForceD24DepthFormat"
+      ],
+      "must_not_have": [
+        "FireEmblemDlssUpscaleStandIn",
+        "DkbSwitch2Baseline",
+        "Nx2AutoFrameAheadOn"
+      ]
+    },
+    {
+      "name": "Mario Kart World isolated from DKB and Fire Emblem",
+      "title_ids": [
+        "0400C3F00006E000",
+        "0400C3F00895E000"
+      ],
+      "must_have": [
+        "IsEglantineProgram",
+        "ForceAstcBc3Recompression",
+        "Nx2CropDocked4kTo1440p"
+      ],
+      "must_not_have": [
+        "DkbSwitch2Baseline",
+        "UsePaddedTargetWidths",
+        "FireEmblemDlssUpscaleStandIn"
+      ]
+    },
+    {
+      "name": "Diablo II: Resurrected all regions share full safety/GPU quirk set",
+      "title_ids": [
+        "0100726014352000",
+        "01002A801458A000",
+        "0100916014D8C000"
+      ],
+      "must_have": [
+        "ForceFlushRegion",
+        "DisableBufferUsageTracking",
+        "Protect2DRenderTargetsFromLru",
+        "BlockQueryCpuPayloadFastPath",
+        "SafetyOverrideD2R"
+      ],
+      "must_not_have": [
+        "ForceD24DepthFormat",
+        "SafetyOverrideWonder",
+        "SafetyOverrideMrKb",
+        "SafetyOverrideMrSoh"
+      ]
+    },
+    {
+      "name": "Unknown/generic Switch 1 & Switch 2 titles receive zero quirks",
+      "title_ids": [
+        "0100999999998000",
+        "0400999999998000"
+      ],
+      "must_have": [],
+      "must_not_have": [
+        "IsEglantineProgram",
+        "DkbSwitch2Baseline",
+        "UsePaddedTargetWidths",
+        "FireEmblemDlssUpscaleStandIn",
+        "ForceD24DepthFormat",
+        "ForceFlushRegion",
+        "DisableBufferUsageTracking",
+        "Nx2AutoFrameAheadOn",
+        "Nx2AutoFrameAheadOff"
+      ]
+    },
+    {
+      "name": "Super Mario Bros. Wonder (Switch 2 Edition) isolated from Switch 1 SafetyOverrideWonder",
+      "title_ids": [
+        "040015100B514000",
+        "040015100B5B4000"
+      ],
+      "must_have": [
+        "UseSwitch2MemoryLimits"
+      ],
+      "must_not_have": [
+        "SafetyOverrideWonder",
+        "DkbSwitch2Baseline",
+        "UsePaddedTargetWidths",
+        "FireEmblemDlssUpscaleStandIn",
+        "IsEglantineProgram"
+      ]
+    }
+  ]
+}

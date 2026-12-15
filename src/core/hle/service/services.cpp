@@ -86,6 +86,9 @@ Services::Services(std::shared_ptr<SM::ServiceManager>& sm, Core::System& system
 
     // BEGONE cold clones of lambdas, for I have merged you all into a SINGLE lambda instead of
     // spamming lambdas like it's some kind of lambda calculus class
+    // Owned host service threads (never detached): joined automatically in ~Services()
+    // after KernelCore::CloseServices() stops all registered ServerManagers.
+    m_host_service_threads.reserve(7);
     for (auto const& e : std::vector<std::pair<std::string_view, void (*)(Core::System&)>>{
         {"audio",      &Audio::LoopProcess},
         {"FS",         &FileSystem::LoopProcess},
@@ -94,8 +97,10 @@ Services::Services(std::shared_ptr<SM::ServiceManager>& sm, Core::System& system
         {"bsdsocket",  &Sockets::LoopProcess},
         {"nvnflinger", &Nvnflinger::LoopProcess},
     })
-        kernel.RunOnHostCoreProcess(std::string(e.first), [&system, f = e.second] { f(system); }).detach();
-    kernel.RunOnHostCoreProcess("vi", [&, token] { VI::LoopProcess(system, token); }).detach();
+        m_host_service_threads.emplace_back(
+            kernel.RunOnHostCoreProcess(std::string(e.first), [&system, f = e.second] { f(system); }));
+    m_host_service_threads.emplace_back(
+        kernel.RunOnHostCoreProcess("vi", [&system, token] { VI::LoopProcess(system, token); }));
 
     // Avoid cold clones of lambdas -- succintly
     for (auto const& e : std::vector<std::pair<std::string_view, void (*)(Core::System&)>>{

@@ -11,6 +11,7 @@
 #include <QWidget>
 #include <fmt/ranges.h>
 #include "common/scm_rev.h"
+#include "core/storm_core_info.h"
 #include "ui_aboutdialog.h"
 #include "storm_switch/about_dialog.h"
 #include "storm_switch/common/storm_design_engine.h"
@@ -32,14 +33,19 @@ AboutDialog::AboutDialog(QWidget* parent)
     resize(840, 580);
     setMinimumSize(740, 500);
 
-    const QIcon app_logo = QApplication::windowIcon();
-    if (!app_logo.isNull()) {
-        ui->labelLogo->setPixmap(app_logo.pixmap(176, 176));
+    const QPixmap hi_logo(QStringLiteral(":/img/storm_switch.png"));
+    if (!hi_logo.isNull()) {
+        ui->labelLogo->setPixmap(hi_logo.scaled(176, 176, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    } else {
+        const QIcon app_logo = QApplication::windowIcon();
+        if (!app_logo.isNull()) {
+            ui->labelLogo->setPixmap(app_logo.pixmap(176, 176));
+        }
     }
 
+    // A-10: GetDialogStyle(pal) was an alias for BuildDialogStylesheet(pal), duplicating the QSS.
     const StormTheme::Palette pal = StormTheme::GetThemePalette();
-    setStyleSheet(StormTheme::GetDialogStyle(pal) + QLatin1Char('\n') +
-                  StormDesign::BuildDialogStylesheet(pal));
+    setStyleSheet(StormDesign::BuildDialogStylesheet(pal));
 
     std::string lang = UISettings::values.language.GetValue();
     if (lang.empty()) {
@@ -69,13 +75,14 @@ AboutDialog::AboutDialog(QWidget* parent)
         ui->labelBuildInfo->text().arg(QString::fromStdString(yuzu_build_version),
                                        QString::fromUtf8(Common::g_build_date).left(10)));
 
+    const QString engine_ver = QString::fromLatin1(Core::StormEngine::STORM_ENGINE_VERSION);
     const QString about_body = StormLangStorm11(
-        QStringLiteral("STORM SWITCH (движок <b>STORM CORE 19.0.1</b> и компилятор <b>STORM COMPILER</b>) - высокопроизводительный мультиплатформенный эмулятор Nintendo Switch и Nintendo Switch 2, созданный для максимальной производительности, стабильности конвейера Vulkan, потокового запуска сжатых архивов (NSZ/NCZ/XCZ и .nup), облачной синхронизации сохранений STORM SAVE SYNC и глубокой кастомизации.<br/><br/>"
+        QStringLiteral("STORM SWITCH (движок <b>STORM CORE %1</b> и компилятор <b>STORM COMPILER</b>) - высокопроизводительный мультиплатформенный эмулятор Nintendo Switch и Nintendo Switch 2, созданный для максимальной производительности, стабильности конвейера Vulkan, потокового запуска сжатых архивов (NSZ/NCZ/XCZ и .nup), облачной синхронизации сохранений STORM SAVE SYNC и глубокой кастомизации.<br/><br/>"
                        "STORM SWITCH распространяется под открытой лицензией GPLv3.0+ и включает расширенную базу автопрофилей GameFix Database, поддержку модов GameBanana, менеджер читов и Amiibo.<br/><br/>"
-                       "Данное программное обеспечение предназначено исключительно для запуска легально полученных копий игр."),
-        QStringLiteral("STORM SWITCH (powered by <b>STORM CORE 19.0.1</b> and <b>STORM COMPILER</b>) is an advanced high-performance multi-platform Nintendo Switch and Nintendo Switch 2 emulator engineered for maximum speed, Vulkan pipeline stability, on-the-fly compressed container streaming (NSZ/NCZ/XCZ and .nup), STORM SAVE SYNC cloud synchronization, and deep customization.<br/><br/>"
+                       "Данное программное обеспечение предназначено исключительно для запуска легально полученных копий игр.").arg(engine_ver),
+        QStringLiteral("STORM SWITCH (powered by <b>STORM CORE %1</b> and <b>STORM COMPILER</b>) is an advanced high-performance multi-platform Nintendo Switch and Nintendo Switch 2 emulator engineered for maximum speed, Vulkan pipeline stability, on-the-fly compressed container streaming (NSZ/NCZ/XCZ and .nup), STORM SAVE SYNC cloud synchronization, and deep customization.<br/><br/>"
                        "STORM SWITCH is distributed under the open-source GPLv3.0+ license and integrates an expanded GameFix Database, GameBanana mods, Cheats Manager, and Amiibo Manager.<br/><br/>"
-                       "This software is intended exclusively for running legally obtained copies of games."),
+                       "This software is intended exclusively for running legally obtained copies of games.").arg(engine_ver),
         QStringLiteral("STORM SWITCH ist ein fortschrittlicher Hochleistungs-Emulator für Nintendo Switch und Nintendo Switch 2 auf Basis von Eden, entwickelt für maximale Performance, Vulkan-Stabilität und tiefe Anpassbarkeit.<br/><br/>"
                        "STORM SWITCH wird unter der GPLv3.0+-Lizenz veröffentlicht und dient ausschließlich dem Ausführen legal erworbener Spielkopien."),
         QStringLiteral("STORM SWITCH est un émulateur haute performance pour Nintendo Switch et Nintendo Switch 2 basé sur Eden, conçu pour des performances maximales, la stabilité Vulkan et une personnalisation poussée.<br/><br/>"

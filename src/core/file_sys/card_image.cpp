@@ -73,12 +73,7 @@ XCI::XCI(VirtualFile file_, u64 program_id, size_t program_index)
         }
     }
 
-    // Optional partitions (e.g. Normal, Logo, Update in trimmed or converted dumps)
-    AddNCAFromPartition(XCIPartition::Normal);
-    if (GetFormatVersion() >= 0x2) {
-        AddNCAFromPartition(XCIPartition::Logo);
-    }
-
+    // Normal and Logo partitions are parsed lazily on first access (GetNormalPartition / GetLogoPartition).
     if (secure_partition == nullptr || secure_partition->GetStatus() != Loader::ResultStatus::Success) {
         status = secure_partition ? secure_partition->GetStatus() : Loader::ResultStatus::ErrorXCIMissingPartition;
         return;
@@ -127,7 +122,12 @@ VirtualDir XCI::GetSecurePartition() {
 }
 
 VirtualDir XCI::GetNormalPartition() {
-    return GetPartition(XCIPartition::Normal);
+    auto part = GetPartition(XCIPartition::Normal);
+    if (part != nullptr && !normal_partition_ncas_loaded) {
+        normal_partition_ncas_loaded = true;
+        AddNCAFromPartition(XCIPartition::Normal);
+    }
+    return part;
 }
 
 VirtualDir XCI::GetUpdatePartition() {
@@ -135,7 +135,12 @@ VirtualDir XCI::GetUpdatePartition() {
 }
 
 VirtualDir XCI::GetLogoPartition() {
-    return GetPartition(XCIPartition::Logo);
+    auto part = GetPartition(XCIPartition::Logo);
+    if (part != nullptr && !logo_partition_ncas_loaded) {
+        logo_partition_ncas_loaded = true;
+        AddNCAFromPartition(XCIPartition::Logo);
+    }
+    return part;
 }
 
 VirtualFile XCI::GetPartitionRaw(XCIPartition partition) const {

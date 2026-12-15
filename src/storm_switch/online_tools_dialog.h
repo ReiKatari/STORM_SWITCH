@@ -3,7 +3,9 @@
 
 #pragma once
 
+#include <atomic>
 #include <memory>
+#include <thread>
 #include <vector>
 #include <QDialog>
 #include <QElapsedTimer>
@@ -87,6 +89,7 @@ private:
     QNetworkReply* m_current_reply{nullptr};
     std::unique_ptr<QFile> m_file;
     QString m_temp_file_path;
+    QString m_meta_file_path;
     qint64 m_downloaded_offset{0};
     qint64 m_total_bytes{0};
     qint64 m_current_downloaded{0};
@@ -96,4 +99,6 @@ private:
     double m_current_speed_mbps{0.0};
     bool m_is_downloading{false};
     bool m_is_installing{false};
+    std::atomic<bool> m_cancel_install{false};
+    std::jthread m_install_thread;
 };

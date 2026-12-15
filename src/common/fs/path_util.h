@@ -13,8 +13,9 @@
 
 namespace Common::FS {
 
-enum class EdenPath {
-    EdenDir,        // Where yuzu stores its data.
+enum class StormPath {
+    StormDir,       // Where STORM SWITCH stores its data.
+    EdenDir = StormDir, // Legacy compatibility alias for StormDir.
     AmiiboDir,      // Where Amiibo backups are stored.
     CacheDir,       // Where cached filesystem data is stored.
     ConfigDir,      // Where config files are stored.
@@ -27,12 +28,15 @@ enum class EdenPath {
     NANDDir,        // Where the emulated NAND is stored.
     PlayTimeDir,    // Where play time data is stored.
     SaveDir,        // Where save data is stored.
-    ScreenshotsDir, // Where yuzu screenshots are stored.
+    ScreenshotsDir, // Where screenshots are stored.
     SDMCDir,        // Where the emulated SDMC is stored.
     ShaderDir,      // Where shaders are stored.
     TASDir,         // Where TAS scripts are stored.
     IconsDir,       // Where Icons for Windows shortcuts are stored.
 };
+
+// Legacy alias kept for incremental migration (L-07); new code should use StormPath.
+using EdenPath = StormPath;
 
 // migration/compat dirs
 enum EmuPath {
@@ -228,13 +232,18 @@ template <typename Path>
 void SetAppDirectory(const std::string& app_directory);
 
 /**
- * Gets the filesystem path associated with the EdenPath enum.
+ * Gets the filesystem path associated with the StormPath enum.
  *
- * @param eden_path EdenPath enum
+ * @param storm_path StormPath enum
  *
- * @returns The filesystem path associated with the EdenPath enum.
+ * @returns The filesystem path associated with the StormPath enum.
  */
-[[nodiscard]] const std::filesystem::path& GetEdenPath(EdenPath eden_path);
+[[nodiscard]] const std::filesystem::path& GetStormPath(StormPath storm_path);
+
+/// Legacy compatibility alias for GetStormPath (L-07).
+[[nodiscard]] inline const std::filesystem::path& GetEdenPath(EdenPath eden_path) {
+    return GetStormPath(eden_path);
+}
 
 /**
  * Gets the filesystem path associated with the LegacyPath enum.
@@ -246,13 +255,18 @@ void SetAppDirectory(const std::string& app_directory);
 [[nodiscard]] const std::filesystem::path& GetLegacyPath(EmuPath legacy_path);
 
 /**
- * Gets the filesystem path associated with the EdenPath enum as a UTF-8 encoded std::string.
+ * Gets the filesystem path associated with the StormPath enum as a UTF-8 encoded std::string.
  *
- * @param eden_path EdenPath enum
+ * @param storm_path StormPath enum
  *
- * @returns The filesystem path associated with the EdenPath enum as a UTF-8 encoded std::string.
+ * @returns The filesystem path associated with the StormPath enum as a UTF-8 encoded std::string.
  */
-[[nodiscard]] std::string GetEdenPathString(EdenPath eden_path);
+[[nodiscard]] std::string GetStormPathString(StormPath storm_path);
+
+/// Legacy compatibility alias for GetStormPathString (L-07).
+[[nodiscard]] inline std::string GetEdenPathString(EdenPath eden_path) {
+    return GetStormPathString(eden_path);
+}
 
 /**
  * Gets the filesystem path associated with the LegacyPath enum as a UTF-8 encoded std::string.
@@ -264,27 +278,42 @@ void SetAppDirectory(const std::string& app_directory);
 [[nodiscard]] std::string GetLegacyPathString(EmuPath legacy_path);
 
 /**
- * Sets a new filesystem path associated with the EdenPath enum.
+ * Sets a new filesystem path associated with the StormPath enum.
  * If the filesystem object at new_path is not a directory, this function will not do anything.
  *
- * @param eden_path EdenPath enum
+ * @param storm_path StormPath enum
  * @param new_path New filesystem path
  */
-void SetEdenPath(EdenPath eden_path, const std::filesystem::path& new_path);
+void SetStormPath(StormPath storm_path, const std::filesystem::path& new_path);
+
+/// Legacy compatibility alias for SetStormPath (L-07).
+inline void SetEdenPath(EdenPath eden_path, const std::filesystem::path& new_path) {
+    SetStormPath(eden_path, new_path);
+}
 
 /**
- * Creates all necessary Eden paths in the filesystem.
+ * Creates all necessary STORM SWITCH paths in the filesystem.
  */
-void CreateEdenPaths();
+void CreateStormPaths();
+
+/// Legacy compatibility alias for CreateStormPaths (L-07).
+inline void CreateEdenPaths() {
+    CreateStormPaths();
+}
 
 #ifdef _WIN32
 template <typename Path>
-void SetEdenPath(EdenPath eden_path, const Path& new_path) {
+void SetStormPath(StormPath storm_path, const Path& new_path) {
     if constexpr (IsChar<typename Path::value_type>) {
-        SetEdenPath(eden_path, ToU8String(new_path));
+        SetStormPath(storm_path, ToU8String(new_path));
     } else {
-        SetEdenPath(eden_path, std::filesystem::path{new_path});
+        SetStormPath(storm_path, std::filesystem::path{new_path});
     }
+}
+
+template <typename Path>
+void SetEdenPath(EdenPath eden_path, const Path& new_path) {
+    SetStormPath(eden_path, new_path);
 }
 #endif
 

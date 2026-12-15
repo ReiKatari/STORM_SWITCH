@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "common/logging.h"
 #include "common/settings.h"
 #include "video_core/frame_gen/lossless_dll.h"
 #include "video_core/renderer_vulkan/present/lsfg_shaders.h"
@@ -34,7 +35,12 @@ LsfgShaders::LsfgShaders(const Device& device) {
             modules.emplace(id, std::move(module));
         }
         valid = true;
+    } catch (const std::exception& ex) {
+        LOG_ERROR(Render_Vulkan, "LSFG shader initialization failed: {}", ex.what());
+        modules.clear();
+        valid = false;
     } catch (...) {
+        LOG_ERROR(Render_Vulkan, "LSFG shader initialization failed with unknown exception");
         modules.clear();
         valid = false;
     }

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/result.h"
+#include "core/hle/service/am/am_results.h"
 #include "core/hle/service/am/am_types.h"
 #include "core/hle/service/am/applet.h"
 #include "core/hle/service/am/applet_data_broker.h"
@@ -106,7 +107,7 @@ Result IApplicationAccessor::PushLaunchParameter(LaunchParameterKind kind,
         m_applet->preselected_user_launch_parameter.push_back(storage->GetData());
         R_SUCCEED();
     default:
-        R_THROW(ResultUnknown);
+        R_THROW(AM::ResultInvalidParameters);
     }
 }
 

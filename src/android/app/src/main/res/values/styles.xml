@@ -1021,7 +1021,7 @@
         <item name="android:hyphenationFrequency">none</item>
         <item name="thumbTint">@color/switch_thumb_red_green</item>
         <item name="trackTint">@color/switch_track_red_green</item>
-        <item name="useMaterialThemeColors">false</item>
+        <item name="useMaterialThemeColors">true</item>
     </style>
 
 

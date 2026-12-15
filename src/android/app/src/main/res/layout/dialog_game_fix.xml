@@ -100,7 +100,7 @@
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
                     android:layout_marginEnd="6dp"
-                    android:text="1.0.0"
+                    tools:text="1.0.0"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorPrimary"
@@ -171,8 +171,7 @@
                         <ImageView
                             android:layout_width="14dp"
                             android:layout_height="14dp"
-                            android:src="@drawable/ic_info_outline"
-                            app:tint="#FFA000"
+                            android:src="@drawable/ic_storm_info"
                             android:layout_marginEnd="5dp" />
 
                         <com.google.android.material.textview.MaterialTextView
@@ -181,7 +180,7 @@
                             android:text="@string/game_fix_issues_header"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
-                            android:textColor="#FFA000"
+                            android:textColor="@color/storm_semantic_warning"
                             android:breakStrategy="simple"
                             android:hyphenationFrequency="none" />
 
@@ -209,8 +208,8 @@
                 android:layout_marginBottom="8dp"
                 app:cardCornerRadius="10dp"
                 app:cardElevation="0dp"
-                app:cardBackgroundColor="#0D2B36"
-                app:strokeColor="#00E5FF"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                app:strokeColor="?attr/colorPrimary"
                 app:strokeWidth="0dp">
 
                 <LinearLayout
@@ -230,7 +229,7 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:src="@drawable/ic_check_circle"
-                            app:tint="#00E5FF"
+                            app:tint="?attr/colorPrimary"
                             android:layout_marginEnd="5dp" />
 
                         <com.google.android.material.textview.MaterialTextView
@@ -239,7 +238,7 @@
                             android:text="@string/game_fix_recommended_header"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
-                            android:textColor="#00E5FF"
+                            android:textColor="?attr/colorPrimary"
                             android:breakStrategy="simple"
                             android:hyphenationFrequency="none" />
 
@@ -403,8 +402,7 @@
                         <ImageView
                             android:layout_width="16dp"
                             android:layout_height="16dp"
-                            android:src="@drawable/ic_tune"
-                            app:tint="?attr/colorPrimary"
+                            android:src="@drawable/ic_storm_gamefix"
                             android:layout_marginEnd="6dp" />
 
                         <com.google.android.material.textview.MaterialTextView
@@ -470,8 +468,7 @@
                         <ImageView
                             android:layout_width="16dp"
                             android:layout_height="16dp"
-                            android:src="@drawable/ic_settings"
-                            app:tint="?attr/colorOnSurfaceVariant"
+                            android:src="@drawable/ic_storm_settings"
                             android:layout_marginEnd="6dp" />
 
                         <com.google.android.material.textview.MaterialTextView
@@ -537,8 +534,7 @@
                         <ImageView
                             android:layout_width="16dp"
                             android:layout_height="16dp"
-                            android:src="@drawable/ic_settings"
-                            app:tint="?attr/colorOnSurfaceVariant"
+                            android:src="@drawable/ic_storm_settings"
                             android:layout_marginEnd="6dp" />
 
                         <com.google.android.material.textview.MaterialTextView
@@ -587,6 +583,7 @@
 
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/checkbox_dont_ask_again"
+            style="@style/Widget.Storm.CheckBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

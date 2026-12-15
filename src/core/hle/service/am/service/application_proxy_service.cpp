@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
+#include "core/hle/kernel/svc_results.h"
+#include "core/hle/service/am/am_results.h"
 #include "core/hle/service/am/am.h"
 #include "core/hle/service/am/applet_manager.h"
 #include "core/hle/service/am/service/application_proxy.h"
@@ -35,7 +37,7 @@ Result IApplicationProxyService::OpenApplicationProxy(
         R_SUCCEED();
     } else {
         LOG_ERROR(Service_AM, "Applet not found for PID {:016X}", pid.pid);
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultNotFound);
     }
 }
 
@@ -44,7 +46,7 @@ Result IApplicationProxyService::OpenApplicationProxyWithFlags(
     InCopyHandle<Kernel::KProcess> process_handle) {
     LOG_DEBUG(Service_AM, "called, flags={:#x}", flags);
     // The extended SDK supplies an additional u32 before the process ID.
-    R_UNLESS(flags == 0, ResultUnknown);
+    R_UNLESS(flags == 0, AM::ResultInvalidInput);
     R_RETURN(OpenApplicationProxy(out_application_proxy, pid, process_handle));
 }
 

@@ -203,35 +203,32 @@ std::optional<PixelFormat> TryPixelFormatFromRenderTargetFormat(Tegra::RenderTar
         return PixelFormat::R8_SINT;
     case Tegra::RenderTargetFormat::R8_UINT:
         return PixelFormat::R8_UINT;
-    default:
-        break;
-    }
-    // Valid Switch 1 / Maxwell RT formats absent from the core enum
-    switch (static_cast<u32>(format)) {
-    case 0x40: // A16_UNORM
+    case Tegra::RenderTargetFormat::A16_UNORM:
         return PixelFormat::R16_UNORM;
-    case 0x41: // A16_FLOAT
+    case Tegra::RenderTargetFormat::A16_FLOAT:
         return PixelFormat::R16_FLOAT;
-    case 0x42: // A32_FLOAT
+    case Tegra::RenderTargetFormat::A32_FLOAT:
         return PixelFormat::R32_FLOAT;
-    case 0x43: // A8R8_UNORM
+    case Tegra::RenderTargetFormat::A8R8_UNORM:
         return PixelFormat::R8G8_UNORM;
-    case 0x44: // R16A16_UNORM
+    case Tegra::RenderTargetFormat::R16A16_UNORM:
         return PixelFormat::R16G16_UNORM;
-    case 0x45: // R16A16_FLOAT
+    case Tegra::RenderTargetFormat::R16A16_FLOAT:
         return PixelFormat::R16G16_FLOAT;
-    case 0x46: // R32A32_FLOAT
+    case Tegra::RenderTargetFormat::R32A32_FLOAT:
         return PixelFormat::R32G32_FLOAT;
-    case 0x47: // B8G8R8A8_UNORM
+    case Tegra::RenderTargetFormat::B8G8R8A8_UNORM:
         return PixelFormat::B8G8R8A8_UNORM;
-    case 0xF7: // A8_UNORM
+    case Tegra::RenderTargetFormat::A8_UNORM:
         return PixelFormat::R8_UNORM;
-    case 0xFB: // Z1R5G5B5_UNORM
-    case 0xFC: // O1R5G5B5_UNORM
+    case Tegra::RenderTargetFormat::Z1R5G5B5_UNORM:
+    case Tegra::RenderTargetFormat::O1R5G5B5_UNORM:
         return PixelFormat::A1R5G5B5_UNORM;
-    case 0xFD: // Z8R8G8B8_UNORM
-    case 0xFE: // O8R8G8B8_UNORM
+    case Tegra::RenderTargetFormat::Z8R8G8B8_UNORM:
+    case Tegra::RenderTargetFormat::O8R8G8B8_UNORM:
         return PixelFormat::B8G8R8A8_UNORM;
+    case Tegra::RenderTargetFormat::R32_UNORM:
+        return PixelFormat::R32_UINT;
     default:
         return std::nullopt;
     }
@@ -243,12 +240,14 @@ PixelFormat PixelFormatFromRenderTargetFormat(Tegra::RenderTargetFormat format) 
     }
     static std::mutex mutex;
     static std::set<u32> logged;
+    bool should_log = false;
     {
         const std::scoped_lock lock{mutex};
-        if (logged.size() < 8 && logged.emplace(static_cast<u32>(format)).second) {
-            LOG_CRITICAL(HW_GPU, "Unimplemented format={} ({:#x}), using A8B8G8R8_UNORM",
-                         static_cast<u32>(format), static_cast<u32>(format));
-        }
+        should_log = logged.size() < 64 && logged.emplace(static_cast<u32>(format)).second;
+    }
+    if (should_log) {
+        LOG_ERROR(HW_GPU, "Unimplemented RenderTargetFormat={} ({:#x}), falling back to A8B8G8R8_UNORM",
+                  static_cast<u32>(format), static_cast<u32>(format));
     }
     return PixelFormat::A8B8G8R8_UNORM;
 }

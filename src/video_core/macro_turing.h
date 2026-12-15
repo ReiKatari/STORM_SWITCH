@@ -6,12 +6,15 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cstdint>
 #include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include "common/logging.h"
 
 namespace Tegra {
 
@@ -186,10 +189,41 @@ public:
                 }
                 case 5: value = carry; break;
                 case 7:
-                    if (x == 0x1000) {
+                    switch (x) {
+                    case 0x1000:
+                        // MME special status / idle read
                         value = 0;
-                    } else {
-                        fail("unsupported extended operation");
+                        break;
+                    case 0x1001:
+                        // MME memory/method barrier (synchronous in interpreter)
+                        value = 0;
+                        break;
+                    case 0x1002:
+                        // Extended GPU register read
+                        value = read(y & 0xffff);
+                        break;
+                    case 0x1003:
+                        // Extended data RAM read
+                        value = y < dram.size() ? dram[y] : 0;
+                        break;
+                    case 0x1004:
+                        // Extended carry/state read
+                        value = carry;
+                        break;
+                    default:
+                        if (x < 0x1000) {
+                            value = read((x + y) & 0xffff);
+                        } else {
+                            static std::atomic<Word> unhandled_ext_logs{};
+                            if (unhandled_ext_logs.fetch_add(1, std::memory_order_relaxed) < 32) {
+                                LOG_WARNING(HW_GPU,
+                                            "Unhandled Turing/Ampere MME extended op: pc={:#x}, "
+                                            "lane={}, x={:#x}, y={:#x}, imm={:#x}",
+                                            pc, lane, x, y, imm[lane]);
+                            }
+                            value = 0;
+                        }
+                        break;
                     }
                     break;
                 case 8: value = Word(std::countl_zero(x)); break;

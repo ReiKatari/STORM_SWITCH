@@ -96,11 +96,11 @@ protected:
         const int w = width();
         const int h = height();
 
-        // Dark volumetric cyber background
-        painter.fillRect(rect(), QColor(10, 14, 22, 220));
-
-        // Grid lines
-        painter.setPen(QPen(QColor(30, 41, 59, 180), 1, Qt::DashLine));
+        const auto gpal = StormTheme::GetThemePalette();
+        const QColor gbg_base(gpal.inputBg);
+        const QColor ggrid_base(gpal.border);
+        painter.fillRect(rect(), QColor(gbg_base.red(), gbg_base.green(), gbg_base.blue(), 220));
+        painter.setPen(QPen(QColor(ggrid_base.red(), ggrid_base.green(), ggrid_base.blue(), 180), 1, Qt::DashLine));
         painter.drawLine(0, h / 2, w, h / 2);
         painter.drawLine(0, h / 4, w, h / 4);
         painter.drawLine(0, 3 * h / 4, w, 3 * h / 4);
@@ -123,7 +123,8 @@ protected:
             points.append(QPointF(x, y));
         }
 
-        // Gradient under FPS polyline
+        QColor gacc(gpal.accent);
+        if (!gacc.isValid()) gacc = QColor(0, 210, 255);
         if (!points.isEmpty()) {
             QPainterPath fillPath;
             fillPath.moveTo(points.first().x(), static_cast<double>(h));
@@ -134,14 +135,12 @@ protected:
             fillPath.closeSubpath();
 
             QLinearGradient fillGrad(0, 0, 0, h);
-            fillGrad.setColorAt(0.0, QColor(0, 210, 255, 90));
-            fillGrad.setColorAt(1.0, QColor(0, 210, 255, 5));
+            fillGrad.setColorAt(0.0, QColor(gacc.red(), gacc.green(), gacc.blue(), 90));
+            fillGrad.setColorAt(1.0, QColor(gacc.red(), gacc.green(), gacc.blue(), 5));
             painter.fillPath(fillPath, fillGrad);
         }
 
-        // Draw neon Cyan line
-        QPen linePen(QColor(0, 210, 255), 2);
-        painter.setPen(linePen);
+        painter.setPen(QPen(gacc, 2));
         painter.drawPolyline(points.data(), points.size());
     }
 
@@ -168,11 +167,12 @@ PerformanceOverlay::~PerformanceOverlay() = default;
 
 void PerformanceOverlay::SetupUI() {
     const auto po_pal = StormTheme::GetThemePalette();
+    const QColor card_c(po_pal.card), acc_c(po_pal.accent);
     auto* root_layout = new QVBoxLayout(this);
     root_layout->setContentsMargins(0, 0, 0, 0);
     root_layout->setSpacing(0);
 
-    // Global OSD Stylesheet matching dynamic STORM palette
+    // A-10: single consolidated OSD + Sidebar stylesheet matching dynamic STORM palette
     setStyleSheet(QStringLiteral(
         "QWidget { color: %1; font-size: 12px; }"
         "QTabWidget::pane { border: 1px solid %2; background: %3; border-radius: 8px; }"
@@ -181,7 +181,7 @@ void PerformanceOverlay::SetupUI() {
         "QTabBar::tab:selected { background: %2; color: %5; border-bottom: 2px solid %5; }"
         "QPushButton { background: %6; border: 1px solid %2; border-radius: 6px; color: %1; padding: 6px 12px; font-weight: 500; }"
         "QPushButton:hover { border: 1px solid %5; color: %5; background: %2; }"
-        "QPushButton:pressed { background: %5; color: #FFFFFF; }"
+        "QPushButton:pressed { background: %5; color: %8; }"
         "QPushButton:disabled { background: %4; border: 1px solid %2; color: %7; }"
         "QListWidget { background: %3; border: 1px solid %2; border-radius: 6px; padding: 4px; color: %1; }"
         "QListWidget::item { padding: 5px; border-radius: 4px; margin-bottom: 2px; }"
@@ -189,12 +189,89 @@ void PerformanceOverlay::SetupUI() {
         "QComboBox { background: %4; border: 1px solid %2; border-radius: 6px; padding: 5px 10px; color: %1; }"
         "QComboBox::drop-down { border: none; width: 20px; }"
         "QCheckBox { spacing: 8px; color: %1; }"
-        "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid %2; border-radius: 4px; background: %4; }"
-        "QCheckBox::indicator:checked { background: %5; border: 1px solid %5; }"
+        "QScrollArea#SidebarScroll { background: transparent; border: none; }"
+        "QWidget#SidebarScrollContents { background: transparent; }"
+        "QGroupBox[ovRole=\"bento\"] {"
+        "  background: %14; border: 1px solid %2;"
+        "  border-radius: 8px; margin-top: 14px; padding: 18px 10px 10px 10px; font-weight: bold; color: %5;"
+        "}"
+        "QGroupBox[ovRole=\"bento\"]::title {"
+        "  subcontrol-origin: margin; subcontrol-position: top left; left: 10px; padding: 2px 8px;"
+        "  color: %5; font-size: 11px; font-weight: bold; background: %4;"
+        "  border: 1px solid %2; border-radius: 4px;"
+        "}"
+        "QLabel[ovRole=\"compactTitle\"] { color: %5; font-weight: bold; font-size: 11px; }"
+        "QLabel[ovRole=\"compactFps\"] { font-size: 15px; font-weight: bold; color: %9; }"
+        "QLabel[ovRole=\"compactFt\"] { font-size: 13px; font-weight: bold; color: %5; }"
+        "QLabel[ovRole=\"compactDps\"] { font-size: 11px; font-weight: bold; color: %10; }"
+        "QLabel[ovRole=\"compactRam\"] { font-size: 11px; font-weight: bold; color: %9; }"
+        "QLabel[ovRole=\"expTitle\"] { font-size: 14px; font-weight: bold; color: %5; }"
+        "QLabel[ovRole=\"gameTitle\"] { font-size: 11px; color: %1; }"
+        "QLabel[ovRole=\"ftTitle\"] { font-weight: bold; color: %5; font-size: 13px; }"
+        "QLabel[ovRole=\"ftValue\"] { font-weight: bold; font-size: 14px; color: %1; }"
+        "QLabel[ovRole=\"statWhite\"] { color: %1; }"
+        "QLabel[ovRole=\"fpsTitle\"] { font-weight: bold; color: %9; font-size: 13px; }"
+        "QLabel[ovRole=\"fpsValue\"] { font-weight: bold; font-size: 15px; color: %5; }"
+        "QLabel[ovRole=\"boldAmber\"] { font-weight: bold; color: %11; }"
+        "QLabel[ovRole=\"boldGreen\"] { font-weight: bold; color: %10; }"
+        "QLabel[ovRole=\"boldSky\"] { font-weight: bold; color: %9; }"
+        "QLabel[ovRole=\"textPrimary\"] { color: %1; }"
+        "QLabel[ovRole=\"textAccent\"] { color: %5; }"
+        "QLabel[ovRole=\"infoSmall\"] { color: %1; font-size: 11px; }"
+        "QLabel[ovRole=\"fieldLabel\"] { font-weight: 500; }"
+        "QLabel[ovRole=\"cheatStatus\"] { font-weight: bold; color: %9; }"
+        "QLabel[ovRole=\"cheatStatus\"][ovTone=\"empty\"] { font-weight: normal; color: %1; }"
+        "QLabel[ovRole=\"cheatStatus\"][ovTone=\"active\"] { font-weight: bold; color: %10; }"
+        "QLabel[ovRole=\"cheatStatus\"][ovTone=\"updated\"] { font-weight: bold; color: %5; }"
+        "QLabel[ovRole=\"slotLabel\"] { font-weight: 500; min-width: 280px; }"
+        "QLabel[ovRole=\"slotLabel\"][ovTone=\"occupied\"] { font-weight: bold; color: %9; }"
+        "QLabel[ovRole=\"slotLabel\"][ovTone=\"empty\"] { font-weight: normal; color: %1; }"
+        "QLabel[ovRole=\"saveStatus\"] { font-weight: bold; color: %10; font-size: 12px; }"
+        "QLabel[ovRole=\"saveStatus\"][ovTone=\"error\"] { font-weight: bold; color: %13; font-size: 12px; }"
+        "QLabel[ovRole=\"amiiboStatus\"] { font-size: 12px; font-weight: normal; color: %1; }"
+        "QLabel[ovRole=\"amiiboStatus\"][ovTone=\"active\"] { font-size: 12px; font-weight: bold; color: %10; }"
+        "QLabel[ovRole=\"dockedStatus\"] { font-weight: bold; font-size: 13px; color: %9; }"
+        "QLabel[ovRole=\"dockedStatus\"][ovTone=\"handheld\"] { color: %10; }"
+        "QLabel[ovRole=\"sidebarTitle\"] { font-weight: 800; font-size: 13px; color: %5; letter-spacing: 0.5px; }"
+        "QLabel[ovRole=\"sidebarSubtitle\"] { font-size: 11px; color: %7; font-weight: 600; padding-bottom: 2px; }"
+        "QLabel[ovRole=\"sidebarField\"] { font-size: 11px; font-weight: 600; }"
+        "QLabel[ovRole=\"sidebarHint\"] { font-size: 10px; color: %7; }"
+        "QCheckBox[ovRole=\"chkSky\"] { font-weight: bold; color: %9; }"
+        "QCheckBox[ovRole=\"chkAccent\"] { font-weight: bold; color: %5; }"
+        "QCheckBox[ovRole=\"chkGreen\"] { font-weight: bold; color: %10; }"
+        "QCheckBox[ovRole=\"chkAmber\"] { font-weight: bold; color: %11; }"
+        "QCheckBox[ovRole=\"chkPink\"] { font-weight: bold; color: %12; }"
+        "QPushButton[ovRole=\"sidebarBtn\"] {"
+        "  background: %15; border: 1px solid %5; border-radius: 4px;"
+        "  color: %1; font-weight: bold; font-size: 10px; padding: 2px 6px; min-height: 18px;"
+        "}"
+        "QPushButton[ovRole=\"sidebarBtn\"]:hover { background: %5; color: %8; border: 1px solid %5; }"
+        "QPushButton[ovRole=\"expandBtn\"] { padding: 2px 8px; font-size: 10px; font-weight: bold; border-color: %5; color: %5; }"
+        "QPushButton[ovRole=\"compactClose\"] { padding: 0; font-size: 11px; }"
+        "QPushButton[ovRole=\"compactBtn\"] { padding: 3px 10px; font-size: 11px; }"
+        "QPushButton[ovRole=\"expClose\"] { padding: 0; font-size: 12px; font-weight: bold; }"
+        "QPushButton[ovRole=\"reloadBtn\"] { padding: 4px 10px; font-size: 11px; }"
+        "QPushButton[ovRole=\"slotSave\"] { padding: 4px 12px; font-weight: bold; }"
+        "QPushButton[ovRole=\"slotLoad\"] { padding: 4px 12px; font-weight: bold; color: %9; }"
+        "QPushButton[ovRole=\"slotLoad\"]:disabled { background: %4; border: 1px solid %2; color: %7; }"
+        "QPushButton[ovRole=\"injectAmiibo\"] { background: %5; color: %8; font-weight: bold; padding: 7px 16px; }"
+        "QPushButton[ovRole=\"ejectAmiibo\"] { padding: 7px 16px; }"
+        "QPushButton[ovRole=\"toggleDocked\"] { padding: 5px 14px; font-weight: bold; border-color: %5; color: %5; }"
+        "QPushButton[ovRole=\"healGpuBtn\"] {"
+        "  background: %5; border: 1px solid %9; border-radius: 6px; color: %8; font-weight: bold; padding: 6px 12px;"
+        "}"
+        "QPushButton[ovRole=\"healGpuBtn\"]:hover { background: %9; color: %8; border: 1px solid %5; }"
+        "QPushButton[ovRole=\"sidebarToHud\"] { padding: 3px 8px; font-size: 10.5px; font-weight: bold; border-radius: 5px; }"
+        "QPushButton[ovRole=\"sidebarClose\"] { padding: 0; font-size: 11px; font-weight: bold; border-radius: 4px; }"
+        "QPushButton[ovRole=\"sidebarStop\"] { color: %13; border-color: %13; }"
     ).arg(
         po_pal.textPrimary, po_pal.border, po_pal.card, po_pal.surface, po_pal.accent,
-        po_pal.buttonBg, po_pal.textSecondary
-    ));
+        po_pal.buttonBg, po_pal.textSecondary, StormTheme::ContrastTextForHex(po_pal.accent), po_pal.accentHover
+    ).arg(
+        po_pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399"), po_pal.is_light ? QStringLiteral("#B45309") : QStringLiteral("#F59E0B"),
+        po_pal.is_light ? QStringLiteral("#BE185D") : QStringLiteral("#F472B6"), po_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#EF4444"),
+        QStringLiteral("rgba(%1, %2, %3, 210)").arg(card_c.red()).arg(card_c.green()).arg(card_c.blue()),
+        QStringLiteral("rgba(%1, %2, %3, 45)").arg(acc_c.red()).arg(acc_c.green()).arg(acc_c.blue())));
 
     m_stack = new QStackedWidget(this);
 
@@ -209,48 +286,45 @@ void PerformanceOverlay::SetupUI() {
 
     auto* compact_header = new QHBoxLayout();
     auto* compact_title = new QLabel(QStringLiteral("STORM OSD"), m_compact_widget);
-    compact_title->setStyleSheet(QStringLiteral("color: #00D2FF; font-weight: bold; font-size: 11px;"));
+    compact_title->setProperty("ovRole", QStringLiteral("compactTitle"));
     compact_header->addWidget(compact_title);
     compact_header->addStretch(1);
 
     auto* btn_storm_sidebar = new QPushButton(StormLang(QStringLiteral("F10"), QStringLiteral("F10")), m_compact_widget);
+    btn_storm_sidebar->setProperty("ovRole", QStringLiteral("sidebarBtn"));
     btn_storm_sidebar->setCursor(Qt::PointingHandCursor);
     btn_storm_sidebar->setToolTip(StormLang(QStringLiteral("Быстрые настройки (F10)"), QStringLiteral("Quick Settings (F10)")));
-    btn_storm_sidebar->setStyleSheet(QStringLiteral(
-        "QPushButton { background: rgba(0, 210, 255, 0.2); border: 1px solid #00D2FF; border-radius: 4px; "
-        "color: #FFFFFF; font-weight: bold; font-size: 10px; padding: 2px 6px; min-height: 18px; }"
-        "QPushButton:hover { background: #00D2FF; color: #000000; }"));
     compact_header->addWidget(btn_storm_sidebar);
     connect(btn_storm_sidebar, &QPushButton::clicked, this, &PerformanceOverlay::ToggleSidebar);
 
     auto* btn_to_expanded = new QPushButton(StormLang(QStringLiteral("Меню (F6)"), QStringLiteral("Menu (F6)")), m_compact_widget);
-    btn_to_expanded->setStyleSheet(QStringLiteral("padding: 2px 8px; font-size: 10px; font-weight: bold; border-color: #00D2FF; color: #00D2FF;"));
+    btn_to_expanded->setProperty("ovRole", QStringLiteral("expandBtn"));
     compact_header->addWidget(btn_to_expanded);
 
     auto* btn_compact_close = new QPushButton(m_compact_widget);
+    btn_compact_close->setProperty("ovRole", QStringLiteral("compactClose"));
     btn_compact_close->setIcon(MakeVectorCloseIcon(16));
     btn_compact_close->setFixedSize(20, 20);
-    btn_compact_close->setStyleSheet(QStringLiteral("padding: 0; font-size: 11px;"));
     compact_header->addWidget(btn_compact_close);
     compact_layout->addLayout(compact_header);
 
     auto* compact_stats_row = new QHBoxLayout();
     m_compact_fps = new QLabel(tr("0 fps"), m_compact_widget);
-    m_compact_fps->setStyleSheet(QStringLiteral("font-size: 15px; font-weight: bold; color: #38BDF8;"));
+    m_compact_fps->setProperty("ovRole", QStringLiteral("compactFps"));
     compact_stats_row->addWidget(m_compact_fps);
 
     m_compact_ft = new QLabel(StormLang(QStringLiteral("0.0 мс"), QStringLiteral("0.0 ms")), m_compact_widget);
-    m_compact_ft->setStyleSheet(QStringLiteral("font-size: 13px; font-weight: bold; color: %1;").arg(po_pal.accent));
+    m_compact_ft->setProperty("ovRole", QStringLiteral("compactFt"));
     compact_stats_row->addWidget(m_compact_ft);
 
     m_compact_dps = new QLabel(m_compact_widget);
-    m_compact_dps->setStyleSheet(QStringLiteral("font-size: 11px; font-weight: bold; color: #34D399;"));
+    m_compact_dps->setProperty("ovRole", QStringLiteral("compactDps"));
     compact_stats_row->addWidget(m_compact_dps);
     compact_stats_row->addStretch(1);
     compact_layout->addLayout(compact_stats_row);
 
     m_compact_ram = new QLabel(m_compact_widget);
-    m_compact_ram->setStyleSheet(QStringLiteral("font-size: 11px; font-weight: bold; color: #38BDF8;"));
+    m_compact_ram->setProperty("ovRole", QStringLiteral("compactRam"));
     compact_layout->addWidget(m_compact_ram);
 
     m_compact_fpsGraph = new FpsGraphWidget(m_compact_widget, 90);
@@ -271,22 +345,22 @@ void PerformanceOverlay::SetupUI() {
     // Header bar
     auto* exp_header = new QHBoxLayout();
     auto* exp_title = new QLabel(tr("STORM SWITCH - Tesla OSD"), m_expanded_widget);
-    exp_title->setStyleSheet(QStringLiteral("font-size: 14px; font-weight: bold; color: #00D2FF;"));
+    exp_title->setProperty("ovRole", QStringLiteral("expTitle"));
     exp_header->addWidget(exp_title);
 
     m_game_title_lbl = new QLabel(m_expanded_widget);
-    m_game_title_lbl->setStyleSheet(QStringLiteral("font-size: 11px; color: %1;").arg(po_pal.textPrimary));
+    m_game_title_lbl->setProperty("ovRole", QStringLiteral("gameTitle"));
     exp_header->addWidget(m_game_title_lbl);
     exp_header->addStretch(1);
 
     auto* btn_to_compact = new QPushButton(tr("Свернуть в HUD"), m_expanded_widget);
-    btn_to_compact->setStyleSheet(QStringLiteral("padding: 3px 10px; font-size: 11px;"));
+    btn_to_compact->setProperty("ovRole", QStringLiteral("compactBtn"));
     exp_header->addWidget(btn_to_compact);
 
     auto* btn_exp_close = new QPushButton(m_expanded_widget);
+    btn_exp_close->setProperty("ovRole", QStringLiteral("expClose"));
     btn_exp_close->setIcon(MakeVectorCloseIcon(18));
     btn_exp_close->setFixedSize(24, 24);
-    btn_exp_close->setStyleSheet(QStringLiteral("padding: 0; font-size: 12px; font-weight: bold;"));
     exp_header->addWidget(btn_exp_close);
     exp_layout->addLayout(exp_header);
 
@@ -331,7 +405,6 @@ void PerformanceOverlay::SetupUI() {
 }
 
 void PerformanceOverlay::SetupMonitoringTab(QWidget* tab) {
-    const auto po_pal = StormTheme::GetThemePalette();
     auto* layout = new QVBoxLayout(tab);
     layout->setContentsMargins(12, 12, 12, 12);
     layout->setSpacing(10);
@@ -339,20 +412,20 @@ void PerformanceOverlay::SetupMonitoringTab(QWidget* tab) {
     // Row 1: Frametime
     auto* ft_box = new QHBoxLayout();
     auto* ft_title = new QLabel(tr("Frametime:"), tab);
-    ft_title->setStyleSheet(QStringLiteral("font-weight: bold; color: %1; font-size: 13px;").arg(po_pal.accent));
+    ft_title->setProperty("ovRole", QStringLiteral("ftTitle"));
     ft_box->addWidget(ft_title);
 
     m_lbl_ft = new QLabel(StormLang(QStringLiteral("0.00 мс"), QStringLiteral("0.00 ms")), tab);
-    m_lbl_ft->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 14px; color: %1;").arg(po_pal.textPrimary));
+    m_lbl_ft->setProperty("ovRole", QStringLiteral("ftValue"));
     ft_box->addWidget(m_lbl_ft);
 
     ft_box->addSpacing(15);
     m_lbl_ft_min = new QLabel(tr("Min: 0.0"), tab);
     m_lbl_ft_max = new QLabel(tr("Max: 0.0"), tab);
     m_lbl_ft_avg = new QLabel(tr("Avg: 0.0"), tab);
-    m_lbl_ft_min->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
-    m_lbl_ft_max->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
-    m_lbl_ft_avg->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
+    m_lbl_ft_min->setProperty("ovRole", QStringLiteral("statWhite"));
+    m_lbl_ft_max->setProperty("ovRole", QStringLiteral("statWhite"));
+    m_lbl_ft_avg->setProperty("ovRole", QStringLiteral("statWhite"));
     ft_box->addWidget(m_lbl_ft_min);
     ft_box->addWidget(m_lbl_ft_max);
     ft_box->addWidget(m_lbl_ft_avg);
@@ -362,11 +435,11 @@ void PerformanceOverlay::SetupMonitoringTab(QWidget* tab) {
     // Row 2: FPS + 1% Low
     auto* fps_box = new QHBoxLayout();
     auto* fps_title = new QLabel(tr("FPS игры:"), tab);
-    fps_title->setStyleSheet(QStringLiteral("font-weight: bold; color: #38BDF8; font-size: 13px;"));
+    fps_title->setProperty("ovRole", QStringLiteral("fpsTitle"));
     fps_box->addWidget(fps_title);
 
     m_lbl_fps = new QLabel(tr("0 fps"), tab);
-    m_lbl_fps->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 15px; color: #00D2FF;"));
+    m_lbl_fps->setProperty("ovRole", QStringLiteral("fpsValue"));
     fps_box->addWidget(m_lbl_fps);
 
     fps_box->addSpacing(12);
@@ -374,10 +447,10 @@ void PerformanceOverlay::SetupMonitoringTab(QWidget* tab) {
     m_lbl_fps_max = new QLabel(tr("Max: 0"), tab);
     m_lbl_fps_avg = new QLabel(tr("Avg: 0"), tab);
     m_lbl_fps_1low = new QLabel(tr("1% Low: 0"), tab);
-    m_lbl_fps_min->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
-    m_lbl_fps_max->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
-    m_lbl_fps_avg->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
-    m_lbl_fps_1low->setStyleSheet(QStringLiteral("font-weight: bold; color: #F59E0B;"));
+    m_lbl_fps_min->setProperty("ovRole", QStringLiteral("statWhite"));
+    m_lbl_fps_max->setProperty("ovRole", QStringLiteral("statWhite"));
+    m_lbl_fps_avg->setProperty("ovRole", QStringLiteral("statWhite"));
+    m_lbl_fps_1low->setProperty("ovRole", QStringLiteral("boldAmber"));
     fps_box->addWidget(m_lbl_fps_min);
     fps_box->addWidget(m_lbl_fps_max);
     fps_box->addWidget(m_lbl_fps_avg);
@@ -388,23 +461,23 @@ void PerformanceOverlay::SetupMonitoringTab(QWidget* tab) {
     // Row 3: DPS, Resolution, LSFG & Shaders
     auto* info_box = new QHBoxLayout();
     m_lbl_dps = new QLabel(tr("DPS: Выкл"), tab);
-    m_lbl_dps->setStyleSheet(QStringLiteral("font-weight: bold; color: #34D399;"));
+    m_lbl_dps->setProperty("ovRole", QStringLiteral("boldGreen"));
     info_box->addWidget(m_lbl_dps);
 
     m_lbl_res = new QLabel(tr("Масштаб: 1.0x"), tab);
-    m_lbl_res->setStyleSheet(QStringLiteral("color: %1;").arg(po_pal.textPrimary));
+    m_lbl_res->setProperty("ovRole", QStringLiteral("textPrimary"));
     info_box->addWidget(m_lbl_res);
 
     m_lbl_lsfg = new QLabel(tr("LSFG: Выкл"), tab);
-    m_lbl_lsfg->setStyleSheet(QStringLiteral("font-weight: bold; color: #38BDF8;"));
+    m_lbl_lsfg->setProperty("ovRole", QStringLiteral("boldSky"));
     info_box->addWidget(m_lbl_lsfg);
 
     m_lbl_shaders = new QLabel(tr("Шейдеры: 0"), tab);
-    m_lbl_shaders->setStyleSheet(QStringLiteral("color: %1;").arg(po_pal.accent));
+    m_lbl_shaders->setProperty("ovRole", QStringLiteral("textAccent"));
     info_box->addWidget(m_lbl_shaders);
 
     m_lbl_ram = new QLabel(StormLang(QStringLiteral("ОЗУ: 0.00 ГБ"), QStringLiteral("RAM: 0.00 GB")), tab);
-    m_lbl_ram->setStyleSheet(QStringLiteral("font-weight: bold; color: #38BDF8;"));
+    m_lbl_ram->setProperty("ovRole", QStringLiteral("boldSky"));
     info_box->addWidget(m_lbl_ram);
 
     info_box->addStretch(1);
@@ -422,12 +495,12 @@ void PerformanceOverlay::SetupCheatsTab(QWidget* tab) {
 
     auto* top_row = new QHBoxLayout();
     m_cheat_status = new QLabel(tr("Чит-коды для текущей игры:"), tab);
-    m_cheat_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #38BDF8;"));
+    m_cheat_status->setProperty("ovRole", QStringLiteral("cheatStatus"));
     top_row->addWidget(m_cheat_status);
     top_row->addStretch(1);
 
     auto* btn_reload = new QPushButton(tr("Перезагрузить читы"), tab);
-    btn_reload->setStyleSheet(QStringLiteral("padding: 4px 10px; font-size: 11px;"));
+    btn_reload->setProperty("ovRole", QStringLiteral("reloadBtn"));
     connect(btn_reload, &QPushButton::clicked, this, &PerformanceOverlay::OnReloadCheats);
     top_row->addWidget(btn_reload);
     layout->addLayout(top_row);
@@ -447,7 +520,7 @@ void PerformanceOverlay::SetupSaveStatesTab(QWidget* tab) {
     layout->setSpacing(8);
 
     auto* info_lbl = new QLabel(tr("Быстрые сохранения работают мгновенно без выхода из игры (F5 - сохранить, F7 - загрузить):"), tab);
-    info_lbl->setStyleSheet(QStringLiteral("color: #FFFFFF; font-size: 11px;"));
+    info_lbl->setProperty("ovRole", QStringLiteral("infoSmall"));
     layout->addWidget(info_lbl);
 
     for (int i = 0; i < 5; ++i) {
@@ -455,16 +528,16 @@ void PerformanceOverlay::SetupSaveStatesTab(QWidget* tab) {
         row->setSpacing(8);
 
         m_slots[i].label = new QLabel(tr("Слот %1: [Пусто]").arg(i + 1), tab);
-        m_slots[i].label->setStyleSheet(QStringLiteral("font-weight: 500; min-width: 280px;"));
+        m_slots[i].label->setProperty("ovRole", QStringLiteral("slotLabel"));
         row->addWidget(m_slots[i].label, 1);
 
         m_slots[i].btn_save = new QPushButton(tr("Сохранить"), tab);
-        m_slots[i].btn_save->setStyleSheet(QStringLiteral("padding: 4px 12px; font-weight: bold;"));
+        m_slots[i].btn_save->setProperty("ovRole", QStringLiteral("slotSave"));
         connect(m_slots[i].btn_save, &QPushButton::clicked, this, [this, i]() { OnSaveSlot(i + 1); });
         row->addWidget(m_slots[i].btn_save);
 
         m_slots[i].btn_load = new QPushButton(tr("Загрузить"), tab);
-        m_slots[i].btn_load->setStyleSheet(QStringLiteral("padding: 4px 12px; font-weight: bold; color: #38BDF8;"));
+        m_slots[i].btn_load->setProperty("ovRole", QStringLiteral("slotLoad"));
         connect(m_slots[i].btn_load, &QPushButton::clicked, this, [this, i]() { OnLoadSlot(i + 1); });
         row->addWidget(m_slots[i].btn_load);
 
@@ -472,7 +545,7 @@ void PerformanceOverlay::SetupSaveStatesTab(QWidget* tab) {
     }
 
     m_save_status = new QLabel(tab);
-    m_save_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #34D399; font-size: 12px;"));
+    m_save_status->setProperty("ovRole", QStringLiteral("saveStatus"));
     layout->addWidget(m_save_status);
     layout->addStretch(1);
 }
@@ -483,7 +556,7 @@ void PerformanceOverlay::SetupAmiiboTab(QWidget* tab) {
     layout->setSpacing(10);
 
     auto* desc = new QLabel(tr("Инжектор виртуальных фигурок Amiibo:"), tab);
-    desc->setStyleSheet(QStringLiteral("font-weight: bold; color: #F59E0B;"));
+    desc->setProperty("ovRole", QStringLiteral("boldAmber"));
     layout->addWidget(desc);
 
     auto* select_row = new QHBoxLayout();
@@ -498,19 +571,19 @@ void PerformanceOverlay::SetupAmiiboTab(QWidget* tab) {
 
     auto* btn_row = new QHBoxLayout();
     m_btn_inject_amiibo = new QPushButton(tr("Инжектировать Amiibo"), tab);
-    m_btn_inject_amiibo->setStyleSheet(QStringLiteral("background: #0284C7; font-weight: bold; padding: 7px 16px;"));
+    m_btn_inject_amiibo->setProperty("ovRole", QStringLiteral("injectAmiibo"));
     connect(m_btn_inject_amiibo, &QPushButton::clicked, this, &PerformanceOverlay::OnInjectAmiibo);
     btn_row->addWidget(m_btn_inject_amiibo);
 
     m_btn_eject_amiibo = new QPushButton(tr("Извлечь Amiibo"), tab);
-    m_btn_eject_amiibo->setStyleSheet(QStringLiteral("padding: 7px 16px;"));
+    m_btn_eject_amiibo->setProperty("ovRole", QStringLiteral("ejectAmiibo"));
     connect(m_btn_eject_amiibo, &QPushButton::clicked, this, &PerformanceOverlay::OnEjectAmiibo);
     btn_row->addWidget(m_btn_eject_amiibo);
     btn_row->addStretch(1);
     layout->addLayout(btn_row);
 
     m_amiibo_status = new QLabel(tr("Amiibo не подключен"), tab);
-    m_amiibo_status->setStyleSheet(QStringLiteral("font-size: 12px; color: #FFFFFF;"));
+    m_amiibo_status->setProperty("ovRole", QStringLiteral("amiiboStatus"));
     layout->addWidget(m_amiibo_status);
     layout->addStretch(1);
 }
@@ -523,11 +596,11 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     // 1. ReverseNX (Docked / Handheld on the fly)
     auto* docked_box = new QHBoxLayout();
     m_docked_status = new QLabel(tr("Режим Switch: ТВ (Docked)"), tab);
-    m_docked_status->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 13px; color: #38BDF8;"));
+    m_docked_status->setProperty("ovRole", QStringLiteral("dockedStatus"));
     docked_box->addWidget(m_docked_status, 1);
 
     m_btn_toggle_docked = new QPushButton(tr("Переключить (ReverseNX)"), tab);
-    m_btn_toggle_docked->setStyleSheet(QStringLiteral("padding: 5px 14px; font-weight: bold; border-color: #00D2FF; color: #00D2FF;"));
+    m_btn_toggle_docked->setProperty("ovRole", QStringLiteral("toggleDocked"));
     connect(m_btn_toggle_docked, &QPushButton::clicked, this, &PerformanceOverlay::OnToggleDocked);
     docked_box->addWidget(m_btn_toggle_docked);
     layout->addLayout(docked_box);
@@ -535,7 +608,7 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     // 2. Universal Aspect Ratio Selector (All 17 formats)
     auto* aspect_box = new QHBoxLayout();
     auto* aspect_lbl = new QLabel(tr("Формат экрана (Все режимы):"), tab);
-    aspect_lbl->setStyleSheet(QStringLiteral("font-weight: 500;"));
+    aspect_lbl->setProperty("ovRole", QStringLiteral("fieldLabel"));
     aspect_box->addWidget(aspect_lbl);
 
     m_aspect_combo = new QComboBox(tab);
@@ -564,7 +637,7 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     // 3. FPS Locker / Speed limit
     auto* fps_limit_box = new QHBoxLayout();
     auto* fps_limit_lbl = new QLabel(tr("Лимит частоты кадров (FPS Locker):"), tab);
-    fps_limit_lbl->setStyleSheet(QStringLiteral("font-weight: 500;"));
+    fps_limit_lbl->setProperty("ovRole", QStringLiteral("fieldLabel"));
     fps_limit_box->addWidget(fps_limit_lbl);
 
     m_speed_limit_combo = new QComboBox(tab);
@@ -580,32 +653,32 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     // 4. Toggles Grid (DPS, Auto-Aspect 3D Patch, Auto 60 FPS Unlock, LSFG, HDR10)
     m_chk_auto_aspect = new QCheckBox(tr("Авто-патч 3D-камеры под формат экрана (без растяжения)"), tab);
     m_chk_auto_aspect->setChecked(Settings::values.auto_aspect_ratio_patch.GetValue());
-    m_chk_auto_aspect->setStyleSheet(QStringLiteral("font-weight: bold; color: #38BDF8;"));
+    m_chk_auto_aspect->setProperty("ovRole", QStringLiteral("chkSky"));
     connect(m_chk_auto_aspect, &QCheckBox::toggled, this, &PerformanceOverlay::OnAutoAspectPatchToggled);
     layout->addWidget(m_chk_auto_aspect);
 
     m_chk_60fps_unlock = new QCheckBox(tr("Авто-разблокировка 60/120 FPS (Снятие лимита 30 FPS VSync)"), tab);
     m_chk_60fps_unlock->setChecked(Settings::values.auto_60fps_unlock.GetValue());
-    m_chk_60fps_unlock->setStyleSheet(QStringLiteral("font-weight: bold; color: %1;").arg(StormTheme::GetThemePalette().accent));
+    m_chk_60fps_unlock->setProperty("ovRole", QStringLiteral("chkAccent"));
     connect(m_chk_60fps_unlock, &QCheckBox::toggled, this, &PerformanceOverlay::OnAuto60FpsToggled);
     layout->addWidget(m_chk_60fps_unlock);
 
     auto* row_toggles = new QHBoxLayout();
     m_chk_dps = new QCheckBox(tr("Динамическое разрешение (DPS)"), tab);
     m_chk_dps->setChecked(Settings::values.dynamic_performance_scaler.GetValue());
-    m_chk_dps->setStyleSheet(QStringLiteral("font-weight: bold; color: #34D399;"));
+    m_chk_dps->setProperty("ovRole", QStringLiteral("chkGreen"));
     connect(m_chk_dps, &QCheckBox::toggled, this, &PerformanceOverlay::OnDpsToggled);
     row_toggles->addWidget(m_chk_dps);
 
     m_chk_lsfg = new QCheckBox(tr("Генерация кадров LSFG"), tab);
     m_chk_lsfg->setChecked(Settings::values.frame_gen.GetValue());
-    m_chk_lsfg->setStyleSheet(QStringLiteral("font-weight: bold; color: #F59E0B;"));
+    m_chk_lsfg->setProperty("ovRole", QStringLiteral("chkAmber"));
     connect(m_chk_lsfg, &QCheckBox::toggled, this, &PerformanceOverlay::OnLsfgToggled);
     row_toggles->addWidget(m_chk_lsfg);
 
     m_chk_hdr10 = new QCheckBox(tr("Auto-HDR10"), tab);
     m_chk_hdr10->setChecked(Settings::values.enable_hdr10.GetValue());
-    m_chk_hdr10->setStyleSheet(QStringLiteral("font-weight: bold; color: #F472B6;"));
+    m_chk_hdr10->setProperty("ovRole", QStringLiteral("chkPink"));
     connect(m_chk_hdr10, &QCheckBox::toggled, this, &PerformanceOverlay::OnHdr10Toggled);
     row_toggles->addWidget(m_chk_hdr10);
     layout->addLayout(row_toggles);
@@ -613,7 +686,7 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     // 5. GPU Accuracy & 1-Click Artifact Auto-Healer
     auto* gpu_acc_box = new QHBoxLayout();
     auto* gpu_acc_lbl = new QLabel(tr("Точность GPU:"), tab);
-    gpu_acc_lbl->setStyleSheet(QStringLiteral("font-weight: 500;"));
+    gpu_acc_lbl->setProperty("ovRole", QStringLiteral("fieldLabel"));
     gpu_acc_box->addWidget(gpu_acc_lbl);
 
     m_btn_gpu_acc = new QPushButton(tr("Точность GPU: High"), tab);
@@ -621,11 +694,8 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     gpu_acc_box->addWidget(m_btn_gpu_acc, 1);
 
     m_btn_heal_gpu = new QPushButton(tr("Автолечение артефактов"), tab);
+    m_btn_heal_gpu->setProperty("ovRole", QStringLiteral("healGpuBtn"));
     m_btn_heal_gpu->setToolTip(tr("Мгновенно устраняет полосы, засветы и битые текстуры (GPU High + Safe DMA + Accurate Barriers + Reactive Flushing)"));
-    m_btn_heal_gpu->setStyleSheet(QStringLiteral(
-        "QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0F766E, stop:1 #0284C7); "
-        "border: 1px solid #38BDF8; border-radius: 6px; color: #FFFFFF; font-weight: bold; padding: 6px 12px; }"
-        "QPushButton:hover { background: #00D2FF; color: #000000; }"));
     connect(m_btn_heal_gpu, &QPushButton::clicked, this, &PerformanceOverlay::OnAutoHealGraphicsArtifacts);
     gpu_acc_box->addWidget(m_btn_heal_gpu, 1);
     layout->addLayout(gpu_acc_box);
@@ -921,10 +991,10 @@ void PerformanceOverlay::RefreshCheats() {
 
     if (m_cheats.empty()) {
         m_cheat_status->setText(tr("Для данной игры читы не найдены в load/ или SDMC."));
-        m_cheat_status->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
+        StormDesign::ApplyDynamicProperty(m_cheat_status, "ovTone", QStringLiteral("empty"));
     } else {
         m_cheat_status->setText(tr("Активно читов: %1 из %2 (Применяются на лету)").arg(active_count).arg(m_cheats.size()));
-        m_cheat_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #34D399;"));
+        StormDesign::ApplyDynamicProperty(m_cheat_status, "ovTone", QStringLiteral("active"));
     }
 }
 
@@ -971,7 +1041,7 @@ void PerformanceOverlay::OnCheatToggled(int row) {
     // Dynamically apply to running game!
     QtCommon::system->ReloadCheatList(std::move(active_cheat_list));
     m_cheat_status->setText(tr("Читы обновлены на лету! Активно: %1 из %2").arg(active_count).arg(m_cheats.size()));
-    m_cheat_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #00D2FF;"));
+    StormDesign::ApplyDynamicProperty(m_cheat_status, "ovTone", QStringLiteral("updated"));
 }
 
 void PerformanceOverlay::OnReloadCheats() {
@@ -993,11 +1063,11 @@ void PerformanceOverlay::RefreshSaveSlots() {
             const QDateTime dt = QDateTime::fromSecsSinceEpoch(header.timestamp);
             const double mb = static_cast<double>(header.dram_compressed_size) / (1024.0 * 1024.0);
             ui_slot.label->setText(tr("Слот %1: %2 (%3 МБ)").arg(slot).arg(dt.toString(QStringLiteral("dd.MM.yyyy HH:mm"))).arg(mb, 0, 'f', 1));
-            ui_slot.label->setStyleSheet(QStringLiteral("font-weight: bold; color: #38BDF8;"));
+            StormDesign::ApplyDynamicProperty(ui_slot.label, "ovTone", QStringLiteral("occupied"));
             ui_slot.btn_load->setEnabled(true);
         } else {
             ui_slot.label->setText(tr("Слот %1: [Пусто]").arg(slot));
-            ui_slot.label->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
+            StormDesign::ApplyDynamicProperty(ui_slot.label, "ovTone", QStringLiteral("empty"));
             ui_slot.btn_load->setEnabled(false);
         }
     }
@@ -1018,11 +1088,11 @@ void PerformanceOverlay::OnSaveSlot(int slot) {
 
     if (res == Core::SaveStateResult::Success) {
         m_save_status->setText(tr("Состояние игры успешно сохранено в Слот %1!").arg(slot));
-        m_save_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #34D399;"));
+        StormDesign::ApplyDynamicProperty(m_save_status, "ovTone", QStringLiteral("ok"));
         RefreshSaveSlots();
     } else {
         m_save_status->setText(tr("Ошибка при сохранении в Слот %1.").arg(slot));
-        m_save_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #EF4444;"));
+        StormDesign::ApplyDynamicProperty(m_save_status, "ovTone", QStringLiteral("error"));
     }
 }
 
@@ -1040,10 +1110,10 @@ void PerformanceOverlay::OnLoadSlot(int slot) {
 
     if (res == Core::SaveStateResult::Success) {
         m_save_status->setText(tr("Состояние игры успешно загружено из Слота %1!").arg(slot));
-        m_save_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #34D399;"));
+        StormDesign::ApplyDynamicProperty(m_save_status, "ovTone", QStringLiteral("ok"));
     } else {
         m_save_status->setText(tr("Ошибка при загрузке Слота %1.").arg(slot));
-        m_save_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #EF4444;"));
+        StormDesign::ApplyDynamicProperty(m_save_status, "ovTone", QStringLiteral("error"));
     }
 }
 
@@ -1062,10 +1132,10 @@ void PerformanceOverlay::RefreshAmiiboList() {
 
     if (m_mainWindow && m_mainWindow->IsAmiiboActive()) {
         m_amiibo_status->setText(tr("Виртуальный Amiibo активен в игре"));
-        m_amiibo_status->setStyleSheet(QStringLiteral("font-weight: bold; color: #34D399;"));
+        StormDesign::ApplyDynamicProperty(m_amiibo_status, "ovTone", QStringLiteral("active"));
     } else {
         m_amiibo_status->setText(tr("Amiibo не подключен"));
-        m_amiibo_status->setStyleSheet(QStringLiteral("color: #FFFFFF;"));
+        StormDesign::ApplyDynamicProperty(m_amiibo_status, "ovTone", QStringLiteral("idle"));
     }
 }
 
@@ -1099,7 +1169,8 @@ void PerformanceOverlay::OnBrowseAmiibo() {
 void PerformanceOverlay::RefreshCfwInfo() {
     const bool is_docked = Settings::values.use_docked_mode.GetValue() == Settings::ConsoleMode::Docked;
     m_docked_status->setText(is_docked ? tr("Режим Switch: ТВ (Docked)") : tr("Режим Switch: Портативный (Handheld)"));
-    m_docked_status->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 13px; color: %1;").arg(is_docked ? QStringLiteral("#38BDF8") : QStringLiteral("#34D399")));
+    StormDesign::ApplyDynamicProperty(m_docked_status, "ovTone",
+                                      is_docked ? QStringLiteral("docked") : QStringLiteral("handheld"));
 
     if (m_aspect_combo) {
         m_aspect_combo->blockSignals(true);
@@ -1233,8 +1304,10 @@ void PerformanceOverlay::paintEvent(QPaintEvent* event) {
     painter.setRenderHint(QPainter::Antialiasing);
 
     // Cyber translucent background with neon cyan border
-    painter.setBrush(QColor(11, 15, 25, 240));
-    painter.setPen(QPen(QColor(0, 210, 255, 120), 1.5));
+    const auto pal = StormTheme::GetThemePalette();
+    const QColor bg_c(pal.bg), bd_c(pal.accent);
+    painter.setBrush(QColor(bg_c.red(), bg_c.green(), bg_c.blue(), 240));
+    painter.setPen(QPen(QColor(bd_c.red(), bd_c.green(), bd_c.blue(), 140), 1.5));
     painter.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 10.0, 10.0);
 }
 
@@ -1268,32 +1341,29 @@ void PerformanceOverlay::SetupSidebarUI() {
     layout->setContentsMargins(12, 10, 12, 10);
     layout->setSpacing(6);
 
-    const auto pal = StormTheme::GetThemePalette();
-    const QString accent = pal.accent.isEmpty() ? QStringLiteral("#00D2FF") : pal.accent;
-
     // Header bar
     auto* header = new QHBoxLayout();
     header->setSpacing(8);
 
     auto* title_lbl = new QLabel(StormLang(QStringLiteral("БЫСТРЫЕ НАСТРОЙКИ"), QStringLiteral("QUICK SETTINGS")), m_sidebar_widget);
-    title_lbl->setStyleSheet(QStringLiteral("font-weight: 800; font-size: 13px; color: %1; letter-spacing: 0.5px;").arg(accent));
+    title_lbl->setProperty("ovRole", QStringLiteral("sidebarTitle"));
     header->addWidget(title_lbl);
 
     header->addStretch(1);
 
     auto* btn_to_hud = new QPushButton(StormLang(QStringLiteral("В HUD"), QStringLiteral("To HUD")), m_sidebar_widget);
+    btn_to_hud->setProperty("ovRole", QStringLiteral("sidebarToHud"));
     btn_to_hud->setCursor(Qt::PointingHandCursor);
-    btn_to_hud->setStyleSheet(QStringLiteral("padding: 3px 8px; font-size: 10.5px; font-weight: bold; border-radius: 5px;"));
     connect(btn_to_hud, &QPushButton::clicked, this, [this]() {
         SetMode(OverlayMode::Compact);
     });
     header->addWidget(btn_to_hud);
 
     auto* btn_close = new QPushButton(m_sidebar_widget);
+    btn_close->setProperty("ovRole", QStringLiteral("sidebarClose"));
     btn_close->setIcon(MakeVectorCloseIcon(16));
     btn_close->setFixedSize(22, 22);
     btn_close->setCursor(Qt::PointingHandCursor);
-    btn_close->setStyleSheet(QStringLiteral("padding: 0; font-size: 11px; font-weight: bold; border-radius: 4px;"));
     connect(btn_close, &QPushButton::clicked, this, [this]() {
         SetMode(OverlayMode::Compact);
     });
@@ -1302,14 +1372,14 @@ void PerformanceOverlay::SetupSidebarUI() {
     layout->addLayout(header);
 
     m_sidebar_game_title = new QLabel(StormLang(QStringLiteral("Сессия эмулятора"), QStringLiteral("Emulation Session")), m_sidebar_widget);
-    m_sidebar_game_title->setStyleSheet(QStringLiteral("font-size: 11px; color: %1; font-weight: 600; padding-bottom: 2px;").arg(pal.textSecondary.isEmpty() ? QStringLiteral("#94A3B8") : pal.textSecondary));
+    m_sidebar_game_title->setProperty("ovRole", QStringLiteral("sidebarSubtitle"));
     layout->addWidget(m_sidebar_game_title);
 
     // Scroll Area for the Bento Blocks
     auto* scroll = new QScrollArea(m_sidebar_widget);
+    scroll->setObjectName(QStringLiteral("SidebarScroll"));
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setStyleSheet(QStringLiteral("QScrollArea { background: transparent; border: none; } QWidget#SidebarScrollContents { background: transparent; }"));
 
     auto* scroll_contents = new QWidget(scroll);
     scroll_contents->setObjectName(QStringLiteral("SidebarScrollContents"));
@@ -1317,42 +1387,18 @@ void PerformanceOverlay::SetupSidebarUI() {
     blocks_layout->setContentsMargins(0, 4, 4, 4);
     blocks_layout->setSpacing(10);
 
-    const QString bento_style = QStringLiteral(
-        "QGroupBox {"
-        "  background: rgba(15, 23, 42, 0.72);"
-        "  border: 1px solid rgba(255, 255, 255, 0.10);"
-        "  border-radius: 8px;"
-        "  margin-top: 14px;"
-        "  padding: 18px 10px 10px 10px;"
-        "  font-weight: bold;"
-        "  color: %1;"
-        "}"
-        "QGroupBox::title {"
-        "  subcontrol-origin: margin;"
-        "  subcontrol-position: top left;"
-        "  left: 10px;"
-        "  padding: 2px 8px;"
-        "  color: %1;"
-        "  font-size: 11px;"
-        "  font-weight: bold;"
-        "  background: #0F172A;"
-        "  border: 1px solid rgba(255, 255, 255, 0.12);"
-        "  border-radius: 4px;"
-        "}"
-    ).arg(accent);
-
     // -------------------------------------------------------------
     // Bento Block 1: Сохранения (SESS)
     // -------------------------------------------------------------
     auto* group_sess = new QGroupBox(StormLang(QStringLiteral("Быстрые сохранения (SESS)"), QStringLiteral("Quick Saves (SESS)")), scroll_contents);
-    group_sess->setStyleSheet(bento_style);
+    group_sess->setProperty("ovRole", QStringLiteral("bento"));
     auto* sess_layout = new QVBoxLayout(group_sess);
     sess_layout->setSpacing(6);
     sess_layout->setContentsMargins(6, 8, 6, 6);
 
     auto* slot_row = new QHBoxLayout();
     auto* slot_lbl = new QLabel(StormLang(QStringLiteral("Слот:"), QStringLiteral("Slot:")), group_sess);
-    slot_lbl->setStyleSheet(QStringLiteral("font-weight: 600; font-size: 11px;"));
+    slot_lbl->setProperty("ovRole", QStringLiteral("sidebarField"));
     slot_row->addWidget(slot_lbl);
 
     m_sidebar_slot_combo = new QComboBox(group_sess);
@@ -1382,7 +1428,7 @@ void PerformanceOverlay::SetupSidebarUI() {
     sess_layout->addWidget(m_btn_sidebar_manager);
 
     m_sidebar_save_status = new QLabel(StormLang(QStringLiteral("Слоты 1..10 готовы"), QStringLiteral("Slots 1..10 ready")), group_sess);
-    m_sidebar_save_status->setStyleSheet(QStringLiteral("font-size: 10px; color: %1;").arg(pal.textSecondary.isEmpty() ? QStringLiteral("#94A3B8") : pal.textSecondary));
+    m_sidebar_save_status->setProperty("ovRole", QStringLiteral("sidebarHint"));
     sess_layout->addWidget(m_sidebar_save_status);
 
     blocks_layout->addWidget(group_sess);
@@ -1391,7 +1437,7 @@ void PerformanceOverlay::SetupSidebarUI() {
     // Bento Block 2: Быстрые настройки (Графика и Производительность)
     // -------------------------------------------------------------
     auto* group_settings = new QGroupBox(StormLang(QStringLiteral("Быстрые настройки"), QStringLiteral("Quick Settings")), scroll_contents);
-    group_settings->setStyleSheet(bento_style);
+    group_settings->setProperty("ovRole", QStringLiteral("bento"));
     auto* set_layout = new QVBoxLayout(group_settings);
     set_layout->setSpacing(6);
     set_layout->setContentsMargins(6, 8, 6, 6);
@@ -1399,7 +1445,7 @@ void PerformanceOverlay::SetupSidebarUI() {
     // Resolution Scale
     auto* res_row = new QHBoxLayout();
     auto* res_lbl = new QLabel(StormLang(QStringLiteral("Разрешение:"), QStringLiteral("Resolution:")), group_settings);
-    res_lbl->setStyleSheet(QStringLiteral("font-size: 11px; font-weight: 600;"));
+    res_lbl->setProperty("ovRole", QStringLiteral("sidebarField"));
     res_row->addWidget(res_lbl);
 
     m_sidebar_resolution_combo = new QComboBox(group_settings);
@@ -1422,7 +1468,7 @@ void PerformanceOverlay::SetupSidebarUI() {
     // Scaling Filter
     auto* scale_row = new QHBoxLayout();
     auto* scale_lbl = new QLabel(StormLang(QStringLiteral("Фильтр:"), QStringLiteral("Filter:")), group_settings);
-    scale_lbl->setStyleSheet(QStringLiteral("font-size: 11px; font-weight: 600;"));
+    scale_lbl->setProperty("ovRole", QStringLiteral("sidebarField"));
     scale_row->addWidget(scale_lbl);
 
     m_sidebar_scaling_combo = new QComboBox(group_settings);
@@ -1484,7 +1530,7 @@ void PerformanceOverlay::SetupSidebarUI() {
 
     // Volume
     m_sidebar_volume_label = new QLabel(StormLang(QStringLiteral("Громкость: 100%"), QStringLiteral("Volume: 100%")), group_settings);
-    m_sidebar_volume_label->setStyleSheet(QStringLiteral("font-size: 11px; font-weight: 600;"));
+    m_sidebar_volume_label->setProperty("ovRole", QStringLiteral("sidebarField"));
     set_layout->addWidget(m_sidebar_volume_label);
 
     auto* vol_slider = new QSlider(Qt::Horizontal, group_settings);
@@ -1500,7 +1546,7 @@ void PerformanceOverlay::SetupSidebarUI() {
     // Bento Block 3: Читы и Amiibo
     // -------------------------------------------------------------
     auto* group_tools = new QGroupBox(StormLang(QStringLiteral("Читы и Amiibo"), QStringLiteral("Cheats and Amiibo")), scroll_contents);
-    group_tools->setStyleSheet(bento_style);
+    group_tools->setProperty("ovRole", QStringLiteral("bento"));
     auto* tools_layout = new QVBoxLayout(group_tools);
     tools_layout->setSpacing(6);
     tools_layout->setContentsMargins(6, 8, 6, 6);
@@ -1529,7 +1575,7 @@ void PerformanceOverlay::SetupSidebarUI() {
     // Bento Block 4: Сессия
     // -------------------------------------------------------------
     auto* group_session = new QGroupBox(StormLang(QStringLiteral("Управление сессией"), QStringLiteral("Session Controls")), scroll_contents);
-    group_session->setStyleSheet(bento_style);
+    group_session->setProperty("ovRole", QStringLiteral("bento"));
     auto* sess_ctrl_layout = new QVBoxLayout(group_session);
     sess_ctrl_layout->setSpacing(6);
     sess_ctrl_layout->setContentsMargins(6, 8, 6, 6);
@@ -1555,8 +1601,8 @@ void PerformanceOverlay::SetupSidebarUI() {
     row_ctrl2->addWidget(m_btn_sidebar_configure);
 
     m_btn_sidebar_stop = new QPushButton(StormLang(QStringLiteral("Стоп"), QStringLiteral("Stop")), group_session);
+    m_btn_sidebar_stop->setProperty("ovRole", QStringLiteral("sidebarStop"));
     m_btn_sidebar_stop->setCursor(Qt::PointingHandCursor);
-    m_btn_sidebar_stop->setStyleSheet(QStringLiteral("color: #EF4444; border-color: rgba(239, 68, 68, 0.4);"));
     connect(m_btn_sidebar_stop, &QPushButton::clicked, this, &PerformanceOverlay::OnSidebarStopClicked);
     row_ctrl2->addWidget(m_btn_sidebar_stop);
     sess_ctrl_layout->addLayout(row_ctrl2);

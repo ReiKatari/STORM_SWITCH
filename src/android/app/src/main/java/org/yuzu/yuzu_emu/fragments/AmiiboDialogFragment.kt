@@ -263,10 +263,9 @@ class AmiiboDialogFragment : DialogFragment() {
         val hasActiveAmiibo = (state == 3) && AmiiboHelper.activeAmiiboName != null
         if (hasActiveAmiibo) {
             binding.cardActiveAmiibo.isVisible = true
-            val name = AmiiboHelper.activeAmiiboName ?: "NFC Tag"
+            val name = AmiiboHelper.activeAmiiboName ?: getString(R.string.amiibo_nfc_tag)
             val cleanName = name.replace(Regex("[\\uD83C-\\uDBFF\\uDC00-\\uDFFF]+|[\\u2600-\\u27BF]|[\\u2300-\\u23FF]|[\\u2B50]|[\\u2705]|[\\u2702]|[\\u26A1]|[\\uFE0F]"), "").trim()
-            val isRu = resources.configuration.locales[0]?.language == "ru"
-            binding.textActiveAmiiboStatus.text = if (isRu) "Активен: $cleanName" else "Active: $cleanName"
+            binding.textActiveAmiiboStatus.text = getString(R.string.amiibo_active_status_fmt, cleanName)
         } else {
             binding.cardActiveAmiibo.isVisible = false
         }
@@ -390,7 +389,7 @@ class AmiiboDialogFragment : DialogFragment() {
 
             b.textAmiiboName.text = entry.name
             b.textAmiiboSeries.text = "${entry.gameSeries} • ${entry.amiiboSeries} (${entry.type})"
-            b.textAmiiboId.text = "ID: ${entry.fullId}"
+            b.textAmiiboId.text = b.root.context.getString(R.string.id_value_fmt, entry.fullId)
 
             val rewardInfo = AmiiboHelper.getRewardForGame(entry, gameTitle)
             val emojiRegex = Regex("[\\uD83C-\\uDBFF\\uDC00-\\uDFFF]+|[\\u2600-\\u27BF]|[\\u2300-\\u23FF]|[\\u2B50]|[\\u2705]|[\\u2702]|[\\u26A1]|[\\uFE0F]")
@@ -538,9 +537,7 @@ class AmiiboDialogFragment : DialogFragment() {
             binding.listInstalledAmiibo.adapter?.notifyDataSetChanged()
             binding.textEmptyInstalled.isVisible = installedAmiiboList.isEmpty()
             val count = installedAmiiboList.size
-            val isRu = resources.configuration.locales[0]?.language == "ru"
-            val countText = if (isRu) "Всего: $count Amiibo" else "Total: $count Amiibo"
-            binding.textInstalledStatus.text = countText
+            binding.textInstalledStatus.text = getString(R.string.amiibo_installed_count_fmt, count)
         }
     }
 
@@ -563,7 +560,11 @@ class AmiiboDialogFragment : DialogFragment() {
             val b = holder.itemBinding
 
             b.textInstalledAmiiboName.text = item.name
-            b.textInstalledAmiiboInfo.text = "NTAG215 • ${item.sizeBytes} ${b.root.context.getString(R.string.unit_b)}"
+            b.textInstalledAmiiboInfo.text = b.root.context.getString(
+                R.string.amiibo_ntag215_size_fmt,
+                item.sizeBytes,
+                b.root.context.getString(R.string.unit_b)
+            )
 
             b.buttonInjectInstalled.setOnClickListener {
                 lifecycleScope.launch(Dispatchers.IO) {
@@ -604,7 +605,7 @@ class AmiiboDialogFragment : DialogFragment() {
                     .setPositiveButton(R.string.delete) { _, _ ->
                         try {
                             item.file.delete()
-                        } catch (_: Exception) {}
+                        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboDialogFragment] ${err.message ?: "error"}") }
                         loadInstalledAmiibos()
                     }
                     .setNegativeButton(android.R.string.cancel, null)

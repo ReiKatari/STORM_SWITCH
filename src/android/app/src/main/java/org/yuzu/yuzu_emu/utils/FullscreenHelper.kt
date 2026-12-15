@@ -54,7 +54,7 @@ object FullscreenHelper {
             } else {
                 controller.show(WindowInsetsCompat.Type.systemBars())
             }
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FullscreenHelper] ${err.message ?: "error"}")
         }
     }
 

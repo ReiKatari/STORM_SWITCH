@@ -35,17 +35,17 @@ hr { height: 1px; border-width: 0; }
 li.unchecked::marker { content: "\2610"; }
 li.checked::marker { content: "\2612"; }
 &lt;/style&gt;&lt;/head&gt;&lt;body style=" font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;"&gt;
-&lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;Eden is an experimental open-source emulator for the Nintendo Switch licensed under GPLv3.0+ which is based on the yuzu emulator which ended development back in March 2024. &lt;br /&gt;&lt;br /&gt;This software should not be used to play games you have not legally obtained.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+&lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;Edenは、2024年3月に開発を終了したyuzuエミュレーターをベースに、GPLv3.0+ライセンスで公開されている実験的なオープンソースのNintendo Switchエミュレーターです。&lt;br /&gt;&lt;br /&gt;合法的に入手していないゲームをプレイするためにこのソフトウェアを使用しないでください。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/aboutdialog.ui" line="131" />
             <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href="https://eden-emulator.github.io/"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Website&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Source Code&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/activity/contributors"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Contributors&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://discord.gg/HstXbPch7X"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://stt.gg/qKgFEAbH"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://nitter.poast.org/edenemuofficial"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;License&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href="https://eden-emulator.github.io/"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Website&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Source Code&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/activity/contributors"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Contributors&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://discord.gg/HstXbPch7X"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://stt.gg/qKgFEAbH"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://nitter.poast.org/edenemuofficial"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;License&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href="https://eden-emulator.github.io/"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;ウェブサイト&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;ソースコード&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/activity/contributors"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;貢献者&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://discord.gg/HstXbPch7X"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://stt.gg/qKgFEAbH"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://nitter.poast.org/edenemuofficial"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;ライセンス&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/aboutdialog.ui" line="147" />
             <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;Nintendo Switch&amp;quot; is a trademark of Nintendo. Eden is not affiliated with Nintendo in any way.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;Nintendo Switch&amp;quot; is a trademark of Nintendo. Eden is not affiliated with Nintendo in any way.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;Nintendo Switch&amp;quot;はNintendoの商標です。EdenはNintendoとは一切関係ありません。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
         </message>
     </context>
     <context>
@@ -229,17 +229,17 @@ This would ban both their forum username and their IP address.</source>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="34" />
             <source>Amiibo editor</source>
-            <translation>Amiibo editor</translation>
+            <translation>Amiiboエディター</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="35" />
             <source>Controller configuration</source>
-            <translation>Controller configuration</translation>
+            <translation>コントローラー設定</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="36" />
             <source>Data erase</source>
-            <translation>Data erase</translation>
+            <translation>データ消去</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="37" />
@@ -249,12 +249,12 @@ This would ban both their forum username and their IP address.</source>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="38" />
             <source>Net connect</source>
-            <translation>Net connect</translation>
+            <translation>ネットワーク接続</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="39" />
             <source>Player select</source>
-            <translation>Player select</translation>
+            <translation>プレイヤー選択</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="40" />
@@ -264,12 +264,12 @@ This would ban both their forum username and their IP address.</source>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="41" />
             <source>Mii Edit</source>
-            <translation>Mii Edit</translation>
+            <translation>Mii編集</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="42" />
             <source>Online web</source>
-            <translation>Online web</translation>
+            <translation>オンラインWeb</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="43" />
@@ -279,27 +279,27 @@ This would ban both their forum username and their IP address.</source>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="44" />
             <source>Photo viewer</source>
-            <translation>Photo viewer</translation>
+            <translation>フォトビューアー</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="45" />
             <source>Offline web</source>
-            <translation>Offline web</translation>
+            <translation>オフラインWeb</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="46" />
             <source>Login share</source>
-            <translation>Login share</translation>
+            <translation>ログイン共有</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="47" />
             <source>Wifi web auth</source>
-            <translation>Wifi web auth</translation>
+            <translation>Wi-Fi Web認証</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="48" />
             <source>My page</source>
-            <translation>My page</translation>
+            <translation>マイページ</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="49" />
@@ -329,7 +329,7 @@ This would ban both their forum username and their IP address.</source>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="57" />
             <source>Mute audio</source>
-            <translation>Mute audio</translation>
+            <translation>音声をミュート</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="58" />
@@ -350,8 +350,8 @@ This would ban both their forum username and their IP address.</source>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="64" />
             <source>This option increases CPU emulation thread use from 1 to the maximum of 4.
 This is mainly a debug option and shouldn't be disabled.</source>
-            <translation>This option increases CPU emulation thread use from 1 to the maximum of 4.
-This is mainly a debug option and shouldn't be disabled.</translation>
+            <translation>このオプションはCPUエミュレーションで使用するスレッド数を1から最大4に増やします。
+これは主にデバッグ用のオプションであり、無効にしないでください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="66" />
@@ -362,8 +362,8 @@ This is mainly a debug option and shouldn't be disabled.</translation>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="67" />
             <source>Increases the amount of emulated RAM.
 Doesn't affect performance/stability but may allow HD texture mods to load.</source>
-            <translation>Increases the amount of emulated RAM.
-Doesn't affect performance/stability but may allow HD texture mods to load.</translation>
+            <translation>エミュレートされる RAM 容量を増やします。
+パフォーマンスや安定性には影響しませんが、HD テクスチャ MOD を読み込めるようになる場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="72" />
@@ -375,9 +375,9 @@ Doesn't affect performance/stability but may allow HD texture mods to load.</tra
             <source>Controls the game's maximum rendering speed, but it's up to each game if it runs faster or not.
 200% for a 30 FPS game is 60 FPS, and for a 60 FPS game it will be 120 FPS.
 Disabling it means unlocking the framerate to the maximum your PC can reach.</source>
-            <translation>Controls the game's maximum rendering speed, but it's up to each game if it runs faster or not.
-200% for a 30 FPS game is 60 FPS, and for a 60 FPS game it will be 120 FPS.
-Disabling it means unlocking the framerate to the maximum your PC can reach.</translation>
+            <translation>ゲームの最大レンダリング速度を制御しますが、実際に高速に動作するかどうかは各ゲームによって異なります。
+30 FPSのゲームで200%にすると60 FPS、60 FPSのゲームでは120 FPSになります。
+無効にすると、フレームレートの上限が解除され、PCが到達可能な最大速度で動作します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="78" />
@@ -387,7 +387,7 @@ Disabling it means unlocking the framerate to the maximum your PC can reach.</tr
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="79" />
             <source>When the Turbo Speed hotkey is pressed, the speed will be limited to this percentage.</source>
-            <translation>When the Turbo Speed hotkey is pressed, the speed will be limited to this percentage.</translation>
+            <translation>ターボ速度のホットキーが押されたとき、速度がこのパーセンテージに制限されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="81" />
@@ -397,7 +397,7 @@ Disabling it means unlocking the framerate to the maximum your PC can reach.</tr
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="82" />
             <source>When the Slow Speed hotkey is pressed, the speed will be limited to this percentage.</source>
-            <translation>When the Slow Speed hotkey is pressed, the speed will be limited to this percentage.</translation>
+            <translation>スロー速度のホットキーが押されたとき、速度がこのパーセンテージに制限されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="85" />
@@ -419,7 +419,7 @@ Can help reduce stuttering at lower framerates.</source>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="92" />
             <source>Change the accuracy of the emulated CPU (for debugging only).</source>
-            <translation>Change the accuracy of the emulated CPU (for debugging only).</translation>
+            <translation>エミュレートされたCPUの精度を変更します（デバッグ専用）。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="93" />
@@ -429,14 +429,14 @@ Can help reduce stuttering at lower framerates.</source>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="95" />
             <source>CPU Overclock</source>
-            <translation>CPU Overclock</translation>
+            <translation>CPUオーバークロック</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="96" />
             <source>Overclocks the emulated CPU to remove some FPS limiters. Weaker CPUs may see reduced performance, and certain games may behave improperly.
 Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MHz) to run at 2x clock.</source>
-            <translation>Overclocks the emulated CPU to remove some FPS limiters. Weaker CPUs may see reduced performance, and certain games may behave improperly.
-Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MHz) to run at 2x clock.</translation>
+            <translation>エミュレートされたCPUをオーバークロックして一部のFPS制限を解除します。性能の低いCPUではパフォーマンスが低下する場合があり、一部のゲームが正常に動作しないことがあります。
+Switchの最高ネイティブクロックで動作させるには「ブースト (1700MHz)」、2倍のクロックで動作させるには「高速 (2000MHz)」を使用してください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="103" />
@@ -446,21 +446,21 @@ Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MH
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="104" />
             <source>Set a custom value of CPU ticks. Higher values can increase performance, but may cause deadlocks. A range of 77-21000 is recommended.</source>
-            <translation>Set a custom value of CPU ticks. Higher values can increase performance, but may cause deadlocks. A range of 77-21000 is recommended.</translation>
+            <translation>CPUティックのカスタム値を設定します。値を大きくするとパフォーマンスが向上することがありますが、デッドロックが発生する可能性があります。77-21000の範囲が推奨されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
             <source>Enable Host MMU Emulation (fastmem)</source>
-            <translation>Enable Host MMU Emulation (fastmem)</translation>
+            <translation>ホストMMUエミュレーション（fastmem）を有効にする</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
             <source>This optimization speeds up memory accesses by the guest program.
 Enabling it causes guest memory reads/writes to be done directly into memory and make use of Host's MMU.
 Disabling this forces all memory accesses to use Software MMU Emulation.</source>
-            <translation>This optimization speeds up memory accesses by the guest program.
-Enabling it causes guest memory reads/writes to be done directly into memory and make use of Host's MMU.
-Disabling this forces all memory accesses to use Software MMU Emulation.</translation>
+            <translation>この最適化により、ゲストプログラムによるメモリアクセスが高速化されます。
+有効にすると、ゲストのメモリ読み書きがメモリへ直接行われ、ホストのMMUが使用されます。
+無効にすると、すべてのメモリアクセスでソフトウェアMMUエミュレーションが使用されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="118" />
@@ -475,7 +475,7 @@ Disabling this forces all memory accesses to use Software MMU Emulation.</transl
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="122" />
             <source>Faster FRSQRTE and FRECPE</source>
-            <translation>Faster FRSQRTE and FRECPE</translation>
+            <translation>高速なFRSQRTEおよびFRECPE</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="123" />
@@ -501,8 +501,8 @@ Disabling this forces all memory accesses to use Software MMU Emulation.</transl
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="130" />
             <source>This option improves speed by removing NaN checking.
 Please note this also reduces accuracy of certain floating-point instructions.</source>
-            <translation>This option improves speed by removing NaN checking.
-Please note this also reduces accuracy of certain floating-point instructions.</translation>
+            <translation>このオプションはNaNチェックを省略することで速度を向上させます。
+これにより一部の浮動小数点命令の精度が低下する場合がありますのでご注意ください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="132" />
@@ -513,20 +513,20 @@ Please note this also reduces accuracy of certain floating-point instructions.</
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="133" />
             <source>This option improves speed by eliminating a safety check before every memory operation.
 Disabling it may allow arbitrary code execution.</source>
-            <translation>This option improves speed by eliminating a safety check before every memory operation.
-Disabling it may allow arbitrary code execution.</translation>
+            <translation>このオプションはすべてのメモリ操作の前の安全性チェックを省略することで速度を向上させます。
+無効にすると、任意のコード実行が許可される可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="136" />
             <source>Ignore global monitor</source>
-            <translation>Ignore global monitor</translation>
+            <translation>グローバルモニターを無視</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="137" />
             <source>This option improves speed by relying only on the semantics of cmpxchg to ensure safety of exclusive access instructions.
 Please note this may result in deadlocks and other race conditions.</source>
-            <translation>This option improves speed by relying only on the semantics of cmpxchg to ensure safety of exclusive access instructions.
-Please note this may result in deadlocks and other race conditions.</translation>
+            <translation>このオプションは排他的アクセス命令の安全性を保証するためにcmpxchgのセマンティクスのみに依存することで速度を向上させます。
+これによりデッドロックやその他の競合状態が発生する可能性がありますのでご注意ください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="142" />
@@ -537,8 +537,8 @@ Please note this may result in deadlocks and other race conditions.</translation
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="143" />
             <source>Changes the output graphics API.
 Vulkan is recommended.</source>
-            <translation>Changes the output graphics API.
-Vulkan is recommended.</translation>
+            <translation>出力グラフィックスAPIを変更します。
+Vulkanが推奨されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="144" />
@@ -548,7 +548,7 @@ Vulkan is recommended.</translation>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="145" />
             <source>This setting selects the GPU to use (Vulkan only).</source>
-            <translation>This setting selects the GPU to use (Vulkan only).</translation>
+            <translation>使用するGPUを選択します（Vulkanのみ）。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="146" />
@@ -560,9 +560,9 @@ Vulkan is recommended.</translation>
             <source>Forces to render at a different resolution.
 Higher resolutions require more VRAM and bandwidth.
 Options lower than 1X can cause artifacts.</source>
-            <translation>Forces to render at a different resolution.
-Higher resolutions require more VRAM and bandwidth.
-Options lower than 1X can cause artifacts.</translation>
+            <translation>異なる解像度でのレンダリングを強制します。
+高い解像度ほど多くのVRAMと帯域幅を必要とします。
+1X未満のオプションは描画の乱れを引き起こす可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="150" />
@@ -577,7 +577,7 @@ Options lower than 1X can cause artifacts.</translation>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="152" />
             <source>Determines how sharpened the image will look using FSR's or SGSR's dynamic contrast.</source>
-            <translation>Determines how sharpened the image will look using FSR's or SGSR's dynamic contrast.</translation>
+            <translation>FSR または SGSR の動的コントラストを使用して画像をどの程度シャープにするかを決定します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="153" />
@@ -589,9 +589,9 @@ Options lower than 1X can cause artifacts.</translation>
             <source>The anti-aliasing method to use.
 SMAA offers the best quality.
 FXAA can produce a more stable picture in lower resolutions.</source>
-            <translation>The anti-aliasing method to use.
-SMAA offers the best quality.
-FXAA can produce a more stable picture in lower resolutions.</translation>
+            <translation>使用するアンチエイリアシング方式を選択します。
+SMAAが最も高品質です。
+FXAAは低解像度でより安定した映像を生成できます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="156" />
@@ -603,9 +603,9 @@ FXAA can produce a more stable picture in lower resolutions.</translation>
             <source>The method used to render the window in fullscreen.
 Borderless offers the best compatibility with the on-screen keyboard that some games request for input.
 Exclusive fullscreen may offer better performance and better Freesync/Gsync support.</source>
-            <translation>The method used to render the window in fullscreen.
-Borderless offers the best compatibility with the on-screen keyboard that some games request for input.
-Exclusive fullscreen may offer better performance and better Freesync/Gsync support.</translation>
+            <translation>フルスクリーン時のウィンドウ描画方式を設定します。
+ボーダーレスは、一部のゲームが入力用に要求するオンスクリーンキーボードとの互換性が最も高くなります。
+排他的フルスクリーンは、より高いパフォーマンスやFreesync/Gsyncのより良いサポートを提供する場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="161" />
@@ -617,9 +617,9 @@ Exclusive fullscreen may offer better performance and better Freesync/Gsync supp
             <source>Stretches the renderer to fit the specified aspect ratio.
 Most games only support 16:9, so modifications are required to get other ratios.
 Also controls the aspect ratio of captured screenshots.</source>
-            <translation>Stretches the renderer to fit the specified aspect ratio.
-Most games only support 16:9, so modifications are required to get other ratios.
-Also controls the aspect ratio of captured screenshots.</translation>
+            <translation>指定したアスペクト比に合わせてレンダラーを引き伸ばします。
+ほとんどのゲームは16:9のみに対応しているため、他の比率にするにはMODが必要です。
+撮影されるスクリーンショットのアスペクト比も制御します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="165" />
@@ -630,8 +630,8 @@ Also controls the aspect ratio of captured screenshots.</translation>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="166" />
             <source>Allows saving shaders to storage for faster loading on following game boots.
 Disabling it is only intended for debugging.</source>
-            <translation>Allows saving shaders to storage for faster loading on following game boots.
-Disabling it is only intended for debugging.</translation>
+            <translation>次回のゲーム起動時に高速読み込みできるよう、シェーダーをストレージに保存することを許可します。
+無効にするのはデバッグ用途のみを想定しています。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="169" />
@@ -642,8 +642,8 @@ Disabling it is only intended for debugging.</translation>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="170" />
             <source>Uses an extra CPU thread for rendering.
 This option should always remain enabled.</source>
-            <translation>Uses an extra CPU thread for rendering.
-This option should always remain enabled.</translation>
+            <translation>レンダリングに追加の CPU スレッドを使用します。
+このオプションは常に有効にしておく必要があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="171" />
@@ -686,9 +686,9 @@ CPU 非同期: 必要に応じてデコードし、スタッターを解消し�
             <source>Most GPUs lack support for ASTC textures and must decompress to anintermediate format: RGBA8.
 BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
  saving VRAM but degrading image quality.</source>
-            <translation>Most GPUs lack support for ASTC textures and must decompress to anintermediate format: RGBA8.
-BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
- saving VRAM but degrading image quality.</translation>
+            <translation>ほとんどのGPUはASTCテクスチャに非対応のため、中間フォーマットであるRGBA8に展開する必要があります。
+BC1/BC3: 中間フォーマットをBC1またはBC3フォーマットへ再圧縮し、
+VRAMを節約しますが画質は低下します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="186" />
@@ -698,7 +698,7 @@ BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="187" />
             <source>Controls how the emulator manages frame pacing to reduce stuttering and make the frame rate smoother and more consistent.</source>
-            <translation>Controls how the emulator manages frame pacing to reduce stuttering and make the frame rate smoother and more consistent.</translation>
+            <translation>エミュレーターがフレームペーシングをどのように管理するかを制御し、カクつきを減らしてフレームレートをより滑らかで安定させます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="189" />
@@ -709,8 +709,8 @@ BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="190" />
             <source>Selects whether the emulator should prefer to conserve memory or make maximum usage of available video memory for performance.
 Aggressive mode may impact performance of other applications such as recording software.</source>
-            <translation>Selects whether the emulator should prefer to conserve memory or make maximum usage of available video memory for performance.
-Aggressive mode may impact performance of other applications such as recording software.</translation>
+            <translation>エミュレーターがメモリ節約を優先するか、パフォーマンスのために利用可能なビデオメモリを最大限使用するかを選択します。
+積極的モードは、録画ソフトなど他のアプリケーションのパフォーマンスに影響を与える可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="193" />
@@ -720,7 +720,7 @@ Aggressive mode may impact performance of other applications such as recording s
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="194" />
             <source>Skips certain cache invalidations during memory updates, reducing CPU usage and improving latency. This may cause soft-crashes.</source>
-            <translation>Skips certain cache invalidations during memory updates, reducing CPU usage and improving latency. This may cause soft-crashes.</translation>
+            <translation>メモリ更新時の一部のキャッシュ無効化をスキップし、CPU使用率を下げて遅延を改善します。ソフトクラッシュが発生する場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="196" />
@@ -748,9 +748,9 @@ Immediate (no synchronization) は表示可能なものをすべて表示し, �
             <source>Ensures data consistency between compute and memory operations.
 This option fixes issues in games, but may degrade performance.
 Unreal Engine 4 games often see the most significant changes thereof.</source>
-            <translation>Ensures data consistency between compute and memory operations.
-This option fixes issues in games, but may degrade performance.
-Unreal Engine 4 games often see the most significant changes thereof.</translation>
+            <translation>コンピュート処理とメモリ操作間のデータ整合性を保証します。
+このオプションはゲーム内の不具合を修正しますが、パフォーマンスが低下する場合があります。
+特にUnreal Engine 4のゲームで最も大きな変化が見られます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="213" />
@@ -760,7 +760,7 @@ Unreal Engine 4 games often see the most significant changes thereof.</translati
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="214" />
             <source>Slightly improves performance by moving presentation to a separate CPU thread.</source>
-            <translation>Slightly improves performance by moving presentation to a separate CPU thread.</translation>
+            <translation>プレゼンテーション処理を別のCPUスレッドへ移すことで、パフォーマンスをわずかに向上させます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="216" />
@@ -781,8 +781,8 @@ Unreal Engine 4 games often see the most significant changes thereof.</translati
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="220" />
             <source>Controls the quality of texture rendering at oblique angles.
 Safe to set at 16x on most GPUs.</source>
-            <translation>Controls the quality of texture rendering at oblique angles.
-Safe to set at 16x on most GPUs.</translation>
+            <translation>斜め方向のテクスチャ描画品質を制御します。
+ほとんどのGPUでは16xに設定しても安全です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="222" />
@@ -849,7 +849,7 @@ Some games require this to render certain effects properly.</source>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="232" />
             <source>May reduce shader stutter.</source>
-            <translation>May reduce shader stutter.</translation>
+            <translation>シェーダーによるカクつきを軽減する場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="233" />
@@ -860,8 +860,8 @@ Some games require this to render certain effects properly.</source>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="234" />
             <source>Overclocks the emulated GPU to increase dynamic resolution and render distance.
 Use 256 for maximal performance and 512 for maximal graphics fidelity.</source>
-            <translation>Overclocks the emulated GPU to increase dynamic resolution and render distance.
-Use 256 for maximal performance and 512 for maximal graphics fidelity.</translation>
+            <translation>エミュレートされた GPU をオーバークロックして動的解像度と描画距離を向上させます。
+最大パフォーマンスには 256、最大グラフィック品質には 512 を使用してください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="236" />
@@ -872,8 +872,8 @@ Use 256 for maximal performance and 512 for maximal graphics fidelity.</translat
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="237" />
             <source>Accelerates BCn 3D texture decoding using GPU compute.
 Disable if experiencing crashes or graphical glitches.</source>
-            <translation>Accelerates BCn 3D texture decoding using GPU compute.
-Disable if experiencing crashes or graphical glitches.</translation>
+            <translation>GPU コンピュートを使用して BCn 3D テクスチャのデコードを高速化します。
+クラッシュや描画の不具合が発生する場合は無効にしてください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="239" />
@@ -885,9 +885,9 @@ Disable if experiencing crashes or graphical glitches.</translation>
             <source>Sets the maximum size (MiB) for GPU-based texture unswizzling.
 While the GPU is faster for medium and large textures, the CPU may be more efficient for very small ones.
 Adjust this to find the balance between GPU acceleration and CPU overhead.</source>
-            <translation>Sets the maximum size (MiB) for GPU-based texture unswizzling.
-While the GPU is faster for medium and large textures, the CPU may be more efficient for very small ones.
-Adjust this to find the balance between GPU acceleration and CPU overhead.</translation>
+            <translation>GPU ベースのテクスチャ Unswizzle の最大サイズ (MiB) を設定します。
+中・大サイズのテクスチャでは GPU が高速ですが、非常に小さいテクスチャでは CPU の方が効率的な場合があります。
+GPU 高速化と CPU 負荷のバランスを取るために調整してください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="244" />
@@ -898,8 +898,8 @@ Adjust this to find the balance between GPU acceleration and CPU overhead.</tran
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="245" />
             <source>Sets the maximum amount of texture data (in MiB) processed per frame.
 Higher values can reduce stutter during texture loading but may impact frame consistency.</source>
-            <translation>Sets the maximum amount of texture data (in MiB) processed per frame.
-Higher values can reduce stutter during texture loading but may impact frame consistency.</translation>
+            <translation>1 フレームあたりに処理されるテクスチャデータの最大量 (MiB 単位) を設定します。
+値を大きくするとテクスチャ読み込み時のカクつきが減りますが、フレームの安定性に影響する場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="248" />
@@ -910,8 +910,8 @@ Higher values can reduce stutter during texture loading but may impact frame con
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="249" />
             <source>Determines the number of depth slices processed in a single dispatch.
 Increasing this can improve throughput on high-end GPUs but may cause TDR or driver timeouts on weaker hardware.</source>
-            <translation>Determines the number of depth slices processed in a single dispatch.
-Increasing this can improve throughput on high-end GPUs but may cause TDR or driver timeouts on weaker hardware.</translation>
+            <translation>1 回のディスパッチで処理される深度スライスの数を決定します。
+増やすとハイエンド GPU でのスループットが向上しますが、性能の低いハードウェアでは TDR やドライバータイムアウトが発生する可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="253" />
@@ -922,8 +922,8 @@ Increasing this can improve throughput on high-end GPUs but may cause TDR or dri
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="254" />
             <source>Enables GPU vendor-specific pipeline cache.
 This option can improve shader loading time significantly in cases where the Vulkan driver does not store pipeline cache files internally.</source>
-            <translation>Enables GPU vendor-specific pipeline cache.
-This option can improve shader loading time significantly in cases where the Vulkan driver does not store pipeline cache files internally.</translation>
+            <translation>GPUベンダー固有のパイプラインキャッシュを有効にします。
+このオプションは、Vulkanドライバーがパイプラインキャッシュファイルを内部的に保存しない場合に、シェーダーの読み込み時間を大幅に短縮できます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="257" />
@@ -935,9 +935,9 @@ This option can improve shader loading time significantly in cases where the Vul
             <source>Required by some games.
 This setting only exists for Intel proprietary drivers and may crash if enabled.
 Compute pipelines are always enabled on all other drivers.</source>
-            <translation>Required by some games.
-This setting only exists for Intel proprietary drivers and may crash if enabled.
-Compute pipelines are always enabled on all other drivers.</translation>
+            <translation>一部のゲームで必要となります。
+この設定はIntelプロプライエタリドライバー専用であり、有効にするとクラッシュする場合があります。
+他のすべてのドライバーではコンピュートパイプラインは常に有効です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="262" />
@@ -947,7 +947,7 @@ Compute pipelines are always enabled on all other drivers.</translation>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="263" />
             <source>Uses reactive flushing instead of predictive flushing, allowing more accurate memory syncing.</source>
-            <translation>Uses reactive flushing instead of predictive flushing, allowing more accurate memory syncing.</translation>
+            <translation>予測フラッシュの代わりにリアクティブフラッシュを使用し、より正確なメモリ同期を可能にします。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="265" />
@@ -957,7 +957,7 @@ Compute pipelines are always enabled on all other drivers.</translation>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="266" />
             <source>Run the game at normal speed during video playback, even when the framerate is unlocked.</source>
-            <translation>Run the game at normal speed during video playback, even when the framerate is unlocked.</translation>
+            <translation>フレームレートの上限を解除している場合でも、動画再生中は通常速度でゲームを実行します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="268" />
@@ -978,18 +978,18 @@ Compute pipelines are always enabled on all other drivers.</translation>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="271" />
             <source>Enables access to previous buffer states.
 This option may improve rendering quality and performance consistency in some games.</source>
-            <translation>Enables access to previous buffer states.
-This option may improve rendering quality and performance consistency in some games.</translation>
+            <translation>以前のバッファー状態へのアクセスを有効にします。
+一部のゲームでレンダリング品質とパフォーマンスの安定性が向上する場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="273" />
             <source>Fix bloom effects</source>
-            <translation>Fix bloom effects</translation>
+            <translation>ブルームエフェクトを修正</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="273" />
             <source>Removes bloom in Burnout.</source>
-            <translation>Removes bloom in Burnout.</translation>
+            <translation>Burnout のブルーム効果を除去します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="275" />
@@ -1000,8 +1000,8 @@ This option may improve rendering quality and performance consistency in some ga
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="276" />
             <source>May fix rescale issues in some games by relying on behavior from the previous implementation.
 Legacy behavior workaround that fixes line artifacts on AMD and Intel GPUs, and grey texture flicker on Nvidia GPUs in Luigis Mansion 3.</source>
-            <translation>May fix rescale issues in some games by relying on behavior from the previous implementation.
-Legacy behavior workaround that fixes line artifacts on AMD and Intel GPUs, and grey texture flicker on Nvidia GPUs in Luigis Mansion 3.</translation>
+            <translation>以前の実装の動作に依存することで、一部のゲームでのリスケール問題を修正できる場合があります。
+AMD および Intel GPU でのラインアーティファクトや、ルイージマンション3 における Nvidia GPU での灰色テクスチャのちらつきを修正するレガシー互換の回避策です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="282" />
@@ -1012,8 +1012,8 @@ Legacy behavior workaround that fixes line artifacts on AMD and Intel GPUs, and 
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="283" />
             <source>Controls the number of features that can be used in Extended Dynamic State.
 Higher states allow for more features and can increase performance, but may cause additional graphical issues.</source>
-            <translation>Controls the number of features that can be used in Extended Dynamic State.
-Higher states allow for more features and can increase performance, but may cause additional graphical issues.</translation>
+            <translation>Extended Dynamic State で使用できる機能の数を制御します。
+高い状態ほど多くの機能が利用できパフォーマンスが向上する可能性がありますが、追加の描画問題を引き起こす場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="287" />
@@ -1023,7 +1023,7 @@ Higher states allow for more features and can increase performance, but may caus
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="288" />
             <source>Enables vertex input dynamic state feature for better quality and performance.</source>
-            <translation>Enables vertex input dynamic state feature for better quality and performance.</translation>
+            <translation>品質とパフォーマンス向上のため、頂点入力の動的状態機能を有効にします。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="291" />
@@ -1034,8 +1034,8 @@ Higher states allow for more features and can increase performance, but may caus
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="292" />
             <source>Allows the fragment shader to execute per sample in a multi-sampled fragment instead of once per fragment. Improves graphics quality at the cost of performance.
 Higher values improve quality but degrade performance.</source>
-            <translation>Allows the fragment shader to execute per sample in a multi-sampled fragment instead of once per fragment. Improves graphics quality at the cost of performance.
-Higher values improve quality but degrade performance.</translation>
+            <translation>マルチサンプルされたフラグメントごとに1回ではなく、サンプルごとにフラグメントシェーダーを実行できるようにします。パフォーマンスを犠牲にしてグラフィック品質を向上させます。
+値を高くすると品質が向上しますが、パフォーマンスは低下します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="299" />
@@ -1046,8 +1046,8 @@ Higher values improve quality but degrade performance.</translation>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="300" />
             <source>Controls the seed of the random number generator.
 Mainly used for speedrunning.</source>
-            <translation>Controls the seed of the random number generator.
-Mainly used for speedrunning.</translation>
+            <translation>乱数生成器のシード値を制御します。
+主にRTA（スピードラン）で使用されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="302" />
@@ -1057,7 +1057,7 @@ Mainly used for speedrunning.</translation>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="302" />
             <source>The name of the console.</source>
-            <translation>The name of the console.</translation>
+            <translation>本体名です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="303" />
@@ -1078,13 +1078,13 @@ Mainly used for speedrunning.</translation>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="306" />
             <source>This option allows to change the clock of the console.
 Can be used to manipulate time in games.</source>
-            <translation>This option allows to change the clock of the console.
-Can be used to manipulate time in games.</translation>
+            <translation>このオプションで本体の時計を変更できます。
+ゲーム内の時間操作に使用できます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="310" />
             <source>The number of seconds from the current unix time</source>
-            <translation>The number of seconds from the current unix time</translation>
+            <translation>現在のUnix時間からの秒数</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="311" />
@@ -1094,7 +1094,7 @@ Can be used to manipulate time in games.</translation>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="312" />
             <source>This option can be overridden when region setting is auto-select</source>
-            <translation>This option can be overridden when region setting is auto-select</translation>
+            <translation>このオプションはリージョン設定が自動選択の場合に上書きされることがあります</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="313" />
@@ -1104,7 +1104,7 @@ Can be used to manipulate time in games.</translation>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="313" />
             <source>The region of the console.</source>
-            <translation>The region of the console.</translation>
+            <translation>本体のリージョンです。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="314" />
@@ -1114,7 +1114,7 @@ Can be used to manipulate time in games.</translation>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="314" />
             <source>The time zone of the console.</source>
-            <translation>The time zone of the console.</translation>
+            <translation>本体のタイムゾーンです。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="315" />
@@ -1131,29 +1131,29 @@ Can be used to manipulate time in games.</translation>
             <source>Selects if the console is in Docked or Handheld mode.
 Games will change their resolution, details and supported controllers and depending on this setting.
 Setting to Handheld can help improve performance for low end systems.</source>
-            <translation>Selects if the console is in Docked or Handheld mode.
-Games will change their resolution, details and supported controllers and depending on this setting.
-Setting to Handheld can help improve performance for low end systems.</translation>
+            <translation>本体がドックモードか携帯モードかを選択します。
+この設定に応じて、ゲームは解像度、ディテール、対応コントローラーを変更します。
+低スペック環境では携帯モードに設定するとパフォーマンスが向上する場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="337" />
             <source>Prompt for user profile on boot</source>
-            <translation>Prompt for user profile on boot</translation>
+            <translation>起動時にユーザープロフィールを毎回選択する</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="338" />
             <source>Useful if multiple people use the same PC.</source>
-            <translation>Useful if multiple people use the same PC.</translation>
+            <translation>同じPCを複数人で使用する場合に便利です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="339" />
             <source>Pause when not in focus</source>
-            <translation>Pause when not in focus</translation>
+            <translation>非フォーカス時に一時停止</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="340" />
             <source>Pauses emulation when focusing on other windows.</source>
-            <translation>Pauses emulation when focusing on other windows.</translation>
+            <translation>他のウィンドウにフォーカスが移ったときにエミュレーションを一時停止します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="341" />
@@ -1164,8 +1164,8 @@ Setting to Handheld can help improve performance for low end systems.</translati
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="342" />
             <source>Overrides prompts asking to confirm stopping the emulation.
 Enabling it bypasses such prompts and directly exits the emulation.</source>
-            <translation>Overrides prompts asking to confirm stopping the emulation.
-Enabling it bypasses such prompts and directly exits the emulation.</translation>
+            <translation>エミュレーション終了時の確認プロンプトを上書きします。
+有効にすると確認をスキップして即座にエミュレーションを終了します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="344" />
@@ -1175,7 +1175,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</translation
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="345" />
             <source>Hides the mouse after 2.5s of inactivity.</source>
-            <translation>Hides the mouse after 2.5s of inactivity.</translation>
+            <translation>2.5秒間操作がないとマウスカーソルを非表示にします。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="346" />
@@ -1186,28 +1186,28 @@ Enabling it bypasses such prompts and directly exits the emulation.</translation
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="347" />
             <source>Forcibly disables the use of the controller applet in emulated programs.
 When a program attempts to open the controller applet, it is immediately closed.</source>
-            <translation>Forcibly disables the use of the controller applet in emulated programs.
-When a program attempts to open the controller applet, it is immediately closed.</translation>
+            <translation>エミュレートされたプログラムでのコントローラーアプレットの使用を強制的に無効にします。
+プログラムがコントローラーアプレットを開こうとすると即座に閉じられます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="349" />
             <source>Check for updates</source>
-            <translation>Check for updates</translation>
+            <translation>アップデートの確認</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="350" />
             <source>Whether or not to check for updates upon startup.</source>
-            <translation>Whether or not to check for updates upon startup.</translation>
+            <translation>起動時にアップデートを確認するかどうかを設定します。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="353" />
             <source>Enable Gamemode</source>
-            <translation>Enable Gamemode</translation>
+            <translation>Gamemodeを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="355" />
             <source>Force X11 as Graphics Backend</source>
-            <translation>Force X11 as Graphics Backend</translation>
+            <translation>グラフィックスバックエンドとしてX11を強制</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="382" />
@@ -1738,7 +1738,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
             <source>Polish (polska)</source>
-            <translation>Polish (polska)</translation>
+            <translation>ポーランド語 (polska)</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
@@ -2065,12 +2065,12 @@ When a program attempts to open the controller applet, it is immediately closed.
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="643" />
             <source>Boost (1700MHz)</source>
-            <translation>Boost (1700MHz)</translation>
+            <translation>ブースト (1700MHz)</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="644" />
             <source>Fast (2000MHz)</source>
-            <translation>Fast (2000MHz)</translation>
+            <translation>高速 (2000MHz)</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.cpp" line="649" />
@@ -2262,11 +2262,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Speed Limit</source>
-            <translation>Speed Limit</translation>
+            <translation>速度制限</translation>
         </message>
         <message>
             <source>Speed Limit:</source>
-            <translation>Speed Limit:</translation>
+            <translation>速度制限:</translation>
         </message>
         <message>
             <source>Предел скорости</source>
@@ -2278,11 +2278,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Fast-forward Speed</source>
-            <translation>Fast-forward Speed</translation>
+            <translation>早送り速度</translation>
         </message>
         <message>
             <source>Fast-forward Speed:</source>
-            <translation>Fast-forward Speed:</translation>
+            <translation>早送り速度:</translation>
         </message>
         <message>
             <source>Предел турбо-скорости</source>
@@ -2294,11 +2294,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Slow-motion Speed</source>
-            <translation>Slow-motion Speed</translation>
+            <translation>スローモーション速度</translation>
         </message>
         <message>
             <source>Slow-motion Speed:</source>
-            <translation>Slow-motion Speed:</translation>
+            <translation>スローモーション速度:</translation>
         </message>
         <message>
             <source>Предел замедленной скорости</source>
@@ -2314,7 +2314,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>System Language</source>
-            <translation>System Language</translation>
+            <translation>システム言語</translation>
         </message>
         <message>
             <source>Язык:</source>
@@ -2330,7 +2330,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Sync Core Speeds</source>
-            <translation>Sync Core Speeds</translation>
+            <translation>コア速度を同期</translation>
         </message>
         <message>
             <source>Синхронизировать скорость ядер</source>
@@ -2366,7 +2366,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Graphics API</source>
-            <translation>Graphics API</translation>
+            <translation>グラフィックス API</translation>
         </message>
         <message>
             <source>Графический API:</source>
@@ -2378,7 +2378,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>VSync Mode</source>
-            <translation>VSync Mode</translation>
+            <translation>VSync モード</translation>
         </message>
         <message>
             <source>Режим VSync:</source>
@@ -2398,7 +2398,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Frame Gen FP16</source>
-            <translation>Frame Gen FP16</translation>
+            <translation>フレーム生成 FP16</translation>
         </message>
         <message>
             <source>Вычисления FP16</source>
@@ -2406,11 +2406,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Flow Scale Auto / Manual</source>
-            <translation>Flow Scale Auto / Manual</translation>
+            <translation>フロースケール 自動 / 手動</translation>
         </message>
         <message>
             <source>Flow Scale</source>
-            <translation>Flow Scale</translation>
+            <translation>フロースケール</translation>
         </message>
         <message>
             <source>Авто-масштаб потока</source>
@@ -2478,11 +2478,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Disk Shader Cache</source>
-            <translation>Disk Shader Cache</translation>
+            <translation>ディスクシェーダーキャッシュ</translation>
         </message>
         <message>
             <source>Use disk shader cache</source>
-            <translation>Use disk shader cache</translation>
+            <translation>ディスクシェーダーキャッシュを使用する</translation>
         </message>
         <message>
             <source>Кэш шейдеров</source>
@@ -2494,7 +2494,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Force Maximum Clocks</source>
-            <translation>Force Maximum Clocks</translation>
+            <translation>最大クロックを強制</translation>
         </message>
         <message>
             <source>Максимальная частота</source>
@@ -2506,7 +2506,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>GPU Buffer Readback</source>
-            <translation>GPU Buffer Readback</translation>
+            <translation>GPU バッファーリードバック</translation>
         </message>
         <message>
             <source>Обратное чтение GPU</source>
@@ -2518,7 +2518,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Asynchronous GPU Emulation</source>
-            <translation>Asynchronous GPU Emulation</translation>
+            <translation>非同期 GPU エミュレーション</translation>
         </message>
         <message>
             <source>Асинхронный ГПУ</source>
@@ -2530,11 +2530,11 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Texture Unswizzle</source>
-            <translation>Texture Unswizzle</translation>
+            <translation>テクスチャ Unswizzle</translation>
         </message>
         <message>
             <source>GPU Texture Unswizzle</source>
-            <translation>GPU Texture Unswizzle</translation>
+            <translation>GPU テクスチャ Unswizzle</translation>
         </message>
         <message>
             <source>Ансвиззлинг текстур</source>
@@ -2546,7 +2546,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Fix Bloom</source>
-            <translation>Fix Bloom</translation>
+            <translation>ブルーム修正</translation>
         </message>
         <message>
             <source>Исправление Bloom</source>
@@ -2558,7 +2558,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Frame Pacing</source>
-            <translation>Frame Pacing</translation>
+            <translation>フレームペーシング</translation>
         </message>
         <message>
             <source>Eco Frame Pacing</source>
@@ -2574,7 +2574,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Shader Throttling</source>
-            <translation>Shader Throttling</translation>
+            <translation>シェーダースロットリング</translation>
         </message>
         <message>
             <source>Smart Shader Throttle</source>
@@ -2626,7 +2626,7 @@ When a program attempts to open the controller applet, it is immediately closed.
         </message>
         <message>
             <source>Web Applet</source>
-            <translation>Web Applet</translation>
+            <translation>Web アプレット</translation>
         </message>
         <message>
             <source>Веб-апплет</source>
@@ -3087,7 +3087,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_applets.ui" line="25" />
             <source>Applet mode preference</source>
-            <translation>Applet mode preference</translation>
+            <translation>アプレットモード優先設定</translation>
         </message>
         <message>
             <source>Home Menu</source>
@@ -3099,7 +3099,7 @@ Required by some games for proper physics or rendering effects, but significantl
         </message>
         <message>
             <source>Web Applet</source>
-            <translation>Web Applet</translation>
+            <translation>Web アプレット</translation>
         </message>
         <message>
             <source>Веб-апплет</source>
@@ -3266,7 +3266,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
             <source>Enable inline page tables</source>
-            <translation>Enable inline page tables</translation>
+            <translation>インラインページテーブルを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="55" />
@@ -3280,7 +3280,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
             <source>Enable block linking</source>
-            <translation>Enable block linking</translation>
+            <translation>ブロックリンキングを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="67" />
@@ -3294,7 +3294,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
             <source>Enable return stack buffer</source>
-            <translation>Enable return stack buffer</translation>
+            <translation>リターンスタックバッファを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="79" />
@@ -3308,7 +3308,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
             <source>Enable fast dispatcher</source>
-            <translation>Enable fast dispatcher</translation>
+            <translation>高速ディスパッチャーを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="91" />
@@ -3322,7 +3322,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
             <source>Enable context elimination</source>
-            <translation>Enable context elimination</translation>
+            <translation>コンテキスト除去を有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="103" />
@@ -3455,7 +3455,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="40" />
             <source>Debugger</source>
-            <translation>デバッガ―</translation>
+            <translation>デバッガー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="85" />
@@ -3480,12 +3480,12 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="224" />
             <source>GPU Logging/Level</source>
-            <translation>GPU Logging/Level</translation>
+            <translation>GPU ログ / レベル</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="231" />
             <source>Detail level for GPU logs. Off disables logging entirely.</source>
-            <translation>Detail level for GPU logs. Off disables logging entirely.</translation>
+            <translation>GPU ログの詳細レベル。「オフ」にするとログ記録を完全に無効にします。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="235" />
@@ -3525,7 +3525,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="279" />
             <source>Enable Extended Logging</source>
-            <translation>Enable Extended Logging</translation>
+            <translation>拡張ログを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="298" />
@@ -3580,7 +3580,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
             <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-            <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+            <translation>チェックすると、元の Maxwell ゲストシェーダーバイトコード（リコンパイラへの入力）を DumpDir/shaders/ 以下に .ash ファイルとしてダンプします。nvdisasm での調査に便利です。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3635,7 +3635,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="459" />
             <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, disables reordering of mapped memory uploads which allows to associate uploads with specific draws. May reduce performance in some cases.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, disables reordering of mapped memory uploads which allows to associate uploads with specific draws. May reduce performance in some cases.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;チェックすると、マップされたメモリアップロードの並べ替えを無効にし、アップロードを特定の描画に関連付けられるようにします。場合によってはパフォーマンスが低下することがあります。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="462" />
@@ -3645,7 +3645,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="469" />
             <source>When checked, it will dump the recompiler's output SPIR-V binaries (.spv) under LogDir/shaders/. Inspect via SPIRV-Tools (spirv-dis / spirv-cross / spirv-val) or RenderDoc.</source>
-            <translation>When checked, it will dump the recompiler's output SPIR-V binaries (.spv) under LogDir/shaders/. Inspect via SPIRV-Tools (spirv-dis / spirv-cross / spirv-val) or RenderDoc.</translation>
+            <translation>チェックすると、リコンパイラが出力した SPIR-V バイナリ (.spv) を LogDir/shaders/ 以下にダンプします。SPIRV-Tools (spirv-dis / spirv-cross / spirv-val) や RenderDoc で確認できます。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="472" />
@@ -3680,17 +3680,17 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="512" />
             <source>Enable Auto-Stub</source>
-            <translation>Enable Auto-Stub</translation>
+            <translation>自動スタブを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
             <source>Kiosk (Quest) Mode</source>
-            <translation>Kiosk (Quest) Mode</translation>
+            <translation>キオスク（クエスト）モード</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
             <source>Use dev.keys</source>
-            <translation>Use dev.keys</translation>
+            <translation>dev.keys を使用</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="533" />
@@ -3705,27 +3705,27 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="592" />
             <source>Battery Serial:</source>
-            <translation>Battery Serial:</translation>
+            <translation>バッテリーシリアル番号:</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="632" />
             <source>Debug Knobs:</source>
-            <translation>Debug Knobs:</translation>
+            <translation>デバッグノブ:</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="645" />
             <source>Bitmask for quick development toggles</source>
-            <translation>Bitmask for quick development toggles</translation>
+            <translation>迅速な開発用トグルのためのビットマスク</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="648" />
             <source>Set debug knobs (bitmask)</source>
-            <translation>Set debug knobs (bitmask)</translation>
+            <translation>デバッグノブを設定 (ビットマスク)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="651" />
             <source>16-bit debug knob set for quick development toggles</source>
-            <translation>16-bit debug knob set for quick development toggles</translation>
+            <translation>迅速な開発用トグルのための 16 ビットデバッグノブセット</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
@@ -3735,7 +3735,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
             <source>Unit Serial:</source>
-            <translation>Unit Serial:</translation>
+            <translation>本体シリアル番号:</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="720" />
@@ -3745,12 +3745,12 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="723" />
             <source>Dump Audio Commands To Console</source>
-            <translation>Dump Audio Commands To Console</translation>
+            <translation>オーディオコマンドをコンソールに出力</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="730" />
             <source>Flush log output on each line</source>
-            <translation>Flush log output on each line</translation>
+            <translation>各行ごとにログ出力をフラッシュ</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="737" />
@@ -3760,21 +3760,21 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="744" />
             <source>Enable Verbose Reporting Services</source>
-            <translation>Enable Verbose Reporting Services</translation>
+            <translation>詳細レポートサービスを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="751" />
             <source>Censor username in logs</source>
-            <translation>Censor username in logs</translation>
+            <translation>ログ内のユーザー名を伏せる</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_debug.ui" line="787" />
             <source>**This will be reset automatically when Eden closes.</source>
-            <translation>**This will be reset automatically when Eden closes.</translation>
+            <translation>**Edenを閉じると自動的にリセットされます。</translation>
         </message>
         <message>
             <source>Flush by line</source>
-            <translation>Flush by line</translation>
+            <translation>行ごとにフラッシュ</translation>
         </message>
         <message>
             <source>Сброс по строкам</source>
@@ -3786,11 +3786,15 @@ Required by some games for proper physics or rendering effects, but significantl
         </message>
         <message>
             <source>GPU Log Level</source>
-            <translation>GPU Log Level</translation>
+            <translation>GPU ログレベル</translation>
         </message>
         <message>
             <source>(bitmask)</source>
             <translation>(bitmask)</translation>
+        </message>
+        <message>
+            <source>GPU Logging</source>
+            <translation>GPU ログ出力</translation>
         </message>
     </context>
     <context>
@@ -3973,7 +3977,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.ui" line="65" />
             <source>Save Data</source>
-            <translation>Save Data</translation>
+            <translation>セーブデータ</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.ui" line="101" />
@@ -4048,7 +4052,7 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="111" />
             <source>Select Save Data Directory...</source>
-            <translation>Select Save Data Directory...</translation>
+            <translation>セーブデータディレクトリを選択...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="114" />
@@ -4068,22 +4072,22 @@ Required by some games for proper physics or rendering effects, but significantl
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="148" />
             <source>Save Data Directory</source>
-            <translation>Save Data Directory</translation>
+            <translation>セーブデータディレクトリ</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="149" />
             <source>Choose an action for the save data directory:</source>
-            <translation>Choose an action for the save data directory:</translation>
+            <translation>セーブデータディレクトリに対する操作を選択してください:</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="151" />
             <source>Set Custom Path</source>
-            <translation>Set Custom Path</translation>
+            <translation>カスタムパスを設定</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="152" />
             <source>Reset to NAND</source>
-            <translation>Reset to NAND</translation>
+            <translation>NAND にリセット</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="208" />
@@ -4094,13 +4098,13 @@ New: %2
 
 Would you like to migrate saves from the old location?
 WARNING: This will overwrite any conflicting saves in the new location!</source>
-            <translation>Save data exists in both the old and new locations.
+            <translation>古い場所と新しい場所の両方にセーブデータが存在します。
 
-Old: %1
-New: %2
+旧: %1
+新: %2
 
-Would you like to migrate saves from the old location?
-WARNING: This will overwrite any conflicting saves in the new location!</translation>
+古い場所からセーブデータを移行しますか？
+警告: 新しい場所で競合するセーブデータはすべて上書きされます！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="216" />
@@ -4108,20 +4112,20 @@ WARNING: This will overwrite any conflicting saves in the new location!</transla
 
 From: %1
 To: %2</source>
-            <translation>Would you like to migrate your save data to the new location?
+            <translation>セーブデータを新しい場所に移行しますか？
 
-From: %1
-To: %2</translation>
+移行元: %1
+移行先: %2</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="224" />
             <source>Migrate Save Data</source>
-            <translation>Migrate Save Data</translation>
+            <translation>セーブデータの移行</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="231" />
             <source>Migrating save data...</source>
-            <translation>Migrating save data...</translation>
+            <translation>セーブデータを移行中...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="231" />
@@ -4131,41 +4135,41 @@ To: %2</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="239" />
             <source>Migration Failed</source>
-            <translation>Migration Failed</translation>
+            <translation>移行に失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="240" />
             <source>Failed to create destination directory.</source>
-            <translation>Failed to create destination directory.</translation>
+            <translation>移行先ディレクトリの作成に失敗しました。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="253" />
             <source>Failed to migrate save data:
 %1</source>
-            <translation>Failed to migrate save data:
+            <translation>セーブデータの移行に失敗しました:
 %1</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="258" />
             <source>Migration Complete</source>
-            <translation>Migration Complete</translation>
+            <translation>移行が完了しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="259" />
             <source>Save data has been migrated successfully.
 
 Would you like to delete the old save data?</source>
-            <translation>Save data has been migrated successfully.
+            <translation>セーブデータの移行が正常に完了しました。
 
-Would you like to delete the old save data?</translation>
+古いセーブデータを削除しますか？</translation>
         </message>
         <message>
             <source>Select SDMC Directory...</source>
-            <translation>Select SDMC Directory...</translation>
+            <translation>SDMC ディレクトリを選択...</translation>
         </message>
         <message>
             <source>Gamecard Inserted / Current Game</source>
-            <translation>Gamecard Inserted / Current Game</translation>
+            <translation>挿入されたゲームカード / 現在のゲーム</translation>
         </message>
     </context>
     <context>
@@ -4188,17 +4192,17 @@ Would you like to delete the old save data?</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_general.ui" line="58" />
             <source>Add directories to scan for DLCs and Updates without installing to NAND</source>
-            <translation>Add directories to scan for DLCs and Updates without installing to NAND</translation>
+            <translation>NAND にインストールせずに DLC やアップデートを検索するディレクトリを追加</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_general.ui" line="77" />
             <source>Add Directory</source>
-            <translation>Add Directory</translation>
+            <translation>ディレクトリを追加</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_general.ui" line="84" />
             <source>Remove Selected</source>
-            <translation>Remove Selected</translation>
+            <translation>選択項目を削除</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_general.ui" line="142" />
@@ -4218,17 +4222,17 @@ Would you like to delete the old save data?</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_general.cpp" line="140" />
             <source>Select External Content Directory...</source>
-            <translation>Select External Content Directory...</translation>
+            <translation>外部コンテンツディレクトリを選択...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_general.cpp" line="153" />
             <source>Directory Already Added</source>
-            <translation>Directory Already Added</translation>
+            <translation>ディレクトリは既に追加されています</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_general.cpp" line="154" />
             <source>This directory is already in the list.</source>
-            <translation>This directory is already in the list.</translation>
+            <translation>このディレクトリは既にリストに含まれています。</translation>
         </message>
         <message>
             <source>Prompt for user on game boot</source>
@@ -4327,7 +4331,7 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Graphics API</source>
-            <translation>Graphics API</translation>
+            <translation>グラフィックス API</translation>
         </message>
         <message>
             <source>Графический API:</source>
@@ -4343,7 +4347,7 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>VSync Mode</source>
-            <translation>VSync Mode</translation>
+            <translation>VSync モード</translation>
         </message>
         <message>
             <source>Режим VSync</source>
@@ -4359,7 +4363,7 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Frame Gen FP16</source>
-            <translation>Frame Gen FP16</translation>
+            <translation>フレーム生成 FP16</translation>
         </message>
         <message>
             <source>Вычисления FP16</source>
@@ -4367,11 +4371,11 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Flow Scale Auto / Manual</source>
-            <translation>Flow Scale Auto / Manual</translation>
+            <translation>フロースケール 自動 / 手動</translation>
         </message>
         <message>
             <source>Flow Scale</source>
-            <translation>Flow Scale</translation>
+            <translation>フロースケール</translation>
         </message>
         <message>
             <source>Авто-масштаб потока</source>
@@ -4379,7 +4383,7 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Asynchronous GPU Emulation</source>
-            <translation>Asynchronous GPU Emulation</translation>
+            <translation>非同期 GPU エミュレーション</translation>
         </message>
         <message>
             <source>Use asynchronous GPU emulation</source>
@@ -4395,7 +4399,7 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Frame Pacing</source>
-            <translation>Frame Pacing</translation>
+            <translation>フレームペーシング</translation>
         </message>
         <message>
             <source>Eco Frame Pacing</source>
@@ -4493,11 +4497,11 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Disk Shader Cache</source>
-            <translation>Disk Shader Cache</translation>
+            <translation>ディスクシェーダーキャッシュ</translation>
         </message>
         <message>
             <source>Use disk shader cache</source>
-            <translation>Use disk shader cache</translation>
+            <translation>ディスクシェーダーキャッシュを使用する</translation>
         </message>
         <message>
             <source>Кэш шейдеров</source>
@@ -4509,7 +4513,7 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Force Maximum Clocks</source>
-            <translation>Force Maximum Clocks</translation>
+            <translation>最大クロックを強制</translation>
         </message>
         <message>
             <source>Force maximum clocks (Vulkan only)</source>
@@ -4525,7 +4529,7 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>GPU Buffer Readback</source>
-            <translation>GPU Buffer Readback</translation>
+            <translation>GPU バッファーリードバック</translation>
         </message>
         <message>
             <source>Enable GPU buffer readback</source>
@@ -4541,11 +4545,11 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Texture Unswizzle</source>
-            <translation>Texture Unswizzle</translation>
+            <translation>テクスチャ Unswizzle</translation>
         </message>
         <message>
             <source>GPU Texture Unswizzle</source>
-            <translation>GPU Texture Unswizzle</translation>
+            <translation>GPU テクスチャ Unswizzle</translation>
         </message>
         <message>
             <source>Ансвиззлинг текстур</source>
@@ -4557,11 +4561,11 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Fix Bloom</source>
-            <translation>Fix Bloom</translation>
+            <translation>ブルーム修正</translation>
         </message>
         <message>
             <source>Fix bloom effects</source>
-            <translation>Fix bloom effects</translation>
+            <translation>ブルームエフェクトを修正</translation>
         </message>
         <message>
             <source>Исправление Bloom</source>
@@ -4573,7 +4577,7 @@ Would you like to delete the old save data?</translation>
         </message>
         <message>
             <source>Shader Throttling</source>
-            <translation>Shader Throttling</translation>
+            <translation>シェーダースロットリング</translation>
         </message>
         <message>
             <source>Smart Shader Throttle</source>
@@ -4640,7 +4644,7 @@ Would you like to delete the old save data?</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_graphics_extensions.ui" line="29" />
             <source>Changing these options from their default may cause issues. Novitii cavete!</source>
-            <translation>Changing these options from their default may cause issues. Novitii cavete!</translation>
+            <translation>これらのオプションをデフォルト値から変更すると問題が発生する可能性があります。初心者の方はご注意ください！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_graphics_extensions.ui" line="62" />
@@ -4656,7 +4660,7 @@ Would you like to delete the old save data?</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_graphics_extensions.cpp" line="68" />
             <source>Extended Dynamic State is disabled on macOS due to MoltenVK compatibility issues that cause black screens.</source>
-            <translation>Extended Dynamic State is disabled on macOS due to MoltenVK compatibility issues that cause black screens.</translation>
+            <translation>黒画面を引き起こすMoltenVKの互換性問題のため、macOSではExtended Dynamic Stateは無効化されています。</translation>
         </message>
         <message>
             <source>Extensions</source>
@@ -5042,7 +5046,7 @@ Would you like to delete the old save data?</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2659" />
             <source>Requires restarting Eden</source>
-            <translation>Requires restarting Eden</translation>
+            <translation>Edenの再起動が必要です</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2668" />
@@ -5052,22 +5056,22 @@ Would you like to delete the old save data?</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2681" />
             <source>Enable UDP controllers (not needed for motion)</source>
-            <translation>Enable UDP controllers (not needed for motion)</translation>
+            <translation>UDPコントローラーを有効にする（モーション操作には不要）</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2694" />
             <source>Controller navigation</source>
-            <translation>Controller navigation</translation>
+            <translation>コントローラーナビゲーション</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2710" />
             <source>Enable direct JoyCon driver</source>
-            <translation>Enable direct JoyCon driver</translation>
+            <translation>ダイレクトJoy-Conドライバーを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2726" />
             <source>Enable direct Pro Controller driver [EXPERIMENTAL]</source>
-            <translation>Enable direct Pro Controller driver [EXPERIMENTAL]</translation>
+            <translation>ダイレクトProコントローラードライバーを有効にする [実験的]</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2733" />
@@ -5380,7 +5384,7 @@ Would you like to delete the old save data?</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="398" />
             <source>Toggle button</source>
-            <translation>Toggle button</translation>
+            <translation>ボタンを切り替え</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="404" />
@@ -5405,7 +5409,7 @@ Would you like to delete the old save data?</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="440" />
             <source>Toggle axis</source>
-            <translation>Toggle axis</translation>
+            <translation>軸を切り替え</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="477" />
@@ -5432,7 +5436,7 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="595" />
             <source>Center axis</source>
-            <translation>Center axis</translation>
+            <translation>軸を中央に戻す</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="703" />
@@ -5512,7 +5516,7 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1377" />
             <source>Control Stick</source>
-            <translation>Control Stick</translation>
+            <translation>コントロールスティック</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1378" />
@@ -5649,7 +5653,7 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
         <message>
             <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="57" />
             <source>Touch from button profile:</source>
-            <translation>Touch from button profile:</translation>
+            <translation>ボタンプロファイルからタッチ操作:</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="85" />
@@ -5801,12 +5805,12 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
         <message>
             <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="85" />
             <source>Deadzone counterweight</source>
-            <translation>Deadzone counterweight</translation>
+            <translation>デッドゾーン相殺</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="88" />
             <source>Counteracts a game's built-in deadzone</source>
-            <translation>Counteracts a game's built-in deadzone</translation>
+            <translation>ゲーム組み込みのデッドゾーンを相殺します</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="94" />
@@ -5842,17 +5846,17 @@ Current values are %1% and %2% respectively.</source>
         <message>
             <location filename="../../src/yuzu/configuration/configure_mouse_panning.cpp" line="50" />
             <source>Emulated mouse is enabled. This is incompatible with mouse panning.</source>
-            <translation>Emulated mouse is enabled. This is incompatible with mouse panning.</translation>
+            <translation>エミュレートされたマウスが有効です。これはマウスパンと併用できません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_mouse_panning.cpp" line="83" />
             <source>Emulated mouse is enabled</source>
-            <translation>Emulated mouse is enabled</translation>
+            <translation>エミュレートされたマウスが有効です</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_mouse_panning.cpp" line="84" />
             <source>Real mouse input and mouse panning are incompatible. Please disable the emulated mouse in input advanced settings to allow mouse panning.</source>
-            <translation>Real mouse input and mouse panning are incompatible. Please disable the emulated mouse in input advanced settings to allow mouse panning.</translation>
+            <translation>実マウスの入力とマウスパンは併用できません。マウスパンを許可するには、入力の詳細設定でエミュレートされたマウスを無効にしてください。</translation>
         </message>
     </context>
     <context>
@@ -5880,7 +5884,7 @@ Current values are %1% and %2% respectively.</source>
         <message>
             <location filename="../../src/yuzu/configuration/configure_network.ui" line="41" />
             <source>Enable Airplane Mode</source>
-            <translation>Enable Airplane Mode</translation>
+            <translation>機内モードを有効にする</translation>
         </message>
     </context>
     <context>
@@ -5971,7 +5975,7 @@ Current values are %1% and %2% respectively.</source>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game.cpp" line="83" />
             <source>Ext. Graphics</source>
-            <translation>Ext. Graphics</translation>
+            <translation>拡張グラフィックス</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game.cpp" line="84" />
@@ -5998,6 +6002,14 @@ Current values are %1% and %2% respectively.</source>
             <source>Properties</source>
             <translation>プロパティ</translation>
         </message>
+        <message>
+            <source>Application ID</source>
+            <translation>アプリケーション ID</translation>
+        </message>
+        <message>
+            <source>File Name</source>
+            <translation>ファイル名</translation>
+        </message>
     </context>
     <context>
         <name>ConfigurePerGameAddons</name>
@@ -6014,12 +6026,12 @@ Current values are %1% and %2% respectively.</source>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.ui" line="23" />
             <source>Import Mod from ZIP</source>
-            <translation>Import Mod from ZIP</translation>
+            <translation>ZIP から MOD をインポート</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.ui" line="30" />
             <source>Import Mod from Folder</source>
-            <translation>Import Mod from Folder</translation>
+            <translation>フォルダーから MOD をインポート</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="56" />
@@ -6034,53 +6046,53 @@ Current values are %1% and %2% respectively.</source>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="153" />
             <source>Mod Install Succeeded</source>
-            <translation>Mod Install Succeeded</translation>
+            <translation>MOD のインストールに成功しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="154" />
             <source>Successfully installed all mods.</source>
-            <translation>Successfully installed all mods.</translation>
+            <translation>すべての MOD のインストールに成功しました。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="163" />
             <source>Mod Install Failed</source>
-            <translation>Mod Install Failed</translation>
+            <translation>MOD のインストールに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="164" />
             <source>Failed to install the following mods:
 	%1
 Check the log for details.</source>
-            <translation>Failed to install the following mods:
+            <translation>次の MOD のインストールに失敗しました:
 	%1
-Check the log for details.</translation>
+詳細はログを確認してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="183" />
             <source>Mod Folder</source>
-            <translation>Mod Folder</translation>
+            <translation>MOD フォルダー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="194" />
             <source>Zipped Mod Location</source>
-            <translation>Zipped Mod Location</translation>
+            <translation>圧縮 MOD (ZIP) の場所</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="196" />
             <source>Zipped Archives (*.zip)</source>
-            <translation>Zipped Archives (*.zip)</translation>
+            <translation>ZIPアーカイブ (*.zip)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="214" />
             <source>Invalid Selection</source>
-            <translation>Invalid Selection</translation>
+            <translation>無効な選択</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="215" />
             <source>Only mods, cheats, and patches can be deleted.
 To delete NAND-installed updates, right-click the game in the game list and click Remove -&gt; Remove Installed Update.</source>
-            <translation>Only mods, cheats, and patches can be deleted.
-To delete NAND-installed updates, right-click the game in the game list and click Remove -&gt; Remove Installed Update.</translation>
+            <translation>削除できるのは MOD、チート、パッチのみです。
+NAND にインストールされたアップデートを削除するには、ゲームリストでゲームを右クリックし、「削除 -&gt; インストール済みアップデートを削除」をクリックしてください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="221" />
@@ -6097,17 +6109,17 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="232" />
             <source>Delete add-on(s)?</source>
-            <translation>Delete add-on(s)?</translation>
+            <translation>アドオンを削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="243" />
             <source>Successfully deleted</source>
-            <translation>Successfully deleted</translation>
+            <translation>削除が完了しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="244" />
             <source>Successfully deleted all selected mods.</source>
-            <translation>Successfully deleted all selected mods.</translation>
+            <translation>選択したすべての MOD を削除しました。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="267" />
@@ -6117,7 +6129,7 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
         <message>
             <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="274" />
             <source>&amp;Open in File Manager</source>
-            <translation>&amp;Open in File Manager</translation>
+            <translation>ファイルマネージャーで開く(&amp;O)</translation>
         </message>
     </context>
     <context>
@@ -6203,12 +6215,12 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
         <message>
             <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="217" />
             <source>Error saving user image</source>
-            <translation>Error saving user image</translation>
+            <translation>ユーザー画像の保存エラー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="218" />
             <source>Unable to save image to file</source>
-            <translation>Unable to save image to file</translation>
+            <translation>ファイルに画像を保存できませんでした</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="230" />
@@ -6256,7 +6268,7 @@ UUID: %2</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="26" />
             <source>To use Ring-Con, configure player 1 as right Joy-Con (both physical and emulated), and player 2 as left Joy-Con (left physical and dual emulated) before starting the game.</source>
-            <translation>To use Ring-Con, configure player 1 as right Joy-Con (both physical and emulated), and player 2 as left Joy-Con (left physical and dual emulated) before starting the game.</translation>
+            <translation>Ring-Conを使用するには、ゲームを開始する前にプレイヤー1を右Joy-Con（物理・エミュレート両方）、プレイヤー2を左Joy-Con（物理は左、エミュレートはデュアル）に設定してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="52" />
@@ -6281,7 +6293,7 @@ UUID: %2</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="233" />
             <source>Direct Joycon Driver</source>
-            <translation>Direct Joycon Driver</translation>
+            <translation>ダイレクトJoy-Conドライバー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="293" />
@@ -6336,7 +6348,7 @@ UUID: %2</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="288" />
             <source>Direct Joycon driver is not enabled</source>
-            <translation>Direct Joycon driver is not enabled</translation>
+            <translation>ダイレクトJoy-Conドライバーが有効になっていません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="293" />
@@ -6346,22 +6358,22 @@ UUID: %2</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="305" />
             <source>The current mapped device doesn't support the ring controller</source>
-            <translation>The current mapped device doesn't support the ring controller</translation>
+            <translation>現在割り当てられているデバイスはリングコントローラーに対応していません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="309" />
             <source>The current mapped device doesn't have a ring attached</source>
-            <translation>The current mapped device doesn't have a ring attached</translation>
+            <translation>現在割り当てられているデバイスにリングが接続されていません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="312" />
             <source>The current mapped device is not connected</source>
-            <translation>The current mapped device is not connected</translation>
+            <translation>現在割り当てられているデバイスは接続されていません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="316" />
             <source>Unexpected driver result %1</source>
-            <translation>Unexpected driver result %1</translation>
+            <translation>予期しないドライバー結果 %1</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="339" />
@@ -6389,7 +6401,7 @@ UUID: %2</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_system.cpp" line="71" />
             <source>Warning: "%1" is not a valid language for region "%2"</source>
-            <translation>Warning: "%1" is not a valid language for region "%2"</translation>
+            <translation>警告: "%1" はリージョン "%2" に対して有効な言語ではありません</translation>
         </message>
         <message>
             <source>Console Mode</source>
@@ -6409,7 +6421,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Limit Speed</source>
-            <translation>Limit Speed</translation>
+            <translation>速度を制限</translation>
         </message>
         <message>
             <source>Ограничивать скорость</source>
@@ -6421,11 +6433,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Speed Limit</source>
-            <translation>Speed Limit</translation>
+            <translation>速度制限</translation>
         </message>
         <message>
             <source>Speed Limit:</source>
-            <translation>Speed Limit:</translation>
+            <translation>速度制限:</translation>
         </message>
         <message>
             <source>Предел скорости</source>
@@ -6437,11 +6449,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Fast-forward Speed</source>
-            <translation>Fast-forward Speed</translation>
+            <translation>早送り速度</translation>
         </message>
         <message>
             <source>Fast-forward Speed:</source>
-            <translation>Fast-forward Speed:</translation>
+            <translation>早送り速度:</translation>
         </message>
         <message>
             <source>Предел турбо-скорости</source>
@@ -6453,11 +6465,11 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Slow-motion Speed</source>
-            <translation>Slow-motion Speed</translation>
+            <translation>スローモーション速度</translation>
         </message>
         <message>
             <source>Slow-motion Speed:</source>
-            <translation>Slow-motion Speed:</translation>
+            <translation>スローモーション速度:</translation>
         </message>
         <message>
             <source>Предел замедленной скорости</source>
@@ -6477,7 +6489,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>System Language</source>
-            <translation>System Language</translation>
+            <translation>システム言語</translation>
         </message>
         <message>
             <source>Язык:</source>
@@ -6493,7 +6505,7 @@ UUID: %2</translation>
         </message>
         <message>
             <source>Sync Core Speeds</source>
-            <translation>Sync Core Speeds</translation>
+            <translation>コア速度を同期</translation>
         </message>
         <message>
             <source>Синхронизировать скорость ядер</source>
@@ -6514,7 +6526,7 @@ UUID: %2</translation>
         <message>
             <location filename="../../src/yuzu/configuration/configure_tas.ui" line="17" />
             <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Reads controller input from scripts in the same format as TAS-nx scripts.&lt;br/&gt;For a more detailed explanation, please consult the user handbook.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Reads controller input from scripts in the same format as TAS-nx scripts.&lt;br/&gt;For a more detailed explanation, please consult the user handbook.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;TAS-nx スクリプトと同じ形式のスクリプトからコントローラー入力を読み込みます。&lt;br/&gt;詳しい説明については、ユーザーハンドブックをご参照ください。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_tas.ui" line="27" />
@@ -6676,7 +6688,7 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <message>
             <location filename="../../src/yuzu/configuration/configure_touchscreen_advanced.ui" line="26" />
             <source>Warning: The settings in this page affect the inner workings of Eden's emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</source>
-            <translation>Warning: The settings in this page affect the inner workings of Eden's emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</translation>
+            <translation>警告: このページの設定はEdenのエミュレートされたタッチスクリーンの内部動作に影響します。変更すると、タッチスクリーンが一部または全く機能しないなど、望ましくない動作を引き起こす可能性があります。内容を理解している場合のみ使用してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_touchscreen_advanced.ui" line="52" />
@@ -6991,7 +7003,7 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <message>
             <location filename="../../src/yuzu/configuration/configure_web.ui" line="25" />
             <source>Eden Web Service</source>
-            <translation>Eden Web Service</translation>
+            <translation>Eden Webサービス</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_web.ui" line="33" />
@@ -7027,19 +7039,19 @@ Drag points to change position, or double-click table cells to edit values.</sou
             <location filename="../../src/yuzu/configuration/configure_web.cpp" line="110" />
             <source>All Good</source>
             <comment>Tooltip</comment>
-            <translation>All Good</translation>
+            <translation>すべて正常</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_web.cpp" line="113" />
             <source>Must be between 4-20 characters</source>
             <comment>Tooltip</comment>
-            <translation>Must be between 4-20 characters</translation>
+            <translation>4-20文字である必要があります</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_web.cpp" line="122" />
             <source>Must be 48 characters, and lowercase a-z</source>
             <comment>Tooltip</comment>
-            <translation>Must be 48 characters, and lowercase a-z</translation>
+            <translation>48文字の小文字a-zである必要があります</translation>
         </message>
         <message>
             <source>Token:</source>
@@ -7049,7 +7061,23 @@ Drag points to change position, or double-click table cells to edit values.</sou
             <source>Username:</source>
             <translation>ユーザー名:</translation>
         </message>
-    </context>
+        <message>
+        <source>Switch 2 Online / NPLN Server (playDB-CNT)</source>
+        <translation>Switch 2 Online / NPLN サーバー (playDB-CNT)</translation>
+    </message>
+    <message>
+        <source>Server / IP (Stand-in Host):</source>
+        <translation>サーバー / IP (代替ホスト):</translation>
+    </message>
+    <message>
+        <source>Host Masks:</source>
+        <translation>ホストマスク:</translation>
+    </message>
+    <message>
+        <source>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+        <translation>Switch 2 NPLN およびネットワークテスト通信 (例: The Duskbloods CNT) をローカルの代替サーバーへ転送します。</translation>
+    </message>
+</context>
     <context>
         <name>ControllerDialog</name>
         <message>
@@ -7068,12 +7096,12 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <message>
             <location filename="../../src/yuzu/data_dialog.ui" line="26" />
             <source>Data Manager</source>
-            <translation>Data Manager</translation>
+            <translation>データマネージャー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/data_dialog.ui" line="48" />
             <source>Deleting ANY data is IRREVERSABLE!</source>
-            <translation>Deleting ANY data is IRREVERSABLE!</translation>
+            <translation>いかなるデータの削除も元に戻せません！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/data_dialog.cpp" line="31" />
@@ -7083,12 +7111,12 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <message>
             <location filename="../../src/yuzu/data_dialog.cpp" line="32" />
             <source>User NAND</source>
-            <translation>User NAND</translation>
+            <translation>ユーザー NAND</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/data_dialog.cpp" line="33" />
             <source>System NAND</source>
-            <translation>System NAND</translation>
+            <translation>システム NAND</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/data_dialog.cpp" line="34" />
@@ -7116,22 +7144,22 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <message>
             <location filename="../../src/yuzu/data_widget.ui" line="70" />
             <source>Open with your system file manager</source>
-            <translation>Open with your system file manager</translation>
+            <translation>システムのファイルマネージャーで開く</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/data_widget.ui" line="106" />
             <source>Delete all data in this directory. THIS IS 100% IRREVERSABLE!</source>
-            <translation>Delete all data in this directory. THIS IS 100% IRREVERSABLE!</translation>
+            <translation>このディレクトリ内のすべてのデータを削除します。この操作は100%元に戻せません！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/data_widget.ui" line="142" />
             <source>Export all data in this directory. This may take a while!</source>
-            <translation>Export all data in this directory. This may take a while!</translation>
+            <translation>このディレクトリ内のすべてのデータをエクスポートします。時間がかかる場合があります！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/data_widget.ui" line="178" />
             <source>Import data for this directory. This may take a while, and will delete ALL EXISTING DATA!</source>
-            <translation>Import data for this directory. This may take a while, and will delete ALL EXISTING DATA!</translation>
+            <translation>このディレクトリにデータをインポートします。時間がかかる場合があり、既存のデータはすべて削除されます！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/data_dialog.cpp" line="95" />
@@ -7144,17 +7172,17 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <message>
             <location filename="../../src/yuzu/deps_dialog.ui" line="14" />
             <source>Eden Dependencies</source>
-            <translation>Eden Dependencies</translation>
+            <translation>Edenの依存関係</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/deps_dialog.ui" line="72" />
             <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Edenの依存関係&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/deps_dialog.ui" line="85" />
             <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The projects that make Eden possible&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The projects that make Eden possible&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+            <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Edenを支えるプロジェクト&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/deps_dialog.cpp" line="22" />
@@ -7166,7 +7194,91 @@ Drag points to change position, or double-click table cells to edit values.</sou
             <source>Version</source>
             <translation>バージョン</translation>
         </message>
-    </context>
+        <message>
+        <source>STORM SWITCH Dependencies and Components</source>
+        <translation>STORM SWITCH の依存関係とコンポーネント</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH 依存関係&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;STORM SWITCH で使用されているオープンソースプロジェクトとライブラリ&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Eden Emulator Project and Camille LaVey</source>
+        <translation>Eden Emulator Project と Camille LaVey</translation>
+    </message>
+    <message>
+        <source>Base Switch emulator fork</source>
+        <translation>Switch エミュレータのベースフォーク</translation>
+    </message>
+    <message>
+        <source>Core Switch emulation architecture</source>
+        <translation>Switch エミュレーションのコアアーキテクチャ</translation>
+    </message>
+    <message>
+        <source>FS and Horizon OS research</source>
+        <translation>FS および Horizon OS の調査研究</translation>
+    </message>
+    <message>
+        <source>Sudachi and Citron Projects</source>
+        <translation>Sudachi と Citron Projects</translation>
+    </message>
+    <message>
+        <source>Performance optimizations</source>
+        <translation>パフォーマンス最適化</translation>
+    </message>
+    <message>
+        <source>Tinfoil and Blawar</source>
+        <translation>Tinfoil と Blawar</translation>
+    </message>
+    <message>
+        <source>NSZ/NCZ format and TitleDB database</source>
+        <translation>NSZ/NCZ 形式および TitleDB データベース</translation>
+    </message>
+    <message>
+        <source>ZSTD compression library (Meta)</source>
+        <translation>ZSTD 圧縮ライブラリ (Meta)</translation>
+    </message>
+    <message>
+        <source>NVDEC video and audio decoder</source>
+        <translation>NVDEC 映像・音声デコーダ</translation>
+    </message>
+    <message>
+        <source>ARMv8 JIT recompiler</source>
+        <translation>ARMv8 JIT リコンパイラ</translation>
+    </message>
+    <message>
+        <source>Cross-platform audio</source>
+        <translation>クロスプラットフォーム音声</translation>
+    </message>
+    <message>
+        <source>Qt Project and The Qt Company</source>
+        <translation>Qt Project と The Qt Company</translation>
+    </message>
+    <message>
+        <source>Qt6 graphical user interface</source>
+        <translation>Qt6 グラフィカルユーザーインターフェース</translation>
+    </message>
+    <message>
+        <source>Vulkan SDK and LunarG</source>
+        <translation>Vulkan SDK と LunarG</translation>
+    </message>
+    <message>
+        <source>Vulkan graphics API</source>
+        <translation>Vulkan グラフィックス API</translation>
+    </message>
+    <message>
+        <source>Project / Dependency</source>
+        <translation>プロジェクト / 依存関係</translation>
+    </message>
+    <message>
+        <source>Purpose / Version</source>
+        <translation>用途 / バージョン</translation>
+    </message>
+</context>
     <context>
         <name>DirectConnect</name>
         <message>
@@ -7253,57 +7365,57 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="20" />
             <source>You must choose a Preferred Game to host a room. If you do not have any games in your game list yet, add a game folder by clicking on the plus icon in the game list.</source>
-            <translation>You must choose a Preferred Game to host a room. If you do not have any games in your game list yet, add a game folder by clicking on the plus icon in the game list.</translation>
+            <translation>ルームをホストするには優先ゲームを選択する必要があります。ゲームリストにゲームがない場合は、ゲームリストのプラスアイコンをクリックしてゲームフォルダーを追加してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="24" />
             <source>Unable to find an internet connection. Check your internet settings.</source>
-            <translation>Unable to find an internet connection. Check your internet settings.</translation>
+            <translation>インターネット接続が見つかりません。インターネット設定を確認してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="26" />
             <source>Unable to connect to the host. Verify that the connection settings are correct. If you still cannot connect, contact the room host and verify that the host is properly configured with the external port forwarded.</source>
-            <translation>Unable to connect to the host. Verify that the connection settings are correct. If you still cannot connect, contact the room host and verify that the host is properly configured with the external port forwarded.</translation>
+            <translation>ホストに接続できませんでした。接続設定が正しいことを確認してください。それでも接続できない場合は、ルームホストに連絡し、外部ポートの転送が正しく設定されているか確認してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="30" />
             <source>Unable to connect to the room because it is already full.</source>
-            <translation>Unable to connect to the room because it is already full.</translation>
+            <translation>満員のためルームに接続できませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="32" />
             <source>Creating a room failed. Please retry. Restarting Eden might be necessary.</source>
-            <translation>Creating a room failed. Please retry. Restarting Eden might be necessary.</translation>
+            <translation>ルームの作成に失敗しました。やり直してください。Edenの再起動が必要な場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="34" />
             <source>The host of the room has banned you. Speak with the host to unban you or try a different room.</source>
-            <translation>The host of the room has banned you. Speak with the host to unban you or try a different room.</translation>
+            <translation>ルームホストによりBANされています。ホストにBAN解除を依頼するか、別のルームをお試しください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="37" />
             <source>Version mismatch! Please update to the latest version of Eden. If the problem persists, contact the room host and ask them to update the server.</source>
-            <translation>Version mismatch! Please update to the latest version of Eden. If the problem persists, contact the room host and ask them to update the server.</translation>
+            <translation>バージョンの不一致！最新バージョンのEdenにアップデートしてください。問題が解決しない場合は、ルームホストに連絡してサーバーのアップデートを依頼してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="39" />
             <source>Incorrect password.</source>
-            <translation>Incorrect password.</translation>
+            <translation>パスワードが正しくありません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="40" />
             <source>An unknown error occurred. If this error continues to occur, please open an issue</source>
-            <translation>An unknown error occurred. If this error continues to occur, please open an issue</translation>
+            <translation>不明なエラーが発生しました。このエラーが続く場合は、Issueを開いて報告してください</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="43" />
             <source>Connection to room lost. Try to reconnect.</source>
-            <translation>Connection to room lost. Try to reconnect.</translation>
+            <translation>ルームへの接続が失われました。再接続をお試しください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="45" />
             <source>You have been kicked by the room host.</source>
-            <translation>You have been kicked by the room host.</translation>
+            <translation>ルームホストによってキックされました。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="47" />
@@ -7319,15 +7431,15 @@ Drag points to change position, or double-click table cells to edit values.</sou
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="50" />
             <source>The user you are trying to kick/ban could not be found.
 They may have left the room.</source>
-            <translation>The user you are trying to kick/ban could not be found.
-They may have left the room.</translation>
+            <translation>キックまたはBANしようとしているユーザーが見つかりませんでした。
+すでにルームを退出した可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="52" />
             <source>No valid network interface is selected.
 Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
-            <translation>No valid network interface is selected.
-Please go to Configure -&gt; System -&gt; Network and make a selection.</translation>
+            <translation>有効なネットワークインターフェースが選択されていません。
+「設定 -&gt; システム -&gt; ネットワーク」から選択してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/message.cpp" line="63" />
@@ -7345,12 +7457,12 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
         <message>
             <location filename="../../src/yuzu/bootmanager.cpp" line="851" />
             <source>OpenGL shared contexts are not supported.</source>
-            <translation>OpenGL shared contexts are not supported.</translation>
+            <translation>OpenGLの共有コンテキストはサポートされていません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/bootmanager.cpp" line="868" />
             <source>Eden has not been compiled with OpenGL support.</source>
-            <translation>Eden has not been compiled with OpenGL support.</translation>
+            <translation>EdenはOpenGLサポート付きでコンパイルされていません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/bootmanager.cpp" line="892" />
@@ -7380,7 +7492,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
         <message>
             <location filename="../../src/yuzu/bootmanager.cpp" line="921" />
             <source>This build doesn't have OpenGL support.</source>
-            <translation>This build doesn't have OpenGL support.</translation>
+            <translation>このビルドは OpenGL に対応していません。</translation>
         </message>
     </context>
     <context>
@@ -7423,7 +7535,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
         <message>
             <location filename="../../src/yuzu/game/game_list.cpp" line="461" />
             <source>Link to Ryujinx</source>
-            <translation>Link to Ryujinx</translation>
+            <translation>Ryujinxにリンク</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/game/game_list.cpp" line="463" />
@@ -7473,12 +7585,12 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
         <message>
             <location filename="../../src/yuzu/game/game_list.cpp" line="473" />
             <source>Manage Play Time</source>
-            <translation>Manage Play Time</translation>
+            <translation>プレイ時間の管理</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/game/game_list.cpp" line="474" />
             <source>Edit Play Time Data</source>
-            <translation>Edit Play Time Data</translation>
+            <translation>プレイ時間データを編集</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/game/game_list.cpp" line="475" />
@@ -7634,7 +7746,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
         <message>
             <location filename="../../src/qt_common/game_list/model.cpp" line="196" />
             <source>File type</source>
-            <translation>File type</translation>
+            <translation>ファイルの種類</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/game_list/model.cpp" line="197" />
@@ -7644,7 +7756,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
         <message>
             <location filename="../../src/qt_common/game_list/model.cpp" line="198" />
             <source>Play time</source>
-            <translation>Play time</translation>
+            <translation>プレイ時間</translation>
         </message>
     </context>
     <context>
@@ -7705,7 +7817,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
         <message>
             <location filename="../../src/yuzu/multiplayer/host_room.ui" line="101" />
             <source>(Leave blank for open game)</source>
-            <translation>(Leave blank for open game)</translation>
+            <translation>(開いているゲームの場合は空欄)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/host_room.ui" line="118" />
@@ -7798,7 +7910,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="40" />
             <source>Change GPU Mode</source>
-            <translation>Change GPU Mode</translation>
+            <translation>GPU モードを変更</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="41" />
@@ -7808,7 +7920,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="42" />
             <source>Configure Current Game</source>
-            <translation>Configure Current Game</translation>
+            <translation>現在のゲームを設定</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="43" />
@@ -7823,7 +7935,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="45" />
             <source>Exit Eden</source>
-            <translation>Exit Eden</translation>
+            <translation>Edenを終了</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="46" />
@@ -7843,7 +7955,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="49" />
             <source>Browse Public Game Lobby</source>
-            <translation>Browse Public Game Lobby</translation>
+            <translation>公開ゲームロビーを参照</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="50" />
@@ -7853,7 +7965,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="51" />
             <source>Direct Connect to Room</source>
-            <translation>Direct Connect to Room</translation>
+            <translation>ルームへ直接接続</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="52" />
@@ -7863,7 +7975,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="53" />
             <source>Show Current Room</source>
-            <translation>Show Current Room</translation>
+            <translation>現在のルームを表示</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="54" />
@@ -7903,22 +8015,22 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="61" />
             <source>Toggle Turbo Speed</source>
-            <translation>Toggle Turbo Speed</translation>
+            <translation>ターボ速度の切り替え</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="62" />
             <source>Toggle Slow Speed</source>
-            <translation>Toggle Slow Speed</translation>
+            <translation>スロー速度の切り替え</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="63" />
             <source>Toggle Mouse Panning</source>
-            <translation>Toggle Mouse Panning</translation>
+            <translation>マウスパンを切り替え</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="64" />
             <source>Toggle Renderdoc Capture</source>
-            <translation>Toggle Renderdoc Capture</translation>
+            <translation>Renderdocキャプチャを切り替え</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="65" />
@@ -7938,7 +8050,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="64" />
             <source>Toggle Performance Overlay</source>
-            <translation>Toggle Performance Overlay</translation>
+            <translation>パフォーマンスオーバーレイの切り替え</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/uisettings.cpp" line="69" />
@@ -8015,6 +8127,10 @@ Debug Message:</translation>
             <location filename="../../src/yuzu/loading_screen.cpp" line="173" />
             <source>Estimated Time %1</source>
             <translation>予想時間 %1</translation>
+        </message>
+        <message>
+            <source>Loading shaders...</source>
+            <translation>シェーダーを読み込み中...</translation>
         </message>
     </context>
     <context>
@@ -8099,6 +8215,26 @@ Debug Message:</translation>
             <source>Refresh List</source>
             <translation>リスト更新</translation>
         </message>
+        <message>
+            <source>Search rooms...</source>
+            <translation>ルームを検索...</translation>
+        </message>
+        <message>
+            <source>Filters:</source>
+            <translation>フィルター:</translation>
+        </message>
+        <message>
+            <source>Owned Games</source>
+            <translation>所持ゲーム</translation>
+        </message>
+        <message>
+            <source>Hide Empty</source>
+            <translation>空のルームを非表示</translation>
+        </message>
+        <message>
+            <source>Hide Full</source>
+            <translation>満員のルームを非表示</translation>
+        </message>
     </context>
     <context>
         <name>MainWindow</name>
@@ -8120,7 +8256,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="62" />
             <source>Open &amp;Eden Folders</source>
-            <translation>Open &amp;Eden Folders</translation>
+            <translation>Edenフォルダーを開く(&amp;E)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="85" />
@@ -8145,12 +8281,12 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="110" />
             <source>&amp;Game List Mode</source>
-            <translation>&amp;Game List Mode</translation>
+            <translation>ゲームリスト表示モード(&amp;G)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="118" />
             <source>Game &amp;Icon Size</source>
-            <translation>Game &amp;Icon Size</translation>
+            <translation>ゲームアイコンのサイズ(&amp;I)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="123" />
@@ -8200,7 +8336,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="187" />
             <source>Launch &amp;Applet</source>
-            <translation>Launch &amp;Applet</translation>
+            <translation>アプレットを起動(&amp;A)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="196" />
@@ -8210,12 +8346,12 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="206" />
             <source>&amp;Create Home Menu Shortcut</source>
-            <translation>&amp;Create Home Menu Shortcut</translation>
+            <translation>HOMEメニューショートカットを作成(&amp;C)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="213" />
             <source>Install &amp;Firmware</source>
-            <translation>Install &amp;Firmware</translation>
+            <translation>ファームウェアをインストール(&amp;F)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="232" />
@@ -8260,7 +8396,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="295" />
             <source>&amp;About Eden</source>
-            <translation>&amp;About Eden</translation>
+            <translation>Edenについて(&amp;A)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="303" />
@@ -8280,7 +8416,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="322" />
             <source>Enable Overlay Display Applet</source>
-            <translation>Enable Overlay Display Applet</translation>
+            <translation>オーバーレイ表示アプレットを有効にする</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="330" />
@@ -8385,7 +8521,7 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="455" />
             <source>&amp;Mii Editor</source>
-            <translation>&amp;Mii Editor</translation>
+            <translation>Mii エディター(&amp;M)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="460" />
@@ -8420,12 +8556,12 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="508" />
             <source>Install Decryption &amp;Keys</source>
-            <translation>Install Decryption &amp;Keys</translation>
+            <translation>復号キーをインストール(&amp;K)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="513" />
             <source>&amp;Home Menu</source>
-            <translation>&amp;Home Menu</translation>
+            <translation>HOME メニュー(&amp;H)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="518" />
@@ -8435,62 +8571,62 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="523" />
             <source>&amp;Application Menu</source>
-            <translation>&amp;Application Menu</translation>
+            <translation>アプリケーションメニュー(&amp;A)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="528" />
             <source>&amp;Root Data Folder</source>
-            <translation>&amp;Root Data Folder</translation>
+            <translation>ルートデータフォルダー(&amp;R)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="533" />
             <source>&amp;NAND Folder</source>
-            <translation>&amp;NAND Folder</translation>
+            <translation>NANDフォルダー(&amp;N)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="538" />
             <source>&amp;SDMC Folder</source>
-            <translation>&amp;SDMC Folder</translation>
+            <translation>SDMCフォルダー(&amp;S)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="543" />
             <source>&amp;Mod Folder</source>
-            <translation>&amp;Mod Folder</translation>
+            <translation>MODフォルダー(&amp;M)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="548" />
             <source>&amp;Log Folder</source>
-            <translation>&amp;Log Folder</translation>
+            <translation>ログフォルダー(&amp;L)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="553" />
             <source>From Folder</source>
-            <translation>From Folder</translation>
+            <translation>フォルダーから</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="558" />
             <source>From ZIP</source>
-            <translation>From ZIP</translation>
+            <translation>ZIPから</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="563" />
             <source>&amp;Eden Dependencies</source>
-            <translation>&amp;Eden Dependencies</translation>
+            <translation>Edenの依存関係(&amp;E)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="568" />
             <source>&amp;Data Manager</source>
-            <translation>&amp;Data Manager</translation>
+            <translation>データマネージャー(&amp;D)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="576" />
             <source>&amp;Tree View</source>
-            <translation>&amp;Tree View</translation>
+            <translation>ツリー表示(&amp;T)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="584" />
             <source>&amp;Grid View</source>
-            <translation>&amp;Grid View</translation>
+            <translation>グリッド表示(&amp;G)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="589" />
@@ -8505,17 +8641,17 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main.ui" line="602" />
             <source>Show Game &amp;Name</source>
-            <translation>Show Game &amp;Name</translation>
+            <translation>ゲーム名を表示(&amp;N)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="610" />
             <source>Show &amp;Performance Overlay</source>
-            <translation>Show &amp;Performance Overlay</translation>
+            <translation>パフォーマンスオーバーレイを表示(&amp;P)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main.ui" line="618" />
             <source>&amp;Carousel View</source>
-            <translation>&amp;Carousel View</translation>
+            <translation>カルーセル表示(&amp;C)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="325" />
@@ -8535,27 +8671,27 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="328" />
             <source>Full Size (256x256)</source>
-            <translation>Full Size (256x256)</translation>
+            <translation>フルサイズ (256x256)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="470" />
             <source>Broken Vulkan Installation Detected</source>
-            <translation>Broken Vulkan Installation Detected</translation>
+            <translation>破損した Vulkan インストールを検出しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="471" />
             <source>Vulkan initialization failed during boot.</source>
-            <translation>Vulkan initialization failed during boot.</translation>
+            <translation>起動時の Vulkan の初期化に失敗しました。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="492" />
             <source>Running a game</source>
-            <translation>Running a game</translation>
+            <translation>ゲームを実行中</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="826" />
             <source>Loading Web Applet...</source>
-            <translation>Loading Web Applet...</translation>
+            <translation>Web アプレットを読み込み中...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="876" />
@@ -8566,33 +8702,33 @@ Debug Message:</translation>
             <location filename="../../src/yuzu/main_window.cpp" line="880" />
             <source>Disabling the web applet can lead to undefined behavior and should only be used with Super Mario 3D All-Stars. Are you sure you want to disable the web applet?
 (This can be re-enabled in the Debug settings.)</source>
-            <translation>Disabling the web applet can lead to undefined behavior and should only be used with Super Mario 3D All-Stars. Are you sure you want to disable the web applet?
-(This can be re-enabled in the Debug settings.)</translation>
+            <translation>Web アプレットを無効にすると予期しない動作を引き起こす可能性があり、Super Mario 3D All-Stars でのみ使用してください。本当に Web アプレットを無効にしますか？
+（デバッグ設定から再度有効にできます。）</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="994" />
             <source>The amount of shaders currently being built</source>
-            <translation>The amount of shaders currently being built</translation>
+            <translation>現在ビルド中のシェーダー数</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="996" />
             <source>The current selected resolution scaling multiplier.</source>
-            <translation>The current selected resolution scaling multiplier.</translation>
+            <translation>現在選択されている解像度スケーリング倍率です。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="999" />
             <source>Current emulation speed. Values higher or lower than 100% indicate emulation is running faster or slower than a Switch.</source>
-            <translation>Current emulation speed. Values higher or lower than 100% indicate emulation is running faster or slower than a Switch.</translation>
+            <translation>現在のエミュレーション速度です。100% より高い値または低い値は、実機の Switch より速くまたは遅く動作していることを示します。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1002" />
             <source>How many frames per second the game is currently displaying. This will vary from game to game and scene to scene.</source>
-            <translation>How many frames per second the game is currently displaying. This will vary from game to game and scene to scene.</translation>
+            <translation>現在ゲームが表示している 1 秒あたりのフレーム数です。ゲームやシーンによって変動します。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1006" />
             <source>Time taken to emulate a Switch frame, not counting framelimiting or v-sync. For full-speed emulation this should be at most 16.67 ms.</source>
-            <translation>Time taken to emulate a Switch frame, not counting framelimiting or v-sync. For full-speed emulation this should be at most 16.67 ms.</translation>
+            <translation>フレーム制限や VSync を除いた、Switch の 1 フレームをエミュレートするのにかかる時間です。フルスピード動作には最大 16.67 ms 以内である必要があります。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1067" />
@@ -8607,12 +8743,12 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1072" />
             <source>Reset Volume</source>
-            <translation>Reset Volume</translation>
+            <translation>音量をリセット</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1247" />
             <source>&amp;Clear Recent Files</source>
-            <translation>&amp;Clear Recent Files</translation>
+            <translation>最近使ったファイルを消去(&amp;C)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1660" />
@@ -8622,27 +8758,27 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1822" />
             <source>Warning: Outdated Game Format</source>
-            <translation>Warning: Outdated Game Format</translation>
+            <translation>警告: 古いゲーム形式</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1823" />
             <source>You are using the deconstructed ROM directory format for this game, which is an outdated format that has been superseded by others such as NCA, NAX, XCI, or NSP. Deconstructed ROM directories lack icons, metadata, and update support.&lt;br&gt;For an explanation of the various Switch formats Eden supports, out our user handbook. This message will not be shown again.</source>
-            <translation>You are using the deconstructed ROM directory format for this game, which is an outdated format that has been superseded by others such as NCA, NAX, XCI, or NSP. Deconstructed ROM directories lack icons, metadata, and update support.&lt;br&gt;For an explanation of the various Switch formats Eden supports, out our user handbook. This message will not be shown again.</translation>
+            <translation>このゲームでは展開済み ROM ディレクトリ形式が使用されていますが、これは NCA、NAX、XCI、NSP などに置き換えられた古い形式です。展開済み ROM ディレクトリにはアイコン、メタデータ、アップデートサポートがありません。&lt;br&gt;Eden が対応している各種 Switch 形式の説明については、ユーザーハンドブックをご確認ください。このメッセージは今後表示されません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1834" />
             <source>Error while loading ROM!</source>
-            <translation>Error while loading ROM!</translation>
+            <translation>ROM の読み込み中にエラーが発生しました！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1835" />
             <source>The ROM format is not supported.</source>
-            <translation>The ROM format is not supported.</translation>
+            <translation>この ROM 形式には対応していません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1839" />
             <source>An error occurred initializing the video core.</source>
-            <translation>An error occurred initializing the video core.</translation>
+            <translation>ビデオコアの初期化中にエラーが発生しました。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1840" />
@@ -8653,18 +8789,18 @@ Debug Message:</translation>
             <location filename="../../src/yuzu/main_window.cpp" line="1855" />
             <source>Error while loading ROM! %1</source>
             <comment>%1 signifies a numeric error code.</comment>
-            <translation>Error while loading ROM! %1</translation>
+            <translation>ROM の読み込み中にエラーが発生しました！ %1</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1858" />
             <source>%1&lt;br&gt;Please redump your files or ask on Discord/Stoat for help.</source>
             <comment>%1 signifies an error string.</comment>
-            <translation>%1&lt;br&gt;Please redump your files or ask on Discord/Stoat for help.</translation>
+            <translation>%1&lt;br&gt;ファイルを再ダンプするか、Discord/Stoat でサポートを求めてください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="1867" />
             <source>An unknown error occurred. Please see the log for more details.</source>
-            <translation>An unknown error occurred. Please see the log for more details.</translation>
+            <translation>不明なエラーが発生しました。詳細はログを確認してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2016" />
@@ -8685,77 +8821,77 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2095" />
             <source>Closing software...</source>
-            <translation>Closing software...</translation>
+            <translation>ソフトウェアを終了しています...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2261" />
             <source>Save Data</source>
-            <translation>Save Data</translation>
+            <translation>セーブデータ</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2292" />
             <source>Mod Data</source>
-            <translation>Mod Data</translation>
+            <translation>MOD データ</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2305" />
             <source>Error Opening %1 Folder</source>
-            <translation>Error Opening %1 Folder</translation>
+            <translation>%1 フォルダーのオープンエラー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2306" />
             <source>Folder does not exist!</source>
-            <translation>Folder does not exist!</translation>
+            <translation>フォルダーが存在しません！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2384" />
             <source>Remove Installed Game Contents?</source>
-            <translation>Remove Installed Game Contents?</translation>
+            <translation>インストール済みのゲームコンテンツを削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2386" />
             <source>Remove Installed Game Update?</source>
-            <translation>Remove Installed Game Update?</translation>
+            <translation>インストール済みのゲームアップデートを削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2388" />
             <source>Remove Installed Game DLC?</source>
-            <translation>Remove Installed Game DLC?</translation>
+            <translation>インストール済みのゲーム DLC を削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2394" />
             <source>Remove Entry</source>
-            <translation>Remove Entry</translation>
+            <translation>エントリを削除</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2424" />
             <source>Delete OpenGL Transferable Shader Cache?</source>
-            <translation>Delete OpenGL Transferable Shader Cache?</translation>
+            <translation>OpenGL の転送可能なシェーダーキャッシュを削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2426" />
             <source>Delete Vulkan Transferable Shader Cache?</source>
-            <translation>Delete Vulkan Transferable Shader Cache?</translation>
+            <translation>Vulkan の転送可能なシェーダーキャッシュを削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2428" />
             <source>Delete All Transferable Shader Caches?</source>
-            <translation>Delete All Transferable Shader Caches?</translation>
+            <translation>すべての転送可能なシェーダーキャッシュを削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2430" />
             <source>Remove Custom Game Configuration?</source>
-            <translation>Remove Custom Game Configuration?</translation>
+            <translation>カスタムゲーム設定を削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2432" />
             <source>Remove Cache Storage?</source>
-            <translation>Remove Cache Storage?</translation>
+            <translation>キャッシュストレージを削除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2438" />
             <source>Remove File</source>
-            <translation>Remove File</translation>
+            <translation>ファイルを削除</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2475" />
@@ -8765,17 +8901,17 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2475" />
             <source>Reset play time?</source>
-            <translation>Reset play time?</translation>
+            <translation>プレイ時間をリセットしますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2488" />
             <source>RomFS Extraction Failed!</source>
-            <translation>RomFS Extraction Failed!</translation>
+            <translation>RomFSの展開に失敗しました！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2489" />
             <source>There was an error copying the RomFS files or the user cancelled the operation.</source>
-            <translation>There was an error copying the RomFS files or the user cancelled the operation.</translation>
+            <translation>RomFS ファイルのコピー中にエラーが発生したか、ユーザーによって操作がキャンセルされました。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2548" />
@@ -8790,22 +8926,22 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2550" />
             <source>Select RomFS Dump Mode</source>
-            <translation>Select RomFS Dump Mode</translation>
+            <translation>RomFS ダンプモードを選択</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2551" />
             <source>Please select the how you would like the RomFS dumped.&lt;br&gt;Full will copy all of the files into the new directory while &lt;br&gt;skeleton will only create the directory structure.</source>
-            <translation>Please select the how you would like the RomFS dumped.&lt;br&gt;Full will copy all of the files into the new directory while &lt;br&gt;skeleton will only create the directory structure.</translation>
+            <translation>RomFS のダンプ方法を選択してください。&lt;br&gt;「完全」はすべてのファイルを新しいディレクトリにコピーし、&lt;br&gt;「スケルトン」はディレクトリ構造のみを作成します。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2574" />
             <source>There is not enough free space at %1 to extract the RomFS. Please free up space or select a different dump directory at Emulation &gt; Configure &gt; System &gt; Filesystem &gt; Dump Root</source>
-            <translation>There is not enough free space at %1 to extract the RomFS. Please free up space or select a different dump directory at Emulation &gt; Configure &gt; System &gt; Filesystem &gt; Dump Root</translation>
+            <translation>RomFS を展開するための空き容量が %1 に不足しています。空き容量を増やすか、「エミュレーション &gt; 設定 &gt; システム &gt; ファイルシステム &gt; ダンプ先ルート」から別のダンプディレクトリを選択してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2581" />
             <source>Extracting RomFS...</source>
-            <translation>Extracting RomFS...</translation>
+            <translation>RomFS を展開中...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2581" />
@@ -8815,22 +8951,22 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2591" />
             <source>RomFS Extraction Succeeded!</source>
-            <translation>RomFS Extraction Succeeded!</translation>
+            <translation>RomFSの展開に成功しました！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2592" />
             <source>The operation completed successfully.</source>
-            <translation>The operation completed successfully.</translation>
+            <translation>操作は正常に完了しました。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2638" />
             <source>Error Opening %1</source>
-            <translation>Error Opening %1</translation>
+            <translation>%1 を開く際のエラー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2647" />
             <source>Select Directory</source>
-            <translation>Select Directory</translation>
+            <translation>ディレクトリを選択</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2676" />
@@ -8840,13 +8976,13 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2677" />
             <source>The game properties could not be loaded.</source>
-            <translation>The game properties could not be loaded.</translation>
+            <translation>ゲームのプロパティを読み込めませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2739" />
             <source>Switch Executable (%1);;All Files (*.*)</source>
             <comment>%1 is an identifier for the Switch executable file extensions.</comment>
-            <translation>Switch Executable (%1);;All Files (*.*)</translation>
+            <translation>Switch 実行ファイル (%1);;すべてのファイル (*.*)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2743" />
@@ -8856,27 +8992,27 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2756" />
             <source>Open Extracted ROM Directory</source>
-            <translation>Open Extracted ROM Directory</translation>
+            <translation>展開済み ROM ディレクトリを開く</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2767" />
             <source>Invalid Directory Selected</source>
-            <translation>Invalid Directory Selected</translation>
+            <translation>無効なディレクトリが選択されました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2768" />
             <source>The directory you have selected does not contain a 'main' file.</source>
-            <translation>The directory you have selected does not contain a 'main' file.</translation>
+            <translation>選択したディレクトリには 'main' ファイルが含まれていません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2778" />
             <source>Installable Switch File (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</source>
-            <translation>Installable Switch File (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</translation>
+            <translation>インストール可能な Switch ファイル (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2783" />
             <source>Install Files</source>
-            <translation>Install Files</translation>
+            <translation>ファイルをインストール</translation>
         </message>
         <message numerus="yes">
             <location filename="../../src/yuzu/main_window.cpp" line="2830" />
@@ -8888,19 +9024,19 @@ Debug Message:</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2832" />
             <source>Installing file "%1"...</source>
-            <translation>Installing file "%1"...</translation>
+            <translation>ファイル "%1" をインストール中...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2886" />
             <source>Install Results</source>
-            <translation>Install Results</translation>
+            <translation>インストール結果</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2887" />
             <source>To avoid possible conflicts, we discourage users from installing base games to the NAND.
 Please, only use this feature to install updates and DLC.</source>
-            <translation>To avoid possible conflicts, we discourage users from installing base games to the NAND.
-Please, only use this feature to install updates and DLC.</translation>
+            <translation>競合を避けるため、ゲーム本編を NAND にインストールすることはお勧めしません。
+この機能はアップデートおよび DLC のインストールにのみ使用してください。</translation>
         </message>
         <message numerus="yes">
             <location filename="../../src/yuzu/main_window.cpp" line="2893" />
@@ -8929,27 +9065,27 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2908" />
             <source>System Application</source>
-            <translation>System Application</translation>
+            <translation>システムアプリケーション</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2909" />
             <source>System Archive</source>
-            <translation>System Archive</translation>
+            <translation>システムアーカイブ</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2910" />
             <source>System Application Update</source>
-            <translation>System Application Update</translation>
+            <translation>システムアプリケーションアップデート</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2911" />
             <source>Firmware Package (Type A)</source>
-            <translation>Firmware Package (Type A)</translation>
+            <translation>ファームウェアパッケージ (タイプ A)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2912" />
             <source>Firmware Package (Type B)</source>
-            <translation>Firmware Package (Type B)</translation>
+            <translation>ファームウェアパッケージ (タイプ B)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2913" />
@@ -8959,49 +9095,49 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2914" />
             <source>Game Update</source>
-            <translation>Game Update</translation>
+            <translation>ゲームアップデート</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2915" />
             <source>Game DLC</source>
-            <translation>Game DLC</translation>
+            <translation>ゲーム DLC</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2916" />
             <source>Delta Title</source>
-            <translation>Delta Title</translation>
+            <translation>デルタタイトル</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2919" />
             <source>Select NCA Install Type...</source>
-            <translation>Select NCA Install Type...</translation>
+            <translation>NCA インストール種別を選択...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2920" />
             <source>Please select the type of title you would like to install this NCA as:
 (In most instances, the default 'Game' is fine.)</source>
-            <translation>Please select the type of title you would like to install this NCA as:
-(In most instances, the default 'Game' is fine.)</translation>
+            <translation>この NCA をインストールするタイトルの種類を選択してください:
+(ほとんどの場合、デフォルトの「ゲーム」で問題ありません。)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2926" />
             <source>Failed to Install</source>
-            <translation>Failed to Install</translation>
+            <translation>インストールに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2927" />
             <source>The title type you selected for the NCA is invalid.</source>
-            <translation>The title type you selected for the NCA is invalid.</translation>
+            <translation>NCA に対して選択したタイトル種別が無効です。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2962" />
             <source>File not found</source>
-            <translation>File not found</translation>
+            <translation>ファイルが見つかりません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="2963" />
             <source>File "%1" not found</source>
-            <translation>File "%1" not found</translation>
+            <translation>ファイル "%1" が見つかりません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3082" />
@@ -9011,42 +9147,42 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3100" />
             <source>Function Disabled</source>
-            <translation>Function Disabled</translation>
+            <translation>機能が無効です</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3101" />
             <source>Compatibility list reporting is currently disabled. Check back later!</source>
-            <translation>Compatibility list reporting is currently disabled. Check back later!</translation>
+            <translation>互換性リストの報告は現在無効になっています。後でもう一度お試しください！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3143" />
             <source>Error opening URL</source>
-            <translation>Error opening URL</translation>
+            <translation>URL を開く際のエラー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3144" />
             <source>Unable to open the URL "%1".</source>
-            <translation>Unable to open the URL "%1".</translation>
+            <translation>URL "%1" を開けません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3523" />
             <source>TAS Recording</source>
-            <translation>TAS Recording</translation>
+            <translation>TAS 録画</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3523" />
             <source>Overwrite file of player 1?</source>
-            <translation>Overwrite file of player 1?</translation>
+            <translation>プレイヤー 1 のファイルを上書きしますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3547" />
             <source>Invalid config detected</source>
-            <translation>Invalid config detected</translation>
+            <translation>無効な設定が検出されました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3548" />
             <source>Handheld controller can't be used on docked mode. Pro controller will be selected.</source>
-            <translation>Handheld controller can't be used on docked mode. Pro controller will be selected.</translation>
+            <translation>携帯モード用コントローラーはドックモードでは使用できません。Pro コントローラーが選択されます。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3699" />
@@ -9066,12 +9202,12 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3704" />
             <source>The current game is not looking for amiibos</source>
-            <translation>The current game is not looking for amiibos</translation>
+            <translation>現在のゲームは Amiibo を待機していません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3710" />
             <source>Amiibo File (%1);; All Files (*.*)</source>
-            <translation>Amiibo File (%1);; All Files (*.*)</translation>
+            <translation>Amiibo ファイル (%1);; すべてのファイル (*.*)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3711" />
@@ -9081,7 +9217,7 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3746" />
             <source>Error loading Amiibo data</source>
-            <translation>Error loading Amiibo data</translation>
+            <translation>Amiibo データの読み込みエラー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3756" />
@@ -9091,7 +9227,7 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3759" />
             <source>The selected file is already on use</source>
-            <translation>The selected file is already on use</translation>
+            <translation>選択したファイルは既に使用中です</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3765" />
@@ -9101,32 +9237,32 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3868" />
             <source>No firmware available</source>
-            <translation>No firmware available</translation>
+            <translation>利用可能なファームウェアがありません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3872" />
             <source>Firmware Corrupted</source>
-            <translation>Firmware Corrupted</translation>
+            <translation>ファームウェアが破損しています</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3938" />
             <source>Unknown applet</source>
-            <translation>Unknown applet</translation>
+            <translation>不明なアプレット</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3939" />
             <source>Applet doesn't map to a known value.</source>
-            <translation>Applet doesn't map to a known value.</translation>
+            <translation>アプレットが既知の値に対応していません。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3942" />
             <source>Record not found</source>
-            <translation>Record not found</translation>
+            <translation>レコードが見つかりません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3943" />
             <source>Applet not found. Please reinstall firmware.</source>
-            <translation>Applet not found. Please reinstall firmware.</translation>
+            <translation>アプレットが見つかりません。ファームウェアを再インストールしてください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3975" />
@@ -9136,37 +9272,37 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="3976" />
             <source>PNG Image (*.png)</source>
-            <translation>PNG Image (*.png)</translation>
+            <translation>PNG 画像 (*.png)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4043" />
             <source>TAS state: Running %1/%2</source>
-            <translation>TAS state: Running %1/%2</translation>
+            <translation>TAS 状態: 実行中 %1/%2</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4047" />
             <source>TAS state: Recording %1</source>
-            <translation>TAS state: Recording %1</translation>
+            <translation>TAS 状態: 記録中 %1</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4049" />
             <source>TAS state: Idle %1/%2</source>
-            <translation>TAS state: Idle %1/%2</translation>
+            <translation>TAS 状態: 待機中 %1/%2</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4053" />
             <source>TAS State: Invalid</source>
-            <translation>TAS State: Invalid</translation>
+            <translation>TAS 状態: 無効</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4067" />
             <source>&amp;Stop Running</source>
-            <translation>&amp;Stop Running</translation>
+            <translation>実行を停止(&amp;S)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4068" />
             <source>Stop R&amp;ecording</source>
-            <translation>Stop R&amp;ecording</translation>
+            <translation>記録を停止(&amp;E)</translation>
         </message>
         <message numerus="yes">
             <location filename="../../src/yuzu/main_window.cpp" line="4093" />
@@ -9194,22 +9330,22 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4112" />
             <source>Game: %1 FPS</source>
-            <translation>Game: %1 FPS</translation>
+            <translation>ゲーム: %1 FPS</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4118" />
             <source>Frame: %1 ms</source>
-            <translation>Frame: %1 ms</translation>
+            <translation>フレーム: %1 ms</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4159" />
             <source>NO AA</source>
-            <translation>NO AA</translation>
+            <translation>AA なし</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4168" />
             <source>VOLUME: MUTE</source>
-            <translation>VOLUME: MUTE</translation>
+            <translation>音量: ミュート</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4171" />
@@ -9220,17 +9356,17 @@ Please, only use this feature to install updates and DLC.</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4234" />
             <source>Derivation Components Missing</source>
-            <translation>Derivation Components Missing</translation>
+            <translation>派生コンポーネントが不足しています</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4235" />
             <source>Decryption keys are missing. Install them now?</source>
-            <translation>Decryption keys are missing. Install them now?</translation>
+            <translation>復号キーがありません。今すぐインストールしますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4265" />
             <source>Wayland Detected!</source>
-            <translation>Wayland Detected!</translation>
+            <translation>Waylandを検出しました！</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4267" />
@@ -9238,10 +9374,10 @@ Please, only use this feature to install updates and DLC.</translation>
 It's recommended to use X11 instead.
 
 Would you like to force it for future launches?</source>
-            <translation>Wayland is known to have significant performance issues and mysterious bugs.
-It's recommended to use X11 instead.
+            <translation>Wayland は重大なパフォーマンス問題や原因不明のバグが発生することが知られています。
+代わりに X11 を使用することをお勧めします。
 
-Would you like to force it for future launches?</translation>
+今後の起動で X11 を強制しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4272" />
@@ -9251,22 +9387,22 @@ Would you like to force it for future launches?</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4273" />
             <source>Continue with Wayland</source>
-            <translation>Continue with Wayland</translation>
+            <translation>Wayland のまま続行</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4276" />
             <source>Don't show again</source>
-            <translation>Don't show again</translation>
+            <translation>今後表示しない</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4290" />
             <source>Restart Required</source>
-            <translation>Restart Required</translation>
+            <translation>再起動が必要です</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4291" />
             <source>Restart Eden to apply the X11 backend.</source>
-            <translation>Restart Eden to apply the X11 backend.</translation>
+            <translation>X11 バックエンドを適用するには Eden を再起動してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4329" />
@@ -9286,17 +9422,17 @@ Would you like to force it for future launches?</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4386" />
             <source>Select RomFS Dump Target</source>
-            <translation>Select RomFS Dump Target</translation>
+            <translation>RomFS ダンプ対象を選択</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4387" />
             <source>Please select which RomFS you would like to dump.</source>
-            <translation>Please select which RomFS you would like to dump.</translation>
+            <translation>ダンプする RomFS を選択してください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4410" />
             <source>Are you sure you want to close Eden?</source>
-            <translation>Are you sure you want to close Eden?</translation>
+            <translation>Eden を終了してもよろしいですか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4411" />
@@ -9306,16 +9442,16 @@ Would you like to force it for future launches?</translation>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4500" />
             <source>Are you sure you want to stop the emulation? Any unsaved progress will be lost.</source>
-            <translation>Are you sure you want to stop the emulation? Any unsaved progress will be lost.</translation>
+            <translation>エミュレーションを停止してもよろしいですか？保存されていない進行状況は失われます。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/main_window.cpp" line="4508" />
             <source>The currently running application has requested Eden to not exit.
 
 Would you like to bypass this and exit anyway?</source>
-            <translation>The currently running application has requested Eden to not exit.
+            <translation>現在実行中のアプリケーションが Eden の終了を拒否しています。
 
-Would you like to bypass this and exit anyway?</translation>
+これを無視して強制終了しますか？</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/config/shared_translation.h" line="32" />
@@ -9449,7 +9585,7 @@ Would you like to bypass this and exit anyway?</translation>
         </message>
         <message>
             <source>F&amp;amp;ullscreen</source>
-            <translation>F&amp;amp;ullscreen</translation>
+            <translation>フルスクリーン(&amp;amp;F)</translation>
         </message>
         <message>
             <source>Fullscreen</source>
@@ -9489,15 +9625,15 @@ Would you like to bypass this and exit anyway?</translation>
         </message>
         <message>
             <source>Check for Updates</source>
-            <translation>Check for Updates</translation>
+            <translation>アップデートの確認</translation>
         </message>
         <message>
             <source>&amp;Check for Updates</source>
-            <translation>&amp;Check for Updates</translation>
+            <translation>アップデートを確認(&amp;C)</translation>
         </message>
         <message>
             <source>&amp;Check for updates...</source>
-            <translation>&amp;Check for updates...</translation>
+            <translation>アップデートを確認(&amp;C)...</translation>
         </message>
         <message>
             <source>Check for Updates...</source>
@@ -9525,11 +9661,11 @@ Would you like to bypass this and exit anyway?</translation>
         </message>
         <message>
             <source>Mii Editor</source>
-            <translation>Mii Editor</translation>
+            <translation>Mii エディター</translation>
         </message>
         <message>
             <source>Mii Edit</source>
-            <translation>Mii Edit</translation>
+            <translation>Mii編集</translation>
         </message>
         <message>
             <source>Am&amp;amp;iibo</source>
@@ -9553,7 +9689,7 @@ Would you like to bypass this and exit anyway?</translation>
         </message>
         <message>
             <source>Create Home Menu Shortcut</source>
-            <translation>Create Home Menu Shortcut</translation>
+            <translation>HOME メニューのショートカットを作成</translation>
         </message>
         <message>
             <source>Create Shortcut</source>
@@ -9565,7 +9701,7 @@ Would you like to bypass this and exit anyway?</translation>
         </message>
         <message>
             <source>&amp;Install Files to NAND</source>
-            <translation>&amp;Install Files to NAND</translation>
+            <translation>NAND にファイルをインストール(&amp;I)</translation>
         </message>
         <message>
             <source>Install Files to NAND</source>
@@ -9590,8 +9726,8 @@ Would you like to bypass this and exit anyway?</translation>
             <location filename="../../src/yuzu/migration_worker.cpp" line="52" />
             <source>Linking the old directory failed. You may need to re-run with administrative privileges on Windows.
 OS gave error: %1</source>
-            <translation>Linking the old directory failed. You may need to re-run with administrative privileges on Windows.
-OS gave error: %1</translation>
+            <translation>古いディレクトリのリンクに失敗しました。Windowsでは管理者権限で再実行する必要がある場合があります。
+OSエラー: %1</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/migration_worker.cpp" line="70" />
@@ -9620,7 +9756,7 @@ If you wish to clean up the files which were left in the old data location, you 
         <message>
             <location filename="../../src/yuzu/migration_worker.h" line="73" />
             <source>Data was migrated successfully.</source>
-            <translation>Data was migrated successfully.</translation>
+            <translation>データは正常に移行されました。</translation>
         </message>
     </context>
     <context>
@@ -9628,12 +9764,12 @@ If you wish to clean up the files which were left in the old data location, you 
         <message>
             <location filename="../../src/yuzu/configuration/addon/mod_select_dialog.ui" line="14" />
             <source>Import Mods</source>
-            <translation>Import Mods</translation>
+            <translation>MOD をインポート</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/addon/mod_select_dialog.ui" line="20" />
             <source>The specified folder or archive contains the following mods. Select which ones to install.</source>
-            <translation>The specified folder or archive contains the following mods. Select which ones to install.</translation>
+            <translation>指定されたフォルダーまたはアーカイブには次の MOD が含まれています。インストールするものを選択してください。</translation>
         </message>
     </context>
     <context>
@@ -9769,12 +9905,12 @@ Proceed anyway?</source>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="30" />
             <source>Change Avatar</source>
-            <translation>Change Avatar</translation>
+            <translation>アバターを変更</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="37" />
             <source>Set Image</source>
-            <translation>Set Image</translation>
+            <translation>画像を設定</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="53" />
@@ -9794,7 +9930,7 @@ Proceed anyway?</source>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="82" />
             <source>UUID must be 32 hex characters (0-9, A-F)</source>
-            <translation>UUID must be 32 hex characters (0-9, A-F)</translation>
+            <translation>UUID は 32 文字の 16 進数 (0-9, A-F) である必要があります</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="89" />
@@ -9804,85 +9940,85 @@ Proceed anyway?</source>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="138" />
             <source>Select User Image</source>
-            <translation>Select User Image</translation>
+            <translation>ユーザー画像を選択</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="139" />
             <source>Image Formats (*.jpg *.jpeg *.png *.bmp)</source>
-            <translation>Image Formats (*.jpg *.jpeg *.png *.bmp)</translation>
+            <translation>画像形式 (*.jpg *.jpeg *.png *.bmp)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="171" />
             <source>No firmware available</source>
-            <translation>No firmware available</translation>
+            <translation>利用可能なファームウェアがありません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="172" />
             <source>Please install the firmware to use firmware avatars.</source>
-            <translation>Please install the firmware to use firmware avatars.</translation>
+            <translation>ファームウェアのアバターを使用するにはファームウェアをインストールしてください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="177" />
             <source>Error loading archive</source>
-            <translation>Error loading archive</translation>
+            <translation>アーカイブの読み込みエラー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="178" />
             <source>Archive is not available. Please install/reinstall firmware.</source>
-            <translation>Archive is not available. Please install/reinstall firmware.</translation>
+            <translation>アーカイブが利用できません。ファームウェアをインストールまたは再インストールしてください。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="185" />
             <source>Could not locate RomFS. Your file or decryption keys may be corrupted.</source>
-            <translation>Could not locate RomFS. Your file or decryption keys may be corrupted.</translation>
+            <translation>RomFS が見つかりませんでした。ファイルまたは復号キーが破損している可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="191" />
             <source>Error extracting archive</source>
-            <translation>Error extracting archive</translation>
+            <translation>アーカイブの展開エラー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="192" />
             <source>Could not extract RomFS. Your file or decryption keys may be corrupted.</source>
-            <translation>Could not extract RomFS. Your file or decryption keys may be corrupted.</translation>
+            <translation>RomFS を展開できませんでした。ファイルまたは復号キーが破損している可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="197" />
             <source>Error finding image directory</source>
-            <translation>Error finding image directory</translation>
+            <translation>画像ディレクトリの検索エラー</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="198" />
             <source>Failed to find image directory in the archive.</source>
-            <translation>Failed to find image directory in the archive.</translation>
+            <translation>アーカイブ内に画像ディレクトリが見つかりませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="218" />
             <source>No images found</source>
-            <translation>No images found</translation>
+            <translation>画像が見つかりません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="219" />
             <source>No avatar images were found in the archive.</source>
-            <translation>No avatar images were found in the archive.</translation>
+            <translation>アーカイブ内にアバター画像が見つかりませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="338" />
             <source>All Good</source>
             <comment>Tooltip</comment>
-            <translation>All Good</translation>
+            <translation>すべて正常</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="341" />
             <source>Must be 32 hex characters (0-9, a-f)</source>
             <comment>Tooltip</comment>
-            <translation>Must be 32 hex characters (0-9, a-f)</translation>
+            <translation>32 文字の 16 進数 (0-9, a-f) である必要があります</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="349" />
             <source>Must be between 1 and 32 characters</source>
             <comment>Tooltip</comment>
-            <translation>Must be between 1 and 32 characters</translation>
+            <translation>1 文字から 32 文字の間である必要があります</translation>
         </message>
     </context>
     <context>
@@ -10007,12 +10143,12 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/yuzu/configuration/system/profile_avatar_dialog.cpp" line="20" />
             <source>Background Color</source>
-            <translation>Background Color</translation>
+            <translation>背景色</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/system/profile_avatar_dialog.cpp" line="41" />
             <source>Select Firmware Avatar</source>
-            <translation>Select Firmware Avatar</translation>
+            <translation>ファームウェアアバターを選択</translation>
         </message>
     </context>
     <context>
@@ -10025,22 +10161,22 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/yuzu/user_data_migration.cpp" line="57" />
             <source>Clear Shader Cache</source>
-            <translation>Clear Shader Cache</translation>
+            <translation>シェーダーキャッシュを消去</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/user_data_migration.cpp" line="66" />
             <source>Keep Old Data</source>
-            <translation>Keep Old Data</translation>
+            <translation>古いデータを保持</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/user_data_migration.cpp" line="67" />
             <source>Clear Old Data</source>
-            <translation>Clear Old Data</translation>
+            <translation>古いデータを消去</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/user_data_migration.cpp" line="68" />
             <source>Link Old Directory</source>
-            <translation>Link Old Directory</translation>
+            <translation>古いディレクトリをリンク</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/user_data_migration.cpp" line="102" />
@@ -10051,7 +10187,7 @@ p, li { white-space: pre-wrap; }
             <location filename="../../src/yuzu/user_data_migration.cpp" line="122" />
             <source>You can manually re-trigger this prompt by deleting the new config directory:
 %1</source>
-            <translation>You can manually re-trigger this prompt by deleting the new config directory:
+            <translation>新しい設定ディレクトリを削除することで、このプロンプトを手動で再表示できます:
 %1</translation>
         </message>
         <message>
@@ -10062,7 +10198,7 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/yuzu/user_data_migration.cpp" line="134" />
             <source>Migrating, this may take a while...</source>
-            <translation>Migrating, this may take a while...</translation>
+            <translation>移行中です。しばらくお待ちください...</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="21" />
@@ -10373,7 +10509,7 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/yuzu/multiplayer/chat_room.cpp" line="143" />
             <source>Not playing a game</source>
-            <translation>Not playing a game</translation>
+            <translation>ゲームをプレイしていません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/multiplayer/lobby_p.h" line="263" />
@@ -10388,12 +10524,12 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/qt_common/game_list/game_list_p.h" line="95" />
             <source>Play Time: %1</source>
-            <translation>Play Time: %1</translation>
+            <translation>プレイ時間: %1</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/game_list/game_list_p.h" line="98" />
             <source>Never Played</source>
-            <translation>Never Played</translation>
+            <translation>未プレイ</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/game_list/game_list_p.h" line="106" />
@@ -10506,7 +10642,7 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="384" />
             <source>Mount Amiibo</source>
-            <translation>Mount Amiibo</translation>
+            <translation>Amiiboをマウント</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="390" />
@@ -10526,7 +10662,7 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="236" />
             <source>The following amiibo data will be formatted:</source>
-            <translation>The following amiibo data will be formatted:</translation>
+            <translation>以下のAmiiboデータがフォーマットされます:</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="239" />
@@ -10541,7 +10677,7 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="245" />
             <source>Do you wish to restore this amiibo?</source>
-            <translation>Do you wish to restore this amiibo?</translation>
+            <translation>このAmiiboを復元しますか？</translation>
         </message>
     </context>
     <context>
@@ -10553,13 +10689,13 @@ p, li { white-space: pre-wrap; }
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="31" />
-            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
-            <translation>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://yuzu-mirror.github.io/help/quickstart'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</translation>
+            <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
+            <translation>起動しようとしているゲームは、起動やオープニングメニューを通過するためにファームウェアが必要です。&lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;ファームウェアをダンプしてインストール&lt;/a&gt;するか、「OK」を押してそのまま起動してください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="45" />
             <source>Installing Firmware...</source>
-            <translation>Installing Firmware...</translation>
+            <translation>ファームウェアをインストールしています...</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="45" />
@@ -10569,31 +10705,31 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="57" />
             <source>Firmware Install Failed</source>
-            <translation>Firmware Install Failed</translation>
+            <translation>ファームウェアのインストールに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="58" />
             <source>Firmware Install Succeeded</source>
-            <translation>Firmware Install Succeeded</translation>
+            <translation>ファームウェアのインストールに成功しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="166" />
             <source>Firmware integrity verification failed!</source>
-            <translation>Firmware integrity verification failed!</translation>
+            <translation>ファームウェアの整合性検証に失敗しました！</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="167" />
             <source>Verification failed for the following files:
 
 %1</source>
-            <translation>Verification failed for the following files:
+            <translation>以下のファイルの検証に失敗しました:
 
 %1</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="208" />
             <source>Verifying integrity...</source>
-            <translation>Verifying integrity...</translation>
+            <translation>整合性を検証しています...</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="223" />
@@ -10603,7 +10739,7 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="224" />
             <source>The operation completed successfully.</source>
-            <translation>The operation completed successfully.</translation>
+            <translation>操作は正常に完了しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="227" />
@@ -10613,64 +10749,64 @@ p, li { white-space: pre-wrap; }
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="228" />
             <source>File contents may be corrupt or missing.</source>
-            <translation>File contents may be corrupt or missing.</translation>
+            <translation>ファイルの内容が破損しているか欠落している可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="232" />
             <source>Integrity verification couldn't be performed</source>
-            <translation>Integrity verification couldn't be performed</translation>
+            <translation>整合性検証を実行できませんでした</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="233" />
             <source>Firmware installation cancelled, firmware may be in a bad state or corrupted. File contents could not be checked for validity.</source>
-            <translation>Firmware installation cancelled, firmware may be in a bad state or corrupted. File contents could not be checked for validity.</translation>
+            <translation>ファームウェアのインストールがキャンセルされたため、ファームウェアが不正または破損した状態になっている可能性があります。ファイル内容の有効性を確認できませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="240" />
             <source>Select Dumped Keys Location</source>
-            <translation>Select Dumped Keys Location</translation>
+            <translation>ダンプしたキーの場所を選択</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="253" />
             <source>Decryption Keys install succeeded</source>
-            <translation>Decryption Keys install succeeded</translation>
+            <translation>復号キーのインストールに成功しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="256" />
             <source>Decryption Keys install failed</source>
-            <translation>Decryption Keys install failed</translation>
+            <translation>復号キーのインストールに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="328" />
             <source>Orphaned Profiles Detected!</source>
-            <translation>Orphaned Profiles Detected!</translation>
+            <translation>孤立したプロフィールが検出されました！</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="329" />
-            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
-            <translation>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</translation>
+            <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
+            <translation>これを読まないと思わぬ不具合が発生する可能性があります！&lt;br&gt;STORM SWITCHは、紐付けられたプロフィールのない以下のセーブディレクトリを検出しました:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;以下のプロフィールは有効です:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;「OK」をクリックしてセーブフォルダーを開き、プロフィールを修復してください。&lt;br&gt;ヒント: 最大または最終更新日が最も新しいフォルダーの内容を別の場所にコピーし、孤立したプロフィールをすべて削除してから、コピーした内容を有効なプロフィールに移動してください。&lt;br&gt;&lt;br&gt;不明な点がある場合は、&lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;ヘルプページ&lt;/a&gt;を参照してください。&lt;br&gt;</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="348" />
             <source>Really clear data?</source>
-            <translation>Really clear data?</translation>
+            <translation>本当にデータを消去しますか？</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="348" />
             <source>Important data may be lost!</source>
-            <translation>Important data may be lost!</translation>
+            <translation>重要なデータが失われる可能性があります！</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="353" />
             <source>Are you REALLY sure?</source>
-            <translation>Are you REALLY sure?</translation>
+            <translation>本当によろしいですか？</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="354" />
             <source>Once deleted, your data will NOT come back!
 Only do this if you're 100% sure you want to delete this data.</source>
-            <translation>Once deleted, your data will NOT come back!
-Only do this if you're 100% sure you want to delete this data.</translation>
+            <translation>一度削除すると、データは二度と戻りません！
+このデータを削除してよいと100%確信している場合のみ実行してください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="361" />
@@ -10680,7 +10816,7 @@ Only do this if you're 100% sure you want to delete this data.</translation>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="375" />
             <source>Select Export Location</source>
-            <translation>Select Export Location</translation>
+            <translation>エクスポート先を選択</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="375" />
@@ -10690,12 +10826,12 @@ Only do this if you're 100% sure you want to delete this data.</translation>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="375" />
             <source>Zipped Archives (*.zip)</source>
-            <translation>Zipped Archives (*.zip)</translation>
+            <translation>ZIPアーカイブ (*.zip)</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="381" />
             <source>Exporting data. This may take a while...</source>
-            <translation>Exporting data. This may take a while...</translation>
+            <translation>データをエクスポートしています。しばらくお待ちください...</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="383" />
@@ -10705,52 +10841,52 @@ Only do this if you're 100% sure you want to delete this data.</translation>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="404" />
             <source>Exported Successfully</source>
-            <translation>Exported Successfully</translation>
+            <translation>エクスポート完了</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="404" />
             <source>Data was exported successfully.</source>
-            <translation>Data was exported successfully.</translation>
+            <translation>データは正常にエクスポートされました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="406" />
             <source>Export Cancelled</source>
-            <translation>Export Cancelled</translation>
+            <translation>エクスポートがキャンセルされました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="406" />
             <source>Export was cancelled by the user.</source>
-            <translation>Export was cancelled by the user.</translation>
+            <translation>エクスポートはユーザーによってキャンセルされました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="409" />
             <source>Export Failed</source>
-            <translation>Export Failed</translation>
+            <translation>エクスポート失敗</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="410" />
             <source>Ensure you have write permissions on the targeted directory and try again.</source>
-            <translation>Ensure you have write permissions on the targeted directory and try again.</translation>
+            <translation>対象ディレクトリへの書き込み権限があることを確認して、もう一度お試しください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="429" />
             <source>Select Import Location</source>
-            <translation>Select Import Location</translation>
+            <translation>インポート元を選択</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="435" />
             <source>Import Warning</source>
-            <translation>Import Warning</translation>
+            <translation>インポートの警告</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="436" />
             <source>All previous data in this directory will be deleted. Are you sure you wish to proceed?</source>
-            <translation>All previous data in this directory will be deleted. Are you sure you wish to proceed?</translation>
+            <translation>このディレクトリ内の以前のデータはすべて削除されます。続行してもよろしいですか？</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="444" />
             <source>Importing data. This may take a while...</source>
-            <translation>Importing data. This may take a while...</translation>
+            <translation>データをインポートしています。しばらくお待ちください...</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="446" />
@@ -10760,66 +10896,66 @@ Only do this if you're 100% sure you want to delete this data.</translation>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="479" />
             <source>Imported Successfully</source>
-            <translation>Imported Successfully</translation>
+            <translation>インポート完了</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="479" />
             <source>Data was imported successfully.</source>
-            <translation>Data was imported successfully.</translation>
+            <translation>データは正常にインポートされました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="481" />
             <source>Import Cancelled</source>
-            <translation>Import Cancelled</translation>
+            <translation>インポートがキャンセルされました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="481" />
             <source>Import was cancelled by the user.</source>
-            <translation>Import was cancelled by the user.</translation>
+            <translation>インポートはユーザーによってキャンセルされました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="483" />
             <source>Import Failed</source>
-            <translation>Import Failed</translation>
+            <translation>インポート失敗</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="484" />
             <source>Ensure you have read permissions on the targeted directory and try again.</source>
-            <translation>Ensure you have read permissions on the targeted directory and try again.</translation>
+            <translation>対象ディレクトリへの読み取り権限があることを確認して、もう一度お試しください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="501" />
             <source>Keys not installed</source>
-            <translation>Keys not installed</translation>
+            <translation>キーがインストールされていません</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="502" />
-            <source>Install decryption keys and restart Eden before attempting to install firmware.</source>
-            <translation>Install decryption keys and restart Eden before attempting to install firmware.</translation>
+            <source>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</source>
+            <translation>ファームウェアをインストールする前に、復号キーをインストールして STORM SWITCH を再起動してください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="514" />
             <source>Select Dumped Firmware Source Location</source>
-            <translation>Select Dumped Firmware Source Location</translation>
+            <translation>ダンプ済みファームウェアのソース場所を選択</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="525" />
             <source>Select Dumped Firmware ZIP</source>
-            <translation>Select Dumped Firmware ZIP</translation>
+            <translation>ダンプ済みファームウェア ZIP を選択</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="542" />
             <source>Firmware cleanup failed</source>
-            <translation>Firmware cleanup failed</translation>
+            <translation>ファームウェアのクリーンアップに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/content.cpp" line="543" />
             <source>Failed to clean up extracted firmware cache.
 Check write permissions in the system temp directory and try again.
 OS reported error: %1</source>
-            <translation>Failed to clean up extracted firmware cache.
-Check write permissions in the system temp directory and try again.
-OS reported error: %1</translation>
+            <translation>展開済みファームウェアキャッシュのクリーンアップに失敗しました。
+システムの一時ディレクトリの書き込み権限を確認して再試行してください。
+OS エラー: %1</translation>
         </message>
     </context>
     <context>
@@ -10827,17 +10963,17 @@ OS reported error: %1</translation>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="23" />
             <source>Linked Save Data</source>
-            <translation>Linked Save Data</translation>
+            <translation>セーブデータをリンクしました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="23" />
             <source>Save data has been linked.</source>
-            <translation>Save data has been linked.</translation>
+            <translation>セーブデータがリンクされました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="26" />
             <source>Failed to link save data</source>
-            <translation>Failed to link save data</translation>
+            <translation>セーブデータのリンクに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="27" />
@@ -10845,79 +10981,79 @@ OS reported error: %1</translation>
 	%1
 To:
 	%2</source>
-            <translation>Could not link directory:
+            <translation>ディレクトリをリンクできませんでした:
 	%1
-To:
+リンク先:
 	%2</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="40" />
             <source>Already Linked</source>
-            <translation>Already Linked</translation>
+            <translation>すでにリンクされています</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="41" />
             <source>This title is already linked to Ryujinx. Would you like to unlink it?</source>
-            <translation>This title is already linked to Ryujinx. Would you like to unlink it?</translation>
+            <translation>このタイトルはすでにRyujinxにリンクされています。リンクを解除しますか？</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="68" />
             <source>Failed to unlink old directory</source>
-            <translation>Failed to unlink old directory</translation>
+            <translation>古いディレクトリのリンク解除に失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="69" />
             <source>OS returned error: %1</source>
-            <translation>OS returned error: %1</translation>
+            <translation>OSがエラーを返しました: %1</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="78" />
             <source>Failed to copy save data</source>
-            <translation>Failed to copy save data</translation>
+            <translation>セーブデータのコピーに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="83" />
             <source>Unlink Successful</source>
-            <translation>Unlink Successful</translation>
+            <translation>リンク解除成功</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="84" />
             <source>Successfully unlinked Ryujinx save data. Save data has been kept intact.</source>
-            <translation>Successfully unlinked Ryujinx save data. Save data has been kept intact.</translation>
+            <translation>Ryujinxのセーブデータのリンクを正常に解除しました。セーブデータはそのまま保持されています。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="97" />
             <source>Could not find Ryujinx installation</source>
-            <translation>Could not find Ryujinx installation</translation>
+            <translation>Ryujinx のインストールが見つかりませんでした</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="98" />
             <source>Could not find a valid Ryujinx installation. This may typically occur if you are using Ryujinx in portable mode.
 
 Would you like to manually select a portable folder to use?</source>
-            <translation>Could not find a valid Ryujinx installation. This may typically occur if you are using Ryujinx in portable mode.
+            <translation>有効な Ryujinx のインストールが見つかりませんでした。ポータブルモードで Ryujinx を使用している場合によく発生します。
 
-Would you like to manually select a portable folder to use?</translation>
+使用するポータブルフォルダーを手動で選択しますか？</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="105" />
             <source>Ryujinx Portable Location</source>
-            <translation>Ryujinx Portable Location</translation>
+            <translation>Ryujinx ポータブルの場所</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="122" />
             <source>Not a valid Ryujinx directory</source>
-            <translation>Not a valid Ryujinx directory</translation>
+            <translation>有効な Ryujinx ディレクトリではありません</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="123" />
             <source>The specified directory does not contain valid Ryujinx data.</source>
-            <translation>The specified directory does not contain valid Ryujinx data.</translation>
+            <translation>指定されたディレクトリには有効な Ryujinx データが含まれていません。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/fs.cpp" line="141" />
             <source>Could not find Ryujinx save data</source>
-            <translation>Could not find Ryujinx save data</translation>
+            <translation>Ryujinx のセーブデータが見つかりませんでした</translation>
         </message>
     </context>
     <context>
@@ -10925,117 +11061,117 @@ Would you like to manually select a portable folder to use?</translation>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="192" />
             <source>Error Removing Contents</source>
-            <translation>Error Removing Contents</translation>
+            <translation>コンテンツの削除エラー</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="194" />
             <source>Error Removing Update</source>
-            <translation>Error Removing Update</translation>
+            <translation>アップデートの削除エラー</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="196" />
             <source>Error Removing DLC</source>
-            <translation>Error Removing DLC</translation>
+            <translation>DLCの削除エラー</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="207" />
             <source>Successfully Removed</source>
-            <translation>Successfully Removed</translation>
+            <translation>削除成功</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="208" />
             <source>Successfully removed the installed base game.</source>
-            <translation>Successfully removed the installed base game.</translation>
+            <translation>インストール済みのベースゲームを正常に削除しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="213" />
             <source>The base game is not installed in the NAND and cannot be removed.</source>
-            <translation>The base game is not installed in the NAND and cannot be removed.</translation>
+            <translation>ベースゲームはNANDにインストールされていないため削除できません。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="221" />
             <source>Successfully removed the installed update.</source>
-            <translation>Successfully removed the installed update.</translation>
+            <translation>インストール済みのアップデートを正常に削除しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="224" />
             <source>There is no update installed for this title.</source>
-            <translation>There is no update installed for this title.</translation>
+            <translation>このタイトルにはアップデートがインストールされていません。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="232" />
             <source>There are no DLCs installed for this title.</source>
-            <translation>There are no DLCs installed for this title.</translation>
+            <translation>このタイトルにはDLCがインストールされていません。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="237" />
             <source>Successfully removed %1 installed DLC.</source>
-            <translation>Successfully removed %1 installed DLC.</translation>
+            <translation>インストール済みのDLCを%1件正常に削除しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="258" />
             <source>Error Removing Transferable Shader Cache</source>
-            <translation>Error Removing Transferable Shader Cache</translation>
+            <translation>転送可能なシェーダーキャッシュの削除エラー</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="259" />
             <source>A shader cache for this title does not exist.</source>
-            <translation>A shader cache for this title does not exist.</translation>
+            <translation>このタイトルのシェーダーキャッシュは存在しません。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="264" />
             <source>Successfully removed the transferable shader cache.</source>
-            <translation>Successfully removed the transferable shader cache.</translation>
+            <translation>転送可能なシェーダーキャッシュを正常に削除しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="267" />
             <source>Failed to remove the transferable shader cache.</source>
-            <translation>Failed to remove the transferable shader cache.</translation>
+            <translation>転送可能なシェーダーキャッシュの削除に失敗しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="282" />
             <source>Error Removing Vulkan Driver Pipeline Cache</source>
-            <translation>Error Removing Vulkan Driver Pipeline Cache</translation>
+            <translation>Vulkanドライバーパイプラインキャッシュの削除エラー</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="283" />
             <source>Failed to remove the driver pipeline cache.</source>
-            <translation>Failed to remove the driver pipeline cache.</translation>
+            <translation>ドライバーパイプラインキャッシュの削除に失敗しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="292" />
             <source>Error Removing Transferable Shader Caches</source>
-            <translation>Error Removing Transferable Shader Caches</translation>
+            <translation>転送可能なシェーダーキャッシュの削除エラー</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="298" />
             <source>Successfully removed the transferable shader caches.</source>
-            <translation>Successfully removed the transferable shader caches.</translation>
+            <translation>転送可能なシェーダーキャッシュを正常に削除しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="303" />
             <source>Failed to remove the transferable shader cache directory.</source>
-            <translation>Failed to remove the transferable shader cache directory.</translation>
+            <translation>転送可能なシェーダーキャッシュディレクトリの削除に失敗しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="316" />
             <source>Error Removing Custom Configuration</source>
-            <translation>Error Removing Custom Configuration</translation>
+            <translation>カスタム設定の削除エラー</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="317" />
             <source>A custom configuration for this title does not exist.</source>
-            <translation>A custom configuration for this title does not exist.</translation>
+            <translation>このタイトルのカスタム設定は存在しません。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="323" />
             <source>Successfully removed the custom game configuration.</source>
-            <translation>Successfully removed the custom game configuration.</translation>
+            <translation>カスタムゲーム設定を正常に削除しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="326" />
             <source>Failed to remove the custom game configuration.</source>
-            <translation>Failed to remove the custom game configuration.</translation>
+            <translation>カスタムゲーム設定の削除に失敗しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="347" />
@@ -11045,17 +11181,17 @@ Would you like to manually select a portable folder to use?</translation>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="353" />
             <source>The metadata cache is already empty.</source>
-            <translation>The metadata cache is already empty.</translation>
+            <translation>メタデータキャッシュはすでに空です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="358" />
             <source>The operation completed successfully.</source>
-            <translation>The operation completed successfully.</translation>
+            <translation>操作は正常に完了しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="364" />
             <source>The metadata cache couldn't be deleted. It might be in use or non-existent.</source>
-            <translation>The metadata cache couldn't be deleted. It might be in use or non-existent.</translation>
+            <translation>メタデータキャッシュを削除できませんでした。使用中か存在しない可能性があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="381" />
@@ -11065,67 +11201,67 @@ Would you like to manually select a portable folder to use?</translation>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="381" />
             <source>Do you want to launch the game in fullscreen?</source>
-            <translation>Do you want to launch the game in fullscreen?</translation>
+            <translation>ゲームをフルスクリーンで起動しますか？</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="385" />
             <source>Shortcut Created</source>
-            <translation>Shortcut Created</translation>
+            <translation>ショートカットを作成しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="385" />
             <source>Successfully created a shortcut to %1</source>
-            <translation>Successfully created a shortcut to %1</translation>
+            <translation>%1 へのショートカットを正常に作成しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="390" />
             <source>Shortcut may be Volatile!</source>
-            <translation>Shortcut may be Volatile!</translation>
+            <translation>ショートカットが不安定になる可能性があります！</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="391" />
             <source>This will create a shortcut to the current AppImage. This may not work well if you update. Continue?</source>
-            <translation>This will create a shortcut to the current AppImage. This may not work well if you update. Continue?</translation>
+            <translation>現在のAppImageへのショートカットを作成します。アップデートすると正常に動作しなくなる可能性があります。続行しますか？</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="397" />
             <source>Failed to Create Shortcut</source>
-            <translation>Failed to Create Shortcut</translation>
+            <translation>ショートカットの作成に失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="398" />
             <source>Failed to create a shortcut to %1</source>
-            <translation>Failed to create a shortcut to %1</translation>
+            <translation>%1 へのショートカットを作成できませんでした</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="464" />
             <source>Create Icon</source>
-            <translation>Create Icon</translation>
+            <translation>アイコンを作成</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="465" />
             <source>Cannot create icon file. Path "%1" does not exist and cannot be created.</source>
-            <translation>Cannot create icon file. Path "%1" does not exist and cannot be created.</translation>
+            <translation>アイコンファイルを作成できません。パス "%1" は存在せず、作成することもできません。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="518" />
             <source>No firmware available</source>
-            <translation>No firmware available</translation>
+            <translation>利用可能なファームウェアがありません</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="519" />
             <source>Please install firmware to use the home menu.</source>
-            <translation>Please install firmware to use the home menu.</translation>
+            <translation>HOMEメニューを使用するにはファームウェアをインストールしてください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="525" />
             <source>Home Menu Applet</source>
-            <translation>Home Menu Applet</translation>
+            <translation>HOMEメニューアプレット</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/game.cpp" line="526" />
             <source>Home Menu is not available. Please reinstall firmware.</source>
-            <translation>Home Menu is not available. Please reinstall firmware.</translation>
+            <translation>HOMEメニューは利用できません。ファームウェアを再インストールしてください。</translation>
         </message>
         <message>
             <source>Home Menu</source>
@@ -11137,12 +11273,12 @@ Would you like to manually select a portable folder to use?</translation>
         <message>
             <location filename="../../src/qt_common/util/mod.cpp" line="47" />
             <source>Mod Name</source>
-            <translation>Mod Name</translation>
+            <translation>MOD 名</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/mod.cpp" line="47" />
             <source>What should this mod be called?</source>
-            <translation>What should this mod be called?</translation>
+            <translation>この MOD の名前を入力してください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/mod.cpp" line="57" />
@@ -11162,31 +11298,31 @@ Would you like to manually select a portable folder to use?</translation>
         <message>
             <location filename="../../src/qt_common/util/mod.cpp" line="63" />
             <source>Mod Type</source>
-            <translation>Mod Type</translation>
+            <translation>MOD の種類</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/mod.cpp" line="64" />
             <source>Could not detect mod type automatically. Please manually specify the type of mod you downloaded.
 
 Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</source>
-            <translation>Could not detect mod type automatically. Please manually specify the type of mod you downloaded.
+            <translation>MOD の種類を自動検出できませんでした。ダウンロードした MOD の種類を手動で指定してください。
 
-Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</translation>
+ほとんどの MOD は RomFS MOD ですが、パッチ (.pchtxt) は通常 ExeFS MOD です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/mod.cpp" line="126" />
             <source>Mod Extract Failed</source>
-            <translation>Mod Extract Failed</translation>
+            <translation>MOD の展開に失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/mod.cpp" line="127" />
             <source>Failed to create temporary directory %1</source>
-            <translation>Failed to create temporary directory %1</translation>
+            <translation>一時ディレクトリ %1 の作成に失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/mod.cpp" line="140" />
             <source>Zip file %1 is empty</source>
-            <translation>Zip file %1 is empty</translation>
+            <translation>ZIP ファイル %1 は空です</translation>
         </message>
     </context>
     <context>
@@ -11194,12 +11330,12 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
         <message>
             <location filename="../../src/qt_common/util/path.cpp" line="19" />
             <source>Error Opening Shader Cache</source>
-            <translation>Error Opening Shader Cache</translation>
+            <translation>シェーダーキャッシュを開けません</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/util/path.cpp" line="20" />
             <source>Failed to create or open shader cache for this title, ensure your app data directory has write permissions.</source>
-            <translation>Failed to create or open shader cache for this title, ensure your app data directory has write permissions.</translation>
+            <translation>このタイトルのシェーダーキャッシュを作成または開けませんでした。アプリデータディレクトリに書き込み権限があるか確認してください。</translation>
         </message>
     </context>
     <context>
@@ -11207,37 +11343,37 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="70" />
             <source>Contains game save data. DO NOT REMOVE UNLESS YOU KNOW WHAT YOU'RE DOING!</source>
-            <translation>Contains game save data. DO NOT REMOVE UNLESS YOU KNOW WHAT YOU'RE DOING!</translation>
+            <translation>ゲームのセーブデータが含まれています。内容を把握していない限り削除しないでください！</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="72" />
             <source>Contains Vulkan and OpenGL pipeline caches. Generally safe to remove.</source>
-            <translation>Contains Vulkan and OpenGL pipeline caches. Generally safe to remove.</translation>
+            <translation>VulkanおよびOpenGLのパイプラインキャッシュが含まれています。通常は削除しても安全です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="73" />
             <source>Contains updates and DLC for games.</source>
-            <translation>Contains updates and DLC for games.</translation>
+            <translation>ゲームのアップデートとDLCが含まれています。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="74" />
             <source>Contains firmware and applet data.</source>
-            <translation>Contains firmware and applet data.</translation>
+            <translation>ファームウェアとアプレットデータが含まれています。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="75" />
             <source>Contains game mods, patches, and cheats.</source>
-            <translation>Contains game mods, patches, and cheats.</translation>
+            <translation>ゲームのMOD、パッチ、チートが含まれています。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="79" />
             <source>Decryption Keys were successfully installed</source>
-            <translation>Decryption Keys were successfully installed</translation>
+            <translation>復号キーが正常にインストールされました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="80" />
             <source>Unable to read key directory, aborting</source>
-            <translation>Unable to read key directory, aborting</translation>
+            <translation>キーディレクトリを読み取れないため、中止します</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="81" />
@@ -11252,114 +11388,114 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />
             <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
-            <translation>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</translation>
+            <translation>復号キーの初期化に失敗しました。ダンプツールが最新であることを確認し、キーを再ダンプしてください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="91" />
             <source>Successfully installed firmware version %1</source>
-            <translation>Successfully installed firmware version %1</translation>
+            <translation>ファームウェアバージョン %1 のインストールに成功しました</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="92" />
             <source>Unable to locate potential firmware NCA files</source>
-            <translation>Unable to locate potential firmware NCA files</translation>
+            <translation>ファームウェアのNCAファイルの候補が見つかりませんでした</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="93" />
             <source>Failed to delete one or more firmware files.</source>
-            <translation>Failed to delete one or more firmware files.</translation>
+            <translation>1つ以上のファームウェアファイルの削除に失敗しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="94" />
             <source>One or more firmware files failed to copy into NAND.</source>
-            <translation>One or more firmware files failed to copy into NAND.</translation>
+            <translation>1つ以上のファームウェアファイルのNANDへのコピーに失敗しました。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="96" />
             <source>Firmware installation cancelled, firmware may be in a bad state or corrupted. Restart Eden or re-install firmware.</source>
-            <translation>Firmware installation cancelled, firmware may be in a bad state or corrupted. Restart Eden or re-install firmware.</translation>
+            <translation>ファームウェアのインストールがキャンセルされたため、ファームウェアが不正または破損した状態になっている可能性があります。Edenを再起動するか、ファームウェアを再インストールしてください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="101" />
             <source>Firmware missing. Firmware is required to run certain games and use the Home Menu.</source>
-            <translation>Firmware missing. Firmware is required to run certain games and use the Home Menu.</translation>
+            <translation>ファームウェアがありません。一部のゲームの実行や HOME メニューの使用にはファームウェアが必要です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="104" />
             <source>Firmware reported as present, but was unable to be read. Check for decryption keys and redump firmware if necessary.</source>
-            <translation>Firmware reported as present, but was unable to be read. Check for decryption keys and redump firmware if necessary.</translation>
+            <translation>ファームウェアは存在すると報告されていますが、読み取ることができませんでした。復号キーを確認し、必要に応じてファームウェアを再ダンプしてください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="110" />
             <source>Eden has detected user data for the following emulators:</source>
-            <translation>Eden has detected user data for the following emulators:</translation>
+            <translation>Edenは次のエミュレーターのユーザーデータを検出しました:</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="112" />
             <source>Would you like to migrate your data for use in Eden?
 Select the corresponding button to migrate data from that emulator.
 This may take a while.</source>
-            <translation>Would you like to migrate your data for use in Eden?
-Select the corresponding button to migrate data from that emulator.
-This may take a while.</translation>
+            <translation>Edenで使用するためにデータを移行しますか？
+対応するボタンを選択して、そのエミュレーターからデータを移行してください。
+これには時間がかかる場合があります。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="115" />
             <source>Clearing shader cache is recommended for all users.
 Do not uncheck unless you know what you're doing.</source>
-            <translation>Clearing shader cache is recommended for all users.
-Do not uncheck unless you know what you're doing.</translation>
+            <translation>すべてのユーザーにシェーダーキャッシュの消去を推奨します。
+内容をよく理解していない限りチェックを外さないでください。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="119" />
             <source>Keeps the old data directory. This is recommended if you aren't
 space-constrained and want to keep separate data for the old emulator.</source>
-            <translation>Keeps the old data directory. This is recommended if you aren't
-space-constrained and want to keep separate data for the old emulator.</translation>
+            <translation>古いデータディレクトリを保持します。容量に余裕があり、
+古いエミュレーター用に別個のデータを残したい場合に推奨されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="121" />
             <source>Deletes the old data directory.
 This is recommended on devices with space constraints.</source>
-            <translation>Deletes the old data directory.
-This is recommended on devices with space constraints.</translation>
+            <translation>古いデータディレクトリを削除します。
+容量に制約のあるデバイスで推奨されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="124" />
             <source>Creates a filesystem link between the old directory and Eden directory.
 This is recommended if you want to share data between emulators.</source>
-            <translation>Creates a filesystem link between the old directory and Eden directory.
-This is recommended if you want to share data between emulators.</translation>
+            <translation>古いディレクトリとEdenディレクトリの間にファイルシステムリンクを作成します。
+エミュレーター間でデータを共有したい場合に推奨されます。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="129" />
             <source>Ryujinx title database does not exist.</source>
-            <translation>Ryujinx title database does not exist.</translation>
+            <translation>Ryujinxのタイトルデータベースが存在しません。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="130" />
             <source>Invalid header on Ryujinx title database.</source>
-            <translation>Invalid header on Ryujinx title database.</translation>
+            <translation>Ryujinxタイトルデータベースのヘッダーが無効です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="131" />
             <source>Invalid magic header on Ryujinx title database.</source>
-            <translation>Invalid magic header on Ryujinx title database.</translation>
+            <translation>Ryujinxタイトルデータベースのマジックヘッダーが無効です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="132" />
             <source>Invalid byte alignment on Ryujinx title database.</source>
-            <translation>Invalid byte alignment on Ryujinx title database.</translation>
+            <translation>Ryujinxタイトルデータベースのバイトアラインメントが無効です。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="133" />
             <source>No items found in Ryujinx title database.</source>
-            <translation>No items found in Ryujinx title database.</translation>
+            <translation>Ryujinxタイトルデータベースに項目が見つかりませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/qt_common/qt_string_lookup.h" line="134" />
             <source>Title %1 not found in Ryujinx title database.</source>
-            <translation>Title %1 not found in Ryujinx title database.</translation>
+            <translation>タイトル %1 はRyujinxタイトルデータベースに見つかりませんでした。</translation>
         </message>
     </context>
     <context>
@@ -11542,7 +11678,7 @@ This is recommended if you want to share data between emulators.</translation>
         <message>
             <location filename="../../src/yuzu/applets/qt_controller.ui" line="2653" />
             <source>Not enough controllers</source>
-            <translation>Not enough controllers</translation>
+            <translation>コントローラーが足りません</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/applets/qt_controller.cpp" line="490" />
@@ -11628,7 +11764,7 @@ Please try again or contact the developer of the software.</source>
         <message>
             <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="169" />
             <source>Profile Creator</source>
-            <translation>Profile Creator</translation>
+            <translation>プロフィール作成</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="172" />
@@ -11648,7 +11784,7 @@ Please try again or contact the developer of the software.</source>
         <message>
             <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="200" />
             <source>Who will receive the points?</source>
-            <translation>Who will receive the points?</translation>
+            <translation>誰がポイントを受け取りますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="203" />
@@ -11663,7 +11799,7 @@ Please try again or contact the developer of the software.</source>
         <message>
             <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="209" />
             <source>Who is posting?</source>
-            <translation>Who is posting?</translation>
+            <translation>誰が投稿しますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="212" />
@@ -11731,32 +11867,40 @@ p, li { white-space: pre-wrap; }
             <source>Cancel</source>
             <translation>キャンセル</translation>
         </message>
+        <message>
+            <source>Caps Lock</source>
+            <translation>Caps Lock</translation>
+        </message>
+        <message>
+            <source>Caps Lock Off</source>
+            <translation>Caps Lock オフ</translation>
+        </message>
     </context>
     <context>
         <name>RyujinxDialog</name>
         <message>
             <location filename="../../src/yuzu/ryujinx_dialog.ui" line="14" />
             <source>Ryujinx Link</source>
-            <translation>Ryujinx Link</translation>
+            <translation>Ryujinxリンク</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/ryujinx_dialog.ui" line="26" />
             <source>Linking save data to Ryujinx lets both Ryujinx and Eden reference the same save files for your games.
 
 By selecting "From Eden", previous save data stored in Ryujinx will be deleted, and vice versa for "From Ryujinx".</source>
-            <translation>Linking save data to Ryujinx lets both Ryujinx and Eden reference the same save files for your games.
+            <translation>セーブデータをRyujinxにリンクすると、RyujinxとEdenの両方でゲームの同じセーブファイルを参照できるようになります。
 
-By selecting "From Eden", previous save data stored in Ryujinx will be deleted, and vice versa for "From Ryujinx".</translation>
+「Edenから」を選択すると、以前Ryujinxに保存されていたセーブデータは削除されます。「Ryujinxから」の場合も逆になります。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/ryujinx_dialog.ui" line="40" />
             <source>From Eden</source>
-            <translation>From Eden</translation>
+            <translation>Edenから</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/ryujinx_dialog.ui" line="47" />
             <source>From Ryujinx</source>
-            <translation>From Ryujinx</translation>
+            <translation>Ryujinxから</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/ryujinx_dialog.ui" line="54" />
@@ -11766,12 +11910,12 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
         <message>
             <location filename="../../src/yuzu/ryujinx_dialog.cpp" line="37" />
             <source>Failed to link save data</source>
-            <translation>Failed to link save data</translation>
+            <translation>セーブデータのリンクに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/ryujinx_dialog.cpp" line="38" />
             <source>OS returned error: %1</source>
-            <translation>OS returned error: %1</translation>
+            <translation>OSがエラーを返しました: %1</translation>
         </message>
     </context>
     <context>
@@ -11787,7 +11931,7 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
         <message>
             <location filename="../../src/yuzu/set_play_time_dialog.ui" line="14" />
             <source>Set Play Time Data</source>
-            <translation>Set Play Time Data</translation>
+            <translation>プレイ時間データを設定</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/set_play_time_dialog.ui" line="25" />
@@ -11807,7 +11951,11 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
         <message>
             <location filename="../../src/yuzu/set_play_time_dialog.cpp" line="49" />
             <source>Total play time reached maximum.</source>
-            <translation>Total play time reached maximum.</translation>
+            <translation>合計プレイ時間が上限に達しました。</translation>
+        </message>
+        <message>
+            <source>Manage Play Time</source>
+            <translation>プレイ時間を管理</translation>
         </message>
     </context>
     <context>
@@ -11815,47 +11963,47 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.ui" line="14" />
             <source>Update Available</source>
-            <translation>Update Available</translation>
+            <translation>利用可能なアップデートがあります</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.ui" line="20" />
             <source>&lt;a href="%1"&gt;View on Forgejo&lt;/a&gt;</source>
-            <translation>&lt;a href="%1"&gt;View on Forgejo&lt;/a&gt;</translation>
+            <translation>&lt;a href="%1"&gt;Forgejo で表示&lt;/a&gt;</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.ui" line="33" />
             <source>Would you like to install this update?</source>
-            <translation>Would you like to install this update?</translation>
+            <translation>このアップデートをインストールしますか？</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.ui" line="50" />
             <source>Available Versions</source>
-            <translation>Available Versions</translation>
+            <translation>利用可能なバージョン</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.ui" line="58" />
             <source>%1 is available for download.</source>
-            <translation>%1 is available for download.</translation>
+            <translation>%1 をダウンロードできます。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="79" />
             <source>New Version Location</source>
-            <translation>New Version Location</translation>
+            <translation>新しいバージョンの保存先</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="81" />
             <source>All Files (*.*)</source>
-            <translation>All Files (*.*)</translation>
+            <translation>すべてのファイル (*.*)</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="89" />
             <source>Failed to save file</source>
-            <translation>Failed to save file</translation>
+            <translation>ファイルの保存に失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="90" />
             <source>Could not open file %1 for writing.</source>
-            <translation>Could not open file %1 for writing.</translation>
+            <translation>書き込み用にファイル %1 を開けませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
@@ -11870,34 +12018,34 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="130" />
             <source>Could not write to file %1.</source>
-            <translation>Could not write to file %1.</translation>
+            <translation>ファイル %1 に書き込めませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="145" />
             <source>Could not commit to file %1.</source>
-            <translation>Could not commit to file %1.</translation>
+            <translation>ファイル %1 への変更を確定できませんでした。</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="157" />
             <source>Failed to download file</source>
-            <translation>Failed to download file</translation>
+            <translation>ファイルのダウンロードに失敗しました</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="158" />
             <source>Could not download from %1%2
 Error code: %3</source>
-            <translation>Could not download from %1%2
-Error code: %3</translation>
+            <translation>%1%2 からダウンロードできませんでした
+エラーコード: %3</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="171" />
             <source>Download Complete</source>
-            <translation>Download Complete</translation>
+            <translation>ダウンロード完了</translation>
         </message>
         <message>
             <location filename="../../src/yuzu/updater/update_dialog.cpp" line="172" />
             <source>Successfully downloaded %1. Would you like to open it?</source>
-            <translation>Successfully downloaded %1. Would you like to open it?</translation>
+            <translation>%1 のダウンロードが完了しました。開きますか？</translation>
         </message>
     </context>
     <context>
@@ -11964,7 +12112,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>デフォルトに戻す(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -11976,7 +12124,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>デフォルトをリセット</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12000,7 +12148,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>保存しない</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12012,7 +12160,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>すべていいえ(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12111,7 +12259,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>デフォルトに戻す(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12123,7 +12271,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>デフォルトをリセット</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12147,7 +12295,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>保存しない</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12159,7 +12307,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>すべていいえ(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12258,7 +12406,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>デフォルトに戻す(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12270,7 +12418,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>デフォルトをリセット</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12294,7 +12442,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>保存しない</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12306,7 +12454,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>すべていいえ(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12405,7 +12553,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>デフォルトに戻す(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12417,7 +12565,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>デフォルトをリセット</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12441,7 +12589,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>保存しない</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12453,7 +12601,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>すべていいえ(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12552,7 +12700,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>デフォルトに戻す(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12564,7 +12712,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>デフォルトをリセット</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12588,7 +12736,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>保存しない</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12600,7 +12748,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>すべていいえ(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12699,7 +12847,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>デフォルトに戻す(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12711,7 +12859,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>デフォルトをリセット</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12735,7 +12883,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>保存しない</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12747,7 +12895,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>すべていいえ(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12846,7 +12994,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>デフォルトに戻す(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -12858,7 +13006,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>デフォルトをリセット</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -12882,7 +13030,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>保存しない</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -12894,7 +13042,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>すべていいえ(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -12993,7 +13141,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>&amp;Restore Defaults</source>
-            <translation>&amp;Restore Defaults</translation>
+            <translation>デフォルトに戻す(&amp;R)</translation>
         </message>
         <message>
             <source>&amp;Apply</source>
@@ -13005,7 +13153,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Reset Defaults</source>
-            <translation>Reset Defaults</translation>
+            <translation>デフォルトをリセット</translation>
         </message>
         <message>
             <source>&amp;Reset</source>
@@ -13029,7 +13177,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>Don't Save</source>
-            <translation>Don't Save</translation>
+            <translation>保存しない</translation>
         </message>
         <message>
             <source>&amp;OK</source>
@@ -13041,7 +13189,7 @@ Error code: %3</translation>
         </message>
         <message>
             <source>N&amp;o to All</source>
-            <translation>N&amp;o to All</translation>
+            <translation>すべていいえ(&amp;O)</translation>
         </message>
         <message>
             <source>&amp;Yes</source>
@@ -13085,6 +13233,13 @@ Error code: %3</translation>
         <message>
             <source>Vibration</source>
             <translation>振動</translation>
+        </message>
+    </context>
+    <context>
+        <name>FloatingTranslateButton</name>
+        <message>
+            <source>STORM SWITCH - Translate</source>
+            <translation>STORM SWITCH - 翻訳</translation>
         </message>
     </context>
 </TS>

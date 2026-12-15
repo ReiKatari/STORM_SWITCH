@@ -4,9 +4,14 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <mutex>
+#include <string>
+#include <vector>
+
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/sockets/nsd.h"
 
+#include "common/online_host_whitelist.h"
 #include "common/settings.h"
 #include "common/string_util.h"
 
@@ -74,50 +79,34 @@ static std::string ResolveImpl(const std::string& fqdn_in) {
 }
 
 
-static bool MatchWildcardHostNsd(std::string_view str, std::string_view pattern) {
-    if (pattern.empty()) return str.empty();
-    if (pattern == "*") return true;
-    if (pattern.starts_with("*.")) {
-        std::string_view suffix = pattern.substr(1);
-        if (str.size() >= suffix.size() &&
-            str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0) {
-            return true;
-        }
-        std::string_view base = pattern.substr(2);
-        return str == base;
-    }
-    return str == pattern;
-}
-
 static bool IsNx2OnlineHost(const std::string& host) {
-    std::string hosts_str;
-    if (const char* env = std::getenv("STORM_NX2_ONLINE_HOSTS")) {
-        if (env[0] != '\0') hosts_str = env;
+    if (!Settings::values.nx2_online_redirect_enabled.GetValue()) {
+        return false;
     }
+    const std::string server = Settings::values.nx2_online_server.GetValue();
+    if (!Common::OnlineHostWhitelist::ParseOnlineServerIPv4(server).has_value()) {
+        return false;
+    }
+    const std::string hosts_str = Settings::values.nx2_online_hosts.GetValue();
     if (hosts_str.empty()) {
-        if (const char* env = std::getenv("EDEN_NX2_ONLINE_HOSTS")) {
-            if (env[0] != '\0') hosts_str = env;
-        }
+        return false;
     }
-    if (hosts_str.empty()) {
-        hosts_str = Settings::values.nx2_online_hosts.GetValue();
-    }
-    if (hosts_str.empty()) return false;
 
-    std::string_view sv{hosts_str};
-    size_t start = 0;
-    while (start < sv.size()) {
-        const size_t end = sv.find_first_of(",;", start);
-        std::string_view token = (end == std::string_view::npos) ? sv.substr(start) : sv.substr(start, end - start);
-        while (!token.empty() && std::isspace(static_cast<unsigned char>(token.front()))) token.remove_prefix(1);
-        while (!token.empty() && std::isspace(static_cast<unsigned char>(token.back()))) token.remove_suffix(1);
-        if (!token.empty() && MatchWildcardHostNsd(host, token)) {
-            return true;
+    std::vector<std::string> rejected;
+    const bool matched =
+        Common::OnlineHostWhitelist::MatchOnlineHostWhitelist(host, hosts_str, &rejected);
+    if (!rejected.empty()) {
+        static std::mutex warn_mutex;
+        static std::string last_warned_hosts;
+        std::scoped_lock lock{warn_mutex};
+        if (last_warned_hosts != hosts_str) {
+            last_warned_hosts = hosts_str;
+            LOG_WARNING(Service,
+                        "NSD online host whitelist ignored {} invalid pattern(s) (first='{}')",
+                        rejected.size(), rejected.front());
         }
-        if (end == std::string_view::npos) break;
-        start = end + 1;
     }
-    return false;
+    return matched;
 }
 
 static Result ResolveCommon(const std::string& fqdn_in, std::array<char, 0x100>& fqdn_out) {

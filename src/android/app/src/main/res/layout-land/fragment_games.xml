@@ -172,8 +172,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_website"
-                app:tint="?attr/colorPrimary"
+                android:src="@drawable/ic_storm_network"
                 android:contentDescription="@string/storm_games_world" />
 
         </com.google.android.material.card.MaterialCardView>
@@ -199,8 +198,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_settings"
-                app:tint="?attr/colorTertiary" />
+                android:src="@drawable/ic_storm_settings" />
 
         </com.google.android.material.card.MaterialCardView>
 

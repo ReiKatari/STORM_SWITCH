@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <cmath>
+#include <QFontMetrics>
 #include <QPainter>
 #include <QPainterPath>
-#include <QFontMetrics>
+#include <QPixmapCache>
 
 #include "game_card.h"
 #include "qt_common/config/uisettings.h"
@@ -12,6 +13,48 @@
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/game/game_cache.h"
 #include "storm_switch/storm_catalog_cache.h"
+
+namespace {
+
+QPixmap BuildRoundedCoverPixmap(const QPixmap& src, int cover_w, int cover_h, qreal dpr) {
+    const int px_w = std::max(1, static_cast<int>(std::round(cover_w * dpr)));
+    const int px_h = std::max(1, static_cast<int>(std::round(cover_h * dpr)));
+    QPixmap out(px_w, px_h);
+    out.setDevicePixelRatio(dpr);
+    out.fill(Qt::transparent);
+
+    QPainter p(&out);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+    QPainterPath clip;
+    clip.addRoundedRect(QRectF(0.0, 0.0, cover_w, cover_h), 8.0, 8.0);
+    p.setClipPath(clip);
+
+    p.fillRect(QRect(0, 0, cover_w, cover_h), QColor(15, 20, 32));
+    if (!src.isNull()) {
+        const QPixmap scaled = src.scaled(px_w, px_h, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        const qreal draw_w = scaled.width() / scaled.devicePixelRatioF();
+        const qreal draw_h = scaled.height() / scaled.devicePixelRatioF();
+        const QRectF dst((cover_w - draw_w) * 0.5, (cover_h - draw_h) * 0.5, draw_w, draw_h);
+        p.drawPixmap(dst, scaled, QRectF(scaled.rect()));
+    }
+
+    // Subtle top & bottom gradient scrims so corner badges stay crisp on bright covers
+    QLinearGradient top_scrim(0.0, 0.0, 0.0, 32.0);
+    top_scrim.setColorAt(0.0, QColor(8, 12, 22, 130));
+    top_scrim.setColorAt(1.0, QColor(8, 12, 22, 0));
+    p.fillRect(QRectF(0.0, 0.0, cover_w, 32.0), top_scrim);
+
+    QLinearGradient bot_scrim(0.0, cover_h - 30.0, 0.0, cover_h);
+    bot_scrim.setColorAt(0.0, QColor(8, 12, 22, 0));
+    bot_scrim.setColorAt(1.0, QColor(8, 12, 22, 145));
+    p.fillRect(QRectF(0.0, cover_h - 30.0, cover_w, 30.0), bot_scrim);
+
+    return out;
+}
+
+} // namespace
 
 GameCard::GameCard(QObject* parent) : QStyledItemDelegate{parent} {
     setObjectName(QStringLiteral("GameCard"));
@@ -23,6 +66,7 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
         return;
 
     painter->save();
+    painter->setClipRect(option.rect);
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
 
@@ -53,56 +97,57 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
 
     const u32 icon_size = std::clamp<u32>(std::max<u32>(UISettings::values.game_icon_size.GetValue(), 152u), 152u, 256u);
     const u64 program_id = index.data(GameListItemPath::ProgramIdRole).toULongLong();
+    const QString full_path = index.data(GameListItemPath::FullPathRole).toString();
+    QString canon_path = index.data(GameListItemPath::CanonicalPathRole).toString();
+    if (canon_path.isEmpty()) {
+        canon_path = full_path;
+    }
 
-    // 2. Cover pixmap
-    QPixmap icon_pixmap = index.data(GameListItemPath::ScaledPixmapRole).value<QPixmap>();
-
-    const qreal dpr = (painter->device() != nullptr) ? painter->device()->devicePixelRatioF() : 1.0;
+    const qreal dpr = std::max<qreal>(
+        1.0, (painter->device() != nullptr) ? painter->device()->devicePixelRatioF() : 1.0);
     const int cover_w = static_cast<int>(icon_size);
     const int cover_h = static_cast<int>(icon_size);
     const int target_px = static_cast<int>(std::round(cover_w * dpr));
+    const int dpr_cent = static_cast<int>(std::round(dpr * 100.0));
 
-    // High-resolution fallback: if cached pixmap is missing or smaller than target_px, load full 256x256 source
-    if ((icon_pixmap.isNull() || icon_pixmap.width() < target_px) && program_id != 0) {
-        const QByteArray raw_icon = index.data(GameListItemPath::RawIconRole).toByteArray();
-        QImage sharp_img;
-        if (!raw_icon.isEmpty()) {
-            sharp_img.loadFromData(raw_icon);
+    // 2. Cached DPR-scaled rounded cover pixmap (never calls model->setData() inside paint!)
+    const QString card_cache_key = QStringLiteral("storm_card_%1_%2_%3x%4_d%5")
+                                       .arg(program_id, 16, 16, QLatin1Char('0'))
+                                       .arg(qHash(canon_path))
+                                       .arg(cover_w)
+                                       .arg(cover_h)
+                                       .arg(dpr_cent);
+    QPixmap rounded_cover;
+    if (!QPixmapCache::find(card_cache_key, &rounded_cover)) {
+        QPixmap src_pix;
+        if (program_id != 0) {
+            GameCoverLoader::Instance().TryGetCover(program_id, target_px, &src_pix);
         }
-        if (sharp_img.isNull()) {
+        if (src_pix.isNull()) {
+            const QByteArray raw_icon = index.data(GameListItemPath::RawIconRole).toByteArray();
+            if (!raw_icon.isEmpty()) {
+                QImage img;
+                if (img.loadFromData(raw_icon)) {
+                    src_pix = QPixmap::fromImage(img);
+                }
+            }
+        }
+        if (src_pix.isNull()) {
+            const QPixmap model_pix = index.data(GameListItemPath::ScaledPixmapRole).value<QPixmap>();
+            if (!model_pix.isNull() &&
+                std::max(model_pix.width(), model_pix.height()) >= std::min(target_px, 128)) {
+                src_pix = model_pix;
+            }
+        }
+        if (!src_pix.isNull()) {
+            rounded_cover = BuildRoundedCoverPixmap(src_pix, cover_w, cover_h, dpr);
+            QPixmapCache::insert(card_cache_key, rounded_cover);
+        } else if (program_id != 0 && option.widget && option.widget->isVisible()) {
             const QString icon_path = index.data(GameListItemPath::IconPathRole).toString();
-            if (!icon_path.isEmpty() && QFile::exists(icon_path)) {
-                sharp_img.load(icon_path);
-            }
+            GameCoverLoader::Instance().RequestCover(
+                program_id, icon_path, static_cast<int>(icon_size),
+                QPersistentModelIndex(index), const_cast<QAbstractItemModel*>(index.model()), dpr);
         }
-        if (sharp_img.isNull()) {
-            const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list";
-            const auto jpeg_file = cache_dir / fmt::format("{:016X}.jpeg", program_id);
-            const QString jp = QString::fromStdString(Common::FS::PathToUTF8String(jpeg_file));
-            if (QFile::exists(jp)) {
-                sharp_img.load(jp);
-            }
-        }
-        if (!sharp_img.isNull()) {
-            QImage scaled_img = sharp_img.scaled(target_px, target_px, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-            icon_pixmap = QPixmap::fromImage(scaled_img);
-            icon_pixmap.setDevicePixelRatio(dpr);
-            if (auto* m = const_cast<QAbstractItemModel*>(index.model())) {
-                m->setData(index, icon_pixmap, GameListItemPath::ScaledPixmapRole);
-            }
-        }
-    }
-
-    // Lazy async cover loading if still not loaded
-    if (icon_pixmap.isNull() && program_id != 0) {
-        const QString icon_path = index.data(GameListItemPath::IconPathRole).toString();
-        GameCoverLoader::Instance().RequestCover(
-            program_id, icon_path, static_cast<int>(icon_size),
-            QPersistentModelIndex(index), const_cast<QAbstractItemModel*>(index.model()));
-    }
-
-    if (icon_pixmap.isNull()) {
-        icon_pixmap = index.data(Qt::DecorationRole).value<QPixmap>();
     }
 
     const QRect iconRect = {
@@ -112,13 +157,8 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
         cover_h
     };
 
-    if (!icon_pixmap.isNull()) {
-        painter->save();
-        QPainterPath clip_path;
-        clip_path.addRoundedRect(iconRect, 8, 8);
-        painter->setClipPath(clip_path);
-        painter->drawPixmap(iconRect, icon_pixmap);
-        painter->restore();
+    if (!rounded_cover.isNull()) {
+        painter->drawPixmap(iconRect, rounded_cover);
     } else {
         // Sleek placeholder when cover is loading
         painter->save();
@@ -143,6 +183,7 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
     QPainterPath badge_clip;
     badge_clip.addRoundedRect(iconRect, 8, 8);
     painter->setClipPath(badge_clip);
+
     // Version badge (bottom-left): e.g. "1.0.0 · 131072" or "1.0.0"
     QString ver_badge = index.data(GameListItemPath::VersionRole).toString().trimmed();
     while (ver_badge.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
@@ -159,12 +200,6 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
     }
     DrawVersionBadge(painter, iconRect, ver_badge);
 
-    // "Own Profile" Gear Badge (top-left)
-    const bool has_custom_config = index.data(GameListItemPath::HasCustomConfigRole).toBool();
-    if (has_custom_config) {
-        DrawGearBadge(painter, iconRect);
-    }
-
     // Update Available Badge (top-right)
     bool has_update = index.data(GameListItemPath::HasUpdateBadgeRole).toBool();
     if (!has_update && program_id != 0) {
@@ -172,6 +207,24 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
     }
     if (has_update) {
         DrawUpdateBadge(painter, iconRect);
+    }
+
+    // Language / Mod Badge (top-left): e.g. "MOD - M. RUS", "MOD - RUS", "MOD - ENG"
+    QString lang_mod_badge = index.data(GameListItemPath::LangModBadgeRole).toString().trimmed();
+    if (lang_mod_badge.isEmpty() && !full_path.isEmpty()) {
+        lang_mod_badge = GameListItemPath::ExtractLangModBadge(full_path, QString{});
+    }
+    int next_top_left_y = iconRect.top() + 5;
+    if (!lang_mod_badge.isEmpty()) {
+        const int max_mod_w = has_update ? std::max(56, iconRect.width() - 80) : (iconRect.width() - 10);
+        const int mod_h = DrawLangModBadge(painter, iconRect, lang_mod_badge, max_mod_w);
+        next_top_left_y += mod_h + 3;
+    }
+
+    // "Own Profile" Badge (top-left, cleanly stacked below MOD badge if both are present)
+    const bool has_custom_config = index.data(GameListItemPath::HasCustomConfigRole).toBool();
+    if (has_custom_config) {
+        DrawGearBadge(painter, iconRect, next_top_left_y);
     }
 
     // Addon Summary Badge (bottom-right): e.g. "1G+1U", "+1 UPD", "+2 DLC"
@@ -241,12 +294,14 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
             }
         }
 
+        const int total_text_h = line2.isEmpty() ? line_h : (line_h * 2);
+        const int start_y = textRect.top() + std::max(0, (textRect.height() - total_text_h) / 2);
         if (!line1.isEmpty()) {
-            const QRect r1(textRect.left(), textRect.top(), textRect.width(), line_h);
+            const QRect r1(textRect.left(), start_y, textRect.width(), line_h);
             painter->drawText(r1, Qt::AlignHCenter | Qt::AlignVCenter, line1);
         }
         if (!line2.isEmpty()) {
-            const QRect r2(textRect.left(), textRect.top() + line_h, textRect.width(), line_h);
+            const QRect r2(textRect.left(), start_y + line_h, textRect.width(), line_h);
             painter->drawText(r2, Qt::AlignHCenter | Qt::AlignVCenter, line2);
         }
     }
@@ -286,7 +341,48 @@ void GameCard::DrawVersionBadge(QPainter* painter, const QRect& iconRect, const 
     painter->restore();
 }
 
-void GameCard::DrawGearBadge(QPainter* painter, const QRect& iconRect) const {
+int GameCard::DrawLangModBadge(QPainter* painter, const QRect& iconRect, const QString& text,
+                               int max_w) const {
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    QFont badge_font = painter->font();
+    badge_font.setBold(true);
+    badge_font.setPixelSize(iconRect.width() >= 190 ? 9 : 8);
+    painter->setFont(badge_font);
+
+    QFontMetrics fm(badge_font);
+    const int avail_w = std::max(36, max_w);
+    const QString shown = fm.elidedText(text.trimmed(), Qt::ElideRight, std::max(20, avail_w - 10));
+    const int badge_w = std::min(avail_w, fm.horizontalAdvance(shown) + 10);
+    const int badge_h = 17;
+    const QRect rect(iconRect.left() + 5, iconRect.top() + 5, badge_w, badge_h);
+
+    QColor border_col(99, 102, 241);   // Indigo default
+    QColor text_col(186, 230, 253);    // Ice cyan
+    const QString upper = text.toUpper();
+    if (upper.contains(QStringLiteral("M. RUS")) || upper.contains(QStringLiteral("M.RUS"))) {
+        border_col = QColor(168, 85, 247);  // Violet
+        text_col = QColor(233, 213, 255);   // Soft lavender
+    } else if (upper.contains(QStringLiteral("RUS")) || upper.endsWith(QStringLiteral(" RU"))) {
+        border_col = QColor(16, 185, 129);  // Emerald
+        text_col = QColor(110, 231, 183);   // Mint green
+    } else if (upper.contains(QStringLiteral("ENG")) || upper.endsWith(QStringLiteral(" EN"))) {
+        border_col = QColor(14, 165, 233);  // Sky blue
+        text_col = QColor(125, 211, 252);   // Crisp sky
+    }
+
+    painter->setPen(QPen(border_col, 1));
+    painter->setBrush(QColor(10, 14, 24, 222));
+    painter->drawRoundedRect(rect, 4, 4);
+
+    painter->setPen(text_col);
+    painter->drawText(rect, Qt::AlignCenter, shown);
+    painter->restore();
+    return badge_h;
+}
+
+void GameCard::DrawGearBadge(QPainter* painter, const QRect& iconRect, int top_y) const {
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
@@ -300,16 +396,15 @@ void GameCard::DrawGearBadge(QPainter* painter, const QRect& iconRect) const {
     const int text_w = fm.horizontalAdvance(text);
     const int badge_w = text_w + 10;
     const int badge_h = 16;
-    const int badge_x = iconRect.left() + 4;
-    const int badge_y = iconRect.top() + 4;
-    const QRect rect(badge_x, badge_y, badge_w, badge_h);
+    const int badge_x = iconRect.left() + 5;
+    const QRect rect(badge_x, top_y, badge_w, badge_h);
 
     const auto pal = StormTheme::GetThemePalette();
     QColor accent_col = QColor(pal.accent);
 
     // Vector pill with theme accent color indicating per-game custom profile
     painter->setPen(QPen(accent_col, 1));
-    painter->setBrush(QColor(15, 23, 42, 220));
+    painter->setBrush(QColor(10, 14, 24, 222));
     painter->drawRoundedRect(rect, 4, 4);
 
     painter->setPen(accent_col);

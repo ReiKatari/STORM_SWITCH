@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -92,6 +93,8 @@ private:
     /// Vector of streams managed by this sink
     mutable std::mutex sink_mutex{};
     std::vector<SinkStreamPtr> sink_streams{};
+    /// Adaptive latency target grown on sustained underrun bursts (I-04)
+    std::atomic<u32> adaptive_latency_frames{0};
 
 #ifdef _WIN32
     /// Cubeb required COM to be initialized multi-threaded on Windows

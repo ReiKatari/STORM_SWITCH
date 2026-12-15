@@ -14,9 +14,6 @@ import kotlinx.coroutines.launch
 import org.yuzu.yuzu_emu.features.input.NativeInput
 import java.io.File
 import java.io.FileOutputStream
-import java.security.KeyStore
-import javax.net.ssl.TrustManagerFactory
-import javax.net.ssl.X509TrustManager
 import android.content.res.Configuration
 import android.os.LocaleList
 import org.yuzu.yuzu_emu.features.settings.model.IntSetting
@@ -32,7 +29,7 @@ import java.util.Locale
 fun Context.getPublicFilesDir(): File = File(android.os.Environment.getExternalStorageDirectory(), "STORM SWITCH")
 
 class YuzuApplication : Application() {
-    private fun createNotificationChannels() {
+    internal fun createNotificationChannels() {
         val name: CharSequence = getString(R.string.app_notification_channel_name)
         val description = getString(R.string.app_notification_channel_description)
         val foregroundService = NotificationChannel(
@@ -120,92 +117,34 @@ class YuzuApplication : Application() {
                 override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
                 override fun onActivityDestroyed(activity: android.app.Activity) {}
             })
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "FullscreenLifecycleCallbacks", t)
-        }
-
-        try {
-            documentsTree = DocumentsTree()
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "DocumentsTree", t)
-        }
-
-        try {
-            DirectoryInitialization.start()
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                try {
-                    try {
-                        org.yuzu.yuzu_emu.model.GameFixSessionState.cleanupAllTemporaryFixes()
-                    } catch (t: Throwable) {
-                        Log.error("[YuzuApplication] cleanupAllTemporaryFixes error: ${t.message}")
-                    }
-                    try {
-                        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this@YuzuApplication)
-                        val prefVersionKey = "storm_last_apk_version_code"
-                        val currentVersionCode = BuildConfig.VERSION_CODE
-                        if (prefs.getInt(prefVersionKey, -1) != currentVersionCode) {
-                            GpuDriverHelper.clearShaderAndPipelineCaches(this@YuzuApplication)
-                            prefs.edit().putInt(prefVersionKey, currentVersionCode).apply()
-                            Log.info("[YuzuApplication] Wiped stale shader/mesa caches for APK versionCode=$currentVersionCode")
-                        }
-                    } catch (t: Throwable) {
-                        Log.error("[YuzuApplication] APK upgrade cache cleanup error: ${t.message}")
-                    }
-                    try {
-                        GpuDriverHelper.initializeFreedrenoConfigEarly()
-                        GpuDriverHelper.initializeDriverParameters()
-                    } catch (t: Throwable) {
-                        Log.error("[YuzuApplication] GpuDriverHelper async init error: ${t.message}")
-                    }
-                } finally {
-                    driverInitDeferred.complete(Unit)
-                }
-            }
-        } catch (t: Throwable) {
-            driverInitDeferred.complete(Unit)
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "DirectoryInitialization", t)
-        }
-
-        try {
-            NativeLibrary.playTimeManagerInit()
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "NativeLibrary.playTimeManagerInit", t)
-        }
-
-        try {
-            NativeInput.reloadInputDevices()
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "NativeInput.reloadInputDevices", t)
-        }
-
-        try {
-            NativeLibrary.logDeviceInfo()
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "NativeLibrary.logDeviceInfo", t)
-        }
-
-        try {
-            PowerStateUpdater.start()
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "PowerStateUpdater.start", t)
-        }
-
-        try {
-            Log.logDeviceInfo()
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "Log.logDeviceInfo", t)
+        } catch (e: Exception) {
+            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "FullscreenLifecycleCallbacks", e)
         }
 
         try {
             ControllerNavigationGlobalHook.install(this)
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "ControllerNavigationGlobalHook.install", t)
+        } catch (e: Exception) {
+            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "ControllerNavigationGlobalHook.install", e)
         }
 
         try {
-            createNotificationChannels()
-        } catch (t: Throwable) {
-            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "createNotificationChannels", t)
+            documentsTree = DocumentsTree()
+        } catch (e: Exception) {
+            org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "DocumentsTree", e)
+        }
+
+        // B-02: Run heavy storage/config/native system initialization and secondary services
+        // lazily via Jetpack App Startup on Dispatchers.IO behind SplashScreen API so
+        // Application.onCreate() finishes immediately without blocking the first frame.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            try {
+                androidx.startup.AppInitializer.getInstance(this@YuzuApplication)
+                    .initializeComponent(org.yuzu.yuzu_emu.utils.PostStartupServicesInitializer::class.java)
+            } catch (e: Exception) {
+                DirectoryInitialization.markReadyFallback()
+                driverInitDeferred.complete(Unit)
+                org.yuzu.yuzu_emu.utils.CrashHandler.logError(this@YuzuApplication, "AppStartup", e)
+            }
         }
     }
 
@@ -217,28 +156,92 @@ class YuzuApplication : Application() {
         val appContext: Context
             get() = application.applicationContext
 
-        private val LANGUAGE_CODES = arrayOf(
-            "system", "en", "es", "fr", "de", "it", "pt", "pt-BR", "ru", "ja", "ko",
-            "zh-CN", "zh-TW", "pl", "cs", "nb", "hu", "uk", "vi", "id", "ar", "ckb", "fa", "he", "sr", "th", "hi"
+        // J-05: Only verified >=95% (100%) complete locales are exposed in UI;
+        // numeric IDs match appLanguageValues in arrays.xml (26 = Hindi for config compat).
+        private val SUPPORTED_LANGUAGE_CODES: Map<Int, String> = mapOf(
+            0 to "system",
+            1 to "en",
+            2 to "es",
+            3 to "fr",
+            4 to "de",
+            5 to "it",
+            6 to "pt",
+            7 to "pt-BR",
+            8 to "ru",
+            9 to "ja",
+            10 to "ko",
+            11 to "zh-CN",
+            12 to "zh-TW",
+            26 to "hi"
         )
 
         fun getLocalizedContext(): Context {
             return applyLanguage(appContext)
         }
 
-        fun setAppLocale(languageIndex: Int) {
-            val langCode = if (languageIndex in LANGUAGE_CODES.indices) {
-                LANGUAGE_CODES[languageIndex]
-            } else {
-                "system"
+        /**
+         * J-10: Returns the normalized primary language code selected in app settings
+         * (e.g. "ru", "de", "fr", "ja", "zh", "en"), falling back to the system locale
+         * only when app_language is set to "system".
+         */
+        fun getActiveAppLanguageCode(context: Context? = null): String {
+            val ctx = context ?: try {
+                appContext
+            } catch (e: Exception) {
+                android.util.Log.w("YuzuApplication", "appContext unavailable: ${e.message}")
+                null
             }
+            val prefs = if (ctx != null) {
+                try {
+                    androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
+                } catch (e: Exception) {
+                    android.util.Log.w("YuzuApplication", "SharedPreferences unavailable: ${e.message}")
+                    null
+                }
+            } else {
+                null
+            }
+            val savedIdx = prefs?.getInt("app_language", -1) ?: -1
+            val languageIndex = if (savedIdx >= 0) {
+                savedIdx
+            } else if (DirectoryInitialization.areDirectoriesReady && org.yuzu.yuzu_emu.NativeLibrary.isNativeLoaded) {
+                try {
+                    IntSetting.APP_LANGUAGE.getInt()
+                } catch (e: UnsatisfiedLinkError) {
+                    android.util.Log.w("YuzuApplication", "APP_LANGUAGE JNI unavailable: ${e.message}")
+                    0
+                } catch (e: Exception) {
+                    android.util.Log.w("YuzuApplication", "APP_LANGUAGE read failed: ${e.message}")
+                    0
+                }
+            } else {
+                0
+            }
+
+            val configured = SUPPORTED_LANGUAGE_CODES[languageIndex] ?: "system"
+            val rawTag = if (configured == "system" || configured.isEmpty()) {
+                try {
+                    android.content.res.Resources.getSystem().configuration.locales[0].language
+                } catch (e: Exception) {
+                    android.util.Log.w("YuzuApplication", "System locale lookup failed: ${e.message}")
+                    Locale.getDefault().language
+                }
+            } else {
+                configured
+            }
+            return rawTag.substringBefore('-').substringBefore('_').lowercase(Locale.ROOT)
+        }
+
+        fun setAppLocale(languageIndex: Int) {
+            val langCode = SUPPORTED_LANGUAGE_CODES[languageIndex] ?: "system"
+            val effectiveIndex = if (languageIndex in SUPPORTED_LANGUAGE_CODES) languageIndex else 0
             try {
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
                     .edit()
-                    .putInt("app_language", languageIndex)
+                    .putInt("app_language", effectiveIndex)
                     .putString("app_language_code", langCode)
                     .commit()
-                IntSetting.APP_LANGUAGE.setInt(languageIndex)
+                IntSetting.APP_LANGUAGE.setInt(effectiveIndex)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -257,25 +260,25 @@ class YuzuApplication : Application() {
         fun applyLanguage(context: Context): Context {
             val prefs = try {
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-            } catch (_: Exception) { null }
+            } catch (e: Exception) { android.util.Log.w("YuzuApplication", "SharedPreferences unavailable: ${e.message}"); null }
             val savedIdx = prefs?.getInt("app_language", -1) ?: -1
             val languageIndex = if (savedIdx >= 0) {
                 savedIdx
-            } else if (org.yuzu.yuzu_emu.NativeLibrary.isNativeLoaded) {
+            } else if (DirectoryInitialization.areDirectoriesReady && org.yuzu.yuzu_emu.NativeLibrary.isNativeLoaded) {
                 try {
                     IntSetting.APP_LANGUAGE.getInt()
-                } catch (_: Throwable) {
+                } catch (e: UnsatisfiedLinkError) {
+                    android.util.Log.w("YuzuApplication", "applyLanguage JNI unavailable: ${e.message}")
+                    0
+                } catch (e: Exception) {
+                    android.util.Log.w("YuzuApplication", "applyLanguage read failed: ${e.message}")
                     0
                 }
             } else {
                 0
             }
 
-            val langCode = if (languageIndex in LANGUAGE_CODES.indices) {
-                LANGUAGE_CODES[languageIndex]
-            } else {
-                "system"
-            }
+            val langCode = SUPPORTED_LANGUAGE_CODES[languageIndex] ?: "system"
 
             if (langCode == "system" || langCode.isEmpty()) {
                 val sysLocale = android.content.res.Resources.getSystem().configuration.locales[0]
@@ -290,7 +293,6 @@ class YuzuApplication : Application() {
             }
 
             val locale = when {
-                langCode == "pt" -> Locale.Builder().setLanguage("pt").setRegion("PT").build()
                 langCode.contains("-") -> {
                     val parts = langCode.split("-")
                     Locale.Builder().setLanguage(parts[0]).setRegion(parts[1]).build()

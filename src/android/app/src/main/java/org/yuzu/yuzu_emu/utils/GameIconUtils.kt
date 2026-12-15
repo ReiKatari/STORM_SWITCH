@@ -34,7 +34,7 @@ class GameIconFetcher(
     override suspend fun fetch(): FetchResult {
         val decoded = try {
             getOrCacheGameIcon(game, options.context)
-        } catch (_: Throwable) {
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameIconUtils] ${err.message ?: "error"}")
             null
         }
         val drawable = decoded?.toDrawable(options.context.resources)

@@ -12,6 +12,7 @@
 #include "core/hle/service/cmif_types.h"
 #include "core/hle/service/service.h"
 #include "core/hle/service/server_manager.h"
+#include "core/hle/service/stub_telemetry.h"
 
 namespace Service::I2C {
 
@@ -34,8 +35,9 @@ public:
     ~I2CSession() override = default;
 
     Result Send(InBuffer<BufferAttr_HipcMapAlias> in_data, u32 transaction_option) {
-        LOG_WARNING(Service, "(stubbed) topt={}", transaction_option);
-        R_THROW(ResultUnknown);
+        constexpr Result ResultNoAck{ErrorModule::I2C, 1};
+        STORM_LOG_STUB_ONCE(Service, "(STUBBED) topt={}", transaction_option);
+        R_THROW(ResultNoAck);
     }
 };
 

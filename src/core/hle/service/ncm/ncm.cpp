@@ -21,6 +21,10 @@
 
 namespace Service::NCM {
 
+constexpr Result ResultPlaceHolderAlreadyExists{ErrorModule::NCM, 2};
+constexpr Result ResultPlaceHolderNotFound{ErrorModule::NCM, 3};
+constexpr Result ResultContentNotFound{ErrorModule::NCM, 5};
+
 class ILocationResolver final : public ServiceFramework<ILocationResolver> {
 public:
     explicit ILocationResolver(Core::System& system_, FileSys::StorageId id)
@@ -154,7 +158,7 @@ private:
         }
 
         IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(succeeded ? ResultSuccess : ResultUnknown);
+        rb.Push(succeeded ? ResultSuccess : ResultPlaceHolderAlreadyExists);
     }
 
     void DeletePlaceHolder(HLERequestContext& ctx) {
@@ -174,7 +178,7 @@ private:
         }
 
         IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(succeeded ? ResultSuccess : ResultUnknown);
+        rb.Push(succeeded ? ResultSuccess : ResultPlaceHolderNotFound);
     }
 
     void WritePlaceHolder(HLERequestContext& ctx) {
@@ -199,7 +203,7 @@ private:
         }
 
         IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(succeeded ? ResultSuccess : ResultUnknown);
+        rb.Push(succeeded ? ResultSuccess : ResultPlaceHolderNotFound);
     }
 
     void Register(HLERequestContext& ctx) {
@@ -228,7 +232,7 @@ private:
         }
 
         IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(succeeded ? ResultSuccess : ResultUnknown);
+        rb.Push(succeeded ? ResultSuccess : ResultPlaceHolderNotFound);
     }
 
     void Delete(HLERequestContext& ctx) {
@@ -249,7 +253,7 @@ private:
         }
 
         IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(succeeded ? ResultSuccess : ResultUnknown);
+        rb.Push(succeeded ? ResultSuccess : ResultContentNotFound);
     }
 
     FileSys::StorageId storage;

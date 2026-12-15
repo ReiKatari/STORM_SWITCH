@@ -14,6 +14,10 @@
 #include "common/swap.h"
 #include "core/file_sys/vfs/vfs.h"
 
+namespace Common::FS {
+class IOFile;
+}
+
 namespace FileSys {
 
 class NCZVirtualFile : public VfsFile {
@@ -37,6 +41,13 @@ public:
 
     bool DecompressSolidTo(const std::filesystem::path& dest_path) const;
     bool EnsureSolidPrefixCached(std::size_t needed_end) const;
+    bool EnsureSolidDiskCacheUpTo(std::size_t needed_end) const;
+    bool AdvanceSolidStream(void* dctx, std::size_t& comp_offset, std::size_t& remaining_comp,
+                            std::vector<u8>& comp_chunk, std::size_t& carry_over,
+                            std::size_t& decomp_offset, std::size_t& section_idx,
+                            u64& section_pos, u64& section_rem, const void* nca_hdr_ptr,
+                            Common::FS::IOFile* out_file, std::vector<u8>* out_mem,
+                            std::size_t target_end) const;
     static constexpr std::size_t SOLID_PREFIX_MAX_SIZE = 64ULL * 1024 * 1024; // 64 MB
     mutable std::vector<u8> solid_prefix_buffer;
     mutable std::size_t solid_prefix_cached_size = 0;
@@ -120,6 +131,11 @@ public:
     mutable std::vector<u8> solid_comp_chunk;
     mutable std::size_t solid_carry_over = 0;
     mutable std::size_t solid_decomp_offset = 0;
+    mutable std::size_t solid_section_idx = 0;
+    mutable u64 solid_section_pos = 0;
+    mutable u64 solid_section_rem = 0;
+    mutable std::filesystem::path solid_cache_path;
+    mutable std::shared_ptr<Common::FS::IOFile> solid_out_file;
 
     mutable std::shared_ptr<VfsFile> disk_cache_file;
     mutable bool disk_cache_checked = false;

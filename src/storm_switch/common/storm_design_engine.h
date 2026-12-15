@@ -12,6 +12,10 @@
 #include "common/common_types.h"
 #include "qt_common/config/uisettings.h"
 
+class QAbstractButton;
+class QDialog;
+class QPushButton;
+class QVariant;
 class QWidget;
 
 namespace StormTheme {
@@ -56,6 +60,9 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
 /// Installs the lightweight 60/120 FPS interactive 3D hover/press/tab-transition animator on qApp (idempotent)
 void InstallGlobalAnimator();
 
+/// Automatically applies the active STORM 3D design & theme stylesheet to an unstyled QDialog (idempotent)
+void PrepareDialog(QDialog* dialog);
+
 /// Resolves the configured UI font family against actually installed system fonts
 QString ResolveActiveUiFontFamily();
 
@@ -64,6 +71,18 @@ QString BuildUniversalFontQss(const QString& family = {});
 
 /// Recursively updates font family across root and descendants while preserving size/weight/italic
 void PropagateFontToWidgetTree(QWidget* root, const QString& family, const QWidget* skip_widget = nullptr);
+
+/// Sets a dynamic QSS property on `w` and repolishes only `w` when the value actually changed.
+void ApplyDynamicProperty(QWidget* w, const char* name, const QVariant& value);
+
+/// Applies `qss` to `w` only if it differs from the current stylesheet (avoids redundant repolish).
+void SetStyleSheetIfChanged(QWidget* w, const QString& qss);
+
+/// Ensures a QPushButton/QToolButton minimum size fits its bold/default text + icon + QSS padding/border chrome.
+void EnsureButtonTextFit(QAbstractButton* btn);
+
+/// Calls EnsureButtonTextFit on all button descendants of root.
+void EnsureDialogButtonsFit(QWidget* root);
 
 } // namespace StormDesign
 

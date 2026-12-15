@@ -13,10 +13,14 @@
 #include <atomic>
 #include <compare>
 #include <cstddef>
+#include <cstdlib>
 #include <filesystem>
 #include <functional>
+#include <list>
+#include <mutex>
 #include <string_view>
 #include <type_traits>
+#include <unordered_map>
 #include <deque>
 #include <fmt/core.h>
 
@@ -75,6 +79,7 @@ SWITCHABLE(AnisotropyMode, true);
 SWITCHABLE(AntiAliasing, false);
 SWITCHABLE(OotAntiAliasing, false);
 SWITCHABLE(FrameAheadMode, false);
+SWITCHABLE(Nx2SparseTextureMode, false);
 SWITCHABLE(AspectRatio, true);
 SWITCHABLE(AstcDecodeMode, true);
 SWITCHABLE(AstcRecompression, true);
@@ -88,6 +93,7 @@ SWITCHABLE(GpuAccuracy, true);
 SWITCHABLE(GpuClock, true);
 SWITCHABLE(Language, true);
 SWITCHABLE(MemoryLayout, true);
+SWITCHABLE(MouseMode, false);
 SWITCHABLE(NvdecEmulation, false);
 SWITCHABLE(Region, true);
 SWITCHABLE(RendererBackend, true);
@@ -413,6 +419,296 @@ void LogSettings() {
     LOG_PATH(SaveDir);
     LOG_PATH(SDMCDir);
 #undef LOG_PATH
+    RefreshDebugOverrides();
+    LogDebugOverrides();
+}
+
+namespace {
+
+constexpr std::array kKnownDebugOverrideKeys = std::to_array<const char*>({
+    "EDEN_HYBRID_CORES",
+    "STORM_HYBRID_CORES",
+    "EDEN_NATIVE_DRAW_CAPTURE",
+    "EDEN_NATIVE_DRAW_DIAGNOSTICS",
+    "EDEN_NATIVE_FRAME_CAPTURE",
+    "EDEN_NATIVE_FRAME_ON_DEMAND",
+    "EDEN_NATIVE_FRAME_SEQUENCE",
+    "EDEN_NATIVE_SHADER_OVERRIDE_DIR",
+    "EDEN_NX2_ASTC_BC1",
+    "EDEN_NX2_ASTC_FLUSH",
+    "EDEN_NX2_AUDIO_LEVEL",
+    "EDEN_NX2_BUFFER_DOWNLOADS",
+    "EDEN_NX2_CMD_DRAIN",
+    "EDEN_NX2_CNTFRQ",
+    "EDEN_NX2_CROP_HEIGHT",
+    "EDEN_NX2_CROP_WIDTH",
+    "EDEN_NX2_DLSS_REPLACEMENT",
+    "EDEN_NX2_DMA_READBACK_FLUSH",
+    "EDEN_NX2_DUMP",
+    "EDEN_NX2_ENABLE_GS",
+    "EDEN_NX2_FE_SPATIAL_UPSCALE",
+    "EDEN_NX2_FRAMES_AHEAD",
+    "NX2_FRAMES_AHEAD",
+    "EDEN_NX2_FRAME_CAPTURE",
+    "EDEN_NX2_GPU_ONLY_LAZY",
+    "EDEN_NX2_GPU_PROFILE",
+    "EDEN_NX2_IDLE_SPIN_US",
+    "EDEN_NX2_IPC_MIN_US",
+    "EDEN_NX2_MACRO_COPY",
+    "EDEN_NX2_MEM_TRACE",
+    "EDEN_NX2_MME_JIT",
+    "EDEN_NX2_PRESENT_QUEUE",
+    "EDEN_NX2_PRIVATE_DEVICE_RANGES",
+    "EDEN_NX2_SKIP_SAME",
+    "EDEN_NX2_SPARSE_LAZY",
+    "EDEN_NX2_SPLIT",
+    "EDEN_NX2_SPLIT_CHECK",
+    "EDEN_NX2_SVC_TRACE",
+    "EDEN_NX2_TEMPORAL_UPSCALE",
+    "EDEN_NX2_TENSOR",
+    "EDEN_NX2_UNDEF_ZERO",
+    "EDEN_NX2_VDEC_DUMP",
+    "EDEN_NX2_VDEC_EOS_RELEASE_NOW",
+    "EDEN_NX2_VDEC_HW",
+    "EDEN_NX2_VSYNC_HZ",
+    "EDEN_VI2_MAX_RESOLUTION_MODE",
+    "STORM_DUMP_COMPUTE_HASH",
+    "STORM_TIER2_REWRITE",
+});
+
+static_assert([] {
+    for (const char* k : kKnownDebugOverrideKeys) {
+        if (k == nullptr || k[0] == '\0') {
+            return false;
+        }
+    }
+    return true;
+}(), "kKnownDebugOverrideKeys must not contain null or empty entries");
+
+std::mutex s_debug_override_mutex;
+std::list<std::string> s_debug_override_arena;
+std::unordered_map<std::string, const char*> s_debug_override_intern;
+std::string s_debug_overrides_cached_raw;
+std::unordered_map<std::string, std::string> s_debug_overrides_parsed;
+std::atomic<bool> s_nx2_gpu_profile_cached{false};
+
+const char* InternDebugValueLocked(const std::string& val) {
+    if (auto it = s_debug_override_intern.find(val); it != s_debug_override_intern.end()) {
+        return it->second;
+    }
+    s_debug_override_arena.push_back(val);
+    const char* ptr = s_debug_override_arena.back().c_str();
+    s_debug_override_intern.emplace(s_debug_override_arena.back(), ptr);
+    return ptr;
+}
+
+std::string TrimAscii(std::string_view sv) {
+    const auto first = sv.find_first_not_of(" \t\r\n");
+    if (first == std::string_view::npos) {
+        return {};
+    }
+    const auto last = sv.find_last_not_of(" \t\r\n");
+    return std::string{sv.substr(first, last - first + 1)};
+}
+
+void EnsureDebugOverridesParsedLocked() {
+    const std::string& raw = values.debug_env_overrides.GetValue();
+    if (raw == s_debug_overrides_cached_raw) {
+        return;
+    }
+    s_debug_overrides_cached_raw = raw;
+    s_debug_overrides_parsed.clear();
+
+    std::size_t pos = 0;
+    while (pos < raw.size()) {
+        const std::size_t sep = raw.find_first_of(";\n", pos);
+        const std::string_view token =
+            (sep == std::string::npos) ? std::string_view{raw}.substr(pos)
+                                       : std::string_view{raw}.substr(pos, sep - pos);
+        const std::size_t eq = token.find('=');
+        if (eq != std::string_view::npos) {
+            const std::string k = TrimAscii(token.substr(0, eq));
+            const std::string v = TrimAscii(token.substr(eq + 1));
+            if (!k.empty()) {
+                s_debug_overrides_parsed[k] = v;
+            }
+        } else {
+            const std::string k = TrimAscii(token);
+            if (!k.empty()) {
+                s_debug_overrides_parsed[k] = "1";
+            }
+        }
+        if (sep == std::string::npos) {
+            break;
+        }
+        pos = sep + 1;
+    }
+}
+
+struct ResolvedDebugOverride {
+    const char* value = nullptr;
+    const char* source = nullptr;
+};
+
+ResolvedDebugOverride ResolveDebugOverrideLocked(std::string_view key) {
+    // 1. Dedicated Category::Debugging settings
+    auto from_str = [](const Setting<std::string>& s) -> ResolvedDebugOverride {
+        const std::string& v = s.GetValue();
+        if (!v.empty()) {
+            return {InternDebugValueLocked(v), "Debugging setting"};
+        }
+        return {};
+    };
+    auto from_bool = [](const Setting<bool>& s) -> ResolvedDebugOverride {
+        if (s.GetValue()) {
+            return {InternDebugValueLocked("1"), "Debugging setting"};
+        }
+        return {};
+    };
+    auto from_u32 = [](const Setting<u32>& s) -> ResolvedDebugOverride {
+        if (const u32 v = s.GetValue(); v != 0) {
+            return {InternDebugValueLocked(std::to_string(v)), "Debugging setting"};
+        }
+        return {};
+    };
+    auto from_u64 = [](const Setting<u64>& s) -> ResolvedDebugOverride {
+        if (const u64 v = s.GetValue(); v != 0) {
+            return {InternDebugValueLocked(std::to_string(v)), "Debugging setting"};
+        }
+        return {};
+    };
+
+    ResolvedDebugOverride res{};
+    if (key == "EDEN_NX2_SPARSE_LAZY") {
+        res = from_str(values.nx2_sparse_lazy);
+    } else if (key == "EDEN_NX2_GPU_ONLY_LAZY") {
+        res = from_str(values.nx2_gpu_only_lazy);
+    } else if (key == "EDEN_NX2_PRESENT_QUEUE") {
+        res = from_str(values.nx2_present_queue);
+    } else if (key == "EDEN_NX2_FRAMES_AHEAD" || key == "NX2_FRAMES_AHEAD") {
+        res = from_str(values.nx2_frames_ahead_override);
+    } else if (key == "EDEN_NX2_CROP_WIDTH") {
+        res = from_u32(values.nx2_crop_width);
+    } else if (key == "EDEN_NX2_CROP_HEIGHT") {
+        res = from_u32(values.nx2_crop_height);
+    } else if (key == "EDEN_NX2_FRAME_CAPTURE") {
+        res = from_str(values.nx2_frame_capture_dir);
+    } else if (key == "EDEN_NX2_DUMP") {
+        res = from_str(values.nx2_dump_spec);
+    } else if (key == "EDEN_VI2_MAX_RESOLUTION_MODE") {
+        res = from_str(values.nx2_vi2_max_resolution_mode);
+    } else if (key == "EDEN_NX2_VSYNC_HZ") {
+        res = from_u32(values.nx2_vsync_hz);
+    } else if (key == "EDEN_NX2_VDEC_EOS_RELEASE_NOW") {
+        res = from_str(values.nx2_vdec_eos_release_now);
+    } else if (key == "EDEN_NX2_VDEC_DUMP") {
+        res = from_str(values.nx2_vdec_dump_dir);
+    } else if (key == "EDEN_NATIVE_FRAME_CAPTURE") {
+        res = from_str(values.native_frame_capture_dir);
+    } else if (key == "EDEN_NATIVE_FRAME_SEQUENCE") {
+        res = from_bool(values.native_frame_sequence);
+    } else if (key == "EDEN_NATIVE_FRAME_ON_DEMAND") {
+        res = from_bool(values.native_frame_on_demand);
+    } else if (key == "EDEN_NATIVE_DRAW_DIAGNOSTICS") {
+        res = from_bool(values.native_draw_diagnostics);
+    } else if (key == "EDEN_NATIVE_DRAW_CAPTURE") {
+        res = from_bool(values.native_draw_capture);
+    } else if (key == "EDEN_NX2_GPU_PROFILE") {
+        res = from_bool(values.nx2_gpu_profile);
+    } else if (key == "EDEN_NX2_CNTFRQ") {
+        res = from_u64(values.nx2_cntfrq_override);
+    } else if (key == "STORM_TIER2_REWRITE") {
+        res = from_bool(values.storm_tier2_rewrite);
+    }
+    if (res.value != nullptr) {
+        return res;
+    }
+
+    // 2. Category::Debugging `debug_env_overrides` ("KEY=VALUE;KEY2=VALUE2")
+    EnsureDebugOverridesParsedLocked();
+    if (auto it = s_debug_overrides_parsed.find(std::string{key});
+        it != s_debug_overrides_parsed.end()) {
+        return {InternDebugValueLocked(it->second), "Debugging.debug_env_overrides"};
+    }
+
+    // 3. Process environment variable ONLY when explicitly opted in via Debugging config
+    if (values.enable_debug_env_overrides.GetValue()) {
+        const std::string key_str{key};
+        if (const char* env_val = std::getenv(key_str.c_str()); env_val != nullptr) {
+            return {InternDebugValueLocked(env_val), "OS environment (opted in)"};
+        }
+    }
+
+    return {};
+}
+
+} // namespace
+
+const char* GetDebugOverride(const char* key) {
+    if (key == nullptr || *key == '\0') {
+        return nullptr;
+    }
+    std::scoped_lock lock{s_debug_override_mutex};
+    return ResolveDebugOverrideLocked(key).value;
+}
+
+void RefreshDebugOverrides() {
+    std::scoped_lock lock{s_debug_override_mutex};
+    EnsureDebugOverridesParsedLocked();
+    s_nx2_gpu_profile_cached.store(
+        ResolveDebugOverrideLocked("EDEN_NX2_GPU_PROFILE").value != nullptr,
+        std::memory_order_relaxed);
+}
+
+bool IsNx2GpuProfileEnabled() noexcept {
+    return s_nx2_gpu_profile_cached.load(std::memory_order_relaxed);
+}
+
+void LogDebugOverrides() {
+    std::scoped_lock lock{s_debug_override_mutex};
+    const bool env_enabled = values.enable_debug_env_overrides.GetValue();
+    std::size_t active_count = 0;
+
+    for (const char* key : kKnownDebugOverrideKeys) {
+        if (key == nullptr || key[0] == '\0') {
+            continue;
+        }
+        const auto resolved = ResolveDebugOverrideLocked(key);
+        if (resolved.value != nullptr) {
+            ++active_count;
+            LOG_INFO(Config, "[DebugOverride] Active {} = '{}' (source: {})", key, resolved.value,
+                     resolved.source);
+        } else if (!env_enabled) {
+            if (const char* ignored_env = std::getenv(key); ignored_env != nullptr) {
+                LOG_WARNING(
+                    Config,
+                    "[DebugOverride] Ignored OS env {} = '{}' (hidden release env disabled; configure in [Debugging] or set Debugging\\enable_debug_env_overrides=true)",
+                    key, ignored_env);
+            }
+        }
+    }
+
+    // Also log any custom keys specified in Debugging\debug_env_overrides not in kKnownDebugOverrideKeys
+    EnsureDebugOverridesParsedLocked();
+    for (const auto& [k, v] : s_debug_overrides_parsed) {
+        bool known = false;
+        for (const char* known_key : kKnownDebugOverrideKeys) {
+            if (known_key != nullptr && k == known_key) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) {
+            ++active_count;
+            LOG_INFO(Config, "[DebugOverride] Active {} = '{}' (source: Debugging.debug_env_overrides)",
+                     k, v);
+        }
+    }
+
+    if (active_count == 0) {
+        LOG_INFO(Config, "[DebugOverride] Active debug overrides: none (enable_debug_env_overrides={})",
+                 env_enabled);
+    }
 }
 
 bool getDebugKnobAt(u8 i) {
@@ -517,6 +813,15 @@ static std::atomic<u64> current_program_id{0};
 void SetCurrentProgramID(u64 program_id) {
     current_program_id.store(program_id, std::memory_order_relaxed);
     values.current_program_id.SetValue(program_id);
+    if (program_id == 0) {
+        values.shader_disable_native_geometry_stage = false;
+        values.shader_forbid_async_compute_skip = false;
+        values.shader_allow_async_screen_overlay_skip = false;
+        values.shader_reject_native_tensor_ops = false;
+        values.enable_oot_network_bypass = false;
+        values.active_present_mode.store(-1, std::memory_order_relaxed);
+        values.supported_present_modes_mask.store(0, std::memory_order_relaxed);
+    }
 }
 
 u64 GetCurrentProgramID() {
@@ -723,6 +1028,13 @@ void RestoreGlobalState(bool is_powered_on) {
 
     // Reset per-game flags
     values.use_squashed_iterated_blend = false;
+    values.shader_disable_native_geometry_stage = false;
+    values.shader_forbid_async_compute_skip = false;
+    values.shader_allow_async_screen_overlay_skip = false;
+    values.shader_reject_native_tensor_ops = false;
+    values.enable_oot_network_bypass = false;
+    values.active_present_mode.store(-1, std::memory_order_relaxed);
+    values.supported_present_modes_mask.store(0, std::memory_order_relaxed);
 }
 
 static bool configuring_global = true;

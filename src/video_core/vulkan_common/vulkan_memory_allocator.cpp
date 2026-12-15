@@ -113,8 +113,7 @@ namespace Vulkan {
             : allocator{alloc}, allocation{a}, memory{info.deviceMemory},
               offset{info.offset}, size{info.size}, mapped_ptr{info.pMappedData} {
         // Log GPU memory allocation
-        if (GPU::Logging::IsActive() &&
-            Settings::values.gpu_log_memory_tracking.GetValue()) {
+        if (GPU::Logging::IsMemoryTrackingActive()) [[unlikely]] {
             GPU::Logging::GPULogger::GetInstance().LogMemoryAllocation(
                 reinterpret_cast<uintptr_t>(memory),
                 static_cast<u64>(size),
@@ -181,9 +180,8 @@ namespace Vulkan {
     void MemoryCommit::Release() {
         if (allocation && allocator) {
             // Log GPU memory deallocation
-            if (GPU::Logging::IsActive() &&
-                Settings::values.gpu_log_memory_tracking.GetValue() &&
-                memory != VK_NULL_HANDLE) {
+            if (GPU::Logging::IsMemoryTrackingActive() &&
+                memory != VK_NULL_HANDLE) [[unlikely]] {
                 GPU::Logging::GPULogger::GetInstance().LogMemoryDeallocation(
                     reinterpret_cast<uintptr_t>(memory)
                 );
@@ -378,8 +376,7 @@ namespace Vulkan {
         vk::Check(res_image);
 
         // Log GPU memory allocation for images
-        if (GPU::Logging::IsActive() &&
-            Settings::values.gpu_log_memory_tracking.GetValue()) {
+        if (GPU::Logging::IsMemoryTrackingActive()) [[unlikely]] {
             GPU::Logging::GPULogger::GetInstance().LogMemoryAllocation(
                 reinterpret_cast<uintptr_t>(alloc_info.deviceMemory),
                 static_cast<u64>(alloc_info.size),
@@ -435,8 +432,7 @@ namespace Vulkan {
         vmaGetAllocationMemoryProperties(allocator, allocation, &property_flags);
 
         // Log GPU memory allocation for buffers
-        if (GPU::Logging::IsActive() &&
-            Settings::values.gpu_log_memory_tracking.GetValue()) {
+        if (GPU::Logging::IsMemoryTrackingActive()) [[unlikely]] {
             GPU::Logging::GPULogger::GetInstance().LogMemoryAllocation(
                 reinterpret_cast<uintptr_t>(alloc_info.deviceMemory),
                 static_cast<u64>(alloc_info.size),

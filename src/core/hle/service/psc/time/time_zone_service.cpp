@@ -19,7 +19,10 @@ TimeZoneService::TimeZoneService(Core::System& system_, StandardSteadyClockCore&
     , m_clock_core{clock_core}
     , m_time_zone{time_zone}
     , m_can_write_timezone_device_location{can_write_timezone_device_location}
-{
+    , m_service_context{system_, "ITimeZoneService"}
+    , m_location_name_operation_event{m_service_context.CreateEvent(
+          "TimeZoneService:LocationNameOperationEvent")}
+    , m_time_zone_binary{system_} {
     // clang-format off
     static const FunctionInfo functions[] = {
         {0,   D<&TimeZoneService::GetDeviceLocationName>, "GetDeviceLocationName"},
@@ -41,6 +44,18 @@ TimeZoneService::TimeZoneService(Core::System& system_, StandardSteadyClockCore&
     RegisterHandlers(functions);
 }
 
+TimeZoneService::~TimeZoneService() {
+    m_service_context.CloseEvent(m_location_name_operation_event);
+}
+
+Result TimeZoneService::EnsureTimeZoneBinaryMounted() {
+    if (!m_time_zone_binary_mounted) {
+        R_TRY(m_time_zone_binary.Mount());
+        m_time_zone_binary_mounted = true;
+    }
+    R_SUCCEED();
+}
+
 Result TimeZoneService::GetDeviceLocationName(Out<LocationName> out_location_name) {
     SCOPE_EXIT {
         LOG_DEBUG(Service_Time, "called. out_location_name={}", *out_location_name);
@@ -50,10 +65,28 @@ Result TimeZoneService::GetDeviceLocationName(Out<LocationName> out_location_nam
 }
 
 Result TimeZoneService::SetDeviceLocationName(const LocationName& location_name) {
-    LOG_DEBUG(Service_Time, "called. This function is not implemented!");
+    LOG_DEBUG(Service_Time, "called. location_name={}", location_name);
 
     R_UNLESS(m_can_write_timezone_device_location, ResultPermissionDenied);
-    R_RETURN(ResultNotImplemented);
+
+    std::scoped_lock l{m_mutex};
+    R_TRY(EnsureTimeZoneBinaryMounted());
+    R_UNLESS(m_time_zone_binary.IsValid(location_name), ResultTimeZoneNotFound);
+
+    std::span<const u8> binary{};
+    size_t binary_size{};
+    R_TRY(m_time_zone_binary.GetTimeZoneRule(binary, binary_size, location_name));
+    R_TRY(m_time_zone.ParseBinary(location_name, binary));
+
+    SteadyClockTimePoint time_point{};
+    R_TRY(m_clock_core.GetCurrentTimePoint(time_point));
+    m_time_zone.SetTimePoint(time_point);
+    m_time_zone.SetInitialized();
+
+    if (m_location_name_operation_event != nullptr) {
+        m_location_name_operation_event->Signal(system.Kernel());
+    }
+    R_SUCCEED();
 }
 
 Result TimeZoneService::GetTotalLocationNameCount(Out<u32> out_count) {
@@ -66,15 +99,31 @@ Result TimeZoneService::GetTotalLocationNameCount(Out<u32> out_count) {
 
 Result TimeZoneService::LoadLocationNameList(
     Out<u32> out_count, OutArray<LocationName, BufferAttr_HipcMapAlias> out_names, u32 index) {
-    LOG_DEBUG(Service_Time, "called. This function is not implemented!");
+    SCOPE_EXIT {
+        LOG_DEBUG(Service_Time, "called. index={} out_count={}", index, *out_count);
+    };
 
-    R_RETURN(ResultNotImplemented);
+    if (out_names.empty()) {
+        *out_count = 0;
+        R_SUCCEED();
+    }
+
+    std::scoped_lock l{m_mutex};
+    R_TRY(EnsureTimeZoneBinaryMounted());
+    R_RETURN(m_time_zone_binary.GetTimeZoneLocationList(*out_count, out_names, out_names.size(),
+                                                        index));
 }
 
 Result TimeZoneService::LoadTimeZoneRule(OutRule out_rule, const LocationName& location_name) {
-    LOG_DEBUG(Service_Time, "called. This function is not implemented!");
+    LOG_DEBUG(Service_Time, "called. location_name={}", location_name);
 
-    R_RETURN(ResultNotImplemented);
+    std::scoped_lock l{m_mutex};
+    R_TRY(EnsureTimeZoneBinaryMounted());
+
+    std::span<const u8> binary{};
+    size_t binary_size{};
+    R_TRY(m_time_zone_binary.GetTimeZoneRule(binary, binary_size, location_name));
+    R_RETURN(m_time_zone.ParseBinaryInto(*out_rule, binary));
 }
 
 Result TimeZoneService::GetTimeZoneRuleVersion(Out<RuleVersion> out_rule_version) {
@@ -107,6 +156,9 @@ Result TimeZoneService::SetDeviceLocationNameWithTimeZoneRule(
     R_TRY(m_clock_core.GetCurrentTimePoint(time_point));
 
     m_time_zone.SetTimePoint(time_point);
+    if (m_location_name_operation_event != nullptr) {
+        m_location_name_operation_event->Signal(system.Kernel());
+    }
     R_SUCCEED();
 }
 
@@ -119,9 +171,10 @@ Result TimeZoneService::ParseTimeZoneBinary(OutRule out_rule,
 
 Result TimeZoneService::GetDeviceLocationNameOperationEventReadableHandle(
     OutCopyHandle<Kernel::KReadableEvent> out_event) {
-    LOG_DEBUG(Service_Time, "called. This function is not implemented!");
+    LOG_DEBUG(Service_Time, "called.");
 
-    R_RETURN(ResultNotImplemented);
+    *out_event = &m_location_name_operation_event->GetReadableEvent();
+    R_SUCCEED();
 }
 
 Result TimeZoneService::ToCalendarTime(Out<CalendarTime> out_calendar_time,

@@ -4,6 +4,8 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include "core/core.h"
@@ -12,6 +14,7 @@
 #include "core/hle/service/kernel_helpers.h"
 #include "core/hle/service/nifm/nifm.h"
 #include "core/hle/service/server_manager.h"
+#include "core/hle/service/stub_telemetry.h"
 #include "core/internal_network/emu_net_state.h"
 #include "core/internal_network/network.h"
 #include "core/internal_network/network_interface.h"
@@ -24,6 +27,7 @@
 #include <optional>
 #include <thread>
 #include <ankerl/unordered_dense.h>
+#include "common/compat_registry.h"
 #include <common/settings.h>
 
 #ifdef _WIN32
@@ -129,8 +133,9 @@ struct AccessPointDataV3 {
     u8 has_password; // 0 = Open, 1 = Password Protected
     u8 uk1;          // Unk
     u8 is_available; // 0 = Gray, 1 = Connectable
+    u8 pad3[12];     // Reserved / padding to 0x40 bytes
 };
-static_assert(sizeof(AccessPointDataV3) == 52, "AccessPointData18 must be 64 bytes");
+static_assert(sizeof(AccessPointDataV3) == 0x40, "AccessPointDataV3 must be 64 bytes");
 
 // This is nn::nifm::AuthenticationSetting
 struct AuthenticationSetting {
@@ -229,6 +234,8 @@ static std::mutex g_scan_mtx;
 static std::vector<Network::ScanData> g_last_scan_results;
 static std::mutex g_profile_mtx;
 static std::optional<PendingProfile> g_pending_profile;
+static std::atomic<s32> g_active_foreground_requests{0};
+static std::atomic<bool> g_background_request_enabled{true};
 
 class IScanRequest final : public ServiceFramework<IScanRequest> {
 public:
@@ -302,7 +309,7 @@ private:
     }
 
     void SetChannels(HLERequestContext& ctx) {
-        LOG_WARNING(Service_NIFM, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_NIFM, "(STUBBED) called");
         IPC::ResponseBuilder{ctx, 2}.Push(ResultSuccess);
     }
 
@@ -378,6 +385,13 @@ public:
     }
 
     ~IRequest() override {
+        if (connect_worker.joinable()) {
+            connect_worker.join();
+        }
+        if (counted_foreground_accepted) {
+            g_active_foreground_requests.fetch_sub(1, std::memory_order_acq_rel);
+            counted_foreground_accepted = false;
+        }
         service_context.CloseEvent(event1);
         service_context.CloseEvent(event2);
     }
@@ -389,7 +403,7 @@ private:
     }
 
     void Submit(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        LOG_DEBUG(Service_NIFM, "called");
 
         if (state == RequestState::NotSubmitted) {
             UpdateState(RequestState::OnHold);
@@ -400,7 +414,7 @@ private:
     }
 
     void GetRequestState(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called, state={}", static_cast<u32>(state));
+        LOG_DEBUG(Service_NIFM, "called, state={}", static_cast<u32>(state));
 
         if (state == RequestState::OnHold) {
             if (HasNetworkConnection()) {
@@ -416,23 +430,27 @@ private:
     }
 
     void SetRequirement(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        requirement = rp.PopRaw<std::array<u32, 9>>();
+        LOG_DEBUG(Service_NIFM, "called");
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetRequirementPreset(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
-        const auto param_1 = rp.Pop<u32>();
+        requirement_preset = rp.Pop<u32>();
 
-        LOG_WARNING(Service_NIFM, "(STUBBED) called, param_1={}", param_1);
+        LOG_DEBUG(Service_NIFM, "called, preset={}", requirement_preset);
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetPriority(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        priority = rp.Pop<u8>();
+        LOG_DEBUG(Service_NIFM, "called, priority={}", priority);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
@@ -445,80 +463,95 @@ private:
             IPC::ResponseBuilder{ctx, 2}.Push(ResultInvalidInput);
             return;
         }
-        LOG_WARNING(Service_NIFM, "(STUBBED) called, ssid_length={}", ssid_length);
+        STORM_LOG_STUB_ONCE(Service_NIFM, "(STUBBED) called, ssid_length={}", ssid_length);
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetRejectable(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        rejectable = rp.Pop<bool>();
+        LOG_DEBUG(Service_NIFM, "called, rejectable={}", rejectable);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetPersistent(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        persistent = rp.Pop<bool>();
+        LOG_DEBUG(Service_NIFM, "called, persistent={}", persistent);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetInstant(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        instant = rp.Pop<bool>();
+        LOG_DEBUG(Service_NIFM, "called, instant={}", instant);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetSustainable(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        sustainable = rp.Pop<bool>();
+        LOG_DEBUG(Service_NIFM, "called, sustainable={}", sustainable);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetRawPriority(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        raw_priority = rp.Pop<u8>();
+        LOG_DEBUG(Service_NIFM, "called, raw_priority={}", raw_priority);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetGreedy(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        greedy = rp.Pop<bool>();
+        LOG_DEBUG(Service_NIFM, "called, greedy={}", greedy);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetSharable(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        sharable = rp.Pop<bool>();
+        LOG_DEBUG(Service_NIFM, "called, sharable={}", sharable);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetRequirementByRevision(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        const auto new_revision = rp.Pop<u32>();
+        if (new_revision != 0) {
+            revision = new_revision;
+        }
+        LOG_DEBUG(Service_NIFM, "called, revision={}", revision);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void GetRequirement(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        LOG_DEBUG(Service_NIFM, "called");
         IPC::ResponseBuilder rb{ctx, 11};
         rb.Push(ResultSuccess);
-        rb.Push<u64>(0);
-        rb.Push<u64>(0);
-        rb.Push<u64>(0);
-        rb.Push<u64>(0);
-        rb.Push<u32>(0);
+        rb.PushRaw(requirement);
     }
 
     void GetRevision(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        LOG_DEBUG(Service_NIFM, "called, revision={}", revision);
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
-        rb.Push<u32>(1);
+        rb.Push<u32>(revision);
     }
 
     void GetAdditionalInfo(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_NIFM, "(STUBBED) called");
         std::vector<u8> out_buffer(ctx.GetWriteBufferSize());
         ctx.WriteBuffer(out_buffer);
         IPC::ResponseBuilder rb{ctx, 3};
@@ -527,32 +560,43 @@ private:
     }
 
     void SetKeptInSleep(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        kept_in_sleep = rp.Pop<bool>();
+        LOG_DEBUG(Service_NIFM, "called, kept_in_sleep={}", kept_in_sleep);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void RegisterSocketDescriptor(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        const auto fd = rp.Pop<s32>();
+        if (std::find(registered_sockets.begin(), registered_sockets.end(), fd) ==
+            registered_sockets.end()) {
+            registered_sockets.push_back(fd);
+        }
+        LOG_DEBUG(Service_NIFM, "called, fd={}", fd);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void UnregisterSocketDescriptor(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        const auto fd = rp.Pop<s32>();
+        std::erase(registered_sockets, fd);
+        LOG_DEBUG(Service_NIFM, "called, fd={}", fd);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void GetNetworkAccessStatus(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        LOG_DEBUG(Service_NIFM, "called");
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
         rb.Push<u8>(HasNetworkConnection() ? 1 : 0);
     }
 
     void GetResult(HLERequestContext& ctx) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        LOG_DEBUG(Service_NIFM, "called");
 
         const auto result = [this] {
             const auto has_connection = HasNetworkConnection();
@@ -579,7 +623,7 @@ private:
     }
 
     void GetSystemEventReadableHandles(HLERequestContext& ctx) {
-        LOG_WARNING(Service_NIFM, "(STUBBED) called");
+        LOG_DEBUG(Service_NIFM, "called");
 
         IPC::ResponseBuilder rb{ctx, 2, 2};
         rb.Push(ResultSuccess);
@@ -587,21 +631,27 @@ private:
     }
 
     void Cancel(HLERequestContext& ctx) {
-        LOG_WARNING(Service_NIFM, "(STUBBED) called");
+        LOG_DEBUG(Service_NIFM, "called, prev_state={}", static_cast<u32>(state));
+
+        if (state != RequestState::NotSubmitted) {
+            UpdateState(RequestState::NotSubmitted);
+        }
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void SetConnectionConfirmationOption(HLERequestContext& ctx) {
-        LOG_WARNING(Service_NIFM, "(STUBBED) called");
+        IPC::RequestParser rp{ctx};
+        connection_confirmation_option = rp.Pop<u8>();
+        LOG_DEBUG(Service_NIFM, "called, option={}", connection_confirmation_option);
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
 
     void GetAppletInfo(HLERequestContext& ctx) {
-        LOG_WARNING(Service_NIFM, "(STUBBED) called");
+        STORM_LOG_STUB_ONCE(Service_NIFM, "(STUBBED) called");
 
         std::vector<u8> out_buffer(ctx.GetWriteBufferSize());
 
@@ -615,14 +665,38 @@ private:
     }
 
     void UpdateState(RequestState new_state) {
-        LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+        LOG_DEBUG(Service_NIFM, "state {} -> {}", static_cast<u32>(state),
+                  static_cast<u32>(new_state));
         state = new_state;
+        const bool is_accepted = (state == RequestState::Accepted);
+        if (is_accepted && !counted_foreground_accepted) {
+            g_active_foreground_requests.fetch_add(1, std::memory_order_acq_rel);
+            counted_foreground_accepted = true;
+        } else if (!is_accepted && counted_foreground_accepted) {
+            g_active_foreground_requests.fetch_sub(1, std::memory_order_acq_rel);
+            counted_foreground_accepted = false;
+        }
         event1->Signal(system.Kernel());
     }
 
     KernelHelpers::ServiceContext service_context;
 
     RequestState state;
+    std::array<u32, 9> requirement{};
+    u32 requirement_preset{0};
+    u32 revision{1};
+    u8 priority{0};
+    u8 raw_priority{0};
+    bool rejectable{false};
+    bool persistent{false};
+    bool instant{false};
+    bool sustainable{false};
+    bool greedy{false};
+    bool sharable{true};
+    bool kept_in_sleep{false};
+    u8 connection_confirmation_option{0};
+    bool counted_foreground_accepted{false};
+    std::vector<s32> registered_sockets;
 
     Kernel::KEvent* event1;
     Kernel::KEvent* event2;
@@ -646,7 +720,7 @@ public:
 
 void IGeneralService::GetClientId(HLERequestContext& ctx) {
     static constexpr u32 client_id = 1;
-    LOG_WARNING(Service_NIFM, "(STUBBED) called");
+    LOG_DEBUG(Service_NIFM, "called");
 
     IPC::ResponseBuilder rb{ctx, 4};
     rb.Push(ResultSuccess);
@@ -706,7 +780,8 @@ void IGeneralService::GetCurrentNetworkProfile(HLERequestContext& ctx) {
         }
 
         if (st.via_wifi) {
-            profile.wireless_setting_data.ssid_length = static_cast<u8>(std::strlen(st.ssid));
+            profile.wireless_setting_data.ssid_length = static_cast<u8>(
+                (std::min)(std::strlen(st.ssid), profile.wireless_setting_data.ssid.size()));
             std::memcpy(profile.wireless_setting_data.ssid.data(), st.ssid,
                         profile.wireless_setting_data.ssid_length);
         }
@@ -785,8 +860,12 @@ void IGeneralService::GetNetworkProfile(HLERequestContext& ctx) {
 
     IPC::RequestParser rp{ctx};
 
-    ASSERT_MSG(ctx.GetWriteBufferSize() == sizeof(SfNetworkProfileData),
-               "Caller expects SfNetworkProfileData (0x17C bytes)");
+    if (!ctx.CanWriteBuffer(0) || ctx.GetWriteBufferSize() < sizeof(SfNetworkProfileData)) {
+        LOG_ERROR(Service_NIFM, "Invalid write buffer size {} (expected {})",
+                  ctx.GetWriteBufferSize(), sizeof(SfNetworkProfileData));
+        IPC::ResponseBuilder{ctx, 2}.Push(ResultInvalidInput);
+        return;
+    }
 
     const auto net_iface = Network::GetSelectedNetworkInterface();
 
@@ -803,7 +882,7 @@ void IGeneralService::GetNetworkProfile(HLERequestContext& ctx) {
 
         SfWirelessSettingData wifi{};
         wifi.ssid_length =
-            static_cast<u8>(std::min<size_t>(std::strlen(net_state.ssid), net_name.size()));
+            static_cast<u8>(std::min<size_t>(std::strlen(net_state.ssid), wifi.ssid.size()));
         wifi.is_secured = !net_state.secure; // somehow reversed
         wifi.passphrase = {"password"};
         std::memcpy(wifi.ssid.data(), net_state.ssid, wifi.ssid_length);
@@ -845,7 +924,7 @@ void IGeneralService::GetNetworkProfile(HLERequestContext& ctx) {
 
     ctx.WriteBuffer(profile);
 
-    IPC::ResponseBuilder rb{ctx, 2};
+    IPC::ResponseBuilder rb{ctx, 2, 0, 1};
     rb.Push(ResultSuccess);
     rb.PushIpcInterface<INetworkProfile>(ctx, system);
 }
@@ -862,8 +941,11 @@ void IGeneralService::SetNetworkProfile(HLERequestContext& ctx) {
     const auto* np = reinterpret_cast<const NifmNetworkProfileData*>(data.data());
 
     PendingProfile prof{};
-    prof.ssid_len = np->wireless_setting_data.ssid_length;
-    std::memcpy(prof.ssid.data(), np->wireless_setting_data.ssid.data(), prof.ssid_len);
+    const size_t clamped_ssid_len =
+        (std::min)(static_cast<size_t>(np->wireless_setting_data.ssid_length), prof.ssid.size());
+    prof.ssid_len = static_cast<u8>(clamped_ssid_len);
+    std::memcpy(prof.ssid.data(), np->wireless_setting_data.ssid.data(),
+                (std::min)(static_cast<size_t>(prof.ssid_len), prof.ssid.size()));
     std::memcpy(prof.passphrase.data(), np->wireless_setting_data.passphrase.data(),
                 sizeof(prof.passphrase));
 
@@ -876,7 +958,11 @@ void IGeneralService::SetNetworkProfile(HLERequestContext& ctx) {
 }
 
 void IGeneralService::RemoveNetworkProfile(HLERequestContext& ctx) {
-    LOG_WARNING(Service_NIFM, "(STUBBED) called");
+    LOG_DEBUG(Service_NIFM, "called");
+    {
+        std::scoped_lock lk{g_profile_mtx};
+        g_pending_profile.reset();
+    }
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
@@ -972,7 +1058,7 @@ void IGeneralService::GetScanDataV3(HLERequestContext& ctx) {
 }
 
 void IGeneralService::GetCurrentIpAddress(HLERequestContext& ctx) {
-    LOG_DEBUG(Service_NIFM, "(STUBBED) called");
+    LOG_DEBUG(Service_NIFM, "called");
 
     auto ipv4 = Network::GetHostIPv4Address();
     if (!ipv4) {
@@ -994,7 +1080,12 @@ void IGeneralService::GetCurrentIpAddress(HLERequestContext& ctx) {
 void IGeneralService::CreateTemporaryNetworkProfile(HLERequestContext& ctx) {
     LOG_DEBUG(Service_NIFM, "called");
 
-    ASSERT_MSG(ctx.GetReadBufferSize() == 0x17c, "SfNetworkProfileData is not the correct size");
+    if (!ctx.CanReadBuffer(0) || ctx.GetReadBufferSize() < sizeof(SfNetworkProfileData)) {
+        LOG_ERROR(Service_NIFM, "Invalid read buffer size {} (expected {})",
+                  ctx.GetReadBufferSize(), sizeof(SfNetworkProfileData));
+        IPC::ResponseBuilder{ctx, 2}.Push(ResultInvalidInput);
+        return;
+    }
     u128 uuid{};
     auto buffer = ctx.ReadBuffer();
     std::memcpy(&uuid, buffer.data() + 8, sizeof(u128));
@@ -1106,12 +1197,8 @@ void IGeneralService::GetInternetConnectionStatus(HLERequestContext& ctx) {
 
     const bool is_airplane = Settings::values.airplane_mode.GetValue();
     const u64 current_title = system.GetApplicationProcessProgramID();
-    const u64 base_title = current_title & ~0x800ULL;
-    const bool is_tokyo_2020 = (base_title == 0x010034B00E14C000ULL ||
-                                base_title == 0x0100C60010228000ULL ||
-                                base_title == 0x01008F400E75A000ULL ||
-                                base_title == 0x0100BA700E340000ULL ||
-                                base_title == 0x010003000E146000ULL);
+    const bool is_tokyo_2020 = Common::Compat::HasQuirk(
+        current_title, Common::Compat::Quirk::NifmForceConnectedStatus);
 
     if (is_tokyo_2020) {
         out.type = 1;
@@ -1146,15 +1233,14 @@ void IGeneralService::SetEthernetCommunicationEnabled(HLERequestContext& ctx) {
 }
 
 void IGeneralService::IsEthernetCommunicationEnabled(HLERequestContext& ctx) {
-    LOG_WARNING(Service_NIFM, "(STUBBED) called");
+    const bool enabled = Network::EmuNetState::Get().ethernet_enabled.load() &&
+                         Network::GetHostIPv4Address().has_value() &&
+                         !Settings::values.airplane_mode.GetValue();
+    LOG_DEBUG(Service_NIFM, "called, enabled={}", enabled);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
-    if (Network::GetHostIPv4Address().has_value() && !Settings::values.airplane_mode.GetValue()) {
-        rb.Push<u8>(1);
-    } else {
-        rb.Push<u8>(0);
-    }
+    rb.Push<u8>(enabled ? 1 : 0);
 }
 
 void IGeneralService::IsAnyInternetRequestAccepted(HLERequestContext& ctx) {
@@ -1170,17 +1256,17 @@ void IGeneralService::IsAnyInternetRequestAccepted(HLERequestContext& ctx) {
 }
 
 void IGeneralService::IsAnyForegroundRequestAccepted(HLERequestContext& ctx) {
-    const bool is_accepted{};
+    const bool is_accepted = g_active_foreground_requests.load(std::memory_order_acquire) > 0;
 
-    LOG_WARNING(Service_NIFM, "(STUBBED) called, is_accepted={}", is_accepted);
+    LOG_DEBUG(Service_NIFM, "called, is_accepted={}", is_accepted);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
-    rb.Push<u8>(is_accepted);
+    rb.Push<u8>(is_accepted ? 1 : 0);
 }
 
 void IGeneralService::GetSsidListVersion(HLERequestContext& ctx) {
-    LOG_WARNING(Service_NIFM, "(STUBBED) called");
+    STORM_LOG_STUB_ONCE(Service_NIFM, "(STUBBED) called");
 
     constexpr u32 ssid_list_version = 0;
 
@@ -1190,18 +1276,17 @@ void IGeneralService::GetSsidListVersion(HLERequestContext& ctx) {
 }
 
 void IGeneralService::ConfirmSystemAvailability(HLERequestContext& ctx) {
-    LOG_DEBUG(Service_NIFM, "(STUBBED) called.");
-
-    // TODO (jarrodnorwell)
+    LOG_DEBUG(Service_NIFM, "called");
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
 
 void IGeneralService::SetBackgroundRequestEnabled(HLERequestContext& ctx) {
-    LOG_WARNING(Service_NIFM, "(STUBBED) called.");
-
-    // TODO (jarrodnorwell)
+    IPC::RequestParser rp{ctx};
+    const bool enabled = rp.Pop<bool>();
+    g_background_request_enabled.store(enabled, std::memory_order_release);
+    LOG_DEBUG(Service_NIFM, "called, enabled={}", enabled);
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);

@@ -85,12 +85,12 @@ class HomeSettingsFragment : Fragment() {
         val itemsList = mutableListOf<HomeSettingListItem>()
 
         // 1. Быстрая настройка и профили (Quick Setup & Profiles)
-        itemsList.add(HomeSettingListItem.CategoryHeader(1, R.string.home_cat_quick_setup, R.drawable.ic_folder_open))
+        itemsList.add(HomeSettingListItem.CategoryHeader(1, R.string.home_cat_quick_setup, R.drawable.ic_storm_folder))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.settings_profiles_title,
                 R.string.settings_profiles_description,
-                R.drawable.ic_folder_open,
+                R.drawable.ic_storm_profiles,
                 {
                     SettingsProfilesDialogFragment.newInstance()
                         .show(parentFragmentManager, SettingsProfilesDialogFragment.TAG)
@@ -101,7 +101,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.auto_optimization_wizard_title,
                 R.string.auto_optimization_wizard_description,
-                R.drawable.ic_settings,
+                R.drawable.ic_storm_gear,
                 {
                     AutoOptimizationDialogFragment.newInstance()
                         .show(parentFragmentManager, AutoOptimizationDialogFragment.TAG)
@@ -112,7 +112,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.storm_games_world,
                 R.string.storm_games_world_description,
-                R.drawable.ic_website,
+                R.drawable.ic_storm_network,
                 {
                     try {
                         val dialog = org.yuzu.yuzu_emu.fragments.StormGamesWorldDialogFragment.newInstance()
@@ -125,12 +125,12 @@ class HomeSettingsFragment : Fragment() {
         ))
 
         // 2. Производительность, графика и драйверы (Performance, Graphics & Drivers)
-        itemsList.add(HomeSettingListItem.CategoryHeader(2, R.string.home_cat_performance_graphics, R.drawable.ic_graphics))
+        itemsList.add(HomeSettingListItem.CategoryHeader(2, R.string.home_cat_performance_graphics, R.drawable.ic_storm_graphics))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.advanced_settings,
                 R.string.settings_description,
-                R.drawable.ic_settings,
+                R.drawable.ic_storm_settings,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsActivity(
                         null,
@@ -144,7 +144,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.gpu_driver_manager,
                 R.string.install_gpu_driver_description,
-                R.drawable.ic_build,
+                R.drawable.ic_storm_gamefix,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.DRIVER_MANAGER,
@@ -163,7 +163,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.lossless_scaling,
                 R.string.lossless_scaling_description,
-                R.drawable.ic_frames,
+                R.drawable.ic_storm_graphics,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.LOSSLESS_MANAGER,
@@ -182,7 +182,7 @@ class HomeSettingsFragment : Fragment() {
                 HomeSetting(
                     R.string.freedreno_settings_title,
                     R.string.gpu_driver_settings,
-                    R.drawable.ic_graphics,
+                    R.drawable.ic_storm_gear,
                     {
                         val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                             SettingsSubscreen.FREEDRENO_SETTINGS,
@@ -195,12 +195,12 @@ class HomeSettingsFragment : Fragment() {
         }
 
         // 3. Система, управление и звук (System, Input & Audio)
-        itemsList.add(HomeSettingListItem.CategoryHeader(3, R.string.home_cat_system_input, R.drawable.ic_controller))
+        itemsList.add(HomeSettingListItem.CategoryHeader(3, R.string.home_cat_system_input, R.drawable.ic_storm_controls))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.preferences_controls,
                 R.string.preferences_controls_description,
-                R.drawable.ic_controller,
+                R.drawable.ic_storm_controls,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsActivity(
                         null,
@@ -214,7 +214,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.profile_manager,
                 R.string.profile_manager_description,
-                R.drawable.ic_account_circle,
+                R.drawable.ic_storm_profiles,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.PROFILE_MANAGER,
@@ -228,7 +228,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.multiplayer,
                 R.string.multiplayer_description,
-                R.drawable.ic_two_users,
+                R.drawable.ic_storm_network,
                 {
                     mainActivity.displayMultiplayerDialog()
                 }
@@ -238,7 +238,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.applets,
                 R.string.applets_description,
-                R.drawable.ic_applet,
+                R.drawable.ic_storm_system,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.APPLET_LAUNCHER,
@@ -255,7 +255,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.amiibo_database_title,
                 R.string.amiibo_database_description,
-                R.drawable.ic_amiibo,
+                R.drawable.ic_storm_amiibo,
                 {
                     AmiiboDialogFragment.newInstance(isEmulating = false)
                         .show(parentFragmentManager, AmiiboDialogFragment.TAG)
@@ -264,12 +264,12 @@ class HomeSettingsFragment : Fragment() {
         ))
 
         // 4. Каталог, папки и хранилище (Catalog, Folders & Storage)
-        itemsList.add(HomeSettingListItem.CategoryHeader(4, R.string.home_cat_catalog_storage, R.drawable.ic_folder))
+        itemsList.add(HomeSettingListItem.CategoryHeader(4, R.string.home_cat_catalog_storage, R.drawable.ic_storm_folder))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.manage_game_folders,
                 R.string.select_games_folder_description,
-                R.drawable.ic_add,
+                R.drawable.ic_storm_folder,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.GAME_FOLDERS,
@@ -283,7 +283,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.open_user_folder,
                 R.string.open_user_folder_description,
-                R.drawable.ic_folder_open,
+                R.drawable.ic_storm_folder,
                 { openFileManager() }
             )
         ))
@@ -291,7 +291,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.verify_installed_content,
                 R.string.verify_installed_content_description,
-                R.drawable.ic_check_circle,
+                R.drawable.ic_storm_firmware,
                 {
                     ProgressDialogFragment.newInstance(
                         requireActivity(),
@@ -328,7 +328,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.manage_yuzu_data,
                 R.string.manage_yuzu_data_description,
-                R.drawable.ic_install,
+                R.drawable.ic_storm_download,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.INSTALLABLE,
@@ -340,12 +340,12 @@ class HomeSettingsFragment : Fragment() {
         ))
 
         // 5. Данные, диагностика и информация (Diagnostics, Logs & About)
-        itemsList.add(HomeSettingListItem.CategoryHeader(5, R.string.home_cat_diagnostics_about, R.drawable.ic_system))
+        itemsList.add(HomeSettingListItem.CategoryHeader(5, R.string.home_cat_diagnostics_about, R.drawable.ic_storm_system))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.system_information,
                 R.string.system_information_description,
-                R.drawable.ic_system,
+                R.drawable.ic_storm_system,
                 {
                     SystemInfoDialogFragment.newInstance()
                         .show(parentFragmentManager, SystemInfoDialogFragment.TAG)
@@ -356,7 +356,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.share_log,
                 R.string.share_log_description,
-                R.drawable.ic_log,
+                R.drawable.ic_storm_info,
                 { shareLog() }
             )
         ))
@@ -364,7 +364,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.share_gpu_log,
                 R.string.share_gpu_log_description,
-                R.drawable.ic_log,
+                R.drawable.ic_storm_graphics,
                 { shareGpuLog() }
             )
         ))
@@ -372,7 +372,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.app_settings,
                 R.string.app_settings_description,
-                R.drawable.ic_palette,
+                R.drawable.ic_storm_settings,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsActivity(
                         null,
@@ -386,7 +386,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.about,
                 R.string.about_description,
-                R.drawable.ic_info_outline,
+                R.drawable.ic_storm_info,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.ABOUT,
@@ -444,13 +444,13 @@ class HomeSettingsFragment : Fragment() {
         try {
             startActivity(getFileManagerIntentOnDocumentProvider(Intent.ACTION_VIEW))
             return
-        } catch (_: ActivityNotFoundException) {
+        } catch (err: ActivityNotFoundException) { org.yuzu.yuzu_emu.utils.Log.warning("[HomeSettingsFragment] ${err.message ?: "error"}")
         }
 
         try {
             startActivity(getFileManagerIntentOnDocumentProvider("android.provider.action.BROWSE"))
             return
-        } catch (_: ActivityNotFoundException) {
+        } catch (err: ActivityNotFoundException) { org.yuzu.yuzu_emu.utils.Log.warning("[HomeSettingsFragment] ${err.message ?: "error"}")
         }
 
         // Just try to open the file manager, try the package name used on "normal" phones
@@ -458,7 +458,7 @@ class HomeSettingsFragment : Fragment() {
             startActivity(getFileManagerIntent("com.google.android.documentsui"))
             showNoLinkNotification()
             return
-        } catch (_: ActivityNotFoundException) {
+        } catch (err: ActivityNotFoundException) { org.yuzu.yuzu_emu.utils.Log.warning("[HomeSettingsFragment] ${err.message ?: "error"}")
         }
 
         try {
@@ -466,7 +466,7 @@ class HomeSettingsFragment : Fragment() {
             startActivity(getFileManagerIntent("com.android.documentsui"))
             showNoLinkNotification()
             return
-        } catch (_: ActivityNotFoundException) {
+        } catch (err: ActivityNotFoundException) { org.yuzu.yuzu_emu.utils.Log.warning("[HomeSettingsFragment] ${err.message ?: "error"}")
         }
 
         Toast.makeText(
@@ -568,7 +568,7 @@ class HomeSettingsFragment : Fragment() {
                     appendLine("Status: Ready / Operational")
                 })
                 targetFile = f
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[HomeSettingsFragment] ${err.message ?: "error"}") }
         }
 
         if (targetFile != null && targetFile.exists()) {
@@ -636,7 +636,7 @@ class HomeSettingsFragment : Fragment() {
                     appendLine("Driver Hook: Active")
                 })
                 targetFile = f
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[HomeSettingsFragment] ${err.message ?: "error"}") }
         }
 
         if (targetFile != null && targetFile.exists()) {

@@ -3,9 +3,33 @@
 
 cmake_minimum_required(VERSION 3.22)
 
-project(yuzu VERSION 19.0.1)
-set(STORM_SWITCH_VERSION "19.0.1")
-add_compile_definitions(ZBIC_ZBIC_SUPPORT=1)
+# K-07: Single source of truth for STORM SWITCH version (GIT-TAG, clean MAJOR.MINOR.PATCH without 'v' prefix)
+set(_storm_git_tag_file "${CMAKE_CURRENT_SOURCE_DIR}/GIT-TAG")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_storm_git_tag_file}")
+if (NOT EXISTS "${_storm_git_tag_file}")
+    message(FATAL_ERROR "K-07: Single version source '${_storm_git_tag_file}' is missing.")
+endif()
+file(STRINGS "${_storm_git_tag_file}" _storm_git_tag_line LIMIT_COUNT 1)
+string(STRIP "${_storm_git_tag_line}" STORM_SWITCH_VERSION)
+if (NOT STORM_SWITCH_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
+    message(FATAL_ERROR "K-07: Invalid version '${STORM_SWITCH_VERSION}' in GIT-TAG (expected MAJOR.MINOR.PATCH without 'v').")
+endif()
+set(STORM_VERSION_MAJOR "${CMAKE_MATCH_1}")
+set(STORM_VERSION_MINOR "${CMAKE_MATCH_2}")
+set(STORM_VERSION_PATCH "${CMAKE_MATCH_3}")
+
+project(yuzu VERSION ${STORM_SWITCH_VERSION})
+add_compile_definitions(
+    ZBIC_ZBIC_SUPPORT=1
+)
+# Scope version macros to a generated header instead of global compile definitions so
+# patch-version bumps recompile only version-consuming files (not all ~1,760 TUs).
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules/storm_version_config.h.in"
+    "${CMAKE_BINARY_DIR}/storm_version_config.h"
+    @ONLY
+)
+include_directories("${CMAKE_BINARY_DIR}")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules")
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules/find")
@@ -15,6 +39,9 @@ set(CPM_SOURCE_CACHE ${CMAKE_SOURCE_DIR}/.cache/cpm)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES 0)
 
+option(STORM_ENABLE_PCH "Enable Precompiled Headers when compiler cache is not active" ON)
+option(STORM_RELEASE_PDB "Generate PDB symbols during Release MSVC link (increases link RAM/time)" OFF)
+option(STORM_ENABLE_MSVC_LTO "Enable Release LTO (/GL and /LTCG) on MSVC" ON)
 include(DetectPlatform)
 include(DetectArchitecture)
 include(DefaultConfig)
@@ -367,33 +394,117 @@ if (CXX_GCC OR CXX_CLANG)
         set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=${march} -mtune=${mtune}")
     endif()
 
-    # Profile-Guided Optimization (PGO)
+    # K-02: Profile-Guided Optimization (PGO) for Clang / GCC / Android (Release & RelWithDebInfo)
     option(YUZU_ENABLE_PGO_GENERATE "Build with profile generation for PGO" OFF)
     option(YUZU_ENABLE_PGO_USE "Build using PGO profile data" OFF)
     set(YUZU_PGO_PROFILE_DIR "/data/data/dev.storm_switch/files/pgo" CACHE STRING "PGO profile output directory")
-    set(YUZU_PGO_PROFILE_PATH "" CACHE STRING "PGO merged profile data path (.profdata)")
+    set(YUZU_PGO_PROFILE_PATH "" CACHE FILEPATH "PGO merged profile data path (.profdata)")
 
     if (YUZU_ENABLE_PGO_GENERATE)
         message(STATUS "PGO: Instrumenting build with -fprofile-generate=${YUZU_PGO_PROFILE_DIR}")
-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fprofile-generate=${YUZU_PGO_PROFILE_DIR} -mllvm -vp-counters-per-site=2")
-        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fprofile-generate=${YUZU_PGO_PROFILE_DIR} -mllvm -vp-counters-per-site=2")
-    elseif (YUZU_ENABLE_PGO_USE AND YUZU_PGO_PROFILE_PATH)
-        message(STATUS "PGO: Optimizing build with -fprofile-use=${YUZU_PGO_PROFILE_PATH}")
-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fprofile-use=${YUZU_PGO_PROFILE_PATH}")
-        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fprofile-use=${YUZU_PGO_PROFILE_PATH}")
+        add_compile_definitions(YUZU_PGO_INSTRUMENTED=1)
+        add_compile_options(
+            $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-fprofile-generate=${YUZU_PGO_PROFILE_DIR}>
+            $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-mllvm>
+            $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-vp-counters-per-site=2>
+        )
+        add_link_options(
+            $<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:-fprofile-generate=${YUZU_PGO_PROFILE_DIR}>
+        )
+    elseif (YUZU_ENABLE_PGO_USE)
+        set(_storm_resolved_profdata "${YUZU_PGO_PROFILE_PATH}")
+        if (NOT _storm_resolved_profdata)
+            set(_storm_resolved_profdata "${CMAKE_SOURCE_DIR}/pgo/android/storm_switch.profdata")
+        endif()
+        if (NOT EXISTS "${_storm_resolved_profdata}")
+            message(FATAL_ERROR "PGO: YUZU_ENABLE_PGO_USE=ON but merged profile data not found at '${_storm_resolved_profdata}'. Run tools/storm_pgo_pipeline.py first.")
+        endif()
+        message(STATUS "PGO: Optimizing build with -fprofile-use=${_storm_resolved_profdata}")
+        add_compile_options(
+            $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-fprofile-use=${_storm_resolved_profdata}>
+            $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-Wno-profile-instr-unprofiled>
+            $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-Wno-profile-instr-out-of-date>
+        )
+        add_link_options(
+            $<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:-fprofile-use=${_storm_resolved_profdata}>
+        )
     endif()
 elseif (MSVC)
+    # K-03: Optional Windows x86-64-v3 (/arch:AVX2) ISA artifact preset (accelerates ASTC, texture decode, and core)
+    set(STORM_MSVC_ARCH_PRESET "baseline" CACHE STRING
+        "Windows MSVC x86-64 ISA preset: baseline (generic x86-64) or avx2 (x86-64-v3 /arch:AVX2)")
+    set_property(CACHE STORM_MSVC_ARCH_PRESET PROPERTY STRINGS baseline avx2)
+    string(TOLOWER "${STORM_MSVC_ARCH_PRESET}" _storm_msvc_arch_lower)
+    if (NOT _storm_msvc_arch_lower STREQUAL "baseline" AND NOT _storm_msvc_arch_lower STREQUAL "avx2")
+        message(FATAL_ERROR "Invalid STORM_MSVC_ARCH_PRESET='${STORM_MSVC_ARCH_PRESET}'. Expected 'baseline' or 'avx2'.")
+    endif()
+    if (ARCHITECTURE_x86_64 AND (_storm_msvc_arch_lower STREQUAL "avx2" OR "${YUZU_BUILD_PRESET}" STREQUAL "v3"))
+        message(STATUS "MSVC ISA: Enabling x86-64-v3 (/arch:AVX2: AVX2, FMA, BMI1, BMI2, F16C, LZCNT)")
+        add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/arch:AVX2>)
+        add_compile_definitions(STORM_BUILD_AVX2=1)
+    endif()
+
+    # K-01 & K-02: Enable Release Whole-Program Optimization (/GL + /LTCG) by default on MSVC,
+    # bounding link-time codegen threads with /cgthreads:${STORM_LTO_THREADS} (Low-CPU Build),
+    # and routing PGO (/LTCG:PGINSTRUMENT / /LTCG:PGOPTIMIZE + /PGD) per primary target.
     option(YUZU_ENABLE_PGO_GENERATE "Build with profile generation for MSVC PGO" OFF)
     option(YUZU_ENABLE_PGO_USE "Build using MSVC PGO profile data" OFF)
-    if (YUZU_ENABLE_PGO_GENERATE)
-        message(STATUS "MSVC PGO: Instrumenting build with /GL and /LTCG:PGINSTRUMENT")
-        add_compile_options($<$<CONFIG:Release>:/GL>)
-        add_link_options($<$<CONFIG:Release>:/LTCG:PGINSTRUMENT>)
-    elseif (YUZU_ENABLE_PGO_USE)
-        message(STATUS "MSVC PGO: Optimizing build with /GL and /LTCG:PGOPTIMIZE")
-        add_compile_options($<$<CONFIG:Release>:/GL>)
-        add_link_options($<$<CONFIG:Release>:/LTCG:PGOPTIMIZE>)
+    set(YUZU_PGO_PROFILE_PATH "" CACHE FILEPATH "Path to merged MSVC PGO profile database (.pgd)")
+    set(YUZU_PGO_PGD_OUTPUT "${CMAKE_BINARY_DIR}/bin/STORM_SWITCH.pgd" CACHE FILEPATH "Output .pgd path for MSVC PGINSTRUMENT")
+    if (NOT DEFINED STORM_LTO_THREADS)
+        set(STORM_LTO_THREADS "4")
     endif()
+
+    set(STORM_RESOLVED_MSVC_PGD "")
+    if (YUZU_ENABLE_PGO_GENERATE)
+        set(STORM_RESOLVED_MSVC_PGD "${YUZU_PGO_PGD_OUTPUT}")
+        message(STATUS "MSVC PGO: Instrumenting Release build with /GL, /LTCG:PGINSTRUMENT, /PGD:${STORM_RESOLVED_MSVC_PGD}, /cgthreads:${STORM_LTO_THREADS}")
+        add_compile_options($<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Release>>:/GL>)
+        if (NOT CMAKE_STATIC_LINKER_FLAGS_RELEASE MATCHES "/LTCG")
+            set(CMAKE_STATIC_LINKER_FLAGS_RELEASE "${CMAKE_STATIC_LINKER_FLAGS_RELEASE} /LTCG")
+        endif()
+    elseif (YUZU_ENABLE_PGO_USE)
+        set(STORM_RESOLVED_MSVC_PGD "${YUZU_PGO_PROFILE_PATH}")
+        if (NOT STORM_RESOLVED_MSVC_PGD)
+            set(STORM_RESOLVED_MSVC_PGD "${CMAKE_SOURCE_DIR}/pgo/windows/STORM_SWITCH.pgd")
+        endif()
+        if (NOT EXISTS "${STORM_RESOLVED_MSVC_PGD}")
+            message(FATAL_ERROR "MSVC PGO: YUZU_ENABLE_PGO_USE=ON but merged .pgd database not found at '${STORM_RESOLVED_MSVC_PGD}'. Run tools/storm_pgo_pipeline.py windows first.")
+        endif()
+        message(STATUS "MSVC PGO: Optimizing Release build with /GL, /LTCG:PGOPTIMIZE, /PGD:${STORM_RESOLVED_MSVC_PGD}, /cgthreads:${STORM_LTO_THREADS}")
+        add_compile_options($<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Release>>:/GL>)
+        if (NOT CMAKE_STATIC_LINKER_FLAGS_RELEASE MATCHES "/LTCG")
+            set(CMAKE_STATIC_LINKER_FLAGS_RELEASE "${CMAKE_STATIC_LINKER_FLAGS_RELEASE} /LTCG")
+        endif()
+    elseif (STORM_ENABLE_MSVC_LTO OR ENABLE_LTO)
+        message(STATUS "MSVC LTO: Enabling Release /GL, /LTCG, /cgthreads:${STORM_LTO_THREADS}")
+        set_property(GLOBAL PROPERTY JOB_POOLS link_pool=1)
+        set(CMAKE_JOB_POOL_LINK link_pool)
+        add_compile_options($<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Release>>:/GL>)
+        add_link_options(
+            $<$<CONFIG:Release>:/LTCG>
+            $<$<CONFIG:Release>:/cgthreads:${STORM_LTO_THREADS}>
+        )
+        if (NOT CMAKE_STATIC_LINKER_FLAGS_RELEASE MATCHES "/LTCG")
+            set(CMAKE_STATIC_LINKER_FLAGS_RELEASE "${CMAKE_STATIC_LINKER_FLAGS_RELEASE} /LTCG")
+        endif()
+    endif()
+
+    function(storm_configure_msvc_pgo_target target_name)
+        if (YUZU_ENABLE_PGO_GENERATE)
+            target_link_options(${target_name} PRIVATE
+                $<$<CONFIG:Release>:/LTCG:PGINSTRUMENT>
+                $<$<CONFIG:Release>:/PGD:${STORM_RESOLVED_MSVC_PGD}>
+                $<$<CONFIG:Release>:/cgthreads:${STORM_LTO_THREADS}>
+            )
+        elseif (YUZU_ENABLE_PGO_USE)
+            target_link_options(${target_name} PRIVATE
+                $<$<CONFIG:Release>:/LTCG:PGOPTIMIZE>
+                $<$<CONFIG:Release>:/PGD:${STORM_RESOLVED_MSVC_PGD}>
+                $<$<CONFIG:Release>:/cgthreads:${STORM_LTO_THREADS}>
+            )
+        endif()
+    endfunction()
 endif()
 
 
@@ -746,6 +857,28 @@ endif()
 
 add_subdirectory(src)
 
+# K-02: Bind MSVC PGO (/LTCG:PGINSTRUMENT or /LTCG:PGOPTIMIZE + /PGD) to the primary emulator executable,
+# while auxiliary tools link cleanly with standard /LTCG so multi-target Release builds succeed without LNK4075.
+if (MSVC AND (YUZU_ENABLE_PGO_GENERATE OR YUZU_ENABLE_PGO_USE))
+    set(_storm_pgo_primary_target "")
+    if (TARGET yuzu)
+        set(_storm_pgo_primary_target yuzu)
+    elseif (TARGET yuzu-cmd)
+        set(_storm_pgo_primary_target yuzu-cmd)
+    endif()
+    if (_storm_pgo_primary_target)
+        storm_configure_msvc_pgo_target(${_storm_pgo_primary_target})
+    endif()
+    foreach(_storm_aux_tgt IN ITEMS yuzu yuzu-cmd yuzu-room)
+        if (TARGET ${_storm_aux_tgt} AND NOT _storm_aux_tgt STREQUAL _storm_pgo_primary_target)
+            target_link_options(${_storm_aux_tgt} PRIVATE
+                $<$<CONFIG:Release>:/LTCG>
+                $<$<CONFIG:Release>:/cgthreads:${STORM_LTO_THREADS}>
+            )
+        endif()
+    endforeach()
+endif()
+
 if (ENABLE_DEBUG_TOOLS)
     add_subdirectory(tools/maxwell-disas)
     add_subdirectory(tools/maxwell-spirv)
@@ -770,15 +903,16 @@ endif()
 
 # TODO: Icon/install handling n such should be put into dist/CMakeLists.txt
 if(ENABLE_QT AND UNIX AND NOT APPLE)
-    install(FILES "dist/dev.eden_emu.eden.desktop"
+    install(FILES "dist/dev.storm_switch.storm_switch.desktop"
         DESTINATION "share/applications")
-    install(FILES "dist/dev.eden_emu.eden.svg"
-        DESTINATION "share/icons/hicolor/scalable/apps")
+    install(FILES "dist/icon.png"
+        DESTINATION "share/icons/hicolor/512x512/apps"
+        RENAME "dev.storm_switch.storm_switch.png")
 
-    # TODO: these files need to be updated.
     install(FILES "dist/dev.eden_emu.eden.xml"
-        DESTINATION "share/mime/packages")
-    install(FILES "dist/dev.eden_emu.eden.metainfo.xml"
+        DESTINATION "share/mime/packages"
+        RENAME "dev.storm_switch.storm_switch.xml")
+    install(FILES "dist/dev.storm_switch.storm_switch.metainfo.xml"
         DESTINATION "share/metainfo")
 endif()
 

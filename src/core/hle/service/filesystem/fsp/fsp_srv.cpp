@@ -4,9 +4,12 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <array>
 #include <cinttypes>
 #include <cstring>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,6 +21,7 @@
 #include "common/settings.h"
 #include "common/string_util.h"
 #include "core/core.h"
+#include "core/file_sys/common_funcs.h"
 #include "core/file_sys/content_archive.h"
 #include "core/file_sys/errors.h"
 #include "core/file_sys/fs_directory.h"
@@ -46,6 +50,75 @@
 #include "core/reporter.h"
 
 namespace Service::FileSystem {
+
+namespace {
+
+Result GetStorageIdForSaveSpace(FileSys::SaveDataSpaceId space_id, FileSys::StorageId& out_id) {
+    switch (space_id) {
+    case FileSys::SaveDataSpaceId::User:
+    case FileSys::SaveDataSpaceId::Temporary:
+        out_id = FileSys::StorageId::NandUser;
+        return ResultSuccess;
+    case FileSys::SaveDataSpaceId::SdSystem:
+    case FileSys::SaveDataSpaceId::SdUser:
+        out_id = FileSys::StorageId::SdCard;
+        return ResultSuccess;
+    case FileSys::SaveDataSpaceId::System:
+    case FileSys::SaveDataSpaceId::ProperSystem:
+    case FileSys::SaveDataSpaceId::SafeMode:
+        out_id = FileSys::StorageId::NandSystem;
+        return ResultSuccess;
+    default:
+        LOG_WARNING(Service_FS, "Unrecognized SaveDataSpaceId: {:02X}", static_cast<u8>(space_id));
+        return FileSys::ResultTargetNotFound;
+    }
+}
+
+bool MatchesSaveDataFilter(const FileSys::SaveDataFilter& filter,
+                           const FileSys::SaveDataAttribute& attr) {
+    if (filter.use_program_id && attr.program_id != filter.attribute.program_id) {
+        return false;
+    }
+    if (filter.use_save_data_type && attr.type != filter.attribute.type) {
+        return false;
+    }
+    if (filter.use_user_id && attr.user_id != filter.attribute.user_id) {
+        return false;
+    }
+    if (filter.use_save_data_id &&
+        attr.system_save_data_id != filter.attribute.system_save_data_id) {
+        return false;
+    }
+    if (filter.use_index && attr.index != filter.attribute.index) {
+        return false;
+    }
+    if (static_cast<u8>(filter.rank) <= static_cast<u8>(FileSys::SaveDataRank::Secondary) &&
+        attr.rank != filter.rank) {
+        return false;
+    }
+    return true;
+}
+
+void PersistInitialExtraDataIfAbsent(const FileSys::VirtualDir& save_dir,
+                                     FileSys::ProgramId process_program_id,
+                                     const FileSys::SaveDataAttribute& attr, u64 owner_id,
+                                     s64 size, s64 journal_size, u32 flags) {
+    if (save_dir == nullptr ||
+        FileSys::SaveDataFactory::ReadExtraDataFromDir(save_dir).has_value()) {
+        return;
+    }
+    FileSys::SaveDataAttribute resolved = attr;
+    if ((resolved.type == FileSys::SaveDataType::Account ||
+         resolved.type == FileSys::SaveDataType::Device) &&
+        resolved.program_id == 0) {
+        resolved.program_id = process_program_id;
+    }
+    const auto extra = FileSys::SaveDataFactory::MakeDefaultExtraData(
+        save_dir, resolved, owner_id, size, journal_size, flags);
+    FileSys::SaveDataFactory::WriteExtraDataToDir(save_dir, extra);
+}
+
+} // namespace
 
 FSP_SRV::FSP_SRV(Core::System& system_)
     : ServiceFramework{system_, "fsp-srv"}, fsc{system.GetFileSystemController()},
@@ -247,8 +320,12 @@ Result FSP_SRV::CreateSaveDataFileSystem(FileSys::SaveDataCreationInfo save_crea
               uid[1], uid[0]);
 
     FileSys::VirtualDir save_data_dir{};
-    R_RETURN(save_data_controller->CreateSaveData(&save_data_dir, FileSys::SaveDataSpaceId::User,
-                                                  save_struct));
+    R_TRY(save_data_controller->CreateSaveData(&save_data_dir, FileSys::SaveDataSpaceId::User,
+                                               save_struct));
+    PersistInitialExtraDataIfAbsent(save_data_dir, program_id, save_struct,
+                                    save_create_struct.owner_id, save_create_struct.size,
+                                    save_create_struct.journal_size, save_create_struct.flags);
+    R_SUCCEED();
 }
 
 Result FSP_SRV::CreateSaveDataFileSystemBySystemSaveDataId(
@@ -256,15 +333,24 @@ Result FSP_SRV::CreateSaveDataFileSystemBySystemSaveDataId(
     LOG_DEBUG(Service_FS, "called save_struct = {}", save_struct.DebugInfo());
 
     FileSys::VirtualDir save_data_dir{};
-    R_RETURN(save_data_controller->CreateSaveData(&save_data_dir, FileSys::SaveDataSpaceId::System,
-                                                  save_struct));
+    R_TRY(save_data_controller->CreateSaveData(&save_data_dir, FileSys::SaveDataSpaceId::System,
+                                               save_struct));
+    PersistInitialExtraDataIfAbsent(save_data_dir, program_id, save_struct,
+                                    save_create_struct.owner_id, save_create_struct.size,
+                                    save_create_struct.journal_size, save_create_struct.flags);
+    R_SUCCEED();
 }
 
 Result FSP_SRV::CreateSaveDataFileSystemWithCreationInfo2(
     FileSys::SaveDataCreationInfo2 save_data_creation_info) {
     FileSys::VirtualDir save_data_dir{};
-    R_RETURN(save_data_controller->CreateSaveData(&save_data_dir, save_data_creation_info.space_id,
-                                                  save_data_creation_info.attribute));
+    R_TRY(save_data_controller->CreateSaveData(&save_data_dir, save_data_creation_info.space_id,
+                                               save_data_creation_info.attribute));
+    PersistInitialExtraDataIfAbsent(
+        save_data_dir, program_id, save_data_creation_info.attribute,
+        save_data_creation_info.owner_id, save_data_creation_info.size,
+        save_data_creation_info.journal_size, save_data_creation_info.flags);
+    R_SUCCEED();
 }
 
 Result FSP_SRV::IsExFatSupported(Out<bool> out_is_supported) {
@@ -280,34 +366,11 @@ Result FSP_SRV::OpenSaveDataFileSystem(OutInterface<IFileSystem> out_interface,
                                        FileSys::SaveDataAttribute attribute) {
     LOG_INFO(Service_FS, "called.");
 
+    FileSys::StorageId id{};
+    R_TRY(GetStorageIdForSaveSpace(space_id, id));
+
     FileSys::VirtualDir dir{};
     R_TRY(save_data_controller->OpenSaveData(&dir, space_id, attribute));
-
-    FileSys::StorageId id{};
-    switch (space_id) {
-    case FileSys::SaveDataSpaceId::User:
-        id = FileSys::StorageId::NandUser;
-        break;
-    case FileSys::SaveDataSpaceId::SdSystem:
-    case FileSys::SaveDataSpaceId::SdUser:
-        id = FileSys::StorageId::SdCard;
-        break;
-    case FileSys::SaveDataSpaceId::System:
-        id = FileSys::StorageId::NandSystem;
-        break;
-    case FileSys::SaveDataSpaceId::Temporary:
-        // ok this is definitely wrong. ASSERT(false) here just kills the whole game the first
-        // time it opens cache storage, and plenty of games do that (TOTK for one). there is
-        // user-space scratch storage so it belongs on user nand. map it, do not crash.
-        id = FileSys::StorageId::NandUser;
-        break;
-    case FileSys::SaveDataSpaceId::ProperSystem:
-    case FileSys::SaveDataSpaceId::SafeMode:
-        // same deal for these two. they are system-level spaces so they go on system nand.
-        // way better than nuking the title over a save-space id we just did not list out.
-        id = FileSys::StorageId::NandSystem;
-        break;
-    }
 
     *out_interface =
         std::make_shared<IFileSystem>(system, std::move(dir), SizeGetter::FromStorageId(fsc, id));
@@ -324,36 +387,15 @@ Result FSP_SRV::OpenSaveDataFileSystemBySystemSaveDataId(OutInterface<IFileSyste
     R_UNLESS(attribute.system_save_data_id != FileSys::InvalidSystemSaveDataId,
              FileSys::ResultInvalidArgument);
 
+    FileSys::StorageId id{};
+    R_TRY(GetStorageIdForSaveSpace(space_id, id));
+
     if (attribute.program_id == 0) {
         attribute.program_id = program_id;
     }
 
     FileSys::VirtualDir dir{};
     R_TRY(save_data_controller->OpenSaveData(&dir, space_id, attribute));
-
-    FileSys::StorageId id{};
-    switch (space_id) {
-    case FileSys::SaveDataSpaceId::User:
-        id = FileSys::StorageId::NandUser;
-        break;
-    case FileSys::SaveDataSpaceId::SdSystem:
-    case FileSys::SaveDataSpaceId::SdUser:
-        id = FileSys::StorageId::SdCard;
-        break;
-    case FileSys::SaveDataSpaceId::System:
-        id = FileSys::StorageId::NandSystem;
-        break;
-    case FileSys::SaveDataSpaceId::Temporary:
-        // same broken switch as OpenSaveDataFileSystem above. do not ASSERT(false) and kill the
-        // game over a save-space id, just map Temporary to user nand like it should be.
-        id = FileSys::StorageId::NandUser;
-        break;
-    case FileSys::SaveDataSpaceId::ProperSystem:
-    case FileSys::SaveDataSpaceId::SafeMode:
-        // system spaces -> system nand. handled, not crashed.
-        id = FileSys::StorageId::NandSystem;
-        break;
-    }
 
     *out_interface =
         std::make_shared<IFileSystem>(system, std::move(dir), SizeGetter::FromStorageId(fsc, id));
@@ -387,82 +429,264 @@ Result FSP_SRV::OpenSaveDataInfoReaderOnlyCacheStorage(
     R_SUCCEED();
 }
 
+Result FSP_SRV::ResolveSaveDataDirectory(FileSys::VirtualDir& out_dir,
+                                         FileSys::SaveDataAttribute& out_attr,
+                                         FileSys::SaveDataSpaceId space_id,
+                                         const FileSys::SaveDataAttribute& attribute) const {
+    R_UNLESS(save_data_controller != nullptr, FileSys::ResultTargetNotFound);
+
+    FileSys::VirtualDir space_dir{};
+    R_TRY(save_data_controller->OpenSaveDataSpace(&space_dir, space_id));
+    R_UNLESS(space_dir != nullptr, FileSys::ResultTargetNotFound);
+
+    out_attr = attribute;
+    if ((out_attr.type == FileSys::SaveDataType::Account ||
+         out_attr.type == FileSys::SaveDataType::Device) &&
+        out_attr.program_id == 0) {
+        out_attr.program_id = program_id;
+    }
+
+    const std::string rel_path = FileSys::SaveDataFactory::GetSpaceRelativePath(
+        program_id, space_dir, space_id, out_attr.type, out_attr.program_id, out_attr.user_id,
+        out_attr.system_save_data_id);
+    if (!rel_path.empty()) {
+        out_dir = space_dir->GetDirectoryRelative(rel_path);
+    }
+
+    if (out_dir == nullptr && (out_attr.type == FileSys::SaveDataType::Account ||
+                               out_attr.type == FileSys::SaveDataType::Device)) {
+        const u64 base_tid = FileSys::GetBaseTitleID(out_attr.program_id);
+        if (base_tid != 0 && base_tid != out_attr.program_id) {
+            const std::string base_rel = FileSys::SaveDataFactory::GetSpaceRelativePath(
+                base_tid, space_dir, space_id, out_attr.type, base_tid, out_attr.user_id,
+                out_attr.system_save_data_id);
+            if (!base_rel.empty()) {
+                out_dir = space_dir->GetDirectoryRelative(base_rel);
+                if (out_dir != nullptr) {
+                    out_attr.program_id = base_tid;
+                }
+            }
+        }
+    }
+
+    R_UNLESS(out_dir != nullptr, FileSys::ResultTargetNotFound);
+    R_SUCCEED();
+}
+
+Result FSP_SRV::FindSaveEntryById(FileSys::SaveDataFactory::SaveDataEntry& out_entry,
+                                  FileSys::SaveDataSpaceId space_id, u64 save_data_id) const {
+    R_UNLESS(save_data_controller != nullptr, FileSys::ResultTargetNotFound);
+
+    FileSys::VirtualDir space_dir{};
+    R_TRY(save_data_controller->OpenSaveDataSpace(&space_dir, space_id));
+    const auto entries = FileSys::SaveDataFactory::EnumerateSaveData(space_id, space_dir);
+
+    for (const auto& entry : entries) {
+        if (entry.save_data_id == save_data_id) {
+            out_entry = entry;
+            R_SUCCEED();
+        }
+    }
+
+    if (save_data_id != 0) {
+        for (const auto& entry : entries) {
+            if (entry.attribute.system_save_data_id == save_data_id ||
+                entry.attribute.program_id == save_data_id) {
+                out_entry = entry;
+                R_SUCCEED();
+            }
+        }
+    }
+
+    R_THROW(FileSys::ResultTargetNotFound);
+}
+
+Result FSP_SRV::ReadExtraDataForDir(OutBuffer<BufferAttr_HipcMapAlias>& out_buffer,
+                                    const FileSys::VirtualDir& save_dir,
+                                    const FileSys::SaveDataAttribute& attr,
+                                    std::span<const u8> mask) const {
+    R_UNLESS(save_dir != nullptr, FileSys::ResultTargetNotFound);
+    if (out_buffer.empty()) {
+        R_SUCCEED();
+    }
+    R_UNLESS(out_buffer.data() != nullptr, FileSys::ResultNullptrArgument);
+
+    const auto persisted = FileSys::SaveDataFactory::ReadExtraDataFromDir(save_dir);
+    const auto extra = persisted.value_or(
+        FileSys::SaveDataFactory::MakeDefaultExtraData(save_dir, attr));
+
+    std::array<u8, sizeof(FileSys::SaveDataExtraData)> src_bytes{};
+    std::memcpy(src_bytes.data(), &extra, sizeof(extra));
+
+    std::memset(out_buffer.data(), 0, out_buffer.size());
+    const std::size_t copy_len = (std::min)(out_buffer.size(), src_bytes.size());
+    if (mask.empty()) {
+        std::memcpy(out_buffer.data(), src_bytes.data(), copy_len);
+    } else {
+        const std::size_t masked_len = (std::min)(copy_len, mask.size());
+        for (std::size_t i = 0; i < masked_len; ++i) {
+            out_buffer[i] = static_cast<u8>(src_bytes[i] & mask[i]);
+        }
+    }
+
+    R_SUCCEED();
+}
+
+Result FSP_SRV::WriteExtraDataForDir(const FileSys::VirtualDir& save_dir,
+                                     const FileSys::SaveDataAttribute& attr,
+                                     std::span<const u8> in_bytes,
+                                     std::span<const u8> mask) const {
+    R_UNLESS(save_dir != nullptr, FileSys::ResultTargetNotFound);
+
+    auto extra = FileSys::SaveDataFactory::ReadExtraDataFromDir(save_dir).value_or(
+        FileSys::SaveDataFactory::MakeDefaultExtraData(save_dir, attr));
+
+    std::array<u8, sizeof(FileSys::SaveDataExtraData)> dst_bytes{};
+    std::memcpy(dst_bytes.data(), &extra, sizeof(extra));
+
+    if (mask.empty()) {
+        const std::size_t copy_len = (std::min)(dst_bytes.size(), in_bytes.size());
+        if (copy_len > 0 && in_bytes.data() != nullptr) {
+            std::memcpy(dst_bytes.data(), in_bytes.data(), copy_len);
+        }
+    } else {
+        const std::size_t masked_len =
+            (std::min)({dst_bytes.size(), in_bytes.size(), mask.size()});
+        if (masked_len > 0 && in_bytes.data() != nullptr && mask.data() != nullptr) {
+            for (std::size_t i = 0; i < masked_len; ++i) {
+                dst_bytes[i] =
+                    static_cast<u8>((dst_bytes[i] & ~mask[i]) | (in_bytes[i] & mask[i]));
+            }
+        }
+    }
+
+    std::memcpy(&extra, dst_bytes.data(), sizeof(extra));
+    if (!FileSys::SaveDataFactory::WriteExtraDataToDir(save_dir, extra)) {
+        R_THROW(FileSys::ResultPermissionDenied);
+    }
+
+    R_SUCCEED();
+}
+
 Result FSP_SRV::FindSaveDataWithFilter(Out<s64> out_count,
                                        OutBuffer<BufferAttr_HipcMapAlias> out_buffer,
                                        FileSys::SaveDataSpaceId space_id,
                                        FileSys::SaveDataFilter filter) {
-    LOG_WARNING(Service_FS, "(STUBBED) called");
-    R_THROW(FileSys::ResultTargetNotFound);
+    LOG_DEBUG(Service_FS, "called, space_id={}, filter.attr={}", space_id,
+              filter.attribute.DebugInfo());
+
+    *out_count = 0;
+    R_UNLESS(save_data_controller != nullptr, FileSys::ResultTargetNotFound);
+
+    FileSys::VirtualDir space_dir{};
+    R_TRY(save_data_controller->OpenSaveDataSpace(&space_dir, space_id));
+    R_UNLESS(space_dir != nullptr, FileSys::ResultTargetNotFound);
+
+    const auto entries = FileSys::SaveDataFactory::EnumerateSaveData(space_id, space_dir);
+    const std::size_t max_entries =
+        out_buffer.size() / sizeof(ISaveDataInfoReader::SaveDataInfo);
+
+    std::vector<ISaveDataInfoReader::SaveDataInfo> matched;
+    matched.reserve(entries.size());
+    for (const auto& entry : entries) {
+        if (!MatchesSaveDataFilter(filter, entry.attribute)) {
+            continue;
+        }
+        ISaveDataInfoReader::SaveDataInfo info{};
+        info.save_id_unknown = entry.save_data_id;
+        info.space = entry.space;
+        info.type = entry.attribute.type;
+        std::memcpy(info.user_id.data(), entry.attribute.user_id.data(), sizeof(info.user_id));
+        info.save_id = entry.attribute.system_save_data_id;
+        info.title_id = entry.attribute.program_id;
+        info.save_image_size = entry.save_image_size;
+        info.index = entry.attribute.index;
+        info.rank = entry.attribute.rank;
+        matched.push_back(info);
+    }
+
+    const std::size_t write_count = (std::min)(max_entries, matched.size());
+    if (write_count > 0 && out_buffer.data() != nullptr) {
+        std::memcpy(out_buffer.data(), matched.data(),
+                    write_count * sizeof(ISaveDataInfoReader::SaveDataInfo));
+    }
+    *out_count = static_cast<s64>(write_count);
+
+    R_SUCCEED();
 }
 
 Result FSP_SRV::WriteSaveDataFileSystemExtraData(InBuffer<BufferAttr_HipcMapAlias> buffer,
                                                  FileSys::SaveDataSpaceId space_id,
                                                  u64 save_data_id) {
-    LOG_WARNING(Service_FS, "(STUBBED) called, space_id={}, save_data_id={:016X}", space_id,
-                save_data_id);
-    R_SUCCEED();
+    LOG_DEBUG(Service_FS, "called, space_id={}, save_data_id={:016X}", space_id, save_data_id);
+
+    FileSys::SaveDataFactory::SaveDataEntry entry{};
+    R_TRY(FindSaveEntryById(entry, space_id, save_data_id));
+    R_RETURN(WriteExtraDataForDir(entry.dir, entry.attribute, buffer));
 }
 
 Result FSP_SRV::WriteSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute(
     InBuffer<BufferAttr_HipcMapAlias> buffer, InBuffer<BufferAttr_HipcMapAlias> mask_buffer,
     FileSys::SaveDataSpaceId space_id, FileSys::SaveDataAttribute attribute) {
-    LOG_WARNING(Service_FS,
-                "(STUBBED) called, space_id={}, attribute.program_id={:016X}\n"
-                "attribute.user_id={:016X}{:016X}, attribute.save_id={:016X}\n"
-                "attribute.type={}, attribute.rank={}, attribute.index={}",
-                space_id, attribute.program_id, attribute.user_id[1], attribute.user_id[0],
-                attribute.system_save_data_id, attribute.type, attribute.rank, attribute.index);
-    R_SUCCEED();
+    LOG_DEBUG(Service_FS, "called, space_id={}, {}", space_id, attribute.DebugInfo());
+
+    FileSys::VirtualDir save_dir{};
+    FileSys::SaveDataAttribute resolved_attr{};
+    R_TRY(ResolveSaveDataDirectory(save_dir, resolved_attr, space_id, attribute));
+    R_RETURN(WriteExtraDataForDir(save_dir, resolved_attr, buffer, mask_buffer));
 }
 
 Result FSP_SRV::ReadSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute(
     FileSys::SaveDataSpaceId space_id, FileSys::SaveDataAttribute attribute,
     InBuffer<BufferAttr_HipcMapAlias> mask_buffer, OutBuffer<BufferAttr_HipcMapAlias> out_buffer) {
-    // Stub this to None for now, backend needs an impl to read/write the SaveDataExtraData
-    // In an earlier version of the code, this was returned as an out argument, but this is not
-    // correct
-    [[maybe_unused]] constexpr auto flags = static_cast<u32>(FileSys::SaveDataFlags::None);
+    LOG_DEBUG(Service_FS, "called, space_id={}, {}", space_id, attribute.DebugInfo());
 
-    LOG_WARNING(Service_FS,
-                "(STUBBED) called, flags={}, space_id={}, attribute.program_id={:016X}\n"
-                "attribute.user_id={:016X}{:016X}, attribute.save_id={:016X}\n"
-                "attribute.type={}, attribute.rank={}, attribute.index={}",
-                flags, space_id, attribute.program_id, attribute.user_id[1], attribute.user_id[0],
-                attribute.system_save_data_id, attribute.type, attribute.rank, attribute.index);
-
-    R_SUCCEED();
+    FileSys::VirtualDir save_dir{};
+    FileSys::SaveDataAttribute resolved_attr{};
+    R_TRY(ResolveSaveDataDirectory(save_dir, resolved_attr, space_id, attribute));
+    R_RETURN(ReadExtraDataForDir(out_buffer, save_dir, resolved_attr, mask_buffer));
 }
 
 Result FSP_SRV::ReadSaveDataFileSystemExtraData(OutBuffer<BufferAttr_HipcMapAlias> out_buffer,
                                                 u64 save_data_id) {
-    // Stub, backend needs an impl to read/write the SaveDataExtraData
-    LOG_WARNING(Service_FS, "(STUBBED) called, save_data_id={:016X}", save_data_id);
-    std::memset(out_buffer.data(), 0, out_buffer.size());
-    R_SUCCEED();
+    LOG_DEBUG(Service_FS, "called, save_data_id={:016X}", save_data_id);
+
+    static constexpr std::array<FileSys::SaveDataSpaceId, 7> SearchSpaces = {
+        FileSys::SaveDataSpaceId::User,         FileSys::SaveDataSpaceId::System,
+        FileSys::SaveDataSpaceId::SdUser,       FileSys::SaveDataSpaceId::SdSystem,
+        FileSys::SaveDataSpaceId::Temporary,    FileSys::SaveDataSpaceId::ProperSystem,
+        FileSys::SaveDataSpaceId::SafeMode,
+    };
+
+    for (const auto space : SearchSpaces) {
+        FileSys::SaveDataFactory::SaveDataEntry entry{};
+        if (FindSaveEntryById(entry, space, save_data_id).IsSuccess()) {
+            R_RETURN(ReadExtraDataForDir(out_buffer, entry.dir, entry.attribute));
+        }
+    }
+
+    R_THROW(FileSys::ResultTargetNotFound);
 }
 
 Result FSP_SRV::ReadSaveDataFileSystemExtraDataBySaveDataAttribute(
     OutBuffer<BufferAttr_HipcMapAlias> out_buffer, FileSys::SaveDataSpaceId space_id,
     FileSys::SaveDataAttribute attribute) {
-    // Stub, backend needs an impl to read/write the SaveDataExtraData
-    LOG_WARNING(Service_FS,
-                "(STUBBED) called, space_id={}, attribute.program_id={:016X}\n"
-                "attribute.user_id={:016X}{:016X}, attribute.save_id={:016X}\n"
-                "attribute.type={}, attribute.rank={}, attribute.index={}",
-                space_id, attribute.program_id, attribute.user_id[1], attribute.user_id[0],
-                attribute.system_save_data_id, attribute.type, attribute.rank, attribute.index);
-    std::memset(out_buffer.data(), 0, out_buffer.size());
-    R_SUCCEED();
+    LOG_DEBUG(Service_FS, "called, space_id={}, {}", space_id, attribute.DebugInfo());
+
+    FileSys::VirtualDir save_dir{};
+    FileSys::SaveDataAttribute resolved_attr{};
+    R_TRY(ResolveSaveDataDirectory(save_dir, resolved_attr, space_id, attribute));
+    R_RETURN(ReadExtraDataForDir(out_buffer, save_dir, resolved_attr));
 }
 
 Result FSP_SRV::ReadSaveDataFileSystemExtraDataBySaveDataSpaceId(
     OutBuffer<BufferAttr_HipcMapAlias> out_buffer, FileSys::SaveDataSpaceId space_id,
     u64 save_data_id) {
-    // Stub, backend needs an impl to read/write the SaveDataExtraData
-    LOG_WARNING(Service_FS, "(STUBBED) called, space_id={}, save_data_id={:016X}", space_id,
-                save_data_id);
-    std::memset(out_buffer.data(), 0, out_buffer.size());
-    R_SUCCEED();
+    LOG_DEBUG(Service_FS, "called, space_id={}, save_data_id={:016X}", space_id, save_data_id);
+
+    FileSys::SaveDataFactory::SaveDataEntry entry{};
+    R_TRY(FindSaveEntryById(entry, space_id, save_data_id));
+    R_RETURN(ReadExtraDataForDir(out_buffer, entry.dir, entry.attribute));
 }
 
 Result FSP_SRV::OpenSaveDataTransferProhibiter(
@@ -479,7 +703,7 @@ Result FSP_SRV::OpenDataFileSystemByCurrentProcess(OutInterface<IFileSystem> out
         auto current_romfs = romfs_controller->OpenRomFSCurrentProcess();
         if (!current_romfs) {
             LOG_CRITICAL(Service_FS, "No file system interface available!");
-            R_RETURN(ResultUnknown);
+            R_RETURN(FileSys::ResultTargetNotFound);
         }
 
         romfs = current_romfs;
@@ -488,7 +712,7 @@ Result FSP_SRV::OpenDataFileSystemByCurrentProcess(OutInterface<IFileSystem> out
     auto extracted_romfs = FileSys::ExtractRomFS(romfs);
     if (!extracted_romfs) {
         LOG_CRITICAL(Service_FS, "Failed to extract RomFS for the current process!");
-        R_RETURN(ResultUnknown);
+        R_RETURN(FileSys::ResultTargetNotFound);
     }
 
     *out_interface = std::make_shared<IFileSystem>(
@@ -505,7 +729,7 @@ Result FSP_SRV::OpenDataStorageByCurrentProcess(OutInterface<IStorage> out_inter
         if (!current_romfs) {
             // TODO (bunnei): Find the right error code to use here
             LOG_CRITICAL(Service_FS, "No file system interface available!");
-            R_RETURN(ResultUnknown);
+            R_RETURN(FileSys::ResultTargetNotFound);
         }
 
         romfs = current_romfs;
@@ -603,7 +827,7 @@ Result FSP_SRV::OpenDataStorageWithProgramIndex(OutInterface<IStorage> out_inter
     if (!patched_romfs) {
         // TODO: Find the right error code to use here
         LOG_ERROR(Service_FS, "Could not open storage with program_index={}", program_index);
-        R_RETURN(ResultUnknown);
+        R_RETURN(FileSys::ResultTargetNotFound);
     }
 
     *out_interface = std::make_shared<IStorage>(system, std::move(patched_romfs));

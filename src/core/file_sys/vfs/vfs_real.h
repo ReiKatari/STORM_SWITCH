@@ -6,7 +6,9 @@
 
 #pragma once
 
+#include <atomic>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string_view>
@@ -56,13 +58,14 @@ private:
     ReferenceListType closed_references;
     std::mutex list_lock;
     size_t num_open_files{};
-    // TODO: Workaround for improper dtor() ordering on clang + FreeBSD
+    // Lifetime sentinel shared with RealVfsFile so outliving files never UAF a destroyed filesystem.
+    std::shared_ptr<std::atomic<bool>> alive_token = std::make_shared<std::atomic<bool>>(true);
     bool in_dtor = false;
 
 private:
     friend class RealVfsFile;
-    std::unique_lock<std::mutex> RefreshReference(const std::string& path, OpenMode perms,
-                                                  FileReference& reference);
+    std::shared_ptr<Common::FS::IOFile> RefreshReference(const std::string& path, OpenMode perms,
+                                                         FileReference& reference);
     void DropReference(std::unique_ptr<FileReference>&& reference);
 
 private:
@@ -101,16 +104,19 @@ private:
                 std::optional<u64> size = {}, std::optional<std::string> parent_path = {});
 
     RealVfsFilesystem& base;
+    std::weak_ptr<std::atomic<bool>> base_alive;
     std::unique_ptr<FileReference> reference;
     std::string path;
     std::string parent_path;
     std::vector<std::string> path_components;
     struct ReadCache;
     void InvalidateReadCache() const;
+    std::shared_ptr<Common::FS::IOFile> AcquireFileHandleLocked() const;
     std::optional<u64> size;
     OpenMode perms;
     mutable std::mutex io_mutex;
     mutable std::unique_ptr<ReadCache> read_cache;
+    mutable bool dirty_write{false};
 };
 
 // An implementation of VfsDirectory that represents a directory on the user's computer.

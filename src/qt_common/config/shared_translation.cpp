@@ -200,7 +200,7 @@ static QString TranslateConfigText(const char* text, const char* disambiguation 
         {"CPU Video Decoding", "ЦП", "CPU", "CPU", "CPU", "CPU", "CPU", "CPU", "CPU 비디오 디코딩", "Decodifica video CPU", "Decodificação de vídeo pela CPU", "CPU वीडियो डिकोडिंग"},
         {"No Video Output", "Без вывода видео", "بدون إخراج فيديو", "Keine Videoausgabe", "Aucune sortie vidéo", "无视频输出", "ビデオ出力なし", "Sin salida de video", "비디오 출력 없음", "Nessun output video", "Sem saída de vídeo", "कोई वीडियो आउटपुट नहीं"},
         {"Uncompressed (Best quality)", "Без сжатия (наилучшее качество)", "غير مضغوط (أفضل جودة)", "Unkomprimiert (Beste Qualität)", "Non compressé (Meilleure qualité)", "未压缩 (最高质量)", "非圧縮 (最高品質)", "Sin comprimir (mejor calidad)", "비압축(최고 품질)", "Nessuna compressione (qualità migliore)", "Descompactado (Melhor Qualidade)", "असंपीड़ित (सर्वोत्तम गुणवत्ता)"},
-        {"BC1 (Low quality)", "BC1 (Низкое качество)", "BC1 (جودة منخفضة)", "BC1 (Geringe Qualität)", "BC1 (Basse qualité)", "BC1 (低质量)", "BC1 (低品質)", "BC1 (baja calidad)", "BC1(저품질)", "BC1 (qualità bassa)", "BC1 (Baixa qualidade)", "BC1 (निम्न गुणवत्ता)"},
+        {"BC1 (VRAM saving, 1-bit alpha)", "BC1 (Экономия VRAM, 1-битная альфа)", "BC1 (توفير VRAM، ألفا 1-بت)", "BC1 (VRAM sparen, 1-Bit-Alpha)", "BC1 (Économie VRAM, alpha 1 bit)", "BC1 (节省显存，1位透明)", "BC1 (VRAM節約、1ビットアルファ)", "BC1 (Ahorro VRAM, alfa 1 bit)", "BC1 (VRAM 절약, 1비트 알파)", "BC1 (Risparmio VRAM, alfa 1-bit)", "BC1 (Economia VRAM, alfa 1 bit)", "BC1 (VRAM बचत, 1-बिट अल्फ़ा)"},
         {"BC3 (Medium quality)", "BC3 (Среднее качество)", "BC3 (جودة متوسطة)", "BC3 (Mittlere Qualität)", "BC3 (Qualité moyenne)", "BC3 (中等质量)", "BC3 (中品質)", "BC3 (calidad media)", "BC3(중간 품질)", "BC3 (qualità media)", "BC3 (Média qualidade)", "BC3 (मध्यम गुणवत्ता)"},
         {"BC5 (High quality)", "BC5 (Высокое качество)", "BC5 (جودة عالية)", "BC5 (Hohe Qualität)", "BC5 (Haute qualité)", "BC5 (高质量)", "BC5 (高品質)", "BC5 (alta calidad)", "BC5 (高品質)", "BC5 (alta qualità)", "BC5 (alta qualidade)", "BC5 (उच्च गुणवत्ता)"},
         {"Hybrid Video Decoding", "Гибридный", "هجين", "Hybrid", "Hybride", "混合", "ハイブリッド", "Híbrido", "하이브리드 비디오 디코딩", "Híbrido", "Híbrido", "हाइब्रिड वीडियो डिकोडिंग"},
@@ -712,10 +712,10 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
               "CPU Asynchronously: Use the CPU to decode ASTC textures on demand. Eliminates"
               "ASTC decoding\nstuttering but may present artifacts."));
     INSERT(Settings, astc_recompression, tr("ASTC Recompression Method:"),
-           tr("Most GPUs lack support for ASTC textures and must decompress to an"
-              "intermediate format: RGBA8.\n"
-              "BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,\n"
-              " saving VRAM but degrading image quality."));
+           tr("Most GPUs lack native ASTC support and decompress textures to RGBA8.\n"
+              "Uncompressed (default): full visual quality with smooth alpha.\n"
+              "BC3: saves VRAM while preserving smooth 8-bit alpha (automatically uses BC1 for opaque textures).\n"
+              "BC1: VRAM-saving mode only (1-bit alpha; may cause stair-stepped edges on foliage, hair, smoke, and UI)."));
     INSERT(Settings, frame_pacing_mode, tr("Frame Pacing Mode (Vulkan only)"),
            tr("Controls how the emulator manages frame pacing to reduce stuttering and make the "
               "frame rate smoother and more consistent."));
@@ -808,6 +808,10 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
     INSERT(Settings, nx2_frames_ahead, tr("Switch 2 Frame-Ahead Presentation:"),
            tr("Controls pre-queued Switch 2 presentation frames (Auto chooses per game, On boosts FPS "
               "with 1 extra frame of latency, Off minimizes input lag)."));
+    INSERT(Settings, nx2_sparse_texture_mode, tr("Switch 2 Sparse Texture Mode:"),
+           tr("Controls how Switch 2 unwritten sparse texture pools are backed (Auto defers large "
+              "pools >= 32 MiB until first write, Strict always backs textures immediately for "
+              "maximum compatibility, Aggressive defers pools >= 8 MiB to save VRAM)."));
     INSERT(Settings, enable_compute_pipelines, tr("Enable Compute Pipelines (Intel Vulkan Only)"),
            tr("Required by some games.\nThis setting only exists for Intel "
               "proprietary drivers and may crash if enabled.\nCompute pipelines are always enabled "
@@ -890,6 +894,9 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
            tr("Selects if the console is in Docked or Handheld mode.\nGames will change "
               "their resolution, details and supported controllers and depending on this setting.\n"
               "Setting to Handheld can help improve performance for low end systems."));
+    INSERT(Settings, emulate_cartridge_speed, tr("Emulate cartridge speed"),
+           tr("Limits IStorage read speed to cartridge throughput (40 MB/s on Switch 1, 100 MB/s on Switch 2). "
+              "Keep disabled for fastest loading; enable per-game only if a title has fast-load timing issues."));
     INSERT(Settings, current_user, QString(), QString());
 
     // Controls
@@ -1043,7 +1050,7 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
         {Settings::EnumMetadata<Settings::AstcRecompression>::Index(),
          {
              PAIR(AstcRecompression, Uncompressed, tr("Uncompressed (Best quality)")),
-             PAIR(AstcRecompression, Bc1, tr("BC1 (Low quality)")),
+             PAIR(AstcRecompression, Bc1, tr("BC1 (VRAM saving, 1-bit alpha)")),
              PAIR(AstcRecompression, Bc3, tr("BC3 (Medium quality)")),
              PAIR(AstcRecompression, Bc5, tr("BC5 (High quality)")),
          }});
@@ -1211,6 +1218,12 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(FrameAheadMode, Auto, tr("Auto (Recommended)")),
                               PAIR(FrameAheadMode, Off, tr("Off (Lowest Latency)")),
                               PAIR(FrameAheadMode, On, tr("On (Higher FPS)")),
+                          }});
+    translations->insert({Settings::EnumMetadata<Settings::Nx2SparseTextureMode>::Index(),
+                          {
+                              PAIR(Nx2SparseTextureMode, Auto, tr("Auto (Recommended)")),
+                              PAIR(Nx2SparseTextureMode, Strict, tr("Strict (Always Backed)")),
+                              PAIR(Nx2SparseTextureMode, Aggressive, tr("Aggressive (Lower VRAM)")),
                           }});
     translations->insert({Settings::EnumMetadata<Settings::AspectRatio>::Index(),
                           {

@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
@@ -46,8 +46,8 @@ void QtErrorDisplay::ShowErrorWithTimestamp(Result error, std::chrono::seconds t
             .arg(error.raw, 8, 16, QChar::fromLatin1('0')),
         tr("An error occurred on %1 at %2.\nPlease try again or contact the developer of the "
            "software.")
-            .arg(date_time.toString(QStringLiteral("dddd, MMMM d, yyyy")))
-            .arg(date_time.toString(QStringLiteral("h:mm:ss A"))));
+            .arg(date_time.toString(QStringLiteral("dd.MM.yyyy")))
+            .arg(date_time.toString(QStringLiteral("HH:mm:ss"))));
 }
 
 void QtErrorDisplay::ShowCustomErrorText(Result error, std::string dialog_text,

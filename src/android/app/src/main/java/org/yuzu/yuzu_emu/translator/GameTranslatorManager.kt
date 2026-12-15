@@ -227,7 +227,7 @@ class GameTranslatorManager(
                     } else {
                         val result = try {
                             engine.translate(cleanedText, sourceLang, targetLang)
-                        } catch (_: Throwable) {
+                        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTranslatorManager] ${err.message ?: "error"}")
                             cleanedText
                         }
                         if (result.isNotBlank() && result != cleanedText) {

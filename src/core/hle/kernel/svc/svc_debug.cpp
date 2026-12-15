@@ -4,13 +4,57 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <array>
+
 #include "core/core.h"
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/svc.h"
+#include "core/hle/kernel/svc_common.h"
 #include "core/hle/kernel/svc_results.h"
 #include "core/memory.h"
 
 namespace Kernel::Svc {
+
+namespace {
+
+constexpr u64 DebugMemoryCopyChunkSize = 64ULL * 1024ULL;
+
+Result ValidateDebugMemoryRange(KProcess& process, u64 addr, u64 size) {
+    R_UNLESS(addr + size > addr, ResultInvalidAddress);
+    auto& page_table = process.GetPageTable();
+    R_UNLESS(page_table.Contains(addr, size), ResultInvalidCurrentMemory);
+
+    u64 cur = addr;
+    const u64 end = addr + size;
+    while (cur < end) {
+        KMemoryInfo mem_info{};
+        Svc::PageInfo page_info{};
+        R_TRY(page_table.QueryInfo(std::addressof(mem_info), std::addressof(page_info), cur));
+        R_UNLESS(mem_info.GetState() != KMemoryState::Free, ResultInvalidCurrentMemory);
+        const u64 block_end = mem_info.GetEndAddress();
+        R_UNLESS(block_end > cur, ResultInvalidCurrentMemory);
+        cur = block_end;
+    }
+    R_SUCCEED();
+}
+
+Result CopyDebugMemoryChunked(Core::Memory::Memory& src_mem, u64 src_addr,
+                              Core::Memory::Memory& dst_mem, u64 dst_addr, u64 size) {
+    std::array<u8, DebugMemoryCopyChunkSize> chunk{};
+    u64 offset = 0;
+    while (offset < size) {
+        const u64 to_copy = (std::min)(DebugMemoryCopyChunkSize, size - offset);
+        R_UNLESS(src_mem.ReadBlock(src_addr + offset, chunk.data(), to_copy),
+                 ResultInvalidCurrentMemory);
+        R_UNLESS(dst_mem.WriteBlock(dst_addr + offset, chunk.data(), to_copy),
+                 ResultInvalidCurrentMemory);
+        offset += to_copy;
+    }
+    R_SUCCEED();
+}
+
+} // namespace
 
 Result DebugActiveProcess(Core::System& system, Handle* out_handle, uint64_t process_id) {
     R_THROW(ResultNotImplemented);
@@ -74,28 +118,36 @@ Result ReadDebugProcessMemory(Core::System& system, uint64_t buffer, Handle debu
                               uint64_t address, uint64_t size) {
     LOG_DEBUG(Kernel_SVC, "ReadDebugProcessMemory called, debug_handle=0x{:08X}, address=0x{:X}, size=0x{:X}",
               debug_handle, address, size);
+    R_UNLESS(debug_handle != Svc::InvalidHandle, ResultInvalidHandle);
     R_UNLESS(size > 0, ResultInvalidSize);
     auto* process = system.ApplicationProcess();
     R_UNLESS(process != nullptr, ResultInvalidHandle);
+    auto* current_process = GetCurrentProcessPointer(system.Kernel());
+    R_UNLESS(current_process != nullptr, ResultInvalidHandle);
 
-    std::vector<u8> temp(size);
-    process->GetMemory().ReadBlock(address, temp.data(), size);
-    GetCurrentMemory(system.Kernel()).WriteBlock(buffer, temp.data(), size);
-    R_SUCCEED();
+    R_TRY(ValidateDebugMemoryRange(*process, address, size));
+    R_TRY(ValidateDebugMemoryRange(*current_process, buffer, size));
+
+    R_RETURN(CopyDebugMemoryChunked(process->GetMemory(), address,
+                                    GetCurrentMemory(system.Kernel()), buffer, size));
 }
 
 Result WriteDebugProcessMemory(Core::System& system, Handle debug_handle, uint64_t buffer,
                                uint64_t address, uint64_t size) {
     LOG_DEBUG(Kernel_SVC, "WriteDebugProcessMemory called, debug_handle=0x{:08X}, address=0x{:X}, size=0x{:X}",
               debug_handle, address, size);
+    R_UNLESS(debug_handle != Svc::InvalidHandle, ResultInvalidHandle);
     R_UNLESS(size > 0, ResultInvalidSize);
     auto* process = system.ApplicationProcess();
     R_UNLESS(process != nullptr, ResultInvalidHandle);
+    auto* current_process = GetCurrentProcessPointer(system.Kernel());
+    R_UNLESS(current_process != nullptr, ResultInvalidHandle);
 
-    std::vector<u8> temp(size);
-    GetCurrentMemory(system.Kernel()).ReadBlock(buffer, temp.data(), size);
-    process->GetMemory().WriteBlock(address, temp.data(), size);
-    R_SUCCEED();
+    R_TRY(ValidateDebugMemoryRange(*process, address, size));
+    R_TRY(ValidateDebugMemoryRange(*current_process, buffer, size));
+
+    R_RETURN(CopyDebugMemoryChunked(GetCurrentMemory(system.Kernel()), buffer,
+                                    process->GetMemory(), address, size));
 }
 
 Result SetHardwareBreakPoint(Core::System& system, HardwareBreakPointRegisterName name,

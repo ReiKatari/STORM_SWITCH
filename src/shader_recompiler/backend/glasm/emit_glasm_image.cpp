@@ -41,7 +41,7 @@ struct ScopedRegister {
 
 std::string Texture(EmitContext& ctx, IR::TextureInstInfo info,
                     [[maybe_unused]] const IR::Value& index) {
-    // FIXME: indexed reads
+    // TODO: Support indexed descriptor reads in GLASM
     if (info.type == TextureType::Buffer) {
         return fmt::format("texture[{}]", ctx.texture_buffer_bindings.at(info.descriptor_index));
     } else {
@@ -51,7 +51,7 @@ std::string Texture(EmitContext& ctx, IR::TextureInstInfo info,
 
 std::string Image(EmitContext& ctx, IR::TextureInstInfo info,
                   [[maybe_unused]] const IR::Value& index) {
-    // FIXME: indexed reads
+    // TODO: Support indexed descriptor reads in GLASM
     if (info.type == TextureType::Buffer) {
         return fmt::format("image[{}]", ctx.image_buffer_bindings.at(info.descriptor_index));
     } else {
@@ -473,8 +473,6 @@ void EmitImageGather(EmitContext& ctx, IR::Inst& inst, const IR::Value& index,
 void EmitImageGatherDref(EmitContext& ctx, IR::Inst& inst, const IR::Value& index,
                          const IR::Value& coord, const IR::Value& offset, const IR::Value& offset2,
                          const IR::Value& dref) {
-    // FIXME: This instruction is not working as expected
-
     // Allocate offsets early so they don't overwrite any consumed register
     const auto [off_x, off_y]{AllocOffsetsRegs(ctx, offset2)};
     const auto info{inst.Flags<IR::TextureInstInfo>()};
@@ -482,19 +480,19 @@ void EmitImageGatherDref(EmitContext& ctx, IR::Inst& inst, const IR::Value& inde
     const std::string_view sparse_mod{sparse_inst ? ".SPARSE" : ""};
     const std::string_view type{TextureType(info)};
     const std::string texture{Texture(ctx, info, index)};
-    const Register coord_vec{ctx.reg_alloc.Consume(coord)};
+    const auto [coord_vec, coord_alloc]{Coord(ctx, coord)};
     const ScalarF32 dref_value{ctx.reg_alloc.Consume(dref)};
     const Register ret{ctx.reg_alloc.Define(inst)};
     std::string args;
     switch (info.type) {
     case TextureType::Color2D:
         ctx.Add("MOV.F {}.z,{};", coord_vec, dref_value);
-        args = fmt::to_string(coord_vec);
+        args = coord_vec;
         break;
     case TextureType::ColorArray2D:
     case TextureType::ColorCube:
         ctx.Add("MOV.F {}.w,{};", coord_vec, dref_value);
-        args = fmt::to_string(coord_vec);
+        args = coord_vec;
         break;
     case TextureType::ColorArrayCube:
         args = fmt::format("{},{}", coord_vec, dref_value);

@@ -40,7 +40,20 @@ Result SetThreadActivity(Core::System& system, Handle thread_handle,
 
 Result SetProcessActivity(Core::System& system, Handle process_handle,
                           ProcessActivity process_activity) {
-    R_THROW(ResultNotImplemented);
+    LOG_DEBUG(Kernel_SVC, "called, handle={:#08x}, activity={:#08x}", process_handle,
+              process_activity);
+
+    static constexpr auto IsValidProcessActivity = [](ProcessActivity activity) {
+        return activity == ProcessActivity::Runnable || activity == ProcessActivity::Paused;
+    };
+    R_UNLESS(IsValidProcessActivity(process_activity), ResultInvalidEnumValue);
+
+    KScopedAutoObject process =
+        GetCurrentProcess(system.Kernel()).GetHandleTable().GetObject<KProcess>(system.Kernel(), process_handle);
+    R_UNLESS(process.IsNotNull(), ResultInvalidHandle);
+    R_UNLESS(process.GetPointerUnsafe() != GetCurrentProcessPointer(system.Kernel()), ResultBusy);
+
+    R_RETURN(process->SetActivity(system.Kernel(), process_activity));
 }
 
 Result SetThreadActivity64(Core::System& system, Handle thread_handle,

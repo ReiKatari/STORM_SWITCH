@@ -8,6 +8,7 @@
 #include "common/assert.h"
 #include "common/logging.h"
 #include <cstdio>
+#include <cstring>
 #include <ranges>
 #include "common/settings.h"
 #include "core/core.h"
@@ -209,8 +210,12 @@ void MaxwellDMA::CopyBlockLinearToPitch() {
     src_operand.address =
         regs.offset_in + static_cast<GPUVAddr>(regs.src_params.layer) * accel_layer_size;
 
+    const s64 pitch_out = static_cast<s64>(regs.pitch_out);
+    const bool is_negative_pitch = pitch_out < 0;
+    const u32 abs_pitch_out = static_cast<u32>(is_negative_pitch ? -pitch_out : pitch_out);
+
     DMA::BufferOperand dst_operand;
-    dst_operand.pitch = static_cast<u32>(std::abs(regs.pitch_out));
+    dst_operand.pitch = abs_pitch_out;
     dst_operand.width = regs.line_length_in;
     dst_operand.height = regs.line_count;
     dst_operand.address = regs.offset_out;
@@ -218,12 +223,12 @@ void MaxwellDMA::CopyBlockLinearToPitch() {
     copy_info.length_x = regs.line_length_in;
     copy_info.length_y = regs.line_count;
     auto& accelerate = rasterizer->AccessAccelerateDMA();
-    if (regs.launch_dma.remap_enable == 0 &&
+    if (!is_negative_pitch && regs.launch_dma.remap_enable == 0 &&
         accelerate.ImageToBuffer(copy_info, src_operand, dst_operand)) {
         // Pokemon Pokopia copies photos from RT to pitch-linear buffer and JPEG-encodes on CPU.
         // On Switch 2, flush accelerated image-to-buffer copies (notsapinho 7dde4f1).
         static const bool flush_readbacks = [] {
-            const char* value = std::getenv("EDEN_NX2_DMA_READBACK_FLUSH");
+            const char* value = Settings::GetDebugOverride("EDEN_NX2_DMA_READBACK_FLUSH");
             return value == nullptr || value[0] != '0';
         }();
         if (flush_readbacks && Tegra::g_nx2_ampere.load(std::memory_order_relaxed)) {
@@ -275,18 +280,49 @@ void MaxwellDMA::CopyBlockLinearToPitch() {
     const size_t src_size =
         CalculateSize(true, bytes_per_pixel, width, height, depth, block_height, block_depth);
 
-    const size_t dst_size = dst_operand.pitch * regs.line_count;
+    const size_t dst_size = static_cast<size_t>(abs_pitch_out) * regs.line_count;
+    if (is_negative_pitch && regs.line_count == 0) {
+        return;
+    }
+    const u64 negative_pitch_span =
+        is_negative_pitch ? static_cast<u64>(regs.line_count - 1) * abs_pitch_out : 0ULL;
+    if (is_negative_pitch && regs.offset_out < negative_pitch_span) {
+        LOG_WARNING(HW_GPU,
+                    "Negative pitch_out={} underflows offset_out={:#x} (line_count={})",
+                    regs.pitch_out, static_cast<GPUVAddr>(regs.offset_out), regs.line_count);
+        return;
+    }
+    const GPUVAddr dst_write_addr =
+        is_negative_pitch ? static_cast<GPUVAddr>(regs.offset_out) - negative_pitch_span
+                          : static_cast<GPUVAddr>(regs.offset_out);
 
     const GPUVAddr src_read_addr =
         regs.offset_in + static_cast<GPUVAddr>(src_params.layer) * src_size;
     Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::SafeRead> tmp_read_buffer(
         memory_manager, src_read_addr, src_size, &read_buffer);
     Tegra::Memory::GpuGuestMemoryScoped<u8, Tegra::Memory::GuestMemoryFlags::SafeReadCachedWrite>
-        tmp_write_buffer(memory_manager, dst_operand.address, dst_size, &write_buffer);
+        tmp_write_buffer(memory_manager, dst_write_addr, dst_size, &write_buffer);
 
-    UnswizzleSubrect(tmp_write_buffer, tmp_read_buffer, bytes_per_pixel, width, height, depth,
-                     x_offset, src_params.origin.y, x_elements, regs.line_count, block_height,
-                     block_depth, dst_operand.pitch, memory_manager.UsesNativeTiling());
+    if (is_negative_pitch) {
+        intermediate_buffer.resize_destructive(dst_size);
+        for (u32 line = 0; line < regs.line_count; ++line) {
+            const size_t src_row = static_cast<size_t>(regs.line_count - 1 - line) * abs_pitch_out;
+            const size_t dst_row = static_cast<size_t>(line) * abs_pitch_out;
+            std::memcpy(&intermediate_buffer[dst_row], &tmp_write_buffer[src_row], abs_pitch_out);
+        }
+        UnswizzleSubrect(intermediate_buffer, tmp_read_buffer, bytes_per_pixel, width, height,
+                         depth, x_offset, src_params.origin.y, x_elements, regs.line_count,
+                         block_height, block_depth, abs_pitch_out, memory_manager.UsesNativeTiling());
+        for (u32 line = 0; line < regs.line_count; ++line) {
+            const size_t src_row = static_cast<size_t>(line) * abs_pitch_out;
+            const size_t dst_row = static_cast<size_t>(regs.line_count - 1 - line) * abs_pitch_out;
+            std::memcpy(&tmp_write_buffer[dst_row], &intermediate_buffer[src_row], abs_pitch_out);
+        }
+    } else {
+        UnswizzleSubrect(tmp_write_buffer, tmp_read_buffer, bytes_per_pixel, width, height, depth,
+                         x_offset, src_params.origin.y, x_elements, regs.line_count, block_height,
+                         block_depth, abs_pitch_out, memory_manager.UsesNativeTiling());
+    }
 }
 
 void MaxwellDMA::CopyPitchToBlockLinear() {
@@ -340,6 +376,9 @@ void MaxwellDMA::CopyPitchToBlockLinear() {
     }
 
     bytes_per_pixel = base_bpp << bpp_shift;
+    const size_t layer_stride =
+        CalculateSize(true, base_bpp, dst_params.width, dst_params.height, dst_params.depth,
+                      dst_params.block_size.height, dst_params.block_size.depth);
     width = (std::max)(width, x_offset + x_elements);
     const u32 height = (std::max)(dst_params.height, dst_params.origin.y + regs.line_count);
     const u32 depth = dst_params.depth;
@@ -350,7 +389,8 @@ void MaxwellDMA::CopyPitchToBlockLinear() {
     const size_t src_size = static_cast<size_t>(regs.pitch_in) * regs.line_count;
 
     const GPUVAddr src_addr = regs.offset_in;
-    const GPUVAddr dst_addr = regs.offset_out + static_cast<GPUVAddr>(regs.dst_params.layer) * dst_size;
+    const GPUVAddr dst_addr =
+        regs.offset_out + static_cast<GPUVAddr>(regs.dst_params.layer) * layer_stride;
     Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::SafeRead> tmp_read_buffer(
         memory_manager, src_addr, src_size, &read_buffer);
     Tegra::Memory::GpuGuestMemoryScoped<u8, Tegra::Memory::GuestMemoryFlags::SafeReadCachedWrite>

@@ -6,8 +6,13 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <limits>
+#include <utility>
 #include <vector>
+#if defined(__ANDROID__) || defined(__linux__)
+#include <time.h>
+#endif
 
 #ifdef __ANDROID__
 #include <android/api-level.h>
@@ -64,6 +69,35 @@ VkSurfaceFormatKHR ChooseSwapSurfaceFormat(vk::Span<VkSurfaceFormatKHR> formats)
                format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
     });
     return found != formats.end() ? *found : formats[0];
+}
+
+static Settings::VSyncMode VkPresentModeToSetting(VkPresentModeKHR mode) noexcept {
+    switch (mode) {
+    case VK_PRESENT_MODE_IMMEDIATE_KHR:
+        return Settings::VSyncMode::Immediate;
+    case VK_PRESENT_MODE_MAILBOX_KHR:
+        return Settings::VSyncMode::Mailbox;
+    case VK_PRESENT_MODE_FIFO_RELAXED_KHR:
+        return Settings::VSyncMode::FifoRelaxed;
+    case VK_PRESENT_MODE_FIFO_KHR:
+    default:
+        return Settings::VSyncMode::Fifo;
+    }
+}
+
+static const char* VSyncModeName(Settings::VSyncMode mode) noexcept {
+    switch (mode) {
+    case Settings::VSyncMode::Immediate:
+        return "Immediate";
+    case Settings::VSyncMode::Mailbox:
+        return "Mailbox";
+    case Settings::VSyncMode::Fifo:
+        return "FIFO";
+    case Settings::VSyncMode::FifoRelaxed:
+        return "FIFO Relaxed";
+    default:
+        return "FIFO";
+    }
 }
 
 static VkPresentModeKHR ChooseSwapPresentMode(bool has_imm, bool has_mailbox,
@@ -137,6 +171,41 @@ VkCompositeAlphaFlagBitsKHR ChooseAlphaFlags(const VkSurfaceCapabilitiesKHR& cap
     }
 }
 
+VkFormat ChooseImageViewFormat(VkFormat surface_format, bool mutable_format_enabled) {
+    if (!mutable_format_enabled) {
+        return surface_format;
+    }
+    switch (surface_format) {
+    case VK_FORMAT_B8G8R8A8_SRGB:
+        return VK_FORMAT_B8G8R8A8_UNORM;
+    case VK_FORMAT_R8G8B8A8_SRGB:
+        return VK_FORMAT_R8G8B8A8_UNORM;
+    case VK_FORMAT_A8B8G8R8_SRGB_PACK32:
+        return VK_FORMAT_A8B8G8R8_UNORM_PACK32;
+    default:
+        return surface_format;
+    }
+}
+
+#ifdef VK_GOOGLE_display_timing
+constexpr u64 MIN_REFRESH_DURATION_NS = 1'000'000ULL;
+constexpr u64 MAX_REFRESH_DURATION_NS = 1'000'000'000ULL;
+
+u64 GetMonotonicTimeNs() noexcept {
+#if defined(__ANDROID__) || defined(__linux__)
+    timespec ts{};
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) == 0) {
+        return static_cast<u64>(ts.tv_sec) * 1'000'000'000ULL +
+               static_cast<u64>(ts.tv_nsec);
+    }
+#endif
+    const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        std::chrono::steady_clock::now().time_since_epoch())
+                        .count();
+    return ns > 0 ? static_cast<u64>(ns) : 0ULL;
+}
+#endif
+
 } // Anonymous namespace
 
 Swapchain::Swapchain(
@@ -149,10 +218,26 @@ Swapchain::Swapchain(
     , device{device_}
     , scheduler{scheduler_}
 {
+#ifdef VK_GOOGLE_display_timing
+    if (device.IsGoogleDisplayTimingSupported()) {
+        const auto& dld = device.GetDispatchLoader();
+        if (dld.vkGetDeviceProcAddr) {
+            get_refresh_cycle_duration = reinterpret_cast<PFN_vkGetRefreshCycleDurationGOOGLE>(
+                dld.vkGetDeviceProcAddr(*device.GetLogical(), "vkGetRefreshCycleDurationGOOGLE"));
+            get_past_presentation_timing =
+                reinterpret_cast<PFN_vkGetPastPresentationTimingGOOGLE>(
+                    dld.vkGetDeviceProcAddr(*device.GetLogical(),
+                                            "vkGetPastPresentationTimingGOOGLE"));
+        }
+    }
+#endif
     Create(surface, width_, height_);
 }
 
-Swapchain::~Swapchain() = default;
+Swapchain::~Swapchain() {
+    Settings::values.active_present_mode.store(-1, std::memory_order_relaxed);
+    Settings::values.supported_present_modes_mask.store(0, std::memory_order_relaxed);
+}
 
 void Swapchain::Create(
     VkSurfaceKHR_T* surface_,
@@ -187,6 +272,11 @@ void Swapchain::Create(
     frame_index = 0;
     image_index = 0;
     image_count = 0;
+#ifdef VK_GOOGLE_display_timing
+    refresh_duration_ns = 0;
+    next_present_time_ns = 0;
+    google_present_id = 0;
+#endif
     images.clear();
     resource_ticks.clear();
     present_semaphores.clear();
@@ -196,6 +286,9 @@ void Swapchain::Create(
     if (!swapchain) {
         return;
     }
+#ifdef VK_GOOGLE_display_timing
+    QueryDisplayTiming();
+#endif
     if (extent.width != last_suboptimal_extent.width || extent.height != last_suboptimal_extent.height) {
         suboptimal_recreations = 0;
         last_suboptimal_extent = {};
@@ -277,7 +370,7 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
         return;
     }
     const auto present_queue{device.GetPresentQueue()};
-    const VkPresentInfoKHR present_info{
+    VkPresentInfoKHR present_info{
         .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
         .pNext = nullptr,
         .waitSemaphoreCount = render_semaphore ? 1U : 0U,
@@ -287,6 +380,31 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
         .pImageIndices = &image_index,
         .pResults = nullptr,
     };
+#ifdef VK_GOOGLE_display_timing
+    VkPresentTimeGOOGLE present_time{};
+    VkPresentTimesInfoGOOGLE present_times_info{};
+    if (ShouldPacePresent()) {
+        const u64 desired_present_time_ns = ComputeDesiredPresentTimeNs();
+        if (desired_present_time_ns > 0) {
+            if (++google_present_id == 0) {
+                google_present_id = 1;
+            }
+            present_time = VkPresentTimeGOOGLE{
+                .presentID = google_present_id,
+                .desiredPresentTime = desired_present_time_ns,
+            };
+            present_times_info = VkPresentTimesInfoGOOGLE{
+                .sType = VK_STRUCTURE_TYPE_PRESENT_TIMES_INFO_GOOGLE,
+                .pNext = present_info.pNext,
+                .swapchainCount = 1,
+                .pTimes = &present_time,
+            };
+            present_info.pNext = &present_times_info;
+        }
+    } else {
+        next_present_time_ns = 0;
+    }
+#endif
     std::scoped_lock lock{scheduler.submit_mutex};
     switch (const VkResult result = present_queue.Present(present_info)) {
     case VK_SUCCESS:
@@ -296,10 +414,16 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
         break;
     case VK_ERROR_OUT_OF_DATE_KHR:
         is_outdated = true;
+#ifdef VK_GOOGLE_display_timing
+        next_present_time_ns = 0;
+#endif
         break;
     case VK_ERROR_SURFACE_LOST_KHR:
         LOG_WARNING(Render_Vulkan, "Surface lost during present, recreating swapchain");
         is_outdated = true;
+#ifdef VK_GOOGLE_display_timing
+        next_present_time_ns = 0;
+#endif
         break;
     default:
         LOG_CRITICAL(Render_Vulkan, "Failed to present with error {}", string_VkResult(result));
@@ -392,7 +516,8 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
         swapchain_ci.pQueueFamilyIndices = queue_indices.data();
     }
     // According to Vulkan spec, when using VK_SWAPCHAIN_CREATE_MUTABLE_FORMAT_BIT_KHR,
-    // the base format (imageFormat) MUST be included in pViewFormats
+    // the base format (imageFormat) MUST be included in pViewFormats, and every format
+    // in pViewFormats MUST belong to the same Vulkan format compatibility class.
     std::vector<VkFormat> view_formats;
     view_formats.push_back(swapchain_ci.imageFormat);
     const auto add_view_format = [&](VkFormat fmt) {
@@ -400,19 +525,35 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
             view_formats.push_back(fmt);
         }
     };
-    add_view_format(VK_FORMAT_B8G8R8A8_UNORM);
-    add_view_format(VK_FORMAT_B8G8R8A8_SRGB);
-#ifdef __ANDROID__
-    add_view_format(VK_FORMAT_R8G8B8A8_UNORM);
-    add_view_format(VK_FORMAT_R8G8B8A8_SRGB);
-#endif
+    switch (swapchain_ci.imageFormat) {
+    case VK_FORMAT_B8G8R8A8_UNORM:
+    case VK_FORMAT_B8G8R8A8_SRGB:
+        add_view_format(VK_FORMAT_B8G8R8A8_UNORM);
+        add_view_format(VK_FORMAT_B8G8R8A8_SRGB);
+        break;
+    case VK_FORMAT_R8G8B8A8_UNORM:
+    case VK_FORMAT_R8G8B8A8_SRGB:
+        add_view_format(VK_FORMAT_R8G8B8A8_UNORM);
+        add_view_format(VK_FORMAT_R8G8B8A8_SRGB);
+        break;
+    case VK_FORMAT_A8B8G8R8_UNORM_PACK32:
+    case VK_FORMAT_A8B8G8R8_SRGB_PACK32:
+        add_view_format(VK_FORMAT_A8B8G8R8_UNORM_PACK32);
+        add_view_format(VK_FORMAT_A8B8G8R8_SRGB_PACK32);
+        break;
+    default:
+        // Keep ONLY {surface_format.format} for HDR10 formats (A2B10G10R10_UNORM_PACK32,
+        // R16G16B16A16_SFLOAT) and other formats to never mix incompatible format classes.
+        break;
+    }
     VkImageFormatListCreateInfo format_list{
         .sType = VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO_KHR,
         .pNext = nullptr,
         .viewFormatCount = static_cast<u32>(view_formats.size()),
         .pViewFormats = view_formats.data(),
     };
-    if (device.IsKhrSwapchainMutableFormatEnabled()) {
+    const bool mutable_format_enabled = device.IsKhrSwapchainMutableFormatEnabled();
+    if (mutable_format_enabled) {
         format_list.pNext = std::exchange(swapchain_ci.pNext, &format_list);
         swapchain_ci.flags |= VK_SWAPCHAIN_CREATE_MUTABLE_FORMAT_BIT_KHR;
     }
@@ -427,18 +568,31 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
     vk::SwapchainKHR new_swapchain = device.GetLogical().CreateSwapchainKHR(swapchain_ci);
     swapchain = std::move(new_swapchain);
 
+    const u32 supported_mask =
+        (1u << static_cast<u32>(Settings::VSyncMode::Fifo)) |
+        (has_imm ? (1u << static_cast<u32>(Settings::VSyncMode::Immediate)) : 0u) |
+        (has_mailbox ? (1u << static_cast<u32>(Settings::VSyncMode::Mailbox)) : 0u) |
+        (has_fifo_relaxed ? (1u << static_cast<u32>(Settings::VSyncMode::FifoRelaxed)) : 0u);
+    const Settings::VSyncMode requested_mode = Settings::values.vsync_mode.GetValue();
+    const Settings::VSyncMode active_mode = VkPresentModeToSetting(present_mode);
+    Settings::values.supported_present_modes_mask.store(supported_mask, std::memory_order_relaxed);
+    Settings::values.active_present_mode.store(static_cast<s32>(active_mode),
+                                               std::memory_order_relaxed);
+    if (requested_mode != active_mode) {
+        LOG_INFO(Render_Vulkan,
+                 "Swapchain present mode: requested {} -> active {} "
+                 "(supported: immediate={}, mailbox={}, fifo=true, fifo_relaxed={})",
+                 VSyncModeName(requested_mode), VSyncModeName(active_mode), has_imm, has_mailbox,
+                 has_fifo_relaxed);
+    }
+
     extent = swapchain_ci.imageExtent;
     width = extent.width;
     height = extent.height;
 
     images = swapchain.GetImages();
     image_count = static_cast<u32>(images.size());
-#ifdef __ANDROID__
-    // Android is already ordered the same as Switch.
-    image_view_format = VK_FORMAT_R8G8B8A8_UNORM;
-#else
-    image_view_format = VK_FORMAT_B8G8R8A8_UNORM;
-#endif
+    image_view_format = ChooseImageViewFormat(surface_format.format, mutable_format_enabled);
 }
 
 void Swapchain::CreateSemaphores() {
@@ -451,9 +605,15 @@ void Swapchain::CreateSemaphores() {
 }
 
 void Swapchain::Destroy() {
+    Settings::values.active_present_mode.store(-1, std::memory_order_relaxed);
     frame_index = 0;
     image_index = 0;
     image_count = 0;
+#ifdef VK_GOOGLE_display_timing
+    refresh_duration_ns = 0;
+    next_present_time_ns = 0;
+    google_present_id = 0;
+#endif
     images.clear();
     resource_ticks.clear();
     present_semaphores.clear();
@@ -465,5 +625,110 @@ bool Swapchain::NeedsPresentModeUpdate() const {
     const auto requested_mode = ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed);
     return present_mode != requested_mode;
 }
+
+#ifdef VK_GOOGLE_display_timing
+void Swapchain::QueryDisplayTiming() {
+    refresh_duration_ns = 0;
+    next_present_time_ns = 0;
+    if (!swapchain || !device.IsGoogleDisplayTimingSupported() || !get_refresh_cycle_duration) {
+        return;
+    }
+    VkRefreshCycleDurationGOOGLE timing{};
+    const VkResult result = get_refresh_cycle_duration(*device.GetLogical(), *swapchain, &timing);
+    if (result == VK_SUCCESS && timing.refreshDuration >= MIN_REFRESH_DURATION_NS &&
+        timing.refreshDuration <= MAX_REFRESH_DURATION_NS) {
+        refresh_duration_ns = timing.refreshDuration;
+        LOG_INFO(Render_Vulkan,
+                 "VK_GOOGLE_display_timing active: refreshDuration={} ns ({:.2f} Hz)",
+                 refresh_duration_ns, 1'000'000'000.0 / static_cast<double>(refresh_duration_ns));
+    } else if (result != VK_SUCCESS) {
+        LOG_WARNING(Render_Vulkan, "vkGetRefreshCycleDurationGOOGLE returned {}",
+                    string_VkResult(result));
+    }
+}
+
+bool Swapchain::ShouldPacePresent() const {
+    if (refresh_duration_ns == 0 || is_outdated) {
+        return false;
+    }
+    if (present_mode != VK_PRESENT_MODE_FIFO_KHR &&
+        present_mode != VK_PRESENT_MODE_FIFO_RELAXED_KHR) {
+        return false;
+    }
+    if (Settings::values.low_latency_display.GetValue()) {
+        return false;
+    }
+    if (!Settings::values.use_speed_limit.GetValue()) {
+        return false;
+    }
+    if (Settings::values.current_speed_mode.GetValue() == Settings::SpeedMode::Turbo) {
+        return false;
+    }
+    return true;
+}
+
+u64 Swapchain::ComputeDesiredPresentTimeNs() {
+    const u64 now_ns = GetMonotonicTimeNs();
+    const u64 period_ns = refresh_duration_ns;
+    const u64 max_drift_ns = 4ULL * period_ns;
+
+    u64 latest_actual_present_ns = 0;
+    if (get_past_presentation_timing) {
+        std::array<VkPastPresentationTimingGOOGLE, 16> timings{};
+        for (u32 iter = 0; iter < 4; ++iter) {
+            u32 count = static_cast<u32>(timings.size());
+            const VkResult res = get_past_presentation_timing(
+                *device.GetLogical(), *swapchain, &count, timings.data());
+            if (res != VK_SUCCESS && res != VK_INCOMPLETE) {
+                break;
+            }
+            const u32 valid_count = (std::min)(count, static_cast<u32>(timings.size()));
+            for (u32 i = 0; i < valid_count; ++i) {
+                if (timings[i].actualPresentTime > latest_actual_present_ns) {
+                    latest_actual_present_ns = timings[i].actualPresentTime;
+                }
+            }
+            if (res != VK_INCOMPLETE || count == 0) {
+                break;
+            }
+        }
+    }
+
+    const bool has_valid_actual = latest_actual_present_ns > 0 &&
+                                  latest_actual_present_ns <= now_ns &&
+                                  (now_ns - latest_actual_present_ns) <= max_drift_ns;
+    const bool needs_reanchor =
+        next_present_time_ns == 0 ||
+        (now_ns > next_present_time_ns && (now_ns - next_present_time_ns) > max_drift_ns) ||
+        (next_present_time_ns > now_ns && (next_present_time_ns - now_ns) > max_drift_ns);
+
+    if (needs_reanchor) {
+        if (has_valid_actual) {
+            const u64 elapsed = now_ns - latest_actual_present_ns;
+            const u64 cycles = (elapsed / period_ns) + 1ULL;
+            next_present_time_ns = latest_actual_present_ns + cycles * period_ns;
+        } else {
+            next_present_time_ns = now_ns + period_ns;
+        }
+    } else {
+        next_present_time_ns += period_ns;
+        if (has_valid_actual && next_present_time_ns > latest_actual_present_ns) {
+            const u64 offset = (next_present_time_ns - latest_actual_present_ns) % period_ns;
+            if (offset < period_ns / 2ULL) {
+                next_present_time_ns -= offset;
+            } else {
+                next_present_time_ns += (period_ns - offset);
+            }
+        }
+        if (next_present_time_ns < now_ns) {
+            const u64 behind_cycles = ((now_ns - next_present_time_ns) / period_ns) + 1ULL;
+            next_present_time_ns += behind_cycles * period_ns;
+        }
+    }
+
+    const u64 half_period_ns = period_ns / 2ULL;
+    return next_present_time_ns > half_period_ns ? (next_present_time_ns - half_period_ns) : 0ULL;
+}
+#endif
 
 } // namespace Vulkan

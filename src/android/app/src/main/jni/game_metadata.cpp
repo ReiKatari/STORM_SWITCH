@@ -7,8 +7,11 @@
 #include <mutex>
 #include <ankerl/unordered_dense.h>
 #include <regex>
+
+#include "common/logging.h"
 #include <set>
 #include "common/android/android_common.h"
+#include "common/android/id_cache.h"
 #include "common/string_util.h"
 #include "core/core.h"
 #include "core/crypto/key_manager.h"
@@ -157,7 +160,9 @@ static void LoadDiskCache() {
                 m_rom_metadata_cache[entry_path] = std::move(meta);
             }
         }
-    } catch (...) {}
+    } catch (const std::exception& e) {
+        LOG_WARNING(Frontend, "Failed to load ROM metadata disk cache: {}", e.what());
+    }
 }
 
 static void SaveDiskCache() {
@@ -234,7 +239,9 @@ static void SaveDiskCache() {
             }
         }
         s_disk_cache_dirty = false;
-    } catch (...) {}
+    } catch (const std::exception& e) {
+        LOG_WARNING(Frontend, "Failed to save ROM metadata disk cache: {}", e.what());
+    }
 }
 
 
@@ -306,7 +313,10 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
             if (std::regex_search(path, match, id_regex)) {
                 try {
                     raw_pid = std::stoull(match.str(), nullptr, 16);
-                } catch (...) {}
+                } catch (const std::exception& e) {
+                    LOG_DEBUG(Frontend, "Failed to parse program ID '{}' from path {}: {}",
+                              match.str(), path, e.what());
+                }
             }
         }
 
@@ -419,7 +429,10 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
                 u32 cand_int_ver = 0;
                 try {
                     cand_int_ver = std::stoul((*it)[2].str());
-                } catch (...) {}
+                } catch (const std::exception& e) {
+                    LOG_DEBUG(Frontend, "Failed to parse candidate internal version '{}': {}",
+                              (*it)[2].str(), e.what());
+                }
                 if (cand_int_ver > 0 && !IsBaseVersion(cand_ver)) {
                     entry.version = cand_ver;
                     internal_ver = cand_int_ver;
@@ -435,7 +448,10 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
                         if (internal_ver == 0) {
                             try {
                                 internal_ver = std::stoul((*it)[2].str());
-                            } catch (...) {}
+                            } catch (const std::exception& e) {
+                                LOG_DEBUG(Frontend, "Failed to parse fallback internal version '{}': {}",
+                                          (*it)[2].str(), e.what());
+                            }
                         }
                         break;
                     }
@@ -460,7 +476,10 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
                             internal_ver = static_cast<u32>(v);
                             break;
                         }
-                    } catch (...) {}
+                    } catch (const std::exception& e) {
+                        LOG_DEBUG(Frontend, "Failed to parse bracketed version '{}': {}",
+                                  (*it)[1].str(), e.what());
+                    }
                 }
             }
         }
@@ -528,24 +547,23 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
         }
         entry.addon_count = aoc_count;
 
-        // Extract 16-hex-char Build ID from game's main NSO header (including update from PatchManager)
+        // Extract 16-hex-char Build ID directly from raw ExeFS main NSO header without PatchExeFS
         try {
-            FileSys::VirtualDir exefs = nullptr;
-            if (auto nca = loader->GetNCA(); nca != nullptr) {
-                exefs = nca->GetExeFS();
+            FileSys::VirtualDir target_exefs = nullptr;
+            const auto update_nca = instance.System().GetContentProvider().GetEntry(
+                update_tid, FileSys::ContentRecordType::Program);
+            if (update_nca != nullptr) {
+                target_exefs = update_nca->GetExeFS();
             }
-            auto patched_exefs = pm.PatchExeFS(exefs);
-            if (patched_exefs == nullptr) {
-                const auto update_nca = instance.System().GetContentProvider().GetEntry(
-                    update_tid, FileSys::ContentRecordType::Program);
-                if (update_nca != nullptr) {
-                    patched_exefs = update_nca->GetExeFS();
+            if (target_exefs == nullptr) {
+                if (auto nca = loader->GetNCA(); nca != nullptr) {
+                    target_exefs = nca->GetExeFS();
                 }
             }
-            if (patched_exefs != nullptr) {
-                auto main_file = patched_exefs->GetFile("main");
+            if (target_exefs != nullptr) {
+                auto main_file = target_exefs->GetFile("main");
                 if (main_file == nullptr) {
-                    main_file = patched_exefs->GetFile("main.nso");
+                    main_file = target_exefs->GetFile("main.nso");
                 }
                 if (main_file != nullptr && main_file->GetSize() >= sizeof(Loader::NSOHeader)) {
                     Loader::NSOHeader header{};
@@ -556,7 +574,9 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
                     }
                 }
             }
-        } catch (...) {}
+        } catch (const std::exception& e) {
+            LOG_WARNING(Frontend, "Failed to extract NSO build ID for {}: {}", path, e.what());
+        }
 
         if (loader->GetFileType() == Loader::FileType::NRO) {
             auto loader_nro = reinterpret_cast<Loader::AppLoader_NRO*>(loader.get());
@@ -571,9 +591,9 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
             if (is_xci) {
                 bootable = true;
             } else if (is_nsp) {
-                bootable = Loader::IsBootableGameContainer(file, ftype);
-                if (!bootable && raw_pid != 0 && (raw_pid & 0xFFF) == 0 && (raw_pid & 0x800) == 0) {
-                    bootable = true;
+                bootable = (raw_pid != 0 && (raw_pid & 0xFFF) == 0 && (raw_pid & 0x800) == 0);
+                if (!bootable) {
+                    bootable = Loader::IsBootableGameContainer(file, ftype);
                 }
             } else {
                 bootable = (raw_pid != 0 && (raw_pid & 0xFFF) == 0 && (raw_pid & 0x800) == 0);
@@ -583,7 +603,6 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
         entry.file_size = file ? file->GetSize() : 0;
         m_rom_metadata_cache[path] = entry;
         s_disk_cache_dirty = true;
-        SaveDiskCache();
         return entry;
     }
     return {};
@@ -622,6 +641,14 @@ jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsValid(JNIEnv* env, jobj
         return false;
     }
 
+    {
+        std::scoped_lock lock{s_metadata_mutex};
+        LoadDiskCache();
+        if (auto it = m_rom_metadata_cache.find(path_str); it != m_rom_metadata_cache.end()) {
+            return static_cast<jboolean>(it->second.is_base_game || it->second.isHomebrew);
+        }
+    }
+
     if (!Core::Crypto::KeyManager::Instance().AreKeysLoaded()) {
         Core::Crypto::KeyManager::Instance().ReloadKeys();
     }
@@ -636,6 +663,11 @@ jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsValid(JNIEnv* env, jobj
                 return false;
 
             if (file_type == Loader::FileType::NRO) {
+                return true;
+            }
+
+            const bool is_xci = (file_type == Loader::FileType::XCI || file_type == Loader::FileType::XCZ);
+            if (is_xci) {
                 return true;
             }
 
@@ -654,28 +686,8 @@ jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsValid(JNIEnv* env, jobj
                 loader->ReadProgramId(program_id);
             }
 
-            const bool is_xci = (file_type == Loader::FileType::XCI || file_type == Loader::FileType::XCZ);
-            const bool is_container = (is_xci || file_type == Loader::FileType::NSP || file_type == Loader::FileType::NSZ);
-
-            // Cartridges (XCI/XCZ) are always game images
-            if (is_xci) {
+            if (program_id != 0 && (program_id & 0xFFF) == 0 && (program_id & 0x800) == 0) {
                 return true;
-            }
-
-            // For NSP/NSZ containers, strictly verify that the container holds a bootable base game NCA
-            // and is NOT a standalone Update (0x800) or DLC (0x001+) package
-            if (is_container) {
-                if (Loader::IsBootableGameContainer(file, file_type)) {
-                    return true;
-                }
-                if (program_id != 0 && (program_id & 0xFFF) != 0) {
-                    return false;
-                }
-                for (const auto id : pids) {
-                    if ((id & 0xFFF) != 0) {
-                        return false;
-                    }
-                }
             }
 
             // Exclude standalone Updates (0x800) and DLCs (0x001+)
@@ -683,8 +695,9 @@ jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsValid(JNIEnv* env, jobj
                 return false;
             }
 
-            if (program_id != 0 && (program_id & 0xFFF) == 0 && (program_id & 0x800) == 0) {
-                return true;
+            const bool is_container = (file_type == Loader::FileType::NSP || file_type == Loader::FileType::NSZ);
+            if (is_container) {
+                return Loader::IsBootableGameContainer(file, file_type);
             }
 
             return false;
@@ -756,7 +769,11 @@ jint Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getModCount(JNIEnv* env, jobject
             }
         }
         return jint(unique_mods.size());
+    } catch (const std::exception& e) {
+        LOG_WARNING(Frontend, "Failed to count installed mods: {}", e.what());
+        return 0;
     } catch (...) {
+        LOG_WARNING(Frontend, "Failed to count installed mods with unknown exception");
         return 0;
     }
 }
@@ -777,6 +794,128 @@ void Java_org_yuzu_yuzu_1emu_utils_GameMetadata_resetMetadata(JNIEnv* env, jobje
     m_rom_metadata_cache.clear();
     m_aoc_count_cache.clear();
     m_aoc_cache_valid = false;
+}
+
+void Java_org_yuzu_yuzu_1emu_NativeLibrary_flushRomMetadataCache(JNIEnv* env, jobject jobj) {
+    std::scoped_lock lock{s_metadata_mutex};
+    SaveDiskCache();
+}
+
+jobjectArray Java_org_yuzu_yuzu_1emu_NativeLibrary_refreshGamesMetadataBatch(
+    JNIEnv* env, jobject jobj, jobjectArray jpaths, jobjectArray jprogram_ids) {
+    const jsize count = (jpaths != nullptr && jprogram_ids != nullptr)
+                            ? std::min(env->GetArrayLength(jpaths), env->GetArrayLength(jprogram_ids))
+                            : 0;
+    jstring empty_str = Common::Android::ToJString(env, "");
+    jobjectArray result = env->NewObjectArray(count * 3, Common::Android::GetStringClass(), empty_str);
+    env->DeleteLocalRef(empty_str);
+    if (count <= 0) {
+        return result;
+    }
+
+    std::scoped_lock lock{s_metadata_mutex};
+    LoadDiskCache();
+
+    auto& instance = EmulationSession::GetInstance();
+    const auto& cp = instance.System().GetContentProvider();
+
+    ankerl::unordered_dense::map<u64, int> live_aoc_counts;
+    {
+        const auto dlc_entries = cp.ListEntriesFilter(
+            FileSys::TitleType::AOC, FileSys::ContentRecordType::Data);
+        ankerl::unordered_dense::map<u64, std::set<u64>> unique_dlcs;
+        for (const auto& dlc : dlc_entries) {
+            unique_dlcs[FileSys::GetBaseTitleID(dlc.title_id)].insert(dlc.title_id);
+        }
+        for (const auto& [base_tid, tids] : unique_dlcs) {
+            live_aoc_counts[base_tid] = static_cast<int>(tids.size());
+        }
+    }
+
+    ankerl::unordered_dense::map<u64, u32> live_update_versions;
+    {
+        const auto update_entries = cp.ListEntriesFilter(
+            FileSys::TitleType::Update, FileSys::ContentRecordType::Program);
+        for (const auto& upd : update_entries) {
+            const u64 base_tid = FileSys::GetBaseTitleID(upd.title_id);
+            const u32 ver = cp.GetEntryVersion(upd.title_id).value_or(0);
+            if (auto it_u = live_update_versions.find(base_tid);
+                it_u == live_update_versions.end() || ver > it_u->second) {
+                live_update_versions[base_tid] = ver;
+            }
+        }
+    }
+
+    for (jsize i = 0; i < count; ++i) {
+        auto* j_path = static_cast<jstring>(env->GetObjectArrayElement(jpaths, i));
+        auto* j_pid = static_cast<jstring>(env->GetObjectArrayElement(jprogram_ids, i));
+        const std::string raw_path = j_path ? Common::Android::GetJString(env, j_path) : std::string{};
+        const std::string pid_str = j_pid ? Common::Android::GetJString(env, j_pid) : std::string{};
+        if (j_path) env->DeleteLocalRef(j_path);
+        if (j_pid) env->DeleteLocalRef(j_pid);
+
+        std::string norm_path = raw_path;
+        if (norm_path.starts_with("file://")) {
+            norm_path = UrlDecodePath(norm_path.substr(7));
+        } else if (!norm_path.starts_with("content://")) {
+            norm_path = UrlDecodePath(norm_path);
+        }
+
+        u64 raw_pid = 0;
+        if (!pid_str.empty()) {
+            std::from_chars(pid_str.data(), pid_str.data() + pid_str.size(), raw_pid, 16);
+        }
+        const u64 base_tid = raw_pid != 0 ? FileSys::GetBaseTitleID(raw_pid) : 0;
+        const auto upd_it = live_update_versions.find(base_tid);
+        const u32 live_upd_ver = (upd_it != live_update_versions.end()) ? upd_it->second : 0;
+        const auto aoc_it = live_aoc_counts.find(base_tid);
+        const int live_aoc = (aoc_it != live_aoc_counts.end()) ? aoc_it->second : 0;
+
+        std::string out_ver;
+        std::string out_int_ver;
+        std::string out_addons = "-1";
+
+        if (auto it = m_rom_metadata_cache.find(norm_path); it != m_rom_metadata_cache.end()) {
+            u32 cached_int_ver = 0;
+            if (!it->second.internal_version.empty()) {
+                std::from_chars(it->second.internal_version.data(),
+                                it->second.internal_version.data() + it->second.internal_version.size(),
+                                cached_int_ver, 10);
+            }
+            if (base_tid != 0 && live_upd_ver > 0 && live_upd_ver != cached_int_ver) {
+                const auto refreshed = CacheRomMetadata(raw_path);
+                out_ver = refreshed.version;
+                out_int_ver = refreshed.internal_version;
+                out_addons = std::to_string(refreshed.addon_count);
+            } else {
+                if (base_tid != 0 && live_aoc > 0 && live_aoc != it->second.addon_count) {
+                    it->second.addon_count = live_aoc;
+                    m_aoc_count_cache[base_tid] = std::max(live_aoc, m_aoc_count_cache[base_tid]);
+                    s_disk_cache_dirty = true;
+                }
+                out_ver = it->second.version;
+                out_int_ver = it->second.internal_version;
+                out_addons = std::to_string(it->second.addon_count);
+            }
+        } else if (base_tid != 0 && (live_upd_ver > 0 || live_aoc > 0)) {
+            const auto refreshed = CacheRomMetadata(raw_path);
+            out_ver = refreshed.version;
+            out_int_ver = refreshed.internal_version;
+            out_addons = std::to_string(refreshed.addon_count);
+        }
+
+        jstring j_out_ver = Common::Android::ToJString(env, out_ver);
+        jstring j_out_int = Common::Android::ToJString(env, out_int_ver);
+        jstring j_out_add = Common::Android::ToJString(env, out_addons);
+        env->SetObjectArrayElement(result, i * 3, j_out_ver);
+        env->SetObjectArrayElement(result, i * 3 + 1, j_out_int);
+        env->SetObjectArrayElement(result, i * 3 + 2, j_out_add);
+        env->DeleteLocalRef(j_out_ver);
+        env->DeleteLocalRef(j_out_int);
+        env->DeleteLocalRef(j_out_add);
+    }
+
+    return result;
 }
 
 } // extern "C"

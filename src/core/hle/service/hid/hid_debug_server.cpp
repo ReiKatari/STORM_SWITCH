@@ -191,7 +191,7 @@ IHidDebugServer::IHidDebugServer(Core::System& system_, std::shared_ptr<Resource
 IHidDebugServer::~IHidDebugServer() = default;
 
 Result IHidDebugServer::DeactivateTouchScreen() {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
 
     if (!firmware_settings->IsDeviceManaged()) {
         R_RETURN(GetResourceManager()->GetTouchScreen()->Deactivate());
@@ -209,20 +209,20 @@ Result IHidDebugServer::SetTouchScreenAutoPilotState(
     memcpy(auto_pilot.state.data(), auto_pilot_buffer.data(),
            auto_pilot.count * sizeof(TouchState));
 
-    LOG_INFO(Service_HID, "called, auto_pilot_count={}", auto_pilot.count);
+    LOG_DEBUG(Service_HID, "called, auto_pilot_count={}", auto_pilot.count);
 
     R_RETURN(GetResourceManager()->GetTouchScreen()->SetTouchScreenAutoPilotState(auto_pilot));
 }
 
 Result IHidDebugServer::UnsetTouchScreenAutoPilotState() {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
     R_RETURN(GetResourceManager()->GetTouchScreen()->UnsetTouchScreenAutoPilotState());
 }
 
 Result IHidDebugServer::GetTouchScreenConfiguration(
     Out<Core::HID::TouchScreenConfigurationForNx> out_touchscreen_config,
     ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
+    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
 
     R_TRY(GetResourceManager()->GetTouchScreen()->GetTouchScreenConfiguration(
         *out_touchscreen_config, aruid.pid));
@@ -236,12 +236,12 @@ Result IHidDebugServer::GetTouchScreenConfiguration(
 }
 
 Result IHidDebugServer::ProcessTouchScreenAutoTune() {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
     R_RETURN(GetResourceManager()->GetTouchScreen()->ProcessTouchScreenAutoTune());
 }
 
 Result IHidDebugServer::ForceStopTouchScreenManagement() {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
 
     if (!firmware_settings->IsDeviceManaged()) {
         R_SUCCEED();
@@ -269,7 +269,7 @@ Result IHidDebugServer::ForceStopTouchScreenManagement() {
 
 Result IHidDebugServer::ForceRestartTouchScreenManagement(u32 basic_gesture_id,
                                                           ClientAppletResourceUserId aruid) {
-    LOG_INFO(Service_HID, "called, basic_gesture_id={}, applet_resource_user_id={}",
+    LOG_DEBUG(Service_HID, "called, basic_gesture_id={}, applet_resource_user_id={}",
              basic_gesture_id, aruid.pid);
 
     auto touch_screen = GetResourceManager()->GetTouchScreen();
@@ -286,7 +286,7 @@ Result IHidDebugServer::ForceRestartTouchScreenManagement(u32 basic_gesture_id,
 }
 
 Result IHidDebugServer::IsTouchScreenManaged(Out<bool> out_is_managed) {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
 
     bool is_touch_active{};
     bool is_gesture_active{};
@@ -298,7 +298,7 @@ Result IHidDebugServer::IsTouchScreenManaged(Out<bool> out_is_managed) {
 }
 
 Result IHidDebugServer::DeactivateGesture() {
-    LOG_INFO(Service_HID, "called");
+    LOG_DEBUG(Service_HID, "called");
 
     if (!firmware_settings->IsDeviceManaged()) {
         R_RETURN(GetResourceManager()->GetGesture()->Deactivate());

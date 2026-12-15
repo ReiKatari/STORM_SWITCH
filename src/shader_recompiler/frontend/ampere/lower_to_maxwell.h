@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 #include "common/common_types.h"
+#include "common/settings.h"
 #include "shader_recompiler/frontend/ampere/geometry_exit.h"
 #include "shader_recompiler/frontend/ampere/register_pressure.h"
 
@@ -1882,7 +1883,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             break;
         }
         case 0x23c: { // HMMA.1688/.16816.F16, software warp expansion (no tensor extension required).
-            static const char* const tensor_mode = std::getenv("EDEN_NX2_TENSOR");
+            static const char* const tensor_mode = Settings::GetDebugOverride("EDEN_NX2_TENSOR");
             const bool force_emulate = (tensor_mode != nullptr && std::string_view{tensor_mode} == "emulate");
             const bool force_reject = (tensor_mode != nullptr && std::string_view{tensor_mode} == "reject");
             if (force_reject || (!force_emulate && options.reject_tensor)) {

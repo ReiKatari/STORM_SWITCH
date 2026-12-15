@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 
@@ -11,13 +12,26 @@
 #include "audio_core/audio_core.h"
 #include "audio_core/common/common.h"
 #include "audio_core/sink/sink.h"
+#include "common/cpu_features.h"
 #include "common/logging.h"
 #include "common/settings.h"
 #include "common/thread.h"
 #include "core/core.h"
 #include "core/core_timing.h"
+#include "core/hardware_properties.h"
 
 namespace AudioCore::ADSP::AudioRenderer {
+
+namespace {
+// 0.12 seconds in Switch 1 CNTFREQ ticks (2,304,000 / 19,200,000).
+constexpr u64 MaxProcessTimeTicks{2'304'000ULL};
+constexpr u64 UsPerSecond{1'000'000ULL};
+
+[[nodiscard]] u64 GuestTicksToUs(u64 ticks, u64 cntfrq) noexcept {
+    const u64 freq{cntfrq != 0 ? cntfrq : Core::Hardware::CNTFREQ};
+    return (ticks / freq) * UsPerSecond + ((ticks % freq) * UsPerSecond) / freq;
+}
+} // namespace
 
 AudioRenderer::AudioRenderer(Core::System& system_, Sink::Sink& sink_)
     : system{system_}, sink{sink_} {}
@@ -170,9 +184,6 @@ void AudioRenderer::Main(std::stop_token stop_token) {
 
     mailbox.Send(Direction::Host, Message::InitializeOK);
 
-    // 0.12 seconds (2,304,000 / 19,200,000)
-    constexpr u64 max_process_time{2'304'000ULL};
-
     while (!stop_token.stop_requested()) {
         auto msg{mailbox.Receive(Direction::DSP)};
         switch (msg) {
@@ -185,9 +196,11 @@ void AudioRenderer::Main(std::stop_token stop_token) {
                 mailbox.Send(Direction::Host, Message::RenderResponse);
                 continue;
             }
+            const u64 guest_cntfrq{Common::g_wall_clock.GetGuestCNTFRQ()};
+            const u64 max_process_time_us{GuestTicksToUs(MaxProcessTimeTicks, guest_cntfrq)};
             std::array<bool, MaxRendererSessions> buffers_reset{};
-            std::array<u64, MaxRendererSessions> render_times_taken{};
-            const auto start_time{system.CoreTiming().GetGlobalTimeUs().count()};
+            std::array<u64, MaxRendererSessions> render_times_taken_us{};
+            const auto start_time_us{system.CoreTiming().GetGlobalTimeUs().count()};
             bool waited_free_space = false;
 
             for (u32 index = 0; index < MaxRendererSessions; index++) {
@@ -209,34 +222,34 @@ void AudioRenderer::Main(std::stop_token stop_token) {
                         buffers_reset[index] = true;
                     }
 
-                    u64 max_time{max_process_time};
+                    u64 max_time_us{max_process_time_us};
                     if (index == 1 && command_buffer.applet_resource_user_id ==
                                           command_buffers[0].applet_resource_user_id) {
-                        max_time = max_process_time - render_times_taken[0];
-                        if (render_times_taken[0] > max_process_time) {
-                            max_time = 0;
-                        }
+                        max_time_us = render_times_taken_us[0] >= max_process_time_us
+                                          ? 0ULL
+                                          : max_process_time_us - render_times_taken_us[0];
                     }
 
-                    max_time = (std::min)(command_buffer.time_limit, max_time);
-                    command_list_processor.SetProcessTimeMax(max_time);
+                    const u64 buffer_time_limit_us{
+                        GuestTicksToUs(command_buffer.time_limit, guest_cntfrq)};
+                    max_time_us = (std::min)(buffer_time_limit_us, max_time_us);
+                    command_list_processor.SetProcessTimeMax(max_time_us);
 
                     if (!waited_free_space) {
                         streams[index]->WaitFreeSpace(stop_token);
                         waited_free_space = true;
                     }
 
-                    // Process the command list
-                    {
-                        render_times_taken[index] =
-                            command_list_processor.Process(index) - start_time;
-                    }
+                    // Process the command list (Process returns elapsed duration in microseconds).
+                    render_times_taken_us[index] = command_list_processor.Process(index);
 
-                    const auto end_time{system.CoreTiming().GetGlobalTimeUs().count()};
+                    const auto end_time_us{system.CoreTiming().GetGlobalTimeUs().count()};
 
                     command_buffer.remaining_command_count =
                         command_list_processor.GetRemainingCommandCount();
-                    command_buffer.render_time_taken_us = end_time - start_time;
+                    command_buffer.render_time_taken_us =
+                        end_time_us > start_time_us ? static_cast<u64>(end_time_us - start_time_us)
+                                                    : 0ULL;
                 }
             }
             mailbox.Send(Direction::Host, Message::RenderResponse);

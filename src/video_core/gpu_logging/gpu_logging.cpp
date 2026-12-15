@@ -3,6 +3,7 @@
 
 #include "video_core/gpu_logging/gpu_logging.h"
 
+#include <cstdio>
 #include <fmt/format.h>
 #include <mutex>
 #include <thread>
@@ -16,14 +17,13 @@
 
 namespace GPU::Logging {
 
-// Static instance
-static GPULogger* g_instance = nullptr;
+namespace detail {
+std::atomic<u32> g_active_flags{0};
+} // namespace detail
 
 GPULogger& GPULogger::GetInstance() {
-    if (!g_instance) {
-        g_instance = new GPULogger();
-    }
-    return *g_instance;
+    static GPULogger instance;
+    return instance;
 }
 
 GPULogger::GPULogger() = default;
@@ -124,6 +124,7 @@ void GPULogger::Initialize(LogLevel level, DriverType driver) {
     // to ensure it remains active even if Vulkan device initialization fails
 
     initialized = true;
+    SyncRuntimeFlags();
     LOG_INFO(Render_Vulkan, "[GPU Logging] Initialized with level: {}, driver: {}", level_name,
              driver_name);
 }
@@ -160,6 +161,7 @@ void GPULogger::Shutdown() {
     // It will be shut down when EmulationSession is destroyed
 
     initialized = false;
+    SyncRuntimeFlags();
     LOG_INFO(Render_Vulkan, "[GPU Logging] Shutdown complete");
 }
 
@@ -207,8 +209,12 @@ void GPULogger::LogVulkanCall(const std::string& call_name, const std::string& p
             fmt::format("[{}] [Vulkan] [Thread:{}] {}({}) -> {}\n", FormatTimestamp(timestamp),
                         thread_id, call_name, params, result);
         WriteToLog(log_entry);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "[GPU Logger] Failed to write log entry for %s: %s\n",
+                     call_name.c_str(), e.what());
     } catch (...) {
-        // Suppress any exception to prevent GPU thread crashes
+        std::fprintf(stderr, "[GPU Logger] Failed to write log entry for %s: unknown exception\n",
+                     call_name.c_str());
     }
 }
 
@@ -302,8 +308,31 @@ void GPULogger::LogShaderCompilation(const std::string& shader_name,
     WriteToLog(log_entry);
 }
 
-bool IsActive() noexcept {
-    return Settings::values.gpu_log_level.GetValue() != Settings::GpuLogLevel::Off;
+void GPULogger::SyncRuntimeFlags() const noexcept {
+    u32 flags = 0;
+    if (initialized && current_level != LogLevel::Off) {
+        flags |= detail::FlagActive;
+        if (track_vulkan_calls) {
+            flags |= detail::FlagVulkanCalls;
+        }
+        if (track_memory) {
+            flags |= detail::FlagMemoryTracking;
+        }
+    }
+    detail::g_active_flags.store(flags, std::memory_order_relaxed);
+}
+
+void RefreshRuntimeFlags() noexcept {
+    auto& logger = GPULogger::GetInstance();
+    if (!logger.IsInitialized()) {
+        detail::g_active_flags.store(0, std::memory_order_relaxed);
+        return;
+    }
+    const auto level =
+        static_cast<LogLevel>(static_cast<u32>(Settings::values.gpu_log_level.GetValue()));
+    logger.SetLogLevel(level);
+    logger.EnableVulkanCallTracking(Settings::values.gpu_log_vulkan_calls.GetValue());
+    logger.EnableMemoryTracking(Settings::values.gpu_log_memory_tracking.GetValue());
 }
 
 void DumpSpirvShader(u64 shader_hash, std::span<const u32> spirv_code) {
@@ -653,14 +682,17 @@ void GPULogger::DumpStateToFile(const std::string& crash_reason) {
 
 void GPULogger::SetLogLevel(LogLevel level) {
     current_level = level;
+    SyncRuntimeFlags();
 }
 
 void GPULogger::EnableVulkanCallTracking(bool enabled) {
     track_vulkan_calls = enabled;
+    SyncRuntimeFlags();
 }
 
 void GPULogger::EnableMemoryTracking(bool enabled) {
     track_memory = enabled;
+    SyncRuntimeFlags();
 }
 
 void GPULogger::EnableDriverDebugInfo(bool enabled) {

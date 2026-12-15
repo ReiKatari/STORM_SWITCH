@@ -4,6 +4,9 @@
 // SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <cstddef>
+
 #include "video_core/framebuffer_config.h"
 #include "video_core/present.h"
 #include "video_core/renderer_opengl/gl_blit_screen.h"
@@ -110,12 +113,18 @@ GLuint Layer::ConfigureDraw(std::array<GLfloat, 3 * 2>& out_matrix,
 }
 
 FramebufferTextureInfo Layer::PrepareRenderTarget(const Tegra::FramebufferConfig& framebuffer) {
+    GLint max_texture_size = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_texture_size);
+    const u32 safe_max_size = static_cast<u32>((std::max)(max_texture_size, 1));
+    const u32 target_width = std::clamp(framebuffer.width, 1U, safe_max_size);
+    const u32 target_height = std::clamp(framebuffer.height, 1U, safe_max_size);
+
     // If framebuffer is provided, reload it from memory to a texture
-    if (framebuffer_texture.width != static_cast<GLsizei>(framebuffer.width) ||
-        framebuffer_texture.height != static_cast<GLsizei>(framebuffer.height) ||
+    if (framebuffer_texture.width != static_cast<GLsizei>(target_width) ||
+        framebuffer_texture.height != static_cast<GLsizei>(target_height) ||
         framebuffer_texture.pixel_format != framebuffer.pixel_format ||
         gl_framebuffer_data.empty()) {
-        // Reallocate texture if the framebuffer size has changed.
+        // Reallocate texture if the framebuffer size has varied.
         // This is expected to not happen very often and hence should not be a
         // performance problem.
         ConfigureFramebufferTexture(framebuffer);
@@ -136,10 +145,20 @@ FramebufferTextureInfo Layer::LoadFBToScreenInfo(const Tegra::FramebufferConfig&
     // Reset the screen info's display texture to its own permanent texture
     FramebufferTextureInfo info{};
     info.display_texture = framebuffer_texture.resource.handle;
-    info.width = framebuffer.width;
-    info.height = framebuffer.height;
-    info.scaled_width = framebuffer.width;
-    info.scaled_height = framebuffer.height;
+    info.width = static_cast<u32>(framebuffer_texture.width);
+    info.height = static_cast<u32>(framebuffer_texture.height);
+    info.scaled_width = info.width;
+    info.scaled_height = info.height;
+
+    if (framebuffer.width == 0 || framebuffer.height == 0 ||
+        framebuffer.width > static_cast<u32>(framebuffer_texture.width) ||
+        framebuffer.height > static_cast<u32>(framebuffer_texture.height)) {
+        LOG_WARNING(Render_OpenGL,
+                    "Ignoring out-of-bounds framebuffer dimensions {}x{} (texture limit {}x{})",
+                    framebuffer.width, framebuffer.height, framebuffer_texture.width,
+                    framebuffer_texture.height);
+        return info;
+    }
 
     // TODO(Rodrigo): Read this from HLE
     constexpr u32 block_height_log2 = 4;
@@ -157,32 +176,33 @@ FramebufferTextureInfo Layer::LoadFBToScreenInfo(const Tegra::FramebufferConfig&
     }
 
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, static_cast<GLint>(framebuffer.stride));
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
-    // Update existing texture
-    // TODO: Test what happens on hardware when you change the framebuffer dimensions so that
-    //       they differ from the LCD resolution.
-    // TODO: Applications could theoretically crash yuzu here by specifying too large
-    //       framebuffer sizes. We should make sure that this cannot happen.
+    // Update existing texture (dimensions differing from LCD resolution are scaled on present).
     glTextureSubImage2D(framebuffer_texture.resource.handle, 0, 0, 0, framebuffer.width,
                         framebuffer.height, framebuffer_texture.gl_format,
                         framebuffer_texture.gl_type, gl_framebuffer_data.data());
-
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 
     return info;
 }
 
 void Layer::ConfigureFramebufferTexture(const Tegra::FramebufferConfig& framebuffer) {
-    framebuffer_texture.width = framebuffer.width;
-    framebuffer_texture.height = framebuffer.height;
+    GLint max_texture_size = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_texture_size);
+    const u32 safe_max_size = static_cast<u32>((std::max)(max_texture_size, 1));
+    const u32 clamped_width = std::clamp(framebuffer.width, 1U, safe_max_size);
+    const u32 clamped_height = std::clamp(framebuffer.height, 1U, safe_max_size);
+
+    framebuffer_texture.width = static_cast<GLsizei>(clamped_width);
+    framebuffer_texture.height = static_cast<GLsizei>(clamped_height);
     framebuffer_texture.pixel_format = framebuffer.pixel_format;
 
     const auto pixel_format{
         VideoCore::Surface::PixelFormatFromGPUPixelFormat(framebuffer.pixel_format)};
     const u32 bytes_per_pixel{VideoCore::Surface::BytesPerBlock(pixel_format)};
-    gl_framebuffer_data.resize(framebuffer_texture.width * framebuffer_texture.height *
-                               bytes_per_pixel);
+    gl_framebuffer_data.resize(static_cast<std::size_t>(clamped_width) *
+                               static_cast<std::size_t>(clamped_height) * bytes_per_pixel);
 
     GLint internal_format;
     switch (framebuffer.pixel_format) {

@@ -10,6 +10,7 @@
 
 #include "common/logging.h"
 #include "common/settings.h"
+#include "common/thread_worker.h"
 #include "video_core/host1x/ffmpeg.h"
 #include "video_core/host1x/h264_packet.h"
 #include "video_core/host1x/nx2_video_decoder.h"
@@ -47,10 +48,10 @@ std::optional<NvdecCommon::VideoCodec> CodecFromMime(std::string_view mime) {
     return std::nullopt;
 }
 
-// dav1d defaults to a thread per host thread. A 1080p60 movie needs a few, and the emulator's
-// own threads need the rest.
+// dav1d defaults to a thread per host thread. Budget within the unified G-04 background
+// thread cap so 1080p60 AV1 cutscenes stay smooth without oversubscribing emulation cores.
 int Dav1dThreads() {
-    return static_cast<int>(std::clamp(std::thread::hardware_concurrency() / 2, 2U, 8U));
+    return Common::ThreadBudget::VideoDecodeThreads(true);
 }
 
 } // namespace
@@ -117,7 +118,7 @@ Nx2VideoDecoder::Nx2VideoDecoder(std::string_view mime) : impl{std::make_unique<
     // (causing black macroblocks & missing timestamps). FFmpeg software VP8/VP9 runs on the dedicated
     // nx2:vdec host thread at >1000 FPS with <1% CPU and exact PTS/frame fidelity.
     static const bool force_hw_vpx = [] {
-        const char* v = std::getenv("EDEN_NX2_VDEC_HW");
+        const char* v = Settings::GetDebugOverride("EDEN_NX2_VDEC_HW");
         return v != nullptr && v[0] == '1';
     }();
     const bool use_hw =
@@ -129,7 +130,12 @@ Nx2VideoDecoder::Nx2VideoDecoder(std::string_view mime) : impl{std::make_unique<
             if (!impl->hardware->InitializeForDecoder(*impl->context, *impl->decoder)) {
                 impl->hardware.reset();
             }
+        } catch (const std::exception& e) {
+            LOG_WARNING(HW_GPU, "NX2 hardware video decoder initialization failed ({}); falling back to software",
+                        e.what());
+            impl->hardware.reset();
         } catch (...) {
+            LOG_WARNING(HW_GPU, "NX2 hardware video decoder initialization failed (unknown exception); falling back to software");
             impl->hardware.reset();
         }
     }
@@ -138,6 +144,10 @@ Nx2VideoDecoder::Nx2VideoDecoder(std::string_view mime) : impl{std::make_unique<
         LOG_WARNING(HW_GPU, "nx2 video: Hardware decode failed to open for {}, retrying with CPU software fallback", mime);
         impl->hardware.reset();
         impl->context.emplace(*impl->decoder);
+        if (impl->decoder->GetCodec() && impl->decoder->GetCodec()->name != nullptr &&
+            std::string_view{impl->decoder->GetCodec()->name} == "libdav1d") {
+            impl->context->GetCodecContext()->thread_count = Dav1dThreads();
+        }
         impl->open = impl->context->OpenContext(*impl->decoder);
     }
     LOG_INFO(HW_GPU, "nx2 video: decoder for \"{}\" {}", mime, impl->open ? "open" : "failed to open");

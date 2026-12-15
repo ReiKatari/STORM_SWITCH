@@ -10,6 +10,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <utility>
 #include <ankerl/unordered_dense.h>
 #include <vector>
 
@@ -28,6 +29,7 @@ using MouseButtonDevices = std::array<std::unique_ptr<Common::Input::InputDevice
                                       Settings::NativeMouseButton::NumMouseButtons>;
 using MouseWheelDevices = std::array<std::unique_ptr<Common::Input::InputDevice>,
                                      Settings::NativeMouseWheel::NumMouseWheels>;
+using MouseRawDevices = std::array<std::unique_ptr<Common::Input::InputDevice>, 2>;
 using MouseStickDevice = std::unique_ptr<Common::Input::InputDevice>;
 
 using MouseButtonParams =
@@ -61,7 +63,9 @@ struct DeviceStatus {
     KeyboardModifier keyboard_moddifier_state{};
     MouseButton mouse_button_state{};
     MousePosition mouse_position_state{};
-    AnalogStickState mouse_wheel_state{};
+    mutable AnalogStickState mouse_wheel_state{};
+    s32 mouse_raw_delta_x{};
+    s32 mouse_raw_delta_y{};
 };
 
 enum class DeviceTriggerType {
@@ -135,8 +139,11 @@ public:
     /// Returns the latest mouse coordinates
     MousePosition GetMousePosition() const;
 
-    /// Returns the latest mouse wheel change
+    /// Returns and resets the accumulated mouse wheel delta
     AnalogStickState GetMouseWheel() const;
+
+    /// Atomically consumes accumulated unclipped raw mouse deltas
+    [[nodiscard]] std::pair<s32, s32> ConsumeRawMouseDelta();
 
     /**
      * Adds a callback to the list of events
@@ -184,6 +191,13 @@ private:
     void SetMouseWheel(const Common::Input::CallbackStatus& callback, std::size_t index);
 
     /**
+     * Accumulates unclipped raw mouse delta from the mouse device
+     * @param callback A CallbackStatus containing the raw delta value
+     * @param index axis ID (0 = X, 1 = Y)
+     */
+    void SetMouseRawDelta(const Common::Input::CallbackStatus& callback, std::size_t index);
+
+    /**
      * Updates the mouse position status of the mouse device
      * @param callback A CallbackStatus containing the position status
      */
@@ -201,6 +215,7 @@ private:
     KeyboardModifierDevices keyboard_modifier_devices;
     MouseButtonDevices mouse_button_devices;
     MouseWheelDevices mouse_wheel_devices;
+    MouseRawDevices mouse_raw_devices;
     MouseStickDevice mouse_stick_device;
 
     mutable std::mutex mutex;

@@ -5,9 +5,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include "core/hle/kernel/svc_results.h"
+#include <cctype>
 #include <numeric>
+#include <sstream>
+#include <stdexcept>
 #include <vector>
 
+#include "common/compat_registry.h"
 #include "common/logging.h"
 #include "common/settings.h"
 #include "core/core.h"
@@ -26,6 +31,39 @@
 #include "core/loader/loader.h"
 
 namespace Service::AOC {
+
+static void AppendParsedDlcIds(const FileSys::Patch& patch, u64 base_title_id,
+                               std::vector<u32>& out) {
+    std::stringstream ss(patch.version);
+    std::string item;
+    while (std::getline(ss, item, ',')) {
+        const auto first = item.find_first_not_of(" \t\r\n");
+        if (first == std::string::npos) {
+            continue;
+        }
+        const auto last = item.find_last_not_of(" \t\r\n");
+        const std::string trimmed = item.substr(first, last - first + 1);
+        try {
+            std::size_t parsed_len = 0;
+            const unsigned long parsed = std::stoul(trimmed, &parsed_len, 10);
+            if (parsed_len != trimmed.size()) {
+                LOG_WARNING(Service_AOC,
+                            "Ignoring trailing characters in DLC index '{}' (patch '{}', title {:016X})",
+                            trimmed, patch.name, base_title_id);
+                continue;
+            }
+            out.push_back(static_cast<u32>(parsed));
+        } catch (const std::invalid_argument& e) {
+            LOG_WARNING(Service_AOC,
+                        "Malformed DLC index '{}' in patch '{}' for title {:016X}: {}",
+                        trimmed, patch.name, base_title_id, e.what());
+        } catch (const std::out_of_range& e) {
+            LOG_WARNING(Service_AOC,
+                        "Out-of-range DLC index '{}' in patch '{}' for title {:016X}: {}",
+                        trimmed, patch.name, base_title_id, e.what());
+        }
+    }
+}
 
 static bool CheckAOCTitleIDMatchesBase(u64 title_id, u64 base) {
     if (FileSys::GetBaseTitleID(title_id) == base) {
@@ -196,7 +234,8 @@ Result IAddOnContentManager::CountAddOnContentByApplicationId(Out<u32> out_count
                 }
             }
         }
-        if (*out_count == 0 && base_id == 0x010044700DEB0000ULL) {
+        if (*out_count == 0 &&
+            Common::Compat::HasQuirk(base_id, Common::Compat::Quirk::SynthesizeDefaultDlcIds123)) {
             // Assassin's Creed: The Rebel Collection: 3 DLCs (Rogue, French Audio, Extra Audio)
             *out_count = 3;
         }
@@ -225,7 +264,7 @@ Result IAddOnContentManager::ListAddOnContentByApplicationId(
     const auto disabled = Settings::GetDisabledAddons(base_id);
     if (std::find(disabled.begin(), disabled.end(), "DLC") == disabled.end()) {
         for (u64 content_id : add_on_content) {
-            if (FileSys::GetBaseTitleID(content_id) != base_id) {
+            if (!CheckAOCTitleIDMatchesBase(content_id, base_id)) {
                 continue;
             }
 
@@ -236,16 +275,12 @@ Result IAddOnContentManager::ListAddOnContentByApplicationId(
             const FileSys::PatchManager pm{base_id, system.GetFileSystemController(), system.GetContentProvider()};
             for (const auto& patch : pm.GetPatches()) {
                 if (patch.type == FileSys::PatchType::DLC && patch.enabled && !patch.version.empty()) {
-                    std::stringstream ss(patch.version);
-                    std::string item;
-                    while (std::getline(ss, item, ',')) {
-                        try {
-                            out.push_back(static_cast<u32>(std::stoul(item)));
-                        } catch (...) {}
-                    }
+                    AppendParsedDlcIds(patch, base_id, out);
                 }
             }
-            if (out.empty() && base_id == 0x010044700DEB0000ULL) {
+            if (out.empty() &&
+                Common::Compat::HasQuirk(base_id,
+                                         Common::Compat::Quirk::SynthesizeDefaultDlcIds123)) {
                 // Rogue, French Audio Pack, Audio Pack
                 out = {1, 2, 3};
             }
@@ -255,7 +290,7 @@ Result IAddOnContentManager::ListAddOnContentByApplicationId(
         out.erase(std::unique(out.begin(), out.end()), out.end());
     }
 
-    R_UNLESS(out.size() >= offset, ResultUnknown);
+    R_UNLESS(out.size() >= offset, Kernel::ResultOutOfRange);
 
     *out_count = static_cast<u32>(std::min<size_t>(out.size() - offset, count));
     std::rotate(out.begin(), out.begin() + offset, out.end());
@@ -349,7 +384,8 @@ Result IAddOnContentManager::CountAddOnContent(Out<u32> out_count, ClientProcess
                 }
             }
         }
-        if (*out_count == 0 && base_id == 0x010044700DEB0000ULL) {
+        if (*out_count == 0 &&
+            Common::Compat::HasQuirk(base_id, Common::Compat::Quirk::SynthesizeDefaultDlcIds123)) {
             *out_count = 3;
         }
     }
@@ -385,16 +421,12 @@ Result IAddOnContentManager::ListAddOnContent(Out<u32> out_count,
             const FileSys::PatchManager pm{current, system.GetFileSystemController(), system.GetContentProvider()};
             for (const auto& patch : pm.GetPatches()) {
                 if (patch.type == FileSys::PatchType::DLC && patch.enabled && !patch.version.empty()) {
-                    std::stringstream ss(patch.version);
-                    std::string item;
-                    while (std::getline(ss, item, ',')) {
-                        try {
-                            out.push_back(static_cast<u32>(std::stoul(item)));
-                        } catch (...) {}
-                    }
+                    AppendParsedDlcIds(patch, current, out);
                 }
             }
-            if (out.empty() && current == 0x010044700DEB0000ULL) {
+            if (out.empty() &&
+                Common::Compat::HasQuirk(current,
+                                         Common::Compat::Quirk::SynthesizeDefaultDlcIds123)) {
                 out = {1, 2, 3};
             }
         }
@@ -403,7 +435,7 @@ Result IAddOnContentManager::ListAddOnContent(Out<u32> out_count,
         out.erase(std::unique(out.begin(), out.end()), out.end());
     }
 
-    R_UNLESS(out.size() >= offset, ResultUnknown);
+    R_UNLESS(out.size() >= offset, Kernel::ResultOutOfRange);
 
     *out_count = static_cast<u32>(std::min<size_t>(out.size() - offset, count));
     std::rotate(out.begin(), out.begin() + offset, out.end());

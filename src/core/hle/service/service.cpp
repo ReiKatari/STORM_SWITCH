@@ -20,6 +20,7 @@
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/service.h"
 #include "core/hle/service/sm/sm.h"
+#include "core/hle/service/stub_telemetry.h"
 #include "core/reporter.h"
 
 namespace Service {
@@ -78,6 +79,8 @@ void ServiceFrameworkBase::ReportUnimplementedFunction(HLERequestContext& ctx,
             frame = next;
         }
     }
+    StubTelemetry::Get().RecordUnimplemented(service_name, static_cast<u32>(ctx.GetCommand()),
+                                             function_name);
     system.GetReporter().SaveUnimplementedFunctionReport(ctx, ctx.GetCommand(), function_name, service_name);
     LOG_WARNING(Service, "Unimplemented function: {}", fmt::to_string(buf));
     IPC::ResponseBuilder rb{ctx, 2};
@@ -91,10 +94,10 @@ void ServiceFrameworkBase::InvokeRequest(HLERequestContext& ctx) {
         return ReportUnimplementedFunction(ctx, it == handlers.end() ? nullptr : &it->second);
     }
 
-    LOG_TRACE(Service, "{}", MakeFunctionString(it->second.name ? it->second.name : "<unknown>", GetServiceName(), ctx.CommandBuffer()));
+    const std::string_view fn_name = it->second.name ? it->second.name : "<unknown>";
+    LOG_TRACE(Service, "{}", MakeFunctionString(fn_name, GetServiceName(), ctx.CommandBuffer()));
+    ScopedDispatchContext dispatch_ctx{GetServiceName(), cmd_id, fn_name};
     it->second.handler(ctx);
-
-
 }
 
 void ServiceFrameworkBase::InvokeRequestTipc(HLERequestContext& ctx) {
@@ -104,7 +107,9 @@ void ServiceFrameworkBase::InvokeRequestTipc(HLERequestContext& ctx) {
         return ReportUnimplementedFunction(ctx, it == handlers_tipc.end() ? nullptr : &it->second);
     }
 
-    LOG_TRACE(Service, "{}", MakeFunctionString(it->second.name ? it->second.name : "<unknown>", GetServiceName(), ctx.CommandBuffer()));
+    const std::string_view fn_name = it->second.name ? it->second.name : "<unknown>";
+    LOG_TRACE(Service, "{}", MakeFunctionString(fn_name, GetServiceName(), ctx.CommandBuffer()));
+    ScopedDispatchContext dispatch_ctx{GetServiceName(), cmd_id, fn_name};
     it->second.handler(ctx);
 }
 

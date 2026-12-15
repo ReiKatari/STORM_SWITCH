@@ -46,7 +46,9 @@ class DriverViewModel : ViewModel() {
             !loading && ready && !deleting
         }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
-    var driverData = GpuDriverHelper.getDrivers()
+    private val driverDataLock = Any()
+    @Volatile
+    var driverData = mutableListOf<Pair<String, GpuDriverMetadata>>()
 
     private val _driverList = MutableStateFlow(emptyList<Driver>())
     val driverList: StateFlow<List<Driver>> get() = _driverList
@@ -70,17 +72,32 @@ class DriverViewModel : ViewModel() {
     val shouldShowDriverShaderDialog: StateFlow<Boolean> get() = _shouldShowDriverShaderDialog
 
     init {
-        GpuDriverHelper.checkAndAutoUpgradeStormDriver()
-        updateDriverList()
-        updateDriverNameForGame(null)
-        previousDriverPath = StringSetting.DRIVER_PATH.getString()
+        _areDriversLoading.value = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                DirectoryInitialization.awaitReady()
+                GpuDriverHelper.checkAndAutoUpgradeStormDriver()
+                val loaded = GpuDriverHelper.getDrivers()
+                synchronized(driverDataLock) {
+                    driverData = loaded
+                }
+                updateDriverList()
+                updateDriverNameForGame(null)
+                previousDriverPath = StringSetting.DRIVER_PATH.getString()
+            } finally {
+                _areDriversLoading.value = false
+            }
+        }
     }
 
     fun reloadDriverData() {
         _areDriversLoading.value = true
-        driverData = GpuDriverHelper.getDrivers()
+        val loaded = GpuDriverHelper.getDrivers()
             .filterNot { driversToDelete.contains(it.first) }
             .toMutableList()
+        synchronized(driverDataLock) {
+            driverData = loaded
+        }
         updateDriverList()
         _areDriversLoading.value = false
     }
@@ -88,10 +105,10 @@ class DriverViewModel : ViewModel() {
     fun updateDriverList() {
         val selectedDriver = GpuDriverHelper.customDriverSettingData
         val currentDriverPath = StringSetting.DRIVER_PATH.getString()
-        val systemDriverData = try {
-            GpuDriverHelper.getSystemDriverInfo()
-        } catch (_: Throwable) {
-            null
+        val systemDriverName = try {
+            NativeLibrary.getSystemDriverName()
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverViewModel] ${err.message ?: "error"}")
+            ""
         }
         val systemDriverTitle = YuzuApplication.appContext.getString(R.string.system_gpu_driver)
 
@@ -102,10 +119,11 @@ class DriverViewModel : ViewModel() {
                 selected = isSystemSelected,
                 title = systemDriverTitle,
                 version = NativeLibrary.getVulkanDriverVersion().takeIf { !it.isNullOrEmpty() } ?: systemDriverTitle,
-                description = systemDriverData?.get(1) ?: ""
+                description = systemDriverName
             )
         )
-        driverData.forEach {
+        val snapshot = synchronized(driverDataLock) { driverData.toList() }
+        snapshot.forEach {
             val isSelected = !isSystemSelected && (
                 it.first.equals(currentDriverPath, ignoreCase = true) ||
                 File(it.first).name.equals(File(currentDriverPath).name, ignoreCase = true) ||
@@ -115,7 +133,7 @@ class DriverViewModel : ViewModel() {
         }
 
         if (!isSystemSelected && newDriverList.none { it.selected }) {
-            val matchedIndex = driverData.indexOfFirst {
+            val matchedIndex = snapshot.indexOfFirst {
                 File(it.first).name.equals(File(currentDriverPath).name, ignoreCase = true)
             }
             if (matchedIndex != -1) {
@@ -424,7 +442,7 @@ class DriverViewModel : ViewModel() {
             withContext(Dispatchers.IO) {
                 try {
                     YuzuApplication.driverInitDeferred.await()
-                } catch (_: Throwable) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverViewModel] ${err.message ?: "error"}") }
                 if (game != null) {
                     GpuDriverHelper.activeGameProgramId = game.programIdHex
                     GpuDriverHelper.activeGameTitle = game.title
@@ -603,7 +621,7 @@ class DriverViewModel : ViewModel() {
                 NativeConfig.unloadPerGameConfig()
                 NativeConfig.reloadGlobalConfig()
             }
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             org.yuzu.yuzu_emu.utils.Log.error("[DriverViewModel] Error updating driver name: ${e.message}")
         }
     }

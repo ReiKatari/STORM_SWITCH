@@ -153,9 +153,9 @@ object FileUtil {
                     if (pfd != null) {
                         return pfd.detachFd()
                     }
-                } catch (_: Throwable) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FileUtil] ${err.message ?: "error"}") }
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FileUtil] ${err.message ?: "error"}") }
         return -1
     }
 
@@ -179,12 +179,12 @@ object FileUtil {
                     if (c != null && c.count > 0) {
                         return true
                     }
-                } catch (_: Throwable) {
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FileUtil] ${err.message ?: "error"}")
                 } finally {
                     closeQuietly(c)
                 }
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FileUtil] ${err.message ?: "error"}") }
         return false
     }
 
@@ -208,12 +208,12 @@ object FileUtil {
                     if (c != null && c.moveToNext()) {
                         return c.getLong(0)
                     }
-                } catch (_: Throwable) {
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FileUtil] ${err.message ?: "error"}")
                 } finally {
                     closeQuietly(c)
                 }
             }
-        } catch (_: Throwable) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FileUtil] ${err.message ?: "error"}") }
         return 0L
     }
 
@@ -258,21 +258,27 @@ object FileUtil {
             val fileDescriptor = parcelFileDescriptor.detachFd()
             parcelFileDescriptor.close()
             return fileDescriptor
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             Log.error("[FileUtil]: Cannot open content uri, error: " + e.message)
             return -1
         }
     }
 
+    private val LIST_FILES_PROJECTION = arrayOf(
+        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        DocumentsContract.Document.COLUMN_MIME_TYPE,
+        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+        DocumentsContract.Document.COLUMN_SIZE
+    )
+
     /**
      * Reference:  https://stackoverflow.com/questions/42186820/documentfile-is-very-slow
-     * This function will be faster than DocumentFile.listFiles
-     * @param uri Directory uri.
-     * @return CheapDocument lists.
+     * Lists directory children in a single SAF ContentResolver query (or direct POSIX read)
+     * with only the required columns. Returns null if the directory is invalid or unreadable,
+     * allowing callers to validate and list in one pass without a separate isTreeUriValid query.
      */
-    fun listFiles(uri: Uri): Array<MinimalDocumentFile> {
-        val results: MutableList<MinimalDocumentFile> = ArrayList()
-
+    fun listFilesOrNull(uri: Uri): Array<MinimalDocumentFile>? {
         if (uri.scheme == "file" || !uri.toString().startsWith("content://")) {
             val rawPath = if (uri.scheme == "file") uri.path ?: "" else uri.toString()
             var file = File(rawPath)
@@ -280,19 +286,23 @@ object FileUtil {
                 val decoded = try { Uri.decode(rawPath) } catch (_: Exception) { rawPath }
                 file = File(decoded)
             }
-            if (file.exists() && file.isDirectory) {
-                file.listFiles()?.forEach { f ->
-                    val mime = if (f.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream"
-                    results.add(
-                        MinimalDocumentFile(
-                            filename = f.name,
-                            mimeType = mime,
-                            uri = Uri.fromFile(f),
-                            lastModified = f.lastModified(),
-                            fileSize = if (f.isDirectory) 0L else f.length()
-                        )
+            if (!file.exists() || !file.isDirectory || !file.canRead()) {
+                return null
+            }
+            val entries = runCatching { file.listFiles() }.getOrNull() ?: return null
+            val results = ArrayList<MinimalDocumentFile>(entries.size)
+            for (f in entries) {
+                val isDir = f.isDirectory
+                val mime = if (isDir) DocumentsContract.Document.MIME_TYPE_DIR else APPLICATION_OCTET_STREAM
+                results.add(
+                    MinimalDocumentFile(
+                        filename = f.name,
+                        mimeType = mime,
+                        uri = Uri.fromFile(f),
+                        lastModified = f.lastModified(),
+                        fileSize = if (isDir) 0L else f.length()
                     )
-                }
+                )
             }
             return results.toTypedArray()
         }
@@ -303,18 +313,35 @@ object FileUtil {
             if (file.exists() && file.isDirectory && file.canRead()) {
                 val directEntries = runCatching { file.listFiles() }.getOrNull()
                 if (directEntries != null) {
-                    directEntries.forEach { f ->
-                        val mime = if (f.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream"
+                    val results = ArrayList<MinimalDocumentFile>(directEntries.size)
+                    var cachedRootTree: Uri? = null
+                    var rootTreeResolved = false
+                    for (f in directEntries) {
+                        val isDir = f.isDirectory
+                        val mime = if (isDir) DocumentsContract.Document.MIME_TYPE_DIR else APPLICATION_OCTET_STREAM
                         // Prefer direct POSIX file:// URIs when readable for native full-speed kernel I/O on MicroSD/USB
                         val childUri = if (f.canRead()) {
                             Uri.fromFile(f)
                         } else {
                             val docId = rawPathToSafDocId(f.absolutePath)
                             if (uri.scheme == "content" && docId != null) {
-                                runCatching {
-                                    val rootTree = DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri))
-                                    DocumentsContract.buildDocumentUriUsingTree(rootTree, docId)
-                                }.getOrDefault(Uri.fromFile(f))
+                                if (!rootTreeResolved) {
+                                    rootTreeResolved = true
+                                    cachedRootTree = runCatching {
+                                        DocumentsContract.buildTreeDocumentUri(
+                                            uri.authority,
+                                            DocumentsContract.getTreeDocumentId(uri)
+                                        )
+                                    }.getOrNull()
+                                }
+                                val rootTree = cachedRootTree
+                                if (rootTree != null) {
+                                    runCatching {
+                                        DocumentsContract.buildDocumentUriUsingTree(rootTree, docId)
+                                    }.getOrDefault(Uri.fromFile(f))
+                                } else {
+                                    Uri.fromFile(f)
+                                }
                             } else {
                                 Uri.fromFile(f)
                             }
@@ -325,7 +352,7 @@ object FileUtil {
                                 mimeType = mime,
                                 uri = childUri,
                                 lastModified = f.lastModified(),
-                                fileSize = if (f.isDirectory) 0L else f.length()
+                                fileSize = if (isDir) 0L else f.length()
                             )
                         )
                     }
@@ -335,25 +362,25 @@ object FileUtil {
         }
 
         val resolver = context.contentResolver
-        val columns = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-            DocumentsContract.Document.COLUMN_SIZE
-        )
+        val results = ArrayList<MinimalDocumentFile>()
         var c: Cursor? = null
+        var querySucceeded = false
         try {
             val treeDocId = try { DocumentsContract.getTreeDocumentId(uri) } catch (_: Exception) { "" }
-            val treeUri = if (treeDocId.isNotEmpty()) DocumentsContract.buildTreeDocumentUri(uri.authority, treeDocId) else uri
+            val treeUri = if (treeDocId.isNotEmpty()) {
+                DocumentsContract.buildTreeDocumentUri(uri.authority, treeDocId)
+            } else {
+                uri
+            }
             val docId: String = if (isRootTreeUri(uri)) {
                 treeDocId.ifEmpty { DocumentsContract.getDocumentId(uri) }
             } else {
                 DocumentsContract.getDocumentId(uri)
             }
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
-            c = resolver.query(childrenUri, columns, null, null, null)
+            c = resolver.query(childrenUri, LIST_FILES_PROJECTION, null, null, null)
             if (c != null) {
+                querySucceeded = true
                 val docIdCol = c.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameCol = c.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeCol = c.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
@@ -361,20 +388,21 @@ object FileUtil {
                 val sizeCol = c.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
 
                 while (c.moveToNext()) {
-                    val documentId = if (docIdCol >= 0) c.getString(docIdCol) else c.getString(0)
+                    val documentId = (if (docIdCol >= 0) c.getString(docIdCol) else c.getString(0)) ?: continue
                     val documentName = (if (nameCol >= 0) c.getString(nameCol) else c.getString(1)) ?: ""
                     val documentMimeType = (if (mimeCol >= 0) c.getString(mimeCol) else c.getString(2)) ?: ""
                     val lastModified = if (lastModCol >= 0 && !c.isNull(lastModCol)) c.getLong(lastModCol) else 0L
                     val fileSize = if (sizeCol >= 0 && !c.isNull(sizeCol)) c.getLong(sizeCol) else 0L
                     val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
-                    val document = MinimalDocumentFile(
-                        filename = documentName,
-                        mimeType = documentMimeType,
-                        uri = documentUri,
-                        lastModified = lastModified,
-                        fileSize = fileSize
+                    results.add(
+                        MinimalDocumentFile(
+                            filename = documentName,
+                            mimeType = documentMimeType,
+                            uri = documentUri,
+                            lastModified = lastModified,
+                            fileSize = fileSize
+                        )
                     )
-                    results.add(document)
                 }
             }
         } catch (e: Exception) {
@@ -383,33 +411,45 @@ object FileUtil {
             closeQuietly(c)
         }
 
-        if (results.isEmpty()) {
-            try {
-                if (DocumentsContract.isTreeUri(uri)) {
-                    val treeDoc = DocumentFile.fromTreeUri(context, uri)
-                    if (treeDoc != null && treeDoc.isDirectory) {
-                        treeDoc.listFiles().forEach { doc ->
-                            val name = doc.name ?: ""
-                            val mime = doc.type ?: if (doc.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else ""
-                            results.add(
-                                MinimalDocumentFile(
-                                    filename = name,
-                                    mimeType = mime,
-                                    uri = doc.uri,
-                                    lastModified = doc.lastModified(),
-                                    fileSize = doc.length()
-                                )
-                            )
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.error("[FileUtil]: DocumentFile fallback failed: " + e.message)
-            }
+        if (querySucceeded) {
+            return results.toTypedArray()
         }
 
-        return results.toTypedArray()
+        // Fallback to DocumentFile only when the direct buildChildDocumentsUriUsingTree query failed
+        try {
+            if (DocumentsContract.isTreeUri(uri)) {
+                val treeDoc = DocumentFile.fromTreeUri(context, uri)
+                if (treeDoc != null && treeDoc.isDirectory && treeDoc.canRead()) {
+                    treeDoc.listFiles().forEach { doc ->
+                        val name = doc.name ?: ""
+                        val mime = doc.type ?: if (doc.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else ""
+                        results.add(
+                            MinimalDocumentFile(
+                                filename = name,
+                                mimeType = mime,
+                                uri = doc.uri,
+                                lastModified = doc.lastModified(),
+                                fileSize = doc.length()
+                            )
+                        )
+                    }
+                    return results.toTypedArray()
+                }
+            }
+        } catch (e: Exception) {
+            Log.error("[FileUtil]: DocumentFile fallback failed: " + e.message)
+        }
+
+        return null
     }
+
+    /**
+     * Reference:  https://stackoverflow.com/questions/42186820/documentfile-is-very-slow
+     * This function will be faster than DocumentFile.listFiles
+     * @param uri Directory uri.
+     * @return CheapDocument lists.
+     */
+    fun listFiles(uri: Uri): Array<MinimalDocumentFile> = listFilesOrNull(uri) ?: emptyArray()
 
     /**
      * Check whether given path exists.
@@ -811,7 +851,7 @@ object FileUtil {
                 closeable.close()
             } catch (rethrown: RuntimeException) {
                 throw rethrown
-            } catch (ignored: Exception) {
+            } catch (ignored: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[FileUtil] ${ignored.message ?: "error"}")
             }
         }
     }

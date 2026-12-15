@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <span>
 #include <vector>
@@ -79,6 +81,7 @@ void SinkStream::AppendBuffer(SinkBuffer& buffer, std::span<s16> samples) {
         samples_buffer.Push(samples);
     }
 
+    has_received_audio.store(true, std::memory_order_release);
     ++queued_buffers;
 }
 
@@ -115,6 +118,17 @@ void SinkStream::ClearQueue() {
     queued_buffers = 0;
     playing_buffer = {};
     playing_buffer.consumed = true;
+    has_received_audio.store(false, std::memory_order_relaxed);
+    underrun_streak = 0;
+    clean_callbacks = 0;
+    priming_after_underrun = false;
+    priming_callbacks = 0;
+    pacer_ratio = 1.0;
+    pacer_frac = 0.0;
+    pacer_prev_frame.fill(0);
+    pacer_has_prev = false;
+    pacer_next_frame.fill(0);
+    pacer_has_next = false;
 }
 
 void SinkStream::ProcessAudioIn(std::span<const s16> input_buffer, std::size_t num_frames) {
@@ -188,40 +202,254 @@ void SinkStream::ProcessAudioOutAndRender(std::span<s16> output_buffer, std::siz
         return;
     }
 
+    bool had_underrun{false};
     {
         std::scoped_lock consumer_lk{consumer_mutex};
-        while (frames_written < num_frames) {
-            if (playing_buffer.consumed || playing_buffer.frames == 0) {
-                std::unique_lock lk{release_mutex};
-
-                if (!queue.TryPop(playing_buffer)) {
-                    lk.unlock();
-                    // Fade held last_frame gently toward zero during underrun to avoid clicks/DC buzz.
-                    for (size_t i = frames_written; i < num_frames; i++) {
-                        std::memcpy(&output_buffer[i * frame_size], last_frame.data(), frame_size_bytes);
-                        for (u32 ch = 0; ch < frame_size; ++ch) {
-                            last_frame[ch] = static_cast<s16>((static_cast<s32>(last_frame[ch]) * 7) / 8);
-                        }
-                    }
-                    frames_written = num_frames;
-                    continue;
+        auto fade_remaining = [&]() {
+            if (frames_written > 0) {
+                std::memcpy(last_frame.data(), &output_buffer[(frames_written - 1) * frame_size],
+                            frame_size_bytes);
+            }
+            // Fade held last_frame gently toward zero during underrun to avoid clicks/DC buzz.
+            for (size_t i = frames_written; i < num_frames; i++) {
+                std::memcpy(&output_buffer[i * frame_size], last_frame.data(), frame_size_bytes);
+                for (u32 ch = 0; ch < frame_size; ++ch) {
+                    last_frame[ch] = static_cast<s16>((static_cast<s32>(last_frame[ch]) * 7) / 8);
                 }
+            }
+            frames_written = num_frames;
+        };
 
-                --queued_buffers;
-                lk.unlock();
-                release_cv.notify_one();
+        if (priming_after_underrun) {
+            const u32 target_cushion = adaptive_cushion_buffers.load(std::memory_order_acquire);
+            if (queued_buffers.load(std::memory_order_acquire) < target_cushion &&
+                priming_callbacks < 4) {
+                ++priming_callbacks;
+                fade_remaining();
+                pacer_frac = 0.0;
+                pacer_has_prev = false;
+                pacer_has_next = false;
+            } else {
+                priming_after_underrun = false;
+                priming_callbacks = 0;
+            }
+        }
+
+        // Update zero-allocation OutputPacer ratio with deadband hysteresis.
+        const bool can_pace = frame_size > 0 && frame_size <= pacer_prev_frame.size();
+        if (can_pace && frames_written < num_frames &&
+            has_received_audio.load(std::memory_order_acquire)) {
+            constexpr double kMinRatio = 0.988;
+            constexpr double kMaxRatio = 1.012;
+            constexpr double kMaxStep = 0.0005;
+            constexpr double kPassthroughEps = 1e-6;
+
+            const u32 ring = max_queue_size > 0 ? max_queue_size : 4u;
+            const u32 cushion = adaptive_cushion_buffers.load(std::memory_order_acquire);
+            const u32 margin = (std::max)(u32{1}, ring / 4u);
+            const u32 max_target = (ring > 1u) ? (ring - 1u) : 1u;
+            const u32 target = std::clamp((ring / 2u) + cushion, u32{1}, max_target);
+            const u32 low_bound = (target > margin) ? (target - margin) : u32{1};
+            const u32 high_bound = (std::max)(low_bound + 1u, (std::min)(ring, target + margin));
+            const u32 depth = queued_buffers.load(std::memory_order_acquire);
+
+            double desired_ratio = 1.0;
+            if (depth < low_bound) {
+                const double scale = static_cast<double>(low_bound - depth) /
+                                     (std::max)(1.0, static_cast<double>(low_bound));
+                desired_ratio = std::clamp(1.0 - (1.0 - kMinRatio) * scale, kMinRatio, 1.0);
+            } else if (depth > high_bound) {
+                const double scale = static_cast<double>(depth - high_bound) /
+                                     (std::max)(1.0, static_cast<double>(margin));
+                desired_ratio = std::clamp(1.0 + (kMaxRatio - 1.0) * scale, 1.0, kMaxRatio);
             }
 
-            const size_t frames_available = std::min<u64>(playing_buffer.frames - playing_buffer.frames_played, num_frames - frames_written);
+            const double step = std::clamp(desired_ratio - pacer_ratio, -kMaxStep, kMaxStep);
+            pacer_ratio = std::clamp(pacer_ratio + step, kMinRatio, kMaxRatio);
+            if (std::abs(pacer_ratio - 1.0) <= kPassthroughEps) {
+                pacer_ratio = 1.0;
+            }
+        }
 
-            samples_buffer.Pop(&output_buffer[frames_written * frame_size], frames_available * frame_size);
+        auto pull_guest_frames = [&](s16* dst, std::size_t want_frames) -> std::size_t {
+            std::size_t pulled = 0;
+            while (pulled < want_frames) {
+                if (playing_buffer.consumed || playing_buffer.frames == 0) {
+                    std::unique_lock lk{release_mutex};
+                    if (!queue.TryPop(playing_buffer)) {
+                        lk.unlock();
+                        if (has_received_audio.load(std::memory_order_acquire)) {
+                            had_underrun = true;
+                        }
+                        break;
+                    }
+                    --queued_buffers;
+                    lk.unlock();
+                    release_cv.notify_one();
+                }
 
-            frames_written += frames_available;
-            actual_frames_written += frames_available;
-            playing_buffer.frames_played += frames_available;
+                const std::size_t avail = static_cast<std::size_t>(
+                    std::min<u64>(playing_buffer.frames - playing_buffer.frames_played,
+                                    want_frames - pulled));
+                samples_buffer.Pop(&dst[pulled * frame_size], avail * frame_size);
+                pulled += avail;
+                actual_frames_written += avail;
+                playing_buffer.frames_played += avail;
+                if (playing_buffer.frames_played >= playing_buffer.frames) {
+                    playing_buffer.consumed = true;
+                }
+            }
+            return pulled;
+        };
 
-            if (playing_buffer.frames_played >= playing_buffer.frames)
-                playing_buffer.consumed = true;
+        if (frames_written < num_frames && (!can_pace || pacer_ratio == 1.0)) {
+            // Exact zero-cost passthrough inside deadband.
+            if (can_pace && pacer_has_next) {
+                std::memcpy(&output_buffer[frames_written * frame_size], pacer_next_frame.data(),
+                            frame_size_bytes);
+                ++frames_written;
+                pacer_has_next = false;
+            }
+            pacer_frac = 0.0;
+
+            const std::size_t remaining = num_frames - frames_written;
+            const std::size_t pulled =
+                pull_guest_frames(&output_buffer[frames_written * frame_size], remaining);
+            frames_written += pulled;
+
+            if (frames_written < num_frames) {
+                fade_remaining();
+                pacer_has_prev = false;
+                pacer_has_next = false;
+            } else if (can_pace && frames_written > 0) {
+                std::memcpy(pacer_prev_frame.data(),
+                            &output_buffer[(frames_written - 1) * frame_size], frame_size_bytes);
+                pacer_has_prev = true;
+            }
+        } else if (frames_written < num_frames) {
+            // Zero-allocation pitch-preserving linear interpolation outside deadband.
+            if (!pacer_has_prev) {
+                if (pull_guest_frames(pacer_prev_frame.data(), 1) == 0) {
+                    fade_remaining();
+                    pacer_frac = 0.0;
+                    pacer_has_prev = false;
+                    pacer_has_next = false;
+                } else {
+                    std::memcpy(&output_buffer[frames_written * frame_size],
+                                pacer_prev_frame.data(), frame_size_bytes);
+                    ++frames_written;
+                    pacer_has_prev = true;
+                    pacer_has_next = false;
+                    pacer_frac = 0.0;
+                }
+            }
+
+            constexpr std::size_t kOutChunkMax = 200;
+            constexpr std::size_t kSrcBufFrames = 256;
+            std::array<s16, kSrcBufFrames * 6> src_buf{};
+
+            while (frames_written < num_frames) {
+                const std::size_t out_chunk =
+                    std::min<std::size_t>(num_frames - frames_written, kOutChunkMax);
+                const double end_pos = pacer_frac + static_cast<double>(out_chunk) * pacer_ratio;
+                const std::size_t end_idx = static_cast<std::size_t>(end_pos);
+                const std::size_t total_needed = end_idx + 2;
+
+                std::size_t have = 1;
+                std::memcpy(&src_buf[0], pacer_prev_frame.data(), frame_size_bytes);
+                if (pacer_has_next) {
+                    std::memcpy(&src_buf[frame_size], pacer_next_frame.data(), frame_size_bytes);
+                    have = 2;
+                }
+                if (have < total_needed) {
+                    have += pull_guest_frames(&src_buf[have * frame_size], total_needed - have);
+                }
+
+                if (have >= total_needed) {
+                    for (std::size_t i = 0; i < out_chunk; ++i) {
+                        const double pos = pacer_frac + static_cast<double>(i + 1) * pacer_ratio;
+                        const std::size_t idx = static_cast<std::size_t>(pos);
+                        const double alpha = pos - static_cast<double>(idx);
+                        const s16* const f0 = &src_buf[idx * frame_size];
+                        const s16* const f1 = &src_buf[(idx + 1) * frame_size];
+                        s16* const dst = &output_buffer[(frames_written + i) * frame_size];
+                        for (std::size_t ch = 0; ch < frame_size; ++ch) {
+                            const double s0 = static_cast<double>(f0[ch]);
+                            const double s1 = static_cast<double>(f1[ch]);
+                            const double sample = s0 + (s1 - s0) * alpha;
+                            const s32 rounded =
+                                static_cast<s32>(sample >= 0.0 ? sample + 0.5 : sample - 0.5);
+                            dst[ch] = static_cast<s16>(std::clamp(rounded, -32768, 32767));
+                        }
+                    }
+                    frames_written += out_chunk;
+                    pacer_frac = end_pos - static_cast<double>(end_idx);
+                    std::memcpy(pacer_prev_frame.data(), &src_buf[end_idx * frame_size],
+                                frame_size_bytes);
+                    std::memcpy(pacer_next_frame.data(), &src_buf[(end_idx + 1) * frame_size],
+                                frame_size_bytes);
+                    pacer_has_prev = true;
+                    pacer_has_next = true;
+                } else {
+                    for (std::size_t i = 0; i < out_chunk; ++i) {
+                        const double pos = pacer_frac + static_cast<double>(i + 1) * pacer_ratio;
+                        const std::size_t idx = static_cast<std::size_t>(pos);
+                        if (idx + 1 < have) {
+                            const double alpha = pos - static_cast<double>(idx);
+                            const s16* const f0 = &src_buf[idx * frame_size];
+                            const s16* const f1 = &src_buf[(idx + 1) * frame_size];
+                            s16* const dst = &output_buffer[frames_written * frame_size];
+                            for (std::size_t ch = 0; ch < frame_size; ++ch) {
+                                const double s0 = static_cast<double>(f0[ch]);
+                                const double s1 = static_cast<double>(f1[ch]);
+                                const double sample = s0 + (s1 - s0) * alpha;
+                                const s32 rounded =
+                                    static_cast<s32>(sample >= 0.0 ? sample + 0.5 : sample - 0.5);
+                                dst[ch] = static_cast<s16>(std::clamp(rounded, -32768, 32767));
+                            }
+                            ++frames_written;
+                        } else if (idx < have) {
+                            std::memcpy(&output_buffer[frames_written * frame_size],
+                                        &src_buf[idx * frame_size], frame_size_bytes);
+                            ++frames_written;
+                        } else {
+                            break;
+                        }
+                    }
+                    fade_remaining();
+                    pacer_frac = 0.0;
+                    pacer_has_prev = false;
+                    pacer_has_next = false;
+                    break;
+                }
+            }
+        }
+
+        if (had_underrun) {
+            clean_callbacks = 0;
+            ++underrun_streak;
+            ++total_underruns;
+            if (underrun_streak >= 3) {
+                underrun_streak = 0;
+                const u32 max_cushion =
+                    (max_queue_size > 1) ? (std::min)(u32{4}, max_queue_size - 1) : u32{4};
+                const u32 cur = adaptive_cushion_buffers.load(std::memory_order_relaxed);
+                if (cur < max_cushion) {
+                    adaptive_cushion_buffers.store(cur + 1, std::memory_order_release);
+                }
+                priming_after_underrun = true;
+                priming_callbacks = 0;
+                OnUnderrunBurst(total_underruns);
+            }
+        } else if (actual_frames_written > 0) {
+            underrun_streak = 0;
+            if (++clean_callbacks >= 500) {
+                clean_callbacks = 0;
+                const u32 cur = adaptive_cushion_buffers.load(std::memory_order_relaxed);
+                if (cur > 0) {
+                    adaptive_cushion_buffers.store(cur - 1, std::memory_order_release);
+                }
+            }
         }
     }
 
@@ -230,7 +458,7 @@ void SinkStream::ProcessAudioOutAndRender(std::span<s16> output_buffer, std::siz
     }
 
     // EDEN_NX2_AUDIO_LEVEL: log the output peak about every two seconds (is a game audible?).
-    if (static const bool meter = std::getenv("EDEN_NX2_AUDIO_LEVEL") != nullptr; meter) {
+    if (static const bool meter = Settings::GetDebugOverride("EDEN_NX2_AUDIO_LEVEL") != nullptr; meter) {
         for (size_t i = 0; i < num_frames * frame_size; ++i) {
             level_peak = std::max<s32>(level_peak, std::abs(static_cast<s32>(output_buffer[i])));
         }

@@ -7,6 +7,7 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <boost/container/small_vector.hpp>
 #include <memory>
@@ -613,11 +614,13 @@ void BufferCache<P>::SetComputeUniformBufferState(u32 mask,
 
 template <class P>
 void BufferCache<P>::UnbindGraphicsStorageBuffers(size_t stage) {
-    if constexpr (requires { runtime.ShouldLimitDynamicStorageBuffers(); }) {
-        if (runtime.ShouldLimitDynamicStorageBuffers()) {
-            channel_state->total_graphics_storage_buffers -=
-                static_cast<u32>(std::popcount(channel_state->enabled_storage_buffers[stage]));
-        }
+    if constexpr (requires { runtime.GetMaxStorageBuffers(); }) {
+        const u32 count =
+            static_cast<u32>(std::popcount(channel_state->enabled_storage_buffers[stage]));
+        channel_state->total_graphics_storage_buffers =
+            channel_state->total_graphics_storage_buffers >= count
+                ? channel_state->total_graphics_storage_buffers - count
+                : 0;
     }
     channel_state->enabled_storage_buffers[stage] = 0;
     channel_state->written_storage_buffers[stage] = 0;
@@ -628,26 +631,37 @@ template <class P>
 bool BufferCache<P>::BindGraphicsStorageBuffer(size_t stage, size_t ssbo_index, u32 cbuf_index,
                                                u32 cbuf_offset, bool is_written,
                                                u32 indirect_offset) {
+    if (ssbo_index >= channel_state->storage_buffers[stage].size()) [[unlikely]] {
+        static std::atomic<bool> logged_graphics_ssbo_oob{false};
+        if (!logged_graphics_ssbo_oob.exchange(true, std::memory_order_relaxed)) {
+            LOG_ERROR(HW_GPU,
+                      "Graphics storage buffer index {} exceeds maximum storage buffer count {}",
+                      ssbo_index, channel_state->storage_buffers[stage].size());
+        }
+        return false;
+    }
     const bool already_enabled =
         ((channel_state->enabled_storage_buffers[stage] >> ssbo_index) & 1U) != 0;
-    if constexpr (requires { runtime.ShouldLimitDynamicStorageBuffers(); }) {
-        if (runtime.ShouldLimitDynamicStorageBuffers() && !already_enabled) {
-            const u32 max_bindings = runtime.GetMaxDynamicStorageBuffers();
-            if (channel_state->total_graphics_storage_buffers >= max_bindings) {
-                LOG_WARNING(HW_GPU,
-                            "Skipping graphics storage buffer {} due to driver limit {}",
-                            ssbo_index, max_bindings);
+    channel_state->enabled_storage_buffers[stage] |= 1U << ssbo_index;
+    if constexpr (requires { runtime.GetMaxStorageBuffers(); }) {
+        if (!already_enabled) {
+            const u32 max_bindings = runtime.GetMaxStorageBuffers();
+            const u32 current_total = channel_state->total_graphics_storage_buffers++;
+            if (current_total >= max_bindings) [[unlikely]] {
+                static std::atomic<bool> logged_graphics_ssbo_limit{false};
+                if (!logged_graphics_ssbo_limit.exchange(true, std::memory_order_relaxed)) {
+                    LOG_WARNING(HW_GPU,
+                                "Graphics storage buffer count ({}) exceeds device "
+                                "maxDescriptorSetStorageBuffers ({}); binding null descriptor to "
+                                "preserve descriptor stream alignment",
+                                current_total + 1, max_bindings);
+                }
+                channel_state->storage_buffers[stage][ssbo_index] = NULL_BINDING;
                 return false;
             }
         }
     }
-    channel_state->enabled_storage_buffers[stage] |= 1U << ssbo_index;
     channel_state->written_storage_buffers[stage] |= (is_written ? 1U : 0U) << ssbo_index;
-    if constexpr (requires { runtime.ShouldLimitDynamicStorageBuffers(); }) {
-        if (runtime.ShouldLimitDynamicStorageBuffers() && !already_enabled) {
-            ++channel_state->total_graphics_storage_buffers;
-        }
-    }
 
     if (cbuf_index == Shader::GS_SCRATCH_CBUF_INDEX) {
         // Not guest memory: BindHostGraphicsStorageBuffers binds the host's scratch buffer.
@@ -693,11 +707,13 @@ void BufferCache<P>::BindGraphicsTextureBuffer(size_t stage, size_t tbo_index, G
 
 template <class P>
 void BufferCache<P>::UnbindComputeStorageBuffers() {
-    if constexpr (requires { runtime.ShouldLimitDynamicStorageBuffers(); }) {
-        if (runtime.ShouldLimitDynamicStorageBuffers()) {
-            channel_state->total_compute_storage_buffers -=
-                static_cast<u32>(std::popcount(channel_state->enabled_compute_storage_buffers));
-        }
+    if constexpr (requires { runtime.GetMaxStorageBuffers(); }) {
+        const u32 count =
+            static_cast<u32>(std::popcount(channel_state->enabled_compute_storage_buffers));
+        channel_state->total_compute_storage_buffers =
+            channel_state->total_compute_storage_buffers >= count
+                ? channel_state->total_compute_storage_buffers - count
+                : 0;
     }
     channel_state->enabled_compute_storage_buffers = 0;
     channel_state->written_compute_storage_buffers = 0;
@@ -708,51 +724,90 @@ template <class P>
 void BufferCache<P>::BindComputeStorageBuffer(size_t ssbo_index, u32 cbuf_index, u32 cbuf_offset,
                                               bool is_written, u32 indirect_offset) {
     if (ssbo_index >= channel_state->compute_storage_buffers.size()) [[unlikely]] {
-        LOG_ERROR(HW_GPU, "Storage buffer index {} exceeds maximum storage buffer count",
-                  ssbo_index);
+        static std::atomic<bool> logged_compute_ssbo_oob{false};
+        if (!logged_compute_ssbo_oob.exchange(true, std::memory_order_relaxed)) {
+            LOG_ERROR(HW_GPU, "Storage buffer index {} exceeds maximum storage buffer count",
+                      ssbo_index);
+        }
         return;
     }
     const bool already_enabled =
         ((channel_state->enabled_compute_storage_buffers >> ssbo_index) & 1U) != 0;
-    if constexpr (requires { runtime.ShouldLimitDynamicStorageBuffers(); }) {
-        if (runtime.ShouldLimitDynamicStorageBuffers() && !already_enabled) {
-            const u32 max_bindings = runtime.GetMaxDynamicStorageBuffers();
-            if (channel_state->total_compute_storage_buffers >= max_bindings) {
-                LOG_WARNING(HW_GPU,
-                            "Skipping compute storage buffer {} due to driver limit {}",
-                            ssbo_index, max_bindings);
+    channel_state->enabled_compute_storage_buffers |= 1U << ssbo_index;
+    if constexpr (requires { runtime.GetMaxStorageBuffers(); }) {
+        if (!already_enabled) {
+            const u32 max_bindings = runtime.GetMaxStorageBuffers();
+            const u32 current_total = channel_state->total_compute_storage_buffers++;
+            if (current_total >= max_bindings) [[unlikely]] {
+                static std::atomic<bool> logged_compute_ssbo_limit{false};
+                if (!logged_compute_ssbo_limit.exchange(true, std::memory_order_relaxed)) {
+                    LOG_WARNING(HW_GPU,
+                                "Compute storage buffer count ({}) exceeds device "
+                                "maxDescriptorSetStorageBuffers ({}); binding null descriptor to "
+                                "preserve descriptor stream alignment",
+                                current_total + 1, max_bindings);
+                }
+                channel_state->compute_storage_buffers[ssbo_index] = NULL_BINDING;
                 return;
             }
         }
     }
-    channel_state->enabled_compute_storage_buffers |= 1U << ssbo_index;
-    channel_state->written_compute_storage_buffers |= (is_written ? 1U : 0U) << ssbo_index;
-    if constexpr (requires { runtime.ShouldLimitDynamicStorageBuffers(); }) {
-        if (runtime.ShouldLimitDynamicStorageBuffers() && !already_enabled) {
-            ++channel_state->total_compute_storage_buffers;
-        }
-    }
-
     const auto& launch_desc = kepler_compute->launch_description;
-    if (((launch_desc.const_buffer_enable_mask >> cbuf_index) & 1) == 0) {
-        LOG_WARNING(HW_GPU, "Skipped binding SSBO: cbuf index {} is not enabled", cbuf_index);
+    if (cbuf_index >= launch_desc.const_buffer_config.size() ||
+        ((launch_desc.const_buffer_enable_mask >> cbuf_index) & 1U) == 0) {
+        // F-02: In NVN / QMD compute shaders with conditional branches, an unused cbuf bank may
+        // legitimately remain disabled in const_buffer_enable_mask for a given dispatch.
+        // Explicitly bind NULL_BINDING (never leaving a stale buffer from a prior dispatch) and
+        // log once per cbuf index instead of spamming on every dispatch.
+        channel_state->compute_storage_buffers[ssbo_index] = NULL_BINDING;
+        channel_state->written_compute_storage_buffers &= ~(1U << ssbo_index);
+        if (cbuf_index < 32U) {
+            static std::atomic<u32> logged_disabled_cbuf_mask{0};
+            const u32 bit = 1U << cbuf_index;
+            if ((logged_disabled_cbuf_mask.fetch_or(bit, std::memory_order_relaxed) & bit) == 0) {
+                LOG_WARNING(HW_GPU,
+                            "Compute SSBO {} references disabled QMD cbuf {} (enable_mask={:#x}); "
+                            "binding null buffer (logged once per cbuf index)",
+                            ssbo_index, cbuf_index, launch_desc.const_buffer_enable_mask.Value());
+            }
+        } else {
+            static std::atomic<bool> logged_oob_cbuf{false};
+            if (!logged_oob_cbuf.exchange(true, std::memory_order_relaxed)) {
+                LOG_WARNING(HW_GPU,
+                            "Compute SSBO {} references out-of-range QMD cbuf {} (max {}); "
+                            "binding null buffer",
+                            ssbo_index, cbuf_index, launch_desc.const_buffer_config.size());
+            }
+        }
         return;
     }
-    ASSERT(((launch_desc.const_buffer_enable_mask >> cbuf_index) & 1) != 0);
 
-    const auto& cbufs = launch_desc.const_buffer_config;
-    GPUVAddr ssbo_addr = cbufs[cbuf_index].Address() + cbuf_offset;
+    const auto& cbuf = launch_desc.const_buffer_config[cbuf_index];
+    const GPUVAddr cbuf_base = cbuf.Address();
+    if (cbuf_base == 0 || (cbuf.size > 0 && cbuf_offset >= cbuf.size)) {
+        channel_state->compute_storage_buffers[ssbo_index] = NULL_BINDING;
+        channel_state->written_compute_storage_buffers &= ~(1U << ssbo_index);
+        return;
+    }
+    GPUVAddr ssbo_addr = cbuf_base + cbuf_offset;
     if (indirect_offset != ~0U) {
         const GPUVAddr holder = gpu_memory->Read<u64>(ssbo_addr);
         if (holder == 0) {
             channel_state->compute_storage_buffers[ssbo_index] = NULL_BINDING;
+            channel_state->written_compute_storage_buffers &= ~(1U << ssbo_index);
             return;
         }
         ssbo_addr = holder + indirect_offset;
     }
-    channel_state->compute_storage_buffers[ssbo_index] = StorageBufferBinding(
+    const Binding binding = StorageBufferBinding(
         ssbo_addr, cbuf_index, is_written,
         kepler_compute->IsNativeMode() || indirect_offset != ~0U);
+    channel_state->compute_storage_buffers[ssbo_index] = binding;
+    if (is_written && binding.buffer_id != NULL_BUFFER_ID) {
+        channel_state->written_compute_storage_buffers |= 1U << ssbo_index;
+    } else {
+        channel_state->written_compute_storage_buffers &= ~(1U << ssbo_index);
+    }
 }
 
 template <class P>
@@ -1014,12 +1069,21 @@ void BufferCache<P>::BindHostIndexBuffer() {
         if constexpr (USE_MEMORY_MAPS_FOR_UPLOADS) {
             auto upload_staging = runtime.UploadStagingBuffer(size);
             if (upload_staging.mapped_span.empty()) {
-                LOG_ERROR(HW_GPU, "Failed to allocate staging buffer for inline index upload, skipping");
+                runtime.Finish();
+                upload_staging = runtime.UploadStagingBuffer(size);
+            }
+            if (!upload_staging.mapped_span.empty()) {
+                std::array<BufferCopy, 1> copies{{BufferCopy{.src_offset = upload_staging.offset, .dst_offset = 0, .size = size}}};
+                std::memcpy(upload_staging.mapped_span.data(), draw_state.inline_index_draw_indexes.data(), size);
+                runtime.CopyBuffer(buffer, upload_staging.buffer, copies, true);
+            } else if (!UploadSpanChunked(
+                           buffer, 0,
+                           std::span<const u8>{draw_state.inline_index_draw_indexes.data(), size})) {
+                LOG_ERROR(HW_GPU,
+                          "Failed to upload inline index buffer ({} bytes) even after GPU drain and chunking",
+                          size);
                 return;
             }
-            std::array<BufferCopy, 1> copies{{BufferCopy{.src_offset = upload_staging.offset, .dst_offset = 0, .size = size}}};
-            std::memcpy(upload_staging.mapped_span.data(), draw_state.inline_index_draw_indexes.data(), size);
-            runtime.CopyBuffer(buffer, upload_staging.buffer, copies, true);
         } else {
             buffer.ImmediateUpload(0, draw_state.inline_index_draw_indexes);
         }
@@ -2144,32 +2208,132 @@ void BufferCache<P>::ImmediateUploadMemory([[maybe_unused]] Buffer& buffer,
 }
 
 template <class P>
+size_t BufferCache<P>::MaxUploadChunkBytes() const noexcept {
+    constexpr size_t MIN_CHUNK = 256_KiB;
+    constexpr size_t DEFAULT_CHUNK = 4_MiB;
+    if constexpr (requires { runtime.MaxStreamUploadSize(); }) {
+        const size_t stream_max = runtime.MaxStreamUploadSize();
+        if (stream_max > 0) {
+            return (std::max)(MIN_CHUNK, (std::min)(stream_max, DEFAULT_CHUNK));
+        }
+    }
+    return DEFAULT_CHUNK;
+}
+
+template <class P>
+bool BufferCache<P>::UploadSpanChunked(Buffer& buffer, u64 dst_offset, std::span<const u8> data) {
+    if (data.empty()) {
+        return true;
+    }
+    if constexpr (USE_MEMORY_MAPS_FOR_UPLOADS) {
+        const size_t chunk_budget = MaxUploadChunkBytes();
+        size_t uploaded = 0;
+        while (uploaded < data.size()) {
+            const size_t chunk_size = (std::min)(chunk_budget, data.size() - uploaded);
+            auto staging = runtime.UploadStagingBuffer(chunk_size);
+            if (staging.mapped_span.empty()) {
+                runtime.Finish();
+                staging = runtime.UploadStagingBuffer(chunk_size);
+            }
+            if (staging.mapped_span.empty()) {
+                return false;
+            }
+            std::memcpy(staging.mapped_span.data(), data.data() + uploaded, chunk_size);
+            std::array<BufferCopy, 1> copy{{BufferCopy{
+                .src_offset = staging.offset,
+                .dst_offset = dst_offset + uploaded,
+                .size = chunk_size,
+            }}};
+            const bool can_reorder = runtime.CanReorderUpload(buffer, copy);
+            runtime.CopyBuffer(buffer, staging.buffer, copy, true, can_reorder);
+            buffer.MarkUsage(copy[0].dst_offset, copy[0].size);
+            uploaded += chunk_size;
+        }
+        return true;
+    } else {
+        buffer.ImmediateUpload(dst_offset, data);
+        return true;
+    }
+}
+
+template <class P>
 void BufferCache<P>::MappedUploadMemory([[maybe_unused]] Buffer& buffer,
                                         [[maybe_unused]] u64 total_size_bytes,
                                         [[maybe_unused]] std::span<BufferCopy> copies) {
     if constexpr (USE_MEMORY_MAPS) {
         auto upload_staging = runtime.UploadStagingBuffer(total_size_bytes);
+        if (upload_staging.mapped_span.empty()) {
+            runtime.Finish();
+            upload_staging = runtime.UploadStagingBuffer(total_size_bytes);
+        }
         const std::span<u8> staging_pointer = upload_staging.mapped_span;
-        if (staging_pointer.empty()) {
-            LOG_ERROR(HW_GPU, "Failed to allocate staging buffer for upload ({} bytes), skipping upload", total_size_bytes);
+        if (!staging_pointer.empty()) {
+            for (BufferCopy& copy : copies) {
+                u8* const src_pointer = staging_pointer.data() + copy.src_offset;
+                const DAddr device_addr = buffer.CpuAddr() + copy.dst_offset;
+                if (!Settings::IsCurrentProgramSwitch2() &&
+                    Settings::values.enable_gpu_buffer_readback.GetValue() &&
+                    IsRegionGpuModified(device_addr, copy.size)) {
+                    DownloadBufferMemory(buffer, device_addr, copy.size);
+                }
+                device_memory.ReadBlockUnsafe(device_addr, src_pointer, copy.size);
+                // Apply the staging offset
+                copy.src_offset += upload_staging.offset;
+            }
+            const bool can_reorder = runtime.CanReorderUpload(buffer, copies);
+            runtime.CopyBuffer(buffer, upload_staging.buffer, copies, true, can_reorder);
+            for (const BufferCopy& copy : copies) {
+                buffer.MarkUsage(copy.dst_offset, copy.size);
+            }
             return;
         }
-        for (BufferCopy& copy : copies) {
-            u8* const src_pointer = staging_pointer.data() + copy.src_offset;
-            const DAddr device_addr = buffer.CpuAddr() + copy.dst_offset;
-            if (!Settings::IsCurrentProgramSwitch2() &&
-                Settings::values.enable_gpu_buffer_readback.GetValue() &&
-                IsRegionGpuModified(device_addr, copy.size)) {
-                DownloadBufferMemory(buffer, device_addr, copy.size);
-            }
-            device_memory.ReadBlockUnsafe(device_addr, src_pointer, copy.size);
-            // Apply the staging offset
-            copy.src_offset += upload_staging.offset;
+        // F-03: Single contiguous staging buffer could not be allocated (e.g. giant vertex/buffer
+        // burst under VRAM pressure). Split each copy into stream-sized chunks so geometry/buffers
+        // are NEVER left stale on the GPU.
+        const size_t chunk_budget = MaxUploadChunkBytes();
+        static std::atomic<u32> chunked_warn_count{0};
+        const u32 n = chunked_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
+        if (n <= 4 || (n & (n - 1)) == 0) {
+            LOG_WARNING(HW_GPU,
+                        "Contiguous staging allocation of {} bytes failed; falling back to "
+                        "{}-byte chunked upload (count={})",
+                        total_size_bytes, chunk_budget, n);
         }
-        const bool can_reorder = runtime.CanReorderUpload(buffer, copies);
-        runtime.CopyBuffer(buffer, upload_staging.buffer, copies, true, can_reorder);
         for (const BufferCopy& copy : copies) {
-            buffer.MarkUsage(copy.dst_offset, copy.size);
+            u64 uploaded = 0;
+            while (uploaded < copy.size) {
+                const u64 sub_size =
+                    (std::min)(static_cast<u64>(chunk_budget), copy.size - uploaded);
+                auto sub_staging = runtime.UploadStagingBuffer(static_cast<size_t>(sub_size));
+                if (sub_staging.mapped_span.empty()) {
+                    runtime.Finish();
+                    sub_staging = runtime.UploadStagingBuffer(static_cast<size_t>(sub_size));
+                }
+                if (sub_staging.mapped_span.empty()) {
+                    LOG_ERROR(HW_GPU,
+                              "Failed to allocate {}-byte staging chunk for buffer upload ({} bytes total)",
+                              sub_size, total_size_bytes);
+                    return;
+                }
+                const u64 sub_dst_offset = copy.dst_offset + uploaded;
+                const DAddr sub_device_addr = buffer.CpuAddr() + sub_dst_offset;
+                if (!Settings::IsCurrentProgramSwitch2() &&
+                    Settings::values.enable_gpu_buffer_readback.GetValue() &&
+                    IsRegionGpuModified(sub_device_addr, sub_size)) {
+                    DownloadBufferMemory(buffer, sub_device_addr, sub_size);
+                }
+                device_memory.ReadBlockUnsafe(sub_device_addr, sub_staging.mapped_span.data(),
+                                              sub_size);
+                std::array<BufferCopy, 1> sub_copy{{BufferCopy{
+                    .src_offset = sub_staging.offset,
+                    .dst_offset = sub_dst_offset,
+                    .size = sub_size,
+                }}};
+                const bool can_reorder = runtime.CanReorderUpload(buffer, sub_copy);
+                runtime.CopyBuffer(buffer, sub_staging.buffer, sub_copy, true, can_reorder);
+                buffer.MarkUsage(sub_dst_offset, sub_size);
+                uploaded += sub_size;
+            }
         }
     }
 }
@@ -2205,7 +2369,16 @@ void BufferCache<P>::InlineMemoryImplementation(DAddr dest_address, size_t copy_
     if constexpr (USE_MEMORY_MAPS_FOR_UPLOADS) {
         auto upload_staging = runtime.UploadStagingBuffer(copy_size);
         if (upload_staging.mapped_span.empty()) {
-            LOG_ERROR(HW_GPU, "Failed to allocate staging buffer for inline upload, skipping");
+            runtime.Finish();
+            upload_staging = runtime.UploadStagingBuffer(copy_size);
+        }
+        if (upload_staging.mapped_span.empty()) {
+            if (!UploadSpanChunked(buffer, buffer.Offset(dest_address),
+                                   inlined_buffer.first(copy_size))) {
+                LOG_ERROR(HW_GPU,
+                          "Failed to upload inline buffer ({} bytes) even after GPU drain and chunking",
+                          copy_size);
+            }
             return;
         }
         std::array copies{BufferCopy{

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/string_util.h"
+#include "core/hle/service/audio/errors.h"
 #include "core/hle/service/audio/audio_out.h"
 #include "core/hle/service/audio/audio_out_manager.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -75,11 +76,11 @@ Result IAudioOutManager::OpenAudioOutAuto(
     InCopyHandle<Kernel::KProcess> process_handle, ClientAppletResourceUserId aruid) {
     if (!process_handle) {
         LOG_ERROR(Service_Audio, "Failed to get process handle");
-        R_THROW(ResultUnknown);
+        R_THROW(Audio::ResultInvalidHandle);
     }
     if (name.empty() || out_name.empty()) {
         LOG_ERROR(Service_Audio, "Invalid buffers");
-        R_THROW(ResultUnknown);
+        R_THROW(Audio::ResultInsufficientBuffer);
     }
 
     size_t new_session_id{};

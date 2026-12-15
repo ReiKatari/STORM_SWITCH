@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/file_sys/nca_metadata.h"
+#include "core/hle/service/am/am_results.h"
 #include "core/file_sys/registered_cache.h"
 #include "core/hle/service/am/am_types.h"
 #include "core/hle/service/am/applet.h"
@@ -29,13 +30,13 @@ Result CreateGuestApplication(SharedPointer<IApplicationAccessor>* out_applicati
     nca_raw = storage.GetEntryRaw(program_id, FileSys::ContentRecordType::Program);
 
     // Ensure we retrieved a program NCA.
-    R_UNLESS(nca_raw != nullptr, ResultUnknown);
+    R_UNLESS(nca_raw != nullptr, AM::ResultTitleNotFound);
 
     std::vector<u8> control;
     std::unique_ptr<Loader::AppLoader> loader;
     Loader::ResultStatus result;
     auto process = CreateApplicationProcess(control, loader, result, system, nca_raw, program_id, 0);
-    R_UNLESS(process != nullptr, ResultUnknown);
+    R_UNLESS(process != nullptr, AM::ResultLaunchFailed);
 
     const auto applet = std::make_shared<Applet>(system, std::move(process), true);
     applet->program_id = program_id;
@@ -83,12 +84,12 @@ Result IApplicationCreator::CreateSystemApplication(
     auto& storage = system.GetContentProviderUnion();
     nca_raw = storage.GetEntryRaw(application_id, FileSys::ContentRecordType::Program);
 
-    R_UNLESS(nca_raw != nullptr, ResultUnknown);
+    R_UNLESS(nca_raw != nullptr, AM::ResultTitleNotFound);
 
     std::vector<u8> control;
     std::unique_ptr<Loader::AppLoader> loader;
     auto process = CreateProcess(system, application_id, 1, 22);
-    R_UNLESS(process != nullptr, ResultUnknown);
+    R_UNLESS(process != nullptr, AM::ResultLaunchFailed);
 
     const auto applet = std::make_shared<Applet>(system, std::move(process), true);
     applet->program_id = application_id;

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
+#include "core/hle/kernel/svc_results.h"
 #include "core/arm/debug.h"
 #include "core/arm/symbols.h"
 #include "core/core.h"
@@ -101,7 +102,7 @@ public:
 
         if (*out_return_value != 0) {
             LOG_WARNING(Service_JIT, "plugin GenerateCode callback failed");
-            R_THROW(ResultUnknown);
+            R_THROW(Kernel::ResultInvalidState);
         }
 
         R_SUCCEED();
@@ -130,13 +131,13 @@ public:
         }
 
         LOG_WARNING(Service_JIT, "plugin Control callback failed");
-        R_THROW(ResultUnknown);
+        R_THROW(Kernel::ResultInvalidState);
     }
 
     Result LoadPlugin(u64 tmem_size, InCopyHandle<Kernel::KTransferMemory> tmem, InBuffer<BufferAttr_HipcMapAlias> nrr, InBuffer<BufferAttr_HipcMapAlias> nro) {
         if (!tmem) {
             LOG_ERROR(Service_JIT, "Invalid transfer memory handle!");
-            R_THROW(ResultUnknown);
+            R_THROW(Kernel::ResultInvalidHandle);
         }
 
         // Set up the configuration with the required TransferMemory address
@@ -161,12 +162,12 @@ public:
 
         if (callbacks.GetVersion == 0 || callbacks.Configure == 0 || callbacks.GenerateCode == 0 || callbacks.OnPrepared == 0 || callbacks.Control == 0) {
             LOG_ERROR(Service_JIT, "plugin does not implement all necessary functionality");
-            R_THROW(ResultUnknown);
+            R_THROW(Kernel::ResultNotFound);
         }
 
         if (!context.LoadNRO(nro)) {
             LOG_ERROR(Service_JIT, "failed to load plugin");
-            R_THROW(ResultUnknown);
+            R_THROW(Kernel::ResultInvalidAddress);
         }
 
         context.MapProcessMemory(configuration.sys_ro_memory.offset, configuration.sys_ro_memory.size);
@@ -183,7 +184,7 @@ public:
         const auto version{context.CallFunction(callbacks.GetVersion)};
         if (version > 1) {
             LOG_ERROR(Service_JIT, "unknown plugin version {}", version);
-            R_THROW(ResultUnknown);
+            R_THROW(Kernel::ResultInvalidEnumValue);
         }
 
         // Function prototype:
@@ -275,15 +276,15 @@ private:
                                 InCopyHandle<Kernel::KCodeMemory> ro_mem) {
         if (!process) {
             LOG_ERROR(Service_JIT, "process is null");
-            R_THROW(ResultUnknown);
+            R_THROW(Kernel::ResultInvalidHandle);
         }
         if (!rx_mem) {
             LOG_ERROR(Service_JIT, "rx_mem is null");
-            R_THROW(ResultUnknown);
+            R_THROW(Kernel::ResultInvalidHandle);
         }
         if (!ro_mem) {
             LOG_ERROR(Service_JIT, "ro_mem is null");
-            R_THROW(ResultUnknown);
+            R_THROW(Kernel::ResultInvalidHandle);
         }
 
         CodeMemory rx, ro;

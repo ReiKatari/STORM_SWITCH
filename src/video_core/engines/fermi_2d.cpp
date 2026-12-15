@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <atomic>
 #include <mutex>
 #include <set>
 #include "common/assert.h"
@@ -69,7 +70,18 @@ void Fermi2D::Blit() {
     LOG_DEBUG(HW_GPU, "called. source address={:#x}, destination address={:#x}", regs.src.Address(), regs.dst.Address());
 
     if (regs.operation != Operation::SrcCopy) {
-        LOG_WARNING(HW_GPU, "Fermi2D Blit: Operation is not copy ({})", static_cast<u32>(regs.operation));
+        static std::mutex op_mutex;
+        static std::set<u32> logged_ops;
+        bool should_log = false;
+        {
+            const std::scoped_lock lock{op_mutex};
+            should_log = logged_ops.size() < 32 &&
+                         logged_ops.emplace(static_cast<u32>(regs.operation)).second;
+        }
+        if (should_log) {
+            LOG_WARNING(HW_GPU, "Fermi2D Blit: Operation is not copy ({:#x})",
+                        static_cast<u32>(regs.operation));
+        }
     }
     if (regs.src.layer != 0) {
         LOG_DEBUG(HW_GPU, "Fermi2D Blit: Source layer ({})", regs.src.layer);
@@ -78,39 +90,63 @@ void Fermi2D::Blit() {
         LOG_DEBUG(HW_GPU, "Fermi2D Blit: Destination layer ({})", regs.dst.layer);
     }
     if (regs.src.depth != 1 && regs.src.depth != 0) {
-        static bool warned_depth = false;
-        if (!warned_depth) {
-            warned_depth = true;
+        static std::atomic<bool> warned_depth{false};
+        if (!warned_depth.exchange(true, std::memory_order_relaxed)) {
             LOG_DEBUG(HW_GPU, "Fermi2D Blit: Source depth (depth={})", regs.src.depth);
         }
     }
     if (regs.clip_enable != 0) {
-        LOG_WARNING(HW_GPU, "Fermi2D Blit: Clipped blit enabled");
+        static std::atomic<bool> warned_clip{false};
+        if (!warned_clip.exchange(true, std::memory_order_relaxed)) {
+            LOG_WARNING(HW_GPU, "Fermi2D Blit: Clipped blit enabled");
+        }
     }
 
     const auto& args = regs.pixels_from_memory;
     constexpr s64 null_derivative = 1ULL << 32;
     Surface src = regs.src;
     const auto src_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(src.format);
-    if (!src_pixel_format &&
-        (Settings::IsCurrentProgramSwitch2() || src.format == Tegra::RenderTargetFormat::NONE)) {
+    const auto dst_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(regs.dst.format);
+    const bool skip_undecodable = Settings::IsCurrentProgramSwitch2() ||
+                                  src.format == Tegra::RenderTargetFormat::NONE ||
+                                  regs.dst.format == Tegra::RenderTargetFormat::NONE;
+    if ((!src_pixel_format || !dst_pixel_format) && skip_undecodable) {
         static std::mutex mutex;
-        static std::set<u32> logged;
+        static std::set<u64> logged;
+        const u32 src_raw = static_cast<u32>(src.format);
+        const u32 dst_raw = static_cast<u32>(regs.dst.format);
+        const u64 pair_key = (static_cast<u64>(src_raw) << 32) | dst_raw;
         bool should_log = false;
         {
             const std::scoped_lock lock{mutex};
-            should_log = logged.size() < 8 && logged.emplace(static_cast<u32>(src.format)).second;
+            should_log = logged.size() < 64 && logged.emplace(pair_key).second;
         }
         if (should_log) {
-            LOG_CRITICAL(HW_GPU, "Fermi2D: undecodable source format {:#x}, skipping blit",
-                         static_cast<u32>(src.format));
+            const char* which = (!src_pixel_format && !dst_pixel_format)
+                                    ? "source/destination"
+                                    : (!src_pixel_format ? "source" : "destination");
+            if (src.format == Tegra::RenderTargetFormat::NONE ||
+                regs.dst.format == Tegra::RenderTargetFormat::NONE) {
+                LOG_WARNING(HW_GPU,
+                            "Fermi2D: unconfigured {} format (src={:#x}, dst={:#x}), skipping blit",
+                            which, src_raw, dst_raw);
+            } else {
+                LOG_ERROR(HW_GPU,
+                          "Fermi2D: undecodable {} format (src={:#x}, dst={:#x}), skipping blit",
+                          which, src_raw, dst_raw);
+            }
         }
         return;
     }
     const auto resolved_src_format =
         src_pixel_format ? *src_pixel_format : PixelFormatFromRenderTargetFormat(src.format);
     const auto bytes_per_pixel = BytesPerBlock(resolved_src_format);
-    const bool delegate_to_gpu = src.width > 512 && src.height > 512 && bytes_per_pixel <= 8 &&
+    const bool requires_sw_unorm_conversion =
+        src.format != regs.dst.format &&
+        (src.format == Tegra::RenderTargetFormat::R32_UNORM ||
+         regs.dst.format == Tegra::RenderTargetFormat::R32_UNORM);
+    const bool delegate_to_gpu = !requires_sw_unorm_conversion && src.width > 512 &&
+                                 src.height > 512 && bytes_per_pixel <= 8 &&
                                  src.format != regs.dst.format;
 
     auto srcX = args.src_x0;
@@ -158,13 +194,13 @@ void Fermi2D::Blit() {
     }
 
     memory_manager.FlushCaching();
-    if (!rasterizer->AccelerateSurfaceCopy(src, regs.dst, config)) {
+    if (requires_sw_unorm_conversion || !rasterizer->AccelerateSurfaceCopy(src, regs.dst, config)) {
         const auto src_bytes_per_pixel = bytes_per_pixel;
         const u32 effective_depth = std::max(src.depth, src.layer + 1);
         const size_t src_size = (src.linear == Fermi2D::MemoryLayout::BlockLinear)
             ? Texture::CalculateSize(true, src_bytes_per_pixel, src.width, src.height,
                                      effective_depth, src.block_height, src.block_depth)
-            : static_cast<size_t>(src.pitch * src.height);
+            : static_cast<size_t>(src.pitch) * src.height;
         memory_manager.FlushRegion(src.Address(), src_size);
         sw_blitter->Blit(src, regs.dst, config);
     }

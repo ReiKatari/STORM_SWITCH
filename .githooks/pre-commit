@@ -1,0 +1,44 @@
+#!/usr/bin/env sh
+# SPDX-FileCopyrightText: Copyright 2026 STORM SOFT
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# STORM SWITCH pre-commit formatting and hygiene hook (L-05).
+# Install once with: git config core.hooksPath .githooks
+
+set -eu
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+PYTHON_BIN=""
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON_BIN="python3"
+elif command -v python >/dev/null 2>&1; then
+    PYTHON_BIN="python"
+fi
+
+if [ -z "$PYTHON_BIN" ]; then
+    echo "[pre-commit] ERROR: python/python3 not found in PATH." >&2
+    exit 1
+fi
+
+# 1. Run formatting hygiene + clang-format / ktlint verification on staged files
+"$PYTHON_BIN" "$REPO_ROOT/tools/check_formatting.py" --staged
+
+# 2. Enforce clang-format directly when available on PATH for staged C/C++ files
+if command -v clang-format >/dev/null 2>&1; then
+    STAGED_CPP="$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(c|cc|cpp|cxx|h|hpp)$' || true)"
+    if [ -n "$STAGED_CPP" ]; then
+        echo "$STAGED_CPP" | while IFS= read -r f; do
+            [ -f "$REPO_ROOT/$f" ] || continue
+            clang-format --style=file --dry-run --Werror "$REPO_ROOT/$f"
+        done
+    fi
+fi
+
+# 3. Enforce ktlint directly when available on PATH for staged Kotlin/Gradle files
+if command -v ktlint >/dev/null 2>&1; then
+    STAGED_KT="$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(kt|kts)$' || true)"
+    if [ -n "$STAGED_KT" ]; then
+        # shellcheck disable=SC2086
+        ktlint --editorconfig="$REPO_ROOT/.editorconfig" $STAGED_KT
+    fi
+fi

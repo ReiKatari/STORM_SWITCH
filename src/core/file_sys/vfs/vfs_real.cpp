@@ -67,6 +67,14 @@ constexpr FS::FileAccessMode ModeFlagsToFileAccessMode(OpenMode mode) {
 RealVfsFilesystem::RealVfsFilesystem() : VfsFilesystem(nullptr) {}
 RealVfsFilesystem::~RealVfsFilesystem() {
     in_dtor = true;
+    if (alive_token) {
+        alive_token->store(false, std::memory_order_release);
+        alive_token.reset();
+    }
+    std::scoped_lock lk{list_lock};
+    open_references.clear();
+    closed_references.clear();
+    cache.clear();
 }
 
 std::string RealVfsFilesystem::GetName() const {
@@ -227,29 +235,30 @@ bool RealVfsFilesystem::DeleteDirectory(std::string_view path_) {
     return FS::RemoveDirRecursively(path);
 }
 
-std::unique_lock<std::mutex> RealVfsFilesystem::RefreshReference(const std::string& path,
-                                                                 OpenMode perms,
-                                                                 FileReference& reference) {
-    std::unique_lock lk{list_lock};
-
-    // Temporarily remove from list.
-    this->RemoveReferenceFromListLocked(reference);
-
-    // Restore file if needed.
-    if (!reference.file) {
-        this->EvictSingleReferenceLocked();
-
-        reference.file =
-            FS::FileOpen(path, ModeFlagsToFileAccessMode(perms), FS::FileType::BinaryFile);
+std::shared_ptr<Common::FS::IOFile> RealVfsFilesystem::RefreshReference(const std::string& path,
+                                                                        OpenMode perms,
+                                                                        FileReference& reference) {
+    {
+        std::scoped_lock lk{list_lock};
         if (reference.file) {
-            num_open_files++;
+            this->RemoveReferenceFromListLocked(reference);
+            this->InsertReferenceIntoListLocked(reference);
+            return reference.file;
         }
+        this->EvictSingleReferenceLocked();
     }
 
-    // Reinsert into list.
-    this->InsertReferenceIntoListLocked(reference);
+    // Open outside list_lock so slow storage opens never stall unrelated file operations.
+    auto opened = FS::FileOpen(path, ModeFlagsToFileAccessMode(perms), FS::FileType::BinaryFile);
 
-    return lk;
+    std::scoped_lock lk{list_lock};
+    this->RemoveReferenceFromListLocked(reference);
+    if (opened) {
+        reference.file = opened;
+        num_open_files++;
+    }
+    this->InsertReferenceIntoListLocked(reference);
+    return reference.file;
 }
 
 void RealVfsFilesystem::DropReference(std::unique_ptr<FileReference>&& reference) {
@@ -347,12 +356,30 @@ void RealVfsFile::InvalidateReadCache() const {
 RealVfsFile::RealVfsFile(RealVfsFilesystem& base_, std::unique_ptr<FileReference> reference_,
                          const std::string& path_, OpenMode perms_, std::optional<u64> size_,
                          std::optional<std::string> parent_path_)
-    : base(base_), reference(std::move(reference_)), path(path_),
+    : base(base_), base_alive(base_.alive_token), reference(std::move(reference_)), path(path_),
       parent_path(parent_path_ ? std::move(*parent_path_) : FS::GetParentPath(path_)),
       path_components(FS::SplitPathComponentsCopy(path_)), size(size_), perms(perms_) {}
 
 RealVfsFile::~RealVfsFile() {
-    base.DropReference(std::move(reference));
+    if (auto alive = base_alive.lock(); alive && alive->load(std::memory_order_acquire)) {
+        if (dirty_write && reference && reference->file) {
+            reference->file->Flush();
+        }
+        base.DropReference(std::move(reference));
+    } else if (reference && reference->file) {
+        if (dirty_write) {
+            reference->file->Flush();
+        }
+        reference->file.reset();
+    }
+}
+
+std::shared_ptr<Common::FS::IOFile> RealVfsFile::AcquireFileHandleLocked() const {
+    auto alive = base_alive.lock();
+    if (!alive || !alive->load(std::memory_order_acquire)) {
+        return nullptr;
+    }
+    return base.RefreshReference(path, perms, *reference);
 }
 
 std::string RealVfsFile::GetName() const {
@@ -365,26 +392,32 @@ std::string RealVfsFile::GetName() const {
 }
 
 std::size_t RealVfsFile::GetSize() const {
+    std::lock_guard<std::mutex> lk_io(io_mutex);
     if (size) {
         return *size;
     }
-    auto lk = base.RefreshReference(path, perms, *reference);
-    return reference->file ? reference->file->GetSize() : 0;
+    auto handle = AcquireFileHandleLocked();
+    return handle ? handle->GetSize() : 0;
 }
 
 bool RealVfsFile::Resize(std::size_t new_size) {
-    size.reset();
     std::lock_guard<std::mutex> lk_io(io_mutex);
+    size.reset();
     InvalidateReadCache();
-    auto lk = base.RefreshReference(path, perms, *reference);
-    if (!reference->file) {
+    auto handle = AcquireFileHandleLocked();
+    if (!handle) {
         return false;
     }
-    reference->file->Flush();
-    return reference->file->SetSize(new_size);
+    handle->Flush();
+    dirty_write = false;
+    return handle->SetSize(new_size);
 }
 
 VirtualDir RealVfsFile::GetContainingDirectory() const {
+    auto alive = base_alive.lock();
+    if (!alive || !alive->load(std::memory_order_acquire)) {
+        return nullptr;
+    }
     return base.OpenDirectory(parent_path, perms);
 }
 
@@ -401,9 +434,13 @@ std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) 
         return 0;
     }
     std::lock_guard<std::mutex> lk_io(io_mutex);
-    auto lk = base.RefreshReference(path, perms, *reference);
-    if (!reference->file) {
+    auto handle = AcquireFileHandleLocked();
+    if (!handle) {
         return 0;
+    }
+    if (dirty_write) {
+        handle->Flush();
+        dirty_write = false;
     }
     if (!IsWritable() && length <= 32 * 1024) {
         if (!read_cache) {
@@ -428,7 +465,7 @@ std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) 
             if (!hit) {
                 hit = lru;
                 hit->block_offset = blk_base;
-                hit->valid_bytes = reference->file->ReadAt(hit->data.data(), ReadCache::BLOCK_SIZE, static_cast<size_t>(blk_base));
+                hit->valid_bytes = handle->ReadAt(hit->data.data(), ReadCache::BLOCK_SIZE, static_cast<size_t>(blk_base));
             }
             hit->tick = ++read_cache->lru_tick;
             if (blk_off >= hit->valid_bytes) {
@@ -444,23 +481,26 @@ std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) 
         }
         return total_read;
     }
-    return reference->file->ReadAt(data, length, offset);
+    return handle->ReadAt(data, length, offset);
 }
 
 std::size_t RealVfsFile::Write(const u8* data, std::size_t length, std::size_t offset) {
-    size.reset();
     std::lock_guard<std::mutex> lk_io(io_mutex);
+    size.reset();
     InvalidateReadCache();
-    auto lk = base.RefreshReference(path, perms, *reference);
-    if (!reference->file || !reference->file->Seek(static_cast<s64>(offset))) {
+    auto handle = AcquireFileHandleLocked();
+    if (!handle || !handle->Seek(static_cast<s64>(offset))) {
         return 0;
     }
-    const auto written = reference->file->WriteSpan(std::span{data, length});
-    reference->file->Flush();
-    return written;
+    dirty_write = true;
+    return handle->WriteSpan(std::span{data, length});
 }
 
 bool RealVfsFile::Rename(std::string_view name) {
+    auto alive = base_alive.lock();
+    if (!alive || !alive->load(std::memory_order_acquire)) {
+        return false;
+    }
     return base.MoveFile(path, parent_path + '/' + std::string(name)) != nullptr;
 }
 

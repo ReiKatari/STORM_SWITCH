@@ -31,8 +31,7 @@
             <ImageView
                 android:layout_width="26dp"
                 android:layout_height="26dp"
-                android:src="@drawable/ic_amiibo"
-                app:tint="?attr/colorPrimary"
+                android:src="@drawable/ic_storm_amiibo"
                 android:contentDescription="@string/amiibo" />
 
             <LinearLayout
@@ -77,8 +76,7 @@
                 android:padding="8dp"
                 android:scaleType="fitCenter"
                 android:contentDescription="@string/close"
-                android:src="@drawable/ic_clear"
-                app:tint="?attr/colorOnSurface" />
+                android:src="@drawable/ic_storm_close" />
 
         </LinearLayout>
 

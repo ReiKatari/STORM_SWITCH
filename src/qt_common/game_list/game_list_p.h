@@ -6,20 +6,27 @@
 
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <cctype>
+#include <cmath>
+#include <filesystem>
 #include <map>
 #include <mutex>
-#include <cctype>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
+#include <vector>
 
 #include <QBuffer>
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFileInfo>
 #include <QFont>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QImage>
 #include <QObject>
@@ -52,16 +59,21 @@ enum class GameListItemType {
 
 Q_DECLARE_METATYPE(GameListItemType);
 
-[[maybe_unused]] static inline QImage GetDefaultImage(u32 size) {
+[[maybe_unused]] static inline QImage GetDefaultImage(u32 size, qreal dpr = 1.0) {
     if (size == 0) size = 32;
-    static std::unordered_map<u32, QImage> s_default_image_cache;
+    const qreal safe_dpr = std::max<qreal>(1.0, dpr);
+    const int dpr_cent = static_cast<int>(std::round(safe_dpr * 100.0));
+    const u64 key = (static_cast<u64>(size) << 16) | static_cast<u64>(dpr_cent);
+    static std::unordered_map<u64, QImage> s_default_image_cache;
     static std::mutex s_default_image_mutex;
     std::lock_guard<std::mutex> lock(s_default_image_mutex);
-    auto it = s_default_image_cache.find(size);
+    auto it = s_default_image_cache.find(key);
     if (it != s_default_image_cache.end()) {
         return it->second;
     }
-    QImage icon(size, size, QImage::Format_ARGB32_Premultiplied);
+    const int px = std::max(1, static_cast<int>(std::round(size * safe_dpr)));
+    QImage icon(px, px, QImage::Format_ARGB32_Premultiplied);
+    icon.setDevicePixelRatio(safe_dpr);
     icon.fill(Qt::transparent);
     QPainter p(&icon);
     p.setRenderHint(QPainter::Antialiasing);
@@ -90,17 +102,22 @@ Q_DECLARE_METATYPE(GameListItemType);
     p.drawEllipse(size * 7 / 12, size * 7 / 12, size / 5, size / 5);
     p.end();
 
-    s_default_image_cache.emplace(size, icon);
+    s_default_image_cache.emplace(key, icon);
     return icon;
 }
 
-[[maybe_unused]] static inline QPixmap GetDefaultIcon(u32 size) {
-    return QPixmap::fromImage(GetDefaultImage(size));
+[[maybe_unused]] static inline QPixmap GetDefaultIcon(u32 size, qreal dpr = 1.0) {
+    QPixmap pix = QPixmap::fromImage(GetDefaultImage(size, dpr));
+    pix.setDevicePixelRatio(std::max<qreal>(1.0, dpr));
+    return pix;
 }
 
 [[maybe_unused]] static inline QPixmap ThemeIcon(const char* name) {
     const int size = std::max(20, static_cast<int>(UISettings::values.folder_icon_size.GetValue()));
-    const std::string key = std::string(name ? name : "") + ":" + std::to_string(size);
+    const qreal dpr = std::max<qreal>(1.0, qGuiApp ? qGuiApp->devicePixelRatio() : 1.0);
+    const int dpr_cent = static_cast<int>(std::round(dpr * 100.0));
+    const std::string key =
+        std::string(name ? name : "") + ":" + std::to_string(size) + "@" + std::to_string(dpr_cent);
     static std::unordered_map<std::string, QPixmap> s_theme_icon_cache;
     static std::mutex s_theme_icon_mutex;
     std::lock_guard<std::mutex> lock(s_theme_icon_mutex);
@@ -109,7 +126,9 @@ Q_DECLARE_METATYPE(GameListItemType);
         return it->second;
     }
 
-    QPixmap pix(size, size);
+    const int px = std::max(1, static_cast<int>(std::round(size * dpr)));
+    QPixmap pix(px, px);
+    pix.setDevicePixelRatio(dpr);
     pix.fill(Qt::transparent);
     QPainter p(&pix);
     p.setRenderHint(QPainter::Antialiasing);
@@ -148,7 +167,7 @@ Q_DECLARE_METATYPE(GameListItemType);
         QIcon icon = QIcon::fromTheme(QLatin1String(name));
         if (!icon.isNull()) {
             p.end();
-            QPixmap res = icon.pixmap(size, size);
+            QPixmap res = icon.pixmap(QSize(size, size), dpr);
             s_theme_icon_cache.emplace(key, res);
             return res;
         }
@@ -182,7 +201,9 @@ public:
 class GameListItemPath : public GameListItem {
     mutable QImage m_image;
     mutable QPixmap m_pixmap;
+    mutable QPixmap m_cover_pixmap;
     mutable int m_cached_icon_size{0};
+    mutable int m_cached_icon_dpr_cent{0};
 
 public:
     static constexpr int TitleRole = SortRole + 1;
@@ -202,22 +223,130 @@ public:
     static constexpr int AddonSummaryRole = SortRole + 15;
     static constexpr int RawIconRole = SortRole + 16;
     static constexpr int IconRole = SortRole + 16;
+    static constexpr int CanonicalPathRole = SortRole + 17;
+    static constexpr int LangModBadgeRole = SortRole + 18;
 
-    GameListItemPath() = default;
-    GameListItemPath(const QString& game_path, const std::vector<u8>& picture_data,
-                     const QString& game_name, const QString& game_type, u64 program_id,
-                     u64 play_time, const QString& patch_versions, u64 size_bytes = 0,
-                     const QString& base_version = QStringLiteral("1.0.0")) {
-        setData(type(), TypeRole);
-        setData(game_path, FullPathRole);
-        setData(game_name, TitleRole);
-        setData(qulonglong(program_id), ProgramIdRole);
-        setData(game_type, FileTypeRole);
+    static QString NormalizeCanonicalPath(const QString& path) {
+        if (path.isEmpty()) {
+            return {};
+        }
+        const QString cleaned = QDir::cleanPath(path);
+        const QFileInfo fi(cleaned);
+        QString canon = fi.canonicalFilePath();
+        if (canon.isEmpty()) {
+            canon = fi.absoluteFilePath();
+        }
+        canon = QDir::cleanPath(canon);
+        canon.replace(QLatin1Char('\\'), QLatin1Char('/'));
+#ifdef _WIN32
+        return canon.toLower();
+#else
+        return canon;
+#endif
+    }
 
-        const auto readable_play_time =
-            play_time > 0 ? QString::fromStdString(
-                                PlayTime::PlayTimeManager::GetReadablePlayTime(play_time))
-                          : QObject::tr("Не запускалась");
+    static QString ExtractLangModBadge(const QString& game_path, const QString& patch_versions) {
+        const QString file_name = QFileInfo(game_path).fileName();
+        auto normalize_dashes_spaces = [](QString s) -> QString {
+            s.replace(QChar(0x2012), QLatin1Char('-'));
+            s.replace(QChar(0x2013), QLatin1Char('-'));
+            s.replace(QChar(0x2014), QLatin1Char('-'));
+            s.replace(QChar(0x2015), QLatin1Char('-'));
+            static const QRegularExpression ws_re{QStringLiteral(R"(\s+)")};
+            s.replace(ws_re, QStringLiteral(" "));
+            return s.trimmed().toUpper();
+        };
+
+        // 1. Prioritize explicit bracketed [MOD ...] tags in filename
+        static const QRegularExpression bracket_re{QStringLiteral(R"(\[([^\]]+)\])")};
+        QString fallback_lang_tag;
+        auto it = bracket_re.globalMatch(file_name);
+        while (it.hasNext()) {
+            const auto m = it.next();
+            const QString inner = normalize_dashes_spaces(m.captured(1));
+            if (inner.isEmpty()) {
+                continue;
+            }
+            if (inner == QStringLiteral("MOD")) {
+                return QStringLiteral("MOD");
+            }
+            if (inner.startsWith(QStringLiteral("MOD")) &&
+                (inner.size() > 3 && (inner[3] == QLatin1Char(' ') || inner[3] == QLatin1Char('-') ||
+                                      inner[3] == QLatin1Char(':')))) {
+                QString rest = inner.mid(3).trimmed();
+                while (rest.startsWith(QLatin1Char('-')) || rest.startsWith(QLatin1Char(':'))) {
+                    rest.remove(0, 1);
+                    rest = rest.trimmed();
+                }
+                return rest.isEmpty() ? QStringLiteral("MOD") : QStringLiteral("MOD - %1").arg(rest);
+            }
+            if (inner.startsWith(QStringLiteral("RUS PATCH")) ||
+                inner.startsWith(QStringLiteral("TRANSLAT"))) {
+                if (fallback_lang_tag.isEmpty()) {
+                    fallback_lang_tag = QStringLiteral("MOD - RUS");
+                }
+            } else if (inner == QStringLiteral("M. RUS") || inner == QStringLiteral("M.RUS") ||
+                       inner == QStringLiteral("RUS") || inner == QStringLiteral("ENG") ||
+                       inner == QStringLiteral("JPN") || inner == QStringLiteral("MULTI")) {
+                if (fallback_lang_tag.isEmpty()) {
+                    fallback_lang_tag = (inner == QStringLiteral("M.RUS")) ? QStringLiteral("M. RUS") : inner;
+                }
+            }
+        }
+        if (!fallback_lang_tag.isEmpty()) {
+            return fallback_lang_tag;
+        }
+
+        // 2. Check active (non-disabled) LayeredFS translation mods in patch_versions
+        const QStringList lines = patch_versions.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        bool has_active_mod = false;
+        for (const QString& raw_line : lines) {
+            const QString line = raw_line.trimmed();
+            if (line.isEmpty() || line.startsWith(QStringLiteral("[D]"), Qt::CaseInsensitive) ||
+                line.startsWith(QStringLiteral("Update"), Qt::CaseInsensitive) ||
+                line.startsWith(QStringLiteral("DLC"), Qt::CaseInsensitive)) {
+                continue;
+            }
+            has_active_mod = true;
+            const QString upper = line.toUpper();
+            if (upper.contains(QStringLiteral("M. RUS")) || upper.contains(QStringLiteral("M.RUS")) ||
+                upper.contains(QStringLiteral("МАШИН"))) {
+                return QStringLiteral("MOD - M. RUS");
+            }
+            if (upper.contains(QStringLiteral("RUS")) || upper.contains(QStringLiteral("РУСИФ")) ||
+                upper.contains(QStringLiteral("ПЕРЕВОД")) || upper.contains(QStringLiteral("RUSSIAN"))) {
+                return QStringLiteral("MOD - RUS");
+            }
+            if (upper.contains(QStringLiteral("ENG")) || upper.contains(QStringLiteral("ENGLISH"))) {
+                return QStringLiteral("MOD - ENG");
+            }
+        }
+        if (has_active_mod) {
+            return QStringLiteral("MOD");
+        }
+        return {};
+    }
+
+    static bool HasCustomConfigOnDisk(u64 program_id, const QString& game_path) {
+        const std::string config_name =
+            program_id == 0
+                ? Common::FS::PathToUTF8String(
+                      std::filesystem::path(Common::FS::ToU8String(game_path.toStdString()))
+                          .filename())
+                      .append(".ini")
+                : fmt::format("{:016X}.ini", program_id);
+        const auto config_path =
+            Common::FS::GetEdenPath(Common::FS::EdenPath::ConfigDir) / "custom" / config_name;
+        std::error_code ec;
+        return std::filesystem::is_regular_file(config_path, ec) && !ec;
+    }
+
+    static void UpdatePatchMetadataOnItem(QStandardItem* item, const QString& game_path,
+                                          u64 program_id, const QString& patch_versions,
+                                          const QString& base_version = QStringLiteral("1.0.0")) {
+        if (!item) {
+            return;
+        }
 
         QString version_num = base_version.trimmed().isEmpty() ? QStringLiteral("1.0.0") : base_version.trimmed();
         int addon_count = 0;
@@ -296,7 +425,7 @@ public:
             addon_summary = StormFormat::FormatAddons(addon_count);
         }
 
-        setData(version_num, VersionRole);
+        item->setData(version_num, VersionRole);
         if (program_id != 0) {
             QString clean_ver = version_num.trimmed();
             while (clean_ver.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
@@ -306,13 +435,29 @@ public:
             if (clean_ver.isEmpty() || clean_ver == QStringLiteral("0")) {
                 clean_ver = QStringLiteral("1.0.0");
             }
-            setData(StormCatalogCache::Instance().HasUpdate(program_id, clean_ver), HasUpdateBadgeRole);
+            item->setData(StormCatalogCache::Instance().HasUpdate(program_id, clean_ver), HasUpdateBadgeRole);
         } else {
-            setData(false, HasUpdateBadgeRole);
+            item->setData(false, HasUpdateBadgeRole);
         }
-        setData(addon_count, AddonCountRole);
-        setData(qulonglong(internal_ver), InternalVersionRole);
-        setData(addon_summary, AddonSummaryRole);
+        item->setData(addon_count, AddonCountRole);
+        item->setData(qulonglong(internal_ver), InternalVersionRole);
+        item->setData(addon_summary, AddonSummaryRole);
+        item->setData(ExtractLangModBadge(game_path, patch_versions), LangModBadgeRole);
+    }
+
+    GameListItemPath() = default;
+    GameListItemPath(const QString& game_path, const std::vector<u8>& picture_data,
+                     const QString& game_name, const QString& game_type, u64 program_id,
+                     u64 play_time, const QString& patch_versions, u64 size_bytes = 0,
+                     const QString& base_version = QStringLiteral("1.0.0")) {
+        setData(type(), TypeRole);
+        setData(game_path, FullPathRole);
+        setData(NormalizeCanonicalPath(game_path), CanonicalPathRole);
+        setData(game_name, TitleRole);
+        setData(qulonglong(program_id), ProgramIdRole);
+        setData(game_type, FileTypeRole);
+
+        UpdatePatchMetadataOnItem(this, game_path, program_id, patch_versions, base_version);
         setData(qulonglong(play_time), PlayTimeRole);
         setData(qulonglong(size_bytes), FileSizeBytesRole);
         if (!picture_data.empty()) {
@@ -362,11 +507,40 @@ public:
     }
 
     void setData(const QVariant& value, int role = Qt::UserRole + 1) override {
-        if (role == ScaledPixmapRole || role == Qt::DecorationRole) {
+        if (role == ScaledPixmapRole) {
             if (value.canConvert<QPixmap>()) {
-                m_pixmap = value.value<QPixmap>();
-                m_cached_icon_size = m_pixmap.width();
-                emit emitDataChanged();
+                const QPixmap next = value.value<QPixmap>();
+                if (m_cover_pixmap.cacheKey() != next.cacheKey() ||
+                    m_cover_pixmap.isNull() != next.isNull()) {
+                    m_cover_pixmap = next;
+                    if (auto* m = model()) {
+                        const QModelIndex idx = index();
+                        if (idx.isValid()) {
+                            emit m->dataChanged(idx, idx, {ScaledPixmapRole});
+                        }
+                    }
+                }
+                return;
+            }
+        }
+        if (role == Qt::DecorationRole) {
+            if (value.canConvert<QPixmap>()) {
+                const QPixmap next = value.value<QPixmap>();
+                if (m_pixmap.cacheKey() != next.cacheKey() ||
+                    m_pixmap.isNull() != next.isNull()) {
+                    m_pixmap = next;
+                    const qreal dpr = std::max<qreal>(1.0, m_pixmap.devicePixelRatioF());
+                    m_cached_icon_size = m_pixmap.isNull()
+                                             ? 0
+                                             : static_cast<int>(std::round(m_pixmap.width() / dpr));
+                    m_cached_icon_dpr_cent = static_cast<int>(std::round(dpr * 100.0));
+                    if (auto* m = model()) {
+                        const QModelIndex idx = index();
+                        if (idx.isValid()) {
+                            emit m->dataChanged(idx, idx, {Qt::DecorationRole});
+                        }
+                    }
+                }
                 return;
             }
         }
@@ -400,13 +574,18 @@ public:
         }
 
         if (role == ScaledPixmapRole) {
-            if (!m_pixmap.isNull() && (m_cached_icon_size == 0 || m_cached_icon_size >= static_cast<int>(target_size))) {
-                return m_pixmap;
-            }
+            return m_cover_pixmap.isNull() ? QVariant{} : QVariant(m_cover_pixmap);
         }
 
-        if (role == Qt::DecorationRole || role == ScaledPixmapRole) {
-            if (m_pixmap.isNull() || (m_cached_icon_size > 0 && m_cached_icon_size != static_cast<int>(target_size))) {
+        if (role == Qt::DecorationRole) {
+            if (target_size == 0) {
+                return {};
+            }
+            const qreal dpr = std::max<qreal>(1.0, qGuiApp ? qGuiApp->devicePixelRatio() : 1.0);
+            const int dpr_cent = static_cast<int>(std::round(dpr * 100.0));
+            const int icon_sz = static_cast<int>(target_size);
+            if (m_pixmap.isNull() || m_cached_icon_size != icon_sz ||
+                m_cached_icon_dpr_cent != dpr_cent) {
                 if (m_image.isNull()) {
                     const QByteArray raw = data(RawIconRole).toByteArray();
                     if (!raw.isEmpty()) {
@@ -418,9 +597,12 @@ public:
                         } else {
                             const u64 pid = data(ProgramIdRole).toULongLong();
                             if (pid != 0) {
-                                const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list";
+                                const auto cache_dir =
+                                    Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
+                                    "game_list";
                                 const auto jpeg_file = cache_dir / fmt::format("{:016X}.jpeg", pid);
-                                const auto jpeg_path = QString::fromStdString(Common::FS::PathToUTF8String(jpeg_file));
+                                const auto jpeg_path =
+                                    QString::fromStdString(Common::FS::PathToUTF8String(jpeg_file));
                                 if (QFile::exists(jpeg_path)) {
                                     m_image.load(jpeg_path);
                                 }
@@ -429,19 +611,22 @@ public:
                     }
                 }
                 if (!m_image.isNull()) {
-                    const int icon_sz = static_cast<int>(target_size);
-                    if (m_image.width() != icon_sz || m_image.height() != icon_sz) {
-                        m_pixmap = QPixmap::fromImage(m_image.scaled(icon_sz, icon_sz, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                    const int px_sz = std::max(1, static_cast<int>(std::round(icon_sz * dpr)));
+                    if (m_image.width() != px_sz || m_image.height() != px_sz) {
+                        m_pixmap = QPixmap::fromImage(m_image.scaled(
+                            px_sz, px_sz, Qt::KeepAspectRatio, Qt::SmoothTransformation));
                     } else {
                         m_pixmap = QPixmap::fromImage(m_image);
                     }
+                    m_pixmap.setDevicePixelRatio(dpr);
                     m_cached_icon_size = icon_sz;
+                    m_cached_icon_dpr_cent = dpr_cent;
                 }
             }
             if (!m_pixmap.isNull()) {
                 return m_pixmap;
             }
-            return GetDefaultImage(target_size);
+            return GetDefaultIcon(target_size, dpr);
         }
 
         if (role == Qt::ToolTipRole) {
@@ -507,17 +692,20 @@ private:
         if (game_name.isEmpty()) {
             game_name = data(TitleRole).toString().trimmed();
         }
+        const QString game_path = data(FullPathRole).toString();
+        const QString file_name = QFileInfo(game_path).fileName();
         if (game_name.isEmpty()) {
-            std::string filename;
-            Common::SplitPath(data(FullPathRole).toString().toStdString(), nullptr, &filename, nullptr);
-            game_name = QString::fromStdString(filename);
+            game_name = file_name;
         }
         const QString game_type = data(FileTypeRole).toString();
-        const QString game_path = data(FullPathRole).toString();
         const QString version_num = data(VersionRole).toString();
         const int addon_count = data(AddonCountRole).toInt();
         const u64 size_bytes = data(FileSizeBytesRole).toULongLong();
         const u64 play_time = data(PlayTimeRole).toULongLong();
+        const QString lang_mod = data(LangModBadgeRole).toString().trimmed();
+        const QString platform_str = (data(PlatformRole).toInt() == 1)
+                                         ? QStringLiteral("Nintendo Switch 2")
+                                         : QStringLiteral("Nintendo Switch");
 
         const auto readable_play_time =
             play_time > 0 ? QString::fromStdString(PlayTime::PlayTimeManager::GetReadablePlayTime(play_time))
@@ -527,17 +715,36 @@ private:
         const QString formatted_title_id = StormFormat::FormatTitleId(program_id);
         const QString formatted_size = size_bytes > 0 ? StormFormat::ReadableByteSize(size_bytes) : QStringLiteral("-");
 
+        QImage tip_img = m_image;
+        if (tip_img.isNull()) {
+            const QString icon_path = data(IconPathRole).toString();
+            if (!icon_path.isEmpty() && QFile::exists(icon_path)) {
+                tip_img.load(icon_path);
+            } else if (program_id != 0) {
+                const auto jpeg_file = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
+                                       "game_list" / fmt::format("{:016X}.jpeg", program_id);
+                const QString jp = QString::fromStdString(Common::FS::PathToUTF8String(jpeg_file));
+                if (QFile::exists(jp)) {
+                    tip_img.load(jp);
+                }
+            }
+        }
         QString icon_base64;
-        if (!m_image.isNull()) {
+        if (!tip_img.isNull()) {
             QByteArray bArray;
             QBuffer buffer(&bArray);
             buffer.open(QIODevice::WriteOnly);
-            m_image.save(&buffer, "PNG", 80);
+            tip_img.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation).save(&buffer, "PNG", 80);
             icon_base64 = QString::fromLatin1(bArray.toBase64());
         }
 
         const QString custom_accent = QString::fromStdString(UISettings::values.accent_color.GetValue());
         const QString tooltip_accent = custom_accent.isEmpty() ? QStringLiteral("#8B5CF6") : custom_accent;
+        const QString lang_row = lang_mod.isEmpty()
+            ? QString{}
+            : QStringLiteral("<tr><td style=\"color: #8fa2b8; padding: 1px 6px 1px 0;\"><b>Язык / Мод:</b></td>"
+                             "<td style=\"color: #34d399; font-weight: bold;\">%1</td></tr>")
+                  .arg(lang_mod.toHtmlEscaped());
 
         return QObject::tr(
             R"(<table style="border-collapse: collapse; width: 640px;">)"
@@ -547,23 +754,27 @@ private:
             R"(</td>)"
             R"(<td style="vertical-align: middle;">)"
             R"(<div style="font-size: 11.5pt; font-weight: bold; color: #ffee00; line-height: 1.25; margin-bottom: 2px;">%2</div>)"
-            R"(<div style="font-size: 8.5pt; font-weight: bold; color: %10; margin-bottom: 6px;">[%3]</div>)"
+            R"(<div style="font-size: 8.5pt; font-weight: bold; color: %10; margin-bottom: 6px;">[%3] %12</div>)"
             R"(<table style="font-size: 8.5pt; width: 100%%; border-collapse: collapse;">)"
             R"(<tr><td style="color: #8fa2b8; padding: 1px 6px 1px 0; width: 130px;"><b>ID приложения:</b></td><td style="color: %10; font-family: monospace;">%4</td></tr>)"
             R"(<tr><td style="color: #8fa2b8; padding: 1px 6px 1px 0;"><b>Версия:</b></td><td><b style="color: #00ffaa;">%5</b></td></tr>)"
             R"(<tr><td style="color: #8fa2b8; padding: 1px 6px 1px 0;"><b>Размер:</b></td><td style="color: #ffffff;">%6</td></tr>)"
             R"(<tr><td style="color: #8fa2b8; padding: 1px 6px 1px 0;"><b>Время игры:</b></td><td style="color: #ffffff;">%7</td></tr>)"
             R"(<tr><td style="color: #8fa2b8; padding: 1px 6px 1px 0;"><b>Дополнения:</b></td><td style="color: #ffffff;">%8</td></tr>)"
+            R"(%13)"
             R"(</table>)"
             R"(</td>)"
             R"(</tr>)"
             R"(<tr>)"
             R"(<td colspan="2" style="padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 8pt; color: #8fa2b8; word-break: break-all;">)"
+            R"(<b>Файл:</b> <span style="color: #f8fafc; font-weight: bold;">%11</span><br/>)"
             R"(<b>Путь к файлу:</b> <span style="color: #cbd5e1; font-family: monospace;">%9</span>)"
             R"(</td>)"
             R"(</tr>)"
             R"(</table>)"
-        ).arg(icon_base64, game_name.toHtmlEscaped(), game_type.toHtmlEscaped(), formatted_title_id, version_num, formatted_size, readable_play_time, addons_info, game_path.toHtmlEscaped(), tooltip_accent);
+        ).arg(icon_base64, game_name.toHtmlEscaped(), game_type.toHtmlEscaped(), formatted_title_id,
+              version_num, formatted_size, readable_play_time, addons_info, game_path.toHtmlEscaped(),
+              tooltip_accent, file_name.toHtmlEscaped(), platform_str.toHtmlEscaped(), lang_row);
     }
 };
 
@@ -675,11 +886,15 @@ public:
     }
 
     void setData(const QVariant& value, int role) override {
-        qulonglong time_seconds = value.toULongLong();
-        GameListItem::setData(
-            QString::fromStdString(PlayTime::PlayTimeManager::GetReadablePlayTime(time_seconds)),
-            Qt::DisplayRole);
-        GameListItem::setData(value, PlayTimeRole);
+        if (role == PlayTimeRole) {
+            const qulonglong time_seconds = value.toULongLong();
+            GameListItem::setData(
+                QString::fromStdString(PlayTime::PlayTimeManager::GetReadablePlayTime(time_seconds)),
+                Qt::DisplayRole);
+            GameListItem::setData(value, PlayTimeRole);
+        } else {
+            GameListItem::setData(value, role);
+        }
     }
 
     QVariant data(int role) const override {
@@ -908,3 +1123,291 @@ inline QList<QStandardItem*> MakeCachedGameListEntry(
         new GameListItem(addons_text),
     };
 }
+
+namespace GameListDirUtil {
+
+struct RomSnapshotEntry {
+    std::string canonical_path;
+    u64 file_size = 0;
+    u64 mtime = 0;
+    bool operator==(const RomSnapshotEntry&) const = default;
+};
+
+inline std::string CleanUtf8Path(const std::filesystem::path& p) {
+    std::string s = Common::FS::PathToUTF8String(p);
+#ifdef _WIN32
+    if (s.starts_with("\\\\?\\UNC\\")) {
+        s = "\\\\" + s.substr(8);
+    } else if (s.starts_with("\\\\?\\") || s.starts_with("\\\\.\\")) {
+        s.erase(0, 4);
+    }
+#endif
+    return s;
+}
+
+inline std::filesystem::path ToLongFsPath(const std::string& dir_path) {
+    std::filesystem::path root_fs_path(Common::FS::ToU8String(dir_path));
+#ifdef _WIN32
+    std::wstring w = root_fs_path.lexically_normal().native();
+    for (auto& c : w) {
+        if (c == L'/') c = L'\\';
+    }
+    if (w.size() == 2 && w[1] == L':') {
+        w.push_back(L'\\');
+    }
+    if (!w.starts_with(L"\\\\?\\") && !w.starts_with(L"\\\\.\\")) {
+        if (w.starts_with(L"\\\\")) {
+            root_fs_path = std::filesystem::path(L"\\\\?\\UNC\\" + w.substr(2));
+        } else if (w.size() >= 2 && w[1] == L':') {
+            root_fs_path = std::filesystem::path(L"\\\\?\\" + w);
+        }
+    }
+#endif
+    return root_fs_path;
+}
+
+inline bool ShouldPruneDirectory(const std::filesystem::path& p) {
+    const auto name = p.filename().native();
+    if (name.empty() || name.size() > 32) {
+        return false;
+    }
+    char ascii_lower[36];
+    for (std::size_t i = 0; i < name.size(); ++i) {
+        auto c = name[i];
+        if (c > 127) return false;
+        ascii_lower[i] = static_cast<char>(std::tolower(static_cast<int>(c)));
+    }
+    const std::string_view s(ascii_lower, name.size());
+    static const std::unordered_set<std::string_view> prune_dirs = {
+        "work", "romfs", "cheats", "mods", "load", "atmosphere", "layeredfs",
+        ".git", ".svn", ".hg", ".vs", ".vscode", ".idea", ".cxx", ".gradle",
+        "node_modules", "__pycache__", "venv", ".venv", "build", "build_ninja",
+        "obj", "temp", "tmp", "cache", "shaders", "shader", "shader_cache",
+        "pipeline_cache", "screenshots", "logs", "textures", "fonts",
+        "extracted", "unpacked", "nand", "sdmc", "user", "system", "config",
+        "save", "saves", "savedata", "dump", "dumps", "icons", "game_list",
+        "amiibo", "keys", "tas", "crash_dumps", "appdata", "$recycle.bin",
+        "system volume information",
+    };
+    return prune_dirs.contains(s);
+}
+
+inline bool IsInternalEmulatorPath(const QString& dir_path) {
+    const QString norm = GameListItemPath::NormalizeCanonicalPath(dir_path);
+    if (norm.isEmpty()) {
+        return false;
+    }
+    static const std::array<Common::FS::EdenPath, 7> internal_types = {
+        Common::FS::EdenPath::CacheDir,
+        Common::FS::EdenPath::ConfigDir,
+        Common::FS::EdenPath::LogDir,
+        Common::FS::EdenPath::NANDDir,
+        Common::FS::EdenPath::SDMCDir,
+        Common::FS::EdenPath::LoadDir,
+        Common::FS::EdenPath::ShaderDir,
+    };
+    for (const auto ep : internal_types) {
+        const QString base = GameListItemPath::NormalizeCanonicalPath(
+            QString::fromStdString(Common::FS::GetEdenPathString(ep)));
+        if (base.isEmpty()) continue;
+        if (norm == base || norm.startsWith(base + QLatin1Char('/'))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+inline bool HasSupportedFileExtensionFast(const std::filesystem::path& p) {
+    const auto ext = p.extension().native();
+    if (ext.size() == 3) {
+        return (ext[0] == '.' && (ext[1] == 'n' || ext[1] == 'N') &&
+                (ext[2] == 'x' || ext[2] == 'X'));
+    }
+    if (ext.size() != 4) {
+        return false;
+    }
+    char buf[4];
+    for (int i = 0; i < 4; ++i) {
+        auto c = ext[i];
+        if (c > 127) return false;
+        buf[i] = static_cast<char>(std::tolower(static_cast<int>(c)));
+    }
+    const std::string_view sv(buf, 4);
+    return (sv == ".nsp" || sv == ".nsz" || sv == ".xci" || sv == ".xcz" ||
+            sv == ".nca" || sv == ".ncz" || sv == ".nro" || sv == ".nso" ||
+            sv == ".kip" || sv == ".nup");
+}
+
+inline bool IsSupportedRomFileFast(const std::filesystem::path& p) {
+    if (HasSupportedFileExtensionFast(p)) {
+        return true;
+    }
+    const auto fn = p.filename().native();
+    if (fn.size() == 9) {
+        char buf[9];
+        for (int i = 0; i < 9; ++i) {
+            auto c = fn[i];
+            if (c > 127) return false;
+            buf[i] = static_cast<char>(std::tolower(static_cast<int>(c)));
+        }
+        if (std::string_view(buf, 9) == "main.npdm") {
+            return true;
+        }
+    }
+    if (fn.size() == 4) {
+        char buf[4];
+        for (int i = 0; i < 4; ++i) {
+            auto c = fn[i];
+            if (c > 127) return false;
+            buf[i] = static_cast<char>(std::tolower(static_cast<int>(c)));
+        }
+        if (std::string_view(buf, 4) == "main") {
+            std::error_code check_ec;
+            if (std::filesystem::exists(p.parent_path() / "main.npdm", check_ec)) {
+                return false;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+inline bool IsIncompleteDownloadFilename(const std::string& phys_path) {
+    const auto l_phys = Common::ToLower(phys_path);
+    return l_phys.ends_with(".part") || l_phys.ends_with(".tmp") ||
+           l_phys.ends_with(".crdownload") || l_phys.ends_with(".downloading") ||
+           l_phys.ends_with(".incomplete") || l_phys.ends_with(".!ut");
+}
+
+inline std::vector<RomSnapshotEntry> CollectRomSnapshot(const QVector<UISettings::GameDir>& dirs) {
+    std::vector<RomSnapshotEntry> entries;
+    std::unordered_set<std::string> seen_paths;
+    std::unordered_set<std::string> seen_dirs;
+
+    for (const auto& gd : dirs) {
+        if (gd.path.empty() || gd.path == "SDMC" || gd.path == "UserNAND" || gd.path == "SysNAND") {
+            continue;
+        }
+        const std::string norm_dir = GameListItemPath::NormalizeCanonicalPath(
+            QString::fromStdString(gd.path)).toStdString() + (gd.deep_scan ? "|1" : "|0");
+        if (!seen_dirs.insert(norm_dir).second) {
+            continue;
+        }
+        std::string norm_root = gd.path;
+        while (!norm_root.empty() && (norm_root.back() == '/' || norm_root.back() == '\\')) {
+            norm_root.pop_back();
+        }
+        const std::string lower_root = Common::ToLower(norm_root);
+        if (lower_root.ends_with("/cheats") || lower_root.ends_with("\\cheats") || lower_root.ends_with("cheats")) {
+            continue;
+        }
+
+        const std::filesystem::path root_fs_path = ToLongFsPath(gd.path);
+        auto try_collect = [&](const std::filesystem::directory_entry& de) {
+            std::error_code type_ec;
+            if (!de.is_regular_file(type_ec) || type_ec || !IsSupportedRomFileFast(de.path())) {
+                return;
+            }
+            const std::string phys = CleanUtf8Path(de.path());
+            if (IsIncompleteDownloadFilename(phys)) {
+                return;
+            }
+            std::error_code last_ec, sz_ec;
+            const auto lw = de.last_write_time(last_ec);
+            const u64 mtime_val = last_ec ? 0 : static_cast<u64>(lw.time_since_epoch().count());
+            const u64 file_sz = de.file_size(sz_ec);
+            if (!sz_ec && file_sz > 0) {
+                std::string canon = GameListItemPath::NormalizeCanonicalPath(
+                    QString::fromStdString(phys)).toStdString();
+                if (seen_paths.insert(canon).second) {
+                    entries.push_back(RomSnapshotEntry{std::move(canon), file_sz, mtime_val});
+                }
+            }
+        };
+
+        std::error_code ec;
+        if (gd.deep_scan) {
+            std::filesystem::recursive_directory_iterator it(
+                root_fs_path, std::filesystem::directory_options::skip_permission_denied, ec);
+            for (const std::filesystem::recursive_directory_iterator end; !ec && it != end;) {
+                std::error_code type_ec;
+                if (it->is_directory(type_ec) && !type_ec) {
+                    if (ShouldPruneDirectory(it->path())) {
+                        it.disable_recursion_pending();
+                    }
+                } else {
+                    try_collect(*it);
+                }
+                it.increment(ec);
+                if (ec) {
+                    ec.clear();
+                    std::error_code pop_ec;
+                    if (it.depth() > 0) {
+                        it.pop(pop_ec);
+                        if (pop_ec) break;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        } else {
+            std::filesystem::directory_iterator it(
+                root_fs_path, std::filesystem::directory_options::skip_permission_denied, ec);
+            for (const std::filesystem::directory_iterator end; !ec && it != end;) {
+                try_collect(*it);
+                it.increment(ec);
+                if (ec) {
+                    ec.clear();
+                    break;
+                }
+            }
+        }
+    }
+
+    std::sort(entries.begin(), entries.end(), [](const RomSnapshotEntry& a, const RomSnapshotEntry& b) {
+        return a.canonical_path < b.canonical_path;
+    });
+    return entries;
+}
+
+inline std::vector<RomSnapshotEntry> CollectExternalSnapshot(const std::vector<std::string>& ext_dirs) {
+    std::vector<RomSnapshotEntry> entries;
+    std::unordered_set<std::string> seen_paths;
+    for (const auto& dir : ext_dirs) {
+        if (dir.empty()) continue;
+        const std::filesystem::path root_fs_path = ToLongFsPath(dir);
+        std::error_code ec;
+        std::filesystem::directory_iterator it(
+            root_fs_path, std::filesystem::directory_options::skip_permission_denied, ec);
+        for (const std::filesystem::directory_iterator end; !ec && it != end;) {
+            std::error_code type_ec;
+            if (it->is_regular_file(type_ec) && !type_ec && IsSupportedRomFileFast(it->path())) {
+                const std::string phys = CleanUtf8Path(it->path());
+                if (!IsIncompleteDownloadFilename(phys)) {
+                    std::error_code last_ec, sz_ec;
+                    const auto lw = it->last_write_time(last_ec);
+                    const u64 mtime_val = last_ec ? 0 : static_cast<u64>(lw.time_since_epoch().count());
+                    const u64 file_sz = it->file_size(sz_ec);
+                    if (!sz_ec && file_sz > 0) {
+                        std::string canon = GameListItemPath::NormalizeCanonicalPath(
+                            QString::fromStdString(phys)).toStdString();
+                        if (seen_paths.insert(canon).second) {
+                            entries.push_back(RomSnapshotEntry{std::move(canon), file_sz, mtime_val});
+                        }
+                    }
+                }
+            }
+            it.increment(ec);
+            if (ec) {
+                ec.clear();
+                break;
+            }
+        }
+    }
+    std::sort(entries.begin(), entries.end(), [](const RomSnapshotEntry& a, const RomSnapshotEntry& b) {
+        return a.canonical_path < b.canonical_path;
+    });
+    return entries;
+}
+
+} // namespace GameListDirUtil

@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <vector>
 #include "common/common_types.h"
+#include "common/polyfill_thread.h"
 
 namespace TitleDB {
 
@@ -30,8 +31,10 @@ struct Entry {
 class TitleDatabase {
 public:
     static TitleDatabase& Instance();
+    static void ShutdownIfCreated();
 
     void EnsureLoaded();
+    void Stop();
     void WaitLoaded(std::chrono::milliseconds timeout = std::chrono::milliseconds(5000));
     bool IsLoaded() const;
 
@@ -44,8 +47,7 @@ private:
     TitleDatabase();
     ~TitleDatabase();
 
-    void LoadDataAsync();
-    void LoadDataSync();
+    void LoadDataSync(std::stop_token stop_token);
 
     std::unordered_map<std::string, Entry> db;
     std::unordered_map<u64, Entry> db_by_id;
@@ -54,8 +56,11 @@ private:
 
     std::atomic<bool> is_loaded{false};
     std::atomic<bool> is_loading{false};
+    std::atomic<bool> shutting_down{false};
     std::mutex db_mutex;
     std::condition_variable cv;
+    std::mutex thread_mutex;
+    std::jthread load_thread;
 };
 
 } // namespace TitleDB

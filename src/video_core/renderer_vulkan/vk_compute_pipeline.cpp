@@ -5,7 +5,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdlib>
+#include <exception>
 #include <vector>
 
 #include <boost/container/small_vector.hpp>
@@ -62,13 +65,14 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
     if (uses_descriptor_buffer) {
         descriptor_buffer_layout = builder.MakeDescriptorBufferLayout(*descriptor_set_layout);
         if (!descriptor_buffer_ring.CanAllocate(descriptor_buffer_layout.size)) {
-            LOG_DEBUG(Render_Vulkan,
-                        "Compute shader {:016X} needs {} descriptor bytes per dispatch, falling "
-                        "back to sets",
-                        shader_hash, descriptor_buffer_layout.size);
+            LOG_WARNING(Render_Vulkan,
+                        "Compute shader {:016X} needs {} descriptor bytes per dispatch "
+                        "(chunk_capacity={}), falling back to descriptor sets",
+                        shader_hash, descriptor_buffer_layout.size,
+                        descriptor_buffer_ring.ChunkCapacity());
             uses_descriptor_buffer = false;
             descriptor_buffer_layout = {};
-            descriptor_set_layout = builder.CreateDescriptorSetLayout(false);
+            descriptor_set_layout = builder.CreateDescriptorSetLayout(uses_push_descriptor);
         }
     }
     pipeline_layout = builder.CreatePipelineLayout(*descriptor_set_layout);
@@ -101,7 +105,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
             !Settings::IsCurrentProgramSwitch2()) {
             flags |= VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT;
         }
-        static const bool dump_compute_hash = std::getenv("STORM_DUMP_COMPUTE_HASH") != nullptr;
+        static const bool dump_compute_hash = Settings::GetDebugOverride("STORM_DUMP_COMPUTE_HASH") != nullptr;
         if (dump_compute_hash) {
             LOG_INFO(Render_Vulkan, "Creating compute pipeline {:016X} (flags={:#x})",
                      shader_hash, flags);
@@ -125,44 +129,99 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
             .basePipelineHandle = 0,
             .basePipelineIndex = 0,
         };
-        try {
-            pipeline = device.GetLogical().CreateComputePipeline(compute_ci, *pipeline_cache);
-        } catch (const vk::Exception& exception) {
-            LOG_CRITICAL(Render_Vulkan, "Adreno rejected compute shader {:016X}: {}", shader_hash,
-                         exception.what());
-            std::scoped_lock lock{build_mutex};
-            is_built = true;
+        bool completed_notified = false;
+        auto finish_build = [&] {
+            if (completed_notified) {
+                return;
+            }
+            completed_notified = true;
+            {
+                std::scoped_lock lock{build_mutex};
+                is_built.store(true, std::memory_order_release);
+            }
             build_condvar.notify_all();
             if (active_notify) {
                 active_notify->MarkShaderComplete();
             }
-            return;
+        };
+        try {
+            pipeline = device.GetLogical().CreateComputePipeline(compute_ci, *pipeline_cache);
+            if (GPU::Logging::IsActive()) {
+                GPU::Logging::GPULogger::GetInstance().LogPipelineStateChange(
+                    "ComputePipeline created");
+            }
+            if (pipeline_statistics && pipeline) {
+                pipeline_statistics->Collect(device, *pipeline);
+            }
+        } catch (const vk::Exception& exception) {
+            LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build failed: {}", shader_hash,
+                         exception.what());
+        } catch (const std::exception& exception) {
+            LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build exception: {}", shader_hash,
+                         exception.what());
+        } catch (...) {
+            LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build unknown exception",
+                         shader_hash);
         }
-
-        // Log compute pipeline creation
-        if (GPU::Logging::IsActive()) {
-            GPU::Logging::GPULogger::GetInstance().LogPipelineStateChange(
-                "ComputePipeline created"
-            );
-        }
-
-        if (pipeline_statistics) {
-            pipeline_statistics->Collect(device, *pipeline);
-        }
-        std::scoped_lock lock{build_mutex};
-        is_built = true;
-        build_condvar.notify_all();
-        if (active_notify) {
-            active_notify->MarkShaderComplete();
-        }
+        finish_build();
     }};
     if (thread_worker) {
         const auto priority = active_notify ? Common::ThreadWorker::Priority::High
                                             : Common::ThreadWorker::Priority::Low;
-        thread_worker->QueueWork(std::move(func), priority);
+        try {
+            thread_worker->QueueWork(std::move(func), priority);
+        } catch (...) {
+            {
+                std::scoped_lock lock{build_mutex};
+                is_built.store(true, std::memory_order_release);
+            }
+            build_condvar.notify_all();
+            if (active_notify) {
+                active_notify->MarkShaderComplete();
+            }
+            throw;
+        }
     } else {
         func();
     }
+}
+
+bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
+                                                     std::chrono::milliseconds timeout) noexcept {
+    if (scheduler.IsLost()) {
+        return false;
+    }
+    // Dispatch already-recorded commands to the Vulkan scheduler worker so prior work keeps
+    // encoding and submitting in parallel while the GPU emulation thread waits.
+    scheduler.DispatchWork();
+
+    static constexpr auto SLICE = std::chrono::milliseconds{25};
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    std::unique_lock lock{build_mutex};
+    while (!is_built.load(std::memory_order_acquire)) {
+        if (scheduler.IsLost()) {
+            return false;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= deadline) {
+            static std::atomic<u64> timeout_warn_count{0};
+            const u64 n = timeout_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
+            if (n <= 8 || (n & (n - 1)) == 0) {
+                LOG_WARNING(Render_Vulkan,
+                            "Compute pipeline {:016X} build timed out after {} ms on GPU thread "
+                            "(skipping dispatch without blocking Vulkan scheduler; count={})",
+                            shader_hash, timeout.count(), n);
+            }
+            return false;
+        }
+        const auto remaining =
+            std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now);
+        const auto step = (std::min)(SLICE, (std::max)(remaining, std::chrono::milliseconds{1}));
+        build_condvar.wait_for(lock, step, [this] {
+            return is_built.load(std::memory_order_acquire);
+        });
+    }
+    return static_cast<bool>(pipeline);
 }
 
 ComputePipeline::ConfigureResult ComputePipeline::Configure(
@@ -318,6 +377,10 @@ ComputePipeline::ConfigureResult ComputePipeline::Configure(
         }
     }
 
+    if (!WaitBuiltOnEmulationThread(scheduler)) {
+        return ConfigureResult::Skipped;
+    }
+
     buffer_cache.UpdateComputeBuffers();
     buffer_cache.BindHostComputeBuffers();
     if (buffer_cache.any_buffer_uploaded) {
@@ -331,19 +394,12 @@ ComputePipeline::ConfigureResult ComputePipeline::Configure(
     PushImageDescriptors(texture_cache, guest_descriptor_queue, info, rescaling, samplers_it,
                          views_it);
 
-    if (!is_built.load(std::memory_order::relaxed)) {
-        // Wait for the pipeline to be built
-        scheduler.Record([this](vk::CommandBuffer) {
-            std::unique_lock lock{build_mutex};
-            build_condvar.wait(lock, [this] { return is_built.load(std::memory_order::relaxed); });
-        });
-    }
-
+#if STORM_ENABLE_GPU_CALL_LOGGING
     // Log compute pipeline binding
-    if (GPU::Logging::IsActive() &&
-        Settings::values.gpu_log_vulkan_calls.GetValue()) {
+    if (GPU::Logging::IsVulkanCallLoggingActive()) [[unlikely]] {
         GPU::Logging::GPULogger::GetInstance().LogPipelineBind(true, "compute pipeline");
     }
+#endif
 
     const DescriptorUpdateEntry* const descriptor_data{guest_descriptor_queue.UpdateData()};
     VkDeviceSize descriptor_buffer_offset{};
@@ -352,25 +408,35 @@ ComputePipeline::ConfigureResult ComputePipeline::Configure(
         const DescriptorBufferRing::Allocation alloc{
             descriptor_buffer_ring.Allocate(scheduler, descriptor_buffer_layout.size)};
         if (!alloc.host) {
-            LOG_DEBUG(Render_Vulkan, "Failed to reserve descriptor memory, skipping dispatch");
+            static std::atomic<u64> compute_desc_alloc_warn_count{0};
+            const u64 n = compute_desc_alloc_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
+            if (n == 1 || (n & (n - 1)) == 0) {
+                LOG_WARNING(Render_Vulkan,
+                            "Compute shader {:016X} failed to reserve {} descriptor bytes "
+                            "(chunk_capacity={}); skipping dispatch (count={})",
+                            shader_hash, descriptor_buffer_layout.size,
+                            descriptor_buffer_ring.ChunkCapacity(), n);
+            }
             return ConfigureResult::Failed;
         }
         WriteDescriptorBuffer(device, descriptor_buffer_layout, descriptor_data, alloc.host);
+        descriptor_buffer_ring.Flush(alloc, descriptor_buffer_layout.size);
         descriptor_buffer_offset = alloc.offset;
         descriptor_buffer_chunk = alloc.chunk;
     }
 
     const bool bind_descriptor_buffer{
         uses_descriptor_buffer && scheduler.UpdateDescriptorBufferChunk(descriptor_buffer_chunk)};
+    const VkDescriptorBufferBindingInfoEXT descriptor_binding_info =
+        bind_descriptor_buffer ? descriptor_buffer_ring.BindingInfo(descriptor_buffer_chunk)
+                               : VkDescriptorBufferBindingInfoEXT{};
 
     const bool is_rescaling = !info.texture_descriptors.empty() || !info.image_descriptors.empty();
     scheduler.Record([this, descriptor_data, is_rescaling, descriptor_buffer_offset,
-                      descriptor_buffer_chunk, bind_descriptor_buffer,
+                      descriptor_binding_info, bind_descriptor_buffer,
                       rescaling_data = rescaling.Data()](vk::CommandBuffer cmdbuf) {
         if (bind_descriptor_buffer) {
-            const VkDescriptorBufferBindingInfoEXT binding_info{
-                descriptor_buffer_ring.BindingInfo(descriptor_buffer_chunk)};
-            cmdbuf.BindDescriptorBuffersEXT(binding_info);
+            cmdbuf.BindDescriptorBuffersEXT(descriptor_binding_info);
         }
         if (!pipeline) {
             return;

@@ -32,9 +32,16 @@ namespace Tegra {
 class DmaPusher;
 struct CommandList;
 
-// TODO: Implement the commented ones
 enum class RenderTargetFormat : u32 {
     NONE = 0x0,
+    A16_UNORM = 0x40,
+    A16_FLOAT = 0x41,
+    A32_FLOAT = 0x42,
+    A8R8_UNORM = 0x43,
+    R16A16_UNORM = 0x44,
+    R16A16_FLOAT = 0x45,
+    R32A32_FLOAT = 0x46,
+    B8G8R8A8_UNORM = 0x47,
     R32G32B32A32_FLOAT = 0xC0,
     R32G32B32A32_SINT = 0xC1,
     R32G32B32A32_UINT = 0xC2,
@@ -86,26 +93,15 @@ enum class RenderTargetFormat : u32 {
     R8_SNORM = 0xF4,
     R8_SINT = 0xF5,
     R8_UINT = 0xF6,
-
-    // A8_UNORM = 0xF7,
+    A8_UNORM = 0xF7,
     X1R5G5B5_UNORM = 0xF8,
     X8B8G8R8_UNORM = 0xF9,
     X8B8G8R8_SRGB = 0xFA,
-    /*
     Z1R5G5B5_UNORM = 0xFB,
     O1R5G5B5_UNORM = 0xFC,
     Z8R8G8B8_UNORM = 0xFD,
     O8R8G8B8_UNORM = 0xFE,
     R32_UNORM = 0xFF,
-    A16_UNORM = 0x40,
-    A16_FLOAT = 0x41,
-    A32_FLOAT = 0x42,
-    A8R8_UNORM = 0x43,
-    R16A16_UNORM = 0x44,
-    R16A16_FLOAT = 0x45,
-    R32A32_FLOAT = 0x46,
-    B8G8R8A8_UNORM = 0x47,
-    */
 };
 
 enum class DepthFormat : u32 {

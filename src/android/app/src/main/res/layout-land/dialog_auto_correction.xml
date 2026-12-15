@@ -51,7 +51,7 @@
                         android:id="@+id/text_auto_correction_game_title"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="The Legend of Zelda"
+                        tools:text="The Legend of Zelda"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
@@ -238,7 +238,7 @@
                     <com.google.android.material.textview.MaterialTextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="STORM PROFILE"
+                        android:text="@string/auto_correction_profile_badge"
                         android:textSize="12.5sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorPrimary"
@@ -249,7 +249,7 @@
                     <com.google.android.material.textview.MaterialTextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Dynamic thermal throttling &amp; frame pacing optimization."
+                        android:text="@string/auto_correction_profile_desc"
                         android:textSize="11sp"
                         android:textColor="?attr/colorOnSurfaceVariant"
     android:breakStrategy="simple"

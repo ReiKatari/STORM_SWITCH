@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/file_sys/control_metadata.h"
+#include "core/file_sys/errors.h"
 #include "core/file_sys/nca_metadata.h"
 #include "core/file_sys/registered_cache.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -522,27 +523,27 @@ Result IApplicationManagerInterface::GetApplicationLogoData(
     auto program = content_provider.GetEntry(application_id, FileSys::ContentRecordType::Program);
     if (!program) {
         LOG_WARNING(Service_NS, "Application program not found for id={:016X}", application_id);
-        R_RETURN(ResultUnknown);
+        R_RETURN(FileSys::ResultTargetNotFound);
     }
 
     const auto logo_dir = program->GetLogoPartition();
     if (!logo_dir) {
         LOG_WARNING(Service_NS, "Logo partition not found for id={:016X}", application_id);
-        R_RETURN(ResultUnknown);
+        R_RETURN(FileSys::ResultPartitionNotFound);
     }
 
     const auto file = logo_dir->GetFile(path);
     if (!file) {
         LOG_WARNING(Service_NS, "Logo path not found: {} for id={:016X}", path,
                     application_id);
-        R_RETURN(ResultUnknown);
+        R_RETURN(FileSys::ResultPathNotFound);
     }
 
     const auto data = file->ReadAllBytes();
     if (data.size() > out_buffer.size()) {
         LOG_WARNING(Service_NS, "Logo buffer too small: have={}, need={}", out_buffer.size(),
                     data.size());
-        R_RETURN(ResultUnknown);
+        R_RETURN(FileSys::ResultInvalidSize);
     }
 
     std::memcpy(out_buffer.data(), data.data(), data.size());

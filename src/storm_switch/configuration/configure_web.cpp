@@ -22,6 +22,7 @@
 #include <QTcpSocket>
 #include <QVBoxLayout>
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/common/storm_network_manager.h"
 #include "storm_switch/configuration/configure_web.h"
 
 #if QT_VERSION_MAJOR >= 6
@@ -32,6 +33,7 @@
 
 #include <QtConcurrentRun>
 #include "common/fs/path_util.h"
+#include "common/online_host_whitelist.h"
 #include "common/settings.h"
 #include "qt_common/config/uisettings.h"
 #include "ui_configure_web.h"
@@ -88,6 +90,21 @@ void ConfigureWeb::BuildAdvancedWebControls() {
         m_web_api_edit->setText(QStringLiteral("api.ynet-fun.xyz"));
     });
 
+    // Opt-in toggle and live whitelist validation inside groupBoxNx2Online
+    m_nx2_redirect_enabled = new QCheckBox(ui->groupBoxNx2Online);
+    m_nx2_validation_lbl = new QLabel(ui->groupBoxNx2Online);
+    m_nx2_validation_lbl->setWordWrap(true);
+    m_nx2_validation_lbl->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 11px;"));
+    ui->verticalLayoutNx2Online->insertWidget(0, m_nx2_redirect_enabled);
+    ui->verticalLayoutNx2Online->addWidget(m_nx2_validation_lbl);
+
+    connect(m_nx2_redirect_enabled, &QCheckBox::toggled, this,
+            [this](bool) { ValidateNx2OnlineRedirect(); });
+    connect(ui->edit_nx2_online_server, &QLineEdit::textChanged, this,
+            [this](const QString&) { ValidateNx2OnlineRedirect(); });
+    connect(ui->edit_nx2_online_hosts, &QLineEdit::textChanged, this,
+            [this](const QString&) { ValidateNx2OnlineRedirect(); });
+
     // Card: Mirrors, Cache and Downloads
     m_mirrors_group = new QGroupBox(ui->scrollAreaWidgetContents);
     auto* grid = new QGridLayout(m_mirrors_group);
@@ -130,6 +147,110 @@ void ConfigureWeb::BuildAdvancedWebControls() {
     connect(m_test_mirrors_btn, &QPushButton::clicked, this, &ConfigureWeb::TestMirrorsLatency);
 }
 
+void ConfigureWeb::ValidateNx2OnlineRedirect() {
+    if (!m_nx2_redirect_enabled || !m_nx2_validation_lbl) {
+        return;
+    }
+    const bool enabled = m_nx2_redirect_enabled->isChecked();
+    ui->edit_nx2_online_server->setEnabled(enabled);
+    ui->edit_nx2_online_hosts->setEnabled(enabled);
+
+    if (!enabled) {
+        m_nx2_validation_lbl->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 11px;"));
+        m_nx2_validation_lbl->setText(StormLang(
+            QStringLiteral("Перенаправление онлайн-хостов отключено."),
+            QStringLiteral("Online host redirection is disabled."),
+            QStringLiteral("Umleitung von Online-Hosts ist deaktiviert."),
+            QStringLiteral("La redirection des hotes en ligne est desactivee."),
+            QStringLiteral("在线主机重定向已禁用。"),
+            QStringLiteral("オンラインホストのリダイレクトは無効です。")));
+        return;
+    }
+
+    const std::string server_str = ui->edit_nx2_online_server->text().trimmed().toStdString();
+    const auto parsed_ip = Common::OnlineHostWhitelist::ParseOnlineServerIPv4(server_str);
+    if (!parsed_ip.has_value()) {
+        m_nx2_validation_lbl->setStyleSheet(
+            QStringLiteral("color: #F87171; font-size: 11px; font-weight: 600;"));
+        m_nx2_validation_lbl->setText(StormLang(
+            QStringLiteral("Укажите корректный IPv4-адрес сервера (например 127.0.0.1 или 192.168.1.10)."),
+            QStringLiteral("Enter a valid unicast IPv4 server address (for example 127.0.0.1 or 192.168.1.10)."),
+            QStringLiteral("Geben Sie eine gueltige Unicast-IPv4-Serveradresse ein (z. B. 127.0.0.1)."),
+            QStringLiteral("Indiquez une adresse IPv4 unicast valide (par exemple 127.0.0.1)."),
+            QStringLiteral("请输入有效的单播 IPv4 服务器地址（例如 127.0.0.1 或 192.168.1.10）。"),
+            QStringLiteral("有効なユニキャスト IPv4 サーバーアドレスを入力してください（例: 127.0.0.1）。")));
+        return;
+    }
+
+    std::vector<std::string> rejected;
+    const auto valid_hosts = Common::OnlineHostWhitelist::ParseOnlineHostWhitelist(
+        ui->edit_nx2_online_hosts->text().toStdString(), &rejected);
+    if (valid_hosts.empty()) {
+        m_nx2_validation_lbl->setStyleSheet(
+            QStringLiteral("color: #F87171; font-size: 11px; font-weight: 600;"));
+        m_nx2_validation_lbl->setText(StormLang(
+            QStringLiteral("Белый список не содержит допустимых доменов (пример: *.srv.nintendo.net; маска * запрещена)."),
+            QStringLiteral("Whitelist has no valid domains (example: *.srv.nintendo.net; bare * is forbidden)."),
+            QStringLiteral("Die Whitelist enthaelt keine gueltigen Domains (Beispiel: *.srv.nintendo.net; * ist verboten)."),
+            QStringLiteral("La liste blanche ne contient aucun domaine valide (exemple : *.srv.nintendo.net ; * est interdit)."),
+            QStringLiteral("白名单中没有有效域名（示例：*.srv.nintendo.net；禁止使用单独的 *）。"),
+            QStringLiteral("ホワイトリストに有効なドメインがありません（例: *.srv.nintendo.net、単独の * は禁止）。")));
+        return;
+    }
+
+    const QString ip_text = QStringLiteral("%1.%2.%3.%4")
+                                .arg((*parsed_ip)[0])
+                                .arg((*parsed_ip)[1])
+                                .arg((*parsed_ip)[2])
+                                .arg((*parsed_ip)[3]);
+
+    if (!rejected.empty()) {
+        m_nx2_validation_lbl->setStyleSheet(
+            QStringLiteral("color: #FBBF24; font-size: 11px; font-weight: 600;"));
+        m_nx2_validation_lbl->setText(
+            StormLang(
+                QStringLiteral("Активных правил белого списка: %1. Недопустимых масок (%2, например %3) не будет сохранено."),
+                QStringLiteral("Active whitelist rules: %1. Invalid patterns (%2, for example %3) will be discarded."),
+                QStringLiteral("Aktive Whitelist-Regeln: %1. Ungueltige Muster (%2, z. B. %3) werden verworfen."),
+                QStringLiteral("Regles actives : %1. Les motifs invalides (%2, par exemple %3) seront ignores."),
+                QStringLiteral("有效白名单规则：%1 条。无效掩码（%2 个，例如 %3）将被丢弃。"),
+                QStringLiteral("有効なホワイトリスト規則: %1 件。無効なパターン（%2 件、例: %3）は除外されます。"))
+                .arg(static_cast<int>(valid_hosts.size()))
+                .arg(static_cast<int>(rejected.size()))
+                .arg(QString::fromStdString(rejected.front())));
+        return;
+    }
+
+    if (!Common::OnlineHostWhitelist::IsLocalOrPrivateIPv4(*parsed_ip)) {
+        m_nx2_validation_lbl->setStyleSheet(
+            QStringLiteral("color: #FBBF24; font-size: 11px; font-weight: 600;"));
+        m_nx2_validation_lbl->setText(
+            StormLang(
+                QStringLiteral("Внешний IPv4 %1 (правил в белом списке: %2). Перенаправление ограничено указанными доменами."),
+                QStringLiteral("External IPv4 %1 (whitelist rules: %2). Redirection is restricted to listed domains."),
+                QStringLiteral("Externe IPv4 %1 (Whitelist-Regeln: %2). Umleitung ist auf gelistete Domains beschraenkt."),
+                QStringLiteral("IPv4 externe %1 (regles de liste blanche : %2). Redirection limitee aux domaines listes."),
+                QStringLiteral("外部 IPv4 %1（白名单规则：%2 条）。重定向仅限于列出的域名。"),
+                QStringLiteral("外部 IPv4 %1（ホワイトリスト規則: %2 件）。リダイレクトは指定ドメインに限定されます。"))
+                .arg(ip_text)
+                .arg(static_cast<int>(valid_hosts.size())));
+        return;
+    }
+
+    m_nx2_validation_lbl->setStyleSheet(
+        QStringLiteral("color: #34D399; font-size: 11px; font-weight: 600;"));
+    m_nx2_validation_lbl->setText(
+        StormLang(
+            QStringLiteral("Локальный сервер %1 (правил в белом списке: %2)."),
+            QStringLiteral("Local/LAN server %1 (whitelist rules: %2)."),
+            QStringLiteral("Lokaler/LAN-Server %1 (Whitelist-Regeln: %2)."),
+            QStringLiteral("Serveur local/LAN %1 (regles de liste blanche : %2)."),
+            QStringLiteral("本地/局域网服务器 %1（白名单规则：%2 条）。"),
+            QStringLiteral("ローカル/LAN サーバー %1（ホワイトリスト規則: %2 件）。"))
+            .arg(ip_text)
+            .arg(static_cast<int>(valid_hosts.size())));
+}
+
 void ConfigureWeb::ClearWebCache() {
     std::error_code ec;
     const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
@@ -143,6 +264,7 @@ void ConfigureWeb::ClearWebCache() {
     if (removed_dir != static_cast<std::uintmax_t>(-1)) {
         removed += static_cast<std::size_t>(removed_dir);
     }
+    StormNetwork::ClearCaches();
     if (m_mirrors_status_lbl) {
         m_mirrors_status_lbl->setStyleSheet(
             QStringLiteral("color: #34D399; font-size: 11px; font-weight: 600;"));
@@ -220,17 +342,43 @@ void ConfigureWeb::RetranslateUI() {
         StormLang(QStringLiteral("Веб-сервис STORM SWITCH"),
                   QStringLiteral("STORM SWITCH Web Service")));
     ui->groupBoxNx2Online->setTitle(
-        StormLang(QStringLiteral("Сервер Switch 2 Online / NPLN (playDB-CNT)"),
-                  QStringLiteral("Switch 2 Online / NPLN Server (playDB-CNT)")));
+        StormLang(QStringLiteral("Сервер Switch 2 Online / NPLN (белый список хостов)"),
+                  QStringLiteral("Switch 2 Online / NPLN server (host whitelist)"),
+                  QStringLiteral("Switch 2 Online / NPLN-Server (Host-Whitelist)"),
+                  QStringLiteral("Serveur Switch 2 Online / NPLN (liste blanche)"),
+                  QStringLiteral("Switch 2 Online / NPLN 服务器（主机白名单）"),
+                  QStringLiteral("Switch 2 Online / NPLN サーバー（ホストホワイトリスト）")));
+    if (m_nx2_redirect_enabled) {
+        m_nx2_redirect_enabled->setText(StormLang(
+            QStringLiteral("Разрешить перенаправление онлайн-хостов из белого списка"),
+            QStringLiteral("Enable online host redirection from whitelist"),
+            QStringLiteral("Umleitung von Online-Hosts ueber Whitelist aktivieren"),
+            QStringLiteral("Activer la redirection des hotes en ligne par liste blanche"),
+            QStringLiteral("启用基于白名单的在线主机重定向"),
+            QStringLiteral("ホワイトリストによるオンラインホストのリダイレクトを有効化")));
+    }
     ui->label_nx2_server->setText(
-        StormLang(QStringLiteral("Сервер / IP (хост-заглушка):"),
-                  QStringLiteral("Server / IP (Stub Host):")));
+        StormLang(QStringLiteral("Сервер IPv4 (хост-заглушка):"),
+                  QStringLiteral("Server IPv4 (stub host):"),
+                  QStringLiteral("Server-IPv4 (Ersatz-Host):"),
+                  QStringLiteral("IPv4 du serveur (hote local) :"),
+                  QStringLiteral("服务器 IPv4（替代主机）："),
+                  QStringLiteral("サーバー IPv4（代替ホスト）:")));
     ui->label_nx2_hosts->setText(
-        StormLang(QStringLiteral("Маски хостов:"),
-                  QStringLiteral("Host Masks:")));
+        StormLang(QStringLiteral("Белый список хостов:"),
+                  QStringLiteral("Host whitelist:"),
+                  QStringLiteral("Host-Whitelist:"),
+                  QStringLiteral("Liste blanche d'hotes :"),
+                  QStringLiteral("主机白名单："),
+                  QStringLiteral("ホストホワイトリスト:")));
     ui->label_nx2_info->setText(
-        StormLang(QStringLiteral("Перенаправляет сетевой трафик Switch 2 NPLN и сетевых тестов (The Duskbloods CNT) на локальный сервер-заглушку."),
-                  QStringLiteral("Routes Switch 2 NPLN and network playtest traffic (The Duskbloods CNT) to a local stub server.")));
+        StormLang(QStringLiteral("Перенаправляет только проверенные домены Switch 2 NPLN и сетевых тестов (например *.srv.nintendo.net) на указанный IPv4-сервер. Маска * и переменные окружения запрещены."),
+                  QStringLiteral("Redirects only validated Switch 2 NPLN and playtest domains (for example *.srv.nintendo.net) to the configured IPv4 server. Bare * masks and environment overrides are rejected."),
+                  QStringLiteral("Leitet nur gepruefte Switch 2 NPLN-Domains (z. B. *.srv.nintendo.net) an den IPv4-Server um. Masken wie * und Umgebungsvariablen sind gesperrt."),
+                  QStringLiteral("Redirige uniquement les domaines Switch 2 NPLN valides (par exemple *.srv.nintendo.net) vers le serveur IPv4. Le masque * et les variables d'environnement sont rejetes."),
+                  QStringLiteral("仅将经过验证的 Switch 2 NPLN 域名（例如 *.srv.nintendo.net）重定向到指定的 IPv4 服务器。禁止单独的 * 掩码和环境变量覆盖。"),
+                  QStringLiteral("検証済みの Switch 2 NPLN ドメイン（例: *.srv.nintendo.net）のみを指定 IPv4 サーバーへ転送します。単独の * マスクと環境変数による上書きは無効です。")));
+    ValidateNx2OnlineRedirect();
 
     if (m_web_api_lbl) {
         m_web_api_lbl->setText(StormLang(QStringLiteral("Сервер Web API:"), QStringLiteral("Web API Server:")));
@@ -271,8 +419,13 @@ void ConfigureWeb::RetranslateUI() {
 void ConfigureWeb::SetConfiguration() {
     ui->edit_username->setText(QString::fromStdString(Settings::values.eden_username.GetValue()));
     ui->edit_token->setText(QString::fromStdString(Settings::values.eden_token.GetValue()));
+    if (m_nx2_redirect_enabled) {
+        const QSignalBlocker blocker(m_nx2_redirect_enabled);
+        m_nx2_redirect_enabled->setChecked(Settings::values.nx2_online_redirect_enabled.GetValue());
+    }
     ui->edit_nx2_online_server->setText(QString::fromStdString(Settings::values.nx2_online_server.GetValue()));
     ui->edit_nx2_online_hosts->setText(QString::fromStdString(Settings::values.nx2_online_hosts.GetValue()));
+    ValidateNx2OnlineRedirect();
     if (m_web_api_edit) {
         m_web_api_edit->setText(QString::fromStdString(Settings::values.web_api_url.GetValue()));
     }
@@ -312,8 +465,17 @@ void ConfigureWeb::ApplyConfiguration() {
     UISettings::values.enable_discord_presence = ui->toggle_discordrpc->isChecked();
     Settings::values.eden_username = ui->edit_username->text().toStdString();
     Settings::values.eden_token = ui->edit_token->text().toStdString();
-    Settings::values.nx2_online_server = ui->edit_nx2_online_server->text().trimmed().toStdString();
-    Settings::values.nx2_online_hosts = ui->edit_nx2_online_hosts->text().trimmed().toStdString();
+    const std::string raw_server = ui->edit_nx2_online_server->text().trimmed().toStdString();
+    const auto parsed_ip = Common::OnlineHostWhitelist::ParseOnlineServerIPv4(raw_server);
+    const std::string sanitized_hosts =
+        Common::OnlineHostWhitelist::SanitizeOnlineHostWhitelist(
+            ui->edit_nx2_online_hosts->text().toStdString());
+    const bool want_redirect = m_nx2_redirect_enabled && m_nx2_redirect_enabled->isChecked();
+
+    Settings::values.nx2_online_server = parsed_ip.has_value() ? raw_server : std::string{};
+    Settings::values.nx2_online_hosts = sanitized_hosts;
+    Settings::values.nx2_online_redirect_enabled =
+        want_redirect && parsed_ip.has_value() && !sanitized_hosts.empty();
     if (m_web_api_edit) {
         const QString api = m_web_api_edit->text().trimmed();
         Settings::values.web_api_url = (api.isEmpty() ? QStringLiteral("api.ynet-fun.xyz") : api).toStdString();
@@ -394,4 +556,5 @@ void ConfigureWeb::VerifyLogin() {
 void ConfigureWeb::SetWebServiceConfigEnabled(bool enabled) {
     ui->label_disable_info->setVisible(!enabled);
     ui->groupBoxWebConfig->setEnabled(enabled);
+    ui->groupBoxNx2Online->setEnabled(enabled);
 }

@@ -372,13 +372,21 @@ inline void PushImageDescriptors(TextureCache& texture_cache,
             const VideoCommon::SamplerId sampler_id{*(samplers++)};
             ImageView& image_view{texture_cache.GetImageView(image_view_id)};
             VkImageView vk_image_view{image_view.Handle(desc.type)};
+            u64 image_gen{image_view.DescriptorGeneration()};
             if (vk_image_view == VK_NULL_HANDLE) {
-                const VkImageView null_image_view{texture_cache.GetImageView(VideoCommon::NULL_IMAGE_VIEW_ID).Handle(desc.type)};
-                if (null_image_view != VK_NULL_HANDLE) vk_image_view = null_image_view;
+                const auto& null_view{texture_cache.GetImageView(VideoCommon::NULL_IMAGE_VIEW_ID)};
+                const VkImageView null_image_view{null_view.Handle(desc.type)};
+                if (null_image_view != VK_NULL_HANDLE) {
+                    vk_image_view = null_image_view;
+                    image_gen = null_view.DescriptorGeneration();
+                } else {
+                    image_gen = 0;
+                }
             }
             Sampler& sampler{texture_cache.GetSampler(sampler_id)};
             guest_descriptor_queue.AddSampledImage(vk_image_view,
-                                                   sampler.HandleFor(image_view, desc.is_depth));
+                                                   sampler.HandleFor(image_view, desc.is_depth),
+                                                   image_gen, sampler.DescriptorGeneration());
             const bool element_rescaled{texture_cache.IsRescaling(image_view)};
             is_rescaled |= element_rescaled;
         }
@@ -393,7 +401,7 @@ inline void PushImageDescriptors(TextureCache& texture_cache,
                 texture_cache.MarkStorageWrite(image_view_id);
             }
             const VkImageView vk_image_view{image_view.StorageView(desc.type, desc.format)};
-            guest_descriptor_queue.AddImage(vk_image_view);
+            guest_descriptor_queue.AddImage(vk_image_view, image_view.DescriptorGeneration());
             const bool element_rescaled{texture_cache.IsRescaling(image_view)};
             is_rescaled |= element_rescaled;
         }

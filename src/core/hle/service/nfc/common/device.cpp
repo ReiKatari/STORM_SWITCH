@@ -1012,7 +1012,7 @@ Result NfcDevice::SetApplicationArea(std::span<const u8> data) {
 
     if (data.size() > sizeof(NFP::ApplicationArea)) {
         LOG_ERROR(Service_NFP, "Wrong data size {}", data.size());
-        return ResultUnknown;
+        return ResultWrongApplicationAreaSize;
     }
 
     Common::TinyMT rng{};

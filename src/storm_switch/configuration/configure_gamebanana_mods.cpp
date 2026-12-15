@@ -14,7 +14,10 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QPointer>
 #include <QRegularExpression>
+#include <JlCompress.h>
+#include <quazip.h>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonArray>
@@ -33,6 +36,7 @@
 #include "frontend_common/mod_manager.h"
 #include "qt_common/util/mod.h"
 #include "storm_switch/configuration/configure_gamebanana_mods.h"
+#include "storm_switch/common/storm_network_manager.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/configuration/configure_per_game_addons.h"
@@ -52,66 +56,84 @@ static QString FormatNumber(qint64 num) {
 
 static int ResolveGameBananaGameId(u64 title_id, const QString& game_name) {
     switch (title_id) {
-    case 0x01007EF00011E000: return 5866;  // The Legend of Zelda: Breath of the Wild (Switch)
-    case 0x0100F2C0115B6000: return 17654; // The Legend of Zelda: Tears of the Kingdom
-    case 0x01006A800016E000: return 6686;  // Super Smash Bros. Ultimate
-    case 0x0100000000010000: return 6150;  // Super Mario Odyssey
-    case 0x0100152000022000: return 6507;  // Mario Kart 8 Deluxe
-    case 0x01006F8002326000: return 8282;  // Animal Crossing: New Horizons
-    case 0x0100A3D008C5C000: return 16871; // Pokemon Scarlet
-    case 0x01008F6008C5E000: return 16871; // Pokemon Violet
-    case 0x0100ABF008968000: return 7616;  // Pokemon Sword
-    case 0x01008DB008C2C000: return 7616;  // Pokemon Shield
-    case 0x01001F5010DFA000: return 12845; // Pokemon Legends: Arceus
-    case 0x0100000011D90000: return 18365; // Pokemon Legends: Z-A
-    case 0x0100000000014000: return 7018;  // Pokemon: Let's Go, Pikachu!
-    case 0x0100000000015000: return 7018;  // Pokemon: Let's Go, Eevee!
-    case 0x0100000011DE8000: return 12844; // Pokemon Brilliant Diamond / Shining Pearl
-    case 0x01002DA013484000: return 11394; // Metroid Dread
-    case 0x0100121014688000: return 14457; // Metroid Prime Remastered
-    case 0x01000A10041EA000: return 16777; // Persona 5 Royal (Switch)
-    case 0x010074F013262000: return 16781; // Xenoblade Chronicles 3
-    case 0x0100E95004038000: return 6927;  // Xenoblade Chronicles 2
-    case 0x0100FF500E34A000: return 8449;  // Xenoblade Chronicles: Definitive Edition
-    case 0x0100C2500FC20000: return 15797; // Splatoon 3
-    case 0x01003BC0000A0000: return 5956;  // Splatoon 2
-    case 0x0100C9A00ECE6000: return 17462; // Fire Emblem Engage
-    case 0x010055D009F78000: return 7460;  // Fire Emblem: Three Houses
-    case 0x01004A4010FE8000: return 17088; // Bayonetta 3
-    case 0x01004D300C5AE000: return 15206; // Kirby and the Forgotten Land
-    case 0x010003200D166000: return 17497; // Sonic Frontiers (Switch)
-    case 0x010015100B5B4000: return 17655; // Super Mario Bros. Wonder
-    case 0x01009B90006DC000: return 6848;  // Super Mario Party
-    case 0x0100D8701267E000: return 12797; // Mario Party Superstars
-    case 0x01002B4019BCA000: return 18980; // Super Mario Party Jamboree
-    case 0x01009AA000FAA000: return 6853;  // Luigi's Mansion 3
-    case 0x010028600EBDA000: return 12836; // Super Mario 3D World + Bowser's Fury
-    case 0x0100B04011742000: return 12836; // Super Mario 3D World + Bowser's Fury
-    case 0x01004BC0000AA000: return 6554;  // Super Mario Maker 2
-    case 0x01004A5013054000: return 18600; // The Legend of Zelda: Echoes of Wisdom
-    case 0x01006BB00C6F0000: return 7433;  // The Legend of Zelda: Link's Awakening
-    case 0x010065800002A000: return 6168;  // The Legend of Zelda: Skyward Sword HD
+    case 0x01007EF00011E000: return 5866;  case 0x0100F2C0115B6000: return 17654;
+    case 0x01006A800016E000: return 6686;  case 0x0100000000010000: return 6150;
+    case 0x0100152000022000: return 6507;  case 0x01006F8002326000: return 8282;
+    case 0x0100A3D008C5C000: case 0x01008F6008C5E000: return 16871;
+    case 0x0100ABF008968000: case 0x01008DB008C2C000: return 7616;
+    case 0x01001F5010DFA000: return 12845; case 0x0100000011D90000: return 18365;
+    case 0x0100000000014000: case 0x0100000000015000: return 7018;
+    case 0x0100000011DE8000: return 12844; case 0x01002DA013484000: return 11394;
+    case 0x0100121014688000: return 14457; case 0x01000A10041EA000: return 16777;
+    case 0x010074F013262000: return 16781; case 0x0100E95004038000: return 6927;
+    case 0x0100FF500E34A000: return 8449;  case 0x0100C2500FC20000: return 15797;
+    case 0x01003BC0000A0000: return 5956;  case 0x0100C9A00ECE6000: return 17462;
+    case 0x010055D009F78000: return 7460;  case 0x01004A4010FE8000: return 17088;
+    case 0x01004D300C5AE000: return 15206; case 0x010003200D166000: return 17497;
+    case 0x010015100B5B4000: return 17655; case 0x01009B90006DC000: return 6848;
+    case 0x0100D8701267E000: return 12797; case 0x01002B4019BCA000: return 18980;
+    case 0x01009AA000FAA000: return 6853;  case 0x01004BC0000AA000: return 6554;
+    case 0x010028600EBDA000: case 0x0100B04011742000: return 12836;
+    case 0x01004A5013054000: return 18600; case 0x01006BB00C6F0000: return 7433;
+    case 0x010065800002A000: return 6168;
     default: break;
     }
-
     const QString lower = game_name.toLower();
-    if (lower.contains(QStringLiteral("breath of the wild")) || lower.contains(QStringLiteral("botw"))) return 5866;
-    if (lower.contains(QStringLiteral("tears of the kingdom")) || lower.contains(QStringLiteral("totk"))) return 17654;
-    if (lower.contains(QStringLiteral("smash bros"))) return 6686;
-    if (lower.contains(QStringLiteral("mario odyssey"))) return 6150;
-    if (lower.contains(QStringLiteral("mario kart 8"))) return 6507;
-    if (lower.contains(QStringLiteral("animal crossing"))) return 8282;
-    if (lower.contains(QStringLiteral("metroid dread"))) return 11394;
-    if (lower.contains(QStringLiteral("metroid prime"))) return 14457;
-    if (lower.contains(QStringLiteral("splatoon 3"))) return 15797;
-    if (lower.contains(QStringLiteral("splatoon 2"))) return 5956;
-    if (lower.contains(QStringLiteral("persona 5"))) return 16777;
-    if (lower.contains(QStringLiteral("xenoblade 3"))) return 16781;
-    if (lower.contains(QStringLiteral("xenoblade 2"))) return 6927;
-    if (lower.contains(QStringLiteral("sonic frontiers"))) return 17497;
-    if (lower.contains(QStringLiteral("mario wonder"))) return 17655;
-    if (lower.contains(QStringLiteral("echoes of wisdom"))) return 18600;
+    static const std::pair<const char*, int> kNameMap[] = {
+        {"breath of the wild", 5866}, {"botw", 5866}, {"tears of the kingdom", 17654}, {"totk", 17654},
+        {"smash bros", 6686}, {"mario odyssey", 6150}, {"mario kart 8", 6507}, {"animal crossing", 8282},
+        {"metroid dread", 11394}, {"metroid prime", 14457}, {"splatoon 3", 15797}, {"splatoon 2", 5956},
+        {"persona 5", 16777}, {"xenoblade 3", 16781}, {"xenoblade 2", 6927}, {"sonic frontiers", 17497},
+        {"mario wonder", 17655}, {"echoes of wisdom", 18600},
+    };
+    for (const auto& [pat, gid] : kNameMap) {
+        if (lower.contains(QLatin1String(pat))) return gid;
+    }
     return 0;
+}
+
+static bool IsPathStrictlyUnder(const std::filesystem::path& root, const std::filesystem::path& candidate) {
+    std::error_code ec;
+    const auto norm_root = std::filesystem::weakly_canonical(root, ec).lexically_normal();
+    const auto norm_cand = std::filesystem::weakly_canonical(candidate, ec).lexically_normal();
+    auto r_it = norm_root.begin();
+    auto c_it = norm_cand.begin();
+    for (; r_it != norm_root.end(); ++r_it, ++c_it) {
+        if (r_it->empty() || *r_it == ".") continue;
+        if (c_it == norm_cand.end() || *r_it != *c_it) return false;
+    }
+    return c_it != norm_cand.end();
+}
+
+static bool ValidateZipEntriesNoSlip(const QString& archive_path, const std::filesystem::path& dest_root) {
+    if (!archive_path.endsWith(QStringLiteral(".zip"), Qt::CaseInsensitive)) return true;
+    QuaZip zip(archive_path);
+    if (!zip.open(QuaZip::mdUnzip)) return false;
+    const auto base_norm = dest_root.lexically_normal();
+    for (bool more = zip.goToFirstFile(); more; more = zip.goToNextFile()) {
+        const QString entry_name = zip.getCurrentFileName();
+        if (entry_name.isEmpty() || entry_name.startsWith(QLatin1Char('/')) || entry_name.startsWith(QLatin1Char('\\'))) {
+            zip.close();
+            return false;
+        }
+        const std::filesystem::path rel(entry_name.toStdU16String());
+        if (rel.is_absolute() || rel.has_root_name() || rel.has_root_directory()) {
+            zip.close();
+            return false;
+        }
+        for (const auto& comp : rel) {
+            if (comp == "..") { zip.close(); return false; }
+        }
+        const auto resolved = (base_norm / rel).lexically_normal();
+        auto r_it = base_norm.begin();
+        auto c_it = resolved.begin();
+        for (; r_it != base_norm.end(); ++r_it, ++c_it) {
+            if (r_it->empty() || *r_it == ".") continue;
+            if (c_it == resolved.end() || *r_it != *c_it) { zip.close(); return false; }
+        }
+    }
+    zip.close();
+    return true;
 }
 
 
@@ -135,73 +157,23 @@ QIcon MakeGbIcon(GbIconType type, const QColor& color, int size = 16) {
     pix.fill(Qt::transparent);
     QPainter p(&pix);
     p.setRenderHint(QPainter::Antialiasing, true);
-    QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    p.setPen(pen);
+    p.setPen(QPen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
-
     switch (type) {
-    case GbIconType::Search:
-        p.drawEllipse(QPointF(6.5, 6.5), 4.0, 4.0);
-        p.drawLine(QPointF(9.5, 9.5), QPointF(13.5, 13.5));
-        break;
-    case GbIconType::Refresh: {
-        p.drawArc(QRectF(3.0, 3.0, 10.0, 10.0), 30 * 16, 270 * 16);
-        p.drawLine(QPointF(11.0, 4.5), QPointF(13.0, 6.5));
-        p.drawLine(QPointF(13.0, 6.5), QPointF(10.5, 9.0));
-        break;
-    }
-    case GbIconType::Download:
-        p.drawLine(QPointF(8.0, 2.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(4.5, 7.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(11.5, 7.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(3.0, 13.5), QPointF(13.0, 13.5));
-        break;
-    case GbIconType::Folder: {
-        QPainterPath path;
-        path.moveTo(2.5, 5.0);
-        path.lineTo(6.0, 5.0);
-        path.lineTo(7.5, 6.5);
-        path.lineTo(13.5, 6.5);
-        path.lineTo(13.5, 12.5);
-        path.lineTo(2.5, 12.5);
-        path.closeSubpath();
-        p.drawPath(path);
-        break;
-    }
-    case GbIconType::Check:
-        p.drawLine(QPointF(3.0, 8.0), QPointF(6.5, 11.5));
-        p.drawLine(QPointF(6.5, 11.5), QPointF(13.0, 4.5));
-        break;
-    case GbIconType::Cross:
-        p.drawLine(QPointF(4.0, 4.0), QPointF(12.0, 12.0));
-        p.drawLine(QPointF(12.0, 4.0), QPointF(4.0, 12.0));
-        break;
+    case GbIconType::Search: p.drawEllipse(QPointF(6.5, 6.5), 4.0, 4.0); p.drawLine(QPointF(9.5, 9.5), QPointF(13.5, 13.5)); break;
+    case GbIconType::Refresh: p.drawArc(QRectF(3.0, 3.0, 10.0, 10.0), 30 * 16, 270 * 16); p.drawLine(QPointF(11.0, 4.5), QPointF(13.0, 6.5)); p.drawLine(QPointF(13.0, 6.5), QPointF(10.5, 9.0)); break;
+    case GbIconType::Download: p.drawLine(QPointF(8.0, 2.5), QPointF(8.0, 10.5)); p.drawLine(QPointF(4.5, 7.5), QPointF(8.0, 10.5)); p.drawLine(QPointF(11.5, 7.5), QPointF(8.0, 10.5)); p.drawLine(QPointF(3.0, 13.5), QPointF(13.0, 13.5)); break;
+    case GbIconType::Folder: { QPainterPath path; path.moveTo(2.5, 5.0); path.lineTo(6.0, 5.0); path.lineTo(7.5, 6.5); path.lineTo(13.5, 6.5); path.lineTo(13.5, 12.5); path.lineTo(2.5, 12.5); path.closeSubpath(); p.drawPath(path); break; }
+    case GbIconType::Check: p.drawLine(QPointF(3.0, 8.0), QPointF(6.5, 11.5)); p.drawLine(QPointF(6.5, 11.5), QPointF(13.0, 4.5)); break;
+    case GbIconType::Cross: p.drawLine(QPointF(4.0, 4.0), QPointF(12.0, 12.0)); p.drawLine(QPointF(12.0, 4.0), QPointF(4.0, 12.0)); break;
     case GbIconType::Trash: {
-        p.drawLine(QPointF(3.5, 4.5), QPointF(12.5, 4.5));
-        p.drawLine(QPointF(6.0, 2.5), QPointF(10.0, 2.5));
-        QPainterPath body;
-        body.moveTo(4.5, 4.5);
-        body.lineTo(5.5, 13.5);
-        body.lineTo(10.5, 13.5);
-        body.lineTo(11.5, 4.5);
-        p.drawPath(body);
-        p.drawLine(QPointF(7.0, 6.5), QPointF(7.0, 11.5));
-        p.drawLine(QPointF(9.0, 6.5), QPointF(9.0, 11.5));
-        break;
+        p.drawLine(QPointF(3.5, 4.5), QPointF(12.5, 4.5)); p.drawLine(QPointF(6.0, 2.5), QPointF(10.0, 2.5));
+        QPainterPath body; body.moveTo(4.5, 4.5); body.lineTo(5.5, 13.5); body.lineTo(10.5, 13.5); body.lineTo(11.5, 4.5); p.drawPath(body);
+        p.drawLine(QPointF(7.0, 6.5), QPointF(7.0, 11.5)); p.drawLine(QPointF(9.0, 6.5), QPointF(9.0, 11.5)); break;
     }
-    case GbIconType::ChevronLeft:
-        p.drawLine(QPointF(10.0, 4.0), QPointF(6.0, 8.0));
-        p.drawLine(QPointF(6.0, 8.0), QPointF(10.0, 12.0));
-        break;
-    case GbIconType::ChevronRight:
-        p.drawLine(QPointF(6.0, 4.0), QPointF(10.0, 8.0));
-        p.drawLine(QPointF(10.0, 8.0), QPointF(6.0, 12.0));
-        break;
-    case GbIconType::FirstPage:
-        p.drawLine(QPointF(4.5, 4.0), QPointF(4.5, 12.0));
-        p.drawLine(QPointF(11.5, 4.0), QPointF(7.5, 8.0));
-        p.drawLine(QPointF(7.5, 8.0), QPointF(11.5, 12.0));
-        break;
+    case GbIconType::ChevronLeft: p.drawLine(QPointF(10.0, 4.0), QPointF(6.0, 8.0)); p.drawLine(QPointF(6.0, 8.0), QPointF(10.0, 12.0)); break;
+    case GbIconType::ChevronRight: p.drawLine(QPointF(6.0, 4.0), QPointF(10.0, 8.0)); p.drawLine(QPointF(10.0, 8.0), QPointF(6.0, 12.0)); break;
+    case GbIconType::FirstPage: p.drawLine(QPointF(4.5, 4.0), QPointF(4.5, 12.0)); p.drawLine(QPointF(11.5, 4.0), QPointF(7.5, 8.0)); p.drawLine(QPointF(7.5, 8.0), QPointF(11.5, 12.0)); break;
     }
     return QIcon(pix);
 }
@@ -211,25 +183,14 @@ QPixmap MakeScreenshotPlaceholder(int w, int h, const StormTheme::Palette& pal) 
     pix.fill(Qt::transparent);
     QPainter p(&pix);
     p.setRenderHint(QPainter::Antialiasing, true);
-
-    const QColor accent(pal.accent);
-    const QColor border(pal.border);
-
-    p.setPen(QPen(border, 1.0));
-    p.setBrush(QColor(pal.surface));
+    p.setPen(QPen(QColor(pal.border), 1.0)); p.setBrush(QColor(pal.surface));
     p.drawRoundedRect(QRectF(2, 2, w - 4, h - 4), 8.0, 8.0);
-
-    p.setPen(QPen(accent, 1.5));
-    p.setBrush(QColor(pal.cardAlt));
-    const qreal cx = w / 2.0;
-    const qreal cy = h / 2.0;
+    p.setPen(QPen(QColor(pal.accent), 1.5)); p.setBrush(QColor(pal.cardAlt));
+    const qreal cx = w / 2.0, cy = h / 2.0;
     p.drawRoundedRect(QRectF(cx - 32, cy - 20, 64, 40), 8.0, 8.0);
-
     p.drawLine(QPointF(cx - 18, cy - 6), QPointF(cx - 18, cy + 6));
     p.drawLine(QPointF(cx - 24, cy), QPointF(cx - 12, cy));
-    p.drawEllipse(QPointF(cx + 18, cy - 4), 3.0, 3.0);
-    p.drawEllipse(QPointF(cx + 18, cy + 4), 3.0, 3.0);
-
+    p.drawEllipse(QPointF(cx + 18, cy - 4), 3.0, 3.0); p.drawEllipse(QPointF(cx + 18, cy + 4), 3.0, 3.0);
     return pix;
 }
 
@@ -241,7 +202,7 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
                                                  QWidget* parent)
     : QWidget(parent), title_id{title_id_}, game_name{game_name_}, system{system_},
       addons_tab{addons_tab_} {
-    network_manager = new QNetworkAccessManager(this);
+    network_manager = StormNetwork::SharedManager();
     setProperty("_stormDialogThemed", true);
     const auto pal = StormTheme::GetThemePalette();
     setStyleSheet(StormDesign::BuildDialogStylesheet(pal));
@@ -338,25 +299,9 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
         pbtn->setCheckable(true);
         pbtn->setChecked(cname == cat_names[0]);
         pbtn->setStyleSheet(QStringLiteral(
-            "QPushButton {"
-            "  background: %1;"
-            "  color: %2;"
-            "  border: none;"
-            "  border-radius: 12px;"
-            "  padding: 4px 12px;"
-            "  font-size: 8.5pt;"
-            "  font-weight: 600;"
-            "  min-height: 20px;"
-            "}"
-            "QPushButton:checked {"
-            "  background: %4;"
-            "  color: #FFFFFF;"
-            "  border: none;"
-            "}"
-            "QPushButton:hover {"
-            "  border: none;"
-            "}"
-        ).arg(pal.surface, pal.textSecondary, pal.border, pal.accent));
+            "QPushButton { background: %1; color: %2; border: none; border-radius: 12px; padding: 4px 12px; font-size: 8.5pt; font-weight: 600; min-height: 20px; }"
+            "QPushButton:checked { background: %4; color: #FFFFFF; border: none; }"
+            "QPushButton:hover { border: none; }").arg(pal.surface, pal.textSecondary, pal.border, pal.accent));
         category_pill_buttons.push_back(pbtn);
         connect(pbtn, &QPushButton::clicked, this, [this, cname]() {
             OnCategoryPillClicked(cname);
@@ -380,20 +325,13 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
     mod_tree->setHeaderLabels({tr("НАЗВАНИЕ МОДА"), tr("АВТОР"), tr("ПРОСМОТРОВ"), tr("ЛАЙКОВ"), tr("КАТЕГОРИЯ")});
     mod_tree->setAlternatingRowColors(true);
     mod_tree->setRootIsDecorated(false);
-    for (int i = 0; i < 5; ++i) {
-        mod_tree->headerItem()->setTextAlignment(i, Qt::AlignCenter);
-    }
+    for (int i = 0; i < 5; ++i) mod_tree->headerItem()->setTextAlignment(i, Qt::AlignCenter);
     mod_tree->header()->setStretchLastSection(false);
-    mod_tree->header()->setSectionResizeMode(0, QHeaderView::Interactive);
-    mod_tree->header()->resizeSection(0, 340);
-    mod_tree->header()->setSectionResizeMode(1, QHeaderView::Interactive);
-    mod_tree->header()->resizeSection(1, 150);
-    mod_tree->header()->setSectionResizeMode(2, QHeaderView::Interactive);
-    mod_tree->header()->resizeSection(2, 120);
-    mod_tree->header()->setSectionResizeMode(3, QHeaderView::Interactive);
-    mod_tree->header()->resizeSection(3, 100);
-    mod_tree->header()->setSectionResizeMode(4, QHeaderView::Stretch);
-    mod_tree->header()->resizeSection(4, 150);
+    mod_tree->header()->setSectionResizeMode(0, QHeaderView::Interactive); mod_tree->header()->resizeSection(0, 340);
+    mod_tree->header()->setSectionResizeMode(1, QHeaderView::Interactive); mod_tree->header()->resizeSection(1, 150);
+    mod_tree->header()->setSectionResizeMode(2, QHeaderView::Interactive); mod_tree->header()->resizeSection(2, 120);
+    mod_tree->header()->setSectionResizeMode(3, QHeaderView::Interactive); mod_tree->header()->resizeSection(3, 100);
+    mod_tree->header()->setSectionResizeMode(4, QHeaderView::Stretch);     mod_tree->header()->resizeSection(4, 150);
     left_layout->addWidget(mod_tree, 1);
 
     splitter->addWidget(left_pane);
@@ -724,9 +662,27 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
 ConfigureGameBananaMods::~ConfigureGameBananaMods() {
     if (current_reply) {
         current_reply->abort();
+        current_reply->deleteLater();
+        current_reply = nullptr;
     }
     if (download_reply) {
         download_reply->abort();
+        download_reply->deleteLater();
+        download_reply = nullptr;
+    }
+    if (download_file) {
+        if (download_file->isOpen()) download_file->close();
+        download_file.reset();
+    }
+    if (!download_temp_path.empty()) {
+        std::error_code ec;
+        std::filesystem::remove(download_temp_path, ec);
+        download_temp_path.clear();
+    }
+    if (screenshot_reply) {
+        screenshot_reply->abort();
+        screenshot_reply->deleteLater();
+        screenshot_reply = nullptr;
     }
 }
 
@@ -780,32 +736,13 @@ void ConfigureGameBananaMods::OnNextPage() {
 
 void ConfigureGameBananaMods::ApplySorting() {
     const int sort_idx = sort_combo->currentIndex();
-    if (sort_idx == 0) {
-        // Downloads
-        std::sort(current_mods.begin(), current_mods.end(), [](const auto& a, const auto& b) {
-            return a.downloads > b.downloads;
-        });
-    } else if (sort_idx == 1) {
-        // Likes
-        std::sort(current_mods.begin(), current_mods.end(), [](const auto& a, const auto& b) {
-            return a.likes > b.likes;
-        });
-    } else if (sort_idx == 2) {
-        // Views
-        std::sort(current_mods.begin(), current_mods.end(), [](const auto& a, const auto& b) {
-            return a.views > b.views;
-        });
-    } else if (sort_idx == 3) {
-        // Date / ID (newest first)
-        std::sort(current_mods.begin(), current_mods.end(), [](const auto& a, const auto& b) {
-            return a.id > b.id;
-        });
-    } else if (sort_idx == 4) {
-        // Alphabetical
-        std::sort(current_mods.begin(), current_mods.end(), [](const auto& a, const auto& b) {
-            return a.name.compare(b.name, Qt::CaseInsensitive) < 0;
-        });
-    }
+    std::sort(current_mods.begin(), current_mods.end(), [sort_idx](const auto& a, const auto& b) {
+        if (sort_idx == 0) return a.downloads > b.downloads;
+        if (sort_idx == 1) return a.likes > b.likes;
+        if (sort_idx == 2) return a.views > b.views;
+        if (sort_idx == 3) return a.id > b.id;
+        return a.name.compare(b.name, Qt::CaseInsensitive) < 0;
+    });
 }
 
 void ConfigureGameBananaMods::PopulateModTree() {
@@ -849,28 +786,42 @@ void ConfigureGameBananaMods::SearchMods(const QString& query, int page) {
     detail_browser->clear();
     files_combo->clear();
     install_btn->setEnabled(false);
-    status_label->setText(tr("Поиск модов на GameBanana (стр. %1)...").arg(FormatNumber(current_page)));
+    status_label->setText(tr("Поиск модов на GameBanana (страница %1)...").arg(FormatNumber(current_page)));
 
+    if (gamebanana_game_id <= 0) {
+        gamebanana_game_id = ResolveGameBananaGameId(title_id, game_name);
+    }
     QString clean_title = game_name;
     clean_title.remove(QRegularExpression(QStringLiteral("\\[.*?\\]")));
     clean_title.remove(QRegularExpression(QStringLiteral("\\(.*?\\)")));
     clean_title = clean_title.trimmed();
 
-    QUrl search_url(QStringLiteral("https://gamebanana.com/apiv11/Util/Search/Results"));
+    QUrl search_url;
     QUrlQuery q;
     q.addQueryItem(QStringLiteral("_nPage"), QString::number(current_page));
     q.addQueryItem(QStringLiteral("_nPerpage"), QStringLiteral("40"));
 
-    QString search_term = query.trimmed();
-    if (search_term.isEmpty()) {
-        search_term = clean_title.isEmpty() ? QStringLiteral("Nintendo Switch") : clean_title;
-    } else {
-        if (!clean_title.isEmpty() && !search_term.contains(clean_title, Qt::CaseInsensitive)) {
-            search_term = QStringLiteral("%1 %2").arg(clean_title, search_term);
+    const QString search_term = query.trimmed();
+    if (gamebanana_game_id > 0 && search_term.isEmpty()) {
+        search_url = QUrl(QStringLiteral("https://gamebanana.com/apiv11/Mod/Index"));
+        q.addQueryItem(QStringLiteral("_aFilters[Generic_Game]"), QString::number(gamebanana_game_id));
+        if (sort_combo && !sort_combo->currentData().toString().isEmpty()) {
+            q.addQueryItem(QStringLiteral("_sSort"), sort_combo->currentData().toString());
         }
+    } else {
+        search_url = QUrl(QStringLiteral("https://gamebanana.com/apiv11/Util/Search/Results"));
+        if (gamebanana_game_id > 0) {
+            q.addQueryItem(QStringLiteral("_idGameRow"), QString::number(gamebanana_game_id));
+            q.addQueryItem(QStringLiteral("_sSearchString"), search_term);
+        } else {
+            QString effective = search_term.isEmpty()
+                ? (clean_title.isEmpty() ? QStringLiteral("Nintendo Switch") : clean_title)
+                : ((!clean_title.isEmpty() && !search_term.contains(clean_title, Qt::CaseInsensitive))
+                       ? QStringLiteral("%1 %2").arg(clean_title, search_term) : search_term);
+            q.addQueryItem(QStringLiteral("_sSearchString"), effective);
+        }
+        q.addQueryItem(QStringLiteral("_sModelName"), QStringLiteral("Mod"));
     }
-    q.addQueryItem(QStringLiteral("_sSearchString"), search_term);
-    q.addQueryItem(QStringLiteral("_sModelName"), QStringLiteral("Mod"));
     search_url.setQuery(q);
 
     QNetworkRequest request(search_url);
@@ -975,7 +926,8 @@ void ConfigureGameBananaMods::LoadModDetails(int mod_id) {
     files_combo->clear();
     current_files.clear();
     install_btn->setEnabled(false);
-    detail_browser->setHtml(tr("<h3>Загрузка информации о моде...</h3>"));
+    detail_browser->setHtml(
+        QStringLiteral("<h3>%1</h3>").arg(tr("Загрузка информации о моде...")));
 
     QUrl details_url(QStringLiteral("https://gamebanana.com/apiv11/Mod/%1/ProfilePage").arg(mod_id));
     QNetworkRequest request(details_url);
@@ -985,7 +937,9 @@ void ConfigureGameBananaMods::LoadModDetails(int mod_id) {
     connect(current_reply, &QNetworkReply::finished, this, [this]() {
         if (!current_reply) return;
         if (current_reply->error() != QNetworkReply::NoError) {
-            detail_browser->setHtml(tr("<b>Ошибка загрузки деталей:</b> %1").arg(current_reply->errorString()));
+            detail_browser->setHtml(
+                QStringLiteral("<b>%1</b> %2")
+                    .arg(tr("Ошибка загрузки деталей:"), current_reply->errorString()));
             current_reply->deleteLater();
             current_reply = nullptr;
             return;
@@ -1099,6 +1053,45 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
         QMessageBox::warning(this, tr("Ошибка"), tr("Ссылка для скачивания файла отсутствует."));
         return;
     }
+    if (download_reply) {
+        download_reply->abort();
+        download_reply->deleteLater();
+        download_reply = nullptr;
+    }
+    if (download_file) {
+        if (download_file->isOpen()) download_file->close();
+        download_file.reset();
+    }
+    if (!download_temp_path.empty()) {
+        std::error_code ec;
+        std::filesystem::remove(download_temp_path, ec);
+        download_temp_path.clear();
+    }
+
+    QString safe_file_name = QFileInfo(file_info.name).fileName();
+    safe_file_name.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    safe_file_name = safe_file_name.trimmed();
+    if (safe_file_name.isEmpty() || safe_file_name == QStringLiteral(".") || safe_file_name == QStringLiteral("..")) {
+        safe_file_name = QStringLiteral("mod_archive.zip");
+    }
+
+    const auto temp_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "temp_mods";
+    std::error_code dir_ec;
+    std::filesystem::create_directories(temp_dir, dir_ec);
+    const auto temp_file_path = (temp_dir / std::filesystem::path(safe_file_name.toStdU16String())).lexically_normal();
+    if (!IsPathStrictlyUnder(temp_dir, temp_file_path)) {
+        QMessageBox::critical(this, tr("Ошибка"), tr("Некорректное имя файла архива."));
+        return;
+    }
+
+    const QString temp_file_str = QString::fromStdString(Common::FS::PathToUTF8String(temp_file_path));
+    download_file = std::make_unique<QFile>(temp_file_str);
+    if (!download_file->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        download_file.reset();
+        QMessageBox::critical(this, tr("Ошибка"), tr("Не удалось открыть временный файл для скачивания."));
+        return;
+    }
+    download_temp_path = temp_file_path;
 
     install_btn->setEnabled(false);
     progress_bar->setVisible(true);
@@ -1111,103 +1104,148 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
     request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM-SWITCH-Client/4.8.8"));
 
     download_reply = network_manager->get(request);
-    connect(download_reply, &QNetworkReply::downloadProgress, this, &ConfigureGameBananaMods::OnDownloadProgress);
-    connect(download_reply, &QNetworkReply::finished, this, [this, file_info, mod_name]() {
-        if (!download_reply) return;
-        progress_bar->setVisible(false);
-        install_btn->setEnabled(true);
-
-        if (download_reply->error() != QNetworkReply::NoError) {
-            status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
-            status_label->setText(tr("Ошибка скачивания: %1").arg(download_reply->errorString()));
-            download_reply->deleteLater();
-            download_reply = nullptr;
-            return;
+    connect(download_reply, &QNetworkReply::readyRead, this, [this]() {
+        if (!download_reply || !download_file || !download_file->isOpen()) return;
+        while (download_reply->bytesAvailable() > 0) {
+            const QByteArray chunk = download_reply->read(65536);
+            if (!chunk.isEmpty() && download_file->write(chunk) != chunk.size()) {
+                download_reply->abort();
+                break;
+            }
         }
-
-        const auto file_data = download_reply->readAll();
+    });
+    connect(download_reply, &QNetworkReply::downloadProgress, this, &ConfigureGameBananaMods::OnDownloadProgress);
+    connect(download_reply, &QNetworkReply::finished, this, [this, temp_file_path, temp_file_str, file_info, mod_name]() {
+        if (!download_reply) return;
+        if (download_file) {
+            if (download_file->isOpen()) {
+                download_file->flush();
+                download_file->close();
+            }
+            download_file.reset();
+        }
+        const auto net_err = download_reply->error();
+        const QString err_str = download_reply->errorString();
         download_reply->deleteLater();
         download_reply = nullptr;
+        download_temp_path.clear();
 
-        // Save to temporary file
-        const auto temp_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "temp_mods";
-        std::filesystem::create_directories(temp_dir);
-        const auto temp_file_path = temp_dir / file_info.name.toStdString();
-
-        {
-            std::ofstream out(temp_file_path, std::ios::binary);
-            out.write(file_data.data(), file_data.size());
+        if (net_err != QNetworkReply::NoError) {
+            std::error_code ec;
+            std::filesystem::remove(temp_file_path, ec);
+            progress_bar->setVisible(false);
+            install_btn->setEnabled(true);
+            status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+            status_label->setText(tr("Ошибка скачивания: %1").arg(err_str));
+            return;
+        }
+        if (!ValidateZipEntriesNoSlip(temp_file_str, temp_file_path.parent_path() / "zip_check")) {
+            std::error_code ec;
+            std::filesystem::remove(temp_file_path, ec);
+            progress_bar->setVisible(false);
+            install_btn->setEnabled(true);
+            status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+            status_label->setText(StormLang(QStringLiteral("Архив содержит небезопасные пути!"), QStringLiteral("Archive contains unsafe traversal paths!")));
+            return;
         }
 
         status_label->setText(tr("Распаковка и установка мода..."));
+        progress_bar->setVisible(true);
+        progress_bar->setRange(0, 0);
 
-        const QString temp_file_str = QString::fromStdString(Common::FS::PathToUTF8String(temp_file_path));
-        const QString extracted = QtCommon::Mod::ExtractMod(temp_file_str);
+        QPointer<ConfigureGameBananaMods> safe_this(this);
+        QtCommon::Mod::ExtractModAsync(
+            this, temp_file_str,
+            [safe_this, temp_file_path, file_info, mod_name](const QString& extracted,
+                                                             const QString& error_msg) {
+                std::error_code ec;
+                std::filesystem::remove(temp_file_path, ec);
+                if (!safe_this) return;
 
-        // Remove temporary archive file
-        std::error_code ec;
-        std::filesystem::remove(temp_file_path, ec);
+                safe_this->progress_bar->setRange(0, 100);
+                safe_this->progress_bar->setVisible(false);
+                safe_this->install_btn->setEnabled(true);
 
-        if (extracted.isEmpty()) {
-            status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
-            status_label->setText(StormLang(QStringLiteral("Ошибка распаковки архива мода!"), QStringLiteral("Error extracting mod archive!")));
-            return;
-        }
+                if (extracted.isEmpty()) {
+                    safe_this->status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+                    safe_this->status_label->setText(StormLang(QStringLiteral("Ошибка распаковки архива мода!"), QStringLiteral("Error extracting mod archive!")));
+                    if (!error_msg.isEmpty()) {
+                        QMessageBox::critical(safe_this, StormLang(QStringLiteral("Ошибка распаковки"), QStringLiteral("Mod Extract Failed")), error_msg);
+                    }
+                    return;
+                }
 
-        QString clean_mod_name = mod_name.trimmed();
-        if (clean_mod_name.isEmpty()) {
-            clean_mod_name = QFileInfo(file_info.name).baseName();
-        }
-        clean_mod_name = clean_mod_name.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_")).trimmed();
-        if (clean_mod_name.isEmpty()) {
-            clean_mod_name = QStringLiteral("GameBananaMod");
-        }
+                const std::filesystem::path extracted_root(extracted.toStdU16String());
+                bool tree_safe = true;
+                for (const auto& e : std::filesystem::recursive_directory_iterator(
+                         extracted_root, std::filesystem::directory_options::skip_permission_denied, ec)) {
+                    if (e.is_symlink(ec) || !IsPathStrictlyUnder(extracted_root, e.path())) {
+                        tree_safe = false;
+                        break;
+                    }
+                }
+                if (!tree_safe) {
+                    std::filesystem::remove_all(extracted_root, ec);
+                    safe_this->status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+                    safe_this->status_label->setText(StormLang(QStringLiteral("Отклонено: небезопасный путь в архиве!"), QStringLiteral("Rejected: unsafe path in archive!")));
+                    return;
+                }
 
-        const auto load_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) / fmt::format("{:016X}", title_id);
-        const auto target_mod_dir = load_dir / clean_mod_name.toStdString();
+                QString clean_mod_name = mod_name.trimmed();
+                if (clean_mod_name.isEmpty()) clean_mod_name = QFileInfo(file_info.name).baseName();
+                clean_mod_name = clean_mod_name.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_")).trimmed();
+                if (clean_mod_name.isEmpty() || clean_mod_name == QStringLiteral(".") || clean_mod_name == QStringLiteral("..")) {
+                    clean_mod_name = QStringLiteral("GameBananaMod");
+                }
 
-        const bool organized = QtCommon::Mod::OrganizeModStructure(
-            std::filesystem::path(extracted.toStdString()),
-            target_mod_dir);
+                const auto load_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) / fmt::format("{:016X}", safe_this->title_id);
+                const auto target_mod_dir = (load_dir / std::filesystem::path(clean_mod_name.toStdU16String())).lexically_normal();
+                const bool organized = IsPathStrictlyUnder(load_dir, target_mod_dir) &&
+                    QtCommon::Mod::OrganizeModStructure(extracted_root, target_mod_dir);
+                std::filesystem::remove_all(extracted_root, ec);
 
-        // Remove temporary extraction folder
-        std::filesystem::remove_all(std::filesystem::path(extracted.toStdString()), ec);
+                if (!organized) {
+                    safe_this->status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+                    safe_this->status_label->setText(StormLang(QStringLiteral("Не удалось структурировать файлы мода!"), QStringLiteral("Could not structure mod files!")));
+                    QMessageBox::warning(safe_this, tr("Ошибка установки"),
+                                         tr("Не удалось распознать структуру файлов мода «%1».").arg(clean_mod_name));
+                    return;
+                }
 
-        if (!organized) {
-            status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
-            status_label->setText(StormLang(QStringLiteral("Не удалось структурировать файлы мода!"), QStringLiteral("Could not structure mod files!")));
-            QMessageBox::warning(this, tr("Ошибка установки"),
-                                 tr("Не удалось распознать структуру файлов мода «%1».").arg(clean_mod_name));
-            return;
-        }
+                {
+                    const auto gb_marker_path = target_mod_dir / ".gamebanana.json";
+                    QFile gb_marker(QString::fromStdString(Common::FS::PathToUTF8String(gb_marker_path)));
+                    if (gb_marker.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+                        QJsonObject meta;
+                        meta[QStringLiteral("source")] = QStringLiteral("gamebanana");
+                        meta[QStringLiteral("name")] = clean_mod_name;
+                        gb_marker.write(QJsonDocument(meta).toJson(QJsonDocument::Compact));
+                        gb_marker.close();
+                    }
+                }
 
-        // Mark this mod folder as installed from GameBanana
-        {
-            const auto gb_marker_path = target_mod_dir / ".gamebanana.json";
-            QFile gb_marker(QString::fromStdString(gb_marker_path.string()));
-            if (gb_marker.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-                QJsonObject meta;
-                meta[QStringLiteral("source")] = QStringLiteral("gamebanana");
-                meta[QStringLiteral("name")] = clean_mod_name;
-                gb_marker.write(QJsonDocument(meta).toJson(QJsonDocument::Compact));
-                gb_marker.close();
-            }
-        }
+                {
+                    std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
+                    auto& disabled = Settings::values.disabled_addons[safe_this->title_id];
+                    const std::string mod_utf8 = clean_mod_name.toUtf8().toStdString();
+                    disabled.erase(std::remove(disabled.begin(), disabled.end(), mod_utf8), disabled.end());
+                }
 
-        // Enable the mod in settings if it was disabled
-        std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
-        auto& disabled = Settings::values.disabled_addons[title_id];
-        disabled.erase(std::remove(disabled.begin(), disabled.end(), clean_mod_name.toStdString()), disabled.end());
-
-        status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(StormTheme::GetThemePalette().accent));
-        status_label->setText(StormLang(QStringLiteral("Мод '%1' успешно установлен и активирован!").arg(clean_mod_name), QStringLiteral("Mod '%1' installed and enabled!").arg(clean_mod_name)));
-
-        RefreshInstalledMods();
-
-        QMessageBox::information(this, tr("Установка завершена"),
-                                 tr("Мод «%1» успешно скачан, внедрен в игру и активирован в параметрах!").arg(clean_mod_name));
-
-        emit ModInstalled();
+                safe_this->status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(StormTheme::GetThemePalette().accent));
+                safe_this->status_label->setText(StormLang(QStringLiteral("Мод '%1' успешно установлен и активирован!").arg(clean_mod_name), QStringLiteral("Mod '%1' installed and enabled!").arg(clean_mod_name)));
+                safe_this->RefreshInstalledMods();
+                QMessageBox::information(safe_this, tr("Установка завершена"),
+                                         tr("Мод «%1» успешно скачан, внедрен в игру и активирован в параметрах!").arg(clean_mod_name));
+                emit safe_this->ModInstalled();
+            },
+            [safe_this](int percent) {
+                if (!safe_this) return;
+                if (percent < 0) safe_this->progress_bar->setRange(0, 0);
+                else {
+                    if (safe_this->progress_bar->maximum() != 100) safe_this->progress_bar->setRange(0, 100);
+                    safe_this->progress_bar->setValue(percent);
+                }
+            });
     });
 }
 
@@ -1259,12 +1297,12 @@ void ConfigureGameBananaMods::RefreshInstalledMods() {
                 continue;
             }
 
-            const QString mod_name = QString::fromStdString(entry.path().filename().string());
+            const QString mod_name = QString::fromStdString(Common::FS::PathToUTF8String(entry.path().filename()));
             if (mod_name.isEmpty()) continue;
 
             total_count++;
 
-            const std::string mod_str = mod_name.toStdString();
+            const std::string mod_str = mod_name.toUtf8().toStdString();
             const bool is_disabled = std::ranges::find(disabled_entries, mod_str) != disabled_entries.end();
             const bool is_enabled = !is_disabled;
             if (is_enabled) {
@@ -1305,7 +1343,7 @@ void ConfigureGameBananaMods::RefreshInstalledMods() {
             tree_item->setForeground(2, QColor(QStringLiteral("#38bdf8")));
             tree_item->setTextAlignment(2, Qt::AlignCenter);
 
-            tree_item->setText(3, QString::fromStdString(entry.path().string()));
+            tree_item->setText(3, QString::fromStdString(Common::FS::PathToUTF8String(entry.path())));
             tree_item->setForeground(3, QColor(QStringLiteral("#a0aec0")));
             tree_item->setTextAlignment(3, Qt::AlignLeft | Qt::AlignVCenter);
         }
@@ -1376,13 +1414,13 @@ void ConfigureGameBananaMods::OnDeleteSelectedInstalledMod() {
         return;
     }
 
-    const auto mod_path = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) / fmt::format("{:016X}", title_id) / mod_name.toStdString();
+    const auto mod_path = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) / fmt::format("{:016X}", title_id) / std::filesystem::path(mod_name.toStdU16String());
     std::error_code ec;
     std::filesystem::remove_all(mod_path, ec);
 
     std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     auto& disabled_entries = Settings::values.disabled_addons[title_id];
-    std::erase(disabled_entries, mod_name.toStdString());
+    std::erase(disabled_entries, mod_name.toUtf8().toStdString());
 
     RefreshInstalledMods();
     emit ModInstalled();

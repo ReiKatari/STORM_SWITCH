@@ -70,7 +70,7 @@ if (MSVC)
         /w44946 # Reinterpret-cast between related types
         /wd4592 # Symbol will be dynamically initialized (implementation limitation)
         /permissive- # Stricter C++ standards conformance
-        /MP
+        /MP2 # K-05: Low-CPU Build cap (avoid uncapped /MP override)
         /Zo
         /EHsc
         /Zc:externConstexpr # Allows external linkage for variables declared "extern constexpr", as the standard permits.

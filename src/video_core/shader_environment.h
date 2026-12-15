@@ -22,6 +22,7 @@
 #include "common/polyfill_thread.h"
 #include "common/unique_function.h"
 #include "shader_recompiler/environment.h"
+#include "shader_recompiler/runtime_info.h"
 #include "video_core/engines/maxwell_3d.h"
 
 namespace Tegra {
@@ -29,6 +30,21 @@ class Memorymanager;
 }
 
 namespace VideoCommon {
+
+// Current Switch 2 (Ampere -> Maxwell) lowering ABI version stored in versioned cache records.
+inline constexpr u32 NX2_SHADER_ABI_VERSION = 10;
+
+// Sentinel prefix for length+CRC32 framed records in vulkan.bin / vulkan_mesh.bin / opengl.bin.
+// Cannot collide with legacy record headers whose leading u32 is num_envs (1..MaxShaderProgram).
+inline constexpr u32 PIPELINE_RECORD_MAGIC = 0x53524331U;
+
+[[nodiscard]] u32 ComputePipelineRecordCrc32(const void* data, size_t size) noexcept;
+void ClosePipelineCacheFile(const std::filesystem::path& filename);
+void CloseAllPipelineCacheFiles();
+
+/// Returns active per-title shader compatibility flags set by the loaded game profile
+/// (GameFixDatabase) with optional debug-override precedence (e.g. EDEN_NX2_ENABLE_GS).
+[[nodiscard]] Shader::ShaderCompatFlags GetActiveShaderCompatFlags() noexcept;
 
 class GenericEnvironment : public Shader::Environment {
 public:
@@ -86,9 +102,9 @@ public:
 
     void Dump(u64 pipeline_hash, u64 shader_hash) override;
 
-    void Serialize(std::ofstream& file) const;
+    void Serialize(std::ostream& file) const;
 
-    void SerializeMeshMetadata(std::ofstream& file) const;
+    void SerializeMeshMetadata(std::ostream& file) const;
 
     [[nodiscard]] Shader::EnvSnapshot CaptureEnvSnapshot() const override;
 
@@ -105,6 +121,10 @@ protected:
                               bool is_compute = false);
     size_t native_source_size{};
     u64 native_program_key{};
+    std::vector<std::array<u32, 4>> native_source_instructions;
+    std::vector<u32> native_verified_traps;
+    u64 native_code_address{};
+    u8 native_lowering_flags{};
 
     Tegra::Texture::TICEntry ReadTextureInfo(GPUVAddr tic_addr, u32 tic_limit,
                                              bool via_header_index, u32 raw);
@@ -208,9 +228,9 @@ public:
     FileEnvironment& operator=(const FileEnvironment&) = delete;
     FileEnvironment(const FileEnvironment&) = delete;
 
-    void Deserialize(std::ifstream& file);
+    void Deserialize(std::istream& file);
 
-    void DeserializeMeshMetadata(std::ifstream& file);
+    void DeserializeMeshMetadata(std::istream& file);
 
     [[nodiscard]] u64 ReadInstruction(u32 address) override;
 
@@ -241,6 +261,21 @@ public:
         return native_program;
     }
 
+    [[nodiscard]] bool HasNativeGuestSource() const noexcept {
+        return has_native_guest_source;
+    }
+
+    [[nodiscard]] u32 NativeAbiVersion() const noexcept {
+        return native_abi_version;
+    }
+
+    /// Validates or re-lowers a cached Switch 2 native shader record against `expected_abi`.
+    /// Returns true if the environment is ready for SPIR-V compilation (setting `updated_hash`
+    /// when re-lowering produced a new lowered instruction stream), or false if this legacy
+    /// record cannot be migrated and should be skipped without invalidating the cache file.
+    [[nodiscard]] bool PrepareNativeForAbi(u32 expected_abi, bool abi_migrated,
+                                           std::optional<u64>& updated_hash);
+
     [[nodiscard]] bool IsCbufStorageBufferPointer(u32 index, u32 offset) override;
 
     [[nodiscard]] bool IsCbufIndirectStorageBufferPointer(u32 index, u32 offset,
@@ -263,6 +298,12 @@ private:
     ankerl::unordered_dense::map<u64, Shader::ReplaceConstant> cbuf_replacements;
     std::array<u32, 3> workgroup_size{};
     bool native_program{};
+    bool has_native_guest_source{};
+    u32 native_abi_version{};
+    u64 native_code_address{};
+    u8 native_lowering_flags{};
+    std::vector<std::array<u32, 4>> native_source_instructions;
+    std::vector<u32> native_verified_traps;
     u32 local_memory_size{};
     u32 shared_memory_size{};
     u32 texture_bound{};
@@ -293,10 +334,10 @@ void SerializeMeshPipeline(const Key& key, const Envs& envs, const std::filesyst
 }
 
 void LoadPipelines(std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
-    Common::UniqueFunction<void, std::ifstream&, FileEnvironment> load_compute,
-    Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics);
+    Common::UniqueFunction<void, std::istream&, FileEnvironment> load_compute,
+    Common::UniqueFunction<void, std::istream&, std::vector<FileEnvironment>> load_graphics);
 
 void LoadMeshPipelines(std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
-    Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics);
+    Common::UniqueFunction<void, std::istream&, std::vector<FileEnvironment>> load_graphics);
 
 } // namespace VideoCommon

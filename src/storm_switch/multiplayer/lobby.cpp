@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2017 Citra Emulator Project
@@ -16,6 +16,7 @@
 #include "qt_common/config/uisettings.h"
 #include "ui_lobby.h"
 #include "qt_common/game_list/game_list_p.h"
+#include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/main_window.h"
 #include "storm_switch/multiplayer/client_room.h"
 #include "storm_switch/multiplayer/lobby.h"
@@ -90,6 +91,7 @@ Lobby::Lobby(QWidget* parent, QStandardItemModel* list,
     }
 
     // UI Buttons
+    StormDesign::EnsureButtonTextFit(ui->refresh_list);
     connect(ui->refresh_list, &QPushButton::clicked, this, &Lobby::RefreshLobby);
     connect(ui->search, &QLineEdit::textChanged, proxy, &LobbyFilterProxyModel::SetFilterSearch);
     connect(ui->games_owned, &QCheckBox::toggled, proxy, &LobbyFilterProxyModel::SetFilterOwned);
@@ -127,6 +129,7 @@ void Lobby::UpdateGameList(QStandardItemModel* list) {
 
 void Lobby::RetranslateUi() {
     ui->retranslateUi(this);
+    StormDesign::EnsureDialogButtonsFit(this);
 }
 
 QString Lobby::PasswordPrompt() {
@@ -260,6 +263,7 @@ void Lobby::RefreshLobby() {
         ResetModel();
         ui->refresh_list->setEnabled(false);
         ui->refresh_list->setText(tr("Обновление..."));
+        StormDesign::EnsureButtonTextFit(ui->refresh_list);
         room_list_watcher.setFuture(
             QtConcurrent::run([session]() { return session->GetRoomList(); }));
     } else {
@@ -317,6 +321,7 @@ void Lobby::OnRefreshLobby() {
     // Re-enable the refresh button and keep the user requested column widths
     ui->refresh_list->setEnabled(true);
     ui->refresh_list->setText(tr("Обновить список"));
+    StormDesign::EnsureButtonTextFit(ui->refresh_list);
     ui->room_list->header()->setDefaultAlignment(Qt::AlignCenter);
     auto* hdr = ui->room_list->header();
     hdr->setStretchLastSection(false);

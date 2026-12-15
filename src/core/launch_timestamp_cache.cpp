@@ -85,7 +85,9 @@ void Load() {
             u64 key{};
             try {
                 key = std::stoull(key_str, nullptr, 16);
-            } catch (...) {
+            } catch (const std::exception& e) {
+                LOG_WARNING(Core, "Skipping malformed title ID '{}' in launch timestamp cache: {}",
+                            key_str, e.what());
                 continue;
             }
             if (value.is_object()) {

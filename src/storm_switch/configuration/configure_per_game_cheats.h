@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <QPointer>
 #include <QWidget>
 #include <QString>
 #include <QVector>
@@ -87,4 +88,5 @@ private:
     QPushButton* select_all_button{nullptr};
     QPushButton* deselect_all_button{nullptr};
     QPushButton* filter_enabled_btn{nullptr};
+    QPointer<QObject> active_download_job;
 };

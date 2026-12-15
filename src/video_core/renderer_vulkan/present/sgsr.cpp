@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <algorithm>
+#include <cmath>
+
 #include "common/common_types.h"
 #include "common/div_ceil.h"
 #include "common/settings.h"
@@ -91,12 +94,22 @@ void SGSR::UpdateDescriptorSets(const Device& device, VkImageView image_view, si
 
 void SGSR::UploadImages(const Device& device, Scheduler& scheduler) {
     if (!m_images_ready) {
-        scheduler.Record([&](vk::CommandBuffer cmdbuf) {
+        m_images_ready = true;
+        scheduler.RequestOutsideRenderPassOperationContext();
+        scheduler.Record([this](vk::CommandBuffer cmdbuf) {
             for (auto& image : m_dynamic_images)
                 ClearColorImage(cmdbuf, *image.image);
+            const VkMemoryBarrier barrier{
+                .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+                .pNext = nullptr,
+                .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+                .dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT,
+            };
+            cmdbuf.PipelineBarrier(
+                VK_PIPELINE_STAGE_TRANSFER_BIT,
+                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0,
+                barrier);
         });
-        scheduler.Finish();
-        m_images_ready = true;
     }
 }
 
@@ -111,10 +124,21 @@ VkImageView SGSR::Draw(const Device& device, Scheduler& scheduler, size_t image_
     VkRenderPass renderpass = *m_renderpass;
     VkExtent2D extent = m_extent;
 
-    const f32 input_image_width = f32(input_image_extent.width);
-    const f32 input_image_height = f32(input_image_extent.height);
-    const f32 viewport_width = (crop_rect.right - crop_rect.left) * input_image_width;
-    const f32 viewport_height = (crop_rect.bottom - crop_rect.top) * input_image_height;
+    const f32 input_image_width = (std::max)(f32(input_image_extent.width), 1.0f);
+    const f32 input_image_height = (std::max)(f32(input_image_extent.height), 1.0f);
+    // SGSR's vertex shader always samples from UV (0, 0), so when crop_rect has a non-zero
+    // left/top origin or inverted bounds, upscale the full source image and let Layer crop it.
+    const bool has_crop_origin_or_flip = crop_rect.left != 0.0f || crop_rect.top != 0.0f ||
+                                         crop_rect.right < crop_rect.left ||
+                                         crop_rect.bottom < crop_rect.top;
+    const f32 raw_viewport_width = has_crop_origin_or_flip
+                                       ? input_image_width
+                                       : (crop_rect.right - crop_rect.left) * input_image_width;
+    const f32 raw_viewport_height = has_crop_origin_or_flip
+                                        ? input_image_height
+                                        : (crop_rect.bottom - crop_rect.top) * input_image_height;
+    const f32 viewport_width = (std::max)(std::abs(raw_viewport_width), 1.0f);
+    const f32 viewport_height = (std::max)(std::abs(raw_viewport_height), 1.0f);
     // expected [0, 2]
     const f32 sharpening = f32(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f;
 
@@ -126,10 +150,10 @@ VkImageView SGSR::Draw(const Device& device, Scheduler& scheduler, size_t image_
     //     highp float EdgeSharpness;
     // };
     PushConstants viewport_con{};
-    viewport_con[0] = std::bit_cast<u32>(std::abs(1.f / viewport_width));
-    viewport_con[1] = std::bit_cast<u32>(std::abs(1.f / viewport_height));
-    viewport_con[2] = std::bit_cast<u32>(std::abs(viewport_width));
-    viewport_con[3] = std::bit_cast<u32>(std::abs(viewport_height));
+    viewport_con[0] = std::bit_cast<u32>(1.f / viewport_width);
+    viewport_con[1] = std::bit_cast<u32>(1.f / viewport_height);
+    viewport_con[2] = std::bit_cast<u32>(viewport_width);
+    viewport_con[3] = std::bit_cast<u32>(viewport_height);
     viewport_con[4] = std::bit_cast<u32>(viewport_width / input_image_width);
     viewport_con[5] = std::bit_cast<u32>(viewport_height / input_image_height);
     viewport_con[6] = std::bit_cast<u32>(sharpening);

@@ -4,6 +4,9 @@
 // SPDX-FileCopyrightText: 2018 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <atomic>
+#include <condition_variable>
 #include <random>
 #include <utility>
 #include <boost/asio.hpp>
@@ -577,84 +580,157 @@ bool UDPClient::IsStickInverted(const Common::ParamPackage& params) {
     return true;
 }
 
-void TestCommunication(const std::string& host, u16 port, const std::function<void()>& success_callback, const std::function<void()>& failure_callback) {
-    std::thread([=] {
-        Common::Event success_event;
-        SocketCallback callback{
-            .version = [](Response::Version) {},
-            .port_info = [](Response::PortInfo) {},
-            .pad_data = [&](Response::PadData) { success_event.Set(); },
-        };
-        Socket socket{host, port, std::move(callback)};
-        std::thread worker_thread{SocketLoop, &socket};
-        const bool result =
-            success_event.WaitUntil(std::chrono::steady_clock::now() + std::chrono::seconds(10));
-        socket.Stop();
-        worker_thread.join();
-        if (result) {
-            success_callback();
-        } else {
-            failure_callback();
+namespace {
+struct TestCommunicationOwner {
+    std::mutex mutex;
+    std::jthread worker;
+
+    ~TestCommunicationOwner() {
+        StopAndJoin();
+    }
+
+    void StopAndJoin() {
+        std::scoped_lock lock{mutex};
+        if (worker.joinable()) {
+            worker.request_stop();
+            worker.join();
         }
-    }).detach();
+    }
+
+    void Start(std::string host, u16 port, std::function<void()> success_callback,
+               std::function<void()> failure_callback) {
+        std::scoped_lock lock{mutex};
+        if (worker.joinable()) {
+            worker.request_stop();
+            worker.join();
+        }
+        worker = std::jthread([host = std::move(host), port,
+                               success_callback = std::move(success_callback),
+                               failure_callback = std::move(failure_callback)](
+                                  std::stop_token stop_token) {
+            std::mutex wait_mutex;
+            std::condition_variable_any wait_cv;
+            bool received_pad_data = false;
+
+            SocketCallback callback{
+                .version = [](Response::Version) {},
+                .port_info = [](Response::PortInfo) {},
+                .pad_data = [&](Response::PadData) {
+                    {
+                        std::scoped_lock lk{wait_mutex};
+                        received_pad_data = true;
+                    }
+                    wait_cv.notify_all();
+                },
+            };
+            Socket socket{host, port, std::move(callback)};
+            std::jthread worker_thread{SocketLoop, &socket};
+            {
+                std::unique_lock lk{wait_mutex};
+                wait_cv.wait_until(lk, stop_token,
+                                   std::chrono::steady_clock::now() + std::chrono::seconds(10),
+                                   [&] { return received_pad_data; });
+            }
+            socket.Stop();
+            if (worker_thread.joinable()) {
+                worker_thread.join();
+            }
+            if (stop_token.stop_requested()) {
+                return;
+            }
+            if (received_pad_data) {
+                if (success_callback) {
+                    success_callback();
+                }
+            } else {
+                if (failure_callback) {
+                    failure_callback();
+                }
+            }
+        });
+    }
+};
+} // namespace
+
+void TestCommunication(const std::string& host, u16 port,
+                       const std::function<void()>& success_callback,
+                       const std::function<void()>& failure_callback) {
+    static TestCommunicationOwner owner;
+    owner.Start(host, port, success_callback, failure_callback);
 }
 
 CalibrationConfigurationJob::CalibrationConfigurationJob(
     const std::string& host, u16 port, std::function<void(Status)> status_callback,
     std::function<void(u16, u16, u16, u16)> data_callback) {
 
-    std::thread([=, this] {
+    job_thread = std::jthread([host, port, status_callback = std::move(status_callback),
+                               data_callback = std::move(data_callback),
+                               this](std::stop_token stop_token) {
         u16 min_x{UINT16_MAX};
         u16 min_y{UINT16_MAX};
         u16 max_x{};
         u16 max_y{};
 
         Status current_status{Status::Initialized};
-        SocketCallback callback{[](Response::Version) {}, [](Response::PortInfo) {}, [&](Response::PadData data) {
-            constexpr u16 CALIBRATION_THRESHOLD = 100;
+        SocketCallback callback{
+            [](Response::Version) {},
+            [](Response::PortInfo) {},
+            [&](Response::PadData data) {
+                if (stop_token.stop_requested()) {
+                    return;
+                }
+                constexpr u16 CALIBRATION_THRESHOLD = 100;
 
-            if (current_status == Status::Initialized) {
-                // Receiving data means the communication is ready now
-                current_status = Status::Ready;
-                status_callback(current_status);
-            }
-            if (data.touch[0].is_active == 0) {
-                return;
-            }
-            LOG_DEBUG(Input, "Current touch: {} {}", data.touch[0].x, data.touch[0].y);
-            min_x = (std::min)(min_x, u16(data.touch[0].x));
-            min_y = (std::min)(min_y, u16(data.touch[0].y));
-            if (current_status == Status::Ready) {
-                // First touch - min data (min_x/min_y)
-                current_status = Status::Stage1Completed;
-                status_callback(current_status);
-            }
-            if (data.touch[0].x - min_x > CALIBRATION_THRESHOLD &&
-                data.touch[0].y - min_y > CALIBRATION_THRESHOLD) {
-                // Set the current position as max value and finishes
-                // configuration
-                max_x = data.touch[0].x;
-                max_y = data.touch[0].y;
-                current_status = Status::Completed;
-                data_callback(min_x, min_y, max_x, max_y);
-                status_callback(current_status);
+                if (current_status == Status::Initialized) {
+                    // Receiving data means the communication is ready now
+                    current_status = Status::Ready;
+                    status_callback(current_status);
+                }
+                if (data.touch[0].is_active == 0) {
+                    return;
+                }
+                LOG_DEBUG(Input, "Current touch: {} {}", data.touch[0].x, data.touch[0].y);
+                min_x = (std::min)(min_x, u16(data.touch[0].x));
+                min_y = (std::min)(min_y, u16(data.touch[0].y));
+                if (current_status == Status::Ready) {
+                    // First touch - min data (min_x/min_y)
+                    current_status = Status::Stage1Completed;
+                    status_callback(current_status);
+                }
+                if (data.touch[0].x - min_x > CALIBRATION_THRESHOLD &&
+                    data.touch[0].y - min_y > CALIBRATION_THRESHOLD) {
+                    // Set the current position as max value and finishes
+                    // configuration
+                    max_x = data.touch[0].x;
+                    max_y = data.touch[0].y;
+                    current_status = Status::Completed;
+                    data_callback(min_x, min_y, max_x, max_y);
+                    status_callback(current_status);
 
-                complete_event.Set();
-            }
-        }};
+                    complete_event.Set();
+                }
+            }};
         Socket socket{host, port, std::move(callback)};
-        std::thread worker_thread{SocketLoop, &socket};
+        std::jthread worker_thread{SocketLoop, &socket};
         complete_event.Wait();
         socket.Stop();
-        worker_thread.join();
-    }).detach();
+        if (worker_thread.joinable()) {
+            worker_thread.join();
+        }
+    });
 }
 
 CalibrationConfigurationJob::~CalibrationConfigurationJob() {
     Stop();
+    if (job_thread.joinable()) {
+        job_thread.join();
+    }
 }
 
 void CalibrationConfigurationJob::Stop() {
+    if (job_thread.joinable()) {
+        job_thread.request_stop();
+    }
     complete_event.Set();
 }
 

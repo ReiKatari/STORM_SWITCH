@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Puzzle / Mod Block (Violet) -->
+    <path
+        android:fillColor="#8B5CF6"
+        android:pathData="M19.5,11H18V7c0,-1.1 -0.9,-2 -2,-2h-4V3.5C12,2.12 10.88,1 9.5,1S7,2.12 7,3.5V5H3C1.9,5 1,5.9 1,7v3.8h1.5c1.38,0 2.5,1.12 2.5,2.5S3.88,15.8 2.5,15.8H1V20c0,1.1 0.9,2 2,2h3.8v-1.5c0,-1.38 1.12,-2.5 2.5,-2.5s2.5,1.12 2.5,2.5V22H16c1.1,0 2,-0.9 2,-2v-4h1.5c1.38,0 2.5,-1.12 2.5,-2.5S20.88,11 19.5,11z" />
+    <!-- Spark Core Accent (Cyan) -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M10.5,9l1.1,2.4L14,12.5l-2.4,1.1L10.5,16l-1.1,-2.4L7,12.5l2.4,-1.1z" />
+    <!-- Corner Badge Dot (Amber) -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M15.5,7.5a1.5,1.5 0 1,0 0,3a1.5,1.5 0 1,0 0,-3z" />
+</vector>

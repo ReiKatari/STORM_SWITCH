@@ -43,7 +43,6 @@ const std::array<std::string, ConfigureInputPlayer::ANALOG_SUB_BUTTONS_NUM>
     }};
 
 namespace {
-
 QString GetKeyName(int key_code) {
     switch (key_code) {
     case Qt::Key_Shift:
@@ -356,19 +355,13 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
 
     // Ultra-compact, non-overlapping QGroupBox margins for button cells so label -> button -> next label gaps are minimal!
     this->setStyleSheet(this->styleSheet() + QStringLiteral(
-        "ConfigureInputPlayer QGroupBox {"
-        "  margin-top: 7px; padding: 10px 4px 4px 4px; border-radius: 6px;"
-        "}"
-        "ConfigureInputPlayer QGroupBox::title {"
-        "  subcontrol-origin: margin; subcontrol-position: top left; top: 0px; left: 6px;"
-        "  padding: 0px 5px; font-size: 7.8pt; font-weight: 700;"
-        "}"
-        "ConfigureInputPlayer QGroupBox QGroupBox {"
-        "  margin-top: 5px; padding: 8px 2px 2px 2px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.08);"
-        "}"
-        "ConfigureInputPlayer QGroupBox QGroupBox::title {"
-        "  font-size: 7.4pt; padding: 0px 4px; left: 4px;"
-        "}"));
+        "ConfigureInputPlayer QGroupBox { margin-top: 7px; padding: 10px 4px 4px 4px; border-radius: 6px; }"
+        "ConfigureInputPlayer QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; top: 0px; left: 6px; padding: 0px 5px; font-size: 7.8pt; font-weight: 700; }"
+        "ConfigureInputPlayer QGroupBox QGroupBox { margin-top: 5px; padding: 8px 2px 2px 2px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.08); }"
+        "ConfigureInputPlayer QGroupBox QGroupBox::title { font-size: 7.4pt; padding: 0px 4px; left: 4px; }"
+        "ConfigureInputPlayer QPushButton[stormInputBtn=\"true\"] { text-align: center; padding: 1px 6px; min-height: 22px; max-height: 25px; min-width: 78px; max-width: 104px; font-weight: 600; font-size: 8pt; border-radius: 5px; }"
+        "ConfigureInputPlayer QPushButton[stormShoulderBtn=\"true\"] { text-align: center; padding: 1px 4px; min-height: 22px; max-height: 25px; min-width: 68px; max-width: 90px; font-weight: 600; font-size: 7.8pt; border-radius: 5px; }"
+        "ConfigureInputPlayer QSpinBox[stormInputSpin=\"true\"] { padding: 2px 18px 2px 6px; font-weight: 600; font-size: 9pt; }"));
 
     // Tighten every inner grid/box layout in Controls so nothing is bloated or overlapping
     for (auto* lay : findChildren<QLayout*>()) {
@@ -380,12 +373,9 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         ui->main->setContentsMargins(4, 3, 4, 3);
     }
 
-    const QString storm_input_btn_style = QStringLiteral(
-        "QPushButton { text-align: center; padding: 1px 6px; min-height: 22px; max-height: 25px; "
-        "min-width: 78px; max-width: 104px; font-weight: 600; font-size: 8pt; border-radius: 5px; }");
     for (auto* btn : button_map) {
         if (btn) {
-            btn->setStyleSheet(storm_input_btn_style);
+            btn->setProperty("stormInputBtn", true);
             btn->setMinimumSize(78, 22);
             btn->setMaximumSize(104, 25);
             btn->setCursor(Qt::PointingHandCursor);
@@ -397,9 +387,6 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
     ui->buttonDpadDownGroup->setAlignment(Qt::AlignHCenter);
 
     // Clean, perfectly-proportioned top shoulder/misc row (ZL, L, Minus, Plus, ZR, R) with ZERO clipping or overflow!
-    const QString shoulder_btn_style = QStringLiteral(
-        "QPushButton { text-align: center; padding: 1px 4px; min-height: 22px; max-height: 25px; "
-        "min-width: 68px; max-width: 90px; font-weight: 600; font-size: 7.8pt; border-radius: 5px; }");
     for (auto* grp : {ui->buttonShoulderButtonsButtonZLGroup, ui->buttonShoulderButtonsButtonLGroup,
                       ui->buttonMiscButtonsMinusGroup, ui->buttonMiscButtonsPlusGroup,
                       ui->buttonShoulderButtonsZRGroup, ui->buttonShoulderButtonsRGroup}) {
@@ -412,7 +399,7 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
     }
     for (auto* btn : {ui->buttonZL, ui->buttonL, ui->buttonMinus, ui->buttonPlus, ui->buttonZR, ui->buttonR}) {
         if (btn) {
-            btn->setStyleSheet(shoulder_btn_style);
+            btn->setProperty("stormShoulderBtn", true);
             btn->setMinimumSize(68, 22);
             btn->setMaximumSize(92, 25);
             btn->setCursor(Qt::PointingHandCursor);
@@ -435,7 +422,7 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
     }
     for (auto* btn : {ui->buttonMotionLeft, ui->buttonMotionRight, ui->buttonScreenshot, ui->buttonHome}) {
         if (btn) {
-            btn->setStyleSheet(storm_input_btn_style);
+            btn->setProperty("stormInputBtn", true);
             btn->setMinimumSize(78, 22);
             btn->setMaximumSize(98, 25);
             btn->setCursor(Qt::PointingHandCursor);
@@ -465,7 +452,7 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
     for (const auto& stick_group : analog_map_buttons) {
         for (auto* btn : stick_group) {
             if (btn) {
-                btn->setStyleSheet(storm_input_btn_style);
+                btn->setProperty("stormInputBtn", true);
                 btn->setMinimumSize(78, 22);
                 btn->setMaximumSize(104, 25);
                 btn->setCursor(Qt::PointingHandCursor);
@@ -490,7 +477,7 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         sb->setMinimumSize(88, 26);
         sb->setMaximumWidth(120);
         sb->setAlignment(Qt::AlignCenter);
-        sb->setStyleSheet(QStringLiteral("QSpinBox { padding: 2px 18px 2px 6px; font-weight: 600; font-size: 9pt; }"));
+        sb->setProperty("stormInputSpin", true);
     }
 
     ui->controllerFrame->SetController(emulated_controller);
@@ -1919,9 +1906,17 @@ void ConfigureInputPlayer::mousePressEvent(QMouseEvent* event) {
     if (!input_setter || !event) {
         return;
     }
-
     const auto button = GRenderWindow::QtButtonToMouseButton(event->button());
     input_subsystem->GetMouse()->PressButton(0, 0, button);
+    input_subsystem->GetMouse()->NotifyChanged();
+}
+
+void ConfigureInputPlayer::mouseReleaseEvent(QMouseEvent* event) {
+    if (!event) {
+        return;
+    }
+    const auto button = GRenderWindow::QtButtonToMouseButton(event->button());
+    input_subsystem->GetMouse()->ReleaseButton(button);
     input_subsystem->GetMouse()->NotifyChanged();
 }
 
@@ -1953,19 +1948,15 @@ void ConfigureInputPlayer::CreateProfile() {
     const auto profile_name =
         LimitableInputDialog::GetText(this, tr("New Profile"), tr("Enter a profile name:"), 1, 30,
                                       LimitableInputDialog::InputLimiter::Filesystem);
-
     if (profile_name.isEmpty()) {
         return;
     }
-
     if (!InputProfiles::IsProfileNameValid(profile_name.toStdString())) {
         QMessageBox::critical(this, tr("Create Input Profile"),
                               tr("The given profile name is not valid!"));
         return;
     }
-
     ApplyConfiguration();
-
     if (!profiles->CreateProfile(profile_name.toStdString(), player_index)) {
         QMessageBox::critical(this, tr("Create Input Profile"),
                               tr("Failed to create the input profile \"%1\"").arg(profile_name));
@@ -1973,20 +1964,16 @@ void ConfigureInputPlayer::CreateProfile() {
         emit RefreshInputProfiles(player_index);
         return;
     }
-
     emit RefreshInputProfiles(player_index);
-
     ui->comboProfiles->addItem(profile_name);
     ui->comboProfiles->setCurrentIndex(ui->comboProfiles->count() - 1);
 }
 
 void ConfigureInputPlayer::DeleteProfile() {
     const QString profile_name = ui->comboProfiles->itemText(ui->comboProfiles->currentIndex());
-
     if (profile_name.isEmpty()) {
         return;
     }
-
     if (!profiles->DeleteProfile(profile_name.toStdString())) {
         QMessageBox::critical(this, tr("Delete Input Profile"),
                               tr("Failed to delete the input profile \"%1\"").arg(profile_name));
@@ -1994,22 +1981,17 @@ void ConfigureInputPlayer::DeleteProfile() {
         emit RefreshInputProfiles(player_index);
         return;
     }
-
     emit RefreshInputProfiles(player_index);
-
     ui->comboProfiles->removeItem(ui->comboProfiles->currentIndex());
     ui->comboProfiles->setCurrentIndex(-1);
 }
 
 void ConfigureInputPlayer::LoadProfile() {
     const QString profile_name = ui->comboProfiles->itemText(ui->comboProfiles->currentIndex());
-
     if (profile_name.isEmpty()) {
         return;
     }
-
     ApplyConfiguration();
-
     if (!profiles->LoadProfile(profile_name.toStdString(), player_index)) {
         QMessageBox::critical(this, tr("Load Input Profile"),
                               tr("Failed to load the input profile \"%1\"").arg(profile_name));
@@ -2017,7 +1999,6 @@ void ConfigureInputPlayer::LoadProfile() {
         emit RefreshInputProfiles(player_index);
         return;
     }
-
     LoadConfiguration();
 }
 

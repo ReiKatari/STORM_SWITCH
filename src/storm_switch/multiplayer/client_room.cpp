@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: Copyright 2017 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
@@ -92,23 +92,26 @@ void ClientRoomWindow::Disconnect() {
 }
 
 void ClientRoomWindow::UpdateView() {
-    if (auto member = Network::GetRoomMember().lock()) {
-        if (member->IsConnected()) {
-            ui->chat->Enable();
-            ui->disconnect->setEnabled(true);
-            auto memberlist = member->GetMemberInformation();
-            ui->chat->SetPlayerList(memberlist);
-            const auto information = member->GetRoomInformation();
-            setWindowTitle(QString(tr("%1 - %2 (%3/%4 members) - connected"))
-                               .arg(QString::fromStdString(information.name))
-                               .arg(QString::fromStdString(information.preferred_game.name))
-                               .arg(memberlist.size())
-                               .arg(information.member_slots));
-            ui->description->setText(QString::fromStdString(information.description));
-            return;
-        }
+    auto member = Network::GetRoomMember().lock();
+    if (!member) {
+        NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::LOST_CONNECTION);
+        close();
+        return;
     }
-    // TODO(B3N30): can't get RoomMember*, show error and close window
+    if (member->IsConnected()) {
+        ui->chat->Enable();
+        ui->disconnect->setEnabled(true);
+        auto memberlist = member->GetMemberInformation();
+        ui->chat->SetPlayerList(memberlist);
+        const auto information = member->GetRoomInformation();
+        setWindowTitle(QString(tr("%1 - %2 (%3/%4 members) - connected"))
+                           .arg(QString::fromStdString(information.name))
+                           .arg(QString::fromStdString(information.preferred_game.name))
+                           .arg(memberlist.size())
+                           .arg(information.member_slots));
+        ui->description->setText(QString::fromStdString(information.description));
+        return;
+    }
     close();
 }
 

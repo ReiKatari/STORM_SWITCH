@@ -258,6 +258,27 @@ bool Inst::AreAllArgsImmediates() const {
                        [](const IR::Value& value) { return value.IsImmediate(); });
 }
 
+bool Inst::HasLiveAssociatedPseudoOperation() noexcept {
+    if (!associated_insts) {
+        return false;
+    }
+    const auto prune_unused = [](Inst* pseudo) noexcept {
+        if (pseudo && !pseudo->HasUses() && !pseudo->MayHaveSideEffects()) {
+            pseudo->Invalidate();
+        }
+    };
+    // Snapshot all slots before invalidating because UndoUse resets associated_insts once empty.
+    Inst* const slot0 = associated_insts->zero_inst;
+    Inst* const sign = associated_insts->sign_inst;
+    Inst* const carry = associated_insts->carry_inst;
+    Inst* const overflow = associated_insts->overflow_inst;
+    prune_unused(slot0);
+    prune_unused(sign);
+    prune_unused(carry);
+    prune_unused(overflow);
+    return associated_insts != nullptr;
+}
+
 Inst* Inst::GetAssociatedPseudoOperation(IR::Opcode opcode) {
     if (!associated_insts) {
         return nullptr;
@@ -457,6 +478,10 @@ void Inst::UndoUse(const Value& value) {
         break;
     default:
         break;
+    }
+    if (assoc_inst && assoc_inst->zero_inst == nullptr && assoc_inst->sign_inst == nullptr &&
+        assoc_inst->carry_inst == nullptr && assoc_inst->overflow_inst == nullptr) {
+        assoc_inst.reset();
     }
 }
 

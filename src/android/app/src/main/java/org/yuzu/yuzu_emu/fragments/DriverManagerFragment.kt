@@ -459,7 +459,7 @@ class DriverManagerFragment : Fragment() {
                 activePath.contains("malisx2", ignoreCase = true)
             if (android.os.Build.VERSION.SDK_INT < 29) {
                 binding.buttonInstallStormDriver.isEnabled = false
-                binding.buttonInstallStormDriver.text = "malisx2 (Android 10+)"
+                binding.buttonInstallStormDriver.setText(R.string.driver_malisx2_label)
             } else if (isMalisx2Active) {
                 binding.buttonInstallStormDriver.isEnabled = true
                 binding.buttonInstallStormDriver.text = getString(R.string.malisx2_active_label)
@@ -548,7 +548,7 @@ class DriverManagerFragment : Fragment() {
                             }
                         }
                     }
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}") }
 
                 val existingPath = "${GpuDriverHelper.driverStoragePath}$resolvedName"
                 val existing = File(existingPath)
@@ -579,7 +579,7 @@ class DriverManagerFragment : Fragment() {
                         downloadedFile = tempTarget
                         downloadSuccess = true
                     }
-                } catch (_: Exception) {}
+                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}") }
             }
 
             progressDialog.dismiss()
@@ -703,7 +703,7 @@ class DriverManagerFragment : Fragment() {
                             downloadSuccess = true
                             break
                         }
-                    } catch (_: Exception) {}
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}") }
                 }
             }
 

@@ -73,7 +73,7 @@ Result IDaemonController::RunTransferTaskAutonomyRegistration(Common::UUID user_
     // Simulate starting an autonomy task: set status to 1 (running) then back to 0 (idle)
     AppKey key{user_id, application_id};
     autonomy_task_status_[key] = 1; // running
-    // TODO: In a real implementation this would be asynchronous. We'll immediately set to idle.
+    // Note: Autonomy task completion is simulated immediately without a background worker.
     autonomy_task_status_[key] = 0; // idle
     R_SUCCEED();
 }

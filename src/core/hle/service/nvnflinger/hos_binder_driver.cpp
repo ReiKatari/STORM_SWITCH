@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
+#include "core/hle/service/vi/vi_results.h"
+#include "core/hle/kernel/svc_results.h"
 #include "core/hle/service/nvnflinger/binder.h"
 #include "core/hle/service/nvnflinger/hos_binder_driver.h"
 #include "core/hle/service/nvnflinger/hos_binder_driver_server.h"
@@ -41,7 +43,7 @@ Result IHOSBinderDriver::TransactParcel(s32 binder_id, u32 transaction_id,
 
 Result IHOSBinderDriver::AdjustRefcount(s32 binder_id, s32 addval, s32 type) {
     LOG_DEBUG(Service_VI, "called id={}, addval={}, type={}", binder_id, addval, type);
-    R_UNLESS(type == 0 || type == 1, ResultUnknown);
+    R_UNLESS(type == 0 || type == 1, Kernel::ResultInvalidEnumValue);
     m_server->AdjustRefcount(binder_id, addval, type == 1);
     R_SUCCEED();
 }
@@ -51,10 +53,10 @@ Result IHOSBinderDriver::GetNativeHandle(s32 binder_id, u32 type_id,
     LOG_DEBUG(Service_VI, "called id={}, type_id={}", binder_id, type_id);
 
     const auto binder = m_server->TryGetBinder(binder_id);
-    R_UNLESS(binder != nullptr, ResultUnknown);
+    R_UNLESS(binder != nullptr, VI::ResultNotFound);
 
     auto native_handle = binder->GetNativeHandle(type_id);
-    R_UNLESS(native_handle != nullptr, ResultUnknown);
+    R_UNLESS(native_handle != nullptr, Kernel::ResultInvalidHandle);
 
     *out_handle = binder->GetNativeHandle(type_id);
 

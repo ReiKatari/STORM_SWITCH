@@ -53,8 +53,10 @@ public:
 
 private:
     void changeEvent(QEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void RetranslateUI();
     void ClearAll();
+    ConfigureInputPlayer* EnsurePlayerInitialized(std::size_t player_index);
 
     void UpdateDockedState(bool is_handheld);
     void UpdateAllInputDevices();
@@ -78,7 +80,10 @@ private:
     std::array<QWidget*, 8> player_tabs{};
     // Checkboxes representing the "Connected Controllers".
     std::array<QCheckBox*, 8> connected_controller_checkboxes{};
+    std::array<bool, 8> initial_connected_states{};
     ConfigureInputAdvanced* advanced = nullptr;
+    InputCommon::InputSubsystem* m_input_subsystem = nullptr;
+    bool m_is_powered_on{false};
 
     Core::System& system;
 };

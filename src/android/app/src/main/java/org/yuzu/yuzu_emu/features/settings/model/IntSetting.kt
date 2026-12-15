@@ -97,7 +97,8 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
             val prefValue = try {
                 val pref = androidx.preference.PreferenceManager.getDefaultSharedPreferences(org.yuzu.yuzu_emu.YuzuApplication.appContext)
                 pref.getInt(Settings.PREF_UI_DESIGN_STYLE, -1)
-            } catch (_: Throwable) {
+            } catch (e: Exception) {
+                android.util.Log.w("IntSetting", "Failed to read UI_DESIGN_STYLE pref: ${e.message}")
                 -1
             }
             if (prefValue in 0..4) {
@@ -105,7 +106,11 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
             }
             return try {
                 super.getInt(needsGlobal).coerceIn(0, 4)
-            } catch (_: Throwable) {
+            } catch (e: UnsatisfiedLinkError) {
+                android.util.Log.w("IntSetting", "NativeConfig unavailable for UI_DESIGN_STYLE: ${e.message}")
+                0
+            } catch (e: Exception) {
+                android.util.Log.w("IntSetting", "Failed to read UI_DESIGN_STYLE: ${e.message}")
                 0
             }
         }
@@ -115,10 +120,16 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
             try {
                 val pref = androidx.preference.PreferenceManager.getDefaultSharedPreferences(org.yuzu.yuzu_emu.YuzuApplication.appContext)
                 pref.edit().putInt(Settings.PREF_UI_DESIGN_STYLE, clamped).apply()
-            } catch (_: Throwable) {}
+            } catch (e: Exception) {
+                android.util.Log.w("IntSetting", "Failed to save UI_DESIGN_STYLE pref: ${e.message}")
+            }
             try {
                 super.setInt(clamped)
-            } catch (_: Throwable) {}
+            } catch (e: UnsatisfiedLinkError) {
+                android.util.Log.w("IntSetting", "NativeConfig unavailable saving UI_DESIGN_STYLE: ${e.message}")
+            } catch (e: Exception) {
+                android.util.Log.w("IntSetting", "Failed to save UI_DESIGN_STYLE: ${e.message}")
+            }
         }
 
         override val defaultValue: Int = 0

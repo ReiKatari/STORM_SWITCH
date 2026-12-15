@@ -40,6 +40,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.security.MessageDigest
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -203,7 +204,7 @@ object StormDownloadManager {
         downloadJob = scope.launch {
             try {
                 runDownloadLoop(context.applicationContext, game)
-            } catch (t: Throwable) {
+            } catch (t: Exception) {
                 if (t is CancellationException) throw t
                 Log.error("[StormDownloadManager] Download failed with exception: ${t.message}")
                 val curr = _state.value
@@ -238,7 +239,7 @@ object StormDownloadManager {
         }
         try {
             context.startService(serviceIntent)
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
     }
 
     fun resumeDownload(context: Context) {
@@ -280,7 +281,7 @@ object StormDownloadManager {
             }
             try {
                 ctx.startService(serviceIntent)
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
         }
     }
 
@@ -420,7 +421,7 @@ object StormDownloadManager {
                     val f = File(path)
                     candidates.add(TargetStorage.RegularFile(f))
                 }
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
         }
 
         // 3. Standard public Downloads/STORM_SWITCH_GAMES
@@ -430,7 +431,7 @@ object StormDownloadManager {
                 "STORM_SWITCH_GAMES"
             )
             candidates.add(TargetStorage.RegularFile(pubDir))
-        } catch (_: Exception) {}
+        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
 
         // 4. Guaranteed app-specific external storage (always 100% accessible on all Android versions)
         val appFiles = context.getExternalFilesDir("games") ?: File(context.filesDir, "games")
@@ -468,6 +469,7 @@ object StormDownloadManager {
         var retryCount = 0
         val maxRetries = 10
         var completed = false
+        var expectedFileSha256 = ""
 
         while (retryCount <= maxRetries && !isCancelled && !isPaused && !completed) {
             var inputStream: InputStream? = null
@@ -489,6 +491,9 @@ object StormDownloadManager {
 
                 val fmtQuery = if (game.extensionVerified && game.extensionClean.isNotEmpty()) "?format=${game.extensionClean.lowercase(Locale.ROOT)}" else ""
                 val downloadUrl = "https://stormgamesworld.ru/api/games/${game.rawGameId}/download$fmtQuery"
+                if (!downloadUrl.startsWith("https://", ignoreCase = true)) {
+                    throw SecurityException("Non-HTTPS download blocked: $downloadUrl")
+                }
                 val reqBuilder = Request.Builder()
                     .url(downloadUrl)
                     .header("User-Agent", "STORM_SWITCH/9.1.0 (Android)")
@@ -516,7 +521,7 @@ object StormDownloadManager {
                 val resp = call.execute()
 
                 if (resp.code == 416) {
-                    try { currentTarget.outputStream.close() } catch (_: Exception) {}
+                    try { currentTarget.outputStream.close() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
                     completed = true
                     break
                 }
@@ -525,11 +530,20 @@ object StormDownloadManager {
                     throw RuntimeException("HTTP ${resp.code}: ${resp.message}")
                 }
 
+                val headerSha256 = listOf("X-Checksum-SHA256", "X-Content-SHA256", "X-SHA256", "X-File-SHA256")
+                    .firstNotNullOfOrNull { h ->
+                        org.yuzu.yuzu_emu.updater.APKDownloader.normalizeSha256(resp.header(h))
+                            .takeIf { it.isNotEmpty() }
+                    } ?: ""
+                if (headerSha256.isNotEmpty()) {
+                    expectedFileSha256 = headerSha256
+                }
+
                 val body = resp.body ?: throw RuntimeException(appContext.getString(R.string.storm_dl_err_empty_body))
                 val isPartial = (resp.code == 206)
 
                 if (existingBytes > 0L && !isPartial) {
-                    try { currentTarget.outputStream.close() } catch (_: Exception) {}
+                    try { currentTarget.outputStream.close() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
                     val reopened = if (currentTarget.isSaf && currentTarget.safDocFile != null) {
                         appContext.contentResolver.openOutputStream(currentTarget.safDocFile.uri, "w")
                     } else if (currentTarget.normalFile != null) {
@@ -621,8 +635,8 @@ object StormDownloadManager {
                 Log.error("[StormDownloadManager] Interrupted: ${e.message}")
                 retryCount++
 
-                try { bufferedOut?.flush() } catch (_: Exception) {}
-                try { bufferedOut?.close() } catch (_: Exception) {}
+                try { bufferedOut?.flush() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
+                try { bufferedOut?.close() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
                 activeTarget = null
 
                 if (retryCount <= maxRetries) {
@@ -639,14 +653,50 @@ object StormDownloadManager {
                     break
                 }
             } finally {
-                try { inputStream?.close() } catch (_: Exception) {}
-                try { bufferedOut?.flush() } catch (_: Exception) {}
-                try { bufferedOut?.close() } catch (_: Exception) {}
+                try { inputStream?.close() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
+                try { bufferedOut?.flush() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
+                try { bufferedOut?.close() } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
             }
         }
 
         val target = activeTarget
         if (completed && target != null) {
+            if (expectedFileSha256.isNotEmpty()) {
+                val actualSha = try {
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    val verifyStream = if (target.isSaf && target.safDocFile != null) {
+                        appContext.contentResolver.openInputStream(target.safDocFile.uri)
+                    } else if (target.normalFile != null) {
+                        target.normalFile.inputStream()
+                    } else null
+                    if (verifyStream == null) {
+                        ""
+                    } else {
+                        verifyStream.use { ins ->
+                            val buf = ByteArray(1024 * 1024)
+                            var n: Int
+                            while (ins.read(buf).also { n = it } != -1) {
+                                digest.update(buf, 0, n)
+                            }
+                        }
+                        digest.digest().joinToString("") { "%02x".format(it) }
+                    }
+                } catch (e: Exception) {
+                    Log.error("[StormDownloadManager] SHA-256 verification error: ${e.message}")
+                    ""
+                }
+                if (actualSha.isEmpty() || !actualSha.equals(expectedFileSha256, ignoreCase = true)) {
+                    Log.error("[StormDownloadManager] SHA-256 mismatch for $baseFilename: expected=$expectedFileSha256 actual=$actualSha")
+                    try {
+                        if (target.isSaf) target.safDocFile?.delete() else target.normalFile?.delete()
+                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
+                    _state.value = _state.value?.copy(
+                        status = StormDownloadStatus.ERROR,
+                        errorMessage = "SHA-256 integrity mismatch"
+                    )
+                    return
+                }
+            }
             try {
                 val safDoc = target.safDocFile
                 val normalF = target.normalFile
@@ -679,7 +729,7 @@ object StormDownloadManager {
             }
             try {
                 appContext.startService(serviceIntent)
-            } catch (_: Exception) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
 
             val nextQueued = synchronized(queueLock) {
                 if (downloadQueue.isNotEmpty()) downloadQueue.removeFirst() else null

@@ -204,7 +204,7 @@
                                 android:id="@+id/text_hw_soc"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Snapdragon (8 ядер)"
+                                tools:text="Snapdragon (8 ядер)"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -257,7 +257,7 @@
                                 android:id="@+id/text_hw_gpu"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Adreno GPU"
+                                tools:text="Adreno GPU"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -319,7 +319,7 @@
                                 android:id="@+id/text_hw_ram"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="12,0 ГБ всего"
+                                tools:text="12,0 ГБ всего"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -372,7 +372,7 @@
                                 android:id="@+id/text_hw_tier"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Флагман"
+                                tools:text="Флагман"
                                 android:textColor="?attr/colorPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -768,7 +768,7 @@
                                     android:id="@+id/text_preview_res_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="1.0X (720p / 1080p)"
+                                    tools:text="1.0X (720p / 1080p)"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -792,7 +792,7 @@
                                     android:id="@+id/text_preview_scaling_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="AMD FSR (80%) • Без AA"
+                                    tools:text="AMD FSR (80%) • Без AA"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -816,7 +816,7 @@
                                     android:id="@+id/text_preview_gpu_acc_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Нормальная • Mailbox"
+                                    tools:text="Нормальная • Mailbox"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -839,7 +839,7 @@
                                     android:id="@+id/text_preview_astc_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="GPU (аппаратное)"
+                                    tools:text="GPU (аппаратное)"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -905,7 +905,7 @@
                                     android:id="@+id/text_preview_cpu_backend_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="NCE (нативное)"
+                                    tools:text="NCE (нативное)"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -929,7 +929,7 @@
                                     android:id="@+id/text_preview_cpu_acc_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Автоматическая"
+                                    tools:text="Автоматическая"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -952,7 +952,7 @@
                                     android:id="@+id/text_preview_dram_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="4 ГБ (Стандарт)"
+                                    tools:text="4 ГБ (Стандарт)"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -1018,7 +1018,7 @@
                                     android:id="@+id/text_preview_async_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Включены (без фризов)"
+                                    tools:text="Включены (без фризов)"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -1042,7 +1042,7 @@
                                     android:id="@+id/text_preview_flushing_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Отключена (скорость)"
+                                    tools:text="Отключена (скорость)"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -1065,7 +1065,7 @@
                                     android:id="@+id/text_preview_thermals_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Стандартный режим"
+                                    tools:text="Стандартный режим"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />

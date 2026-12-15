@@ -80,7 +80,7 @@ class LingvaTranslateEngine(private val client: OkHttpClient) : ITranslationEngi
                         }
                     }
                 }
-            } catch (_: Throwable) {}
+            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[TranslationEngines] ${err.message ?: "error"}") }
         }
         text
     }

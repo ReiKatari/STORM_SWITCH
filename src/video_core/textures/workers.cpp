@@ -8,9 +8,19 @@
 
 namespace Tegra::Texture {
 
+namespace {
+
+size_t ComputeTextureWorkerCount() {
+    // Unified background worker budget shared across texture decode, ASTC/BCN transcode,
+    // and speculative background work (D-10 / F-11 / G-04).
+    return Common::ThreadBudget::TextureWorkers();
+}
+
+} // namespace
+
 Common::ThreadWorker& GetThreadWorkers() {
-    static Common::ThreadWorker workers{(std::max)(std::thread::hardware_concurrency(), 2U) / 2,
-                                        "ImageTranscode"};
+    static Common::ThreadWorker workers{ComputeTextureWorkerCount(), "TextureWorker", {},
+                                        Common::ThreadPlacement::Background};
     return workers;
 }
 

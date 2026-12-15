@@ -12,11 +12,13 @@
 #include <cstring>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <unordered_set>
 #include <fstream>
 #include <filesystem>
 #include <iterator>
 
+#include "common/compat_registry.h"
 #include "common/fs/file.h"
 #include "common/fs/fs.h"
 #include "common/fs/fs_paths.h"
@@ -32,6 +34,7 @@
 #include "core/file_sys/common_funcs.h"
 #include "core/file_sys/content_archive.h"
 #include "core/file_sys/control_metadata.h"
+#include "core/file_sys/fsmitm_romfsbuild.h"
 #include "core/file_sys/ips_layer.h"
 #include "core/file_sys/patch_manager.h"
 #include "core/file_sys/registered_cache.h"
@@ -352,8 +355,11 @@ static void SortPatchDirsByPriority(std::vector<VirtualDir>& patch_dirs, const V
     if (load_dir != nullptr) {
         const auto prio_file = load_dir->GetFile("mod_priorities.json");
         if (prio_file != nullptr) {
+            const std::string prio_path =
+                !prio_file->GetFullPath().empty() ? prio_file->GetFullPath() : prio_file->GetName();
             std::vector<u8> prio_data(prio_file->GetSize());
-            if (prio_file->Read(prio_data.data(), prio_data.size()) == prio_data.size()) {
+            const std::size_t read_bytes = prio_file->Read(prio_data.data(), prio_data.size());
+            if (read_bytes == prio_data.size()) {
                 try {
                     auto j = nlohmann::json::parse(prio_data.begin(), prio_data.end());
                     if (j.contains("priorities") && j["priorities"].is_array()) {
@@ -363,7 +369,19 @@ static void SortPatchDirsByPriority(std::vector<VirtualDir>& patch_dirs, const V
                             }
                         }
                     }
-                } catch (...) {}
+                } catch (const nlohmann::json::exception& e) {
+                    LOG_WARNING(Loader,
+                                "Failed to parse mod priorities JSON '{}' ({}); falling back to alphabetical order",
+                                prio_path, e.what());
+                } catch (const std::exception& e) {
+                    LOG_WARNING(Loader,
+                                "Unexpected error loading mod priorities '{}' ({}); falling back to alphabetical order",
+                                prio_path, e.what());
+                }
+            } else {
+                LOG_WARNING(Loader,
+                            "Incomplete read of mod priorities '{}' ({} of {} bytes); falling back to alphabetical order",
+                            prio_path, read_bytes, prio_data.size());
             }
         }
     }
@@ -1274,20 +1292,8 @@ static void ApplyLayeredFS(VirtualFile& romfs, u64 title_id, ContentRecordType t
         return;
     }
 
-    auto extracted = ExtractRomFS(romfs);
-    if (extracted == nullptr) {
-        return;
-    }
-
-    layers.emplace_back(std::move(extracted));
-
-    auto layered = LayeredVfsDirectory::MakeLayeredDirectory(std::move(layers));
-    auto layered_ext = LayeredVfsDirectory::MakeLayeredDirectory(std::move(layers_ext));
-    if (layered == nullptr && layered_ext == nullptr) {
-        return;
-    }
-
-    auto packed = CreateRomFS(std::move(layered), std::move(layered_ext));
+    auto packed = BuildCachedLayeredRomFS(title_id, static_cast<u8>(type), romfs,
+                                          std::move(layers), std::move(layers_ext));
     if (packed == nullptr) {
         return;
     }
@@ -1300,28 +1306,28 @@ void RepairDarkestDungeonFilelistIfCorrupted(VirtualFile& romfs, u64 title_id,
                                              ContentRecordType type) {
     // Some Darkest Dungeon repacks ship a complete RomFS whose root /filelist.csv
     // was accidentally overwritten with Shieldbreaker DLC's ~33 KB index.
-    // Reconstruct the full filelist.csv in-memory when that signature is detected.
-    constexpr u64 DARKEST_DUNGEON_TID_WW = 0x01008F1008DA6000ULL;
-    constexpr u64 DARKEST_DUNGEON_TID_JP = 0x01008F1008C06000ULL;
+    // Probe the RomFS root metadata cheaply first so healthy ROMs avoid ExtractRomFS entirely,
+    // and cache synthesized indices on disk keyed by the RomFS metadata hash.
+    constexpr u64 MIN_HEALTHY_FILELIST_BYTES = 128 * 1024;
+    constexpr u64 MAX_CACHED_FILELIST_BYTES = 64 * 1024 * 1024;
     if (romfs == nullptr || type != ContentRecordType::Program ||
-        (title_id != DARKEST_DUNGEON_TID_WW && title_id != DARKEST_DUNGEON_TID_JP)) {
+        !Common::Compat::HasQuirk(title_id, Common::Compat::Quirk::RepairDarkestDungeonFilelist)) {
         return;
     }
 
-    auto extracted = ExtractRomFS(romfs);
-    if (extracted == nullptr) {
+    // Fast path: inspect root /filelist.csv directly in the RomFS metadata without extracting VFS.
+    const auto filelist_info = FindRomFSRootFile(romfs, "filelist.csv");
+    if (!filelist_info || filelist_info->size >= MIN_HEALTHY_FILELIST_BYTES) {
+        return;
+    }
+    if (!HasRomFSRootSubdirectory(romfs, "fe_flow") ||
+        !HasRomFSRootSubdirectory(romfs, "colours")) {
         return;
     }
 
-    const auto filelist = extracted->GetFile("filelist.csv");
-    if (filelist == nullptr || filelist->GetSize() >= 128 * 1024 ||
-        extracted->GetSubdirectory("fe_flow") == nullptr ||
-        extracted->GetSubdirectory("colours") == nullptr) {
-        return;
-    }
-
-    const std::size_t orig_size = filelist->GetSize();
-    const auto raw_bytes = filelist->ReadAllBytes();
+    const std::size_t orig_size = static_cast<std::size_t>(filelist_info->size);
+    const auto raw_bytes =
+        romfs->ReadBytes(orig_size, static_cast<std::size_t>(filelist_info->offset));
     const std::string_view content(reinterpret_cast<const char*>(raw_bytes.data()),
                                    raw_bytes.size());
     if (content.find("fe_flow/") != std::string_view::npos &&
@@ -1329,64 +1335,155 @@ void RepairDarkestDungeonFilelistIfCorrupted(VirtualFile& romfs, u64 title_id,
         return;
     }
 
-    std::vector<std::pair<std::string, std::size_t>> entries;
-    entries.reserve(9000);
+    // Corrupted repack confirmed: try loading a previously synthesized filelist.csv from disk cache.
+    std::filesystem::path cache_path;
+    if (const auto romfs_hash = ComputeRomFSMetadataHash(romfs); romfs_hash.has_value()) {
+        cache_path = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "romfs_repair" /
+                     fmt::format("{:016X}_v1_{:016x}{:016x}_filelist.csv", title_id,
+                                 (*romfs_hash)[0], (*romfs_hash)[1]);
+    }
 
-    std::vector<std::pair<VirtualDir, std::string>> dir_stack;
-    dir_stack.emplace_back(extracted, std::string{});
-    while (!dir_stack.empty()) {
-        auto [cur_dir, prefix] = std::move(dir_stack.back());
-        dir_stack.pop_back();
-
-        for (const auto& f : cur_dir->GetFiles()) {
-            if (!f) {
-                continue;
+    std::vector<u8> csv_bytes;
+    bool loaded_from_cache = false;
+    if (!cache_path.empty()) {
+        std::error_code ec;
+        if (std::filesystem::is_regular_file(cache_path, ec) && !ec) {
+            const auto cached_size = std::filesystem::file_size(cache_path, ec);
+            if (!ec && cached_size >= MIN_HEALTHY_FILELIST_BYTES &&
+                cached_size <= MAX_CACHED_FILELIST_BYTES) {
+                std::ifstream cache_in(cache_path, std::ios::binary);
+                if (cache_in.is_open()) {
+                    csv_bytes.resize(static_cast<std::size_t>(cached_size));
+                    cache_in.read(reinterpret_cast<char*>(csv_bytes.data()),
+                                  static_cast<std::streamsize>(csv_bytes.size()));
+                    if (cache_in.gcount() == static_cast<std::streamsize>(csv_bytes.size())) {
+                        const std::string_view cached_view(
+                            reinterpret_cast<const char*>(csv_bytes.data()), csv_bytes.size());
+                        if (cached_view.find("fe_flow/") != std::string_view::npos &&
+                            cached_view.find("colours/base.colours.darkest") !=
+                                std::string_view::npos) {
+                            loaded_from_cache = true;
+                        }
+                    }
+                    if (!loaded_from_cache) {
+                        csv_bytes.clear();
+                    }
+                }
             }
-            const std::string name = f->GetName();
-            if (prefix.empty() && name == "filelist.csv") {
-                continue;
-            }
-            entries.emplace_back(prefix + name, f->GetSize());
-        }
-
-        for (const auto& sub : cur_dir->GetSubdirectories()) {
-            if (!sub) {
-                continue;
-            }
-            dir_stack.emplace_back(sub, prefix + sub->GetName() + "/");
         }
     }
 
-    if (entries.size() < 1000) {
+    auto extracted = ExtractRomFS(romfs);
+    if (extracted == nullptr) {
         return;
     }
 
-    std::sort(entries.begin(), entries.end(),
-              [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::size_t synthesized_entry_count = 0;
+    if (!loaded_from_cache) {
+        std::vector<std::pair<std::string, std::size_t>> entries;
+        entries.reserve(9000);
 
-    std::string csv;
-    csv.reserve(entries.size() * 96);
-    for (const auto& [rel, sz] : entries) {
-        if (rel.size() > 4 && rel.ends_with(".dds")) {
-            fmt::format_to(std::back_inserter(csv), "{}.png,{},{}\r\n",
-                           std::string_view(rel).substr(0, rel.size() - 4), rel, sz);
-        } else {
-            fmt::format_to(std::back_inserter(csv), "{},,{}\r\n", rel, sz);
+        std::vector<std::pair<VirtualDir, std::string>> dir_stack;
+        dir_stack.emplace_back(extracted, std::string{});
+        while (!dir_stack.empty()) {
+            auto [cur_dir, prefix] = std::move(dir_stack.back());
+            dir_stack.pop_back();
+
+            for (const auto& f : cur_dir->GetFiles()) {
+                if (!f) {
+                    continue;
+                }
+                const std::string name = f->GetName();
+                if (prefix.empty() && name == "filelist.csv") {
+                    continue;
+                }
+                entries.emplace_back(prefix + name, f->GetSize());
+            }
+
+            for (const auto& sub : cur_dir->GetSubdirectories()) {
+                if (!sub) {
+                    continue;
+                }
+                dir_stack.emplace_back(sub, prefix + sub->GetName() + "/");
+            }
+        }
+
+        if (entries.size() < 1000) {
+            return;
+        }
+
+        synthesized_entry_count = entries.size();
+        std::sort(entries.begin(), entries.end(),
+                  [](const auto& a, const auto& b) { return a.first < b.first; });
+
+        std::string csv;
+        csv.reserve(entries.size() * 96);
+        for (const auto& [rel, sz] : entries) {
+            if (rel.size() > 4 && rel.ends_with(".dds")) {
+                fmt::format_to(std::back_inserter(csv), "{}.png,{},{}\r\n",
+                               std::string_view(rel).substr(0, rel.size() - 4), rel, sz);
+            } else {
+                fmt::format_to(std::back_inserter(csv), "{},,{}\r\n", rel, sz);
+            }
+        }
+        csv_bytes.assign(csv.begin(), csv.end());
+
+        // Persist synthesized filelist.csv atomically to disk cache for future launches.
+        if (!cache_path.empty()) {
+            std::error_code ec;
+            std::filesystem::create_directories(cache_path.parent_path(), ec);
+            if (!ec) {
+                auto tmp_path = cache_path;
+                tmp_path += ".tmp";
+                std::ofstream cache_out(tmp_path, std::ios::binary | std::ios::trunc);
+                if (cache_out.is_open()) {
+                    cache_out.write(reinterpret_cast<const char*>(csv_bytes.data()),
+                                    static_cast<std::streamsize>(csv_bytes.size()));
+                    cache_out.flush();
+                    const bool write_ok = cache_out.good();
+                    cache_out.close();
+                    if (write_ok) {
+                        std::filesystem::rename(tmp_path, cache_path, ec);
+                        if (ec) {
+                            std::error_code rm_ec;
+                            std::filesystem::remove(cache_path, rm_ec);
+                            ec.clear();
+                            std::filesystem::rename(tmp_path, cache_path, ec);
+                        }
+                        if (ec) {
+                            std::error_code rm_ec;
+                            std::filesystem::remove(tmp_path, rm_ec);
+                            LOG_WARNING(Loader,
+                                        "    RomFS: Failed to commit Darkest Dungeon filelist cache '{}': {}",
+                                        Common::FS::PathToUTF8String(cache_path), ec.message());
+                        }
+                    } else {
+                        std::error_code rm_ec;
+                        std::filesystem::remove(tmp_path, rm_ec);
+                    }
+                }
+            }
         }
     }
 
-    auto overlay_file = std::make_shared<VectorVfsFile>(
-        std::vector<u8>(csv.begin(), csv.end()), "filelist.csv");
+    auto overlay_file = std::make_shared<VectorVfsFile>(std::move(csv_bytes), "filelist.csv");
+    const std::size_t final_csv_size = overlay_file->GetSize();
     auto overlay_dir = std::make_shared<VectorVfsDirectory>(
         std::vector<VirtualFile>{std::move(overlay_file)}, std::vector<VirtualDir>{}, "");
     std::vector<VirtualDir> layers{std::move(overlay_dir), std::move(extracted)};
     auto layered = LayeredVfsDirectory::MakeLayeredDirectory(std::move(layers));
     auto packed = layered ? CreateRomFS(std::move(layered), nullptr) : nullptr;
     if (packed != nullptr) {
-        LOG_WARNING(Loader,
-                    "    RomFS: Detected truncated/corrupted Darkest Dungeon filelist.csv ({} "
-                    "bytes); synthesized complete index ({} entries, {} bytes)",
-                    orig_size, entries.size(), csv.size());
+        if (loaded_from_cache) {
+            LOG_INFO(Loader,
+                     "    RomFS: Loaded cached Darkest Dungeon filelist.csv ({} bytes, replaced {} bytes) from {}",
+                     final_csv_size, orig_size, Common::FS::PathToUTF8String(cache_path));
+        } else {
+            LOG_WARNING(Loader,
+                        "    RomFS: Detected truncated/corrupted Darkest Dungeon filelist.csv ({} "
+                        "bytes); synthesized and cached complete index ({} entries, {} bytes)",
+                        orig_size, synthesized_entry_count, final_csv_size);
+        }
         romfs = std::move(packed);
     }
 }

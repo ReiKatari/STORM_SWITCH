@@ -164,8 +164,8 @@
           </item>
           <item>
            <widget class="QPushButton" name="buttonProfilesSave">
-            <property name="styleSheet">
-             <string notr="true">min-width: 76px;</string>
+            <property name="stormButtonRole" stdset="0">
+             <string>mapping</string>
             </property>
             <property name="text">
              <string>Save</string>
@@ -174,8 +174,8 @@
           </item>
           <item>
            <widget class="QPushButton" name="buttonProfilesNew">
-            <property name="styleSheet">
-             <string notr="true">min-width: 76px;</string>
+            <property name="stormButtonRole" stdset="0">
+             <string>mapping</string>
             </property>
             <property name="text">
              <string>New</string>
@@ -184,8 +184,8 @@
           </item>
           <item>
            <widget class="QPushButton" name="buttonProfilesDelete">
-            <property name="styleSheet">
-             <string notr="true">min-width: 76px;</string>
+            <property name="stormButtonRole" stdset="0">
+             <string>mapping</string>
             </property>
             <property name="text">
              <string>Delete</string>
@@ -331,8 +331,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Down</string>
@@ -380,8 +380,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Right</string>
@@ -429,8 +429,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Left</string>
@@ -481,8 +481,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Up</string>
@@ -538,8 +538,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>Pressed</string>
@@ -587,8 +587,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>Modifier</string>
@@ -814,8 +814,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Down</string>
@@ -863,8 +863,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Left</string>
@@ -912,8 +912,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Right</string>
@@ -961,8 +961,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Up</string>
@@ -1073,8 +1073,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>SR</string>
@@ -1122,8 +1122,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>SL</string>
@@ -1232,8 +1232,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>ZL</string>
@@ -1297,8 +1297,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>L</string>
@@ -1383,8 +1383,8 @@
                     <height>16777215</height>
                    </size>
                   </property>
-                  <property name="styleSheet">
-                   <string notr="true">min-width: 76px;</string>
+                  <property name="stormButtonRole" stdset="0">
+                   <string>mapping</string>
                   </property>
                   <property name="text">
                    <string>Minus</string>
@@ -1432,8 +1432,8 @@
                     <height>16777215</height>
                    </size>
                   </property>
-                  <property name="styleSheet">
-                   <string notr="true">min-width: 76px;</string>
+                  <property name="stormButtonRole" stdset="0">
+                   <string>mapping</string>
                   </property>
                   <property name="text">
                    <string>Plus</string>
@@ -1539,8 +1539,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>ZR</string>
@@ -1604,8 +1604,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>R</string>
@@ -1708,8 +1708,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>SR</string>
@@ -1757,8 +1757,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>SL</string>
@@ -1861,8 +1861,8 @@
                     <height>16777215</height>
                    </size>
                   </property>
-                  <property name="styleSheet">
-                   <string notr="true">min-width: 76px;</string>
+                  <property name="stormButtonRole" stdset="0">
+                   <string>mapping</string>
                   </property>
                   <property name="text">
                    <string>Left</string>
@@ -1910,8 +1910,8 @@
                     <height>16777215</height>
                    </size>
                   </property>
-                  <property name="styleSheet">
-                   <string notr="true">min-width: 76px;</string>
+                  <property name="stormButtonRole" stdset="0">
+                   <string>mapping</string>
                   </property>
                   <property name="text">
                    <string>Right</string>
@@ -1959,8 +1959,8 @@
                     <height>16777215</height>
                    </size>
                   </property>
-                  <property name="styleSheet">
-                   <string notr="true">min-width: 76px;</string>
+                  <property name="stormButtonRole" stdset="0">
+                   <string>mapping</string>
                   </property>
                   <property name="text">
                    <string>Capture</string>
@@ -2141,8 +2141,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>X</string>
@@ -2190,8 +2190,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>B</string>
@@ -2239,8 +2239,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>A</string>
@@ -2288,8 +2288,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Y</string>
@@ -2397,8 +2397,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Right</string>
@@ -2446,8 +2446,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Down</string>
@@ -2495,8 +2495,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Left</string>
@@ -2544,8 +2544,8 @@
                         <height>16777215</height>
                        </size>
                       </property>
-                      <property name="styleSheet">
-                       <string notr="true">min-width: 76px;</string>
+                      <property name="stormButtonRole" stdset="0">
+                       <string>mapping</string>
                       </property>
                       <property name="text">
                        <string>Up</string>
@@ -2622,8 +2622,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>Pressed</string>
@@ -2671,8 +2671,8 @@
                        <height>16777215</height>
                       </size>
                      </property>
-                     <property name="styleSheet">
-                      <string notr="true">min-width: 76px;</string>
+                     <property name="stormButtonRole" stdset="0">
+                      <string>mapping</string>
                      </property>
                      <property name="text">
                       <string>Modifier</string>

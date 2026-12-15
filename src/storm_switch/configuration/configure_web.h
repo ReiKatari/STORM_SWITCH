@@ -34,6 +34,7 @@ public:
 
 private:
     void BuildAdvancedWebControls();
+    void ValidateNx2OnlineRedirect();
     void ClearWebCache();
     void TestMirrorsLatency();
     void changeEvent(QEvent* event) override;
@@ -47,6 +48,9 @@ private:
     QLabel* m_web_api_lbl{nullptr};
     QLineEdit* m_web_api_edit{nullptr};
     QPushButton* m_web_api_reset_btn{nullptr};
+
+    QCheckBox* m_nx2_redirect_enabled{nullptr};
+    QLabel* m_nx2_validation_lbl{nullptr};
 
     QGroupBox* m_mirrors_group{nullptr};
     QLabel* m_mirror_lbl{nullptr};

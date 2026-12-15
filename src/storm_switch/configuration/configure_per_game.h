@@ -43,12 +43,9 @@ class ConfigureSystem;
 class ConfigureNetwork;
 class ConfigureApplets;
 
-namespace StormUI {
-class LiveFilterEngine;
-}
-
 class QStackedWidget;
 class QTabWidget;
+class QTimer;
 class QGraphicsScene;
 class QLineEdit;
 class QStandardItem;
@@ -90,20 +87,29 @@ private:
 
     void HandleApplyButtonClicked();
     void OnSearchTextChanged(const QString& text);
+    void RunSearchFilter();
     void RefreshOverrideBadges();
+    void EnsureGeneralSubTabConstructed(int tab_index);
+    void EnsureCategoryConstructed(int category_index);
+    void EnsureAllConstructed();
+    void FinalizeLazyTab(QWidget* tab);
 
     void LoadConfiguration();
 
     std::unique_ptr<Ui::ConfigurePerGame> ui;
     FileSys::VirtualFile file;
     u64 title_id;
+    std::string m_file_name;
+    QString m_title_text;
+    std::vector<VkDeviceInfo::Record>& m_vk_records;
 
     QGraphicsScene* scene;
     QLineEdit* m_search_edit{nullptr};
+    QTimer* m_search_debounce_timer{nullptr};
     QPushButton* m_reset_hero_btn{nullptr};
     std::vector<QString> m_original_tab_titles;
 
-        QStackedWidget* m_category_stack{nullptr};
+    QStackedWidget* m_category_stack{nullptr};
     QTabWidget* m_general_tabs{nullptr};
     QTabWidget* m_system_tabs{nullptr};
     QTabWidget* m_graphics_tabs{nullptr};
@@ -113,7 +119,6 @@ private:
 
     std::unique_ptr<QtConfig> game_config;
     class QListWidget* m_selector_list{nullptr};
-    StormUI::LiveFilterEngine* m_live_filter_engine{nullptr};
     void PopulateSelectionList();
     void UpdateVisibleTabs();
 

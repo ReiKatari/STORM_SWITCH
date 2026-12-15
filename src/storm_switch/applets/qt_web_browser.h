@@ -7,6 +7,7 @@
 #pragma once
 
 #include <atomic>
+#include <mutex>
 #include <thread>
 
 #include <QObject>
@@ -104,6 +105,9 @@ public:
 
 public slots:
     void hide();
+
+signals:
+    void Finished();
 
 protected:
     void keyPressEvent(QKeyEvent* event) override;
@@ -205,6 +209,8 @@ private:
     void MainWindowWebBrowserClosed(Service::AM::Frontend::WebExitReason exit_reason,
                                     std::string last_url);
 
+    mutable std::mutex extract_mutex;
+    mutable std::mutex callback_mutex;
     mutable ExtractROMFSCallback extract_romfs_callback;
     mutable OpenWebPageCallback callback;
 };

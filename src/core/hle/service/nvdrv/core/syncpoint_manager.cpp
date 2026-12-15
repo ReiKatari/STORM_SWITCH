@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <chrono>
-#include <thread>
 #include "common/assert.h"
 #include "common/logging.h"
 #include "core/hle/service/nvdrv/core/syncpoint_manager.h"
@@ -169,42 +168,34 @@ void SyncpointManager::FlushSyncpoint(u32 id) {
     if (!syncpoint.reserved) {
         return;
     }
-    const u32 max_val = syncpoint.counter_max.load();
-    u32 cur_host_val = host1x.GetSyncpointManager().GetHostSyncpointValue(id);
-    u32 spin_count = 0;
-    while (static_cast<s32>(max_val - cur_host_val) > 0) {
-        host1x.GetSyncpointManager().IncrementHost(id);
-        const u32 next_host_val = host1x.GetSyncpointManager().GetHostSyncpointValue(id);
-        if (next_host_val == cur_host_val) {
-            if (++spin_count <= 32) {
-                std::this_thread::yield();
-            } else {
-                std::this_thread::sleep_for(std::chrono::microseconds(50));
-                if (spin_count > 64) {
-                    break;
-                }
-            }
-        }
-        cur_host_val = next_host_val;
+    auto& host1x_sp = host1x.GetSyncpointManager();
+    const u32 max_val = syncpoint.counter_max.load(std::memory_order_acquire);
+
+    // G-07: Wait on Host1x host/guest condition variables with a bounded timeout instead of
+    // spinning 64 times with 50us sleeps and breaking without reaching max_val.
+    constexpr auto FLUSH_WAIT_TIMEOUT = std::chrono::milliseconds{25};
+    const bool host_reached = host1x_sp.WaitHostFor(id, max_val, FLUSH_WAIT_TIMEOUT);
+    const bool guest_reached = host1x_sp.WaitGuestFor(id, max_val, FLUSH_WAIT_TIMEOUT);
+
+    if (!host_reached || !guest_reached) {
+        const u32 host_before = host1x_sp.GetHostSyncpointValue(id);
+        const u32 guest_before = host1x_sp.GetGuestSyncpointValue(id);
+        LOG_WARNING(Service_NVDRV,
+                    "FlushSyncpoint({}): timed out waiting for max_val={} (host={}, guest={}); "
+                    "advancing syncpoint to unblock fence waiters",
+                    id, max_val, host_before, guest_before);
+        host1x_sp.AdvanceTo(id, max_val);
     }
-    u32 cur_guest_val = host1x.GetSyncpointManager().GetGuestSyncpointValue(id);
-    spin_count = 0;
-    while (static_cast<s32>(max_val - cur_guest_val) > 0) {
-        host1x.GetSyncpointManager().IncrementGuest(id);
-        const u32 next_guest_val = host1x.GetSyncpointManager().GetGuestSyncpointValue(id);
-        if (next_guest_val == cur_guest_val) {
-            if (++spin_count <= 32) {
-                std::this_thread::yield();
-            } else {
-                std::this_thread::sleep_for(std::chrono::microseconds(50));
-                if (spin_count > 64) {
-                    break;
-                }
-            }
-        }
-        cur_guest_val = next_guest_val;
+
+    const u32 final_host = host1x_sp.GetHostSyncpointValue(id);
+    const u32 final_guest = host1x_sp.GetGuestSyncpointValue(id);
+    if (static_cast<s32>(max_val - final_host) > 0 ||
+        static_cast<s32>(max_val - final_guest) > 0) {
+        LOG_ERROR(Service_NVDRV,
+                  "FlushSyncpoint({}): failed to reach max_val={} (host={}, guest={})", id,
+                  max_val, final_host, final_guest);
     }
-    syncpoint.counter_min.store(max_val);
+    syncpoint.counter_min.store(final_host, std::memory_order_release);
 }
 
 } // namespace Service::Nvidia::NvCore
