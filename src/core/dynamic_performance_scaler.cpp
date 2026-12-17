@@ -83,7 +83,7 @@ void DynamicPerformanceScaler::Initialize(Settings::ResolutionSetup user_resolut
     s_effective_scale.store(LevelToScaleMultiplier(kLevelOrder[max_lvl]),
                             std::memory_order_relaxed);
 
-    LOG_INFO(Core, "DynamicPerformanceScaler: Initialized — target {:.1f} FPS ({:.2f} ms), "
+    LOG_INFO(Core, "DynamicPerformanceScaler: Initialized - target {:.1f} FPS ({:.2f} ms), "
                    "max level index {} ({}x), min level index {}",
              target_fps, frame_time, max_lvl,
              static_cast<float>(Settings::values.resolution_info.up_scale) /
@@ -106,32 +106,50 @@ bool DynamicPerformanceScaler::ReportFrameTime(double frame_time_ms) {
         return false;
     }
 
-    // Auto-adapt 60 FPS target to native 30 FPS cadence so 30-FPS titles are not flagged over-budget
+    // S2-CORE-46: Auto-adapt cadence for Switch 1 (30/60 FPS) and Switch 2 (40/120 FPS VRR) targets.
     if (base_target_frame_time_ms < 20.0) {
+        const bool is_s2 = Settings::IsCurrentProgramSwitch2();
         if (frame_time_ms >= 30.0 && frame_time_ms <= 36.5) {
             ++steady_30fps_frames;
-            steady_60fps_frames = 0;
-            if (steady_30fps_frames >= 15 && target_time < 25.0) {
+            steady_40fps_frames = steady_60fps_frames = steady_120fps_frames = 0;
+            if (steady_30fps_frames >= 15 && target_time < 30.0) {
                 target_time = 33.3333;
                 target_frame_time_ms.store(target_time, std::memory_order_relaxed);
                 smoothed_frametime.store(target_time, std::memory_order_relaxed);
-                consecutive_overbudget = 0;
-                consecutive_underbudget = 0;
-                LOG_INFO(Core, "DynamicPerformanceScaler: Detected native 30 FPS cadence, adapting target to 33.33 ms");
+                consecutive_overbudget = consecutive_underbudget = 0;
+                LOG_INFO(Core, "DynamicPerformanceScaler: Detected native 30 FPS cadence (33.33 ms)");
             }
-        } else if (frame_time_ms < 22.0) {
+        } else if (is_s2 && frame_time_ms >= 23.0 && frame_time_ms <= 27.5) {
+            ++steady_40fps_frames;
+            steady_30fps_frames = steady_60fps_frames = steady_120fps_frames = 0;
+            if (steady_40fps_frames >= 15 && (target_time < 22.0 || target_time > 28.0)) {
+                target_time = 25.0;
+                target_frame_time_ms.store(target_time, std::memory_order_relaxed);
+                smoothed_frametime.store(target_time, std::memory_order_relaxed);
+                consecutive_overbudget = consecutive_underbudget = 0;
+                LOG_INFO(Core, "DynamicPerformanceScaler: Detected Switch 2 40 FPS VRR cadence (25.00 ms)");
+            }
+        } else if (is_s2 && frame_time_ms >= 6.5 && frame_time_ms <= 9.8) {
+            ++steady_120fps_frames;
+            steady_30fps_frames = steady_40fps_frames = steady_60fps_frames = 0;
+            if (steady_120fps_frames >= 30 && target_time > 10.0) {
+                target_time = 8.3333;
+                target_frame_time_ms.store(target_time, std::memory_order_relaxed);
+                smoothed_frametime.store(target_time, std::memory_order_relaxed);
+                consecutive_overbudget = consecutive_underbudget = 0;
+                LOG_INFO(Core, "DynamicPerformanceScaler: Detected Switch 2 120 FPS cadence (8.33 ms)");
+            }
+        } else if (frame_time_ms >= 10.5 && frame_time_ms < 22.0) {
             ++steady_60fps_frames;
-            steady_30fps_frames = 0;
-            if (steady_60fps_frames >= 15 && target_time > 25.0) {
+            steady_30fps_frames = steady_40fps_frames = steady_120fps_frames = 0;
+            if (steady_60fps_frames >= 15 && (target_time > 22.0 || target_time < 12.0)) {
                 target_time = base_target_frame_time_ms;
                 target_frame_time_ms.store(target_time, std::memory_order_relaxed);
                 smoothed_frametime.store(target_time, std::memory_order_relaxed);
-                consecutive_overbudget = 0;
-                consecutive_underbudget = 0;
+                consecutive_overbudget = consecutive_underbudget = 0;
             }
         } else {
-            steady_30fps_frames = 0;
-            steady_60fps_frames = 0;
+            steady_30fps_frames = steady_40fps_frames = steady_60fps_frames = steady_120fps_frames = 0;
         }
     }
 
@@ -178,7 +196,7 @@ bool DynamicPerformanceScaler::ReportFrameTime(double frame_time_ms) {
                       new_avg, target_time, current_lvl);
         }
     } else if (new_avg < target_time * kUnderbudgetMargin) {
-        // Frame is fast — room to increase quality
+        // Frame is fast - room to increase quality
         consecutive_underbudget++;
         consecutive_overbudget = 0;
 
@@ -197,7 +215,7 @@ bool DynamicPerformanceScaler::ReportFrameTime(double frame_time_ms) {
                       new_avg, target_time * kUnderbudgetMargin, current_lvl);
         }
     } else {
-        // Within budget — reset both counters
+        // Within budget - reset both counters
         consecutive_overbudget = 0;
         consecutive_underbudget = 0;
     }

@@ -1148,17 +1148,17 @@ void LoadingScreen::OnLoadProgress(VideoCore::LoadCallbackStage stage, std::size
             QStringLiteral("COMPILANDO PIPELINES DE SHADERS: %1 / %2 (%3%)"),
             QStringLiteral("셰이더 파이프라인 컴파일 중: %1 / %2 (%3%)"))},
         {VideoCore::LoadCallbackStage::Complete, StormLang(
-            QStringLiteral("ЗАПУСК ИГРОВОГО ПРОЦЕССА И ГРАФИЧЕСКОГО ЯДРА..."),
-            QStringLiteral("LAUNCHING GAME PROCESS AND GRAPHICS ENGINE..."),
-            QStringLiteral("SPIELPROZESS UND GRAFIK-ENGINE WERDEN GESTARTET..."),
-            QStringLiteral("LANCEMENT DU JEU ET DU MOTEUR GRAPHIQUE..."),
-            QStringLiteral("正在启动游戏进程与图形渲染核心..."),
-            QStringLiteral("ゲームプロセスとグラフィックスエンジンを起動中..."),
-            QStringLiteral("جاري إطلاق عملية اللعبة ومحرك الرسومات..."),
-            QStringLiteral("INICIANDO PROCESO DEL JUEGO Y MOTOR GRÁFICO..."),
-            QStringLiteral("AVVIO PROCESSO DI GIOCO E MOTORE GRAFICO..."),
-            QStringLiteral("INICIANDO PROCESSO DO JOGO E MOTOR GRÁFICO..."),
-            QStringLiteral("게임 프로세스 및 그래픽 엔진 시작 중..."))},
+            QStringLiteral("ОЖИДАНИЕ ПЕРВОГО КАДРА ИГРЫ... (клик - скрыть)"),
+            QStringLiteral("WAITING FOR FIRST GAME FRAME... (click to hide)"),
+            QStringLiteral("WARTE AUF ERSTES SPIELBILD... (Klick zum Ausblenden)"),
+            QStringLiteral("EN ATTENTE DE LA PREMIERE IMAGE... (cliquer pour masquer)"),
+            QStringLiteral("正在等待游戏首帧画面... (点击可隐藏)"),
+            QStringLiteral("ゲームの最初のフレームを待機中... (クリックで非表示)"),
+            QStringLiteral("بانتظار الإطار الأول للعبة... (انقر للإخفاء)"),
+            QStringLiteral("ESPERANDO PRIMER FOTOGRAMA DEL JUEGO... (clic para ocultar)"),
+            QStringLiteral("IN ATTESA DEL PRIMO FOTOGRAMMA... (clic per nascondere)"),
+            QStringLiteral("AGUARDANDO PRIMEIRO QUADRO DO JOGO... (clique para ocultar)"),
+            QStringLiteral("첫 게임 프레임 대기 중... (클릭하여 숨기기)"))},
     };
 
     auto& dash = s_dash_map[this];
@@ -1255,14 +1255,13 @@ void LoadingScreen::OnLoadProgress(VideoCore::LoadCallbackStage stage, std::size
             progress_animation->stop();
         }
         UpdateStepStyles(dash, 3);
-        ui->progress_bar->setRange(0, 1000);
-        ui->progress_bar->setValue(1000);
+        ui->progress_bar->setRange(0, 0);
 
         ui->stage->setText(stage_translations[stage]);
         ui->value->setText(QString{});
 
         if (watchdog_timer) {
-            watchdog_timer->start(45000);
+            watchdog_timer->start(12000);
         }
     }
 

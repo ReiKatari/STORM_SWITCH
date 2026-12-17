@@ -27,8 +27,22 @@ constexpr s64 MAX_SLICE_LENGTH = 10000;
 constexpr u32 CPU_CLOCK_BASE_MHZ = 1020;
 constexpr u32 CPU_CLOCK_BOOST_MHZ = 1734;
 constexpr u32 CPU_CLOCK_OVERCLOCK_MHZ = 2040;
+constexpr u32 S2_CPU_CLOCK_BASE_MHZ = 1101;
+constexpr u32 S2_CPU_CLOCK_DOCKED_MHZ = 998;
+constexpr u32 S2_CPU_CLOCK_BOOST_MHZ = 1700;
+constexpr u32 S2_CPU_CLOCK_OVERCLOCK_MHZ = 2040;
 
-constexpr u32 CpuClockTargetMhz(Settings::CpuClock clock) {
+inline u32 CpuClockTargetMhz(Settings::CpuClock clock) {
+    if (Settings::IsCurrentProgramSwitch2()) {
+        switch (clock) {
+        case Settings::CpuClock::Boost:
+            return S2_CPU_CLOCK_BOOST_MHZ;
+        case Settings::CpuClock::Overclock:
+            return S2_CPU_CLOCK_OVERCLOCK_MHZ;
+        default:
+            return Settings::IsDockedMode() ? S2_CPU_CLOCK_DOCKED_MHZ : S2_CPU_CLOCK_BASE_MHZ;
+        }
+    }
     switch (clock) {
     case Settings::CpuClock::Boost:
         return CPU_CLOCK_BOOST_MHZ;
@@ -252,6 +266,9 @@ u64 CoreTiming::GetGPUTicks() const {
 
 std::optional<s64> CoreTiming::Advance() {
     std::scoped_lock lock{advance_lock, basic_lock};
+    if (event_queue.empty()) {
+        return std::nullopt;
+    }
     global_timer = GetGlobalTimeNs().count();
 
     while (!event_queue.empty() && event_queue.top().time <= global_timer) {
@@ -331,14 +348,14 @@ void CoreTiming::Reset() {
 std::chrono::nanoseconds CoreTiming::GetGlobalTimeNs() const noexcept {
     return is_multicore
         ? Common::g_wall_clock.GetTimeNS()
-        : std::chrono::nanoseconds{Common::WallClock::CPUTickToNS(cpu_ticks)};
+        : std::chrono::nanoseconds{Common::g_wall_clock.CPUTickToGuestNS(cpu_ticks)};
 }
 
 /// @brief Returns current time in microseconds.
 std::chrono::microseconds CoreTiming::GetGlobalTimeUs() const noexcept {
     return is_multicore
         ? Common::g_wall_clock.GetTimeUS()
-        : std::chrono::microseconds{Common::WallClock::CPUTickToUS(cpu_ticks)};
+        : std::chrono::microseconds{Common::g_wall_clock.CPUTickToGuestUS(cpu_ticks)};
 }
 
 #ifdef _WIN32

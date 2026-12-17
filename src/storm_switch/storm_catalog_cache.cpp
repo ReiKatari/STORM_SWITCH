@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 STORM SOFT Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "common/nx2_title_id.h"
 #include "storm_switch/storm_catalog_cache.h"
 #include <algorithm>
 #include <thread>
@@ -134,6 +135,10 @@ void StormCatalogCache::ParseCatalogJson(const QByteArray& data, std::stop_token
     }
 
     QMap<u64, QString> temp_versions;
+    QMap<u64, u64> sw1_by_low_bits;
+    QMap<u64, u64> sw2_by_low_bits;
+    QMap<u64, u64> temp_sw1_to_sw2;
+    QMap<u64, u64> temp_sw2_to_sw1;
     const QJsonArray arr = doc.array();
 
     auto parse_bool_val = [](const QJsonValue bitand v) -> bool {
@@ -194,21 +199,47 @@ void StormCatalogCache::ParseCatalogJson(const QByteArray& data, std::stop_token
                 bool ok = false;
                 const u64 tid = serial_id.toULongLong(&ok, 16);
                 if (ok && tid != 0) {
-                    const u64 base_tid = (tid & ~0x800ULL);
-                    if (!temp_versions.contains(base_tid) ||
-                        CompareVersions(ver, temp_versions[base_tid]) > 0) {
-                        temp_versions[base_tid] = ver;
+                    const u64 base_tid = Common::GetBaseProgramId(tid);
+                    const u64 update_masked = (tid & ~0x800ULL);
+                    for (const u64 key_tid : {base_tid, update_masked, tid}) {
+                        if (!temp_versions.contains(key_tid) ||
+                            CompareVersions(ver, temp_versions[key_tid]) > 0) {
+                            temp_versions[key_tid] = ver;
+                        }
                     }
-                    if (!temp_versions.contains(tid) ||
-                        CompareVersions(ver, temp_versions[tid]) > 0) {
-                        temp_versions[tid] = ver;
+                    const u64 low_bits = base_tid & 0x0000FFFFFFFFE000ULL;
+                    if (low_bits != 0ULL) {
+                        if (Common::IsSwitch2TitleId(base_tid)) {
+                            sw2_by_low_bits[low_bits] = base_tid;
+                        } else if ((base_tid >> 48) == 0x0100ULL) {
+                            sw1_by_low_bits[low_bits] = base_tid;
+                        }
+                    }
+                    const QString upgrade_str = obj[QStringLiteral("switch2UpgradeId")].toString().trimmed();
+                    if (!upgrade_str.isEmpty()) {
+                        bool uok = false;
+                        const u64 upg_tid = upgrade_str.toULongLong(&uok, 16);
+                        if (uok && upg_tid != 0 && Common::IsSwitch2TitleId(upg_tid)) {
+                            const u64 upg_base = Common::GetBaseProgramId(upg_tid);
+                            temp_sw1_to_sw2[base_tid] = upg_base;
+                            temp_sw2_to_sw1[upg_base] = base_tid;
+                        }
                     }
                 }
             }
         }
     }
+    for (auto it = sw1_by_low_bits.constBegin(); it != sw1_by_low_bits.constEnd(); ++it) {
+        auto sw2_it = sw2_by_low_bits.constFind(it.key());
+        if (sw2_it != sw2_by_low_bits.constEnd()) {
+            temp_sw1_to_sw2.insert(it.value(), sw2_it.value());
+            temp_sw2_to_sw1.insert(sw2_it.value(), it.value());
+        }
+    }
     std::lock_guard<std::mutex> lock(m_mutex);
     m_latest_versions = std::move(temp_versions);
+    m_sw1_to_sw2_upgrade = std::move(temp_sw1_to_sw2);
+    m_sw2_to_sw1_base = std::move(temp_sw2_to_sw1);
 }
 
 bool StormCatalogCache::HasUpdate(u64 title_id, const QString& installed_ver) const {
@@ -239,8 +270,21 @@ QString StormCatalogCache::GetLatestVersion(u64 title_id) const {
     if (m_latest_versions.contains(title_id)) {
         return m_latest_versions.value(title_id);
     }
-    const u64 base_tid = (title_id & ~0x800ULL);
-    return m_latest_versions.value(base_tid, QString());
+    const u64 upd_tid = (title_id & ~0x800ULL);
+    if (m_latest_versions.contains(upd_tid)) {
+        return m_latest_versions.value(upd_tid);
+    }
+    return m_latest_versions.value(Common::GetBaseProgramId(title_id), QString());
+}
+
+u64 StormCatalogCache::GetSwitch2UpgradeId(u64 sw1_title_id) const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_sw1_to_sw2_upgrade.value(Common::GetBaseProgramId(sw1_title_id), 0ULL);
+}
+
+u64 StormCatalogCache::GetSwitch1BaseId(u64 sw2_title_id) const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_sw2_to_sw1_base.value(Common::GetBaseProgramId(sw2_title_id), 0ULL);
 }
 
 static std::vector<int> ParseSemanticNumbers(const QString& v) {

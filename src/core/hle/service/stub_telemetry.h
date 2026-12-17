@@ -86,6 +86,13 @@ public:
     /// Returns total recorded stub/unimplemented hits in the current session.
     [[nodiscard]] u64 GetTotalHits() const noexcept;
 
+    /// Records a recent IPC dispatch in a fixed-size ring buffer for post-mortem crash diagnosis.
+    void RecordRecentDispatch(std::string_view service_name, u32 cmd_id,
+                              std::string_view function_name, u32 result_raw = 0) noexcept;
+
+    /// Logs the most recent IPC dispatches (up to 32) at INFO level.
+    void DumpRecentDispatches(std::string_view reason) const;
+
 private:
     StubTelemetry() = default;
 

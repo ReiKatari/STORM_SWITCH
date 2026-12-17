@@ -28,5 +28,7 @@ object GameMetadata {
 
     external fun getIsHomebrew(path: String): Boolean
 
+    external fun getPlatformFlags(path: String): Int
+
     external fun resetMetadata()
 }

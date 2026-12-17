@@ -151,7 +151,7 @@ private:
     std::unique_ptr<GraphicsPipeline> CreateGraphicsPipeline(
         ShaderPools& pools, const GraphicsPipelineCacheKey& key,
         std::span<Shader::Environment* const> envs, PipelineStatistics* statistics,
-        bool build_in_parallel, bool* shader_failed = nullptr);
+        bool build_in_parallel, bool* shader_failed = nullptr, bool is_file_env = false);
 
     std::unique_ptr<ComputePipeline> CreateComputePipeline(const ComputePipelineCacheKey& key,
                                                            const ShaderInfo* shader);
@@ -160,7 +160,8 @@ private:
                                                            const ComputePipelineCacheKey& key,
                                                            Shader::Environment& env,
                                                            PipelineStatistics* statistics,
-                                                           bool build_in_parallel);
+                                                           bool build_in_parallel,
+                                                           bool is_file_env = false);
 
     bool SerializeVulkanPipelineCache(const std::filesystem::path& filename,
                                       const vk::PipelineCache& pipeline_cache, u32 cache_version);
@@ -182,6 +183,7 @@ private:
     VideoCore::ShaderNotify& shader_notify;
     bool use_asynchronous_shaders{};
     bool use_vulkan_pipeline_cache{};
+    bool has_graphics_pipeline_library{};
 
     GraphicsPipelineCacheKey graphics_key{};
     GraphicsPipeline* current_pipeline{};
@@ -197,7 +199,7 @@ private:
         u32 alpha_test_ref{};
         u32 flags{};
         u32 res_flags{};
-        u32 reserved_pad{};
+        u32 nx2_abi_compat{};
 
         bool operator==(const CompiledGraphicsSpirvKey&) const noexcept = default;
     };
@@ -211,6 +213,7 @@ private:
         std::array<std::vector<u32>, Maxwell::MaxShaderStage> spirv;
         std::array<Shader::Info, Maxwell::MaxShaderStage> infos;
         std::array<Shader::EnvSnapshot, Maxwell::MaxShaderProgram> env_snapshots;
+        std::array<VideoCommon::NativeEnvExtra, Maxwell::MaxShaderProgram> native_extras;
         u32 active_stage_mask{};
     };
     ankerl::unordered_dense::map<CompiledGraphicsSpirvKey,
@@ -222,11 +225,12 @@ private:
         std::vector<u32> spirv;
         Shader::Info info;
         Shader::EnvSnapshot env_snapshot;
+        VideoCommon::NativeEnvExtra native_extra;
     };
     struct RuntimeComputePipelineKey {
         ComputePipelineCacheKey key{};
         u32 fix_bloom_effects{};
-        u32 reserved_pad{};
+        u32 nx2_abi_compat{};
 
         bool operator==(const RuntimeComputePipelineKey&) const noexcept = default;
     };

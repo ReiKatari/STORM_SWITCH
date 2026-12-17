@@ -111,8 +111,9 @@ public:
             return A64_NOP;
         }
 
-        // Preserve YIELD, WFE, WFI, SEV, SEVL, and never strip PAC hints on Switch 2 (ARMv8.3 PAuth).
-        if (!Settings::IsCurrentProgramSwitch2() && (inst & 0xFFFFF01FU) == 0xD503201FU) [[unlikely]] {
+        // Preserve YIELD, WFE, WFI, SEV, SEVL; canonicalize pure HINT-space PAC/BTI hints
+        // (PACIASP/AUTIASP/PACIBSP/AUTIBSP/XPACLRI) which are identity NOPs in Dynarmic PAuth.
+        if ((inst & 0xFFFFF01FU) == 0xD503201FU) [[unlikely]] {
             if (inst != A64_NOP &&
                 inst != A64_YIELD &&
                 inst != A64_WFE &&
@@ -155,8 +156,7 @@ public:
                 } else if ((inst & A64_BTI_MASK) == A64_BTI_VAL) {
                     page[i] = A64_NOP;
                     ++rewritten;
-                } else if (!Settings::IsCurrentProgramSwitch2() &&
-                           (inst & 0xFFFFF01FU) == 0xD503201FU &&
+                } else if ((inst & 0xFFFFF01FU) == 0xD503201FU &&
                            inst != A64_NOP && inst != A64_YIELD &&
                            inst != A64_WFE && inst != A64_WFI &&
                            inst != A64_SEV && inst != A64_SEVL) {

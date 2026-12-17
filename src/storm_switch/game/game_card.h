@@ -26,13 +26,13 @@ public:
     void setSize(const QSize& newSize, const QSize& contentSize, const int padding, const int columns);
 
 private:
-    void DrawVersionBadge(QPainter* painter, const QRect& iconRect, const QString& version) const;
+    int DrawVersionBadge(QPainter* painter, const QRect& iconRect, const QString& version) const;
     int DrawLangModBadge(QPainter* painter, const QRect& iconRect, const QString& text, int max_w) const;
     void DrawGearBadge(QPainter* painter, const QRect& iconRect, int top_y) const;
     void DrawUpdateBadge(QPainter* painter, const QRect& iconRect) const;
     void DrawDlcBadge(QPainter* painter, const QRect& iconRect, const QString& text) const;
     void DrawDlcBadge(QPainter* painter, const QRect& iconRect, int dlc_count) const;
-    void DrawSwitch2Badge(QPainter* painter, const QRect& iconRect) const;
+    void DrawSwitch2Badge(QPainter* painter, const QRect& iconRect, int version_badge_h = 0) const;
 
     static constexpr int cardMargin = 8;
 

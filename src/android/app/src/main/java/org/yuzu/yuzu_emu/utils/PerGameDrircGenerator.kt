@@ -201,7 +201,7 @@ object PerGameDrircGenerator {
         }
 
         // 7. Metroid Prime & Dread (MercurySteam / Retro Studios)
-        if (cleanId.startsWith("0100121014688") || // Metroid Prime Remastered
+        if (cleanId.startsWith("0100121014688") || cleanId.startsWith("010012101468C") || // Metroid Prime Remastered
             cleanId.startsWith("0100813014B74") ||
             cleanId.startsWith("010093801237C") || // Metroid Dread
             cleanId.startsWith("01005AF00BA7A") ||
@@ -508,6 +508,16 @@ object PerGameDrircGenerator {
                 optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")
             }
             GameProfileType.MARIO_RABBIDS -> {
+                optionsBuilder.append("            <option name=\"tu_allow_concurrent_binning\" value=\"false\" />\n")
+                optionsBuilder.append("            <option name=\"tu_enable_d24s8_border_color_workaround\" value=\"true\" />\n")
+                optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")
+            }
+            GameProfileType.METROID_PRIME -> {
+                optionsBuilder.append("            <option name=\"tu_allow_concurrent_binning\" value=\"false\" />\n")
+                optionsBuilder.append("            <option name=\"tu_enable_d24s8_border_color_workaround\" value=\"true\" />\n")
+                optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")
+            }
+            GameProfileType.THE_WITCHER_3 -> {
                 optionsBuilder.append("            <option name=\"tu_allow_concurrent_binning\" value=\"false\" />\n")
                 optionsBuilder.append("            <option name=\"tu_enable_d24s8_border_color_workaround\" value=\"true\" />\n")
                 optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")

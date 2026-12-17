@@ -26,6 +26,8 @@ std::vector<u8> CompressDataZSTD(const u8* source, std::size_t source_size, s32 
         ZSTD_isError(ZSTD_CCtx_setParameter(cctx.get(), ZSTD_c_checksumFlag, 1))) {
         return {};
     }
+    // S2-CORE-41: Enable bounded multi-threaded ZSTD for large Switch 2 savestate payloads (>= 4 MiB).
+    (void)ZSTD_CCtx_setParameter(cctx.get(), ZSTD_c_nbWorkers, source_size >= (4ULL << 20) ? 2 : 0);
 
     const std::size_t max_compressed_size = ZSTD_compressBound(source_size);
     std::vector<u8> compressed(max_compressed_size);
@@ -57,8 +59,13 @@ std::vector<u8> DecompressDataZSTD(std::span<const u8> compressed) {
     }
     std::vector<u8> decompressed(static_cast<std::size_t>(decompressed_size));
 
-    const std::size_t uncompressed_result_size = ZSTD_decompress(
-        decompressed.data(), decompressed.size(), compressed.data(), compressed.size());
+    thread_local std::unique_ptr<ZSTD_DCtx, decltype(&ZSTD_freeDCtx)> dctx{ZSTD_createDCtx(),
+                                                                           &ZSTD_freeDCtx};
+    const std::size_t uncompressed_result_size =
+        dctx ? ZSTD_decompressDCtx(dctx.get(), decompressed.data(), decompressed.size(),
+                                   compressed.data(), compressed.size())
+             : ZSTD_decompress(decompressed.data(), decompressed.size(), compressed.data(),
+                               compressed.size());
 
     if (decompressed.size() != uncompressed_result_size ||
         ZSTD_isError(uncompressed_result_size)) {
@@ -69,8 +76,13 @@ std::vector<u8> DecompressDataZSTD(std::span<const u8> compressed) {
 }
 
 std::size_t DecompressDataZSTD(std::span<const u8> compressed, std::span<u8> uncompressed) {
-    const std::size_t uncompressed_result_size = ZSTD_decompress(
-        uncompressed.data(), uncompressed.size(), compressed.data(), compressed.size());
+    thread_local std::unique_ptr<ZSTD_DCtx, decltype(&ZSTD_freeDCtx)> dctx{ZSTD_createDCtx(),
+                                                                           &ZSTD_freeDCtx};
+    const std::size_t uncompressed_result_size =
+        dctx ? ZSTD_decompressDCtx(dctx.get(), uncompressed.data(), uncompressed.size(),
+                                   compressed.data(), compressed.size())
+             : ZSTD_decompress(uncompressed.data(), uncompressed.size(), compressed.data(),
+                               compressed.size());
 
     if (ZSTD_isError(uncompressed_result_size)) {
         return 0;

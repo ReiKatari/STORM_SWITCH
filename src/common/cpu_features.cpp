@@ -437,7 +437,15 @@ u64 WallClock::NsToTicks(std::chrono::nanoseconds ns) const {
 #endif
 
 u64 WallClock::CPUTickToGuestCNTPCT(u64 cpu_tick) const {
-    return MultiplyAndDivide64(cpu_tick, GetGuestCNTFRQ(), CPUTickFreq);
+    return MultiplyAndDivide64(cpu_tick, GetGuestCNTFRQ(), GetGuestCPUFreq());
+}
+
+u64 WallClock::CPUTickToGuestNS(u64 cpu_tick) const {
+    return MultiplyAndDivide64(cpu_tick, NsRatio::den, GetGuestCPUFreq());
+}
+
+u64 WallClock::CPUTickToGuestUS(u64 cpu_tick) const {
+    return MultiplyAndDivide64(cpu_tick, UsRatio::den, GetGuestCPUFreq());
 }
 
 // Wall clock MUST be initialized AFTER g_cpu_caps

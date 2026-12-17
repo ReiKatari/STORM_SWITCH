@@ -30,6 +30,7 @@
 #include "core/hle/service/ns/application_manager_interface.h"
 #include "core/hle/service/ns/service_getter_interface.h"
 #include "core/hle/service/sm/sm.h"
+#include "core/hle/service/stub_telemetry.h"
 #include "core/loader/loader.h"
 
 namespace Service::AM {
@@ -43,14 +44,31 @@ FileSys::PatchManager::Metadata GetApplicationMetadata(Core::System& system, u64
     }
 
     const auto application_id = FileSys::GetBaseTitleID(program_id);
-    if (application_id == program_id) {
-        return metadata;
+    if (application_id != program_id) {
+        LOG_DEBUG(Service_AM,
+                  "no metadata for program_id={:016X}, falling back to application_id={:016X}",
+                  program_id, application_id);
+        metadata = FileSys::PatchManager::GetMetadataFromBaseOrUpdate(system, application_id);
+        if (metadata.first != nullptr) {
+            return metadata;
+        }
     }
 
-    LOG_DEBUG(Service_AM,
-              "no metadata for program_id={:016X}, falling back to application_id={:016X}",
-              program_id, application_id);
-    return FileSys::PatchManager::GetMetadataFromBaseOrUpdate(system, application_id);
+    const u64 top_byte = application_id & 0xFF00000000000000ULL;
+    if (top_byte == 0x0400000000000000ULL || top_byte == 0x0100000000000000ULL) {
+        const u64 alt_prefix =
+            top_byte == 0x0400000000000000ULL ? 0x0100000000000000ULL : 0x0400000000000000ULL;
+        const u64 alt_id = (application_id & 0x00FFFFFFFFFFFFFFULL) | alt_prefix;
+        metadata = FileSys::PatchManager::GetMetadataFromBaseOrUpdate(system, alt_id);
+        if (metadata.first != nullptr) {
+            LOG_DEBUG(Service_AM,
+                      "no metadata for program_id={:016X}, falling back to alt_id={:016X}",
+                      program_id, alt_id);
+            return metadata;
+        }
+    }
+
+    return metadata;
 }
 
 } // Anonymous namespace
@@ -119,11 +137,11 @@ IApplicationFunctions::IApplicationFunctions(Core::System& system_, std::shared_
         {190, nullptr, "SendServerMaintenanceOverlayNotification"},
         {200, nullptr, "GetLastApplicationExitReason"},
         {210, D<&IApplicationFunctions::GetOperationModeRefreshEvent>, "GetOperationModeRefreshEvent (guessed)"},
-        {220, nullptr, "Unknown220"}, // [20.0.0+]
+        {220, &IApplicationFunctions::Unknown220, "Unknown220"}, // [20.0.0+]
         {300, nullptr, "CreateMovieWriter"}, // [19.0.0+]
-        {310, nullptr, "Unknown310"}, // [20.0.0+]
-        {320, D<&IApplicationFunctions::Unknown320>, "Unknown320"}, // [20.0.0+]
-        {321, D<&IApplicationFunctions::Unknown321>, "Unknown321"}, // Switch 2
+        {310, &IApplicationFunctions::Unknown310, "Unknown310"}, // [20.0.0+]
+        {320, &IApplicationFunctions::Unknown320, "Unknown320"}, // [20.0.0+]
+        {321, &IApplicationFunctions::Unknown321, "Unknown321"}, // Switch 2
         {330, D<&IApplicationFunctions::Unknown330>, "Unknown330"}, // [20.0.0+]
         {500, nullptr, "StartContinuousRecordingFlushForDebug"},
         {1000, nullptr, "CreateMovieMaker"},
@@ -188,6 +206,26 @@ Result IApplicationFunctions::GetDesiredLanguage(Out<u64> out_language_code) {
     if (res.first != nullptr) {
         supported_languages = res.first->GetSupportedLanguages();
     }
+    if (res.first == nullptr || supported_languages == 0) {
+        auto& loader = system.GetAppLoader();
+        u64 loader_program_id{};
+        const auto pid_status = loader.ReadProgramId(loader_program_id);
+        const bool pid_matches =
+            pid_status != Loader::ResultStatus::Success ||
+            (FileSys::GetBaseTitleID(loader_program_id) & 0x00FFFFFFFFFFFFFFULL) ==
+                (FileSys::GetBaseTitleID(m_applet->program_id) & 0x00FFFFFFFFFFFFFFULL);
+        FileSys::NACP app_nacp{};
+        if (pid_matches && loader.ReadControlData(app_nacp) == Loader::ResultStatus::Success) {
+            const u32 nacp_langs = app_nacp.GetSupportedLanguages();
+            if (nacp_langs != 0) {
+                supported_languages = nacp_langs;
+                LOG_INFO(Service_AM,
+                         "GetDesiredLanguage: NACP fallback from app_loader for {:016X} -> "
+                         "supported_languages={:08X}",
+                         m_applet->program_id, supported_languages);
+            }
+        }
+    }
 
     // Call IApplicationManagerInterface implementation.
     auto& service_manager = system.ServiceManager();
@@ -212,6 +250,9 @@ Result IApplicationFunctions::SetTerminateResult(Result terminate_result) {
              terminate_result.GetInnerValue(),
              static_cast<u32>(terminate_result.GetModule()) + 2000,
              terminate_result.GetDescription());
+    if (terminate_result.IsError()) {
+        Service::StubTelemetry::Get().DumpRecentDispatches("SetTerminateResult");
+    }
 
     std::scoped_lock lk{m_applet->lock};
     m_applet->terminate_result = terminate_result;
@@ -578,21 +619,47 @@ Result IApplicationFunctions::GetOperationModeRefreshEvent(
     R_SUCCEED();
 }
 
-Result IApplicationFunctions::Unknown320() {
-    // Called by Switch 2 titles during nn::oe::Initialize; arguments unknown.
-    LOG_WARNING(Service_AM, "(STUBBED) called");
-    R_SUCCEED();
+void IApplicationFunctions::Unknown220(HLERequestContext& ctx) {
+    const u32 off = ctx.GetDataPayloadOffset();
+    const u32 arg = off < IPC::COMMAND_BUFFER_LENGTH ? ctx.CommandBuffer()[off] : 0U;
+    LOG_DEBUG(Service_AM, "Switch 2 IApplicationFunctions::220 arg={:#x}", arg);
+    IPC::ResponseBuilder rb{ctx, 3};
+    rb.Push(ResultSuccess);
+    rb.Push<u32>(Settings::IsCurrentProgramSwitch2() ? 1U : 0U);
 }
 
-Result IApplicationFunctions::Unknown321() {
-    // Called by Switch 2 titles right after 320; arguments unknown.
-    LOG_WARNING(Service_AM, "(STUBBED) called");
-    R_SUCCEED();
+void IApplicationFunctions::Unknown310(HLERequestContext& ctx) {
+    const u32 off = ctx.GetDataPayloadOffset();
+    const u32 arg = off < IPC::COMMAND_BUFFER_LENGTH ? ctx.CommandBuffer()[off] : 0U;
+    LOG_DEBUG(Service_AM, "Switch 2 IApplicationFunctions::310 arg={:#x}", arg);
+    IPC::ResponseBuilder rb{ctx, 3};
+    rb.Push(ResultSuccess);
+    rb.Push<u32>(0);
+}
+
+void IApplicationFunctions::Unknown320(HLERequestContext& ctx) {
+    const u32 off = ctx.GetDataPayloadOffset();
+    if (off + 1 < IPC::COMMAND_BUFFER_LENGTH) {
+        nx2_oe_flags = ctx.CommandBuffer()[off];
+        nx2_oe_arg = ctx.CommandBuffer()[off + 1];
+    }
+    LOG_DEBUG(Service_AM, "Switch 2 nn::oe::Initialize(320) flags={:#x} arg={:#x}",
+              nx2_oe_flags, nx2_oe_arg);
+    IPC::ResponseBuilder rb{ctx, 2};
+    rb.Push(ResultSuccess);
+}
+
+void IApplicationFunctions::Unknown321(HLERequestContext& ctx) {
+    const u32 off = ctx.GetDataPayloadOffset();
+    const u32 arg = off < IPC::COMMAND_BUFFER_LENGTH ? ctx.CommandBuffer()[off] : 0U;
+    LOG_DEBUG(Service_AM, "Switch 2 IApplicationFunctions::321 arg={:#x}", arg);
+    IPC::ResponseBuilder rb{ctx, 2};
+    rb.Push(ResultSuccess);
 }
 
 Result IApplicationFunctions::Unknown330(Out<u8> out) {
-    LOG_DEBUG(Service_AM, "called");
-    *out = 0;
+    LOG_DEBUG(Service_AM, "called, flags={:#x}", nx2_oe_flags);
+    *out = static_cast<u8>(nx2_oe_flags & 0xFFU);
     R_SUCCEED();
 }
 

@@ -38,6 +38,10 @@ public:
         return FileType::NUP;
     }
 
+    std::optional<bool> IsSwitch2ProgramCached() const override {
+        return is_switch2_program;
+    }
+
     LoadResult Load(Kernel::KProcess& process, Core::System& system) override;
 
     ResultStatus VerifyIntegrity(std::function<bool(size_t, size_t)> progress_callback) override;
@@ -60,6 +64,7 @@ private:
     u64 base_title_id{};
     std::string display_version;
     bool has_program{};
+    bool is_switch2_program{true};
 };
 
 } // namespace Loader

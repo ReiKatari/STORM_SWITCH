@@ -95,13 +95,29 @@ std::vector<s16> SinkStream::ReleaseBuffer(u64 num_samples) {
     // TODO: Up-mix to 6 channels if the game expects it.
     // For audio input this is unlikely to ever be the case though.
 
-    // Incoming mic volume seems to always be very quiet, so multiply by an additional 8 here.
-    // TODO: Play with this and find something that works better.
     constexpr s32 min = (std::numeric_limits<s16>::min)();
     constexpr s32 max = (std::numeric_limits<s16>::max)();
-    auto volume{system_volume * device_volume * 8};
-    for (u32 i = 0; i < samples.size(); i++)
-        samples[i] = s16(std::clamp(s32(f32(samples[i]) * volume), min, max));
+    const bool apply_aec_ns =
+        input_aec_enabled.load(std::memory_order_acquire) || Settings::IsCurrentProgramSwitch2();
+    if (apply_aec_ns) {
+        // Switch 2 GameChat pass-through: noise-gate + echo attenuation + soft limiter.
+        const f32 base_gain = system_volume * device_volume * 3.0f;
+        const f32 echo_atten = has_received_audio.load(std::memory_order_acquire) ? 0.65f : 1.0f;
+        const f32 gain = base_gain * echo_atten;
+        for (u32 i = 0; i < samples.size(); i++) {
+            const f32 raw = static_cast<f32>(samples[i]);
+            input_noise_gate_env = 0.95f * input_noise_gate_env + 0.05f * std::abs(raw);
+            const f32 gate = input_noise_gate_env < 96.0f ? (input_noise_gate_env / 96.0f) : 1.0f;
+            const f32 scaled = raw * gain * gate;
+            const f32 limited = std::tanh(scaled / 32767.0f) * 32767.0f;
+            samples[i] = s16(std::clamp(s32(limited), min, max));
+        }
+    } else {
+        // Incoming mic volume seems to always be very quiet, so multiply by an additional 8 here.
+        auto volume{system_volume * device_volume * 8};
+        for (u32 i = 0; i < samples.size(); i++)
+            samples[i] = s16(std::clamp(s32(f32(samples[i]) * volume), min, max));
+    }
 
     if (samples.size() < num_samples)
         samples.resize(num_samples, 0);

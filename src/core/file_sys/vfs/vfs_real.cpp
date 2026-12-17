@@ -433,6 +433,16 @@ std::size_t RealVfsFile::Read(u8* data, std::size_t length, std::size_t offset) 
     if (length == 0) {
         return 0;
     }
+    // S2-CORE-33: Execute large read-only positional ReadAt (OVERLAPPED / pread) outside io_mutex
+    // so 6-8 Switch 2 CPU cores and asset streaming threads never serialize on a single ROM mutex.
+    if (!IsWritable() && length > 32 * 1024) {
+        std::shared_ptr<Common::FS::IOFile> ro_handle;
+        {
+            std::lock_guard<std::mutex> lk_io(io_mutex);
+            ro_handle = AcquireFileHandleLocked();
+        }
+        return ro_handle ? ro_handle->ReadAt(data, length, offset) : 0;
+    }
     std::lock_guard<std::mutex> lk_io(io_mutex);
     auto handle = AcquireFileHandleLocked();
     if (!handle) {

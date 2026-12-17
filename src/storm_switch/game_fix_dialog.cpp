@@ -513,7 +513,8 @@ QString GameFixDialog::FormatSettingValue(const std::string& raw_key, const std:
         if (val == "0") return StormLang(QStringLiteral("4 ГБ (Стандартный Switch)"), QStringLiteral("4 GB (Standard Switch)"));
         if (val == "1") return StormLang(QStringLiteral("6 ГБ (Расширенный)"), QStringLiteral("6 GB (Expanded)"));
         if (val == "2") return StormLang(QStringLiteral("8 ГБ (Максимум)"), QStringLiteral("8 GB (Maximum)"));
-        if (val == "3") return StormLang(QStringLiteral("12 ГБ (Switch 2 Pro)"), QStringLiteral("12 GB (Switch 2 Pro)"));
+        if (val == "3") return StormLang(QStringLiteral("10 ГБ (Nintendo Switch 2)"), QStringLiteral("10 GB (Nintendo Switch 2)"));
+        if (val == "4") return StormLang(QStringLiteral("12 ГБ (Nintendo Switch 2)"), QStringLiteral("12 GB (Nintendo Switch 2)"));
     }
     if (k.find("dyna_state") != std::string::npos || k.find("extended_dynamic_state") != std::string::npos) {
         if (val == "0") return StormLang(QStringLiteral("Выключено"), QStringLiteral("Off"));

@@ -418,7 +418,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             }
         }
 
-        emulationState = EmulationState(gameToUse.path) {
+        emulationState = EmulationState(gameToUse.path, gameToUse.programIdHex, gameToUse.title) {
             driverViewModel.isInteractionAllowed.value &&
                 YuzuApplication.driverInitDeferred.isCompleted &&
                 !isStoppingForRomSwap &&
@@ -956,44 +956,76 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         addQuickSettings()
     }
 
-    override fun surfaceCreated(holder: SurfaceHolder) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && holder.surface.isValid) {
-            try {
-                val targetRate = if (BooleanSetting.RENDERER_FRAME_GEN.getBoolean()) {
-                    IntSetting.RENDERER_FRAME_GEN_TARGET_RATE.getInt().toFloat().let { if (it > 0f) it else 120.0f }
+    private fun resolveTargetSurfaceFrameRate(): Float {
+        if (BooleanSetting.RENDERER_FRAME_GEN.getBoolean()) {
+            return IntSetting.RENDERER_FRAME_GEN_TARGET_RATE.getInt().toFloat().let { if (it > 0f) it else 120.0f }
+        }
+        val maxDisplayHz = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching {
+                requireContext().display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 60.0f
+            }.getOrDefault(60.0f)
+        } else {
+            60.0f
+        }
+        val nx2Refresh = runCatching { IntSetting.NX2_REFRESH_RATE.getInt() }.getOrDefault(0)
+        val requested = when (nx2Refresh) {
+            1 -> 60.0f
+            2 -> 120.0f
+            else -> when (runCatching { IntSetting.FRAME_PACING_MODE.getInt() }.getOrDefault(0)) {
+                1 -> 30.0f
+                2 -> 60.0f
+                3 -> 90.0f
+                4 -> 120.0f
+                else -> if (game?.isSwitch2 == true) {
+                    when {
+                        maxDisplayHz >= 115.0f -> 120.0f
+                        maxDisplayHz >= 85.0f -> 90.0f
+                        else -> 60.0f
+                    }
                 } else {
                     60.0f
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    holder.surface.setFrameRate(targetRate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)
-                } else {
-                    holder.surface.setFrameRate(targetRate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
-                }
-                Log.info("[EmulationFragment] Locked surface frame rate to $targetRate FPS (FIXED_SOURCE)")
-            } catch (e: Exception) {
-                Log.warning("[EmulationFragment] Failed to lock surface frame rate: ${e.message}")
             }
         }
+        return if (requested > 60.0f && maxDisplayHz >= 59.0f) {
+            requested.coerceAtMost(maxDisplayHz)
+        } else {
+            requested
+        }
+    }
+
+    private fun applySurfaceFrameRate(holder: SurfaceHolder, logLock: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !holder.surface.isValid) {
+            return
+        }
+        try {
+            val targetRate = resolveTargetSurfaceFrameRate()
+            val vrrEnabled = runCatching { BooleanSetting.ENABLE_VRR.getBoolean() }.getOrDefault(false)
+            val compatibility = if (vrrEnabled) {
+                Surface.FRAME_RATE_COMPATIBILITY_DEFAULT
+            } else {
+                Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                holder.surface.setFrameRate(targetRate, compatibility, Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)
+            } else {
+                holder.surface.setFrameRate(targetRate, compatibility)
+            }
+            if (logLock) {
+                Log.info("[EmulationFragment] Surface frame rate set to $targetRate FPS (vrr=$vrrEnabled)")
+            }
+        } catch (e: Exception) {
+            Log.warning("[EmulationFragment] Failed to configure surface frame rate: ${e.message}")
+        }
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        applySurfaceFrameRate(holder, logLock = true)
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         Log.debug("[EmulationFragment] Surface changed. Resolution: " + width + "x" + height)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && holder.surface.isValid) {
-            try {
-                val targetRate = if (BooleanSetting.RENDERER_FRAME_GEN.getBoolean()) {
-                    IntSetting.RENDERER_FRAME_GEN_TARGET_RATE.getInt().toFloat().let { if (it > 0f) it else 120.0f }
-                } else {
-                    60.0f
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    holder.surface.setFrameRate(targetRate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)
-                } else {
-                    holder.surface.setFrameRate(targetRate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
-                }
-            } catch (e: Exception) {
-                Log.warning("[EmulationFragment] Failed to update surface frame rate: ${e.message}")
-            }
-        }
+        applySurfaceFrameRate(holder, logLock = false)
         if (!this::emulationState.isInitialized) {
             return
         }

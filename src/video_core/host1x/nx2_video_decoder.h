@@ -27,9 +27,11 @@ struct Nx2Picture {
 
 /// Pixel layouts of a Switch 2 decoder output image.
 enum class Nx2PictureFormat : u32 {
-    Nv12,  ///< Luma rows, then interleaved Cb/Cr rows at chroma_offset
+    Nv12,    ///< 8-bit Luma rows, then interleaved Cb/Cr rows at chroma_offset
     Rgba8,
     Bgra8,
+    P010,    ///< S2-GPU-15: 10-bit HDR Luma + interleaved 16-bit Cb/Cr
+    Rgb10A2, ///< S2-GPU-15: 10-bit HDR RGB10A2 output
 };
 
 /// The decoder behind the Switch 2 video decoder service (nn::codec::video): FFmpeg decodes the

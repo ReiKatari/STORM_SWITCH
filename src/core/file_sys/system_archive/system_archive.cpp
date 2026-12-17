@@ -4,7 +4,11 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <cstring>
 #include "common/logging.h"
+#include "common/settings.h"
+#include "core/file_sys/vfs/vfs_vector.h"
+#include "core/hle/api_version.h"
 #include "core/file_sys/romfs.h"
 #include "core/file_sys/system_archive/mii_model.h"
 #include "core/file_sys/system_archive/ng_word.h"
@@ -66,6 +70,7 @@ constexpr inline SystemArchiveDescriptor GetSystemArchive(u64 title_id) {
     case 0x0100000000000829: return {"PlatformConfigCalcio", nullptr};
     case 0x0100000000000830: return {"NgWordT", nullptr};
     case 0x0100000000000831: return {"PlatformConfigAula", nullptr};
+    case 0x0100000000000836: return {"PlatformConfigOunce", nullptr};
     case 0x0100000000000832: return {"CradleFirmware", nullptr};
     case 0x0100000000000835: return {"ErrorMessageUtf8", nullptr};
     case 0x0100000000000859: return {"ClientCertData", nullptr};
@@ -76,7 +81,27 @@ constexpr inline SystemArchiveDescriptor GetSystemArchive(u64 title_id) {
 
 VirtualFile SynthesizeSystemArchive(const u64 title_id) {
     auto const desc = GetSystemArchive(title_id);
-    LOG_INFO(Service_FS, "Synthesizing system archive '{}' ({:#016x}).", desc.name, title_id);
+    LOG_INFO(Service_FS, "Synthesizing system archive '{}' ({:#016x}).",
+             desc.name != nullptr ? desc.name : "Unknown", title_id);
+    if (title_id == 0x0100000000000809 && Settings::IsCurrentProgramSwitch2()) {
+        if (auto const dir = SystemVersion(); dir != nullptr) {
+            if (auto const file = dir->GetFile("file"); file != nullptr) {
+                auto bytes = file->ReadAllBytes();
+                if (bytes.size() == 0x100) {
+                    std::memcpy(bytes.data() + 0x08, HLE::ApiVersion::OUNCE_PLATFORM_STRING,
+                                sizeof(HLE::ApiVersion::OUNCE_PLATFORM_STRING));
+                    std::memcpy(bytes.data() + 0x80, HLE::ApiVersion::OUNCE_DISPLAY_TITLE,
+                                sizeof(HLE::ApiVersion::OUNCE_DISPLAY_TITLE));
+                    auto ounce_file = std::make_shared<VectorVfsFile>(std::move(bytes), "file");
+                    auto ounce_dir = std::make_shared<VectorVfsDirectory>(
+                        std::vector<VirtualFile>{ounce_file}, std::vector<VirtualDir>{}, "data");
+                    if (auto const romfs = CreateRomFS(ounce_dir); romfs != nullptr) {
+                        return romfs;
+                    }
+                }
+            }
+        }
+    }
     if (desc.supplier != nullptr) {
         if (auto const dir = desc.supplier(); dir != nullptr) {
             if (auto const romfs = CreateRomFS(dir); romfs != nullptr) {

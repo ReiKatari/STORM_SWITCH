@@ -5,6 +5,7 @@
 #include "audio_core/common/audio_renderer_parameter.h"
 #include "audio_core/renderer/audio_renderer.h"
 #include "audio_core/renderer/system_manager.h"
+#include "common/settings.h"
 #include "core/core.h"
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/k_transfer_memory.h"
@@ -19,10 +20,18 @@ Result Renderer::Initialize(const AudioRendererParameterInternal& params,
                             Kernel::KTransferMemory* transfer_memory,
                             const u64 transfer_memory_size, Kernel::KProcess* process_handle,
                             const u64 applet_resource_user_id, const s32 session_id) {
+    if (!Settings::IsCurrentProgramSwitch2() &&
+        manager.GetSessionCount() > MaxSwitch1RendererSessions) {
+        LOG_ERROR(Service_Audio,
+                  "Switch 1 Audio Render session limit ({}) exceeded, cannot create more",
+                  MaxSwitch1RendererSessions);
+        return Service::Audio::ResultOutOfSessions;
+    }
+
     if (params.execution_mode == ExecutionMode::Auto) {
         if (!manager.AddSystem(system)) {
             LOG_ERROR(Service_Audio,
-                      "Both Audio Render sessions are in use, cannot create any more");
+                      "All Audio Render sessions are in use, cannot create any more");
             return Service::Audio::ResultOutOfSessions;
         }
         system_registered = true;

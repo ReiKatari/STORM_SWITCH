@@ -47,7 +47,7 @@ public:
             {10420, &IFriendService::CheckBlockedUserListAvailability, "CheckBlockedUserListAvailability"},
             {10421, &IFriendService::EnsureBlockedUserListAvailable, "EnsureBlockedUserListAvailable"},
             {10500, nullptr, "GetProfileList"},
-            {10501, nullptr, "GetProfileListV2"}, // 18.0.0+
+            {10501, &IFriendService::ReturnEmptyListV2, "GetProfileListV2"}, // 18.0.0+
             {10600, &IFriendService::DeclareOpenOnlinePlaySession, "DeclareOpenOnlinePlaySession"},
             {10601, &IFriendService::DeclareCloseOnlinePlaySession, "DeclareCloseOnlinePlaySession"},
             {10610, &IFriendService::UpdateUserPresence, "UpdateUserPresence"},
@@ -63,15 +63,15 @@ public:
             {20104, &IFriendService::RequestSyncFriendList, "RequestSyncFriendList"},
             {20105, &IFriendService::GetFriendListForViewer, "GetFriendListForViewerV1"},
             {20106, nullptr, "UpdateFriendInfoForViewerV1"},
-            {20107, nullptr, "GetFriendDetailedInfoV2"}, // 20.0.0+
+            {20107, &IFriendService::ReturnEmptyListV2, "GetFriendDetailedInfoV2"}, // 20.0.0+
             {20108, &IFriendService::GetFriendListForViewer, "GetFriendListForViewerV2"}, // 22.0.0+
             {20109, nullptr, "UpdateFriendInfoForViewerV2"}, // 22.0.0+
             {20110, nullptr, "LoadFriendSettingV1"},
-            {20111, nullptr, "LoadFriendSettingV2"}, // 22.0.0+
+            {20111, &IFriendService::ReturnEmptyListV2, "LoadFriendSettingV2"}, // 22.0.0+
             {20200, &IFriendService::GetReceivedFriendRequestCount, "GetReceivedFriendRequestCount"},
             {20201, nullptr, "GetFriendRequestListV1"},
-            {20202, nullptr, "GetFriendRequestListV2"}, // 20.0.0+
-            {20203, nullptr, "GetFriendRequestReceivedNotificationCount"}, // 22.0.0+
+            {20202, &IFriendService::ReturnEmptyListV2, "GetFriendRequestListV2"}, // 20.0.0+
+            {20203, &IFriendService::GetFriendRequestReceivedNotificationCount, "GetFriendRequestReceivedNotificationCount"}, // 22.0.0+
             {20300, nullptr, "GetFriendCandidateList"},
             {20301, nullptr, "GetNintendoNetworkIdInfo"},
             {20302, nullptr, "GetSnsAccountLinkage"}, // 5.0.0-19.0.1
@@ -79,15 +79,15 @@ public:
             {20304, nullptr, "GetSnsAccountFriendList"}, // 5.0.0-19.0.1
             {20400, nullptr, "GetBlockedUserListV1"},
             {20401, nullptr, "SyncBlockedUserList"},
-            {20402, nullptr, "GetBlockedUserListV2"}, // 20.0.0+
+            {20402, &IFriendService::GetBlockedUserListV2, "GetBlockedUserListV2"}, // 20.0.0+
             {20500, nullptr, "GetProfileExtraListV1"},
             {20501, nullptr, "GetRelationship"},
-            {20502, nullptr, "GetProfileExtraListV2"}, // 19.0.0+
+            {20502, &IFriendService::GetProfileExtraListV2, "GetProfileExtraListV2"}, // 19.0.0+
             {20600, &IFriendService::GetUserPresenceView, "GetUserPresenceViewV1"},
             {20601, &IFriendService::GetUserPresenceView, "GetUserPresenceViewV2"}, // 19.0.0+
             {20700, nullptr, "GetPlayHistoryListV1"},
             {20701, &IFriendService::GetPlayHistoryStatistics, "GetPlayHistoryStatistics"},
-            {20702, nullptr, "GetPlayHistoryListV2"}, // 19.0.0+
+            {20702, &IFriendService::GetPlayHistoryListV2, "GetPlayHistoryListV2"}, // 19.0.0+
             {20800, &IFriendService::LoadUserSetting, "LoadUserSettingV1"},
             {20801, nullptr, "SyncUserSetting"},
             {20802, &IFriendService::LoadUserSetting, "LoadUserSettingV2"}, // 19.0.0+
@@ -95,17 +95,17 @@ public:
             {21000, nullptr, "GetExternalApplicationCatalog"},
             {22000, nullptr, "GetReceivedFriendInvitationListV1"},
             {22001, nullptr, "GetReceivedFriendInvitationDetailedInfoV1"},
-            {22002, nullptr, "GetReceivedFriendInvitationListV2"}, // 19.0.0+
-            {22003, nullptr, "GetReceivedFriendInvitationDetailedInfoV2"}, // 19.0.0+
+            {22002, &IFriendService::GetReceivedFriendInvitationListV2, "GetReceivedFriendInvitationListV2"}, // 19.0.0+
+            {22003, &IFriendService::ReturnEmptyListV2, "GetReceivedFriendInvitationDetailedInfoV2"}, // 19.0.0+
             {22010, &IFriendService::GetReceivedFriendInvitationCountCache, "GetReceivedFriendInvitationCountCache"},
             {30100, nullptr, "DropFriendNewlyFlags"},
             {30101, nullptr, "DeleteFriend"},
             {30110, nullptr, "DropFriendNewlyFlag"},
             {30120, nullptr, "ChangeFriendFavoriteFlag"},
             {30121, nullptr, "ChangeFriendOnlineNotificationFlag"},
-            {30130, nullptr, "SetFriendNote"}, // 22.0.0+
-            {30131, nullptr, "RequestUploadPendingNote"}, // 22.0.0+
-            {30190, nullptr, "RequestSyncLocalUpdates"}, // 22.0.0+
+            {30130, &IFriendService::SetFriendNote, "SetFriendNote"}, // 22.0.0+
+            {30131, &IFriendService::RequestUploadPendingNote, "RequestUploadPendingNote"}, // 22.0.0+
+            {30190, &IFriendService::RequestSyncLocalUpdates, "RequestSyncLocalUpdates"}, // 22.0.0+
             {30200, nullptr, "SendFriendRequest"},
             {30201, nullptr, "SendFriendRequestWithApplicationInfoV1"},
             {30202, nullptr, "CancelFriendRequest"},
@@ -120,13 +120,13 @@ public:
             {30215, nullptr, "SendFriendRequestWithExternalApplicationCatalogId"},
             {30216, nullptr, "ResendFacedFriendRequest"},
             {30217, nullptr, "SendFriendRequestWithNintendoNetworkIdInfo"},
-            {30218, nullptr, "SendFriendRequestWithApplicationInfoV2"}, // 20.0.0+
+            {30218, &IFriendService::SendFriendRequestWithApplicationInfoV2, "SendFriendRequestWithApplicationInfoV2"}, // 20.0.0+
             {30300, nullptr, "GetSnsAccountLinkPageUrl"}, // 5.0.0-19.0.1
             {30301, nullptr, "UnlinkSnsAccount"}, // 5.0.0-19.0.1
             {30400, nullptr, "BlockUser"},
             {30401, nullptr, "BlockUserWithApplicationInfoV1"},
             {30402, nullptr, "UnblockUser"},
-            {30403, nullptr, "BlockUserWithApplicationInfoV2"}, // 20.0.0+
+            {30403, &IFriendService::BlockUserWithApplicationInfoV2, "BlockUserWithApplicationInfoV2"}, // 20.0.0+
             {30500, nullptr, "GetProfileExtraFromFriendCodeV1"},
             {30501, nullptr, "GetProfileExtraFromFriendCodeV2"}, // 19.0.0+
             {30700, nullptr, "DeletePlayHistory"},
@@ -137,10 +137,10 @@ public:
             {30820, nullptr, "IssueFriendCode"},
             {30830, nullptr, "ClearPlayLog"},
             {30900, nullptr, "SendFriendInvitationV1"},
-            {30901, nullptr, "SendFriendInvitationV2"}, // 19.0.0+
+            {30901, &IFriendService::SendFriendInvitationV2, "SendFriendInvitationV2"}, // 19.0.0+
             {30910, nullptr, "ReadFriendInvitation"},
             {30911, nullptr, "ReadAllFriendInvitations"},
-            {31000, nullptr, "OpenUser"}, // 19.0.0+
+            {31000, &IFriendService::OpenUser, "OpenUser"}, // 19.0.0+
             {40100, nullptr, "DeleteFriendListCache"},
             {40400, nullptr, "DeleteBlockedUserListCache"},
             {49900, nullptr, "DeleteNetworkServiceAccountCache"},
@@ -465,12 +465,97 @@ private:
         rb.Push(0);
     }
 
+    void ReturnEmptyListV2(HLERequestContext& ctx) {
+        if (ctx.CanWriteBuffer()) {
+            std::vector<u8> zeros(ctx.GetWriteBufferSize(), 0);
+            ctx.WriteBuffer(zeros);
+        }
+        LOG_DEBUG(Service_Friend, "V2 offline-safe empty response cmd={}", ctx.GetCommand());
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(0);
+    }
+
+    void GetFriendRequestReceivedNotificationCount(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Friend, "GetFriendRequestReceivedNotificationCount");
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(0);
+    }
+
+    void GetBlockedUserListV2(HLERequestContext& ctx) {
+        ReturnEmptyListV2(ctx);
+    }
+
+    void GetProfileExtraListV2(HLERequestContext& ctx) {
+        ReturnEmptyListV2(ctx);
+    }
+
+    void GetPlayHistoryListV2(HLERequestContext& ctx) {
+        ReturnEmptyListV2(ctx);
+    }
+
+    void GetReceivedFriendInvitationListV2(HLERequestContext& ctx) {
+        ReturnEmptyListV2(ctx);
+    }
+
+    void SetFriendNote(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const u64 target_id = rp.Pop<u64>();
+        if (ctx.CanReadBuffer()) {
+            const auto note_buf = ctx.ReadBuffer();
+            friend_notes[target_id].assign(note_buf.begin(), note_buf.end());
+        }
+        LOG_DEBUG(Service_Friend, "SetFriendNote target_id={:#x}", target_id);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void RequestUploadPendingNote(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Friend, "RequestUploadPendingNote");
+        completion_event->Signal(system.Kernel());
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void RequestSyncLocalUpdates(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Friend, "RequestSyncLocalUpdates");
+        completion_event->Signal(system.Kernel());
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void SendFriendRequestWithApplicationInfoV2(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Friend, "SendFriendRequestWithApplicationInfoV2 (offline-safe)");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void BlockUserWithApplicationInfoV2(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Friend, "BlockUserWithApplicationInfoV2 (offline-safe)");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void SendFriendInvitationV2(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Friend, "SendFriendInvitationV2 (offline-safe)");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void OpenUser(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Friend, "OpenUser (offline-safe)");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
     KernelHelpers::ServiceContext service_context;
 
     Kernel::KEvent* completion_event;
     bool online_play_session_open{false};
     std::unordered_map<Common::UUID, FriendsUserSetting> user_settings;
     std::unordered_map<Common::UUID, std::array<u8, 0xe0>> user_presences;
+    std::unordered_map<u64, std::vector<u8>> friend_notes;
 };
 
 class INotificationService final : public ServiceFramework<INotificationService> {

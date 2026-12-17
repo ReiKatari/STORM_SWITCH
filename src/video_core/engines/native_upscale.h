@@ -20,6 +20,7 @@ inline bool IsNativeUpscaleFormat(Texture::TextureFormat format) {
     switch (format) {
     case Texture::TextureFormat::A2B10G10R10:
     case Texture::TextureFormat::A8B8G8R8:
+    case Texture::TextureFormat::X8B8G8R8:
     case Texture::TextureFormat::B10G11R11:
     case Texture::TextureFormat::R16G16B16A16:
         return true;

@@ -77,8 +77,11 @@ function Prepare-Staging($targetDir, $includeCrt) {
     if (Test-Path $targetDir) { Remove-Item $targetDir -Recurse -Force }
     New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
 
-    # 1. Copy Executables and 7z
-    Copy-Item "$assemblingDir\STORM_SWITCH*.exe" $targetDir -Force
+    # 1. Copy Executables and 7z (strictly emulator binaries, never *_Setup.exe!)
+    foreach ($binName in @("STORM_SWITCH.exe", "STORM_SWITCH-cli.exe", "STORM_SWITCH-room.exe")) {
+        $binPath = Join-Path $assemblingDir $binName
+        if (Test-Path $binPath) { Copy-Item $binPath $targetDir -Force }
+    }
     if (Test-Path "$assemblingDir\7z.*") {
         Copy-Item "$assemblingDir\7z.*" $targetDir -Force
     }

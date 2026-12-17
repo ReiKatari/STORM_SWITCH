@@ -123,7 +123,7 @@ void StormGamesWorldDialog::LoadCachedCatalog() {
         }
     }
     if (status_label && !all_games.empty()) {
-        status_label->setText(tr("Каталог загружен из кэша (доступно: %1)").arg(all_games.size()));
+        status_label->setText(tr("Catalog loaded from cache (available: %1)").arg(all_games.size()));
     }
 }
 
@@ -151,7 +151,7 @@ void StormGamesWorldDialog::CenterOnParentWindow() {
 }
 
 void StormGamesWorldDialog::SetupUI() {
-    setWindowTitle(tr("STORM SWITCH - Каталог и менеджер игр STORM GAMES WORLD"));
+    setWindowTitle(tr("STORM SWITCH - STORM GAMES WORLD Catalog and Game Manager"));
 
     const auto pal = StormTheme::GetThemePalette();
 
@@ -183,7 +183,7 @@ void StormGamesWorldDialog::SetupUI() {
         });
         return btn;
     };
-    plat_all_btn = make_plat_btn(tr("Все (0)"), QStringLiteral("PlatformTab"), PlatformFilter::All);
+    plat_all_btn = make_plat_btn(tr("All (0)"), QStringLiteral("PlatformTab"), PlatformFilter::All);
     plat_sw1_btn = make_plat_btn(tr("Nintendo Switch (0)"), QStringLiteral("PlatformTab"), PlatformFilter::Switch1);
     plat_sw2_btn = make_plat_btn(tr("Nintendo Switch 2 (0)"), QStringLiteral("PlatformTabSwitch2"), PlatformFilter::Switch2);
     plat_all_btn->setChecked(true);
@@ -194,12 +194,12 @@ void StormGamesWorldDialog::SetupUI() {
     top_bar->addLayout(platform_bar);
 
     search_edit = new QLineEdit(this);
-    search_edit->setPlaceholderText(tr("Поиск по названию, Title ID или формату..."));
+    search_edit->setPlaceholderText(tr("Search by title, Title ID, or format..."));
     search_edit->setClearButtonEnabled(true);
     search_edit->setMinimumHeight(30);
     top_bar->addWidget(search_edit, 1);
 
-    refresh_btn = new QPushButton(tr("Обновить каталог"), this);
+    refresh_btn = new QPushButton(tr("Refresh Catalog"), this);
     refresh_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Refresh, QColor(pal.accent), 16));
     refresh_btn->setCursor(Qt::PointingHandCursor);
     refresh_btn->setMinimumWidth(150);
@@ -221,9 +221,9 @@ void StormGamesWorldDialog::SetupUI() {
         return btn;
     };
 
-    pill_all_btn = make_filter_toggle(tr("Все"));
+    pill_all_btn = make_filter_toggle(tr("All"));
     pill_all_btn->setChecked(true);
-    pill_installed_btn = make_filter_toggle(tr("Имеющиеся"));
+    pill_installed_btn = make_filter_toggle(tr("Owned"));
     pill_rus_btn = make_filter_toggle(tr("RUS"));
     pill_dlc_btn = make_filter_toggle(tr("DLC"));
     pill_mod_btn = make_filter_toggle(tr("MOD"));
@@ -265,11 +265,11 @@ void StormGamesWorldDialog::SetupUI() {
 
     format_filter_combo = new QComboBox(this);
     format_filter_combo->setMinimumHeight(28);
-    format_filter_combo->addItem(tr("Формат: Все"), QString());
-    format_filter_combo->addItem(tr("Формат: NSZ"), QStringLiteral("nsz"));
-    format_filter_combo->addItem(tr("Формат: NSP"), QStringLiteral("nsp"));
-    format_filter_combo->addItem(tr("Формат: XCI"), QStringLiteral("xci"));
-    format_filter_combo->addItem(tr("Формат: XCZ"), QStringLiteral("xcz"));
+    format_filter_combo->addItem(tr("Format: All"), QString());
+    format_filter_combo->addItem(tr("Format: NSZ"), QStringLiteral("nsz"));
+    format_filter_combo->addItem(tr("Format: NSP"), QStringLiteral("nsp"));
+    format_filter_combo->addItem(tr("Format: XCI"), QStringLiteral("xci"));
+    format_filter_combo->addItem(tr("Format: XCZ"), QStringLiteral("xcz"));
     connect(format_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
         filter_format = format_filter_combo->itemData(idx).toString();
         UpdateFilterPillsState();
@@ -279,19 +279,19 @@ void StormGamesWorldDialog::SetupUI() {
 
     sort_combo = new QComboBox(this);
     sort_combo->setMinimumHeight(28);
-    sort_combo->addItem(tr("Сортировка: По названию (А-Я)"), static_cast<int>(SortMode::TitleAsc));
-    sort_combo->addItem(tr("Сортировка: По названию (Я-А)"), static_cast<int>(SortMode::TitleDesc));
-    sort_combo->addItem(tr("Сортировка: Сначала Switch 2"), static_cast<int>(SortMode::Switch2First));
-    sort_combo->addItem(tr("Сортировка: Размер (меньше)"), static_cast<int>(SortMode::SizeAsc));
-    sort_combo->addItem(tr("Сортировка: Размер (больше)"), static_cast<int>(SortMode::SizeDesc));
-    sort_combo->addItem(tr("Сортировка: Сначала имеющиеся"), static_cast<int>(SortMode::InstalledFirst));
+    sort_combo->addItem(tr("Sort: By Name (A-Z)"), static_cast<int>(SortMode::TitleAsc));
+    sort_combo->addItem(tr("Sort: By Name (Z-A)"), static_cast<int>(SortMode::TitleDesc));
+    sort_combo->addItem(tr("Sort: Nintendo Switch 2 First"), static_cast<int>(SortMode::Switch2First));
+    sort_combo->addItem(tr("Sort: Size (Smallest)"), static_cast<int>(SortMode::SizeAsc));
+    sort_combo->addItem(tr("Sort: Size (Largest)"), static_cast<int>(SortMode::SizeDesc));
+    sort_combo->addItem(tr("Sort: Owned First"), static_cast<int>(SortMode::InstalledFirst));
     connect(sort_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
         active_sort_mode = static_cast<SortMode>(sort_combo->itemData(idx).toInt());
         PopulateGameList();
     });
     filter_bar->addWidget(sort_combo);
 
-    clear_filters_btn = new QPushButton(tr("Сбросить"), this);
+    clear_filters_btn = new QPushButton(tr("Reset"), this);
     clear_filters_btn->setObjectName(QStringLiteral("FilterPill"));
     clear_filters_btn->setCursor(Qt::PointingHandCursor);
     clear_filters_btn->setMinimumHeight(28);
@@ -301,7 +301,7 @@ void StormGamesWorldDialog::SetupUI() {
 
     filter_bar->addStretch(1);
 
-    filtered_count_label = new QLabel(tr("Показано: 0"), this);
+    filtered_count_label = new QLabel(tr("Showing: 0"), this);
     filtered_count_label->setStyleSheet(QStringLiteral("color: %1; font-size: 12px; font-weight: bold;").arg(pal.textSecondary));
     filter_bar->addWidget(filtered_count_label);
 
@@ -311,7 +311,7 @@ void StormGamesWorldDialog::SetupUI() {
     auto* dir_bar = new QHBoxLayout();
     dir_bar->setSpacing(8);
 
-    auto* dir_label = new QLabel(tr("Папка для сохранения:"), this);
+    auto* dir_label = new QLabel(tr("Save folder:"), this);
     dir_label->setStyleSheet(QStringLiteral("font-weight: bold; color: %1; font-size: 12px;").arg(pal.accent));
     dir_bar->addWidget(dir_label);
 
@@ -319,13 +319,13 @@ void StormGamesWorldDialog::SetupUI() {
     download_dir_edit->setReadOnly(true);
     dir_bar->addWidget(download_dir_edit, 1);
 
-    browse_dir_btn = new QPushButton(tr("Обзор..."), this);
+    browse_dir_btn = new QPushButton(tr("Browse..."), this);
     browse_dir_btn->setIcon(MakeDialogVectorIcon(DialogIcon::FolderOpen, QColor(pal.textPrimary), 16));
     browse_dir_btn->setCursor(Qt::PointingHandCursor);
     browse_dir_btn->setMinimumHeight(28);
     dir_bar->addWidget(browse_dir_btn);
 
-    open_folder_btn = new QPushButton(tr("Открыть папку"), this);
+    open_folder_btn = new QPushButton(tr("Open Folder"), this);
     open_folder_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Folder, QColor(pal.textPrimary), 16));
     open_folder_btn->setCursor(Qt::PointingHandCursor);
     open_folder_btn->setMinimumHeight(28);
@@ -340,13 +340,13 @@ void StormGamesWorldDialog::SetupUI() {
     // Left Panel: Games Tree
     games_tree = new QTreeWidget(splitter);
     games_tree->setHeaderLabels({
-        tr("Название игры"),
-        tr("Платформа"),
-        tr("Версия"),
-        tr("Размер"),
-        tr("Дополнения и моды"),
-        tr("Язык"),
-        tr("Статус")
+        tr("Game Title"),
+        tr("Platform"),
+        tr("Version"),
+        tr("Size"),
+        tr("Add-ons and Mods"),
+        tr("Language"),
+        tr("Status")
     });
     games_tree->setRootIsDecorated(false);
     games_tree->setAlternatingRowColors(true);
@@ -405,7 +405,7 @@ void StormGamesWorldDialog::SetupUI() {
     auto* meta_layout = new QVBoxLayout();
     meta_layout->setSpacing(6);
 
-    title_label = new QLabel(tr("Выберите игру из списка"), details_panel);
+    title_label = new QLabel(tr("Select a game from the list"), details_panel);
     title_label->setWordWrap(true);
     title_label->setStyleSheet(QStringLiteral("font-size: 15px; font-weight: bold; color: %1;").arg(pal.textPrimary));
     meta_layout->addWidget(title_label);
@@ -421,7 +421,7 @@ void StormGamesWorldDialog::SetupUI() {
     tid_label->setStyleSheet(QStringLiteral("font-family: monospace; color: %1; font-size: 12px; font-weight: bold;").arg(pal.accent));
     tid_row->addWidget(tid_label);
 
-    copy_tid_btn = new QPushButton(tr("Копировать"), details_panel);
+    copy_tid_btn = new QPushButton(tr("Copy"), details_panel);
     copy_tid_btn->setObjectName(QStringLiteral("FilterPill"));
     copy_tid_btn->setCursor(Qt::PointingHandCursor);
     copy_tid_btn->setMinimumHeight(28);
@@ -437,19 +437,19 @@ void StormGamesWorldDialog::SetupUI() {
     badges_grid->setHorizontalSpacing(6);
     badges_grid->setVerticalSpacing(6);
 
-    version_badge = new QLabel(tr("Версия: -"), details_panel);
-    internal_version_badge = new QLabel(tr("Сборка: -"), details_panel);
-    format_badge = new QLabel(tr("Формат: NSP"), details_panel);
-    size_badge = new QLabel(tr("Размер: -"), details_panel);
+    version_badge = new QLabel(tr("Version: -"), details_panel);
+    internal_version_badge = new QLabel(tr("Build: -"), details_panel);
+    format_badge = new QLabel(tr("Format: NSP"), details_panel);
+    size_badge = new QLabel(tr("Size: -"), details_panel);
 
-    dlc_badge = new QLabel(tr("Дополнений: -"), details_panel);
+    dlc_badge = new QLabel(tr("Add-ons: -"), details_panel);
     dlc_badge->setCursor(Qt::PointingHandCursor);
     dlc_badge->installEventFilter(this);
 
-    mod_badge = new QLabel(tr("Модификации: -"), details_panel);
+    mod_badge = new QLabel(tr("Mods: -"), details_panel);
     mod_badge->setVisible(false);
 
-    lang_badge = new QLabel(tr("Язык: -"), details_panel);
+    lang_badge = new QLabel(tr("Language: -"), details_panel);
 
     badges_grid->addWidget(version_badge, 0, 0);
     badges_grid->addWidget(internal_version_badge, 0, 1);
@@ -464,7 +464,7 @@ void StormGamesWorldDialog::SetupUI() {
     // Version selector dropdown
     auto* ver_select_layout = new QHBoxLayout();
     ver_select_layout->setSpacing(6);
-    auto* ver_title = new QLabel(tr("Доступная версия:"), details_panel);
+    auto* ver_title = new QLabel(tr("Available Version:"), details_panel);
     ver_title->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(pal.textPrimary));
     ver_select_layout->addWidget(ver_title);
 
@@ -479,18 +479,18 @@ void StormGamesWorldDialog::SetupUI() {
     details_layout->addLayout(card_header);
 
     // Description text browser
-    auto* desc_title = new QLabel(tr("Описание и состав релиза:"), details_panel);
+    auto* desc_title = new QLabel(tr("Description and Release Contents:"), details_panel);
     desc_title->setStyleSheet(QStringLiteral("font-weight: bold; color: %1; font-size: 13px;").arg(pal.textPrimary));
     details_layout->addWidget(desc_title);
 
     description_browser = new QTextBrowser(details_panel);
     description_browser->setOpenExternalLinks(true);
-    description_browser->setPlaceholderText(tr("Выберите игру, чтобы увидеть описание сюжета и состав пакета..."));
+    description_browser->setPlaceholderText(tr("Select a game to view its story description and package contents..."));
     description_browser->document()->setDefaultStyleSheet(QStringLiteral("body, p { color: %1; }").arg(pal.textPrimary));
     details_layout->addWidget(description_browser, 1);
 
     // Download Box
-    auto* download_box = new QGroupBox(tr("Менеджер загрузки"), details_panel);
+    auto* download_box = new QGroupBox(tr("Download Manager"), details_panel);
     download_box->setStyleSheet(QStringLiteral("QGroupBox { font-weight: bold; color: %1; border: none; border-radius: 8px; margin-top: 10px; padding-top: 10px; }").arg(pal.accent));
     auto* dl_box_layout = new QVBoxLayout(download_box);
     dl_box_layout->setSpacing(8);
@@ -505,7 +505,7 @@ void StormGamesWorldDialog::SetupUI() {
     ).arg(pal.cardAlt, pal.textPrimary, pal.accent, pal.accentHover));
     dl_box_layout->addWidget(progress_bar);
 
-    download_status_label = new QLabel(tr("Готов к скачиванию"), download_box);
+    download_status_label = new QLabel(tr("Ready to download"), download_box);
     download_status_label->setStyleSheet(QStringLiteral("color: %1; font-size: 12px; font-weight: 500;").arg(pal.textPrimary));
     dl_box_layout->addWidget(download_status_label);
 
@@ -517,7 +517,7 @@ void StormGamesWorldDialog::SetupUI() {
     auto* dl_buttons = new QHBoxLayout();
     dl_buttons->setSpacing(10);
 
-    download_btn = new QPushButton(tr("Скачать игру"), download_box);
+    download_btn = new QPushButton(tr("Download Game"), download_box);
     download_btn->setCursor(Qt::PointingHandCursor);
     download_btn->setEnabled(false);
     download_btn->setMinimumWidth(130);
@@ -525,7 +525,7 @@ void StormGamesWorldDialog::SetupUI() {
     download_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Download, Qt::white, 16));
     dl_buttons->addWidget(download_btn, 1);
 
-    pause_btn = new QPushButton(tr("Пауза"), download_box);
+    pause_btn = new QPushButton(tr("Pause"), download_box);
     pause_btn->setCursor(Qt::PointingHandCursor);
     pause_btn->setEnabled(false);
     pause_btn->setMinimumWidth(124);
@@ -533,7 +533,7 @@ void StormGamesWorldDialog::SetupUI() {
     pause_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Pause, QColor(245, 158, 11), 16));
     dl_buttons->addWidget(pause_btn);
 
-    cancel_btn = new QPushButton(tr("Отмена"), download_box);
+    cancel_btn = new QPushButton(tr("Cancel"), download_box);
     cancel_btn->setCursor(Qt::PointingHandCursor);
     cancel_btn->setEnabled(false);
     cancel_btn->setMinimumWidth(124);
@@ -553,11 +553,11 @@ void StormGamesWorldDialog::SetupUI() {
 
     // --- Bottom Status Bar ---
     auto* bottom_bar = new QHBoxLayout();
-    status_label = new QLabel(tr("Подключение к порталу stormgamesworld.ru..."), this);
+    status_label = new QLabel(tr("Connecting to stormgamesworld.ru..."), this);
     status_label->setStyleSheet(QStringLiteral("color: %1; font-size: 12px;").arg(pal.textSecondary));
     bottom_bar->addWidget(status_label, 1);
 
-    auto* close_btn = new QPushButton(tr("Закрыть"), this);
+    auto* close_btn = new QPushButton(tr("Close"), this);
     close_btn->setStyleSheet(QStringLiteral("padding: 6px 18px; border-radius: 5px; font-weight: bold;"));
     bottom_bar->addWidget(close_btn);
 
@@ -810,7 +810,7 @@ void StormGamesWorldDialog::OnBrowseDownloadFolder() {
     const QString current = download_dir_edit->text();
     const QString selected = QFileDialog::getExistingDirectory(
         this,
-        tr("Выберите папку для сохранения игр"),
+        tr("Select Game Download Folder"),
         current.isEmpty() ? GetDefaultDownloadDir() : current,
         QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks
     );
@@ -849,7 +849,7 @@ void StormGamesWorldDialog::UpdatePlatformTabs() {
         b->setMinimumWidth(QFontMetrics(bf).horizontalAdvance(b->text()) + 44);
     };
     if (plat_all_btn) {
-        plat_all_btn->setText(tr("Все (%1)").arg(total_cnt));
+        plat_all_btn->setText(tr("All (%1)").arg(total_cnt));
         plat_all_btn->setChecked(active_platform_filter == PlatformFilter::All);
         apply_tab_width(plat_all_btn);
     }
@@ -914,11 +914,11 @@ void StormGamesWorldDialog::OnCopyTitleId() {
     if (auto* cb = QGuiApplication::clipboard()) {
         cb->setText(tid);
         if (copy_tid_btn) {
-            copy_tid_btn->setText(tr("Скопировано!"));
+            copy_tid_btn->setText(tr("Copied!"));
             StormDesign::EnsureButtonTextFit(copy_tid_btn);
             QTimer::singleShot(1400, this, [this]() {
                 if (!is_closing && copy_tid_btn) {
-                    copy_tid_btn->setText(tr("Копировать"));
+                    copy_tid_btn->setText(tr("Copy"));
                     StormDesign::EnsureButtonTextFit(copy_tid_btn);
                 }
             });

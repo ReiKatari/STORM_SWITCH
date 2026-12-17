@@ -2182,76 +2182,480 @@ When a program attempts to open the controller applet, it is immediately closed.
       <source>Grid View</source>
       <translation>عرض شبكة</translation>
     </message>
-  <message><source>CPU Clocks</source><translation>ترددات المعالج</translation></message><message><source>GPU Clocks</source><translation>ترددات معالج الرسوميات</translation></message><message><source>Eco Thermal Mode</source><translation>الوضع الحراري الاقتصادي</translation></message><message><source>Low-End Turbo</source><translation>وضع التوربو للأجهزة الضعيفة</translation></message><message><source>Thermal Governor</source><translation>متحكم الحرارة</translation></message><message><source>Custom RTC Offset:</source><translation>إزاحة RTC:</translation></message><message><source>Custom RTC Offset</source><translation>إزاحة RTC</translation></message><message><source>Custom RTC</source><translation>تاريخ RTC مخصص</translation></message><message><source>Custom RNG Seed</source><translation>بذرة عشوائية مخصصة (RNG)</translation></message><message><source>CPU Affinity Pinning</source><translation>تثبيت أنوية المعالج</translation></message><message><source>STORM Tier-2 JIT Compiler</source><translation>مترجم STORM Tier-2 JIT</translation></message><message><source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source><translation>يفعل محسن تعليمات STORM Tier-2 ومضبط JIT الفائق بدون حمل إضافي.</translation></message><message><source>Eco Frame Pacing</source><translation>تنظيم الإطارات الاقتصادي</translation></message><message><source>Enable Frame Generation (LSFG)</source><translation>تفعيل توليد الإطارات (LSFG)</translation></message><message><source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source><translation>يولد إطارات وسيطة باستخدام التدفق البصري لمضاعفة معدل الإطارات.</translation></message><message><source>Frame Generation Multiplier:</source><translation>مضاعف توليد الإطارات:</translation></message><message><source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source><translation>معامل مضاعفة الإطارات المولدة (2x إلى 4x).</translation></message><message><source>Target Frame Rate (Hz):</source><translation>معدل الإطارات المستهدف (هرتز):</translation></message><message><source>Target output frame rate in Hz for Frame Generation.</source><translation>معدل الإطارات النهائي المستهدف بالهرتز لتوليد الإطارات.</translation></message><message><source>Optical Flow Scale (%):</source><translation>مقياس التدفق البصري (%):</translation></message><message><source>Manual resolution scale percentage for optical flow estimation.</source><translation>نسبة مقياس الدقة اليدوي لحساب التدفق البصري.</translation></message><message><source>Frame Queue Depth:</source><translation>عمق طابور الإطارات:</translation></message><message><source>Number of frames queued for optical flow interpolation.</source><translation>عدد الإطارات في طابور استيفاء التدفق البصري.</translation></message><message><source>Debug Optical Flow Vectors</source><translation>تصحيح متجهات التدفق البصري</translation></message><message><source>Visualizes optical flow motion vectors on screen for debugging.</source><translation>يعرض متجهات حركة التدفق البصري على الشاشة لأغراض التصحيح.</translation></message><message><source>Auto Optical Flow Scale</source><translation>مقياس التدفق البصري التلقائي</translation></message><message><source>Automatically calculates optical flow grid scale for frame generation.</source><translation>حساب مقياس شبكة التدفق البصري تلقائياً لتوليد الإطارات.</translation></message><message><source>FP16 Frame Generation</source><translation>توليد الإطارات بدقة FP16</translation></message><message><source>Uses 16-bit half precision floating point for frame generation.</source><translation>استخدام عمليات الفاصلة العائمة بدقة نصفية 16 بت لتوليد الإطارات.</translation></message><message><source>Lock Dynamic Resolution</source><translation>قفل الدقة الديناميكية</translation></message><message><source>Force Maximum Clocks (PC and Mobile)</source><translation>فرض أقصى ترددات</translation></message><message><source>Early Release Fences</source><translation>تحرير المزامنة المبكر (Fences)</translation></message><message><source>Optimize SPIR-V Output</source><translation>تحسين مخرجات SPIR-V</translation></message><message><source>Enable Frame Skipping</source><translation>تفعيل تخطي الإطارات</translation></message><message><source>Smart Shader Throttle</source><translation>التحكم الذكي بمترجم الشيدر</translation></message><message><source>VRAM Garbage Collection</source><translation>تنظيف ذاكرة الفيديو (VRAM)</translation></message><message><source>Enable HDR10</source><translation>تفعيل HDR10</translation></message><message><source>VRAM Budget Governor</source><translation>منظم ميزانية VRAM</translation></message><message><source>Floating Translate Button</source><translation>زر الترجمة العائم</translation></message><message><source>Normal</source><translation>عادي</translation></message><message><source>Boost</source><translation>تعزيز</translation></message><message><source>Overclock</source><translation>كسر السرعة</translation></message><message><source>BC5 (High quality)</source><translation>BC5 (جودة عالية)</translation></message><message><source>Hybrid Video Decoding</source><translation>هجين</translation></message><message><source>Hybrid</source><translation>هجين</translation></message><message><source>Carousel View</source><translation>عرض دوار</translation></message><message><source>Force 32:9 (Super UltraWide)</source><translation>إجبار 32:9</translation></message><message><source>Force 1:1 (Square)</source><translation>إجبار 1:1</translation></message><message><source>Force 3:2 (Portable / Surface)</source><translation>إجبار 3:2</translation></message><message><source>Force 5:4 (SXGA)</source><translation>إجبار 5:4</translation></message><message><source>Force 18:9 (2:1 Univisium)</source><translation>إجبار 18:9</translation></message><message><source>Force 19.5:9 (Modern Mobile)</source><translation>إجبار 19.5:9</translation></message><message><source>Force 20:9 (Cinema Mobile)</source><translation>إجبار 20:9</translation></message><message><source>Force 21:10 (Wide 16:10)</source><translation>إجبار 21:10</translation></message><message><source>Force 24:10 (3840x1600 UltraWide+)</source><translation>إجبار 24:10</translation></message><message><source>Force 32:10 (Super UltraWide 16:10)</source><translation>إجبار 32:10</translation></message><message><source>Force 48:9 (Triple Monitor 3x16:9)</source><translation>إجبار 48:9</translation></message><message><source>Auto Window Aspect (True 3D Fit)</source><translation>تلقائي حسب النافذة</translation></message><message><source>Auto-Patch 3D Aspect Ratio (No Stretch)</source><translation>تصحيح تلقائي لأبعاد 3D</translation></message><message><source>Auto-Unlock 60/120 FPS</source><translation>فتح 60/120 إطار تلقائياً</translation></message><message><source>Portuguese (Português)</source><translation>البرتغالية (Português)</translation></message><message><source>Traditional Chinese</source><translation>الصينية التقليدية</translation></message><message><source>Brazilian Portuguese</source><translation>البرتغالية البرازيلية</translation></message><message><source>Emulate BGR565</source><translation>محاكاة BGR565</translation></message><message><source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
-Weaker CPUs may see reduced performance, and certain games may behave improperly.</source><translation>يرفع تردد المعالج الذي يتم الإبلاغ عنه لمحاكاة أسرع، مما يزيل بعض محددات الإطارات.
-قد ينخفض الأداء على المعالجات الضعيفة وتتصرف بعض الألعاب بشكل غير صحيح.</translation></message><message><source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source><translation>يجعل اللعبة تعتقد أن عمل معالج الرسوميات ينتهي أسرع، مما يمنعها من خفض الدقة ومسافة الرؤية.</translation></message><message><source>Pins emulation threads to physical performance cores.</source><translation>تثبيت خيوط المحاكاة على أنوية الأداء الفعلية.</translation></message><message><source>Reduces power draw and frame stuttering with adaptive delivery.</source><translation>يقلل استهلاك الطاقة وتقطيع الإطارات عبر التقديم التكيفي.</translation></message><message><source>Locks dynamic resolution scale to prevent resolution drops.</source><translation>قفل مقياس الدقة الديناميكي لمنع هبوط الجودة.</translation></message><message><source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source><translation>تنظيم أولوية خيوط تجميع الشيدر في الخلفية ديناميكياً لمنع التقطيع البسيط.</translation></message><message><source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source><translation>تنظيف دوري في الخلفية لمخازن القوام غير المستخدمة وذاكرة ASTC لتجنب تسرب ذاكرة الرسوميات.</translation></message><message><source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source><translation>يمنع الانهيارات بسبب نفاد الذاكرة عن طريق تفريغ القوام عندما يتجاوز استخدام VRAM نسبة 85%.</translation></message><message><source>Maximizes smoothness on entry-level multi-core processors and weak GPUs.</source><translation>زيادة السلاسة إلى أقصى حد على المعالجات متعددة الأنوية الاقتصادية ومعالجات الرسوميات الضعيفة.</translation></message><message><source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source><translation>تقليل حرارة المعالج والرسوميات بمقدار 10-15 درجة أثناء فترات انتظار الإطارات دون انخفاض معدل الإطارات.</translation></message><message><source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source><translation>تثبيت أقصى أداء للمعالج والرسوميات وتعطيل وضع توفير الطاقة والحد من التردد.</translation></message><message><source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source><translation>تفعيل مساحة الألوان HDR10 للشاشات المتوافقة.</translation></message><message><source>Emulates BGR565 color format by software swapping red and blue channels.</source><translation>محاكاة تنسيق الألوان BGR565 عن طريق تبديل القنوات الحمراء والزرقاء برمجياً.</translation></message><message><source>Releases synchronization fences earlier to reduce frame presentation latency.</source><translation>تحرير حواجز المزامنة مبكراً لتقليل زمن استجابة عرض الإطارات.</translation></message><message><source>Runs optimization passes on compiled SPIR-V shaders.</source><translation>تشغيل مراحل التحسين على شيدرات SPIR-V المجمعة.</translation></message><message><source>Uses fast monotonic GPU timer queries for frame pacing.</source><translation>استخدام استعلامات توقيت GPU رتيبة سريعة لضبط الإطارات.</translation></message><message><source>Skips rendering non-critical frames when emulation falls behind target rate.</source><translation>تخطي تصيير الإطارات غير الحرجة عندما يتأخر المحاكي عن السرعة المطلوبة.</translation></message><message><source>Reduces power consumption and fan noise on portable devices.</source><translation>تقليل استهلاك الطاقة وضوضاء المروحة على الأجهزة المحمولة.</translation></message><message><source>Displays floating quick translation overlay button.</source><translation>عرض زر تراكب الترجمة السريعة العائم.</translation></message><message><source>Dynamic performance scaler</source><translation>مقياس الأداء الديناميكي</translation></message><message><source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source><translation>يضبط دقة العرض تلقائياً للحفاظ على معدل الإطارات المستهدف. عندما تستغرق الإطارات وقتاً طويلاً، تنخفض الدقة، وعندما تكون سريعة، تستعيد عافيتها.</translation></message><message><source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source><translation>يقوم تلقائياً بتعديل ثوابت الكاميرا ثلاثية الأبعاد في ملفات اللعبة لتتناسب مع نسبة العرض إلى الارتفاع المحددة (4:3، 16:10، 18:9، 21:9، 32:9، 48:9، إلخ) دون تمديد الهندسة ثلاثية الأبعاد.</translation></message><message><source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source><translation>يفك تلقائياً قيد 30 إطاراً في الثانية (فاصل VSync) للسماح بالعرض بمعدل 60/120 إطاراً في الثانية.</translation></message><message><source>Selects the scaling filter used when adapting the rendered image to the window size.
+    <message>
+      <source>CPU Clocks</source>
+      <translation>ترددات المعالج</translation>
+    </message>
+    <message>
+      <source>GPU Clocks</source>
+      <translation>ترددات معالج الرسوميات</translation>
+    </message>
+    <message>
+      <source>Eco Thermal Mode</source>
+      <translation>الوضع الحراري الاقتصادي</translation>
+    </message>
+    <message>
+      <source>Low-End Turbo</source>
+      <translation>وضع التوربو للأجهزة الضعيفة</translation>
+    </message>
+    <message>
+      <source>Thermal Governor</source>
+      <translation>متحكم الحرارة</translation>
+    </message>
+    <message>
+      <source>Custom RTC Offset:</source>
+      <translation>إزاحة RTC:</translation>
+    </message>
+    <message>
+      <source>Custom RTC Offset</source>
+      <translation>إزاحة RTC</translation>
+    </message>
+    <message>
+      <source>Custom RTC</source>
+      <translation>تاريخ RTC مخصص</translation>
+    </message>
+    <message>
+      <source>Custom RNG Seed</source>
+      <translation>بذرة عشوائية مخصصة (RNG)</translation>
+    </message>
+    <message>
+      <source>CPU Affinity Pinning</source>
+      <translation>تثبيت أنوية المعالج</translation>
+    </message>
+    <message>
+      <source>STORM Tier-2 JIT Compiler</source>
+      <translation>مترجم STORM Tier-2 JIT</translation>
+    </message>
+    <message>
+      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>يفعل محسن تعليمات STORM Tier-2 ومضبط JIT الفائق بدون حمل إضافي.</translation>
+    </message>
+    <message>
+      <source>Eco Frame Pacing</source>
+      <translation>تنظيم الإطارات الاقتصادي</translation>
+    </message>
+    <message>
+      <source>Enable Frame Generation (LSFG)</source>
+      <translation>تفعيل توليد الإطارات (LSFG)</translation>
+    </message>
+    <message>
+      <source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source>
+      <translation>يولد إطارات وسيطة باستخدام التدفق البصري لمضاعفة معدل الإطارات.</translation>
+    </message>
+    <message>
+      <source>Frame Generation Multiplier:</source>
+      <translation>مضاعف توليد الإطارات:</translation>
+    </message>
+    <message>
+      <source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source>
+      <translation>معامل مضاعفة الإطارات المولدة (2x إلى 4x).</translation>
+    </message>
+    <message>
+      <source>Target Frame Rate (Hz):</source>
+      <translation>معدل الإطارات المستهدف (هرتز):</translation>
+    </message>
+    <message>
+      <source>Target output frame rate in Hz for Frame Generation.</source>
+      <translation>معدل الإطارات النهائي المستهدف بالهرتز لتوليد الإطارات.</translation>
+    </message>
+    <message>
+      <source>Optical Flow Scale (%):</source>
+      <translation>مقياس التدفق البصري (%):</translation>
+    </message>
+    <message>
+      <source>Manual resolution scale percentage for optical flow estimation.</source>
+      <translation>نسبة مقياس الدقة اليدوي لحساب التدفق البصري.</translation>
+    </message>
+    <message>
+      <source>Frame Queue Depth:</source>
+      <translation>عمق طابور الإطارات:</translation>
+    </message>
+    <message>
+      <source>Number of frames queued for optical flow interpolation.</source>
+      <translation>عدد الإطارات في طابور استيفاء التدفق البصري.</translation>
+    </message>
+    <message>
+      <source>Debug Optical Flow Vectors</source>
+      <translation>تصحيح متجهات التدفق البصري</translation>
+    </message>
+    <message>
+      <source>Visualizes optical flow motion vectors on screen for debugging.</source>
+      <translation>يعرض متجهات حركة التدفق البصري على الشاشة لأغراض التصحيح.</translation>
+    </message>
+    <message>
+      <source>Auto Optical Flow Scale</source>
+      <translation>مقياس التدفق البصري التلقائي</translation>
+    </message>
+    <message>
+      <source>Automatically calculates optical flow grid scale for frame generation.</source>
+      <translation>حساب مقياس شبكة التدفق البصري تلقائياً لتوليد الإطارات.</translation>
+    </message>
+    <message>
+      <source>FP16 Frame Generation</source>
+      <translation>توليد الإطارات بدقة FP16</translation>
+    </message>
+    <message>
+      <source>Uses 16-bit half precision floating point for frame generation.</source>
+      <translation>استخدام عمليات الفاصلة العائمة بدقة نصفية 16 بت لتوليد الإطارات.</translation>
+    </message>
+    <message>
+      <source>Lock Dynamic Resolution</source>
+      <translation>قفل الدقة الديناميكية</translation>
+    </message>
+    <message>
+      <source>Force Maximum Clocks (PC and Mobile)</source>
+      <translation>فرض أقصى ترددات</translation>
+    </message>
+    <message>
+      <source>Early Release Fences</source>
+      <translation>تحرير المزامنة المبكر (Fences)</translation>
+    </message>
+    <message>
+      <source>Optimize SPIR-V Output</source>
+      <translation>تحسين مخرجات SPIR-V</translation>
+    </message>
+    <message>
+      <source>Enable Frame Skipping</source>
+      <translation>تفعيل تخطي الإطارات</translation>
+    </message>
+    <message>
+      <source>Smart Shader Throttle</source>
+      <translation>التحكم الذكي بمترجم الشيدر</translation>
+    </message>
+    <message>
+      <source>VRAM Garbage Collection</source>
+      <translation>تنظيف ذاكرة الفيديو (VRAM)</translation>
+    </message>
+    <message>
+      <source>Enable HDR10</source>
+      <translation>تفعيل HDR10</translation>
+    </message>
+    <message>
+      <source>VRAM Budget Governor</source>
+      <translation>منظم ميزانية VRAM</translation>
+    </message>
+    <message>
+      <source>Floating Translate Button</source>
+      <translation>زر الترجمة العائم</translation>
+    </message>
+    <message>
+      <source>Normal</source>
+      <translation>عادي</translation>
+    </message>
+    <message>
+      <source>Boost</source>
+      <translation>تعزيز</translation>
+    </message>
+    <message>
+      <source>Overclock</source>
+      <translation>كسر السرعة</translation>
+    </message>
+    <message>
+      <source>BC5 (High quality)</source>
+      <translation>BC5 (جودة عالية)</translation>
+    </message>
+    <message>
+      <source>Hybrid Video Decoding</source>
+      <translation>هجين</translation>
+    </message>
+    <message>
+      <source>Hybrid</source>
+      <translation>هجين</translation>
+    </message>
+    <message>
+      <source>Carousel View</source>
+      <translation>عرض دوار</translation>
+    </message>
+    <message>
+      <source>Force 32:9 (Super UltraWide)</source>
+      <translation>إجبار 32:9</translation>
+    </message>
+    <message>
+      <source>Force 1:1 (Square)</source>
+      <translation>إجبار 1:1</translation>
+    </message>
+    <message>
+      <source>Force 3:2 (Portable / Surface)</source>
+      <translation>إجبار 3:2</translation>
+    </message>
+    <message>
+      <source>Force 5:4 (SXGA)</source>
+      <translation>إجبار 5:4</translation>
+    </message>
+    <message>
+      <source>Force 18:9 (2:1 Univisium)</source>
+      <translation>إجبار 18:9</translation>
+    </message>
+    <message>
+      <source>Force 19.5:9 (Modern Mobile)</source>
+      <translation>إجبار 19.5:9</translation>
+    </message>
+    <message>
+      <source>Force 20:9 (Cinema Mobile)</source>
+      <translation>إجبار 20:9</translation>
+    </message>
+    <message>
+      <source>Force 21:10 (Wide 16:10)</source>
+      <translation>إجبار 21:10</translation>
+    </message>
+    <message>
+      <source>Force 24:10 (3840x1600 UltraWide+)</source>
+      <translation>إجبار 24:10</translation>
+    </message>
+    <message>
+      <source>Force 32:10 (Super UltraWide 16:10)</source>
+      <translation>إجبار 32:10</translation>
+    </message>
+    <message>
+      <source>Force 48:9 (Triple Monitor 3x16:9)</source>
+      <translation>إجبار 48:9</translation>
+    </message>
+    <message>
+      <source>Auto Window Aspect (True 3D Fit)</source>
+      <translation>تلقائي حسب النافذة</translation>
+    </message>
+    <message>
+      <source>Auto-Patch 3D Aspect Ratio (No Stretch)</source>
+      <translation>تصحيح تلقائي لأبعاد 3D</translation>
+    </message>
+    <message>
+      <source>Auto-Unlock 60/120 FPS</source>
+      <translation>فتح 60/120 إطار تلقائياً</translation>
+    </message>
+    <message>
+      <source>Portuguese (Português)</source>
+      <translation>البرتغالية (Português)</translation>
+    </message>
+    <message>
+      <source>Traditional Chinese</source>
+      <translation>الصينية التقليدية</translation>
+    </message>
+    <message>
+      <source>Brazilian Portuguese</source>
+      <translation>البرتغالية البرازيلية</translation>
+    </message>
+    <message>
+      <source>Emulate BGR565</source>
+      <translation>محاكاة BGR565</translation>
+    </message>
+    <message>
+      <source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
+Weaker CPUs may see reduced performance, and certain games may behave improperly.</source>
+      <translation>يرفع تردد المعالج الذي يتم الإبلاغ عنه لمحاكاة أسرع، مما يزيل بعض محددات الإطارات.
+قد ينخفض الأداء على المعالجات الضعيفة وتتصرف بعض الألعاب بشكل غير صحيح.</translation>
+    </message>
+    <message>
+      <source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source>
+      <translation>يجعل اللعبة تعتقد أن عمل معالج الرسوميات ينتهي أسرع، مما يمنعها من خفض الدقة ومسافة الرؤية.</translation>
+    </message>
+    <message>
+      <source>Pins emulation threads to physical performance cores.</source>
+      <translation>تثبيت خيوط المحاكاة على أنوية الأداء الفعلية.</translation>
+    </message>
+    <message>
+      <source>Reduces power draw and frame stuttering with adaptive delivery.</source>
+      <translation>يقلل استهلاك الطاقة وتقطيع الإطارات عبر التقديم التكيفي.</translation>
+    </message>
+    <message>
+      <source>Locks dynamic resolution scale to prevent resolution drops.</source>
+      <translation>قفل مقياس الدقة الديناميكي لمنع هبوط الجودة.</translation>
+    </message>
+    <message>
+      <source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source>
+      <translation>تنظيم أولوية خيوط تجميع الشيدر في الخلفية ديناميكياً لمنع التقطيع البسيط.</translation>
+    </message>
+    <message>
+      <source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source>
+      <translation>تنظيف دوري في الخلفية لمخازن القوام غير المستخدمة وذاكرة ASTC لتجنب تسرب ذاكرة الرسوميات.</translation>
+    </message>
+    <message>
+      <source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source>
+      <translation>يمنع الانهيارات بسبب نفاد الذاكرة عن طريق تفريغ القوام عندما يتجاوز استخدام VRAM نسبة 85%.</translation>
+    </message>
+    <message>
+      <source>Maximizes smoothness on entry-level multi-core processors and weak GPUs.</source>
+      <translation>زيادة السلاسة إلى أقصى حد على المعالجات متعددة الأنوية الاقتصادية ومعالجات الرسوميات الضعيفة.</translation>
+    </message>
+    <message>
+      <source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source>
+      <translation>تقليل حرارة المعالج والرسوميات بمقدار 10-15 درجة أثناء فترات انتظار الإطارات دون انخفاض معدل الإطارات.</translation>
+    </message>
+    <message>
+      <source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source>
+      <translation>تثبيت أقصى أداء للمعالج والرسوميات وتعطيل وضع توفير الطاقة والحد من التردد.</translation>
+    </message>
+    <message>
+      <source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source>
+      <translation>تفعيل مساحة الألوان HDR10 للشاشات المتوافقة.</translation>
+    </message>
+    <message>
+      <source>Emulates BGR565 color format by software swapping red and blue channels.</source>
+      <translation>محاكاة تنسيق الألوان BGR565 عن طريق تبديل القنوات الحمراء والزرقاء برمجياً.</translation>
+    </message>
+    <message>
+      <source>Releases synchronization fences earlier to reduce frame presentation latency.</source>
+      <translation>تحرير حواجز المزامنة مبكراً لتقليل زمن استجابة عرض الإطارات.</translation>
+    </message>
+    <message>
+      <source>Runs optimization passes on compiled SPIR-V shaders.</source>
+      <translation>تشغيل مراحل التحسين على شيدرات SPIR-V المجمعة.</translation>
+    </message>
+    <message>
+      <source>Uses fast monotonic GPU timer queries for frame pacing.</source>
+      <translation>استخدام استعلامات توقيت GPU رتيبة سريعة لضبط الإطارات.</translation>
+    </message>
+    <message>
+      <source>Skips rendering non-critical frames when emulation falls behind target rate.</source>
+      <translation>تخطي تصيير الإطارات غير الحرجة عندما يتأخر المحاكي عن السرعة المطلوبة.</translation>
+    </message>
+    <message>
+      <source>Reduces power consumption and fan noise on portable devices.</source>
+      <translation>تقليل استهلاك الطاقة وضوضاء المروحة على الأجهزة المحمولة.</translation>
+    </message>
+    <message>
+      <source>Displays floating quick translation overlay button.</source>
+      <translation>عرض زر تراكب الترجمة السريعة العائم.</translation>
+    </message>
+    <message>
+      <source>Dynamic performance scaler</source>
+      <translation>مقياس الأداء الديناميكي</translation>
+    </message>
+    <message>
+      <source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source>
+      <translation>يضبط دقة العرض تلقائياً للحفاظ على معدل الإطارات المستهدف. عندما تستغرق الإطارات وقتاً طويلاً، تنخفض الدقة، وعندما تكون سريعة، تستعيد عافيتها.</translation>
+    </message>
+    <message>
+      <source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source>
+      <translation>يقوم تلقائياً بتعديل ثوابت الكاميرا ثلاثية الأبعاد في ملفات اللعبة لتتناسب مع نسبة العرض إلى الارتفاع المحددة (4:3، 16:10، 18:9، 21:9، 32:9، 48:9، إلخ) دون تمديد الهندسة ثلاثية الأبعاد.</translation>
+    </message>
+    <message>
+      <source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source>
+      <translation>يفك تلقائياً قيد 30 إطاراً في الثانية (فاصل VSync) للسماح بالعرض بمعدل 60/120 إطاراً في الثانية.</translation>
+    </message>
+    <message>
+      <source>Selects the scaling filter used when adapting the rendered image to the window size.
 Bilinear and Bicubic are standard filters.
-AMD FidelityFX Super Resolution (FSR) and Qualcomm SGSR provide sharp upscaling.</source><translation>يحدد مرشح التحجيم المستخدم عند تكييف الصورة المعروضة مع حجم النافذة.
+AMD FidelityFX Super Resolution (FSR) and Qualcomm SGSR provide sharp upscaling.</source>
+      <translation>يحدد مرشح التحجيم المستخدم عند تكييف الصورة المعروضة مع حجم النافذة.
 ثنائي الخطية وثنائي التكعيب هما مرشحان قياسيان.
-يوفر FSR وSGSR ترقية حادة للصورة.</translation></message><message><source>The GPU Accuracy Level to use.
+يوفر FSR وSGSR ترقية حادة للصورة.</translation>
+    </message>
+    <message>
+      <source>The GPU Accuracy Level to use.
 Normal is faster, but may cause graphical issues in some games.
 High is slower, but fixes graphical issues in some games.
-Update frequency controls how often GPU state is synchronized when using Normal accuracy.</source><translation>مستوى دقة معالج الرسوميات.
+Update frequency controls how often GPU state is synchronized when using Normal accuracy.</source>
+      <translation>مستوى دقة معالج الرسوميات.
 عادي أسرع ولكنه قد يسبب مشاكل رسومية في بعض الألعاب.
-عالي أبطأ ولكنه يصلح المشاكل الرسومية.</translation></message><message><source>The DMA accuracy level to use.
+عالي أبطأ ولكنه يصلح المشاكل الرسومية.</translation>
+    </message>
+    <message>
+      <source>The DMA accuracy level to use.
 Normal is faster, but may cause graphical issues in some games.
-Safe is slower, but fixes graphical issues in some games.</source><translation>مستوى دقة DMA.
+Safe is slower, but fixes graphical issues in some games.</source>
+      <translation>مستوى دقة DMA.
 عادي أسرع ولكنه قد يسبب مشاكل رسومية.
-آمن أبطأ ولكنه يصلح المشاكل الرسومية.</translation></message><message><source>Controls how GPU fences are synchronized.
+آمن أبطأ ولكنه يصلح المشاكل الرسومية.</translation>
+    </message>
+    <message>
+      <source>Controls how GPU fences are synchronized.
 Default follows the GPU accuracy setting.
 Immediate signals fences right away (fastest, least accurate).
 Balanced waits only when required.
-Accurate always waits for the GPU to finish (slowest, most accurate).</source><translation>يتحكم في كيفية مزامنة حواجز GPU.
+Accurate always waits for the GPU to finish (slowest, most accurate).</source>
+      <translation>يتحكم في كيفية مزامنة حواجز GPU.
 الافتراضي يتبع إعداد دقة GPU.
 فوري يرسل الإشارات فوراً.
 متوازن ينتظر عند الضرورة فقط.
-دقيق ينتظر دائماً انتهاء GPU.</translation></message><message><source>Enables reading modified GPU buffers back to CPU memory.
-Required by some games for proper physics or rendering effects, but significantly reduces performance.</source><translation>يمكّن قراءة مخازن GPU المعدلة مرة أخرى إلى ذاكرة CPU.
-مطلوب لبعض الألعاب للفيزياء أو التأثيرات، ولكنه يقلل الأداء.</translation></message><message><source>Polish (polski)</source><translation>البولندية (polski)</translation></message><message><source>Celsius (°C)</source><translation>مئوية (°C)</translation></message><message><source>Fahrenheit (°F)</source><translation>فهرنهايت (°F)</translation></message><message><source>Errors Only</source><translation>الأخطاء فقط</translation></message><message><source>Standard</source><translation>قياسي</translation></message><message><source>Verbose</source><translation>مفصل</translation></message><message><source>All</source><translation>الكل</translation></message><message><source>Turbo</source><translation>توربو</translation></message><message><source>Slow</source><translation>بطيء</translation></message>    <message>
-        <source>Theme:</source>
-        <translation>:السمة</translation>
+دقيق ينتظر دائماً انتهاء GPU.</translation>
     </message>
     <message>
-        <source>Theme</source>
-        <translation>تغيير وضع السمة</translation>
+      <source>Enables reading modified GPU buffers back to CPU memory.
+Required by some games for proper physics or rendering effects, but significantly reduces performance.</source>
+      <translation>يمكّن قراءة مخازن GPU المعدلة مرة أخرى إلى ذاكرة CPU.
+مطلوب لبعض الألعاب للفيزياء أو التأثيرات، ولكنه يقلل الأداء.</translation>
     </message>
     <message>
-        <source>Interface language:</source>
-        <translation>:لغة الواجهة</translation>
+      <source>Polish (polski)</source>
+      <translation>البولندية (polski)</translation>
     </message>
     <message>
-        <source>QLaunch</source>
-        <translation>القائمة الرئيسية</translation>
+      <source>Celsius (°C)</source>
+      <translation>مئوية (°C)</translation>
     </message>
     <message>
-        <source>Reset All Settings</source>
-        <translation>إعادة تعيين جميع الإعدادات</translation>
+      <source>Fahrenheit (°F)</source>
+      <translation>فهرنهايت (°F)</translation>
     </message>
     <message>
-        <source>Console Mode</source>
-        <translation>وضع وحدة التحكم</translation>
+      <source>Errors Only</source>
+      <translation>الأخطاء فقط</translation>
     </message>
     <message>
-        <source>API</source>
-        <translation>واجهة برمجة التطبيقات</translation>
+      <source>Standard</source>
+      <translation>قياسي</translation>
     </message>
     <message>
-        <source>GPU Fence Behavior</source>
-        <translation>سلوك حاجز وحدة معالجة الرسومات</translation>
+      <source>Verbose</source>
+      <translation>مفصل</translation>
     </message>
     <message>
-        <source>VRAM Usage Mode</source>
-        <translation>وضع استخدام ذاكرة VRAM</translation>
+      <source>All</source>
+      <translation>الكل</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method</source>
-        <translation>طريقة فك ضغط ASTC</translation>
+      <source>Turbo</source>
+      <translation>توربو</translation>
     </message>
     <message>
-        <source>Cabinet</source>
-        <translation>الخزانة</translation>
+      <source>Slow</source>
+      <translation>بطيء</translation>
     </message>
-</context>
+    <message>
+      <source>Theme:</source>
+      <translation>:السمة</translation>
+    </message>
+    <message>
+      <source>Theme</source>
+      <translation>تغيير وضع السمة</translation>
+    </message>
+    <message>
+      <source>Interface language:</source>
+      <translation>:لغة الواجهة</translation>
+    </message>
+    <message>
+      <source>QLaunch</source>
+      <translation>القائمة الرئيسية</translation>
+    </message>
+    <message>
+      <source>Reset All Settings</source>
+      <translation>إعادة تعيين جميع الإعدادات</translation>
+    </message>
+    <message>
+      <source>Console Mode</source>
+      <translation>وضع وحدة التحكم</translation>
+    </message>
+    <message>
+      <source>API</source>
+      <translation>واجهة برمجة التطبيقات</translation>
+    </message>
+    <message>
+      <source>GPU Fence Behavior</source>
+      <translation>سلوك حاجز وحدة معالجة الرسومات</translation>
+    </message>
+    <message>
+      <source>VRAM Usage Mode</source>
+      <translation>وضع استخدام ذاكرة VRAM</translation>
+    </message>
+    <message>
+      <source>ASTC Decoding Method</source>
+      <translation>طريقة فك ضغط ASTC</translation>
+    </message>
+    <message>
+      <source>Cabinet</source>
+      <translation>الخزانة</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureApplets</name>
     <message>
@@ -2269,15 +2673,15 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>Applet mode preference</source>
       <translation>تفضيلات وضع التطبيقات الصغيرة</translation>
     </message>
-      <message>
-        <source>QLaunch</source>
-        <translation>القائمة الرئيسية</translation>
+    <message>
+      <source>QLaunch</source>
+      <translation>القائمة الرئيسية</translation>
     </message>
     <message>
-        <source>Cabinet</source>
-        <translation>الخزانة</translation>
+      <source>Cabinet</source>
+      <translation>الخزانة</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureAudio</name>
     <message>
@@ -2909,11 +3313,11 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>**This will be reset automatically when Eden closes.</source>
       <translation>**سيتم إعادة تعيين هذا تلقائيًا عند إغلاق إيدن.</translation>
     </message>
-      <message>
-        <source>(bitmask)</source>
-        <translation>(قناع البت)</translation>
+    <message>
+      <source>(bitmask)</source>
+      <translation>(قناع البت)</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureDebugController</name>
     <message>
@@ -3389,27 +3793,27 @@ Would you like to delete the old save data?</source>
       <source>VSync On</source>
       <translation>VSync مفعل</translation>
     </message>
-      <message>
-        <source>API:</source>
-        <translation>واجهة برمجة الرسوميات:</translation>
+    <message>
+      <source>API:</source>
+      <translation>واجهة برمجة الرسوميات:</translation>
     </message>
     <message>
-        <source>API</source>
-        <translation>واجهة برمجة التطبيقات</translation>
+      <source>API</source>
+      <translation>واجهة برمجة التطبيقات</translation>
     </message>
     <message>
-        <source>VSync Mode:</source>
-        <translation>وضع VSync:</translation>
+      <source>VSync Mode:</source>
+      <translation>وضع VSync:</translation>
     </message>
     <message>
-        <source>Use asynchronous GPU emulation</source>
-        <translation>محاكاة غير متزامنة لمعالج الرسوميات</translation>
+      <source>Use asynchronous GPU emulation</source>
+      <translation>محاكاة غير متزامنة لمعالج الرسوميات</translation>
     </message>
     <message>
-        <source>Eco Frame Pacing</source>
-        <translation>تنظيم الإطارات الاقتصادي</translation>
+      <source>Eco Frame Pacing</source>
+      <translation>تنظيم الإطارات الاقتصادي</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureGraphicsAdvanced</name>
     <message>
@@ -3427,59 +3831,59 @@ Would you like to delete the old save data?</source>
       <source>Advanced Graphics Settings</source>
       <translation>إعدادات الرسومات المتقدمة</translation>
     </message>
-      <message>
-        <source>GPU Fence Behavior:</source>
-        <translation>سلوك حواجز معالج الرسوميات:</translation>
+    <message>
+      <source>GPU Fence Behavior:</source>
+      <translation>سلوك حواجز معالج الرسوميات:</translation>
     </message>
     <message>
-        <source>GPU Fence Behavior</source>
-        <translation>سلوك حاجز وحدة معالجة الرسومات</translation>
+      <source>GPU Fence Behavior</source>
+      <translation>سلوك حاجز وحدة معالجة الرسومات</translation>
     </message>
     <message>
-        <source>VRAM Usage Mode:</source>
-        <translation>وضع استخدام ذاكرة الفيديو:</translation>
+      <source>VRAM Usage Mode:</source>
+      <translation>وضع استخدام ذاكرة الفيديو:</translation>
     </message>
     <message>
-        <source>VRAM Usage Mode</source>
-        <translation>وضع استخدام ذاكرة VRAM</translation>
+      <source>VRAM Usage Mode</source>
+      <translation>وضع استخدام ذاكرة VRAM</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method:</source>
-        <translation>طريقة فك تشفير ASTC:</translation>
+      <source>ASTC Decoding Method:</source>
+      <translation>طريقة فك تشفير ASTC:</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method</source>
-        <translation>طريقة فك ضغط ASTC</translation>
+      <source>ASTC Decoding Method</source>
+      <translation>طريقة فك ضغط ASTC</translation>
     </message>
     <message>
-        <source>Sync Memory Operations</source>
-        <translation>مزامنة عمليات الذاكرة</translation>
+      <source>Sync Memory Operations</source>
+      <translation>مزامنة عمليات الذاكرة</translation>
     </message>
     <message>
-        <source>Force maximum clocks (Vulkan only)</source>
-        <translation>فرض أقصى ترددات (Vulkan فقط)</translation>
+      <source>Force maximum clocks (Vulkan only)</source>
+      <translation>فرض أقصى ترددات (Vulkan فقط)</translation>
     </message>
     <message>
-        <source>Enable GPU buffer readback</source>
-        <translation>تفعيل إعادة قراءة مخزن GPU</translation>
+      <source>Enable GPU buffer readback</source>
+      <translation>تفعيل إعادة قراءة مخزن GPU</translation>
     </message>
     <message>
-        <source>Fix bloom effects</source>
-        <translation>إصلاح تأثيرات التوهج</translation>
+      <source>Fix bloom effects</source>
+      <translation>إصلاح تأثيرات التوهج</translation>
     </message>
     <message>
-        <source>Smart Shader Throttle</source>
-        <translation>التحكم الذكي بمترجم الشيدر</translation>
+      <source>Smart Shader Throttle</source>
+      <translation>التحكم الذكي بمترجم الشيدر</translation>
     </message>
     <message>
-        <source>Use Vulkan pipeline cache</source>
-        <translation>استخدام ذاكرة خطوط أنابيب Vulkan</translation>
+      <source>Use Vulkan pipeline cache</source>
+      <translation>استخدام ذاكرة خطوط أنابيب Vulkan</translation>
     </message>
     <message>
-        <source>VRAM Garbage Collection</source>
-        <translation>تنظيف ذاكرة الفيديو (VRAM)</translation>
+      <source>VRAM Garbage Collection</source>
+      <translation>تنظيف ذاكرة الفيديو (VRAM)</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureGraphicsExtensions</name>
     <message>
@@ -3518,11 +3922,11 @@ Would you like to delete the old save data?</source>
       <source>Extended Dynamic State is disabled on macOS due to MoltenVK compatibility issues that cause black screens.</source>
       <translation>تم تعطيل الحالة الديناميكية الممتدة على نظام macOS بسبب مشكلات توافق MoltenVK التي تتسبب في ظهور شاشات سوداء.</translation>
     </message>
-      <message>
-        <source>Extensions</source>
-        <translation>ملحقات</translation>
+    <message>
+      <source>Extensions</source>
+      <translation>ملحقات</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureHotkeys</name>
     <message>
@@ -4546,11 +4950,11 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
       <source>Failed to save the input profile "%1"</source>
       <translation>"%1" فشل في حفظ ملف تعريف الإدخال</translation>
     </message>
-      <message>
-        <source>Unknown</source>
-        <translation>غير معروف</translation>
+    <message>
+      <source>Unknown</source>
+      <translation>غير معروف</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureInputProfileDialog</name>
     <message>
@@ -4714,11 +5118,11 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
       <source>UDP Test or calibration configuration is in progress.&lt;br&gt;Please wait for them to finish.</source>
       <translation>أو ضبط المعايرة قيد التقدم. &lt;br&gt;يرجى الانتظار حتى الانتهاء UDP اختبار</translation>
     </message>
-      <message>
-        <source>Motion / Touch</source>
-        <translation>حركة / لمس</translation>
+    <message>
+      <source>Motion / Touch</source>
+      <translation>حركة / لمس</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureMousePanning</name>
     <message>
@@ -4953,15 +5357,15 @@ Current values are %1% and %2% respectively.</source>
       <source>Properties</source>
       <translation>خصائص</translation>
     </message>
-      <message>
-        <source>GameBanana Mods</source>
-        <translation>تعديلات GameBanana</translation>
+    <message>
+      <source>GameBanana Mods</source>
+      <translation>تعديلات GameBanana</translation>
     </message>
     <message>
-        <source>Cheats</source>
-        <translation>الغش</translation>
+      <source>Cheats</source>
+      <translation>الغش</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigurePerGameAddons</name>
     <message>
@@ -5362,19 +5766,19 @@ UUID: %2</source>
       <source>Warning: "%1" is not a valid language for region "%2"</source>
       <translation>تحذير: "%1" ليست لغة صالحة للمنطقة "%2"</translation>
     </message>
-      <message>
-        <source>Console Mode</source>
-        <translation>وضع وحدة التحكم</translation>
+    <message>
+      <source>Console Mode</source>
+      <translation>وضع وحدة التحكم</translation>
     </message>
     <message>
-        <source>Limit Speed Percent</source>
-        <translation>نسبة تحديد السرعة</translation>
+      <source>Limit Speed Percent</source>
+      <translation>نسبة تحديد السرعة</translation>
     </message>
     <message>
-        <source>Language:</source>
-        <translation>اللغة:</translation>
+      <source>Language:</source>
+      <translation>اللغة:</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureTas</name>
     <message>
@@ -5748,19 +6152,19 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <comment>Screenshot width value</comment>
       <translation>تلقائي (%1 x %2, %3 x %4)</translation>
     </message>
-      <message>
-        <source>Theme</source>
-        <translation>تغيير وضع السمة</translation>
+    <message>
+      <source>Theme</source>
+      <translation>تغيير وضع السمة</translation>
     </message>
     <message>
-        <source>Language:</source>
-        <translation>اللغة:</translation>
+      <source>Language:</source>
+      <translation>اللغة:</translation>
     </message>
     <message>
-        <source>Screenshots Path:</source>
-        <translation>:مسار لقطات الشاشة</translation>
+      <source>Screenshots Path:</source>
+      <translation>:مسار لقطات الشاشة</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureVibration</name>
     <message>
@@ -5907,15 +6311,35 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <comment>Tooltip</comment>
       <translation>يجب أن يكون 48 حرفًا، وبأحرف صغيرة من a إلى z</translation>
     </message>
-      <message>
-        <source>Token:</source>
-        <translation>:الرمز</translation>
+    <message>
+      <source>Token:</source>
+      <translation>:الرمز</translation>
     </message>
     <message>
-        <source>Username:</source>
-        <translation>:اسم المستخدم</translation>
+      <source>Username:</source>
+      <translation>:اسم المستخدم</translation>
     </message>
-</context>
+    <message>
+      <source>Nintendo Switch 2 Online / NPLN Server (playDB-CNT)</source>
+      <translation>خادم Nintendo Switch 2 عبر الإنترنت / NPLN (playDB-CNT)</translation>
+    </message>
+    <message>
+      <source>Server / IP (Stand-in Host):</source>
+      <translation>الخادم / عنوان IP (مضيف بديل):</translation>
+    </message>
+    <message>
+      <source>Routes Nintendo Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+      <translation>يوجه حركة بيانات NPLN واختبارات الشبكة لجهاز Nintendo Switch 2 (مثل The Duskbloods CNT) إلى خادم محلي بديل.</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 Online / NPLN</source>
+      <translation>Nintendo Switch 2 عبر الإنترنت / NPLN</translation>
+    </message>
+    <message>
+      <source>Host Masks:</source>
+      <translation>أقنعة المضيفين:</translation>
+    </message>
+  </context>
   <context>
     <name>ControllerDialog</name>
     <message>
@@ -6548,6 +6972,22 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
       <location filename="../../src/yuzu/game/search_field.cpp" line="123" />
       <source>Enter pattern to filter</source>
       <translation>أدخل النمط المطلوب لتصفية النتائج</translation>
+    </message>
+    <message>
+      <source>Search:</source>
+      <translation>بحث:</translation>
+    </message>
+    <message>
+      <source>Search by title or Title ID...</source>
+      <translation>البحث بالاسم أو Title ID...</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>الكل</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 / 1</source>
+      <translation>Nintendo Switch 2 / 1</translation>
     </message>
   </context>
   <context>
@@ -8400,39 +8840,39 @@ Would you like to bypass this and exit anyway?</source>
       <source>Null</source>
       <translation>لا شيء</translation>
     </message>
-      <message>
-        <source>Fullscreen</source>
-        <translation>ملء الشاشة</translation>
+    <message>
+      <source>Fullscreen</source>
+      <translation>ملء الشاشة</translation>
     </message>
     <message>
-        <source>Check for Updates</source>
-        <translation>التحقق من التحديثات</translation>
+      <source>Check for Updates</source>
+      <translation>التحقق من التحديثات</translation>
     </message>
     <message>
-        <source>QLaunch</source>
-        <translation>القائمة الرئيسية</translation>
+      <source>QLaunch</source>
+      <translation>القائمة الرئيسية</translation>
     </message>
     <message>
-        <source>Mii Edit</source>
-        <translation>Mii تعديل الـ</translation>
+      <source>Mii Edit</source>
+      <translation>Mii تعديل الـ</translation>
     </message>
     <message>
-        <source>Cabinet</source>
-        <translation>الخزانة</translation>
+      <source>Cabinet</source>
+      <translation>الخزانة</translation>
     </message>
     <message>
-        <source>NAND</source>
-        <translation>الذاكرة الداخلية</translation>
+      <source>NAND</source>
+      <translation>الذاكرة الداخلية</translation>
     </message>
     <message>
-        <source>Create Shortcut</source>
-        <translation>إنشاء إختصار</translation>
+      <source>Create Shortcut</source>
+      <translation>إنشاء إختصار</translation>
     </message>
     <message>
-        <source>Install Files to NAND</source>
-        <translation>تثبيت الملفات في الذاكرة الداخلية</translation>
+      <source>Install Files to NAND</source>
+      <translation>تثبيت الملفات في الذاكرة الداخلية</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>MigrationWorker</name>
     <message>
@@ -10901,423 +11341,690 @@ Error code: %3</source>
       <translation>تم تنزيل 1% بنجاح. هل تريد فتحه؟</translation>
     </message>
   </context>
-<context>
+  <context>
     <name>QPlatformTheme</name>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>تفعيل</translation>
+      <source>Apply</source>
+      <translation>تفعيل</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
+      <source>Close</source>
+      <translation>إغلاق</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>&amp;مساعدة</translation>
+      <source>&amp;Help</source>
+      <translation>&amp;مساعدة</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>موافق</translation>
+      <source>OK</source>
+      <translation>موافق</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>استعادة الإعدادات الافتراضية</translation>
+      <source>Restore Defaults</source>
+      <translation>استعادة الإعدادات الافتراضية</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>مساعدة</translation>
+      <source>Help</source>
+      <translation>مساعدة</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>&amp;إعادة تعيين</translation>
+      <source>&amp;Reset</source>
+      <translation>&amp;إعادة تعيين</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>إعادة تعيين</translation>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>إلغاء</translation>
+      <source>Abort</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
+      <source>Save</source>
+      <translation>حفظ</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>لا</translation>
+      <source>No</source>
+      <translation>لا</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QDialogButtonBox</name>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>تفعيل</translation>
+      <source>Apply</source>
+      <translation>تفعيل</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
+      <source>Close</source>
+      <translation>إغلاق</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>&amp;مساعدة</translation>
+      <source>&amp;Help</source>
+      <translation>&amp;مساعدة</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>موافق</translation>
+      <source>OK</source>
+      <translation>موافق</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>استعادة الإعدادات الافتراضية</translation>
+      <source>Restore Defaults</source>
+      <translation>استعادة الإعدادات الافتراضية</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>مساعدة</translation>
+      <source>Help</source>
+      <translation>مساعدة</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>&amp;إعادة تعيين</translation>
+      <source>&amp;Reset</source>
+      <translation>&amp;إعادة تعيين</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>إعادة تعيين</translation>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>إلغاء</translation>
+      <source>Abort</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
+      <source>Save</source>
+      <translation>حفظ</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>لا</translation>
+      <source>No</source>
+      <translation>لا</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QMessageBox</name>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>تفعيل</translation>
+      <source>Apply</source>
+      <translation>تفعيل</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
+      <source>Close</source>
+      <translation>إغلاق</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>&amp;مساعدة</translation>
+      <source>&amp;Help</source>
+      <translation>&amp;مساعدة</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>موافق</translation>
+      <source>OK</source>
+      <translation>موافق</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>استعادة الإعدادات الافتراضية</translation>
+      <source>Restore Defaults</source>
+      <translation>استعادة الإعدادات الافتراضية</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>مساعدة</translation>
+      <source>Help</source>
+      <translation>مساعدة</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>&amp;إعادة تعيين</translation>
+      <source>&amp;Reset</source>
+      <translation>&amp;إعادة تعيين</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>إعادة تعيين</translation>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>إلغاء</translation>
+      <source>Abort</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
+      <source>Save</source>
+      <translation>حفظ</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>لا</translation>
+      <source>No</source>
+      <translation>لا</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QGuiApplication</name>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>تفعيل</translation>
+      <source>Apply</source>
+      <translation>تفعيل</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
+      <source>Close</source>
+      <translation>إغلاق</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>&amp;مساعدة</translation>
+      <source>&amp;Help</source>
+      <translation>&amp;مساعدة</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>موافق</translation>
+      <source>OK</source>
+      <translation>موافق</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>استعادة الإعدادات الافتراضية</translation>
+      <source>Restore Defaults</source>
+      <translation>استعادة الإعدادات الافتراضية</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>مساعدة</translation>
+      <source>Help</source>
+      <translation>مساعدة</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>&amp;إعادة تعيين</translation>
+      <source>&amp;Reset</source>
+      <translation>&amp;إعادة تعيين</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>إعادة تعيين</translation>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>إلغاء</translation>
+      <source>Abort</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
+      <source>Save</source>
+      <translation>حفظ</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>لا</translation>
+      <source>No</source>
+      <translation>لا</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QAbstractButton</name>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>تفعيل</translation>
+      <source>Apply</source>
+      <translation>تفعيل</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
+      <source>Close</source>
+      <translation>إغلاق</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>&amp;مساعدة</translation>
+      <source>&amp;Help</source>
+      <translation>&amp;مساعدة</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>موافق</translation>
+      <source>OK</source>
+      <translation>موافق</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>استعادة الإعدادات الافتراضية</translation>
+      <source>Restore Defaults</source>
+      <translation>استعادة الإعدادات الافتراضية</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>مساعدة</translation>
+      <source>Help</source>
+      <translation>مساعدة</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>&amp;إعادة تعيين</translation>
+      <source>&amp;Reset</source>
+      <translation>&amp;إعادة تعيين</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>إعادة تعيين</translation>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>إلغاء</translation>
+      <source>Abort</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
+      <source>Save</source>
+      <translation>حفظ</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>لا</translation>
+      <source>No</source>
+      <translation>لا</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QColorDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>تفعيل</translation>
+      <source>Apply</source>
+      <translation>تفعيل</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
+      <source>Close</source>
+      <translation>إغلاق</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>&amp;مساعدة</translation>
+      <source>&amp;Help</source>
+      <translation>&amp;مساعدة</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>موافق</translation>
+      <source>OK</source>
+      <translation>موافق</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>استعادة الإعدادات الافتراضية</translation>
+      <source>Restore Defaults</source>
+      <translation>استعادة الإعدادات الافتراضية</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>مساعدة</translation>
+      <source>Help</source>
+      <translation>مساعدة</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>&amp;إعادة تعيين</translation>
+      <source>&amp;Reset</source>
+      <translation>&amp;إعادة تعيين</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>إعادة تعيين</translation>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>إلغاء</translation>
+      <source>Abort</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
+      <source>Save</source>
+      <translation>حفظ</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>لا</translation>
+      <source>No</source>
+      <translation>لا</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QFileDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>تفعيل</translation>
+      <source>Apply</source>
+      <translation>تفعيل</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
+      <source>Close</source>
+      <translation>إغلاق</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>&amp;مساعدة</translation>
+      <source>&amp;Help</source>
+      <translation>&amp;مساعدة</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>موافق</translation>
+      <source>OK</source>
+      <translation>موافق</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>استعادة الإعدادات الافتراضية</translation>
+      <source>Restore Defaults</source>
+      <translation>استعادة الإعدادات الافتراضية</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>مساعدة</translation>
+      <source>Help</source>
+      <translation>مساعدة</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>&amp;إعادة تعيين</translation>
+      <source>&amp;Reset</source>
+      <translation>&amp;إعادة تعيين</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>إعادة تعيين</translation>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>إلغاء</translation>
+      <source>Abort</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
+      <source>Save</source>
+      <translation>حفظ</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>لا</translation>
+      <source>No</source>
+      <translation>لا</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QFontDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>تفعيل</translation>
+      <source>Apply</source>
+      <translation>تفعيل</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
+      <source>Close</source>
+      <translation>إغلاق</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>&amp;مساعدة</translation>
+      <source>&amp;Help</source>
+      <translation>&amp;مساعدة</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>موافق</translation>
+      <source>OK</source>
+      <translation>موافق</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>استعادة الإعدادات الافتراضية</translation>
+      <source>Restore Defaults</source>
+      <translation>استعادة الإعدادات الافتراضية</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>مساعدة</translation>
+      <source>Help</source>
+      <translation>مساعدة</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>&amp;إعادة تعيين</translation>
+      <source>&amp;Reset</source>
+      <translation>&amp;إعادة تعيين</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>إعادة تعيين</translation>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>إلغاء</translation>
+      <source>Abort</source>
+      <translation>إلغاء</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
+      <source>Save</source>
+      <translation>حفظ</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>لا</translation>
+      <source>No</source>
+      <translation>لا</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QtController</name>
     <message>
-        <source>Console Mode</source>
-        <translation>وضع وحدة التحكم</translation>
+      <source>Console Mode</source>
+      <translation>وضع وحدة التحكم</translation>
     </message>
     <message>
-        <source>Vibration</source>
-        <translation>الاهتزاز</translation>
+      <source>Vibration</source>
+      <translation>الاهتزاز</translation>
     </message>
-</context>
+  </context>
+  <context>
+    <name>StormGamesWorldDialog</name>
+    <message>
+      <source>Loading game catalog from stormgamesworld.ru...</source>
+      <translation>جارٍ تحميل كتالوج الألعاب من stormgamesworld.ru...</translation>
+    </message>
+    <message>
+      <source>Connection error: %1</source>
+      <translation>خطأ في الاتصال: %1</translation>
+    </message>
+    <message>
+      <source>Catalog loaded (%1). Checking for new games (%2)...</source>
+      <translation>تم تحميل الكتالوج (%1). جارٍ التحقق من الألعاب الجديدة (%2)...</translation>
+    </message>
+    <message>
+      <source>Catalog updated. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</source>
+      <translation>تم تحديث الكتالوج. إجمالي الألعاب: %1 (Nintendo Switch: %2، Nintendo Switch 2: %3)</translation>
+    </message>
+    <message>
+      <source>Invalid server response format</source>
+      <translation>تنسيق استجابة الخادم غير صالح</translation>
+    </message>
+    <message>
+      <source>Showing: %1 / %2</source>
+      <translation>المعروض: %1 / %2</translation>
+    </message>
+    <message>
+      <source>Showing: 0</source>
+      <translation>المعروض: 0</translation>
+    </message>
+    <message>
+      <source>Recommended latest game version (%1)</source>
+      <translation>أحدث إصدار موصى به للعبة (%1)</translation>
+    </message>
+    <message>
+      <source>DLCs: %1, Mods: %2 (click to view DLC list)</source>
+      <translation>الإضافات: %1، التعديلات: %2 (انقر لعرض القائمة)</translation>
+    </message>
+    <message>
+      <source>Click to view the list of add-ons (DLC)</source>
+      <translation>انقر لعرض قائمة الإضافات (DLC)</translation>
+    </message>
+    <message>
+      <source>Includes built-in mod / localization (%1 MOD)</source>
+      <translation>يتضمن تعديلاً أو تعريباً مدمجاً (%1 MOD)</translation>
+    </message>
+    <message>
+      <source>Downloaded</source>
+      <translation>تم التنزيل</translation>
+    </message>
+    <message>
+      <source>Downloading...</source>
+      <translation>جارٍ التنزيل...</translation>
+    </message>
+    <message>
+      <source>Queued #%1</source>
+      <translation>في قائمة الانتظار #%1</translation>
+    </message>
+    <message>
+      <source>Available</source>
+      <translation>متاح</translation>
+    </message>
+    <message>
+      <source>No games found</source>
+      <translation>لم يتم العثور على ألعاب</translation>
+    </message>
+    <message>
+      <source>Catalog loaded from cache (available: %1)</source>
+      <translation>تم تحميل الكتالوج من الذاكرة المؤقتة (المتاح: %1)</translation>
+    </message>
+    <message>
+      <source>STORM SWITCH - STORM GAMES WORLD Catalog and Game Manager</source>
+      <translation>STORM SWITCH - كتالوج ومدير ألعاب STORM GAMES WORLD</translation>
+    </message>
+    <message>
+      <source>All (0)</source>
+      <translation>الكل (0)</translation>
+    </message>
+    <message>
+      <source>All (%1)</source>
+      <translation>الكل (%1)</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>الكل</translation>
+    </message>
+    <message>
+      <source>Search by title, Title ID, or format...</source>
+      <translation>البحث بالاسم أو Title ID أو التنسيق...</translation>
+    </message>
+    <message>
+      <source>Refresh Catalog</source>
+      <translation>تحديث الكتالوج</translation>
+    </message>
+    <message>
+      <source>Owned</source>
+      <translation>المثبتة</translation>
+    </message>
+    <message>
+      <source>Format: All</source>
+      <translation>التنسيق: الكل</translation>
+    </message>
+    <message>
+      <source>Format: NSZ</source>
+      <translation>التنسيق: NSZ</translation>
+    </message>
+    <message>
+      <source>Format: NSP</source>
+      <translation>التنسيق: NSP</translation>
+    </message>
+    <message>
+      <source>Format: XCI</source>
+      <translation>التنسيق: XCI</translation>
+    </message>
+    <message>
+      <source>Format: XCZ</source>
+      <translation>التنسيق: XCZ</translation>
+    </message>
+    <message>
+      <source>Sort: By Name (A-Z)</source>
+      <translation>الفرز: حسب الاسم (A-Z)</translation>
+    </message>
+    <message>
+      <source>Sort: By Name (Z-A)</source>
+      <translation>الفرز: حسب الاسم (Z-A)</translation>
+    </message>
+    <message>
+      <source>Sort: Nintendo Switch 2 First</source>
+      <translation>الفرز: Nintendo Switch 2 أولاً</translation>
+    </message>
+    <message>
+      <source>Sort: Size (Smallest)</source>
+      <translation>الفرز: الحجم (الأصغر)</translation>
+    </message>
+    <message>
+      <source>Sort: Size (Largest)</source>
+      <translation>الفرز: الحجم (الأكبر)</translation>
+    </message>
+    <message>
+      <source>Sort: Owned First</source>
+      <translation>الفرز: المثبتة أولاً</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>إعادة تعيين</translation>
+    </message>
+    <message>
+      <source>Save folder:</source>
+      <translation>مجلد الحفظ:</translation>
+    </message>
+    <message>
+      <source>Browse...</source>
+      <translation>استعراض...</translation>
+    </message>
+    <message>
+      <source>Open Folder</source>
+      <translation>فتح المجلد</translation>
+    </message>
+    <message>
+      <source>Game Title</source>
+      <translation>عنوان اللعبة</translation>
+    </message>
+    <message>
+      <source>Platform</source>
+      <translation>المنصة</translation>
+    </message>
+    <message>
+      <source>Version</source>
+      <translation>الإصدار</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>الحجم</translation>
+    </message>
+    <message>
+      <source>Add-ons and Mods</source>
+      <translation>الإضافات والتعديلات</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>اللغة</translation>
+    </message>
+    <message>
+      <source>Status</source>
+      <translation>الحالة</translation>
+    </message>
+    <message>
+      <source>Select a game from the list</source>
+      <translation>اختر لعبة من القائمة</translation>
+    </message>
+    <message>
+      <source>Copy</source>
+      <translation>نسخ</translation>
+    </message>
+    <message>
+      <source>Copied!</source>
+      <translation>تم النسخ!</translation>
+    </message>
+    <message>
+      <source>Version: -</source>
+      <translation>الإصدار: -</translation>
+    </message>
+    <message>
+      <source>Build: -</source>
+      <translation>البناء: -</translation>
+    </message>
+    <message>
+      <source>Size: -</source>
+      <translation>الحجم: -</translation>
+    </message>
+    <message>
+      <source>Add-ons: -</source>
+      <translation>الإضافات: -</translation>
+    </message>
+    <message>
+      <source>Mods: -</source>
+      <translation>التعديلات: -</translation>
+    </message>
+    <message>
+      <source>Language: -</source>
+      <translation>اللغة: -</translation>
+    </message>
+    <message>
+      <source>Available Version:</source>
+      <translation>الإصدار المتاح:</translation>
+    </message>
+    <message>
+      <source>Description and Release Contents:</source>
+      <translation>الوصف ومحتويات الإصدار:</translation>
+    </message>
+    <message>
+      <source>Select a game to view its story description and package contents...</source>
+      <translation>اختر لعبة لعرض الوصف ومحتويات الحزمة...</translation>
+    </message>
+    <message>
+      <source>Download Manager</source>
+      <translation>مدير التنزيل</translation>
+    </message>
+    <message>
+      <source>Ready to download</source>
+      <translation>جاهز للتنزيل</translation>
+    </message>
+    <message>
+      <source>Download Game</source>
+      <translation>تنزيل اللعبة</translation>
+    </message>
+    <message>
+      <source>Pause</source>
+      <translation>إيقاف مؤقت</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>إلغاء</translation>
+    </message>
+    <message>
+      <source>Connecting to stormgamesworld.ru...</source>
+      <translation>جارٍ الاتصال بـ stormgamesworld.ru...</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>إغلاق</translation>
+    </message>
+    <message>
+      <source>Select Game Download Folder</source>
+      <translation>اختر مجلد تنزيل الألعاب</translation>
+    </message>
+  </context>
 </TS>

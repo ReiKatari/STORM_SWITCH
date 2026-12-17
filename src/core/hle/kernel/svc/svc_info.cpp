@@ -18,31 +18,10 @@
 #include "core/hle/kernel/svc_version.h"
 
 namespace Kernel::Svc {
-namespace {
-constexpr InfoType RemoteRegionAddress = static_cast<InfoType>(29);
-constexpr InfoType RemoteRegionSize = static_cast<InfoType>(30);
-constexpr InfoType RemoteMemoryUsed = static_cast<InfoType>(31);
-constexpr InfoType RemoteMemoryTotal = static_cast<InfoType>(32);
-constexpr InfoType MemoryMappingAlignment = static_cast<InfoType>(33);
-} // namespace
-
 /// Gets system/memory information for the current process
 Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle handle, u64 info_sub_id) {
+    const u32 info_id = static_cast<u32>(info_id_type);
     LOG_TRACE(Kernel_SVC, "called info_id={:#x}, info_sub_id={:#x}, handle={:#08x}", info_id_type, info_sub_id, handle);
-    u32 info_id = u32(info_id_type);
-    if (!Settings::IsCurrentProgramSwitch2() &&
-        (info_id_type == RemoteRegionAddress || info_id_type == RemoteRegionSize ||
-         info_id_type == RemoteMemoryUsed || info_id_type == RemoteMemoryTotal ||
-         info_id_type == MemoryMappingAlignment)) {
-        R_UNLESS(info_sub_id == 0, ResultInvalidEnumValue);
-        const auto& handle_table = GetCurrentProcess(system.Kernel()).GetHandleTable();
-        KScopedAutoObject process = handle_table.GetObject<KProcess>(system.Kernel(), handle);
-        R_UNLESS(process.IsNotNull(), ResultInvalidHandle);
-        R_UNLESS(process->UsesPAuthReturns(), ResultInvalidEnumValue);
-        *result = info_id_type == MemoryMappingAlignment ? PageSize : 0;
-        LOG_DEBUG(Kernel_SVC, "Extended memory info_id={:#x}, value={:#x}", info_id, *result);
-        R_SUCCEED();
-    }
     switch (info_id_type) {
     case InfoType::CoreMask:
     case InfoType::PriorityMask:
@@ -69,6 +48,7 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
     case InfoType::Nx2VammSize:
     case InfoType::Nx2RemoteMemorySize:
     case InfoType::Nx2RemoteMemoryUsed:
+    case InfoType::TransferMemoryHint:
     case InfoType::AliasRegionExtraSize: {
         R_UNLESS(info_sub_id == 0, ResultInvalidEnumValue);
 
@@ -99,16 +79,16 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
             R_SUCCEED();
         case InfoType::Nx2RegionAddress:
         case InfoType::Nx2RegionSize: {
-            // Looks like the region Switch 2 VAMM reserves address space in (a title asks for a
-            // ~7.5 GiB reservation). VAMM backs it with MapPhysicalMemory, which only works in
-            // the alias region here, so hand out the upper half of the alias region.
+            R_UNLESS(process->IsSwitch2() || Settings::IsCurrentProgramSwitch2(), ResultInvalidEnumValue);
+            // Switch 2 VAMM reservation sub-region carved from upper half of the expanded alias region.
             auto& page_table = process->GetPageTable();
-            const u64 half = page_table.GetAliasRegionSize() / 2;
+            const u64 alias_size = page_table.GetAliasRegionSize();
+            const u64 half = Common::AlignDown(alias_size / 2, 2_MiB);
             *result = info_id_type == InfoType::Nx2RegionAddress
-                          ? GetInteger(page_table.GetAliasRegionStart()) + half
+                          ? GetInteger(page_table.GetAliasRegionStart()) + (alias_size - half)
                           : half;
-            LOG_WARNING(Kernel_SVC, "(STUBBED) Switch 2 InfoType {}, returning {:#x}",
-                        static_cast<u32>(info_id_type), *result);
+            LOG_DEBUG(Kernel_SVC, "Switch 2 InfoType {} -> {:#x}",
+                      static_cast<u32>(info_id_type), *result);
             R_SUCCEED();
         }
         case InfoType::Nx2RemoteMemorySize: {
@@ -133,10 +113,13 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
             R_SUCCEED();
         }
         case InfoType::Nx2VammSize:
-            // A page granule: the SDK checks module addresses/sizes against (value - 1) and
-            // VAMM maps one granule up front. 4 KiB matches what Switch 1 kernels use.
+            R_UNLESS(process->IsSwitch2() || Settings::IsCurrentProgramSwitch2(), ResultInvalidEnumValue);
+            // Switch 2 page granule: SDK aligns module ranges and VAMM's initial MapPhysicalMemory to it.
             *result = Core::Memory::YUZU_PAGESIZE;
-            LOG_WARNING(Kernel_SVC, "(STUBBED) Switch 2 InfoType 33, returning {:#x}", *result);
+            LOG_DEBUG(Kernel_SVC, "Switch 2 InfoType 33 (Nx2VammSize) -> {:#x}", *result);
+            R_SUCCEED();
+        case InfoType::TransferMemoryHint:
+            *result = 0;
             R_SUCCEED();
         case InfoType::AslrRegionAddress:
             *result = GetInteger(process->GetPageTable().GetAliasCodeRegionStart());
@@ -237,10 +220,7 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
         }
     }
     case InfoType::ThreadTickCount: {
-        const u64 num_cpus =
-            (GetCurrentProcess(system.Kernel()).IsSwitch2() || Settings::IsCurrentProgramSwitch2())
-                ? 6ULL
-                : 4ULL;
+        const u64 num_cpus = system.Kernel().ActiveGameCoreCount();
         if (info_sub_id != 0xFFFFFFFFFFFFFFFF && info_sub_id >= num_cpus) {
             LOG_ERROR(Kernel_SVC, "Core count is out of range, expected {} but got {}", num_cpus, info_sub_id);
             R_THROW(ResultInvalidCombination);

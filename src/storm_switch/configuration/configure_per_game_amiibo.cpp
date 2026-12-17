@@ -470,7 +470,7 @@ void ConfigurePerGameAmiibo::OnRefreshClicked() {
     m_progress_bar->setVisible(true);
 
     const QStringList urls = {
-        QStringLiteral("https://www.amiiboapi.com/api/amiibo/"),
+        QStringLiteral("https://www.amiiboapi.org/api/amiibo/"),
         QStringLiteral("https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/database/amiibo.json"),
         QStringLiteral("https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json"),
     };
@@ -483,7 +483,7 @@ void ConfigurePerGameAmiibo::OnRefreshClicked() {
 
         QUrl url(urls[index]);
         QNetworkRequest req(url);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/4.8.8"));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.2.0"));
         req.setRawHeader("Accept", "application/json, text/plain, */*");
 
         auto* reply = m_network_mgr->get(req);
@@ -914,8 +914,10 @@ void ConfigurePerGameAmiibo::FetchImage(const QString& image_url, QLabel* target
     gh_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"));
     mirror_urls << gh_url;
 
-    QString proxy_url = QStringLiteral("https://ghproxy.net/") + gh_url;
-    mirror_urls << proxy_url;
+    QString org_url = image_url;
+    org_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("www.amiiboapi.org"));
+    org_url.replace(QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"), QStringLiteral("www.amiiboapi.org"));
+    mirror_urls << org_url;
     mirror_urls.removeDuplicates();
 
     auto downloadWithFallback = [this, target_label, local_img_path, image_url, mirror_urls](int mirror_index, auto&& self) -> void {
@@ -927,7 +929,7 @@ void ConfigurePerGameAmiibo::FetchImage(const QString& image_url, QLabel* target
         QUrl url(mirror_urls[mirror_index]);
         QNetworkRequest req(url);
         req.setTransferTimeout(2500);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/4.8.8"));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.2.0"));
         req.setRawHeader("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8");
 
         auto* reply = m_network_mgr->get(req);

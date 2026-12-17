@@ -902,7 +902,7 @@ const GameFixProfile* GameFixDatabase::GetProfileByTitleOrPath(u64 title_id, con
         if (game_lower.find("luigi's mansion 3") != std::string::npos && (lower.find("mansion 3") != std::string::npos || lower.find("lm3") != std::string::npos)) {
             return GetProfile(profile.title_id);
         }
-        if (game_lower.find("batman") != std::string::npos && (lower.find("batman") != std::string::npos || lower.find("arkham") != std::string::npos)) {
+        if (game_lower.find("arkham knight") != std::string::npos && lower.find("arkham knight") != std::string::npos) {
             return GetProfile(profile.title_id);
         }
         if (game_lower.find("kingdom come") != std::string::npos && (lower.find("kingdom come") != std::string::npos || lower.find("kcd") != std::string::npos)) {
@@ -1052,7 +1052,7 @@ const GameFixProfile* GameFixDatabase::GetProfileByTitleOrPath(u64 title_id, con
         if (game_lower.find("eduke32") != std::string::npos && (lower.find("duke") != std::string::npos || lower.find("duke3d") != std::string::npos || lower.find("voidsw") != std::string::npos || lower.find("shadow warrior") != std::string::npos || lower.find("nblood") != std::string::npos || lower.find("blood.rff") != std::string::npos)) {
             return GetProfile(profile.title_id);
         }
-        if (game_lower.find("iortcw") != std::string::npos && (lower.find("iortcw") != std::string::npos || lower.find("ecwolf") != std::string::npos || lower.find("wolfenstein") != std::string::npos || lower.find("wolf3d") != std::string::npos)) {
+        if (game_lower.find("iortcw") != std::string::npos && (lower.find("iortcw") != std::string::npos || lower.find("ecwolf") != std::string::npos || lower.find("wolf3d") != std::string::npos || lower.find("return to castle wolfenstein") != std::string::npos || (lower.find("wolfenstein") != std::string::npos && lower.find("new colossus") == std::string::npos && lower.find("wolfenstein ii") == std::string::npos && lower.find("wolfenstein 2") == std::string::npos && lower.find("youngblood") == std::string::npos && lower.find("cyberpilot") == std::string::npos))) {
             return GetProfile(profile.title_id);
         }
         if (game_lower.find("fallout-ce") != std::string::npos && (lower.find("fallout") != std::string::npos || lower.find("fallout-ce") != std::string::npos || lower.find("fallout2-ce") != std::string::npos)) {

@@ -485,8 +485,8 @@ SyncProtectionContext BuildSyncProtectionContext(Kernel::KProcess& process,
                     }
                     ctx.AddRange(thread_type_ptr >= 0x80 ? thread_type_ptr - 0x80 : thread_type_ptr,
                                  thread_type_ptr + 0x240);
-                    // Read nn::os::ThreadType fields:
-                    // +0x40: thread_arg, +0x48: orig_stack, +0x50: alias_stack, +0x58: stack_sz, +0x1B0: handle
+                    // S2-CORE-41: Switch 1 nn::os::ThreadType offsets (+0x40..+0x1B0) differ on Switch 2 SDK 20+.
+                    if (!process.IsSwitch2())
                     if (const u8* tt_ptr =
                             memory.GetPointerSilent(Common::ProcessAddress{thread_type_ptr})) {
                         u64 thread_arg = 0;
@@ -828,7 +828,8 @@ SaveStateResult CreateSaveState(System& system, const std::filesystem::path& pat
     auto& device_memory = system.DeviceMemory();
 
     auto& payload = snapshot->uncompressed_payload;
-    payload.reserve(450ULL * 1024 * 1024);
+    // S2-CORE-41: Avoid blind 450 MiB eager reservation (grow cleanly from 64 MiB as chunks are written).
+    payload.reserve(64ULL * 1024 * 1024);
 
     static constexpr u64 kPhysicalRegionBit = (1ULL << 63);
     const u32 region_count = static_cast<u32>(regions.size() + gpu_surface_ranges.size());
@@ -1409,7 +1410,7 @@ SaveStateResult LoadSaveState(System& system, const std::filesystem::path& path)
 
     // Clear exclusive monitor state across all physical cores before resuming
     auto& monitor = process->GetExclusiveMonitor();
-    for (std::size_t c = 0; c < Core::Hardware::NUM_CPU_CORES; ++c) {
+    for (std::size_t c = 0; c < system.Kernel().ActiveCoreCount(); ++c) {
         monitor.ClearExclusive(c);
     }
 

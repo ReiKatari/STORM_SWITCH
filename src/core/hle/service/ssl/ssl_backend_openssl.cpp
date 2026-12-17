@@ -167,6 +167,38 @@ public:
         return ResultSuccess;
     }
 
+    void SetVersion(u32 ssl_version_raw) {
+        if (!ssl) {
+            return;
+        }
+        const bool tls_auto = (ssl_version_raw & 0x1u) != 0;
+        const bool tls_v10 = (ssl_version_raw & (1u << 3)) != 0;
+        const bool tls_v11 = (ssl_version_raw & (1u << 4)) != 0;
+        const bool tls_v12 = (ssl_version_raw & (1u << 5)) != 0;
+        const bool tls_v13 = (ssl_version_raw & (1u << 6)) != 0;
+
+        int min_ver = TLS1_2_VERSION;
+        int max_ver = TLS1_3_VERSION;
+        if (tls_auto || (!tls_v10 && !tls_v11 && !tls_v12 && !tls_v13)) {
+            min_ver = TLS1_2_VERSION;
+            max_ver = TLS1_3_VERSION;
+        } else {
+            min_ver = tls_v10 ? TLS1_VERSION
+                              : (tls_v11 ? TLS1_1_VERSION
+                                         : (tls_v12 ? TLS1_2_VERSION : TLS1_3_VERSION));
+            max_ver = tls_v13 ? TLS1_3_VERSION
+                              : (tls_v12 ? TLS1_2_VERSION
+                                         : (tls_v11 ? TLS1_1_VERSION : TLS1_VERSION));
+        }
+
+        SSL_set_min_proto_version(ssl, min_ver);
+        SSL_set_max_proto_version(ssl, max_ver);
+        if (max_ver >= TLS1_3_VERSION) {
+            (void)SSL_set_ciphersuites(
+                ssl, "TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256");
+        }
+    }
+
     void SetSocket(std::shared_ptr<Network::SocketBase> socket_in) override {
         socket = std::move(socket_in);
     }
@@ -383,6 +415,11 @@ public:
 
     std::shared_ptr<Network::SocketBase> socket;
 };
+
+void SetSSLConnectionVersion(SSLConnectionBackend& backend, u32 ssl_version_raw) {
+    auto* openssl_backend = static_cast<SSLConnectionBackendOpenSSL*>(&backend);
+    openssl_backend->SetVersion(ssl_version_raw);
+}
 
 Result CreateSSLConnectionBackend(std::unique_ptr<SSLConnectionBackend>* out_backend) {
     auto conn = std::make_unique<SSLConnectionBackendOpenSSL>();

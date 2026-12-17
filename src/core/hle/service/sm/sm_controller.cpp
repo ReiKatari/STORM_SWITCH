@@ -85,11 +85,19 @@ void Controller::QueryPointerBufferSize(HLERequestContext& ctx) {
     auto* process = Kernel::GetCurrentProcessPointer(kernel);
     ASSERT(process != nullptr);
 
-    u32 buffer_size = process->GetPointerBufferSize();
+    std::string_view svc_name{"unknown"};
+    if (const auto mgr = ctx.GetManager(); mgr && mgr->HasSessionHandler()) {
+        // ServiceFrameworkBase is the sole concrete subclass of SessionRequestHandler (built with /GR-).
+        svc_name = static_cast<const ServiceFrameworkBase*>(&mgr->SessionHandler())->GetServiceName();
+    }
+
+    u32 buffer_size = (svc_name == "fsp-srv") ? 0x800U : process->GetPointerBufferSize();
     if (buffer_size > (std::numeric_limits<u16>::max)()) {
         LOG_WARNING(Service, "Pointer buffer size exceeds u16 max, clamping");
         buffer_size = (std::numeric_limits<u16>::max)();
     }
+
+    LOG_DEBUG(Service, "QueryPointerBufferSize: service='{}' -> {:#x}", svc_name, buffer_size);
 
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);

@@ -38,6 +38,10 @@ enum Values : int {
     SLRight,
     SRRight,
 
+    C,
+    GL,
+    GR,
+
     NumButtons,
 };
 

@@ -87,8 +87,12 @@ void MainWindow::InitializeWidgets() {
 
     loading_screen = new LoadingScreen(ui->centralwidget);
     loading_screen->hide();
-    connect(loading_screen, &LoadingScreen::Hidden, this, [&] {
+    connect(loading_screen, &LoadingScreen::Hidden, this, [this] {
         loading_screen->Clear();
+        if (emulation_running && render_window) {
+            render_window->show();
+            render_window->setFocus();
+        }
     });
 
     multiplayer_state = new MultiplayerState(this, game_list->GetModel(), ui->action_Leave_Room,

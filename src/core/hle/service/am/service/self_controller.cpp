@@ -13,7 +13,9 @@
 #include "core/hle/result.h"
 #include "core/hle/service/am/am_results.h"
 #include "core/hle/service/am/frontend/applets.h"
+#include "core/core.h"
 #include "core/hle/service/am/service/self_controller.h"
+#include "core/hle/service/apm/apm_controller.h"
 #include "core/hle/service/am/service/graphics_supervisor.h"
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/server_manager.h"
@@ -95,10 +97,15 @@ ISelfController::ISelfController(Core::System& system_, std::shared_ptr<Applet> 
 }
 
 void ISelfController::Unknown2400(HLERequestContext& ctx) {
-    LOG_DEBUG(Service_AM, "(STUBBED) Switch 2 ISelfController::2400");
+    const u32 off = ctx.GetDataPayloadOffset();
+    const u32 arg = off < IPC::COMMAND_BUFFER_LENGTH ? ctx.CommandBuffer()[off] : 0U;
+    LOG_DEBUG(Service_AM, "Switch 2 ISelfController::2400 arg={:#x}", arg);
+    const u64 flags = Settings::IsCurrentProgramSwitch2()
+                          ? (Settings::IsDockedMode() ? 0x3ULL : 0x1ULL)
+                          : 0ULL;
     IPC::ResponseBuilder rb{ctx, 4};
     rb.Push(ResultSuccess);
-    rb.Push<u64>(0);
+    rb.Push<u64>(flags);
 }
 
 void ISelfController::GetNx2GraphicsSystemSession(HLERequestContext& ctx) {
@@ -492,16 +499,19 @@ Result ISelfController::SetRecordVolumeMuted(bool muted) {
 }
 
 Result ISelfController::Unknown230(u32 in_val, Out<u16> out_val) {
-    LOG_WARNING(Service_AM, "(STUBBED) called, in_val={}", in_val);
-
-    *out_val = 0;
-
+    LOG_DEBUG(Service_AM, "called, in_val={:#x}", in_val);
+    *out_val = Settings::IsCurrentProgramSwitch2()
+                   ? static_cast<u16>((m_nx2_mode_hint != 0U) ? m_nx2_mode_hint : 1U)
+                   : 0U;
     R_SUCCEED();
 }
 
 Result ISelfController::Unknown240(u32 in_val) {
-    LOG_WARNING(Service_AM, "(STUBBED) called, in_val={}", in_val);
-
+    LOG_DEBUG(Service_AM, "called, in_val={:#x}", in_val);
+    m_nx2_mode_hint = in_val;
+    if (Settings::IsCurrentProgramSwitch2() && in_val != 0U) {
+        system.GetAPMController().SetFromCpuBoostMode(APM::CpuBoostMode::OunceFastLoad);
+    }
     R_SUCCEED();
 }
 

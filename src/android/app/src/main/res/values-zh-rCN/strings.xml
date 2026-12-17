@@ -436,7 +436,7 @@
     <string name="custom_cpu_ticks_description">设定自定义的 CPU 时钟周期值。更高的值可以提升性能，但也可能导致游戏冻结卡死。建议的赋值范围为77-21000。</string>
     <string name="cpu_ticks">时钟周期</string>
     <string name="memory_layout">内存布局</string>
-    <string name="memory_layout_description">(实验性) 更改模拟内存布局。此项设置并不会提升性能，但可能有助于游戏通过  mods 来利用高分辨率。请不要在内存不大于 8GB 的手机上使用。仅适用于 Dynamic（JIT）后端。</string>
+    <string name="memory_layout_description">（实验性）模拟主机 DRAM 内存容量: 4 / 6 / 8 / 10 / 12 GB。增大 DRAM 有助于运行高负载 Nintendo Switch 与 Nintendo Switch 2 游戏、高清材质包和模组。</string>
 
     <string name="generate">生成</string>
 
@@ -1224,7 +1224,7 @@
     <string name="cheats_count_summary">金手指总数：%1$d | 已启用：%2$d</string>
     <string name="eco_thermal_mode">节能温控模式</string>
 
-    <string name="memory_12gb_not_enough_ram">12GB DRAM 模式需要至少 12GB 物理内存的设备。</string>
+    <string name="memory_12gb_not_enough_ram">12 GB DRAM 模式需要设备至少具备 12 GB 物理运行内存。</string>
     <string name="game_fix_apply_and_launch">应用修复并启动</string>
     <string name="game_fix_dont_ask_again">对此游戏不再提示</string>
     <string name="game_fix_recommended_header">STORM SWITCH 推荐设置</string>
@@ -1659,7 +1659,7 @@
     <string name="storm_sync_badge_remote_only">仅限远程</string>
     <string name="storm_sync_btn_download">下载</string>
     <string name="storm_sync_badge_unknown">未知</string>
-    <string name="storm_world_subtitle">Nintendo Switch 官方云端游戏库</string>
+    <string name="storm_world_subtitle">Nintendo Switch 与 Nintendo Switch 2 游戏目录</string>
     <string name="storm_world_search_hint">按名称或 ID 搜索游戏…</string>
     <string name="storm_world_filter_all_langs">所有语言</string>
     <string name="storm_world_filter_russian">俄语</string>
@@ -2277,14 +2277,14 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="nand_migration_no_space">空间不足，无法复制内容。所需: %1$s，可用: %2$s</string>
     <string name="nand_migration_question">是否将旧文件夹中的内容复制到新文件夹？</string>
     <string name="nand_migration_replace_question">新文件夹中已有内容。是否复制旧文件夹的内容并替换新文件夹中的现有内容？</string>
-    <string name="nx2_online_hosts">Switch 2 在线主机掩码</string>
+    <string name="nx2_online_hosts">Nintendo Switch 2 在线主机掩码</string>
     <string name="nx2_online_hosts_description">重定向至替代服务器的逗号分隔域名模式（例如 *.fromsoftware-game.net,*.srv.nintendo.net,*.npln.srv.nintendo.net）。</string>
     <string name="nx2_online_redirect_enabled">启用在线主机白名单重定向</string>
     <string name="nx2_online_redirect_enabled_description">仅允许将白名单中经过验证的域名重定向到配置的 IPv4 服务器。</string>
     <string name="nx2_online_server_error">请输入有效的单播 IPv4 地址（例如 127.0.0.1，可选 :端口）。</string>
     <string name="nx2_online_hosts_error">域名白名单无效：请使用完整域名或 *.domain.tld（禁止使用 * 和 *.tld）。</string>
-    <string name="nx2_online_server">Switch 2 在线 / NPLN 服务器</string>
-    <string name="nx2_online_server_description">用于 Switch 2 NPLN 及网络测试 (playDB-CNT) 的替代环回或局域网服务器 IP 地址（例如 127.0.0.1）。</string>
+    <string name="nx2_online_server">Nintendo Switch 2 在线 / NPLN 服务器</string>
+    <string name="nx2_online_server_description">用于 Nintendo Switch 2 NPLN 及网络测试 (playDB-CNT) 的替代环回或局域网服务器 IP 地址（例如 127.0.0.1）。</string>
     <string name="open_in_browser">在浏览器中打开</string>
     <string name="open_settings">打开设置</string>
     <string name="profile_empty_state">没有已保存的设置配置文件\n点击“保存配置文件”创建一个</string>
@@ -2403,8 +2403,8 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="adaptive_pipeline_workers_description">根据实时帧率自动缩放后台 Vulkan 管线编译线程数，减少微卡顿。</string>
     <string name="skip_pipeline_optimization">跳过 Vulkan 管线优化</string>
     <string name="skip_pipeline_optimization_description" formatted="false">启用 VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT 以换取约 25-30% 的管线编译提速。</string>
-    <string name="nx2_frames_ahead">Switch 2 提前帧呈现</string>
-    <string name="nx2_frames_ahead_description">控制 Switch 2 提前排队呈现帧（自动按游戏选择，开启提高帧率但增加 1 帧延迟，关闭最低输入延迟）。</string>
+    <string name="nx2_frames_ahead">Nintendo Switch 2 帧提前呈现</string>
+    <string name="nx2_frames_ahead_description">控制 Nintendo Switch 2 预排队帧（自动按游戏选择，开启可提高帧率但增加 1 帧延迟，关闭可将输入延迟降至最低）。</string>
     <string name="nx2_frames_ahead_auto">自动（推荐）</string>
     <string name="nx2_frames_ahead_off">关闭（最低延迟）</string>
     <string name="nx2_frames_ahead_on">开启（更高帧率）</string>
@@ -2426,23 +2426,23 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="game_badge_mods_count_fmt">模组: %1$d</string>
     <string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
     <string name="storm_world_filter_installed">已安装</string>
-    <string name="storm_world_sort_sw2_short">Switch 2</string>
-    <string name="storm_world_sort_by_sw2">Switch 2 优先</string>
+    <string name="storm_world_sort_sw2_short">Nintendo Switch 2</string>
+    <string name="storm_world_sort_by_sw2">Nintendo Switch 2 优先</string>
     <string name="storm_world_btn_queue_add">加入队列</string>
     <string name="storm_world_btn_queue_remove_fmt">排队中 (#%1$d)</string>
     <string name="storm_world_platform_all_fmt">全部 (%1$d)</string>
-    <string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
-    <string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
+    <string name="storm_world_platform_sw1_fmt">Nintendo Switch (%1$d)</string>
+    <string name="storm_world_platform_sw2_fmt">Nintendo Switch 2 (%1$d)</string>
     <string name="turbo_mode_on">快进（加速开启）</string>
     <string name="turbo_mode_off">正常速度</string>
     <string name="speed_limit_turbo_on">加速模式：开启</string>
     <string name="speed_limit_normal">速度限制：正常 (100%)</string>
     <string name="network_mode">网络模式</string>
-    <string name="network_mode_description">选择模拟主机网络的运行模式 (离线、LAN/LDN 局域网、房间中继或 Switch 2 在线模式)。</string>
+    <string name="network_mode_description">选择模拟主机网络的运行模式 (离线、LAN/LDN 局域网、房间中继或 Nintendo Switch 2 在线模式)。</string>
     <string name="network_mode_offline">离线（飞行模式）</string>
     <string name="network_mode_lan">局域网联机 (LAN / LDN)</string>
     <string name="network_mode_relay">多人房间中继</string>
-    <string name="network_mode_nx2">Switch 2 Online / NPLN</string>
+    <string name="network_mode_nx2">Nintendo Switch 2 在线 / NPLN</string>
     <string name="dns_preset">DNS 预设</string>
     <string name="dns_preset_description">选择通过 NIFM 系统服务向游戏通告的 DNS 解析器配置。</string>
     <string name="dns_preset_auto">自动 (系统 / 智能)</string>
@@ -2470,7 +2470,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="web_enable_cache">启用网页和目录缓存</string>
     <string name="web_enable_cache_description">在本地缓存目录索引和 API 响应，实现即时加载。</string>
     <string name="emulate_cartridge_speed">模拟卡带读取速度</string>
-    <string name="emulate_cartridge_speed_description">将 IStorage 读取速度限制为卡带速率（Switch 1 为 40 MB/s，Switch 2 为 100 MB/s）。默认关闭以获得最快加载速度，仅在游戏出现加载时序问题时按游戏开启。</string>
+    <string name="emulate_cartridge_speed_description">将 IStorage 读取速度限制为卡带吞吐量（Nintendo Switch 40 MB/s，Nintendo Switch 2 100 MB/s）。建议保持关闭以获得最快加载速度。</string>
     <string name="setup_error_fmt">设置错误：%1$s</string>
     <string name="storm_prof_land_hint">内置 4 套预设方案，针对不同设备等级与游玩场景优化。您可为特定游戏创建自定义配置并分享。</string>
     <string name="auto_correction_profile_badge">STORM 配置</string>
@@ -2481,7 +2481,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="impact_applet_hle_lle">配置小程序以 HLE 还是 LLE 模式运行（当前未在 library_applet_creator 中接入）。</string>
     <string name="impact_general_config">模拟器基础配置参数。</string>
     <string name="impact_sound_index">系统音频模式（单声道/立体声/环绕声）。audio_core 会忽略此项。</string>
-    <string name="impact_memory_layout">配置客体系统物理 DRAM 内存大小（4 GB、6 GB、8 GB）。</string>
+    <string name="impact_memory_layout">配置模拟主机物理 DRAM 内存池大小（4 GB、6 GB、8 GB、10 GB、12 GB）。</string>
     <string name="impact_speed_limit">模拟速度限制（100% = 正常游戏速度）。</string>
     <string name="impact_cpu_accuracy">选择 Dynarmic JIT 优化级别（自动、精确、不安全、偏执、调试）。</string>
     <string name="impact_dynarmic_ir_pass_fmt">Dynarmic IR 优化阶段标志（%1$s）。仅在 CpuAccuracy::Debugging 模式下生效。</string>
@@ -2652,4 +2652,60 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="emulation_swap_stick_dpad">互换左摇杆与十字键</string>
     <string name="emulation_swap_stick_dpad_enabled">已互换左摇杆与十字键</string>
     <string name="emulation_swap_stick_dpad_disabled">已恢复左摇杆与十字键</string>
+    <string name="nx2_sparse_texture_mode">Nintendo Switch 2 稀疏纹理模式</string>
+    <string name="nx2_sparse_texture_mode_description">控制 Nintendo Switch 2 未写入稀疏纹理池的内存分配方式（自动在首次写入前延迟 &gt;= 32 MiB 大池，严格始终立即分配，激进延迟所有池以降低显存占用）。</string>
+    <string name="nx2_sparse_texture_mode_auto">自动（推荐）</string>
+    <string name="nx2_sparse_texture_mode_strict">严格（始终分配）</string>
+    <string name="nx2_sparse_texture_mode_aggressive">激进（降低显存）</string>
+    <string name="memory_10gb">10 GB（不稳定）</string>
+    <string name="memory_10gb_not_enough_ram">10 GB DRAM 模式需要设备至少具备 12 GB 物理运行内存。</string>
+    <string name="console_hardware_mode">主机硬件模式</string>
+    <string name="console_hardware_mode_description">选择模拟主机硬件配置（自动按游戏元数据识别，Nintendo Switch 强制初代硬件，Nintendo Switch 2 强制 Ounce 硬件配置）。</string>
+    <string name="console_hardware_mode_auto">自动（按游戏识别）</string>
+    <string name="console_hardware_mode_switch1">Nintendo Switch</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="nx2_dlss_mode">Nintendo Switch 2 DLSS 替换</string>
+    <string name="nx2_dlss_mode_description">选择在宿主机 GPU 上处理 Nintendo Switch 2 DLSS 超分辨率调用的方式（自动选择最佳受支持后端）。</string>
+    <string name="nx2_dlss_mode_auto">自动（推荐）</string>
+    <string name="nx2_dlss_mode_off">关闭</string>
+    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
+    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
+    <string name="nx2_dlss_mode_host_dlss">宿主机 DLSS</string>
+    <string name="nx2_refresh_rate">Nintendo Switch 2 刷新率</string>
+    <string name="nx2_refresh_rate_description">控制向 Nintendo Switch 2 游戏报告的目标屏幕刷新率（自动匹配显示设备能力）。</string>
+    <string name="nx2_refresh_rate_auto">自动（推荐）</string>
+    <string name="nx2_refresh_rate_60hz">60 Hz</string>
+    <string name="nx2_refresh_rate_120hz">120 Hz</string>
+    <string name="enable_vrr">可变刷新率 (VRR)</string>
+    <string name="enable_vrr_description">在兼容的 120 Hz 屏幕上启用可变刷新率信号，获得更平滑的帧节奏。</string>
+    <string name="enable_hdr10">启用 HDR10</string>
+    <string name="enable_hdr10_description">为兼容的 HDR 和 OLED 显示屏启用 HDR10 (BT.2020 PQ / ST2084) 色彩空间。</string>
+    <string name="mic_enabled">启用麦克风 (GameChat)</string>
+    <string name="mic_enabled_description">启用模拟的 Nintendo Switch 2 内置麦克风，用于语音聊天和支持的游戏。</string>
+    <string name="mic_gain">麦克风增益</string>
+    <string name="mic_gain_description">调节模拟麦克风的输入音量增益。</string>
+    <string name="mic_push_to_talk">按键通话 (Push-to-Talk)</string>
+    <string name="mic_push_to_talk_description">仅在按住通话键时采集麦克风音频。</string>
+    <string name="mouse_mode">鼠标模式</string>
+    <string name="mouse_mode_description">选择指针或触控输入如何映射到模拟主机鼠标和 Joy-Con 2 光学传感器。</string>
+    <string name="mouse_mode_off">关闭</string>
+    <string name="mouse_mode_hid">USB HID 鼠标</string>
+    <string name="mouse_mode_panning">鼠标平移（摇杆）</string>
+    <string name="mouse_mode_touch_cursor">触控虚拟光标</string>
+    <string name="mouse_mode_joycon2">Joy-Con 2 光学鼠标</string>
+    <string name="joycon2_mouse_hand">Joy-Con 2 鼠标手侧</string>
+    <string name="joycon2_mouse_hand_description">选择接收鼠标移动的 Joy-Con 2 光学传感器（右侧、左侧或双侧）。</string>
+    <string name="joycon2_mouse_hand_right">右侧 Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_left">左侧 Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_dual">双侧 Joy-Con 2</string>
+    <string name="joycon2_mouse_sensitivity">Joy-Con 2 鼠标灵敏度</string>
+    <string name="joycon2_mouse_sensitivity_description">调节 Joy-Con 2 鼠标模式下的光学追踪灵敏度。</string>
+    <string name="usb_camera_enabled">启用 USB-C 摄像头 (Nintendo Switch 2)</string>
+    <string name="usb_camera_enabled_description">使用设备摄像头模拟 Nintendo Switch 2 USB-C 摄像头输入。</string>
+    <string name="sort_switch2_priority">Nintendo Switch 2 优先</string>
+    <string name="filter_platform_switch1">Nintendo Switch</string>
+    <string name="filter_platform_switch2">Nintendo Switch 2</string>
+    <string name="platform_nintendo_switch">Nintendo Switch</string>
+    <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
+    <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
 </resources>

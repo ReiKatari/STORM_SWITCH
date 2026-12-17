@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "common/common_types.h"
+#include "common/nx2_title_id.h"
 #include "common/compat_registry.h"
 #include "common/settings_common.h"
 #include "common/settings_enums.h"
@@ -214,6 +215,13 @@ struct Values {
                                      linkage, false, "audio_muted", Category::Audio, Specialization::Default, true, true};
     Setting<bool> dump_audio_commands{
         linkage, false, "dump_audio_commands", Category::Audio, Specialization::Default, true, true};
+    SwitchableSetting<bool> mic_enabled{
+        linkage, true, "mic_enabled", Category::Audio, Specialization::Default, true, true};
+    SwitchableSetting<u8, true> mic_gain{
+        linkage, 100, 0, 200, "mic_gain", Category::Audio,
+        Specialization::Scalar | Specialization::Percentage, true, true};
+    Setting<bool> mic_push_to_talk{
+        linkage, false, "mic_push_to_talk", Category::Audio, Specialization::Default, true, true};
 
     // Core
     SwitchableSetting<bool> use_multi_core{linkage, true, "use_multi_core", Category::Core, Specialization::Default, true, true};
@@ -298,6 +306,13 @@ struct Values {
                                                 Specialization::Default,
                                                 true,
                                                 true};
+    SwitchableSetting<Nx2CpuTopology> nx2_cpu_topology{linkage,
+                                                       Nx2CpuTopology::Auto,
+                                                       "nx2_cpu_topology",
+                                                       Category::Cpu,
+                                                       Specialization::Default,
+                                                       true,
+                                                       true};
 
     SwitchableSetting<bool> use_custom_cpu_ticks{linkage,
                                                  false,
@@ -711,10 +726,31 @@ struct Values {
     SwitchableSetting<bool> enable_hdr10{linkage,
                                          false,
                                          "enable_hdr10",
-                                         Category::RendererAdvanced,
+                                         Category::Renderer,
                                          Specialization::Default,
                                          true,
                                          true};
+    SwitchableSetting<Nx2DlssMode> nx2_dlss_mode{linkage,
+                                                 Nx2DlssMode::Auto,
+                                                 "nx2_dlss_mode",
+                                                 Category::Renderer,
+                                                 Specialization::Default,
+                                                 true,
+                                                 true};
+    SwitchableSetting<Nx2RefreshRate> nx2_refresh_rate{linkage,
+                                                       Nx2RefreshRate::Auto,
+                                                       "nx2_refresh_rate",
+                                                       Category::Renderer,
+                                                       Specialization::Default,
+                                                       true,
+                                                       true};
+    SwitchableSetting<bool> enable_vrr{linkage,
+                                       true,
+                                       "enable_vrr",
+                                       Category::Renderer,
+                                       Specialization::Default,
+                                       true,
+                                       true};
     SwitchableSetting<bool> auto_aspect_ratio_patch{linkage,
                                                     false,
                                                     "auto_aspect_ratio_patch",
@@ -913,6 +949,9 @@ struct Values {
     // can be enabled per-game for titles with confirmed fast-load timing races).
     SwitchableSetting<bool> emulate_cartridge_speed{
         linkage, false, "emulate_cartridge_speed", Category::System};
+    SwitchableSetting<ConsoleHardwareMode> console_hardware_mode{
+        linkage, ConsoleHardwareMode::Auto, "console_hardware_mode", Category::System,
+        Specialization::Default, true, true};
 
     // Controls
     InputSetting<std::array<PlayerInput, 10>> players;
@@ -955,6 +994,8 @@ struct Values {
     Setting<bool> tas_show_recording_dialog{linkage, true, "tas_show_recording_dialog", Category::Controls};
 
     SwitchableSetting<MouseMode> mouse_mode{linkage, MouseMode::Off, "mouse_mode", Category::Controls, Specialization::Default, true, true};
+    SwitchableSetting<JoyCon2MouseHand> joycon2_mouse_hand{linkage, JoyCon2MouseHand::Right, "joycon2_mouse_hand", Category::Controls, Specialization::Default, true, true};
+    SwitchableSetting<u16, true> joycon2_mouse_sensitivity{linkage, 100, 10, 400, "joycon2_mouse_sensitivity", Category::Controls, Specialization::Scalar | Specialization::Percentage, true, true};
     SwitchableSetting<bool> mouse_panning{linkage, false, "mouse_panning", Category::Controls, Specialization::Default, true, true};
     Setting<u8, true> mouse_panning_sensitivity{
                                                 linkage, 50, 1, 100, "mouse_panning_sensitivity", Category::Controls};
@@ -995,6 +1036,8 @@ struct Values {
 
     Setting<bool> enable_ir_sensor{linkage, false, "enable_ir_sensor", Category::Controls};
     Setting<std::string> ir_sensor_device{linkage, "auto", "ir_sensor_device", Category::Controls};
+    SwitchableSetting<bool> usb_camera_enabled{linkage, false, "usb_camera_enabled", Category::Controls, Specialization::Default, true, true};
+    Setting<std::string> usb_camera_device{linkage, std::string(), "usb_camera_device", Category::Controls};
 
     Setting<bool> random_amiibo_id{linkage, false, "random_amiibo_id", Category::Controls};
 
@@ -1063,24 +1106,24 @@ struct Values {
                                              Category::Debugging};
     Setting<std::string> debug_env_overrides{linkage, std::string(), "debug_env_overrides",
                                              Category::Debugging};
-    Setting<std::string> nx2_sparse_lazy{linkage, std::string(), "nx2_sparse_lazy",
-                                         Category::Debugging};
-    Setting<std::string> nx2_gpu_only_lazy{linkage, std::string(), "nx2_gpu_only_lazy",
-                                           Category::Debugging};
-    Setting<std::string> nx2_present_queue{linkage, std::string(), "nx2_present_queue",
-                                           Category::Debugging};
-    Setting<std::string> nx2_frames_ahead_override{linkage, std::string(),
-                                                   "nx2_frames_ahead_override",
+    SwitchableSetting<std::string> nx2_sparse_lazy{linkage, std::string(), "nx2_sparse_lazy",
                                                    Category::Debugging};
+    SwitchableSetting<std::string> nx2_gpu_only_lazy{linkage, std::string(), "nx2_gpu_only_lazy",
+                                                     Category::Debugging};
+    SwitchableSetting<std::string> nx2_present_queue{linkage, std::string(), "nx2_present_queue",
+                                                     Category::Debugging};
+    SwitchableSetting<std::string> nx2_frames_ahead_override{linkage, std::string(),
+                                                             "nx2_frames_ahead_override",
+                                                             Category::Debugging};
     Setting<u32> nx2_crop_width{linkage, 0, "nx2_crop_width", Category::Debugging};
     Setting<u32> nx2_crop_height{linkage, 0, "nx2_crop_height", Category::Debugging};
     Setting<std::string> nx2_frame_capture_dir{linkage, std::string(), "nx2_frame_capture_dir",
                                                Category::Debugging};
     Setting<std::string> nx2_dump_spec{linkage, std::string(), "nx2_dump_spec",
                                        Category::Debugging};
-    Setting<std::string> nx2_vi2_max_resolution_mode{
+    SwitchableSetting<std::string> nx2_vi2_max_resolution_mode{
         linkage, std::string(), "nx2_vi2_max_resolution_mode", Category::Debugging};
-    Setting<u32> nx2_vsync_hz{linkage, 0, "nx2_vsync_hz", Category::Debugging};
+    SwitchableSetting<u32> nx2_vsync_hz{linkage, 0, "nx2_vsync_hz", Category::Debugging};
     Setting<std::string> nx2_vdec_eos_release_now{
         linkage, std::string(), "nx2_vdec_eos_release_now", Category::Debugging};
     Setting<std::string> nx2_vdec_dump_dir{linkage, std::string(), "nx2_vdec_dump_dir",
@@ -1096,7 +1139,7 @@ struct Values {
     Setting<bool> native_draw_capture{linkage, false, "native_draw_capture",
                                       Category::Debugging};
     Setting<bool> nx2_gpu_profile{linkage, false, "nx2_gpu_profile", Category::Debugging};
-    Setting<u64> nx2_cntfrq_override{linkage, 0, "nx2_cntfrq_override", Category::Debugging};
+    SwitchableSetting<u64> nx2_cntfrq_override{linkage, 0, "nx2_cntfrq_override", Category::Debugging};
     Setting<bool> storm_tier2_rewrite{linkage, false, "storm_tier2_rewrite", Category::Debugging};
 
     // Miscellaneous
@@ -1113,8 +1156,8 @@ struct Values {
     Setting<std::string> network_interface{linkage, std::string(), "network_interface",
                                            Category::Network};
     SwitchableSetting<bool> airplane_mode{linkage, false, "airplane_mode", Category::Network, Specialization::Default, true, true};
-    Setting<NetworkMode> network_mode{linkage, NetworkMode::LanLdn, "network_mode",
-                                      Category::Network};
+    SwitchableSetting<NetworkMode> network_mode{linkage, NetworkMode::LanLdn, "network_mode",
+                                                Category::Network, Specialization::Default, true, true};
     Setting<DnsPreset> dns_preset{linkage, DnsPreset::Auto, "dns_preset", Category::Network};
     Setting<std::string> custom_dns_primary{linkage, "1.1.1.1", "custom_dns_primary",
                                             Category::Network};
@@ -1134,10 +1177,10 @@ struct Values {
     // WebService
     Setting<std::string> web_api_url{linkage, "api.ynet-fun.xyz", "web_api_url",
                                      Category::WebService};
-    Setting<bool> nx2_online_redirect_enabled{linkage, false, "nx2_online_redirect_enabled",
-                                              Category::WebService};
-    Setting<std::string> nx2_online_server{linkage, std::string(), "nx2_online_server", Category::WebService};
-    Setting<std::string> nx2_online_hosts{linkage, "*.fromsoftware-game.net,*.srv.nintendo.net,*.npln.srv.nintendo.net", "nx2_online_hosts", Category::WebService};
+    SwitchableSetting<bool> nx2_online_redirect_enabled{linkage, false, "nx2_online_redirect_enabled",
+                                                        Category::WebService, Specialization::Default, true, true};
+    SwitchableSetting<std::string> nx2_online_server{linkage, std::string(), "nx2_online_server", Category::WebService, Specialization::Default, true, true};
+    SwitchableSetting<std::string> nx2_online_hosts{linkage, "*.fromsoftware-game.net,*.srv.nintendo.net,*.npln.srv.nintendo.net", "nx2_online_hosts", Category::WebService, Specialization::Default, true, true};
     Setting<std::string> eden_username{linkage, "STORM SWITCH", "eden_username",
                                        Category::WebService};
     Setting<std::string> eden_token{linkage, "",
@@ -1357,6 +1400,28 @@ void SetCurrentProgramIsSwitch2(bool is_switch2);
 bool CurrentProgramIsSwitch2();
 inline bool IsCurrentProgramSwitch2() {
     return CurrentProgramIsSwitch2();
+}
+inline bool ResolveSwitch2Mode(bool detected_switch2) {
+    switch (values.console_hardware_mode.GetValue()) {
+    case ConsoleHardwareMode::Switch2Ounce:
+        return true;
+    case ConsoleHardwareMode::Switch1:
+        return false;
+    case ConsoleHardwareMode::Auto:
+    default:
+        return detected_switch2;
+    }
+}
+inline void ResolveNx2CoreCounts(bool is_switch2, u32 sw1_cores, u32 sw2_cores, u32 sw2_game_cores,
+                                 u32& out_total, u32& out_game) {
+    const auto topo = values.nx2_cpu_topology.GetValue();
+    const bool use_sw2 = (topo == Nx2CpuTopology::Switch2_6Core ||
+                          topo == Nx2CpuTopology::Switch2_8Core) ||
+                         (topo == Nx2CpuTopology::Auto && is_switch2);
+    out_total = use_sw2 ? sw2_cores : sw1_cores;
+    out_game = (topo == Nx2CpuTopology::Switch2_8Core)
+                   ? sw2_cores
+                   : (use_sw2 ? sw2_game_cores : sw1_cores);
 }
 inline bool IsEglantineProgram() {
     if (!CurrentProgramIsSwitch2()) {

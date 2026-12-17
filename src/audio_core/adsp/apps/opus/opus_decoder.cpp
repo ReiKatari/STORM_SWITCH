@@ -23,7 +23,44 @@ namespace {
 constexpr size_t OpusStreamCountMax = 255;
 
 bool IsValidChannelCount(u32 channel_count) {
-    return channel_count == 1 || channel_count == 2;
+    return channel_count >= 1 && channel_count <= 8;
+}
+
+void GetMultiStreamLayout(u32 channel_count, s32& out_streams, s32& out_coupled,
+                          std::array<u8, 8>& out_mapping) {
+    out_mapping = {0, 1, 2, 3, 4, 5, 6, 7};
+    switch (channel_count) {
+    case 4:
+        out_streams = 2;
+        out_coupled = 2;
+        break;
+    case 6:
+        out_streams = 4;
+        out_coupled = 2;
+        out_mapping = {0, 4, 1, 2, 3, 5, 6, 7};
+        break;
+    case 8:
+        out_streams = 5;
+        out_coupled = 3;
+        out_mapping = {0, 6, 1, 2, 3, 4, 5, 7};
+        break;
+    default:
+        out_coupled = static_cast<s32>(channel_count / 2);
+        out_streams = static_cast<s32>(channel_count) - out_coupled;
+        break;
+    }
+}
+
+u32 GetSingleOrMultiWorkBufferSize(u32 channel_count) {
+    if (channel_count <= 2) {
+        return OpusDecodeObject::GetWorkBufferSize(channel_count);
+    }
+    s32 streams = 0;
+    s32 coupled = 0;
+    std::array<u8, 8> mapping{};
+    GetMultiStreamLayout(channel_count, streams, coupled, mapping);
+    return static_cast<u32>(sizeof(OpusMultiStreamDecodeObject)) +
+           static_cast<u32>(opus_multistream_decoder_get_size(streams, coupled));
 }
 
 bool IsValidMultiStreamChannelCount(u32 channel_count) {
@@ -53,6 +90,12 @@ OpusDecoder::~OpusDecoder() {
                Message::ShutdownOK, msg);
     main_thread.request_stop();
     main_thread.join();
+    for (auto& [_, entry] : multistream_fallbacks) {
+        if (entry.decoder) {
+            opus_multistream_decoder_destroy(entry.decoder);
+        }
+    }
+    multistream_fallbacks.clear();
     running = false;
 }
 
@@ -88,11 +131,11 @@ void OpusDecoder::Main(std::stop_token stop_token) {
             return;
 
         case GetWorkBufferSize: {
-            auto channel_count = static_cast<s32>(shared_memory->host_send_data[0]);
+            auto channel_count = static_cast<u32>(shared_memory->host_send_data[0]);
 
             ASSERT(IsValidChannelCount(channel_count));
 
-            shared_memory->dsp_return_data[0] = OpusDecodeObject::GetWorkBufferSize(channel_count);
+            shared_memory->dsp_return_data[0] = GetSingleOrMultiWorkBufferSize(channel_count);
             Send(Direction::Host, Message::GetWorkBufferSizeOK);
         } break;
 
@@ -100,15 +143,38 @@ void OpusDecoder::Main(std::stop_token stop_token) {
             auto buffer = shared_memory->host_send_data[0];
             auto buffer_size = shared_memory->host_send_data[1];
             auto sample_rate = static_cast<s32>(shared_memory->host_send_data[2]);
-            auto channel_count = static_cast<s32>(shared_memory->host_send_data[3]);
+            auto channel_count = static_cast<u32>(shared_memory->host_send_data[3]);
 
             ASSERT(sample_rate >= 0);
             ASSERT(IsValidChannelCount(channel_count));
-            ASSERT(buffer_size >= OpusDecodeObject::GetWorkBufferSize(channel_count));
+            ASSERT(buffer_size >= GetSingleOrMultiWorkBufferSize(channel_count));
 
-            auto& decoder_object = OpusDecodeObject::Initialize(buffer, buffer);
-            shared_memory->dsp_return_data[0] =
-                decoder_object.InitializeDecoder(sample_rate, channel_count);
+            if (channel_count <= 2) {
+                auto& decoder_object = OpusDecodeObject::Initialize(buffer, buffer);
+                shared_memory->dsp_return_data[0] =
+                    decoder_object.InitializeDecoder(sample_rate, channel_count);
+            } else {
+                if (auto it = multistream_fallbacks.find(buffer);
+                    it != multistream_fallbacks.end()) {
+                    if (it->second.decoder) {
+                        opus_multistream_decoder_destroy(it->second.decoder);
+                    }
+                    multistream_fallbacks.erase(it);
+                }
+                s32 streams = 0;
+                s32 coupled = 0;
+                std::array<u8, 8> mapping{};
+                GetMultiStreamLayout(channel_count, streams, coupled, mapping);
+                int opus_err = OPUS_OK;
+                ::OpusMSDecoder* ms_decoder = opus_multistream_decoder_create(
+                    sample_rate, static_cast<int>(channel_count), streams, coupled, mapping.data(),
+                    &opus_err);
+                if (opus_err == OPUS_OK && ms_decoder != nullptr) {
+                    multistream_fallbacks[buffer] =
+                        MultiStreamFallback{ms_decoder, channel_count, 0};
+                }
+                shared_memory->dsp_return_data[0] = opus_err;
+            }
 
             Send(Direction::Host, Message::InitializeDecodeObjectOK);
         } break;
@@ -117,8 +183,16 @@ void OpusDecoder::Main(std::stop_token stop_token) {
             auto buffer = shared_memory->host_send_data[0];
             [[maybe_unused]] auto buffer_size = shared_memory->host_send_data[1];
 
-            auto& decoder_object = OpusDecodeObject::Initialize(buffer, buffer);
-            shared_memory->dsp_return_data[0] = decoder_object.Shutdown();
+            if (auto it = multistream_fallbacks.find(buffer); it != multistream_fallbacks.end()) {
+                if (it->second.decoder) {
+                    opus_multistream_decoder_destroy(it->second.decoder);
+                }
+                multistream_fallbacks.erase(it);
+                shared_memory->dsp_return_data[0] = OPUS_OK;
+            } else {
+                auto& decoder_object = OpusDecodeObject::Initialize(buffer, buffer);
+                shared_memory->dsp_return_data[0] = decoder_object.Shutdown();
+            }
 
             Send(Direction::Host, Message::ShutdownDecodeObjectOK);
         } break;
@@ -135,21 +209,51 @@ void OpusDecoder::Main(std::stop_token stop_token) {
             auto reset_requested = shared_memory->host_send_data[6];
 
             u32 decoded_samples{0};
-
-            auto& decoder_object = OpusDecodeObject::Initialize(buffer, buffer);
             s32 error_code{OPUS_OK};
-            if (reset_requested) {
-                error_code = decoder_object.ResetDecoder();
-            }
 
-            if (error_code == OPUS_OK) {
-                error_code = decoder_object.Decode(decoded_samples, output_data, output_data_size,
-                                                   input_data, input_data_size);
-            }
+            if (auto it = multistream_fallbacks.find(buffer); it != multistream_fallbacks.end()) {
+                auto* ms = it->second.decoder;
+                if (!ms) {
+                    error_code = OPUS_INVALID_STATE;
+                } else {
+                    if (reset_requested) {
+                        error_code = opus_multistream_decoder_ctl(ms, OPUS_RESET_STATE);
+                    }
+                    if (error_code == OPUS_OK) {
+                        const int frame_samples = opus_multistream_decode(
+                            ms, reinterpret_cast<const u8*>(input_data),
+                            static_cast<opus_int32>(input_data_size),
+                            reinterpret_cast<opus_int16*>(output_data),
+                            static_cast<opus_int32>(output_data_size), 0);
+                        if (frame_samples < 0) {
+                            error_code = frame_samples;
+                        } else {
+                            decoded_samples = static_cast<u32>(frame_samples);
+                            u32 actual_range = 0;
+                            opus_multistream_decoder_ctl(
+                                ms, OPUS_GET_FINAL_RANGE_REQUEST, &actual_range);
+                            if (final_range && actual_range != final_range) {
+                                error_code = OPUS_INVALID_PACKET;
+                            }
+                        }
+                    }
+                }
+            } else {
+                auto& decoder_object = OpusDecodeObject::Initialize(buffer, buffer);
+                if (reset_requested) {
+                    error_code = decoder_object.ResetDecoder();
+                }
 
-            if (error_code == OPUS_OK) {
-                if (final_range && decoder_object.GetFinalRange() != final_range) {
-                    error_code = OPUS_INVALID_PACKET;
+                if (error_code == OPUS_OK) {
+                    error_code = decoder_object.Decode(decoded_samples, output_data,
+                                                       output_data_size, input_data,
+                                                       input_data_size);
+                }
+
+                if (error_code == OPUS_OK) {
+                    if (final_range && decoder_object.GetFinalRange() != final_range) {
+                        error_code = OPUS_INVALID_PACKET;
+                    }
                 }
             }
 

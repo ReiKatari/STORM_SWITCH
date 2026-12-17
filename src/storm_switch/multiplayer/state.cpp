@@ -219,6 +219,7 @@ void MultiplayerState::UpdateNotificationStatus() {
     }
 
     StormDesign::EnsureButtonTextFit(status_button);
+    emit StatusButtonUpdated();
 }
 
 void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& state) {

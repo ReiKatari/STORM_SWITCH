@@ -84,16 +84,21 @@ int DecompressDataLZ4(void* dst, size_t dst_size, const void* src, size_t src_si
         u32 magic = 0;
         std::memcpy(&magic, src, sizeof(u32));
         if (magic == LZ4F_MAGICNUMBER) {
-            LZ4F_dctx* dctx = nullptr;
-            const auto err = LZ4F_createDecompressionContext(&dctx, LZ4F_VERSION);
-            if (!LZ4F_isError(err) && dctx) {
+            struct ThreadLocalLz4fDctx {
+                LZ4F_dctx* ptr{nullptr};
+                ThreadLocalLz4fDctx() { LZ4F_createDecompressionContext(&ptr, LZ4F_VERSION); }
+                ~ThreadLocalLz4fDctx() { if (ptr) LZ4F_freeDecompressionContext(ptr); }
+            };
+            thread_local ThreadLocalLz4fDctx dctx{};
+            if (dctx.ptr) {
+                LZ4F_resetDecompressionContext(dctx.ptr);
                 size_t src_consumed = src_size;
                 size_t dst_capacity = dst_size;
-                const auto res = LZ4F_decompress(dctx, dst, &dst_capacity, src, &src_consumed, nullptr);
-                LZ4F_freeDecompressionContext(dctx);
+                const auto res = LZ4F_decompress(dctx.ptr, dst, &dst_capacity, src, &src_consumed, nullptr);
                 if (!LZ4F_isError(res) && dst_capacity > 0) {
                     return static_cast<int>(dst_capacity);
                 }
+                return -1; // Magic matched LZ4F; skip raw-block fallback heuristics (S2-CORE-45).
             }
         }
     }

@@ -373,14 +373,35 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
         case 0x5F02: // CNTVCT_EL0
             val = guest_ctx->system->CoreTiming().GetClockTicks();
             break;
-        case 0x5801: // CTR_EL0 (Cortex-A57 cache type register)
-            val = 0x8444C004ULL;
+        case 0x5801: // CTR_EL0 (Cortex-A78C PIPT L1I on Switch 2 vs Cortex-A57 on Switch 1)
+            val = Settings::IsCurrentProgramSwitch2() ? 0x84448004ULL : 0x8444C004ULL;
             break;
         case 0x5807: // DCZID_EL0 (64-byte cache line zeroing)
             val = 0x00000004ULL;
             break;
         case 0x4000: // MIDR_EL1 (Switch 1 Tegra X1 Cortex-A57 r1p3 vs Switch 2 T239 Cortex-A78C r0p0)
             val = Settings::IsCurrentProgramSwitch2() ? 0x410FD4B0ULL : 0x411FD073ULL;
+            break;
+        case 0x4020: // ID_AA64PFR0_EL1 (FP16 + AdvSIMD FP16 on Cortex-A78C)
+            val = Settings::IsCurrentProgramSwitch2() ? 0x0000000101112222ULL : 0x0000000000002222ULL;
+            break;
+        case 0x4028: // ID_AA64DFR0_EL1
+            val = Settings::IsCurrentProgramSwitch2() ? 0x0000000010305408ULL : 0x0000000010305106ULL;
+            break;
+        case 0x4030: // ID_AA64ISAR0_EL1 (AES, SHA1/2/3, CRC32, LSE, RDM, DotProd, FHM, TS)
+            val = Settings::IsCurrentProgramSwitch2() ? 0x0001101010211120ULL : 0x0000000000011120ULL;
+            break;
+        case 0x4031: // ID_AA64ISAR1_EL1 (DPB, PAuth, JSCVT, FCMA, LRCPC, FRINTTS)
+            val = Settings::IsCurrentProgramSwitch2() ? 0x0000000000111051ULL : 0x0000000000000000ULL;
+            break;
+        case 0x4038: // ID_AA64MMFR0_EL1
+            val = Settings::IsCurrentProgramSwitch2() ? 0x0000000000101122ULL : 0x0000000000001122ULL;
+            break;
+        case 0x4039: // ID_AA64MMFR1_EL1
+            val = Settings::IsCurrentProgramSwitch2() ? 0x0000000010212122ULL : 0x0000000000000000ULL;
+            break;
+        case 0x403A: // ID_AA64MMFR2_EL1
+            val = Settings::IsCurrentProgramSwitch2() ? 0x0000000000001011ULL : 0x0000000000000000ULL;
             break;
         case 0x5920: // RNDR
         case 0x5921: // RNDRRS
@@ -413,8 +434,10 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
         return true;
     }
 
-    // 3. Handle UDF (#0x0000xxxx), BRK (#0xD420xxxx), or trapped instructions only when ignore-aborts is enabled.
-    if (!Settings::values.cpuopt_ignore_memory_aborts.GetValue()) {
+    // 3. Handle UDF/BRK speculative unwind only when enabled (disabled by default on Switch 2 per S2-CORE-11).
+    static const bool force_s2_unwind = Settings::GetDebugOverride("STORM_S2_FORCE_UNWIND") != nullptr;
+    if (!Settings::values.cpuopt_ignore_memory_aborts.GetValue() ||
+        (Settings::IsCurrentProgramSwitch2() && !force_s2_unwind)) {
         return HandleFailedGuestFault(guest_ctx, raw_info, raw_context);
     }
 

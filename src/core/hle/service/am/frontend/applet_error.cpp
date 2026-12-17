@@ -178,6 +178,8 @@ void Error::Execute() {
     const auto callback = [this] { DisplayCompleted(); };
     const auto title_id = system.GetApplicationProcessProgramID();
     const u32 category = static_cast<u32>(error_code.GetModule()) + 2000;
+    LOG_INFO(Service_AM, "ErrorApplet::Execute mode={} error={:04}-{:04} (0x{:08X}) title=0x{:016X}",
+             static_cast<u32>(mode), category, error_code.GetDescription(), error_code.raw, title_id);
     if (category == 2155 || category == 2124 || category == 2137 ||
         error_code.raw == 0x00123A18 || error_code.raw == 0x0010749B) {
         LOG_INFO(Service_AM, "Silently suppressing network error {:04}-{:04} (0x{:08X}) for Title 0x{:016X}",
@@ -205,6 +207,7 @@ void Error::Execute() {
         const auto detail_text_string =
             Common::StringFromFixedZeroTerminatedBuffer(detail_text.data(), detail_text.size());
 
+        LOG_INFO(Service_AM, "ErrorApplet custom text: main='{}' detail='{}'", main_text_string, detail_text_string);
         reporter.SaveErrorReport(title_id, error_code, main_text_string, detail_text_string);
         frontend.ShowCustomErrorText(error_code, main_text_string, detail_text_string, callback);
         break;

@@ -13,10 +13,24 @@ namespace Dynarmic::A64 {
 // Register encodings used by MRS and MSR.
 // Order of fields: op0, CRn, op1, op2, CRm.
 enum class SystemRegisterEncoding : u32 {
+    // Main ID Register & AArch64 ISA Feature ID Registers (Cortex-A57 / Cortex-A78C)
+    MIDR_EL1 = 0b11'0000'000'000'0000,
+    ID_AA64PFR0_EL1 = 0b11'0000'000'000'0100,
+    ID_AA64DFR0_EL1 = 0b11'0000'000'000'0101,
+    ID_AA64ISAR0_EL1 = 0b11'0000'000'000'0110,
+    ID_AA64ISAR1_EL1 = 0b11'0000'000'001'0110,
+    ID_AA64MMFR0_EL1 = 0b11'0000'000'000'0111,
+    ID_AA64MMFR1_EL1 = 0b11'0000'000'001'0111,
+    ID_AA64MMFR2_EL1 = 0b11'0000'000'010'0111,
+    // Random Number Registers (FEAT_RNG)
+    RNDR = 0b11'0010'011'000'0100,
+    RNDRRS = 0b11'0010'011'001'0100,
     // Counter-timer Frequency register
     CNTFRQ_EL0 = 0b11'1110'011'000'0000,
     // Counter-timer Physical Count register
     CNTPCT_EL0 = 0b11'1110'011'001'0000,
+    // Counter-timer Virtual Count register
+    CNTVCT_EL0 = 0b11'1110'011'010'0000,
     // Cache Type Register
     CTR_EL0 = 0b11'0000'011'001'0000,
     // Data Cache Zero ID register
@@ -134,10 +148,42 @@ bool TranslatorVisitor::MSR_reg(Imm<1> o0, Imm<3> op1, Imm<4> CRn, Imm<4> CRm, I
 bool TranslatorVisitor::MRS(Imm<1> o0, Imm<3> op1, Imm<4> CRn, Imm<4> CRm, Imm<3> op2, Reg Rt) {
     const auto sys_reg = concatenate(Imm<1>{1}, o0, CRn, op1, op2, CRm).ZeroExtend<SystemRegisterEncoding>();
     switch (sys_reg) {
+    case SystemRegisterEncoding::MIDR_EL1:
+        X(64, Rt, ir.Imm64(options.enable_pauth_returns ? 0x00000000410FD4B0ULL : 0x00000000411FD073ULL));
+        return true;
+    case SystemRegisterEncoding::ID_AA64PFR0_EL1:
+        // Cortex-A78C ARMv8.2-A (FP16 + AdvSIMD FP16 + EL0-EL3 AArch64) vs Cortex-A57
+        X(64, Rt, ir.Imm64(options.enable_pauth_returns ? 0x0000000101112222ULL : 0x0000000000002222ULL));
+        return true;
+    case SystemRegisterEncoding::ID_AA64DFR0_EL1:
+        X(64, Rt, ir.Imm64(options.enable_pauth_returns ? 0x0000000010305408ULL : 0x0000000010305106ULL));
+        return true;
+    case SystemRegisterEncoding::ID_AA64ISAR0_EL1:
+        // Cortex-A78C: AES+PMULL, SHA1, SHA2+SHA512, CRC32, LSE, RDM, SHA3, DotProd, FHM, TS
+        X(64, Rt, ir.Imm64(options.enable_pauth_returns ? 0x0001101010211120ULL : 0x0000000000011120ULL));
+        return true;
+    case SystemRegisterEncoding::ID_AA64ISAR1_EL1:
+        // Cortex-A78C: DPB, APA/API(PAuth), JSCVT, FCMA, LRCPC, FRINTTS
+        X(64, Rt, ir.Imm64(options.enable_pauth_returns ? 0x0000000000111051ULL : 0x0000000000000000ULL));
+        return true;
+    case SystemRegisterEncoding::ID_AA64MMFR0_EL1:
+        X(64, Rt, ir.Imm64(options.enable_pauth_returns ? 0x0000000000101122ULL : 0x0000000000001122ULL));
+        return true;
+    case SystemRegisterEncoding::ID_AA64MMFR1_EL1:
+        X(64, Rt, ir.Imm64(options.enable_pauth_returns ? 0x0000000010212122ULL : 0x0000000000000000ULL));
+        return true;
+    case SystemRegisterEncoding::ID_AA64MMFR2_EL1:
+        X(64, Rt, ir.Imm64(options.enable_pauth_returns ? 0x0000000000001011ULL : 0x0000000000000000ULL));
+        return true;
+    case SystemRegisterEncoding::RNDR:
+    case SystemRegisterEncoding::RNDRRS:
+        X(64, Rt, ir.Eor(ir.GetCNTPCT(), ir.Imm64(0x9E3779B97F4A7C15ULL)));
+        return true;
     case SystemRegisterEncoding::CNTFRQ_EL0:
         X(32, Rt, ir.GetCNTFRQ());
         return true;
     case SystemRegisterEncoding::CNTPCT_EL0:
+    case SystemRegisterEncoding::CNTVCT_EL0:
         // HACK: Ensure that this is the first instruction in the block it's emitted in, so the cycle count is most up-to-date.
         if (!ir.block.instructions.empty() && !options.wall_clock_cntpct) {
             ir.block.CycleCount()--;

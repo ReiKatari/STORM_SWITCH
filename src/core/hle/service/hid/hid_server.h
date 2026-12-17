@@ -9,6 +9,7 @@
 #include <array>
 #include <vector>
 #include "core/hle/service/cmif_types.h"
+#include "core/hle/service/hid/nx2_hid_ext.h"
 #include "core/hle/service/service.h"
 #include "hid_core/hid_types.h"
 #include "hid_core/resources/npad/npad_types.h"
@@ -294,8 +295,70 @@ private:
     Result SetNmouseButtonConfigJoyLeftJcms(ClientAppletResourceUserId aruid, u64 configuration);
     Result SetNmouseButtonConfigJoyRightJcms(ClientAppletResourceUserId aruid, u64 configuration);
     Result SetNmouseButtonConfiguration(ClientAppletResourceUserId aruid, u64 configuration, size_t side);
+    Result ActivateDigitizer(ClientAppletResourceUserId aruid);
+
+    // Horizon 20.x-23.x / Switch 2 extension IPC dispatchers (delegated to nx2_ext)
+    void EnableNpadImu(HLERequestContext& ctx) { nx2_ext.HandleSetNpadImuEnabled(ctx, true); }
+    void DisableNpadImu(HLERequestContext& ctx) { nx2_ext.HandleSetNpadImuEnabled(ctx, false); }
+    void EnableUsbFullKeyController(HLERequestContext& ctx) { nx2_ext.HandleEnableUsbFullKeyController(*GetResourceManager(), ctx); }
+    void IsUsbFullKeyControllerConnected(HLERequestContext& ctx) { nx2_ext.HandleIsUsbFullKeyControllerConnected(*GetResourceManager(), ctx); }
+    void HasBattery(HLERequestContext& ctx) { nx2_ext.HandleHasBattery(system, ctx); }
+    void HasLeftRightBattery(HLERequestContext& ctx) { nx2_ext.HandleHasLeftRightBattery(system, ctx); }
+    void GetNpadInterfaceType(HLERequestContext& ctx) { nx2_ext.HandleGetNpadInterfaceType(system, ctx); }
+    void GetNpadLeftRightInterfaceType(HLERequestContext& ctx) { nx2_ext.HandleGetNpadLeftRightInterfaceType(system, ctx); }
+    void GetNpadOfHighestBatteryLevel(HLERequestContext& ctx) { nx2_ext.HandleGetNpadOfHighestBatteryLevel(system, ctx, false); }
+    void GetNpadOfHighestBatteryLevelForJoyRight(HLERequestContext& ctx) { nx2_ext.HandleGetNpadOfHighestBatteryLevel(system, ctx, true); }
+    void IsControllerHeadphoneJackConnected(HLERequestContext& ctx) { nx2_ext.HandleIsControllerHeadphoneJackConnected(system, ctx); }
+    void GetControllerHeadphoneJackState(HLERequestContext& ctx) { nx2_ext.HandleGetControllerHeadphoneJackState(system, ctx); }
+
+    void DeleteButtonConfigStorageRight(HLERequestContext& ctx) { nx2_ext.HandleDeleteButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Right); }
+    void IsUsingCustomButtonConfig(HLERequestContext& ctx) { nx2_ext.HandleIsUsingCustomButtonConfig(ctx); }
+    void IsAnyCustomButtonConfigEnabled(HLERequestContext& ctx) { nx2_ext.HandleIsAnyCustomButtonConfigEnabled(ctx); }
+    void SetAllCustomButtonConfigEnabled(HLERequestContext& ctx) { nx2_ext.HandleSetAllCustomButtonConfigEnabled(ctx); }
+    void SetDefaultButtonConfig(HLERequestContext& ctx) { nx2_ext.HandleSetDefaultButtonConfig(ctx); }
+    void SetAllDefaultButtonConfig(HLERequestContext& ctx) { nx2_ext.HandleSetAllDefaultButtonConfig(ctx); }
+    void SetHidButtonConfigEmbedded(HLERequestContext& ctx) { nx2_ext.HandleSetHidButtonConfig(ctx, Nx2HidExtState::ButtonConfigCategory::Embedded); }
+    void SetHidButtonConfigFull(HLERequestContext& ctx) { nx2_ext.HandleSetHidButtonConfig(ctx, Nx2HidExtState::ButtonConfigCategory::Full); }
+    void SetHidButtonConfigLeft(HLERequestContext& ctx) { nx2_ext.HandleSetHidButtonConfig(ctx, Nx2HidExtState::ButtonConfigCategory::Left); }
+    void SetHidButtonConfigRight(HLERequestContext& ctx) { nx2_ext.HandleSetHidButtonConfig(ctx, Nx2HidExtState::ButtonConfigCategory::Right); }
+    void GetHidButtonConfigEmbedded(HLERequestContext& ctx) { nx2_ext.HandleGetHidButtonConfig(ctx, Nx2HidExtState::ButtonConfigCategory::Embedded); }
+    void GetHidButtonConfigFull(HLERequestContext& ctx) { nx2_ext.HandleGetHidButtonConfig(ctx, Nx2HidExtState::ButtonConfigCategory::Full); }
+    void GetHidButtonConfigLeft(HLERequestContext& ctx) { nx2_ext.HandleGetHidButtonConfig(ctx, Nx2HidExtState::ButtonConfigCategory::Left); }
+    void GetHidButtonConfigRight(HLERequestContext& ctx) { nx2_ext.HandleGetHidButtonConfig(ctx, Nx2HidExtState::ButtonConfigCategory::Right); }
+    void GetButtonConfigStorageEmbedded(HLERequestContext& ctx) { nx2_ext.HandleGetButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Embedded); }
+    void GetButtonConfigStorageFull(HLERequestContext& ctx) { nx2_ext.HandleGetButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Full); }
+    void GetButtonConfigStorageLeft(HLERequestContext& ctx) { nx2_ext.HandleGetButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Left); }
+    void GetButtonConfigStorageRight(HLERequestContext& ctx) { nx2_ext.HandleGetButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Right); }
+    void SetButtonConfigStorageEmbedded(HLERequestContext& ctx) { nx2_ext.HandleSetButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Embedded); }
+    void SetButtonConfigStorageFull(HLERequestContext& ctx) { nx2_ext.HandleSetButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Full); }
+    void SetButtonConfigStorageLeft(HLERequestContext& ctx) { nx2_ext.HandleSetButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Left); }
+    void SetButtonConfigStorageRight(HLERequestContext& ctx) { nx2_ext.HandleSetButtonConfigStorage(ctx, Nx2HidExtState::ButtonConfigCategory::Right); }
+    void SetButtonConfigVisible(HLERequestContext& ctx) { nx2_ext.HandleSetButtonConfigVisible(ctx); }
+    void IsButtonConfigVisible(HLERequestContext& ctx) { nx2_ext.HandleIsButtonConfigVisible(ctx); }
+    void GetNpadGripButtonConfig(HLERequestContext& ctx) { nx2_ext.HandleGetNpadGripButtonConfig(ctx); }
+    void SetNpadGripButtonConfig(HLERequestContext& ctx) { nx2_ext.HandleSetNpadGripButtonConfig(ctx); }
+    void GetAppletResourceProperty(HLERequestContext& ctx) { nx2_ext.HandleGetAppletResourceProperty(ctx); }
+
+    void GetDebugPadGenericPadMap(HLERequestContext& ctx) { nx2_ext.HandleGetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadGeneric); }
+    void SetDebugPadGenericPadMap(HLERequestContext& ctx) { nx2_ext.HandleSetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadGeneric); }
+    void ResetDebugPadGenericPadMap(HLERequestContext& ctx) { nx2_ext.HandleResetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadGeneric); }
+    void GetDebugPadKeyboardMap(HLERequestContext& ctx) { nx2_ext.HandleGetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadKeyboard); }
+    void SetDebugPadKeyboardMap(HLERequestContext& ctx) { nx2_ext.HandleSetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadKeyboard); }
+    void ResetDebugPadKeyboardMap(HLERequestContext& ctx) { nx2_ext.HandleResetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadKeyboard); }
+    void GetFullKeyGenericPadMap(HLERequestContext& ctx) { nx2_ext.HandleGetInputMap(ctx, Nx2HidExtState::InputMapSlot::FullKeyGeneric); }
+    void SetFullKeyGenericPadMap(HLERequestContext& ctx) { nx2_ext.HandleSetInputMap(ctx, Nx2HidExtState::InputMapSlot::FullKeyGeneric); }
+    void ResetFullKeyGenericPadMap(HLERequestContext& ctx) { nx2_ext.HandleResetInputMap(ctx, Nx2HidExtState::InputMapSlot::FullKeyGeneric); }
+    void GetFullKeyKeyboardMap(HLERequestContext& ctx) { nx2_ext.HandleGetInputMap(ctx, Nx2HidExtState::InputMapSlot::FullKeyKeyboard); }
+    void SetFullKeyKeyboardMap(HLERequestContext& ctx) { nx2_ext.HandleSetInputMap(ctx, Nx2HidExtState::InputMapSlot::FullKeyKeyboard); }
+    void ResetFullKeyKeyboardMap(HLERequestContext& ctx) { nx2_ext.HandleResetInputMap(ctx, Nx2HidExtState::InputMapSlot::FullKeyKeyboard); }
+    void GetDebugPadGenericPadMapV21(HLERequestContext& ctx) { nx2_ext.HandleGetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadGenericV21); }
+    void SetDebugPadGenericPadMapV21(HLERequestContext& ctx) { nx2_ext.HandleSetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadGenericV21); }
+    void GetDebugPadKeyboardMapV21(HLERequestContext& ctx) { nx2_ext.HandleGetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadKeyboardV21); }
+    void SetDebugPadKeyboardMapV21(HLERequestContext& ctx) { nx2_ext.HandleSetInputMap(ctx, Nx2HidExtState::InputMapSlot::DebugPadKeyboardV21); }
+
     std::shared_ptr<ResourceManager> resource_manager;
     std::shared_ptr<HidFirmwareSettings> firmware_settings;
+    Nx2HidExtState nx2_ext;
 };
 
 } // namespace Service::HID

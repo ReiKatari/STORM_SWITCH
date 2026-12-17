@@ -215,9 +215,32 @@ private:
     NvResult SubmitGPFIFOBase2(IoctlSubmitGpfifo& params,
                                std::span<const Tegra::CommandListHeader> commands);
 
+    struct IoctlGetSyncpoint {
+        u32_le param{};
+        u32_le value{};
+    };
+    static_assert(sizeof(IoctlGetSyncpoint) == 8, "IoctlGetSyncpoint is incorrect size");
+
+    struct IoctlGetUserSyncpoint {
+        u64_le gpu_va{};
+        u32_le syncpoint_id{};
+        u32_le syncpoint_max{};
+    };
+    static_assert(sizeof(IoctlGetUserSyncpoint) == 16, "IoctlGetUserSyncpoint is incorrect size");
+
+    struct IoctlFreeObjCtx {
+        u64_le obj_id{};
+    };
+    static_assert(sizeof(IoctlFreeObjCtx) == 8, "IoctlFreeObjCtx is incorrect size");
+
+    NvResult GetSyncpoint(IoctlGetSyncpoint& params);
     NvResult GetWaitbase(IoctlGetWaitbase& params);
     NvResult ChannelSetTimeout(IoctlChannelSetTimeout& params);
     NvResult ChannelSetTimeslice(IoctlSetTimeslice& params);
+    NvResult FreeObjectContext(IoctlFreeObjCtx& params);
+    NvResult GetErrorNotification(IoctlGetErrorNotification& params);
+    NvResult GetUserSyncpoint(IoctlGetUserSyncpoint& params);
+    NvResult SetupBind(std::span<const u8> input, std::span<u8> output, DeviceFD fd);
 
     EventInterface& events_interface;
     NvCore::Container& core;

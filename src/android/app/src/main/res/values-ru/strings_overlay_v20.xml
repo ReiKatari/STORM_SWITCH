@@ -2,8 +2,8 @@
 <resources>
     <string name="storm_ov20_skin_storm_aurora_glass">STORM Aurora Glass 3D</string>
     <string name="storm_ov20_desc_aurora_glass">Хрустальное северное стекло #00E5FF / #6366F1 с верхним бликом и объёмной гранью</string>
-    <string name="storm_ov20_skin_switch_2_magnetic">Switch 2 Pro Magnetic</string>
-    <string name="storm_ov20_desc_switch_2_magnetic">Двухцветный Aqua Cyan и Coral Orange на матовом графите Switch 2</string>
+    <string name="storm_ov20_skin_switch_2_magnetic">Магнитный Nintendo Switch 2</string>
+    <string name="storm_ov20_desc_switch_2_magnetic">Двухцветный Aqua Cyan и Coral Orange на матовом графите Nintendo Switch 2</string>
     <string name="storm_ov20_skin_cyberpunk_edge">Cyberpunk Edge Neon</string>
     <string name="storm_ov20_desc_cyberpunk_edge">Скошенные под 45° техно-рамки #FACC15 / #06B6D4 / #EC4899</string>
     <string name="storm_ov20_skin_oled_ghost">OLED Ghost Wireframe</string>
@@ -47,7 +47,7 @@
     <string name="storm_ov20_ctrl_pause_cooling">Пауза и охлаждение</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Безопасное снижение температуры устройства</string>
     <string name="storm_ov20_ctrl_game_chat">Кнопка C (Чат игры)</string>
-    <string name="storm_ov20_ctrl_game_chat_desc">Специальная кнопка голосового чата Switch 2</string>
+    <string name="storm_ov20_ctrl_game_chat_desc">Выделенная кнопка GameChat Nintendo Switch 2</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Гироскоп</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Включение и отключение прицеливания гироскопом</string>
     <string name="storm_ov20_ctrl_mouse_mode">Мышь Joy-Con 2</string>

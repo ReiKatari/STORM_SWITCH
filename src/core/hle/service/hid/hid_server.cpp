@@ -8,7 +8,7 @@
 #include <cmath>
 #include <mutex>
 
-#include <fmt/ranges.h>
+#include "hid_core/resources/digitizer/digitizer.h"
 
 #include "common/common_types.h"
 #include "common/logging.h"
@@ -153,17 +153,19 @@ IHidServer::IHidServer(Core::System& system_, std::shared_ptr<ResourceManager> r
         {308, nullptr, "SetSevenSixAxisSensorFusionStrength"},
         {309, nullptr, "GetSevenSixAxisSensorFusionStrength"},
         {310, C<&IHidServer::ResetSevenSixAxisSensorTimestamp>, "ResetSevenSixAxisSensorTimestamp"},
-        {320, nullptr, "EnableNpadImu"}, //21.0.0+
-        {321, nullptr, "DisableNpadImu"}, //21.0.0+
+        {320, &IHidServer::EnableNpadImu, "EnableNpadImu"}, //21.0.0+
+        {321, &IHidServer::DisableNpadImu, "DisableNpadImu"}, //21.0.0+
         {400, C<&IHidServer::IsUsbFullKeyControllerEnabled>, "IsUsbFullKeyControllerEnabled"},
-        {401, nullptr, "EnableUsbFullKeyController"},
-        {402, nullptr, "IsUsbFullKeyControllerConnected"},
-        {403, nullptr, "HasBattery"},
-        {404, nullptr, "HasLeftRightBattery"},
-        {405, nullptr, "GetNpadInterfaceType"},
-        {406, nullptr, "GetNpadLeftRightInterfaceType"},
-        {407, nullptr, "GetNpadOfHighestBatteryLevel"},
-        {408, nullptr, "GetNpadOfHighestBatteryLevelForJoyRight"},
+        {401, &IHidServer::EnableUsbFullKeyController, "EnableUsbFullKeyController"},
+        {402, &IHidServer::IsUsbFullKeyControllerConnected, "IsUsbFullKeyControllerConnected"},
+        {403, &IHidServer::HasBattery, "HasBattery"},
+        {404, &IHidServer::HasLeftRightBattery, "HasLeftRightBattery"},
+        {405, &IHidServer::GetNpadInterfaceType, "GetNpadInterfaceType"},
+        {406, &IHidServer::GetNpadLeftRightInterfaceType, "GetNpadLeftRightInterfaceType"},
+        {407, &IHidServer::GetNpadOfHighestBatteryLevel, "GetNpadOfHighestBatteryLevel"},
+        {408, &IHidServer::GetNpadOfHighestBatteryLevelForJoyRight, "GetNpadOfHighestBatteryLevelForJoyRight"},
+        {409, &IHidServer::IsControllerHeadphoneJackConnected, "IsControllerHeadphoneJackConnected"},
+        {410, &IHidServer::GetControllerHeadphoneJackState, "GetControllerHeadphoneJackState"},
         {500, C<&IHidServer::GetPalmaConnectionHandle>, "GetPalmaConnectionHandle"},
         {501, C<&IHidServer::InitializePalma>, "InitializePalma"},
         {502, C<&IHidServer::AcquirePalmaOperationCompleteEvent>, "AcquirePalmaOperationCompleteEvent"},
@@ -199,54 +201,56 @@ IHidServer::IHidServer(Core::System& system_, std::shared_ptr<ResourceManager> r
         {1002, C<&IHidServer::SetTouchScreenConfiguration>, "SetTouchScreenConfiguration"},
         {1003, C<&IHidServer::IsFirmwareUpdateNeededForNotification>, "IsFirmwareUpdateNeededForNotification"},
         {1004, C<&IHidServer::SetTouchScreenResolution>, "SetTouchScreenResolution"},
-        {1270, nullptr, "DeleteButtonConfigStorageRight"},
-        {1271, nullptr, "IsUsingCustomButtonConfig"},
-        {1272, nullptr, "IsAnyCustomButtonConfigEnabled"},
-        {1273, nullptr, "SetAllCustomButtonConfigEnabled"},
-        {1274, nullptr, "SetDefaultButtonConfig"},
-        {1275, nullptr, "SetAllDefaultButtonConfig"},
-        {1276, nullptr, "SetHidButtonConfigEmbedded"},
-        {1277, nullptr, "SetHidButtonConfigFull"},
-        {1278, nullptr, "SetHidButtonConfigLeft"},
-        {1279, nullptr, "SetHidButtonConfigRight"},
-        {1280, nullptr, "GetHidButtonConfigEmbedded"},
-        {1281, nullptr, "GetHidButtonConfigFull"},
-        {1282, nullptr, "GetHidButtonConfigLeft"},
-        {1283, nullptr, "GetHidButtonConfigRight"},
-        {1284, nullptr, "GetButtonConfigStorageEmbedded"},
-        {1285, nullptr, "GetButtonConfigStorageFull"},
-        {1286, nullptr, "GetButtonConfigStorageLeft"},
-        {1287, nullptr, "GetButtonConfigStorageRight"},
-        {1288, nullptr, "SetButtonConfigStorageEmbedded"},
-        {1289, nullptr, "SetButtonConfigStorageFull"},
-        {1290, nullptr, "SetButtonConfigStorageLeft"},
-        {1291, nullptr, "SetButtonConfigStorageRight"},
-        {1308, nullptr, "SetButtonConfigVisible"},
-        {1309, nullptr, "IsButtonConfigVisible"},
+        {1270, &IHidServer::DeleteButtonConfigStorageRight, "DeleteButtonConfigStorageRight"},
+        {1271, &IHidServer::IsUsingCustomButtonConfig, "IsUsingCustomButtonConfig"},
+        {1272, &IHidServer::IsAnyCustomButtonConfigEnabled, "IsAnyCustomButtonConfigEnabled"},
+        {1273, &IHidServer::SetAllCustomButtonConfigEnabled, "SetAllCustomButtonConfigEnabled"},
+        {1274, &IHidServer::SetDefaultButtonConfig, "SetDefaultButtonConfig"},
+        {1275, &IHidServer::SetAllDefaultButtonConfig, "SetAllDefaultButtonConfig"},
+        {1276, &IHidServer::SetHidButtonConfigEmbedded, "SetHidButtonConfigEmbedded"},
+        {1277, &IHidServer::SetHidButtonConfigFull, "SetHidButtonConfigFull"},
+        {1278, &IHidServer::SetHidButtonConfigLeft, "SetHidButtonConfigLeft"},
+        {1279, &IHidServer::SetHidButtonConfigRight, "SetHidButtonConfigRight"},
+        {1280, &IHidServer::GetHidButtonConfigEmbedded, "GetHidButtonConfigEmbedded"},
+        {1281, &IHidServer::GetHidButtonConfigFull, "GetHidButtonConfigFull"},
+        {1282, &IHidServer::GetHidButtonConfigLeft, "GetHidButtonConfigLeft"},
+        {1283, &IHidServer::GetHidButtonConfigRight, "GetHidButtonConfigRight"},
+        {1284, &IHidServer::GetButtonConfigStorageEmbedded, "GetButtonConfigStorageEmbedded"},
+        {1285, &IHidServer::GetButtonConfigStorageFull, "GetButtonConfigStorageFull"},
+        {1286, &IHidServer::GetButtonConfigStorageLeft, "GetButtonConfigStorageLeft"},
+        {1287, &IHidServer::GetButtonConfigStorageRight, "GetButtonConfigStorageRight"},
+        {1288, &IHidServer::SetButtonConfigStorageEmbedded, "SetButtonConfigStorageEmbedded"},
+        {1289, &IHidServer::SetButtonConfigStorageFull, "SetButtonConfigStorageFull"},
+        {1290, &IHidServer::SetButtonConfigStorageLeft, "SetButtonConfigStorageLeft"},
+        {1291, &IHidServer::SetButtonConfigStorageRight, "SetButtonConfigStorageRight"},
+        {1308, &IHidServer::SetButtonConfigVisible, "SetButtonConfigVisible"},
+        {1309, &IHidServer::IsButtonConfigVisible, "IsButtonConfigVisible"},
+        {1310, &IHidServer::GetNpadGripButtonConfig, "GetNpadGripButtonConfig"},
+        {1311, &IHidServer::SetNpadGripButtonConfig, "SetNpadGripButtonConfig"},
         {1320, nullptr, "WakeTouchScreenUp"},
         {1321, nullptr, "PutTouchScreenToSleep"},
         {1322, nullptr, "AcquireTouchScreenAsyncWakeCompletedEvent"},
         {1323, nullptr, "StartTouchScreenAutoTuneForSystemSettings"},
         {1324, nullptr, "AcquireTouchScreenAutoTuneCompletedEvent"},
         {1325, nullptr, "IsTouchScreenAutoTuneRequiredForRepairProviderReplacement"},
-        {1420, nullptr, "GetAppletResourceProperty"},
-        {2000, nullptr, "ActivateDigitizer"},
-        {3000, nullptr, "GetDebugPadGenericPadMap"},
-        {3001, nullptr, "SetDebugPadGenericPadMap"},
-        {3002, nullptr, "ResetDebugPadGenericPadMap"},
-        {3003, nullptr, "GetDebugPadKeyboardMap"},
-        {3004, nullptr, "SetDebugPadKeyboardMap"},
-        {3005, nullptr, "ResetDebugPadKeyboardMap"},
-        {3006, nullptr, "GetFullKeyGenericPadMap"},
-        {3007, nullptr, "SetFullKeyGenericPadMap"},
-        {3008, nullptr, "ResetFullKeyGenericPadMap"},
-        {3009, nullptr, "GetFullKeyKeyboardMap"},
-        {3010, nullptr, "SetFullKeyKeyboardMap"},
-        {3011, nullptr, "ResetFullKeyKeyboardMap"},
-        {3012, nullptr, "GetDebugPadGenericPadMap"}, //21.0.0+
-        {3013, nullptr, "SetDebugPadGenericPadMap"}, //21.0.0+
-        {3014, nullptr, "GetDebugPadKeyboardMap"}, //21.0.0+
-        {3015, nullptr, "SetDebugPadKeyboardMap"}, //21.0.0+
+        {1420, &IHidServer::GetAppletResourceProperty, "GetAppletResourceProperty"},
+        {2000, C<&IHidServer::ActivateDigitizer>, "ActivateDigitizer"},
+        {3000, &IHidServer::GetDebugPadGenericPadMap, "GetDebugPadGenericPadMap"},
+        {3001, &IHidServer::SetDebugPadGenericPadMap, "SetDebugPadGenericPadMap"},
+        {3002, &IHidServer::ResetDebugPadGenericPadMap, "ResetDebugPadGenericPadMap"},
+        {3003, &IHidServer::GetDebugPadKeyboardMap, "GetDebugPadKeyboardMap"},
+        {3004, &IHidServer::SetDebugPadKeyboardMap, "SetDebugPadKeyboardMap"},
+        {3005, &IHidServer::ResetDebugPadKeyboardMap, "ResetDebugPadKeyboardMap"},
+        {3006, &IHidServer::GetFullKeyGenericPadMap, "GetFullKeyGenericPadMap"},
+        {3007, &IHidServer::SetFullKeyGenericPadMap, "SetFullKeyGenericPadMap"},
+        {3008, &IHidServer::ResetFullKeyGenericPadMap, "ResetFullKeyGenericPadMap"},
+        {3009, &IHidServer::GetFullKeyKeyboardMap, "GetFullKeyKeyboardMap"},
+        {3010, &IHidServer::SetFullKeyKeyboardMap, "SetFullKeyKeyboardMap"},
+        {3011, &IHidServer::ResetFullKeyKeyboardMap, "ResetFullKeyKeyboardMap"},
+        {3012, &IHidServer::GetDebugPadGenericPadMapV21, "GetDebugPadGenericPadMap"}, //21.0.0+
+        {3013, &IHidServer::SetDebugPadGenericPadMapV21, "SetDebugPadGenericPadMap"}, //21.0.0+
+        {3014, &IHidServer::GetDebugPadKeyboardMapV21, "GetDebugPadKeyboardMap"}, //21.0.0+
+        {3015, &IHidServer::SetDebugPadKeyboardMapV21, "SetDebugPadKeyboardMap"}, //21.0.0+
         {3110, C<&IHidServer::RegisterJcmsMemory>, "RegisterJcmsMemory"},
         {3136, C<&IHidServer::SetNmouseButtonConfigJoyLeftJcms>, "SetNmouseButtonConfigJoyLeftJcms"},
         {3137, C<&IHidServer::SetNmouseButtonConfigJoyRightJcms>, "SetNmouseButtonConfigJoyRightJcms"},
@@ -258,6 +262,7 @@ IHidServer::IHidServer(Core::System& system_, std::shared_ptr<ResourceManager> r
     // clang-format on
 
     RegisterHandlers(functions);
+    JcmsMouseController::Instance().BindHidCore(&system.HIDCore());
 }
 
 IHidServer::~IHidServer() {
@@ -917,26 +922,16 @@ Result IHidServer::ClearNpadCaptureButtonAssignment(ClientAppletResourceUserId a
     R_RETURN(GetResourceManager()->GetNpad()->ClearNpadCaptureButtonAssignment(aruid.pid));
 }
 
-Result IHidServer::GetVibrationDeviceInfo(
-    Out<Core::HID::VibrationDeviceInfo> out_vibration_device_info,
-    Core::HID::VibrationDeviceHandle vibration_device_handle) {
-    LOG_DEBUG(Service_HID, "called, npad_type={}, npad_id={}, device_index={}",
-              vibration_device_handle.npad_type, vibration_device_handle.npad_id,
-              vibration_device_handle.device_index);
-
-    R_RETURN(GetResourceManager()->GetVibrationDeviceInfo(*out_vibration_device_info,
-                                                          vibration_device_handle));
+Result IHidServer::GetVibrationDeviceInfo(Out<Core::HID::VibrationDeviceInfo> out_info,
+                                          Core::HID::VibrationDeviceHandle handle) {
+    handle.npad_type = Core::HID::ToBaseNpadStyleIndex(handle.npad_type);
+    R_RETURN(GetResourceManager()->GetVibrationDeviceInfo(*out_info, handle));
 }
-
-Result IHidServer::SendVibrationValue(Core::HID::VibrationDeviceHandle vibration_device_handle,
+Result IHidServer::SendVibrationValue(Core::HID::VibrationDeviceHandle handle,
                                       Core::HID::VibrationValue vibration_value,
                                       ClientAppletResourceUserId aruid) {
-    LOG_DEBUG(Service_HID,
-              "called, npad_type={}, npad_id={}, device_index={}, applet_resource_user_id={}",
-              vibration_device_handle.npad_type, vibration_device_handle.npad_id,
-              vibration_device_handle.device_index, aruid.pid);
-
-    GetResourceManager()->SendVibrationValue(aruid.pid, vibration_device_handle, vibration_value);
+    handle.npad_type = Core::HID::ToBaseNpadStyleIndex(handle.npad_type);
+    GetResourceManager()->SendVibrationValue(aruid.pid, handle, vibration_value);
     R_SUCCEED()
 }
 
@@ -956,6 +951,7 @@ Result IHidServer::GetActualVibrationValue(Out<Core::HID::VibrationValue> out_vi
         R_SUCCEED();
     }
 
+    vibration_device_handle.npad_type = Core::HID::ToBaseNpadStyleIndex(vibration_device_handle.npad_type);
     R_TRY(IsVibrationHandleValid(vibration_device_handle));
     NpadVibrationDevice* device =
         GetResourceManager()->GetNSVibrationDevice(vibration_device_handle);
@@ -1002,8 +998,9 @@ Result IHidServer::SendVibrationValues(
     R_UNLESS(vibration_handles.size() == vibration_values.size(), ResultVibrationArraySizeMismatch);
 
     for (std::size_t i = 0; i < vibration_handles.size(); i++) {
-        R_TRY(GetResourceManager()->SendVibrationValue(aruid.pid, vibration_handles[i],
-                                                       vibration_values[i]));
+        auto h = vibration_handles[i];
+        h.npad_type = Core::HID::ToBaseNpadStyleIndex(h.npad_type);
+        R_TRY(GetResourceManager()->SendVibrationValue(aruid.pid, h, vibration_values[i]));
     }
 
     R_SUCCEED();
@@ -1011,7 +1008,7 @@ Result IHidServer::SendVibrationValues(
 
 void IHidServer::DispatchVibration214(HLERequestContext& ctx) {
     if (Settings::IsCurrentProgramSwitch2()) {
-        (this->*C<&IHidServer::SendNx2VibrationValues>)(ctx);
+        nx2_ext.HandleVibration214Switch2(*GetResourceManager(), ctx);
         return;
     }
     (this->*C<&IHidServer::SendNativeVibrationValues>)(ctx);
@@ -1102,8 +1099,8 @@ Result IHidServer::IsVibrationDeviceMounted(
               vibration_device_handle.npad_type, vibration_device_handle.npad_id,
               vibration_device_handle.device_index, aruid.pid);
 
+    vibration_device_handle.npad_type = Core::HID::ToBaseNpadStyleIndex(vibration_device_handle.npad_type);
     R_TRY(IsVibrationHandleValid(vibration_device_handle));
-
     NpadVibrationBase* device = GetResourceManager()->GetVibrationDevice(vibration_device_handle);
 
     if (device != nullptr) {
@@ -1115,36 +1112,32 @@ Result IHidServer::IsVibrationDeviceMounted(
 
 Result IHidServer::SendVibrationValueInMode(std::array<u8, 0x18> raw,
                                             ClientAppletResourceUserId aruid) {
-    // Two layouts are proposed for the 0x18 bytes before the aruid, both with the value at 0x08:
-    // a mode at 0x00 and the handle at 0x04 (most decoders), or the handle at 0x00 and a u32 mode
-    // at 0x04. A handle's first byte is its npad style, which the modes seen in 214 (0 and 2)
-    // can't pass for, so the first offset holding a valid handle wins. Requests that fit neither
-    // are dropped, as 213 was before.
     Core::HID::VibrationDeviceHandle handle{};
     Core::HID::VibrationValue value{};
     std::memcpy(&value, raw.data() + 0x08, sizeof(value));
-    const bool is_value_valid = std::isfinite(value.low_amplitude) &&
-                                std::isfinite(value.high_amplitude) &&
-                                std::isfinite(value.low_frequency) &&
-                                std::isfinite(value.high_frequency);
-    constexpr std::array<std::size_t, 2> handle_offsets{0x04, 0x00};
-    const bool has_handle = std::ranges::any_of(handle_offsets, [&](std::size_t offset) {
-        std::memcpy(&handle, raw.data() + offset, sizeof(handle));
-        return IsVibrationHandleValid(handle).IsSuccess();
-    });
-
-    static std::once_flag logged;
-    std::call_once(logged, [&raw] {
-        LOG_DEBUG(Service_HID, "first request: {:02x}", fmt::join(raw, ""));
-    });
-
-    if (!is_value_valid || !has_handle) {
+    const bool valid = std::isfinite(value.low_amplitude) && std::isfinite(value.high_amplitude) &&
+                       std::isfinite(value.low_frequency) && std::isfinite(value.high_frequency);
+    u32 mode = 0;
+    bool has_handle = false;
+    for (const std::size_t off : std::array<std::size_t, 2>{0x04, 0x00}) {
+        std::memcpy(&handle, raw.data() + off, sizeof(handle));
+        handle.npad_type = Core::HID::ToBaseNpadStyleIndex(handle.npad_type);
+        if (IsVibrationHandleValid(handle).IsSuccess()) {
+            std::memcpy(&mode, raw.data() + (off == 0x04 ? 0x00 : 0x04), sizeof(mode));
+            has_handle = true;
+            break;
+        }
+    }
+    if (!valid || !has_handle) {
         R_SUCCEED();
     }
-
-    const auto result = GetResourceManager()->SendVibrationValue(aruid.pid, handle, value);
-    if (result.IsError()) {
-        LOG_DEBUG(Service_HID, "failed to send vibration, result={:#x}", result.raw);
+    const auto res = Settings::IsCurrentProgramSwitch2()
+                         ? nx2_ext.SendVibrationV2Raw(*GetResourceManager(), aruid.pid, handle,
+                                                      std::span<const u8>{raw.data() + 0x08, 0x10},
+                                                      mode)
+                         : GetResourceManager()->SendVibrationValue(aruid.pid, handle, value);
+    if (res.IsError()) {
+        LOG_DEBUG(Service_HID, "failed to send vibration, result={:#x}", res.raw);
     }
     R_SUCCEED();
 }
@@ -1158,6 +1151,7 @@ Result IHidServer::IsOunceVibrationDeviceMounted(
               vibration_device_handle.device_index, aruid.pid);
 
     *out_is_mounted = false;
+    vibration_device_handle.npad_type = Core::HID::ToBaseNpadStyleIndex(vibration_device_handle.npad_type);
     if (IsVibrationHandleValid(vibration_device_handle).IsSuccess()) {
         const NpadVibrationBase* device =
             GetResourceManager()->GetVibrationDevice(vibration_device_handle);
@@ -1573,47 +1567,39 @@ Result IHidServer::SetTouchScreenResolution(u32 width, u32 height,
     R_SUCCEED();
 }
 
-Result IHidServer::RegisterNativeInputMemory(
-    u8 mode, u32 parameter0, u32 parameter1, u32 parameter2,
-    ClientAppletResourceUserId aruid, u64 size,
-    InCopyHandle<Kernel::KTransferMemory> memory) {
-    LOG_DEBUG(Service_HID, "Native input memory mode={}, parameters={:#x}/{:#x}/{:#x}, aruid={}, size={:#x}",
-             mode, parameter0, parameter1, parameter2, aruid.pid, size);
+Result IHidServer::ActivateDigitizer(ClientAppletResourceUserId aruid) {
+    if (!firmware_settings->IsDeviceManaged()) {
+        R_TRY(GetResourceManager()->GetDigitizer()->Activate());
+    }
+    R_RETURN(GetResourceManager()->GetDigitizer()->Activate(aruid.pid));
+}
+Result IHidServer::RegisterNativeInputMemory(u8 mode, u32 parameter0, u32 parameter1, u32 parameter2,
+                                             ClientAppletResourceUserId aruid, u64 size,
+                                             InCopyHandle<Kernel::KTransferMemory> memory) {
+    JcmsMouseController::Instance().BindHidCore(&system.HIDCore());
     return JcmsMouseController::Instance().RegisterMemory(kernel, mode, parameter0, parameter1,
                                                           parameter2, aruid.pid, size, memory.Get());
 }
-
 Result IHidServer::RegisterJcmsMemory(ClientAppletResourceUserId aruid, u64 size,
                                       InCopyHandle<Kernel::KTransferMemory> memory) {
-    LOG_DEBUG(Service_HID, "Native Joy-Con mouse memory: aruid={}, size={:#x}", aruid.pid, size);
     return RegisterNativeInputMemory(1, 0, 0, 0, aruid, size, memory);
 }
-
 Result IHidServer::SetMergedNmouseSourceTypes(u32 source_types, ClientAppletResourceUserId aruid) {
-    LOG_DEBUG(Service_HID, "Native merged mouse sources: types={:#x}, aruid={}", source_types, aruid.pid);
     return JcmsMouseController::Instance().SetMergedSourceTypes(aruid.pid, source_types);
 }
-
 Result IHidServer::SetNmouseButtonConfiguration(ClientAppletResourceUserId aruid, u64 configuration,
                                                 size_t side) {
-    LOG_DEBUG(Service_HID, "Native Joy-Con mouse buttons: side={}, config={:#x}, aruid={}",
-             side, configuration, aruid.pid);
     return JcmsMouseController::Instance().SetButtonConfiguration(aruid.pid, configuration, side);
 }
-
-Result IHidServer::SetNmouseButtonConfigJoyLeftJcms(ClientAppletResourceUserId aruid, u64 configuration) {
-    return SetNmouseButtonConfiguration(aruid, configuration, 0);
+Result IHidServer::SetNmouseButtonConfigJoyLeftJcms(ClientAppletResourceUserId aruid, u64 config) {
+    return SetNmouseButtonConfiguration(aruid, config, 0);
 }
-
-Result IHidServer::SetNmouseButtonConfigJoyRightJcms(ClientAppletResourceUserId aruid, u64 configuration) {
-    return SetNmouseButtonConfiguration(aruid, configuration, 1);
+Result IHidServer::SetNmouseButtonConfigJoyRightJcms(ClientAppletResourceUserId aruid, u64 config) {
+    return SetNmouseButtonConfiguration(aruid, config, 1);
 }
-
 Result IHidServer::SetMouseLibraryVersion(ClientAppletResourceUserId aruid) {
-    LOG_DEBUG(Service_HID, "called, applet_resource_user_id={}", aruid.pid);
     return JcmsMouseController::Instance().SetLibraryVersion(aruid.pid);
 }
-
 std::shared_ptr<ResourceManager> IHidServer::GetResourceManager() {
     resource_manager->Initialize();
     return resource_manager;

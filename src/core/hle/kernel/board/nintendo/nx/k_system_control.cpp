@@ -94,7 +94,7 @@ size_t KSystemControl::Init::GetIntendedMemorySize() {
     case Smc::MemorySize_10GB:
         return 10_GiB;
     case Smc::MemorySize_12GB:
-        return 12_GiB + KSystemControl::Nx2GraphicsServerMemorySize;
+        return 12_GiB;
     }
 }
 
@@ -133,7 +133,9 @@ std::size_t KSystemControl::Init::GetApplicationPoolSize() {
         case Smc::MemoryArrangement_10GB:
             return 8178_MiB;
         case Smc::MemoryArrangement_12GB:
-            return 9809_MiB;
+            // Switch 2 Horizon 20.x layout: 9 GiB game-usable ApplicationPool, leaving ~2 GiB in
+            // SystemNonSecure for lazy nx2:gpu backing + Applet + Kernel within exact 12 GiB DRAM.
+            return 9216_MiB;
         }
     }();
 
@@ -217,12 +219,12 @@ size_t KSystemControl::CalculateRequiredSecureMemorySize(size_t size, u32 pool) 
 
 Result KSystemControl::AllocateSecureMemory(KernelCore& kernel, KVirtualAddress* out, size_t size,
                                             u32 pool) {
-    // Applet secure memory is handled separately.
-    UNIMPLEMENTED_IF(pool == static_cast<u32>(KMemoryManager::Pool::Applet));
-
-    // Ensure the size is aligned.
+    // S2-CORE-44: Support Pool::Applet secure memory cleanly for Switch 2 applets/overlays.
     const size_t alignment =
-        (pool == static_cast<u32>(KMemoryManager::Pool::System) ? PageSize : SecureAlignment);
+        ((pool == static_cast<u32>(KMemoryManager::Pool::System) ||
+          pool == static_cast<u32>(KMemoryManager::Pool::Applet))
+             ? PageSize
+             : SecureAlignment);
     R_UNLESS(Common::IsAligned(size, alignment), ResultInvalidSize);
 
     // Allocate the memory.
@@ -245,12 +247,12 @@ Result KSystemControl::AllocateSecureMemory(KernelCore& kernel, KVirtualAddress*
 
 void KSystemControl::FreeSecureMemory(KernelCore& kernel, KVirtualAddress address, size_t size,
                                       u32 pool) {
-    // Applet secure memory is handled separately.
-    UNIMPLEMENTED_IF(pool == static_cast<u32>(KMemoryManager::Pool::Applet));
-
-    // Ensure the size is aligned.
+    // S2-CORE-44: Match AllocateSecureMemory alignment for System and Applet pools.
     const size_t alignment =
-        (pool == static_cast<u32>(KMemoryManager::Pool::System) ? PageSize : SecureAlignment);
+        ((pool == static_cast<u32>(KMemoryManager::Pool::System) ||
+          pool == static_cast<u32>(KMemoryManager::Pool::Applet))
+             ? PageSize
+             : SecureAlignment);
     ASSERT(Common::IsAligned(GetInteger(address), alignment));
     ASSERT(Common::IsAligned(size, alignment));
 

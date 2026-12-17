@@ -75,26 +75,31 @@ u64 CommandListProcessor::Process(u32 session_id) {
     for (u32 index = processed_command_count; index < command_count; index++) {
         if (CpuAddr(commands) + sizeof(Renderer::ICommand) > command_buffer_end) {
             LOG_ERROR(Service_Audio,
-                      "Command header exceeded command buffer, buffer size {:08X}, offset {:08X}",
-                      commands_buffer_size, CpuAddr(commands) - CpuAddr(header));
+                      "Command header exceeded command buffer (session={} idx={}/{}, buffer size {:08X}, offset {:08X}); aborting command list",
+                      session_id, index, command_count, commands_buffer_size,
+                      CpuAddr(commands) - CpuAddr(header));
+            processed_command_count = command_count;
             return finish_timing();
         }
 
         auto& command{*reinterpret_cast<Renderer::ICommand*>(commands)};
 
         if (command.magic != 0xCAFEBABE) {
-            LOG_ERROR(Service_Audio, "Command has invalid magic! Expected 0xCAFEBABE, got {:08X}",
-                      command.magic);
+            LOG_ERROR(Service_Audio,
+                      "Command has invalid magic (session={} idx={}/{})! Expected 0xCAFEBABE, got {:08X}; aborting command list",
+                      session_id, index, command_count, command.magic);
+            processed_command_count = command_count;
             return finish_timing();
         }
 
         if (command.size <= 0 ||
             CpuAddr(commands) + static_cast<u64>(command.size) > command_buffer_end) {
             LOG_ERROR(Service_Audio,
-                      "Command exceeded command buffer, buffer size {:08X}, command ends at {:08X}",
-                      commands_buffer_size,
-                      CpuAddr(commands) + static_cast<u64>(command.size) -
-                          sizeof(Renderer::CommandListHeader));
+                      "Command exceeded command buffer (session={} idx={}/{} type={} cmd_size={}), buffer size {:08X}, command ends at {:08X}; aborting command list",
+                      session_id, index, command_count, static_cast<u32>(command.type),
+                      command.size, commands_buffer_size,
+                      CpuAddr(commands) + static_cast<u64>(command.size) - CpuAddr(header));
+            processed_command_count = command_count;
             return finish_timing();
         }
 

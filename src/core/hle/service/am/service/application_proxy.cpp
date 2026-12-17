@@ -20,9 +20,75 @@
 #include "core/hle/service/am/service/self_controller.h"
 #include "core/hle/service/am/service/window_controller.h"
 #include "core/hle/service/cmif_serialization.h"
+#include "core/hle/kernel/k_event.h"
+#include "core/hle/service/am/applet.h"
+#include "core/hle/service/ipc_helpers.h"
+#include "core/hle/service/kernel_helpers.h"
 #include "core/hle/service/nx2_stub_interface.h"
 
 namespace Service::AM {
+namespace {
+
+class INx2ApplicationExtensionController final
+    : public ServiceFramework<INx2ApplicationExtensionController> {
+public:
+    explicit INx2ApplicationExtensionController(Core::System& system_, const char* name,
+                                                std::shared_ptr<Applet> applet)
+        : ServiceFramework{system_, name},
+          service_context{system_, name},
+          m_applet{std::move(applet)} {
+        static const FunctionInfo functions[] = {
+            {0, &INx2ApplicationExtensionController::GetEvent, "GetEvent"},
+            {1, &INx2ApplicationExtensionController::GetModeFlags, "GetModeFlags"},
+            {2, &INx2ApplicationExtensionController::SetEnabled, "SetEnabled"},
+            {10, &INx2ApplicationExtensionController::GetDisplayCapabilities, "GetDisplayCapabilities"},
+            {20, &INx2ApplicationExtensionController::Succeed, "NotifyState"},
+        };
+        RegisterHandlers(functions);
+        event = service_context.CreateEvent(fmt::format("{}:Event", name));
+    }
+    ~INx2ApplicationExtensionController() override { service_context.CloseEvent(event); }
+private:
+    void GetEvent(HLERequestContext& ctx) {
+        IPC::ResponseBuilder rb{ctx, 2, 1};
+        rb.Push(ResultSuccess);
+        rb.PushCopyObjects(ctx, event->GetReadableEvent());
+    }
+    void GetModeFlags(HLERequestContext& ctx) {
+        const u32 flags = Settings::IsCurrentProgramSwitch2()
+                              ? (Settings::IsDockedMode() ? 0x3U : 0x1U)
+                              : 0U;
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(flags);
+    }
+    void SetEnabled(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        enabled = rp.Pop<bool>();
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+    void GetDisplayCapabilities(HLERequestContext& ctx) {
+        const bool docked = Settings::IsDockedMode();
+        const u32 width = docked ? 3840U : 1920U;
+        const u32 height = docked ? 2160U : 1080U;
+        IPC::ResponseBuilder rb{ctx, 5};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(width);
+        rb.Push<u32>(height);
+        rb.Push<u32>(Settings::values.enable_hdr10.GetValue() ? 1U : 0U);
+    }
+    void Succeed(HLERequestContext& ctx) {
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+    KernelHelpers::ServiceContext service_context;
+    Kernel::KEvent* event{};
+    std::shared_ptr<Applet> m_applet;
+    bool enabled{false};
+};
+
+} // namespace
 
 IApplicationProxy::IApplicationProxy(Core::System& system_, std::shared_ptr<Applet> applet,
                                      Kernel::KProcess* process, WindowSystem& window_system)
@@ -57,7 +123,7 @@ IApplicationProxy::~IApplicationProxy() = default;
 Result IApplicationProxy::GetGraphicsScaleController(
     Out<SharedPointer<IGraphicsScaleController>> out_controller) {
     LOG_DEBUG(Service_AM, "called");
-    *out_controller = std::make_shared<IGraphicsScaleController>(system);
+    *out_controller = std::make_shared<IGraphicsScaleController>(system, m_applet);
     R_SUCCEED();
 }
 
@@ -88,7 +154,19 @@ Result IApplicationProxy::GetGraphicsScalingParametersFunctions(
 }
 
 void IApplicationProxy::GetNx2Interface(HLERequestContext& ctx) {
-    ReturnNx2StubInterface(system, ctx, "IApplicationProxy");
+    const char* name = "nx2:IApplicationProxy::Sub";
+    switch (ctx.GetCommand()) {
+    case 50: name = "nx2:IGameChatOverlayController"; break;
+    case 70: name = "nx2:IDisplayExtensionController"; break;
+    case 80: name = "nx2:IPerformanceExtensionController"; break;
+    case 90: name = "nx2:ISystemOverlayController"; break;
+    default:
+        ReturnNx2StubInterface(system, ctx, "IApplicationProxy");
+        return;
+    }
+    IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+    rb.Push(ResultSuccess);
+    rb.PushIpcInterface<INx2ApplicationExtensionController>(ctx, system, name, m_applet);
 }
 
 Result IApplicationProxy::GetAudioController(

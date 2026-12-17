@@ -2191,68 +2191,472 @@ When a program attempts to open the controller applet, it is immediately closed.
       <source>Grid View</source>
       <translation>网格视图</translation>
     </message>
-  <message><source>CPU Clocks</source><translation>CPU 时钟</translation></message><message><source>GPU Clocks</source><translation>GPU 时钟</translation></message><message><source>Eco Thermal Mode</source><translation>环保节能模式</translation></message><message><source>Low-End Turbo</source><translation>低端设备加速</translation></message><message><source>Thermal Governor</source><translation>温度调节器</translation></message><message><source>Custom RTC Offset:</source><translation>RTC 偏移量:</translation></message><message><source>Custom RTC Offset</source><translation>RTC 偏移量</translation></message><message><source>Custom RTC</source><translation>自定义 RTC 时间</translation></message><message><source>Custom RNG Seed</source><translation>自定义随机数种子</translation></message><message><source>CPU Affinity Pinning</source><translation>CPU 核心亲和性绑定</translation></message><message><source>STORM Tier-2 JIT Compiler</source><translation>STORM Tier-2 JIT 编译器</translation></message><message><source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source><translation>启用零开销 STORM Tier-2 指令预优化器与超块 JIT 调优器。</translation></message><message><source>Eco Frame Pacing</source><translation>环保帧平滑</translation></message><message><source>Enable Frame Generation (LSFG)</source><translation>启用帧生成 (LSFG)</translation></message><message><source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source><translation>使用 Lossless Scaling 光流算法生成中间帧，使帧率翻倍或提升至 4 倍。</translation></message><message><source>Frame Generation Multiplier:</source><translation>帧生成倍率:</translation></message><message><source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source><translation>生成帧的倍率（2x = 双倍帧率，3x = 三倍帧率，4x = 四倍帧率）。</translation></message><message><source>Target Frame Rate (Hz):</source><translation>目标帧率 (Hz):</translation></message><message><source>Target output frame rate in Hz for Frame Generation.</source><translation>帧生成的目标输出帧率 (Hz)。</translation></message><message><source>Optical Flow Scale (%):</source><translation>光流分辨率缩放 (%):</translation></message><message><source>Manual resolution scale percentage for optical flow estimation.</source><translation>用于光流运动估计的手动分辨率缩放百分比。</translation></message><message><source>Frame Queue Depth:</source><translation>帧队列深度:</translation></message><message><source>Number of frames queued for optical flow interpolation.</source><translation>用于光流插值缓冲的帧队列深度。</translation></message><message><source>Debug Optical Flow Vectors</source><translation>调试光流运动矢量</translation></message><message><source>Visualizes optical flow motion vectors on screen for debugging.</source><translation>在屏幕上可视化显示光流运动矢量以供调试。</translation></message><message><source>Auto Optical Flow Scale</source><translation>自动光流缩放</translation></message><message><source>Automatically calculates optical flow grid scale for frame generation.</source><translation>自动计算适合当前分辨率的光流网格缩放比例以进行帧生成。</translation></message><message><source>FP16 Frame Generation</source><translation>FP16 帧生成</translation></message><message><source>Uses 16-bit half precision floating point for frame generation.</source><translation>使用 16 位半精度浮点计算进行帧生成加速。</translation></message><message><source>Lock Dynamic Resolution</source><translation>锁定动态分辨率</translation></message><message><source>Force Maximum Clocks (PC and Mobile)</source><translation>强制最高时钟频率</translation></message><message><source>Early Release Fences</source><translation>提前释放同步栅栏 (Fences)</translation></message><message><source>Optimize SPIR-V Output</source><translation>优化 SPIR-V 输出</translation></message><message><source>Enable Frame Skipping</source><translation>启用跳帧</translation></message><message><source>Smart Shader Throttle</source><translation>智能着色器节流</translation></message><message><source>VRAM Garbage Collection</source><translation>显存垃圾回收</translation></message><message><source>Enable HDR10</source><translation>启用 HDR10</translation></message><message><source>VRAM Budget Governor</source><translation>显存预算调度器</translation></message><message><source>Floating Translate Button</source><translation>悬浮翻译按钮</translation></message><message><source>Normal</source><translation>正常</translation></message><message><source>Boost</source><translation>加速</translation></message><message><source>Overclock</source><translation>超频</translation></message><message><source>BC5 (High quality)</source><translation>BC5 (高质量)</translation></message><message><source>Hybrid Video Decoding</source><translation>混合</translation></message><message><source>Hybrid</source><translation>混合</translation></message><message><source>Carousel View</source><translation>旋转木马视图</translation></message><message><source>Force 32:9 (Super UltraWide)</source><translation>强制 32:9</translation></message><message><source>Force 1:1 (Square)</source><translation>强制 1:1</translation></message><message><source>Force 3:2 (Portable / Surface)</source><translation>强制 3:2</translation></message><message><source>Force 5:4 (SXGA)</source><translation>强制 5:4</translation></message><message><source>Force 18:9 (2:1 Univisium)</source><translation>强制 18:9</translation></message><message><source>Force 19.5:9 (Modern Mobile)</source><translation>强制 19.5:9</translation></message><message><source>Force 20:9 (Cinema Mobile)</source><translation>强制 20:9</translation></message><message><source>Force 21:10 (Wide 16:10)</source><translation>强制 21:10</translation></message><message><source>Force 24:10 (3840x1600 UltraWide+)</source><translation>强制 24:10</translation></message><message><source>Force 32:10 (Super UltraWide 16:10)</source><translation>强制 32:10</translation></message><message><source>Force 48:9 (Triple Monitor 3x16:9)</source><translation>强制 48:9</translation></message><message><source>Auto Window Aspect (True 3D Fit)</source><translation>自动窗口比例 (3D)</translation></message><message><source>Auto-Patch 3D Aspect Ratio (No Stretch)</source><translation>自动修补 3D 宽高比</translation></message><message><source>Auto-Unlock 60/120 FPS</source><translation>自动解锁 60/120 FPS</translation></message><message><source>Portuguese (Português)</source><translation>葡萄牙语 (Português)</translation></message><message><source>Traditional Chinese</source><translation>繁体中文</translation></message><message><source>Brazilian Portuguese</source><translation>巴西葡萄牙语</translation></message><message><source>Emulate BGR565</source><translation>模拟 BGR565</translation></message><message><source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
-Weaker CPUs may see reduced performance, and certain games may behave improperly.</source><translation>提高模拟 CPU 报告的时钟频率，以解除部分游戏的帧率限制。
-较弱的 CPU 可能会降低性能，某些游戏可能出现异常。</translation></message><message><source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source><translation>使游戏认为 GPU 工作比实际更快完成，从而防止其自动降低动态分辨率和渲染视距。</translation></message><message><source>Pins emulation threads to physical performance cores.</source><translation>将模拟线程绑定到物理性能核心 (P-Cores)。</translation></message><message><source>Reduces power draw and frame stuttering with adaptive delivery.</source><translation>通过自适应帧递送降低能耗并消除画面微卡顿。</translation></message><message><source>Locks dynamic resolution scale to prevent resolution drops.</source><translation>锁定动态分辨率缩放，防止画质分辨率下降。</translation></message><message><source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source><translation>动态调节后台着色器编译线程的优先级，消除微卡顿。</translation></message><message><source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source><translation>定期在后台回收未使用的纹理缓冲区和 ASTC 缓存，防止显存泄漏。</translation></message><message><source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source><translation>当显存占用超过 85% 时自动卸载非活动纹理，防止内存不足导致闪退崩溃。</translation></message><message><source>Maximizes smoothness on entry-level multi-core processors and weak GPUs.</source><translation>在入门级多核处理器和弱 GPU 上最大化帧率平滑度。</translation></message><message><source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source><translation>在帧等待间隙将 CPU 和 GPU 温度降低 10-15°C，且完全不降低目标帧率。</translation></message><message><source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source><translation>锁定 CPU 和 GPU 的最高性能状态，禁用激进降频和节能限制。</translation></message><message><source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source><translation>为兼容的 HDR 和 OLED 显示器启用 HDR10 (BT.2020 PQ / ST2084) 色彩空间。</translation></message><message><source>Emulates BGR565 color format by software swapping red and blue channels.</source><translation>通过软件置换红蓝通道来模拟 BGR565 颜色格式。</translation></message><message><source>Releases synchronization fences earlier to reduce frame presentation latency.</source><translation>更早释放同步栅栏 (Fences)，以降低画面呈现的输入延迟。</translation></message><message><source>Runs optimization passes on compiled SPIR-V shaders.</source><translation>对编译后的 SPIR-V 着色器执行优化通道。</translation></message><message><source>Uses fast monotonic GPU timer queries for frame pacing.</source><translation>使用快速单调 GPU 计时器查询进行帧平滑。</translation></message><message><source>Skips rendering non-critical frames when emulation falls behind target rate.</source><translation>当模拟进度落后于目标帧率时，跳过非关键帧的渲染。</translation></message><message><source>Reduces power consumption and fan noise on portable devices.</source><translation>降低便携式设备的功耗与风扇噪音。</translation></message><message><source>Displays floating quick translation overlay button.</source><translation>在界面上显示悬浮快速翻译按钮。</translation></message><message><source>Dynamic performance scaler</source><translation>动态性能缩放</translation></message><message><source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source><translation>自动调整渲染分辨率以保持目标帧率。当帧生成时间过长时降低分辨率，当帧率充裕时恢复分辨率。</translation></message><message><source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source><translation>自动修补游戏可执行文件中的 3D 摄像机视锥体常量，以匹配所选宽高比（4:3、16:10、18:9、21:9、32:9、48:9 等），而不会拉伸 3D 几何图形。</translation></message><message><source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source><translation>自动解除 30 FPS 垂直同步（交换间隔）上限，允许以 60/120 FPS 进行渲染。</translation></message><message><source>Selects the scaling filter used when adapting the rendered image to the window size.
+    <message>
+      <source>CPU Clocks</source>
+      <translation>CPU 时钟</translation>
+    </message>
+    <message>
+      <source>GPU Clocks</source>
+      <translation>GPU 时钟</translation>
+    </message>
+    <message>
+      <source>Eco Thermal Mode</source>
+      <translation>环保节能模式</translation>
+    </message>
+    <message>
+      <source>Low-End Turbo</source>
+      <translation>低端设备加速</translation>
+    </message>
+    <message>
+      <source>Thermal Governor</source>
+      <translation>温度调节器</translation>
+    </message>
+    <message>
+      <source>Custom RTC Offset:</source>
+      <translation>RTC 偏移量:</translation>
+    </message>
+    <message>
+      <source>Custom RTC Offset</source>
+      <translation>RTC 偏移量</translation>
+    </message>
+    <message>
+      <source>Custom RTC</source>
+      <translation>自定义 RTC 时间</translation>
+    </message>
+    <message>
+      <source>Custom RNG Seed</source>
+      <translation>自定义随机数种子</translation>
+    </message>
+    <message>
+      <source>CPU Affinity Pinning</source>
+      <translation>CPU 核心亲和性绑定</translation>
+    </message>
+    <message>
+      <source>STORM Tier-2 JIT Compiler</source>
+      <translation>STORM Tier-2 JIT 编译器</translation>
+    </message>
+    <message>
+      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>启用零开销 STORM Tier-2 指令预优化器与超块 JIT 调优器。</translation>
+    </message>
+    <message>
+      <source>Eco Frame Pacing</source>
+      <translation>环保帧平滑</translation>
+    </message>
+    <message>
+      <source>Enable Frame Generation (LSFG)</source>
+      <translation>启用帧生成 (LSFG)</translation>
+    </message>
+    <message>
+      <source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source>
+      <translation>使用 Lossless Scaling 光流算法生成中间帧，使帧率翻倍或提升至 4 倍。</translation>
+    </message>
+    <message>
+      <source>Frame Generation Multiplier:</source>
+      <translation>帧生成倍率:</translation>
+    </message>
+    <message>
+      <source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source>
+      <translation>生成帧的倍率（2x = 双倍帧率，3x = 三倍帧率，4x = 四倍帧率）。</translation>
+    </message>
+    <message>
+      <source>Target Frame Rate (Hz):</source>
+      <translation>目标帧率 (Hz):</translation>
+    </message>
+    <message>
+      <source>Target output frame rate in Hz for Frame Generation.</source>
+      <translation>帧生成的目标输出帧率 (Hz)。</translation>
+    </message>
+    <message>
+      <source>Optical Flow Scale (%):</source>
+      <translation>光流分辨率缩放 (%):</translation>
+    </message>
+    <message>
+      <source>Manual resolution scale percentage for optical flow estimation.</source>
+      <translation>用于光流运动估计的手动分辨率缩放百分比。</translation>
+    </message>
+    <message>
+      <source>Frame Queue Depth:</source>
+      <translation>帧队列深度:</translation>
+    </message>
+    <message>
+      <source>Number of frames queued for optical flow interpolation.</source>
+      <translation>用于光流插值缓冲的帧队列深度。</translation>
+    </message>
+    <message>
+      <source>Debug Optical Flow Vectors</source>
+      <translation>调试光流运动矢量</translation>
+    </message>
+    <message>
+      <source>Visualizes optical flow motion vectors on screen for debugging.</source>
+      <translation>在屏幕上可视化显示光流运动矢量以供调试。</translation>
+    </message>
+    <message>
+      <source>Auto Optical Flow Scale</source>
+      <translation>自动光流缩放</translation>
+    </message>
+    <message>
+      <source>Automatically calculates optical flow grid scale for frame generation.</source>
+      <translation>自动计算适合当前分辨率的光流网格缩放比例以进行帧生成。</translation>
+    </message>
+    <message>
+      <source>FP16 Frame Generation</source>
+      <translation>FP16 帧生成</translation>
+    </message>
+    <message>
+      <source>Uses 16-bit half precision floating point for frame generation.</source>
+      <translation>使用 16 位半精度浮点计算进行帧生成加速。</translation>
+    </message>
+    <message>
+      <source>Lock Dynamic Resolution</source>
+      <translation>锁定动态分辨率</translation>
+    </message>
+    <message>
+      <source>Force Maximum Clocks (PC and Mobile)</source>
+      <translation>强制最高时钟频率</translation>
+    </message>
+    <message>
+      <source>Early Release Fences</source>
+      <translation>提前释放同步栅栏 (Fences)</translation>
+    </message>
+    <message>
+      <source>Optimize SPIR-V Output</source>
+      <translation>优化 SPIR-V 输出</translation>
+    </message>
+    <message>
+      <source>Enable Frame Skipping</source>
+      <translation>启用跳帧</translation>
+    </message>
+    <message>
+      <source>Smart Shader Throttle</source>
+      <translation>智能着色器节流</translation>
+    </message>
+    <message>
+      <source>VRAM Garbage Collection</source>
+      <translation>显存垃圾回收</translation>
+    </message>
+    <message>
+      <source>Enable HDR10</source>
+      <translation>启用 HDR10</translation>
+    </message>
+    <message>
+      <source>VRAM Budget Governor</source>
+      <translation>显存预算调度器</translation>
+    </message>
+    <message>
+      <source>Floating Translate Button</source>
+      <translation>悬浮翻译按钮</translation>
+    </message>
+    <message>
+      <source>Normal</source>
+      <translation>正常</translation>
+    </message>
+    <message>
+      <source>Boost</source>
+      <translation>加速</translation>
+    </message>
+    <message>
+      <source>Overclock</source>
+      <translation>超频</translation>
+    </message>
+    <message>
+      <source>BC5 (High quality)</source>
+      <translation>BC5 (高质量)</translation>
+    </message>
+    <message>
+      <source>Hybrid Video Decoding</source>
+      <translation>混合</translation>
+    </message>
+    <message>
+      <source>Hybrid</source>
+      <translation>混合</translation>
+    </message>
+    <message>
+      <source>Carousel View</source>
+      <translation>旋转木马视图</translation>
+    </message>
+    <message>
+      <source>Force 32:9 (Super UltraWide)</source>
+      <translation>强制 32:9</translation>
+    </message>
+    <message>
+      <source>Force 1:1 (Square)</source>
+      <translation>强制 1:1</translation>
+    </message>
+    <message>
+      <source>Force 3:2 (Portable / Surface)</source>
+      <translation>强制 3:2</translation>
+    </message>
+    <message>
+      <source>Force 5:4 (SXGA)</source>
+      <translation>强制 5:4</translation>
+    </message>
+    <message>
+      <source>Force 18:9 (2:1 Univisium)</source>
+      <translation>强制 18:9</translation>
+    </message>
+    <message>
+      <source>Force 19.5:9 (Modern Mobile)</source>
+      <translation>强制 19.5:9</translation>
+    </message>
+    <message>
+      <source>Force 20:9 (Cinema Mobile)</source>
+      <translation>强制 20:9</translation>
+    </message>
+    <message>
+      <source>Force 21:10 (Wide 16:10)</source>
+      <translation>强制 21:10</translation>
+    </message>
+    <message>
+      <source>Force 24:10 (3840x1600 UltraWide+)</source>
+      <translation>强制 24:10</translation>
+    </message>
+    <message>
+      <source>Force 32:10 (Super UltraWide 16:10)</source>
+      <translation>强制 32:10</translation>
+    </message>
+    <message>
+      <source>Force 48:9 (Triple Monitor 3x16:9)</source>
+      <translation>强制 48:9</translation>
+    </message>
+    <message>
+      <source>Auto Window Aspect (True 3D Fit)</source>
+      <translation>自动窗口比例 (3D)</translation>
+    </message>
+    <message>
+      <source>Auto-Patch 3D Aspect Ratio (No Stretch)</source>
+      <translation>自动修补 3D 宽高比</translation>
+    </message>
+    <message>
+      <source>Auto-Unlock 60/120 FPS</source>
+      <translation>自动解锁 60/120 FPS</translation>
+    </message>
+    <message>
+      <source>Portuguese (Português)</source>
+      <translation>葡萄牙语 (Português)</translation>
+    </message>
+    <message>
+      <source>Traditional Chinese</source>
+      <translation>繁体中文</translation>
+    </message>
+    <message>
+      <source>Brazilian Portuguese</source>
+      <translation>巴西葡萄牙语</translation>
+    </message>
+    <message>
+      <source>Emulate BGR565</source>
+      <translation>模拟 BGR565</translation>
+    </message>
+    <message>
+      <source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
+Weaker CPUs may see reduced performance, and certain games may behave improperly.</source>
+      <translation>提高模拟 CPU 报告的时钟频率，以解除部分游戏的帧率限制。
+较弱的 CPU 可能会降低性能，某些游戏可能出现异常。</translation>
+    </message>
+    <message>
+      <source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source>
+      <translation>使游戏认为 GPU 工作比实际更快完成，从而防止其自动降低动态分辨率和渲染视距。</translation>
+    </message>
+    <message>
+      <source>Pins emulation threads to physical performance cores.</source>
+      <translation>将模拟线程绑定到物理性能核心 (P-Cores)。</translation>
+    </message>
+    <message>
+      <source>Reduces power draw and frame stuttering with adaptive delivery.</source>
+      <translation>通过自适应帧递送降低能耗并消除画面微卡顿。</translation>
+    </message>
+    <message>
+      <source>Locks dynamic resolution scale to prevent resolution drops.</source>
+      <translation>锁定动态分辨率缩放，防止画质分辨率下降。</translation>
+    </message>
+    <message>
+      <source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source>
+      <translation>动态调节后台着色器编译线程的优先级，消除微卡顿。</translation>
+    </message>
+    <message>
+      <source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source>
+      <translation>定期在后台回收未使用的纹理缓冲区和 ASTC 缓存，防止显存泄漏。</translation>
+    </message>
+    <message>
+      <source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source>
+      <translation>当显存占用超过 85% 时自动卸载非活动纹理，防止内存不足导致闪退崩溃。</translation>
+    </message>
+    <message>
+      <source>Maximizes smoothness on entry-level multi-core processors and weak GPUs.</source>
+      <translation>在入门级多核处理器和弱 GPU 上最大化帧率平滑度。</translation>
+    </message>
+    <message>
+      <source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source>
+      <translation>在帧等待间隙将 CPU 和 GPU 温度降低 10-15°C，且完全不降低目标帧率。</translation>
+    </message>
+    <message>
+      <source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source>
+      <translation>锁定 CPU 和 GPU 的最高性能状态，禁用激进降频和节能限制。</translation>
+    </message>
+    <message>
+      <source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source>
+      <translation>为兼容的 HDR 和 OLED 显示器启用 HDR10 (BT.2020 PQ / ST2084) 色彩空间。</translation>
+    </message>
+    <message>
+      <source>Emulates BGR565 color format by software swapping red and blue channels.</source>
+      <translation>通过软件置换红蓝通道来模拟 BGR565 颜色格式。</translation>
+    </message>
+    <message>
+      <source>Releases synchronization fences earlier to reduce frame presentation latency.</source>
+      <translation>更早释放同步栅栏 (Fences)，以降低画面呈现的输入延迟。</translation>
+    </message>
+    <message>
+      <source>Runs optimization passes on compiled SPIR-V shaders.</source>
+      <translation>对编译后的 SPIR-V 着色器执行优化通道。</translation>
+    </message>
+    <message>
+      <source>Uses fast monotonic GPU timer queries for frame pacing.</source>
+      <translation>使用快速单调 GPU 计时器查询进行帧平滑。</translation>
+    </message>
+    <message>
+      <source>Skips rendering non-critical frames when emulation falls behind target rate.</source>
+      <translation>当模拟进度落后于目标帧率时，跳过非关键帧的渲染。</translation>
+    </message>
+    <message>
+      <source>Reduces power consumption and fan noise on portable devices.</source>
+      <translation>降低便携式设备的功耗与风扇噪音。</translation>
+    </message>
+    <message>
+      <source>Displays floating quick translation overlay button.</source>
+      <translation>在界面上显示悬浮快速翻译按钮。</translation>
+    </message>
+    <message>
+      <source>Dynamic performance scaler</source>
+      <translation>动态性能缩放</translation>
+    </message>
+    <message>
+      <source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source>
+      <translation>自动调整渲染分辨率以保持目标帧率。当帧生成时间过长时降低分辨率，当帧率充裕时恢复分辨率。</translation>
+    </message>
+    <message>
+      <source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source>
+      <translation>自动修补游戏可执行文件中的 3D 摄像机视锥体常量，以匹配所选宽高比（4:3、16:10、18:9、21:9、32:9、48:9 等），而不会拉伸 3D 几何图形。</translation>
+    </message>
+    <message>
+      <source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source>
+      <translation>自动解除 30 FPS 垂直同步（交换间隔）上限，允许以 60/120 FPS 进行渲染。</translation>
+    </message>
+    <message>
+      <source>Selects the scaling filter used when adapting the rendered image to the window size.
 Bilinear and Bicubic are standard filters.
-AMD FidelityFX Super Resolution (FSR) and Qualcomm SGSR provide sharp upscaling.</source><translation>选择将渲染图像适配到窗口大小时使用的缩放过滤器。
+AMD FidelityFX Super Resolution (FSR) and Qualcomm SGSR provide sharp upscaling.</source>
+      <translation>选择将渲染图像适配到窗口大小时使用的缩放过滤器。
 双线性和双三次为标准过滤器。
-AMD FSR 和高通 SGSR 提供清晰的超分辨率缩放。</translation></message><message><source>The GPU Accuracy Level to use.
+AMD FSR 和高通 SGSR 提供清晰的超分辨率缩放。</translation>
+    </message>
+    <message>
+      <source>The GPU Accuracy Level to use.
 Normal is faster, but may cause graphical issues in some games.
 High is slower, but fixes graphical issues in some games.
-Update frequency controls how often GPU state is synchronized when using Normal accuracy.</source><translation>要使用的 GPU 精度级别。
+Update frequency controls how often GPU state is synchronized when using Normal accuracy.</source>
+      <translation>要使用的 GPU 精度级别。
 标准速度更快，但在某些游戏中可能导致图形问题。
-高精度较慢，但可修复图形问题。</translation></message><message><source>The DMA accuracy level to use.
+高精度较慢，但可修复图形问题。</translation>
+    </message>
+    <message>
+      <source>The DMA accuracy level to use.
 Normal is faster, but may cause graphical issues in some games.
-Safe is slower, but fixes graphical issues in some games.</source><translation>要使用的 DMA 精度级别。
+Safe is slower, but fixes graphical issues in some games.</source>
+      <translation>要使用的 DMA 精度级别。
 标准速度更快，但可能导致图形问题。
-安全较慢，但可修复图形问题。</translation></message><message><source>Controls how GPU fences are synchronized.
+安全较慢，但可修复图形问题。</translation>
+    </message>
+    <message>
+      <source>Controls how GPU fences are synchronized.
 Default follows the GPU accuracy setting.
 Immediate signals fences right away (fastest, least accurate).
 Balanced waits only when required.
-Accurate always waits for the GPU to finish (slowest, most accurate).</source><translation>控制 GPU 栅栏（Fence）的同步方式。
+Accurate always waits for the GPU to finish (slowest, most accurate).</source>
+      <translation>控制 GPU 栅栏（Fence）的同步方式。
 默认遵循 GPU 精度设置。
 立即会马上发出信号（最快）。
 平衡仅在需要时等待。
-精确始终等待 GPU 完成（最准）。</translation></message><message><source>Enables reading modified GPU buffers back to CPU memory.
-Required by some games for proper physics or rendering effects, but significantly reduces performance.</source><translation>启用将修改后的 GPU 缓冲区读回 CPU 内存。
-某些游戏需要此功能才能实现正常的物理或渲染效果，但会显著降低性能。</translation></message><message><source>Polish (polski)</source><translation>波兰语 (polski)</translation></message><message><source>Celsius (°C)</source><translation>摄氏度 (°C)</translation></message><message><source>Fahrenheit (°F)</source><translation>华氏度 (°F)</translation></message><message><source>Errors Only</source><translation>仅错误</translation></message><message><source>Standard</source><translation>标准</translation></message><message><source>Verbose</source><translation>详细</translation></message><message><source>All</source><translation>全部</translation></message><message><source>Turbo</source><translation>加速 (Turbo)</translation></message><message><source>Slow</source><translation>减速 (Slow)</translation></message>    <message>
-        <source>Theme:</source>
-        <translation>主題：</translation>
+精确始终等待 GPU 完成（最准）。</translation>
     </message>
     <message>
-        <source>Theme</source>
-        <translation>變更主題模式</translation>
+      <source>Enables reading modified GPU buffers back to CPU memory.
+Required by some games for proper physics or rendering effects, but significantly reduces performance.</source>
+      <translation>启用将修改后的 GPU 缓冲区读回 CPU 内存。
+某些游戏需要此功能才能实现正常的物理或渲染效果，但会显著降低性能。</translation>
     </message>
     <message>
-        <source>Interface language:</source>
-        <translation>介面語言：</translation>
+      <source>Polish (polski)</source>
+      <translation>波兰语 (polski)</translation>
     </message>
     <message>
-        <source>Reset All Settings</source>
-        <translation>重設所有設定</translation>
+      <source>Celsius (°C)</source>
+      <translation>摄氏度 (°C)</translation>
     </message>
     <message>
-        <source>Console Mode</source>
-        <translation>主機模式</translation>
+      <source>Fahrenheit (°F)</source>
+      <translation>华氏度 (°F)</translation>
     </message>
     <message>
-        <source>GPU Fence Behavior</source>
-        <translation>GPU 同步柵欄模式</translation>
+      <source>Errors Only</source>
+      <translation>仅错误</translation>
     </message>
     <message>
-        <source>VRAM Usage Mode</source>
-        <translation>VRAM使用模式</translation>
+      <source>Standard</source>
+      <translation>标准</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method</source>
-        <translation>ASTC解碼方式</translation>
+      <source>Verbose</source>
+      <translation>详细</translation>
     </message>
     <message>
-        <source>Vulkan Pipeline Cache</source>
-        <translation>Vulkan 管線快取</translation>
+      <source>All</source>
+      <translation>全部</translation>
     </message>
-</context>
+    <message>
+      <source>Turbo</source>
+      <translation>加速 (Turbo)</translation>
+    </message>
+    <message>
+      <source>Slow</source>
+      <translation>减速 (Slow)</translation>
+    </message>
+    <message>
+      <source>Theme:</source>
+      <translation>主題：</translation>
+    </message>
+    <message>
+      <source>Theme</source>
+      <translation>變更主題模式</translation>
+    </message>
+    <message>
+      <source>Interface language:</source>
+      <translation>介面語言：</translation>
+    </message>
+    <message>
+      <source>Reset All Settings</source>
+      <translation>重設所有設定</translation>
+    </message>
+    <message>
+      <source>Console Mode</source>
+      <translation>主機模式</translation>
+    </message>
+    <message>
+      <source>GPU Fence Behavior</source>
+      <translation>GPU 同步柵欄模式</translation>
+    </message>
+    <message>
+      <source>VRAM Usage Mode</source>
+      <translation>VRAM使用模式</translation>
+    </message>
+    <message>
+      <source>ASTC Decoding Method</source>
+      <translation>ASTC解碼方式</translation>
+    </message>
+    <message>
+      <source>Vulkan Pipeline Cache</source>
+      <translation>Vulkan 管線快取</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureApplets</name>
     <message>
@@ -3389,23 +3793,23 @@ Would you like to delete the old save data?</translation>
       <source>VSync On</source>
       <translation>垂直同步開</translation>
     </message>
-      <message>
-        <source>API:</source>
-        <translation>图形 API:</translation>
+    <message>
+      <source>API:</source>
+      <translation>图形 API:</translation>
     </message>
     <message>
-        <source>VSync Mode:</source>
-        <translation>垂直同步：</translation>
+      <source>VSync Mode:</source>
+      <translation>垂直同步：</translation>
     </message>
     <message>
-        <source>Use asynchronous GPU emulation</source>
-        <translation>异步 GPU 模拟</translation>
+      <source>Use asynchronous GPU emulation</source>
+      <translation>异步 GPU 模拟</translation>
     </message>
     <message>
-        <source>Eco Frame Pacing</source>
-        <translation>环保帧平滑</translation>
+      <source>Eco Frame Pacing</source>
+      <translation>环保帧平滑</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureGraphicsAdvanced</name>
     <message>
@@ -3423,59 +3827,59 @@ Would you like to delete the old save data?</translation>
       <source>Advanced Graphics Settings</source>
       <translation>進階圖形設定</translation>
     </message>
-      <message>
-        <source>GPU Fence Behavior:</source>
-        <translation>GPU 栅栏同步行为:</translation>
+    <message>
+      <source>GPU Fence Behavior:</source>
+      <translation>GPU 栅栏同步行为:</translation>
     </message>
     <message>
-        <source>GPU Fence Behavior</source>
-        <translation>GPU 同步柵欄模式</translation>
+      <source>GPU Fence Behavior</source>
+      <translation>GPU 同步柵欄模式</translation>
     </message>
     <message>
-        <source>VRAM Usage Mode:</source>
-        <translation>VRAM 使用模式：</translation>
+      <source>VRAM Usage Mode:</source>
+      <translation>VRAM 使用模式：</translation>
     </message>
     <message>
-        <source>VRAM Usage Mode</source>
-        <translation>VRAM使用模式</translation>
+      <source>VRAM Usage Mode</source>
+      <translation>VRAM使用模式</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method:</source>
-        <translation>ASTC解碼方式：</translation>
+      <source>ASTC Decoding Method:</source>
+      <translation>ASTC解碼方式：</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method</source>
-        <translation>ASTC解碼方式</translation>
+      <source>ASTC Decoding Method</source>
+      <translation>ASTC解碼方式</translation>
     </message>
     <message>
-        <source>Sync Memory Operations</source>
-        <translation>同步記憶體操作</translation>
+      <source>Sync Memory Operations</source>
+      <translation>同步記憶體操作</translation>
     </message>
     <message>
-        <source>Force maximum clocks (Vulkan only)</source>
-        <translation>強制使用最大時脈（僅限Vulkan）</translation>
+      <source>Force maximum clocks (Vulkan only)</source>
+      <translation>強制使用最大時脈（僅限Vulkan）</translation>
     </message>
     <message>
-        <source>Enable GPU buffer readback</source>
-        <translation>启用 GPU 缓冲区回读</translation>
+      <source>Enable GPU buffer readback</source>
+      <translation>启用 GPU 缓冲区回读</translation>
     </message>
     <message>
-        <source>Smart Shader Throttle</source>
-        <translation>智能着色器节流</translation>
+      <source>Smart Shader Throttle</source>
+      <translation>智能着色器节流</translation>
     </message>
     <message>
-        <source>Use Vulkan pipeline cache</source>
-        <translation>启用 Vulkan 管线缓存</translation>
+      <source>Use Vulkan pipeline cache</source>
+      <translation>启用 Vulkan 管线缓存</translation>
     </message>
     <message>
-        <source>Vulkan Pipeline Cache</source>
-        <translation>Vulkan 管線快取</translation>
+      <source>Vulkan Pipeline Cache</source>
+      <translation>Vulkan 管線快取</translation>
     </message>
     <message>
-        <source>VRAM Garbage Collection</source>
-        <translation>显存垃圾回收</translation>
+      <source>VRAM Garbage Collection</source>
+      <translation>显存垃圾回收</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureGraphicsExtensions</name>
     <message>
@@ -4538,11 +4942,11 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
       <source>Failed to save the input profile "%1"</source>
       <translation>儲存輸入設定檔「%1」失敗</translation>
     </message>
-      <message>
-        <source>Unknown</source>
-        <translation>未知</translation>
+    <message>
+      <source>Unknown</source>
+      <translation>未知</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureInputProfileDialog</name>
     <message>
@@ -4706,11 +5110,11 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
       <source>UDP Test or calibration configuration is in progress.&lt;br&gt;Please wait for them to finish.</source>
       <translation>UDP 測試或觸控校正進行中。&lt;br&gt;請耐心等候。</translation>
     </message>
-      <message>
-        <source>Motion / Touch</source>
-        <translation>體感/觸控</translation>
+    <message>
+      <source>Motion / Touch</source>
+      <translation>體感/觸控</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureMousePanning</name>
     <message>
@@ -5344,19 +5748,19 @@ UUID: %2</translation>
       <source>Warning: "%1" is not a valid language for region "%2"</source>
       <translation>警告：“ %1 ”并不是“ %2 ”地区的有效语言。</translation>
     </message>
-      <message>
-        <source>Console Mode</source>
-        <translation>主機模式</translation>
+    <message>
+      <source>Console Mode</source>
+      <translation>主機模式</translation>
     </message>
     <message>
-        <source>Limit Speed Percent</source>
-        <translation>執行速度限制</translation>
+      <source>Limit Speed Percent</source>
+      <translation>執行速度限制</translation>
     </message>
     <message>
-        <source>Language:</source>
-        <translation>语言：</translation>
+      <source>Language:</source>
+      <translation>语言：</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureTas</name>
     <message>
@@ -5730,19 +6134,19 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <comment>Screenshot width value</comment>
       <translation>自動 (%1 x %2, %3 x %4)</translation>
     </message>
-      <message>
-        <source>Theme</source>
-        <translation>變更主題模式</translation>
+    <message>
+      <source>Theme</source>
+      <translation>變更主題模式</translation>
     </message>
     <message>
-        <source>Language:</source>
-        <translation>语言：</translation>
+      <source>Language:</source>
+      <translation>语言：</translation>
     </message>
     <message>
-        <source>Screenshots Path:</source>
-        <translation>螢幕截圖位置</translation>
+      <source>Screenshots Path:</source>
+      <translation>螢幕截圖位置</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureVibration</name>
     <message>
@@ -5889,11 +6293,31 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <comment>Tooltip</comment>
       <translation>Must be 48 characters, and lowercase a-z</translation>
     </message>
-      <message>
-        <source>Username:</source>
-        <translation>使用者名稱：</translation>
+    <message>
+      <source>Username:</source>
+      <translation>使用者名稱：</translation>
     </message>
-</context>
+    <message>
+      <source>Nintendo Switch 2 Online / NPLN Server (playDB-CNT)</source>
+      <translation>Nintendo Switch 2 線上 / NPLN 伺服器 (playDB-CNT)</translation>
+    </message>
+    <message>
+      <source>Server / IP (Stand-in Host):</source>
+      <translation>伺服器 / IP（替代主機）:</translation>
+    </message>
+    <message>
+      <source>Routes Nintendo Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+      <translation>將 Nintendo Switch 2 NPLN 與網路測試流量（例如 The Duskbloods CNT）導向至本機替代伺服器。</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 Online / NPLN</source>
+      <translation>Nintendo Switch 2 線上 / NPLN</translation>
+    </message>
+    <message>
+      <source>Host Masks:</source>
+      <translation>主機遮罩:</translation>
+    </message>
+  </context>
   <context>
     <name>ControllerDialog</name>
     <message>
@@ -6521,6 +6945,22 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="123" />
       <source>Enter pattern to filter</source>
       <translation>輸入文字以搜尋</translation>
+    </message>
+    <message>
+      <source>Search:</source>
+      <translation>搜尋:</translation>
+    </message>
+    <message>
+      <source>Search by title or Title ID...</source>
+      <translation>依名稱或 Title ID 搜尋...</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>全部</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 / 1</source>
+      <translation>Nintendo Switch 2 / 1</translation>
     </message>
   </context>
   <context>
@@ -8329,31 +8769,31 @@ Would you like to bypass this and exit anyway?</translation>
       <source>Null</source>
       <translation>無</translation>
     </message>
-      <message>
-        <source>Fullscreen</source>
-        <translation>全螢幕</translation>
+    <message>
+      <source>Fullscreen</source>
+      <translation>全螢幕</translation>
     </message>
     <message>
-        <source>Check for Updates</source>
-        <translation>檢查更新</translation>
+      <source>Check for Updates</source>
+      <translation>檢查更新</translation>
     </message>
     <message>
-        <source>Mii Edit</source>
-        <translation>Mii 編輯</translation>
+      <source>Mii Edit</source>
+      <translation>Mii 編輯</translation>
     </message>
     <message>
-        <source>NAND</source>
-        <translation>內部儲存空間</translation>
+      <source>NAND</source>
+      <translation>內部儲存空間</translation>
     </message>
     <message>
-        <source>Create Shortcut</source>
-        <translation>建立捷徑</translation>
+      <source>Create Shortcut</source>
+      <translation>建立捷徑</translation>
     </message>
     <message>
-        <source>Install Files to NAND</source>
-        <translation>安裝檔案至內部儲存空間</translation>
+      <source>Install Files to NAND</source>
+      <translation>安裝檔案至內部儲存空間</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>MigrationWorker</name>
     <message>
@@ -10820,423 +11260,690 @@ Error code: %3</translation>
       <translation>Successfully downloaded %1. Would you like to open it?</translation>
     </message>
   </context>
-<context>
+  <context>
     <name>QPlatformTheme</name>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
+      <source>Cancel</source>
+      <translation>取消</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>套用</translation>
+      <source>Apply</source>
+      <translation>套用</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
+      <source>Close</source>
+      <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>說明 (&amp;H)</translation>
+      <source>&amp;Help</source>
+      <translation>說明 (&amp;H)</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>確定</translation>
+      <source>OK</source>
+      <translation>確定</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>還原預設值</translation>
+      <source>Restore Defaults</source>
+      <translation>還原預設值</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>說明</translation>
+      <source>Help</source>
+      <translation>說明</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>重設 (&amp;R)</translation>
+      <source>&amp;Reset</source>
+      <translation>重設 (&amp;R)</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>重設</translation>
+      <source>Reset</source>
+      <translation>重設</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>中止</translation>
+      <source>Abort</source>
+      <translation>中止</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>儲存</translation>
+      <source>Save</source>
+      <translation>儲存</translation>
     </message>
     <message>
-        <source>Reset to Defaults</source>
-        <translation>還原為預設值</translation>
+      <source>Reset to Defaults</source>
+      <translation>還原為預設值</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QDialogButtonBox</name>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
+      <source>Cancel</source>
+      <translation>取消</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>套用</translation>
+      <source>Apply</source>
+      <translation>套用</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
+      <source>Close</source>
+      <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>說明 (&amp;H)</translation>
+      <source>&amp;Help</source>
+      <translation>說明 (&amp;H)</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>確定</translation>
+      <source>OK</source>
+      <translation>確定</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>還原預設值</translation>
+      <source>Restore Defaults</source>
+      <translation>還原預設值</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>說明</translation>
+      <source>Help</source>
+      <translation>說明</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>重設 (&amp;R)</translation>
+      <source>&amp;Reset</source>
+      <translation>重設 (&amp;R)</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>重設</translation>
+      <source>Reset</source>
+      <translation>重設</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>中止</translation>
+      <source>Abort</source>
+      <translation>中止</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>儲存</translation>
+      <source>Save</source>
+      <translation>儲存</translation>
     </message>
     <message>
-        <source>Reset to Defaults</source>
-        <translation>還原為預設值</translation>
+      <source>Reset to Defaults</source>
+      <translation>還原為預設值</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QMessageBox</name>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
+      <source>Cancel</source>
+      <translation>取消</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>套用</translation>
+      <source>Apply</source>
+      <translation>套用</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
+      <source>Close</source>
+      <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>說明 (&amp;H)</translation>
+      <source>&amp;Help</source>
+      <translation>說明 (&amp;H)</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>確定</translation>
+      <source>OK</source>
+      <translation>確定</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>還原預設值</translation>
+      <source>Restore Defaults</source>
+      <translation>還原預設值</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>說明</translation>
+      <source>Help</source>
+      <translation>說明</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>重設 (&amp;R)</translation>
+      <source>&amp;Reset</source>
+      <translation>重設 (&amp;R)</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>重設</translation>
+      <source>Reset</source>
+      <translation>重設</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>中止</translation>
+      <source>Abort</source>
+      <translation>中止</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>儲存</translation>
+      <source>Save</source>
+      <translation>儲存</translation>
     </message>
     <message>
-        <source>Reset to Defaults</source>
-        <translation>還原為預設值</translation>
+      <source>Reset to Defaults</source>
+      <translation>還原為預設值</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QGuiApplication</name>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
+      <source>Cancel</source>
+      <translation>取消</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>套用</translation>
+      <source>Apply</source>
+      <translation>套用</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
+      <source>Close</source>
+      <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>說明 (&amp;H)</translation>
+      <source>&amp;Help</source>
+      <translation>說明 (&amp;H)</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>確定</translation>
+      <source>OK</source>
+      <translation>確定</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>還原預設值</translation>
+      <source>Restore Defaults</source>
+      <translation>還原預設值</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>說明</translation>
+      <source>Help</source>
+      <translation>說明</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>重設 (&amp;R)</translation>
+      <source>&amp;Reset</source>
+      <translation>重設 (&amp;R)</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>重設</translation>
+      <source>Reset</source>
+      <translation>重設</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>中止</translation>
+      <source>Abort</source>
+      <translation>中止</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>儲存</translation>
+      <source>Save</source>
+      <translation>儲存</translation>
     </message>
     <message>
-        <source>Reset to Defaults</source>
-        <translation>還原為預設值</translation>
+      <source>Reset to Defaults</source>
+      <translation>還原為預設值</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QAbstractButton</name>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
+      <source>Cancel</source>
+      <translation>取消</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>套用</translation>
+      <source>Apply</source>
+      <translation>套用</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
+      <source>Close</source>
+      <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>說明 (&amp;H)</translation>
+      <source>&amp;Help</source>
+      <translation>說明 (&amp;H)</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>確定</translation>
+      <source>OK</source>
+      <translation>確定</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>還原預設值</translation>
+      <source>Restore Defaults</source>
+      <translation>還原預設值</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>說明</translation>
+      <source>Help</source>
+      <translation>說明</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>重設 (&amp;R)</translation>
+      <source>&amp;Reset</source>
+      <translation>重設 (&amp;R)</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>重設</translation>
+      <source>Reset</source>
+      <translation>重設</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>中止</translation>
+      <source>Abort</source>
+      <translation>中止</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>儲存</translation>
+      <source>Save</source>
+      <translation>儲存</translation>
     </message>
     <message>
-        <source>Reset to Defaults</source>
-        <translation>還原為預設值</translation>
+      <source>Reset to Defaults</source>
+      <translation>還原為預設值</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QColorDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
+      <source>Cancel</source>
+      <translation>取消</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>套用</translation>
+      <source>Apply</source>
+      <translation>套用</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
+      <source>Close</source>
+      <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>說明 (&amp;H)</translation>
+      <source>&amp;Help</source>
+      <translation>說明 (&amp;H)</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>確定</translation>
+      <source>OK</source>
+      <translation>確定</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>還原預設值</translation>
+      <source>Restore Defaults</source>
+      <translation>還原預設值</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>說明</translation>
+      <source>Help</source>
+      <translation>說明</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>重設 (&amp;R)</translation>
+      <source>&amp;Reset</source>
+      <translation>重設 (&amp;R)</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>重設</translation>
+      <source>Reset</source>
+      <translation>重設</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>中止</translation>
+      <source>Abort</source>
+      <translation>中止</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>儲存</translation>
+      <source>Save</source>
+      <translation>儲存</translation>
     </message>
     <message>
-        <source>Reset to Defaults</source>
-        <translation>還原為預設值</translation>
+      <source>Reset to Defaults</source>
+      <translation>還原為預設值</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QFileDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
+      <source>Cancel</source>
+      <translation>取消</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>套用</translation>
+      <source>Apply</source>
+      <translation>套用</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
+      <source>Close</source>
+      <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>說明 (&amp;H)</translation>
+      <source>&amp;Help</source>
+      <translation>說明 (&amp;H)</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>確定</translation>
+      <source>OK</source>
+      <translation>確定</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>還原預設值</translation>
+      <source>Restore Defaults</source>
+      <translation>還原預設值</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>說明</translation>
+      <source>Help</source>
+      <translation>說明</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>重設 (&amp;R)</translation>
+      <source>&amp;Reset</source>
+      <translation>重設 (&amp;R)</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>重設</translation>
+      <source>Reset</source>
+      <translation>重設</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>中止</translation>
+      <source>Abort</source>
+      <translation>中止</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>儲存</translation>
+      <source>Save</source>
+      <translation>儲存</translation>
     </message>
     <message>
-        <source>Reset to Defaults</source>
-        <translation>還原為預設值</translation>
+      <source>Reset to Defaults</source>
+      <translation>還原為預設值</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QFontDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
+      <source>Cancel</source>
+      <translation>取消</translation>
     </message>
     <message>
-        <source>Apply</source>
-        <translation>套用</translation>
+      <source>Apply</source>
+      <translation>套用</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
+      <source>Close</source>
+      <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;Help</source>
-        <translation>說明 (&amp;H)</translation>
+      <source>&amp;Help</source>
+      <translation>說明 (&amp;H)</translation>
     </message>
     <message>
-        <source>OK</source>
-        <translation>確定</translation>
+      <source>OK</source>
+      <translation>確定</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>還原預設值</translation>
+      <source>Restore Defaults</source>
+      <translation>還原預設值</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>說明</translation>
+      <source>Help</source>
+      <translation>說明</translation>
     </message>
     <message>
-        <source>&amp;Reset</source>
-        <translation>重設 (&amp;R)</translation>
+      <source>&amp;Reset</source>
+      <translation>重設 (&amp;R)</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>重設</translation>
+      <source>Reset</source>
+      <translation>重設</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>中止</translation>
+      <source>Abort</source>
+      <translation>中止</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>儲存</translation>
+      <source>Save</source>
+      <translation>儲存</translation>
     </message>
     <message>
-        <source>Reset to Defaults</source>
-        <translation>還原為預設值</translation>
+      <source>Reset to Defaults</source>
+      <translation>還原為預設值</translation>
     </message>
-</context>
-<context>
+  </context>
+  <context>
     <name>QtController</name>
     <message>
-        <source>Console Mode</source>
-        <translation>主機模式</translation>
+      <source>Console Mode</source>
+      <translation>主機模式</translation>
     </message>
     <message>
-        <source>Vibration</source>
-        <translation>震動</translation>
+      <source>Vibration</source>
+      <translation>震動</translation>
     </message>
-</context>
+  </context>
+  <context>
+    <name>StormGamesWorldDialog</name>
+    <message>
+      <source>Loading game catalog from stormgamesworld.ru...</source>
+      <translation>正在从 stormgamesworld.ru 加载游戏目录...</translation>
+    </message>
+    <message>
+      <source>Connection error: %1</source>
+      <translation>连接错误: %1</translation>
+    </message>
+    <message>
+      <source>Catalog loaded (%1). Checking for new games (%2)...</source>
+      <translation>目录已加载 (%1)。正在检查新游戏 (%2)...</translation>
+    </message>
+    <message>
+      <source>Catalog updated. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</source>
+      <translation>目录已更新。游戏总数: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</translation>
+    </message>
+    <message>
+      <source>Invalid server response format</source>
+      <translation>服务器响应格式无效</translation>
+    </message>
+    <message>
+      <source>Showing: %1 / %2</source>
+      <translation>显示: %1 / %2</translation>
+    </message>
+    <message>
+      <source>Showing: 0</source>
+      <translation>显示: 0</translation>
+    </message>
+    <message>
+      <source>Recommended latest game version (%1)</source>
+      <translation>推荐的最新游戏版本 (%1)</translation>
+    </message>
+    <message>
+      <source>DLCs: %1, Mods: %2 (click to view DLC list)</source>
+      <translation>DLC: %1, 模组: %2 (点击查看 DLC 列表)</translation>
+    </message>
+    <message>
+      <source>Click to view the list of add-ons (DLC)</source>
+      <translation>点击查看扩展内容 (DLC) 列表</translation>
+    </message>
+    <message>
+      <source>Includes built-in mod / localization (%1 MOD)</source>
+      <translation>内置模组 / 汉化补丁 (%1 MOD)</translation>
+    </message>
+    <message>
+      <source>Downloaded</source>
+      <translation>已下载</translation>
+    </message>
+    <message>
+      <source>Downloading...</source>
+      <translation>正在下载...</translation>
+    </message>
+    <message>
+      <source>Queued #%1</source>
+      <translation>队列中 #%1</translation>
+    </message>
+    <message>
+      <source>Available</source>
+      <translation>可用</translation>
+    </message>
+    <message>
+      <source>No games found</source>
+      <translation>未找到游戏</translation>
+    </message>
+    <message>
+      <source>Catalog loaded from cache (available: %1)</source>
+      <translation>已从缓存加载目录 (可用: %1)</translation>
+    </message>
+    <message>
+      <source>STORM SWITCH - STORM GAMES WORLD Catalog and Game Manager</source>
+      <translation>STORM SWITCH - STORM GAMES WORLD 游戏目录与管理器</translation>
+    </message>
+    <message>
+      <source>All (0)</source>
+      <translation>全部 (0)</translation>
+    </message>
+    <message>
+      <source>All (%1)</source>
+      <translation>全部 (%1)</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>全部</translation>
+    </message>
+    <message>
+      <source>Search by title, Title ID, or format...</source>
+      <translation>按名称、Title ID 或格式搜索...</translation>
+    </message>
+    <message>
+      <source>Refresh Catalog</source>
+      <translation>刷新目录</translation>
+    </message>
+    <message>
+      <source>Owned</source>
+      <translation>已拥有</translation>
+    </message>
+    <message>
+      <source>Format: All</source>
+      <translation>格式: 全部</translation>
+    </message>
+    <message>
+      <source>Format: NSZ</source>
+      <translation>格式: NSZ</translation>
+    </message>
+    <message>
+      <source>Format: NSP</source>
+      <translation>格式: NSP</translation>
+    </message>
+    <message>
+      <source>Format: XCI</source>
+      <translation>格式: XCI</translation>
+    </message>
+    <message>
+      <source>Format: XCZ</source>
+      <translation>格式: XCZ</translation>
+    </message>
+    <message>
+      <source>Sort: By Name (A-Z)</source>
+      <translation>排序: 按名称 (A-Z)</translation>
+    </message>
+    <message>
+      <source>Sort: By Name (Z-A)</source>
+      <translation>排序: 按名称 (Z-A)</translation>
+    </message>
+    <message>
+      <source>Sort: Nintendo Switch 2 First</source>
+      <translation>排序: Nintendo Switch 2 优先</translation>
+    </message>
+    <message>
+      <source>Sort: Size (Smallest)</source>
+      <translation>排序: 大小 (从小到大)</translation>
+    </message>
+    <message>
+      <source>Sort: Size (Largest)</source>
+      <translation>排序: 大小 (从大到小)</translation>
+    </message>
+    <message>
+      <source>Sort: Owned First</source>
+      <translation>排序: 已拥有优先</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>重置</translation>
+    </message>
+    <message>
+      <source>Save folder:</source>
+      <translation>保存文件夹:</translation>
+    </message>
+    <message>
+      <source>Browse...</source>
+      <translation>浏览...</translation>
+    </message>
+    <message>
+      <source>Open Folder</source>
+      <translation>打开文件夹</translation>
+    </message>
+    <message>
+      <source>Game Title</source>
+      <translation>游戏名称</translation>
+    </message>
+    <message>
+      <source>Platform</source>
+      <translation>平台</translation>
+    </message>
+    <message>
+      <source>Version</source>
+      <translation>版本</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>大小</translation>
+    </message>
+    <message>
+      <source>Add-ons and Mods</source>
+      <translation>扩展内容与模组</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>语言</translation>
+    </message>
+    <message>
+      <source>Status</source>
+      <translation>状态</translation>
+    </message>
+    <message>
+      <source>Select a game from the list</source>
+      <translation>请从列表中选择一款游戏</translation>
+    </message>
+    <message>
+      <source>Copy</source>
+      <translation>复制</translation>
+    </message>
+    <message>
+      <source>Copied!</source>
+      <translation>已复制！</translation>
+    </message>
+    <message>
+      <source>Version: -</source>
+      <translation>版本: -</translation>
+    </message>
+    <message>
+      <source>Build: -</source>
+      <translation>构建: -</translation>
+    </message>
+    <message>
+      <source>Size: -</source>
+      <translation>大小: -</translation>
+    </message>
+    <message>
+      <source>Add-ons: -</source>
+      <translation>扩展内容: -</translation>
+    </message>
+    <message>
+      <source>Mods: -</source>
+      <translation>模组: -</translation>
+    </message>
+    <message>
+      <source>Language: -</source>
+      <translation>语言: -</translation>
+    </message>
+    <message>
+      <source>Available Version:</source>
+      <translation>可用版本:</translation>
+    </message>
+    <message>
+      <source>Description and Release Contents:</source>
+      <translation>简介与发行内容:</translation>
+    </message>
+    <message>
+      <source>Select a game to view its story description and package contents...</source>
+      <translation>选择一款游戏以查看剧情简介与资源包内容...</translation>
+    </message>
+    <message>
+      <source>Download Manager</source>
+      <translation>下载管理器</translation>
+    </message>
+    <message>
+      <source>Ready to download</source>
+      <translation>准备下载</translation>
+    </message>
+    <message>
+      <source>Download Game</source>
+      <translation>下载游戏</translation>
+    </message>
+    <message>
+      <source>Pause</source>
+      <translation>暂停</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>取消</translation>
+    </message>
+    <message>
+      <source>Connecting to stormgamesworld.ru...</source>
+      <translation>正在连接到 stormgamesworld.ru...</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>关闭</translation>
+    </message>
+    <message>
+      <source>Select Game Download Folder</source>
+      <translation>选择游戏下载文件夹</translation>
+    </message>
+  </context>
 </TS>

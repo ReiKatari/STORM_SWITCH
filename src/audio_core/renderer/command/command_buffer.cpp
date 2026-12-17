@@ -41,7 +41,7 @@ T& CommandBuffer::GenerateStart(const s32 node_id) {
         dummy_cmd.magic = CommandMagic;
         dummy_cmd.enabled = false;
         dummy_cmd.type = Id;
-        dummy_cmd.size = sizeof(T);
+        static_cast<ICommand&>(dummy_cmd).size = sizeof(T);
         dummy_cmd.node_id = node_id;
         return dummy_cmd;
     }
@@ -51,7 +51,7 @@ T& CommandBuffer::GenerateStart(const s32 node_id) {
     cmd.magic = CommandMagic;
     cmd.enabled = true;
     cmd.type = Id;
-    cmd.size = sizeof(T);
+    static_cast<ICommand&>(cmd).size = sizeof(T);
     cmd.node_id = node_id;
 
     return cmd;
@@ -59,6 +59,12 @@ T& CommandBuffer::GenerateStart(const s32 node_id) {
 
 template <typename T>
 void CommandBuffer::GenerateEnd(T& cmd) {
+    const auto* cmd_bytes = reinterpret_cast<const u8*>(&cmd);
+    const auto* list_begin = command_list.data();
+    const auto* list_end = list_begin + command_list.size_bytes();
+    if (cmd_bytes < list_begin || cmd_bytes + sizeof(T) > list_end) {
+        return;
+    }
     cmd.estimated_process_time = time_estimator->Estimate(cmd);
     estimated_process_time += cmd.estimated_process_time;
     size += sizeof(T);
@@ -355,9 +361,10 @@ void CommandBuffer::GenerateMixRampGroupedCommand(const s32 node_id, const s16 b
                                                   const CpuAddr prev_samples, const u8 precision) {
     auto& cmd{GenerateStart<MixRampGroupedCommand, CommandId::MixRampGrouped>(node_id)};
 
-    cmd.buffer_count = buffer_count;
+    const s32 safe_count = std::clamp<s32>(buffer_count, 0, static_cast<s32>(cmd.inputs.size()));
+    cmd.buffer_count = static_cast<s16>(safe_count);
 
-    for (s32 i = 0; i < buffer_count; i++) {
+    for (s32 i = 0; i < safe_count; i++) {
         cmd.inputs[i] = input_index;
         cmd.outputs[i] = output_index++;
         cmd.prev_volumes[i] = prev_volumes[i];
@@ -510,9 +517,11 @@ void CommandBuffer::GenerateDeviceSinkCommand(const s32 node_id, const s16 buffe
 
     cmd.session_id = session_id;
 
-    cmd.input_count = parameter.input_count;
+    const u32 safe_input_count =
+        std::min<u32>(parameter.input_count, static_cast<u32>(cmd.inputs.size()));
+    cmd.input_count = safe_input_count;
     s16 max_input{0};
-    for (u32 i = 0; i < parameter.input_count; i++) {
+    for (u32 i = 0; i < safe_input_count; i++) {
         cmd.inputs[i] = buffer_offset + parameter.inputs[i];
         max_input = (std::max)(max_input, cmd.inputs[i]);
     }
@@ -538,8 +547,9 @@ void CommandBuffer::GenerateCircularBufferSinkCommand(const s32 node_id, SinkInf
     auto state{
         *reinterpret_cast<CircularBufferSinkInfo::CircularBufferState*>(sink_info.GetState())};
 
-    cmd.input_count = parameter.input_count;
-    for (u32 i = 0; i < parameter.input_count; i++) {
+    const u32 input_count = (std::min)(parameter.input_count, MaxChannels);
+    cmd.input_count = input_count;
+    for (u32 i = 0; i < input_count; i++) {
         cmd.inputs[i] = buffer_offset + parameter.inputs[i];
     }
 

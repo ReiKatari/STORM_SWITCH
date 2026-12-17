@@ -4,8 +4,6 @@
 // SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <atomic>
-#include <fmt/format.h>
 #include <fmt/ranges.h>
 
 #include "common/assert.h"
@@ -46,22 +44,7 @@ ImageInfo::ImageInfo(const TICEntry& config) noexcept {
             .height = config.block_height,
             .depth = config.block_depth,
         };
-        maxwell_gob_layout = config.load_store_hint != 0 &&
-                             config.texture_type != TextureType::Texture3D &&
-                             (format == PixelFormat::BC7_UNORM || format == PixelFormat::BC7_SRGB);
-        if (config.load_store_hint != 0 && !maxwell_gob_layout) {
-            static std::atomic<u32> hint_diag_count{0};
-            if (hint_diag_count.fetch_add(1, std::memory_order_relaxed) < 32) {
-                Common::Log::WriteGameDiag(
-                    "TEX.HINT",
-                    fmt::format("addr={:#x} fmt={} type={} {}x{}x{} layers={} mips={} hint={} sparse={}",
-                                config.Address(), static_cast<u32>(format),
-                                static_cast<u32>(config.texture_type.Value()), config.Width(),
-                                config.Height(), config.Depth(), config.BaseLayer(),
-                                config.max_mip_level + 1, config.load_store_hint.Value(),
-                                config.is_sparse.Value()));
-            }
-        }
+        maxwell_gob_layout = config.load_store_hint != 0;
     }
     rescaleable = false;
     is_sparse = config.is_sparse != 0;
@@ -122,9 +105,6 @@ ImageInfo::ImageInfo(const TICEntry& config) noexcept {
         resources.layers = config.BaseLayer() + 6;
         break;
     case TextureType::TextureCubeArray:
-        if (config.load_store_hint != 0 && !maxwell_gob_layout) {
-            LOG_WARNING(HW_GPU, "Unhandled load_store_hint={}", config.load_store_hint);
-        }
         type = ImageType::e2D;
         size.width = config.Width();
         size.height = config.Height();

@@ -397,6 +397,9 @@ void MainWindow::OnToggleFilterBar() {
 
 void MainWindow::OnToggleStatusBar() {
     statusBar()->setVisible(ui->action_Show_Status_Bar->isChecked());
+    if (statusBar()->isVisible()) {
+        UpdateStatusBarResponsiveVisibility();
+    }
 }
 
 void MainWindow::OnTogglePerfOverlay() {

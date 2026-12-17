@@ -70,6 +70,7 @@ class GamesFragment : Fragment() {
         private const val PREF_SORT_TYPE = "GamesSortType"
         private const val PREF_PLATFORM_FILTER = "PlatformFilter"
         const val PREF_GLOBAL_GAME_VIEW_TYPE = "game_view_type_global"
+        private const val FILTER_SWITCH2_PRIORITY = -402
     }
 
     private val gamesViewModel: GamesViewModel by activityViewModels()
@@ -473,6 +474,9 @@ class GamesFragment : Fragment() {
     private fun showFilterMenu(anchor: View) {
         val popup = PopupMenu(requireContext(), anchor)
         popup.menuInflater.inflate(R.menu.menu_game_filters, popup.menu)
+        val groupId = popup.menu.findItem(R.id.alphabetical)?.groupId ?: android.view.Menu.NONE
+        val sw2Item = popup.menu.add(groupId, FILTER_SWITCH2_PRIORITY, 100, R.string.sort_switch2_priority)
+        sw2Item.isCheckable = true
 
         // Set checked state based on current filter
         when (currentFilter) {
@@ -482,6 +486,7 @@ class GamesFragment : Fragment() {
 
             R.id.filter_recently_added -> popup.menu.findItem(R.id.filter_recently_added).isChecked =
                 true
+            FILTER_SWITCH2_PRIORITY -> sw2Item.isChecked = true
         }
 
         popup.setOnMenuItemClickListener { item ->
@@ -518,6 +523,12 @@ class GamesFragment : Fragment() {
                     val addedTime = preferences.getLong(it.keyAddedToLibraryTime, 0L)
                     addedTime > (System.currentTimeMillis() - 24 * 60 * 60 * 1000)
                 }.sortedByDescending { preferences.getLong(it.keyAddedToLibraryTime, 0L) }
+            }
+            FILTER_SWITCH2_PRIORITY -> {
+                platformFilteredList.sortedWith(
+                    compareByDescending<Game> { it.isSwitch2 }
+                        .thenBy { it.title.lowercase(Locale.getDefault()) }
+                )
             }
             else -> platformFilteredList
         }

@@ -35,7 +35,14 @@ NSP::NSP(VirtualFile file_, u64 title_id_, std::size_t program_index_)
 
     const auto files = pfs->GetFiles();
 
-    if (IsDirectoryExeFS(pfs)) {
+    const bool has_nca_entries = std::any_of(files.begin(), files.end(), [](const VirtualFile& f) {
+        if (!f) {
+            return false;
+        }
+        const auto ext = f->GetExtension();
+        return ext == "nca" || ext == "ncz" || ext == "NCA" || ext == "NCZ";
+    });
+    if (IsDirectoryExeFS(pfs) && !has_nca_entries) {
         extracted = true;
         InitializeExeFSAndRomFS(files);
         return;
@@ -68,16 +75,39 @@ u64 NSP::GetProgramTitleID() const {
     }
 
     auto program_id = expected_program_id;
-    if ((program_id & 0x800) != 0 || (program_id & 0xFFF) != 0) {
+    // Preserve exact Switch 2 Edition program IDs (e.g. 0400453019AA8001, 0400E95004038001)
+    // when present in program_status; only strip low 12 bits if it's an update/non-existent ID.
+    if (program_id != 0 &&
+        ((program_id & 0x800) != 0 ||
+         ((program_id & 0xFFF) != 0 && program_status.find(program_id) == program_status.end()))) {
         program_id = program_id & 0xFFFFFFFFFFFFF000ULL;
     }
     if (program_id == 0 || program_status.find(program_id) == program_status.end()) {
+        // Priority 1: Switch 2 Edition primary programs (0400... with non-update bit)
         for (const auto& [tid, st] : program_status) {
-            if ((tid & 0xFFF) == 0 && (tid & 0x800) == 0) {
+            if (IsSwitch2TitleID(tid) && (tid & 0x800) == 0 && (tid & 0xFFF) == 0) {
                 program_id = tid;
                 break;
             }
         }
+        if (program_id == 0) {
+            for (const auto& [tid, st] : program_status) {
+                if (IsSwitch2TitleID(tid) && (tid & 0x800) == 0) {
+                    program_id = tid;
+                    break;
+                }
+            }
+        }
+        // Priority 2: Standard Switch 1 base program (tid & 0xFFF) == 0
+        if (program_id == 0) {
+            for (const auto& [tid, st] : program_status) {
+                if ((tid & 0xFFF) == 0 && (tid & 0x800) == 0) {
+                    program_id = tid;
+                    break;
+                }
+            }
+        }
+        // Priority 3: Any non-update program
         if (program_id == 0) {
             for (const auto& [tid, st] : program_status) {
                 if ((tid & 0x800) == 0) {
@@ -87,15 +117,7 @@ u64 NSP::GetProgramTitleID() const {
             }
         }
         if (program_id == 0 && !program_status.empty()) {
-            for (const auto& [tid, st] : program_status) {
-                if ((tid & 0x800) == 0) {
-                    program_id = tid;
-                    break;
-                }
-            }
-            if (program_id == 0) {
-                program_id = program_status.begin()->first;
-            }
+            program_id = program_status.begin()->first;
         }
     }
 
@@ -105,6 +127,12 @@ u64 NSP::GetProgramTitleID() const {
     }
 
     const auto ids = GetProgramTitleIDs();
+    const auto iter_s2 = std::find_if(ids.begin(), ids.end(), [](u64 tid) {
+        return IsSwitch2TitleID(tid) && (tid & 0x800) == 0;
+    });
+    if (iter_s2 != ids.end()) {
+        return *iter_s2;
+    }
     const auto iter =
         std::find_if(ids.begin(), ids.end(), [](u64 tid) { return (tid & 0xFFF) == 0 && (tid & 0x800) == 0; });
     if (iter != ids.end()) {
@@ -748,6 +776,51 @@ void NSP::ReadNCAs(const std::vector<VirtualFile>& files) {
     // If a container's base Application Program NCA was repacked/merged (matched via content fallback
     // rather than exact CNMT hash), any leftover BKTR delta update NCA in the same container cannot
     // be applied on top of the already-modified base RomFS without corrupting it.
+    // Fallback header-summary scan for stitched .nsz/.nsp images whose CNMT lacked '.cnmt.' suffix or >10MB.
+    if (program_ids.empty() && ncas.empty()) {
+        for (const auto& outer_file : files) {
+            if (!outer_file) {
+                continue;
+            }
+            std::string nl = outer_file->GetName();
+            std::transform(nl.begin(), nl.end(), nl.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (!nl.ends_with(".nca") && !nl.ends_with(".ncz")) {
+                continue;
+            }
+            VirtualFile file_to_use = outer_file;
+            if (is_nsz_container || nl.ends_with(".ncz") || IsNczFile(outer_file)) {
+                file_to_use = std::make_shared<NCZVirtualFile>(outer_file);
+            }
+            const auto summary = NCA::PeekHeaderSummary(file_to_use);
+            if (!summary.valid || summary.title_id == 0) {
+                continue;
+            }
+            auto nca = std::make_shared<NCA>(file_to_use);
+            const u64 tid = nca->GetTitleId() != 0 ? nca->GetTitleId() : summary.title_id;
+            const bool is_upd = summary.is_update || ((tid & 0x800ULL) != 0);
+            const bool is_dlc = !is_upd && ((tid & 0x7FFULL) != 0);
+            const TitleType ttype = is_upd ? TitleType::Update : (is_dlc ? TitleType::AOC : TitleType::Application);
+            ContentRecordType rtype = ContentRecordType::Data;
+            if (summary.type == NCAContentType::Program) {
+                rtype = ContentRecordType::Program;
+                program_status[tid] = nca->GetStatus();
+                if ((tid & 0xFFFULL) == 0) {
+                    program_ids.insert(tid);
+                }
+            } else if (summary.type == NCAContentType::Control) {
+                rtype = ContentRecordType::Control;
+            } else if (summary.type == NCAContentType::Meta) {
+                rtype = ContentRecordType::Meta;
+            } else if (summary.type == NCAContentType::PublicData) {
+                rtype = ContentRecordType::Data;
+            }
+            if (nca->GetStatus() == Loader::ResultStatus::Success ||
+                nca->GetStatus() == Loader::ResultStatus::ErrorMissingBKTRBaseRomFS) {
+                ncas[tid][{ttype, rtype}] = std::move(nca);
+            }
+        }
+    }
+
     for (const u64 base_tid : repacked_base_program_tids) {
         program_status[base_tid] = Loader::ResultStatus::Success;
     }

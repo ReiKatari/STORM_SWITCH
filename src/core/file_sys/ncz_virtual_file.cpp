@@ -1299,6 +1299,13 @@ bool NCZVirtualFile::EnsureSolidDiskCacheUpTo(std::size_t needed_end) const {
 
     if (!solid_out_file) {
         SolidCacheLruTracker::Get().EvictIfNeeded(temp_dir, decompressed_size);
+        // S2-CORE-32: Guard against disk exhaustion on 20-70 GB Switch 2 solid NCZs.
+        const auto sp = std::filesystem::space(temp_dir, ec);
+        if (!ec && sp.available < decompressed_size + (256ULL << 20)) {
+            LOG_ERROR(Loader, "NCZVirtualFile '{}': insufficient cache space ({} MiB free < {} MiB needed)",
+                      GetName(), sp.available >> 20, decompressed_size >> 20);
+            return false;
+        }
         std::filesystem::remove(solid_cache_path, ec);
         std::filesystem::remove(completed_path, ec);
         solid_out_file = std::make_shared<Common::FS::IOFile>(

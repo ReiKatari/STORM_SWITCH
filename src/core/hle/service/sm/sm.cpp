@@ -227,8 +227,10 @@ static std::string PopServiceName(IPC::RequestParser& rp) {
 namespace {
 
 bool IsAllowlistedSwitch2StubService(std::string_view name) {
-    return name.starts_with("stpl:") || name.starts_with("aud:") || name.starts_with("chat:") ||
-           name.starts_with("cam:");
+    return name.starts_with("stpl:") || name.starts_with("aud:") || name.starts_with("auddmg:") ||
+           name.starts_with("chat:") || name.starts_with("cam:") || name.starts_with("mic:") ||
+           name == "spsm" || name == "ts" || name == "fan" || name == "gsv" || name == "vi2" ||
+           name.starts_with("av:");
 }
 
 // A session served by a typed Switch 2 stub interface named after the missing service (see
@@ -250,7 +252,7 @@ Kernel::KClientSession* CreateStubSession(Core::System& system, HLERequestContex
         manager->SetSessionHandler(std::make_shared<INx2StreamPlayService>(system));
     } else if (name.starts_with("cam:")) {
         manager->SetSessionHandler(std::make_shared<INx2CameraService>(system, stub_name));
-    } else if (name.starts_with("aud:")) {
+    } else if (name.starts_with("aud:") || name.starts_with("auddmg:")) {
         manager->SetSessionHandler(std::make_shared<INx2AudioStubService>(system, stub_name));
     } else if (name.starts_with("chat:")) {
         manager->SetSessionHandler(std::make_shared<INx2ChatStubService>(system, stub_name));
@@ -288,27 +290,36 @@ Result SM::GetServiceImpl(Kernel::KClientSession** out_client_session, HLEReques
 
     if (port_result != ResultSuccess) {
         const auto* const caller = ctx.GetThread().GetOwnerProcess();
+        const u64 caller_pid = caller != nullptr ? caller->GetProcessId() : 0;
+        const u64 caller_title_id = caller != nullptr ? caller->GetProgramId() : 0;
+        const u64 caller_lr = ctx.GetThread().GetContext().lr;
         const bool auto_stub_enabled = Settings::values.use_auto_stub.GetValue();
         if (caller != nullptr && caller->IsSwitch2()) {
             if (IsAllowlistedSwitch2StubService(name) || auto_stub_enabled) {
-                LOG_WARNING(Service_SM,
-                            "(STUBBED) Switch 2 service {} does not exist, returning typed stub",
-                            name);
+                LOG_WARNING(
+                    Service_SM,
+                    "(STUBBED) Switch 2 service '{}' missing (pid={}, title={:016X}, lr={:#x}), returning typed stub",
+                    name, caller_pid, caller_title_id, caller_lr);
                 *out_client_session = CreateStubSession(system, ctx, name);
                 return ResultSuccess;
             }
-            LOG_WARNING(Service_SM,
-                        "Unknown non-allowlisted Switch 2 service '{}' requested; returning ResultInvalidServiceName",
-                        name);
+            LOG_WARNING(
+                Service_SM,
+                "Unknown Switch 2 service '{}' missing (pid={}, title={:016X}, lr={:#x}); returning ResultInvalidServiceName",
+                name, caller_pid, caller_title_id, caller_lr);
             return Service::SM::ResultInvalidServiceName;
         }
         if (auto_stub_enabled) {
-            LOG_WARNING(Service_SM, "(STUBBED) service {} does not exist, returning a stub",
-                        name);
+            LOG_WARNING(
+                Service_SM,
+                "(STUBBED) service '{}' does not exist (pid={}, title={:016X}, lr={:#x}), returning stub",
+                name, caller_pid, caller_title_id, caller_lr);
             *out_client_session = CreateStubSession(system, ctx, name);
             return ResultSuccess;
         }
-        LOG_INFO(Service_SM, "Waiting for service {} to become available", name);
+        LOG_INFO(Service_SM,
+                 "Waiting for service '{}' (pid={}, title={:016X}, lr={:#x})",
+                 name, caller_pid, caller_title_id, caller_lr);
         ctx.SetIsDeferred();
         return Service::SM::ResultNotRegistered;
     }

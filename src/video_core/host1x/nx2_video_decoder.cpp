@@ -36,6 +36,10 @@ std::optional<NvdecCommon::VideoCodec> CodecFromMime(std::string_view mime) {
     if (mime.find("av01") != std::string_view::npos || mime.find("av1") != std::string_view::npos) {
         return NvdecCommon::VideoCodec::AV1;
     }
+    if (mime.find("hevc") != std::string_view::npos || mime.find("265") != std::string_view::npos ||
+        mime.find("hev1") != std::string_view::npos || mime.find("hvc1") != std::string_view::npos) {
+        return NvdecCommon::VideoCodec::H265;
+    }
     if (mime.find("vp9") != std::string_view::npos) {
         return NvdecCommon::VideoCodec::VP9;
     }
@@ -209,20 +213,35 @@ void Nx2VideoDecoder::Reset() {
 bool Nx2VideoDecoder::Render(const Nx2Picture& picture, Nx2PictureFormat format, u32 width,
                              u32 height, u64 pitch, u64 chroma_offset, std::span<u8> out) {
     const AVFrame* f = picture.frame->GetFrame();
-    if (f == nullptr || f->format == AV_PIX_FMT_NONE || f->format == AV_PIX_FMT_D3D11 ||
+    if (f == nullptr || f->format == AV_PIX_FMT_NONE) {
+        return false;
+    }
+    // S2-GPU-15: If hardware frame survived to Render, transfer to CPU memory instead of failing.
+    AVFrame* sw_tmp = nullptr;
+    if (f->hw_frames_ctx != nullptr || f->format == AV_PIX_FMT_D3D11 ||
         f->format == AV_PIX_FMT_D3D12 || f->format == AV_PIX_FMT_VULKAN ||
         f->format == AV_PIX_FMT_DXVA2_VLD || f->format == AV_PIX_FMT_CUDA ||
         f->format == AV_PIX_FMT_VAAPI || f->format == AV_PIX_FMT_VIDEOTOOLBOX) {
-        return false;
+        sw_tmp = av_frame_alloc();
+        if (sw_tmp == nullptr || av_hwframe_transfer_data(sw_tmp, f, 0) < 0) {
+            if (sw_tmp) av_frame_free(&sw_tmp);
+            return false;
+        }
+        sw_tmp->colorspace = f->colorspace;
+        sw_tmp->color_range = f->color_range;
+        sw_tmp->color_trc = f->color_trc;
+        f = sw_tmp;
     }
-    const u64 needed = format == Nx2PictureFormat::Nv12
-                           ? chroma_offset + pitch * ((u64{height} + 1) / 2)
-                           : pitch * height;
+    struct SwFrameGuard { AVFrame** p; ~SwFrameGuard() { if (p && *p) av_frame_free(p); } } guard{&sw_tmp};
+    const bool is_semiplanar = (format == Nx2PictureFormat::Nv12 || format == Nx2PictureFormat::P010);
+    const u64 needed = is_semiplanar ? chroma_offset + pitch * ((u64{height} + 1) / 2) : pitch * height;
     if (width == 0 || height == 0 || out.size() < needed) {
         return false;
     }
     const AVPixelFormat target = format == Nx2PictureFormat::Nv12    ? AV_PIX_FMT_NV12
+                                 : format == Nx2PictureFormat::P010  ? AV_PIX_FMT_P010LE
                                  : format == Nx2PictureFormat::Rgba8 ? AV_PIX_FMT_RGBA
+                                 : format == Nx2PictureFormat::Rgb10A2 ? AV_PIX_FMT_X2BGR10LE
                                                                      : AV_PIX_FMT_BGRA;
     impl->scaler = sws_getCachedContext(impl->scaler, f->width, f->height,
                                         static_cast<AVPixelFormat>(f->format),
@@ -234,7 +253,7 @@ bool Nx2VideoDecoder::Render(const Nx2Picture& picture, Nx2PictureFormat format,
                   av_get_pix_fmt_name(target));
         return false;
     }
-    if (format != Nx2PictureFormat::Nv12) {
+    if (!is_semiplanar) {
         // The stream's matrix and range; untagged HD video is BT.709.
         int space = SWS_CS_ITU601;
         if (f->colorspace == AVCOL_SPC_BT709 ||
@@ -249,7 +268,7 @@ bool Nx2VideoDecoder::Render(const Nx2Picture& picture, Nx2PictureFormat format,
     }
     std::array<u8*, 4> planes{out.data(), nullptr, nullptr, nullptr};
     std::array<int, 4> strides{static_cast<int>(pitch), 0, 0, 0};
-    if (format == Nx2PictureFormat::Nv12) {
+    if (is_semiplanar) {
         planes[1] = out.data() + chroma_offset;
         strides[1] = static_cast<int>(pitch);
     }

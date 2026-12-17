@@ -19,6 +19,7 @@
 #include "common/hex_util.h"
 #include "common/logging.h"
 #include "core/crypto/key_manager.h"
+#include "common/nx2_title_id.h"
 #include "qt_common/titledb.h"
 
 namespace TitleDB {
@@ -178,7 +179,7 @@ static std::string ExtractDlcTitleFromDesc(std::string_view desc) {
 namespace {
 
 constexpr u32 TITLEDB_BIN_MAGIC = 0x42445453U; // "STDB"
-constexpr u32 TITLEDB_BIN_VERSION = 1U;
+constexpr u32 TITLEDB_BIN_VERSION = 2U;
 
 struct TitleDBBinHeader {
     u32 magic;
@@ -452,7 +453,7 @@ void TitleDatabase::LoadDataSync(std::stop_token stop_token) {
         const u64 src_size = std::filesystem::file_size(found_path, stat_ec);
         const s64 src_mtime = std::filesystem::last_write_time(found_path, stat_ec).time_since_epoch().count();
         const auto bin_cache_path =
-            Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "titledb_cache_v1.bin";
+            Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "titledb_cache_v2.bin";
 
         if (!stat_ec && src_size > 0) {
             std::unordered_map<std::string, Entry> temp_db;
@@ -461,12 +462,28 @@ void TitleDatabase::LoadDataSync(std::stop_token stop_token) {
             std::unordered_map<u64, int> temp_base_dlc_counts;
             if (TryLoadBinaryTitleDB(bin_cache_path, src_size, src_mtime, temp_db, temp_by_id,
                                      temp_base_dlcs, temp_base_dlc_counts)) {
+                std::unordered_map<u64, u64> temp_sw1_low, temp_sw2_to_sw1, temp_sw1_to_sw2;
+                for (const auto& [tid_k, _] : temp_by_id) {
+                    if ((tid_k >> 48) == 0x0100ULL && (tid_k & 0xFFFULL) == 0ULL) {
+                        temp_sw1_low[tid_k & 0x0000FFFFFFFFE000ULL] = tid_k;
+                    }
+                }
+                for (const auto& [tid_k, _] : temp_by_id) {
+                    if (Common::IsSwitch2TitleId(tid_k) && (tid_k & 0xFFFULL) == 0ULL) {
+                        if (auto it = temp_sw1_low.find(tid_k & 0x0000FFFFFFFFE000ULL); it != temp_sw1_low.end()) {
+                            temp_sw2_to_sw1[tid_k] = it->second;
+                            temp_sw1_to_sw2[it->second] = tid_k;
+                        }
+                    }
+                }
                 {
                     std::lock_guard<std::mutex> lock(db_mutex);
                     db = std::move(temp_db);
                     db_by_id = std::move(temp_by_id);
                     base_to_dlcs = std::move(temp_base_dlcs);
                     base_to_dlc_count = std::move(temp_base_dlc_counts);
+                    sw2_to_sw1_base = std::move(temp_sw2_to_sw1);
+                    sw1_to_sw2_upgrade = std::move(temp_sw1_to_sw2);
                 }
                 LOG_INFO(Frontend, "TitleDB loaded from binary cache with {} entries", db.size());
                 is_loaded.store(true, std::memory_order_release);
@@ -665,12 +682,29 @@ void TitleDatabase::LoadDataSync(std::stop_token stop_token) {
             SaveBinaryTitleDB(bin_cache_path, src_size, src_mtime, temp_db);
         }
 
+        // S2-UI-02: Index Switch 2 (0400...) titles and Switch 2 Edition upgrade mappings
+        std::unordered_map<u64, u64> temp_sw1_low, temp_sw2_to_sw1, temp_sw1_to_sw2;
+        for (const auto& [tid_k, _] : temp_by_id) {
+            if ((tid_k >> 48) == 0x0100ULL && (tid_k & 0xFFFULL) == 0ULL) {
+                temp_sw1_low[tid_k & 0x0000FFFFFFFFE000ULL] = tid_k;
+            }
+        }
+        for (const auto& [tid_k, _] : temp_by_id) {
+            if (Common::IsSwitch2TitleId(tid_k) && (tid_k & 0xFFFULL) == 0ULL) {
+                if (auto it = temp_sw1_low.find(tid_k & 0x0000FFFFFFFFE000ULL); it != temp_sw1_low.end()) {
+                    temp_sw2_to_sw1[tid_k] = it->second;
+                    temp_sw1_to_sw2[it->second] = tid_k;
+                }
+            }
+        }
         {
             std::lock_guard<std::mutex> lock(db_mutex);
             db = std::move(temp_db);
             db_by_id = std::move(temp_by_id);
             base_to_dlcs = std::move(temp_base_dlcs);
             base_to_dlc_count = std::move(temp_base_dlc_counts);
+            sw2_to_sw1_base = std::move(temp_sw2_to_sw1);
+            sw1_to_sw2_upgrade = std::move(temp_sw1_to_sw2);
         }
 
         LOG_INFO(Frontend, "TitleDB loaded successfully with {} entries in background", db.size());
@@ -726,6 +760,15 @@ std::optional<Entry> TitleDatabase::Lookup(u64 title_id) {
     if (base_it == db_by_id.end()) {
         base_tid = title_id & 0xFFFFFFFFFFFFE000;
         base_it = db_by_id.find(base_tid);
+    }
+    if (base_it == db_by_id.end() && Common::IsSwitch2TitleId(title_id)) {
+        const u64 sw2_base = Common::GetBaseProgramId(title_id);
+        if (auto map_it = sw2_to_sw1_base.find(sw2_base); map_it != sw2_to_sw1_base.end()) {
+            base_it = db_by_id.find(map_it->second);
+        } else {
+            const u64 sw1_candidate = (0x0100ULL << 48) | (sw2_base & 0x0000FFFFFFFFE000ULL);
+            base_it = db_by_id.find(sw1_candidate);
+        }
     }
 
     if (base_it != db_by_id.end() && !base_it->second.name.empty()) {

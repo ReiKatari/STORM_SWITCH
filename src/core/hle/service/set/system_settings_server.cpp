@@ -24,6 +24,8 @@
 #include "core/hle/service/filesystem/filesystem.h"
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/set/settings_server.h"
+#include "core/hle/kernel/k_event.h"
+#include "core/hle/service/set/nx2_system_settings_ext.h"
 #include "core/hle/service/set/system_settings_server.h"
 
 namespace Service::Set {
@@ -110,12 +112,12 @@ Result GetFirmwareVersionImpl(FirmwareVersionFormat& out_firmware, Core::System&
     if (type == GetFirmwareVersionType::Version1) {
         out_firmware.revision_minor = 0;
     }
-
+    Nx2Ext::PatchFirmwareForSwitch2(out_firmware);
     return ResultSuccess;
 }
 
 ISystemSettingsServer::ISystemSettingsServer(Core::System& system_)
-    : ServiceFramework{system_, "set:sys"}, m_system{system} {
+    : ServiceFramework{system_, "set:sys"}, m_system{system}, m_service_context{system_, "set:sys"} {
     // clang-format off
     static const FunctionInfo functions[] = {
         {0, C<&ISystemSettingsServer::SetLanguageCode>, "SetLanguageCode"},
@@ -330,24 +332,25 @@ ISystemSettingsServer::ISystemSettingsServer(Core::System& system_)
         {222, nullptr, "SetForceMonauralOutputFlag"}, //17.0.0+
         {251, nullptr, "GetAccountIdentificationSettings"}, //18.0.0+
         {252, nullptr, "SetAccountIdentificationSettings"}, //18.0.0+
-        {263, nullptr, "AcquireVphymDirtyFlagEventHandle"}, //20.0.0+
-        {264, nullptr, "GetVphymDirtyFlags"}, //20.0.0+
-        {282, nullptr, "ConvertToProductModel"}, //20.0.0+
-        {283, nullptr, "ConvertToProductModelName"}, //20.0.0+
-        {289, nullptr, "GetDefaultAccountIdentificationFlagSet"}, //20.0.0+
-        {300, nullptr, "AcquirePushNotificationDirtyFlagEventHandle"}, //20.0.0+
-        {301, nullptr, "GetPushNotificationDirtyFlags"}, //20.0.0+
-        {306, nullptr, "GetPinCodeReregistrationGuideAccounts"}, //20.0.0+
-        {307, nullptr, "SetPinCodeReregistrationGuideAccounts"}, //20.0.0+
-        {315, C<&ISystemSettingsServer::GetHttpAuthConfigs>, "GetHttpAuthConfigs"}, //21.0.0+
-        {319, C<&ISystemSettingsServer::GetAccountUserSettings>, "GetAccountUserSettings"}, //21.0.0+
-        {320, nullptr, "SetAccountUserSettings"}, //21.0.0+
+        {263, C<&ISystemSettingsServer::AcquireVphymDirtyFlagEventHandle>, "AcquireVphymDirtyFlagEventHandle"},
+        {264, C<&ISystemSettingsServer::GetVphymDirtyFlags>, "GetVphymDirtyFlags"},
+        {282, &ISystemSettingsServer::ConvertToProductModel, "ConvertToProductModel"},
+        {283, &ISystemSettingsServer::ConvertToProductModelName, "ConvertToProductModelName"},
+        {289, C<&ISystemSettingsServer::GetDefaultAccountIdentificationFlagSet>, "GetDefaultAccountIdentificationFlagSet"},
+        {300, C<&ISystemSettingsServer::AcquirePushNotificationDirtyFlagEventHandle>, "AcquirePushNotificationDirtyFlagEventHandle"},
+        {301, C<&ISystemSettingsServer::GetPushNotificationDirtyFlags>, "GetPushNotificationDirtyFlags"},
+        {306, nullptr, "GetPinCodeReregistrationGuideAccounts"},
+        {307, nullptr, "SetPinCodeReregistrationGuideAccounts"},
+        {315, C<&ISystemSettingsServer::GetHttpAuthConfigs>, "GetHttpAuthConfigs"},
+        {319, C<&ISystemSettingsServer::GetAccountUserSettings>, "GetAccountUserSettings"},
+        {320, C<&ISystemSettingsServer::SetAccountUserSettings>, "SetAccountUserSettings"},
         {321, C<&ISystemSettingsServer::GetDefaultAccountUserSettings>, "GetDefaultAccountUserSettings"}, //21.0.0+
     };
     // clang-format on
 
     RegisterHandlers(functions);
-
+    m_vphym_dirty_event = m_service_context.CreateEvent("set:sys:VphymDirty");
+    m_push_notif_dirty_event = m_service_context.CreateEvent("set:sys:PushNotifDirty");
     SetupSettings();
 
     const auto lang_idx = static_cast<std::size_t>(::Settings::values.language_index.GetValue());
@@ -377,6 +380,8 @@ ISystemSettingsServer::ISystemSettingsServer(Core::System& system_)
 
 ISystemSettingsServer::~ISystemSettingsServer() {
     SetSaveNeeded();
+    m_service_context.CloseEvent(m_vphym_dirty_event);
+    m_service_context.CloseEvent(m_push_notif_dirty_event);
 }
 
 bool ISystemSettingsServer::LoadSettingsFile(std::filesystem::path& path, auto&& default_func) {
@@ -695,61 +700,8 @@ Result ISystemSettingsServer::SetVibrationMasterVolume(f32 vibration_master_volu
 
 // TODO: Load overrides from an external system_settings.ini file if present.
 
-template <typename T>
-static std::vector<u8> ToBytes(const T& value) {
-    static_assert(std::is_trivially_copyable_v<T>);
-
-    const auto* begin = reinterpret_cast<const u8*>(&value);
-    const auto* end = begin + sizeof(T);
-
-    return std::vector<u8>(begin, end);
-}
-
-using Settings =
-    std::map<std::string, std::map<std::string, std::vector<u8>, std::less<>>, std::less<>>;
-
-static Settings GetSettings() {
-    Settings ret;
-
-    // AM
-    ret["hbloader"]["applet_heap_size"] = ToBytes(u64{0x0});
-    ret["hbloader"]["applet_heap_reservation_size"] = ToBytes(u64{0x8600000});
-
-    // Time
-    ret["time"]["notify_time_to_fs_interval_seconds"] = ToBytes(s32{600});
-    ret["time"]["standard_network_clock_sufficient_accuracy_minutes"] =
-        ToBytes(s32{43200}); // 30 days
-    ret["time"]["standard_steady_clock_rtc_update_interval_minutes"] = ToBytes(s32{5});
-    ret["time"]["standard_steady_clock_test_offset_minutes"] = ToBytes(s32{0});
-    ret["time"]["standard_user_clock_initial_year"] = ToBytes(s32{2023});
-
-    // HID
-    ret["hid"]["has_rail_interface"] = ToBytes(bool{true});
-    ret["hid"]["has_sio_mcu"] = ToBytes(bool{true});
-    ret["hid_debug"]["enables_debugpad"] = ToBytes(bool{true});
-    ret["hid_debug"]["manages_devices"] = ToBytes(bool{true});
-    ret["hid_debug"]["manages_touch_ic_i2c"] = ToBytes(bool{true});
-    ret["hid_debug"]["emulate_future_device"] = ToBytes(bool{false});
-    ret["hid_debug"]["emulate_mcu_hardware_error"] = ToBytes(bool{false});
-    ret["hid_debug"]["enables_rail"] = ToBytes(bool{true});
-    ret["hid_debug"]["emulate_firmware_update_failure"] = ToBytes(bool{false});
-    ret["hid_debug"]["failure_firmware_update"] = ToBytes(s32{0});
-    ret["hid_debug"]["ble_disabled"] = ToBytes(bool{false});
-    ret["hid_debug"]["dscale_disabled"] = ToBytes(bool{false});
-    ret["hid_debug"]["force_handheld"] = ToBytes(bool{true});
-    ret["hid_debug"]["disabled_features_per_id"] = std::vector<u8>(0xa8);
-    ret["hid_debug"]["touch_firmware_auto_update_disabled"] = ToBytes(bool{false});
-
-    // Mii
-    ret["mii"]["is_db_test_mode_enabled"] = ToBytes(bool{false});
-
-    // Settings
-    ret["settings_debug"]["is_debug_mode_enabled"] = ToBytes(bool{false});
-
-    // Error
-    ret["err"]["applet_auto_close"] = ToBytes(bool{false});
-
-    return ret;
+static Nx2Ext::SettingsMap GetSettings() {
+    return Nx2Ext::BuildAllSettings();
 }
 
 Result ISystemSettingsServer::GetSettingsItemValueSize(
@@ -1213,10 +1165,8 @@ Result ISystemSettingsServer::SetDeviceNickName(
 }
 
 Result ISystemSettingsServer::GetProductModel(Out<u32> out_product_model) {
-    // Most certainly should be 1 -- definitely should not be 2, but it's worth tinkering with anyways
-    u32 const product_model = 1;
-    LOG_WARNING(Service_SET, "(STUBBED) called, product_model={}", product_model);
-    *out_product_model = product_model;
+    *out_product_model = Nx2Ext::GetProductModelId();
+    LOG_DEBUG(Service_SET, "called, product_model={}", *out_product_model);
     R_SUCCEED();
 }
 
@@ -1484,19 +1434,47 @@ Result ISystemSettingsServer::GetHttpAuthConfigs(Out<s32> out_count, OutBuffer<B
     R_SUCCEED();
 }
 
-Result ISystemSettingsServer::GetAccountUserSettings(
-    Out<u32> out_count,
-    OutLargeData<AccountUserSettings, BufferAttr_HipcMapAlias> out_settings) {
-    LOG_WARNING(Service_SET, "(STUBBED) called");
-
-    *out_count = 0;
-    *out_settings = {};
+Result ISystemSettingsServer::AcquireVphymDirtyFlagEventHandle(OutCopyHandle<Kernel::KReadableEvent> out_event) {
+    *out_event = &m_vphym_dirty_event->GetReadableEvent();
     R_SUCCEED();
 }
-
+Result ISystemSettingsServer::GetVphymDirtyFlags(Out<u64> out_flags) { *out_flags = 0; R_SUCCEED(); }
+void ISystemSettingsServer::ConvertToProductModel(HLERequestContext& ctx) {
+    std::array<char, 0x20> name{};
+    const u32 offset = ctx.GetDataPayloadOffset();
+    if (offset < IPC::COMMAND_BUFFER_LENGTH) {
+        const std::size_t avail = (IPC::COMMAND_BUFFER_LENGTH - offset) * sizeof(u32);
+        std::memcpy(name.data(), ctx.CommandBuffer() + offset, (std::min)(name.size() - 1, avail));
+    }
+    name.back() = '\0';
+    IPC::ResponseBuilder rb{ctx, 3};
+    rb.Push(ResultSuccess);
+    rb.Push(Nx2Ext::ConvertProductModelNameToId(std::string_view(name.data())));
+}
+void ISystemSettingsServer::ConvertToProductModelName(HLERequestContext& ctx) {
+    IPC::RequestParser rp{ctx};
+    const auto name = Nx2Ext::ConvertProductModelIdToName(rp.Pop<u32>());
+    IPC::ResponseBuilder rb{ctx, 2 + static_cast<u32>(name.size() / sizeof(u32))};
+    rb.Push(ResultSuccess);
+    rb.PushRaw(name);
+}
+Result ISystemSettingsServer::GetDefaultAccountIdentificationFlagSet(Out<u64> out_flags) { *out_flags = 0; R_SUCCEED(); }
+Result ISystemSettingsServer::AcquirePushNotificationDirtyFlagEventHandle(OutCopyHandle<Kernel::KReadableEvent> out_event) {
+    *out_event = &m_push_notif_dirty_event->GetReadableEvent();
+    R_SUCCEED();
+}
+Result ISystemSettingsServer::GetPushNotificationDirtyFlags(Out<u64> out_flags) { *out_flags = 0; R_SUCCEED(); }
+Result ISystemSettingsServer::GetAccountUserSettings(Out<u32> out_count, OutLargeData<AccountUserSettings, BufferAttr_HipcMapAlias> out_settings) {
+    *out_count = 1;
+    *out_settings = m_account_user_settings;
+    R_SUCCEED();
+}
+Result ISystemSettingsServer::SetAccountUserSettings(InLargeData<AccountUserSettings, BufferAttr_HipcMapAlias> settings) {
+    m_account_user_settings = *settings;
+    Nx2Ext::StoreAccountUserSettings(m_account_user_settings);
+    R_SUCCEED();
+}
 Result ISystemSettingsServer::GetDefaultAccountUserSettings(Out<AccountUserSettings> out_settings) {
-    LOG_WARNING(Service_SET, "(STUBBED) called");
-
     *out_settings = {};
     R_SUCCEED();
 }
@@ -1521,6 +1499,7 @@ void ISystemSettingsServer::SetupSettings() {
     if (!LoadSettingsFile(appln_dir, []() { return DefaultApplnSettings(); })) {
         LOG_ERROR(Service_SET, "Failed to load application settings from NAND");
     }
+    m_account_user_settings = Nx2Ext::LoadAccountUserSettings();
 }
 
 void ISystemSettingsServer::StoreSettings() {

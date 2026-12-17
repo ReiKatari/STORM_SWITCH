@@ -139,6 +139,15 @@ Result KSynchronizationObject::Wait(KernelCore& kernel, s32* out_index,
         thread->SetWaitReasonForDebugging(ThreadWaitReasonForDebugging::Synchronization);
     }
 
+    // Ensure stack-allocated thread_nodes are unlinked from all waited objects before returning,
+    // even if kernel shutdown aborted RescheduleCurrentHLEThread before BeginWait completed.
+    {
+        KScopedSchedulerLock sl(kernel);
+        if (thread->GetWaitQueue() == std::addressof(wait_queue)) {
+            wait_queue.CancelWait(kernel, thread, ResultTerminationRequested, true);
+        }
+    }
+
     // Set the output index.
     *out_index = thread->GetSyncedIndex();
 

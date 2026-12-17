@@ -469,7 +469,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                 }
                 val value = getValueForSingleChoiceSelection(scSetting, which)
 
-                if (scSetting.setting.key == IntSetting.MEMORY_LAYOUT.key && value == 4) {
+                if (scSetting.setting.key == IntSetting.MEMORY_LAYOUT.key && (value == 3 || value == 4)) {
                     val actManager = requireContext().getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
                     val memInfo = android.app.ActivityManager.MemoryInfo()
                     var totalRamGb = 16.0
@@ -477,10 +477,12 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                         actManager.getMemoryInfo(memInfo)
                         totalRamGb = memInfo.totalMem.toDouble() / (1024.0 * 1024.0 * 1024.0)
                     }
-                    if (totalRamGb < 11.0) {
+                    val minRamGb = if (value == 4) 11.0 else 9.0
+                    val msgRes = if (value == 4) R.string.memory_12gb_not_enough_ram else R.string.memory_10gb_not_enough_ram
+                    if (totalRamGb < minRamGb) {
                         MaterialAlertDialogBuilder(requireContext())
                             .setTitle(R.string.warning)
-                            .setMessage(R.string.memory_12gb_not_enough_ram)
+                            .setMessage(msgRes)
                             .setPositiveButton(android.R.string.ok, null)
                             .show()
                         clearDialogState()

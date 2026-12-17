@@ -10,6 +10,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <unordered_set>
 #include <vector>
 
 #include "common/common_types.h"
@@ -78,14 +79,20 @@ private:
 inline constexpr u64 Nx2WrittenPageBits = 12;
 inline std::array<std::atomic<u64>, (u64{1} << (36 - Nx2WrittenPageBits)) / 64> g_nx2_gpu_written_pages{};
 inline std::atomic<u64> g_nx2_gpu_written_generation{};
+// S2-GPU-05: Sparse overflow tracker for Switch 2 device addresses >= 64 GiB (36-bit+).
+inline std::atomic<bool> g_nx2_has_high_written_pages{false};
+inline std::mutex g_nx2_high_pages_mutex{};
+inline std::unordered_set<u64> g_nx2_high_written_pages{};
+inline std::unordered_set<u64> g_nx2_high_command_list_pages{};
 
 [[nodiscard]] inline bool Nx2MayBeGpuWritten(u64 device_address, u64 size) {
     if (size == 0) return false;
     const u64 first = device_address >> Nx2WrittenPageBits;
     const u64 last = (device_address + size - 1) >> Nx2WrittenPageBits;
-    if (last < first || last >= g_nx2_gpu_written_pages.size() * 64) {
-        return true;
-    }
+    const u64 low_limit = g_nx2_gpu_written_pages.size() * 64;
+    // Switch 2 framebuffers and large render targets live above 64 GiB (e.g. 0x19.../0x21...);
+    // treat >= 64 GiB conservatively as potentially GPU-written (O(1), lock-free, zero missed writes).
+    if (last < first || last >= low_limit) return true;
     const u64 first_word = first >> 6;
     const u64 last_word = last >> 6;
     const u64 first_mask = ~u64{0} << (first & 63);
@@ -110,8 +117,13 @@ inline void Nx2MarkGpuWritten(u64 device_address, u64 size) {
         return;
     }
     const u64 first = device_address >> Nx2WrittenPageBits;
-    const u64 last = (std::min)((device_address + size - 1) >> Nx2WrittenPageBits,
-                               static_cast<u64>(g_nx2_gpu_written_pages.size() * 64 - 1));
+    const u64 raw_last = (device_address + size - 1) >> Nx2WrittenPageBits;
+    const u64 low_limit = g_nx2_gpu_written_pages.size() * 64;
+    if (raw_last >= low_limit) {
+        g_nx2_gpu_written_generation.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (first >= low_limit) return;
+    const u64 last = (std::min)(raw_last, low_limit - 1);
     if (first > last) {
         return;
     }
@@ -150,6 +162,9 @@ inline void Nx2MarkCommandListPage(u64 device_address) {
     }
     const u64 page = device_address >> Nx2WrittenPageBits;
     if (page >= g_nx2_command_list_pages.size() * 64) {
+        std::scoped_lock lk{g_nx2_high_pages_mutex};
+        g_nx2_high_command_list_pages.insert(page);
+        g_nx2_has_command_list_pages.store(true, std::memory_order_relaxed);
         return;
     }
     auto& word = g_nx2_command_list_pages[page / 64];
@@ -166,7 +181,9 @@ inline void Nx2MarkCommandListPage(u64 device_address) {
     }
     const u64 page = device_address >> Nx2WrittenPageBits;
     if (page >= g_nx2_command_list_pages.size() * 64) {
-        return false;
+        if (!g_nx2_has_command_list_pages.load(std::memory_order_relaxed)) return false;
+        std::scoped_lock lk{g_nx2_high_pages_mutex};
+        return g_nx2_high_command_list_pages.contains(page);
     }
     return (g_nx2_command_list_pages[page / 64].load(std::memory_order_relaxed) >> (page % 64)) & 1;
 }
@@ -178,6 +195,12 @@ inline void Nx2ClearGpuWrittenPages() {
     }
     for (auto& word : g_nx2_command_list_pages) {
         word.store(0, std::memory_order_relaxed);
+    }
+    {
+        std::scoped_lock lk{g_nx2_high_pages_mutex};
+        g_nx2_high_written_pages.clear();
+        g_nx2_high_command_list_pages.clear();
+        g_nx2_has_high_written_pages.store(false, std::memory_order_release);
     }
     g_nx2_has_command_list_pages.store(false, std::memory_order_relaxed);
 }

@@ -36,6 +36,7 @@
 #include "frontend_common/mod_manager.h"
 #include "qt_common/util/mod.h"
 #include "storm_switch/configuration/configure_gamebanana_mods.h"
+#include "storm_switch/configuration/gamebanana_catalog.h"
 #include "storm_switch/common/storm_network_manager.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/common/storm_design_engine.h"
@@ -55,41 +56,7 @@ static QString FormatNumber(qint64 num) {
 }
 
 static int ResolveGameBananaGameId(u64 title_id, const QString& game_name) {
-    switch (title_id) {
-    case 0x01007EF00011E000: return 5866;  case 0x0100F2C0115B6000: return 17654;
-    case 0x01006A800016E000: return 6686;  case 0x0100000000010000: return 6150;
-    case 0x0100152000022000: return 6507;  case 0x01006F8002326000: return 8282;
-    case 0x0100A3D008C5C000: case 0x01008F6008C5E000: return 16871;
-    case 0x0100ABF008968000: case 0x01008DB008C2C000: return 7616;
-    case 0x01001F5010DFA000: return 12845; case 0x0100000011D90000: return 18365;
-    case 0x0100000000014000: case 0x0100000000015000: return 7018;
-    case 0x0100000011DE8000: return 12844; case 0x01002DA013484000: return 11394;
-    case 0x0100121014688000: return 14457; case 0x01000A10041EA000: return 16777;
-    case 0x010074F013262000: return 16781; case 0x0100E95004038000: return 6927;
-    case 0x0100FF500E34A000: return 8449;  case 0x0100C2500FC20000: return 15797;
-    case 0x01003BC0000A0000: return 5956;  case 0x0100C9A00ECE6000: return 17462;
-    case 0x010055D009F78000: return 7460;  case 0x01004A4010FE8000: return 17088;
-    case 0x01004D300C5AE000: return 15206; case 0x010003200D166000: return 17497;
-    case 0x010015100B5B4000: return 17655; case 0x01009B90006DC000: return 6848;
-    case 0x0100D8701267E000: return 12797; case 0x01002B4019BCA000: return 18980;
-    case 0x01009AA000FAA000: return 6853;  case 0x01004BC0000AA000: return 6554;
-    case 0x010028600EBDA000: case 0x0100B04011742000: return 12836;
-    case 0x01004A5013054000: return 18600; case 0x01006BB00C6F0000: return 7433;
-    case 0x010065800002A000: return 6168;
-    default: break;
-    }
-    const QString lower = game_name.toLower();
-    static const std::pair<const char*, int> kNameMap[] = {
-        {"breath of the wild", 5866}, {"botw", 5866}, {"tears of the kingdom", 17654}, {"totk", 17654},
-        {"smash bros", 6686}, {"mario odyssey", 6150}, {"mario kart 8", 6507}, {"animal crossing", 8282},
-        {"metroid dread", 11394}, {"metroid prime", 14457}, {"splatoon 3", 15797}, {"splatoon 2", 5956},
-        {"persona 5", 16777}, {"xenoblade 3", 16781}, {"xenoblade 2", 6927}, {"sonic frontiers", 17497},
-        {"mario wonder", 17655}, {"echoes of wisdom", 18600},
-    };
-    for (const auto& [pat, gid] : kNameMap) {
-        if (lower.contains(QLatin1String(pat))) return gid;
-    }
-    return 0;
+    return StormGameBanana::ResolveGameId(title_id, game_name);
 }
 
 static bool IsPathStrictlyUnder(const std::filesystem::path& root, const std::filesystem::path& candidate) {
@@ -825,7 +792,7 @@ void ConfigureGameBananaMods::SearchMods(const QString& query, int page) {
     search_url.setQuery(q);
 
     QNetworkRequest request(search_url);
-    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM-SWITCH-Client/4.8.8"));
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM-SWITCH-Client/20.2.0"));
 
     current_reply = network_manager->get(request);
     connect(current_reply, &QNetworkReply::finished, this, [this]() {
@@ -1101,7 +1068,7 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
 
     QNetworkRequest request(QUrl(file_info.url));
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM-SWITCH-Client/4.8.8"));
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM-SWITCH-Client/20.2.0"));
 
     download_reply = network_manager->get(request);
     connect(download_reply, &QNetworkReply::readyRead, this, [this]() {

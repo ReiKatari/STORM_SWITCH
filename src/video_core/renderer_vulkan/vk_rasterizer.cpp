@@ -30,7 +30,6 @@
 #include "video_core/native_query_trace.h"
 #include "video_core/engines/maxwell_3d.h"
 #include "video_core/engines/kepler_compute.h"
-#include "video_core/engines/maxwell_3d.h"
 #include "video_core/host1x/gpu_device_memory_manager.h"
 #include "video_core/renderer_vulkan/blit_image.h"
 #include "video_core/renderer_vulkan/fixed_pipeline_state.h"
@@ -463,11 +462,13 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
         const u32 num_instances{instance_count};
         const DrawParams draw_params{MakeDrawParams(draw_state, num_instances, is_indexed)};
         if (mesh_draw) {
+            if (!device.IsExtMeshShaderSupported()) {
+                return;
+            }
             scheduler.Record([current_pipeline, groups = draw_params.num_vertices](vk::CommandBuffer cmdbuf) {
-                if (!current_pipeline || !current_pipeline->IsBound()) {
-                    return;
+                if (current_pipeline && current_pipeline->IsBound()) {
+                    cmdbuf.DrawMeshTasksEXT(groups, 1, 1);
                 }
-                cmdbuf.DrawMeshTasksEXT(groups, 1, 1);
             });
             return;
         }
@@ -558,11 +559,39 @@ void RasterizerVulkan::DrawIndirect() {
             return;
         }
         if (mesh_draw) {
-            // Indirect task/mesh draws would need vkCmdDrawMeshTasksIndirectEXT's layout.
-            static std::atomic<bool> logged_indirect_mesh{false};
-            if (!logged_indirect_mesh.exchange(true, std::memory_order_relaxed)) {
-                LOG_WARNING(Render_Vulkan, "Indirect task/mesh draw skipped");
+            if (!device.IsExtMeshShaderSupported()) {
+                return;
             }
+            const auto indirect_buffer = buffer_cache.GetDrawIndirectBuffer();
+            const auto& buffer = indirect_buffer.first;
+            const auto& offset = indirect_buffer.second;
+            if (!buffer || buffer->Handle() == VK_NULL_HANDLE) {
+                return;
+            }
+            const u32 stride = static_cast<u32>(params.stride ? params.stride : 12U);
+            if (params.include_count) {
+                const auto count = buffer_cache.GetDrawIndirectCount();
+                if (!count.first || count.first->Handle() == VK_NULL_HANDLE) {
+                    return;
+                }
+                scheduler.Record([this, current_pipeline, buffer_obj = buffer->Handle(), offset,
+                                  count_obj = count.first->Handle(), count_off = count.second,
+                                  max_draws = static_cast<u32>(params.max_draw_counts), stride](
+                                     vk::CommandBuffer cmdbuf) {
+                    if (current_pipeline && current_pipeline->IsBound()) {
+                        device.CmdDrawMeshTasksIndirectCountEXT(*cmdbuf, buffer_obj, offset,
+                                                                count_obj, count_off, max_draws, stride);
+                    }
+                });
+                return;
+            }
+            scheduler.Record([this, current_pipeline, buffer_obj = buffer->Handle(), offset,
+                              max_draws = static_cast<u32>(params.max_draw_counts), stride](
+                                 vk::CommandBuffer cmdbuf) {
+                if (current_pipeline && current_pipeline->IsBound()) {
+                    device.CmdDrawMeshTasksIndirectEXT(*cmdbuf, buffer_obj, offset, max_draws, stride);
+                }
+            });
             return;
         }
         const auto indirect_buffer = buffer_cache.GetDrawIndirectBuffer();
@@ -1155,7 +1184,7 @@ void Vulkan::RasterizerVulkan::DisableGraphicsUniformBuffer(size_t stage, u32 in
 void RasterizerVulkan::FlushAll() {}
 
 void RasterizerVulkan::SubmitNx2ListCopies() {
-    if (!VideoCore::Nx2IsActive()) {
+    if (!VideoCore::Nx2IsActive() || !Tegra::g_nx2_has_command_list_pages.load(std::memory_order_relaxed)) {
         return;
     }
     if (buffer_cache.Nx2CopyListPages(scheduler.CurrentTick())) {
@@ -1252,12 +1281,11 @@ void RasterizerVulkan::FlushRegion(DAddr addr, u64 size, VideoCommon::CacheType 
 }
 
 bool RasterizerVulkan::MustFlushRegion(DAddr addr, u64 size, VideoCommon::CacheType which) {
-    if (True(which & VideoCommon::CacheType::QueryCache)) {
-        if (query_cache.IsRegionGpuModified(addr, size)) {
-            return true;
-        }
+    if (True(which & VideoCommon::CacheType::QueryCache) && query_cache.IsRegionGpuModified(addr, size)) {
+        return true;
     }
-    if (VideoCore::Nx2IsActive() && !Tegra::Nx2MayBeGpuWritten(addr, size)) {
+    const bool force_flush_region = Common::Compat::HasQuirk(current_title_id, Common::Compat::Quirk::ForceFlushRegion);
+    if (VideoCore::Nx2IsActive() && !force_flush_region && !Tegra::Nx2MayBeGpuWritten(addr, size)) {
         return false;
     }
     if ((True(which & VideoCommon::CacheType::BufferCache))) {
@@ -1266,8 +1294,6 @@ bool RasterizerVulkan::MustFlushRegion(DAddr addr, u64 size, VideoCommon::CacheT
             return true;
         }
     }
-    const bool force_flush_region = Common::Compat::HasQuirk(
-        current_title_id, Common::Compat::Quirk::ForceFlushRegion);
     if (!Settings::IsGPULevelNormal() && !Settings::IsGPULevelHigh() &&
         !Settings::IsGPULevelExtreme() && !Settings::values.use_reactive_flushing.GetValue() &&
         !force_flush_region) {
@@ -1680,7 +1706,8 @@ bool AccelerateDMA::BufferCopy(GPUVAddr src_address, GPUVAddr dest_address, u64 
         }
     };
     const bool copied = buffer_cache.DMACopy(src_address, dest_address, amount);
-    if (copied && nx2_active && buffer_cache.Nx2CopyListPages(scheduler.CurrentTick())) {
+    if (copied && nx2_active && Tegra::g_nx2_has_command_list_pages.load(std::memory_order_relaxed) &&
+        buffer_cache.Nx2CopyListPages(scheduler.CurrentTick())) {
         scheduler.Flush();
     }
     return copied;
@@ -1911,24 +1938,10 @@ void RasterizerVulkan::UpdateViewportsState(Tegra::Engines::Maxwell3D::Regs& reg
         });
         return;
     }
-    const std::array viewport_list{
-        GetViewportState(device, regs, 0, scale, fb_height),
-        GetViewportState(device, regs, 1, scale, fb_height),
-        GetViewportState(device, regs, 2, scale, fb_height),
-        GetViewportState(device, regs, 3, scale, fb_height),
-        GetViewportState(device, regs, 4, scale, fb_height),
-        GetViewportState(device, regs, 5, scale, fb_height),
-        GetViewportState(device, regs, 6, scale, fb_height),
-        GetViewportState(device, regs, 7, scale, fb_height),
-        GetViewportState(device, regs, 8, scale, fb_height),
-        GetViewportState(device, regs, 9, scale, fb_height),
-        GetViewportState(device, regs, 10, scale, fb_height),
-        GetViewportState(device, regs, 11, scale, fb_height),
-        GetViewportState(device, regs, 12, scale, fb_height),
-        GetViewportState(device, regs, 13, scale, fb_height),
-        GetViewportState(device, regs, 14, scale, fb_height),
-        GetViewportState(device, regs, 15, scale, fb_height),
-    };
+    std::array<VkViewport, Maxwell::NumViewports> viewport_list;
+    for (size_t i = 0; i < Maxwell::NumViewports; ++i) {
+        viewport_list[i] = GetViewportState(device, regs, i, scale, fb_height);
+    }
     scheduler.Record([this, viewport_list](vk::CommandBuffer cmdbuf) {
         const u32 num_viewports = std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
         const vk::Span<VkViewport> viewports(viewport_list.data(), num_viewports);
@@ -1991,24 +2004,10 @@ void RasterizerVulkan::UpdateScissorsState(Tegra::Engines::Maxwell3D::Regs& regs
         up_scale = Settings::values.resolution_info.up_scale;
         down_shift = Settings::values.resolution_info.down_shift;
     }
-    const std::array scissor_list{
-        GetScissorState(regs, 0, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 1, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 2, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 3, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 4, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 5, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 6, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 7, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 8, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 9, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 10, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 11, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 12, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 13, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 14, up_scale, down_shift, fb_height),
-        GetScissorState(regs, 15, up_scale, down_shift, fb_height),
-    };
+    std::array<VkRect2D, Maxwell::NumViewports> scissor_list;
+    for (size_t i = 0; i < Maxwell::NumViewports; ++i) {
+        scissor_list[i] = GetScissorState(regs, i, up_scale, down_shift, fb_height);
+    }
     scheduler.Record([this, scissor_list](vk::CommandBuffer cmdbuf) {
         const u32 num_scissors = std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
         const vk::Span<VkRect2D> scissors(scissor_list.data(), num_scissors);
@@ -2039,7 +2038,9 @@ void RasterizerVulkan::UpdateDepthBias(Tegra::Engines::Maxwell3D::Regs& regs) {
     })();
 
     float factor = regs.slope_scale_depth_bias;
-    if (VideoCore::Nx2IsActive() && texture_cache.IsRescaling()) {
+    const auto* const current_fb = texture_cache.GetFramebuffer();
+    if (VideoCore::Nx2IsActive() && current_fb != nullptr && current_fb->IsRescaled() &&
+        Settings::values.resolution_info.up_factor > 1.0f) {
         factor *= Settings::values.resolution_info.up_factor;
     }
     const bool exact = device.HasExactDepthBiasControl();
@@ -2081,112 +2082,52 @@ void RasterizerVulkan::UpdateStencilFaces(Tegra::Engines::Maxwell3D::Regs& regs)
     if (!state_tracker.TouchStencilProperties()) {
         return;
     }
-    bool update_references = state_tracker.TouchStencilReference();
-    bool update_write_mask = state_tracker.TouchStencilWriteMask();
-    bool update_compare_masks = state_tracker.TouchStencilCompare();
-    if (state_tracker.TouchStencilSide(regs.stencil_two_side_enable != 0)) {
-        update_references = true;
-        update_write_mask = true;
-        update_compare_masks = true;
-    }
-    if (update_references) {
-        [&]() {
-            bool changed;
-            if (regs.stencil_two_side_enable) {
-                const bool front_changed =
-                    state_tracker.CheckStencilReferenceFront(regs.stencil_front_ref);
-                const bool back_changed =
-                    state_tracker.CheckStencilReferenceBack(regs.stencil_back_ref);
-                changed = front_changed || back_changed;
-            } else {
-                const bool front_changed =
-                    state_tracker.CheckStencilReferenceFront(regs.stencil_front_ref);
-                const bool back_changed =
-                    state_tracker.CheckStencilReferenceBack(regs.stencil_front_ref);
-                changed = front_changed || back_changed;
+    const bool side_changed = state_tracker.TouchStencilSide(regs.stencil_two_side_enable != 0);
+    const auto update_param = [&](bool needed, auto check_front, auto check_back, u32 front_val,
+                                  u32 back_val, auto record_fn) {
+        if (!needed && !side_changed) {
+            return;
+        }
+        const u32 effective_back = regs.stencil_two_side_enable ? back_val : front_val;
+        const bool front_changed = check_front(front_val);
+        const bool back_changed = check_back(effective_back);
+        if (!front_changed && !back_changed) {
+            return;
+        }
+        scheduler.Record([front_val, back_val, two_sided = regs.stencil_two_side_enable,
+                          record_fn](vk::CommandBuffer cmdbuf) {
+            const bool set_back = two_sided && front_val != back_val;
+            record_fn(cmdbuf, set_back ? VK_STENCIL_FACE_FRONT_BIT : VK_STENCIL_FACE_FRONT_AND_BACK,
+                      front_val);
+            if (set_back) {
+                record_fn(cmdbuf, VK_STENCIL_FACE_BACK_BIT, back_val);
             }
-            if (!changed) {
-                return;
-            }
-            scheduler.Record([front_ref = regs.stencil_front_ref, back_ref = regs.stencil_back_ref,
-                              two_sided = regs.stencil_two_side_enable](vk::CommandBuffer cmdbuf) {
-                const bool set_back = two_sided && front_ref != back_ref;
-                // Front face
-                cmdbuf.SetStencilReference(set_back ? VK_STENCIL_FACE_FRONT_BIT
-                                                    : VK_STENCIL_FACE_FRONT_AND_BACK,
-                                           front_ref);
-                if (set_back) {
-                    cmdbuf.SetStencilReference(VK_STENCIL_FACE_BACK_BIT, back_ref);
-                }
-            });
-        }();
-    }
-    if (update_write_mask) {
-        [&]() {
-            bool changed;
-            if (regs.stencil_two_side_enable) {
-                const bool front_changed =
-                    state_tracker.CheckStencilWriteMaskFront(regs.stencil_front_mask);
-                const bool back_changed =
-                    state_tracker.CheckStencilWriteMaskBack(regs.stencil_back_mask);
-                changed = front_changed || back_changed;
-            } else {
-                const bool front_changed =
-                    state_tracker.CheckStencilWriteMaskFront(regs.stencil_front_mask);
-                const bool back_changed =
-                    state_tracker.CheckStencilWriteMaskBack(regs.stencil_front_mask);
-                changed = front_changed || back_changed;
-            }
-            if (!changed) {
-                return;
-            }
-            scheduler.Record([front_write_mask = regs.stencil_front_mask,
-                              back_write_mask = regs.stencil_back_mask,
-                              two_sided = regs.stencil_two_side_enable](vk::CommandBuffer cmdbuf) {
-                const bool set_back = two_sided && front_write_mask != back_write_mask;
-                // Front face
-                cmdbuf.SetStencilWriteMask(set_back ? VK_STENCIL_FACE_FRONT_BIT
-                                                    : VK_STENCIL_FACE_FRONT_AND_BACK,
-                                           front_write_mask);
-                if (set_back) {
-                    cmdbuf.SetStencilWriteMask(VK_STENCIL_FACE_BACK_BIT, back_write_mask);
-                }
-            });
-        }();
-    }
-    if (update_compare_masks) {
-        [&]() {
-            bool changed;
-            if (regs.stencil_two_side_enable) {
-                const bool front_changed =
-                    state_tracker.CheckStencilCompareMaskFront(regs.stencil_front_func_mask);
-                const bool back_changed =
-                    state_tracker.CheckStencilCompareMaskBack(regs.stencil_back_func_mask);
-                changed = front_changed || back_changed;
-            } else {
-                const bool front_changed =
-                    state_tracker.CheckStencilCompareMaskFront(regs.stencil_front_func_mask);
-                const bool back_changed =
-                    state_tracker.CheckStencilCompareMaskBack(regs.stencil_front_func_mask);
-                changed = front_changed || back_changed;
-            }
-            if (!changed) {
-                return;
-            }
-            scheduler.Record([front_test_mask = regs.stencil_front_func_mask,
-                              back_test_mask = regs.stencil_back_func_mask,
-                              two_sided = regs.stencil_two_side_enable](vk::CommandBuffer cmdbuf) {
-                const bool set_back = two_sided && front_test_mask != back_test_mask;
-                // Front face
-                cmdbuf.SetStencilCompareMask(set_back ? VK_STENCIL_FACE_FRONT_BIT
-                                                      : VK_STENCIL_FACE_FRONT_AND_BACK,
-                                             front_test_mask);
-                if (set_back) {
-                    cmdbuf.SetStencilCompareMask(VK_STENCIL_FACE_BACK_BIT, back_test_mask);
-                }
-            });
-        }();
-    }
+        });
+    };
+    update_param(
+        state_tracker.TouchStencilReference(),
+        [this](u32 v) { return state_tracker.CheckStencilReferenceFront(v); },
+        [this](u32 v) { return state_tracker.CheckStencilReferenceBack(v); },
+        regs.stencil_front_ref, regs.stencil_back_ref,
+        [](vk::CommandBuffer& cmdbuf, VkStencilFaceFlags face, u32 v) {
+            cmdbuf.SetStencilReference(face, v);
+        });
+    update_param(
+        state_tracker.TouchStencilWriteMask(),
+        [this](u32 v) { return state_tracker.CheckStencilWriteMaskFront(v); },
+        [this](u32 v) { return state_tracker.CheckStencilWriteMaskBack(v); },
+        regs.stencil_front_mask, regs.stencil_back_mask,
+        [](vk::CommandBuffer& cmdbuf, VkStencilFaceFlags face, u32 v) {
+            cmdbuf.SetStencilWriteMask(face, v);
+        });
+    update_param(
+        state_tracker.TouchStencilCompare(),
+        [this](u32 v) { return state_tracker.CheckStencilCompareMaskFront(v); },
+        [this](u32 v) { return state_tracker.CheckStencilCompareMaskBack(v); },
+        regs.stencil_front_func_mask, regs.stencil_back_func_mask,
+        [](vk::CommandBuffer& cmdbuf, VkStencilFaceFlags face, u32 v) {
+            cmdbuf.SetStencilCompareMask(face, v);
+        });
     state_tracker.ClearStencilReset();
 }
 

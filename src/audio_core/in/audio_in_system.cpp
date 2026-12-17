@@ -10,6 +10,7 @@
 #include "audio_core/audio_manager.h"
 #include "audio_core/in/audio_in_system.h"
 #include "common/logging.h"
+#include "common/settings.h"
 #include "core/core.h"
 #include "core/core_timing.h"
 #include "core/hle/kernel/k_event.h"
@@ -62,7 +63,10 @@ std::string_view System::GetDefaultUacDeviceName() const {
 
 Result System::IsConfigValid(const std::string_view device_name,
                              const AudioInParameter& in_params) const {
-    if ((device_name.size() > 0) &&
+    const bool is_builtin_mic = Settings::IsCurrentProgramSwitch2() &&
+                                Settings::values.mic_enabled.GetValue() &&
+                                device_name == "BuiltInMic";
+    if ((device_name.size() > 0) && !is_builtin_mic &&
         (device_name != GetDefaultDeviceName() && device_name != GetDefaultUacDeviceName())) {
         return Service::Audio::ResultNotFound;
     }
@@ -104,7 +108,10 @@ Result System::Start() {
 
     session->Initialize(name, sample_format, channel_count, session_id, handle,
                         applet_resource_user_id, Sink::StreamType::In);
-    session->SetVolume(volume);
+    const f32 mic_scale = Settings::values.mic_enabled.GetValue()
+                              ? (static_cast<f32>(Settings::values.mic_gain.GetValue()) / 100.0f)
+                              : 0.0f;
+    session->SetVolume(volume * mic_scale);
     session->Start();
     state = State::Started;
 
@@ -231,7 +238,10 @@ f32 System::GetVolume() const {
 
 void System::SetVolume(const f32 volume_) {
     volume = volume_;
-    session->SetVolume(volume_);
+    const f32 mic_scale = Settings::values.mic_enabled.GetValue()
+                              ? (static_cast<f32>(Settings::values.mic_gain.GetValue()) / 100.0f)
+                              : 0.0f;
+    session->SetVolume(volume_ * mic_scale);
 }
 
 bool System::ContainsAudioBuffer(const u64 tag) const {

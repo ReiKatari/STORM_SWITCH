@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_ov20_skin_storm_aurora_glass">STORM 오로라 글래스 3D</string>
     <string name="storm_ov20_desc_aurora_glass">입체 베벨 광택이 적용된 크리스탈 북극 오로라 글래스 #00E5FF / #6366F1</string>
-    <string name="storm_ov20_skin_switch_2_magnetic">Switch 2 Pro 마그네틱</string>
+    <string name="storm_ov20_skin_switch_2_magnetic">Nintendo Switch 2 마그네틱</string>
     <string name="storm_ov20_desc_switch_2_magnetic">무광 그라파이트 위의 아쿠아 시안 및 코랄 오렌지 투톤</string>
     <string name="storm_ov20_skin_cyberpunk_edge">사이버펑크 엣지 네온</string>
     <string name="storm_ov20_desc_cyberpunk_edge">45° 모따기 팔각 테크 프레임 #FACC15 / #06B6D4</string>
@@ -47,7 +47,7 @@
     <string name="storm_ov20_ctrl_pause_cooling">일시정지 및 쿨링</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">기기 온도를 안전하게 낮춤</string>
     <string name="storm_ov20_ctrl_game_chat">C 버튼 (GameChat)</string>
-    <string name="storm_ov20_ctrl_game_chat_desc">Switch 2 전용 GameChat 버튼</string>
+    <string name="storm_ov20_ctrl_game_chat_desc">Nintendo Switch 2 전용 GameChat 버튼</string>
     <string name="storm_ov20_ctrl_gyro_toggle">자이로스코프 전환</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">모션 센서 조준 활성화 또는 비활성화</string>
     <string name="storm_ov20_ctrl_mouse_mode">Joy-Con 2 마우스 모드</string>

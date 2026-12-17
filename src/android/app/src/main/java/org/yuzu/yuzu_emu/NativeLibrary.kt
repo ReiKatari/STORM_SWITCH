@@ -342,6 +342,18 @@ object NativeLibrary {
      */
     external fun run(path: String?, programIndex: Int, frontendInitiated: Boolean)
 
+    external fun runWithMetadata(
+        path: String?,
+        programIndex: Int,
+        frontendInitiated: Boolean,
+        programId: String?,
+        title: String?
+    )
+
+    external fun isSwitch2Program(programId: String, path: String): Boolean
+
+    external fun supportsVulkanSparseResidency(): Boolean
+
     // Surface Handling
     external fun surfaceChanged(surf: Surface?, width: Int, height: Int)
     fun surfaceChanged(surf: Surface?) = surfaceChanged(surf, 0, 0)

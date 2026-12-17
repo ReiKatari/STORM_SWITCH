@@ -19,6 +19,7 @@
 #include "video_core/engines/maxwell_dma.h"
 #include "video_core/engines/puller.h"
 #include "video_core/gpu.h"
+#include "video_core/host1x/host1x.h"
 #include "video_core/memory_manager.h"
 #include "video_core/native_query_trace.h"
 #include "video_core/nx2.h"
@@ -63,31 +64,41 @@ void Puller::ProcessBindMethod(DmaPusher& dma_pusher, const MethodCall& method_c
         dma_pusher.BindSubchannel(&dma_pusher.channel_state.payload->fermi_2d, method_call.subchannel, EngineTypes::Fermi2D);
         break;
     case EngineID::AMPERE_B:
+    case EngineID::AMPERE_A:
+    case EngineID::TURING_A:
         if (!dma_pusher.channel_state.native_abi) { UNIMPLEMENTED_MSG("Native GPU class on legacy channel"); return; }
         dma_pusher.channel_state.payload->maxwell_3d.SetNativeTuringMacroMode(true);
         dma_pusher.BindSubchannel(&dma_pusher.channel_state.payload->maxwell_3d, method_call.subchannel, EngineTypes::Maxwell3D);
         break;
+    case EngineID::PASCAL_B:
     case EngineID::MAXWELL_B:
         dma_pusher.channel_state.payload->maxwell_3d.SetNativeTuringMacroMode(false);
         dma_pusher.BindSubchannel(&dma_pusher.channel_state.payload->maxwell_3d, method_call.subchannel, EngineTypes::Maxwell3D);
         break;
     case EngineID::AMPERE_COMPUTE_B:
+    case EngineID::AMPERE_COMPUTE_A:
         if (!dma_pusher.channel_state.native_abi) { UNIMPLEMENTED_MSG("Native GPU class on legacy channel"); return; }
         [[fallthrough]];
-    case EngineID::KEPLER_COMPUTE_B:
-        if (engine_id == EngineID::AMPERE_COMPUTE_B && dma_pusher.channel_state.native_macro_context) {
+    case EngineID::PASCAL_COMPUTE_B:
+    case EngineID::KEPLER_COMPUTE_B: {
+        const bool is_ampere_compute = (engine_id == EngineID::AMPERE_COMPUTE_B || engine_id == EngineID::AMPERE_COMPUTE_A);
+        if (is_ampere_compute && dma_pusher.channel_state.native_macro_context) {
             auto& context = *dma_pusher.channel_state.native_macro_context;
             dma_pusher.channel_state.payload->kepler_compute.SetNativeMacroMode(&context.engine, context.positions, &context);
         } else {
             dma_pusher.channel_state.payload->kepler_compute.SetNativeMacroMode(
-                engine_id == EngineID::AMPERE_COMPUTE_B ? &dma_pusher.channel_state.payload->maxwell_3d.GetNativeMacroEngine() : nullptr,
+                is_ampere_compute ? &dma_pusher.channel_state.payload->maxwell_3d.GetNativeMacroEngine() : nullptr,
                 dma_pusher.channel_state.payload->maxwell_3d.GetNativeMacroPositions());
         }
         dma_pusher.BindSubchannel(&dma_pusher.channel_state.payload->kepler_compute, method_call.subchannel, EngineTypes::KeplerCompute);
         break;
+    }
     case EngineID::AMPERE_DMA_COPY_B:
+    case EngineID::AMPERE_DMA_COPY_A:
         if (!dma_pusher.channel_state.native_abi) { UNIMPLEMENTED_MSG("Native GPU class on legacy channel"); return; }
         [[fallthrough]];
+    case EngineID::PASCAL_DMA_COPY_A:
+    case EngineID::MAXWELL_DMA_COPY_B:
     case EngineID::MAXWELL_DMA_COPY_A:
         dma_pusher.BindSubchannel(&dma_pusher.channel_state.payload->maxwell_dma, method_call.subchannel, EngineTypes::MaxwellDMA);
         break;
@@ -105,11 +116,22 @@ void Puller::ProcessBindMethod(DmaPusher& dma_pusher, const MethodCall& method_c
 
 void Puller::ProcessFenceActionMethod(DmaPusher& dma_pusher) {
     switch (regs.fence_action.op) {
-    case Puller::FenceOperation::Acquire:
-        // UNIMPLEMENTED_MSG("Channel Scheduling pending.");
-        // WaitFence(regs.fence_action.syncpoint_id, regs.fence_value);
-        dma_pusher.rasterizer->ReleaseFences();
+    case Puller::FenceOperation::Acquire: {
+        // S2-GPU-07: On Switch 2 multi-queue channels, flush pending fences and wait bounded on syncpoint.
+        if (dma_pusher.channel_state.native_abi) {
+            dma_pusher.rasterizer->ReleaseFences(false);
+            auto& sp = dma_pusher.system.Host1x().GetSyncpointManager();
+            const u32 sid = regs.fence_action.syncpoint_id;
+            const u32 target = regs.fence_value;
+            if (sid < sp.GetSyncpointCount() && !sp.IsReadyGuest(sid, target) &&
+                !dma_pusher.memory_manager.IsShuttingDown()) {
+                (void)sp.WaitGuestFor(sid, target, std::chrono::milliseconds{4});
+            }
+        } else {
+            dma_pusher.rasterizer->ReleaseFences();
+        }
         break;
+    }
     case Puller::FenceOperation::Increment:
         if (dma_pusher.channel_state.native_abi) {
             const auto& context = dma_pusher.channel_state.native_macro_context;
@@ -255,14 +277,38 @@ void Puller::ProcessSemaphoreRelease(DmaPusher& dma_pusher) {
 }
 
 void Puller::ProcessSemaphoreAcquire(DmaPusher& dma_pusher) {
-    u32 word = dma_pusher.memory_manager.Read<u32>(regs.semaphore_address.SemaphoreAddress());
+    const GPUVAddr sem_addr = regs.semaphore_address.SemaphoreAddress();
     const auto value = regs.semaphore_acquire;
-    while (word != value) {
+    // S2-GPU-06: On Switch 2 native_abi, route SemaphoreAcquire through non-blocking
+    // ReadNativeSemaphoreWord + Nx2SemaphoreWaiters suspension so cross-channel waits never deadlock.
+    if (dma_pusher.channel_state.native_abi) {
+        u32 word = ReadNativeSemaphoreWord(dma_pusher, sem_addr);
+        if (word != value) {
+            dma_pusher.rasterizer->ReleaseFences(false);
+            word = ReadNativeSemaphoreWord(dma_pusher, sem_addr);
+        }
+        if (word != value && !dma_pusher.memory_manager.IsShuttingDown()) {
+            const auto wait_cpu = dma_pusher.memory_manager.GpuToCpuAddress(sem_addr);
+            if (wait_cpu) {
+                Tegra::Nx2SemaphoreWaiters::Get().Add(
+                    this, *wait_cpu, value, static_cast<u32>(GpuSemaphoreOperation::AcquireEqual));
+            }
+            word = ReadNativeSemaphoreWord(dma_pusher, sem_addr);
+            if (word == value || Tegra::Nx2SemaphoreWaiters::Get().Latched(this)) {
+                Tegra::Nx2SemaphoreWaiters::Get().Remove(this);
+                return;
+            }
+            native_acquire = NativeSemaphoreWait{
+                sem_addr, value, static_cast<u32>(GpuSemaphoreOperation::AcquireEqual)};
+        }
+        return;
+    }
+    u32 word = dma_pusher.memory_manager.Read<u32>(sem_addr);
+    while (word != value && !dma_pusher.memory_manager.IsShuttingDown()) {
         regs.acquire_active = true;
         regs.acquire_value = value;
         dma_pusher.rasterizer->ReleaseFences();
-        word = dma_pusher.memory_manager.Read<u32>(regs.semaphore_address.SemaphoreAddress());
-        // TODO(kemathe73) figure out how to do the acquire_timeout
+        word = dma_pusher.memory_manager.Read<u32>(sem_addr);
         regs.acquire_mode = false;
         regs.acquire_source = false;
     }
@@ -346,18 +392,26 @@ void Puller::CallEngineMethod(DmaPusher& dma_pusher, const MethodCall& method_ca
         dma_pusher.channel_state.payload->fermi_2d.CallMethod(dma_pusher.system, method_call.method, method_call.argument, method_call.IsLastCall());
         break;
     case EngineID::AMPERE_B:
+    case EngineID::AMPERE_A:
+    case EngineID::TURING_A:
+    case EngineID::PASCAL_B:
     case EngineID::MAXWELL_B:
         dma_pusher.channel_state.payload->maxwell_3d.CallMethod(dma_pusher.system, method_call.method, method_call.argument, method_call.IsLastCall());
         break;
     case EngineID::AMPERE_COMPUTE_B:
+    case EngineID::AMPERE_COMPUTE_A:
         if (!dma_pusher.channel_state.native_abi) { UNIMPLEMENTED_MSG("Native GPU class on legacy channel"); return; }
         [[fallthrough]];
+    case EngineID::PASCAL_COMPUTE_B:
     case EngineID::KEPLER_COMPUTE_B:
         dma_pusher.channel_state.payload->kepler_compute.CallMethod(dma_pusher.system, method_call.method, method_call.argument, method_call.IsLastCall());
         break;
     case EngineID::AMPERE_DMA_COPY_B:
+    case EngineID::AMPERE_DMA_COPY_A:
         if (!dma_pusher.channel_state.native_abi) { UNIMPLEMENTED_MSG("Native GPU class on legacy channel"); return; }
         [[fallthrough]];
+    case EngineID::PASCAL_DMA_COPY_A:
+    case EngineID::MAXWELL_DMA_COPY_B:
     case EngineID::MAXWELL_DMA_COPY_A:
         dma_pusher.channel_state.payload->maxwell_dma.CallMethod(dma_pusher.system, method_call.method, method_call.argument, method_call.IsLastCall());
         break;
@@ -384,18 +438,26 @@ void Puller::CallEngineMultiMethod(DmaPusher& dma_pusher, u32 method, u32 subcha
         dma_pusher.channel_state.payload->fermi_2d.CallMultiMethod(dma_pusher.system, method, base_start, amount, methods_pending);
         break;
     case EngineID::AMPERE_B:
+    case EngineID::AMPERE_A:
+    case EngineID::TURING_A:
+    case EngineID::PASCAL_B:
     case EngineID::MAXWELL_B:
         dma_pusher.channel_state.payload->maxwell_3d.CallMultiMethod(dma_pusher.system, method, base_start, amount, methods_pending);
         break;
     case EngineID::AMPERE_COMPUTE_B:
+    case EngineID::AMPERE_COMPUTE_A:
         if (!dma_pusher.channel_state.native_abi) { UNIMPLEMENTED_MSG("Native GPU class on legacy channel"); return; }
         [[fallthrough]];
+    case EngineID::PASCAL_COMPUTE_B:
     case EngineID::KEPLER_COMPUTE_B:
         dma_pusher.channel_state.payload->kepler_compute.CallMultiMethod(dma_pusher.system, method, base_start, amount, methods_pending);
         break;
     case EngineID::AMPERE_DMA_COPY_B:
+    case EngineID::AMPERE_DMA_COPY_A:
         if (!dma_pusher.channel_state.native_abi) { UNIMPLEMENTED_MSG("Native GPU class on legacy channel"); return; }
         [[fallthrough]];
+    case EngineID::PASCAL_DMA_COPY_A:
+    case EngineID::MAXWELL_DMA_COPY_B:
     case EngineID::MAXWELL_DMA_COPY_A:
         dma_pusher.channel_state.payload->maxwell_dma.CallMultiMethod(dma_pusher.system, method, base_start, amount, methods_pending);
         break;

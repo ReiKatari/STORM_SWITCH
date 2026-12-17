@@ -106,8 +106,45 @@ public:
     NvResult IocAlloc(IocAllocParams& params, DeviceFD fd);
     NvResult IocGetId(IocGetIdParams& params);
     NvResult IocFromId(IocFromIdParams& params);
+    struct IocCreate64Params {
+        u64_le size{};
+        u32_le handle{};
+        u32_le reserved{};
+    };
+    static_assert(sizeof(IocCreate64Params) == 16, "IocCreate64Params has wrong size");
+
+    struct IocParam64Params {
+        u32_le handle{};
+        HandleParameterType param{};
+        u64_le result{};
+    };
+    static_assert(sizeof(IocParam64Params) == 16, "IocParam64Params has wrong size");
+
+    struct IocCacheParams {
+        u64_le addr{};
+        u32_le handle{};
+        u32_le len{};
+        s32_le op{};
+        u32_le reserved{};
+    };
+    static_assert(sizeof(IocCacheParams) == 24, "IocCacheParams has wrong size");
+
+    struct IocHandlePairParams {
+        u32_le handle{};
+        u32_le out_value{};
+    };
+    static_assert(sizeof(IocHandlePairParams) == 8, "IocHandlePairParams has wrong size");
+
+    NvResult IocCreate64(IocCreate64Params& params);
     NvResult IocParam(IocParamParams& params);
+    NvResult IocParam64(IocParam64Params& params);
     NvResult IocFree(IocFreeParams& params, DeviceFD fd);
+    NvResult IocCache(IocCacheParams& params);
+    NvResult IocGetFd(IocHandlePairParams& params);
+    NvResult IocFromFd(IocHandlePairParams& params);
+    NvResult IocDupHandle(IocHandlePairParams& params);
+    NvResult IocPinMult(std::span<const u8> input, std::span<const u8> inline_input,
+                        std::span<u8> output, bool pin);
 
 private:
     /// Id to use for the next handle that is created.

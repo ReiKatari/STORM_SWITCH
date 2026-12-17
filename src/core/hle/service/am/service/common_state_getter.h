@@ -63,6 +63,10 @@ private:
     Result SetRequestExitToLibraryAppletAtExecuteNextProgramEnabled();
     Result PushToGeneralChannel(SharedPointer<IStorage> storage); // cmd 20
     Result SetHandlingHomeButtonShortPressedEnabled(bool enabled);
+    Result SetPerformanceConfigurationChangedNotification(bool enabled);
+    Result GetCurrentPerformanceConfiguration(Out<APM::PerformanceConfiguration> out_config);
+    Result Unknown130(Out<u32> out_value);
+    Result Unknown600(Out<u32> out_value);
     Result Unknown610();
     Result Unknown611();
 

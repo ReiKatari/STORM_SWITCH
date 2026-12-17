@@ -7,6 +7,7 @@
 #pragma once
 
 #include <array>
+#include <cstring>
 #include <filesystem>
 #include <functional>
 #include <iosfwd>
@@ -45,6 +46,45 @@ void CloseAllPipelineCacheFiles();
 /// Returns active per-title shader compatibility flags set by the loaded game profile
 /// (GameFixDatabase) with optional debug-override precedence (e.g. EDEN_NX2_ENABLE_GS).
 [[nodiscard]] Shader::ShaderCompatFlags GetActiveShaderCompatFlags() noexcept;
+
+struct NativeEnvExtra {
+    std::vector<std::pair<u64, u8>> storage_pointer_types;
+    std::array<u32, 3> mesh_registers{};
+    Shader::ProgramHeader mesh_primitive_header{};
+    bool has_native_meta{false};
+};
+
+[[nodiscard]] inline bool MatchesEnvSnapshot(Shader::Environment& env, const Shader::EnvSnapshot& snap,
+                                             const NativeEnvExtra* native_extra = nullptr) {
+    if (!snap.cacheable || env.HasHLEMacroState()) return false;
+    if (!env.IsNativeProgram()) return env.MatchesAndPopulate(snap);
+    if (env.LocalMemorySize() != snap.local_memory_size || env.SharedMemorySize() != snap.shared_memory_size ||
+        env.TextureBoundBuffer() != snap.texture_bound || env.WorkgroupSize() != snap.workgroup_size)
+        return false;
+    try {
+        if (env.ReadViewportTransformState() != snap.viewport_transform_state) return false;
+        for (const auto& [h, exp] : snap.texture_types) if (env.ReadTextureType(h) != exp) return false;
+        for (const auto& [h, exp] : snap.texture_pixel_formats) if (env.ReadTexturePixelFormat(h) != exp) return false;
+        for (const auto& [k, exp] : snap.cbuf_values) {
+            if (env.ReadCbufValue(static_cast<u32>(k >> 32), static_cast<u32>(k & 0xffffffffULL)) != exp) return false;
+        }
+        if (native_extra && native_extra->has_native_meta) {
+            if (env.MeshRegisters() != native_extra->mesh_registers ||
+                std::memcmp(&env.MeshPrimitiveHeader(), &native_extra->mesh_primitive_header, sizeof(Shader::ProgramHeader)) != 0)
+                return false;
+            for (const auto& [k, val] : native_extra->storage_pointer_types) {
+                const u32 idx = static_cast<u32>(k >> 32) & 0xffU, off = static_cast<u32>(k & 0xffffffffULL);
+                const bool ok = (k & (u64{1} << 63)) != 0
+                    ? env.IsCbufIndirectStorageBufferPointer(idx, off, static_cast<u32>((k >> 40) & 0x3fffffU))
+                    : env.IsCbufStorageBufferPointer(idx, off);
+                if (ok != (val != 0)) return false;
+            }
+        }
+    } catch (const Shader::Exception&) {
+        return false;
+    }
+    return true;
+}
 
 class GenericEnvironment : public Shader::Environment {
 public:
@@ -107,6 +147,7 @@ public:
     void SerializeMeshMetadata(std::ostream& file) const;
 
     [[nodiscard]] Shader::EnvSnapshot CaptureEnvSnapshot() const override;
+    [[nodiscard]] NativeEnvExtra CaptureNativeEnvExtra() const;
 
     bool HasHLEMacroState() const override {
         return has_hle_engine_state;
@@ -288,6 +329,7 @@ public:
     void Dump(u64 pipeline_hash, u64 shader_hash) override;
 
     [[nodiscard]] Shader::EnvSnapshot CaptureEnvSnapshot() const override;
+    [[nodiscard]] NativeEnvExtra CaptureNativeEnvExtra() const;
 
 private:
     std::vector<u64> code;
@@ -339,5 +381,13 @@ void LoadPipelines(std::stop_token stop_loading, const std::filesystem::path& fi
 
 void LoadMeshPipelines(std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
     Common::UniqueFunction<void, std::istream&, std::vector<FileEnvironment>> load_graphics);
+
+[[nodiscard]] inline NativeEnvExtra CaptureNativeEnvExtra(const Shader::Environment& env,
+                                                       bool is_file_env = false) {
+    if (is_file_env) {
+        return static_cast<const FileEnvironment&>(env).CaptureNativeEnvExtra();
+    }
+    return static_cast<const GenericEnvironment&>(env).CaptureNativeEnvExtra();
+}
 
 } // namespace VideoCommon

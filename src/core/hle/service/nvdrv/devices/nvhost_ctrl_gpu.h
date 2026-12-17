@@ -189,6 +189,7 @@ private:
     };
     static_assert(sizeof(IoctlPmuGetLoad) == 4);
 
+    static void PopulateLegacyCharacteristics(IoctlGpuCharacteristics& gc);
     NvResult GetCharacteristics1(IoctlCharacteristics& params);
     NvResult GetCharacteristics3(IoctlCharacteristics& params,
                                  std::span<IoctlGpuCharacteristics> gpu_characteristics);

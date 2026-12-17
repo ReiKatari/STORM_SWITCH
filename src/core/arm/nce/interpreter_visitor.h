@@ -47,12 +47,29 @@ public:
 
     u64 ExtendReg(size_t bitsize, Reg reg, Imm<3> option, u8 shift);
 
-    // Loads and stores - Load/Store Exclusive
+    // Loads and stores - Load/Store Exclusive & ARMv8.1/8.3 LSE / LRCPC Atomics
     bool Ordered(size_t size, bool L, bool o0, Reg Rn, Reg Rt);
     bool STLLR(Imm<2> size, Reg Rn, Reg Rt) override;
     bool STLR(Imm<2> size, Reg Rn, Reg Rt) override;
     bool LDLAR(Imm<2> size, Reg Rn, Reg Rt) override;
     bool LDAR(Imm<2> size, Reg Rn, Reg Rt) override;
+    bool LDAPR(Imm<2> size, Reg Rn, Reg Rt) override;
+    bool CASB(bool L, Reg Rs, bool o0, Reg Rn, Reg Rt) override;
+    bool CASH(bool L, Reg Rs, bool o0, Reg Rn, Reg Rt) override;
+    bool CAS(bool sz, bool L, Reg Rs, bool o0, Reg Rn, Reg Rt) override;
+    bool CASP(bool sz, bool L, Reg Rs, bool o0, Reg Rn, Reg Rt) override;
+    bool LDADDB(bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool LDADDH(bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool LDADD(bool sz, bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool LDCLRB(bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool LDCLRH(bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool LDCLR(bool sz, bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool LDSETB(bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool LDSETH(bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool LDSET(bool sz, bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool SWPB(bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool SWPH(bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
+    bool SWP(bool sz, bool A, bool R, Reg Rs, Reg Rn, Reg Rt) override;
 
     // Loads and stores - Load register (literal)
     bool LDR_lit_gen(bool opc_0, Imm<19> imm19, Reg Rt) override;
@@ -97,12 +114,17 @@ public:
     bool LDR_reg_fpsimd(Imm<2> size, Imm<1> opc_1, Reg Rm, Imm<3> option, bool S, Reg Rn,
                         Vec Vt) override;
 
-    // Loads and stores - advanced SIMD Load/Store multiple structures
+    // Loads and stores - advanced SIMD Load/Store multiple & single structures (incl. FP16/16-bit)
     // _1: No offset variant, _2: Post-index variant
     bool STx_mult_1(bool Q, Imm<4> opcode, Imm<2> size, Reg Rn, Vec Vt) override;
     bool STx_mult_2(bool Q, Reg Rm, Imm<4> opcode, Imm<2> size, Reg Rn, Vec Vt) override;
+    bool LD1R_1(bool Q, Imm<2> size, Reg Rn, Vec Vt) override;
+    bool LD1R_2(bool Q, Reg Rm, Imm<2> size, Reg Rn, Vec Vt) override;
 
 private:
+    enum class AtomicOp { Add, Clr, Set, Swp };
+    bool EmulateAtomicRMW(size_t bytes, AtomicOp op, Reg Rs, Reg Rn, Reg Rt);
+    bool EmulateCAS(size_t bytes, Reg Rs, Reg Rn, Reg Rt);
     size_t StoreMultipleStructures(bool Q, Imm<4> opcode, Imm<2> size, Reg Rn, Vec Vt);
     Core::Memory::Memory& m_memory;
     std::span<u64, 31> m_regs;

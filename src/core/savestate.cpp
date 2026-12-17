@@ -82,51 +82,52 @@ bool Capture(Core::System& system, const std::string& path) {
     // the old one-big-write approach - writing the flag+data stream one tiny piece at a time
     // instead (one fwrite() per 4K chunk, ~800k+ calls for a real capture) made Capture() slow
     // enough to look like a hang.
+    // S2-CORE-41: Stream regions in bounded 16 MiB slabs instead of buffering multi-GB Switch 2
+    // regions twice in host RAM (buffer + encoded), eliminating OOM crashes on 16-32 GiB hosts & Android.
+    constexpr u64 kSlabBytes = 16ULL * 1024 * 1024;
+    buffer.resize(static_cast<size_t>(kSlabBytes));
     std::vector<u8> encoded;
+    encoded.reserve(static_cast<size_t>(kSlabBytes + (kSlabBytes / ChunkSize) + 16));
     u64 data_bytes = 0;
     u64 zero_bytes = 0;
     for (const auto& region : regions) {
         if (!ok) {
             break;
         }
-
-        buffer.resize(region.size);
-        // ReadBlockUnsafe(), not ReadBlock() - the regular path calls
-        // HandleRasterizerDownload() per chunk to sync with the GPU emulation's cache, and
-        // a savestate capture reads the whole multi-GB scannable footprint in one pass. The
-        // Lemon Cheater hit this exact issue first (see memory_search.cpp): forcing that
-        // much cache invalidation in one go visibly wrecks the game's own rendering
-        // performance in a way that persists until the game is reloaded, even though the
-        // capture itself never writes anything.
-        if (!memory.ReadBlockUnsafe(region.address, buffer.data(), region.size)) {
-            LOG_ERROR(Core, "SaveState::Capture: failed to read {} bytes at {:#x}", region.size,
-                       region.address);
-            ok = false;
-            break;
-        }
-
-        encoded.clear();
-        encoded.reserve(region.size + (region.size + ChunkSize - 1) / ChunkSize);
-        for (u64 offset = 0; offset < region.size; offset += ChunkSize) {
-            const size_t chunk_len =
-                static_cast<size_t>(std::min<u64>(ChunkSize, region.size - offset));
-            const u8* chunk = buffer.data() + offset;
-            const bool is_zero = std::memcmp(chunk, ZeroChunk.data(), chunk_len) == 0;
-
-            encoded.push_back(static_cast<u8>(is_zero ? 1 : 0));
-            if (is_zero) {
-                zero_bytes += chunk_len;
-            } else {
-                encoded.insert(encoded.end(), chunk, chunk + chunk_len);
-                data_bytes += chunk_len;
-            }
-        }
-
-        const auto encoded_size = static_cast<u64>(encoded.size());
         ok = ok && file.WriteObject(region.address);
         ok = ok && file.WriteObject(region.size);
+        const s64 encoded_size_pos = file.Tell();
+        u64 encoded_size = 0;
         ok = ok && file.WriteObject(encoded_size);
-        ok = ok && file.WriteSpan<u8>(encoded) == encoded.size();
+        for (u64 slab_off = 0; ok && slab_off < region.size; slab_off += kSlabBytes) {
+            const size_t slab_len =
+                static_cast<size_t>(std::min<u64>(kSlabBytes, region.size - slab_off));
+            if (!memory.ReadBlockUnsafe(region.address + slab_off, buffer.data(), slab_len)) {
+                LOG_ERROR(Core, "SaveState::Capture: failed to read {} bytes at {:#x}", slab_len,
+                          region.address + slab_off);
+                ok = false;
+                break;
+            }
+            encoded.clear();
+            for (size_t offset = 0; offset < slab_len; offset += ChunkSize) {
+                const size_t chunk_len = std::min<size_t>(ChunkSize, slab_len - offset);
+                const u8* chunk = buffer.data() + offset;
+                const bool is_zero = std::memcmp(chunk, ZeroChunk.data(), chunk_len) == 0;
+                encoded.push_back(static_cast<u8>(is_zero ? 1 : 0));
+                if (is_zero) {
+                    zero_bytes += chunk_len;
+                } else {
+                    encoded.insert(encoded.end(), chunk, chunk + chunk_len);
+                    data_bytes += chunk_len;
+                }
+            }
+            encoded_size += encoded.size();
+            ok = ok && (file.WriteSpan<u8>(encoded) == encoded.size());
+        }
+        if (ok && encoded_size_pos >= 0) {
+            const s64 end_pos = file.Tell();
+            ok = file.Seek(encoded_size_pos) && file.WriteObject(encoded_size) && file.Seek(end_pos);
+        }
     }
 
     file.Close();

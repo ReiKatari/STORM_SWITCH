@@ -198,7 +198,7 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
     if (int_ver > 0) {
         ver_badge.append(QStringLiteral(" · %1").arg(int_ver));
     }
-    DrawVersionBadge(painter, iconRect, ver_badge);
+    const int version_badge_h = DrawVersionBadge(painter, iconRect, ver_badge);
 
     // Update Available Badge (top-right)
     bool has_update = index.data(GameListItemPath::HasUpdateBadgeRole).toBool();
@@ -239,10 +239,10 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
         DrawDlcBadge(painter, iconRect, addon_text);
     }
 
-    // Switch 2 Platform Badge (top-left above or bottom-left)
+    // Switch 2 Platform Badge (dynamically scaled and anchored above version badge)
     const int platform = index.data(GameListItemPath::PlatformRole).toInt();
     if (platform == 1) {
-        DrawSwitch2Badge(painter, iconRect);
+        DrawSwitch2Badge(painter, iconRect, version_badge_h);
     }
 
     painter->restore();
@@ -309,7 +309,7 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
     painter->restore();
 }
 
-void GameCard::DrawVersionBadge(QPainter* painter, const QRect& iconRect, const QString& version) const {
+int GameCard::DrawVersionBadge(QPainter* painter, const QRect& iconRect, const QString& version) const {
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
@@ -339,6 +339,7 @@ void GameCard::DrawVersionBadge(QPainter* painter, const QRect& iconRect, const 
     painter->setPen(QColor(52, 211, 153)); // Soft emerald
     painter->drawText(rect, Qt::AlignCenter, text);
     painter->restore();
+    return badge_h;
 }
 
 int GameCard::DrawLangModBadge(QPainter* painter, const QRect& iconRect, const QString& text,
@@ -475,23 +476,24 @@ void GameCard::DrawDlcBadge(QPainter* painter, const QRect& iconRect, const QStr
     painter->restore();
 }
 
-void GameCard::DrawSwitch2Badge(QPainter* painter, const QRect& iconRect) const {
+void GameCard::DrawSwitch2Badge(QPainter* painter, const QRect& iconRect, int version_badge_h) const {
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    const QString text = QStringLiteral("SWITCH 2");
+    const QString text = iconRect.width() >= 180 ? QStringLiteral("Nintendo Switch 2") : QStringLiteral("SWITCH 2");
     QFont badge_font = painter->font();
     badge_font.setBold(true);
-    badge_font.setPixelSize(8);
+    badge_font.setPixelSize(std::clamp(iconRect.width() / 18, 8, 10));
     painter->setFont(badge_font);
 
     QFontMetrics fm(badge_font);
     const int text_w = fm.horizontalAdvance(text);
-    const int badge_w = text_w + 8;
-    const int badge_h = 15;
+    const int badge_w = std::min(iconRect.width() - 8, text_w + 10);
+    const int badge_h = std::max(15, fm.height() + 4);
 
     const int badge_x = iconRect.left() + 4;
-    const int badge_y = iconRect.bottom() - badge_h - 22; // stacked above version
+    const int bottom_offset = (version_badge_h > 0) ? (version_badge_h + 7) : 4;
+    const int badge_y = std::max(iconRect.top() + 4, iconRect.bottom() - badge_h - bottom_offset);
     const QRect rect(badge_x, badge_y, badge_w, badge_h);
 
     QLinearGradient grad(rect.topLeft(), rect.bottomRight());

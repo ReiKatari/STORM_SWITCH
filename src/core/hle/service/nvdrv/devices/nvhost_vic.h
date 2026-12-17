@@ -21,5 +21,13 @@ public:
 
     void OnOpen(NvCore::SessionId session_id, DeviceFD fd) override;
     void OnClose(DeviceFD fd) override;
+
+private:
+    struct HdrSurfaceConfig {
+        u32 color_space{};
+        u32 bit_depth{8};
+        u32 transfer_function{};
+    };
+    HdrSurfaceConfig hdr_config{};
 };
 } // namespace Service::Nvidia::Devices

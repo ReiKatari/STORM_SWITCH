@@ -57,6 +57,7 @@ public:
         std::string file_version;
         std::string addons_text;
         bool is_bootable = false;
+        u8 platform_flags = 0;
     };
 
     explicit GameListWorker(std::shared_ptr<FileSys::VfsFilesystem> vfs_,

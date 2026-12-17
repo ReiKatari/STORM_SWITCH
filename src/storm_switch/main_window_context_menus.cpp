@@ -30,8 +30,10 @@ void MainWindow::ShowFooterCustomizeMenu() {
     auto apply_footer_preset = [this](const std::string& preset) {
         for (auto* g : m_status_groups) {
             if (g) {
+                g->setProperty("stormUserHidden", false);
                 g->setVisible(true);
                 for (auto* child : g->findChildren<QWidget*>()) {
+                    child->setProperty("stormUserHidden", false);
                     child->setVisible(true);
                 }
             }
@@ -69,13 +71,24 @@ void MainWindow::ShowFooterCustomizeMenu() {
     ), [this]() {
         for (auto* g : m_status_groups) {
             if (g) {
+                g->setProperty("stormUserHidden", false);
                 g->setVisible(true);
                 for (auto* child : g->findChildren<QWidget*>()) {
+                    child->setProperty("stormUserHidden", false);
+                    if (child == refresh_button && emulation_running) {
+                        child->setVisible(false);
+                        continue;
+                    }
+                    if (child == firmware_label && firmware_label->text().isEmpty()) {
+                        child->setVisible(false);
+                        continue;
+                    }
                     child->setVisible(true);
                 }
             }
         }
         UISettings::values.hidden_footer_items.SetValue("none");
+        UpdateStatusBarResponsiveVisibility();
     });
     context_menu.addSeparator();
     auto* header_act = context_menu.addAction(StormLang(
@@ -108,18 +121,31 @@ void MainWindow::ShowFooterCustomizeMenu() {
     for (const auto& g : groups) {
         if (!g.widget) continue;
         auto* act = context_menu.addAction(g.name, [this, g] {
-            const bool will_be_visible = g.widget->isHidden();
-            g.widget->setVisible(will_be_visible);
+            const bool will_be_visible = g.widget->property("stormUserHidden").toBool();
+            g.widget->setProperty("stormUserHidden", !will_be_visible);
             if (will_be_visible) {
+                g.widget->setVisible(true);
                 for (auto* child : g.widget->findChildren<QWidget*>()) {
+                    child->setProperty("stormUserHidden", false);
+                    if (child == refresh_button && emulation_running) {
+                        child->setVisible(false);
+                        continue;
+                    }
+                    if (child == firmware_label && firmware_label->text().isEmpty()) {
+                        child->setVisible(false);
+                        continue;
+                    }
                     child->setVisible(true);
                 }
+            } else {
+                g.widget->setVisible(false);
             }
             SaveFooterSettings();
+            UpdateStatusBarResponsiveVisibility();
         });
         act->setIcon(StormIcons::Get(g.icon, 16));
         act->setCheckable(true);
-        act->setChecked(!g.widget->isHidden());
+        act->setChecked(!g.widget->property("stormUserHidden").toBool());
     }
 
     context_menu.addSeparator();
@@ -168,11 +194,20 @@ void MainWindow::ShowFooterCustomizeMenu() {
     for (const auto& b : buttons) {
         if (!b.widget) continue;
         auto* act = buttons_submenu->addAction(b.name, [this, b] {
-            b.widget->setVisible(b.widget->isHidden());
+            const bool will_be_visible = b.widget->property("stormUserHidden").toBool();
+            b.widget->setProperty("stormUserHidden", !will_be_visible);
+            if (b.widget == refresh_button && emulation_running) {
+                b.widget->setVisible(false);
+            } else if (b.widget == firmware_label && firmware_label->text().isEmpty()) {
+                b.widget->setVisible(false);
+            } else {
+                b.widget->setVisible(will_be_visible);
+            }
             SaveFooterSettings();
+            UpdateStatusBarResponsiveVisibility();
         });
         act->setCheckable(true);
-        act->setChecked(!b.widget->isHidden());
+        act->setChecked(!b.widget->property("stormUserHidden").toBool());
     }
 
     context_menu.addSeparator();
@@ -186,17 +221,37 @@ void MainWindow::ShowFooterCustomizeMenu() {
     ), [this, groups, buttons] {
         for (const auto& g : groups) {
             if (g.widget) {
+                g.widget->setProperty("stormUserHidden", false);
                 g.widget->setVisible(true);
                 for (auto* child : g.widget->findChildren<QWidget*>()) {
+                    child->setProperty("stormUserHidden", false);
+                    if (child == refresh_button && emulation_running) {
+                        child->setVisible(false);
+                        continue;
+                    }
+                    if (child == firmware_label && firmware_label->text().isEmpty()) {
+                        child->setVisible(false);
+                        continue;
+                    }
                     child->setVisible(true);
                 }
             }
         }
         for (const auto& b : buttons) {
-            if (b.widget) b.widget->setVisible(true);
+            if (b.widget) {
+                b.widget->setProperty("stormUserHidden", false);
+                if (b.widget == refresh_button && emulation_running) {
+                    b.widget->setVisible(false);
+                } else if (b.widget == firmware_label && firmware_label->text().isEmpty()) {
+                    b.widget->setVisible(false);
+                } else {
+                    b.widget->setVisible(true);
+                }
+            }
         }
         UISettings::values.hidden_footer_items.SetValue("");
         SaveFooterSettings();
+        UpdateStatusBarResponsiveVisibility();
     });
 
     if (sender() == footer_customize_button && footer_customize_button) {

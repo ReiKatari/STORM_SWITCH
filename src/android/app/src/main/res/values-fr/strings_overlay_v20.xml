@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_ov20_skin_storm_aurora_glass">STORM Verre Aurore 3D</string>
     <string name="storm_ov20_desc_aurora_glass">Verre boréal cristallin #00E5FF / #6366F1 avec biseau spéculaire</string>
-    <string name="storm_ov20_skin_switch_2_magnetic">Switch 2 Pro Magnétique</string>
+    <string name="storm_ov20_skin_switch_2_magnetic">Nintendo Switch 2 Magnétique</string>
     <string name="storm_ov20_desc_switch_2_magnetic">Bicolore cyan aqua et orange corail sur graphite mat</string>
     <string name="storm_ov20_skin_cyberpunk_edge">Cyberpunk Bordure Néon</string>
     <string name="storm_ov20_desc_cyberpunk_edge">Cadres tech octogonaux chanfreinés à 45° #FACC15 / #06B6D4</string>
@@ -47,7 +47,7 @@
     <string name="storm_ov20_ctrl_pause_cooling">Pause et refroidissement</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Refroidir la température de l\'appareil en toute sécurité</string>
     <string name="storm_ov20_ctrl_game_chat">Bouton C (GameChat)</string>
-    <string name="storm_ov20_ctrl_game_chat_desc">Bouton GameChat dédié de la Switch 2</string>
+    <string name="storm_ov20_ctrl_game_chat_desc">Bouton GameChat dédié Nintendo Switch 2</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Basculer le gyroscope</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Activer ou désactiver la visée par capteur de mouvement</string>
     <string name="storm_ov20_ctrl_mouse_mode">Mode souris Joy-Con 2</string>

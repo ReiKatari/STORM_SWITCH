@@ -39,6 +39,7 @@
 #include "video_core/vulkan_common/vulkan_memory_allocator.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 #include "video_core/textures/decoders.h"
+#include "video_core/textures/nx2_compression.h"
 
 namespace Vulkan {
 
@@ -111,21 +112,11 @@ constexpr VkBorderColor ConvertBorderColor(const std::array<float, 4>& color) {
 }
 
 [[nodiscard]] VkSampleCountFlagBits ConvertSampleCount(u32 num_samples) {
-    switch (num_samples) {
-    case 1:
-        return VK_SAMPLE_COUNT_1_BIT;
-    case 2:
-        return VK_SAMPLE_COUNT_2_BIT;
-    case 4:
-        return VK_SAMPLE_COUNT_4_BIT;
-    case 8:
-        return VK_SAMPLE_COUNT_8_BIT;
-    case 16:
-        return VK_SAMPLE_COUNT_16_BIT;
-    default:
-        LOG_ERROR(Render_Vulkan, "Invalid number of samples={}", num_samples);
-        return VK_SAMPLE_COUNT_1_BIT;
+    if (num_samples >= 1 && num_samples <= 16 && std::has_single_bit(num_samples)) {
+        return static_cast<VkSampleCountFlagBits>(num_samples);
     }
+    LOG_ERROR(Render_Vulkan, "Invalid number of samples={}", num_samples);
+    return VK_SAMPLE_COUNT_1_BIT;
 }
 
 [[nodiscard]] VkImageUsageFlags ImageUsageFlags(const Device& device,
@@ -168,9 +159,8 @@ constexpr VkBorderColor ConvertBorderColor(const std::array<float, 4>& color) {
     if (mode != Settings::AstcDecodeMode::Gpu && mode != Settings::AstcDecodeMode::Hybrid) {
         return false;
     }
-    return Settings::values.astc_recompression.GetValue() ==
-              Settings::AstcRecompression::Uncompressed &&
-          info.size.depth == 1;
+    return Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Uncompressed &&
+           info.size.depth == 1 && info.type != ImageType::Linear && info.type != ImageType::Buffer;
 }
 
 [[nodiscard]] VkImageCreateInfo MakeImageCreateInfo(const Device& device, const ImageInfo& info,
@@ -3276,6 +3266,9 @@ void Image::DownloadMemory(std::span<VkBuffer> buffers_span, std::span<size_t> o
         });
     }
 
+    if (VideoCore::Nx2IsActive() && True(flags & ImageFlagBits::RenderTarget)) {
+        Tegra::Texture::Nx2Compression::GlobalTracker().MarkGuestDecompressed(gpu_addr);
+    }
     if (is_rescaled) {
         ScaleUp(true);
     }
@@ -4080,6 +4073,11 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
     RenderPassKey renderpass_key{};
     const bool is_s2 = Settings::IsCurrentProgramSwitch2();
     s32 num_layers = is_s2 ? (std::numeric_limits<s32>::max)() : 1;
+    const auto update_layers = [&](const ImageView* view) {
+        const s32 att_layers = (std::max)(view->range.extent.layers, 1);
+        num_layers = is_s2 ? (std::min)(num_layers, att_layers)
+                           : (std::max)(num_layers, att_layers);
+    };
 
     is_rescaled = is_rescaled_;
     const auto& resolution = runtime.resolution;
@@ -4098,8 +4096,7 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
                                               : color_buffer->size.height);
         attachments.push_back(color_buffer->RenderTarget());
         renderpass_key.color_formats[index] = color_buffer->format;
-        num_layers = is_s2 ? (std::min)(num_layers, color_buffer->range.extent.layers)
-                           : (std::max)(num_layers, color_buffer->range.extent.layers);
+        update_layers(color_buffer);
         images[num_images] = color_buffer->ImageHandle();
         image_ranges[num_images] = MakeSubresourceRange(color_buffer);
         rt_map[index] = num_images;
@@ -4114,8 +4111,7 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
                                               : depth_buffer->size.height);
         attachments.push_back(depth_buffer->RenderTarget());
         renderpass_key.depth_format = depth_buffer->format;
-        num_layers = is_s2 ? (std::min)(num_layers, depth_buffer->range.extent.layers)
-                           : (std::max)(num_layers, depth_buffer->range.extent.layers);
+        update_layers(depth_buffer);
         images[num_images] = depth_buffer->ImageHandle();
         const VkImageSubresourceRange subresource_range = MakeSubresourceRange(depth_buffer);
         image_ranges[num_images] = subresource_range;

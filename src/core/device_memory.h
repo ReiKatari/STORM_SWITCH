@@ -63,6 +63,11 @@ public:
         return buffer.BackingSize();
     }
 
+    [[nodiscard]] bool IsValidPhysicalAddr(Common::PhysicalAddress addr) const noexcept {
+        const u64 raw = GetInteger(addr);
+        return raw >= DramMemoryMap::Base && (raw - DramMemoryMap::Base) < buffer.BackingSize();
+    }
+
     Common::HostMemory buffer;
 };
 

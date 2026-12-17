@@ -98,6 +98,15 @@ bool Patcher::PatchText(std::span<const u8> program_image, const Kernel::CodeSet
     const auto text_words =
         std::span<const u32>{reinterpret_cast<const u32*>(text.data()), text.size() / sizeof(u32)};
 
+    // S2-CORE-07: Validate Switch 2 large NSO reachability (up to ~240 MiB balanced split).
+    if (use_split && image_size > (MaxRelativeBranch - 4_MiB) * 2) {
+        LOG_WARNING(Core_ARM, "NCE Patcher: module image_size={:#x} exceeds dual-split +/-128 MiB reach",
+                    image_size);
+        return false;
+    }
+    const size_t split_midpoint =
+        std::min<size_t>(MaxRelativeBranch - 8_MiB, (image_size / 2) + 4_MiB);
+
     // Loop through instructions, patching as needed.
     for (u32 i = ModuleCodeIndex; i < static_cast<u32>(text_words.size()); i++) {
         const u32 inst = text_words[i];
@@ -106,11 +115,14 @@ bool Patcher::PatchText(std::span<const u8> program_image, const Kernel::CodeSet
             const uintptr_t this_offset = i * sizeof(u32);
             const uintptr_t next_offset = this_offset + sizeof(u32);
 
-            constexpr size_t SplitPreBufferThreshold = MaxRelativeBranch - 8_MiB;
-            pre_buffer = use_split &&
-                         (this_offset + static_cast<size_t>(c_pre.offset()) + 0x100000 <
-                          MaxRelativeBranch) &&
-                         (this_offset < SplitPreBufferThreshold);
+            const bool can_reach_pre =
+                (this_offset + static_cast<size_t>(c_pre.offset()) + 0x100000 < MaxRelativeBranch);
+            const bool can_reach_post =
+                (image_size > this_offset) &&
+                ((image_size - this_offset) + static_cast<size_t>(c.offset()) + 0x100000 <
+                 MaxRelativeBranch);
+            pre_buffer = use_split && can_reach_pre &&
+                         ((this_offset < split_midpoint) || !can_reach_post);
 
             // Relocate to pre- or post-patch
             if (pre_buffer) {
@@ -662,13 +674,8 @@ void Patcher::WriteImmediateHandler(ModuleDestLabel module_dest, oaknut::XReg de
 }
 
 void Patcher::WriteCntpctHandler(ModuleDestLabel module_dest, oaknut::XReg dest_reg, oaknut::VectorCodeGenerator& cg) {
-#if defined(HAS_NCE)
-    static Common::WallClock clock(false, 1);
-#else
-    static Common::WallClock clock(true, 1);
-#endif
-    clock.SetGuestCNTFRQ(Common::g_wall_clock.GetGuestCNTFRQ());
-    const auto factor = clock.GetGuestCNTFRQFactor();
+    // S2-CORE-08: Read guest CNTFRQ scaling factor directly from singleton Common::g_wall_clock.
+    const auto factor = Common::g_wall_clock.GetGuestCNTFRQFactor();
     const auto raw_factor = std::bit_cast<std::array<u64, 2>>(factor);
 
     const auto use_x2_x3 = dest_reg.index() == 0 || dest_reg.index() == 1;

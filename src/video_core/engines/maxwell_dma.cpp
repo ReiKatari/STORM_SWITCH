@@ -21,8 +21,6 @@
 #include "video_core/renderer_base.h"
 #include "video_core/textures/decoders.h"
 
-#include "video_core/nx2.h"
-
 namespace Tegra::Engines {
 
 using namespace Texture;
@@ -231,7 +229,7 @@ void MaxwellDMA::CopyBlockLinearToPitch() {
             const char* value = Settings::GetDebugOverride("EDEN_NX2_DMA_READBACK_FLUSH");
             return value == nullptr || value[0] != '0';
         }();
-        if (flush_readbacks && Tegra::g_nx2_ampere.load(std::memory_order_relaxed)) {
+        if (flush_readbacks && VideoCore::Nx2IsActive()) {
             memory_manager.FlushRegion(dst_operand.address,
                                        static_cast<size_t>(dst_operand.pitch) * regs.line_count,
                                        VideoCommon::CacheType::BufferCache);

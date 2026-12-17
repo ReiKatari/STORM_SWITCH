@@ -5,6 +5,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <atomic>
+#include <cstdlib>
 
 #include "common/adpf.h"
 #include "common/settings.h"
@@ -16,17 +18,62 @@
 #include "core/hle/service/vi/display_list.h"
 #include "core/hle/service/vi/vsync_manager.h"
 
-constexpr auto FrameNs = std::chrono::nanoseconds{1000000000 / 60};
-
 constexpr s64 UNLOCKED_TARGET_DIVISOR = 4;
 
 namespace Service::VI {
+
+namespace {
+std::atomic<f32> g_active_display_refresh_hz{60.f};
+} // namespace
+
+void Conductor::SetActiveRefreshRateHz(f32 refresh_rate_hz) {
+    if (refresh_rate_hz >= 30.f && refresh_rate_hz <= 240.f) {
+        g_active_display_refresh_hz.store(refresh_rate_hz, std::memory_order_relaxed);
+    }
+}
+
+f32 Conductor::GetActiveRefreshRateHz() {
+    if (!Settings::IsCurrentProgramSwitch2()) {
+        return 60.f;
+    }
+
+    if (const char* text = Settings::GetDebugOverride("EDEN_NX2_VSYNC_HZ")) {
+        const long long hz = std::strtoll(text, nullptr, 10);
+        if (hz >= 30 && hz <= 240) {
+            return static_cast<f32>(hz);
+        }
+    }
+
+    const u32 cfg_hz = Settings::values.nx2_vsync_hz.GetValue();
+    if (cfg_hz >= 30 && cfg_hz <= 240) {
+        return static_cast<f32>(cfg_hz);
+    }
+
+    switch (Settings::values.frame_pacing_mode.GetValue()) {
+    case Settings::FramePacingMode::Target_120:
+        return 120.f;
+    case Settings::FramePacingMode::Target_90:
+        return 90.f;
+    case Settings::FramePacingMode::Target_60:
+        return 60.f;
+    case Settings::FramePacingMode::Target_30:
+        return 30.f;
+    case Settings::FramePacingMode::Target_Auto:
+    default: {
+        const f32 mode_hz = g_active_display_refresh_hz.load(std::memory_order_relaxed);
+        return (mode_hz >= 30.f && mode_hz <= 240.f) ? mode_hz : 60.f;
+    }
+    }
+}
 
 Conductor::Conductor(Core::System& system, Container& container, DisplayList& displays)
     : m_system(system), m_container(container) {
     displays.ForEachDisplay([&](Display& display) {
         m_vsync_managers.insert({display.GetId(), VsyncManager{}});
     });
+
+    const auto initial_frame_ns =
+        std::chrono::nanoseconds{static_cast<s64>(1'000'000'000.f / GetActiveRefreshRateHz())};
 
     if (system.IsMulticore()) {
         m_event = Core::Timing::CreateEvent(
@@ -37,7 +84,7 @@ Conductor::Conductor(Core::System& system, Container& container, DisplayList& di
                 return std::chrono::nanoseconds(this->GetNextTicks());
             });
 
-        system.CoreTiming().ScheduleLoopingEvent(FrameNs, FrameNs, m_event);
+        system.CoreTiming().ScheduleLoopingEvent(initial_frame_ns, initial_frame_ns, m_event);
         m_thread = std::jthread([this](std::stop_token token) { this->VsyncThread(token); });
     } else {
         m_event = Core::Timing::CreateEvent(
@@ -48,7 +95,7 @@ Conductor::Conductor(Core::System& system, Container& container, DisplayList& di
                 return std::chrono::nanoseconds(this->GetNextTicks());
             });
 
-        system.CoreTiming().ScheduleLoopingEvent(FrameNs, FrameNs, m_event);
+        system.CoreTiming().ScheduleLoopingEvent(initial_frame_ns, initial_frame_ns, m_event);
     }
 }
 
@@ -125,7 +172,7 @@ s64 Conductor::GetNextTicks() const {
     }
 
     const s32 safe_swap_interval = std::clamp(m_swap_interval, 1, 4);
-    const f32 effective_fps = 60.f / static_cast<f32>(safe_swap_interval);
+    const f32 effective_fps = GetActiveRefreshRateHz() / static_cast<f32>(safe_swap_interval);
     const s64 ticks = static_cast<s64>(speed_scale * (1000000000.f / effective_fps));
 
     // Hard-clamp tick interval: never allow VSync composition to exceed 33.3ms (minimum 30 FPS compositing)
@@ -150,7 +197,7 @@ s64 Conductor::GetFramePeriodNs() const {
     }
 
     const s32 safe_swap_interval = std::clamp(m_swap_interval, 1, 4);
-    const f32 effective_fps = 60.f / static_cast<f32>(safe_swap_interval);
+    const f32 effective_fps = GetActiveRefreshRateHz() / static_cast<f32>(safe_swap_interval);
     s64 period = static_cast<s64>(speed_scale * (1000000000.f / effective_fps));
     if (unlocked) {
         period /= UNLOCKED_TARGET_DIVISOR;

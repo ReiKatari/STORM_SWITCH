@@ -7,6 +7,7 @@
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
+#include <vector>
 
 namespace Tegra {
 
@@ -26,10 +27,11 @@ public:
     template <typename Read, typename Release, typename Dispatch>
     std::string_view Signal(Address address, Word argument, Read read, Release release, Dispatch dispatch) {
         struct Pending { Address address; Word action; Word count; };
-        std::array<Pending, 256> pending{};
-        std::size_t count = 1;
-        pending[0] = {address, argument & 15, ((argument >> 14) & 0x3ff) + 1};
-        for (std::size_t i = 0; i < count; ++i) {
+        std::vector<Pending> pending;
+        pending.reserve(64);
+        pending.push_back({address, argument & 15, ((argument >> 14) & 0x3ff) + 1});
+        constexpr std::size_t MaxQmdChain = 2048;
+        for (std::size_t i = 0; i < pending.size(); ++i) {
             const auto request = pending[i];
             if (states.size() >= 4096 && !states.contains(request.address)) return "QMD cache limit";
             auto& state = states[request.address];
@@ -93,13 +95,21 @@ public:
                 }
                 if (!released) return "unmapped QMD release";
             }
+            auto enqueue_dep = [&](Address dep_addr, Word action) -> std::string_view {
+                if (action != 4 && action != 3 && action != 1 && action != 2) return "unsupported dependent QMD action";
+                if (pending.size() >= MaxQmdChain) return "QMD chain limit";
+                const Word mapped = (action == 4) ? 7U : (action == 3) ? 3U : 2U;
+                pending.push_back({dep_addr, mapped, 1});
+                return {};
+            };
             if (qmd[16] & 1) {
-                const Word action = (qmd[16] >> 1) & 7;
-                if (action != 4 && action != 3 && action != 1) return "unsupported dependent QMD action";
-                if (count == pending.size()) return "QMD chain limit";
-                pending[count++] = {Address{qmd[15]} << 8, action == 4 ? 7U : action == 3 ? 3U : 2U, 1};
+                if (auto err = enqueue_dep(Address{qmd[15]} << 8, (qmd[16] >> 1) & 7); !err.empty()) return err;
             }
-            if (qmd[16] & (1U << 5)) return "second dependent QMD unsupported";
+            // S2-GPU-09: Support second dependent QMD fan-out (QMDV03_00 word 16 bit 5 + word 17).
+            if (qmd[16] & (1U << 5)) {
+                const Word dep2_action = (qmd[16] >> 6) & 7;
+                if (auto err = enqueue_dep(Address{qmd[17]} << 8, dep2_action ? dep2_action : 3U); !err.empty()) return err;
+            }
         }
         return {};
     }

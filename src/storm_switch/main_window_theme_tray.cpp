@@ -7,7 +7,7 @@
 void MainWindow::SaveFooterSettings() {
     QStringList hidden;
     for (int i = 0; i < static_cast<int>(m_status_groups.size()); ++i) {
-        if (m_status_groups[i] && m_status_groups[i]->isHidden()) {
+        if (m_status_groups[i] && m_status_groups[i]->property("stormUserHidden").toBool()) {
             hidden.append(QStringLiteral("grp_%1").arg(i));
         }
     }
@@ -40,7 +40,7 @@ void MainWindow::SaveFooterSettings() {
         {QStringLiteral("firmware"), firmware_label},
     };
     for (const auto& [id, w] : btns) {
-        if (w && w->isHidden()) {
+        if (w && w->property("stormUserHidden").toBool()) {
             hidden.append(id);
         }
     }
@@ -91,16 +91,29 @@ void MainWindow::LoadFooterSettings() {
     }
 
     for (int i = 0; i < static_cast<int>(m_status_groups.size()); ++i) {
-        if (m_status_groups[i] && hidden.contains(QStringLiteral("grp_%1").arg(i))) {
-            m_status_groups[i]->setVisible(false);
+        if (!m_status_groups[i]) {
+            continue;
         }
+        const bool user_hidden = hidden.contains(QStringLiteral("grp_%1").arg(i));
+        m_status_groups[i]->setProperty("stormUserHidden", user_hidden);
+        m_status_groups[i]->setVisible(!user_hidden);
     }
 
     for (const auto& [id, w] : btns) {
-        if (w && hidden.contains(id)) {
+        if (!w) {
+            continue;
+        }
+        const bool user_hidden = hidden.contains(id);
+        w->setProperty("stormUserHidden", user_hidden);
+        if (w == refresh_button && emulation_running) {
             w->setVisible(false);
+        } else if (w == firmware_label && firmware_label->text().isEmpty()) {
+            w->setVisible(false);
+        } else {
+            w->setVisible(!user_hidden);
         }
     }
+    UpdateStatusBarResponsiveVisibility();
 }
 
 void MainWindow::ShowMenuAtWidget(QMenu& menu, QWidget* widget) {
@@ -167,6 +180,7 @@ void MainWindow::UpdateStatusButtons() {
     if (multiplayer_state && multiplayer_state->GetStatusButton()) {
         StormDesign::EnsureButtonTextFit(multiplayer_state->GetStatusButton());
     }
+    UpdateStatusBarResponsiveVisibility();
 }
 
 // TODO(crueter): Use this for game list stuff
@@ -672,11 +686,12 @@ void MainWindow::SetFirmwareVersion() {
             QStringLiteral("ファームウェアがインストールされていません (ツール -> ファームウェアのインストール)")
         ));
         StormDesign::EnsureButtonTextFit(firmware_label);
-        firmware_label->setVisible(true);
+        firmware_label->setVisible(!firmware_label->property("stormUserHidden").toBool());
+        ScheduleStatusBarResponsiveUpdate();
         return;
     }
 
-    firmware_label->setVisible(true);
+    firmware_label->setVisible(!firmware_label->property("stormUserHidden").toBool());
     ui->menu_Applets->setEnabled(true);
     ui->menu_Create_Shortcuts->setEnabled(true);
 
@@ -694,6 +709,7 @@ void MainWindow::SetFirmwareVersion() {
     StormDesign::ApplyDynamicProperty(firmware_label, "stormStatusState", QString{});
     firmware_label->setToolTip(QString::fromStdString(display_title));
     StormDesign::EnsureButtonTextFit(firmware_label);
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::SetFPSSuffix() {
@@ -964,6 +980,7 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
     if (in_game_notification && in_game_notification->isVisible()) {
         in_game_notification->RepositionToParent();
     }
+    UpdateStatusBarResponsiveVisibility();
     emit sizeChanged(event->size());
 }
 
@@ -1361,6 +1378,7 @@ void MainWindow::UpdateUITheme() {
     // A-10: QMenu#StormSystemTrayMenu and QWidget#StormVolumePopup are styled via the single
     // global stylesheet above; only propagate font changes to the popup if it exists.
     UpdateVolumePopupStyle();
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 
@@ -1410,6 +1428,15 @@ void MainWindow::changeEvent(QEvent* event) {
                 update_input_timer.start();
             }
         }
+        QPointer<MainWindow> safe_this(this);
+        QTimer::singleShot(0, this, [safe_this]() {
+            if (safe_this) {
+                safe_this->UpdateStatusBarResponsiveVisibility();
+            }
+        });
+    } else if (event->type() == QEvent::LanguageChange || event->type() == QEvent::StyleChange ||
+               event->type() == QEvent::FontChange || event->type() == QEvent::LayoutDirectionChange) {
+        ScheduleStatusBarResponsiveUpdate();
     }
 #ifdef __unix__
     // PaletteChange event appears to only reach so far into the GUI, explicitly asking to
@@ -1434,6 +1461,13 @@ void MainWindow::showEvent(QShowEvent* event) {
     if (!update_input_timer.isActive()) {
         update_input_timer.start();
     }
+    UpdateStatusBarResponsiveVisibility();
+    QPointer<MainWindow> safe_this(this);
+    QTimer::singleShot(0, this, [safe_this]() {
+        if (safe_this) {
+            safe_this->UpdateStatusBarResponsiveVisibility();
+        }
+    });
 }
 
 void MainWindow::hideEvent(QHideEvent* event) {

@@ -304,16 +304,36 @@ Result KPageTableBase::InitializeForProcess(Svc::CreateProcessFlag as_type, bool
         m_alias_region_extra_size = alias_region_extra_size;
     }
 
+    // Switch 2 titles reserve a 60 GiB VAMM sub-region via InfoType::Nx2RegionSize (= alias / 2).
+    if (is_64bit_as && Settings::IsCurrentProgramSwitch2() && alias_region_size > 0) {
+        constexpr size_t Switch2MinAliasRegionSize = 128ULL << 30;
+        if (alias_region_size < Switch2MinAliasRegionSize) {
+            const size_t non_alias_size =
+                heap_region_size + stack_region_size + kernel_map_region_size;
+            const size_t address_space_size = GetInteger(end) - GetInteger(start);
+            if (Switch2MinAliasRegionSize <= address_space_size &&
+                non_alias_size <= address_space_size - Switch2MinAliasRegionSize &&
+                Switch2MinAliasRegionSize + non_alias_size <= alloc_size) {
+                alias_region_size = Switch2MinAliasRegionSize;
+            }
+        }
+    }
+
     const size_t needed_size =
         (alias_region_size + heap_region_size + stack_region_size + kernel_map_region_size);
     R_UNLESS(alloc_size >= needed_size, ResultOutOfMemory);
 
     const size_t remaining_size = alloc_size - needed_size;
 
-    // Deterministic placements for each region so SESS v2 Save States (.ses) remain 100% address-compatible across restarts.
+    size_t effective_remaining = remaining_size;
+#ifdef HAS_NCE
+    if (constexpr u64 FastmemEnd = 1ULL << 38; GetInteger(alloc_start) + needed_size <= FastmemEnd) {
+        effective_remaining = (std::min)(effective_remaining, static_cast<size_t>(FastmemEnd - (GetInteger(alloc_start) + needed_size)));
+    }
+#endif
     size_t alias_rnd = 0, heap_rnd = 0, stack_rnd = 0, kmap_rnd = 0;
-    if (enable_aslr && remaining_size >= RegionAlignment) {
-        const size_t max_slots = (remaining_size / RegionAlignment) + 1;
+    if (enable_aslr && effective_remaining >= RegionAlignment) {
+        const size_t max_slots = (effective_remaining / RegionAlignment) + 1;
         const u64 base_hash = (static_cast<u64>(code_size) ^ GetInteger(code_address)) * 0x9E3779B97F4A7C15ULL;
         alias_rnd = static_cast<size_t>((base_hash ^ 0x1111111111111111ULL) % max_slots) * RegionAlignment;
         heap_rnd  = static_cast<size_t>((base_hash ^ 0x2222222222222222ULL) % max_slots) * RegionAlignment;
@@ -397,21 +417,12 @@ Result KPageTableBase::InitializeForProcess(Svc::CreateProcessFlag as_type, bool
     m_mapped_insecure_memory = 0;
     m_mapped_ipc_server_memory = 0;
 
-    // const bool fill_memory = KTargetSystem::IsDebugMemoryFillEnabled();
-    const bool fill_memory = false;
-    m_heap_fill_value = fill_memory ? MemoryFillValue_Heap : MemoryFillValue_Zero;
-    m_ipc_fill_value = fill_memory ? MemoryFillValue_Ipc : MemoryFillValue_Zero;
-    m_stack_fill_value = fill_memory ? MemoryFillValue_Stack : MemoryFillValue_Zero;
-
-    // Set allocation option.
-    m_allocate_option =
-        KMemoryManager::EncodeOption(pool, from_back ? KMemoryManager::Direction::FromBack
-                                                     : KMemoryManager::Direction::FromFront);
-
-    // Ensure that we regions inside our address space.
-    auto IsInAddressSpace = [&](KProcessAddress addr) {
-        return m_address_space_start <= addr && addr <= m_address_space_end;
-    };
+    m_heap_fill_value = MemoryFillValue_Zero;
+    m_ipc_fill_value = MemoryFillValue_Zero;
+    m_stack_fill_value = MemoryFillValue_Zero;
+    m_allocate_option = KMemoryManager::EncodeOption(
+        pool, from_back ? KMemoryManager::Direction::FromBack : KMemoryManager::Direction::FromFront);
+    auto IsInAddressSpace = [&](KProcessAddress addr) { return m_address_space_start <= addr && addr <= m_address_space_end; };
     ASSERT(IsInAddressSpace(m_alias_region_start));
     ASSERT(IsInAddressSpace(m_alias_region_end));
     ASSERT(IsInAddressSpace(m_heap_region_start));

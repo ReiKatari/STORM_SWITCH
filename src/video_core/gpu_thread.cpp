@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <exception>
 #include <chrono>
 #include <thread>
 
@@ -48,7 +49,11 @@ void ThreadManager::StartThread(VideoCore::RendererBase& renderer, Core::Fronten
                 bool resumed = false;
                 {
                     Nx2Profile::Scope scope{Nx2Profile::Zone::ResumePending};
-                    resumed = scheduler.ResumePending(system.GPU());
+                    try {
+                        resumed = scheduler.ResumePending(system.GPU());
+                    } catch (const std::exception& e) {
+                        LOG_CRITICAL(HW_GPU, "GPU thread ResumePending caught exception: {}", e.what());
+                    }
                 }
                 if (resumed) {
                     pending_idle_polls = 0;
@@ -97,20 +102,25 @@ void ThreadManager::StartThread(VideoCore::RendererBase& renderer, Core::Fronten
             if (stop_token.stop_requested()) {
                 break;
             }
-            if (auto* submit_list = std::get_if<SubmitListCommand>(&next.data)) {
-                Nx2Profile::Scope scope{Nx2Profile::Zone::Push};
-                scheduler.Push(system.GPU(), submit_list->channel, std::move(submit_list->entries));
-            } else if (std::holds_alternative<GPUTickCommand>(next.data)) {
-                Nx2Profile::Scope scope{Nx2Profile::Zone::Tick};
-                system.GPU().TickWork();
-            } else if (const auto* flush = std::get_if<FlushRegionCommand>(&next.data)) {
-                Nx2Profile::Scope scope{Nx2Profile::Zone::FlushInvalidate};
-                renderer.ReadRasterizer()->FlushRegion(flush->addr, flush->size);
-            } else if (const auto* invalidate = std::get_if<InvalidateRegionCommand>(&next.data)) {
-                Nx2Profile::Scope scope{Nx2Profile::Zone::FlushInvalidate};
-                renderer.ReadRasterizer()->OnCacheInvalidation(invalidate->addr, invalidate->size);
-            } else {
-                LOG_WARNING(HW_GPU, "Unknown GPU thread command variant index={}", next.data.index());
+            try {
+                if (auto* submit_list = std::get_if<SubmitListCommand>(&next.data)) {
+                    Nx2Profile::Scope scope{Nx2Profile::Zone::Push};
+                    scheduler.Push(system.GPU(), submit_list->channel, std::move(submit_list->entries));
+                } else if (std::holds_alternative<GPUTickCommand>(next.data)) {
+                    Nx2Profile::Scope scope{Nx2Profile::Zone::Tick};
+                    system.GPU().TickWork();
+                } else if (const auto* flush = std::get_if<FlushRegionCommand>(&next.data)) {
+                    Nx2Profile::Scope scope{Nx2Profile::Zone::FlushInvalidate};
+                    renderer.ReadRasterizer()->FlushRegion(flush->addr, flush->size);
+                } else if (const auto* invalidate = std::get_if<InvalidateRegionCommand>(&next.data)) {
+                    Nx2Profile::Scope scope{Nx2Profile::Zone::FlushInvalidate};
+                    renderer.ReadRasterizer()->OnCacheInvalidation(invalidate->addr, invalidate->size);
+                } else {
+                    LOG_WARNING(HW_GPU, "Unknown GPU thread command variant index={}", next.data.index());
+                }
+            } catch (const std::exception& e) {
+                LOG_CRITICAL(HW_GPU, "GPU thread caught exception (cmd index={}): {}",
+                             next.data.index(), e.what());
             }
             state.signaled_fence.store(next.fence);
             if (next.block) {

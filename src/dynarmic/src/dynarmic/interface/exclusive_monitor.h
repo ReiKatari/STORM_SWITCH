@@ -82,7 +82,7 @@ private:
 
     static constexpr VAddr RESERVATION_GRANULE_MASK = 0xFFFF'FFFF'FFFF'FFFFull;
     static constexpr VAddr INVALID_EXCLUSIVE_ADDRESS = 0xDEAD'DEAD'DEAD'DEADull;
-    static constexpr size_t MAX_NUM_CPU_CORES = 4; // Sync with src/core/hardware_properties
+    static constexpr size_t MAX_NUM_CPU_CORES = 8; // Sync with src/core/hardware_properties
     /// A processor's reservation. Keeping each reservation on its own cache line avoids
     /// false sharing across CPU cores on atomic exclusive accesses.
     struct alignas(64) Reservation {

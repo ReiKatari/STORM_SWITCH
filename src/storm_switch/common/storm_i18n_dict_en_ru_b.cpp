@@ -994,6 +994,19 @@ std::span<const StrPair> GetEnToRuTablePartB() {
         {"Build ready-to-use mod packages and LayeredFS structures for Atmosphere / STORM SWITCH with automatic 256×256 icon scaling, overwrite manifests, and JSON profile persistence.", "Создавайте готовые самораспаковывающиеся пакеты модов и LayeredFS-структуры для Atmosphere / STORM SWITCH с автоматическим масштабированием иконки 256×256, манифестом перезаписи при установке и сохранением JSON-профилей."},
         {"1-Click Graphics & Performance Presets:", "Быстрые профили графики и производительности (в 1 клик):"},
         {"Recommended auto-fix parameters (compatibility and stability):", "Параметры авто-исправления (совместимость и стабильность):"},
+        {"Search:", "Поиск:"},
+        {"Nintendo Switch 2", "Nintendo Switch 2"},
+        {"Nintendo Switch 2 / 1", "Nintendo Switch 2 / 1"},
+        {"Nintendo Switch 2 Online / NPLN", "Nintendo Switch 2 Онлайн / NPLN"},
+        {"Nintendo Switch 2 Online / NPLN Server (playDB-CNT)", "Сервер Nintendo Switch 2 Онлайн / NPLN (playDB-CNT)"},
+        {"Routes Nintendo Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.", "Перенаправляет сетевой трафик Nintendo Switch 2 NPLN и сетевых тестов (например, The Duskbloods CNT) на локальный сервер-заглушку."},
+        {"Server / IP (Stand-in Host):", "Сервер / IP (хост-заглушка):"},
+        {"Add-ons and Mods", "Дополнения и моды"},
+        {"Description and Release Contents:", "Описание и состав релиза:"},
+        {"Sort: Nintendo Switch 2 First", "Сортировка: Сначала Nintendo Switch 2"},
+        {"Catalog updated. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)", "Каталог обновлен. Всего игр: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"},
+        {"10 GB (Nintendo Switch 2)", "10 ГБ (Nintendo Switch 2)"},
+        {"12 GB (Nintendo Switch 2)", "12 ГБ (Nintendo Switch 2)"},
     };
     return kTable;
 }

@@ -308,6 +308,11 @@ public:
         return nullptr;
     }
 
+    /// Cached Switch 2 platform classification from initial container parse (avoids double NSP/XCI open).
+    virtual std::optional<bool> IsSwitch2ProgramCached() const {
+        return std::nullopt;
+    }
+
     /**
      * Get whether or not updates can be applied to the RomFS.
      * By default, this is true, however for formats where it cannot be guaranteed that the RomFS is

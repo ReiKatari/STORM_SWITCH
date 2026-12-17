@@ -40,16 +40,19 @@ void GlobalSchedulerContext::RemoveThread(KThread* thread) noexcept {
 /// @note This operation happens every 10ms.
 void GlobalSchedulerContext::PreemptThreads(KernelCore& kernel) noexcept {
     // The priority levels at which the global scheduler preempts threads every 10 ms.
-    static constexpr std::array<u32, Core::Hardware::NUM_CPU_CORES> per_core{
-        59,
-        59,
-        59,
-        63,
+    static constexpr std::array<u32, Core::Hardware::SWITCH1_CPU_CORES> per_core_s1{
+        59, 59, 59, 63,
+    };
+    static constexpr std::array<u32, Core::Hardware::SWITCH2_CPU_CORES> per_core_s2{
+        59, 59, 59, 59, 59, 59, 63, 63,
     };
     ASSERT(KScheduler::IsSchedulerLockedByCurrentThread(kernel));
 
-    for (u32 core_id = 0; core_id < per_core.size(); core_id++) {
-        KScheduler::RotateScheduledQueue(kernel, core_id, per_core[core_id]);
+    const u32 active_cores = kernel.ActiveCoreCount();
+    const bool is_s2 = kernel.IsSwitch2();
+    for (u32 core_id = 0; core_id < active_cores; core_id++) {
+        const u32 prio = is_s2 ? per_core_s2[core_id] : per_core_s1[core_id];
+        KScheduler::RotateScheduledQueue(kernel, core_id, prio);
     }
 }
 

@@ -83,9 +83,14 @@ private:
     Result GetHealthWarningDisappearedSystemEvent(OutCopyHandle<Kernel::KReadableEvent> out_event);
     Result CreateApplicationAndRequestToStart(u64 application_id);
     Result GetOperationModeRefreshEvent(OutCopyHandle<Kernel::KReadableEvent> out_event);
-    Result Unknown320();
-    Result Unknown321();
+    void Unknown220(HLERequestContext& ctx);
+    void Unknown310(HLERequestContext& ctx);
+    void Unknown320(HLERequestContext& ctx);
+    void Unknown321(HLERequestContext& ctx);
     Result Unknown330(Out<u8> out);
+
+    u32 nx2_oe_flags{0};
+    u64 nx2_oe_arg{0};
     Result PrepareForJit();
 
     const std::shared_ptr<Applet> m_applet;

@@ -68,9 +68,9 @@ object AmiiboHelper {
             }
 
         val urls = listOf(
+            "https://www.amiiboapi.org/api/amiibo/",
             "https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/database/amiibo.json",
-            "https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json",
-            "https://www.amiiboapi.com/api/amiibo/"
+            "https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json"
         )
 
             for (url in urls) {
@@ -879,25 +879,31 @@ object AmiiboHelper {
         val cleanTid = titleId.uppercase()
         return allAmiibos.filter { a ->
             when {
-                gameLower.contains("zelda") || cleanTid in setOf("01007EF00011E000", "0100F2C0115B6000", "01006BB00C6F0000", "01002DA013484000", "01008CF01BAAC000") ->
+                gameLower.contains("zelda") || gameLower.contains("hyrule") || cleanTid in setOf("01007EF00011E000", "0100F2C0115B6000", "01006BB00C6F0000", "01002DA013484000", "01008CF01BAAC000", "04003F40232DE000", "0400486024DEC000") ->
                     a.gameSeries.contains("zelda", ignoreCase = true) || a.amiiboSeries.contains("zelda", ignoreCase = true)
-                gameLower.contains("mario") || cleanTid in setOf("0100000000010000", "0100152000022000", "010015100B514000", "010028600EBDA000", "0100746002A76000") ->
+                gameLower.contains("mario") || cleanTid in setOf("0100000000010000", "0100152000022000", "010015100B514000", "040015100B514000", "010028600EBDA000", "0400C3F00006E000", "0400D4201C6EA000", "040036601D380000") ->
                     a.gameSeries.contains("mario", ignoreCase = true) || a.amiiboSeries.contains("mario", ignoreCase = true)
+                gameLower.contains("donkey kong") || gameLower.contains("bananza") || cleanTid in setOf("040074A01BF12000", "010077200889E000") ->
+                    a.gameSeries.contains("donkey kong", ignoreCase = true) || a.gameSeries.contains("mario", ignoreCase = true) || a.name.contains("Donkey Kong", ignoreCase = true)
+                gameLower.contains("kirby") || cleanTid in setOf("01004D300C5AE000", "04004D300C5AE000", "0100483017770000") ->
+                    a.gameSeries.contains("kirby", ignoreCase = true) || a.amiiboSeries.contains("kirby", ignoreCase = true)
                 gameLower.contains("smash") || gameLower.contains("ssbu") || cleanTid in setOf("0100030003C60000", "01006A800016E000") ->
                     true
-                gameLower.contains("splatoon") || cleanTid in setOf("0100B9300DC88000", "0100C2500FC20000") ->
+                gameLower.contains("splatoon") || cleanTid in setOf("01003C700009C000", "0100C2500FC20000") ->
                     a.gameSeries.contains("splatoon", ignoreCase = true) || a.amiiboSeries.contains("splatoon", ignoreCase = true)
-                gameLower.contains("metroid") || cleanTid in setOf("010093801237C000", "0100559011740000") ->
+                gameLower.contains("metroid") || cleanTid in setOf("010093801237C000", "01005AF00BA7A000", "0100121014688000") ->
                     a.gameSeries.contains("metroid", ignoreCase = true) || a.amiiboSeries.contains("metroid", ignoreCase = true)
-                gameLower.contains("pokemon") || cleanTid in setOf("0100ABF008968000", "01008DB008C2C000", "0100A3D008C5C000", "01008F5008C5E000", "01001F5010DFA000") ->
+                gameLower.contains("street fighter") ->
+                    a.gameSeries.contains("street fighter", ignoreCase = true) || a.amiiboSeries.contains("street fighter", ignoreCase = true)
+                gameLower.contains("resident evil") ->
+                    a.gameSeries.contains("resident evil", ignoreCase = true) || a.amiiboSeries.contains("resident evil", ignoreCase = true)
+                gameLower.contains("pokemon") || gameLower.contains("pokémon") || cleanTid in setOf("0100ABF008968000", "01008DB008C2C000", "01001F5010DFA000", "0100A3D008C5C000", "01008F6008C5E000", "0100F43008C44000") ->
                     a.gameSeries.contains("pokemon", ignoreCase = true) || a.amiiboSeries.contains("pokemon", ignoreCase = true)
-                gameLower.contains("kirby") || cleanTid in setOf("010049900F546000", "010034400EBDA000") ->
-                    a.gameSeries.contains("kirby", ignoreCase = true) || a.amiiboSeries.contains("kirby", ignoreCase = true)
-                gameLower.contains("fire emblem") || cleanTid in setOf("01003D200E9C2000", "0100C960117E2000") ->
+                gameLower.contains("fire emblem") || cleanTid in setOf("010055D009F78000", "0100A6301214E000", "04007EF01F8AE000") ->
                     a.gameSeries.contains("fire emblem", ignoreCase = true) || a.amiiboSeries.contains("fire emblem", ignoreCase = true)
-                gameLower.contains("xenoblade") || cleanTid in setOf("01008F6008C5E000", "0100E95004038000", "010074F013262000") ->
+                gameLower.contains("xenoblade") || cleanTid in setOf("0100FF500E34A000", "0100E95004038000", "010074F013262000", "0100453019AA8000") ->
                     a.gameSeries.contains("xenoblade", ignoreCase = true) || a.amiiboSeries.contains("xenoblade", ignoreCase = true)
-                gameLower.contains("monster hunter") || cleanTid in setOf("010033B00C30A000", "0100827014606000") ->
+                gameLower.contains("monster hunter") || cleanTid in setOf("0100B04011742000", "0100830007780000", "0100559011740000") ->
                     a.gameSeries.contains("monster hunter", ignoreCase = true) || a.amiiboSeries.contains("monster hunter", ignoreCase = true)
                 gameLower.contains("animal crossing") || cleanTid in setOf("01006F8002326000") ->
                     a.gameSeries.contains("animal crossing", ignoreCase = true) || a.amiiboSeries.contains("animal crossing", ignoreCase = true)
@@ -947,9 +953,11 @@ object AmiiboHelper {
 
         val mirrorUrls = listOf(
             url,
+            url.replace("www.amiiboapi.org", "cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"),
+            url.replace("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master", "www.amiiboapi.org"),
             url.replace("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master", "fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master"),
             url.replace("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master", "raw.githubusercontent.com/N3evin/AmiiboAPI/master"),
-                        url.replace("raw.githubusercontent.com/N3evin/AmiiboAPI/master", "fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master")
+            url.replace("raw.githubusercontent.com/N3evin/AmiiboAPI/master", "fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master")
         ).distinct()
 
         for (mirror in mirrorUrls) {

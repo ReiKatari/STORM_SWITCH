@@ -176,8 +176,13 @@ Result ServerManager::RegisterNamedService(const std::string& service_name,
     }
     // Add the new server to sm: and get the moved server port.
     Kernel::KServerPort* server_port{};
-    R_ASSERT(m_system.ServiceManager().RegisterService(std::addressof(server_port), service_name,
-                                                       max_sessions, handler_factory));
+    const Result register_result = m_system.ServiceManager().RegisterService(
+        std::addressof(server_port), service_name, max_sessions, handler_factory);
+    if (R_FAILED(register_result) || server_port == nullptr) {
+        LOG_ERROR(Service, "ServerManager::RegisterNamedService failed for '{}' (result={:#x})",
+                  service_name, register_result.raw);
+        R_RETURN(register_result);
+    }
 
     // We are taking ownership of the server port, so don't open it.
     auto* server = new Port(m_system.Kernel(), server_port, std::move(handler_factory));

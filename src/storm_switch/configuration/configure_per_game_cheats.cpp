@@ -50,6 +50,7 @@
 #include "common/string_util.h"
 #include "core/core.h"
 #include "core/file_sys/patch_manager.h"
+#include "core/file_sys/content_archive.h"
 #include "core/file_sys/vfs/vfs.h"
 #include "core/loader/loader.h"
 #include "core/memory/cheat_engine.h"
@@ -155,8 +156,28 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
                 break;
             }
         }
-        // Do NOT substitute Title ID as Build ID (especially for Switch 2 titles).
-        // Keep build_id_str empty until real NSO Build ID is known from a running session or .txt file.
+        // S2-UI-28: Lazily extract real NSO Build ID (offset 0x40 of main NSO) offline from ROM if available.
+        if (build_id_str.isEmpty() && !file_name.isEmpty()) {
+            const auto vfs_file = system.GetFilesystem()->OpenFile(
+                file_name.toStdString(), FileSys::OpenMode::Read);
+            if (vfs_file) {
+                if (auto loader = Loader::GetLoader(system, vfs_file); loader) {
+                    if (auto nca = loader->GetNCA(); nca) {
+                        if (auto nso_exefs = nca->GetExeFS(); nso_exefs) {
+                            if (auto main_nso = nso_exefs->GetFile("main"); main_nso && main_nso->GetSize() >= 0x60) {
+                                std::array<u8, 4> magic{};
+                                std::array<u8, 16> raw_bid{};
+                                if (main_nso->ReadBytes(magic.data(), 4, 0) == 4 &&
+                                    std::memcmp(magic.data(), "NSO0", 4) == 0 &&
+                                    main_nso->ReadBytes(raw_bid.data(), 16, 0x40) == 16) {
+                                    build_id_str = QString::fromStdString(Common::HexToString(raw_bid)).left(16).toUpper();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     const auto pal = StormTheme::GetThemePalette();
@@ -855,33 +876,58 @@ private:
         m_timeout_timer->start(timeout_ms);
     }
 
-    // DB 1: HamletDuFromage switch-cheats-db via jsDelivr CDN
+    void ParseHamletJson(const QByteArray& resp_data) {
+        const QJsonDocument doc = QJsonDocument::fromJson(resp_data);
+        if (!doc.isObject()) return;
+        const QJsonObject root = doc.object();
+        for (auto it = root.begin(); it != root.end(); ++it) {
+            const QString cur_bid = it.key().trimmed().toUpper();
+            const QJsonObject bid_cheats = it.value().toObject();
+            QString bid_file_content;
+            for (auto c_it = bid_cheats.begin(); c_it != bid_cheats.end(); ++c_it) {
+                const QString body = c_it.value().toString().trimmed();
+                if (!body.isEmpty() && !IsBogusCheatText(body)) {
+                    bid_file_content += body + QStringLiteral("\n\n");
+                }
+            }
+            if (!bid_file_content.isEmpty()) {
+                SaveCleanBidFile(cur_bid, bid_file_content);
+            }
+        }
+    }
+
+    // DB 1: HamletDuFromage switch-cheats-db (jsDelivr CDN + live GitHub Raw + Switch 2 Edition fallback)
     void StartDb1Hamlet() {
         const QString url = QStringLiteral(
             "https://cdn.jsdelivr.net/gh/HamletDuFromage/switch-cheats-db@master/cheats/%1.json")
                                 .arg(m_tid_hex);
         FetchAsync(url, 7000, [this](int code, const QByteArray& resp_data) {
             if (code == 200 && !resp_data.isEmpty()) {
-                const QJsonDocument doc = QJsonDocument::fromJson(resp_data);
-                if (doc.isObject()) {
-                    const QJsonObject root = doc.object();
-                    for (auto it = root.begin(); it != root.end(); ++it) {
-                        const QString cur_bid = it.key().trimmed().toUpper();
-                        const QJsonObject bid_cheats = it.value().toObject();
-                        QString bid_file_content;
-                        for (auto c_it = bid_cheats.begin(); c_it != bid_cheats.end(); ++c_it) {
-                            const QString body = c_it.value().toString().trimmed();
-                            if (!body.isEmpty() && !IsBogusCheatText(body)) {
-                                bid_file_content += body + QStringLiteral("\n\n");
-                            }
-                        }
-                        if (!bid_file_content.isEmpty()) {
-                            SaveCleanBidFile(cur_bid, bid_file_content);
-                        }
-                    }
-                }
+                ParseHamletJson(resp_data);
+                StartDb2Tinfoil();
+                return;
             }
-            StartDb2Tinfoil();
+            const QString raw_url = QStringLiteral(
+                "https://raw.githubusercontent.com/HamletDuFromage/switch-cheats-db/master/cheats/%1.json")
+                                        .arg(m_tid_hex);
+            FetchAsync(raw_url, 7000, [this](int rcode, const QByteArray& rdata) {
+                if (rcode == 200 && !rdata.isEmpty()) {
+                    ParseHamletJson(rdata);
+                } else if (m_tid_hex.startsWith(QStringLiteral("0400")) && m_tid_hex.length() == 16) {
+                    const QString sw1_tid = QStringLiteral("0100") + m_tid_hex.mid(4);
+                    const QString sw1_url = QStringLiteral(
+                        "https://raw.githubusercontent.com/HamletDuFromage/switch-cheats-db/master/cheats/%1.json")
+                                                .arg(sw1_tid);
+                    FetchAsync(sw1_url, 6000, [this](int scode, const QByteArray& sdata) {
+                        if (scode == 200 && !sdata.isEmpty()) {
+                            ParseHamletJson(sdata);
+                        }
+                        StartDb2Tinfoil();
+                    });
+                    return;
+                }
+                StartDb2Tinfoil();
+            });
         });
     }
 
@@ -990,6 +1036,41 @@ private:
                                 entry_name.left(entry_name.lastIndexOf(QLatin1Char('.')))
                                     .trimmed()
                                     .toUpper();
+                            if (file_bid.length() == 16) {
+                                const QString local_path = QDir(m_dir_path).filePath(
+                                    QStringLiteral("%1.txt").arg(file_bid));
+                                if (!QFile::exists(local_path)) {
+                                    m_pending_github_files.push_back({file_bid, download_url});
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            StartDb6ChanseyListing();
+        });
+    }
+
+    // DB 6: ChanseyIsTheBest NX-60FPS-RES-GFX-Cheats directory listing API (all BuildIDs)
+    void StartDb6ChanseyListing() {
+        const QString url = QStringLiteral(
+            "https://api.github.com/repos/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats/contents/"
+            "titles/%1/cheats").arg(m_tid_hex);
+        FetchAsync(url, 6000, [this](int code, const QByteArray& resp_data) {
+            if (code == 200 && !resp_data.isEmpty()) {
+                const QJsonDocument doc = QJsonDocument::fromJson(resp_data);
+                if (doc.isArray()) {
+                    for (const auto& item_val : doc.array()) {
+                        const QJsonObject file_obj = item_val.toObject();
+                        const QString entry_name =
+                            file_obj.value(QStringLiteral("name")).toString().trimmed();
+                        const QString download_url =
+                            file_obj.value(QStringLiteral("download_url")).toString().trimmed();
+                        if (entry_name.endsWith(QStringLiteral(".txt"), Qt::CaseInsensitive) &&
+                            !download_url.isEmpty()) {
+                            const QString file_bid =
+                                entry_name.left(entry_name.lastIndexOf(QLatin1Char('.')))
+                                    .trimmed().toUpper();
                             if (file_bid.length() == 16) {
                                 const QString local_path = QDir(m_dir_path).filePath(
                                     QStringLiteral("%1.txt").arg(file_bid));

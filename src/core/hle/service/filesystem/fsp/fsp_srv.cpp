@@ -166,7 +166,7 @@ FSP_SRV::FSP_SRV(Core::System& system_)
         {65, nullptr, "UpdateSaveDataMacForDebug"},
         {66, nullptr, "WriteSaveDataFileSystemExtraData2"},
         {67, D<&FSP_SRV::FindSaveDataWithFilter>, "FindSaveDataWithFilter"},
-        {68, nullptr, "OpenSaveDataInfoReaderBySaveDataFilter"},
+        {68, D<&FSP_SRV::OpenSaveDataInfoReaderBySaveDataFilter>, "OpenSaveDataInfoReaderBySaveDataFilter"},
         {69, D<&FSP_SRV::ReadSaveDataFileSystemExtraDataBySaveDataAttribute>, "ReadSaveDataFileSystemExtraDataBySaveDataAttribute"},
         {70, D<&FSP_SRV::WriteSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute>, "WriteSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute"},
         {71, D<&FSP_SRV::ReadSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute>, "ReadSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute"},
@@ -181,20 +181,20 @@ FSP_SRV::FSP_SRV(Core::System& system_)
         {100, nullptr, "OpenImageDirectoryFileSystem"},
         {101, nullptr, "OpenBaseFileSystem"},
         {102, nullptr, "FormatBaseFileSystem"},
-        {110, nullptr, "OpenContentStorageFileSystem"},
+        {110, D<&FSP_SRV::OpenContentStorageFileSystem>, "OpenContentStorageFileSystem"},
         {120, nullptr, "OpenCloudBackupWorkStorageFileSystem"},
         {130, nullptr, "OpenCustomStorageFileSystem"},
         {200, D<&FSP_SRV::OpenDataStorageByCurrentProcess>, "OpenDataStorageByCurrentProcess"},
         {201, D<&FSP_SRV::OpenDataStorageByProgramId>, "OpenDataStorageByProgramId"},
         {202, D<&FSP_SRV::OpenDataStorageByDataId>, "OpenDataStorageByDataId"},
         {203, D<&FSP_SRV::OpenPatchDataStorageByCurrentProcess>, "OpenPatchDataStorageByCurrentProcess"},
-        {204, nullptr, "OpenDataFileSystemByProgramIndex"},
+        {204, D<&FSP_SRV::OpenDataFileSystemByProgramIndex>, "OpenDataFileSystemByProgramIndex"},
         {205, D<&FSP_SRV::OpenDataStorageWithProgramIndex>, "OpenDataStorageWithProgramIndex"},
-        {206, nullptr, "OpenDataStorageByPath"},
+        {206, &FSP_SRV::OpenDataStorageByPath, "OpenDataStorageByPath"},
         {210, D<&FSP_SRV::SetCurrentProcess>, "SetCurrentProcess"},
         {211, D<&FSP_SRV::OpenDataStorageByProgramIdForBatchRead>, "OpenDataStorageByProgramIdForBatchRead"}, // [23.0.0+]
         {212, D<&FSP_SRV::OpenDataStorageWithProgramIndexForBatchRead>, "OpenDataStorageWithProgramIndexForBatchRead"}, // [23.0.0+]
-        {213, D<&FSP_SRV::OpenDataStorageByPathForBatchRead>, "OpenDataStorageByPathForBatchRead"}, // [23.0.0+]
+        {213, &FSP_SRV::OpenDataStorageByPathForBatchRead, "OpenDataStorageByPathForBatchRead"}, // [23.0.0+]
         {400, nullptr, "OpenDeviceOperator"},
         {500, nullptr, "OpenSdCardDetectionEventNotifier"},
         {501, nullptr, "OpenGameCardDetectionEventNotifier"},
@@ -426,6 +426,53 @@ Result FSP_SRV::OpenSaveDataInfoReaderOnlyCacheStorage(
     *out_interface = std::make_shared<ISaveDataInfoReader>(system, save_data_controller,
                                                            FileSys::SaveDataSpaceId::Temporary);
 
+    R_SUCCEED();
+}
+
+Result FSP_SRV::OpenSaveDataInfoReaderBySaveDataFilter(
+    OutInterface<ISaveDataInfoReader> out_interface, FileSys::SaveDataSpaceId space_id,
+    FileSys::SaveDataFilter filter) {
+    LOG_DEBUG(Service_FS, "called, space_id={}, use_program_id={}, program_id={:016X}", space_id,
+              filter.use_program_id, filter.attribute.program_id);
+    *out_interface = std::make_shared<ISaveDataInfoReader>(system, save_data_controller, space_id);
+    R_SUCCEED();
+}
+
+Result FSP_SRV::OpenContentStorageFileSystem(OutInterface<IFileSystem> out_interface,
+                                             ContentStorageId content_storage_id) {
+    LOG_DEBUG(Service_FS, "called, content_storage_id={}", static_cast<u32>(content_storage_id));
+    FileSys::StorageId storage_id = FileSys::StorageId::None;
+    switch (content_storage_id) {
+    case ContentStorageId::System:
+        storage_id = FileSys::StorageId::NandSystem;
+        break;
+    case ContentStorageId::User:
+        storage_id = FileSys::StorageId::NandUser;
+        break;
+    case ContentStorageId::SdCard:
+        storage_id = FileSys::StorageId::SdCard;
+        break;
+    default:
+        R_RETURN(FileSys::ResultInvalidArgument);
+    }
+    auto dir = fsc.GetContentDirectory(content_storage_id);
+    R_UNLESS(dir != nullptr, FileSys::ResultTargetNotFound);
+    *out_interface =
+        std::make_shared<IFileSystem>(system, std::move(dir), SizeGetter::FromStorageId(fsc, storage_id));
+    R_SUCCEED();
+}
+
+Result FSP_SRV::OpenDataFileSystemByProgramIndex(OutInterface<IFileSystem> out_interface,
+                                                 u8 program_index) {
+    LOG_DEBUG(Service_FS, "called, program_index={}", program_index);
+    auto patched_romfs = romfs_controller->OpenPatchedRomFSWithProgramIndex(
+        program_id, program_index, FileSys::ContentRecordType::Program);
+    R_UNLESS(patched_romfs != nullptr, FileSys::ResultTargetNotFound);
+    auto extracted_romfs = FileSys::ExtractRomFS(patched_romfs);
+    R_UNLESS(extracted_romfs != nullptr, FileSys::ResultTargetNotFound);
+    *out_interface = std::make_shared<IFileSystem>(
+        system, std::move(extracted_romfs),
+        SizeGetter::FromStorageId(fsc, FileSys::StorageId::NandUser));
     R_SUCCEED();
 }
 
@@ -752,13 +799,41 @@ Result FSP_SRV::OpenDataStorageByDataId(OutInterface<IStorage> out_interface,
     LOG_INFO(Service_FS, "OpenDataStorageByDataId: called with storage_id={:02X}, unknown={:08X}, title_id={:016X}",
              static_cast<u8>(storage_id), unknown, title_id);
 
+    std::array<u64, 4> candidates{title_id, 0, 0, 0};
+    size_t candidate_count = 1;
+    if ((title_id & 0xFF00000000000000ULL) == 0x0400000000000000ULL ||
+        (title_id & 0xFF00000000000000ULL) == 0x0100000000000000ULL) {
+        const u64 alt_prefix = (title_id & 0xFF00000000000000ULL) == 0x0400000000000000ULL
+                                   ? 0x0100000000000000ULL
+                                   : 0x0400000000000000ULL;
+        const u64 alt_tid = (title_id & 0x00FFFFFFFFFFFFFFULL) | alt_prefix;
+        candidates[candidate_count++] = title_id ^ 0x1000ULL;
+        candidates[candidate_count++] = alt_tid;
+        candidates[candidate_count++] = alt_tid ^ 0x1000ULL;
+    }
+
     auto record_type = FileSys::ContentRecordType::Data;
-    auto data = romfs_controller->OpenRomFS(title_id, storage_id, record_type);
-    if (!data) {
-        data = romfs_controller->OpenRomFS(title_id, storage_id, FileSys::ContentRecordType::Program);
-        if (data) {
-            record_type = FileSys::ContentRecordType::Program;
+    u64 resolved_title_id = title_id;
+    FileSys::VirtualFile data{};
+    for (const auto cand_type :
+         {FileSys::ContentRecordType::Data, FileSys::ContentRecordType::Program}) {
+        for (size_t i = 0; i < candidate_count; ++i) {
+            const u64 cand_tid = candidates[i];
+            data = romfs_controller->OpenRomFS(cand_tid, storage_id, cand_type);
+            if (data) {
+                record_type = cand_type;
+                resolved_title_id = cand_tid;
+                break;
+            }
         }
+        if (data) {
+            break;
+        }
+    }
+    if (data && resolved_title_id != title_id) {
+        LOG_INFO(Service_FS, "OpenDataStorageByDataId: resolved {:016X} -> {:016X} (type={})",
+                 title_id, resolved_title_id,
+                 record_type == FileSys::ContentRecordType::Data ? "Data" : "Program");
     }
 
     if (!data) {
@@ -775,10 +850,10 @@ Result FSP_SRV::OpenDataStorageByDataId(OutInterface<IStorage> out_interface,
         R_RETURN(FileSys::ResultTargetNotFound);
     }
 
-    const FileSys::PatchManager pm{title_id, fsc, content_provider};
+    const FileSys::PatchManager pm{resolved_title_id, fsc, content_provider};
 
     auto base =
-        romfs_controller->OpenBaseNca(title_id, storage_id, record_type);
+        romfs_controller->OpenBaseNca(resolved_title_id, storage_id, record_type);
     auto patched = pm.PatchRomFS(base.get(), std::move(data), record_type);
     if (!patched) {
         LOG_WARNING(Service_FS, "PatchRomFS returned nullptr for data storage title_id={:016X}", title_id);
@@ -853,9 +928,116 @@ Result FSP_SRV::OpenDataStorageWithProgramIndexForBatchRead(OutInterface<IStorag
     return OpenDataStorageWithProgramIndex(out_interface, program_index);
 }
 
-Result FSP_SRV::OpenDataStorageByPathForBatchRead(OutInterface<IStorage> out_interface) {
-    LOG_DEBUG(Service_FS, "called (HOS 23.0.0+ ByPath)");
-    return OpenDataStorageByCurrentProcess(out_interface);
+void FSP_SRV::OpenDataStorageByPath(HLERequestContext& ctx) {
+    const Result res = OpenDataStorageByPathImpl(ctx, false);
+    if (res.IsError()) {
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(res);
+    }
+}
+
+void FSP_SRV::OpenDataStorageByPathForBatchRead(HLERequestContext& ctx) {
+    const Result res = OpenDataStorageByPathImpl(ctx, true);
+    if (res.IsError()) {
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(res);
+    }
+}
+
+Result FSP_SRV::OpenDataStorageByPathImpl(HLERequestContext& ctx, bool for_batch_read) {
+    std::string path;
+    if (ctx.CanReadBuffer(0)) {
+        const auto buf = ctx.ReadBuffer(0);
+        path = Common::StringFromFixedZeroTerminatedBuffer(
+            reinterpret_cast<const char*>(buf.data()), buf.size());
+    }
+
+    IPC::RequestParser rp{ctx};
+    u32 raw_type = 0;
+    u64 raw_tid = 0;
+    if (ctx.GetDataPayloadOffset() != 0) {
+        raw_type = rp.Pop<u32>();
+        raw_tid = rp.Pop<u64>();
+    }
+
+    LOG_DEBUG(Service_FS, "OpenDataStorageByPath{}: path='{}', type={}, tid={:016X}",
+              for_batch_read ? "ForBatchRead" : "", path, raw_type, raw_tid);
+
+    FileSys::VirtualFile target_file = nullptr;
+
+    auto try_open_dir_file = [&](const FileSys::VirtualDir& dir, std::string_view rel) {
+        if (!dir || rel.empty()) {
+            return;
+        }
+        while (!rel.empty() && (rel.front() == '/' || rel.front() == '\\')) {
+            rel.remove_prefix(1);
+        }
+        if (!rel.empty()) {
+            target_file = dir->GetFileRelative(rel);
+        }
+    };
+
+    if (path.starts_with("@Sdcard:") || path.starts_with("@sdcard:")) {
+        FileSys::VirtualDir sdmc{};
+        if (fsc.OpenSDMC(&sdmc).IsSuccess()) {
+            try_open_dir_file(sdmc, std::string_view(path).substr(8));
+        }
+    } else if (path.starts_with("@User:") || path.starts_with("@user:")) {
+        try_open_dir_file(fsc.GetUserNANDContentDirectory(), std::string_view(path).substr(6));
+    } else if (path.starts_with("@System:") || path.starts_with("@system:")) {
+        try_open_dir_file(fsc.GetSystemNANDContentDirectory(), std::string_view(path).substr(8));
+    } else if (path.starts_with("@Registered:") || path.starts_with("@registered:")) {
+        try_open_dir_file(fsc.GetSDMCContentDirectory(), std::string_view(path).substr(12));
+    }
+
+    if (!target_file) {
+        u64 resolved_tid = raw_tid;
+        if (resolved_tid == 0) {
+            for (size_t pos = 0; pos + 16 <= path.size(); ++pos) {
+                bool is_hex = true;
+                for (size_t k = 0; k < 16; ++k) {
+                    const char ch = path[pos + k];
+                    const bool ok = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') ||
+                                    (ch >= 'A' && ch <= 'F');
+                    if (!ok) {
+                        is_hex = false;
+                        break;
+                    }
+                }
+                if (is_hex) {
+                    resolved_tid = std::strtoull(path.substr(pos, 16).c_str(), nullptr, 16);
+                    break;
+                }
+            }
+        }
+        if (resolved_tid != 0 && romfs_controller != nullptr) {
+            target_file =
+                romfs_controller->OpenPatchedRomFS(resolved_tid, FileSys::ContentRecordType::Data);
+            if (!target_file) {
+                target_file = romfs_controller->OpenPatchedRomFS(
+                    resolved_tid, FileSys::ContentRecordType::Program);
+            }
+        }
+    }
+
+    if (!target_file &&
+        (path.empty() || path.starts_with("rom:") || path.starts_with("@Rom:") ||
+         path.starts_with("@Code:"))) {
+        if (romfs_controller != nullptr) {
+            target_file = romfs_controller->OpenRomFSCurrentProcess();
+        }
+    }
+
+    if (!target_file) {
+        LOG_WARNING(Service_FS, "OpenDataStorageByPath{}: target not found for path='{}'",
+                    for_batch_read ? "ForBatchRead" : "", path);
+        R_RETURN(FileSys::ResultTargetNotFound);
+    }
+
+    IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+    rb.Push(ResultSuccess);
+    rb.PushIpcInterface<IStorage>(ctx, system, std::move(target_file));
+    R_SUCCEED();
 }
 
 Result FSP_SRV::IsSdCardAccessible(Out<bool> out_is_accessible) {

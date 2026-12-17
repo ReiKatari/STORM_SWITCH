@@ -97,10 +97,28 @@ AppLoader_NSP::AppLoader_NSP(FileSys::VirtualFile file_,
         }
 
         std::shared_ptr<FileSys::NCA> base_program_nca = nullptr;
-        if (base_tid != 0) {
+        const u64 exact_prog_tid = nsp->GetProgramTitleID();
+        if (exact_prog_tid != 0) {
+            auto cand = nsp->GetNCA(exact_prog_tid, FileSys::ContentRecordType::Program);
+            if (cand && cand->GetStatus() == ResultStatus::Success) {
+                base_program_nca = cand;
+            }
+        }
+        if (!base_program_nca && base_tid != 0 && base_tid != exact_prog_tid) {
             auto cand = nsp->GetNCA(base_tid, FileSys::ContentRecordType::Program);
             if (cand && cand->GetStatus() == ResultStatus::Success) {
                 base_program_nca = cand;
+            }
+        }
+        if (!base_program_nca) {
+            for (const auto& nca_item : nsp->GetNCAsCollapsed()) {
+                if (nca_item && nca_item->GetType() == FileSys::NCAContentType::Program &&
+                    FileSys::IsSwitch2TitleID(nca_item->GetTitleId()) &&
+                    (nca_item->GetTitleId() & 0x800) == 0 &&
+                    nca_item->GetStatus() == ResultStatus::Success) {
+                    base_program_nca = nca_item;
+                    break;
+                }
             }
         }
         if (!base_program_nca) {

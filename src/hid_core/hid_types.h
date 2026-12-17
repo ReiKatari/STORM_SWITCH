@@ -247,6 +247,13 @@ enum class NpadStyleIndex : u8 {
     SNES = 12,
     N64 = 13,
     SegaGenesis = 14,
+    // Switch 2 (Ounce / Horizon 20.0.0+) controller style indices
+    JoyconDual2 = 15,
+    Fullkey2 = 16,
+    Handheld2 = 17,
+    JoyconLeft2 = 18,
+    JoyconRight2 = 19,
+    GameCube2 = 20,
     SystemExt = 32,
     System = 33,
     MaxNpadType = 34,
@@ -267,7 +274,13 @@ enum class NpadStyleSet : u32 {
     Lucia = 1U << 9,
     Lagoon = 1U << 10,
     Lager = 1U << 11,
+    // Switch 2 (Ounce / Horizon 20.0.0+) controller style flags
     JoyDual2 = 1U << 12,
+    Fullkey2 = 1U << 13,
+    Handheld2 = 1U << 14,
+    JoyLeft2 = 1U << 15,
+    JoyRight2 = 1U << 16,
+    Gc2 = 1U << 17,
     SystemExt = 1U << 29,
     System = 1U << 30,
 
@@ -321,14 +334,143 @@ enum class NpadBatteryLevel : u32 {
     Full,
 };
 
+constexpr bool IsSwitch2StyleIndex(NpadStyleIndex style) noexcept {
+    switch (style) {
+    case NpadStyleIndex::JoyconDual2:
+    case NpadStyleIndex::Fullkey2:
+    case NpadStyleIndex::Handheld2:
+    case NpadStyleIndex::JoyconLeft2:
+    case NpadStyleIndex::JoyconRight2:
+    case NpadStyleIndex::GameCube2:
+        return true;
+    default:
+        return false;
+    }
+}
+
+constexpr NpadStyleIndex ToBaseNpadStyleIndex(NpadStyleIndex style) noexcept {
+    switch (style) {
+    case NpadStyleIndex::JoyconDual2:
+        return NpadStyleIndex::JoyconDual;
+    case NpadStyleIndex::Fullkey2:
+        return NpadStyleIndex::Fullkey;
+    case NpadStyleIndex::Handheld2:
+        return NpadStyleIndex::Handheld;
+    case NpadStyleIndex::JoyconLeft2:
+        return NpadStyleIndex::JoyconLeft;
+    case NpadStyleIndex::JoyconRight2:
+        return NpadStyleIndex::JoyconRight;
+    case NpadStyleIndex::GameCube2:
+        return NpadStyleIndex::GameCube;
+    default:
+        return style;
+    }
+}
+
+constexpr NpadStyleIndex ToSwitch2NpadStyleIndex(NpadStyleIndex style) noexcept {
+    switch (style) {
+    case NpadStyleIndex::JoyconDual:
+        return NpadStyleIndex::JoyconDual2;
+    case NpadStyleIndex::Fullkey:
+        return NpadStyleIndex::Fullkey2;
+    case NpadStyleIndex::Handheld:
+        return NpadStyleIndex::Handheld2;
+    case NpadStyleIndex::JoyconLeft:
+        return NpadStyleIndex::JoyconLeft2;
+    case NpadStyleIndex::JoyconRight:
+        return NpadStyleIndex::JoyconRight2;
+    case NpadStyleIndex::GameCube:
+        return NpadStyleIndex::GameCube2;
+    default:
+        return style;
+    }
+}
+
+constexpr NpadStyleSet NpadStyleIndexToStyleSet(NpadStyleIndex style) noexcept {
+    switch (style) {
+    case NpadStyleIndex::Fullkey:
+        return NpadStyleSet::Fullkey;
+    case NpadStyleIndex::Handheld:
+        return NpadStyleSet::Handheld;
+    case NpadStyleIndex::JoyconDual:
+        return NpadStyleSet::JoyDual;
+    case NpadStyleIndex::JoyconLeft:
+        return NpadStyleSet::JoyLeft;
+    case NpadStyleIndex::JoyconRight:
+        return NpadStyleSet::JoyRight;
+    case NpadStyleIndex::GameCube:
+        return NpadStyleSet::Gc;
+    case NpadStyleIndex::Pokeball:
+        return NpadStyleSet::Palma;
+    case NpadStyleIndex::NES:
+        return NpadStyleSet::Lark;
+    case NpadStyleIndex::SNES:
+        return NpadStyleSet::Lucia;
+    case NpadStyleIndex::N64:
+        return NpadStyleSet::Lagoon;
+    case NpadStyleIndex::SegaGenesis:
+        return NpadStyleSet::Lager;
+    case NpadStyleIndex::JoyconDual2:
+        return NpadStyleSet::JoyDual2;
+    case NpadStyleIndex::Fullkey2:
+        return NpadStyleSet::Fullkey2;
+    case NpadStyleIndex::Handheld2:
+        return NpadStyleSet::Handheld2;
+    case NpadStyleIndex::JoyconLeft2:
+        return NpadStyleSet::JoyLeft2;
+    case NpadStyleIndex::JoyconRight2:
+        return NpadStyleSet::JoyRight2;
+    case NpadStyleIndex::GameCube2:
+        return NpadStyleSet::Gc2;
+    case NpadStyleIndex::SystemExt:
+        return NpadStyleSet::SystemExt;
+    case NpadStyleIndex::System:
+        return NpadStyleSet::System;
+    default:
+        return NpadStyleSet::None;
+    }
+}
+
 // This is nn::hid::NpadStyleTag
 struct NpadStyleTag {
     constexpr bool RequestsJoyDual2() const {
         return raw != NpadStyleSet::All && True(raw & NpadStyleSet::JoyDual2);
     }
 
+    constexpr bool RequestsSwitch2Style() const {
+        constexpr NpadStyleSet switch2_mask =
+            NpadStyleSet::JoyDual2 | NpadStyleSet::Fullkey2 | NpadStyleSet::Handheld2 |
+            NpadStyleSet::JoyLeft2 | NpadStyleSet::JoyRight2 | NpadStyleSet::Gc2;
+        return raw != NpadStyleSet::All && True(raw & switch2_mask);
+    }
+
+    constexpr bool SupportsFullkey() const {
+        return True(raw & NpadStyleSet::Fullkey) ||
+               (raw != NpadStyleSet::All && True(raw & NpadStyleSet::Fullkey2));
+    }
+
+    constexpr bool SupportsHandheld() const {
+        return True(raw & NpadStyleSet::Handheld) ||
+               (raw != NpadStyleSet::All && True(raw & NpadStyleSet::Handheld2));
+    }
+
     constexpr bool SupportsJoyDual() const {
         return True(raw & NpadStyleSet::JoyDual) || RequestsJoyDual2();
+    }
+
+    constexpr bool SupportsJoyLeft() const {
+        return True(raw & NpadStyleSet::JoyLeft) ||
+               (raw != NpadStyleSet::All && True(raw & NpadStyleSet::JoyLeft2));
+    }
+
+    constexpr bool SupportsJoyRight() const {
+        return True(raw & NpadStyleSet::JoyRight) ||
+               (raw != NpadStyleSet::All && True(raw & NpadStyleSet::JoyRight2));
+    }
+
+    constexpr bool SupportsGameCube() const {
+        return True(raw & NpadStyleSet::Gc) ||
+               (raw != NpadStyleSet::All && True(raw & NpadStyleSet::Gc2));
     }
 
     union {
@@ -347,6 +489,11 @@ struct NpadStyleTag {
         BitField<10, 1, u32> lagoon;
         BitField<11, 1, u32> lager;
         BitField<12, 1, u32> joy_dual_2;
+        BitField<13, 1, u32> fullkey_2;
+        BitField<14, 1, u32> handheld_2;
+        BitField<15, 1, u32> joycon_left_2;
+        BitField<16, 1, u32> joycon_right_2;
+        BitField<17, 1, u32> gamecube_2;
         BitField<29, 1, u32> system_ext;
         BitField<30, 1, u32> system;
     };
@@ -516,7 +663,16 @@ struct NpadButtonState {
         BitField<32, 1, u64> lagon_c_up;
         BitField<33, 1, u64> lagon_c_right;
         BitField<34, 1, u64> lagon_c_down;
+
+        // Switch 2 (Joy-Con 2 / Pro Controller 2 / Charging Grip) buttons
+        BitField<35, 1, u64> gl;
+        BitField<36, 1, u64> gr;
+        BitField<37, 1, u64> c;
     };
+
+    constexpr bool AnySwitch2Button() const noexcept {
+        return gl != 0 || gr != 0 || c != 0;
+    }
 };
 static_assert(sizeof(NpadButtonState) == 0x8, "NpadButtonState has incorrect size.");
 
@@ -662,6 +818,48 @@ constexpr VibrationValue DEFAULT_VIBRATION_VALUE{
     .low_frequency = 160.0f,
     .high_amplitude = 0.0f,
     .high_frequency = 320.0f,
+};
+
+// Switch 2 HD Rumble 2 (wideband LRA / extended envelope & harmonic band)
+enum class VibrationV2Flags : u32 {
+    None = 0,
+    Wideband = 1U << 0,
+    TransientBoost = 1U << 1,
+    HighRateDualFrame = 1U << 2,
+    PhaseDampen = 1U << 3,
+};
+DECLARE_ENUM_FLAG_OPERATORS(VibrationV2Flags)
+
+struct VibrationValueV2 {
+    f32 low_amplitude{};
+    f32 low_frequency{160.0f};
+    f32 high_amplitude{};
+    f32 high_frequency{320.0f};
+    f32 mid_amplitude{};
+    f32 mid_frequency{240.0f};
+    f32 envelope_gain{1.0f};
+    u32 flags{};
+
+    constexpr VibrationValue BaseValue() const noexcept {
+        return VibrationValue{
+            .low_amplitude = low_amplitude,
+            .low_frequency = low_frequency,
+            .high_amplitude = high_amplitude,
+            .high_frequency = high_frequency,
+        };
+    }
+};
+static_assert(sizeof(VibrationValueV2) == 0x20, "VibrationValueV2 has incorrect size.");
+
+constexpr VibrationValueV2 DEFAULT_VIBRATION_VALUE_V2{
+    .low_amplitude = 0.0f,
+    .low_frequency = 160.0f,
+    .high_amplitude = 0.0f,
+    .high_frequency = 320.0f,
+    .mid_amplitude = 0.0f,
+    .mid_frequency = 240.0f,
+    .envelope_gain = 1.0f,
+    .flags = 0,
 };
 
 // This is nn::hid::VibrationDeviceInfo

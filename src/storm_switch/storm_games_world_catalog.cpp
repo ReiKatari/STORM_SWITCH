@@ -17,7 +17,7 @@ void StormGamesWorldDialog::OnManualRefreshCatalog() {
 }
 
 void StormGamesWorldDialog::OnFetchCatalog() {
-    status_label->setText(tr("Загрузка каталога с stormgamesworld.ru..."));
+    status_label->setText(tr("Loading game catalog from stormgamesworld.ru..."));
     refresh_btn->setEnabled(false);
     AbortMissingGameProbes();
 
@@ -106,13 +106,13 @@ static void ApplyProbedVariantToObj(QJsonObject& obj, const QString& fmt_in,
     if (size_bytes > 0 && (size_str.isEmpty() || size_str == QStringLiteral("-"))) {
         if (size_bytes >= 1024LL * 1024LL * 1024LL) {
             size_str = QString::number(static_cast<double>(size_bytes) / (1024.0 * 1024.0 * 1024.0), 'f', 2)
-                           .replace(QLatin1Char('.'), QLatin1Char(',')) + QStringLiteral(" ГБ");
+                            + QStringLiteral(" GB");
         } else if (size_bytes >= 1024LL * 1024LL) {
             size_str = QString::number(static_cast<double>(size_bytes) / (1024.0 * 1024.0), 'f', 2)
-                           .replace(QLatin1Char('.'), QLatin1Char(',')) + QStringLiteral(" МБ");
+                            + QStringLiteral(" MB");
         } else {
             const qint64 kb = (size_bytes / 1024 > 1) ? (size_bytes / 1024) : 1;
-            size_str = QString::number(kb) + QStringLiteral(" КБ");
+            size_str = QString::number(kb) + QStringLiteral(" KB");
         }
     }
     QJsonObject v_obj;
@@ -146,7 +146,7 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
 
     if (catalog_reply->error() != QNetworkReply::NoError) {
         if (all_games.empty()) {
-            status_label->setText(tr("Ошибка подключения: %1").arg(catalog_reply->errorString()));
+            status_label->setText(tr("Connection error: %1").arg(catalog_reply->errorString()));
         }
         catalog_reply->deleteLater();
         catalog_reply = nullptr;
@@ -305,11 +305,11 @@ void StormGamesWorldDialog::OnCatalogReplyFinished() {
         }
         probe_newly_verified = 0;
         probe_cache_dirty = false;
-        status_label->setText(tr("Каталог загружен (%1). Проверка новых игр (%2)...")
+        status_label->setText(tr("Catalog loaded (%1). Checking for new games (%2)...")
             .arg(all_games.size()).arg(pending_probe_objects.size()));
         StartMissingGameProbes();
     } else {
-        status_label->setText(tr("Каталог обновлен. Всего игр: %1 (Nintendo Switch: %2, Switch 2: %3)")
+        status_label->setText(tr("Catalog updated. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)")
             .arg(all_games.size()).arg(sw1_count).arg(sw2_count));
     }
 }
@@ -429,7 +429,7 @@ void StormGamesWorldDialog::FinalizeMissingGameProbes() {
         if (g.is_switch2) ++sw2_count;
         else ++sw1_count;
     }
-    status_label->setText(tr("Каталог обновлен. Всего игр: %1 (Nintendo Switch: %2, Switch 2: %3)")
+    status_label->setText(tr("Catalog updated. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)")
         .arg(all_games.size()).arg(sw1_count).arg(sw2_count));
 }
 
@@ -438,7 +438,7 @@ void StormGamesWorldDialog::ParseCatalogData(const QByteArray bitand raw_data) {
     const QJsonDocument doc = QJsonDocument::fromJson(raw_data);
     if (!doc.isArray()) {
         if (status_label) {
-            status_label->setText(tr("Некорректный формат ответа сервера"));
+            status_label->setText(tr("Invalid server response format"));
         }
         return;
     }
@@ -863,7 +863,7 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
     });
 
     if (filtered_count_label) {
-        filtered_count_label->setText(tr("Показано: %1 / %2").arg(filtered_games.size()).arg(valid_catalog_total));
+        filtered_count_label->setText(tr("Showing: %1 / %2").arg(filtered_games.size()).arg(valid_catalog_total));
     }
 
     QList<QTreeWidgetItem*> items_to_add;
@@ -910,7 +910,7 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
         if (g.is_recommended) {
             item->setText(2, QStringLiteral("%1 [%2]").arg(clean_ver, ext_tag));
             item->setForeground(2, QBrush(QColor(QStringLiteral("#10B981"))));
-            item->setToolTip(2, tr("Рекомендуемая новейшая версия игры (%1)").arg(ext_tag));
+            item->setToolTip(2, tr("Recommended latest game version (%1)").arg(ext_tag));
         } else {
             item->setText(2, QStringLiteral("%1 [%2]").arg(clean_ver, ext_tag));
             item->setForeground(2, QBrush(QColor(pal.textPrimary)));
@@ -940,15 +940,15 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
         if (g.dlc_count > 0 && g.mod_count > 0) {
             item->setText(4, QStringLiteral("%1  |  +%2 MOD").arg(format_dlc_label(g.dlc_count)).arg(g.mod_count));
             item->setForeground(4, QBrush(QColor(pal.accent)));
-            item->setToolTip(4, tr("Дополнений: %1, Модификаций: %2 (нажмите для списка дополнений)").arg(g.dlc_count).arg(g.mod_count));
+            item->setToolTip(4, tr("DLCs: %1, Mods: %2 (click to view DLC list)").arg(g.dlc_count).arg(g.mod_count));
         } else if (g.dlc_count > 0) {
             item->setText(4, format_dlc_label(g.dlc_count));
             item->setForeground(4, QBrush(QColor(pal.accent)));
-            item->setToolTip(4, tr("Нажмите для просмотра списка дополнений"));
+            item->setToolTip(4, tr("Click to view the list of add-ons (DLC)"));
         } else if (g.mod_count > 0) {
             item->setText(4, tr("+%1 MOD").arg(g.mod_count));
             item->setForeground(4, QBrush(QColor(QStringLiteral("#C084FC"))));
-            item->setToolTip(4, tr("Вшита модификация / русификатор (%1 MOD)").arg(g.mod_count));
+            item->setToolTip(4, tr("Includes built-in mod / localization (%1 MOD)").arg(g.mod_count));
         } else {
             item->setText(4, QStringLiteral("-"));
             item->setForeground(4, QBrush(QColor(pal.textSecondary)));
@@ -965,16 +965,16 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
         // Column 6: Status
         const int qpos = QueuePosition(g.id);
         if (IsGameDownloaded(g, current_dir, group_counts)) {
-            item->setText(6, tr("Скачано"));
+            item->setText(6, tr("Downloaded"));
             item->setForeground(6, QBrush(QColor(QStringLiteral("#10B981"))));
         } else if (is_downloading && current_download_game_id == g.id) {
-            item->setText(6, tr("Загрузка..."));
+            item->setText(6, tr("Downloading..."));
             item->setForeground(6, QBrush(QColor(QStringLiteral("#F59E0B"))));
         } else if (qpos > 0) {
-            item->setText(6, tr("В очереди #%1").arg(qpos));
+            item->setText(6, tr("Queued #%1").arg(qpos));
             item->setForeground(6, QBrush(QColor(QStringLiteral("#38BDF8"))));
         } else {
-            item->setText(6, tr("Доступно"));
+            item->setText(6, tr("Available"));
             item->setForeground(6, QBrush(QColor(pal.textSecondary)));
         }
 
@@ -1007,7 +1007,7 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
         download_btn->setEnabled(false);
         if (copy_tid_btn) copy_tid_btn->setEnabled(false);
         if (platform_badge) platform_badge->setVisible(false);
-        title_label->setText(tr("Игры не найдены"));
+        title_label->setText(tr("No games found"));
         tid_label->setText(tr("Title ID: -"));
         description_browser->clear();
     }

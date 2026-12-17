@@ -83,6 +83,7 @@ signals:
     void NetworkError(const Network::RoomMember::Error&);
     void AnnounceFailed(const WebService::WebResult&);
     void SaveConfig();
+    void StatusButtonUpdated();
 
 private:
     Lobby* lobby = nullptr;

@@ -96,6 +96,7 @@ int NiceValueForPriority(Common::ThreadPriority priority) {
 
 namespace {
 constexpr size_t ANDROID_MINIMUM_PERFORMANCE_CORES = 4;
+constexpr size_t ANDROID_SWITCH2_MINIMUM_PERFORMANCE_CORES = 6;
 
 // A core counts as a performance core while it is within this much of the fastest one.
 constexpr s64 ANDROID_PERFORMANCE_CAPACITY_PERCENT = 50;
@@ -128,6 +129,7 @@ struct CpuTopologyState {
     cpu_set_t efficiency{};
     bool separated = false;
     bool initialized = false;
+    bool computed_for_switch2 = false;
 
     pid_t canary_tid = 0;
     cpu_set_t canary_mask{};
@@ -238,8 +240,9 @@ bool MidrsAreDistinct(const std::vector<CoreInfo>& cores) {
                        [&](const CoreInfo& core) { return core.midr != cores.front().midr; });
 }
 
-void ComputeTopologyLocked(CpuTopologyState& state) {
+void ComputeTopologyLocked(CpuTopologyState& state, bool is_switch2) {
     state.initialized = true;
+    state.computed_for_switch2 = is_switch2;
     state.separated = false;
     CPU_ZERO(&state.allowed);
     CPU_ZERO(&state.performance);
@@ -291,11 +294,13 @@ void ComputeTopologyLocked(CpuTopologyState& state) {
     });
 
     const s64 fastest = cores.front().weight;
+    const size_t min_perf_cores =
+        is_switch2 ? ANDROID_SWITCH2_MINIMUM_PERFORMANCE_CORES : ANDROID_MINIMUM_PERFORMANCE_CORES;
     size_t taken = 0;
     for (const auto& core : cores) {
         const bool fast_enough =
             core.weight * 100 >= fastest * ANDROID_PERFORMANCE_CAPACITY_PERCENT;
-        if (!fast_enough && taken >= ANDROID_MINIMUM_PERFORMANCE_CORES) {
+        if (!fast_enough && taken >= min_perf_cores) {
             break;
         }
         CPU_SET(core.cpu, &state.performance);
@@ -318,14 +323,16 @@ void ComputeTopologyLocked(CpuTopologyState& state) {
 }
 
 void EnsureTopologyLocked(CpuTopologyState& state) {
-    if (!state.initialized) {
-        ComputeTopologyLocked(state);
+    const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
+    if (!state.initialized || state.computed_for_switch2 != is_switch2) {
+        ComputeTopologyLocked(state, is_switch2);
     }
 }
 
 void RefreshTopologyLocked(CpuTopologyState& state) {
-    if (!state.initialized) {
-        ComputeTopologyLocked(state);
+    const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
+    if (!state.initialized || state.computed_for_switch2 != is_switch2) {
+        ComputeTopologyLocked(state, is_switch2);
         return;
     }
     cpu_set_t current;
@@ -334,7 +341,7 @@ void RefreshTopologyLocked(CpuTopologyState& state) {
         return;
     }
     if (std::memcmp(&current, &state.allowed, sizeof(current)) != 0) {
-        ComputeTopologyLocked(state);
+        ComputeTopologyLocked(state, Settings::IsCurrentProgramSwitch2());
     }
 }
 

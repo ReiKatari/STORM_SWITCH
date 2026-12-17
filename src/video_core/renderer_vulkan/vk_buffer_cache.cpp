@@ -212,10 +212,23 @@ public:
             if (host_visible) {
                 return StagingBufferRef{};
             }
-            return staging_pool.Request(size_bytes, MemoryUsage::Upload);
+            auto ref = staging_pool.Request(size_bytes, MemoryUsage::Upload);
+            if (ref.mapped_span.empty() || ref.buffer == VK_NULL_HANDLE) {
+                scheduler.Finish();
+                ref = staging_pool.Request(size_bytes, MemoryUsage::Upload);
+            }
+            return ref;
         }();
 
         u8* staging_data = host_visible ? buffer.Mapped().data() : staging.mapped_span.data();
+        if (staging_data == nullptr || (!host_visible && staging.buffer == VK_NULL_HANDLE)) {
+            LOG_WARNING(Render_Vulkan,
+                        "Failed to allocate QuadIndexBuffer staging memory ({} bytes)",
+                        size_bytes);
+            buffer.reset();
+            num_indices = 0;
+            return;
+        }
         const size_t quad_size = bytes_per_index * 6;
 
         for (u32 first = 0; first < num_first_offset_copies; ++first) {
@@ -255,6 +268,9 @@ public:
     }
 
     void BindBuffer(u32 first) {
+        if (!buffer) {
+            return;
+        }
         scheduler.InvalidateIndexBuffer();
         const VkIndexType index_type_ = index_type;
         const size_t sub_first_offset =

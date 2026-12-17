@@ -6,16 +6,18 @@
 
 #pragma once
 
+#include <optional>
 #include "common/math_util.h"
 #include "core/hle/service/cmif_types.h"
 #include "core/hle/service/nvnflinger/ui/fence.h"
 #include "core/hle/service/service.h"
 #include "core/hle/service/vi/shared_buffer_manager.h"
+#include "core/hle/service/vi/vi_types.h"
 
 namespace Service::VI {
-struct DisplayMode;
 
 class Container;
+class IDp2hdmiController;
 
 class ISystemDisplayService final : public ServiceFramework<ISystemDisplayService> {
 public:
@@ -28,7 +30,21 @@ private:
     Result SetLayerVisibility(bool visible, u64 layer_id);
     Result ListDisplayModes(Out<u64> out_count, u64 display_id,
                             OutArray<DisplayMode, BufferAttr_HipcMapAlias> out_display_modes);
+    Result ListDisplayRgbRanges(Out<u64> out_count, u64 display_id,
+                                OutArray<u32, BufferAttr_HipcMapAlias> out_rgb_ranges);
+    Result ListDisplayContentTypes(Out<u64> out_count, u64 display_id,
+                                   OutArray<u32, BufferAttr_HipcMapAlias> out_content_types);
     Result GetDisplayMode(Out<DisplayMode> out_display_mode, u64 display_id);
+    Result SetDisplayMode(DisplayMode display_mode, u64 display_id);
+    Result GetDisplayContentType(Out<u32> out_content_type, u64 display_id);
+    Result SetDisplayContentType(u32 content_type, u64 display_id);
+    Result GetDisplayRgbRange(Out<u32> out_rgb_range, u64 display_id);
+    Result SetDisplayRgbRange(u32 rgb_range, u64 display_id);
+    Result GetDisplayCmuMode(Out<u32> out_cmu_mode, u64 display_id);
+    Result SetDisplayCmuMode(u32 cmu_mode, u64 display_id);
+    Result GetDisplayGamma(Out<f32> out_gamma, u64 display_id);
+    Result SetDisplayGamma(f32 gamma, u64 display_id);
+    Result GetDp2hdmiController(Out<SharedPointer<IDp2hdmiController>> out_controller);
 
     Result GetSharedBufferMemoryHandleId(
         Out<s32> out_nvmap_handle, Out<u64> out_size,
@@ -48,6 +64,11 @@ private:
 
 private:
     const std::shared_ptr<Container> m_container;
+    std::optional<DisplayMode> m_custom_display_mode{};
+    u32 m_rgb_range{0};
+    u32 m_content_type{1};
+    u32 m_cmu_mode{0};
+    f32 m_gamma{2.2f};
 };
 
 } // namespace Service::VI

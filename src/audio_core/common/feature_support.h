@@ -61,6 +61,9 @@ enum class SupportTags {
     SplitterBiquadFilterParameter,
     SplitterDestinationV2b,
     VoiceInParameterV2,
+    BiquadFilterCrossfadeCurve,
+    SpatialAudio3DHrtf,
+    ExtendedMixerEffects,
 
     // Not a real tag, just here to get the count.
     Size
@@ -114,6 +117,9 @@ constexpr bool CheckFeatureSupported(SupportTags tag, u32 user_revision) {
             {SupportTags::SplitterPrevVolumeReset, 13},
             {SupportTags::SplitterDestinationV2b, 15},
             {SupportTags::VoiceInParameterV2, 15},
+            {SupportTags::BiquadFilterCrossfadeCurve, 16},
+            {SupportTags::SpatialAudio3DHrtf, 16},
+            {SupportTags::ExtendedMixerEffects, 16},
         }};
 
     const auto& feature =

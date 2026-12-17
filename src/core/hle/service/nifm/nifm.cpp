@@ -88,7 +88,14 @@ enum class NetworkInterfaceType : u32 {
     Invalid = 0,
     WiFi_Ieee80211 = 1,
     Ethernet = 2,
+    WiFi_Ieee80211ax = 3,   // Switch 2 Wi-Fi 6 / 6GHz
+    GameShare_Hotspot = 4,  // Switch 2 GameShare P2P hotspot
 };
+
+static NetworkInterfaceType ResolveWifiInterfaceType() {
+    return Settings::IsCurrentProgramSwitch2() ? NetworkInterfaceType::WiFi_Ieee80211ax
+                                               : NetworkInterfaceType::WiFi_Ieee80211;
+}
 
 enum class InternetConnectionStatus : u8 {
     ConnectingUnknown1,
@@ -766,7 +773,7 @@ void IGeneralService::GetCurrentNetworkProfile(HLERequestContext& ctx) {
 
         profile.uuid = MakeUuidFromName(st.ssid);
         profile.profile_type = static_cast<u8>(NetworkProfileType::User);
-        profile.interface_type = static_cast<u8>(st.via_wifi ? NetworkInterfaceType::WiFi_Ieee80211
+        profile.interface_type = static_cast<u8>(st.via_wifi ? ResolveWifiInterfaceType()
                                                              : NetworkInterfaceType::Ethernet);
 
         std::strncpy(profile.network_name.data(), st.ssid, sizeof(profile.network_name) - 1);
@@ -806,8 +813,11 @@ void IGeneralService::EnumerateNetworkInterfaces(HLERequestContext& ctx) {
         const auto& host = adapters[i];
         u8* const base = blob.data() + i * kEntry;
 
-        *reinterpret_cast<u32*>(base + 0x0) = host.kind == HostAdapterKind::Wifi ? 1u : 2u;
-        *reinterpret_cast<u32*>(base + 0x4) = 1u;
+        const u32 iface_type = host.kind == HostAdapterKind::Wifi
+                                   ? static_cast<u32>(ResolveWifiInterfaceType())
+                                   : static_cast<u32>(NetworkInterfaceType::Ethernet);
+        *reinterpret_cast<u32*>(base + 0x0) = iface_type;
+        *reinterpret_cast<u32*>(base + 0x4) = Settings::IsCurrentProgramSwitch2() ? 3u : 1u;
 
         *reinterpret_cast<in_addr*>(base + 0x18) = host.ip_address;
         *reinterpret_cast<in_addr*>(base + 0x1C) = host.subnet_mask;
@@ -911,7 +921,7 @@ void IGeneralService::GetNetworkProfile(HLERequestContext& ctx) {
             .network_name{net_name},
             .profile_type = static_cast<u8>(NetworkProfileType::User),
             .interface_type = static_cast<u8>(net_iface->kind == Network::HostAdapterKind::Wifi
-                                                  ? NetworkInterfaceType::WiFi_Ieee80211
+                                                  ? ResolveWifiInterfaceType()
                                                   : NetworkInterfaceType::Ethernet),
             .wireless_setting_data{wifi}};
     }();
@@ -1367,11 +1377,19 @@ IGeneralService::IGeneralService(Core::System& system_)
         {47, &IGeneralService::GetScanDataV3, "GetScanData"}, // 19.0.0+
         {50, nullptr, "IsRewriteFeatureEnabled"}, // 18.0.0+
         {51, nullptr, "CreateRewriteRule"}, // 18.0.0+
-        {52, nullptr, "DestroyRewriteRule"} // 18.0.0+
+        {52, nullptr, "DestroyRewriteRule"}, // 18.0.0+
+        {101, &IGeneralService::Unknown101, "Unknown101"} // Switch 2
     };
     // clang-format on
 
     RegisterHandlers(functions);
+}
+
+void IGeneralService::Unknown101(HLERequestContext& ctx) {
+    LOG_DEBUG(Service_NIFM, "(STUBBED) IGeneralService::Unknown101 called");
+    IPC::ResponseBuilder rb{ctx, 4};
+    rb.Push(ResultSuccess);
+    rb.Push<u64>(0);
 }
 
 IGeneralService::~IGeneralService() = default;

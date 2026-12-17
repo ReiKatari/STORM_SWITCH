@@ -199,7 +199,11 @@ bool NACP::GetUserAccountSwitchLock() const {
 }
 
 u32 NACP::GetSupportedLanguages() const {
-    return u32(raw.supported_languages);
+    u32 mask = u32(raw.supported_languages);
+    if (mask == 0) {
+        mask = u32(raw.supported_language_copy);
+    }
+    return mask;
 }
 
 u64 NACP::GetDeviceSaveDataSize() const {

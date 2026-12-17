@@ -35,6 +35,7 @@
 #include "video_core/texture_cache/clear_targets.h"
 #include "video_core/texture_cache/util.h"
 #include "video_core/textures/decoders.h"
+#include "video_core/textures/nx2_compression.h"
 
 namespace VideoCommon {
 
@@ -44,6 +45,13 @@ using VideoCore::Surface::GetFormatType;
 using VideoCore::Surface::PixelFormat;
 using VideoCore::Surface::SurfaceType;
 using namespace Common::Literals;
+
+[[nodiscard]] constexpr bool HasGpuOwnedLayout(const ImageBase& image) noexcept {
+    // GPU-rendered targets use the renderer's layout; avoid rejecting or overwriting them on
+    // native_tiling mismatch when no CPU write is pending.
+    return False(image.flags & ImageFlagBits::CpuModified) &&
+           True(image.flags & (ImageFlagBits::GpuModified | ImageFlagBits::RenderTarget));
+}
 
 template <class P>
 TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManager& device_memory_)
@@ -85,10 +93,16 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
             (std::max)((std::min)(device_local_memory - min_vacancy_expected, min_spacing_expected),
                      DEFAULT_EXPECTED_MEMORY));
 #ifdef __ANDROID__
-        // Tighter Android UMA texture budget: keeps active font/UI atlases while cutting RSS bloat
-        expected_memory = (std::min)(expected_memory, static_cast<u64>(768_MiB));
-        critical_memory = (std::min)(critical_memory, static_cast<u64>(1152_MiB));
-        minimum_memory = (std::min)(minimum_memory, expected_memory / 2);
+        if (Settings::IsCurrentProgramSwitch2() && device_local_memory_bytes >= 6_GiB) {
+            const auto s2 = ComputeSwitch2TextureThresholds(device_local_memory_bytes, device_local_memory_bytes, true);
+            expected_memory = s2.expected;
+            critical_memory = s2.critical;
+            minimum_memory = s2.minimum;
+        } else {
+            expected_memory = (std::min)(expected_memory, static_cast<u64>(768_MiB));
+            critical_memory = (std::min)(critical_memory, static_cast<u64>(1152_MiB));
+            minimum_memory = (std::min)(minimum_memory, expected_memory / 2);
+        }
 #endif
     } else {
         expected_memory = DEFAULT_EXPECTED_MEMORY + 256_MiB;
@@ -104,32 +118,16 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
     const bool gpu_unswizzle_enabled = Settings::values.gpu_unswizzle_enabled.GetValue();
 
     if (gpu_unswizzle_enabled) {
-        switch (Settings::values.gpu_unswizzle_texture_size.GetValue()) {
-            case Settings::GpuUnswizzleSize::VerySmall:    gpu_unswizzle_maxsize = 16_MiB; break;
-            case Settings::GpuUnswizzleSize::Small:        gpu_unswizzle_maxsize = 32_MiB; break;
-            case Settings::GpuUnswizzleSize::Normal:       gpu_unswizzle_maxsize = 128_MiB; break;
-            case Settings::GpuUnswizzleSize::Large:        gpu_unswizzle_maxsize = 256_MiB; break;
-            case Settings::GpuUnswizzleSize::VeryLarge:    gpu_unswizzle_maxsize = 512_MiB; break;
-            default:                                       gpu_unswizzle_maxsize = 128_MiB; break;
-        }
-
-        switch (Settings::values.gpu_unswizzle_stream_size.GetValue()) {
-            case Settings::GpuUnswizzle::VeryLow: swizzle_chunk_size = 4_MiB; break;
-            case Settings::GpuUnswizzle::Low:     swizzle_chunk_size = 8_MiB; break;
-            case Settings::GpuUnswizzle::Normal:  swizzle_chunk_size = 16_MiB; break;
-            case Settings::GpuUnswizzle::Medium:  swizzle_chunk_size = 32_MiB; break;
-            case Settings::GpuUnswizzle::High:    swizzle_chunk_size = 64_MiB; break;
-            default:                              swizzle_chunk_size = 16_MiB;
-        }
-
-        switch (Settings::values.gpu_unswizzle_chunk_size.GetValue()) {
-            case Settings::GpuUnswizzleChunk::VeryLow: swizzle_slices_per_batch = 32; break;
-            case Settings::GpuUnswizzleChunk::Low:     swizzle_slices_per_batch = 64; break;
-            case Settings::GpuUnswizzleChunk::Normal:  swizzle_slices_per_batch = 128; break;
-            case Settings::GpuUnswizzleChunk::Medium:  swizzle_slices_per_batch = 256; break;
-            case Settings::GpuUnswizzleChunk::High:    swizzle_slices_per_batch = 512; break;
-            default:                                   swizzle_slices_per_batch = 128;
-        }
+        static constexpr std::array<u64, 5> max_sizes{16_MiB, 32_MiB, 128_MiB, 256_MiB, 512_MiB};
+        static constexpr std::array<u64, 5> stream_sizes{4_MiB, 8_MiB, 16_MiB, 32_MiB, 64_MiB};
+        static constexpr std::array<u32, 5> chunk_sizes{32, 64, 128, 256, 512};
+        const auto idx_or = [](auto val, size_t def_idx) -> size_t {
+            const size_t idx = static_cast<size_t>(val);
+            return idx < 5 ? idx : def_idx;
+        };
+        gpu_unswizzle_maxsize = max_sizes[idx_or(Settings::values.gpu_unswizzle_texture_size.GetValue(), 2)];
+        swizzle_chunk_size = stream_sizes[idx_or(Settings::values.gpu_unswizzle_stream_size.GetValue(), 2)];
+        swizzle_slices_per_batch = chunk_sizes[idx_or(Settings::values.gpu_unswizzle_chunk_size.GetValue(), 2)];
 #ifdef __ANDROID__
         gpu_unswizzle_maxsize = (std::min)(gpu_unswizzle_maxsize, static_cast<u64>(64_MiB));
 #endif
@@ -167,28 +165,17 @@ void TextureCache<P>::RunGarbageCollector() {
     const bool is_s2 = Settings::IsCurrentProgramSwitch2();
     if (is_s2) {
 #ifdef __ANDROID__
-        const u64 avail = device_local_memory_bytes > 0 ? device_local_memory_bytes : 4_GiB;
-        expected_memory = std::clamp<u64>((avail * 45) / 100, 1024_MiB, 2048_MiB);
-        critical_memory = std::clamp<u64>((avail * 65) / 100, 1536_MiB, 3072_MiB);
-        minimum_memory = expected_memory / 2;
+        const auto limits = ComputeSwitch2TextureThresholds(device_local_memory_bytes, device_local_memory_bytes, true);
 #else
-        const bool is_wonder_s2 = Common::Compat::HasQuirk(
-            Settings::GetCurrentProgramID(), Common::Compat::Quirk::UseSwitch2MemoryLimits);
         u64 budget = 0;
         if constexpr (requires { runtime.GetDeviceMemoryBudget(); }) {
             budget = runtime.GetDeviceMemoryBudget();
         }
-        const u64 avail = budget > 0 ? budget
-                                     : (device_local_memory_bytes > 0 ? device_local_memory_bytes : 8_GiB);
-        const u64 s2_expected = (std::max<u64>)((avail * 75) / 100, 4_GiB);
-        const u64 s2_critical = (std::max<u64>)((avail * 90) / 100, s2_expected + 512_MiB);
-        const u64 s2_minimum = (s2_expected * 3) / 4;
-        const auto limits = ClampTextureCacheThresholds(
-            {s2_expected, s2_critical, s2_minimum}, is_wonder_s2 || is_s2, 4_GiB);
+        const auto limits = ComputeSwitch2TextureThresholds(budget, device_local_memory_bytes, false);
+#endif
         expected_memory = limits.expected;
         critical_memory = limits.critical;
         minimum_memory = limits.minimum;
-#endif
     }
 
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
@@ -775,7 +762,12 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear, u32 clear_layers) {
         }
         const auto rt_fmt = VideoCore::Surface::PixelFormatFromRenderTargetFormat(raw_fmt);
         const bool has_alpha = VideoCore::Surface::HasAlpha(rt_fmt);
-        return (!has_alpha || clear_surface.A) && IsFullClear(id, static_cast<u32>(index));
+        const bool inv = (!has_alpha || clear_surface.A) && IsFullClear(id, static_cast<u32>(index));
+        if (inv) {
+            Tegra::Texture::Nx2Compression::GlobalTracker().RecordColorClear(
+                slot_image_views[id].gpu_addr, maxwell3d->regs.clear_color, frame_tick);
+        }
+        return inv;
     };
     const auto depth_invalidated = [&](ImageViewId id) {
         if (!is_clear) {
@@ -784,7 +776,13 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear, u32 clear_layers) {
         if (!is_nx2) {
             return IsFullClear(id, ClearDepthSlot);
         }
-        return clear_full_depth && IsFullClear(id, ClearDepthSlot);
+        const bool inv = clear_full_depth && IsFullClear(id, ClearDepthSlot);
+        if (inv && id) {
+            Tegra::Texture::Nx2Compression::GlobalTracker().RecordDepthStencilClear(
+                slot_image_views[id].gpu_addr, clear_surface.Z != 0, maxwell3d->regs.clear_depth,
+                clear_surface.S != 0, static_cast<u32>(maxwell3d->regs.clear_stencil), frame_tick);
+        }
+        return inv;
     };
     if (!flags[Dirty::RenderTargets]) {
         for (u32 m = rt_active_mask & ((1u << NUM_RT) - 1); m != 0; m &= m - 1) {
@@ -1036,6 +1034,9 @@ void TextureCache<P>::DownloadMemory(DAddr cpu_addr, size_t size) {
             const Image& image = slot_images[download.image_id];
             SwizzleImage(*gpu_memory, image.gpu_addr, image.info, download.copies,
                          download.map.mapped_span, swizzle_data_buffer);
+            if (gpu_memory->UsesNativeTiling()) {
+                Tegra::Texture::Nx2Compression::GlobalTracker().MarkGuestDecompressed(image.gpu_addr);
+            }
         }
         downloads.clear();
         batch_bytes = 0;
@@ -1943,24 +1944,8 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
 
     TrackImage(image, image_id);
 
-    if (True(image.flags & ImageFlagBits::UnwrittenSparse)) {
-        if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
-            static std::atomic<u32> sparse_skip_diag{0};
-            if (sparse_skip_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
-                Common::Log::WriteGameDiag(
-                    "TEX.SPARSE",
-                    fmt::format("op=skip_unwritten addr={:#x} size={:#x} fmt={} {}x{}x{} layers={} mips={} unbacked={}",
-                                image.gpu_addr, image.guest_size_bytes,
-                                static_cast<u32>(image.info.format), image.info.size.width,
-                                image.info.size.height, image.info.size.depth,
-                                image.info.resources.layers, image.info.resources.levels,
-                                True(image.flags & ImageFlagBits::Unbacked)));
-            }
-            runtime.TransitionImageLayout(image);
-            return;
-        }
-        image.flags &= ~ImageFlagBits::UnwrittenSparse;
-    } else if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
+    if (True(image.flags & ImageFlagBits::UnwrittenSparse) &&
+        Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {
         static std::atomic<u32> sparse_skip_diag{0};
         if (sparse_skip_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
             Common::Log::WriteGameDiag(
@@ -1975,6 +1960,7 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
         runtime.TransitionImageLayout(image);
         return;
     }
+    image.flags &= ~ImageFlagBits::UnwrittenSparse;
 
     if (image.info.num_samples > 1 && !runtime.CanUploadMSAA()) {
         LOG_WARNING(HW_GPU, "MSAA image uploads are not implemented");
@@ -2018,7 +2004,18 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
         return;
     }
     if (!UploadInChunks(image)) {
-        auto staging = runtime.UploadStagingBuffer(MapSizeBytes(image));
+        const size_t map_bytes = MapSizeBytes(image);
+        auto staging = runtime.UploadStagingBuffer(map_bytes);
+        if (staging.mapped_span.empty() || staging.mapped_span.size() < map_bytes) {
+            if (image.info.type != ImageType::Buffer && image.info.type != ImageType::Linear) {
+                UploadLargeImage(image);
+            } else {
+                LOG_WARNING(HW_GPU, "UploadImageContents skipped: staging allocation failed for {} bytes",
+                            map_bytes);
+                runtime.TransitionImageLayout(image);
+            }
+            return;
+        }
         UploadImageContents(image, staging);
         runtime.InsertUploadMemoryBarrier();
     }
@@ -2347,7 +2344,8 @@ ImageId TextureCache<P>::FindImage(const ImageInfo& info, GPUVAddr gpu_addr,
                 image_ids.push_back(existing_image_id);
                 return !flexible_formats && existing.format == info.format;
             }
-        } else if (existing_image.info.native_tiling == native_tiling &&
+        } else if ((existing_image.info.native_tiling == native_tiling ||
+                    HasGpuOwnedLayout(existing_image)) &&
                    IsSubresource(info, existing_image, gpu_addr, options, broken_views,
                                  native_bgr)) {
             image_id = existing_image_id;
@@ -2943,7 +2941,7 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
             return;
         }
         join_overlaps_found.insert(overlap_id);
-        if (new_info.native_tiling != overlap.info.native_tiling) {
+        if (new_info.native_tiling != overlap.info.native_tiling && !HasGpuOwnedLayout(overlap)) {
             join_bad_overlap_ids.push_back(overlap_id);
             return;
         }
@@ -3345,6 +3343,10 @@ ImageViewId TextureCache<P>::FindColorBuffer(size_t index) {
     }
     ImageInfo info(regs.rt[index], regs.anti_alias_samples_mode);
     ClipPaddedTarget(info);
+    if (gpu_memory->UsesNativeTiling()) {
+        Tegra::Texture::Nx2Compression::GlobalTracker().TrackRenderTarget(
+            gpu_addr, gpu_memory->GetPageKind(gpu_addr), regs.color_compression_enable[index] != 0, false);
+    }
     return FindRenderTargetView(info, gpu_addr);
 }
 
@@ -3376,6 +3378,10 @@ ImageViewId TextureCache<P>::FindDepthBuffer() {
     }
     ImageInfo info(regs.zeta, regs.zeta_size, regs.anti_alias_samples_mode);
     ClipPaddedTarget(info);
+    if (gpu_memory->UsesNativeTiling()) {
+        Tegra::Texture::Nx2Compression::GlobalTracker().TrackRenderTarget(
+            gpu_addr, gpu_memory->GetPageKind(gpu_addr), regs.z_compression_enable != 0, true);
+    }
     return FindRenderTargetView(info, gpu_addr);
 }
 
@@ -3823,6 +3829,9 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
     sub_sat(total_used_memory, mem_bytes);
     sub_sat(image_bytes, mem_bytes);
     const GPUVAddr gpu_addr = image.gpu_addr;
+    if (gpu_memory != nullptr && gpu_memory->UsesNativeTiling()) {
+        Tegra::Texture::Nx2Compression::GlobalTracker().Erase(gpu_addr);
+    }
     const auto alloc_it = image_allocs_table.find(gpu_addr);
     if (alloc_it == image_allocs_table.end()) {
         ASSERT_MSG(false, "Trying to delete an image alloc that does not exist in address {:#x}", gpu_addr);

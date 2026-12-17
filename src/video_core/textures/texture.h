@@ -165,13 +165,27 @@ static_assert(sizeof(TextureHandle) == 4, "TextureHandle has wrong size");
     }
 }
 
-/// Some Switch 2 bindless handles store the texture header byte offset (index * 32)
-/// instead of the plain TIC index. Convert when on Switch 2 and index > limit.
+inline constexpr u32 TIC_BYTE_STRIDE = 32;
+
+/// Decode a Switch 1/2 TIC handle or header index, explicitly checking 32-byte TIC stride vs limit.
 [[nodiscard]] constexpr u32 TextureHeaderIndex(u32 index, u32 limit, bool switch2) {
-    if (switch2 && index > limit && index % 32 == 0 && index / 32 <= limit) {
-        return index / 32;
+    if (!switch2) {
+        return index;
+    }
+    if (index > limit && (index % TIC_BYTE_STRIDE) == 0) {
+        const u32 slot = index / TIC_BYTE_STRIDE;
+        if (slot <= limit) {
+            return slot;
+        }
     }
     return index;
+}
+
+[[nodiscard]] inline u32 DecodeTextureHeaderIndex(u32 raw, bool via_header_index, u32 limit,
+                                                  bool switch2) {
+    const auto [tic_id, tsc_id] = TexturePair(raw, via_header_index);
+    (void)tsc_id;
+    return TextureHeaderIndex(tic_id, limit, switch2);
 }
 
 struct TICEntry {

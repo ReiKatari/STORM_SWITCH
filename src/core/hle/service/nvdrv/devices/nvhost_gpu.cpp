@@ -68,6 +68,8 @@ NvResult nvhost_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> inpu
     switch (command.group) {
     case 0x0:
         switch (command.cmd) {
+        case 0x2:
+            return WrapFixed(this, &nvhost_gpu::GetSyncpoint, input, output);
         case 0x3:
             return WrapFixed(this, &nvhost_gpu::GetWaitbase, input, output);
         default:
@@ -84,12 +86,23 @@ NvResult nvhost_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> inpu
             return WrapFixedVariable(this, &nvhost_gpu::SubmitGPFIFOBase1, input, output, fd, false);
         case 0x9:
             return WrapFixed(this, &nvhost_gpu::AllocateObjectContext, input, output);
+        case 0xa:
+            return WrapFixed(this, &nvhost_gpu::FreeObjectContext, input, output);
         case 0xb:
             return WrapFixed(this, &nvhost_gpu::ZCullBind, input, output);
         case 0xc:
             return WrapFixed(this, &nvhost_gpu::SetErrorNotifier, input, output);
         case 0xd:
             return WrapFixed(this, &nvhost_gpu::SetChannelPriority, input, output);
+        case 0xe:
+            return WrapFixed(this, &nvhost_gpu::GetErrorNotification, input, output);
+        case 0x16:
+        case 0x17:
+        case 0x19:
+        case 0x1c:
+            std::fill(output.begin(), output.end(), u8{0});
+            std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+            return NvResult::Success;
         case 0x18:
             return WrapFixed(this, &nvhost_gpu::AllocGPFIFOEx, input, output, fd);
         case 0x1a:
@@ -98,6 +111,10 @@ NvResult nvhost_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> inpu
             return WrapFixedVariable(this, &nvhost_gpu::SubmitGPFIFOBase1, input, output, fd, true);
         case 0x1d:
             return WrapFixed(this, &nvhost_gpu::ChannelSetTimeslice, input, output);
+        case 0x1e:
+            return WrapFixed(this, &nvhost_gpu::GetUserSyncpoint, input, output);
+        case 0x1f:
+            return SetupBind(input, output, fd);
         default:
             break;
         }
@@ -108,6 +125,11 @@ NvResult nvhost_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> inpu
             return WrapFixed(this, &nvhost_gpu::SetClientData, input, output);
         case 0x15:
             return WrapFixed(this, &nvhost_gpu::GetClientData, input, output);
+        case 0x16:
+        case 0x17:
+            std::fill(output.begin(), output.end(), u8{0});
+            std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+            return NvResult::Success;
         default:
             break;
         }
@@ -125,9 +147,12 @@ NvResult nvhost_gpu::Ioctl2(DeviceFD fd, Ioctl command, std::span<const u8> inpu
     switch (command.group) {
     case 'H':
         switch (command.cmd) {
+        case 0x8:
         case 0x1b:
             return WrapFixedInlIn(this, &nvhost_gpu::SubmitGPFIFOBase2, input, inline_input,
                                   output);
+        case 0x1f:
+            return SetupBind(input, output, fd);
         }
         break;
     }
@@ -140,6 +165,23 @@ NvResult nvhost_gpu::Ioctl2(DeviceFD fd, Ioctl command, std::span<const u8> inpu
 
 NvResult nvhost_gpu::Ioctl3(DeviceFD fd, Ioctl command, std::span<const u8> input,
                             std::span<u8> output, std::span<u8> inline_output) {
+    if (command.group == 0x0 && command.cmd == 0x2) {
+        const auto res = WrapFixed(this, &nvhost_gpu::GetSyncpoint, input, output);
+        if (res == NvResult::Success && inline_output.size() >= sizeof(u32_le) &&
+            output.size() >= sizeof(IoctlGetSyncpoint)) {
+            std::memcpy(inline_output.data(), output.data() + sizeof(u32_le), sizeof(u32_le));
+        }
+        return res;
+    }
+    if (command.group == 'H' && (command.cmd == 0xe || command.cmd == 0x1e)) {
+        const auto res = Ioctl1(fd, command, input, output);
+        if (!inline_output.empty()) {
+            std::fill(inline_output.begin(), inline_output.end(), u8{0});
+            std::copy_n(output.begin(), (std::min)(output.size(), inline_output.size()),
+                        inline_output.begin());
+        }
+        return res;
+    }
     if (UsesNativeAbi() || g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
         std::fill(inline_output.begin(), inline_output.end(), u8{0});
         return Nx2UnknownIoctl("nvhost-gpu", command, input, output);
@@ -190,8 +232,24 @@ NvResult nvhost_gpu::ZCullBind(IoctlZCullBind& params) {
 }
 
 NvResult nvhost_gpu::SetErrorNotifier(IoctlSetErrorNotifier& params) {
-    LOG_WARNING(Service_NVDRV, "(STUBBED) called, offset={:X}, size={:X}, mem={:X}", params.offset,
-                params.size, params.mem);
+    LOG_DEBUG(Service_NVDRV, "called, offset={:X}, size={:X}, mem={:X}", params.offset,
+              params.size, params.mem);
+    std::scoped_lock lk(channel_mutex);
+    if (error_notifier_handle != 0) {
+        nvmap.UnpinHandle(error_notifier_handle);
+        error_notifier_handle = 0;
+    }
+    if (params.mem != 0) {
+        const auto handle = nvmap.GetHandle(params.mem);
+        if (handle) {
+            nvmap.PinHandle(params.mem, false);
+            error_notifier_handle = params.mem;
+        } else {
+            // Switch 2 (NVN2/nx2:gsv) passes dma_buf / native memory ids not tracked in Switch 1 nvmap.
+            LOG_DEBUG(Service_NVDRV, "SetErrorNotifier: non-nvmap handle={:X}, accepting without pin",
+                      params.mem);
+        }
+    }
     return NvResult::Success;
 }
 
@@ -570,6 +628,57 @@ NvResult nvhost_gpu::SubmitGPFIFOBase2(IoctlSubmitGpfifo& params,
     std::memcpy(entries.command_lists.data(), commands.data(),
                 params.num_entries * sizeof(Tegra::CommandListHeader));
     return SubmitGPFIFOImpl(params, std::move(entries));
+}
+
+NvResult nvhost_gpu::GetSyncpoint(IoctlGetSyncpoint& params) {
+    params.value = channel_syncpoint;
+    return NvResult::Success;
+}
+
+NvResult nvhost_gpu::FreeObjectContext(IoctlFreeObjCtx& params) {
+    std::scoped_lock lk(channel_mutex);
+    for (auto& slot : ctxObjs) {
+        if (slot && slot->obj_id == params.obj_id) {
+            slot.reset();
+        }
+    }
+    return NvResult::Success;
+}
+
+NvResult nvhost_gpu::GetErrorNotification(IoctlGetErrorNotification& params) {
+    params.timestamp = 0;
+    params.info32 = 0;
+    params.info16 = 0;
+    params.status = 0xFFFF;
+    return NvResult::Success;
+}
+
+NvResult nvhost_gpu::GetUserSyncpoint(IoctlGetUserSyncpoint& params) {
+    params.gpu_va = 0;
+    params.syncpoint_id = channel_syncpoint;
+    params.syncpoint_max = syncpoint_manager.GetSyncpointFence(channel_syncpoint).value;
+    return NvResult::Success;
+}
+
+NvResult nvhost_gpu::SetupBind(std::span<const u8> input, std::span<u8> output, DeviceFD fd) {
+    std::fill(output.begin(), output.end(), u8{0});
+    std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+    // Switch 2 ioctl 0xC008481F is an 8-byte post-channel-setup command, not Tegra SETUP_BIND.
+    if (input.size() < 0x30) {
+        return NvResult::Success;
+    }
+    std::scoped_lock lk(channel_mutex);
+    if (!channel_state->initialized) {
+        u64 program_id{};
+        if (auto* const session = core.GetSession(sessions[fd]); session != nullptr) {
+            program_id = session->process->GetProgramId();
+        }
+        channel_state->program_id = program_id;
+        if (channel_state->memory_manager) {
+            system.GPU().InitChannel(*channel_state, program_id);
+        }
+    }
+    return NvResult::Success;
 }
 
 NvResult nvhost_gpu::GetWaitbase(IoctlGetWaitbase& params) {

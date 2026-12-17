@@ -98,6 +98,15 @@ void ServiceFrameworkBase::InvokeRequest(HLERequestContext& ctx) {
     LOG_TRACE(Service, "{}", MakeFunctionString(fn_name, GetServiceName(), ctx.CommandBuffer()));
     ScopedDispatchContext dispatch_ctx{GetServiceName(), cmd_id, fn_name};
     it->second.handler(ctx);
+    u32 out_res = 0;
+    const u32* cb = ctx.CommandBuffer();
+    for (u32 i = 0; i < 16; ++i) {
+        if (cb[i] == 0x4F434653u && i + 2 < 24) { // 'SFCO'
+            out_res = cb[i + 2];
+            break;
+        }
+    }
+    StubTelemetry::Get().RecordRecentDispatch(GetServiceName(), cmd_id, fn_name, out_res);
 }
 
 void ServiceFrameworkBase::InvokeRequestTipc(HLERequestContext& ctx) {
@@ -111,6 +120,8 @@ void ServiceFrameworkBase::InvokeRequestTipc(HLERequestContext& ctx) {
     LOG_TRACE(Service, "{}", MakeFunctionString(fn_name, GetServiceName(), ctx.CommandBuffer()));
     ScopedDispatchContext dispatch_ctx{GetServiceName(), cmd_id, fn_name};
     it->second.handler(ctx);
+    const u32 out_res = ctx.CommandBuffer()[2];
+    StubTelemetry::Get().RecordRecentDispatch(GetServiceName(), cmd_id, fn_name, out_res);
 }
 
 Result ServiceFrameworkBase::HandleSyncRequest(Kernel::KServerSession& session,

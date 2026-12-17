@@ -6,6 +6,7 @@
 
 #include "common/alignment.h"
 #include "common/literals.h"
+#include "common/settings.h"
 #include "core/hle/kernel/k_memory_layout.h"
 #include "core/hle/kernel/k_memory_manager.h"
 #include "core/hle/kernel/k_system_control.h"
@@ -48,6 +49,19 @@ void InsertPoolPartitionRegionIntoBothTrees(KMemoryLayout& memory_layout, size_t
 namespace Init {
 
 void SetupDevicePhysicalMemoryRegions(KMemoryLayout& memory_layout) {
+    if (Settings::IsCurrentProgramSwitch2()) {
+        // S2-CORE-16: Tegra T239 (Ounce / Switch 2) device MMIO regions (GICv3, T239 PMC, MC)
+        // kept separate from Tegra X1 legacy 0x40000000 IRAM / 0x7000E000 PMC addresses.
+        ASSERT(memory_layout.GetPhysicalMemoryRegionTree().Insert(
+            0x0C360000, 0x1000, KMemoryRegionType_PowerManagementController | KMemoryRegionAttr_NoUserMap));
+        ASSERT(memory_layout.GetPhysicalMemoryRegionTree().Insert(
+            0x02C10000, 0x1000, KMemoryRegionType_MemoryController | KMemoryRegionAttr_NoUserMap));
+        ASSERT(memory_layout.GetPhysicalMemoryRegionTree().Insert(
+            0x0F400000, 0x10000, KMemoryRegionType_InterruptDistributor | KMemoryRegionAttr_ShouldKernelMap));
+        ASSERT(memory_layout.GetPhysicalMemoryRegionTree().Insert(
+            0x0F440000, 0x10000, KMemoryRegionType_InterruptCpuInterface | KMemoryRegionAttr_ShouldKernelMap));
+        return;
+    }
     ASSERT(SetupPowerManagementControllerMemoryRegion(memory_layout));
     ASSERT(memory_layout.GetPhysicalMemoryRegionTree().Insert(
         0x70019000, 0x1000, KMemoryRegionType_MemoryController | KMemoryRegionAttr_NoUserMap));

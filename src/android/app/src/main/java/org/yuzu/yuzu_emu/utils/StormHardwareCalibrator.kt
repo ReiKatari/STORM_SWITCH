@@ -433,6 +433,16 @@ object StormHardwareCalibrator {
             } else if (profile.totalRamGb < 7.2 && currentMemLayout > 1) {
                 IntSetting.MEMORY_LAYOUT.setInt(1) // Clamp 8GB -> 6GB DRAM on 6GB RAM phones
                 changed = true
+            } else if (profile.totalRamGb < 9.5 && currentMemLayout >= 3) {
+                IntSetting.MEMORY_LAYOUT.setInt(2) // Clamp 10GB/12GB -> 8GB DRAM on 8GB RAM phones
+                changed = true
+            } else if (profile.totalRamGb < 11.2 && currentMemLayout == 4) {
+                IntSetting.MEMORY_LAYOUT.setInt(3) // Clamp 12GB -> 10GB DRAM on 10GB RAM phones
+                changed = true
+            }
+            if (profile.totalRamGb < 7.5 && IntSetting.NX2_SPARSE_TEXTURE_MODE.getInt() == 1) {
+                IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(2)
+                changed = true
             }
 
             // 2. VRAM Usage Mode & ASTC Recompression on Low-RAM / Budget Devices
@@ -645,6 +655,8 @@ object StormHardwareCalibrator {
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
+        IntSetting.NX2_FRAMES_AHEAD.setInt(0)
+        IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
 
     /**
@@ -702,6 +714,8 @@ object StormHardwareCalibrator {
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
+        IntSetting.NX2_FRAMES_AHEAD.setInt(0)
+        IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
 
     /**
@@ -759,6 +773,8 @@ object StormHardwareCalibrator {
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
+        IntSetting.NX2_FRAMES_AHEAD.setInt(0)
+        IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
 
     private fun applyDeviceBatteryPreset(profile: DeviceHardwareProfile) {
@@ -863,6 +879,8 @@ object StormHardwareCalibrator {
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
+        IntSetting.NX2_FRAMES_AHEAD.setInt(0)
+        IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
 
     fun getPresetPreview(preset: StormPreset, profile: DeviceHardwareProfile, context: Context): AutoOptPreviewData {

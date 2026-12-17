@@ -33,10 +33,15 @@ nvmap::~nvmap() = default;
 
 NvResult nvmap::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> input,
                        std::span<u8> output) {
+    const bool is_nx2 = g_nx2_driver || Settings::IsCurrentProgramSwitch2();
     switch (command.group) {
     case 0x1:
         switch (command.cmd) {
         case 0x1:
+            if (is_nx2 && input.size() >= sizeof(IocCreate64Params) &&
+                output.size() >= sizeof(IocCreate64Params)) {
+                return WrapFixed(this, &nvmap::IocCreate64, input, output);
+            }
             return WrapFixed(this, &nvmap::IocCreate, input, output);
         case 0x3:
             return WrapFixed(this, &nvmap::IocFromId, input, output);
@@ -44,10 +49,54 @@ NvResult nvmap::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> input,
             return WrapFixed(this, &nvmap::IocAlloc, input, output, fd);
         case 0x5:
             return WrapFixed(this, &nvmap::IocFree, input, output, fd);
+        case 0x6:
+        case 0x7:
+        case 0x8:
+            std::fill(output.begin(), output.end(), u8{0});
+            std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+            return NvResult::Success;
         case 0x9:
+            if (is_nx2 && input.size() >= sizeof(IocParam64Params) &&
+                output.size() >= sizeof(IocParam64Params)) {
+                return WrapFixed(this, &nvmap::IocParam64, input, output);
+            }
             return WrapFixed(this, &nvmap::IocParam, input, output);
+        case 0xa:
+            return IocPinMult(input, {}, output, true);
+        case 0xb:
+            return IocPinMult(input, {}, output, false);
+        case 0xc:
+            return WrapFixed(this, &nvmap::IocCache, input, output);
+        case 0xd:
+        case 0x11:
+            std::fill(output.begin(), output.end(), u8{0});
+            std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+            return NvResult::Success;
         case 0xe:
             return WrapFixed(this, &nvmap::IocGetId, input, output);
+        case 0xf:
+            return WrapFixed(this, &nvmap::IocGetFd, input, output);
+        case 0x10:
+            return WrapFixed(this, &nvmap::IocFromFd, input, output);
+        case 0x12: {
+            std::fill(output.begin(), output.end(), u8{0});
+            const u32_le heaps{0x40000001};
+            if (output.size() >= sizeof(heaps)) {
+                std::memcpy(output.data(), &heaps, sizeof(heaps));
+            }
+            return NvResult::Success;
+        }
+        case 0x13: {
+            std::fill(output.begin(), output.end(), u8{0});
+            std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+            const u64_le heap_size{0x40000000ULL};
+            if (output.size() >= sizeof(u32_le) + sizeof(heap_size)) {
+                std::memcpy(output.data() + sizeof(u32_le), &heap_size, sizeof(heap_size));
+            }
+            return NvResult::Success;
+        }
+        case 0x14:
+            return WrapFixed(this, &nvmap::IocDupHandle, input, output);
         default:
             break;
         }
@@ -56,7 +105,7 @@ NvResult nvmap::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> input,
         break;
     }
 
-    if (g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
+    if (is_nx2) {
         return Nx2UnknownIoctl("nvmap", command, input, output);
     }
     LOG_WARNING(Service_NVDRV, "Unimplemented nvmap ioctl={:08X}", command.raw);
@@ -65,6 +114,21 @@ NvResult nvmap::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> input,
 
 NvResult nvmap::Ioctl2(DeviceFD fd, Ioctl command, std::span<const u8> input,
                        std::span<const u8> inline_input, std::span<u8> output) {
+    if (command.group == 0x1) {
+        switch (command.cmd) {
+        case 0xa:
+            return IocPinMult(input, inline_input, output, true);
+        case 0xb:
+            return IocPinMult(input, inline_input, output, false);
+        case 0xc:
+        case 0xd:
+            std::fill(output.begin(), output.end(), u8{0});
+            std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+            return NvResult::Success;
+        default:
+            break;
+        }
+    }
     if (g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
         return Nx2UnknownIoctl("nvmap", command, input, output);
     }
@@ -74,6 +138,16 @@ NvResult nvmap::Ioctl2(DeviceFD fd, Ioctl command, std::span<const u8> input,
 
 NvResult nvmap::Ioctl3(DeviceFD fd, Ioctl command, std::span<const u8> input, std::span<u8> output,
                        std::span<u8> inline_output) {
+    if (command.group == 0x1 && (command.cmd == 0x9 || command.cmd == 0xe ||
+                                 command.cmd == 0x12 || command.cmd == 0x13)) {
+        const auto res = Ioctl1(fd, command, input, output);
+        if (!inline_output.empty()) {
+            std::fill(inline_output.begin(), inline_output.end(), u8{0});
+            std::copy_n(output.begin(), (std::min)(output.size(), inline_output.size()),
+                        inline_output.begin());
+        }
+        return res;
+    }
     if (g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
         std::fill(inline_output.begin(), inline_output.end(), u8{0});
         return Nx2UnknownIoctl("nvmap", command, input, output);
@@ -275,6 +349,121 @@ NvResult nvmap::IocFree(IocFreeParams& params, DeviceFD fd) {
         // This is possible when there's internal dups or other duplicates.
     }
 
+    return NvResult::Success;
+}
+
+NvResult nvmap::IocCreate64(IocCreate64Params& params) {
+    std::shared_ptr<NvCore::NvMap::Handle> handle_description{};
+    const auto result =
+        file.CreateHandle(Common::AlignUp(params.size, YUZU_PAGESIZE), handle_description);
+    if (result != NvResult::Success) {
+        return result;
+    }
+    handle_description->orig_size = params.size;
+    params.handle = handle_description->id;
+    return NvResult::Success;
+}
+
+NvResult nvmap::IocParam64(IocParam64Params& params) {
+    if (!params.handle) {
+        return NvResult::BadValue;
+    }
+    auto handle_description{file.GetHandle(params.handle)};
+    if (!handle_description) {
+        return NvResult::BadValue;
+    }
+    switch (params.param) {
+    case HandleParameterType::Size:
+        params.result = handle_description->orig_size;
+        return NvResult::Success;
+    case HandleParameterType::Alignment:
+        params.result = handle_description->align;
+        return NvResult::Success;
+    case HandleParameterType::Base:
+        params.result = static_cast<u64>(handle_description->address);
+        return NvResult::Success;
+    case HandleParameterType::Heap:
+        params.result = handle_description->allocated ? 0x40000000ULL : 0ULL;
+        return NvResult::Success;
+    case HandleParameterType::Kind:
+        params.result = handle_description->kind;
+        return NvResult::Success;
+    case HandleParameterType::IsSharedMemMapped:
+        params.result = handle_description->is_shared_mem_mapped;
+        return NvResult::Success;
+    default:
+        params.result = handle_description->flags.raw;
+        return NvResult::Success;
+    }
+}
+
+NvResult nvmap::IocCache(IocCacheParams& params) {
+    if (params.handle != 0 && !file.GetHandle(params.handle)) {
+        if (g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
+            return NvResult::Success;
+        }
+        return NvResult::BadValue;
+    }
+    return NvResult::Success;
+}
+
+NvResult nvmap::IocGetFd(IocHandlePairParams& params) {
+    if (!params.handle) {
+        return NvResult::BadValue;
+    }
+    if (!file.GetHandle(params.handle)) {
+        if (g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
+            params.out_value = params.handle;
+            return NvResult::Success;
+        }
+        return NvResult::BadValue;
+    }
+    params.out_value = params.handle;
+    return NvResult::Success;
+}
+
+NvResult nvmap::IocFromFd(IocHandlePairParams& params) {
+    if (!params.handle) {
+        return NvResult::BadValue;
+    }
+    auto h = file.GetHandle(params.handle);
+    if (!h) {
+        if (g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
+            params.out_value = params.handle;
+            return NvResult::Success;
+        }
+        return NvResult::BadValue;
+    }
+    const auto res = h->Duplicate(false);
+    if (res != NvResult::Success) {
+        return res;
+    }
+    params.out_value = h->id;
+    return NvResult::Success;
+}
+
+NvResult nvmap::IocDupHandle(IocHandlePairParams& params) {
+    return IocFromFd(params);
+}
+
+NvResult nvmap::IocPinMult(std::span<const u8> input, std::span<const u8> inline_input,
+                           std::span<u8> output, bool pin) {
+    std::fill(output.begin(), output.end(), u8{0});
+    std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+    const auto handle_bytes = !inline_input.empty() ? inline_input : input;
+    const size_t count = handle_bytes.size() / sizeof(u32_le);
+    for (size_t i = 0; i < count; ++i) {
+        u32_le h{};
+        std::memcpy(&h, handle_bytes.data() + i * sizeof(u32_le), sizeof(h));
+        if (h == 0) {
+            continue;
+        }
+        if (pin) {
+            file.PinHandle(h, false);
+        } else {
+            file.UnpinHandle(h);
+        }
+    }
     return NvResult::Success;
 }
 

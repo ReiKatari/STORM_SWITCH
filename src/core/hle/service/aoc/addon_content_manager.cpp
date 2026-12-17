@@ -66,13 +66,20 @@ static void AppendParsedDlcIds(const FileSys::Patch& patch, u64 base_title_id,
 }
 
 static bool CheckAOCTitleIDMatchesBase(u64 title_id, u64 base) {
-    if (FileSys::GetBaseTitleID(title_id) == base) {
+    const u64 aoc_base = FileSys::GetBaseTitleID(title_id);
+    if (aoc_base == base) {
         return true;
     }
-    // Switch 2 Edition (0400...) mapping to Switch 1 DLC (0100...)
-    if ((base & 0xFF00000000000000ULL) == 0x0400000000000000ULL) {
-        const u64 mapped_base = (base & 0x00FFFFFFFFFFFFFFULL) | 0x0100000000000000ULL;
-        if (FileSys::GetBaseTitleID(title_id) == mapped_base) {
+    const u64 base_prefix = base & 0xFF00000000000000ULL;
+    // Bidirectional Switch 2 Edition (0400...) <-> Switch 1 (0100...) DLC/Upgrade matching
+    if (base_prefix == 0x0400000000000000ULL) {
+        const u64 mapped_s1 = (base & 0x00FFFFFFFFFFFFFFULL) | 0x0100000000000000ULL;
+        if (aoc_base == mapped_s1) {
+            return true;
+        }
+    } else if (base_prefix == 0x0100000000000000ULL) {
+        const u64 mapped_s2 = (base & 0x00FFFFFFFFFFFFFFULL) | 0x0400000000000000ULL;
+        if (aoc_base == mapped_s2) {
             return true;
         }
     }
@@ -151,7 +158,11 @@ static std::vector<u64> AccumulateAOCTitleIDs(Core::System& system) {
                                 tid, static_cast<int>(entry->GetStatus()));
                     return true;
                 }
-                LOG_DEBUG(Service_AOC, "Indexed DLC title_id={:016X}", tid);
+                if (entry->GetRomFS() == nullptr) {
+                    LOG_WARNING(Service_AOC, "DLC title_id={:016X} has no RomFS payload, ignoring", tid);
+                    return true;
+                }
+                LOG_INFO(Service_AOC, "Indexed DLC title_id={:016X}", tid);
                 return false;
             }),
         add_on_content.end());

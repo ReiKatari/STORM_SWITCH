@@ -12,7 +12,7 @@
 
 namespace Core {
 
-/// Dynamic Performance Scaler — Atmosphere-style adaptive resolution scaling.
+/// Dynamic Performance Scaler - Atmosphere-style adaptive resolution scaling.
 ///
 /// Monitors per-frame GPU/CPU timing and adjusts the emulator's internal
 /// resolution on the fly to maintain a stable target framerate.
@@ -37,7 +37,7 @@ public:
 
     /// Initialise (or re-initialise) the scaler.
     /// @param user_resolution  The resolution the user has set in settings
-    ///                         (used as the ceiling — we never scale above
+    ///                         (used as the ceiling - we never scale above
     ///                         what the user explicitly chose).
     /// @param target_fps       Target framerate derived from frame_pacing_mode.
     void Initialize(Settings::ResolutionSetup user_resolution, float target_fps);
@@ -72,7 +72,7 @@ public:
 private:
     /// Ordered list of resolution levels from lowest to highest quality.
     static constexpr Settings::ResolutionSetup kLevelOrder[] = {
-        Settings::ResolutionSetup::Res1_4X,  // 0.25x — emergency floor
+        Settings::ResolutionSetup::Res1_4X,  // 0.25x - emergency floor
         Settings::ResolutionSetup::Res1_2X,  // 0.50x
         Settings::ResolutionSetup::Res3_4X,  // 0.75x
         Settings::ResolutionSetup::Res1X,    // 1.00x (native)
@@ -103,7 +103,9 @@ private:
     u32 consecutive_underbudget{0};
     u32 startup_frames{0};
     u32 steady_30fps_frames{0};
+    u32 steady_40fps_frames{0};
     u32 steady_60fps_frames{0};
+    u32 steady_120fps_frames{0};
     double base_target_frame_time_ms{16.6667};
 
     // Thresholds (tunable)

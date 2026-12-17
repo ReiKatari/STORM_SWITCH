@@ -21,10 +21,16 @@ namespace Host1x {
 class SyncpointManager {
 public:
     u32 GetGuestSyncpointValue(u32 id) const {
+        if (id >= NUM_MAX_SYNCPOINTS) {
+            return 0;
+        }
         return syncpoints_guest[id].load(std::memory_order_acquire);
     }
 
     u32 GetHostSyncpointValue(u32 id) const {
+        if (id >= NUM_MAX_SYNCPOINTS) {
+            return 0;
+        }
         return syncpoints_host[id].load(std::memory_order_acquire);
     }
 
@@ -88,10 +94,16 @@ public:
                                    std::chrono::milliseconds timeout);
 
     bool IsReadyGuest(u32 syncpoint_id, u32 expected_value) const {
+        if (syncpoint_id >= NUM_MAX_SYNCPOINTS) {
+            return true;
+        }
         return syncpoints_guest[syncpoint_id].load(std::memory_order_acquire) >= expected_value;
     }
 
     bool IsReadyHost(u32 syncpoint_id, u32 expected_value) const {
+        if (syncpoint_id >= NUM_MAX_SYNCPOINTS) {
+            return true;
+        }
         return syncpoints_host[syncpoint_id].load(std::memory_order_acquire) >= expected_value;
     }
 
@@ -121,7 +133,7 @@ private:
     [[nodiscard]] bool WaitFor(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
                                u32 expected_value, std::chrono::milliseconds timeout);
 
-    static constexpr size_t NUM_MAX_SYNCPOINTS = 192;
+    static constexpr size_t NUM_MAX_SYNCPOINTS = 1024;
 
     std::array<std::atomic<u32>, NUM_MAX_SYNCPOINTS> syncpoints_guest{};
     std::array<std::atomic<u32>, NUM_MAX_SYNCPOINTS> syncpoints_host{};

@@ -153,7 +153,15 @@ Id EmitFPCos(EmitContext& ctx, Id value) {
 }
 
 Id EmitFPExp2(EmitContext& ctx, Id value) {
-    return SanitizeFiniteF32(ctx, ctx.OpExp2(ctx.F32[1], value));
+    if (ctx.fix_bloom_effects) {
+        const Id bits{ctx.OpBitcast(ctx.U32[1], value)};
+        const Id abs_bits{ctx.OpBitwiseAnd(ctx.U32[1], bits, ctx.Const(0x7FFFFFFFu))};
+        const Id is_finite{ctx.OpULessThan(ctx.U1, abs_bits, ctx.Const(0x7F800000u))};
+        const Id clamped{ctx.OpNMin(ctx.F32[1], ctx.Const(126.0f), value)};
+        const Id safe_input{ctx.OpSelect(ctx.F32[1], is_finite, clamped, ctx.Const(-150.0f))};
+        return SanitizeFiniteF32(ctx, ctx.OpExp2(ctx.F32[1], safe_input));
+    }
+    return ctx.OpExp2(ctx.F32[1], value);
 }
 
 Id EmitFPTanh(EmitContext& ctx, Id value) {
@@ -183,7 +191,7 @@ Id EmitFPTanh(EmitContext& ctx, Id value) {
 
 Id EmitFPLog2(EmitContext& ctx, Id value) {
     if (ctx.fix_bloom_effects) {
-        value = ctx.OpFMax(ctx.F32[1], ctx.Const(1e-6f), value);
+        value = ctx.OpNMax(ctx.F32[1], ctx.Const(1e-6f), value);
         return SanitizeFiniteF32(ctx, ctx.OpLog2(ctx.F32[1], value));
     }
     return ctx.OpLog2(ctx.F32[1], value);
@@ -198,7 +206,11 @@ Id EmitFPRecip64(EmitContext& ctx, Id value) {
 }
 
 Id EmitFPRecipSqrt32(EmitContext& ctx, Id value) {
-    return SanitizeFiniteF32(ctx, ctx.OpInverseSqrt(ctx.F32[1], value));
+    if (ctx.fix_bloom_effects) {
+        value = ctx.OpNMax(ctx.F32[1], ctx.Const(1e-12f), value);
+        return SanitizeFiniteF32(ctx, ctx.OpInverseSqrt(ctx.F32[1], value));
+    }
+    return ctx.OpInverseSqrt(ctx.F32[1], value);
 }
 
 Id EmitFPRecipSqrt64(EmitContext& ctx, Id value) {
@@ -207,7 +219,7 @@ Id EmitFPRecipSqrt64(EmitContext& ctx, Id value) {
 
 Id EmitFPSqrt(EmitContext& ctx, Id value) {
     if (ctx.fix_bloom_effects) {
-        value = ctx.OpFMax(ctx.F32[1], ctx.f32_zero_value, value);
+        value = ctx.OpNMax(ctx.F32[1], ctx.f32_zero_value, value);
         return SanitizeFiniteF32(ctx, ctx.OpSqrt(ctx.F32[1], value));
     }
     return ctx.OpSqrt(ctx.F32[1], value);

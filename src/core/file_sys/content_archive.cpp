@@ -284,7 +284,7 @@ NCA::NCA(VirtualFile file_, const NCA* base_nca)
                 }
             }
         }
-        if (GetType() == NCAContentType::Program && exefs == nullptr && !is_update && !has_sparse_layer) {
+        if (GetType() == NCAContentType::Program && exefs == nullptr && romfs == nullptr && !is_update && !has_sparse_layer) {
             return false;
         }
         return !files.empty() || !dirs.empty() || is_update;
@@ -348,10 +348,12 @@ u64 NCA::GetTitleId() const {
     if (!reader) {
         return 0;
     }
-    if (is_update) {
-        return reader->GetProgramId() | 0x800;
+    const u64 pid = reader->GetProgramId();
+    // S2-CORE-35: Preserve explicit Switch 2 non-zero suffix TitleIDs instead of unconditionally ORing 0x800.
+    if (is_update && ((pid & 0x1FFFULL) == 0ULL)) {
+        return pid | 0x800ULL;
     }
-    return reader->GetProgramId();
+    return pid;
 }
 
 RightsId NCA::GetRightsId() const {

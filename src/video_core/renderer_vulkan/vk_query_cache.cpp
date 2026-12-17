@@ -1703,10 +1703,7 @@ void QueryCacheRuntime::SyncValues(std::span<SyncValuesType> values, VkBuffer ba
         DAddr base = Common::AlignDown(sync_val.address, Core::DEVICE_PAGESIZE);
         DAddr base_end = base + Core::DEVICE_PAGESIZE;
         for (size_t i = 0; i < impl->little_cache.size(); i++) {
-            const auto set_found = [&] {
-                impl->redirect_cache.push_back(i);
-                found = true;
-            };
+            const auto set_found = [&] { impl->redirect_cache.push_back(i); found = true; };
             auto& loc = impl->little_cache[i];
             if (base < loc.second && loc.first < base_end) {
                 set_found();
@@ -1740,6 +1737,9 @@ void QueryCacheRuntime::SyncValues(std::span<SyncValuesType> values, VkBuffer ba
                 pair.first, static_cast<u32>(pair.second - pair.first), sync_info, post_op);
             if (VideoCore::Nx2IsActive()) {
                 Tegra::Nx2MarkGpuWritten(pair.first, pair.second - pair.first);
+            }
+            if (buffer != nullptr) {
+                buffer->MarkUsage(offset, static_cast<u64>(pair.second - pair.first));
             }
             VkBuffer handle = (buffer != nullptr) ? buffer->Handle() : VkBuffer{};
             impl->buffers_to_upload_to.emplace_back(handle, offset);
@@ -1780,18 +1780,35 @@ void QueryCacheRuntime::SyncValues(std::span<SyncValuesType> values, VkBuffer ba
         src_buffer = base_src_buffer;
     }
 
+    const bool cond_ext = impl->device.IsExtConditionalRendering();
     impl->scheduler.RequestOutsideRenderPassOperationContext();
-    impl->scheduler.Record([src_buffer, dst_buffers = std::move(impl->buffers_to_upload_to), vk_copies = std::move(impl->copies_setup)](vk::CommandBuffer cmdbuf) {
-        if (src_buffer == VK_NULL_HANDLE) {
-            return;
+    impl->scheduler.Record([src_buffer, cond_ext, dst_buffers = std::move(impl->buffers_to_upload_to), vk_copies = std::move(impl->copies_setup)](vk::CommandBuffer cmdbuf) {
+        if (src_buffer == VK_NULL_HANDLE) { return; }
+        const auto make_barrier = [](VkBuffer buf, VkDeviceSize off, VkDeviceSize sz, VkAccessFlags src, VkAccessFlags dst) {
+            return VkBufferMemoryBarrier{VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER, nullptr, src, dst,
+                VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED, buf, off, sz};
+        };
+        boost::container::small_vector<VkBufferMemoryBarrier, 8> pre_barriers, post_barriers;
+        if constexpr (!SyncValuesType::GeneratesBaseBuffer) {
+            pre_barriers.push_back(make_barrier(src_buffer, 0, VK_WHOLE_SIZE,
+                VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT));
         }
-        size_t size = dst_buffers.size();
-        for (size_t i = 0; i < size; i++) {
-            if (dst_buffers[i].first == VK_NULL_HANDLE || vk_copies[i].empty()) {
-                continue;
-            }
-            cmdbuf.CopyBuffer(src_buffer, dst_buffers[i].first, vk_copies[i]);
+        for (size_t i = 0; i < dst_buffers.size(); i++) {
+            if (dst_buffers[i].first == VK_NULL_HANDLE || vk_copies[i].empty()) { continue; }
+            VkDeviceSize lo = vk_copies[i][0].dstOffset, hi = lo + vk_copies[i][0].size;
+            for (const auto& c : vk_copies[i]) { lo = (std::min)(lo, c.dstOffset); hi = (std::max)(hi, c.dstOffset + c.size); }
+            pre_barriers.push_back(make_barrier(dst_buffers[i].first, lo, hi - lo, VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT));
+            post_barriers.push_back(make_barrier(dst_buffers[i].first, lo, hi - lo, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT));
         }
+        if (post_barriers.empty()) { return; }
+        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT,
+                               VK_PIPELINE_STAGE_TRANSFER_BIT, 0, nullptr, pre_barriers, nullptr);
+        for (size_t i = 0; i < dst_buffers.size(); i++) {
+            if (dst_buffers[i].first != VK_NULL_HANDLE && !vk_copies[i].empty()) { cmdbuf.CopyBuffer(src_buffer, dst_buffers[i].first, vk_copies[i]); }
+        }
+        const VkPipelineStageFlags post_stage = vk::PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER_HOST |
+            (cond_ext ? VK_PIPELINE_STAGE_CONDITIONAL_RENDERING_BIT_EXT : VkPipelineStageFlags{0});
+        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT, post_stage, 0, nullptr, post_barriers, nullptr);
     });
 }
 

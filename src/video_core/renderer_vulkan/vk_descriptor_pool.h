@@ -54,6 +54,7 @@ private:
 
     void Allocate(size_t begin, size_t end) override;
 
+    static constexpr size_t MaxAllocateRetries = 3;
     vk::DescriptorSets AllocateDescriptors(size_t count);
 
     const Device* device{};

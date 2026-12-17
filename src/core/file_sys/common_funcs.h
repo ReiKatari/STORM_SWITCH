@@ -52,4 +52,15 @@ constexpr u64 BASE_TITLE_ID_MASK = 0xFFFFFFFFFFFFE000;
     return aoc_title_id & AOC_TITLE_ID_MASK;
 }
 
+[[nodiscard]] constexpr bool IsSwitch2TitleID(u64 title_id) {
+    return (title_id >> 48) == 0x0400ULL;
+}
+
+/// Maps a Switch 1 base TitleID (0100...) to its Switch 2 Edition Upgrade candidate (0400...).
+[[nodiscard]] constexpr u64 GetSwitch2UpgradeTitleID(u64 base_title_id) {
+    return ((base_title_id >> 48) == 0x0100ULL)
+               ? ((base_title_id & 0x0000FFFFFFFFE000ULL) | 0x0400000000000000ULL)
+               : 0ULL;
+}
+
 } // namespace FileSys

@@ -76,14 +76,14 @@ enum KSlabType : u32 {
 // Constexpr counts.
 constexpr size_t SlabCountKProcess = 80;
 constexpr size_t SlabCountKThread = 800;
-constexpr size_t SlabCountKEvent = 900;
-constexpr size_t SlabCountKInterruptEvent = 100;
-constexpr size_t SlabCountKPort = 384;
-constexpr size_t SlabCountKSharedMemory = 80;
-constexpr size_t SlabCountKTransferMemory = 200;
-constexpr size_t SlabCountKCodeMemory = 10;
-constexpr size_t SlabCountKDeviceAddressSpace = 300;
-constexpr size_t SlabCountKSession = 1133;
+constexpr size_t SlabCountKEvent = 1400;
+constexpr size_t SlabCountKInterruptEvent = 128;
+constexpr size_t SlabCountKPort = 512;
+constexpr size_t SlabCountKSharedMemory = 128;
+constexpr size_t SlabCountKTransferMemory = 384;
+constexpr size_t SlabCountKCodeMemory = 16;
+constexpr size_t SlabCountKDeviceAddressSpace = 512;
+constexpr size_t SlabCountKSession = 1600;
 constexpr size_t SlabCountKLightSession = 100;
 constexpr size_t SlabCountKObjectName = 7;
 constexpr size_t SlabCountKResourceLimit = 5;

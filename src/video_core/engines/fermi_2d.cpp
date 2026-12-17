@@ -107,9 +107,9 @@ void Fermi2D::Blit() {
     Surface src = regs.src;
     const auto src_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(src.format);
     const auto dst_pixel_format = VideoCore::Surface::TryPixelFormatFromRenderTargetFormat(regs.dst.format);
-    const bool skip_undecodable = Settings::IsCurrentProgramSwitch2() ||
-                                  src.format == Tegra::RenderTargetFormat::NONE ||
-                                  regs.dst.format == Tegra::RenderTargetFormat::NONE;
+    const bool skip_undecodable = src.format == Tegra::RenderTargetFormat::NONE ||
+                                  regs.dst.format == Tegra::RenderTargetFormat::NONE ||
+                                  (Settings::IsCurrentProgramSwitch2() && (!src_pixel_format || !dst_pixel_format));
     if ((!src_pixel_format || !dst_pixel_format) && skip_undecodable) {
         static std::mutex mutex;
         static std::set<u64> logged;

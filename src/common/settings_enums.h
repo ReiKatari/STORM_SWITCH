@@ -192,6 +192,11 @@ ENUM(NetworkMode, Offline, LanLdn, RoomRelay, Nx2Online);
 ENUM(DnsPreset, Auto, Cloudflare, Google, Quad9, AdGuard, StormSmartDns, Custom);
 ENUM(ProxyMode, None, Http, Socks5);
 ENUM(WebMirrorMode, Auto, GitHub, StormGamesWorld);
+ENUM(ConsoleHardwareMode, Auto, Switch1, Switch2Ounce);
+ENUM(Nx2DlssMode, Auto, Off, Quality, Balanced, Performance);
+ENUM(Nx2RefreshRate, Auto, Hz60, Hz120);
+ENUM(Nx2CpuTopology, Auto, Switch1_4Core, Switch2_6Core, Switch2_8Core);
+ENUM(JoyCon2MouseHand, Right, Left, Both);
 
 template <typename Type>
 inline std::string_view CanonicalizeEnum(Type id) {

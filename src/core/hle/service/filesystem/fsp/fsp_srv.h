@@ -76,6 +76,13 @@ private:
     Result OpenSaveDataInfoReaderBySaveDataSpaceId(OutInterface<ISaveDataInfoReader> out_interface,
                                                    FileSys::SaveDataSpaceId space);
     Result OpenSaveDataInfoReaderOnlyCacheStorage(OutInterface<ISaveDataInfoReader> out_interface);
+    Result OpenSaveDataInfoReaderBySaveDataFilter(OutInterface<ISaveDataInfoReader> out_interface,
+                                                  FileSys::SaveDataSpaceId space_id,
+                                                  FileSys::SaveDataFilter filter);
+    Result OpenContentStorageFileSystem(OutInterface<IFileSystem> out_interface,
+                                        ContentStorageId content_storage_id);
+    Result OpenDataFileSystemByProgramIndex(OutInterface<IFileSystem> out_interface,
+                                            u8 program_index);
     Result FindSaveDataWithFilter(Out<s64> out_count, OutBuffer<BufferAttr_HipcMapAlias> out_buffer,
                                   FileSys::SaveDataSpaceId space_id,
                                   FileSys::SaveDataFilter filter);
@@ -108,7 +115,9 @@ private:
     Result OpenDataStorageWithProgramIndex(OutInterface<IStorage> out_interface, u8 program_index);
     Result OpenDataStorageByProgramIdForBatchRead(OutInterface<IStorage> out_interface, u64 target_program_id);
     Result OpenDataStorageWithProgramIndexForBatchRead(OutInterface<IStorage> out_interface, u8 program_index);
-    Result OpenDataStorageByPathForBatchRead(OutInterface<IStorage> out_interface);
+    void OpenDataStorageByPath(HLERequestContext& ctx);
+    void OpenDataStorageByPathForBatchRead(HLERequestContext& ctx);
+    Result OpenDataStorageByPathImpl(HLERequestContext& ctx, bool for_batch_read);
     Result IsSdCardAccessible(Out<bool> out_is_accessible);
     Result DisableAutoSaveDataCreation();
     Result SetGlobalAccessLogMode(AccessLogMode access_log_mode_);

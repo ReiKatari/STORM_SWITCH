@@ -209,4 +209,16 @@ bool BehaviorInfo::IsBiquadFilterParameterForSplitterEnabled() const {
     return CheckFeatureSupported(SupportTags::SplitterBiquadFilterParameter, user_revision);
 }
 
+bool BehaviorInfo::IsBiquadCrossfadeSupported() const {
+    return CheckFeatureSupported(SupportTags::BiquadFilterCrossfadeCurve, user_revision);
+}
+
+bool BehaviorInfo::IsSpatialAudio3DHrtfSupported() const {
+    return CheckFeatureSupported(SupportTags::SpatialAudio3DHrtf, user_revision);
+}
+
+bool BehaviorInfo::IsExtendedMixerEffectsSupported() const {
+    return CheckFeatureSupported(SupportTags::ExtendedMixerEffects, user_revision);
+}
+
 } // namespace AudioCore::Renderer

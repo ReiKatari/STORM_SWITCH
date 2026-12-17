@@ -1941,7 +1941,7 @@ void EmitContext::DefineMesh(const IR::Program& program) {
     AddCapability(spv::Capability::MeshShadingEXT);
     mesh_info = program.mesh;
     mesh_threads = program.workgroup_size[0];
-    const Id payload_type{TypeArray(U32[1], Const(mesh_info.payload_words))};
+    const Id payload_type{TypeArray(U32[1], Const((std::max)(1U, mesh_info.payload_words)))};
     mesh_payload = DefineVariable(*this, payload_type, std::nullopt,
                                   spv::StorageClass::TaskPayloadWorkgroupEXT);
     Name(mesh_payload, "task_payload");
@@ -1967,8 +1967,8 @@ void EmitContext::DefineMesh(const IR::Program& program) {
         DefineVariable(*this, U32[1], std::nullopt, spv::StorageClass::Workgroup);
     Name(mesh_primitive_count, "isbe_primitive_count");
 
-    const Id vertex_count{Const(mesh_info.max_vertices)};
-    const Id primitive_count{Const(mesh_info.max_primitives)};
+    const Id vertex_count{Const((std::max)(1U, mesh_info.max_vertices))};
+    const Id primitive_count{Const((std::max)(1U, mesh_info.max_primitives))};
     const u32 primitive_vertices{mesh_info.PrimitiveVertices()};
     mesh_primitive_indices = DefineVariable(
         *this, TypeArray(U32[primitive_vertices], primitive_count),

@@ -1562,13 +1562,8 @@ abstract class SettingsItem(
                     valuesId = R.array.optimizeSpirvOutputValues
                 )
             )
-            put(
-                SwitchSetting(
-                    BooleanSetting.ENABLE_FRAME_SKIPPING,
-                    titleId = R.string.enable_frame_skipping,
-                    descriptionId = R.string.enable_frame_skipping_description
-                )
-            )
+            put(SwitchSetting(BooleanSetting.ENABLE_FRAME_SKIPPING, titleId = R.string.enable_frame_skipping, descriptionId = R.string.enable_frame_skipping_description))
+            Switch2SettingsRegistry.registerAll { put(it) }
         }
     }
 }

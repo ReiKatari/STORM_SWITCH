@@ -144,28 +144,22 @@ QIcon MakeAmiiboIcon(AmiiboIconType type, const QColor& color, int size = 16) {
     }
     return QIcon(pix);
 }
-
 [[maybe_unused]] inline QPixmap MakeAmiiboPedestalPlaceholder(int w, int h, const StormTheme::Palette& pal) {
     QPixmap pix(w, h);
     pix.fill(Qt::transparent);
     QPainter p(&pix);
     p.setRenderHint(QPainter::Antialiasing, true);
-
     const QColor accent(pal.accent);
     const QColor muted(pal.textSecondary);
-
     p.setPen(QPen(QColor(pal.border), 1.0));
     p.setBrush(QColor(pal.surface));
     p.drawRoundedRect(QRectF(2, 2, w - 4, h - 4), 8.0, 8.0);
-
     const qreal base_cx = w / 2.0;
     const qreal base_y = h - 28.0;
-
     // Shadow
     p.setPen(Qt::NoPen);
     p.setBrush(QColor(0, 0, 0, 70));
     p.drawEllipse(QPointF(base_cx, base_y + 10.0), 38.0, 9.0);
-
     // Pedestal base
     QLinearGradient gradBase(0, base_y - 4, 0, base_y + 8);
     gradBase.setColorAt(0.0, accent.darker(150));
@@ -174,17 +168,14 @@ QIcon MakeAmiiboIcon(AmiiboIconType type, const QColor& color, int size = 16) {
     p.setPen(QPen(accent.lighter(130), 1.2));
     p.setBrush(gradBase);
     p.drawRoundedRect(QRectF(base_cx - 36, base_y - 2, 72, 10), 4, 4);
-
     p.setPen(QPen(accent.lighter(160), 1.5));
     p.setBrush(QColor(pal.cardAlt));
     p.drawEllipse(QPointF(base_cx, base_y - 4), 32.0, 8.0);
-
     // NFC concentric wave rings
     p.setPen(QPen(accent, 1.0, Qt::DashLine));
     p.setBrush(Qt::NoBrush);
     p.drawEllipse(QPointF(base_cx, base_y - 4), 22.0, 5.5);
     p.drawEllipse(QPointF(base_cx, base_y - 4), 12.0, 3.0);
-
     // Figurite silhouette
     QPainterPath fig;
     fig.addEllipse(QPointF(base_cx, 38.0), 12.0, 12.0);
@@ -193,16 +184,13 @@ QIcon MakeAmiiboIcon(AmiiboIconType type, const QColor& color, int size = 16) {
     fig.lineTo(base_cx + 8.0, base_y - 5.0);
     fig.cubicTo(base_cx + 14.0, 92.0, base_cx + 20.0, 72.0, base_cx + 16.0, 54.0);
     fig.closeSubpath();
-
     QLinearGradient figGrad(0, 26, 0, base_y - 5);
     figGrad.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), 180));
     figGrad.setColorAt(0.7, QColor(muted.red(), muted.green(), muted.blue(), 120));
     figGrad.setColorAt(1.0, QColor(accent.red(), accent.green(), accent.blue(), 40));
-
     p.setPen(QPen(accent, 1.2));
     p.setBrush(figGrad);
     p.drawPath(fig);
-
     // Center star crest
     p.setPen(QPen(QColor(QStringLiteral("#FFFFFF")), 1.0));
     p.setBrush(QColor(QStringLiteral("#FFFFFF")));
@@ -220,26 +208,20 @@ QIcon MakeAmiiboIcon(AmiiboIconType type, const QColor& color, int size = 16) {
     }
     star.closeSubpath();
     p.drawPath(star);
-
     return pix;
 }
-
 } // namespace
-
 AmiiboBrowserDialog::AmiiboBrowserDialog(QWidget* parent, Core::System& system, const QString& initial_game_hint)
     : QDialog(parent), m_system(system), m_network_mgr(StormNetwork::SharedManager()), m_initial_game_hint(initial_game_hint) {
     SetupUi();
     StormUI::StructureEngine::InstallEscDismiss(this);
     FetchAmiiboDatabase();
 }
-
 AmiiboBrowserDialog::~AmiiboBrowserDialog() = default;
-
 void AmiiboBrowserDialog::SetupUi() {
     setWindowTitle(tr("Онлайн-база и менеджер Amiibo - STORM SWITCH"));
     resize(940, 620);
     setMinimumSize(780, 520);
-
     // Apply dynamic theme styling
     const auto abd_pal = StormTheme::GetThemePalette();
     setProperty("_stormDialogThemed", true);
@@ -408,7 +390,13 @@ void AmiiboBrowserDialog::SetupUi() {
         QStringLiteral("Fire Emblem Engage"),
         QStringLiteral("Mario Kart 8 Deluxe"),
         QStringLiteral("Kirby and the Forgotten Land"),
-        QStringLiteral("Hyrule Warriors: Age of Calamity"),
+        QStringLiteral("Hyrule Warriors: Age of Calamity / Imprisonment"),
+        QStringLiteral("Donkey Kong Bananza (Nintendo Switch 2)"),
+        QStringLiteral("Mario Kart World (Nintendo Switch 2)"),
+        QStringLiteral("Metroid Prime 4: Beyond"),
+        QStringLiteral("Kirby Air Riders (Nintendo Switch 2)"),
+        QStringLiteral("Super Mario Bros. Wonder"),
+        QStringLiteral("Street Fighter 6 / Monster Hunter Stories 3"),
         tr("Все игры (Универсальная поддержка)")
     };
     m_target_game_combo->addItems(target_games);
@@ -443,7 +431,15 @@ void AmiiboBrowserDialog::SetupUi() {
         } else if (hint_lower.contains(QStringLiteral("mario kart")) || hint_lower.contains(QStringLiteral("0100152000022000"))) {
             m_target_game_combo->setCurrentIndex(11);
         } else if (hint_lower.contains(QStringLiteral("kirby")) || hint_lower.contains(QStringLiteral("01004d300c5ae000"))) {
-            m_target_game_combo->setCurrentIndex(12);
+            m_target_game_combo->setCurrentIndex(hint_lower.contains(QStringLiteral("air riders")) ? 17 : 12);
+        } else if (hint_lower.contains(QStringLiteral("bananza")) || hint_lower.contains(QStringLiteral("040074a01bf12000"))) {
+            m_target_game_combo->setCurrentIndex(14);
+        } else if (hint_lower.contains(QStringLiteral("kart world")) || hint_lower.contains(QStringLiteral("0400c3f00006e000"))) {
+            m_target_game_combo->setCurrentIndex(15);
+        } else if (hint_lower.contains(QStringLiteral("prime 4")) || hint_lower.contains(QStringLiteral("sylux"))) {
+            m_target_game_combo->setCurrentIndex(16);
+        } else if (hint_lower.contains(QStringLiteral("wonder")) || hint_lower.contains(QStringLiteral("010015100b514000")) || hint_lower.contains(QStringLiteral("040015100b514000"))) {
+            m_target_game_combo->setCurrentIndex(18);
         }
     }
 
@@ -605,9 +601,9 @@ void AmiiboBrowserDialog::FetchAmiiboDatabase() {
     }
 
     const QStringList urls = {
-        QStringLiteral("https://www.amiiboapi.com/api/amiibo/"),
-        QStringLiteral("https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json"),
-        QStringLiteral("https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/database/amiibo.json")
+        QStringLiteral("https://www.amiiboapi.org/api/amiibo/"),
+        QStringLiteral("https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/database/amiibo.json"),
+        QStringLiteral("https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json")
     };
 
     auto tryFetchUrl = [this, urls, cache_file](auto self, int url_index) -> void {
@@ -624,7 +620,7 @@ void AmiiboBrowserDialog::FetchAmiiboDatabase() {
         QUrl url(urls[url_index]);
         QNetworkRequest request(url);
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-        request.setRawHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 STORM-SWITCH/4.8.8");
+        request.setRawHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 STORM-SWITCH/20.2.0");
         request.setRawHeader("Accept", "application/json, text/plain, */*");
 
         auto* reply = m_network_mgr->get(request);
@@ -1408,8 +1404,10 @@ void AmiiboBrowserDialog::FetchImage(const QString& image_url, QLabel* target_la
     gh_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"));
     mirror_urls << gh_url;
 
-    QString proxy_url = QStringLiteral("https://ghproxy.net/") + gh_url;
-    mirror_urls << proxy_url;
+    QString org_url = image_url;
+    org_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("www.amiiboapi.org"));
+    org_url.replace(QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"), QStringLiteral("www.amiiboapi.org"));
+    mirror_urls << org_url;
     mirror_urls.removeDuplicates();
 
     auto downloadWithFallback = [this, target_label, local_img_path, image_url, mirror_urls](int mirror_index, auto&& self) -> void {
@@ -1421,7 +1419,7 @@ void AmiiboBrowserDialog::FetchImage(const QString& image_url, QLabel* target_la
         QUrl url(mirror_urls[mirror_index]);
         QNetworkRequest req(url);
         req.setTransferTimeout(2500);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/4.8.8"));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.2.0"));
         req.setRawHeader("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8");
 
         auto* reply = m_network_mgr->get(req);

@@ -48,10 +48,11 @@ Result HierarchicalSha3Storage::Initialize(VirtualFile* base_storages, s32 layer
 }
 
 size_t HierarchicalSha3Storage::Read(u8* buffer, size_t size, size_t offset) const {
-    if (size == 0)
-        return size;
+    if (size == 0 || m_base_storage == nullptr || offset >= static_cast<size_t>(m_base_storage_size))
+        return 0;
     ASSERT(buffer != nullptr);
-    return m_base_storage->Read(buffer, size, offset);
+    const size_t clamped = (std::min)(size, static_cast<size_t>(m_base_storage_size) - offset);
+    return m_base_storage->Read(buffer, clamped, offset);
 }
 
 } // namespace FileSys

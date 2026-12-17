@@ -16,6 +16,7 @@
 #include <utility>
 
 #include "common/assert.h"
+#include "common/settings.h"
 #include "common/logging.h"
 #include "common/scope_exit.h"
 #include "common/thread.h"
@@ -63,9 +64,9 @@ struct ThreadLocalData {
 };
 
 struct KernelCore::Impl {
-    static constexpr size_t ApplicationMemoryBlockSlabHeapSize = 20000;
-    static constexpr size_t SystemMemoryBlockSlabHeapSize = 10000;
-    static constexpr size_t BlockInfoSlabHeapSize = 4000;
+    static constexpr size_t ApplicationMemoryBlockSlabHeapSize = 32000;
+    static constexpr size_t SystemMemoryBlockSlabHeapSize = 12000;
+    static constexpr size_t BlockInfoSlabHeapSize = 8000;
     static constexpr size_t ReservedDynamicPageCount = 64;
     // Be very careful when handling TLS data
     // We do not want to concern ourselves with the appropriate way to manage them
@@ -246,7 +247,7 @@ struct KernelCore::Impl {
     }
 
     void InitializePhysicalCores() {
-        for (u32 i = 0; i < Core::Hardware::NUM_CPU_CORES; i++) {
+        for (u32 i = 0; i < system.Kernel().ActiveCoreCount(); i++) {
             auto const core = s32(i);
             schedulers[i].emplace(system.Kernel());
             cores[i].emplace(system.Kernel(), i);
@@ -277,11 +278,12 @@ struct KernelCore::Impl {
         const auto kernel_size{sizes.second};
 
         // If setting the default system values fails, then something seriously wrong has occurred.
+        const bool s2 = kernel.IsSwitch2();
         ASSERT(system_resource_limit->SetLimitValue(LimitableResource::PhysicalMemoryMax, total_size).IsSuccess());
-        ASSERT(system_resource_limit->SetLimitValue(LimitableResource::ThreadCountMax, 800).IsSuccess());
-        ASSERT(system_resource_limit->SetLimitValue(LimitableResource::EventCountMax, 900).IsSuccess());
-        ASSERT(system_resource_limit->SetLimitValue(LimitableResource::TransferMemoryCountMax, 200).IsSuccess());
-        ASSERT(system_resource_limit->SetLimitValue(LimitableResource::SessionCountMax, 1133).IsSuccess());
+        ASSERT(system_resource_limit->SetLimitValue(LimitableResource::ThreadCountMax, s2 ? 1536 : 800).IsSuccess());
+        ASSERT(system_resource_limit->SetLimitValue(LimitableResource::EventCountMax, s2 ? 1400 : 900).IsSuccess());
+        ASSERT(system_resource_limit->SetLimitValue(LimitableResource::TransferMemoryCountMax, s2 ? 384 : 200).IsSuccess());
+        ASSERT(system_resource_limit->SetLimitValue(LimitableResource::SessionCountMax, s2 ? 1600 : 1133).IsSuccess());
         system_resource_limit->Reserve(kernel, LimitableResource::PhysicalMemoryMax, kernel_size);
 
         // Reserve secure applet memory, introduced in firmware 5.0.0
@@ -372,7 +374,7 @@ struct KernelCore::Impl {
     }
 
     void InitializeShutdownThreads() {
-        for (u32 core_id = 0; core_id < Core::Hardware::NUM_CPU_CORES; core_id++) {
+        for (u32 core_id = 0; core_id < system.Kernel().ActiveCoreCount(); core_id++) {
             shutdown_threads[core_id] = KThread::Create(system.Kernel());
             ASSERT(KThread::InitializeHighPriorityThread(system, shutdown_threads[core_id], {}, {}, core_id)
                 .IsSuccess());
@@ -884,6 +886,8 @@ void KernelCore::SetMulticore(bool is_multicore) {
 }
 
 void KernelCore::Initialize() {
+    m_is_switch2 = Settings::IsCurrentProgramSwitch2();
+    Settings::ResolveNx2CoreCounts(m_is_switch2, Core::Hardware::SWITCH1_CPU_CORES, Core::Hardware::SWITCH2_CPU_CORES, Core::Hardware::SWITCH2_GAME_CPU_CORES, m_active_core_count, m_active_game_core_count);
     slab_heap_container = std::make_unique<SlabHeapContainer>();
     impl->Initialize(*this);
 }
@@ -964,10 +968,7 @@ const Kernel::PhysicalCore& KernelCore::PhysicalCore(std::size_t id) const {
 
 size_t KernelCore::CurrentPhysicalCoreIndex() const {
     const u32 core_id = impl->GetCurrentHostThreadID();
-    if (core_id >= Core::Hardware::NUM_CPU_CORES) {
-        return Core::Hardware::NUM_CPU_CORES - 1;
-    }
-    return core_id;
+    return (core_id >= m_active_core_count) ? (m_active_core_count - 1) : core_id;
 }
 
 Kernel::PhysicalCore& KernelCore::CurrentPhysicalCore() {
@@ -979,7 +980,7 @@ const Kernel::PhysicalCore& KernelCore::CurrentPhysicalCore() const {
 }
 
 Kernel::KScheduler* KernelCore::CurrentScheduler() {
-    if (auto const core_id = impl->GetCurrentHostThreadID(); core_id < Core::Hardware::NUM_CPU_CORES)
+    if (auto const core_id = impl->GetCurrentHostThreadID(); core_id < m_active_core_count && impl->schedulers[core_id])
         return std::addressof(*impl->schedulers[core_id]);
     return {}; // This is expected when called from not a guest thread
 }
@@ -1290,9 +1291,9 @@ bool KernelCore::SuspendEmulation(bool suspended, std::stop_token stop_token) {
         KScopedSchedulerLock sl{*this};
 
         for (auto& process : processes) {
-            for (auto i = 0; i < static_cast<s32>(Core::Hardware::NUM_CPU_CORES); ++i) {
-                if (Scheduler(i).GetSchedulerCurrentThread()->GetOwnerProcess() ==
-                    process.GetPointerUnsafe()) {
+            for (u32 i = 0; i < ActiveCoreCount(); ++i) {
+                if (const auto* cur = Scheduler(i).GetSchedulerCurrentThread();
+                    cur && cur->GetOwnerProcess() == process.GetPointerUnsafe()) {
                     // A thread has not finished running yet.
                     // Continue waiting.
                     return false;

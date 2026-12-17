@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include "common/settings.h"
 #include "core/hardware_properties.h"
 #include "core/hle/kernel/k_capabilities.h"
 #include "core/hle/kernel/k_memory_layout.h"
@@ -38,8 +39,11 @@ Result KCapabilities::InitializeForKip(std::span<const u32> kern_caps,
     // Here, Nintendo sets the kernel version to the current kernel version.
     // We will follow suit and set the version to the highest supported kernel version.
     KernelVersion intended_kernel_version{};
-    intended_kernel_version.major_version.Assign(Svc::SupportedKernelMajorVersion);
-    intended_kernel_version.minor_version.Assign(Svc::SupportedKernelMinorVersion);
+    const bool is_s2_kip = Settings::IsCurrentProgramSwitch2();
+    intended_kernel_version.major_version.Assign(
+        is_s2_kip ? Svc::Switch2SupportedKernelMajorVersion : Svc::Switch1SupportedKernelMajorVersion);
+    intended_kernel_version.minor_version.Assign(
+        is_s2_kip ? Svc::Switch2SupportedKernelMinorVersion : Svc::Switch1SupportedKernelMinorVersion);
     m_intended_kernel_version = intended_kernel_version.raw;
 
     // Parse the capabilities array.
@@ -89,7 +93,7 @@ Result KCapabilities::SetCorePriorityCapability(const u32 cap) {
     ASSERT((m_core_mask & Core::Hardware::VirtualCoreMask) == m_core_mask);
 
     // Set physical core mask.
-    m_phys_core_mask = Core::Hardware::ConvertVirtualCoreMaskToPhysical(m_core_mask);
+    m_phys_core_mask = Core::Hardware::ConvertVirtualCoreMaskToPhysical(m_core_mask, Settings::IsCurrentProgramSwitch2());
 
     // Set priority mask.
     for (auto prio = min_prio; prio <= max_prio; prio++) {

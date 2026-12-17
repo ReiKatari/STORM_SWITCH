@@ -329,6 +329,13 @@ public:
         if (off >= nca_size) return 0;
         len = static_cast<std::size_t>(std::min<u64>(len, nca_size - off));
         const u64 needed = off + len;
+        // S2-CORE-32: Reject unbounded multi-GB RAM buffering on huge Switch 2 solid NCZs (20-70 GB).
+        constexpr u64 MaxInMemorySolidNczBytes = 2ULL << 30;
+        if (needed > MaxInMemorySolidNczBytes) {
+            LOG_ERROR(Crypto, "SolidNczFile '{}': offset {:#x} exceeds 2 GiB in-memory cap; use streaming NCZVirtualFile",
+                      name, needed);
+            return 0;
+        }
         if (needed > frontier && !DecodeTo(needed)) return 0;
         std::memcpy(out, data.data() + off, len);
         return len;

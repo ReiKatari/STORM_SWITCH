@@ -556,10 +556,12 @@ internal class EmulationOverlayController(
                 showEdenSnackbar(getString(if (motion) R.string.storm_gyro_on else R.string.storm_gyro_off), true)
             }
             OverlayControl.BUTTON_MOUSE_MODE.id -> {
-                val touchEnabled = !BooleanSetting.TOUCHSCREEN.getBoolean()
-                BooleanSetting.TOUCHSCREEN.setBoolean(touchEnabled)
+                val curMode = IntSetting.MOUSE_MODE.getInt()
+                val nextMode = if (curMode == 0) 4 else 0
+                IntSetting.MOUSE_MODE.setInt(nextMode)
                 NativeConfig.saveGlobalConfig()
-                showEdenSnackbar(getString(if (touchEnabled) R.string.storm_touchscreen_on else R.string.storm_touchscreen_off), true)
+                val label = getString(if (nextMode != 0) R.string.mouse_mode_joycon2 else R.string.mouse_mode_off)
+                showEdenSnackbar("${getString(R.string.mouse_mode)}: $label", true)
             }
             OverlayControl.BUTTON_MACRO_M1.id -> {
                 toggleQuickSpeedLimit()

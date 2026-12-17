@@ -43,7 +43,9 @@
 #include "common/settings.h"
 #include "common/settings_enums.h"
 #include "qt_common/config/uisettings.h"
+#include <QSplitter>
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/configuration/retroarch_shader_preview.h"
 
 namespace StormShaders {
 
@@ -680,13 +682,13 @@ public:
     enum class PreviewMode { Split = 0, After = 1, Before = 2 };
 
     explicit StormShaderLivePreviewWidget(QWidget* parent = nullptr) : QWidget(parent) {
-        setMinimumSize(460, 290);
+        setMinimumSize(580, 380);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setMouseTracking(true);
         setCursor(Qt::SplitHCursor);
 
         m_timer = new QTimer(this);
-        m_timer->setInterval(42); // ~24 FPS animated live preview
+        m_timer->setInterval(66); // ~15 FPS smooth live preview across all 74 shaders
         connect(m_timer, &QTimer::timeout, this, [this]() {
             m_tick += 1;
             RenderFrames();
@@ -849,229 +851,15 @@ private:
     }
 
     void RenderFrames() {
-        constexpr int kLowW = 240;
-        constexpr int kLowH = 150;
+        constexpr int kLowW = 160;
+        constexpr int kLowH = 100;
         constexpr int kHiW = 480;
         constexpr int kHiH = 300;
 
-        QImage low(kLowW, kLowH, QImage::Format_RGB32);
-        {
-            QPainter sp(&low);
-            sp.setRenderHint(QPainter::Antialiasing, false);
-
-            QLinearGradient sky(0, 0, 0, kLowH - 42);
-            sky.setColorAt(0.0, QColor(14, 28, 72));
-            sky.setColorAt(0.65, QColor(42, 92, 168));
-            sky.setColorAt(1.0, QColor(135, 206, 235));
-            sp.fillRect(0, 0, kLowW, kLowH, sky);
-
-            // Drifting pixel clouds
-            const int c_off = (m_tick / 2) % kLowW;
-            sp.setPen(Qt::NoPen);
-            sp.setBrush(QColor(235, 245, 255, 220));
-            auto draw_cloud = [&](int bx, int by) {
-                const int cx = (bx + c_off) % (kLowW + 40) - 30;
-                sp.drawRect(cx, by, 28, 8);
-                sp.drawRect(cx + 6, by - 5, 16, 6);
-            };
-            draw_cloud(20, 22);
-            draw_cloud(135, 34);
-
-            // Mountain ridge silhouettes
-            QPolygon mtn;
-            mtn << QPoint(0, 108) << QPoint(38, 62) << QPoint(80, 96)
-                << QPoint(126, 48) << QPoint(175, 92) << QPoint(216, 66)
-                << QPoint(kLowW, 95) << QPoint(kLowW, 108);
-            sp.setBrush(QColor(38, 56, 92));
-            sp.drawPolygon(mtn);
-
-            // Crisp diagonal geometric prism + 1px edges (great for AA/xBRZ/CAS tests)
-            sp.setPen(QPen(QColor(0, 240, 255), 1));
-            for (int d = -20; d <= 20; d += 5) {
-                sp.drawLine(176, 18, 224 + d / 2, 70);
-            }
-            sp.setBrush(QColor(244, 63, 94));
-            sp.drawRect(190, 44, 22, 22);
-            sp.setPen(QPen(QColor(253, 224, 71), 1));
-            sp.drawEllipse(193, 47, 16, 16);
-
-            // Grass & brick tiles
-            sp.fillRect(0, 108, kLowW, 7, QColor(34, 197, 94));
-            sp.fillRect(0, 115, kLowW, 35, QColor(92, 54, 38));
-            for (int gx = 0; gx < kLowW; gx += 12) {
-                sp.fillRect(gx, 108, 6, 3, QColor(74, 222, 128));
-                sp.setPen(QColor(60, 32, 20));
-                sp.drawRect(gx, 115, 11, 16);
-                sp.drawRect((gx + 6) % kLowW, 131, 11, 18);
-            }
-
-            // Animated Switch Hero + bobbing golden coin
-            const double phase = static_cast<double>(m_tick) * 0.16;
-            const int hero_y = 85 + static_cast<int>(std::round(std::sin(phase) * 3.0));
-            const int hero_x = 56;
-            sp.fillRect(hero_x + 2, hero_y, 14, 7, QColor(239, 68, 68));       // Hat
-            sp.fillRect(hero_x + 3, hero_y + 7, 12, 8, QColor(253, 210, 175)); // Face
-            sp.fillRect(hero_x + 12, hero_y + 9, 2, 2, QColor(15, 23, 42));    // Eye
-            sp.fillRect(hero_x + 1, hero_y + 15, 16, 9, QColor(37, 99, 235));  // Overalls
-            sp.fillRect(hero_x + 3, hero_y + 21, 5, 4, QColor(120, 53, 15));   // Boot L
-            sp.fillRect(hero_x + 10, hero_y + 21, 5, 4, QColor(120, 53, 15));  // Boot R
-
-            const int coin_w = std::max(2, static_cast<int>(std::abs(std::cos(phase * 0.9)) * 10.0));
-            const int coin_y = 74 + static_cast<int>(std::round(std::cos(phase * 1.2) * 3.0));
-            sp.fillRect(118 - coin_w / 2, coin_y, coin_w, 13, QColor(250, 204, 21));
-            sp.fillRect(119 - coin_w / 4, coin_y + 2, std::max(1, coin_w / 2), 9, QColor(254, 249, 195));
-
-            // Color bars & sharp HUD text
-            const std::array<QColor, 6> bars = {
-                QColor(239, 68, 68), QColor(34, 197, 94), QColor(59, 130, 246),
-                QColor(250, 204, 21), QColor(236, 72, 153), QColor(248, 250, 252)
-            };
-            for (int b = 0; b < 6; ++b) {
-                sp.fillRect(10 + b * 12, 134, 11, 10, bars[static_cast<std::size_t>(b)]);
-            }
-            sp.setPen(Qt::white);
-            QFont hf = sp.font();
-            hf.setPixelSize(9);
-            hf.setBold(true);
-            sp.setFont(hf);
-            sp.drawText(8, 14, QStringLiteral("60 FPS - STORM CORE"));
-        }
-
-        // Nearest baseline ("Before" = raw sharp pixel look)
+        const QImage low = Preview::BuildDemoScene(kLowW, kLowH, m_tick);
         m_base_scaled = low.scaled(kHiW, kHiH, Qt::IgnoreAspectRatio, Qt::FastTransformation)
-                           .convertToFormat(QImage::Format_ARGB32);
-
-        const auto& cat = GetRetroArchShaderCatalog();
-        const int safe_idx = std::clamp(m_shader_index, 0, static_cast<int>(cat.size()) - 1);
-        const auto& entry = cat[static_cast<std::size_t>(safe_idx)];
-        const int group = ClassifyShaderGroup(safe_idx, entry);
-
-        if (group == 0) {
-            m_filtered_scaled = low.scaled(kHiW, kHiH, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
-                                   .convertToFormat(QImage::Format_ARGB32);
-            return;
-        }
-
-        QImage src = (group == 1 || group == 5 || group == 52 || group == 82)
-            ? low.scaled(kHiW, kHiH, Qt::IgnoreAspectRatio, Qt::FastTransformation).convertToFormat(QImage::Format_ARGB32)
-            : low.scaled(kHiW, kHiH, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32);
-        QImage dst(kHiW, kHiH, QImage::Format_ARGB32);
-
-        auto clamp_u8 = [](int v) -> int { return v < 0 ? 0 : (v > 255 ? 255 : v); };
-
-        for (int y = 0; y < kHiH; ++y) {
-            const QRgb* row_m1 = reinterpret_cast<const QRgb*>(src.constScanLine(std::max(0, y - 1)));
-            const QRgb* row_0  = reinterpret_cast<const QRgb*>(src.constScanLine(y));
-            const QRgb* row_p1 = reinterpret_cast<const QRgb*>(src.constScanLine(std::min(kHiH - 1, y + 1)));
-            QRgb* out = reinterpret_cast<QRgb*>(dst.scanLine(y));
-
-            for (int x = 0; x < kHiW; ++x) {
-                const int xm1 = std::max(0, x - 1);
-                const int xp1 = std::min(kHiW - 1, x + 1);
-                const QRgb c0 = row_0[x];
-                int r = qRed(c0), g = qGreen(c0), b = qBlue(c0);
-
-                if (group == 1) {
-                    // CRT Scanlines + Aperture Grille + Phosphor Vignette
-                    const float scan = (y % 2 == 0) ? 1.12f : 0.68f;
-                    float mr = 1.0f, mg = 1.0f, mb = 1.0f;
-                    const int tri = x % 3;
-                    if (tri == 0) { mr = 1.14f; mg = 0.88f; mb = 0.88f; }
-                    else if (tri == 1) { mr = 0.88f; mg = 1.14f; mb = 0.88f; }
-                    else { mr = 0.88f; mg = 0.88f; mb = 1.14f; }
-                    const float nx = (static_cast<float>(x) / kHiW) * 2.0f - 1.0f;
-                    const float ny = (static_cast<float>(y) / kHiH) * 2.0f - 1.0f;
-                    const float vig = std::max(0.58f, 1.0f - 0.28f * (nx * nx + ny * ny));
-                    r = clamp_u8(static_cast<int>(r * scan * mr * vig));
-                    g = clamp_u8(static_cast<int>(g * scan * mg * vig));
-                    b = clamp_u8(static_cast<int>(b * scan * mb * vig));
-                } else if (group == 2 || group == 7) {
-                    // Pixel-Art smooth upscale / FXAA edge blend
-                    const QRgb cl = row_0[xm1], cr = row_0[xp1], cu = row_m1[x], cd = row_p1[x];
-                    const int hr = (qRed(cl) + qRed(cr)) / 2;
-                    const int hg = (qGreen(cl) + qGreen(cr)) / 2;
-                    const int hb = (qBlue(cl) + qBlue(cr)) / 2;
-                    const int vr = (qRed(cu) + qRed(cd)) / 2;
-                    const int vg = (qGreen(cu) + qGreen(cd)) / 2;
-                    const int vb = (qBlue(cu) + qBlue(cd)) / 2;
-                    const int dh = std::abs(qRed(cl) - qRed(cr)) + std::abs(qGreen(cl) - qGreen(cr));
-                    const int dv = std::abs(qRed(cu) - qRed(cd)) + std::abs(qGreen(cu) - qGreen(cd));
-                    const int blend_r = (dh < dv) ? hr : vr;
-                    const int blend_g = (dh < dv) ? hg : vg;
-                    const int blend_b = (dh < dv) ? hb : vb;
-                    r = (r * 2 + blend_r) / 3;
-                    g = (g * 2 + blend_g) / 3;
-                    b = (b * 2 + blend_b) / 3;
-                    if (group == 2) {
-                        // Subtle vibrance for Pixel-Art shaders
-                        const int avg = (r + g + b) / 3;
-                        r = clamp_u8(avg + static_cast<int>((r - avg) * 1.15f));
-                        g = clamp_u8(avg + static_cast<int>((g - avg) * 1.15f));
-                        b = clamp_u8(avg + static_cast<int>((b - avg) * 1.15f));
-                    }
-                } else if (group == 3) {
-                    // Anime4K dark line thinning + vibrant boost
-                    const int lum_c = (r * 3 + g * 6 + b) / 10;
-                    const int lum_min = std::min({
-                        (qRed(row_0[xm1]) * 3 + qGreen(row_0[xm1]) * 6 + qBlue(row_0[xm1])) / 10,
-                        (qRed(row_0[xp1]) * 3 + qGreen(row_0[xp1]) * 6 + qBlue(row_0[xp1])) / 10,
-                        (qRed(row_m1[x]) * 3 + qGreen(row_m1[x]) * 6 + qBlue(row_m1[x])) / 10,
-                        (qRed(row_p1[x]) * 3 + qGreen(row_p1[x]) * 6 + qBlue(row_p1[x])) / 10
-                    });
-                    if (lum_c - lum_min > 36) {
-                        r = clamp_u8(static_cast<int>(r * 0.78f));
-                        g = clamp_u8(static_cast<int>(g * 0.78f));
-                        b = clamp_u8(static_cast<int>(b * 0.78f));
-                    }
-                    const int avg = (r + g + b) / 3;
-                    r = clamp_u8(avg + static_cast<int>((r - avg) * 1.24f));
-                    g = clamp_u8(avg + static_cast<int>((g - avg) * 1.24f));
-                    b = clamp_u8(avg + static_cast<int>((b - avg) * 1.24f));
-                } else if (group == 4 || group == 6) {
-                    // CAS / Lanczos sharpening unsharp mask
-                    const QRgb cl = row_0[xm1], cr = row_0[xp1], cu = row_m1[x], cd = row_p1[x];
-                    const int avg_r = (qRed(cl) + qRed(cr) + qRed(cu) + qRed(cd)) >> 2;
-                    const int avg_g = (qGreen(cl) + qGreen(cr) + qGreen(cu) + qGreen(cd)) >> 2;
-                    const int avg_b = (qBlue(cl) + qBlue(cr) + qBlue(cu) + qBlue(cd)) >> 2;
-                    const float gain = (group == 6) ? 1.10f : 0.65f;
-                    r = clamp_u8(r + static_cast<int>((r - avg_r) * gain));
-                    g = clamp_u8(g + static_cast<int>((g - avg_g) * gain));
-                    b = clamp_u8(b + static_cast<int>((b - avg_b) * gain));
-                } else if (group == 5 || group == 52) {
-                    // Handheld LCD Grid / DMG Palette
-                    const bool dark_row = (y % 2 == 1);
-                    const bool dark_col = (x % 2 == 1);
-                    const float grid = dark_row ? (dark_col ? 0.66f : 0.78f) : (dark_col ? 0.84f : 1.05f);
-                    if (group == 52) {
-                        const int lum = (r * 3 + g * 6 + b) / 10;
-                        r = clamp_u8(static_cast<int>((36 + lum * 0.56f) * grid));
-                        g = clamp_u8(static_cast<int>((58 + lum * 0.72f) * grid));
-                        b = clamp_u8(static_cast<int>((18 + lum * 0.25f) * grid));
-                    } else {
-                        r = clamp_u8(static_cast<int>(r * grid));
-                        g = clamp_u8(static_cast<int>(g * grid));
-                        b = clamp_u8(static_cast<int>(b * grid));
-                    }
-                } else if (group == 82) {
-                    // VHS / NTSC chromatic shift + tracking scanline jitter
-                    const int xr = std::min(kHiW - 1, x + 2);
-                    const int xb = std::max(0, x - 2);
-                    r = clamp_u8(qRed(row_0[xr]) + ((y % 4 == 0) ? 12 : -8));
-                    g = clamp_u8(g + ((y % 4 == 0) ? 8 : -6));
-                    b = clamp_u8(qBlue(row_0[xb]) + ((y % 4 == 0) ? 14 : -10));
-                } else {
-                    // Cinema / HDR / Glow
-                    const int avg = (r + g + b) / 3;
-                    const int lum = (r * 3 + g * 6 + b) / 10;
-                    const int boost = (lum > 180) ? 22 : 0;
-                    r = clamp_u8(avg + static_cast<int>((r - avg) * 1.18f) + boost + 8);
-                    g = clamp_u8(avg + static_cast<int>((g - avg) * 1.14f) + boost);
-                    b = clamp_u8(avg + static_cast<int>((b - avg) * 1.10f) + boost - 6);
-                }
-                out[x] = qRgb(r, g, b);
-            }
-        }
-        m_filtered_scaled = std::move(dst);
+                            .convertToFormat(QImage::Format_ARGB32);
+        m_filtered_scaled = Preview::RenderFilteredPreview(low, m_shader_index, kHiW, kHiH, m_tick);
     }
 
     QTimer* m_timer{nullptr};
@@ -1085,7 +873,7 @@ private:
 };
 
 inline void ShowSearchableShaderPopup(QWidget* anchor, int current_index, const std::function<void(int)>& on_selected) {
-    QDialog popup(anchor, Qt::Dialog | Qt::WindowCloseButtonHint);
+    QDialog popup(anchor, Qt::Dialog | Qt::WindowCloseButtonHint | Qt::WindowMaximizeButtonHint);
     popup.setWindowTitle(StormLang(
         QStringLiteral("Галерея шейдеров STORM"),
         QStringLiteral("STORM Shader Gallery"),
@@ -1096,8 +884,15 @@ inline void ShowSearchableShaderPopup(QWidget* anchor, int current_index, const 
         QStringLiteral("معرض مظللات STORM"),
         QStringLiteral("Galería de sombreadores STORM")));
 
-    const int popup_w = 980;
-    const int popup_h = 600;
+    int popup_w = 1380;
+    int popup_h = 820;
+    QScreen* scr = anchor ? anchor->screen() : nullptr;
+    if (scr) {
+        const QRect avail = scr->availableGeometry();
+        popup_w = std::min(popup_w, std::max(1080, avail.width() - 48));
+        popup_h = std::min(popup_h, std::max(680, avail.height() - 48));
+    }
+    popup.setMinimumSize(1040, 660);
     popup.resize(popup_w, popup_h);
     if (anchor) {
         if (QWidget* win = anchor->window()) {
@@ -1105,7 +900,7 @@ inline void ShowSearchableShaderPopup(QWidget* anchor, int current_index, const 
             popup.move(wr.center().x() - popup_w / 2, wr.center().y() - popup_h / 2);
         }
     }
-    if (QScreen* scr = anchor ? anchor->screen() : nullptr) {
+    if (scr) {
         const QRect avail = scr->availableGeometry();
         QPoint pos = popup.pos();
         pos.setX(std::clamp(pos.x(), avail.left() + 8, std::max(avail.left() + 8, avail.right() - popup_w - 8)));
@@ -1227,8 +1022,10 @@ inline void ShowSearchableShaderPopup(QWidget* anchor, int current_index, const 
     };
 
     auto* list_widget = new QListWidget(&popup);
-    list_widget->setFixedWidth(400);
-    list_widget->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    list_widget->setMinimumWidth(580);
+    list_widget->setMaximumWidth(680);
+    list_widget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    list_widget->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     list_widget->setMouseTracking(true);
 
     // Right pane: Live Preview Widget + Mode Controls + Metadata Card + Action Buttons
@@ -1236,7 +1033,8 @@ inline void ShowSearchableShaderPopup(QWidget* anchor, int current_index, const 
     right_col->setSpacing(8);
 
     auto* title_lbl = new QLabel(&popup);
-    title_lbl->setStyleSheet(QStringLiteral("color:#FFFFFF; font-size:15px; font-weight:800;"));
+    title_lbl->setWordWrap(true);
+    title_lbl->setStyleSheet(QStringLiteral("color:#FFFFFF; font-size:16px; font-weight:800;"));
     auto* cat_lbl = new QLabel(&popup);
     cat_lbl->setStyleSheet(QStringLiteral("color:#38BDF8; font-size:12px; font-weight:600;"));
     auto* hint_lbl = new QLabel(&popup);

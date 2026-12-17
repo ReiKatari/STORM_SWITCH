@@ -121,10 +121,24 @@ NvResult nvhost_as_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> i
             return WrapFixed(this, &nvhost_as_gpu::AllocateSpace, input, output);
         case 0x3:
             return WrapFixed(this, &nvhost_as_gpu::FreeSpace, input, output);
+        case 0x4:
+            return WrapFixed(this, &nvhost_as_gpu::MapBuffer, input, output);
         case 0x5:
             return WrapFixed(this, &nvhost_as_gpu::UnmapBuffer, input, output);
         case 0x6:
             return WrapFixed(this, &nvhost_as_gpu::MapBufferEx, input, output);
+        case 0x7: {
+            IoctlMapBufferBatch batch{};
+            if (input.size() < sizeof(batch)) {
+                return NvResult::BadParameter;
+            }
+            std::memcpy(&batch, input.data(), sizeof(batch));
+            const auto res = MapBufferBatch(batch, {});
+            if (output.size() >= sizeof(batch)) {
+                std::memcpy(output.data(), &batch, sizeof(batch));
+            }
+            return res;
+        }
         case 0x8:
             return WrapFixed(this, &nvhost_as_gpu::GetVARegions1, input, output);
         case 0x9: {
@@ -146,6 +160,10 @@ NvResult nvhost_as_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> i
             }
             return result;
         }
+        case 0xa:
+            std::fill(output.begin(), output.end(), u8{0});
+            std::copy_n(input.begin(), (std::min)(input.size(), output.size()), output.begin());
+            return NvResult::Success;
         case 0xb:
             if (g_nx2_driver) {
                 return WrapFixed(this, &nvhost_as_gpu::Nx2GetSyncpointShimInfo, input, output);
@@ -172,6 +190,26 @@ NvResult nvhost_as_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> i
 
 NvResult nvhost_as_gpu::Ioctl2(DeviceFD fd, Ioctl command, std::span<const u8> input,
                                std::span<const u8> inline_input, std::span<u8> output) {
+    if (command.group == 'A') {
+        switch (command.cmd) {
+        case 0x7: {
+            IoctlMapBufferBatch batch{};
+            if (input.size() < sizeof(batch)) {
+                return NvResult::BadParameter;
+            }
+            std::memcpy(&batch, input.data(), sizeof(batch));
+            const auto res = MapBufferBatch(batch, inline_input);
+            if (output.size() >= sizeof(batch)) {
+                std::memcpy(output.data(), &batch, sizeof(batch));
+            }
+            return res;
+        }
+        case 0x14:
+            return WrapVariable(this, &nvhost_as_gpu::Remap, inline_input, output);
+        default:
+            break;
+        }
+    }
     if (g_nx2_driver || Settings::IsCurrentProgramSwitch2()) {
         return Nx2UnknownIoctl("nvhost-as-gpu", command, input, output);
     }
@@ -187,6 +225,15 @@ NvResult nvhost_as_gpu::Ioctl3(DeviceFD fd, Ioctl command, std::span<const u8> i
         case 0x8:
             return WrapFixedInlOut(this, &nvhost_as_gpu::GetVARegions3, input, output,
                                    inline_output);
+        case 0xb: {
+            const auto res = Ioctl1(fd, command, input, output);
+            if (!inline_output.empty()) {
+                std::fill(inline_output.begin(), inline_output.end(), u8{0});
+                std::copy_n(output.begin(), (std::min)(output.size(), inline_output.size()),
+                            inline_output.begin());
+            }
+            return res;
+        }
         default:
             break;
         }
@@ -600,7 +647,7 @@ NvResult nvhost_as_gpu::AllocAsEx(IoctlAllocAsEx& params) {
         return NvResult::InvalidState;
     }
 
-    const bool extended = m_extended_abi;
+    const bool extended = m_extended_abi || g_nx2_driver || Settings::IsCurrentProgramSwitch2();
     if (extended) {
         LOG_DEBUG(Service_NVDRV,
                   "Switch 2 AllocAsEx: fd={} flags={:#x} as_fd={} big_page_size={:#x} VA=[{:#x}, {:#x}] split={:#x}",
@@ -706,7 +753,7 @@ NvResult nvhost_as_gpu::AllocateSpace(IoctlAllocSpace& params) {
         return NvResult::BadValue;
     }
 
-    if (!m_extended_abi &&
+    if (!(m_extended_abi || g_nx2_driver || Settings::IsCurrentProgramSwitch2()) &&
         params.page_size != vm.big_page_size &&
         ((params.flags & MappingFlags::Sparse) != MappingFlags::None)) {
         LOG_WARNING(Service_NVDRV, "Sparse small pages are not implemented!");
@@ -842,6 +889,62 @@ NvResult nvhost_as_gpu::Remap(std::span<IoctlRemapEntry> entries) {
         }
     }
 
+    return NvResult::Success;
+}
+
+NvResult nvhost_as_gpu::MapBuffer(IoctlMapBuffer& params) {
+    IoctlMapBufferEx ex{};
+    ex.flags = params.flags;
+    ex.kind = static_cast<u32_le>(-1);
+    ex.handle = params.handle;
+    ex.offset = params.offset;
+    const auto res = MapBufferEx(ex);
+    params.offset = ex.offset;
+    return res;
+}
+
+NvResult nvhost_as_gpu::MapBufferBatch(IoctlMapBufferBatch& params,
+                                       std::span<const u8> inline_input) {
+    const size_t unmap_bytes = static_cast<size_t>(params.num_unmaps) * sizeof(IoctlUnmapBuffer);
+    const size_t map_bytes = static_cast<size_t>(params.num_maps) * sizeof(IoctlMapBufferEx);
+    std::vector<IoctlUnmapBuffer> unmaps(params.num_unmaps);
+    std::vector<IoctlMapBufferEx> maps(params.num_maps);
+
+    if (!inline_input.empty()) {
+        if (inline_input.size() < unmap_bytes + map_bytes) {
+            return NvResult::BadParameter;
+        }
+        if (unmap_bytes > 0) {
+            std::memcpy(unmaps.data(), inline_input.data(), unmap_bytes);
+        }
+        if (map_bytes > 0) {
+            std::memcpy(maps.data(), inline_input.data() + unmap_bytes, map_bytes);
+        }
+    } else if (m_owner_process) {
+        auto& memory = m_owner_process->GetMemory();
+        if (unmap_bytes > 0 && params.unmaps != 0) {
+            memory.ReadBlock(params.unmaps, unmaps.data(), unmap_bytes);
+        }
+        if (map_bytes > 0 && params.maps != 0) {
+            memory.ReadBlock(params.maps, maps.data(), map_bytes);
+        }
+    }
+
+    for (auto& u : unmaps) {
+        const auto res = UnmapBuffer(u);
+        if (res != NvResult::Success) {
+            return res;
+        }
+    }
+    for (auto& m : maps) {
+        const auto res = MapBufferEx(m);
+        if (res != NvResult::Success) {
+            return res;
+        }
+    }
+    if (inline_input.empty() && m_owner_process && map_bytes > 0 && params.maps != 0) {
+        m_owner_process->GetMemory().WriteBlock(params.maps, maps.data(), map_bytes);
+    }
     return NvResult::Success;
 }
 

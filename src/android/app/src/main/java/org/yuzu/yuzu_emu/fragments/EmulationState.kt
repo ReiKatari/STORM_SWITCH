@@ -14,6 +14,8 @@ import kotlin.or
  */
 internal class EmulationState(
     private val gamePath: String,
+    private val programId: String = "",
+    private val gameTitle: String = "",
     private val emulationCanStart: () -> Boolean
 ) {
     private var state: State
@@ -121,7 +123,7 @@ internal class EmulationState(
     fun startProgram(programIndex: Int) {
         emulationThread = Thread({
             Log.debug("[EmulationFragment] Starting emulation thread.")
-            NativeLibrary.run(gamePath, programIndex, false)
+            NativeLibrary.runWithMetadata(gamePath, programIndex, false, programId, gameTitle)
         }, "NativeEmulation")
         emulationThread.start()
     }
@@ -208,7 +210,7 @@ internal class EmulationState(
                 NativeLibrary.surfaceChanged(currentSurface, surfaceWidth, surfaceHeight)
                 emulationThread = Thread({
                     Log.debug("[EmulationFragment] Starting emulation thread.")
-                    NativeLibrary.run(gamePath, programIndex, true)
+                    NativeLibrary.runWithMetadata(gamePath, programIndex, true, programId, gameTitle)
                 }, "NativeEmulation")
                 emulationThread.start()
                 state = State.RUNNING

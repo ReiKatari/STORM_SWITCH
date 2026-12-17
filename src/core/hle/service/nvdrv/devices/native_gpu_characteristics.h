@@ -25,13 +25,19 @@ inline std::array<u8, NativeGpuCharacteristicsSize> MakeNativeGpuCharacteristics
     std::memcpy(result.data() + 0x00, &native_arch, sizeof(native_arch));
     std::memcpy(result.data() + 0x04, &native_impl, sizeof(native_impl));
 
+    // GA10B/T239 topology: 2 MiB L2 cache, 6 TPCs per GPC.
+    const u64_le native_l2_cache_size{0x200000};
+    std::memcpy(result.data() + 0x10, &native_l2_cache_size, sizeof(native_l2_cache_size));
+
     const u32_le num_tpc{0x6};
     std::memcpy(result.data() + 0x20, &num_tpc, sizeof(num_tpc));
 
-    // NVN2 class lookup requires SM 0x808.
+    // NVN2 class lookup requires SM 0x808; Ampere GA10x supports 48 warps per SM.
     const u32_le native_sm_version{0x808};
+    const u32_le native_warp_count{0x30};
     std::memcpy(result.data() + 0x3c, &native_sm_version, sizeof(native_sm_version));
     std::memcpy(result.data() + 0x40, &native_sm_version, sizeof(native_sm_version));
+    std::memcpy(result.data() + 0x44, &native_warp_count, sizeof(native_warp_count));
 
     // Ampere hardware engine classes at exact IoctlGpuCharacteristics offsets (+0x58..+0x6c)
     const u32_le twod_class{0x902D};
@@ -65,6 +71,12 @@ inline std::array<u8, NativeGpuCharacteristicsSize> MakeNativeGpuCharacteristics
         const u16_le value{static_cast<u16>(levels[i])};
         std::memcpy(result.data() + 0x70 + i * sizeof(value), &value, sizeof(value));
     }
+
+    // GA10B/T239 ROP/L2 enable masks (+0x88..+0x8c)
+    const u32_le rop_l2_en_mask_0{0xF};
+    const u32_le rop_l2_en_mask_1{0x0};
+    std::memcpy(result.data() + 0x88, &rop_l2_en_mask_0, sizeof(rop_l2_en_mask_0));
+    std::memcpy(result.data() + 0x8c, &rop_l2_en_mask_1, sizeof(rop_l2_en_mask_1));
 
     // Chipname "ga10f" at +0x90 and MaxSubcontexts=64 at +0xb4
     const u64_le chipname{0x6631306167ULL};

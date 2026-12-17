@@ -109,7 +109,14 @@ protected:
         u32_le map_handle{};
         u32_le map_address{};
     };
-    static_assert(sizeof(IoctlMapBuffer) == 0x0C, "IoctlMapBuffer is incorrect size");
+    static_assert(sizeof(MapBufferEntry) == 0x08, "MapBufferEntry is incorrect size");
+
+    struct MapBufferEntry64 {
+        u32_le map_handle{};
+        u32_le reserved{};
+        u64_le map_address{};
+    };
+    static_assert(sizeof(MapBufferEntry64) == 0x10, "MapBufferEntry64 is incorrect size");
 
     struct IoctlGetClkRate {
         u32_le clk_rate{};
@@ -123,7 +130,14 @@ protected:
     NvResult GetSyncpoint(IoctlGetSyncpoint& params);
     NvResult GetWaitbase(IoctlGetWaitbase& params);
     NvResult MapBuffer(IoctlMapBuffer& params, std::span<MapBufferEntry> entries, DeviceFD fd);
+    NvResult MapBuffer64(IoctlMapBuffer& params, std::span<MapBufferEntry64> entries, DeviceFD fd);
     NvResult UnmapBuffer(IoctlMapBuffer& params, std::span<MapBufferEntry> entries);
+    NvResult UnmapBuffer64(IoctlMapBuffer& params, std::span<MapBufferEntry64> entries);
+    NvResult MapBufferDispatch(std::span<const u8> input, std::span<u8> output,
+                               std::span<u8> inline_output, DeviceFD fd);
+    NvResult UnmapBufferDispatch(std::span<const u8> input, std::span<u8> output);
+    NvResult SubmitEx(std::span<const u8> input, std::span<const u8> inline_input,
+                      std::span<u8> output, DeviceFD fd);
     NvResult SetSubmitTimeout(u32 timeout);
     NvResult GetClkRate(IoctlGetClkRate& params);
 

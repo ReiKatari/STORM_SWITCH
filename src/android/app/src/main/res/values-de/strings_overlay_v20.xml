@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_ov20_skin_storm_aurora_glass">STORM Polarlicht-Glas 3D</string>
     <string name="storm_ov20_desc_aurora_glass">Kristallklares Nordlicht-Glas #00E5FF / #6366F1 mit glänzender Fase</string>
-    <string name="storm_ov20_skin_switch_2_magnetic">Switch 2 Pro Magnetisch</string>
+    <string name="storm_ov20_skin_switch_2_magnetic">Nintendo Switch 2 Magnetisch</string>
     <string name="storm_ov20_desc_switch_2_magnetic">Zweifarbiges Aquacyan und Korallenorange auf mattem Graphit</string>
     <string name="storm_ov20_skin_cyberpunk_edge">Cyberpunk Kanten-Neon</string>
     <string name="storm_ov20_desc_cyberpunk_edge">Um 45° abgeschrägte achteckige Tech-Rahmen #FACC15 / #06B6D4</string>
@@ -47,7 +47,7 @@
     <string name="storm_ov20_ctrl_pause_cooling">Pause und Kühlung</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Gerätetemperatur sicher senken</string>
     <string name="storm_ov20_ctrl_game_chat">Taste C (GameChat)</string>
-    <string name="storm_ov20_ctrl_game_chat_desc">Spezielle GameChat-Taste der Switch 2</string>
+    <string name="storm_ov20_ctrl_game_chat_desc">Dedizierte Nintendo Switch 2 GameChat-Taste</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Gyroskop umschalten</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Zielen per Bewegungssensor aktivieren oder deaktivieren</string>
     <string name="storm_ov20_ctrl_mouse_mode">Joy-Con 2 Mausmodus</string>

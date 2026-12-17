@@ -12,7 +12,8 @@ enum class CompressionType : u8 {
     Zeros = 1,
     Two = 2,
     Lz4 = 3,
-    Unknown = 4,
+    Zstd = 4,
+    Unknown = 5,
 };
 
 using DecompressorFunction = Result (*)(void*, size_t, const void*, size_t);

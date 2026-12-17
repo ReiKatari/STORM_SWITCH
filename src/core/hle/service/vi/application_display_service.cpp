@@ -8,13 +8,48 @@
 #include "core/hle/service/nvnflinger/hos_binder_driver.h"
 #include "core/hle/service/nvnflinger/parcel.h"
 #include "core/hle/service/os/event.h"
+#include "common/settings.h"
 #include "core/hle/service/vi/application_display_service.h"
+#include "core/hle/service/vi/conductor.h"
 #include "core/hle/service/vi/container.h"
 #include "core/hle/service/vi/manager_display_service.h"
 #include "core/hle/service/vi/system_display_service.h"
 #include "core/hle/service/vi/vi_results.h"
 
 namespace Service::VI {
+
+namespace {
+
+void ResolveSwitch2DisplayResolution(s64& out_width, s64& out_height) {
+    if (!Settings::IsDockedMode()) {
+        out_width = 1920;
+        out_height = 1080;
+        return;
+    }
+
+    std::string mode_str;
+    if (const char* forced = Settings::GetDebugOverride("EDEN_VI2_MAX_RESOLUTION_MODE")) {
+        mode_str = forced;
+    } else {
+        mode_str = Settings::values.nx2_vi2_max_resolution_mode.GetValue();
+    }
+
+    if (mode_str == "4" || mode_str == "1440p") {
+        out_width = 2560;
+        out_height = 1440;
+    } else if (mode_str == "2" || mode_str == "1080p") {
+        out_width = 1920;
+        out_height = 1080;
+    } else if (mode_str == "1" || mode_str == "720p") {
+        out_width = 1280;
+        out_height = 720;
+    } else {
+        out_width = 3840;
+        out_height = 2160;
+    }
+}
+
+} // namespace
 
 IApplicationDisplayService::IApplicationDisplayService(Core::System& system_,
                                                        std::shared_ptr<Container> container)
@@ -134,8 +169,12 @@ Result IApplicationDisplayService::GetDisplayResolution(Out<s64> out_width, Out<
                                                         u64 display_id) {
     LOG_DEBUG(Service_VI, "called. display_id={}", display_id);
 
-    // This only returns the fixed values of 1280x720 and makes no distinguishing
-    // between docked and undocked dimensions.
+    if (Settings::IsCurrentProgramSwitch2()) {
+        ResolveSwitch2DisplayResolution(*out_width, *out_height);
+        R_SUCCEED();
+    }
+
+    // Switch 1 returns fixed 1280x720 logical resolution.
     *out_width = static_cast<s64>(DisplayResolution::UndockedWidth);
     *out_height = static_cast<s64>(DisplayResolution::UndockedHeight);
     R_SUCCEED();
@@ -163,7 +202,15 @@ Result IApplicationDisplayService::ListDisplays(
     LOG_WARNING(Service_VI, "(STUBBED) called");
 
     if (out_displays.size() > 0) {
-        out_displays[0] = DisplayInfo{};
+        DisplayInfo info{};
+        if (Settings::IsCurrentProgramSwitch2()) {
+            s64 w{};
+            s64 h{};
+            ResolveSwitch2DisplayResolution(w, h);
+            info.width = static_cast<u64>(w);
+            info.height = static_cast<u64>(h);
+        }
+        out_displays[0] = info;
         *out_count = 1;
     } else {
         *out_count = 0;
@@ -291,8 +338,24 @@ Result IApplicationDisplayService::ConvertScalingMode(Out<ConvertedScaleMode> ou
 }
 
 Result IApplicationDisplayService::Cmd2103(Out<std::array<u8, 0x18>> out_unk18) {
-    LOG_WARNING(Service_VI, "(stubbed)");
     *out_unk18 = {};
+    if (!Settings::IsCurrentProgramSwitch2()) {
+        LOG_DEBUG(Service_VI, "Cmd2103 called on Switch 1");
+        R_SUCCEED();
+    }
+
+    s64 width{};
+    s64 height{};
+    ResolveSwitch2DisplayResolution(width, height);
+    const u32 refresh_hz = static_cast<u32>(Conductor::GetActiveRefreshRateHz());
+    const u32 flags = (Settings::values.enable_hdr10.GetValue() ? 1U : 0U) |
+                      (refresh_hz >= 120U ? 2U : 0U);
+    std::memcpy(out_unk18->data(), &width, sizeof(width));
+    std::memcpy(out_unk18->data() + 8, &height, sizeof(height));
+    std::memcpy(out_unk18->data() + 16, &refresh_hz, sizeof(refresh_hz));
+    std::memcpy(out_unk18->data() + 20, &flags, sizeof(flags));
+    LOG_DEBUG(Service_VI, "Cmd2103 Switch 2 {}x{}@{}Hz flags={:#x}", width, height, refresh_hz,
+              flags);
     R_SUCCEED();
 }
 

@@ -364,6 +364,7 @@ private:
     u32 draw_counter = 0;
     bool mesh_draw{}; ///< the draw being prepared uses a task/mesh pipeline
     u32 last_dynamic_fb_height = 0;
+    u64 last_vrs_key = ~u64{0};
     u32 last_dynamic_fb_width = 0;
     bool last_dynamic_fb_rescaled = false;
     u8 last_logic_op_enable = 2;

@@ -20,6 +20,7 @@
 #include "video_core/guest_memory.h"
 #include "video_core/host1x/gpu_device_memory_manager.h"
 #include "video_core/nx2.h"
+#include "video_core/texture_cache/memory_budget.h"
 #include "video_core/texture_cache/util.h"
 
 namespace VideoCommon {
@@ -77,19 +78,10 @@ void BufferCache<P>::RunGarbageCollector(bool aggressive_gc, u64 idle_frames) {
         return;
     }
     int num_iterations = aggressive_gc ? 64 : 32;
-    // Their GPU-written data is downloaded first, all with one wait for the GPU: one wait per
-    // buffer stalled the GPU thread every frame on title 1 (an 8 GB GPU near its budget, no
-    // per-fence downloads keeping the buffers clean), ~2.5% of its time.
     boost::container::small_vector<BufferId, 64> evicted;
     lru_cache.ForEachItemBelow(frame_tick - ticks_to_destroy, [&](BufferId buffer_id) {
-        if (num_iterations == 0) {
-            return true;
-        }
+        if (num_iterations == 0) { return true; }
         --num_iterations;
-        // Below the critical threshold, buffers holding GPU-written data stay: evicting one
-        // means downloading it first. The thresholds compare the whole device's use (mostly
-        // textures) with fixed headroom, so on an 8 GB GPU the collector ran every frame once a
-        // title 1 course was loaded, and the downloads were ~2.7% of the GPU thread.
         const Buffer& buffer = slot_buffers[buffer_id];
         if (!aggressive_gc && gpu_modified_ranges.Intersects(buffer.CpuAddr(), buffer.SizeBytes())) {
             return false;
@@ -118,16 +110,12 @@ void BufferCache<P>::TickFrame() {
     runtime.TickFrame(slot_buffers);
 
     // Calculate hits and shots and move hit bits to the right
-    const u32 hits = std::reduce(channel_state->uniform_cache_hits.begin(),
-                                 channel_state->uniform_cache_hits.end());
-    const u32 shots = std::reduce(channel_state->uniform_cache_shots.begin(),
-                                  channel_state->uniform_cache_shots.end());
-    std::copy_n(channel_state->uniform_cache_hits.begin(),
-                channel_state->uniform_cache_hits.size() - 1,
-                channel_state->uniform_cache_hits.begin() + 1);
-    std::copy_n(channel_state->uniform_cache_shots.begin(),
-                channel_state->uniform_cache_shots.size() - 1,
-                channel_state->uniform_cache_shots.begin() + 1);
+    auto& u_hits = channel_state->uniform_cache_hits;
+    auto& u_shots = channel_state->uniform_cache_shots;
+    const u32 hits = std::reduce(u_hits.begin(), u_hits.end());
+    const u32 shots = std::reduce(u_shots.begin(), u_shots.end());
+    std::copy_n(u_hits.begin(), u_hits.size() - 1, u_hits.begin() + 1);
+    std::copy_n(u_shots.begin(), u_shots.size() - 1, u_shots.begin() + 1);
     channel_state->uniform_cache_hits[0] = 0;
     channel_state->uniform_cache_shots[0] = 0;
 
@@ -138,27 +126,29 @@ void BufferCache<P>::TickFrame() {
     if (runtime.CanReportMemoryUsage()) {
         total_used_memory = runtime.GetDeviceMemoryUsage();
     }
+    const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
     if (gpu_memory != nullptr && gpu_memory->UsesNativeTiling()) {
-        // Switch 2 titles fill the device with textures (their collector watches the budget);
-        // title 1's buffers were ~200 MiB of an 8 GB GPU's ~6.8 GB in use, yet this collector
-        // ran aggressively every frame on the device-wide figure, evicting up to 64 buffers (and
-        // downloading the GPU-written ones, ~5% of the GPU thread) that were recreated later.
-        // Collect when the buffers themselves are large.
 #ifdef __ANDROID__
-        if (buffer_bytes >= 256_MiB) {
-            RunGarbageCollector(buffer_bytes >= 512_MiB);
-        } else if ((frame_tick % 30) == 0) {
+        const auto s2 = ComputeSwitch2BufferThresholds(runtime.GetDeviceLocalMemory(), true);
+        const u64 gc_threshold = vram_gc ? s2.expected : s2.critical;
+        if (buffer_bytes >= gc_threshold) {
+            RunGarbageCollector(buffer_bytes >= s2.critical);
+        } else if (vram_gc && (frame_tick % 30) == 0) {
             RunGarbageCollector(false, 1200);
         }
 #else
-        if (buffer_bytes >= 1_GiB) {
-            RunGarbageCollector(buffer_bytes >= 2_GiB);
-        } else if ((frame_tick % 60) == 0) {
-            RunGarbageCollector(false, 3600);
+        const u64 dev_mem = runtime.GetDeviceLocalMemory();
+        const u64 phys = dev_mem > 0 ? dev_mem : 8_GiB;
+        const auto s2 = ComputeSwitch2BufferThresholds(phys, false);
+        const u64 gc_threshold = vram_gc ? s2.expected : s2.critical;
+        const bool vram_pressure = total_used_memory >= (phys * 90ULL) / 100ULL && buffer_bytes >= s2.expected / 2;
+        if (buffer_bytes >= gc_threshold || vram_pressure) {
+            RunGarbageCollector(buffer_bytes >= s2.critical || vram_pressure);
+        } else if ((frame_tick % (vram_gc ? 60 : 120)) == 0) {
+            RunGarbageCollector(false, vram_gc ? 3600 : 7200);
         }
 #endif
     } else {
-        const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
 #ifdef __ANDROID__
         const u64 gc_threshold = vram_gc ? minimum_memory : critical_memory;
         if (buffer_bytes >= gc_threshold) {
@@ -227,16 +217,14 @@ bool BufferCache<P>::OnCPUWrite(DAddr device_addr, u64 size) {
     }
     const DAddr page_begin = Common::AlignDown(device_addr, DEVICE_PAGESIZE);
     const DAddr page_end = Common::AlignUp(device_addr + size, DEVICE_PAGESIZE);
+    if (!VideoCore::Nx2IsActive() || Tegra::Nx2MayBeGpuWritten(page_begin, page_end - page_begin)) {
 #ifdef __ANDROID__
-    if (IsRegionGpuModified(page_begin, page_end - page_begin)) {
-        return true;
-    }
+        if (IsRegionGpuModified(page_begin, page_end - page_begin)) { return true; }
 #else
-    if (memory_tracker.IsRegionGpuModified(device_addr, size) ||
-        IsRegionGpuModified(page_begin, page_end - page_begin)) {
-        return true;
-    }
+        if (memory_tracker.IsRegionGpuModified(device_addr, size) ||
+            IsRegionGpuModified(page_begin, page_end - page_begin)) { return true; }
 #endif
+    }
     WriteMemory(device_addr, size);
     return false;
 }
@@ -250,12 +238,13 @@ std::optional<VideoCore::RasterizerDownloadArea> BufferCache<P>::GetFlushArea(DA
     DAddr device_addr_end_aligned = Common::AlignUp(device_addr + size, Core::DEVICE_PAGESIZE);
     area->start_address = device_addr_start_aligned;
     area->end_address = device_addr_end_aligned;
-    if (memory_tracker.IsRegionPreflushable(device_addr, size)) {
+    const u64 aligned_size = device_addr_end_aligned - device_addr_start_aligned;
+    if ((VideoCore::Nx2IsActive() && !Tegra::Nx2MayBeGpuWritten(device_addr_start_aligned, aligned_size)) ||
+        memory_tracker.IsRegionPreflushable(device_addr, size)) {
         area->preemtive = true;
         return area;
-    };
-    area->preemtive = !IsRegionGpuModified(device_addr_start_aligned,
-                                           device_addr_end_aligned - device_addr_start_aligned);
+    }
+    area->preemtive = !IsRegionGpuModified(device_addr_start_aligned, aligned_size);
     memory_tracker.MarkRegionAsPreflushable(device_addr_start_aligned,
                                             device_addr_end_aligned - device_addr_start_aligned);
     return area;
@@ -263,9 +252,12 @@ std::optional<VideoCore::RasterizerDownloadArea> BufferCache<P>::GetFlushArea(DA
 
 template <class P>
 void BufferCache<P>::DownloadMemory(DAddr device_addr, u64 size) {
-    ForEachBufferInRange(device_addr, size, [&](BufferId, Buffer& buffer) {
-        DownloadBufferMemory(buffer, device_addr, size);
-    });
+    if (VideoCore::Nx2IsActive()) {
+        if (!Tegra::Nx2MayBeGpuWritten(device_addr, size)) { return; }
+        const DAddr aligned = Common::AlignDown(device_addr, Core::DEVICE_PAGESIZE);
+        memory_tracker.MarkRegionAsPreflushable(aligned, Common::AlignUp(device_addr + size, Core::DEVICE_PAGESIZE) - aligned);
+    }
+    ForEachBufferInRange(device_addr, size, [&](BufferId, Buffer& buffer) { DownloadBufferMemory(buffer, device_addr, size); });
 }
 
 template <class P>
@@ -783,7 +775,7 @@ void BufferCache<P>::BindComputeStorageBuffer(size_t ssbo_index, u32 cbuf_index,
     }
 
     const auto& cbuf = launch_desc.const_buffer_config[cbuf_index];
-    const GPUVAddr cbuf_base = cbuf.Address();
+    const GPUVAddr cbuf_base = kepler_compute->ConstBufferAddress(cbuf_index);
     if (cbuf_base == 0 || (cbuf.size > 0 && cbuf_offset >= cbuf.size)) {
         channel_state->compute_storage_buffers[ssbo_index] = NULL_BINDING;
         channel_state->written_compute_storage_buffers &= ~(1U << ssbo_index);
@@ -931,6 +923,12 @@ void BufferCache<P>::CommitAsyncFlushesHigh() {
         async_buffers_death_ring.clear();
     }
     auto download_staging = runtime.DownloadStagingBuffer(total_size_bytes, true);
+    if (download_staging.mapped_span.empty() || download_staging.mapped_span.data() == nullptr) {
+        LOG_WARNING(HW_GPU, "Failed to allocate async download staging buffer ({} bytes)",
+                    total_size_bytes);
+        async_buffers.emplace_back(std::optional<Async_Buffer>{});
+        return;
+    }
     boost::container::small_vector<BufferCopy, 4> normalized_copies;
     runtime.PreCopyBarrier();
     for (auto& [copy, buffer_id] : downloads) {
@@ -972,6 +970,18 @@ void BufferCache<P>::PopAsyncBuffers() {
     auto& downloads = pending_downloads.front();
     auto& async_buffer = async_buffers.front();
     u8* base = async_buffer->mapped_span.data();
+    if (base == nullptr || async_buffer->mapped_span.empty()) {
+        LOG_WARNING(HW_GPU, "Skipping async download pop with empty staging buffer");
+        for (const auto& copy : downloads) {
+            const DAddr device_addr = static_cast<DAddr>(copy.src_offset);
+            async_downloads.Subtract(device_addr, copy.size, [&](DAddr start, DAddr end) {
+                gpu_modified_ranges.Subtract(start, end - start);
+            });
+        }
+        async_buffers.pop_front();
+        pending_downloads.pop_front();
+        return;
+    }
     const size_t base_offset = async_buffer->offset;
     for (const auto& copy : downloads) {
         const DAddr device_addr = static_cast<DAddr>(copy.src_offset);
@@ -1437,16 +1447,10 @@ void BufferCache<P>::BindHostGraphicsTextureBuffers(size_t stage) {
         if (channel_state->enabled_texture_buffers[stage] != 0 && runtime.HasDeferredInlineCopies()) {
             bool overlap = false;
             ForEachEnabledBit(channel_state->enabled_texture_buffers[stage], [&](u32 index) {
-                if (!overlap) {
-                    const auto& tb = channel_state->texture_buffers[stage][index];
-                    if (tb.size > 0 && runtime.HasDeferredInlineOverlap(tb.device_addr, tb.size)) {
-                        overlap = true;
-                    }
-                }
+                const auto& tb = channel_state->texture_buffers[stage][index];
+                overlap |= tb.size > 0 && runtime.HasDeferredInlineOverlap(tb.device_addr, tb.size);
             });
-            if (overlap) {
-                runtime.FlushDeferredInlineCopies();
-            }
+            if (overlap) { runtime.FlushDeferredInlineCopies(); }
         }
     }
     ForEachEnabledBit(channel_state->enabled_texture_buffers[stage], [&](u32 index) {
@@ -1735,9 +1739,13 @@ void BufferCache<P>::UpdateVertexBuffer(u32 index) {
     }
     const auto& limit = maxwell3d->regs.vertex_stream_limits[index];
     const GPUVAddr gpu_addr_begin = array.Address();
-    const u64 native_size = native ? maxwell3d->regs.NativeVertexStreamSize(index) : 0;
+    u64 native_size = native ? maxwell3d->regs.NativeVertexStreamSize(index) : 0;
     if (native && array.enable != 0 && native_size > (std::numeric_limits<u32>::max)()) {
-        throw std::runtime_error("Native vertex stream exceeds supported 32-bit buffer size");
+        static std::atomic<bool> logged_oversized_vb{false};
+        if (!logged_oversized_vb.exchange(true, std::memory_order_relaxed)) {
+            LOG_WARNING(HW_GPU, "Native vertex stream {} size ({:#x}) exceeds 32-bit limit; clamping", index, native_size);
+        }
+        native_size = (std::numeric_limits<u32>::max)();
     }
     const GPUVAddr gpu_addr_end = native ? gpu_addr_begin + native_size : limit.Address() + 1;
     const std::optional<DAddr> device_addr = gpu_memory->GpuToCpuAddress(gpu_addr_begin);
@@ -1863,7 +1871,8 @@ void BufferCache<P>::UpdateComputeUniformBuffers() {
         const auto& launch_desc = kepler_compute->launch_description;
         if (((launch_desc.const_buffer_enable_mask >> index) & 1) != 0) {
             const auto& cbuf = launch_desc.const_buffer_config[index];
-            const std::optional<DAddr> device_addr = gpu_memory->GpuToCpuAddress(cbuf.Address());
+            const std::optional<DAddr> device_addr =
+                gpu_memory->GpuToCpuAddress(kepler_compute->ConstBufferAddress(index));
             if (device_addr) {
                 binding.device_addr = *device_addr;
                 binding.size = cbuf.size;
@@ -2489,6 +2498,11 @@ void BufferCache<P>::DownloadBuffersMemory(std::span<const BufferId> buffer_ids)
         return;
     }
     auto download_staging = runtime.DownloadStagingBuffer(total_size_bytes);
+    if (download_staging.mapped_span.empty() || download_staging.mapped_span.data() == nullptr) {
+        LOG_WARNING(HW_GPU, "Failed to allocate download staging buffer ({} bytes)",
+                    total_size_bytes);
+        return;
+    }
     for (Download& download : downloads) {
         download.copy.dst_offset += download_staging.offset;
         Buffer& buffer = slot_buffers[download.buffer_id];
@@ -2544,6 +2558,11 @@ void BufferCache<P>::DownloadBufferMemory(Buffer& buffer, DAddr device_addr, u64
     if constexpr (USE_MEMORY_MAPS) {
         auto download_staging = runtime.DownloadStagingBuffer(total_size_bytes);
         const u8* const mapped_memory = download_staging.mapped_span.data();
+        if (mapped_memory == nullptr || download_staging.mapped_span.empty()) {
+            LOG_WARNING(HW_GPU, "Failed to allocate buffer download staging ({} bytes)",
+                        total_size_bytes);
+            return;
+        }
         const std::span<BufferCopy> copies_span(copies.data(), copies.data() + copies.size());
         for (BufferCopy& copy : copies) {
             // Modify copies to have the staging offset in mind
@@ -2833,6 +2852,11 @@ bool BufferCache<P>::Nx2CopyListPages(u64 tick) {
                 continue;
             }
             Nx2Staging staging = runtime.DownloadStagingBuffer(page_size, true);
+            if (staging.mapped_span.empty() || staging.mapped_span.data() == nullptr) {
+                LOG_WARNING(HW_GPU, "Failed to allocate NX2 list copy staging buffer ({} bytes)",
+                            page_size);
+                continue;
+            }
             const BufferCopy copy{
                 .src_offset = buffer.Offset(begin),
                 .dst_offset = staging.offset + (begin - page),
@@ -2876,7 +2900,9 @@ auto BufferCache<P>::Nx2ReadListCopy(DAddr device_addr, std::span<u8> out) -> Nx
             return Nx2ListRead::Unknown;
         }
         const auto current = [&](const Nx2ListPage& entry) {
-            return entry.copy && !entry.draw_written && entry.copy_writes == entry.writes &&
+            return entry.copy && entry.copy->mapped_span.data() != nullptr &&
+                   offset + out.size() <= entry.copy->mapped_span.size() &&
+                   !entry.draw_written && entry.copy_writes == entry.writes &&
                    offset >= entry.copy_begin && offset + out.size() <= entry.copy_end;
         };
         u64 tick{};

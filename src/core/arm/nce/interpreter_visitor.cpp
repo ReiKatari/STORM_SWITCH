@@ -822,6 +822,180 @@ bool InterpreterVisitor::LDR_reg_fpsimd(Imm<2> size, Imm<1> opc_1, Reg Rm, Imm<3
     return this->SIMDOffset(scale, shift, opc_0, Rm, option, Rn, Vt);
 }
 
+bool InterpreterVisitor::LDAPR(Imm<2> size, Reg Rn, Reg Rt) {
+    return this->Ordered(size.ZeroExtend<size_t>(), true, true, Rn, Rt);
+}
+
+bool InterpreterVisitor::EmulateCAS(size_t bytes, Reg Rs, Reg Rn, Reg Rt) {
+    const u64 address = (Rn == Reg::SP) ? this->GetSp() : this->GetReg(Rn);
+    const u64 compare_val = this->GetReg(Rs);
+    const u64 new_val = this->GetReg(Rt);
+    u64 old_val = 0;
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    switch (bytes) {
+    case 1: {
+        const u8 cur = m_memory.Read8(address);
+        old_val = cur;
+        if (cur == static_cast<u8>(compare_val)) {
+            m_memory.WriteExclusive8(address, static_cast<u8>(new_val), cur);
+        }
+        break;
+    }
+    case 2: {
+        const u16 cur = m_memory.Read16(address);
+        old_val = cur;
+        if (cur == static_cast<u16>(compare_val)) {
+            m_memory.WriteExclusive16(address, static_cast<u16>(new_val), cur);
+        }
+        break;
+    }
+    case 4: {
+        const u32 cur = m_memory.Read32(address);
+        old_val = cur;
+        if (cur == static_cast<u32>(compare_val)) {
+            m_memory.WriteExclusive32(address, static_cast<u32>(new_val), cur);
+        }
+        break;
+    }
+    case 8: {
+        const u64 cur = m_memory.Read64(address);
+        old_val = cur;
+        if (cur == compare_val) {
+            m_memory.WriteExclusive64(address, new_val, cur);
+        }
+        break;
+    }
+    default:
+        return false;
+    }
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    this->SetReg(Rs, old_val);
+    return true;
+}
+
+bool InterpreterVisitor::CASB(bool, Reg Rs, bool, Reg Rn, Reg Rt) { return EmulateCAS(1, Rs, Rn, Rt); }
+bool InterpreterVisitor::CASH(bool, Reg Rs, bool, Reg Rn, Reg Rt) { return EmulateCAS(2, Rs, Rn, Rt); }
+bool InterpreterVisitor::CAS(bool sz, bool, Reg Rs, bool, Reg Rn, Reg Rt) { return EmulateCAS(sz ? 8 : 4, Rs, Rn, Rt); }
+
+bool InterpreterVisitor::CASP(bool sz, bool, Reg Rs, bool, Reg Rn, Reg Rt) {
+    const auto rs_idx = static_cast<size_t>(Rs);
+    const auto rt_idx = static_cast<size_t>(Rt);
+    if ((rs_idx & 1U) != 0 || (rt_idx & 1U) != 0) {
+        return false;
+    }
+    const Reg rs2 = static_cast<Reg>(rs_idx + 1);
+    const Reg rt2 = static_cast<Reg>(rt_idx + 1);
+    const u64 address = (Rn == Reg::SP) ? this->GetSp() : this->GetReg(Rn);
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    if (!sz) {
+        const u64 cur = m_memory.Read64(address);
+        const u32 cur_lo = static_cast<u32>(cur);
+        const u32 cur_hi = static_cast<u32>(cur >> 32);
+        const u64 exp = (this->GetReg(Rs) & 0xFFFFFFFFULL) | (this->GetReg(rs2) << 32);
+        const u64 val = (this->GetReg(Rt) & 0xFFFFFFFFULL) | (this->GetReg(rt2) << 32);
+        if (cur == exp) {
+            m_memory.WriteExclusive64(address, val, cur);
+        }
+        this->SetReg(Rs, cur_lo);
+        this->SetReg(rs2, cur_hi);
+    } else {
+        const u128 cur{m_memory.Read64(address), m_memory.Read64(address + 8)};
+        const u128 exp{this->GetReg(Rs), this->GetReg(rs2)};
+        const u128 val{this->GetReg(Rt), this->GetReg(rt2)};
+        if (cur == exp) {
+            m_memory.WriteExclusive128(address, val, cur);
+        }
+        this->SetReg(Rs, cur[0]);
+        this->SetReg(rs2, cur[1]);
+    }
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    return true;
+}
+
+bool InterpreterVisitor::EmulateAtomicRMW(size_t bytes, AtomicOp op, Reg Rs, Reg Rn, Reg Rt) {
+    const u64 address = (Rn == Reg::SP) ? this->GetSp() : this->GetReg(Rn);
+    const u64 operand = this->GetReg(Rs);
+    auto compute = [&](u64 cur) -> u64 {
+        switch (op) {
+        case AtomicOp::Add: return cur + operand;
+        case AtomicOp::Clr: return cur & ~operand;
+        case AtomicOp::Set: return cur | operand;
+        case AtomicOp::Swp: return operand;
+        }
+        return cur;
+    };
+    u64 old_val = 0;
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    for (int attempt = 0; attempt < 64; ++attempt) {
+        if (bytes == 1) {
+            const u8 cur = m_memory.Read8(address);
+            old_val = cur;
+            if (m_memory.WriteExclusive8(address, static_cast<u8>(compute(cur)), cur)) break;
+        } else if (bytes == 2) {
+            const u16 cur = m_memory.Read16(address);
+            old_val = cur;
+            if (m_memory.WriteExclusive16(address, static_cast<u16>(compute(cur)), cur)) break;
+        } else if (bytes == 4) {
+            const u32 cur = m_memory.Read32(address);
+            old_val = cur;
+            if (m_memory.WriteExclusive32(address, static_cast<u32>(compute(cur)), cur)) break;
+        } else if (bytes == 8) {
+            const u64 cur = m_memory.Read64(address);
+            old_val = cur;
+            if (m_memory.WriteExclusive64(address, compute(cur), cur)) break;
+        } else {
+            return false;
+        }
+    }
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    this->SetReg(Rt, old_val);
+    return true;
+}
+
+bool InterpreterVisitor::LDADDB(bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(1, AtomicOp::Add, Rs, Rn, Rt); }
+bool InterpreterVisitor::LDADDH(bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(2, AtomicOp::Add, Rs, Rn, Rt); }
+bool InterpreterVisitor::LDADD(bool sz, bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(sz ? 8 : 4, AtomicOp::Add, Rs, Rn, Rt); }
+bool InterpreterVisitor::LDCLRB(bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(1, AtomicOp::Clr, Rs, Rn, Rt); }
+bool InterpreterVisitor::LDCLRH(bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(2, AtomicOp::Clr, Rs, Rn, Rt); }
+bool InterpreterVisitor::LDCLR(bool sz, bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(sz ? 8 : 4, AtomicOp::Clr, Rs, Rn, Rt); }
+bool InterpreterVisitor::LDSETB(bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(1, AtomicOp::Set, Rs, Rn, Rt); }
+bool InterpreterVisitor::LDSETH(bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(2, AtomicOp::Set, Rs, Rn, Rt); }
+bool InterpreterVisitor::LDSET(bool sz, bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(sz ? 8 : 4, AtomicOp::Set, Rs, Rn, Rt); }
+bool InterpreterVisitor::SWPB(bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(1, AtomicOp::Swp, Rs, Rn, Rt); }
+bool InterpreterVisitor::SWPH(bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(2, AtomicOp::Swp, Rs, Rn, Rt); }
+bool InterpreterVisitor::SWP(bool sz, bool, bool, Reg Rs, Reg Rn, Reg Rt) { return EmulateAtomicRMW(sz ? 8 : 4, AtomicOp::Swp, Rs, Rn, Rt); }
+
+bool InterpreterVisitor::LD1R_1(bool Q, Imm<2> size, Reg Rn, Vec Vt) {
+    const size_t ebytes = size_t{1} << size.ZeroExtend<size_t>();
+    const size_t total = Q ? 16 : 8;
+    const u64 address = (Rn == Reg::SP) ? this->GetSp() : this->GetReg(Rn);
+    std::array<u8, 16> out{};
+    std::array<u8, 8> elem{};
+    m_memory.ReadBlock(address, elem.data(), ebytes);
+    for (size_t off = 0; off < total; off += ebytes) {
+        std::memcpy(out.data() + off, elem.data(), ebytes);
+    }
+    u128 vec{};
+    std::memcpy(&vec, out.data(), sizeof(vec));
+    this->SetVec(Vt, vec);
+    return true;
+}
+
+bool InterpreterVisitor::LD1R_2(bool Q, Reg Rm, Imm<2> size, Reg Rn, Vec Vt) {
+    if (!LD1R_1(Q, size, Rn, Vt)) {
+        return false;
+    }
+    const u64 ebytes = u64{1} << size.ZeroExtend<size_t>();
+    const u64 inc = (Rm == Reg::R31) ? ebytes : this->GetReg(Rm);
+    const u64 base = (Rn == Reg::SP) ? this->GetSp() : this->GetReg(Rn);
+    if (Rn == Reg::SP) {
+        this->SetSp(base + inc);
+    } else {
+        this->SetReg(Rn, base + inc);
+    }
+    return true;
+}
+
 std::optional<u64> MatchAndExecuteOneInstruction(Core::Memory::Memory& memory, mcontext_t* context, fpsimd_context* fpsimd_context) {
     std::span<u64, 31> regs(reinterpret_cast<u64*>(context->regs), 31);
     std::span<u128, 32> vregs(reinterpret_cast<u128*>(fpsimd_context->vregs), 32);

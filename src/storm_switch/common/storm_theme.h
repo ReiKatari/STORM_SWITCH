@@ -308,6 +308,14 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         "    padding: 6px 16px;"
         "    color: %10;"
         "}"
+        "QLineEdit QToolButton, QLineEdit QToolButton:hover, QLineEdit QToolButton:pressed, QLineEdit QToolButton:focus, QLineEdit QToolButton[flat=\"true\"] {"
+        "    padding: 0px;"
+        "    margin: 0px;"
+        "    min-height: 0px;"
+        "    min-width: 0px;"
+        "    border: none;"
+        "    background: transparent;"
+        "}"
     ).arg(
         pal.buttonBg,
         pal.textPrimary,

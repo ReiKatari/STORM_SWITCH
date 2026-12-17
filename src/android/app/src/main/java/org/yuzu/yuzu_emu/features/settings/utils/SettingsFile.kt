@@ -227,11 +227,7 @@ object SettingsFile {
                 }
             }
 
-            // Switch 2 (0400*)
-            if (cleanProg.startsWith("0400")) {
-                val r1 = text.replace(Regex("cpu_backend\\s*=\\s*1"), "cpu_backend = 0")
-                if (r1 != text) { text = r1; modified = true }
-            }
+            // Switch 2 (0400*): preserve user/per-game cpu_backend choice (do not force NCE -> Dynarmic JIT downgrade).
 
             // One-time heal for pre-16.3.2 JNI enum virtual-base cast bug that poisoned
             // aspect_ratio\use_global=false + aspect_ratio=0 inside per-game .ini files.

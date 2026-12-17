@@ -27,7 +27,12 @@
 #include "core/hle/service/grc/grc.h"
 #include "core/hle/service/gpio/gpio.h"
 #include "core/hle/service/hid/hid.h"
+#include "core/hle/kernel/k_event.h"
 #include "core/hle/service/ipc_helpers.h"
+#include "core/hle/service/kernel_helpers.h"
+#include "core/hle/service/nx2_streamplay.h"
+#include "core/hle/service/nx2_stub_interface.h"
+#include "core/hle/service/server_manager.h"
 #include "core/hle/service/i2c/i2c.h"
 #include "core/hle/service/jit/jit.h"
 #include "core/hle/service/lbl/lbl.h"
@@ -68,6 +73,137 @@
 #include "core/hle/service/vi/vi.h"
 
 namespace Service {
+namespace {
+
+class FanController final : public ServiceFramework<FanController> {
+public:
+    explicit FanController(Core::System& system_) : ServiceFramework{system_, "fan::IController"} {
+        static const FunctionInfo functions[] = {
+            {0, &FanController::SetSpeed, "SetRotationSpeedLevel"},
+            {1, &FanController::GetSpeed, "GetRotationSpeedLevel"},
+            {2, &FanController::SetSpeed, "SetRotationSpeedRatio"},
+            {3, &FanController::GetSpeed, "GetRotationSpeedRatio"},
+            {4, &FanController::GetSpeed, "GetRotationSpeed"},
+            {5, &FanController::Stop, "Stop"},
+        };
+        RegisterHandlers(functions);
+    }
+private:
+    void SetSpeed(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        speed_u32 = rp.Pop<u32>();
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+    void GetSpeed(HLERequestContext& ctx) {
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(speed_u32);
+    }
+    void Stop(HLERequestContext& ctx) {
+        speed_u32 = 0;
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+    u32 speed_u32{0x3F000000};
+};
+
+class FanService final : public ServiceFramework<FanService> {
+public:
+    explicit FanService(Core::System& system_) : ServiceFramework{system_, "fan"} {
+        static const FunctionInfo functions[] = {
+            {0, &FanService::OpenController, "OpenController"},
+        };
+        RegisterHandlers(functions);
+    }
+private:
+    void OpenController(HLERequestContext& ctx) {
+        IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+        rb.Push(ResultSuccess);
+        rb.PushIpcInterface<FanController>(ctx, system);
+    }
+};
+
+class MicService final : public ServiceFramework<MicService> {
+public:
+    explicit MicService(Core::System& system_, const char* name)
+        : ServiceFramework{system_, name}, service_context{system_, name} {
+        static const FunctionInfo functions[] = {
+            {0, &MicService::OpenMicrophone, "OpenMicrophone"},
+            {1, &MicService::GetMicrophoneCount, "GetMicrophoneCount"},
+            {2, &MicService::GetAudioInputFormat, "GetAudioInputFormat"},
+            {3, &MicService::SetVolume, "SetVolume"},
+            {4, &MicService::GetVolume, "GetVolume"},
+            {5, &MicService::GetEvent, "GetEvent"},
+        };
+        RegisterHandlers(functions);
+        event = service_context.CreateEvent(fmt::format("{}:Event", name));
+    }
+    ~MicService() override { service_context.CloseEvent(event); }
+private:
+    void OpenMicrophone(HLERequestContext& ctx) {
+        const char* sub = INx2StubInterface::InternName(fmt::format("{}::sub", GetServiceName()));
+        IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+        rb.Push(ResultSuccess);
+        rb.PushIpcInterface<INx2StubInterface>(ctx, system, sub);
+    }
+    void GetMicrophoneCount(HLERequestContext& ctx) {
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(1);
+    }
+    void GetAudioInputFormat(HLERequestContext& ctx) {
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(48000);
+        rb.Push<u32>(1);
+    }
+    void SetVolume(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        volume = rp.Pop<f32>();
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+    void GetVolume(HLERequestContext& ctx) {
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push<f32>(volume);
+    }
+    void GetEvent(HLERequestContext& ctx) {
+        IPC::ResponseBuilder rb{ctx, 2, 1};
+        rb.Push(ResultSuccess);
+        rb.PushCopyObjects(ctx, event->GetReadableEvent());
+    }
+    KernelHelpers::ServiceContext service_context;
+    Kernel::KEvent* event;
+    f32 volume{1.0f};
+};
+
+void LoopProcessNx2Services(Core::System& system) {
+    auto server_manager = std::make_unique<ServerManager>(system);
+    // Note: "spsm" (omm/omm.cpp), "ts" (ptm/ptm.cpp), "chat:u" (friend/friend.cpp), and
+    // "stpl:u"/"stpl:sys" (ngc/ngc.cpp) are already registered by their primary modules.
+    server_manager->RegisterNamedService("fan", std::make_shared<FanService>(system));
+    for (const char* cam_name : {"cam:u", "cam:s", "cam:a", "cam:m", "cam:sys"}) {
+        server_manager->RegisterNamedService(cam_name,
+                                             std::make_shared<INx2CameraService>(system, cam_name));
+    }
+    for (const char* chat_name : {"chat:s", "chat:a", "chat:sys"}) {
+        server_manager->RegisterNamedService(
+            chat_name, std::make_shared<INx2ChatStubService>(system, chat_name));
+    }
+    for (const char* stpl_name : {"stpl:s", "stpl:a"}) {
+        server_manager->RegisterNamedService(stpl_name,
+                                             std::make_shared<INx2StreamPlayService>(system));
+    }
+    for (const char* mic_name : {"mic:u", "mic:s", "mic:a"}) {
+        server_manager->RegisterNamedService(mic_name,
+                                             std::make_shared<MicService>(system, mic_name));
+    }
+    ServerManager::RunServer(std::move(server_manager));
+}
+
+} // namespace
 
 Services::Services(std::shared_ptr<SM::ServiceManager>& sm, Core::System& system,
                    std::stop_token token) {
@@ -155,6 +291,7 @@ Services::Services(std::shared_ptr<SM::ServiceManager>& sm, Core::System& system
         {"usb",        &USB::LoopProcess},
         {"i2c",        &I2C::LoopProcess},
         {"gpio",        &GPIO::LoopProcess},
+        {"nx2_services", &LoopProcessNx2Services},
     })
         kernel.RunOnGuestCoreProcess(std::string(e.first), [&system, f = e.second] { f(system); });
 }

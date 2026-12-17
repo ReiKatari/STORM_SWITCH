@@ -77,8 +77,22 @@ VirtualFile RomFSFactory::OpenPatchedRomFS(u64 title_id, ContentRecordType type)
 VirtualFile RomFSFactory::OpenPatchedRomFSWithProgramIndex(u64 title_id, u8 program_index,
                                                            ContentRecordType type) const {
     const auto res_title_id = GetBaseTitleIDWithProgramIndex(title_id, program_index);
-
-    return OpenPatchedRomFS(res_title_id, type);
+    if (auto romfs = OpenPatchedRomFS(res_title_id, type); romfs != nullptr) {
+        return romfs;
+    }
+    if (program_index == 0) {
+        if (res_title_id != title_id) {
+            if (auto romfs = OpenPatchedRomFS(title_id, type); romfs != nullptr) {
+                return romfs;
+            }
+        }
+        // Switch 2 Edition packages store the base Switch 2 program at base_tid + 1 (0400...8001)
+        const u64 s2_tid = (GetBaseTitleID(title_id) & 0x00FFFFFFFFFFFFFFULL) | 0x0400000000000001ULL;
+        if (auto romfs = OpenPatchedRomFS(s2_tid, type); romfs != nullptr) {
+            return romfs;
+        }
+    }
+    return nullptr;
 }
 
 VirtualFile RomFSFactory::Open(u64 title_id, StorageId storage, ContentRecordType type) const {
@@ -123,14 +137,9 @@ std::shared_ptr<NCA> RomFSFactory::GetEntry(u64 title_id, StorageId storage,
         res = content_provider.GetEntry(title_id, type);
     }
 
-    // Secondary fallback: check alternative content record type (Data <-> Program)
-    if (res == nullptr) {
-        if (type == ContentRecordType::Data) {
-            res = content_provider.GetEntry(title_id, ContentRecordType::Program);
-        } else if (type == ContentRecordType::Program) {
-            res = content_provider.GetEntry(title_id, ContentRecordType::Data);
-        }
-    }
+    // Do not blindly cross-fallback Data <-> Program here: Switch 2 Editions (e.g. Xenoblade DE/X)
+    // have both a Program NCA at 0400...001 and a Data DLC NCA at 0100...B001/9001. Callers like
+    // FSP_SRV::OpenDataStorageByDataId search all Data candidates first before trying Program.
 
     return res;
 }

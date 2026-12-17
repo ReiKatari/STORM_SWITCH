@@ -15,6 +15,7 @@
 #include <vector>
 #include "common/common_types.h"
 #include "common/settings.h"
+#include "shader_recompiler/frontend/ampere/ampere_sm87_ext.h"
 #include "shader_recompiler/frontend/ampere/geometry_exit.h"
 #include "shader_recompiler/frontend/ampere/register_pressure.h"
 
@@ -75,14 +76,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
         return instruction.Bits(0, 12) == 0xfae;
     });
     for (const auto& instruction : code) {
-        const u32 op = instruction.Bits(0, 12);
-        uses_uniform_bank |= op == 0xf66 || op == 0xf6c || op == 0xf6f;
-        uses_uniform_bank |= op == 0xc3e || op == 0x499 || op == 0x2bf || op == 0x4a4;
-        uses_uniform_bank |= op == 0x987 ||
-            ((op == 0x387 || op == 0x983) && instruction.Bits(91, 1));
-        uses_uniform_bank |= op == 0x3c4 || op == 0x2bd || op == 0x896 || op == 0xf60 || op == 0xc11 || op == 0xd08 || op == 0xc0c || op == 0x986 || op == 0x9a8 || op == 0xc12 || op == 0xc17 || op == 0xe24 || op == 0xc24 || op == 0xd00 || op == 0xd09 || op == 0x9c3 || op == 0xc45 || op == 0x2a4 || op == 0x891 || op == 0x890 || op == 0x290 || op == 0x28c || op == 0x88c || op == 0x287 || op == 0x887 || op == 0x958 || op == 0xab9 || op == 0xabb || op == 0x899 || op == 0xc20 || op == 0xe21 || op == 0xe23 || op == 0xc02 ||
-                             op == 0x886 || op == 0x3c2 || op == 0xc82 || op == 0x882 || op == 0x292 || op == 0x892 || op == 0x291 || op == 0x981 || op == 0xc13 || op == 0xc10 || op == 0xc23 || op == 0x526 || op == 0x2be || op == 0x8a4 || op == 0xd05 || (op == 0x984 && instruction.Bits(91, 1)) || (op == 0x988 && instruction.Bits(91, 1)) || op == 0x89c || op == 0x883 || op == 0x2a5 || op == 0xd06 || op == 0xf63 || op == 0xf66 || op == 0xf69 || op == 0xc0b || op == 0x8a5 || op == 0x299 || op == 0xc09 || op == 0xc07 || (op == 0x81c && instruction.Bits(67, 1)) || op == 0xc0a ||
-                             (op == 0x83b && instruction.Bits(91, 1));
+        uses_uniform_bank |= InstructionUsesUniformBank(instruction);
     }
     const auto address_of = [](u32 index) { return 0x50U + index * 8 + ((index + 1) / 3) * 8; };
     const auto fail = [&](u32 index, std::string_view reason) {
@@ -98,13 +92,17 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             const u32 target = relocation.output_target != ~0U ? relocation.output_target :
                 result.source_instruction_offsets[static_cast<size_t>(relocation.target)];
             const s64 relative = s64{address_of(target)} - address_of(relocation.output_index) - 8;
-            if (relative < -0x800000 || relative > 0x7fffff) return fail(index, "lowered branch distance");
+            if (relative < -0x800000 || relative > 0x7fffff) {
+                if (!PromoteOutOfRangeBranch(result.instructions[relocation.output_index], address_of(target)))
+                    return fail(index, "lowered branch distance");
+                continue;
+            }
             result.instructions[relocation.output_index] |= (static_cast<u64>(relative) & 0xffffff) << 20;
         }
         result.source_size = (index + 1) * sizeof(Instruction);
         return result;
     };
-    if (code.empty() || code.size() > 65536) return fail(0, "invalid native program size");
+    if (code.empty() || code.size() > 262144) return fail(0, "invalid native program size");
     std::optional<GeometryExitEnvelope> geometry_exit;
     if (code.front().Bits(0, 12) == 0x34e) {
         if (!geometry_stage) return fail(0, "native program counter load outside geometry stage");
@@ -312,27 +310,15 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 return fail(index, "native callee overwrites link register");
         }
         RegisterPressure pressure{insn};
-        bool requires_shadow = false;
-        for (u32 bit : {16U, 24U, 32U, 64U}) {
-            if (opcode == 0x81c) break;
-            // Bits 32-39 name a register in register forms and in these opcodes: TEX/TLD, TXD's
-            // gradients, and the data operand of the stores, ISBEWR (0x927), the global atomic
-            // (0x9a8), RED (0x98e) and SURED (0x59f), all listed with operand 32 in RegisterPressure.
-            if (bit == 32 && insn.Bits(9, 3) != 1 && opcode != 0xb60 && opcode != 0xb66 && opcode != 0xb6c && opcode != 0xf6c && opcode != 0x986 && opcode != 0x987 && opcode != 0xf66 && opcode != 0x988 && opcode != 0x927 && opcode != 0x9a8 && opcode != 0x98e && opcode != 0x59f && opcode != 0x38d) continue;
-            const u32 reg = insn.Bits(bit, 8);
-            if (reg >= (uses_uniform_bank ? high_uniform_base : 246U) && reg < 255)
-                requires_shadow = true;
-        }
-        if (requires_shadow) {
+        const u32 gpr_limit = uses_uniform_bank ? high_uniform_base : 246U;
+        if (InstructionRequiresHighRegShadow(insn, gpr_limit)) {
             if (uses_uniform_bank && (high_uniform_base & 3)) {
-                // Shadowing works in aligned groups of four: lower again with the high uniform
-                // base rounded down to a multiple of four (LowerToMaxwell retries).
                 result.high_uniform_registers =
                     (std::max)(result.high_uniform_registers, (high_uniforms + 3) & ~3U);
             }
             if (!uses_uniform_bank || (high_uniform_base & 3))
                 return fail(index, "native program uses lowering scratch registers");
-            pressure = PrepareRegisterPressure(insn, high_uniform_base);
+            pressure = PrepareExtendedRegisterPressure(insn, high_uniform_base);
             if (!pressure.valid) return fail(index, "native register shadowing mode");
             insn = pressure.instruction;
             result.instructions.insert(result.instructions.end(), pressure.prefix.begin(), pressure.prefix.end());
@@ -1505,14 +1491,9 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 (u64{offset >> 2} << 30));
             break;
         }
-        case 0x38c: { // ATOMS (ADD/MIN/MAX/INC/DEC/AND/OR/XOR/EXCH, U32 or S32), aligned byte offset.
-            // The operation (bits 87-90) is numbered as in Maxwell ATOMS (52-55); bit 73 is S32.
-            const u32 offset = insn.Bits(40, 24), operation = insn.Bits(87, 4);
-            if ((insn.words[2] & ~0x07800200U) || operation > 8 || (offset & 3))
-                return fail(index, "native shared atomic mode");
-            emit(0xec00000000000000ULL | predicate | dest |
-                (u64{insn.Bits(24, 8)} << 8) | (u64{insn.Bits(32, 8)} << 20) |
-                (u64{insn.Bits(73, 1)} << 28) | (u64{offset >> 2} << 30) | (u64{operation} << 52));
+        case 0x38c: {
+            const Sm87EmitContext sctx{insn, index, opcode, native_predicate, predicate, dest, uses_uniform_bank ? high_uniform_base : 246U, uses_uniform_bank, result.instructions, operand_error};
+            if (!TryLowerSm87ExtOp(sctx, uniform_register, valid_cbuf, cbuf)) return fail(index, "native shared atomic mode");
             break;
         }
         case 0x38d: { // ATOMS.CAS (op 0) or ATOMS.CAST.SPIN (op 3), 32-bit: Rb compare, Rc new value.
@@ -1543,26 +1524,9 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             }
             break;
         }
-        case 0x3a8: { // ATOMG.E.STRONG.GPU U32 at a 64-bit register address plus an offset.
-            const u32 address = insn.Bits(24, 8), operation = insn.Bits(87, 4);
-            const s32 offset = static_cast<s32>(insn.Bits(40, 24) << 8) >> 8;
-            if ((insn.words[2] & ~0x07800000U) != 0x001ee100 || operation > 8 || (address & 1) || address >= 246 ||
-                offset < -0x80000 || offset > 0x7ffff)
-                return fail(index, "native global atomic register mode");
-            emit(0xed00000000000000ULL | predicate | dest | (u64{address} << 8) |
-                (u64{insn.Bits(32, 8)} << 20) | (u64{static_cast<u32>(offset) & 0xfffff} << 28) |
-                (u64{1} << 48) | (u64{operation} << 52));
-            break;
-        }
-        case 0x9a8: { // ATOMG.E.ADD.STRONG.GPU U32 through a uniform pointer plus an offset.
-            const u32 address = uniform_register(insn.Bits(64, 6));
-            const s32 offset = static_cast<s32>(insn.Bits(40, 24) << 8) >> 8;
-            if (insn.Bits(24, 8) != 255 || offset < -0x80000 || offset > 0x7ffff ||
-                (insn.words[2] & ~0x3fU) != 0x081ee140 || address == ~0U || (address & 1))
-                return fail(index, "native global atomic mode");
-            emit(0xed00000000000000ULL | predicate | dest | (u64{address} << 8) |
-                (u64{insn.Bits(32, 8)} << 20) | (u64{static_cast<u32>(offset) & 0xfffff} << 28) |
-                (u64{1} << 48));
+        case 0x3a8: case 0x9a8: {
+            const Sm87EmitContext sctx{insn, index, opcode, native_predicate, predicate, dest, uses_uniform_bank ? high_uniform_base : 246U, uses_uniform_bank, result.instructions, operand_error};
+            if (!TryLowerSm87ExtOp(sctx, uniform_register, valid_cbuf, cbuf)) return fail(index, "native global atomic mode");
             break;
         }
         case 0x998:
@@ -1799,34 +1763,9 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             emit(0xf0a8000000000000ULL | predicate | (u64{1} << 43) |
                 (u64{1} << 44) | (u64{1} << 39) | (u64{7} << 39));
             break;
-        case 0xfae: { // LDGSTS.E.BYPASS.128 [shared], [global.64], enable
-            // Complete copies synchronously. Disabled sources zero-fill without touching global memory.
-            const u32 shared = static_cast<u32>(dest), global = insn.Bits(24, 8);
-            const u32 limit = uses_uniform_bank ? high_uniform_base : 246U;
-            const bool promoted_copy = (insn.words[2] & ~0x0780003fU) == 0x08101d40U;
-            const u32 descriptor = insn.Bits(64, 6);
-            const bool descriptor_copy = (insn.words[2] & ~0x0380007fU) == 0x0c101c00U &&
-                                         descriptor < 63 && !(descriptor & 1);
-            if ((insn.words[1] & 0x0000f000U) ||
-                (!promoted_copy && !descriptor_copy) ||
-                shared >= limit || (global & 1) || global + 1 >= limit)
-                return fail(index, "native global-to-shared copy mode");
-            const s32 global_offset = static_cast<s32>(insn.Bits(32, 12) << 20) >> 20;
-            const s32 shared_offset = static_cast<s32>(insn.Bits(48, 16) << 16) >> 12;
-            for (u32 component = 0; component < 4; ++component) mov_imm(248 + component, 0);
-            const u32 enable = insn.Bits(87, 3) |
-                               (insn.Bits(promoted_copy ? 90 : 70, 1) << 3);
-            const u32 skip = static_cast<u32>(result.instructions.size());
-            emit(0);
-            emit(0xeed0000000000000ULL | predicate | 248 | (u64{global} << 8) |
-                 (u64{static_cast<u32>(global_offset) & 0xffffffU} << 20) |
-                 (u64{1} << 45) | (u64{6} << 48));
-            const u32 target = static_cast<u32>(result.instructions.size());
-            const u32 distance = address_of(target) - address_of(skip) - 8;
-            result.instructions[skip] = 0xe24000000000000fULL |
-                                        (u64{enable ^ 8U} << 16) | (u64{distance} << 20);
-            emit(0xef58000000000000ULL | predicate | 248 | (u64{shared} << 8) |
-                 (u64{static_cast<u32>(shared_offset) & 0xffffffU} << 20) | (u64{6} << 48));
+        case 0xfae: {
+            const Sm87EmitContext sctx{insn, index, opcode, native_predicate, predicate, dest, uses_uniform_bank ? high_uniform_base : 246U, uses_uniform_bank, result.instructions, operand_error};
+            if (!TryLowerSm87ExtOp(sctx, uniform_register, valid_cbuf, cbuf)) return fail(index, "native global-to-shared copy mode");
             break;
         }
         case 0x388: case 0x984: case 0x988: { // Shared memory load/store with scaled register offsets.
@@ -1882,71 +1821,12 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             emit(0x5c18000000000000ULL | predicate | dest | (u64{248} << 8) | (u64{247} << 20) | (u64{16} << 39));
             break;
         }
-        case 0x23c: { // HMMA.1688/.16816.F16, software warp expansion (no tensor extension required).
-            static const char* const tensor_mode = Settings::GetDebugOverride("EDEN_NX2_TENSOR");
-            const bool force_emulate = (tensor_mode != nullptr && std::string_view{tensor_mode} == "emulate");
-            const bool force_reject = (tensor_mode != nullptr && std::string_view{tensor_mode} == "reject");
-            if (force_reject || (!force_emulate && options.reject_tensor)) {
-                return fail(index, "native matrix multiply");
-            }
-            const u32 a = insn.Bits(24, 8), b = insn.Bits(32, 8), c = insn.Bits(64, 8);
-            const u32 mode = insn.words[2] & ~0xffU;
-            const u32 depth = mode == 0 ? 8U : 16U;
-            const u32 a_count = depth / 4, b_count = depth / 8;
-            const u32 limit = uses_uniform_bank ? high_uniform_base : 246U;
-            if (native_predicate != 7 || (mode != 0 && mode != 0x800) ||
-                (insn.words[1] & ~0xffU) || (insn.words[3] & 0xc00001ffU) ||
-                dest % 2 || dest + 2 > limit || a % a_count || a + a_count > limit ||
-                b % b_count || b + b_count > limit || (c != 255 && (c % 2 || c + 2 > limit)))
-                return fail(index, "native half matrix multiply mode");
-            // Compact 0x5d30 matrix pseudo-op is not implemented in maxwell.inc; always use full software warp expansion below.
+        case 0x23c: case 0x235: case 0x236: case 0x237: case 0x238: case 0x239: {
             (void)compact_matrix;
-            // Four accumulators and five temporaries, all in R246..R254. In particular, R240..245
-            // can hold live GPRs or emulated uniform registers and must not be borrowed.
-            const auto shuffle = [&](u32 target, u32 source, u32 lane) {
-                emit(0xef10000000000000ULL | predicate | target | (u64{source} << 8) |
-                     (u64{lane} << 20) | (u64{1} << 29) | (u64{0x1f} << 34) | (u64{7} << 48));
-            };
-            const auto round_half = [&](u32 reg) {
-                emit(0x5ca8000000000000ULL | predicate | reg | (u64{1} << 8) |
-                     (u64{2} << 10) | (u64{reg} << 20));
-            };
-            for (u32 row = 0; row < 2; ++row)
-                for (u32 col = 0; col < 2; ++col)
-                    extract_half({c == 255 ? 255 : c + row, 0, false, false}, col, 246 + row * 2 + col);
-            for (u32 pair = 0; pair < depth / 2; ++pair) {
-                emit(0xf0c8000000000000ULL | predicate | 250); // LaneId
-                emit(0x0400000000000000ULL | predicate | 251 | (u64{250} << 8) | (u64{3} << 20));
-                emit(0x3848000000000000ULL | predicate | 251 | (u64{251} << 8) | (u64{3} << 20));
-                emit(0x0400000000000000ULL | predicate | 250 | (u64{250} << 8) | (u64{0x1c} << 20));
-                mov_imm(254, pair & 3);
-                for (u32 reg : {250U, 251U})
-                    emit(0x5c10000000000000ULL | predicate | reg | (u64{reg} << 8) | (u64{254} << 20));
-                for (u32 row = 0; row < 2; ++row) {
-                    for (u32 half = 0; half < 2; ++half) {
-                        shuffle(252, a + (pair >= 4 ? 2 : 0) + row, 250);
-                        extract_half({252, 0, false, false}, half, 252);
-                        for (u32 col = 0; col < 2; ++col) {
-                            mov_imm(254, col * 4);
-                            emit(0x5c10000000000000ULL | predicate | 254 | (u64{251} << 8) | (u64{254} << 20));
-                            shuffle(253, b + pair / 4, 254);
-                            extract_half({253, 0, false, false}, half, 253);
-                            const u32 acc = 246 + row * 2 + col;
-                            emit(0x5980000000000000ULL | predicate | acc | (u64{252} << 8) |
-                                 (u64{253} << 20) | (u64{acc} << 39));
-                        }
-                    }
-                }
-                if ((pair & 3) == 3) {
-                    for (u32 reg = 246; reg < 250; ++reg) {
-                        round_half(reg);
-                        if (pair + 1 < depth / 2) extract_half({reg, 2, false, false}, 0, reg);
-                    }
-                }
+            const Sm87EmitContext sctx{insn, index, opcode, native_predicate, predicate, dest, uses_uniform_bank ? high_uniform_base : 246U, uses_uniform_bank, result.instructions, operand_error};
+            if (!TryLowerTensorOp(sctx, options.reject_tensor, uniform_register)) {
+                return fail(index, operand_error.empty() ? "native tensor mode" : operand_error);
             }
-            for (u32 row = 0; row < 2; ++row)
-                emit(0x5c18000000000000ULL | predicate | (dest + row) |
-                     (u64{247 + row * 2} << 8) | (u64{246 + row * 2} << 20) | (u64{16} << 39));
             break;
         }
         case 0x83b: { // LDSM.16.M88.{1,2,4} (ldmatrix): 8x8 16-bit matrices from shared memory.
@@ -4023,7 +3903,8 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             const u64 raw = insn.words[1] | (u64{insn.words[2] & 0x3ffff} << 32);
             const s64 relative = static_cast<s64>(raw << 14) >> 14;
             const s64 target = s64{index} * 16 + 16 + relative;
-            if (target < 0 || target % 16) return fail(index, "native call destination alignment");
+            if (target % 16) return fail(index, "native call destination alignment");
+            if (target < 0) return fail(index, "native external lower-address call target");
             const u32 link = adjacent ? code[index - 1].Bits(16, 8) : bounded_links[index];
             for (size_t call = 0; call < call_targets.size(); ++call) {
                 if (call_targets[call] == target / 16 && call_links[call] != link)
@@ -4052,7 +3933,11 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 if (copies_link(code[prior])) linked = true;
                 else if (code[prior].Bits(16, 8) == return_reg) break;
             }
-            if (!main_exited || !linked ||
+            const bool pre_exit_library = !main_exited && !call_targets.empty() &&
+                std::any_of(call_targets.begin(), call_targets.end(), [&](u32 ct) {
+                    return ct <= index && IsNonOverlappingLowerCall(code, ct, static_cast<u32>(code.size()));
+                });
+            if ((!main_exited && !pre_exit_library) || (!linked && !pre_exit_library) ||
                 (insn.words[0] & 0x00ffffffU) != 0x00007950 || return_reg >= 249 ||
                 (insn.words[2] & ~0x3ffffU) != 0x03c00000 || !barrier_tokens.empty())
                 return fail(index, "native return linkage mode");
@@ -4180,7 +4065,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 if (geometry_exit->has_returns && native_predicate == 7 && !main_exited && !pending_main_branch &&
                     !call_targets.empty()) {
                     for (u32 target : call_targets) {
-                        if (target <= index)
+                        if (target == index || (target < index && !IsNonOverlappingLowerCall(code, target, index)))
                             return fail(index, "native call target overlaps main program");
                     }
                     main_exited = true;
@@ -4224,7 +4109,8 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                 break;
             }
             for (u32 target : call_targets) {
-                if (target <= index) return fail(index, "native call target overlaps main program");
+                if (target == index || (target < index && !IsNonOverlappingLowerCall(code, target, index)))
+                    return fail(index, "native call target overlaps main program");
             }
             // The main program goes on past an EXIT that a branch still jumps over.
             const bool pending_branch = std::any_of(relocations.begin(), relocations.end(),
@@ -4236,8 +4122,11 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             if (!pending_branch) main_exited = true;
             break;
         }
-        default:
+        default: {
+            const Sm87EmitContext sctx{insn, index, opcode, native_predicate, predicate, dest, uses_uniform_bank ? high_uniform_base : 246U, uses_uniform_bank, result.instructions, operand_error};
+            if (TryLowerSm87ExtOp(sctx, uniform_register, valid_cbuf, cbuf)) break;
             return fail(index, "unsupported native opcode");
+        }
         }
         if (!operand_error.empty()) return fail(index, operand_error);
         if (output_mask) {

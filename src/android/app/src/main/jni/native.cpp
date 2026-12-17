@@ -623,32 +623,27 @@ void EmulationSession::SurfaceChanged() {
     m_window->OnSurfaceChanged(m_native_window, m_surface_width, m_surface_height);
 }
 
-void EmulationSession::ConfigureFilesystemProvider(const std::string& filepath) {
+void EmulationSession::ConfigureFilesystemProviderWithFile(const FileSys::VirtualFile& file,
+                                                             Loader::AppLoader* preloaded_loader,
+                                                             const std::string& filepath) {
     try {
-        const auto file = m_system.GetFilesystem()->OpenFile(filepath, FileSys::OpenMode::Read);
-        if (!file) {
-            return;
-        }
-
+        if (!file) return;
         const auto extension =
             Common::ToLower(std::string(Common::FS::GetExtensionFromFilename(file->GetName())));
         if (extension != "edenpack" && extension != "epk" && m_manual_provider->AddEntriesFromContainer(file)) {
             return;
         }
-
-        auto loader = Loader::GetLoader(m_system, file);
+        std::unique_ptr<Loader::AppLoader> owned_loader;
+        Loader::AppLoader* loader = preloaded_loader;
         if (!loader) {
-            return;
+            owned_loader = Loader::GetLoader(m_system, file);
+            loader = owned_loader.get();
         }
-
+        if (!loader) return;
         const auto file_type = loader->GetFileType();
-        if (file_type == Loader::FileType::Unknown || file_type == Loader::FileType::Error) {
-            return;
-        }
-
+        if (file_type == Loader::FileType::Unknown || file_type == Loader::FileType::Error) return;
         u64 program_id = 0;
-        const auto res2 = loader->ReadProgramId(program_id);
-        if (res2 == Loader::ResultStatus::Success && file_type == Loader::FileType::NCA) {
+        if (loader->ReadProgramId(program_id) == Loader::ResultStatus::Success && file_type == Loader::FileType::NCA) {
             m_manual_provider->AddEntry(FileSys::TitleType::Application,
                                         FileSys::GetCRTypeFromNCAType(FileSys::NCA{file}.GetType()),
                                         program_id, file);
@@ -658,6 +653,11 @@ void EmulationSession::ConfigureFilesystemProvider(const std::string& filepath) 
     } catch (...) {
         LOG_WARNING(Frontend, "Failed to configure filesystem provider for {} with unknown error", filepath);
     }
+}
+
+void EmulationSession::ConfigureFilesystemProvider(const std::string& filepath) {
+    ConfigureFilesystemProviderWithFile(
+        m_system.GetFilesystem()->OpenFile(filepath, FileSys::OpenMode::Read), nullptr, filepath);
 }
 
 void EmulationSession::ConfigureFilesystemProviderFromGameFolder(const std::string& filepath) {
@@ -790,7 +790,7 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
     }
 
     // 4) Switch 2 games
-    if ((title_id >> 48) == 0x0400 || Settings::IsCurrentProgramSwitch2()) {
+    if (Common::IsSwitch2TitleId(title_id) || Settings::IsCurrentProgramSwitch2()) {
         Settings::values.cpuopt_ignore_memory_aborts.SetGlobal(false);
         Settings::values.cpuopt_ignore_memory_aborts.SetValue(true);
         LOG_INFO(Frontend, "Guaranteed Switch 2 safety overrides (ignore memory aborts for PAuth)");
@@ -875,7 +875,9 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
 
 Core::SystemResultStatus EmulationSession::InitializeEmulation(const std::string& filepath,
                                                                const std::size_t program_index,
-                                                               const bool frontend_initiated) {
+                                                               const bool frontend_initiated,
+                                                               u64 cached_program_id,
+                                                               std::string cached_title) {
     std::scoped_lock lock(m_mutex);
     if (!m_native_window) {
         LOG_CRITICAL(Frontend, "InitializeEmulation aborted: m_native_window is null!");
@@ -897,15 +899,17 @@ Core::SystemResultStatus EmulationSession::InitializeEmulation(const std::string
     if (per_game_config != nullptr) {
         per_game_config->ReloadAllValues();
     }
-    u64 early_title_id = 0;
-    std::string early_title;
+    u64 early_title_id = cached_program_id;
+    std::string early_title = std::move(cached_title);
+    FileSys::VirtualFile early_file;
+    std::unique_ptr<Loader::AppLoader> early_loader;
     try {
-        const auto early_file = m_system.GetFilesystem()->OpenFile(filepath, FileSys::OpenMode::Read);
+        early_file = Core::GetGameFileFromPath(m_system.GetFilesystem(), filepath);
         if (early_file) {
-            auto early_loader = Loader::GetLoader(m_system, early_file);
+            early_loader = Loader::GetLoader(m_system, early_file, early_title_id, program_index);
             if (early_loader) {
-                early_loader->ReadProgramId(early_title_id);
-                early_loader->ReadTitle(early_title);
+                if (early_title_id == 0) early_loader->ReadProgramId(early_title_id);
+                if (early_title.empty()) early_loader->ReadTitle(early_title);
             }
         }
     } catch (const std::exception& e) {
@@ -915,23 +919,11 @@ Core::SystemResultStatus EmulationSession::InitializeEmulation(const std::string
     }
 
 #ifdef __ANDROID__
-    // Darkest Dungeon fails with out-of-bounds guest memory space on 6GB/8GB DRAM on Snapdragon 8 Elite.
-    if (Common::Compat::HasQuirk(early_title_id,
-                                 Common::Compat::Quirk::AndroidDarkestDungeon4GbDram)) {
+    if (Common::Compat::HasQuirk(early_title_id, Common::Compat::Quirk::AndroidDarkestDungeon4GbDram)) {
         Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_4Gb);
-        LOG_INFO(Frontend, "Enforced 4GB DRAM for Darkest Dungeon on Android to prevent out-of-bounds crash");
     }
-
-    // Only clamp 8GB DRAM (mode 2) to 6GB (mode 1) on low-RAM Android devices (< 7 GB physical RAM).
-    // Devices with >= 8 GB RAM need full 8GB guest DRAM for Frostbite Career Mode (EA Sports FC 24/25/26/27),
-    // Hogwarts Legacy, Mortal Kombat 1, and Diablo II: Resurrected.
     const u64 host_ram_bytes = static_cast<u64>(sysconf(_SC_PHYS_PAGES)) * static_cast<u64>(sysconf(_SC_PAGESIZE));
-    if (host_ram_bytes > 0 && host_ram_bytes < 7ULL * 1024ULL * 1024ULL * 1024ULL &&
-        Settings::values.memory_layout_mode.GetValue() == Settings::MemoryLayout::Memory_8Gb) {
-        Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_6Gb);
-        LOG_INFO(Frontend, "Clamped memory_layout_mode 8GB to 6GB on low-RAM Android device ({} MB)",
-                 host_ram_bytes / (1024ULL * 1024ULL));
-    }
+    AndroidSwitch2::ClampAndroidGuestMemoryLayout(host_ram_bytes);
 #endif
 
     if (Core::GameFixDatabase::AreFixesEnabled()) {
@@ -960,20 +952,8 @@ Core::SystemResultStatus EmulationSession::InitializeEmulation(const std::string
     ApplyGameSpecificSafetyOverrides(early_title_id, host_ram_bytes, !early_title.empty() ? std::string_view{early_title} : std::string_view{filepath});
 
 #ifdef __ANDROID__
-    // Guard Android RAM: clamp 8GB DRAM -> 6GB DRAM on devices with <= 8GB host RAM to prevent OS OOM kills,
-    // and only clamp to 4GB DRAM on severely constrained devices with <= 4GB host RAM.
-    const u64 host_ram_bytes_post = static_cast<u64>(sysconf(_SC_PHYS_PAGES)) * static_cast<u64>(sysconf(_SC_PAGESIZE));
-    if (host_ram_bytes_post > 0) {
-        if (host_ram_bytes_post <= (4ULL * 1024ULL * 1024ULL * 1024ULL) &&
-            Settings::values.memory_layout_mode.GetValue() != Settings::MemoryLayout::Memory_4Gb) {
-            Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_4Gb);
-            LOG_INFO(Frontend, "Re-applied Android low-RAM clamping to 4GB DRAM (host RAM: {} MB)", host_ram_bytes_post / (1024ULL * 1024ULL));
-        } else if (host_ram_bytes_post < (7ULL * 1024ULL * 1024ULL * 1024ULL) &&
-                   Settings::values.memory_layout_mode.GetValue() == Settings::MemoryLayout::Memory_8Gb) {
-            Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_6Gb);
-            LOG_INFO(Frontend, "Clamped memory_layout_mode 8GB to 6GB on <=8GB Android device ({} MB)", host_ram_bytes_post / (1024ULL * 1024ULL));
-        }
-    }
+    const u64 host_ram_bytes_post = host_ram_bytes;
+    AndroidSwitch2::ClampAndroidGuestMemoryLayout(host_ram_bytes_post);
 #endif
 
     m_shutting_down.store(false, std::memory_order_release);
@@ -995,10 +975,16 @@ Core::SystemResultStatus EmulationSession::InitializeEmulation(const std::string
         nullptr,                     // Net Connect
     });
 
-    // Initialize filesystem.
-    ConfigureFilesystemProvider(filepath);
+    // Initialize filesystem & hand pre-opened VirtualFile/AppLoader directly to Core::System::Load.
+    if (early_file) {
+        ConfigureFilesystemProviderWithFile(early_file, early_loader.get(), filepath);
+    } else {
+        ConfigureFilesystemProvider(filepath);
+    }
+    if (early_file && early_loader) {
+        m_system.SetPreloadedLoader(filepath, early_file, std::move(early_loader), early_title_id, program_index);
+    }
 
-    // Load the ROM.
     Service::AM::FrontendAppletParameters params{
         .program_id = early_title_id,
         .applet_id = static_cast<Service::AM::AppletId>(m_applet_id),
@@ -1211,32 +1197,30 @@ extern "C" void SetRenderThreadTid(pid_t tid) {
     s_render_tid.store(tid, std::memory_order_relaxed);
 }
 
-static Core::SystemResultStatus RunEmulation(const std::string& filepath,
-                                             const size_t program_index,
-                                             const bool frontend_initiated) {
+Core::SystemResultStatus EmulationSession::RunEmulationWithMetadata(
+    const std::string& filepath, std::size_t program_index, bool frontend_initiated,
+    u64 cached_program_id, std::string cached_title) {
     LOG_INFO(Frontend, "starting");
-
     if (filepath.empty()) {
         LOG_CRITICAL(Frontend, "failed to load: filepath empty!");
         return Core::SystemResultStatus::ErrorLoader;
     }
-
     SCOPE_EXIT {
         s_emu_tid.store(0, std::memory_order_relaxed);
         s_render_tid.store(0, std::memory_order_relaxed);
         EmulationSession::GetInstance().ShutdownEmulation();
     };
     s_emu_tid.store(gettid(), std::memory_order_relaxed);
-
-    jconst result = EmulationSession::GetInstance().InitializeEmulation(filepath, program_index,
-                                                                        frontend_initiated);
-    if (result != Core::SystemResultStatus::Success) {
-        return result;
-    }
-
+    jconst result = EmulationSession::GetInstance().InitializeEmulation(
+        filepath, program_index, frontend_initiated, cached_program_id, std::move(cached_title));
+    if (result != Core::SystemResultStatus::Success) return result;
     EmulationSession::GetInstance().RunEmulation();
-
     return Core::SystemResultStatus::Success;
+}
+
+static Core::SystemResultStatus RunEmulation(const std::string& filepath, const size_t program_index,
+                                             const bool frontend_initiated) {
+    return EmulationSession::RunEmulationWithMetadata(filepath, program_index, frontend_initiated);
 }
 
 namespace {

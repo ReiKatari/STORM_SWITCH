@@ -65,7 +65,8 @@ enum class OldChannels : u32 {
 
 constexpr u32 BufferCount = 32;
 
-constexpr u32 MaxRendererSessions = 2;
+constexpr u32 MaxSwitch1RendererSessions = 2;
+constexpr u32 MaxRendererSessions = 4;
 constexpr u32 TargetSampleCount = 240;
 constexpr u32 TargetSampleRate = 48'000;
 constexpr u32 MaxChannels = 6;

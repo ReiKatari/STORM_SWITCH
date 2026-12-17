@@ -796,8 +796,7 @@ void StormGamesWorldDialog::MergeLocalGamesIntoCatalog(const QString bitand dir_
             }
             local_g.real_extension = file.extension.isEmpty() ? QStringLiteral(".nsp") : (QLatin1Char('.') + file.extension);
             local_g.is_recommended = false;
-            local_g.is_switch2 = file.file_path.contains(QStringLiteral("Nintendo Switch 2"), Qt::CaseInsensitive) ||
-                                 ftid.startsWith(QStringLiteral("0400"));
+            local_g.is_switch2 = ftid.startsWith(QStringLiteral("0400"), Qt::CaseInsensitive);
             local_g.platform_name = local_g.is_switch2 ? QStringLiteral("Nintendo Switch 2") : QStringLiteral("Nintendo Switch");
 
             all_games.push_back(std::move(local_g));

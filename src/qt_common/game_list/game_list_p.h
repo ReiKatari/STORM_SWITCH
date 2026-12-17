@@ -37,6 +37,7 @@
 #include <QString>
 
 #include "common/common_types.h"
+#include "common/nx2_title_id.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/storm_catalog_cache.h"
 #include "common/fs/fs.h"
@@ -225,6 +226,7 @@ public:
     static constexpr int IconRole = SortRole + 16;
     static constexpr int CanonicalPathRole = SortRole + 17;
     static constexpr int LangModBadgeRole = SortRole + 18;
+    static constexpr int PlatformFlagsRole = SortRole + 19;
 
     static QString NormalizeCanonicalPath(const QString& path) {
         if (path.isEmpty()) {
@@ -449,7 +451,8 @@ public:
     GameListItemPath(const QString& game_path, const std::vector<u8>& picture_data,
                      const QString& game_name, const QString& game_type, u64 program_id,
                      u64 play_time, const QString& patch_versions, u64 size_bytes = 0,
-                     const QString& base_version = QStringLiteral("1.0.0")) {
+                     const QString& base_version = QStringLiteral("1.0.0"),
+                     u8 platform_flags = 0) {
         setData(type(), TypeRole);
         setData(game_path, FullPathRole);
         setData(NormalizeCanonicalPath(game_path), CanonicalPathRole);
@@ -485,15 +488,15 @@ public:
         const bool has_custom_config = custom_config_names.contains(config_name);
         setData(has_custom_config, HasCustomConfigRole);
 
-        // Check platform (Switch 1 vs Switch 2)
-        const bool is_switch2 = ((program_id >> 48) == 0x0400ULL) ||
-                                ((program_id >> 40) == 0x040000ULL) ||
-                                ((program_id & 0x000F000000000000ULL) != 0ULL) ||
-                                game_type.compare(QStringLiteral("NUP"), Qt::CaseInsensitive) == 0 ||
-                                game_path.endsWith(QStringLiteral(".nup"), Qt::CaseInsensitive) ||
-                                game_name.contains(QStringLiteral("Switch 2"), Qt::CaseInsensitive) ||
-                                game_path.contains(QStringLiteral("switch2"), Qt::CaseInsensitive) ||
-                                game_path.contains(QStringLiteral("nx2"), Qt::CaseInsensitive);
+        // S2-UI-08/09/46: Canonical Switch 2 platform detection via TitleID + binary/NPDM/NCA flags
+        u8 effective_flags = platform_flags;
+        if (Common::IsSwitch2TitleId(program_id) ||
+            game_type.compare(QStringLiteral("NUP"), Qt::CaseInsensitive) == 0 ||
+            game_path.endsWith(QStringLiteral(".nup"), Qt::CaseInsensitive)) {
+            effective_flags |= Common::PLATFORM_FLAG_NATIVE_SWITCH2;
+        }
+        const bool is_switch2 = Common::IsSwitch2PlatformFlags(effective_flags);
+        setData(static_cast<int>(effective_flags), PlatformFlagsRole);
         setData(is_switch2 ? 1 : 0, PlatformRole);
 
         // Path to cached icon (0 synchronous disk seeks during construction; loaded lazily in data())
@@ -1112,11 +1115,13 @@ inline QList<QStandardItem*> MakeCachedGameListEntry(
     const std::string& path, const std::string& name, const std::size_t size,
     const std::vector<u8>& icon, const QString& file_type_string, u64 program_id,
     const PlayTime::PlayTimeManager& play_time_manager,
-    const QString& patch_versions, const QString& file_version, const QString& addons_text) {
+    const QString& patch_versions, const QString& file_version, const QString& addons_text,
+    u8 platform_flags = 0) {
     const u64 play_time = play_time_manager.GetPlayTime(program_id);
     return QList<QStandardItem*>{
         new GameListItemPath(FormatGameName(path), icon, QString::fromStdString(name),
-                             file_type_string, program_id, play_time, patch_versions, size, file_version),
+                             file_type_string, program_id, play_time, patch_versions, size,
+                             file_version, platform_flags),
         new GameListItemCentered(file_type_string),
         new GameListItemSize(size),
         new GameListItemPlayTime(play_time),

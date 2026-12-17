@@ -28,6 +28,7 @@
 #include "ui_configure_input_player.h"
 #include "storm_switch/bootmanager.h"
 #include "storm_switch/configuration/configure_input_player.h"
+#include "storm_switch/configuration/configure_input_player_s2.h"
 #include "storm_switch/configuration/configure_input_player_widget.h"
 #include "storm_switch/configuration/configure_mouse_panning.h"
 #include "storm_switch/configuration/input_profiles.h"
@@ -350,8 +351,10 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         ui->buttonZL,       ui->buttonZR,      ui->buttonPlus,      ui->buttonMinus,
         ui->buttonDpadLeft, ui->buttonDpadUp,  ui->buttonDpadRight, ui->buttonDpadDown,
         ui->buttonSLLeft,   ui->buttonSRLeft,  ui->buttonHome,      ui->buttonScreenshot,
-        ui->buttonSLRight,  ui->buttonSRRight,
+        ui->buttonSLRight,  ui->buttonSRRight, nullptr,           nullptr,
+        nullptr,
     };
+    StormSwitch2InputUI::AttachSwitch2ExtraButtons(this, ui->main, button_map);
 
     // Ultra-compact, non-overlapping QGroupBox margins for button cells so label -> button -> next label gaps are minimal!
     this->setStyleSheet(this->styleSheet() + QStringLiteral(
@@ -1348,6 +1351,7 @@ void ConfigureInputPlayer::ClearAll() {
 
 void ConfigureInputPlayer::UpdateUI() {
     for (int button = 0; button < Settings::NativeButton::NumButtons; ++button) {
+        if (button_map[button] == nullptr) continue;
         const Common::ParamPackage param = emulated_controller->GetButtonParam(button);
         button_map[button]->setText(ButtonToText(param));
     }

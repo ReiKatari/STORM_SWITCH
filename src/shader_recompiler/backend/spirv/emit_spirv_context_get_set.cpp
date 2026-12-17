@@ -489,8 +489,10 @@ void EmitSetPatch(EmitContext& ctx, IR::Patch patch, Id value) {
     ctx.OpStore(pointer, value);
 }
 
-static Id SanitizeFragColor(EmitContext& ctx, Id value, u32 index) {
-    return SanitizeFiniteF32(ctx, value, 65000.0f, std::nullopt, index == 0);
+static Id SanitizeFragColor(EmitContext& ctx, Id value, [[maybe_unused]] u32 index) {
+    // Preserve signed RT0 outputs (e.g. G-Buffer normals, velocity, sky/volumetric vectors in DKB)
+    // while eliminating NaN/Inf bloom explosions; unsigned float targets clamp negatives in ROP.
+    return SanitizeFiniteF32(ctx, value, 65000.0f, std::nullopt, false);
 }
 
 void EmitSetFragColor(EmitContext& ctx, u32 index, u32 component, Id value) {

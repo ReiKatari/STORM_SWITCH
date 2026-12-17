@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
+#include "core/hle/service/ipc_helpers.h"
+#include "core/hle/service/olsc/native_handle_holder.h"
 #include "core/hle/service/olsc/olsc_service_for_application.h"
 
 namespace Service::OLSC {
@@ -11,17 +13,17 @@ IOlscServiceForApplication::IOlscServiceForApplication(Core::System& system_)
     // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IOlscServiceForApplication::Initialize>, "Initialize"},
-            {10, nullptr, "VerifySaveDataBackupLicenseAsync"},
+            {10, &IOlscServiceForApplication::HandleAsyncBackupCommand, "VerifySaveDataBackupLicenseAsync"},
             {13, D<&IOlscServiceForApplication::GetSaveDataBackupSetting>, "GetSaveDataBackupSetting"},
             {14, D<&IOlscServiceForApplication::SetSaveDataBackupSettingEnabled>, "SetSaveDataBackupSettingEnabled"},
             {15, D<&IOlscServiceForApplication::SetCustomData>, "SetCustomData"},
             {16, D<&IOlscServiceForApplication::DeleteSaveDataBackupSetting>, "DeleteSaveDataBackupSetting"},
             {18, D<&IOlscServiceForApplication::GetSaveDataBackupInfoCache>, "GetSaveDataBackupInfoCache"},
-            {19, nullptr, "UpdateSaveDataBackupInfoCacheAsync"},
-            {22, nullptr, "DeleteSaveDataBackupAsync"},
-            {25, nullptr, "ListDownloadableSaveDataBackupInfoAsync"},
-            {26, nullptr, "DownloadSaveDataBackupAsync"},
-            {27, nullptr, "UploadSaveDataBackupAsync"},
+            {19, &IOlscServiceForApplication::HandleAsyncBackupCommand, "UpdateSaveDataBackupInfoCacheAsync"},
+            {22, &IOlscServiceForApplication::HandleAsyncBackupCommand, "DeleteSaveDataBackupAsync"},
+            {25, &IOlscServiceForApplication::HandleAsyncBackupCommand, "ListDownloadableSaveDataBackupInfoAsync"},
+            {26, &IOlscServiceForApplication::HandleAsyncBackupCommand, "DownloadSaveDataBackupAsync"},
+            {27, &IOlscServiceForApplication::HandleAsyncBackupCommand, "UploadSaveDataBackupAsync"},
             {40, D<&IOlscServiceForApplication::Unknown40>, "Unknown40"}, // [20.0.0+]
             {42, D<&IOlscServiceForApplication::Unknown42>, "Unknown42"}, // [21.0.0+]
             {50, D<&IOlscServiceForApplication::Unknown40>, "Unknown50"}, // [22.0.0+]
@@ -84,6 +86,17 @@ Result IOlscServiceForApplication::Unknown40(Out<u8> out_val) {
     LOG_WARNING(Service_OLSC, "(STUBBED) called");
     *out_val = 0;
     R_SUCCEED();
+}
+
+void IOlscServiceForApplication::HandleAsyncBackupCommand(HLERequestContext& ctx) {
+    LOG_DEBUG(Service_OLSC, "olsc:u async offline-safe cmd={}", ctx.GetCommand());
+    if (ctx.CanWriteBuffer()) {
+        std::vector<u8> zeros(ctx.GetWriteBufferSize(), 0);
+        ctx.WriteBuffer(zeros);
+    }
+    IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+    rb.Push(ResultSuccess);
+    rb.PushIpcInterface<INativeHandleHolder>(ctx, system);
 }
 
 Result IOlscServiceForApplication::Unknown42() {

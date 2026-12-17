@@ -60,6 +60,7 @@ void ReturnRawSession(Core::System& system, HLERequestContext& ctx,
 std::shared_ptr<Nx2NativeObjects> CreateNx2NativeObjects();
 std::shared_ptr<SessionRequestHandler> CreateNx2VideoSession(
     Core::System& system, std::shared_ptr<Nx2NativeObjects> objects, const char* name);
+std::shared_ptr<SessionRequestHandler> CreateNx2CameraSession(Core::System& system);
 std::shared_ptr<SessionRequestHandler> CreateNx2ChatGsvSession(Core::System& system);
 std::shared_ptr<SessionRequestHandler> CreateNx2GraphicsSystemSession(Core::System& system);
 

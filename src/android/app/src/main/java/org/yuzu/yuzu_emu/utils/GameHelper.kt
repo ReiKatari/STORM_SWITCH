@@ -43,13 +43,14 @@ object GameHelper {
 
     private val mountedGameFolderStamps = ConcurrentHashMap<String, Long>()
     private val mountedGamePaths = ConcurrentHashMap.newKeySet<String>()
+    private val mountedProviderUris = ConcurrentHashMap.newKeySet<String>()
     @Volatile private var lastMountedContentEnvStamp: Long = 0L
     @Volatile private var lastMountedExternalEnvStamp: Long = 0L
     @Volatile private var lastMountedExternalDirsKey: String = ""
 
     private fun resetMountedContentTracking() {
         lastMountedContentEnvStamp = 0L; lastMountedExternalEnvStamp = 0L; lastMountedExternalDirsKey = ""
-        mountedGameFolderStamps.clear(); mountedGamePaths.clear()
+        mountedGameFolderStamps.clear(); mountedGamePaths.clear(); mountedProviderUris.clear()
     }
 
     private fun getGameFolderKey(gameUri: Uri): String? =
@@ -472,6 +473,7 @@ object GameHelper {
             containerStamps.add("$containerUri|${containerFile.fileSize}|${containerFile.lastModified}")
             if (mountedContainerUris.add(containerUri)) {
                 try {
+                    mountedProviderUris.add(containerUri)
                     NativeLibrary.addFileToFilesystemProvider(containerUri)
                 } catch (e: Exception) {
                     Log.error("[GameHelper] Failed to mount external container ${containerFile.filename}: ${e.message}")
@@ -484,6 +486,7 @@ object GameHelper {
             containerStamps.add("$containerUri|${containerFile.fileSize}|${containerFile.lastModified}")
             if (mountedContainerUris.add(containerUri)) {
                 try {
+                    mountedProviderUris.add(containerUri)
                     NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
                 } catch (e: Exception) {
                     Log.error("[GameHelper] Failed to mount container ${containerFile.filename}: ${e.message}")
@@ -681,14 +684,15 @@ object GameHelper {
         val ext = game.extension.uppercase(Locale.ROOT).ifEmpty { "NSP" }
         val variant = extractModVariantSuffix(game.path)
         val basePid = getBaseProgramIdHex(game.programIdHex)
+        val plat = Switch2GameHelper.buildPlatformDedupPrefix(game, basePid)
         if (basePid != "0" && basePid.isNotEmpty()) {
-            return "PID_${basePid}_FMT_${ext}${variant}"
+            return "${plat}_PID_${basePid}_FMT_${ext}${variant}"
         }
         val cleanTitle = cleanGameTitle(game.title).lowercase(Locale.ROOT).trim()
         if (cleanTitle.isNotEmpty() && cleanTitle != "homebrew") {
-            return "TITLE_${cleanTitle}_FMT_${ext}${variant}"
+            return "${plat}_TITLE_${cleanTitle}_FMT_${ext}${variant}"
         }
-        return "${game.path}_FMT_${ext}"
+        return "${plat}_${game.path}_FMT_${ext}"
     }
 
     fun selectBetterGame(existing: Game, candidate: Game): Game {
@@ -741,8 +745,9 @@ object GameHelper {
             val ext = game.extension.uppercase(Locale.ROOT).ifEmpty { "NSP" }
             val variant = extractModVariantSuffix(game.path)
             val cleanTitle = cleanGameTitle(game.title).lowercase(Locale.ROOT).trim()
+            val plat = Switch2GameHelper.buildPlatformDedupPrefix(game, getBaseProgramIdHex(game.programIdHex))
             val titleKey = if (cleanTitle.isNotEmpty() && cleanTitle != "homebrew") {
-                "TITLE_${cleanTitle}_FMT_${ext}${variant}"
+                "${plat}_TITLE_${cleanTitle}_FMT_${ext}${variant}"
             } else {
                 getGameDeduplicationKey(game)
             }
@@ -1069,76 +1074,53 @@ object GameHelper {
         cachedMapByName: Map<String, Game>,
         reusedFromCachePaths: MutableSet<String>
     ) {
-        for ((it, extension) in gameCandidates) {
+        val uncached = ArrayList<Pair<MinimalDocumentFile, String>>()
+        for (candidate in gameCandidates) {
+            val (it, extension) = candidate
             runCatching {
                 val filePath = it.uri.toString()
                 val cached = cachedMapByPath[filePath] ?: cachedMapByName[it.filename]?.let { old ->
                     if (old.path != filePath) {
                         Game(
-                            title = old.title,
-                            path = filePath,
-                            programId = old.programId,
-                            developer = old.developer,
-                            version = old.version,
-                            internalVersion = old.internalVersion,
-                            isHomebrew = old.isHomebrew,
-                            addonCount = old.addonCount,
-                            modCount = old.modCount,
+                            title = old.title, path = filePath, programId = old.programId,
+                            developer = old.developer, version = old.version,
+                            internalVersion = old.internalVersion, isHomebrew = old.isHomebrew,
+                            addonCount = old.addonCount, modCount = old.modCount,
                             modLabel = old.modLabel.ifBlank { Game.extractModTag(filePath, old.path, old.title) },
-                            lastModified = old.lastModified,
-                            fileSize = old.fileSize,
-                            modsStamp = old.modsStamp,
-                            metadataEnvStamp = old.metadataEnvStamp
+                            lastModified = old.lastModified, fileSize = old.fileSize,
+                            modsStamp = old.modsStamp, metadataEnvStamp = old.metadataEnvStamp,
+                            platformFlags = old.platformFlags
                         )
                     } else old
                 }
                 val isCartridge = extension == "xci" || extension == "xcz"
-                if (cached != null) {
-                    val matchesSize = cached.fileSize <= 0L || it.fileSize <= 0L || cached.fileSize == it.fileSize
-                    val matchesMtime = cached.lastModified <= 0L || it.lastModified <= 0L || cached.lastModified == it.lastModified
-
-                    if (matchesSize && matchesMtime) {
-                        // Fast Cache Hit in O(1): reuse cached Game directly without JNI GameMetadata or DocumentFile.exists()!
-                        if (cached.fileSize <= 0L && it.fileSize > 0L) {
-                            cached.fileSize = it.fileSize
-                        }
-                        if (cached.lastModified <= 0L && it.lastModified > 0L) {
-                            cached.lastModified = it.lastModified
-                        }
-                        if (isCartridge || (!isUpdateOrDlcPath(filePath) && !isUpdateOrDlcPath(it.filename))) {
-                            reusedFromCachePaths.add(filePath)
-                            games.add(cached)
-                        }
-                    } else {
-                        // File changed on disk! Re-query metadata
-                        val game = getGame(
-                            uri = it.uri,
-                            addedToLibrary = true,
-                            registerFilesystemProvider = false,
-                            lastModified = it.lastModified,
-                            fileSize = it.fileSize,
-                            knownFilename = it.filename
-                        )
-                        if (game != null) {
-                            games.add(game)
-                        }
+                val matchesSize = cached != null && (cached.fileSize <= 0L || it.fileSize <= 0L || cached.fileSize == it.fileSize)
+                val matchesMtime = cached != null && (cached.lastModified <= 0L || it.lastModified <= 0L || cached.lastModified == it.lastModified)
+                if (cached != null && matchesSize && matchesMtime) {
+                    if (cached.fileSize <= 0L && it.fileSize > 0L) cached.fileSize = it.fileSize
+                    if (cached.lastModified <= 0L && it.lastModified > 0L) cached.lastModified = it.lastModified
+                    if (isCartridge || (!isUpdateOrDlcPath(filePath) && !isUpdateOrDlcPath(it.filename))) {
+                        reusedFromCachePaths.add(filePath)
+                        games.add(cached)
                     }
+                    Unit
                 } else {
-                    val game = getGame(
-                        uri = it.uri,
-                        addedToLibrary = true,
-                        registerFilesystemProvider = false,
-                        lastModified = it.lastModified,
-                        fileSize = it.fileSize,
-                        knownFilename = it.filename
-                    )
-                    if (game != null) {
-                        games.add(game)
-                    }
+                    uncached.add(candidate)
+                    Unit
                 }
             }.onFailure { e ->
                 Log.error("[GameHelper] Failed to parse game ${it.filename}: ${e.message}")
             }
+        }
+        if (uncached.isNotEmpty()) {
+            games.addAll(
+                Switch2GameHelper.resolveUncachedCandidatesParallel(uncached) { doc ->
+                    getGame(
+                        uri = doc.uri, addedToLibrary = true, registerFilesystemProvider = false,
+                        lastModified = doc.lastModified, fileSize = doc.fileSize, knownFilename = doc.filename
+                    )
+                }
+            )
         }
     }
 
@@ -1162,6 +1144,7 @@ object GameHelper {
             containerStamps?.add("$containerUri|${containerFile.fileSize}|${containerFile.lastModified}")
             if (mountedContainerUris.add(containerUri)) {
                 try {
+                    mountedProviderUris.add(containerUri)
                     NativeLibrary.addFileToFilesystemProvider(containerUri)
                 } catch (e: Exception) {
                     Log.error("[GameHelper] Failed to mount external container ${containerFile.filename}: ${e.message}")
@@ -1179,6 +1162,7 @@ object GameHelper {
                 val containerUri = item.uri.toString()
                 if (mountedContainerUris.add(containerUri)) {
                     runCatching {
+                        mountedProviderUris.add(containerUri)
                         NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
                         mountedGamePaths.add(containerUri)
                     }.onFailure { Log.error("[GameHelper] Failed to mount container ${item.filename}: ${it.message}") }
@@ -1191,6 +1175,7 @@ object GameHelper {
             if (!sibling.isFile || !externalContentExtensions.contains(sibling.extension.lowercase())) return@forEach
             val containerUri = Uri.fromFile(sibling).toString()
             if (mountedContainerUris.add(containerUri)) {
+                mountedProviderUris.add(containerUri)
                 NativeLibrary.addGameFolderFileToFilesystemProvider(containerUri)
                 mountedGamePaths.add(containerUri)
             }
@@ -1269,8 +1254,13 @@ object GameHelper {
             return null
         }
 
-        if (registerFilesystemProvider) {
-            // Needed to update installed content information
+        val uriKey = uri.toString()
+        if (registerFilesystemProvider &&
+            !mountedProviderUris.contains(filePath) &&
+            !mountedProviderUris.contains(uriKey)
+        ) {
+            mountedProviderUris.add(filePath)
+            mountedProviderUris.add(uriKey)
             NativeLibrary.addFileToFilesystemProvider(filePath)
         }
 
@@ -1357,7 +1347,8 @@ object GameHelper {
             modCount = resolvedModCount,
             modLabel = resolvedModLabel,
             lastModified = lastModified,
-            fileSize = actualFileSize
+            fileSize = actualFileSize,
+            platformFlags = runCatching { GameMetadata.getPlatformFlags(filePath) }.getOrDefault(0)
         )
 
 

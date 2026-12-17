@@ -43,6 +43,7 @@
 #include "video_core/host1x/host1x.h"
 #include "video_core/host1x/syncpoint_manager.h"
 #include "video_core/memory_manager.h"
+#include "video_core/nx2.h"
 #include "video_core/renderer_base.h"
 #include "video_core/shader_notify.h"
 
@@ -69,11 +70,16 @@ struct GPU::Impl {
         , use_nvdec{use_nvdec_}
         , shader_notify()
         , is_async{is_async_}
-    {}
+    {
+        if (!Settings::IsCurrentProgramSwitch2()) {
+            Tegra::g_nx2_ampere.store(false, std::memory_order_relaxed);
+        }
+    }
 
     ~Impl() {
         NotifyShutdown();
         renderer.reset();
+        Tegra::g_nx2_ampere.store(false, std::memory_order_relaxed);
     }
 
     std::shared_ptr<Control::ChannelState> CreateChannel(s32 channel_id) {

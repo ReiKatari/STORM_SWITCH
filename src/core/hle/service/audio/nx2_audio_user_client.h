@@ -4,9 +4,11 @@
 #pragma once
 
 #include "core/core.h"
+#include "core/hle/service/audio/audio_controller.h"
 #include "core/hle/service/audio/audio_in_manager.h"
 #include "core/hle/service/audio/audio_out_manager.h"
 #include "core/hle/service/audio/audio_renderer_manager.h"
+#include "core/hle/service/audio/final_output_recorder_manager.h"
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/service.h"
 #include "core/hle/service/sm/sm.h"
@@ -25,8 +27,14 @@ public:
         : ServiceFramework{system_, "nx2:aud:u"} {
         // clang-format off
         static const FunctionInfo functions[] = {
-            {1, &INx2AudioUserClient::GetAudioOutManager, "GetAudioOutManager (guessed)"},
-            {2, &INx2AudioUserClient::GetAudioRendererManager, "GetAudioRendererManager (guessed)"},
+            {1, &INx2AudioUserClient::GetAudioOutManager, "GetAudioOutManager"},
+            {2, &INx2AudioUserClient::GetAudioRendererManager, "GetAudioRendererManager"},
+            {3, &INx2AudioUserClient::GetAudioInManager, "GetAudioInManager"},
+            {4, &INx2AudioUserClient::GetFinalOutputRecorderManager, "GetFinalOutputRecorderManager"},
+            {5, &INx2AudioUserClient::GetAudioController, "GetAudioController"},
+            {6, &INx2AudioUserClient::GetSpatialAudioCapability, "GetSpatialAudioCapability"},
+            {7, &INx2AudioUserClient::GetHeadphoneSpatialAudioMode, "GetHeadphoneSpatialAudioMode"},
+            {8, &INx2AudioUserClient::SetHeadphoneSpatialAudioMode, "SetHeadphoneSpatialAudioMode"},
         };
         // clang-format on
         RegisterHandlers(functions);
@@ -62,6 +70,61 @@ private:
         rb.PushIpcInterface<IAudioRendererManager>(
             ctx, SharedManager<IAudioRendererManager>("audren:u"));
     }
+
+    void GetAudioInManager(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const u32 arg = rp.Pop<u32>();
+        LOG_INFO(Service_Audio, "Switch 2 aud:u 3 arg={}, returning shared audin:u", arg);
+        IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+        rb.Push(ResultSuccess);
+        rb.PushIpcInterface<IAudioInManager>(ctx, SharedManager<IAudioInManager>("audin:u"));
+    }
+
+    void GetFinalOutputRecorderManager(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const u32 arg = rp.Pop<u32>();
+        LOG_INFO(Service_Audio, "Switch 2 aud:u 4 arg={}, returning shared audrec:u", arg);
+        IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+        rb.Push(ResultSuccess);
+        rb.PushIpcInterface<IFinalOutputRecorderManager>(
+            ctx, SharedManager<IFinalOutputRecorderManager>("audrec:u"));
+    }
+
+    void GetAudioController(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const u32 arg = rp.Pop<u32>();
+        LOG_INFO(Service_Audio, "Switch 2 aud:u 5 arg={}, returning shared audctl", arg);
+        IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+        rb.Push(ResultSuccess);
+        rb.PushIpcInterface<IAudioController>(ctx, SharedManager<IAudioController>("audctl"));
+    }
+
+    void GetSpatialAudioCapability(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Audio, "Switch 2 aud:u GetSpatialAudioCapability");
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(1); // 3D spatial / HRTF supported
+        rb.Push<u32>(6); // max spatial channels
+    }
+
+    void GetHeadphoneSpatialAudioMode(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_Audio, "Switch 2 aud:u GetHeadphoneSpatialAudioMode mode={}",
+                  headphone_spatial_mode);
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.Push<u32>(headphone_spatial_mode);
+    }
+
+    void SetHeadphoneSpatialAudioMode(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        headphone_spatial_mode = rp.Pop<u32>();
+        LOG_DEBUG(Service_Audio, "Switch 2 aud:u SetHeadphoneSpatialAudioMode mode={}",
+                  headphone_spatial_mode);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    u32 headphone_spatial_mode{0};
 };
 
 } // namespace Service::Audio

@@ -181,7 +181,13 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
     SAVE_STATES_MODE("save_states_mode"),
     NETWORK_MODE("network_mode"),
     DNS_PRESET("dns_preset"),
-    WEB_MIRROR_MODE("web_mirror_mode")
+    WEB_MIRROR_MODE("web_mirror_mode"),
+    CONSOLE_HARDWARE_MODE("console_hardware_mode"),
+    NX2_DLSS_MODE("nx2_dlss_mode"),
+    NX2_REFRESH_RATE("nx2_refresh_rate"),
+    NX2_SPARSE_TEXTURE_MODE("nx2_sparse_texture_mode"),
+    NX2_CPU_TOPOLOGY("nx2_cpu_topology"),
+    MOUSE_MODE("mouse_mode")
     ;
 
     val int: Int

@@ -190,12 +190,15 @@ void main() {
 
         // Phosphor Mask (Aperture Grille vs Shadow Mask)
         if (shader_id != 15) {
-            float mask_str = (shader_id == 7 || shader_id == 12) ? 0.24 : ((shader_id == 14) ? 0.12 : 0.18);
+            float mask_str = (shader_id == 7 || shader_id == 12) ? 0.26 : ((shader_id == 14) ? 0.12 : 0.20);
             if (shader_id == 2 || shader_id == 4 || shader_id == 13) {
                 col *= shadowMaskTriad(gl_FragCoord.xy, mask_str);
             } else {
-                float pitch = (shader_id == 12) ? 1.0 : 1.0;
+                float pitch = (shader_id == 11) ? 1.5 : 1.0;
                 col *= apertureGrilleMask(gl_FragCoord.x, mask_str, pitch);
+            }
+            if (shader_id == 7) {
+                col *= 1.10; // Bright Japanese aperture grille
             }
         }
 

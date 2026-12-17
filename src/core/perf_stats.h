@@ -78,7 +78,7 @@ private:
     /// Point when the previous system frame ended
     Clock::time_point previous_frame_end = reset_point;
     /// Point when the current system frame began
-    Clock::time_point frame_begin = reset_point;
+    std::atomic<s64> frame_begin_ns{0};
     /// Total visible duration (including frame-limiting, etc.) of the previous system frame
     Clock::duration previous_frame_length = Clock::duration::zero();
     /// Previously computed fps

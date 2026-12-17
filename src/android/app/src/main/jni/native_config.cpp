@@ -179,9 +179,19 @@ static long long ParseIntegralSetting(const std::string& str, long long fallback
 jboolean Java_org_yuzu_yuzu_1emu_utils_NativeConfig_getBoolean(JNIEnv* env, jobject obj,
                                                                jstring jkey, jboolean needGlobal) {
     const auto raw_key = ResolveSettingKey(Common::Android::GetJString(env, jkey));
+    const bool global_val = static_cast<bool>(needGlobal);
     if (raw_key == "use_docked_mode") {
-        return Settings::values.use_docked_mode.GetValue(static_cast<bool>(needGlobal)) ==
+        return Settings::values.use_docked_mode.GetValue(global_val) ==
                Settings::ConsoleMode::Docked;
+    }
+    if (raw_key == "enable_vrr") {
+        return static_cast<jboolean>(Settings::values.enable_vrr.GetValue(global_val));
+    }
+    if (raw_key == "enable_hdr10") {
+        return static_cast<jboolean>(Settings::values.enable_hdr10.GetValue(global_val));
+    }
+    if (raw_key == "mic_enabled") {
+        return static_cast<jboolean>(Settings::values.mic_enabled.GetValue(global_val));
     }
     auto* setting = getBasicSetting(env, jkey);
     if (setting == nullptr) {
@@ -194,10 +204,26 @@ jboolean Java_org_yuzu_yuzu_1emu_utils_NativeConfig_getBoolean(JNIEnv* env, jobj
 void Java_org_yuzu_yuzu_1emu_utils_NativeConfig_setBoolean(JNIEnv* env, jobject obj, jstring jkey,
                                                            jboolean value) {
     const auto raw_key = ResolveSettingKey(Common::Android::GetJString(env, jkey));
+    const bool is_global = (per_game_config == nullptr);
     if (raw_key == "use_docked_mode") {
-        Settings::values.use_docked_mode.SetGlobal(per_game_config == nullptr);
+        Settings::values.use_docked_mode.SetGlobal(is_global);
         Settings::values.use_docked_mode.SetValue(
             value ? Settings::ConsoleMode::Docked : Settings::ConsoleMode::Handheld);
+        return;
+    }
+    if (raw_key == "enable_vrr") {
+        Settings::values.enable_vrr.SetGlobal(is_global);
+        Settings::values.enable_vrr.SetValue(static_cast<bool>(value));
+        return;
+    }
+    if (raw_key == "enable_hdr10") {
+        Settings::values.enable_hdr10.SetGlobal(is_global);
+        Settings::values.enable_hdr10.SetValue(static_cast<bool>(value));
+        return;
+    }
+    if (raw_key == "mic_enabled") {
+        Settings::values.mic_enabled.SetGlobal(is_global);
+        Settings::values.mic_enabled.SetValue(static_cast<bool>(value));
         return;
     }
     auto* setting = getBasicSetting(env, jkey);
@@ -210,6 +236,10 @@ void Java_org_yuzu_yuzu_1emu_utils_NativeConfig_setBoolean(JNIEnv* env, jobject 
 
 jbyte Java_org_yuzu_yuzu_1emu_utils_NativeConfig_getByte(JNIEnv* env, jobject obj, jstring jkey,
                                                          jboolean needGlobal) {
+    const auto raw_key = ResolveSettingKey(Common::Android::GetJString(env, jkey));
+    if (raw_key == "mic_gain") {
+        return static_cast<jbyte>(Settings::values.mic_gain.GetValue(static_cast<bool>(needGlobal)));
+    }
     auto* setting = getBasicSetting(env, jkey);
     if (setting == nullptr) {
         return -1;
@@ -219,6 +249,12 @@ jbyte Java_org_yuzu_yuzu_1emu_utils_NativeConfig_getByte(JNIEnv* env, jobject ob
 
 void Java_org_yuzu_yuzu_1emu_utils_NativeConfig_setByte(JNIEnv* env, jobject obj, jstring jkey,
                                                         jbyte value) {
+    const auto raw_key = ResolveSettingKey(Common::Android::GetJString(env, jkey));
+    if (raw_key == "mic_gain") {
+        Settings::values.mic_gain.SetGlobal(per_game_config == nullptr);
+        Settings::values.mic_gain.SetValue(static_cast<u8>(value));
+        return;
+    }
     auto* setting = getBasicSetting(env, jkey);
     if (setting == nullptr) {
         return;
@@ -248,6 +284,26 @@ void Java_org_yuzu_yuzu_1emu_utils_NativeConfig_setShort(JNIEnv* env, jobject ob
 
 jint Java_org_yuzu_yuzu_1emu_utils_NativeConfig_getInt(JNIEnv* env, jobject obj, jstring jkey,
                                                        jboolean needGlobal) {
+    const auto raw_key = ResolveSettingKey(Common::Android::GetJString(env, jkey));
+    const bool global_val = static_cast<bool>(needGlobal);
+    if (raw_key == "console_hardware_mode") {
+        return static_cast<jint>(Settings::values.console_hardware_mode.GetValue(global_val));
+    }
+    if (raw_key == "nx2_dlss_mode") {
+        return static_cast<jint>(Settings::values.nx2_dlss_mode.GetValue(global_val));
+    }
+    if (raw_key == "nx2_refresh_rate") {
+        return static_cast<jint>(Settings::values.nx2_refresh_rate.GetValue(global_val));
+    }
+    if (raw_key == "nx2_sparse_texture_mode") {
+        return static_cast<jint>(Settings::values.nx2_sparse_texture_mode.GetValue(global_val));
+    }
+    if (raw_key == "nx2_cpu_topology") {
+        return static_cast<jint>(Settings::values.nx2_cpu_topology.GetValue(global_val));
+    }
+    if (raw_key == "mouse_mode") {
+        return static_cast<jint>(Settings::values.mouse_mode.GetValue(global_val));
+    }
     auto* setting = getBasicSetting(env, jkey);
     if (setting == nullptr) {
         return -1;
@@ -257,6 +313,38 @@ jint Java_org_yuzu_yuzu_1emu_utils_NativeConfig_getInt(JNIEnv* env, jobject obj,
 
 void Java_org_yuzu_yuzu_1emu_utils_NativeConfig_setInt(JNIEnv* env, jobject obj, jstring jkey,
                                                        jint value) {
+    const auto raw_key = ResolveSettingKey(Common::Android::GetJString(env, jkey));
+    const bool is_global = (per_game_config == nullptr);
+    if (raw_key == "console_hardware_mode") {
+        Settings::values.console_hardware_mode.SetGlobal(is_global);
+        Settings::values.console_hardware_mode.SetValue(static_cast<Settings::ConsoleHardwareMode>(value));
+        return;
+    }
+    if (raw_key == "nx2_dlss_mode") {
+        Settings::values.nx2_dlss_mode.SetGlobal(is_global);
+        Settings::values.nx2_dlss_mode.SetValue(static_cast<Settings::Nx2DlssMode>(value));
+        return;
+    }
+    if (raw_key == "nx2_refresh_rate") {
+        Settings::values.nx2_refresh_rate.SetGlobal(is_global);
+        Settings::values.nx2_refresh_rate.SetValue(static_cast<Settings::Nx2RefreshRate>(value));
+        return;
+    }
+    if (raw_key == "nx2_sparse_texture_mode") {
+        Settings::values.nx2_sparse_texture_mode.SetGlobal(is_global);
+        Settings::values.nx2_sparse_texture_mode.SetValue(static_cast<Settings::Nx2SparseTextureMode>(value));
+        return;
+    }
+    if (raw_key == "nx2_cpu_topology") {
+        Settings::values.nx2_cpu_topology.SetGlobal(is_global);
+        Settings::values.nx2_cpu_topology.SetValue(static_cast<Settings::Nx2CpuTopology>(value));
+        return;
+    }
+    if (raw_key == "mouse_mode") {
+        Settings::values.mouse_mode.SetGlobal(is_global);
+        Settings::values.mouse_mode.SetValue(static_cast<Settings::MouseMode>(value));
+        return;
+    }
     auto* setting = getBasicSetting(env, jkey);
     if (setting == nullptr) {
         return;

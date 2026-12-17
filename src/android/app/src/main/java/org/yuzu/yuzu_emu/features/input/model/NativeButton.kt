@@ -30,7 +30,11 @@ enum class NativeButton(val int: Int) {
     Capture(19),
 
     SLRight(20),
-    SRRight(21);
+    SRRight(21),
+
+    C(22),
+    GL(23),
+    GR(24);
 
     companion object {
         fun from(int: Int): NativeButton = entries.firstOrNull { it.int == int } ?: A

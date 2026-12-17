@@ -9,6 +9,8 @@
 #include <chrono>
 #include <cstdlib>
 #include <exception>
+#include <mutex>
+#include <unordered_set>
 #include <vector>
 
 #include <boost/container/small_vector.hpp>
@@ -31,6 +33,26 @@
 
 namespace Vulkan {
 
+namespace {
+std::mutex timed_out_compute_pipelines_mutex;
+std::unordered_set<const void*> timed_out_compute_pipelines;
+
+void ClearTimedOutComputePipeline(const void* ptr) noexcept {
+    std::scoped_lock lock{timed_out_compute_pipelines_mutex};
+    timed_out_compute_pipelines.erase(ptr);
+}
+
+bool IsComputePipelineTimedOut(const void* ptr) noexcept {
+    std::scoped_lock lock{timed_out_compute_pipelines_mutex};
+    return timed_out_compute_pipelines.contains(ptr);
+}
+
+void MarkComputePipelineTimedOut(const void* ptr) noexcept {
+    std::scoped_lock lock{timed_out_compute_pipelines_mutex};
+    timed_out_compute_pipelines.insert(ptr);
+}
+} // Anonymous namespace
+
 using Shader::ImageBufferDescriptor;
 using Shader::Backend::SPIRV::RESCALING_LAYOUT_WORDS_OFFSET;
 using Tegra::Texture::TexturePair;
@@ -47,6 +69,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
       pipeline_cache(pipeline_cache_), guest_descriptor_queue{guest_descriptor_queue_},
       descriptor_buffer_ring{descriptor_buffer_ring_}, info{info_},
       shader_hash{shader_hash_}, spv_module(std::move(spv_module_)) {
+    ClearTimedOutComputePipeline(this);
     VideoCore::ShaderNotify* const active_notify = thread_worker ? shader_notify : nullptr;
     if (active_notify) {
         active_notify->MarkShaderBuilding();
@@ -139,6 +162,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                 std::scoped_lock lock{build_mutex};
                 is_built.store(true, std::memory_order_release);
             }
+            ClearTimedOutComputePipeline(this);
             build_condvar.notify_all();
             if (active_notify) {
                 active_notify->MarkShaderComplete();
@@ -175,6 +199,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                 std::scoped_lock lock{build_mutex};
                 is_built.store(true, std::memory_order_release);
             }
+            ClearTimedOutComputePipeline(this);
             build_condvar.notify_all();
             if (active_notify) {
                 active_notify->MarkShaderComplete();
@@ -188,6 +213,10 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
 
 bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
                                                      std::chrono::milliseconds timeout) noexcept {
+    if (is_built.load(std::memory_order_acquire)) {
+        ClearTimedOutComputePipeline(this);
+        return static_cast<bool>(pipeline);
+    }
     if (scheduler.IsLost()) {
         return false;
     }
@@ -195,8 +224,25 @@ bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
     // encoding and submitting in parallel while the GPU emulation thread waits.
     scheduler.DispatchWork();
 
+    if (IsComputePipelineTimedOut(this)) {
+        std::unique_lock lock{build_mutex};
+        const bool built = build_condvar.wait_for(lock, std::chrono::milliseconds{1}, [this] {
+            return is_built.load(std::memory_order_acquire);
+        });
+        if (!built) {
+            return false;
+        }
+        lock.unlock();
+        ClearTimedOutComputePipeline(this);
+        return static_cast<bool>(pipeline);
+    }
+
+    const auto effective_timeout =
+        Settings::values.use_asynchronous_shaders.GetValue()
+            ? (std::min)(timeout, std::chrono::milliseconds{2000})
+            : timeout;
     static constexpr auto SLICE = std::chrono::milliseconds{25};
-    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    const auto deadline = std::chrono::steady_clock::now() + effective_timeout;
     std::unique_lock lock{build_mutex};
     while (!is_built.load(std::memory_order_acquire)) {
         if (scheduler.IsLost()) {
@@ -204,13 +250,15 @@ bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
         }
         const auto now = std::chrono::steady_clock::now();
         if (now >= deadline) {
+            lock.unlock();
+            MarkComputePipelineTimedOut(this);
             static std::atomic<u64> timeout_warn_count{0};
             const u64 n = timeout_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
             if (n <= 8 || (n & (n - 1)) == 0) {
                 LOG_WARNING(Render_Vulkan,
                             "Compute pipeline {:016X} build timed out after {} ms on GPU thread "
                             "(skipping dispatch without blocking Vulkan scheduler; count={})",
-                            shader_hash, timeout.count(), n);
+                            shader_hash, effective_timeout.count(), n);
             }
             return false;
         }
@@ -221,6 +269,8 @@ bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
             return is_built.load(std::memory_order_acquire);
         });
     }
+    lock.unlock();
+    ClearTimedOutComputePipeline(this);
     return static_cast<bool>(pipeline);
 }
 
@@ -246,37 +296,51 @@ ComputePipeline::ConfigureResult ComputePipeline::Configure(
     boost::container::small_vector<VideoCommon::SamplerId, 64> samplers;
 
     const auto& qmd{kepler_compute.launch_description};
-    const auto& cbufs{qmd.const_buffer_config};
     const bool via_header_index{qmd.linked_tsc != 0};
     const auto read_handle{[&](const auto& desc, u32 index) {
-        ASSERT(((qmd.const_buffer_enable_mask >> desc.cbuf_index) & 1) != 0);
+        const auto safe_read_u32 = [&](GPUVAddr addr) -> u32 {
+            if (addr == 0 || !gpu_memory.IsFullyMappedRange(addr, sizeof(u32))) {
+                return 0U;
+            }
+            return gpu_memory.Read<u32>(addr);
+        };
+        if (((qmd.const_buffer_enable_mask >> desc.cbuf_index) & 1) == 0) {
+            return TexturePair(0U, via_header_index);
+        }
+        const GPUVAddr base_cbuf{kepler_compute.ConstBufferAddress(desc.cbuf_index)};
+        if (base_cbuf == 0) {
+            return TexturePair(0U, via_header_index);
+        }
         const u32 index_offset{index << desc.size_shift};
         u32 offset{desc.cbuf_offset + index_offset};
         if constexpr (std::is_same_v<decltype(desc), const Shader::TextureDescriptor&> ||
                       std::is_same_v<decltype(desc), const Shader::TextureBufferDescriptor&>) {
             if (desc.has_index_cbuf) {
-                ASSERT(((qmd.const_buffer_enable_mask >> desc.index_cbuf_index) & 1) != 0);
-                offset += gpu_memory.Read<u32>(cbufs[desc.index_cbuf_index].Address() +
-                                               desc.index_cbuf_offset)
-                          << desc.index_shift;
+                if (((qmd.const_buffer_enable_mask >> desc.index_cbuf_index) & 1) != 0) {
+                    const GPUVAddr idx_cbuf{kepler_compute.ConstBufferAddress(desc.index_cbuf_index)};
+                    if (idx_cbuf != 0) {
+                        offset += safe_read_u32(idx_cbuf + desc.index_cbuf_offset) << desc.index_shift;
+                    }
+                }
             }
         }
-        const GPUVAddr addr{cbufs[desc.cbuf_index].Address() + offset};
+        const GPUVAddr addr{base_cbuf + offset};
         if constexpr (std::is_same_v<decltype(desc), const Shader::TextureDescriptor&> ||
                       std::is_same_v<decltype(desc), const Shader::TextureBufferDescriptor&>) {
             if (desc.has_secondary) {
-                ASSERT(((qmd.const_buffer_enable_mask >> desc.secondary_cbuf_index) & 1) != 0);
+                const GPUVAddr sec_cbuf{
+                    ((qmd.const_buffer_enable_mask >> desc.secondary_cbuf_index) & 1) != 0
+                        ? kepler_compute.ConstBufferAddress(desc.secondary_cbuf_index)
+                        : GPUVAddr{0}};
                 const u32 secondary_offset{desc.secondary_cbuf_offset};
-                const GPUVAddr separate_addr{cbufs[desc.secondary_cbuf_index].Address() +
-                                             secondary_offset};
-                const u32 lhs_raw{(gpu_memory.Read<u32>(addr) << desc.shift_left) & desc.mask};
-                const u32 rhs_raw{(gpu_memory.Read<u32>(separate_addr)
-                                   << desc.secondary_shift_left) &
+                const GPUVAddr separate_addr{sec_cbuf != 0 ? sec_cbuf + secondary_offset : GPUVAddr{0}};
+                const u32 lhs_raw{(safe_read_u32(addr) << desc.shift_left) & desc.mask};
+                const u32 rhs_raw{(safe_read_u32(separate_addr) << desc.secondary_shift_left) &
                                   desc.secondary_mask};
                 return TexturePair(lhs_raw | rhs_raw, via_header_index);
             }
         }
-        u32 raw{gpu_memory.Read<u32>(addr)};
+        u32 raw{safe_read_u32(addr)};
         if constexpr (std::is_same_v<decltype(desc), const Shader::TextureDescriptor&> ||
                       std::is_same_v<decltype(desc), const Shader::TextureBufferDescriptor&>) {
             raw = (raw << desc.shift_left) & desc.mask;

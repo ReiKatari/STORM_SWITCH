@@ -2667,33 +2667,425 @@ When a program attempts to open the controller applet, it is immediately closed.
       <source>Проверка обновлений</source>
       <translation>Проверка обновлений</translation>
     </message>
-  <message><source>CPU Affinity Pinning</source><translation>Привязка потоков ЦП</translation></message><message><source>FP16 Frame Generation</source><translation>Генерация кадров FP16</translation></message><message><source>Auto Optical Flow Scale</source><translation>Авто-масштаб оптического потока</translation></message><message><source>Emulate BGR565</source><translation>Эмуляция BGR565</translation></message><message><source>Low-End Turbo</source><translation>Турбо для слабых ПК</translation></message><message><source>Thermal Governor</source><translation>Термоконтроллер</translation></message><message><source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
-Weaker CPUs may see reduced performance, and certain games may behave improperly.</source><translation>Повышает тактовую частоту, которую сообщает эмулируемый ЦП, снимая некоторые ограничители FPS.
-На слабых ЦП производительность может снизиться, а некоторые игры могут работать некорректно.</translation></message><message><source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source><translation>Заставляет игру считать, что задачи ГПУ выполняются быстрее, предотвращая снижение динамического разрешения и дальности прорисовки.</translation></message><message><source>Pins emulation threads to physical performance cores.</source><translation>Привязывает потоки эмуляции к физическим производительным ядрам ЦП.</translation></message><message><source>Reduces power draw and frame stuttering with adaptive delivery.</source><translation>Снижает энергопотребление и рывки кадров за счет адаптивной подачи.</translation></message><message><source>Locks dynamic resolution scale to prevent resolution drops.</source><translation>Блокирует динамическое масштабирование разрешения, предотвращая падение четкости.</translation></message><message><source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source><translation>Динамически регулирует приоритет фоновых потоков компиляции шейдеров для предотвращения микрофризов.</translation></message><message><source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source><translation>Периодическая фоновая очистка неиспользуемых текстурных буферов и кэша ASTC для предотвращения утечек видеопамяти.</translation></message><message><source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source><translation>Предотвращает вылеты из-за нехватки памяти, выгружая неактивные текстуры при заполнении видеопамяти выше 85%.</translation></message><message><source>Maximizes smoothness on entry-level multi-core processors and weak GPUs.</source><translation>Максимизирует плавность работы на начальных многоядерных процессорах и слабых ГПУ.</translation></message><message><source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source><translation>Снижает температуру ЦП и ГПУ на 10-15°C во время интервалов ожидания кадров без падения целевого фреймрейта.</translation></message><message><source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source><translation>Фиксирует максимальную производительность для ЦП и ГПУ, отключает агрессивный троттлинг и энергосбережение.</translation></message><message><source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source><translation>Включает цветовое пространство HDR10 (BT.2020 PQ / ST2084) для совместимых дисплеев HDR и OLED.</translation></message><message><source>Uses 16-bit half precision floating point for frame generation.</source><translation>Использует 16-битные вычисления с плавающей запятой половинной точности для генерации кадров.</translation></message><message><source>Automatically calculates optical flow grid scale for frame generation.</source><translation>Автоматически рассчитывает масштаб сетки оптического потока для генерации кадров.</translation></message><message><source>Emulates BGR565 color format by software swapping red and blue channels.</source><translation>Эмулирует цветовой формат BGR565 путем программной перестановки красного и синего каналов.</translation></message><message><source>Releases synchronization fences earlier to reduce frame presentation latency.</source><translation>Освобождает барьеры синхронизации раньше для снижения задержки вывода кадров.</translation></message><message><source>Runs optimization passes on compiled SPIR-V shaders.</source><translation>Выполняет проходы оптимизации для скомпилированных шейдеров SPIR-V.</translation></message><message><source>Uses fast monotonic GPU timer queries for frame pacing.</source><translation>Использует быстрые монотонные запросы таймера ГПУ для выравнивания кадров.</translation></message><message><source>Skips rendering non-critical frames when emulation falls behind target rate.</source><translation>Пропускает рендеринг некритичных кадров при отставании эмуляции от целевой скорости.</translation></message><message><source>Reduces power consumption and fan noise on portable devices.</source><translation>Снижает энергопотребление и шум вентилятора на портативных устройствах.</translation></message><message><source>Displays floating quick translation overlay button.</source><translation>Отображает плавающую кнопку быстрого перевода.</translation></message><message><source>CPU Clocks</source><translation>Частоты ЦП</translation></message><message><source>GPU Clocks</source><translation>Частоты ГПУ</translation></message><message><source>Eco Thermal Mode</source><translation>Эко-термальный режим</translation></message><message><source>Custom RTC Offset:</source><translation>Смещение RTC:</translation></message><message><source>Custom RTC Offset</source><translation>Смещение RTC</translation></message><message><source>Custom RTC</source><translation>Пользовательское время RTC</translation></message><message><source>Custom RNG Seed</source><translation>Пользовательский сид RNG</translation></message><message><source>STORM Tier-2 JIT Compiler</source><translation>Компилятор STORM Tier-2 (Суперблок JIT)</translation></message><message><source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source><translation>Включает оптимизирующий компилятор STORM Tier-2 без накладных расходов (преобразует инструкции ARMv8.3 PAC/BTI в суперблоки и ускоряет чтение таймеров CNTVCT_EL0).</translation></message><message><source>Enable Frame Generation (LSFG)</source><translation>Включить генерацию кадров (LSFG)</translation></message><message><source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source><translation>Генерирует промежуточные кадры с помощью оптического потока Lossless Scaling (LSFG) для удвоения или учетверения FPS.</translation></message><message><source>Frame Generation Multiplier:</source><translation>Множитель генерации кадров (x2-x4):</translation></message><message><source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source><translation>Коэффициент умножения кадров (2x = удвоение FPS, 3x = утроение FPS, 4x = учетверение FPS).</translation></message><message><source>Target Frame Rate (Hz):</source><translation>Целевая частота кадров (Гц):</translation></message><message><source>Target output frame rate in Hz for Frame Generation.</source><translation>Целевая выходная частота обновления экрана в Гц для генерации кадров.</translation></message><message><source>Optical Flow Scale (%):</source><translation>Масштаб оптического потока (%):</translation></message><message><source>Manual resolution scale percentage for optical flow estimation.</source><translation>Ручной масштаб разрешения в процентах для расчета векторов оптического потока.</translation></message><message><source>Frame Queue Depth:</source><translation>Глубина очереди кадров:</translation></message><message><source>Number of frames queued for optical flow interpolation.</source><translation>Количество буферизуемых кадров в очереди интерполяции оптического потока.</translation></message><message><source>Debug Optical Flow Vectors</source><translation>Отладка векторов оптического потока</translation></message><message><source>Visualizes optical flow motion vectors on screen for debugging.</source><translation>Визуализирует векторы движения оптического потока на экране для отладки.</translation></message><message><source>Lock Dynamic Resolution</source><translation>Блокировка динамического разрешения</translation></message><message><source>Force Maximum Clocks (PC and Mobile)</source><translation>Принудительная максимальная частота</translation></message><message><source>Early Release Fences</source><translation>Раннее освобождение барьеров</translation></message><message><source>Optimize SPIR-V Output</source><translation>Оптимизировать SPIR-V вывод</translation></message><message><source>Enable Frame Skipping</source><translation>Включить пропуск кадров</translation></message><message><source>Enable HDR10</source><translation>Включить HDR10</translation></message><message><source>VRAM Budget Governor</source><translation>Контроллер бюджета видеопамяти</translation></message><message><source>Floating Translate Button</source><translation>Плавающая кнопка перевода</translation></message><message><source>Normal</source><translation>Нормальный</translation></message><message><source>Boost</source><translation>Турбо</translation></message><message><source>Overclock</source><translation>Разгон</translation></message><message><source>BC5 (High quality)</source><translation>BC5 (Высокое качество)</translation></message><message><source>Hybrid Video Decoding</source><translation>Гибридный</translation></message><message><source>Hybrid</source><translation>Гибридный</translation></message><message><source>Carousel View</source><translation>Карусель</translation></message><message><source>Force 32:9 (Super UltraWide)</source><translation>Принудительно 32:9 (Super UltraWide)</translation></message><message><source>Force 1:1 (Square)</source><translation>Принудительно 1:1 (Квадрат)</translation></message><message><source>Force 3:2 (Portable / Surface)</source><translation>Принудительно 3:2 (Surface / Портатив)</translation></message><message><source>Force 5:4 (SXGA)</source><translation>Принудительно 5:4 (SXGA)</translation></message><message><source>Force 18:9 (2:1 Univisium)</source><translation>Принудительно 18:9 (2:1 Univisium)</translation></message><message><source>Force 19.5:9 (Modern Mobile)</source><translation>Принудительно 19.5:9 (Смартфоны)</translation></message><message><source>Force 20:9 (Cinema Mobile)</source><translation>Принудительно 20:9 (Киноформат)</translation></message><message><source>Force 21:10 (Wide 16:10)</source><translation>Принудительно 21:10 (Широкий 16:10)</translation></message><message><source>Force 24:10 (3840x1600 UltraWide+)</source><translation>Принудительно 24:10 (3840x1600 UltraWide+)</translation></message><message><source>Force 32:10 (Super UltraWide 16:10)</source><translation>Принудительно 32:10 (Super UltraWide 16:10)</translation></message><message><source>Force 48:9 (Triple Monitor 3x16:9)</source><translation>Принудительно 48:9 (Три монитора 3x16:9)</translation></message><message><source>Auto Window Aspect (True 3D Fit)</source><translation>Авто по размеру окна (Честный 3D-формат)</translation></message><message><source>Auto-Patch 3D Aspect Ratio (No Stretch)</source><translation>Авто-патч 3D-камеры под формат экрана (без растяжения)</translation></message><message><source>Auto-Unlock 60/120 FPS</source><translation>Авто-разблокировка 60/120 FPS</translation></message><message><source>Portuguese (Português)</source><translation>Португальский (Português)</translation></message><message><source>Traditional Chinese</source><translation>Традиционный китайский</translation></message><message><source>Brazilian Portuguese</source><translation>Бразильский португальский</translation></message><message><source>Dynamic performance scaler</source><translation>Динамическое масштабирование производительности</translation></message><message><source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source><translation>Автоматически регулирует разрешение рендеринга для поддержания целевой частоты кадров. При падении производительности разрешение снижается, а при стабильном фреймрейте - восстанавливается.</translation></message><message><source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source><translation>Автоматически патчит константы 3D-камеры в исполняемых файлах игры под выбранное соотношение сторон (4:3, 16:10, 18:9, 21:9, 32:9, 48:9 и др.) без растяжения 3D-геометрии.</translation></message><message><source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source><translation>Автоматически снимает ограничение 30 FPS (интервал VSync), позволяя рендерить игру при 60/120 FPS.</translation></message><message><source>Selects the scaling filter used when adapting the rendered image to the window size.
+    <message>
+      <source>CPU Affinity Pinning</source>
+      <translation>Привязка потоков ЦП</translation>
+    </message>
+    <message>
+      <source>FP16 Frame Generation</source>
+      <translation>Генерация кадров FP16</translation>
+    </message>
+    <message>
+      <source>Auto Optical Flow Scale</source>
+      <translation>Авто-масштаб оптического потока</translation>
+    </message>
+    <message>
+      <source>Emulate BGR565</source>
+      <translation>Эмуляция BGR565</translation>
+    </message>
+    <message>
+      <source>Low-End Turbo</source>
+      <translation>Турбо для слабых ПК</translation>
+    </message>
+    <message>
+      <source>Thermal Governor</source>
+      <translation>Термоконтроллер</translation>
+    </message>
+    <message>
+      <source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
+Weaker CPUs may see reduced performance, and certain games may behave improperly.</source>
+      <translation>Повышает тактовую частоту, которую сообщает эмулируемый ЦП, снимая некоторые ограничители FPS.
+На слабых ЦП производительность может снизиться, а некоторые игры могут работать некорректно.</translation>
+    </message>
+    <message>
+      <source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source>
+      <translation>Заставляет игру считать, что задачи ГПУ выполняются быстрее, предотвращая снижение динамического разрешения и дальности прорисовки.</translation>
+    </message>
+    <message>
+      <source>Pins emulation threads to physical performance cores.</source>
+      <translation>Привязывает потоки эмуляции к физическим производительным ядрам ЦП.</translation>
+    </message>
+    <message>
+      <source>Reduces power draw and frame stuttering with adaptive delivery.</source>
+      <translation>Снижает энергопотребление и рывки кадров за счет адаптивной подачи.</translation>
+    </message>
+    <message>
+      <source>Locks dynamic resolution scale to prevent resolution drops.</source>
+      <translation>Блокирует динамическое масштабирование разрешения, предотвращая падение четкости.</translation>
+    </message>
+    <message>
+      <source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source>
+      <translation>Динамически регулирует приоритет фоновых потоков компиляции шейдеров для предотвращения микрофризов.</translation>
+    </message>
+    <message>
+      <source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source>
+      <translation>Периодическая фоновая очистка неиспользуемых текстурных буферов и кэша ASTC для предотвращения утечек видеопамяти.</translation>
+    </message>
+    <message>
+      <source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source>
+      <translation>Предотвращает вылеты из-за нехватки памяти, выгружая неактивные текстуры при заполнении видеопамяти выше 85%.</translation>
+    </message>
+    <message>
+      <source>Maximizes smoothness on entry-level multi-core processors and weak GPUs.</source>
+      <translation>Максимизирует плавность работы на начальных многоядерных процессорах и слабых ГПУ.</translation>
+    </message>
+    <message>
+      <source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source>
+      <translation>Снижает температуру ЦП и ГПУ на 10-15°C во время интервалов ожидания кадров без падения целевого фреймрейта.</translation>
+    </message>
+    <message>
+      <source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source>
+      <translation>Фиксирует максимальную производительность для ЦП и ГПУ, отключает агрессивный троттлинг и энергосбережение.</translation>
+    </message>
+    <message>
+      <source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source>
+      <translation>Включает цветовое пространство HDR10 (BT.2020 PQ / ST2084) для совместимых дисплеев HDR и OLED.</translation>
+    </message>
+    <message>
+      <source>Uses 16-bit half precision floating point for frame generation.</source>
+      <translation>Использует 16-битные вычисления с плавающей запятой половинной точности для генерации кадров.</translation>
+    </message>
+    <message>
+      <source>Automatically calculates optical flow grid scale for frame generation.</source>
+      <translation>Автоматически рассчитывает масштаб сетки оптического потока для генерации кадров.</translation>
+    </message>
+    <message>
+      <source>Emulates BGR565 color format by software swapping red and blue channels.</source>
+      <translation>Эмулирует цветовой формат BGR565 путем программной перестановки красного и синего каналов.</translation>
+    </message>
+    <message>
+      <source>Releases synchronization fences earlier to reduce frame presentation latency.</source>
+      <translation>Освобождает барьеры синхронизации раньше для снижения задержки вывода кадров.</translation>
+    </message>
+    <message>
+      <source>Runs optimization passes on compiled SPIR-V shaders.</source>
+      <translation>Выполняет проходы оптимизации для скомпилированных шейдеров SPIR-V.</translation>
+    </message>
+    <message>
+      <source>Uses fast monotonic GPU timer queries for frame pacing.</source>
+      <translation>Использует быстрые монотонные запросы таймера ГПУ для выравнивания кадров.</translation>
+    </message>
+    <message>
+      <source>Skips rendering non-critical frames when emulation falls behind target rate.</source>
+      <translation>Пропускает рендеринг некритичных кадров при отставании эмуляции от целевой скорости.</translation>
+    </message>
+    <message>
+      <source>Reduces power consumption and fan noise on portable devices.</source>
+      <translation>Снижает энергопотребление и шум вентилятора на портативных устройствах.</translation>
+    </message>
+    <message>
+      <source>Displays floating quick translation overlay button.</source>
+      <translation>Отображает плавающую кнопку быстрого перевода.</translation>
+    </message>
+    <message>
+      <source>CPU Clocks</source>
+      <translation>Частоты ЦП</translation>
+    </message>
+    <message>
+      <source>GPU Clocks</source>
+      <translation>Частоты ГПУ</translation>
+    </message>
+    <message>
+      <source>Eco Thermal Mode</source>
+      <translation>Эко-термальный режим</translation>
+    </message>
+    <message>
+      <source>Custom RTC Offset:</source>
+      <translation>Смещение RTC:</translation>
+    </message>
+    <message>
+      <source>Custom RTC Offset</source>
+      <translation>Смещение RTC</translation>
+    </message>
+    <message>
+      <source>Custom RTC</source>
+      <translation>Пользовательское время RTC</translation>
+    </message>
+    <message>
+      <source>Custom RNG Seed</source>
+      <translation>Пользовательский сид RNG</translation>
+    </message>
+    <message>
+      <source>STORM Tier-2 JIT Compiler</source>
+      <translation>Компилятор STORM Tier-2 (Суперблок JIT)</translation>
+    </message>
+    <message>
+      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>Включает оптимизирующий компилятор STORM Tier-2 без накладных расходов (преобразует инструкции ARMv8.3 PAC/BTI в суперблоки и ускоряет чтение таймеров CNTVCT_EL0).</translation>
+    </message>
+    <message>
+      <source>Enable Frame Generation (LSFG)</source>
+      <translation>Включить генерацию кадров (LSFG)</translation>
+    </message>
+    <message>
+      <source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source>
+      <translation>Генерирует промежуточные кадры с помощью оптического потока Lossless Scaling (LSFG) для удвоения или учетверения FPS.</translation>
+    </message>
+    <message>
+      <source>Frame Generation Multiplier:</source>
+      <translation>Множитель генерации кадров (x2-x4):</translation>
+    </message>
+    <message>
+      <source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source>
+      <translation>Коэффициент умножения кадров (2x = удвоение FPS, 3x = утроение FPS, 4x = учетверение FPS).</translation>
+    </message>
+    <message>
+      <source>Target Frame Rate (Hz):</source>
+      <translation>Целевая частота кадров (Гц):</translation>
+    </message>
+    <message>
+      <source>Target output frame rate in Hz for Frame Generation.</source>
+      <translation>Целевая выходная частота обновления экрана в Гц для генерации кадров.</translation>
+    </message>
+    <message>
+      <source>Optical Flow Scale (%):</source>
+      <translation>Масштаб оптического потока (%):</translation>
+    </message>
+    <message>
+      <source>Manual resolution scale percentage for optical flow estimation.</source>
+      <translation>Ручной масштаб разрешения в процентах для расчета векторов оптического потока.</translation>
+    </message>
+    <message>
+      <source>Frame Queue Depth:</source>
+      <translation>Глубина очереди кадров:</translation>
+    </message>
+    <message>
+      <source>Number of frames queued for optical flow interpolation.</source>
+      <translation>Количество буферизуемых кадров в очереди интерполяции оптического потока.</translation>
+    </message>
+    <message>
+      <source>Debug Optical Flow Vectors</source>
+      <translation>Отладка векторов оптического потока</translation>
+    </message>
+    <message>
+      <source>Visualizes optical flow motion vectors on screen for debugging.</source>
+      <translation>Визуализирует векторы движения оптического потока на экране для отладки.</translation>
+    </message>
+    <message>
+      <source>Lock Dynamic Resolution</source>
+      <translation>Блокировка динамического разрешения</translation>
+    </message>
+    <message>
+      <source>Force Maximum Clocks (PC and Mobile)</source>
+      <translation>Принудительная максимальная частота</translation>
+    </message>
+    <message>
+      <source>Early Release Fences</source>
+      <translation>Раннее освобождение барьеров</translation>
+    </message>
+    <message>
+      <source>Optimize SPIR-V Output</source>
+      <translation>Оптимизировать SPIR-V вывод</translation>
+    </message>
+    <message>
+      <source>Enable Frame Skipping</source>
+      <translation>Включить пропуск кадров</translation>
+    </message>
+    <message>
+      <source>Enable HDR10</source>
+      <translation>Включить HDR10</translation>
+    </message>
+    <message>
+      <source>VRAM Budget Governor</source>
+      <translation>Контроллер бюджета видеопамяти</translation>
+    </message>
+    <message>
+      <source>Floating Translate Button</source>
+      <translation>Плавающая кнопка перевода</translation>
+    </message>
+    <message>
+      <source>Normal</source>
+      <translation>Нормальный</translation>
+    </message>
+    <message>
+      <source>Boost</source>
+      <translation>Турбо</translation>
+    </message>
+    <message>
+      <source>Overclock</source>
+      <translation>Разгон</translation>
+    </message>
+    <message>
+      <source>BC5 (High quality)</source>
+      <translation>BC5 (Высокое качество)</translation>
+    </message>
+    <message>
+      <source>Hybrid Video Decoding</source>
+      <translation>Гибридный</translation>
+    </message>
+    <message>
+      <source>Hybrid</source>
+      <translation>Гибридный</translation>
+    </message>
+    <message>
+      <source>Carousel View</source>
+      <translation>Карусель</translation>
+    </message>
+    <message>
+      <source>Force 32:9 (Super UltraWide)</source>
+      <translation>Принудительно 32:9 (Super UltraWide)</translation>
+    </message>
+    <message>
+      <source>Force 1:1 (Square)</source>
+      <translation>Принудительно 1:1 (Квадрат)</translation>
+    </message>
+    <message>
+      <source>Force 3:2 (Portable / Surface)</source>
+      <translation>Принудительно 3:2 (Surface / Портатив)</translation>
+    </message>
+    <message>
+      <source>Force 5:4 (SXGA)</source>
+      <translation>Принудительно 5:4 (SXGA)</translation>
+    </message>
+    <message>
+      <source>Force 18:9 (2:1 Univisium)</source>
+      <translation>Принудительно 18:9 (2:1 Univisium)</translation>
+    </message>
+    <message>
+      <source>Force 19.5:9 (Modern Mobile)</source>
+      <translation>Принудительно 19.5:9 (Смартфоны)</translation>
+    </message>
+    <message>
+      <source>Force 20:9 (Cinema Mobile)</source>
+      <translation>Принудительно 20:9 (Киноформат)</translation>
+    </message>
+    <message>
+      <source>Force 21:10 (Wide 16:10)</source>
+      <translation>Принудительно 21:10 (Широкий 16:10)</translation>
+    </message>
+    <message>
+      <source>Force 24:10 (3840x1600 UltraWide+)</source>
+      <translation>Принудительно 24:10 (3840x1600 UltraWide+)</translation>
+    </message>
+    <message>
+      <source>Force 32:10 (Super UltraWide 16:10)</source>
+      <translation>Принудительно 32:10 (Super UltraWide 16:10)</translation>
+    </message>
+    <message>
+      <source>Force 48:9 (Triple Monitor 3x16:9)</source>
+      <translation>Принудительно 48:9 (Три монитора 3x16:9)</translation>
+    </message>
+    <message>
+      <source>Auto Window Aspect (True 3D Fit)</source>
+      <translation>Авто по размеру окна (Честный 3D-формат)</translation>
+    </message>
+    <message>
+      <source>Auto-Patch 3D Aspect Ratio (No Stretch)</source>
+      <translation>Авто-патч 3D-камеры под формат экрана (без растяжения)</translation>
+    </message>
+    <message>
+      <source>Auto-Unlock 60/120 FPS</source>
+      <translation>Авто-разблокировка 60/120 FPS</translation>
+    </message>
+    <message>
+      <source>Portuguese (Português)</source>
+      <translation>Португальский (Português)</translation>
+    </message>
+    <message>
+      <source>Traditional Chinese</source>
+      <translation>Традиционный китайский</translation>
+    </message>
+    <message>
+      <source>Brazilian Portuguese</source>
+      <translation>Бразильский португальский</translation>
+    </message>
+    <message>
+      <source>Dynamic performance scaler</source>
+      <translation>Динамическое масштабирование производительности</translation>
+    </message>
+    <message>
+      <source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source>
+      <translation>Автоматически регулирует разрешение рендеринга для поддержания целевой частоты кадров. При падении производительности разрешение снижается, а при стабильном фреймрейте - восстанавливается.</translation>
+    </message>
+    <message>
+      <source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source>
+      <translation>Автоматически патчит константы 3D-камеры в исполняемых файлах игры под выбранное соотношение сторон (4:3, 16:10, 18:9, 21:9, 32:9, 48:9 и др.) без растяжения 3D-геометрии.</translation>
+    </message>
+    <message>
+      <source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source>
+      <translation>Автоматически снимает ограничение 30 FPS (интервал VSync), позволяя рендерить игру при 60/120 FPS.</translation>
+    </message>
+    <message>
+      <source>Selects the scaling filter used when adapting the rendered image to the window size.
 Bilinear and Bicubic are standard filters.
-AMD FidelityFX Super Resolution (FSR) and Qualcomm SGSR provide sharp upscaling.</source><translation>Выбирает фильтр масштабирования при адаптации изображения под размер окна.
+AMD FidelityFX Super Resolution (FSR) and Qualcomm SGSR provide sharp upscaling.</source>
+      <translation>Выбирает фильтр масштабирования при адаптации изображения под размер окна.
 Билинейный и Бикубический - стандартные фильтры.
-AMD FidelityFX Super Resolution (FSR) и Qualcomm SGSR обеспечивают чёткий апскейлинг.</translation></message><message><source>The GPU Accuracy Level to use.
+AMD FidelityFX Super Resolution (FSR) и Qualcomm SGSR обеспечивают чёткий апскейлинг.</translation>
+    </message>
+    <message>
+      <source>The GPU Accuracy Level to use.
 Normal is faster, but may cause graphical issues in some games.
 High is slower, but fixes graphical issues in some games.
-Update frequency controls how often GPU state is synchronized when using Normal accuracy.</source><translation>Уровень точности ГП.
+Update frequency controls how often GPU state is synchronized when using Normal accuracy.</source>
+      <translation>Уровень точности ГП.
 «Нормальный» работает быстрее, но может вызывать графические артефакты в некоторых играх.
 «Высокий» медленнее, но исправляет графические ошибки.
-Частота обновления определяет периодичность синхронизации состояния ГП.</translation></message><message><source>The DMA accuracy level to use.
+Частота обновления определяет периодичность синхронизации состояния ГП.</translation>
+    </message>
+    <message>
+      <source>The DMA accuracy level to use.
 Normal is faster, but may cause graphical issues in some games.
-Safe is slower, but fixes graphical issues in some games.</source><translation>Уровень точности DMA.
+Safe is slower, but fixes graphical issues in some games.</source>
+      <translation>Уровень точности DMA.
 «Нормально» работает быстрее, но может вызывать графические ошибки в отдельных играх.
-«Безопасно» медленнее, но устраняет графические сбои.</translation></message><message><source>Controls how GPU fences are synchronized.
+«Безопасно» медленнее, но устраняет графические сбои.</translation>
+    </message>
+    <message>
+      <source>Controls how GPU fences are synchronized.
 Default follows the GPU accuracy setting.
 Immediate signals fences right away (fastest, least accurate).
 Balanced waits only when required.
-Accurate always waits for the GPU to finish (slowest, most accurate).</source><translation>Управляет синхронизацией барьеров (fences) ГП.
+Accurate always waits for the GPU to finish (slowest, most accurate).</source>
+      <translation>Управляет синхронизацией барьеров (fences) ГП.
 «По умолчанию» следует настройке точности ГП.
 «Мгновенно» сигнализирует барьеры сразу (быстрее всего).
 «Сбалансированно» ждёт только при необходимости.
-«Точно» всегда дожидается завершения команд ГП.</translation></message><message><source>Enables reading modified GPU buffers back to CPU memory.
-Required by some games for proper physics or rendering effects, but significantly reduces performance.</source><translation>Включает обратное чтение изменённых буферов ГП в память ЦП.
-Требуется некоторым играм для корректной физики или эффектов рендеринга, но заметно снижает производительность.</translation></message><message><source>Polish (polski)</source><translation>Польский (polski)</translation></message><message><source>Celsius (°C)</source><translation>Цельсий (°C)</translation></message><message><source>Fahrenheit (°F)</source><translation>Фаренгейт (°F)</translation></message><message><source>Errors Only</source><translation>Только ошибки</translation></message><message><source>Standard</source><translation>Стандартный</translation></message><message><source>Verbose</source><translation>Подробный</translation></message><message><source>All</source><translation>Все</translation></message><message><source>Turbo</source><translation>Турбо</translation></message><message><source>Slow</source><translation>Замедление</translation></message></context>
+«Точно» всегда дожидается завершения команд ГП.</translation>
+    </message>
+    <message>
+      <source>Enables reading modified GPU buffers back to CPU memory.
+Required by some games for proper physics or rendering effects, but significantly reduces performance.</source>
+      <translation>Включает обратное чтение изменённых буферов ГП в память ЦП.
+Требуется некоторым играм для корректной физики или эффектов рендеринга, но заметно снижает производительность.</translation>
+    </message>
+    <message>
+      <source>Polish (polski)</source>
+      <translation>Польский (polski)</translation>
+    </message>
+    <message>
+      <source>Celsius (°C)</source>
+      <translation>Цельсий (°C)</translation>
+    </message>
+    <message>
+      <source>Fahrenheit (°F)</source>
+      <translation>Фаренгейт (°F)</translation>
+    </message>
+    <message>
+      <source>Errors Only</source>
+      <translation>Только ошибки</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Стандартный</translation>
+    </message>
+    <message>
+      <source>Verbose</source>
+      <translation>Подробный</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>Все</translation>
+    </message>
+    <message>
+      <source>Turbo</source>
+      <translation>Турбо</translation>
+    </message>
+    <message>
+      <source>Slow</source>
+      <translation>Замедление</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureApplets</name>
     <message>
@@ -2842,7 +3234,15 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>Привязка к ядрам ЦП</source>
       <translation>Привязка к ядрам ЦП</translation>
     </message>
-  <message><source>Backend</source><translation>Бэкенд</translation></message><message><source>Unsafe CPU Optimization</source><translation>Небезопасная оптимизация ЦП</translation></message></context>
+    <message>
+      <source>Backend</source>
+      <translation>Бэкенд</translation>
+    </message>
+    <message>
+      <source>Unsafe CPU Optimization</source>
+      <translation>Небезопасная оптимизация ЦП</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureCpuDebug</name>
     <message>
@@ -3056,7 +3456,15 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>CPU settings are available only when game is not running.</source>
       <translation>Настройки ЦП доступны только тогда, когда игра не запущена.</translation>
     </message>
-  <message><source>CPU Optimizations</source><translation>Оптимизации ЦП</translation></message><message><source>CPU settings are only available when a game is not running.</source><translation>Настройки ЦП доступны только когда игра не запущена.</translation></message></context>
+    <message>
+      <source>CPU Optimizations</source>
+      <translation>Оптимизации ЦП</translation>
+    </message>
+    <message>
+      <source>CPU settings are only available when a game is not running.</source>
+      <translation>Настройки ЦП доступны только когда игра не запущена.</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureDebug</name>
     <message>
@@ -3395,11 +3803,15 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>GPU Log Level</source>
       <translation>Уровень логирования ГПУ</translation>
     </message>
-  <message><source>(bitmask)</source><translation>(битовая маска)</translation></message>    <message>
+    <message>
+      <source>(bitmask)</source>
+      <translation>(битовая маска)</translation>
+    </message>
+    <message>
       <source>GPU Logging</source>
       <translation>Логирование ГПУ</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureDebugController</name>
     <message>
@@ -4280,7 +4692,15 @@ Would you like to delete the old save data?</source>
       <source>Extended Dynamic State is disabled on macOS due to MoltenVK compatibility issues that cause black screens.</source>
       <translation>Функция Extended Dynamic State отключена в macOS из-за проблем совместимости с MoltenVK, вызывающих черные экраны.</translation>
     </message>
-  <message><source>Extensions</source><translation>Дополнительно</translation></message><message><source>Modifying these settings can cause problems. For advanced users only!</source><translation>Изменение этих параметров может вызвать проблемы. Только для опытных пользователей!</translation></message></context>
+    <message>
+      <source>Extensions</source>
+      <translation>Дополнительно</translation>
+    </message>
+    <message>
+      <source>Modifying these settings can cause problems. For advanced users only!</source>
+      <translation>Изменение этих параметров может вызвать проблемы. Только для опытных пользователей!</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureHotkeys</name>
     <message>
@@ -4748,7 +5168,15 @@ Would you like to delete the old save data?</source>
       <source>Движение и сенсор</source>
       <translation>Гироскоп хоста и контроллера</translation>
     </message>
-  <message><source>Disable SDL WGI/XInput (restart required)</source><translation>Отключить SDL WGI/XInput (требуется перезапуск)</translation></message><message><source>Disables SDL WGI and XInput controller drivers. Prevents trigger conflicts, vibration issues, and synthetic Home button presses. Emulator restart required.</source><translation>Отключает драйверы контроллеров SDL WGI и XInput. Предотвращает конфликты триггеров, проблемы с вибрацией и фантомные нажатия кнопки Home. Требуется перезапуск эмулятора.</translation></message></context>
+    <message>
+      <source>Disable SDL WGI/XInput (restart required)</source>
+      <translation>Отключить SDL WGI/XInput (требуется перезапуск)</translation>
+    </message>
+    <message>
+      <source>Disables SDL WGI and XInput controller drivers. Prevents trigger conflicts, vibration issues, and synthetic Home button presses. Emulator restart required.</source>
+      <translation>Отключает драйверы контроллеров SDL WGI и XInput. Предотвращает конфликты триггеров, проблемы с вибрацией и фантомные нажатия кнопки Home. Требуется перезапуск эмулятора.</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureInputPerGame</name>
     <message>
@@ -5312,7 +5740,23 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
       <source>Failed to save the input profile "%1"</source>
       <translation>Не удалось сохранить профиль управления "%1"</translation>
     </message>
-  <message><source>Any</source><translation>Любое</translation></message><message><source>Keyboard Only</source><translation>Только клавиатура</translation></message><message><source>Keyboard/Mouse</source><translation>Клавиатура/Мышь</translation></message><message><source>Unknown</source><translation>Неизвестно</translation></message></context>
+    <message>
+      <source>Any</source>
+      <translation>Любое</translation>
+    </message>
+    <message>
+      <source>Keyboard Only</source>
+      <translation>Только клавиатура</translation>
+    </message>
+    <message>
+      <source>Keyboard/Mouse</source>
+      <translation>Клавиатура/Мышь</translation>
+    </message>
+    <message>
+      <source>Unknown</source>
+      <translation>Неизвестно</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureInputProfileDialog</name>
     <message>
@@ -6278,7 +6722,31 @@ UUID: %2</translation>
       <source>...</source>
       <translation>...</translation>
     </message>
-  <message><source>WARNING: This is an experimental feature.&lt;br/&gt;It will not play back scripts frame perfectly with the current, imperfect syncing method.</source><translation>ВНИМАНИЕ: Это экспериментальная функция.&lt;br/&gt;Она не воспроизводит скрипты с покадровой точностью при текущем несовершенном методе синхронизации.</translation></message><message><source>Settings</source><translation>Настройки</translation></message><message><source>Enable TAS features</source><translation>Включить функции TAS</translation></message><message><source>Loop script</source><translation>Зациклить скрипт</translation></message><message><source>Pause execution during loads</source><translation>Приостанавливать выполнение во время загрузок</translation></message><message><source>Show recording dialog</source><translation>Показывать диалог записи</translation></message></context>
+    <message>
+      <source>WARNING: This is an experimental feature.&lt;br/&gt;It will not play back scripts frame perfectly with the current, imperfect syncing method.</source>
+      <translation>ВНИМАНИЕ: Это экспериментальная функция.&lt;br/&gt;Она не воспроизводит скрипты с покадровой точностью при текущем несовершенном методе синхронизации.</translation>
+    </message>
+    <message>
+      <source>Settings</source>
+      <translation>Настройки</translation>
+    </message>
+    <message>
+      <source>Enable TAS features</source>
+      <translation>Включить функции TAS</translation>
+    </message>
+    <message>
+      <source>Loop script</source>
+      <translation>Зациклить скрипт</translation>
+    </message>
+    <message>
+      <source>Pause execution during loads</source>
+      <translation>Приостанавливать выполнение во время загрузок</translation>
+    </message>
+    <message>
+      <source>Show recording dialog</source>
+      <translation>Показывать диалог записи</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureTasDialog</name>
     <message>
@@ -6617,7 +7085,11 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <source>Язык интерфейса:</source>
       <translation>Язык приложения</translation>
     </message>
-  <message><source>Screenshots Path:</source><translation>Путь к скриншотам:</translation></message></context>
+    <message>
+      <source>Screenshots Path:</source>
+      <translation>Путь к скриншотам:</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureVibration</name>
     <message>
@@ -6764,7 +7236,15 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <comment>Tooltip</comment>
       <translation>Должно быть 48 символов в нижнем регистре (a-z)</translation>
     </message>
-  <message><source>Token:</source><translation>Токен:</translation></message><message><source>Username:</source><translation>Имя пользователя:</translation></message>    <message>
+    <message>
+      <source>Token:</source>
+      <translation>Токен:</translation>
+    </message>
+    <message>
+      <source>Username:</source>
+      <translation>Имя пользователя:</translation>
+    </message>
+    <message>
       <location filename="../../src/storm_switch/configuration/configure_web.ui" line="175" />
       <source>Switch 2 Online / NPLN Server (playDB-CNT)</source>
       <translation>Сервер Switch 2 Online / NPLN (playDB-CNT)</translation>
@@ -6783,6 +7263,18 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <location filename="../../src/storm_switch/configuration/configure_web.ui" line="205" />
       <source>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
       <translation>Перенаправляет сетевой трафик Switch 2 NPLN и сетевых тестов (The Duskbloods CNT) на локальный сервер-заглушку.</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 Online / NPLN Server (playDB-CNT)</source>
+      <translation>Сервер Nintendo Switch 2 Онлайн / NPLN (playDB-CNT)</translation>
+    </message>
+    <message>
+      <source>Routes Nintendo Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+      <translation>Перенаправляет сетевой трафик Nintendo Switch 2 NPLN и сетевых тестов (например, The Duskbloods CNT) на локальный сервер-заглушку.</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 Online / NPLN</source>
+      <translation>Nintendo Switch 2 Онлайн / NPLN</translation>
     </message>
   </context>
   <context>
@@ -6901,91 +7393,91 @@ Drag points to change position, or double-click table cells to edit values.</sou
       <source>Version</source>
       <translation>Версия</translation>
     </message>
-      <message>
-        <source>STORM SWITCH Dependencies and Components</source>
-        <translation>Зависимости и компоненты STORM SWITCH</translation>
+    <message>
+      <source>STORM SWITCH Dependencies and Components</source>
+      <translation>Зависимости и компоненты STORM SWITCH</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;Зависимости STORM SWITCH&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;Зависимости STORM SWITCH&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Проекты и библиотеки с открытым исходным кодом, используемые в STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Проекты и библиотеки с открытым исходным кодом, используемые в STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Eden Emulator Project and Camille LaVey</source>
-        <translation>Eden Emulator Project и Camille LaVey</translation>
+      <source>Eden Emulator Project and Camille LaVey</source>
+      <translation>Eden Emulator Project и Camille LaVey</translation>
     </message>
     <message>
-        <source>Base Switch emulator fork</source>
-        <translation>Базовый форк эмулятора Switch</translation>
+      <source>Base Switch emulator fork</source>
+      <translation>Базовый форк эмулятора Switch</translation>
     </message>
     <message>
-        <source>Core Switch emulation architecture</source>
-        <translation>Базовая архитектура ядра эмуляции Switch</translation>
+      <source>Core Switch emulation architecture</source>
+      <translation>Базовая архитектура ядра эмуляции Switch</translation>
     </message>
     <message>
-        <source>FS and Horizon OS research</source>
-        <translation>Исследования FS и Horizon OS</translation>
+      <source>FS and Horizon OS research</source>
+      <translation>Исследования FS и Horizon OS</translation>
     </message>
     <message>
-        <source>Sudachi and Citron Projects</source>
-        <translation>Sudachi и Citron Projects</translation>
+      <source>Sudachi and Citron Projects</source>
+      <translation>Sudachi и Citron Projects</translation>
     </message>
     <message>
-        <source>Performance optimizations</source>
-        <translation>Оптимизации производительности</translation>
+      <source>Performance optimizations</source>
+      <translation>Оптимизации производительности</translation>
     </message>
     <message>
-        <source>Tinfoil and Blawar</source>
-        <translation>Tinfoil и Blawar</translation>
+      <source>Tinfoil and Blawar</source>
+      <translation>Tinfoil и Blawar</translation>
     </message>
     <message>
-        <source>NSZ/NCZ format and TitleDB database</source>
-        <translation>Формат NSZ/NCZ и база TitleDB</translation>
+      <source>NSZ/NCZ format and TitleDB database</source>
+      <translation>Формат NSZ/NCZ и база TitleDB</translation>
     </message>
     <message>
-        <source>ZSTD compression library (Meta)</source>
-        <translation>Библиотека сжатия ZSTD (Meta)</translation>
+      <source>ZSTD compression library (Meta)</source>
+      <translation>Библиотека сжатия ZSTD (Meta)</translation>
     </message>
     <message>
-        <source>NVDEC video and audio decoder</source>
-        <translation>Декодер NVDEC видео и аудио</translation>
+      <source>NVDEC video and audio decoder</source>
+      <translation>Декодер NVDEC видео и аудио</translation>
     </message>
     <message>
-        <source>ARMv8 JIT recompiler</source>
-        <translation>JIT-рекомпилятор ARMv8</translation>
+      <source>ARMv8 JIT recompiler</source>
+      <translation>JIT-рекомпилятор ARMv8</translation>
     </message>
     <message>
-        <source>Cross-platform audio</source>
-        <translation>Кросс-платформенный звук</translation>
+      <source>Cross-platform audio</source>
+      <translation>Кросс-платформенный звук</translation>
     </message>
     <message>
-        <source>Qt Project and The Qt Company</source>
-        <translation>Qt Project и The Qt Company</translation>
+      <source>Qt Project and The Qt Company</source>
+      <translation>Qt Project и The Qt Company</translation>
     </message>
     <message>
-        <source>Qt6 graphical user interface</source>
-        <translation>Графический интерфейс Qt6</translation>
+      <source>Qt6 graphical user interface</source>
+      <translation>Графический интерфейс Qt6</translation>
     </message>
     <message>
-        <source>Vulkan SDK and LunarG</source>
-        <translation>Vulkan SDK и LunarG</translation>
+      <source>Vulkan SDK and LunarG</source>
+      <translation>Vulkan SDK и LunarG</translation>
     </message>
     <message>
-        <source>Vulkan graphics API</source>
-        <translation>Графический API Vulkan</translation>
+      <source>Vulkan graphics API</source>
+      <translation>Графический API Vulkan</translation>
     </message>
     <message>
-        <source>Project / Dependency</source>
-        <translation>Проект / Зависимость</translation>
+      <source>Project / Dependency</source>
+      <translation>Проект / Зависимость</translation>
     </message>
     <message>
-        <source>Purpose / Version</source>
-        <translation>Назначение / Версия</translation>
+      <source>Purpose / Version</source>
+      <translation>Назначение / Версия</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>DirectConnect</name>
     <message>
@@ -7498,6 +7990,22 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
       <location filename="../../src/yuzu/game/search_field.cpp" line="123" />
       <source>Enter pattern to filter</source>
       <translation>Введите текст для поиска</translation>
+    </message>
+    <message>
+      <source>Search:</source>
+      <translation>Поиск:</translation>
+    </message>
+    <message>
+      <source>Search by title or Title ID...</source>
+      <translation>Поиск по названию или Title ID...</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>Все</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 / 1</source>
+      <translation>Nintendo Switch 2 / 1</translation>
     </message>
   </context>
   <context>
@@ -12125,7 +12633,7 @@ Error code: %3</source>
       <source>Reset to Defaults</source>
       <translation>Сбросить по умолчанию</translation>
     </message>
-    </context>
+  </context>
   <context>
     <name>QDialogButtonBox</name>
     <message>
@@ -12272,7 +12780,7 @@ Error code: %3</source>
       <source>Reset to Defaults</source>
       <translation>Сбросить по умолчанию</translation>
     </message>
-    </context>
+  </context>
   <context>
     <name>QMessageBox</name>
     <message>
@@ -12419,7 +12927,7 @@ Error code: %3</source>
       <source>Reset to Defaults</source>
       <translation>Сбросить по умолчанию</translation>
     </message>
-    </context>
+  </context>
   <context>
     <name>QGuiApplication</name>
     <message>
@@ -12566,7 +13074,7 @@ Error code: %3</source>
       <source>Reset to Defaults</source>
       <translation>Сбросить по умолчанию</translation>
     </message>
-    </context>
+  </context>
   <context>
     <name>QAbstractButton</name>
     <message>
@@ -13171,6 +13679,273 @@ Error code: %3</source>
     <message>
       <source>STORM SWITCH - Translate</source>
       <translation>STORM SWITCH - Перевод</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormGamesWorldDialog</name>
+    <message>
+      <source>Loading game catalog from stormgamesworld.ru...</source>
+      <translation>Загрузка каталога с stormgamesworld.ru...</translation>
+    </message>
+    <message>
+      <source>Connection error: %1</source>
+      <translation>Ошибка подключения: %1</translation>
+    </message>
+    <message>
+      <source>Catalog loaded (%1). Checking for new games (%2)...</source>
+      <translation>Каталог загружен (%1). Проверка новых игр (%2)...</translation>
+    </message>
+    <message>
+      <source>Catalog updated. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</source>
+      <translation>Каталог обновлен. Всего игр: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</translation>
+    </message>
+    <message>
+      <source>Invalid server response format</source>
+      <translation>Некорректный формат ответа сервера</translation>
+    </message>
+    <message>
+      <source>Showing: %1 / %2</source>
+      <translation>Показано: %1 / %2</translation>
+    </message>
+    <message>
+      <source>Showing: 0</source>
+      <translation>Показано: 0</translation>
+    </message>
+    <message>
+      <source>Recommended latest game version (%1)</source>
+      <translation>Рекомендуемая новейшая версия игры (%1)</translation>
+    </message>
+    <message>
+      <source>DLCs: %1, Mods: %2 (click to view DLC list)</source>
+      <translation>Дополнений: %1, Модификаций: %2 (нажмите для списка дополнений)</translation>
+    </message>
+    <message>
+      <source>Click to view the list of add-ons (DLC)</source>
+      <translation>Нажмите для просмотра списка дополнений</translation>
+    </message>
+    <message>
+      <source>Includes built-in mod / localization (%1 MOD)</source>
+      <translation>Вшита модификация / русификатор (%1 MOD)</translation>
+    </message>
+    <message>
+      <source>Downloaded</source>
+      <translation>Скачано</translation>
+    </message>
+    <message>
+      <source>Downloading...</source>
+      <translation>Загрузка...</translation>
+    </message>
+    <message>
+      <source>Queued #%1</source>
+      <translation>В очереди #%1</translation>
+    </message>
+    <message>
+      <source>Available</source>
+      <translation>Доступно</translation>
+    </message>
+    <message>
+      <source>No games found</source>
+      <translation>Игры не найдены</translation>
+    </message>
+    <message>
+      <source>Catalog loaded from cache (available: %1)</source>
+      <translation>Каталог загружен из кэша (доступно: %1)</translation>
+    </message>
+    <message>
+      <source>STORM SWITCH - STORM GAMES WORLD Catalog and Game Manager</source>
+      <translation>STORM SWITCH - Каталог и менеджер игр STORM GAMES WORLD</translation>
+    </message>
+    <message>
+      <source>All (0)</source>
+      <translation>Все (0)</translation>
+    </message>
+    <message>
+      <source>All (%1)</source>
+      <translation>Все (%1)</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>Все</translation>
+    </message>
+    <message>
+      <source>Search by title, Title ID, or format...</source>
+      <translation>Поиск по названию, Title ID или формату...</translation>
+    </message>
+    <message>
+      <source>Refresh Catalog</source>
+      <translation>Обновить каталог</translation>
+    </message>
+    <message>
+      <source>Owned</source>
+      <translation>Имеющиеся</translation>
+    </message>
+    <message>
+      <source>Format: All</source>
+      <translation>Формат: Все</translation>
+    </message>
+    <message>
+      <source>Format: NSZ</source>
+      <translation>Формат: NSZ</translation>
+    </message>
+    <message>
+      <source>Format: NSP</source>
+      <translation>Формат: NSP</translation>
+    </message>
+    <message>
+      <source>Format: XCI</source>
+      <translation>Формат: XCI</translation>
+    </message>
+    <message>
+      <source>Format: XCZ</source>
+      <translation>Формат: XCZ</translation>
+    </message>
+    <message>
+      <source>Sort: By Name (A-Z)</source>
+      <translation>Сортировка: По названию (А-Я)</translation>
+    </message>
+    <message>
+      <source>Sort: By Name (Z-A)</source>
+      <translation>Сортировка: По названию (Я-А)</translation>
+    </message>
+    <message>
+      <source>Sort: Nintendo Switch 2 First</source>
+      <translation>Сортировка: Сначала Nintendo Switch 2</translation>
+    </message>
+    <message>
+      <source>Sort: Size (Smallest)</source>
+      <translation>Сортировка: Размер (меньше)</translation>
+    </message>
+    <message>
+      <source>Sort: Size (Largest)</source>
+      <translation>Сортировка: Размер (больше)</translation>
+    </message>
+    <message>
+      <source>Sort: Owned First</source>
+      <translation>Сортировка: Сначала имеющиеся</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Сбросить</translation>
+    </message>
+    <message>
+      <source>Save folder:</source>
+      <translation>Папка для сохранения:</translation>
+    </message>
+    <message>
+      <source>Browse...</source>
+      <translation>Обзор...</translation>
+    </message>
+    <message>
+      <source>Open Folder</source>
+      <translation>Открыть папку</translation>
+    </message>
+    <message>
+      <source>Game Title</source>
+      <translation>Название игры</translation>
+    </message>
+    <message>
+      <source>Platform</source>
+      <translation>Платформа</translation>
+    </message>
+    <message>
+      <source>Version</source>
+      <translation>Версия</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Размер</translation>
+    </message>
+    <message>
+      <source>Add-ons and Mods</source>
+      <translation>Дополнения и моды</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>Язык</translation>
+    </message>
+    <message>
+      <source>Status</source>
+      <translation>Статус</translation>
+    </message>
+    <message>
+      <source>Select a game from the list</source>
+      <translation>Выберите игру из списка</translation>
+    </message>
+    <message>
+      <source>Copy</source>
+      <translation>Копировать</translation>
+    </message>
+    <message>
+      <source>Copied!</source>
+      <translation>Скопировано!</translation>
+    </message>
+    <message>
+      <source>Version: -</source>
+      <translation>Версия: -</translation>
+    </message>
+    <message>
+      <source>Build: -</source>
+      <translation>Сборка: -</translation>
+    </message>
+    <message>
+      <source>Size: -</source>
+      <translation>Размер: -</translation>
+    </message>
+    <message>
+      <source>Add-ons: -</source>
+      <translation>Дополнений: -</translation>
+    </message>
+    <message>
+      <source>Mods: -</source>
+      <translation>Модификации: -</translation>
+    </message>
+    <message>
+      <source>Language: -</source>
+      <translation>Язык: -</translation>
+    </message>
+    <message>
+      <source>Available Version:</source>
+      <translation>Доступная версия:</translation>
+    </message>
+    <message>
+      <source>Description and Release Contents:</source>
+      <translation>Описание и состав релиза:</translation>
+    </message>
+    <message>
+      <source>Select a game to view its story description and package contents...</source>
+      <translation>Выберите игру, чтобы увидеть описание сюжета и состав пакета...</translation>
+    </message>
+    <message>
+      <source>Download Manager</source>
+      <translation>Менеджер загрузки</translation>
+    </message>
+    <message>
+      <source>Ready to download</source>
+      <translation>Готов к скачиванию</translation>
+    </message>
+    <message>
+      <source>Download Game</source>
+      <translation>Скачать игру</translation>
+    </message>
+    <message>
+      <source>Pause</source>
+      <translation>Пауза</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Отмена</translation>
+    </message>
+    <message>
+      <source>Connecting to stormgamesworld.ru...</source>
+      <translation>Подключение к порталу stormgamesworld.ru...</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Закрыть</translation>
+    </message>
+    <message>
+      <source>Select Game Download Folder</source>
+      <translation>Выберите папку для сохранения игр</translation>
     </message>
   </context>
 </TS>

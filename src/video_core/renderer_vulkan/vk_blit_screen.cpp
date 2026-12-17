@@ -19,6 +19,12 @@
 
 namespace Vulkan {
 
+namespace {
+[[nodiscard]] bool IsHdr10SwapchainFormat(VkFormat fmt) noexcept {
+    return fmt == VK_FORMAT_A2B10G10R10_UNORM_PACK32 || fmt == VK_FORMAT_R16G16B16A16_SFLOAT;
+}
+} // namespace
+
 BlitScreen::BlitScreen(Tegra::MaxwellDeviceMemoryManager& device_memory_, const Device& device_, MemoryAllocator& memory_allocator_, PresentManager& present_manager_, Scheduler& scheduler_, const PresentFilters& filters_)
     : device_memory{device_memory_}
     , memory_allocator{memory_allocator_}
@@ -84,6 +90,10 @@ void BlitScreen::SetWindowAdaptPass(const Device& device) {
         return;
     }
 
+    if (IsHdr10SwapchainFormat(swapchain_view_format) && post_shader_id > 0) {
+        window_adapt = MakeBilinear(device, swapchain_view_format);
+        return;
+    }
     if (post_shader_id == 1) {
         window_adapt = MakeCrtRoyale(device, swapchain_view_format);
         return;
@@ -193,8 +203,13 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
 
     if (resource_update_required) {
         WaitForResources();
+        const bool hdr_changed = IsHdr10SwapchainFormat(swapchain_view_format) !=
+                                 IsHdr10SwapchainFormat(current_swapchain_view_format);
         image_count = current_swapchain_image_count;
         swapchain_view_format = current_swapchain_view_format;
+        if (hdr_changed) {
+            layers.clear();
+        }
         SetWindowAdaptPass(device);
         image_index = 0;
     }

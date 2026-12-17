@@ -153,6 +153,7 @@ android {
                         "-DYUZU_TESTS=OFF",
                         "-DDYNARMIC_TESTS=OFF",
                         "-DYUZU_DOWNLOAD_ANDROID_VVL=OFF",
+                        "-DUSE_CCACHE=ON",
                         *extraCMakeArgs.toTypedArray()
                     )
                 )
@@ -623,6 +624,11 @@ val verifyAndroidLocalizationCompleteness = tasks.register("verifyAndroidLocaliz
             "STORM", "STORM SWITCH", "STORM GAMES WORLD", "STORM TRANSLATOR", "STORM DRIVER",
             "STORM COMPILER (NCE)", "STORM COMPILER (JIT)", "STORM SmartDNS (87.255.6.63)",
             "Switch 2", "Switch (%1\$d)", "Switch 2 (%1\$d)", "Switch 2 Online / NPLN",
+            "Nintendo Switch", "Nintendo Switch 2", "Nintendo Switch (%1\$d)",
+            "Nintendo Switch 2 (%1\$d)", "Nintendo Switch 2 (Ounce)",
+            "Nintendo Switch 2 Online / NPLN",
+            "%1\$s (Nintendo Switch: %2\$d | Nintendo Switch 2: %3\$d)",
+            "AMD FSR 3", "Intel XeSS", "60 Hz", "120 Hz",
             "Amiibo: %1\$s", "Material You", "Turnip (Adreno)", "Mali (malisx2 / PanVK)",
             "Banana Native (nxnative)", "GitHub Releases", "Cloudflare (1.1.1.1)",
             "Google Public DNS (8.8.8.8)", "AdGuard DNS (94.140.14.14)", "Quad9 (9.9.9.9)",

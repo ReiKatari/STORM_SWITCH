@@ -8,7 +8,9 @@
 #include <atomic>
 #include <cstring>
 #include <iostream>
+#include <mutex>
 #include <span>
+#include <unordered_set>
 
 #include <boost/container/small_vector.hpp>
 #include <boost/container/static_vector.hpp>
@@ -55,6 +57,29 @@ using VideoCore::Surface::PixelFormatFromDepthFormat;
 using VideoCore::Surface::PixelFormatFromRenderTargetFormat;
 
 constexpr size_t NUM_STAGES = Maxwell::MaxShaderStage;
+std::atomic<u32> configure_warn_count{0};
+std::mutex timed_out_pipelines_mutex;
+std::unordered_set<const void*> timed_out_pipelines;
+
+void ClearTimedOutPipeline(const void* ptr) noexcept {
+    std::scoped_lock lock{timed_out_pipelines_mutex};
+    timed_out_pipelines.erase(ptr);
+}
+
+bool IsPipelineTimedOut(const void* ptr) noexcept {
+    std::scoped_lock lock{timed_out_pipelines_mutex};
+    return timed_out_pipelines.contains(ptr);
+}
+
+void MarkPipelineTimedOut(const void* ptr) noexcept {
+    std::scoped_lock lock{timed_out_pipelines_mutex};
+    timed_out_pipelines.insert(ptr);
+}
+
+bool ShouldWarnConfigure() {
+    const u32 count = configure_warn_count.load(std::memory_order_relaxed);
+    return count < 16 && configure_warn_count.fetch_add(1, std::memory_order_relaxed) < 16;
+}
 
 // The stage of a program: task and mesh programs sit in the vertex and tessellation slots.
 VkShaderStageFlagBits StageFlag(const Shader::Info& info, VkShaderStageFlagBits slot_stage) {
@@ -276,6 +301,7 @@ GraphicsPipeline::GraphicsPipeline(
       pipeline_cache(pipeline_cache_), scheduler{scheduler_},
       guest_descriptor_queue{guest_descriptor_queue_},
       descriptor_buffer_ring{descriptor_buffer_ring_}, spv_modules{std::move(stages)} {
+    ClearTimedOutPipeline(this);
     for (size_t stage = 0; stage < NUM_STAGES; ++stage) {
         const Shader::Info* const info{infos[stage]};
         if (!info) {
@@ -351,6 +377,7 @@ GraphicsPipeline::GraphicsPipeline(
                 std::scoped_lock lock{build_mutex};
                 is_built.store(true, std::memory_order_release);
             }
+            ClearTimedOutPipeline(this);
             build_condvar.notify_all();
             if (active_notify) {
                 active_notify->MarkShaderComplete();
@@ -385,6 +412,7 @@ GraphicsPipeline::GraphicsPipeline(
                 std::scoped_lock lock{build_mutex};
                 is_built.store(true, std::memory_order_release);
             }
+            ClearTimedOutPipeline(this);
             build_condvar.notify_all();
             if (active_notify) {
                 active_notify->MarkShaderComplete();
@@ -430,7 +458,16 @@ bool GraphicsPipeline::ConfigureImpl(bool is_indexed) {
         if constexpr (Spec::has_storage_buffers) {
             size_t ssbo_index{};
             for (const auto& desc : info.storage_buffers_descriptors) {
-                ASSERT(desc.count == 1);
+                if (desc.count != 1) {
+                    if (ShouldWarnConfigure()) {
+                        LOG_WARNING(Render_Vulkan,
+                                    "GraphicsPipeline::ConfigureImpl: unexpected SSBO desc.count={} on stage {}",
+                                    desc.count, stage);
+                    }
+                    if (desc.count == 0) {
+                        continue;
+                    }
+                }
                 buffer_cache.BindGraphicsStorageBuffer(stage, ssbo_index, desc.cbuf_index,
                                                        desc.cbuf_offset, desc.is_written,
                                                        desc.indirect_offset);
@@ -442,32 +479,56 @@ bool GraphicsPipeline::ConfigureImpl(bool is_indexed) {
             if (desc.cbuf_index == Shader::ATTRIBUTE_HANDLE_CBUF_INDEX) {
                 return TexturePair(attribute_handle, via_header_index);
             }
-            ASSERT(cbufs[desc.cbuf_index].enabled);
+            if (desc.cbuf_index >= cbufs.size() || !cbufs[desc.cbuf_index].enabled) {
+                if (ShouldWarnConfigure()) {
+                    LOG_WARNING(Render_Vulkan,
+                                "GraphicsPipeline::ConfigureImpl: disabled or invalid cbuf {} on stage {}",
+                                desc.cbuf_index, stage);
+                }
+                return TexturePair(0, via_header_index);
+            }
             const u32 index_offset{index << desc.size_shift};
             u32 offset{desc.cbuf_offset + index_offset};
             if constexpr (std::is_same_v<decltype(desc), const Shader::TextureDescriptor&> ||
                           std::is_same_v<decltype(desc), const Shader::TextureBufferDescriptor&>) {
                 if (desc.has_index_cbuf) {
-                    ASSERT(cbufs[desc.index_cbuf_index].enabled);
-                    offset += gpu_memory->Read<u32>(cbufs[desc.index_cbuf_index].address +
-                                                    desc.index_cbuf_offset)
-                              << desc.index_shift;
+                    if (desc.index_cbuf_index < cbufs.size() &&
+                        cbufs[desc.index_cbuf_index].enabled) {
+                        offset += gpu_memory->Read<u32>(cbufs[desc.index_cbuf_index].address +
+                                                        desc.index_cbuf_offset)
+                                  << desc.index_shift;
+                    } else if (ShouldWarnConfigure()) {
+                        LOG_WARNING(Render_Vulkan,
+                                    "GraphicsPipeline::ConfigureImpl: disabled or invalid index_cbuf {} on stage {}",
+                                    desc.index_cbuf_index, stage);
+                    }
                 }
             }
             const GPUVAddr addr{cbufs[desc.cbuf_index].address + offset};
             if constexpr (std::is_same_v<decltype(desc), const Shader::TextureDescriptor&> ||
                           std::is_same_v<decltype(desc), const Shader::TextureBufferDescriptor&>) {
                 if (desc.has_secondary) {
-                    ASSERT(cbufs[desc.secondary_cbuf_index].enabled);
-                    const u32 second_offset{desc.secondary_cbuf_offset};
-                    const GPUVAddr separate_addr{cbufs[desc.secondary_cbuf_index].address +
-                                                 second_offset};
-                    const u32 lhs_raw{(gpu_memory->Read<u32>(addr) << desc.shift_left) & desc.mask};
-                    const u32 rhs_raw{(gpu_memory->Read<u32>(separate_addr)
-                                       << desc.secondary_shift_left) &
-                                      desc.secondary_mask};
-                    const u32 raw{lhs_raw | rhs_raw};
-                    return TexturePair(raw, via_header_index);
+                    if (desc.secondary_cbuf_index < cbufs.size() &&
+                        cbufs[desc.secondary_cbuf_index].enabled) {
+                        const u32 second_offset{desc.secondary_cbuf_offset};
+                        const GPUVAddr separate_addr{cbufs[desc.secondary_cbuf_index].address +
+                                                     second_offset};
+                        const u32 lhs_raw{
+                            (gpu_memory->Read<u32>(addr) << desc.shift_left) & desc.mask};
+                        const u32 rhs_raw{(gpu_memory->Read<u32>(separate_addr)
+                                           << desc.secondary_shift_left) &
+                                          desc.secondary_mask};
+                        const u32 raw{lhs_raw | rhs_raw};
+                        return TexturePair(raw, via_header_index);
+                    }
+                    if (ShouldWarnConfigure()) {
+                        LOG_WARNING(Render_Vulkan,
+                                    "GraphicsPipeline::ConfigureImpl: disabled or invalid secondary_cbuf {} on stage {}",
+                                    desc.secondary_cbuf_index, stage);
+                    }
+                    const u32 lhs_raw{
+                        (gpu_memory->Read<u32>(addr) << desc.shift_left) & desc.mask};
+                    return TexturePair(lhs_raw, via_header_index);
                 }
             }
             u32 raw{gpu_memory->Read<u32>(addr)};
@@ -532,8 +593,22 @@ bool GraphicsPipeline::ConfigureImpl(bool is_indexed) {
             config_stage(4);
         }
     }
-    ASSERT(views.size() == num_image_elements);
-    ASSERT(samplers.size() == num_textures);
+    if (views.size() != num_image_elements) {
+        if (ShouldWarnConfigure()) {
+            LOG_WARNING(Render_Vulkan,
+                        "GraphicsPipeline::ConfigureImpl: views size mismatch ({} != {})",
+                        views.size(), num_image_elements);
+        }
+        views.resize(num_image_elements);
+    }
+    if (samplers.size() != num_textures) {
+        if (ShouldWarnConfigure()) {
+            LOG_WARNING(Render_Vulkan,
+                        "GraphicsPipeline::ConfigureImpl: samplers size mismatch ({} != {})",
+                        samplers.size(), num_textures);
+        }
+        samplers.resize(num_textures);
+    }
     {
         VideoCommon::Nx2Profile::Scope zscope{VideoCommon::Nx2Profile::Zone::FillImageViews};
         texture_cache.FillImageViews(std::span(views.data(), views.size()), false, Spec::has_images);
@@ -679,6 +754,10 @@ bool GraphicsPipeline::ConfigureImpl(bool is_indexed) {
 }
 
 bool GraphicsPipeline::WaitBuiltOnEmulationThreadSlow(std::chrono::milliseconds timeout) noexcept {
+    if (is_built.load(std::memory_order_acquire)) {
+        ClearTimedOutPipeline(this);
+        return static_cast<bool>(pipeline);
+    }
     if (scheduler.IsLost()) {
         return false;
     }
@@ -686,8 +765,25 @@ bool GraphicsPipeline::WaitBuiltOnEmulationThreadSlow(std::chrono::milliseconds 
     // encoding and submitting in parallel while the GPU emulation thread waits.
     scheduler.DispatchWork();
 
+    if (IsPipelineTimedOut(this)) {
+        std::unique_lock lock{build_mutex};
+        const bool built = build_condvar.wait_for(lock, std::chrono::milliseconds{1}, [this] {
+            return is_built.load(std::memory_order_acquire);
+        });
+        if (!built) {
+            return false;
+        }
+        lock.unlock();
+        ClearTimedOutPipeline(this);
+        return static_cast<bool>(pipeline);
+    }
+
+    const auto effective_timeout =
+        Settings::values.use_asynchronous_shaders.GetValue()
+            ? (std::min)(timeout, std::chrono::milliseconds{2000})
+            : timeout;
     static constexpr auto SLICE = std::chrono::milliseconds{25};
-    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    const auto deadline = std::chrono::steady_clock::now() + effective_timeout;
     std::unique_lock lock{build_mutex};
     while (!is_built.load(std::memory_order_acquire)) {
         if (scheduler.IsLost()) {
@@ -695,13 +791,15 @@ bool GraphicsPipeline::WaitBuiltOnEmulationThreadSlow(std::chrono::milliseconds 
         }
         const auto now = std::chrono::steady_clock::now();
         if (now >= deadline) {
+            lock.unlock();
+            MarkPipelineTimedOut(this);
             static std::atomic<u64> timeout_warn_count{0};
             const u64 n = timeout_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
             if (n <= 8 || (n & (n - 1)) == 0) {
                 LOG_WARNING(Render_Vulkan,
                             "Graphics pipeline {:016X} build timed out after {} ms on GPU thread "
                             "(skipping draw without blocking Vulkan scheduler; count={})",
-                            key.Hash(), timeout.count(), n);
+                            key.Hash(), effective_timeout.count(), n);
             }
             return false;
         }
@@ -712,6 +810,8 @@ bool GraphicsPipeline::WaitBuiltOnEmulationThreadSlow(std::chrono::milliseconds 
             return is_built.load(std::memory_order_acquire);
         });
     }
+    lock.unlock();
+    ClearTimedOutPipeline(this);
     return static_cast<bool>(pipeline);
 }
 
@@ -755,8 +855,12 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
             descriptor_buffer_chunk = last_descriptor_buffer_chunk;
             descriptor_buffer_ring.TouchFrame(scheduler);
         } else {
-            const DescriptorBufferRing::Allocation alloc{
+            DescriptorBufferRing::Allocation alloc{
                 descriptor_buffer_ring.Allocate(scheduler, descriptor_buffer_layout.size)};
+            if (!alloc.host && !scheduler.IsLost()) {
+                scheduler.Finish();
+                alloc = descriptor_buffer_ring.Allocate(scheduler, descriptor_buffer_layout.size);
+            }
             if (!alloc.host) {
                 static std::atomic<u64> desc_alloc_warn_count{0};
                 const u64 n = desc_alloc_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
@@ -1006,8 +1110,11 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass) {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
         .pNext = nullptr,
         .flags = 0,
-        .depthClampEnable =
-        static_cast<VkBool32>(dynamic.depth_clamp_disabled == 0 ? VK_TRUE : VK_FALSE),
+        .depthClampEnable = static_cast<VkBool32>(
+            (dynamic.depth_clamp_disabled == 0 ||
+             (!device.IsExtDepthClipEnableSupported() && dynamic.depth_clip_disabled != 0))
+                ? VK_TRUE
+                : VK_FALSE),
         .rasterizerDiscardEnable =
         static_cast<VkBool32>(dynamic.rasterize_enable == 0 ? VK_TRUE : VK_FALSE),
         .polygonMode =
@@ -1041,10 +1148,12 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass) {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_CONSERVATIVE_STATE_CREATE_INFO_EXT,
         .pNext = nullptr,
         .flags = 0,
-        .conservativeRasterizationMode = key.state.conservative_raster_enable != 0
-                                             ? VK_CONSERVATIVE_RASTERIZATION_MODE_OVERESTIMATE_EXT
-                                             : VK_CONSERVATIVE_RASTERIZATION_MODE_DISABLED_EXT,
-        .extraPrimitiveOverestimationSize = 0.0f,
+        .conservativeRasterizationMode =
+            (key.state.conservative_raster_enable != 0 && device.SupportsConservativeRasterOverestimate())
+                ? VK_CONSERVATIVE_RASTERIZATION_MODE_OVERESTIMATE_EXT
+                : VK_CONSERVATIVE_RASTERIZATION_MODE_DISABLED_EXT,
+        .extraPrimitiveOverestimationSize =
+            (std::min)(0.0f, device.GetMaxExtraPrimitiveOverestimationSize()),
     };
     const bool supports_provoking_first_mode = device.SupportsProvokingVertexFirstMode();
     const bool supports_provoking_last_mode = device.SupportsProvokingVertexLastMode();
@@ -1161,7 +1270,7 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass) {
         .pAttachments = cb_attachments.data(),
         .blendConstants = {}
     };
-    static_vector<VkDynamicState, 34> dynamic_states{
+    static_vector<VkDynamicState, 36> dynamic_states{
         VK_DYNAMIC_STATE_VIEWPORT,           VK_DYNAMIC_STATE_SCISSOR,
         VK_DYNAMIC_STATE_DEPTH_BIAS,         VK_DYNAMIC_STATE_BLEND_CONSTANTS,
         VK_DYNAMIC_STATE_DEPTH_BOUNDS,       VK_DYNAMIC_STATE_STENCIL_COMPARE_MASK,

@@ -367,7 +367,7 @@ class SettingsFragmentPresenter(
             add(IntSetting.MEMORY_LAYOUT.key)
             add(BooleanSetting.USE_CUSTOM_CPU_TICKS.key)
             add(IntSetting.CPU_TICKS.key)
-
+            Switch2SettingsRegistry.systemKeys().forEach { add(it) }
             if (!NativeConfig.isPerGameConfigLoaded()) {
                 add(HeaderSetting(R.string.network))
                 add(IntSetting.NETWORK_MODE.key)
@@ -449,7 +449,7 @@ class SettingsFragmentPresenter(
             add(BooleanSetting.VULKAN_PIPELINE_CACHE.key)
             add(BooleanSetting.ADAPTIVE_PIPELINE_WORKERS.key)
             add(BooleanSetting.SKIP_PIPELINE_OPTIMIZATION.key)
-            add(IntSetting.NX2_FRAMES_AHEAD.key)
+            add(IntSetting.NX2_FRAMES_AHEAD.key); Switch2SettingsRegistry.graphicsSwitch2Keys().forEach { add(it) }
             add(BooleanSetting.VRAM_GARBAGE_COLLECTION.key)
             add(BooleanSetting.THERMAL_EMERGENCY_PROTECTION.key)
             add(IntSetting.THERMAL_EMERGENCY_LIMIT.key)
@@ -563,7 +563,7 @@ class SettingsFragmentPresenter(
     private fun addAudioSettings(sl: ArrayList<SettingsItem>) {
         sl.apply {
             add(IntSetting.AUDIO_OUTPUT_ENGINE.key)
-            add(ByteSetting.AUDIO_VOLUME.key)
+            add(ByteSetting.AUDIO_VOLUME.key); Switch2SettingsRegistry.audioSwitch2Keys().forEach { add(it) }
         }
     }
 

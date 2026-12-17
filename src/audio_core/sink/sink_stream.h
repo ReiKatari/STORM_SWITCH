@@ -223,6 +223,17 @@ public:
         return adaptive_cushion_buffers.load(std::memory_order_acquire);
     }
 
+    /**
+     * Enable or disable Switch 2 GameChat input AEC/noise-suppression pass-through.
+     */
+    void SetInputAecEnabled(bool enabled) noexcept {
+        input_aec_enabled.store(enabled, std::memory_order_release);
+    }
+
+    bool IsInputAecEnabled() const noexcept {
+        return input_aec_enabled.load(std::memory_order_acquire);
+    }
+
 protected:
     /**
      * Unblocks the ADSP if the stream is paused.
@@ -291,6 +302,8 @@ private:
     bool pacer_has_prev{false};
     std::array<s16, 6> pacer_next_frame{};
     bool pacer_has_next{false};
+    std::atomic<bool> input_aec_enabled{false};
+    f32 input_noise_gate_env{0.0f};
 };
 
 using SinkStreamPtr = std::unique_ptr<SinkStream>;

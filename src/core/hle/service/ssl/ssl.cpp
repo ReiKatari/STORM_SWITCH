@@ -22,6 +22,8 @@
 
 namespace Service::SSL {
 
+void SetSSLConnectionVersion(SSLConnectionBackend& backend, u32 ssl_version_raw);
+
 // This is nn::ssl::sf::CertificateFormat
 enum class CertificateFormat : u32 {
     Pem = 1,
@@ -64,6 +66,13 @@ struct SslVersion {
 
 struct SslContextSharedData {
     u32 connection_count = 0;
+    bool crl_import_date_check_enable = false;
+    u64 next_pki_id = 1;
+    std::vector<u64> server_pkis;
+    std::vector<u64> client_pkis;
+    std::vector<u32> internal_pkis;
+    std::vector<std::string> policy_oids;
+    std::vector<u64> crls;
 };
 
 constexpr Result ResultAlreadyDone{ErrorModule::SSLSrv, 102};
@@ -505,12 +514,12 @@ public:
             {3, &ISslContext::GetConnectionCount, "GetConnectionCount"},
             {4, &ISslContext::ImportServerPki, "ImportServerPki"},
             {5, &ISslContext::ImportClientPki, "ImportClientPki"},
-            {6, nullptr, "RemoveServerPki"},
-            {7, nullptr, "RemoveClientPki"},
-            {8, nullptr, "RegisterInternalPki"},
-            {9, nullptr, "AddPolicyOid"},
-            {10, nullptr, "ImportCrl"},
-            {11, nullptr, "RemoveCrl"},
+            {6, &ISslContext::RemoveServerPki, "RemoveServerPki"},
+            {7, &ISslContext::RemoveClientPki, "RemoveClientPki"},
+            {8, &ISslContext::RegisterInternalPki, "RegisterInternalPki"},
+            {9, &ISslContext::AddPolicyOid, "AddPolicyOid"},
+            {10, &ISslContext::ImportCrl, "ImportCrl"},
+            {11, &ISslContext::RemoveCrl, "RemoveCrl"},
             {12, nullptr, "ImportClientCertKeyPki"},
             {13, nullptr, "GeneratePrivateKeyAndCert"},
         };
@@ -531,29 +540,38 @@ private:
         IPC::RequestParser rp{ctx};
         const auto parameters = rp.PopRaw<Parameters>();
 
-        LOG_WARNING(Service_SSL, "(STUBBED) called. option={}, value={}", parameters.option,
-                    parameters.value);
+        if (parameters.option == ContextOption::CrlImportDateCheckEnable) {
+            shared_data->crl_import_date_check_enable = parameters.value != 0;
+        }
+        LOG_DEBUG(Service_SSL, "ISslContext::SetOption option={}, value={}", parameters.option,
+                  parameters.value);
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
-
     }
 
     void GetOption(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
-        const auto parameters = rp.PopRaw<OptionType>();
+        const auto option = rp.PopRaw<ContextOption>();
+        const s32 val = (option == ContextOption::CrlImportDateCheckEnable &&
+                         shared_data->crl_import_date_check_enable)
+                            ? 1
+                            : 0;
+        LOG_DEBUG(Service_SSL, "ISslContext::GetOption option={} -> {}", option, val);
 
-        LOG_WARNING(Service_SSL, "(STUBBED) called. option={}", parameters);
-
-        IPC::ResponseBuilder rb{ctx, 2};
+        IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
+        rb.Push<s32>(val);
     }
 
     void CreateConnection(HLERequestContext& ctx) {
-        LOG_WARNING(Service_SSL, "called");
+        LOG_DEBUG(Service_SSL, "called, ssl_version={:#x}", ssl_version.raw);
 
         std::unique_ptr<SSLConnectionBackend> backend;
         const Result res = CreateSSLConnectionBackend(&backend);
+        if (res == ResultSuccess && backend) {
+            SetSSLConnectionVersion(*backend, ssl_version.raw);
+        }
 
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(res);
@@ -575,9 +593,9 @@ private:
         const auto certificate_format = rp.PopEnum<CertificateFormat>();
         [[maybe_unused]] const auto pkcs_12_certificates = ctx.ReadBuffer(0);
 
-        constexpr u64 server_id = 0;
-
-        LOG_WARNING(Service_SSL, "(STUBBED) called, certificate_format={}", certificate_format);
+        const u64 server_id = shared_data->next_pki_id++;
+        shared_data->server_pkis.push_back(server_id);
+        LOG_DEBUG(Service_SSL, "ImportServerPki format={}, id={}", certificate_format, server_id);
 
         IPC::ResponseBuilder rb{ctx, 4};
         rb.Push(ResultSuccess);
@@ -594,13 +612,64 @@ private:
             return std::span<const u8>{};
         }();
 
-        constexpr u64 client_id = 0;
-
-        LOG_WARNING(Service_SSL, "(STUBBED) called");
+        const u64 client_id = shared_data->next_pki_id++;
+        shared_data->client_pkis.push_back(client_id);
+        LOG_DEBUG(Service_SSL, "ImportClientPki id={}", client_id);
 
         IPC::ResponseBuilder rb{ctx, 4};
         rb.Push(ResultSuccess);
         rb.Push(client_id);
+    }
+
+    void RemoveServerPki(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const u64 server_id = rp.Pop<u64>();
+        std::erase(shared_data->server_pkis, server_id);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void RemoveClientPki(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const u64 client_id = rp.Pop<u64>();
+        std::erase(shared_data->client_pkis, client_id);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void RegisterInternalPki(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const u32 pki = rp.Pop<u32>();
+        shared_data->internal_pkis.push_back(pki);
+        const u64 id = shared_data->next_pki_id++;
+        LOG_DEBUG(Service_SSL, "RegisterInternalPki pki={} -> id={}", pki, id);
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push(id);
+    }
+
+    void AddPolicyOid(HLERequestContext& ctx) {
+        if (ctx.CanReadBuffer()) {
+            shared_data->policy_oids.push_back(Common::StringFromBuffer(ctx.ReadBuffer()));
+        }
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void ImportCrl(HLERequestContext& ctx) {
+        const u64 crl_id = shared_data->next_pki_id++;
+        shared_data->crls.push_back(crl_id);
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push(crl_id);
+    }
+
+    void RemoveCrl(HLERequestContext& ctx) {
+        IPC::RequestParser rp{ctx};
+        const u64 crl_id = rp.Pop<u64>();
+        std::erase(shared_data->crls, crl_id);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
     }
 };
 

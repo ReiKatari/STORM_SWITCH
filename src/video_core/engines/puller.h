@@ -26,8 +26,16 @@ class DmaPusher;
 
 enum class EngineID {
     AMPERE_B = 0xc797,
+    AMPERE_A = 0xc697,
+    TURING_A = 0xc597,
+    PASCAL_B = 0xc197,
     AMPERE_COMPUTE_B = 0xc7c0,
+    AMPERE_COMPUTE_A = 0xc6c0,
+    PASCAL_COMPUTE_B = 0xc1c0,
     AMPERE_DMA_COPY_B = 0xc7b5,
+    AMPERE_DMA_COPY_A = 0xc6b5,
+    PASCAL_DMA_COPY_A = 0xc1b5,
+    MAXWELL_DMA_COPY_B = 0xB1B5,
     NV01_TIMER = 0x0004,
     FERMI_TWOD_A = 0x902D, // 2D Engine
     MAXWELL_B = 0xB197,    // 3D Engine

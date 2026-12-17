@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_ov20_skin_storm_aurora_glass">STORM Vetro Aurora 3D</string>
     <string name="storm_ov20_desc_aurora_glass">Vetro cristallino boreale #00E5FF / #6366F1 con smusso speculare</string>
-    <string name="storm_ov20_skin_switch_2_magnetic">Switch 2 Pro Magnetico</string>
+    <string name="storm_ov20_skin_switch_2_magnetic">Nintendo Switch 2 Magnetico</string>
     <string name="storm_ov20_desc_switch_2_magnetic">Bicolore Ciano Acqua e Arancione Corallo su grafite opaca</string>
     <string name="storm_ov20_skin_cyberpunk_edge">Cyberpunk Bordo Neon</string>
     <string name="storm_ov20_desc_cyberpunk_edge">Cornici tech ottagonali smussate a 45° #FACC15 / #06B6D4</string>
@@ -47,7 +47,7 @@
     <string name="storm_ov20_ctrl_pause_cooling">Pausa e raffreddamento</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Raffredda in sicurezza la temperatura del dispositivo</string>
     <string name="storm_ov20_ctrl_game_chat">Pulsante C (GameChat)</string>
-    <string name="storm_ov20_ctrl_game_chat_desc">Pulsante GameChat dedicato di Switch 2</string>
+    <string name="storm_ov20_ctrl_game_chat_desc">Pulsante GameChat dedicato Nintendo Switch 2</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Attiva giroscopio</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Attiva o disattiva la mira tramite sensore di movimento</string>
     <string name="storm_ov20_ctrl_mouse_mode">Modalità mouse Joy-Con 2</string>

@@ -1230,7 +1230,7 @@ void HoldHleReply(KernelCore& kernel, KThread* client_thread) {
         return;
     }
     const s32 core = client_thread->GetActiveCore();
-    if (core < 0 || core >= static_cast<s32>(Core::Hardware::NUM_CPU_CORES)) {
+    if (core < 0 || core >= static_cast<s32>(kernel.ActiveCoreCount())) {
         return;
     }
     const auto& scheduler = kernel.Scheduler(core);
@@ -1340,7 +1340,7 @@ Result KServerSession::SendReply(KernelCore& kernel, uintptr_t server_message, u
             // Signal the event.
             event->Signal(kernel);
         } else {
-            if (is_hle && Settings::IsCurrentProgramSwitch2()) {
+            if (is_hle && client_thread->GetOwnerProcess() && client_thread->GetOwnerProcess()->IsSwitch2()) {
                 HoldHleReply(kernel, client_thread);
             }
 

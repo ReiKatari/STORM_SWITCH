@@ -60,12 +60,12 @@ ICommonStateGetter::ICommonStateGetter(Core::System& system_, std::shared_ptr<Ap
         {67, nullptr, "CancelCpuBoostMode"},
         {68, D<&ICommonStateGetter::GetBuiltInDisplayType>, "GetBuiltInDisplayType"},
         {80, D<&ICommonStateGetter::PerformSystemButtonPressingIfInFocus>, "PerformSystemButtonPressingIfInFocus"},
-        {90, nullptr, "SetPerformanceConfigurationChangedNotification"},
-        {91, nullptr, "GetCurrentPerformanceConfiguration"},
+        {90, D<&ICommonStateGetter::SetPerformanceConfigurationChangedNotification>, "SetPerformanceConfigurationChangedNotification"},
+        {91, D<&ICommonStateGetter::GetCurrentPerformanceConfiguration>, "GetCurrentPerformanceConfiguration"},
         {100, D<&ICommonStateGetter::SetHandlingHomeButtonShortPressedEnabled>, "SetHandlingHomeButtonShortPressedEnabled"},
         {110, nullptr, "OpenMyGpuErrorHandler"},
         {120, D<&ICommonStateGetter::GetAppletLaunchedHistory>, "GetAppletLaunchedHistory"}, //13.0.0+
-        {130, nullptr, "Unknown130"}, //21.0.0+
+        {130, D<&ICommonStateGetter::Unknown130>, "Unknown130"}, //21.0.0+
         {200, D<&ICommonStateGetter::GetOperationModeSystemInfo>, "GetOperationModeSystemInfo"},
         {300, D<&ICommonStateGetter::GetSettingsPlatformRegion>, "GetSettingsPlatformRegion"},
         {400, nullptr, "ActivateMigrationService"},
@@ -74,7 +74,7 @@ ICommonStateGetter::ICommonStateGetter(Core::System& system_, std::shared_ptr<Ap
         {501, nullptr, "SuppressDisablingSleepTemporarily"},
         {502, nullptr, "IsSleepEnabled"},
         {503, nullptr, "IsDisablingSleepSuppressed"},
-        {600, nullptr, "Unknown600"}, //20.0.0+
+        {600, D<&ICommonStateGetter::Unknown600>, "Unknown600"}, //20.0.0+
         {610, D<&ICommonStateGetter::Unknown610>, "Unknown610"}, //21.0.0+
         {611, D<&ICommonStateGetter::Unknown611>, "Unknown611"}, //22.0.0+
         {900, D<&ICommonStateGetter::SetRequestExitToLibraryAppletAtExecuteNextProgramEnabled>, "SetRequestExitToLibraryAppletAtExecuteNextProgramEnabled"}, //11.0.0+
@@ -245,15 +245,17 @@ Result ICommonStateGetter::IsInControllerFirmwareUpdateSection(
 
 Result ICommonStateGetter::GetDefaultDisplayResolution(Out<s32> out_width, Out<s32> out_height) {
     LOG_DEBUG(Service_AM, "called");
-
-    if (Settings::IsDockedMode()) {
-        *out_width = static_cast<u32>(Service::VI::DisplayResolution::DockedWidth);
-        *out_height = static_cast<u32>(Service::VI::DisplayResolution::DockedHeight);
+    const bool docked = Settings::IsDockedMode();
+    if (Settings::IsCurrentProgramSwitch2()) {
+        *out_width = docked ? 3840 : 1920;
+        *out_height = docked ? 2160 : 1080;
+    } else if (docked) {
+        *out_width = static_cast<s32>(Service::VI::DisplayResolution::DockedWidth);
+        *out_height = static_cast<s32>(Service::VI::DisplayResolution::DockedHeight);
     } else {
-        *out_width = static_cast<u32>(Service::VI::DisplayResolution::UndockedWidth);
-        *out_height = static_cast<u32>(Service::VI::DisplayResolution::UndockedHeight);
+        *out_width = static_cast<s32>(Service::VI::DisplayResolution::UndockedWidth);
+        *out_height = static_cast<s32>(Service::VI::DisplayResolution::UndockedHeight);
     }
-
     R_SUCCEED();
 }
 
@@ -268,8 +270,8 @@ void ICommonStateGetter::SetCpuBoostMode(HLERequestContext& ctx) {
 }
 
 Result ICommonStateGetter::GetBuiltInDisplayType(Out<s32> out_display_type) {
-    LOG_WARNING(Service_AM, "(STUBBED) called");
-    *out_display_type = 0;
+    *out_display_type = Settings::IsCurrentProgramSwitch2() ? 2 : 0;
+    LOG_DEBUG(Service_AM, "called, display_type={}", *out_display_type);
     R_SUCCEED();
 }
 
@@ -312,8 +314,9 @@ Result ICommonStateGetter::PerformSystemButtonPressingIfInFocus(SystemButtonType
 }
 
 Result ICommonStateGetter::GetOperationModeSystemInfo(Out<u32> out_operation_mode_system_info) {
-    LOG_WARNING(Service_AM, "(STUBBED) called");
-    *out_operation_mode_system_info = 0;
+    *out_operation_mode_system_info =
+        Settings::IsCurrentProgramSwitch2() ? (Settings::IsDockedMode() ? 0x3U : 0x1U) : 0U;
+    LOG_DEBUG(Service_AM, "called, info={:#x}", *out_operation_mode_system_info);
     R_SUCCEED();
 }
 
@@ -363,13 +366,38 @@ Result ICommonStateGetter::SetHandlingHomeButtonShortPressedEnabled(bool enabled
     R_SUCCEED();
 }
 
+Result ICommonStateGetter::SetPerformanceConfigurationChangedNotification(bool enabled) {
+    std::scoped_lock lk{m_applet->lock};
+    m_applet->lifecycle_manager.SetPerformanceModeChangedNotificationEnabled(system.Kernel(), enabled);
+    LOG_DEBUG(Service_AM, "called, enabled={}", enabled);
+    R_SUCCEED();
+}
+
+Result ICommonStateGetter::GetCurrentPerformanceConfiguration(
+    Out<APM::PerformanceConfiguration> out_config) {
+    auto& apm = system.GetAPMController();
+    *out_config = apm.GetCurrentPerformanceConfiguration(apm.GetCurrentPerformanceMode());
+    LOG_DEBUG(Service_AM, "called, config={:#x}", static_cast<u32>(*out_config));
+    R_SUCCEED();
+}
+
+Result ICommonStateGetter::Unknown130(Out<u32> out_value) {
+    *out_value = 0;
+    R_SUCCEED();
+}
+
+Result ICommonStateGetter::Unknown600(Out<u32> out_value) {
+    *out_value = Settings::IsCurrentProgramSwitch2() ? 1U : 0U;
+    R_SUCCEED();
+}
+
 Result ICommonStateGetter::Unknown610() {
-    LOG_WARNING(Service_AM, "(STUBBED) called");
+    LOG_DEBUG(Service_AM, "called");
     R_SUCCEED();
 }
 
 Result ICommonStateGetter::Unknown611() {
-    LOG_WARNING(Service_AM, "(STUBBED) called");
+    LOG_DEBUG(Service_AM, "called");
     R_SUCCEED();
 }
 

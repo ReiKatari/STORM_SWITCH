@@ -12,6 +12,7 @@
 #include <set>
 #include "common/android/android_common.h"
 #include "common/android/id_cache.h"
+#include "common/settings.h"
 #include "common/string_util.h"
 #include "core/core.h"
 #include "core/crypto/key_manager.h"
@@ -48,6 +49,7 @@ struct RomMetadata {
     bool isHomebrew{false};
     bool is_base_game{false};
     u64 file_size{0};
+    u8 platform_flags{0};
 };
 
 static std::recursive_mutex s_metadata_mutex;
@@ -82,7 +84,8 @@ static void LoadDiskCache() {
 
         u32 ver = 0;
         file.read(reinterpret_cast<char*>(&ver), sizeof(ver));
-        if (ver != 2 && ver != 3) {
+        if (ver != 4) {
+            LOG_INFO(Frontend, "ROM metadata cache version {} != 4; rebuilding cache with platform_flags", ver);
             return;
         }
 
@@ -155,6 +158,9 @@ static void LoadDiskCache() {
                     file.read(meta.build_id.data(), bid_len);
                 }
             }
+            if (ver >= 4) {
+                file.read(reinterpret_cast<char*>(&meta.platform_flags), sizeof(meta.platform_flags));
+            }
 
             if (file.good()) {
                 m_rom_metadata_cache[entry_path] = std::move(meta);
@@ -178,7 +184,7 @@ static void SaveDiskCache() {
         }
 
         u32 magic = 0x53574D44; // 'SWMD'
-        u32 ver = 3;
+        u32 ver = 4;
         u32 count = static_cast<u32>(m_rom_metadata_cache.size());
 
         file.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
@@ -237,6 +243,7 @@ static void SaveDiskCache() {
             if (bid_len > 0) {
                 file.write(meta.build_id.data(), bid_len);
             }
+            file.write(reinterpret_cast<const char*>(&meta.platform_flags), sizeof(meta.platform_flags));
         }
         s_disk_cache_dirty = false;
     } catch (const std::exception& e) {
@@ -600,6 +607,19 @@ static RomMetadata CacheRomMetadata(const std::string& raw_path) {
             }
             entry.is_base_game = bootable;
         }
+        u8 pflags = AndroidSwitch2::PlatformFlagNone;
+        if (Common::IsSwitch2TitleId(entry.programId) || Common::IsSwitch2TitleId(entry.raw_program_id) ||
+            Common::ToLower(path).ends_with(".nup")) {
+            pflags |= AndroidSwitch2::PlatformFlagNativeSwitch2;
+        }
+        for (const auto id : pids) {
+            if (Common::IsSwitch2TitleId(id)) {
+                pflags |= Common::IsSwitch2TitleId(base_tid)
+                              ? AndroidSwitch2::PlatformFlagNativeSwitch2
+                              : AndroidSwitch2::PlatformFlagSwitch2EditionUpgrade;
+            }
+        }
+        entry.platform_flags = pflags;
         entry.file_size = file ? file->GetSize() : 0;
         m_rom_metadata_cache[path] = entry;
         s_disk_cache_dirty = true;
@@ -624,6 +644,23 @@ static RomMetadata GetRomMetadata(const std::string& raw_path, bool reload = fal
     }
     return CacheRomMetadata(raw_path);
 }
+
+namespace AndroidSwitch2 {
+u8 GetCachedPlatformFlags(const std::string& raw_path) {
+    std::scoped_lock lock{s_metadata_mutex};
+    LoadDiskCache();
+    std::string path = raw_path;
+    if (path.starts_with("file://")) {
+        path = UrlDecodePath(path.substr(7));
+    } else if (!path.starts_with("content://")) {
+        path = UrlDecodePath(path);
+    }
+    if (auto it = m_rom_metadata_cache.find(path); it != m_rom_metadata_cache.end()) {
+        return it->second.platform_flags;
+    }
+    return PlatformFlagNone;
+}
+} // namespace AndroidSwitch2
 
 extern "C" {
 
@@ -787,6 +824,10 @@ jbyteArray Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIcon(JNIEnv* env, jobje
 
 jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsHomebrew(JNIEnv* env, jobject obj, jstring jpath) {
     return jboolean(GetRomMetadata(Common::Android::GetJString(env, jpath)).isHomebrew);
+}
+
+jint Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getPlatformFlags(JNIEnv* env, jobject obj, jstring jpath) {
+    return static_cast<jint>(GetRomMetadata(Common::Android::GetJString(env, jpath)).platform_flags);
 }
 
 void Java_org_yuzu_yuzu_1emu_utils_GameMetadata_resetMetadata(JNIEnv* env, jobject obj) {

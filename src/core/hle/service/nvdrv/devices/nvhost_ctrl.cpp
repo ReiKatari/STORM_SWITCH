@@ -19,7 +19,10 @@
 #include "core/hle/service/nvdrv/core/container.h"
 #include "core/hle/service/nvdrv/core/syncpoint_manager.h"
 #include "core/hle/service/nvdrv/devices/ioctl_serialization.h"
+#include <algorithm>
+#include <limits>
 #include "core/hle/service/nvdrv/devices/nvhost_ctrl.h"
+#include "core/hle/service/nvdrv/devices/nx2_stub_device.h"
 #include "video_core/gpu.h"
 #include "video_core/host1x/host1x.h"
 
@@ -41,16 +44,33 @@ nvhost_ctrl::~nvhost_ctrl() {
 
 NvResult nvhost_ctrl::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> input,
                              std::span<u8> output) {
+    const bool is_nx2 = g_nx2_driver || Settings::IsCurrentProgramSwitch2();
     switch (command.group) {
     case 0x0:
         switch (command.cmd) {
+        case 0x01:
+            return WrapFixed(this, &nvhost_ctrl::SyncptRead, input, output);
+        case 0x02:
+            return WrapFixed(this, &nvhost_ctrl::SyncptIncr, input, output);
+        case 0x03:
+            return WrapFixed(this, &nvhost_ctrl::SyncptWait, input, output);
+        case 0x06:
+            return WrapFixed(this, &nvhost_ctrl::SyncptWaitEx, input, output);
+        case 0x07:
+            return WrapFixed(this, &nvhost_ctrl::SyncptReadMax, input, output);
         case 0x1b:
             return WrapFixed(this, &nvhost_ctrl::NvOsGetConfigU32, input, output);
         case 0x1c:
             return WrapFixed(this, &nvhost_ctrl::IocCtrlClearEventWait, input, output);
         case 0x1d:
+            if (is_nx2 && input.size() >= sizeof(IocCtrlEventWait64Params)) {
+                return WrapFixed(this, &nvhost_ctrl::IocCtrlEventWait64, input, output, true);
+            }
             return WrapFixed(this, &nvhost_ctrl::IocCtrlEventWait, input, output, true);
         case 0x1e:
+            if (is_nx2 && input.size() >= sizeof(IocCtrlEventWait64Params)) {
+                return WrapFixed(this, &nvhost_ctrl::IocCtrlEventWait64, input, output, false);
+            }
             return WrapFixed(this, &nvhost_ctrl::IocCtrlEventWait, input, output, false);
         case 0x1f:
             return WrapFixed(this, &nvhost_ctrl::IocCtrlEventRegister, input, output);
@@ -58,24 +78,93 @@ NvResult nvhost_ctrl::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> inp
             return WrapFixed(this, &nvhost_ctrl::IocCtrlEventUnregister, input, output);
         case 0x21:
             return WrapFixed(this, &nvhost_ctrl::IocCtrlEventUnregisterBatch, input, output);
+        case 0x22:
+        case 0x23:
+            if (is_nx2) {
+                if (input.size() >= sizeof(IocSyncptWait64Params)) {
+                    return WrapFixed(this, &nvhost_ctrl::SyncptWait64, input, output);
+                }
+                if (input.size() >= sizeof(IocCtrlEventWait64Params)) {
+                    return WrapFixed(this, &nvhost_ctrl::IocCtrlEventWait64, input, output,
+                                     command.cmd == 0x22);
+                }
+            }
+            break;
         }
         break;
     default:
         break;
     }
 
+    if (is_nx2) {
+        return Nx2UnknownIoctl("nvhost-ctrl", command, input, output);
+    }
     LOG_WARNING(Service_NVDRV, "Unimplemented ioctl={:08X}", command.raw);
     return NvResult::NotImplemented;
 }
 
 NvResult nvhost_ctrl::Ioctl2(DeviceFD fd, Ioctl command, std::span<const u8> input,
                              std::span<const u8> inline_input, std::span<u8> output) {
+    const bool is_nx2 = g_nx2_driver || Settings::IsCurrentProgramSwitch2();
+    if (command.group == 0x0) {
+        switch (command.cmd) {
+        case 0x01:
+        case 0x02:
+        case 0x03:
+        case 0x06:
+        case 0x07:
+        case 0x1b:
+        case 0x1c:
+        case 0x1d:
+        case 0x1e:
+        case 0x1f:
+        case 0x20:
+        case 0x21:
+        case 0x22:
+        case 0x23:
+            if (!inline_input.empty() && input.empty()) {
+                return Ioctl1(fd, command, inline_input, output);
+            }
+            return Ioctl1(fd, command, input, output);
+        default:
+            break;
+        }
+    }
+    if (is_nx2) {
+        return Nx2UnknownIoctl("nvhost-ctrl", command, input, output);
+    }
     LOG_WARNING(Service_NVDRV, "Unimplemented ioctl={:08X}", command.raw);
     return NvResult::NotImplemented;
 }
 
 NvResult nvhost_ctrl::Ioctl3(DeviceFD fd, Ioctl command, std::span<const u8> input,
-                             std::span<u8> output, std::span<u8> inline_outpu) {
+                             std::span<u8> output, std::span<u8> inline_output) {
+    const bool is_nx2 = g_nx2_driver || Settings::IsCurrentProgramSwitch2();
+    if (command.group == 0x0) {
+        switch (command.cmd) {
+        case 0x01:
+        case 0x06:
+        case 0x07:
+        case 0x1d:
+        case 0x1e:
+        case 0x22:
+        case 0x23: {
+            const auto res = Ioctl1(fd, command, input, output);
+            if (!inline_output.empty()) {
+                std::fill(inline_output.begin(), inline_output.end(), u8{0});
+                std::copy_n(output.begin(), (std::min)(output.size(), inline_output.size()),
+                            inline_output.begin());
+            }
+            return res;
+        }
+        default:
+            break;
+        }
+    }
+    if (is_nx2) {
+        std::fill(inline_output.begin(), inline_output.end(), u8{0});
+        return Nx2UnknownIoctl("nvhost-ctrl", command, input, output);
+    }
     LOG_WARNING(Service_NVDRV, "Unimplemented ioctl={:08X}", command.raw);
     return NvResult::NotImplemented;
 }
@@ -83,6 +172,83 @@ NvResult nvhost_ctrl::Ioctl3(DeviceFD fd, Ioctl command, std::span<const u8> inp
 void nvhost_ctrl::OnOpen(NvCore::SessionId session_id, DeviceFD fd) {}
 
 void nvhost_ctrl::OnClose(DeviceFD fd) {}
+
+NvResult nvhost_ctrl::SyncptRead(IocSyncptReadParams& params) {
+    if (params.id >= MaxSyncPoints) {
+        return NvResult::BadParameter;
+    }
+    params.value = syncpoint_manager.UpdateMin(params.id);
+    return NvResult::Success;
+}
+
+NvResult nvhost_ctrl::SyncptIncr(IocSyncptIncrParams& params) {
+    if (params.id >= MaxSyncPoints) {
+        return NvResult::BadParameter;
+    }
+    const u32 target = syncpoint_manager.IncrementSyncpointMaxExt(params.id, 1);
+    system.Host1x().GetSyncpointManager().AdvanceTo(params.id, target);
+    syncpoint_manager.UpdateMin(params.id);
+    return NvResult::Success;
+}
+
+NvResult nvhost_ctrl::SyncptWait(IocSyncptWaitParams& params) {
+    IocSyncptWaitexParams ex{params.id, params.thresh, params.timeout, 0};
+    return SyncptWaitEx(ex);
+}
+
+NvResult nvhost_ctrl::SyncptWaitEx(IocSyncptWaitexParams& params) {
+    if (params.id >= MaxSyncPoints) {
+        return NvResult::BadParameter;
+    }
+    const NvFence fence{static_cast<s32>(params.id), params.thresh};
+    if (syncpoint_manager.IsFenceSignalled(fence) ||
+        (syncpoint_manager.UpdateMin(params.id), syncpoint_manager.IsFenceSignalled(fence))) {
+        params.value = syncpoint_manager.ReadSyncpointMinValue(params.id);
+        return NvResult::Success;
+    }
+    if (params.timeout == 0) {
+        return NvResult::Timeout;
+    }
+    const u32 wait_ms = params.timeout < 0 ? 50U : (std::min)(static_cast<u32>(params.timeout), 50U);
+    if (system.Host1x().GetSyncpointManager().WaitHostFor(
+            params.id, params.thresh, std::chrono::milliseconds{wait_ms})) {
+        params.value = syncpoint_manager.UpdateMin(params.id);
+        return NvResult::Success;
+    }
+    params.value = syncpoint_manager.UpdateMin(params.id);
+    return syncpoint_manager.IsFenceSignalled(fence) ? NvResult::Success : NvResult::Timeout;
+}
+
+NvResult nvhost_ctrl::SyncptReadMax(IocSyncptReadMaxParams& params) {
+    if (params.id >= MaxSyncPoints) {
+        return NvResult::BadParameter;
+    }
+    params.value = syncpoint_manager.GetSyncpointFence(params.id).value;
+    return NvResult::Success;
+}
+
+NvResult nvhost_ctrl::SyncptWait64(IocSyncptWait64Params& params) {
+    IocSyncptWaitexParams ex{};
+    ex.id = params.id;
+    ex.thresh = static_cast<u32>(params.thresh);
+    ex.timeout = params.timeout < 0
+                     ? -1
+                     : static_cast<s32>((std::min<s64>)(params.timeout, 50));
+    const auto res = SyncptWaitEx(ex);
+    params.value = static_cast<u64>(ex.value);
+    return res;
+}
+
+NvResult nvhost_ctrl::IocCtrlEventWait64(IocCtrlEventWait64Params& params, bool is_allocation) {
+    IocCtrlEventWaitParams legacy{};
+    legacy.fence = params.fence;
+    legacy.timeout = static_cast<u32>((std::min<u64>)(
+        params.timeout, (std::numeric_limits<u32>::max)()));
+    legacy.value = params.value;
+    const auto res = IocCtrlEventWait(legacy, is_allocation);
+    params.value = legacy.value;
+    return res;
+}
 
 NvResult nvhost_ctrl::NvOsGetConfigU32(IocGetConfigParams& params) {
     LOG_TRACE(Service_NVDRV, "called, setting={}!{}", params.domain_str.data(),

@@ -29,13 +29,26 @@ enum class PerformanceConfiguration : u32 {
     Config14 = 0x9222000A,
     Config15 = 0x9222000B,
     Config16 = 0x9222000C,
+    Config17 = 0x9222000D,
+    Config18 = 0x9222000E,
+    Config19 = 0x9222000F,
+    Config20 = 0x92220010,
+    OunceNormal = 0x00030000,
+    OunceBoost = 0x00030001,
+    OunceDocked = 0x00030002,
+    OunceDockedBoost = 0x00030003,
+    OunceFastLoad = 0x92230000,
+    OuncePartial = 0x92230001,
+    OunceOverclock = 0x92230002,
 };
 
 // This is nn::oe::CpuBoostMode
 enum class CpuBoostMode : u32 {
-    Normal = 0,   // Boost mode disabled
-    FastLoad = 1, // CPU + GPU -> Config 13, 14, 15, or 16
-    Partial = 2,  // GPU Only -> Config 15 or 16
+    Normal = 0,         // Boost mode disabled
+    FastLoad = 1,       // CPU + GPU -> Config 13, 14, 15, or 16
+    Partial = 2,        // GPU Only -> Config 15 or 16
+    OunceFastLoad = 3,  // Switch 2 T239 fast load
+    OunceOverclock = 4, // Switch 2 T239 max boost
 };
 
 // This is nn::oe::PerformanceMode
@@ -61,12 +74,16 @@ public:
     PerformanceMode GetCurrentPerformanceMode() const;
     PerformanceConfiguration GetCurrentPerformanceConfiguration(PerformanceMode mode);
 
+    void SetCpuOverclockEnabled(bool enabled);
+    [[nodiscard]] bool IsCpuOverclockEnabled() const;
+
 private:
     void SetClockSpeed(u32 mhz);
 
     [[maybe_unused]] Core::Timing::CoreTiming& core_timing;
 
     std::map<PerformanceMode, PerformanceConfiguration> configs;
+    bool cpu_overclock_enabled{false};
 };
 
 } // namespace Service::APM

@@ -166,6 +166,16 @@
       "bit": 32,
       "subsystem": "android/driver",
       "description": "Identify Mario + Rabbids titles for Storm per-game 00-storm.conf handling."
+    },
+    "DisableHostConditionalRendering": {
+      "bit": 33,
+      "subsystem": "video_core/vk_query_cache",
+      "description": "Bypass hardware VK_EXT_conditional_rendering on NVIDIA to prevent AnvilNext NPC occlusion flicker."
+    },
+    "DisableDeferredInlineCopy": {
+      "bit": 34,
+      "subsystem": "video_core/buffer_cache",
+      "description": "Force synchronous UBO InlineMemory uploads instead of deferred inline copies to prevent AnvilNext skinning T-pose."
     }
   },
   "profiles": [
@@ -188,7 +198,8 @@
       "quirks": [
         "IsEglantineProgram",
         "ForceAstcBc3Recompression",
-        "Nx2CropDocked4kTo1440p"
+        "Nx2CropDocked4kTo1440p",
+        "AllowUnflaggedRussianLanguage"
       ],
       "regression_notes": "Requires BC3 ASTC recompression on non-ASTC GPUs and docked 4K->1440p crop; must not activate DKB or Fire Emblem quirks."
     },
@@ -202,7 +213,8 @@
       "quirks": [
         "DkbSwitch2Baseline",
         "UsePaddedTargetWidths",
-        "Nx2AutoFrameAheadOn"
+        "Nx2AutoFrameAheadOn",
+        "AllowUnflaggedRussianLanguage"
       ],
       "regression_notes": "18.8.x-18.9.x regression guard: DKB requires padded target widths, skip_cpu_inner_invalidation=false, and auto frame-ahead ON; strictly isolated from Fire Emblem and Eglantine."
     },
@@ -228,11 +240,12 @@
     },
     {
       "title_id": "0400486024DEC000",
-      "name": "Switch 2 OotNetwork Title",
+      "name": "The Legend of Zelda: Ocarina of Time",
       "platform": "switch2",
       "quirks": [
         "OotNetworkBypassTarget",
-        "Nx2AutoFrameAheadOn"
+        "Nx2AutoFrameAheadOn",
+        "AllowUnflaggedRussianLanguage"
       ],
       "regression_notes": "Uses OotNetwork tonemap bypass and auto frame-ahead ON; isolated from DKB and Fire Emblem."
     },
@@ -733,7 +746,9 @@
       "name": "Assassin's Creed: The Rebel Collection",
       "platform": "switch1",
       "quirks": [
-        "SynthesizeDefaultDlcIds123"
+        "SynthesizeDefaultDlcIds123",
+        "DisableHostConditionalRendering",
+        "DisableDeferredInlineCopy"
       ]
     },
     {

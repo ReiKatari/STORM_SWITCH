@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_ov20_skin_storm_aurora_glass">STORM ऑरोरा ग्लास 3D</string>
     <string name="storm_ov20_desc_aurora_glass">स्पेक्युलर बेवेल के साथ क्रिस्टल नॉर्दर्न ग्लास #00E5FF / #6366F1</string>
-    <string name="storm_ov20_skin_switch_2_magnetic">Switch 2 Pro मैग्नेटिक</string>
+    <string name="storm_ov20_skin_switch_2_magnetic">Nintendo Switch 2 मैग्नेटिक</string>
     <string name="storm_ov20_desc_switch_2_magnetic">मैट ग्रेफाइट पर डुअल-टोन एक्वा सियान और कोरल ऑरेंज</string>
     <string name="storm_ov20_skin_cyberpunk_edge">साइबरपंक एज नियॉन</string>
     <string name="storm_ov20_desc_cyberpunk_edge">45° चम्फर्ड ऑक्टागोनल टेक फ्रेम #FACC15 / #06B6D4</string>
@@ -47,7 +47,7 @@
     <string name="storm_ov20_ctrl_pause_cooling">रोकें और कूलिंग</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">डिवाइस का तापमान सुरक्षित रूप से ठंडा करें</string>
     <string name="storm_ov20_ctrl_game_chat">बटन C (GameChat)</string>
-    <string name="storm_ov20_ctrl_game_chat_desc">Switch 2 समर्पित GameChat बटन</string>
+    <string name="storm_ov20_ctrl_game_chat_desc">Nintendo Switch 2 समर्पित GameChat बटन</string>
     <string name="storm_ov20_ctrl_gyro_toggle">जाइरोस्कोप टॉगल</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">मोशन सेंसर एमिंग सक्षम या अक्षम करें</string>
     <string name="storm_ov20_ctrl_mouse_mode">Joy-Con 2 माउस मोड</string>

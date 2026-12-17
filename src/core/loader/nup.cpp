@@ -217,7 +217,8 @@ AppLoader::LoadResult AppLoader_NUP::Load(Kernel::KProcess& process, Core::Syste
         return result;
     }
 
-    Settings::SetCurrentProgramIsSwitch2(true);
+    is_switch2_program = ((base_title_id >> 48) == 0x0400ULL) || Settings::IsCurrentProgramSwitch2();
+    Settings::SetCurrentProgramIsSwitch2(is_switch2_program);
     Settings::values.current_program_id.SetValue(base_title_id);
 
     system.GetFileSystemController().RegisterProcess(

@@ -422,7 +422,7 @@
     <string name="about_fork_title">Форк проекта Eden</string>
     <string name="about_fork_description">STORM SWITCH - это оптимизированный форк эмулятора Eden. Он включает оптимизации ARM64 NCE под Android, продвинутое управление кастомными GPU-драйверами (Turnip/Mesa), встроенный каталог модов GameBanana, поддержку TitleDB и 10 фирменных тем оформления STORM.</string>
     <string name="special_thanks_title">Особая благодарность и признательность</string>
-    <string name="special_thanks_description">[1. Базовые эмуляторы и фундамент архитектуры]\n• Команда Eden Emulator (Camille LaVey, Crueter и контрибьюторы) - открытая кодовая база, оптимизации компилятора, графики и сервисов\n• Команды Yuzu и Citra (Bunnei, Lioncache, Subv, BreadFish64, Blinkhawk, Morph, Rodrigo, MerryMage, byte[], FearlessTobi, ogniK, german77, toastUnlimited) - фундаментальная архитектура эмуляции Switch и 3DS\n• Команды Ryujinx и Ryubing (gdkchan, Ac_K, Mary, riperiperi, Thog, LotP1, GreemDev) - исследования Horizon OS, сервисов HLE, аудио и GPU Maxwell\n• jarrodnorwell и Sudachi - совместимость современных игр, апплетов и прошивок\n• Команда Citron Emulator (zephyron, BignBooty, EmuGamer) - мобильная стабильность и шейдерный конвейер\n• Ghael-V и Lemon-Project - потоковая декомпрессия NSZ/XCZ, барьеры Vulkan и быстрые сохранения\n• Команды Suyu, Torzu, Uzuy и Sumi - независимые открытые ветви эмуляции\n\n[2. Исследования архитектуры Nintendo Switch 2 и Next-Gen]\n• Команда Eglantine - пионерские исследования системных механизмов нового поколения\n• MythosOfs и проект Orchid - архитектура Tegra T239 (Ampere), микрокод шейдеров и HLE\n• zortos293 и проект Lichii - структуры ядра, сервис шрифтов pl:u, NACP и формат .nup\n• moceure (BananaNative и eden-nx2-android) - адаптация NCE и виртуальной памяти NX2 на Android\n• sikoGD и проект playDB-CNT - сетевой протокол NPLN и локальный мультиплеер\n• Команда Pound (pound-emu) и 0xNikilite (Oboromi) - анализ графического конвейера, областей DLSS, тайловой памяти и подсистем ОС NX2\n\n[3. Графические драйверы, компиляторы ЦП и ядро]\n• Rob Clark, Danylo Piliaiev, Connor Abbott, Samuel Iglesias Gonsálvez и Mesa 3D / Turnip / Freedreno - открытый драйвер Vulkan под Qualcomm Adreno\n• Alyssa Rosenzweig, Boris Brezillon, Erik Faye-Lund, Collabora и PanVK / Panfrost - открытые драйверы и компиляторы для ARM Mali\n• bylaws (Billy Laws) - библиотека libadrenotools для подгрузки кастомных GPU-драйверов на Android\n• K11MCH1, MrPurple666, Weab-chan, whitebelyash - сборка, патчинг и тестирование драйверов Turnip / Qualcomm\n• MerryMage (merryhime) и контрибьюторы Dynarmic - динамический JIT-компилятор ARM64/ARM32\n• Команды Skyline и Strato (Mark, Billy Laws, Lynx), herumi (xbyak) и авторы Oak - прямое исполнение ARM64 NCE и кодогенераторы\n• SciresM, TuxSH, fincs, hexkyz, mtheall и Atmosphère / Switchbrew - документация платформы, Mesosphere и hactool / libnx\n\n[4. Форматы данных, мультимедиа и системные библиотеки]\n• nicoboss (NSZ), Yann Collet и команды Zstandard и LZ4 - потоковое сжатие контейнеров и быстрых сохранений\n• Khronos Group, AMD GPUOpen (FidelityFX FSR/CAS и VMA) и Sirit (Rodrigo) - экосистема Vulkan и SPIR-V\n• The Qt Company, SDL (Sam Lantinga), Mozilla Cubeb, Google Oboe, FFmpeg, VideoLAN (dav1d), Opus, Boost, fmt, nlohmann/json, OpenSSL, MbedTLS, libusb, enet и Inno Setup\n\n[5. Модификации, базы данных, экосистема и сообщество]\n• Платформа GameBanana, blawar (TitleDB), N3evin (AmiiboAPI) и авторы патчей 60 FPS / Dynamic FPS (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181)\n• Команда STORM TEAM и портал STORM GAMES WORLD - развитие эмулятора, облако STORM SAVE SYNC, база GameFix Database и дизайн STORM AURORA FLUID\n• Участники сообщества и тестировщики с 4PDA, GitHub, Discord и форумов - тестирование игр, логи и обратная связь</string>
+    <string name="special_thanks_description">[1. Базовые эмуляторы и фундамент архитектуры]\n• Команда Eden Emulator (Camille LaVey, Crueter и контрибьюторы) - открытая кодовая база, оптимизации компилятора, графики и сервисов\n• Команды Yuzu и Citra (Bunnei, Lioncache, Subv, BreadFish64, Blinkhawk, Morph, Rodrigo, MerryMage, byte[], FearlessTobi, ogniK, german77, toastUnlimited) - фундаментальная архитектура эмуляции Switch и 3DS\n• Команды Ryujinx и Ryubing (gdkchan, Ac_K, Mary, riperiperi, Thog, LotP1, GreemDev) - исследования Horizon OS, сервисов HLE, аудио и GPU Maxwell\n• jarrodnorwell и Sudachi - совместимость современных игр, апплетов и прошивок\n• Команда Citron Emulator (zephyron, BignBooty, EmuGamer) - мобильная стабильность и шейдерный конвейер\n• Ghael-V и Lemon-Project - потоковая декомпрессия NSZ/XCZ, барьеры Vulkan и быстрые сохранения\n• Команды Suyu, Torzu, Uzuy и Sumi - независимые открытые ветви эмуляции\n\n[2. Исследования архитектуры Nintendo Switch 2 и Next-Gen]\n• Команда Eglantine - пионерские исследования системных механизмов нового поколения\n• MythosOfs и проект Orchid - архитектура Tegra T239 (Ampere), микрокод шейдеров и HLE\n• zortos293 и проект Lichii - структуры ядра, сервис шрифтов pl:u, NACP и формат .nup\n• moceure (BananaNative и eden-nx2-android) - адаптация NCE и виртуальной памяти Nintendo Switch 2 на Android\n• sikoGD и проект playDB-CNT - сетевой протокол NPLN и локальный мультиплеер\n• Команда Pound (pound-emu) и 0xNikilite (Oboromi) - анализ графического конвейера, областей DLSS, тайловой памяти и подсистем ОС Nintendo Switch 2\n\n[3. Графические драйверы, компиляторы ЦП и ядро]\n• Rob Clark, Danylo Piliaiev, Connor Abbott, Samuel Iglesias Gonsálvez и Mesa 3D / Turnip / Freedreno - открытый драйвер Vulkan под Qualcomm Adreno\n• Alyssa Rosenzweig, Boris Brezillon, Erik Faye-Lund, Collabora и PanVK / Panfrost - открытые драйверы и компиляторы для ARM Mali\n• bylaws (Billy Laws) - библиотека libadrenotools для подгрузки кастомных GPU-драйверов на Android\n• K11MCH1, MrPurple666, Weab-chan, whitebelyash - сборка, патчинг и тестирование драйверов Turnip / Qualcomm\n• MerryMage (merryhime) и контрибьюторы Dynarmic - динамический JIT-компилятор ARM64/ARM32\n• Команды Skyline и Strato (Mark, Billy Laws, Lynx), herumi (xbyak) и авторы Oak - прямое исполнение ARM64 NCE и кодогенераторы\n• SciresM, TuxSH, fincs, hexkyz, mtheall и Atmosphère / Switchbrew - документация платформы, Mesosphere и hactool / libnx\n\n[4. Форматы данных, мультимедиа и системные библиотеки]\n• nicoboss (NSZ), Yann Collet и команды Zstandard и LZ4 - потоковое сжатие контейнеров и быстрых сохранений\n• Khronos Group, AMD GPUOpen (FidelityFX FSR/CAS и VMA) и Sirit (Rodrigo) - экосистема Vulkan и SPIR-V\n• The Qt Company, SDL (Sam Lantinga), Mozilla Cubeb, Google Oboe, FFmpeg, VideoLAN (dav1d), Opus, Boost, fmt, nlohmann/json, OpenSSL, MbedTLS, libusb, enet и Inno Setup\n\n[5. Модификации, базы данных, экосистема и сообщество]\n• Платформа GameBanana, blawar (TitleDB), N3evin (AmiiboAPI) и авторы патчей 60 FPS / Dynamic FPS (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181)\n• Команда STORM TEAM и портал STORM GAMES WORLD - развитие эмулятора, облако STORM SAVE SYNC, база GameFix Database и дизайн STORM AURORA FLUID\n• Участники сообщества и тестировщики с 4PDA, GitHub, Discord и форумов - тестирование игр, логи и обратная связь</string>
     <string name="contributors">Контрибьюторы</string>
     <string name="contributors_description">Разработчики и участники сообщества STORM SWITCH и Eden</string>
     <string name="licenses_description">Лицензии открытого исходного кода и библиотеки (GPLv3.0+)</string>
@@ -474,7 +474,7 @@
     <string name="custom_cpu_ticks_description">Установите пользовательское значение тактов ЦП. Более высокие значения могут увеличить производительность, но также могут вызвать зависание игры. Рекомендуется диапазон 77-21000.</string>
     <string name="cpu_ticks">Такты</string>
     <string name="memory_layout">Объём DRAM (Разметка памяти консоли)</string>
-    <string name="memory_layout_description">(ЭКСПЕРИМЕНТАЛЬНО) Объём DRAM оперативной памяти консоли: 4 / 6 / 8 / 12 ГБ. Увеличение DRAM помогает в требовательных играх, при использовании модов и текстурных пакетов высокого разрешения. Работает на бэкенде Dynarmic (JIT) и требует достаточного объёма физической памяти смартфона.</string>
+    <string name="memory_layout_description">(ЭКСПЕРИМЕНТАЛЬНО) Объём эмулируемой DRAM-памяти консоли: 4 / 6 / 8 / 10 / 12 ГБ. Увеличение DRAM помогает в требовательных играх Nintendo Switch и Nintendo Switch 2, при использовании HD-текстур и модов. Требуется достаточный объём ОЗУ устройства.</string>
 
     <string name="generate">Создать</string>
 
@@ -488,9 +488,9 @@
     <string name="nx2_online_redirect_enabled_description">Разрешить перенаправление только проверенных доменов из белого списка на указанный IPv4-сервер.</string>
     <string name="nx2_online_server_error">Укажите корректный IPv4-адрес сервера (например 127.0.0.1 или 192.168.1.10, опционально :порт).</string>
     <string name="nx2_online_hosts_error">Некорректный белый список доменов: используйте точные домены или *.domain.tld (маски * и *.tld запрещены).</string>
-    <string name="nx2_online_server">Сервер Switch 2 Online / NPLN</string>
-    <string name="nx2_online_server_description">IP-адрес локального или LAN сервера (например, 127.0.0.1) для Switch 2 NPLN и сетевых тестов (playDB-CNT).</string>
-    <string name="nx2_online_hosts">Маски хостов Switch 2 Online</string>
+    <string name="nx2_online_server">Сервер Nintendo Switch 2 Online / NPLN</string>
+    <string name="nx2_online_server_description">IP-адрес локального или LAN сервера (например, 127.0.0.1) для Nintendo Switch 2 NPLN и сетевых тестов (playDB-CNT).</string>
+    <string name="nx2_online_hosts">Маски хостов Nintendo Switch 2 Online</string>
     <string name="nx2_online_hosts_description">Разделенные запятыми маски доменов, перенаправляемых на сервер-заглушку (*.fromsoftware-game.net,*.srv.nintendo.net,*.npln.srv.nintendo.net).</string>
 
     <!-- Graphics settings strings -->
@@ -1003,7 +1003,7 @@
     <string name="memory_6gb">6 ГБ (Небезопасно)</string>
     <string name="memory_8gb">8 ГБ (Небезопасно)</string>
     <string name="memory_12gb">12 ГБ (Экстремально)</string>
-    <string name="memory_12gb_not_enough_ram">Для режима 12 ГБ DRAM требуется устройство минимум с 12 ГБ физической оперативной памяти.</string>
+    <string name="memory_12gb_not_enough_ram">Для режима 12 ГБ DRAM требуется устройство не менее чем с 12 ГБ физической оперативной памяти.</string>
 
     <!--CPU clock speeds-->
     <string name="clock_normal">Штатная</string>
@@ -1712,7 +1712,7 @@
     <string name="storm_sync_badge_remote_only">Только на удалённом</string>
     <string name="storm_sync_btn_download">Скачать</string>
     <string name="storm_sync_badge_unknown">Неизвестно</string>
-    <string name="storm_world_subtitle">Каталог игр Nintendo Switch и Switch 2</string>
+    <string name="storm_world_subtitle">Каталог игр Nintendo Switch и Nintendo Switch 2</string>
     <string name="storm_world_search_hint">Поиск игры по названию или ID...</string>
     <string name="storm_world_filter_all_langs">Все языки</string>
     <string name="storm_world_filter_russian">Русский</string>
@@ -2441,20 +2441,20 @@
 <string name="game_badge_mods_count_fmt">Моды: %1$d</string>
 <string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
 <string name="storm_world_filter_installed">Имеющиеся</string>
-<string name="storm_world_sort_sw2_short">Switch 2</string>
-<string name="storm_world_sort_by_sw2">Сначала Switch 2</string>
+<string name="storm_world_sort_sw2_short">Nintendo Switch 2</string>
+<string name="storm_world_sort_by_sw2">Сначала Nintendo Switch 2</string>
 <string name="storm_world_btn_queue_add">В очередь</string>
 <string name="storm_world_btn_queue_remove_fmt">В очереди (#%1$d)</string>
 <string name="storm_world_platform_all_fmt">Все (%1$d)</string>
-<string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
-<string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
+<string name="storm_world_platform_sw1_fmt">Nintendo Switch (%1$d)</string>
+<string name="storm_world_platform_sw2_fmt">Nintendo Switch 2 (%1$d)</string>
     <string name="filter_platform_all">Все</string>
     <string name="adaptive_pipeline_workers">Адаптивные потоки компиляции конвейеров</string>
     <string name="adaptive_pipeline_workers_description">Автоматически изменяет число фоновых потоков компиляции Vulkan-конвейеров по текущей частоте кадров для устранения микрофризов.</string>
     <string name="skip_pipeline_optimization">Пропускать оптимизацию конвейеров Vulkan</string>
     <string name="skip_pipeline_optimization_description" formatted="false">Использует VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT для ускорения компиляции на 25-30% ценой небольшой нагрузки на графический процессор.</string>
-    <string name="nx2_frames_ahead">Опережающий вывод кадров Switch 2</string>
-    <string name="nx2_frames_ahead_description">Управляет очередью опережающих кадров Switch 2 (Авто выбирает для игры, Включено повышает частоту кадров ценой 1 кадра задержки, Выключено снижает задержку ввода).</string>
+    <string name="nx2_frames_ahead">Опережающий вывод кадров Nintendo Switch 2</string>
+    <string name="nx2_frames_ahead_description">Управляет очередью опережающих кадров Nintendo Switch 2 (Авто выбирает для игры, Включено повышает частоту кадров ценой 1 кадра задержки, Выключено минимизирует задержку ввода).</string>
     <string name="nx2_frames_ahead_auto">Автоматически (Рекомендуется)</string>
     <string name="nx2_frames_ahead_off">Выключено (Минимальная задержка)</string>
     <string name="nx2_frames_ahead_on">Включено (Больше кадров в секунду)</string>
@@ -2474,11 +2474,11 @@
     <string name="speed_limit_turbo_on">Турбо-скорость: ВКЛ</string>
     <string name="speed_limit_normal">Скорость: 100%</string>
     <string name="network_mode">Режим сети</string>
-    <string name="network_mode_description">Выбирает режим работы эмулируемой сети (Офлайн, локальная сеть LAN/LDN, ретранслятор комнат или Switch 2 Online).</string>
+    <string name="network_mode_description">Выбирает режим работы эмулируемой сети (Офлайн, локальная сеть LAN/LDN, ретранслятор комнат или Nintendo Switch 2 Online).</string>
     <string name="network_mode_offline">Офлайн (Режим полёта)</string>
     <string name="network_mode_lan">Локальная сеть (LAN / LDN)</string>
     <string name="network_mode_relay">Ретранслятор комнат</string>
-    <string name="network_mode_nx2">Switch 2 Online / NPLN</string>
+    <string name="network_mode_nx2">Nintendo Switch 2 Онлайн / NPLN</string>
     <string name="dns_preset">Профиль DNS</string>
     <string name="dns_preset_description">Выбирает DNS-серверы, передаваемые играм через системный сервис NIFM.</string>
     <string name="dns_preset_auto">Авто (Системный / Smart)</string>
@@ -2506,7 +2506,7 @@
     <string name="web_enable_cache">Кэшировать веб-ответы и каталоги</string>
     <string name="web_enable_cache_description">Локальное кэширование списков и ответов API для мгновенной загрузки.</string>
     <string name="emulate_cartridge_speed">Эмуляция скорости картриджа</string>
-    <string name="emulate_cartridge_speed_description">Ограничивает скорость чтения IStorage до уровня картриджа (40 МБ/с для Switch 1, 100 МБ/с для Switch 2). Оставьте выключенным для быстрой загрузки; включайте для отдельной игры только при гонках во время загрузки.</string>
+    <string name="emulate_cartridge_speed_description">Ограничивает скорость чтения IStorage до уровня картриджа (40 МБ/с для Nintendo Switch, 100 МБ/с для Nintendo Switch 2). Оставьте выключенным для быстрой загрузки; включайте для конкретной игры только при проблемах синхронизации.</string>
     <string name="setup_error_fmt">Ошибка настройки: %1$s</string>
     <string name="storm_prof_land_hint">4 готовых пресета оптимизированы под разные классы устройств и сценарии игры. Создавайте собственные профили под конкретные игры и делитесь ими.</string>
     <string name="auto_correction_profile_badge">ПРОФИЛЬ STORM</string>
@@ -2517,7 +2517,7 @@
     <string name="impact_applet_hle_lle">Настраивает режим работы апплета: высокоуровневая эмуляция (HLE) или LLE.</string>
     <string name="impact_general_config">Базовый параметр конфигурации эмулятора.</string>
     <string name="impact_sound_index">Режим системного звука (моно/стерео/объёмный). Игнорируется audio_core.</string>
-    <string name="impact_memory_layout">Объем оперативной памяти гостевой системы (4 ГБ стандарт, 6/8 ГБ для модов).</string>
+    <string name="impact_memory_layout">Объём оперативной памяти гостевой системы (4 ГБ, 6 ГБ, 8 ГБ, 10 ГБ, 12 ГБ).</string>
     <string name="impact_speed_limit">Ограничение скорости эмуляции (100% = нормальная скорость игры).</string>
     <string name="impact_cpu_accuracy">Выбирает уровень оптимизации Dynarmic JIT (Авто, Точно, Небезопасно, Параноик, Отладка).</string>
     <string name="impact_dynarmic_ir_pass_fmt">Флаг прохода IR компилятора Dynarmic (%1$s). Игнорируется вне режима отладки.</string>
@@ -2688,4 +2688,60 @@
     <string name="emulation_swap_stick_dpad">Поменять левый стик и крестовину</string>
     <string name="emulation_swap_stick_dpad_enabled">Левый стик и крестовина поменяны местами</string>
     <string name="emulation_swap_stick_dpad_disabled">Левый стик и крестовина восстановлены</string>
+    <string name="nx2_sparse_texture_mode">Режим разрежённых текстур Nintendo Switch 2</string>
+    <string name="nx2_sparse_texture_mode_description">Управляет выделением памяти для незаписанных разрежённых текстур Nintendo Switch 2 (Авто откладывает крупные пулы &gt;= 32 МиБ до первой записи, Строгий всегда выделяет память сразу, Агрессивный откладывает все пулы для экономии VRAM).</string>
+    <string name="nx2_sparse_texture_mode_auto">Автоматически (Рекомендуется)</string>
+    <string name="nx2_sparse_texture_mode_strict">Строгий (Всегда выделять память)</string>
+    <string name="nx2_sparse_texture_mode_aggressive">Агрессивный (Меньше VRAM)</string>
+    <string name="memory_10gb">10 ГБ (небезопасно)</string>
+    <string name="memory_10gb_not_enough_ram">Для режима 10 ГБ DRAM требуется устройство не менее чем с 12 ГБ физической оперативной памяти.</string>
+    <string name="console_hardware_mode">Режим оборудования консоли</string>
+    <string name="console_hardware_mode_description">Выбирает эмулируемый профиль оборудования консоли (Авто определяет по метаданным игры, Nintendo Switch принудительно включает исходное железо, Nintendo Switch 2 включает профиль Ounce).</string>
+    <string name="console_hardware_mode_auto">Автоматически (по игре)</string>
+    <string name="console_hardware_mode_switch1">Nintendo Switch</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="nx2_dlss_mode">Замена DLSS для Nintendo Switch 2</string>
+    <string name="nx2_dlss_mode_description">Выбирает способ обработки вызовов масштабирования DLSS игр Nintendo Switch 2 на GPU устройства (Авто выбирает лучший поддерживаемый бэкенд).</string>
+    <string name="nx2_dlss_mode_auto">Автоматически (Рекомендуется)</string>
+    <string name="nx2_dlss_mode_off">Выключено</string>
+    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
+    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
+    <string name="nx2_dlss_mode_host_dlss">Хост DLSS</string>
+    <string name="nx2_refresh_rate">Частота обновления Nintendo Switch 2</string>
+    <string name="nx2_refresh_rate_description">Управляет целевой частотой обновления экрана, сообщаемой играм Nintendo Switch 2 (Авто подстраивается под экран устройства).</string>
+    <string name="nx2_refresh_rate_auto">Автоматически (Рекомендуется)</string>
+    <string name="nx2_refresh_rate_60hz">60 Гц</string>
+    <string name="nx2_refresh_rate_120hz">120 Гц</string>
+    <string name="enable_vrr">Переменная частота обновления (VRR)</string>
+    <string name="enable_vrr_description">Включает поддержку переменной частоты обновления (VRR) для более плавного вывода кадров на совместимых экранах 120 Гц.</string>
+    <string name="enable_hdr10">Включить HDR10</string>
+    <string name="enable_hdr10_description">Включает цветовое пространство HDR10 (BT.2020 PQ / ST2084) для совместимых дисплеев HDR и OLED.</string>
+    <string name="mic_enabled">Включить микрофон (GameChat)</string>
+    <string name="mic_enabled_description">Включает эмулируемый встроенный микрофон Nintendo Switch 2 для голосового чата и поддерживаемых игр.</string>
+    <string name="mic_gain">Усиление микрофона</string>
+    <string name="mic_gain_description">Регулирует усиление громкости входа для эмулируемого микрофона.</string>
+    <string name="mic_push_to_talk">Микрофон по нажатию кнопки (Push-to-Talk)</string>
+    <string name="mic_push_to_talk_description">Захватывает звук с микрофона только при удержании кнопки активации.</string>
+    <string name="mouse_mode">Режим мыши</string>
+    <string name="mouse_mode_description">Выбирает способ передачи ввода указателя или касаний в эмулируемую мышь и оптические датчики Joy-Con 2.</string>
+    <string name="mouse_mode_off">Выключено</string>
+    <string name="mouse_mode_hid">USB HID-мышь</string>
+    <string name="mouse_mode_panning">Обзор мышью (аналоговый стик)</string>
+    <string name="mouse_mode_touch_cursor">Сенсорный виртуальный курсор</string>
+    <string name="mouse_mode_joycon2">Оптическая мышь Joy-Con 2</string>
+    <string name="joycon2_mouse_hand">Рука мыши Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_description">Выбирает, какой оптический датчик Joy-Con 2 получает движения мыши (Правый, Левый или Оба).</string>
+    <string name="joycon2_mouse_hand_right">Правый Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_left">Левый Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_dual">Оба Joy-Con 2</string>
+    <string name="joycon2_mouse_sensitivity">Чувствительность мыши Joy-Con 2</string>
+    <string name="joycon2_mouse_sensitivity_description">Регулирует чувствительность оптического датчика в режиме мыши Joy-Con 2.</string>
+    <string name="usb_camera_enabled">Включить USB-C камеру (Nintendo Switch 2)</string>
+    <string name="usb_camera_enabled_description">Включает эмулируемый ввод USB-C камеры Nintendo Switch 2 с использованием камеры устройства.</string>
+    <string name="sort_switch2_priority">Сначала Nintendo Switch 2</string>
+    <string name="filter_platform_switch1">Nintendo Switch</string>
+    <string name="filter_platform_switch2">Nintendo Switch 2</string>
+    <string name="platform_nintendo_switch">Nintendo Switch</string>
+    <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
+    <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
 </resources>

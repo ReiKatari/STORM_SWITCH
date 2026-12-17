@@ -161,9 +161,7 @@ FileSys::VirtualFile GetGameFileFromPath(const FileSys::VirtualFilesystem& vfs,
 
 namespace {
 
-constexpr bool IsSwitch2TitleId(u64 title_id) noexcept {
-    return (title_id >> 48) == 0x0400 || (title_id >> 40) == 0x040000;
-}
+using Common::IsSwitch2TitleId;
 
 bool HasSwitch2ExeFS(const FileSys::VirtualDir& exefs) {
     if (exefs == nullptr) return false;
@@ -194,8 +192,8 @@ bool IsSwitch2Program(const FileSys::VirtualFile& file, u64 known_program_id = 0
     std::transform(lower_name.begin(), lower_name.end(), lower_name.begin(),
                    [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
     if (loader != nullptr) {
+        if (const auto cached_s2 = loader->IsSwitch2ProgramCached(); cached_s2.has_value()) return *cached_s2;
         const auto type = loader->GetFileType();
-        if (type == Loader::FileType::NUP) return true;
         if (type == Loader::FileType::NX) return static_cast<Loader::AppLoader_NX*>(loader)->IsSwitch2Program();
         if (const auto nca = loader->GetNCA(); nca != nullptr) {
             return IsSwitch2TitleId(nca->GetTitleId()) || HasSwitch2ExeFS(nca->GetExeFS());
@@ -497,30 +495,31 @@ struct System::Impl {
             Settings::SetCurrentProgramID(params.program_id);
         }
 
-        const bool switch2_program =
+        const bool detected_switch2 =
             IsSwitch2TitleId(params.program_id) ||
             (virtual_filesystem != nullptr && IsSwitch2Program(file, params.program_id, app_loader.get()));
+        const bool switch2_program = Settings::ResolveSwitch2Mode(detected_switch2);
         Settings::SetCurrentProgramIsSwitch2(switch2_program);
         Settings::SetAstcRecompressionOverride(std::nullopt);
 
-        // Switch 2 titles size their heap from the total memory and need the 12 GiB layout. Set it
-        // as a per-game value, so RestoreGlobalState brings back the configured setting on exit.
-        if (switch2_program &&
-            Settings::values.memory_layout_mode.GetValue() != Settings::MemoryLayout::Memory_12Gb) {
+        // S2-UI-16: Unconditionally enforce RAM safety clamp on Switch 2 titles (even if 10/12 GiB selected).
+        if (switch2_program) {
 #if defined(ANDROID) || defined(__ANDROID__)
             constexpr bool is_android = true;
 #else
             constexpr bool is_android = false;
 #endif
             const bool limited_ram = is_android || (Common::GetMemInfo().TotalPhysicalMemory < (14ULL * 1024ULL * 1024ULL * 1024ULL));
+            const auto cur_mem = Settings::values.memory_layout_mode.GetValue();
             if (limited_ram) {
-                LOG_WARNING(Core, "Switch 2 program ({:016X}): host physical RAM < 14 GiB or mobile Android, falling back to 8 GiB memory layout",
-                            params.program_id);
-                Settings::values.memory_layout_mode.SetGlobal(false);
-                Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_8Gb);
-            } else {
-                LOG_INFO(Core, "Switch 2 program ({:016X}): activating 12 GiB memory layout & Ampere T239 profile",
-                         params.program_id);
+                if (cur_mem == Settings::MemoryLayout::Memory_10Gb || cur_mem == Settings::MemoryLayout::Memory_12Gb ||
+                    cur_mem == Settings::MemoryLayout::Memory_4Gb) {
+                    LOG_WARNING(Core, "Switch 2 program ({:016X}): host RAM < 14 GiB or Android, clamping layout to 8 GiB", params.program_id);
+                    Settings::values.memory_layout_mode.SetGlobal(false);
+                    Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_8Gb);
+                }
+            } else if (cur_mem != Settings::MemoryLayout::Memory_12Gb) {
+                LOG_INFO(Core, "Switch 2 program ({:016X}): activating 12 GiB memory layout and Ampere T239 profile", params.program_id);
                 Settings::values.memory_layout_mode.SetGlobal(false);
                 Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_12Gb);
             }
@@ -636,11 +635,10 @@ struct System::Impl {
                            : switch2_program  ? Common::WallClock::Switch2CNTFRQ
                                               : Common::WallClock::CNTFRQ;
         Common::g_wall_clock.SetGuestCNTFRQ(cntfrq);
-        if (forced_cntfrq != 0) {
-            LOG_WARNING(Core, "Guest counter frequency OVERRIDDEN via Debugging setting: {} Hz", cntfrq);
-        } else {
-            LOG_INFO(Core, "Guest counter frequency: {} Hz", cntfrq);
-        }
+        Common::g_wall_clock.SetGuestCPUFreq(
+            switch2_program ? Common::WallClock::Switch2CPUTickFreq : Common::WallClock::CPUTickFreq);
+        LOG_INFO(Core, "Guest counter frequency: {} Hz (CPU base: {} Hz)", cntfrq,
+                 Common::g_wall_clock.GetGuestCPUFreq());
 
         InitializeKernel(system);
 
@@ -656,6 +654,7 @@ struct System::Impl {
 
         if (!app_loader) {
             LOG_CRITICAL(Core, "Failed to obtain loader for {}!", filepath);
+            ShutdownMainProcess();
             return SystemResultStatus::ErrorGetLoader;
         }
 
@@ -850,9 +849,9 @@ struct System::Impl {
             room_member->SendGameInfo(game_info);
         }
 
-        // Reset all glue registrations
         arp_manager.ResetAll();
-        Settings::SetCurrentProgramID(0);
+        Settings::SetCurrentProgramID(0); Settings::SetCurrentProgramIsSwitch2(false);
+        Common::g_wall_clock.SetGuestCNTFRQ(Common::WallClock::CNTFRQ); Common::g_wall_clock.SetGuestCPUFreq(Common::WallClock::CPUTickFreq);
         SetShuttingDown(false);
 
         LOG_INFO(Core, "ShutdownMainProcess: DONE ({} ms)", elapsed_ms());
@@ -929,7 +928,7 @@ struct System::Impl {
     std::optional<Tools::RenderdocAPI> renderdoc_api;
     std::optional<Tegra::GPU> gpu_core;
 
-    std::array<Core::GPUDirtyMemoryManager, Core::Hardware::NUM_CPU_CORES> gpu_dirty_memory_managers;
+    std::array<Core::GPUDirtyMemoryManager, Core::Hardware::NUM_CPU_CORES + 1> gpu_dirty_memory_managers;
     std::vector<std::vector<u8>> user_channel;
     std::vector<std::vector<u8>> general_channel;
 

@@ -22,165 +22,7 @@
 
 VK_DEFINE_HANDLE(VmaAllocator)
 
-// Define all features which may be used by the implementation here.
-// Vulkan version in the macro describes the minimum version required for feature availability.
-// If the Vulkan version is lower than the required version, the named extension is required.
-#define FOR_EACH_VK_FEATURE_1_1(FEATURE)                                                           \
-    FEATURE(KHR, 16BitStorage, 16BIT_STORAGE, bit16_storage)                                       \
-    FEATURE(KHR, ShaderAtomicInt64, SHADER_ATOMIC_INT64, shader_atomic_int64)                      \
-    FEATURE(KHR, ShaderDrawParameters, SHADER_DRAW_PARAMETERS, shader_draw_parameters)             \
-    FEATURE(KHR, ShaderFloat16Int8, SHADER_FLOAT16_INT8, shader_float16_int8)                      \
-    FEATURE(KHR, UniformBufferStandardLayout, UNIFORM_BUFFER_STANDARD_LAYOUT,                      \
-            uniform_buffer_standard_layout)                                                        \
-    FEATURE(KHR, VariablePointer, VARIABLE_POINTERS, variable_pointer)
-
-#define FOR_EACH_VK_FEATURE_1_2(FEATURE)                                                           \
-    FEATURE(EXT, DescriptorIndexing, DESCRIPTOR_INDEXING, descriptor_indexing)                     \
-    FEATURE(EXT, HostQueryReset, HOST_QUERY_RESET, host_query_reset)                               \
-    FEATURE(KHR, 8BitStorage, 8BIT_STORAGE, bit8_storage)                                          \
-    FEATURE(KHR, BufferDeviceAddress, BUFFER_DEVICE_ADDRESS, buffer_device_address)                \
-    FEATURE(KHR, TimelineSemaphore, TIMELINE_SEMAPHORE, timeline_semaphore)                        \
-    FEATURE(KHR, VulkanMemoryModel, VULKAN_MEMORY_MODEL, vulkan_memory_model)
-
-#define FOR_EACH_VK_FEATURE_1_3(FEATURE)                                                           \
-    FEATURE(EXT, ImageRobustness, IMAGE_ROBUSTNESS, robust_image_access)                           \
-    FEATURE(EXT, ShaderDemoteToHelperInvocation, SHADER_DEMOTE_TO_HELPER_INVOCATION,               \
-            shader_demote_to_helper_invocation)                                                    \
-    FEATURE(EXT, SubgroupSizeControl, SUBGROUP_SIZE_CONTROL, subgroup_size_control)                \
-    FEATURE(KHR, Maintenance4, MAINTENANCE_4, maintenance4)                                        \
-    FEATURE(KHR, Synchronization2, SYNCHRONIZATION_2, synchronization2)
-
-#define FOR_EACH_VK_FEATURE_1_4(FEATURE)
-
-// Define all features which may be used by the implementation and require an extension here.
-#define FOR_EACH_VK_FEATURE_EXT(FEATURE)                                                           \
-    FEATURE(EXT, AttachmentFeedbackLoopLayout, ATTACHMENT_FEEDBACK_LOOP_LAYOUT,                      \
-            attachment_feedback_loop_layout)                                                       \
-    FEATURE(EXT, BorderColorSwizzle, BORDER_COLOR_SWIZZLE, border_color_swizzle)                   \
-    FEATURE(EXT, ColorWriteEnable, COLOR_WRITE_ENABLE, color_write_enable)                         \
-    FEATURE(EXT, CustomBorderColor, CUSTOM_BORDER_COLOR, custom_border_color)                      \
-    FEATURE(EXT, DepthBiasControl, DEPTH_BIAS_CONTROL, depth_bias_control)                         \
-    FEATURE(EXT, DepthClipControl, DEPTH_CLIP_CONTROL, depth_clip_control)                         \
-    FEATURE(EXT, DepthClipEnable, DEPTH_CLIP_ENABLE, depth_clip_enable)                         \
-    FEATURE(EXT, DescriptorBuffer, DESCRIPTOR_BUFFER, descriptor_buffer)                           \
-    FEATURE(EXT, ExtendedDynamicState, EXTENDED_DYNAMIC_STATE, extended_dynamic_state)             \
-    FEATURE(EXT, ExtendedDynamicState2, EXTENDED_DYNAMIC_STATE_2, extended_dynamic_state2)         \
-    FEATURE(EXT, ExtendedDynamicState3, EXTENDED_DYNAMIC_STATE_3, extended_dynamic_state3)         \
-    FEATURE(EXT, 4444Formats, 4444_FORMATS, format_a4b4g4r4)                                       \
-    FEATURE(EXT, ImageCompressionControl, IMAGE_COMPRESSION_CONTROL, image_compression_control)  \
-    FEATURE(EXT, IndexTypeUint8, INDEX_TYPE_UINT8, index_type_uint8)                               \
-    FEATURE(EXT, LineRasterization, LINE_RASTERIZATION, line_rasterization)                        \
-    FEATURE(EXT, MeshShader, MESH_SHADER, mesh_shader)                                             \
-    FEATURE(EXT, PrimitiveTopologyListRestart, PRIMITIVE_TOPOLOGY_LIST_RESTART,                    \
-            primitive_topology_list_restart)                                                       \
-    FEATURE(EXT, ProvokingVertex, PROVOKING_VERTEX, provoking_vertex)                              \
-    FEATURE(EXT, RasterizationOrderAttachmentAccess, RASTERIZATION_ORDER_ATTACHMENT_ACCESS,        \
-            rasterization_order_attachment_access)                                                 \
-    FEATURE(EXT, Robustness2, ROBUSTNESS_2, robustness2)                                           \
-    FEATURE(EXT, TexelBufferAlignment, TEXEL_BUFFER_ALIGNMENT, texel_buffer_alignment)             \
-    FEATURE(EXT, TransformFeedback, TRANSFORM_FEEDBACK, transform_feedback)                        \
-    FEATURE(EXT, VertexInputDynamicState, VERTEX_INPUT_DYNAMIC_STATE, vertex_input_dynamic_state)  \
-    FEATURE(KHR, DynamicRenderingLocalRead, DYNAMIC_RENDERING_LOCAL_READ, dynamic_rendering_local_read) \
-    FEATURE(KHR, Maintenance5, MAINTENANCE_5, maintenance5)                                        \
-    FEATURE(KHR, Maintenance6, MAINTENANCE_6, maintenance6)                                        \
-    FEATURE(KHR, PipelineExecutableProperties, PIPELINE_EXECUTABLE_PROPERTIES,                     \
-            pipeline_executable_properties)                                                        \
-    FEATURE(KHR, ShaderQuadControl, SHADER_QUAD_CONTROL, shader_quad_control)                      \
-    FEATURE(KHR, WorkgroupMemoryExplicitLayout, WORKGROUP_MEMORY_EXPLICIT_LAYOUT,                  \
-            workgroup_memory_explicit_layout)
-
-// Define miscellaneous extensions which may be used by the implementation here.
-#define FOR_EACH_VK_EXTENSION(EXTENSION)                                                           \
-    EXTENSION(EXT, ASTC_DECODE_MODE, astc_decode_mode)                                             \
-    EXTENSION(EXT, CONDITIONAL_RENDERING, conditional_rendering)                                   \
-    EXTENSION(EXT, CONSERVATIVE_RASTERIZATION, conservative_rasterization)                         \
-    EXTENSION(EXT, DEPTH_RANGE_UNRESTRICTED, depth_range_unrestricted)                             \
-    EXTENSION(EXT, MEMORY_BUDGET, memory_budget)                                                   \
-    EXTENSION(EXT, ROBUSTNESS_2, robustness_2)                                                     \
-    EXTENSION(EXT, SAMPLER_FILTER_MINMAX, sampler_filter_minmax)                                   \
-    EXTENSION(EXT, SHADER_STENCIL_EXPORT, shader_stencil_export)                                   \
-    EXTENSION(EXT, SHADER_VIEWPORT_INDEX_LAYER, shader_viewport_index_layer)                       \
-    EXTENSION(EXT, TOOLING_INFO, tooling_info)                                                     \
-    EXTENSION(EXT, VERTEX_ATTRIBUTE_DIVISOR, vertex_attribute_divisor)                             \
-    EXTENSION(KHR, DRAW_INDIRECT_COUNT, draw_indirect_count)                                       \
-    EXTENSION(KHR, DRIVER_PROPERTIES, driver_properties)                                           \
-    EXTENSION(KHR, PUSH_DESCRIPTOR, push_descriptor)                                               \
-    EXTENSION(KHR, SAMPLER_MIRROR_CLAMP_TO_EDGE, sampler_mirror_clamp_to_edge)                     \
-    EXTENSION(KHR, SHADER_FLOAT_CONTROLS, shader_float_controls)                                   \
-    EXTENSION(KHR, SPIRV_1_4, spirv_1_4)                                                           \
-    EXTENSION(KHR, SWAPCHAIN, swapchain)                                                           \
-    EXTENSION(KHR, SWAPCHAIN_MUTABLE_FORMAT, swapchain_mutable_format)                             \
-    EXTENSION(KHR, IMAGE_FORMAT_LIST, image_format_list)                                           \
-    EXTENSION(KHR, MAINTENANCE_1, maintenance1)                                                    \
-    EXTENSION(KHR, MAINTENANCE_2, maintenance2)                                                    \
-    EXTENSION(KHR, MAINTENANCE_3, maintenance3)                                                    \
-    EXTENSION(KHR, MAINTENANCE_7, maintenance7)                                                    \
-    EXTENSION(KHR, MAINTENANCE_8, maintenance8)                                                    \
-    EXTENSION(NV, DEVICE_DIAGNOSTICS_CONFIG, device_diagnostics_config)                            \
-    EXTENSION(NV, GEOMETRY_SHADER_PASSTHROUGH, geometry_shader_passthrough)                        \
-    EXTENSION(NV, VIEWPORT_ARRAY2, viewport_array2)                                                \
-    EXTENSION(NV, VIEWPORT_SWIZZLE, viewport_swizzle)                                              \
-    EXTENSION(EXT, FILTER_CUBIC, filter_cubic)                                                     \
-    EXTENSION(IMG, FILTER_CUBIC, filter_cubic_img)                                                 \
-    EXTENSION(QCOM, FILTER_CUBIC_WEIGHTS, filter_cubic_weights)                                     \
-    EXTENSION(EXT, SWAPCHAIN_MAINTENANCE_1, swapchain_maintenance_1) \
-    EXTENSION(EXT, EXTERNAL_MEMORY_HOST, external_memory_host)
-
-// Define extensions which must be supported.
-#define FOR_EACH_VK_MANDATORY_EXTENSION(EXTENSION_NAME)                                            \
-    EXTENSION_NAME(VK_EXT_VERTEX_ATTRIBUTE_DIVISOR_EXTENSION_NAME)                                 \
-    EXTENSION_NAME(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME)                                        \
-    EXTENSION_NAME(VK_KHR_SAMPLER_MIRROR_CLAMP_TO_EDGE_EXTENSION_NAME)                             \
-    EXTENSION_NAME(VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME)
-
-// Define extensions where the absence of the extension may result in a degraded experience.
-#define FOR_EACH_VK_RECOMMENDED_EXTENSION(EXTENSION_NAME)                                          \
-    EXTENSION_NAME(VK_EXT_CONDITIONAL_RENDERING_EXTENSION_NAME)                                    \
-    EXTENSION_NAME(VK_EXT_CONSERVATIVE_RASTERIZATION_EXTENSION_NAME)                               \
-    EXTENSION_NAME(VK_EXT_DEPTH_BIAS_CONTROL_EXTENSION_NAME)                                       \
-    EXTENSION_NAME(VK_EXT_DEPTH_RANGE_UNRESTRICTED_EXTENSION_NAME)                                 \
-    EXTENSION_NAME(VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME)                                   \
-    EXTENSION_NAME(VK_EXT_EXTENDED_DYNAMIC_STATE_2_EXTENSION_NAME)                                 \
-    EXTENSION_NAME(VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME)                                 \
-    EXTENSION_NAME(VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME)                                     \
-    EXTENSION_NAME(VK_EXT_4444_FORMATS_EXTENSION_NAME)                                             \
-    EXTENSION_NAME(VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME)                                       \
-    EXTENSION_NAME(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME)                                             \
-    EXTENSION_NAME(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME)                               \
-    EXTENSION_NAME(VK_NV_GEOMETRY_SHADER_PASSTHROUGH_EXTENSION_NAME)                               \
-    EXTENSION_NAME(VK_NV_VIEWPORT_ARRAY2_EXTENSION_NAME)                                           \
-    EXTENSION_NAME(VK_NV_VIEWPORT_SWIZZLE_EXTENSION_NAME)
-
-// Define features which must be supported.
-#define FOR_EACH_VK_MANDATORY_FEATURE(FEATURE_NAME)                                                \
-    FEATURE_NAME(features, depthBiasClamp)                                                         \
-    FEATURE_NAME(features, depthClamp)                                                             \
-    FEATURE_NAME(features, drawIndirectFirstInstance)                                              \
-    FEATURE_NAME(features, dualSrcBlend)                                                           \
-    FEATURE_NAME(features, fillModeNonSolid)                                                       \
-    FEATURE_NAME(features, fragmentStoresAndAtomics)                                               \
-    FEATURE_NAME(features, geometryShader)                                                         \
-    FEATURE_NAME(features, imageCubeArray)                                                         \
-    FEATURE_NAME(features, independentBlend)                                                       \
-    FEATURE_NAME(features, largePoints)                                                            \
-    FEATURE_NAME(features, logicOp)                                                                \
-    FEATURE_NAME(features, multiDrawIndirect)                                                      \
-    FEATURE_NAME(features, occlusionQueryPrecise)                                                  \
-    FEATURE_NAME(features, robustBufferAccess)                                                     \
-    FEATURE_NAME(features, samplerAnisotropy)                                                      \
-    FEATURE_NAME(features, sampleRateShading)                                                      \
-    FEATURE_NAME(features, shaderClipDistance)                                                     \
-    FEATURE_NAME(features, shaderCullDistance)                                                     \
-    FEATURE_NAME(features, shaderImageGatherExtended)                                              \
-    FEATURE_NAME(features, shaderStorageImageWriteWithoutFormat)                                   \
-    FEATURE_NAME(features, tessellationShader)                                                     \
-    FEATURE_NAME(features, vertexPipelineStoresAndAtomics)                                         \
-    FEATURE_NAME(features, wideLines)                                                              \
-    FEATURE_NAME(host_query_reset, hostQueryReset)                                                 \
-    FEATURE_NAME(shader_demote_to_helper_invocation, shaderDemoteToHelperInvocation)               \
-    FEATURE_NAME(shader_draw_parameters, shaderDrawParameters)                                     \
-    FEATURE_NAME(variable_pointer, variablePointers)                                               \
-    FEATURE_NAME(variable_pointer, variablePointersStorageBuffer)
+#include "video_core/vulkan_common/vulkan_device_extensions.h"
 
 // Define features where the absence of the feature may result in a degraded experience.
 #define FOR_EACH_VK_RECOMMENDED_FEATURE(FEATURE_NAME)                                              \
@@ -211,7 +53,11 @@ VK_DEFINE_HANDLE(VmaAllocator)
 // These features are not required but can be helpful for drivers that can use it.
 #define FOR_EACH_VK_OPTIONAL_FEATURE(FEATURE_NAME)                                                 \
     FEATURE_NAME(bit16_storage, uniformAndStorageBuffer16BitAccess)                                \
-    FEATURE_NAME(bit8_storage, uniformAndStorageBuffer8BitAccess)
+    FEATURE_NAME(bit8_storage, uniformAndStorageBuffer8BitAccess)                                  \
+    FEATURE_NAME(features, sparseBinding)                                                          \
+    FEATURE_NAME(features, sparseResidencyImage2D)                                                 \
+    FEATURE_NAME(features, sparseResidencyImage3D)                                                 \
+    FEATURE_NAME(features, sparseResidencyAliased)
 
 namespace Vulkan {
 
@@ -620,6 +466,30 @@ FN_MAX_LIMIT_LIST
         return extensions.mesh_shader && features.mesh_shader.taskShader &&
                features.mesh_shader.meshShader;
     }
+    bool IsExtGraphicsPipelineLibrarySupported() const noexcept {
+        return extensions.graphics_pipeline_library && features.graphics_pipeline_library.graphicsPipelineLibrary;
+    }
+    bool IsKhrFragmentShadingRateSupported() const noexcept { return extensions.fragment_shading_rate; }
+    bool SupportsPipelineFragmentShadingRate() const noexcept {
+        return extensions.fragment_shading_rate && features.fragment_shading_rate.pipelineFragmentShadingRate;
+    }
+    bool SupportsPrimitiveFragmentShadingRate() const noexcept {
+        return extensions.fragment_shading_rate && features.fragment_shading_rate.primitiveFragmentShadingRate;
+    }
+    bool SupportsAttachmentFragmentShadingRate() const noexcept {
+        return extensions.fragment_shading_rate && features.fragment_shading_rate.attachmentFragmentShadingRate;
+    }
+    bool IsKhrCooperativeMatrixSupported() const noexcept {
+        return extensions.cooperative_matrix && features.cooperative_matrix.cooperativeMatrix;
+    }
+    bool IsKhrShaderBfloat16Supported() const noexcept { return extensions.shader_bfloat16; }
+    bool IsKhrRayQuerySupported() const noexcept {
+        return extensions.ray_query && extensions.acceleration_structure &&
+               features.ray_query.rayQuery && features.acceleration_structure.accelerationStructure;
+    }
+    bool IsExtHdrMetadataSupported() const noexcept { return extensions.hdr_metadata; }
+    bool IsExtPresentModeFifoLatestReadySupported() const noexcept { return extensions.present_mode_fifo_latest_ready; }
+    bool IsKhrPresentWaitSupported() const noexcept { return extensions.present_wait; }
 
     /// Returns true if the device supports VK_KHR_uniform_buffer_standard_layout.
     bool IsKhrUniformBufferStandardLayoutSupported() const {
@@ -946,6 +816,25 @@ FN_MAX_LIMIT_LIST
     bool IsExtConservativeRasterizationSupported() const {
         return extensions.conservative_rasterization;
     }
+    bool SupportsConservativeRasterOverestimate() const noexcept { return extensions.conservative_rasterization; }
+    bool SupportsConservativeRasterUnderestimate() const noexcept {
+        return extensions.conservative_rasterization && properties.conservative_rasterization.primitiveUnderestimation != VK_FALSE;
+    }
+    float GetMaxExtraPrimitiveOverestimationSize() const noexcept {
+        return extensions.conservative_rasterization ? properties.conservative_rasterization.maxExtraPrimitiveOverestimationSize : 0.0f;
+    }
+    void CmdDrawMeshTasksIndirectEXT(VkCommandBuffer cmdbuf, VkBuffer buffer, VkDeviceSize offset, u32 draw_count, u32 stride) const noexcept {
+        if (cmd_draw_mesh_tasks_indirect) cmd_draw_mesh_tasks_indirect(cmdbuf, buffer, offset, draw_count, stride);
+    }
+    void CmdDrawMeshTasksIndirectCountEXT(VkCommandBuffer cmdbuf, VkBuffer buffer, VkDeviceSize offset, VkBuffer count_buffer, VkDeviceSize count_offset, u32 max_draw_count, u32 stride) const noexcept {
+        if (cmd_draw_mesh_tasks_indirect_count) cmd_draw_mesh_tasks_indirect_count(cmdbuf, buffer, offset, count_buffer, count_offset, max_draw_count, stride);
+    }
+    void CmdSetFragmentShadingRateKHR(VkCommandBuffer cmdbuf, const VkExtent2D* frag_size, const VkFragmentShadingRateCombinerOpKHR ops[2]) const noexcept {
+        if (cmd_set_fragment_shading_rate) cmd_set_fragment_shading_rate(cmdbuf, frag_size, ops);
+    }
+    void SetHdrMetadataEXT(VkSwapchainKHR swapchain, const VkHdrMetadataEXT& metadata) const noexcept {
+        if (set_hdr_metadata) set_hdr_metadata(*logical, 1, &swapchain, &metadata);
+    }
 
     /// Returns true if the device supports VK_EXT_provoking_vertex.
     bool IsExtProvokingVertexSupported() const {
@@ -1064,12 +953,14 @@ FN_MAX_LIMIT_LIST
     }
 
     bool IsSparseResidencyImage2DSupported() const noexcept {
-        return features.features.sparseBinding != VK_FALSE &&
+        return graphics_queue_supports_sparse &&
+               features.features.sparseBinding != VK_FALSE &&
                features.features.sparseResidencyImage2D != VK_FALSE;
     }
 
     bool IsSparseResidencyImage3DSupported() const noexcept {
-        return features.features.sparseBinding != VK_FALSE &&
+        return graphics_queue_supports_sparse &&
+               features.features.sparseBinding != VK_FALSE &&
                features.features.sparseResidencyImage3D != VK_FALSE;
     }
 
@@ -1374,6 +1265,7 @@ private:
     bool owns_static_pipeline_cache{};
     u32 instance_version{};      ///< Vulkan instance version.
     u32 graphics_family{};       ///< Main graphics queue family index.
+    bool graphics_queue_supports_sparse{}; ///< Graphics queue supports VK_QUEUE_SPARSE_BINDING_BIT.
     u32 present_family{};        ///< Main present queue family index.
 
     struct Extensions {
@@ -1387,6 +1279,9 @@ private:
         FOR_EACH_VK_FEATURE_EXT(FEATURE);
         FOR_EACH_VK_EXTENSION(EXTENSION);
         bool google_display_timing{};
+        bool shader_bfloat16{};
+        bool present_mode_fifo_latest_ready{};
+        bool present_wait{};
 #undef EXTENSION
 #undef FEATURE
     };
@@ -1406,6 +1301,15 @@ private:
 #undef FEATURE_CORE
 #undef FEATURE_EXT
 
+#ifdef VK_KHR_SHADER_BFLOAT16_EXTENSION_NAME
+        VkPhysicalDeviceShaderBfloat16FeaturesKHR shader_bfloat16{};
+#endif
+#ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
+        VkPhysicalDevicePresentModeFifoLatestReadyFeaturesEXT present_mode_fifo_latest_ready{};
+#endif
+#ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+        VkPhysicalDevicePresentWaitFeaturesKHR present_wait{};
+#endif
         VkPhysicalDeviceFeatures features{};
     };
 
@@ -1422,6 +1326,8 @@ private:
         VkPhysicalDeviceDepthStencilResolveProperties depth_stencil_resolve{};
         VkPhysicalDeviceCustomBorderColorPropertiesEXT custom_border_color{};
         VkPhysicalDeviceTexelBufferAlignmentProperties texel_buffer_alignment{};
+        VkPhysicalDeviceConservativeRasterizationPropertiesEXT conservative_rasterization{};
+        VkPhysicalDeviceFragmentShadingRatePropertiesKHR fragment_shading_rate{};
 
         VkPhysicalDeviceProperties properties{};
     };
@@ -1478,6 +1384,10 @@ private:
     ankerl::unordered_dense::map<VkFormat, VkFormatProperties> format_properties;
 
     /// Nsight Aftermath GPU crash tracker
+    PFN_vkCmdDrawMeshTasksIndirectEXT cmd_draw_mesh_tasks_indirect{};
+    PFN_vkCmdDrawMeshTasksIndirectCountEXT cmd_draw_mesh_tasks_indirect_count{};
+    PFN_vkCmdSetFragmentShadingRateKHR cmd_set_fragment_shading_rate{};
+    PFN_vkSetHdrMetadataEXT set_hdr_metadata{};
     std::unique_ptr<NsightAftermathTracker> nsight_aftermath_tracker;
 };
 

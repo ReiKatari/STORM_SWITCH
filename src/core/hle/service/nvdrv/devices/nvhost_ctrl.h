@@ -186,11 +186,37 @@ private:
     static_assert(sizeof(IocCtrlEventUnregisterBatchParams) == 8,
                   "IocCtrlEventKill is incorrect size");
 
+    struct IocCtrlEventWait64Params {
+        NvFence fence{};
+        u64_le timeout{};
+        SyncpointEventValue value{};
+        u32_le reserved{};
+    };
+    static_assert(sizeof(IocCtrlEventWait64Params) == 24,
+                  "IocCtrlEventWait64Params is incorrect size");
+
+    struct IocSyncptWait64Params {
+        u32_le id{};
+        u32_le reserved{};
+        u64_le thresh{};
+        s64_le timeout{};
+        u64_le value{};
+    };
+    static_assert(sizeof(IocSyncptWait64Params) == 32,
+                  "IocSyncptWait64Params is incorrect size");
+
+    NvResult SyncptRead(IocSyncptReadParams& params);
+    NvResult SyncptIncr(IocSyncptIncrParams& params);
+    NvResult SyncptWait(IocSyncptWaitParams& params);
+    NvResult SyncptWaitEx(IocSyncptWaitexParams& params);
+    NvResult SyncptReadMax(IocSyncptReadMaxParams& params);
+    NvResult SyncptWait64(IocSyncptWait64Params& params);
     NvResult NvOsGetConfigU32(IocGetConfigParams& params);
     NvResult IocCtrlEventRegister(IocCtrlEventRegisterParams& params);
     NvResult IocCtrlEventUnregister(IocCtrlEventUnregisterParams& params);
     NvResult IocCtrlEventUnregisterBatch(IocCtrlEventUnregisterBatchParams& params);
     NvResult IocCtrlEventWait(IocCtrlEventWaitParams& params, bool is_allocation);
+    NvResult IocCtrlEventWait64(IocCtrlEventWait64Params& params, bool is_allocation);
     NvResult IocCtrlClearEventWait(IocCtrlEventClearParams& params);
 
     NvResult FreeEvent(u32 slot);

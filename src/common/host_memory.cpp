@@ -232,26 +232,39 @@ public:
     }
 
     void CommitBackingBlocks(size_t host_offset, size_t length) {
-        if (length == 0 || backing_block_committed.empty()) {
+        if (length == 0 || backing_block_committed.empty() || !sparse_backing) {
             return;
         }
+        // S2-CORE-21: Coalesce contiguous uncommitted 64 KiB blocks into large (up to 16 MiB)
+        // VirtualAlloc(MEM_COMMIT) calls outside placeholder_mutex to slash Switch 2 boot stalls.
+        constexpr size_t MaxCommitRunBlocks = 256; // 16 MiB per VirtualAlloc
         const size_t first_blk = host_offset >> 16;
-        const size_t last_blk = (host_offset + length + 0xFFFFULL) >> 16;
-        for (size_t blk = first_blk; blk < last_blk && blk < backing_block_committed.size(); ++blk) {
-            std::atomic_ref<u8> committed_flag{backing_block_committed[blk]};
-            if (committed_flag.load(std::memory_order_acquire) == 0U) {
-                const size_t off = blk << 16;
-                const size_t sz = (std::min)(size_t{0x10000}, backing_size - off);
-                if (VirtualAlloc(backing_base + off, sz, MEM_COMMIT, PAGE_READWRITE) != nullptr) {
-                    committed_flag.store(1U, std::memory_order_release);
+        const size_t last_blk =
+            (std::min)((host_offset + length + 0xFFFFULL) >> 16, backing_block_committed.size());
+        size_t blk = first_blk;
+        while (blk < last_blk) {
+            if (std::atomic_ref<u8>{backing_block_committed[blk]}.load(std::memory_order_acquire) != 0U) {
+                ++blk;
+                continue;
+            }
+            const size_t run_start = blk;
+            while (blk < last_blk && (blk - run_start) < MaxCommitRunBlocks &&
+                   std::atomic_ref<u8>{backing_block_committed[blk]}.load(std::memory_order_acquire) == 0U) {
+                ++blk;
+            }
+            const size_t off = run_start << 16;
+            const size_t sz = (std::min)((blk - run_start) << 16, backing_size - off);
+            if (VirtualAlloc(backing_base + off, sz, MEM_COMMIT, PAGE_READWRITE) != nullptr) {
+                for (size_t b = run_start; b < blk; ++b) {
+                    std::atomic_ref<u8>{backing_block_committed[b]}.store(1U, std::memory_order_release);
                 }
             }
         }
     }
 
     void Map(size_t virtual_offset, size_t host_offset, size_t length, MemoryPermission perms) {
-        std::unique_lock lock{placeholder_mutex};
         CommitBackingBlocks(host_offset, length);
+        std::unique_lock lock{placeholder_mutex};
         if (!IsNiechePlaceholder(virtual_offset, length)) {
             Split(virtual_offset, length);
         }
@@ -383,6 +396,21 @@ private:
             const size_t blk = offset >> 16;
             if (slot.committed_bitmap != nullptr && blk < slot.committed_count &&
                 std::atomic_ref<u8>{slot.committed_bitmap[blk]}.load(std::memory_order_acquire) != 0U) {
+                return EXCEPTION_CONTINUE_EXECUTION;
+            }
+            // S2-CORE-21: Demand-commit 2 MiB aligned chunks (32x fewer VEH faults on Switch 2).
+            constexpr size_t VehChunkBlocks = 32; // 2 MiB
+            const size_t chunk_first = blk & ~(VehChunkBlocks - 1);
+            const size_t chunk_last = (std::min)(chunk_first + VehChunkBlocks, slot.committed_count);
+            const size_t chunk_off = chunk_first << 16;
+            const size_t chunk_sz = (std::min)((chunk_last - chunk_first) << 16, slot.size - chunk_off);
+            if (VirtualAlloc(reinterpret_cast<void*>(base + chunk_off), chunk_sz, MEM_COMMIT,
+                             PAGE_READWRITE) != nullptr) {
+                if (slot.committed_bitmap != nullptr) {
+                    for (size_t b = chunk_first; b < chunk_last; ++b) {
+                        std::atomic_ref<u8>{slot.committed_bitmap[b]}.store(1U, std::memory_order_release);
+                    }
+                }
                 return EXCEPTION_CONTINUE_EXECUTION;
             }
             const size_t blk_off = blk << 16;
@@ -620,7 +648,20 @@ private:
 
 static void* ChooseVirtualBase(size_t virtual_size) {
     constexpr uintptr_t Map39BitSize = (1ULL << 39);
+    constexpr uintptr_t Map40BitSize = (1ULL << 40);
+    constexpr uintptr_t Map47BitSize = (1ULL << 47);
     constexpr uintptr_t Map36BitSize = (1ULL << 36);
+
+    // S2-CORE-22: Prevent unsigned underflow when virtual_size >= (Map39BitSize - Map36BitSize)
+    // by expanding hint ceiling to 40-bit / 47-bit host VA on ARM64 Linux/Android.
+    uintptr_t va_limit = Map39BitSize;
+    if (virtual_size + Map36BitSize + HugePageSize > va_limit) {
+        va_limit = (virtual_size + Map36BitSize + HugePageSize <= Map40BitSize) ? Map40BitSize : Map47BitSize;
+    }
+    if (virtual_size + Map36BitSize >= va_limit) {
+        return mmap(nullptr, virtual_size, PROT_READ | PROT_WRITE,
+                    MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_NOCORE, -1, 0);
+    }
 
     // This is not a cryptographic application, we just want something random.
     std::mt19937_64 rng;
@@ -628,8 +669,8 @@ static void* ChooseVirtualBase(size_t virtual_size) {
     // We want to ensure we are allocating at an address aligned to the L2 block size.
     // For Qualcomm devices, we must also allocate memory above 36 bits.
     const size_t lower = Map36BitSize / HugePageSize;
-    const size_t upper = (Map39BitSize - virtual_size) / HugePageSize;
-    const size_t range = upper - lower;
+    const size_t upper = (va_limit - virtual_size) / HugePageSize;
+    const size_t range = (upper > lower) ? (upper - lower) : 1;
 
     // Try up to 64 times to allocate memory at random addresses in the range.
     for (int i = 0; i < 64; i++) {

@@ -38,7 +38,8 @@ class Game(
     var lastModified: Long = 0L,
     var fileSize: Long = 0L,
     var modsStamp: Long = -1L,
-    var metadataEnvStamp: Long = 0L
+    var metadataEnvStamp: Long = 0L,
+    val platformFlags: Int = 0
 ) : Parcelable {
     val keyAddedToLibraryTime get() = "${path}_AddedToLibraryTime"
     val keyLastPlayedTime get() = "${path}_LastPlayed"
@@ -81,21 +82,23 @@ class Game(
 
     val isSwitch2: Boolean
         get() {
-            val parsed = programIdHex.toULongOrNull(16) ?: 0uL
-            if (parsed != 0uL) {
-                if ((parsed shr 48) == 0x0400uL) {
-                    return true
-                }
-            }
-            if (extension.equals("NUP", ignoreCase = true)) {
+            if ((platformFlags and PLATFORM_FLAG_SWITCH2_MASK) != 0) {
                 return true
             }
-            val lowerPath = path.lowercase(java.util.Locale.ROOT)
-            val lowerTitle = title.lowercase(java.util.Locale.ROOT)
-            return lowerPath.endsWith(".nup") ||
-                lowerPath.contains("switch 2") || lowerPath.contains("switch2") ||
-                lowerPath.contains("nx2") ||
-                lowerTitle.contains("switch 2") || lowerTitle.contains("switch2")
+            val parsed = programIdHex.toULongOrNull(16) ?: 0uL
+            if (parsed != 0uL && (parsed shr 48) == 0x0400uL) {
+                return true
+            }
+            if (extension.equals("NUP", ignoreCase = true) ||
+                path.endsWith(".nup", ignoreCase = true)
+            ) {
+                return true
+            }
+            return if (NativeLibrary.isNativeLoaded) {
+                runCatching { NativeLibrary.isSwitch2Program(programIdHex, path) }.getOrDefault(false)
+            } else {
+                false
+            }
         }
 
     val saveZipName: String
@@ -135,6 +138,7 @@ class Game(
         if (addonCount != other.addonCount) return false
         if (modCount != other.modCount) return false
         if (modLabel != other.modLabel) return false
+        if (platformFlags != other.platformFlags) return false
 
         return true
     }
@@ -150,10 +154,16 @@ class Game(
         result = 31 * result + addonCount.hashCode()
         result = 31 * result + modCount.hashCode()
         result = 31 * result + modLabel.hashCode()
+        result = 31 * result + platformFlags
         return result
     }
 
     companion object {
+        const val PLATFORM_FLAG_NATIVE_SWITCH2 = 1 shl 0
+        const val PLATFORM_FLAG_SWITCH2_EDITION_UPGRADE = 1 shl 1
+        const val PLATFORM_FLAG_SWITCH2_MASK =
+            PLATFORM_FLAG_NATIVE_SWITCH2 or PLATFORM_FLAG_SWITCH2_EDITION_UPGRADE
+
         val extensions: Set<String> = HashSet(
             listOf("xci", "nsp", "nca", "nro", "nsz", "xcz", "nup", "nx", "npdm", "edenpack", "epk")
         )

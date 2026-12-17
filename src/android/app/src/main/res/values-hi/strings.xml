@@ -530,7 +530,7 @@
     <string name="custom_cpu_ticks_description">Set a कस्टम value of CPU ticks. Higher values can increase प्रदर्शन, but may also cause the game to freeze. A range of 77-21000 is recommended.</string>
     <string name="cpu_ticks">टिक्स</string>
     <string name="memory_layout">DRAM Size (Console मेमोरी Layout)</string>
-    <string name="memory_layout_description">(EXPERIMENTAL) Emulated Switch DRAM मेमोरी size: 4 / 6 / 8 / 12 GB. Increasing DRAM helps with demanding games, उच्च-रिज़ॉल्यूशन texture packs, and mods. Only works on Dynarmic (JIT) and requires sufficient device RAM.</string>
+    <string name="memory_layout_description">(प्रायोगिक) एमुलेटेड कंसोल DRAM आकार: 4 / 6 / 8 / 10 / 12 जीबी। अधिक DRAM भारी Nintendo Switch और Nintendo Switch 2 गेम, HD टेक्सचर और मॉड्स में मदद करता है।</string>
 
     <string name="generate">बनाएँ</string>
 
@@ -1057,7 +1057,7 @@
     <string name="memory_6gb">6GB (असुरक्षित)</string>
     <string name="memory_8gb">8GB (असुरक्षित)</string>
     <string name="memory_12gb">12GB (Ultra असुरक्षित)</string>
-    <string name="memory_12gb_not_enough_ram">12GB DRAM मोड के लिए कम से कम 12GB भौतिक RAM वाले डिवाइस की आवश्यकता है।</string>
+    <string name="memory_12gb_not_enough_ram">12 जीबी DRAM मोड के लिए कम से कम 12 जीबी भौतिक RAM वाला डिवाइस आवश्यक है।</string>
 
     <!-- CPU clock levels -->
     <string name="clock_normal">सामान्य</string>
@@ -1716,7 +1716,7 @@
     <string name="storm_sync_badge_remote_only">केवल दूरस्थ</string>
     <string name="storm_sync_btn_download">डाउनलोड करें</string>
     <string name="storm_sync_badge_unknown">अज्ञात</string>
-    <string name="storm_world_subtitle">Nintendo Switch Games Catalog</string>
+    <string name="storm_world_subtitle">Nintendo Switch और Nintendo Switch 2 कैटलॉग</string>
     <string name="storm_world_search_hint">खोजें games by title or ID...</string>
     <string name="storm_world_filter_all_langs">सभी languages</string>
     <string name="storm_world_filter_russian">रूसी</string>
@@ -2285,9 +2285,9 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <!-- UI Design Styles -->
     <string name="ui_design_style">UI डिज़ाइन</string>
     <string name="ui_design_style_description">इंटरफ़ेस के लिए वॉल्यूमेट्रिक 3D स्टाइलिंग और स्पर्श एनिमेशन</string>
-    <string name="nx2_online_server">Switch 2 ऑनलाइन / NPLN सर्वर</string>
-    <string name="nx2_online_server_description">Switch 2 NPLN और नेटवर्क परीक्षण (playDB-CNT) के लिए स्टैंड-इन लूपबैक या LAN सर्वर IP पता (उदा. 127.0.0.1)।</string>
-    <string name="nx2_online_hosts">Switch 2 ऑनलाइन होस्ट मास्क</string>
+    <string name="nx2_online_server">Nintendo Switch 2 ऑनलाइन / NPLN सर्वर</string>
+    <string name="nx2_online_server_description">Nintendo Switch 2 NPLN और नेटवर्क परीक्षण (playDB-CNT) के लिए स्टैंड-इन लूपबैक या LAN सर्वर IP पता (उदा. 127.0.0.1)।</string>
+    <string name="nx2_online_hosts">Nintendo Switch 2 ऑनलाइन होस्ट मास्क</string>
     <string name="nx2_online_hosts_description">स्टैंड-इन सर्वर पर पुनर्निर्देशित अल्पविराम से अलग किए गए डोमेन पैटर्न (उदा. *.fromsoftware-game.net,*.srv.nintendo.net,*.npln.srv.nintendo.net)।</string>
     <string name="extended_logging">विस्तृत लॉगिंग सक्षम करें</string>
     <string name="extended_logging_description">लॉग फ़ाइल का अधिकतम आकार 100 MiB से बढ़ाकर 1 GiB करता है।</string>
@@ -2454,8 +2454,8 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="adaptive_pipeline_workers_description">सूक्ष्म अटकन रोकने के लिए लाइव FPS के आधार पर बैकग्राउंड Vulkan पाइपलाइन थ्रेड्स को स्वचालित रूप से समायोजित करता है।</string>
     <string name="skip_pipeline_optimization">Vulkan पाइपलाइन अनुकूलन छोड़ें</string>
     <string name="skip_pipeline_optimization_description" formatted="false">थोड़े GPU खर्च पर पाइपलाइन संकलन समय को 25-30% कम करने के लिए VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT का उपयोग करता है।</string>
-    <string name="nx2_frames_ahead">Switch 2 फ्रेम-अहेड प्रस्तुति</string>
-    <string name="nx2_frames_ahead_description">Switch 2 प्री-क्यूड फ्रेम नियंत्रित करता है (ऑटो प्रत्येक गेम के लिए, चालू उच्च FPS, बंद न्यूनतम इनपुट विलंबता)।</string>
+    <string name="nx2_frames_ahead">Nintendo Switch 2 फ्रेम-अहेड प्रस्तुति</string>
+    <string name="nx2_frames_ahead_description">Nintendo Switch 2 प्री-क्यू फ्रेम नियंत्रित करता है (ऑटो गेम के अनुसार चुनता है, चालू 1 फ्रेम लेटेंसी के साथ FPS बढ़ाता है, बंद न्यूनतम लेटेंसी देता है)।</string>
     <string name="nx2_frames_ahead_auto">ऑटो (अनुशंसित)</string>
     <string name="nx2_frames_ahead_off">बंद (न्यूनतम विलंबता)</string>
     <string name="nx2_frames_ahead_on">चालू (उच्च FPS)</string>
@@ -2477,23 +2477,23 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="game_badge_mods_count_fmt">मॉड्स: %1$d</string>
     <string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
     <string name="storm_world_filter_installed">इंस्टॉल किए गए</string>
-    <string name="storm_world_sort_sw2_short">Switch 2</string>
-    <string name="storm_world_sort_by_sw2">Switch 2 पहले</string>
+    <string name="storm_world_sort_sw2_short">Nintendo Switch 2</string>
+    <string name="storm_world_sort_by_sw2">Nintendo Switch 2 पहले</string>
     <string name="storm_world_btn_queue_add">कतार में जोड़ें</string>
     <string name="storm_world_btn_queue_remove_fmt">कतार में (#%1$d)</string>
     <string name="storm_world_platform_all_fmt">सभी (%1$d)</string>
-    <string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
-    <string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
+    <string name="storm_world_platform_sw1_fmt">Nintendo Switch (%1$d)</string>
+    <string name="storm_world_platform_sw2_fmt">Nintendo Switch 2 (%1$d)</string>
     <string name="turbo_mode_on">फ़ास्ट फ़ॉरवर्ड (टर्बो चालू)</string>
     <string name="turbo_mode_off">सामान्य गति</string>
     <string name="speed_limit_turbo_on">टर्बो गति: चालू</string>
     <string name="speed_limit_normal">गति सीमा: सामान्य (100%)</string>
     <string name="network_mode">नेटवर्क मोड</string>
-    <string name="network_mode_description">चुनता है कि एमुलेटेड कंसोल नेटवर्किंग कैसे काम करती है (ऑफ़लाइन, LAN/LDN, रूम रिले, या Switch 2 Online)।</string>
+    <string name="network_mode_description">चुनता है कि एमुलेटेड कंसोल नेटवर्किंग कैसे काम करती है (ऑफ़लाइन, LAN/LDN, रूम रिले, या Nintendo Switch 2 Online)।</string>
     <string name="network_mode_offline">ऑफ़लाइन (एयरप्लेन मोड)</string>
     <string name="network_mode_lan">स्थानीय वायरलेस (LAN / LDN)</string>
     <string name="network_mode_relay">मल्टीप्लेयर रूम रिले</string>
-    <string name="network_mode_nx2">Switch 2 Online / NPLN</string>
+    <string name="network_mode_nx2">Nintendo Switch 2 ऑनलाइन / NPLN</string>
     <string name="dns_preset">DNS प्रीसेट</string>
     <string name="dns_preset_description">चुनता है कि NIFM के माध्यम से गेम्स को कौन सा DNS रिज़ॉल्वर प्रोफ़ाइल विज्ञापित किया जाता है।</string>
     <string name="dns_preset_auto">स्वतः (सिस्टम / स्मार्ट)</string>
@@ -2525,7 +2525,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="nx2_online_server_error">एक मान्य यूनिकास्ट IPv4 पता दर्ज करें (उदाहरण के लिए 127.0.0.1 या 192.168.1.10, वैकल्पिक :port)।</string>
     <string name="nx2_online_hosts_error">अमान्य डोमेन श्वेतसूची: सटीक डोमेन या *.domain.tld का उपयोग करें (केवल * और *.tld वर्जित हैं)।</string>
     <string name="emulate_cartridge_speed">कार्ट्रिज गति एमुलेट करें</string>
-    <string name="emulate_cartridge_speed_description">IStorage पठन गति को कार्ट्रिज थ्रूपुट (Switch 1 पर 40 MB/s, Switch 2 पर 100 MB/s) तक सीमित करता है। सबसे तेज लोडिंग के लिए बंद रखें; केवल तभी प्रति-गेम सक्षम करें जब किसी गेम में तेज-लोडिंग टाइमिंग समस्याएं हों।</string>
+    <string name="emulate_cartridge_speed_description">IStorage पढ़ने की गति को कार्ट्रिज स्तर तक सीमित करता है (Nintendo Switch पर 40 MB/s, Nintendo Switch 2 पर 100 MB/s)। तेज़ लोडिंग के लिए बंद रखें।</string>
     <string name="setup_error_fmt">सेटअप त्रुटि: %1$s</string>
     <string name="storm_prof_land_hint">विभिन्न डिवाइस श्रेणियों और गेमिंग परिदृश्यों के लिए 4 अंतर्निहित प्रीसेट अनुकूलित हैं। विशिष्ट गेम के लिए कस्टम प्रोफ़ाइल बनाएँ और उन्हें साझा करें।</string>
     <string name="auto_correction_profile_badge">STORM प्रोफ़ाइल</string>
@@ -2536,7 +2536,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="impact_applet_hle_lle">तय करता है कि एप्लेट HLE या LLE मोड में चलेगा (वर्तमान में library_applet_creator में जुड़ा नहीं है)।</string>
     <string name="impact_general_config">एम्युलेटर का बुनियादी कॉन्फ़िगरेशन पैरामीटर।</string>
     <string name="impact_sound_index">सिस्टम ध्वनि मोड (मोनो/स्टीरियो/सराउंड)। audio_core द्वारा अनदेखा किया जाता है।</string>
-    <string name="impact_memory_layout">गेस्ट फिजिकल DRAM पूल आकार (4 GB, 6 GB, 8 GB) सेट करता है।</string>
+    <string name="impact_memory_layout">गेस्ट भौतिक DRAM पूल आकार कॉन्फ़िगर करता है (4 जीबी, 6 जीबी, 8 जीबी, 10 जीबी, 12 जीबी)।</string>
     <string name="impact_speed_limit">एम्युलेशन गति सीमा (100% = सामान्य गेम गति)।</string>
     <string name="impact_cpu_accuracy">Dynarmic JIT ऑप्टिमाइज़ेशन स्तर (ऑटो, सटीक, असुरक्षित, पैरानॉइड, डिबगिंग) चुनता है।</string>
     <string name="impact_dynarmic_ir_pass_fmt">Dynarmic IR पास फ़्लैग (%1$s)। CpuAccuracy::Debugging के बाहर अनदेखा किया जाता है।</string>
@@ -2707,4 +2707,60 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="emulation_swap_stick_dpad">लेफ्ट स्टिक और डी-पैड बदलें</string>
     <string name="emulation_swap_stick_dpad_enabled">लेफ्ट स्टिक और डी-पैड बदले गए</string>
     <string name="emulation_swap_stick_dpad_disabled">लेफ्ट स्टिक और डी-पैड बहाल किए गए</string>
+    <string name="nx2_sparse_texture_mode">Nintendo Switch 2 स्पार्स टेक्सचर मोड</string>
+    <string name="nx2_sparse_texture_mode_description">Nintendo Switch 2 के अनलिखे स्पार्स टेक्सचर पूल की मेमोरी नियंत्रित करता है (ऑटो &gt;= 32 MiB पूल को टालता है, सख्त तुरंत आवंटित करता है, आक्रामक VRAM बचाता है)।</string>
+    <string name="nx2_sparse_texture_mode_auto">स्वतः (अनुशंसित)</string>
+    <string name="nx2_sparse_texture_mode_strict">सख्त (हमेशा आवंटित)</string>
+    <string name="nx2_sparse_texture_mode_aggressive">आक्रामक (कम VRAM)</string>
+    <string name="memory_10gb">10 जीबी (असुरक्षित)</string>
+    <string name="memory_10gb_not_enough_ram">10 जीबी DRAM मोड के लिए कम से कम 12 जीबी भौतिक RAM वाला डिवाइस आवश्यक है।</string>
+    <string name="console_hardware_mode">कंसोल हार्डवेयर मोड</string>
+    <string name="console_hardware_mode_description">एमुलेटेड कंसोल हार्डवेयर प्रोफ़ाइल चुनता है (ऑटो गेम से पहचानता है, Nintendo Switch मूल हार्डवेयर और Nintendo Switch 2 Ounce प्रोफ़ाइल लागू करता है)।</string>
+    <string name="console_hardware_mode_auto">स्वतः (गेम के अनुसार)</string>
+    <string name="console_hardware_mode_switch1">Nintendo Switch</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="nx2_dlss_mode">Nintendo Switch 2 DLSS प्रतिस्थापन</string>
+    <string name="nx2_dlss_mode_description">चुनता है कि होस्ट GPU पर Nintendo Switch 2 DLSS अपस्केलिंग कॉल कैसे संभाले जाएं (ऑटो सर्वश्रेष्ठ समर्थित बैकएंड चुनता है)।</string>
+    <string name="nx2_dlss_mode_auto">स्वतः (अनुशंसित)</string>
+    <string name="nx2_dlss_mode_off">बंद</string>
+    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
+    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
+    <string name="nx2_dlss_mode_host_dlss">होस्ट DLSS</string>
+    <string name="nx2_refresh_rate">Nintendo Switch 2 रिफ्रेश दर</string>
+    <string name="nx2_refresh_rate_description">Nintendo Switch 2 गेम को बताई जाने वाली लक्ष्य रिफ्रेश दर नियंत्रित करता है (ऑटो डिस्प्ले के अनुसार मेल खाता है)।</string>
+    <string name="nx2_refresh_rate_auto">स्वतः (अनुशंसित)</string>
+    <string name="nx2_refresh_rate_60hz">60 Hz</string>
+    <string name="nx2_refresh_rate_120hz">120 Hz</string>
+    <string name="enable_vrr">वेरिएबल रिफ्रेश रेट (VRR)</string>
+    <string name="enable_vrr_description">संगत 120 Hz डिस्प्ले पर अधिक स्मूथ फ्रेम पेसिंग के लिए VRR सिग्नलिंग सक्षम करता है।</string>
+    <string name="enable_hdr10">HDR10 सक्षम करें</string>
+    <string name="enable_hdr10_description">संगत HDR और OLED डिस्प्ले के लिए HDR10 (BT.2020 PQ / ST2084) कलर स्पेस सक्षम करता है।</string>
+    <string name="mic_enabled">माइक्रोफोन सक्षम करें (GameChat)</string>
+    <string name="mic_enabled_description">वॉइस चैट और समर्थित गेम के लिए Nintendo Switch 2 का एमुलेटेड इनबिल्ट माइक्रोफोन सक्षम करता है।</string>
+    <string name="mic_gain">माइक्रोफोन गेन</string>
+    <string name="mic_gain_description">एमुलेटेड माइक्रोफोन के इनपुट वॉल्यूम स्तर को समायोजित करता है।</string>
+    <string name="mic_push_to_talk">माइक्रोफोन पुश-टू-टॉक</string>
+    <string name="mic_push_to_talk_description">केवल पुश-टू-टॉक बटन दबाए रखने पर ही माइक्रोफोन ऑडियो कैप्चर करता है।</string>
+    <string name="mouse_mode">माउस मोड</string>
+    <string name="mouse_mode_description">चुनता है कि पॉइंटर या टच इनपुट को एमुलेटेड माउस और Joy-Con 2 ऑप्टिकल सेंसर तक कैसे भेजा जाए।</string>
+    <string name="mouse_mode_off">बंद</string>
+    <string name="mouse_mode_hid">USB HID माउस</string>
+    <string name="mouse_mode_panning">माउस पैनिंग (एनालॉग स्टिक)</string>
+    <string name="mouse_mode_touch_cursor">टच वर्चुअल कर्सर</string>
+    <string name="mouse_mode_joycon2">Joy-Con 2 ऑप्टिकल माउस</string>
+    <string name="joycon2_mouse_hand">Joy-Con 2 माउस पक्ष</string>
+    <string name="joycon2_mouse_hand_description">चुनता है कि कौन-सा Joy-Con 2 ऑप्टिकल सेंसर माउस मूवमेंट प्राप्त करेगा (दायां, बायां या दोनों)।</string>
+    <string name="joycon2_mouse_hand_right">दायां Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_left">बायां Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_dual">दोनों Joy-Con 2</string>
+    <string name="joycon2_mouse_sensitivity">Joy-Con 2 माउस संवेदनशीलता</string>
+    <string name="joycon2_mouse_sensitivity_description">Joy-Con 2 माउस मोड के लिए ऑप्टिकल ट्रैकिंग संवेदनशीलता समायोजित करता है।</string>
+    <string name="usb_camera_enabled">USB-C कैमरा सक्षम करें (Nintendo Switch 2)</string>
+    <string name="usb_camera_enabled_description">डिवाइस कैमरे का उपयोग करके एमुलेटेड Nintendo Switch 2 USB-C कैमरा इनपुट सक्षम करता है।</string>
+    <string name="sort_switch2_priority">Nintendo Switch 2 पहले</string>
+    <string name="filter_platform_switch1">Nintendo Switch</string>
+    <string name="filter_platform_switch2">Nintendo Switch 2</string>
+    <string name="platform_nintendo_switch">Nintendo Switch</string>
+    <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
+    <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
 </resources>

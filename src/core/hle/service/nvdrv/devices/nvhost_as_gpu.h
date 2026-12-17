@@ -174,10 +174,31 @@ private:
     static_assert(sizeof(IoctlGetVaRegions) == 16 + sizeof(VaRegion) * 2,
                   "IoctlGetVaRegions is incorrect size");
 
+    struct IoctlMapBuffer {
+        MappingFlags flags{};
+        u32_le nvmap_fd{};
+        NvCore::NvMap::Handle::Id handle{};
+        u32_le reserved{};
+        s64_le offset{};
+    };
+    static_assert(sizeof(IoctlMapBuffer) == 24, "IoctlMapBuffer is incorrect size");
+
+    struct IoctlMapBufferBatch {
+        u64_le unmaps{};
+        u64_le maps{};
+        u32_le num_unmaps{};
+        u32_le num_maps{};
+        u32_le flags{};
+        u32_le reserved{};
+    };
+    static_assert(sizeof(IoctlMapBufferBatch) == 32, "IoctlMapBufferBatch is incorrect size");
+
     NvResult AllocAsEx(IoctlAllocAsEx& params);
     NvResult AllocateSpace(IoctlAllocSpace& params);
     NvResult Remap(std::span<IoctlRemapEntry> params);
+    NvResult MapBuffer(IoctlMapBuffer& params);
     NvResult MapBufferEx(IoctlMapBufferEx& params);
+    NvResult MapBufferBatch(IoctlMapBufferBatch& params, std::span<const u8> inline_input);
     NvResult UnmapBuffer(IoctlUnmapBuffer& params);
     NvResult FreeSpace(IoctlFreeSpace& params);
     NvResult BindChannel(IoctlBindChannel& params);

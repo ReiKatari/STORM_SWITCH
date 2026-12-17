@@ -121,9 +121,10 @@ namespace Kernel {
         ASSERT((owner != nullptr) || (type != ThreadType::User));
         ASSERT(0 <= virt_core && virt_core < static_cast<s32>(Common::BitSize<u64>()));
 
-        // Convert the virtual core to a physical core.
-        const s32 phys_core = Core::Hardware::VirtualToPhysicalCoreMap[virt_core];
-        ASSERT(0 <= phys_core && phys_core < static_cast<s32>(Core::Hardware::NUM_CPU_CORES));
+        // Convert the virtual core to a physical core (Switch 1 vs Switch 2 6+2 core map).
+        const bool is_s2 = (owner != nullptr) ? owner->IsSwitch2() : kernel.IsSwitch2();
+        const s32 phys_core = Core::Hardware::VirtualToPhysicalCore(virt_core, is_s2);
+        ASSERT(0 <= phys_core && phys_core < static_cast<s32>(kernel.ActiveCoreCount()));
 
         // First, clear the TLS address.
         m_tls_address = {};
@@ -278,7 +279,8 @@ namespace Kernel {
 
     Result KThread::InitializeDummyThread(Core::System& system, KThread* thread, KProcess* owner) {
         // Initialize the thread.
-        R_TRY(thread->Initialize(system.Kernel(), {}, {}, {}, DummyThreadPriority, 3, owner, ThreadType::Dummy));
+        const s32 dummy_core = static_cast<s32>(system.Kernel().ActiveCoreCount() - 1);
+        R_TRY(thread->Initialize(system.Kernel(), {}, {}, {}, DummyThreadPriority, dummy_core, owner, ThreadType::Dummy));
 
         // Initialize emulation parameters.
         thread->m_stack_parameters.disable_count = 0;
@@ -434,7 +436,7 @@ namespace Kernel {
     void KThread::FinishTermination(KernelCore& kernel) {
         // Ensure that the thread is not executing on any core.
         if (m_parent != nullptr) {
-            for (std::size_t i = 0; i < std::size_t(Core::Hardware::NUM_CPU_CORES); ++i) {
+            for (std::size_t i = 0; i < std::size_t(kernel.ActiveCoreCount()); ++i) {
                 while (!kernel.IsShuttingDown() &&
                        kernel.Scheduler(i).GetSchedulerCurrentThread() == this) {
                     std::this_thread::yield();
@@ -629,16 +631,17 @@ namespace Kernel {
             // Set our affinity mask.
             m_virtual_affinity_mask = v_affinity_mask;
 
+            const bool is_s2 = (m_parent != nullptr) ? m_parent->IsSwitch2() : kernel.IsSwitch2();
             // Translate the virtual core to a physical core.
             if (core_id >= 0) {
-                core_id = Core::Hardware::VirtualToPhysicalCoreMap[core_id];
+                core_id = Core::Hardware::VirtualToPhysicalCore(core_id, is_s2);
             }
 
             // Translate the virtual affinity mask to a physical one.
             while (v_affinity_mask != 0) {
                 const u64 next = std::countr_zero(v_affinity_mask);
                 v_affinity_mask &= ~(1ULL << next);
-                p_affinity_mask |= (1ULL << Core::Hardware::VirtualToPhysicalCoreMap[next]);
+                p_affinity_mask |= (1ULL << Core::Hardware::VirtualToPhysicalCore(static_cast<s32>(next), is_s2));
             }
 
             // If we haven't disabled migration, perform an affinity change.
@@ -689,7 +692,7 @@ namespace Kernel {
                 // Check if the thread is currently running.
                 bool thread_is_current{};
                 s32 thread_core;
-                for (thread_core = 0; thread_core < static_cast<s32>(Core::Hardware::NUM_CPU_CORES);
+                for (thread_core = 0; thread_core < static_cast<s32>(kernel.ActiveCoreCount());
                      ++thread_core) {
                     if (kernel.Scheduler(thread_core).GetSchedulerCurrentThread() == this) {
                         thread_is_current = true;
@@ -896,7 +899,7 @@ namespace Kernel {
                 } else {
                     // Check if the thread is currently running.
                     // If it is, we'll need to retry.
-                    for (auto i = 0; i < static_cast<s32>(Core::Hardware::NUM_CPU_CORES); ++i) {
+                    for (auto i = 0; i < static_cast<s32>(kernel.ActiveCoreCount()); ++i) {
                         if (kernel.Scheduler(i).GetSchedulerCurrentThread() == this) {
                             thread_is_current = true;
                             break;

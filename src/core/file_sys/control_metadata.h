@@ -7,6 +7,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <string>
 #include <vector>
 #include "common/common_funcs.h"
@@ -245,8 +246,8 @@ struct RawNACP {
     // CrashScreenshotForProd crash_screenshot_for_prod;
     // CrashScreenshotForDev crash_screenshot_for_dev;
     // ContentsAvailabilityTransitionPolicy contents_availability_transition_policy;
-    // SupportedLanguage supported_language_copy; ///< TODO: add to XML generation.
-    INSERT_PADDING_BYTES(0x1EF);
+    INSERT_PADDING_BYTES(0x1EC);
+    SupportedLanguage supported_language_copy;
     AccessibleLaunchRequiredVersion accessible_launch_required_version;
     ApplicationControlDataCondition application_control_data_condition; ///< Used for Switch 2 upgrade packs, which are distributed as AddOnContent titles
     u8 initial_program_index;
@@ -263,6 +264,12 @@ struct RawNACP {
     std::array<u8, 0x400> platform_specific_region;
 };
 static_assert(sizeof(RawNACP) == 0x4000, "RawNACP has incorrect size.");
+static_assert(offsetof(RawNACP, supported_languages) == 0x302C,
+              "RawNACP::supported_languages has incorrect offset.");
+static_assert(offsetof(RawNACP, supported_language_copy) == 0x3404,
+              "RawNACP::supported_language_copy has incorrect offset.");
+static_assert(offsetof(RawNACP, accessible_launch_required_version) == 0x3408,
+              "RawNACP::accessible_launch_required_version has incorrect offset.");
 
 extern const std::array<const char*, size_t(Language::Count)> LANGUAGE_NAMES;
 

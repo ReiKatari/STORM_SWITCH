@@ -118,6 +118,20 @@ public:
         return extent;
     }
 
+    bool IsHdr10Active() const noexcept {
+        return surface_format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT ||
+               surface_format.colorSpace == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT;
+    }
+
+    u32 GetDisplayRefreshHz() const noexcept {
+#ifdef VK_GOOGLE_display_timing
+        if (refresh_duration_ns > 0) {
+            return static_cast<u32>(1'000'000'000ULL / refresh_duration_ns);
+        }
+#endif
+        return 0;
+    }
+
 private:
     void CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities);
     void CreateSemaphores();
@@ -158,6 +172,11 @@ private:
     bool has_imm{false};
     bool has_mailbox{false};
     bool has_fifo_relaxed{false};
+    bool has_fifo_latest_ready{false};
+#ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+    PFN_vkWaitForPresentKHR wait_for_present{};
+    u64 present_wait_id{0};
+#endif
 
     bool is_outdated{};
     bool is_suboptimal{};

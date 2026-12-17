@@ -236,6 +236,11 @@ namespace Vulkan {
             return vk::Image{};
         }
         VkImageCreateInfo sparse_ci = ci;
+        // Large sparse virtual texture arrays (e.g. 8192x8192x68 in Mario Kart World) are not cubemaps;
+        // keeping CUBE_COMPATIBLE_BIT can fail sparse residency creation or tile binding on some drivers.
+        if (sparse_ci.arrayLayers > 6) {
+            sparse_ci.flags &= ~VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
+        }
         sparse_ci.flags |= VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT;
         VkImage sparse{};
         if (device.GetDispatchLoader().vkCreateImage(*device.GetLogical(), &sparse_ci, nullptr,
@@ -451,13 +456,16 @@ namespace Vulkan {
 
     MemoryCommit MemoryAllocator::Commit(const VkMemoryRequirements &reqs, MemoryUsage usage)
     {
-        const auto vma_usage = MemoryUsageVma(usage);
+        // vmaAllocateMemory() does not accept VMA_MEMORY_USAGE_AUTO* (returns VK_ERROR_FEATURE_NOT_PRESENT
+        // in VMA 3.x because there is no VkBufferCreateInfo/VkImageCreateInfo). Use VMA_MEMORY_USAGE_UNKNOWN
+        // with explicit property flags and the image's exact memoryTypeBits.
         VmaAllocationCreateInfo ci{};
         ci.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | MemoryUsageVmaFlags(usage);
-        ci.usage = vma_usage;
-        ci.memoryTypeBits = reqs.memoryTypeBits & valid_memory_types;
+        ci.usage = VMA_MEMORY_USAGE_UNKNOWN;
+        const u32 masked_types = reqs.memoryTypeBits & valid_memory_types;
+        ci.memoryTypeBits = masked_types != 0 ? masked_types : reqs.memoryTypeBits;
         ci.requiredFlags = 0;
-        ci.preferredFlags = MemoryUsagePreferredVmaFlags(usage);
+        ci.preferredFlags = MemoryUsagePropertyFlags(usage) | MemoryUsagePreferredVmaFlags(usage);
 
         VmaAllocation a{};
         VmaAllocationInfo info{};
@@ -470,10 +478,11 @@ namespace Vulkan {
             ci2.flags &= ~VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
             res = vmaAllocateMemory(allocator, &reqs, &ci2, &a, &info);
 
-            // Relax 2: if we preferred DEVICE_LOCAL, drop that preference
-            if (res != VK_SUCCESS && (ci.preferredFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)) {
+            // Relax 2: drop preferred flags and valid_memory_types mask
+            if (res != VK_SUCCESS) {
                 auto ci3 = ci2;
-                ci3.preferredFlags &= ~VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+                ci3.preferredFlags = 0;
+                ci3.memoryTypeBits = reqs.memoryTypeBits;
                 res = vmaAllocateMemory(allocator, &reqs, &ci3, &a, &info);
             }
         }

@@ -799,3 +799,13 @@ QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {
     border: none;
     background: transparent;
 }
+
+/* Vertically center leading/trailing action icons inside QLineEdit */
+QLineEdit QToolButton, QLineEdit QToolButton:hover, QLineEdit QToolButton:pressed, QLineEdit QToolButton:focus, QLineEdit QToolButton[flat="true"] {
+    padding: 0px;
+    margin: 0px;
+    min-height: 0px;
+    min-width: 0px;
+    border: none;
+    background: transparent;
+}

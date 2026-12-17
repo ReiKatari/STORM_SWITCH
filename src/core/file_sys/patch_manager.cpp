@@ -424,7 +424,10 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
     bool checked_manual = false;
 
     const auto* content_union = content_provider.AsContentProviderUnion();
-    const auto update_tid = GetUpdateTitleID(title_id);
+    u64 update_tid = GetUpdateTitleID(title_id);
+    if (const u64 s2_up = GetSwitch2UpgradeTitleID(title_id); s2_up != 0 && !content_provider.HasEntry(update_tid, ContentRecordType::Program) && content_provider.HasEntry(s2_up, ContentRecordType::Program)) {
+        update_tid = s2_up;
+    }
 
     if (content_union) {
         // First, check FrontendManual (NSZ/XCI container explicitly booted by the user)
@@ -797,23 +800,15 @@ std::vector<u8> PatchManager::PatchNSO(const std::vector<u8>& nso, const std::st
         if (ext == "ips") {
             LOG_INFO(Loader, "    - Applying IPS patch from mod \"{}\"",
                      mod_source_name(patch_file));
-            const auto patched = PatchIPS(std::make_shared<VectorVfsFile>(out), patch_file);
-            if (patched != nullptr) {
-                out = patched->ReadAllBytes();
-            }
+            const auto patched = PatchIPS(std::make_shared<VectorVfsFile>(std::move(out)), patch_file);
+            out = patched != nullptr ? patched->ReadAllBytes() : nso;
         } else if (ext == "pchtxt") {
-            LOG_INFO(Loader, "    - Applying IPSwitch patch from mod \"{}\"",
-                     mod_source_name(patch_file));
+            LOG_INFO(Loader, "    - Applying IPSwitch patch from mod \"{}\"", mod_source_name(patch_file));
             const IPSwitchCompiler compiler{patch_file};
-            const auto patched = compiler.Apply(std::make_shared<VectorVfsFile>(out));
-            if (patched != nullptr) {
-                out = patched->ReadAllBytes();
-            }
+            const auto patched = compiler.Apply(std::make_shared<VectorVfsFile>(std::move(out)));
+            out = patched != nullptr ? patched->ReadAllBytes() : nso;
         }
     }
-
-
-
     if (out.size() < sizeof(Loader::NSOHeader)) {
         return nso;
     }

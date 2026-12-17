@@ -210,6 +210,14 @@ public:
                         // Extended carry/state read
                         value = carry;
                         break;
+                    case 0x1005:
+                        // S2-GPU-11: Ampere MMEv2 shadow-ram / parameter indirect read
+                        value = read(y & 0xffff);
+                        break;
+                    case 0x1006:
+                        // S2-GPU-11: Ampere MMEv2 extended data RAM indirect read
+                        value = (y < dram.size()) ? dram[y] : 0;
+                        break;
                     default:
                         if (x < 0x1000) {
                             value = read((x + y) & 0xffff);
@@ -308,7 +316,7 @@ public:
         return {false, pc, consumed, error};
     }
 
-    std::array<Word, 0xc00> dram{};
+    std::array<Word, 0x1000> dram{};
 };
 
 } // namespace Tegra

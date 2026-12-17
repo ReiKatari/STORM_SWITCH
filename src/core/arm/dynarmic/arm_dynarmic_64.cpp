@@ -21,15 +21,30 @@ namespace Core {
 
 using namespace Common::Literals;
 
-static std::atomic<u64> g_code_cache_epoch{1};
+// S2-CORE-05: 32-way direct-mapped per-thread code page cache + per-bucket invalidation epochs
+// so single-line IC IVAU never thrashes unrelated cached pages or other cores' JIT fetch caches.
+static constexpr size_t CODE_PAGE_CACHE_SLOTS = 32;
+static std::atomic<u64> g_code_cache_global_epoch{1};
+static std::array<std::atomic<u64>, CODE_PAGE_CACHE_SLOTS> g_code_page_bucket_epochs{};
 
-struct LastCodePageCache {
+struct CodePageCacheEntry {
     Dynarmic::CodePage page{};
     const Kernel::KProcess* process{nullptr};
     u64 addr{u64(-1)};
-    u64 epoch{0};
+    u64 global_epoch{0};
+    u64 bucket_epoch{0};
 };
-static thread_local LastCodePageCache g_last_code_page{};
+static thread_local std::array<CodePageCacheEntry, CODE_PAGE_CACHE_SLOTS> g_code_page_cache{};
+
+static inline size_t CodePageSlot(u64 aligned_vaddr) noexcept {
+    return static_cast<size_t>((aligned_vaddr >> Core::Memory::YUZU_PAGEBITS) & (CODE_PAGE_CACHE_SLOTS - 1));
+}
+
+static inline void ClearThreadCodePageCache() noexcept {
+    for (auto& entry : g_code_page_cache) {
+        entry.addr = u64(-1);
+    }
+}
 
 DynarmicCallbacks64::DynarmicCallbacks64(ArmDynarmic64& parent, Kernel::KProcess* process)
     : m_parent{parent}, m_memory(process->GetMemory())
@@ -59,28 +74,32 @@ Dynarmic::A64::Vector DynarmicCallbacks64::MemoryRead128(u64 vaddr) {
 }
 
 std::optional<u32> DynarmicCallbacks64::MemoryReadCode(u64 vaddr) {
-    const auto current_epoch = g_code_cache_epoch.load(std::memory_order_acquire);
-    auto const aligned_vaddr = vaddr & ~Core::Memory::YUZU_PAGEMASK;
-    if (g_last_code_page.process == m_process && g_last_code_page.addr == aligned_vaddr &&
-        g_last_code_page.epoch == current_epoch) {
-        return g_last_code_page.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
+    const auto global_epoch = g_code_cache_global_epoch.load(std::memory_order_acquire);
+    const auto aligned_vaddr = vaddr & ~Core::Memory::YUZU_PAGEMASK;
+    const size_t slot = CodePageSlot(aligned_vaddr);
+    const auto bucket_epoch = g_code_page_bucket_epochs[slot].load(std::memory_order_acquire);
+    auto& entry = g_code_page_cache[slot];
+    if (entry.process == m_process && entry.addr == aligned_vaddr &&
+        entry.global_epoch == global_epoch && entry.bucket_epoch == bucket_epoch) {
+        return entry.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
     }
     if (!m_memory.IsValidVirtualAddressRange(vaddr, sizeof(u32)))
         return std::nullopt;
-    m_memory.ReadBlock(aligned_vaddr, &g_last_code_page.page, sizeof(g_last_code_page.page));
+    m_memory.ReadBlock(aligned_vaddr, &entry.page, sizeof(entry.page));
     // G-13: Controlled via Category::Debugging setting `storm_tier2_rewrite` (with legacy override compatibility).
     static const bool env_tier2_rewrite = Settings::GetDebugOverride("STORM_TIER2_REWRITE") != nullptr;
     if (Settings::values.storm_tier2_rewrite.GetValue() || env_tier2_rewrite) {
-        StormTier2Compiler::OptimizePage64(g_last_code_page.page.inst);
+        StormTier2Compiler::OptimizePage64(entry.page.inst);
     }
-    g_last_code_page.process = m_process;
-    g_last_code_page.addr = aligned_vaddr;
-    g_last_code_page.epoch = current_epoch;
-    return g_last_code_page.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
+    entry.process = m_process;
+    entry.addr = aligned_vaddr;
+    entry.global_epoch = global_epoch;
+    entry.bucket_epoch = bucket_epoch;
+    return entry.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
 }
 
 void DynarmicCallbacks64::InstructionSynchronizationBarrierRaised() {
-    g_last_code_page.addr = u64(-1);
+    ClearThreadCodePageCache();
 }
 
 void DynarmicCallbacks64::MemoryWrite8(u64 vaddr, u8 value) {
@@ -137,23 +156,23 @@ void DynarmicCallbacks64::InstructionCacheOperationRaised(Dynarmic::A64::Instruc
         static constexpr u64 ICACHE_LINE_SIZE = 64;
         const u64 cache_line_start = value & ~(ICACHE_LINE_SIZE - 1);
         const u64 aligned_page = value & ~Core::Memory::YUZU_PAGEMASK;
-        if (g_last_code_page.addr == aligned_page) {
-            g_last_code_page.addr = u64(-1);
+        const size_t slot = CodePageSlot(aligned_page);
+        if (g_code_page_cache[slot].addr == aligned_page) {
+            g_code_page_cache[slot].addr = u64(-1);
         }
-        g_code_cache_epoch.fetch_add(1, std::memory_order_release);
+        g_code_page_bucket_epochs[slot].fetch_add(1, std::memory_order_release);
         m_parent.InvalidateCacheRange(cache_line_start, ICACHE_LINE_SIZE);
-        m_parent.m_jit->HaltExecution(Dynarmic::HaltReason::CacheInvalidation);
         return;
     }
     case Dynarmic::A64::InstructionCacheOperation::InvalidateAllToPoU:
     case Dynarmic::A64::InstructionCacheOperation::InvalidateAllToPoUInnerSharable:
-        g_code_cache_epoch.fetch_add(1, std::memory_order_release);
-        g_last_code_page.addr = u64(-1);
+        g_code_cache_global_epoch.fetch_add(1, std::memory_order_release);
+        ClearThreadCodePageCache();
         m_parent.ClearInstructionCache();
         break;
     default:
-        g_code_cache_epoch.fetch_add(1, std::memory_order_release);
-        g_last_code_page.addr = u64(-1);
+        g_code_cache_global_epoch.fetch_add(1, std::memory_order_release);
+        ClearThreadCodePageCache();
         LOG_DEBUG(Core_ARM, "Unprocesseed instruction cache operation: {}", op);
         break;
     }
@@ -255,8 +274,11 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
         _mm_pause();
 #endif
         return;
-    case Dynarmic::A64::Exception::NoExecuteFault:
-        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue() && !m_debugger_enabled) {
+    case Dynarmic::A64::Exception::NoExecuteFault: {
+        const bool is_s2_proc = m_process && m_process->IsSwitch2();
+        static const bool force_s2_unwind = Settings::GetDebugOverride("STORM_S2_FORCE_UNWIND") != nullptr;
+        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue() && !m_debugger_enabled &&
+            (!is_s2_proc || force_s2_unwind)) {
             struct NoExecSite {
                 u64 pc = 0;
                 u64 lr = 0;
@@ -360,14 +382,17 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
         ReturnException(pc, PrefetchAbort);
         m_parent.m_jit->HaltExecution(BreakLoop);
         return;
-    default:
+    }
+    default: {
         if (m_debugger_enabled) {
             ReturnException(pc, InstructionBreakpoint);
             m_parent.m_jit->HaltExecution(BreakLoop);
             return;
         }
 
-        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue()) {
+        const bool is_s2_proc = m_process && m_process->IsSwitch2();
+        static const bool force_s2_unwind = Settings::GetDebugOverride("STORM_S2_FORCE_UNWIND") != nullptr;
+        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue() && (!is_s2_proc || force_s2_unwind)) {
             const u64 lr = m_parent.m_jit->GetRegister(30);
             // 1. Try direct LR return if LR points outside the abort stub
             if (is_valid_return_target(lr)) {
@@ -406,6 +431,7 @@ void DynarmicCallbacks64::ExceptionRaised(u64 pc, Dynarmic::A64::Exception excep
         m_parent.m_jit->HaltExecution(BreakLoop);
         return;
     }
+    }
 }
 
 void DynarmicCallbacks64::CallSVC(u32 svc) {
@@ -420,7 +446,8 @@ void DynarmicCallbacks64::AddTicks(u64 ticks) {
     // if not all cores are doing a similar amount of work. Instead of doing this, we should
     // device a way so that timing is consistent across all cores without increasing the ticks 4
     // times.
-    u64 amortized_ticks = ticks / Core::Hardware::NUM_CPU_CORES;
+    const u64 active_cores = std::max<u64>(m_parent.m_system.Kernel().ActiveGameCoreCount(), 1);
+    u64 amortized_ticks = ticks / active_cores;
     // Always execute at least one tick.
     amortized_ticks = std::max<u64>(amortized_ticks, 1);
     m_parent.m_system.CoreTiming().AddTicks(amortized_ticks);
@@ -474,7 +501,8 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
 
     // Callbacks
     config.callbacks = std::addressof(*m_cb);
-    config.enable_pauth_returns = m_cb && m_cb->m_process && m_cb->m_process->UsesPAuthReturns();
+    const bool is_switch2 = m_cb && m_cb->m_process && (m_cb->m_process->IsSwitch2() || m_cb->m_process->UsesPAuthReturns());
+    config.enable_pauth_returns = is_switch2;
 
     // Memory
     if (page_table) {
@@ -508,7 +536,8 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
     config.tpidrro_el0 = &m_cb->m_tpidrro_el0;
     config.tpidr_el0 = &m_cb->m_tpidr_el0;
     config.dczid_el0 = 4;
-    config.ctr_el0 = 0x8444c004;
+    // Cortex-A78C CTR_EL0 (PIPT L1I, 64B cache lines) on Switch 2 vs Cortex-A57 on Switch 1.
+    config.ctr_el0 = is_switch2 ? 0x84448004U : 0x8444c004U;
     config.cntfrq_el0 = static_cast<u32>(Common::g_wall_clock.GetGuestCNTFRQ());
 
     // Unpredictable instructions
@@ -524,10 +553,12 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
     (void)host_ram;
     config.code_cache_size = std::uint32_t(128_MiB);
 #else
-    if (host_ram >= 16_GiB) {
+    if (is_switch2 && host_ram >= 24_GiB) {
+        config.code_cache_size = std::uint32_t(768_MiB);
+    } else if (host_ram >= 16_GiB) {
         config.code_cache_size = std::uint32_t(512_MiB);
     } else if (host_ram >= 12_GiB) {
-        config.code_cache_size = std::uint32_t(256_MiB);
+        config.code_cache_size = std::uint32_t(is_switch2 ? 384_MiB : 256_MiB);
     } else if (host_ram >= 8_GiB) {
         config.code_cache_size = std::uint32_t(192_MiB);
     } else {
@@ -752,15 +783,31 @@ void ArmDynarmic64::SignalInterrupt(Kernel::KThread* thread) {
 }
 
 void ArmDynarmic64::ClearInstructionCache() {
-    g_code_cache_epoch.fetch_add(1, std::memory_order_release);
-    g_last_code_page.addr = u64(-1);
+    g_code_cache_global_epoch.fetch_add(1, std::memory_order_release);
+    ClearThreadCodePageCache();
     m_jit->ClearCache();
 }
 
 void ArmDynarmic64::InvalidateCacheRange(u64 addr, std::size_t size) {
-    // Refetch the source page too, including instructions restored by the debugger.
-    g_code_cache_epoch.fetch_add(1, std::memory_order_release);
-    g_last_code_page.addr = u64(-1);
+    // Refetch the source page(s) too, including instructions restored by the debugger,
+    // without thrashing unrelated 32-way code page buckets on narrow IC IVAU ranges.
+    if (size == 0 || size >= CODE_PAGE_CACHE_SLOTS * Core::Memory::YUZU_PAGESIZE) {
+        g_code_cache_global_epoch.fetch_add(1, std::memory_order_release);
+        ClearThreadCodePageCache();
+    } else {
+        const u64 start_page = addr & ~Core::Memory::YUZU_PAGEMASK;
+        const u64 end_page = (addr + size - 1) & ~Core::Memory::YUZU_PAGEMASK;
+        for (u64 page = start_page;; page += Core::Memory::YUZU_PAGESIZE) {
+            const size_t slot = CodePageSlot(page);
+            g_code_page_bucket_epochs[slot].fetch_add(1, std::memory_order_release);
+            if (g_code_page_cache[slot].addr == page) {
+                g_code_page_cache[slot].addr = u64(-1);
+            }
+            if (page >= end_page) {
+                break;
+            }
+        }
+    }
     m_jit->InvalidateCacheRange(addr, size);
 }
 

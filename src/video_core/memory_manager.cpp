@@ -45,8 +45,11 @@ MemoryManager::MemoryManager(Core::System& system_, MaxwellDeviceMemoryManager& 
     page_mask = page_size - 1ULL;
     big_page_size = 1ULL << big_page_bits;
     big_page_mask = big_page_size - 1ULL;
-    const u64 page_table_bits = address_space_bits - page_bits;
-    const u64 big_page_table_bits = address_space_bits - big_page_bits;
+    // S2-GPU-03: Guard flat linear tables against >40-bit (49-bit T239) OOM explosions;
+    // multi-level page_table handles full address_space_bits sparsely while flat tables stay <= 40-bit.
+    const u64 flat_as_bits = (std::min)(address_space_bits, u64{40});
+    const u64 page_table_bits = flat_as_bits - page_bits;
+    const u64 big_page_table_bits = flat_as_bits - big_page_bits;
     const u64 page_table_size = 1ULL << page_table_bits;
     const u64 big_page_table_size = 1ULL << big_page_table_bits;
     page_table_mask = page_table_size - 1;
@@ -71,12 +74,20 @@ MemoryManager::~MemoryManager() = default;
 MemoryManager::EntryType MemoryManager::GetEntry(size_t position, bool is_big_page) const {
     if (is_big_page) {
         position = position >> big_page_bits;
-        const u64 entry_mask = big_entries[position / 32];
+        const size_t idx = position / 32;
+        if (idx >= big_entries.size()) [[unlikely]] {
+            return EntryType::Free;
+        }
+        const u64 entry_mask = big_entries[idx];
         const size_t sub_index = position % 32;
         return static_cast<EntryType>((entry_mask >> (2 * sub_index)) & 0x03ULL);
     } else {
         position = position >> page_bits;
-        const u64 entry_mask = entries[position / 32];
+        const size_t idx = position / 32;
+        if (idx >= entries.size()) [[unlikely]] {
+            return EntryType::Free;
+        }
+        const u64 entry_mask = entries[idx];
         const size_t sub_index = position % 32;
         return static_cast<EntryType>((entry_mask >> (2 * sub_index)) & 0x03ULL);
     }
@@ -85,15 +96,23 @@ MemoryManager::EntryType MemoryManager::GetEntry(size_t position, bool is_big_pa
 void MemoryManager::SetEntry(size_t position, MemoryManager::EntryType entry, bool is_big_page) {
     if (is_big_page) {
         position = position >> big_page_bits;
-        const u64 entry_mask = big_entries[position / 32];
+        const size_t idx = position / 32;
+        if (idx >= big_entries.size()) [[unlikely]] {
+            return;
+        }
+        const u64 entry_mask = big_entries[idx];
         const size_t sub_index = position % 32;
-        big_entries[position / 32] =
+        big_entries[idx] =
             (~(3ULL << sub_index * 2) & entry_mask) | (static_cast<u64>(entry) << sub_index * 2);
     } else {
         position = position >> page_bits;
-        const u64 entry_mask = entries[position / 32];
+        const size_t idx = position / 32;
+        if (idx >= entries.size()) [[unlikely]] {
+            return;
+        }
+        const u64 entry_mask = entries[idx];
         const size_t sub_index = position % 32;
-        entries[position / 32] =
+        entries[idx] =
             (~(3ULL << sub_index * 2) & entry_mask) | (static_cast<u64>(entry) << sub_index * 2);
     }
 }
@@ -104,15 +123,23 @@ PTEKind MemoryManager::GetPageKind(GPUVAddr gpu_addr) const {
 }
 
 inline bool MemoryManager::IsBigPageContinuous(size_t big_page_index) const {
-    const u64 entry_mask = big_page_continuous[big_page_index / continuous_bits];
+    const size_t idx = big_page_index / continuous_bits;
+    if (idx >= big_page_continuous.size()) [[unlikely]] {
+        return false;
+    }
+    const u64 entry_mask = big_page_continuous[idx];
     const size_t sub_index = big_page_index % continuous_bits;
     return ((entry_mask >> sub_index) & 0x1ULL) != 0;
 }
 
 inline void MemoryManager::SetBigPageContinuous(size_t big_page_index, bool value) {
-    const u64 continuous_mask = big_page_continuous[big_page_index / continuous_bits];
+    const size_t idx = big_page_index / continuous_bits;
+    if (idx >= big_page_continuous.size()) [[unlikely]] {
+        return;
+    }
+    const u64 continuous_mask = big_page_continuous[idx];
     const size_t sub_index = big_page_index % continuous_bits;
-    big_page_continuous[big_page_index / continuous_bits] =
+    big_page_continuous[idx] =
         (~(1ULL << sub_index) & continuous_mask) | (value ? 1ULL << sub_index : 0);
 }
 

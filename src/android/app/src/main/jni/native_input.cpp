@@ -306,6 +306,9 @@ void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_onTouchReleased(JNIEnv* 
 void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_onOverlayButtonEventImpl(
     JNIEnv* env, jobject j_obj, jint j_port, jint j_button_id, jint j_action) {
     if (EmulationSession::GetInstance().IsRunning()) {
+        if (j_button_id < 0 || j_button_id >= Settings::NativeButton::NumButtons) {
+            return;
+        }
         auto* vgamepad = EmulationSession::GetInstance().GetInputSubsystem().GetVirtualGamepad();
         vgamepad->SetButtonState(j_port, j_button_id, j_action == 1);
         // Ensure on-screen overlay inputs are mirrored to both Player 1 (port 0) and Handheld (port 8)
@@ -852,7 +855,10 @@ void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_resetMouseAxes(JNIEnv* e
 
 jboolean Java_org_yuzu_yuzu_1emu_features_input_NativeInput_isMouseModeActive(JNIEnv* env,
                                                                              jobject j_obj) {
-    return Settings::IsAnyMouseModeActive() ? JNI_TRUE : JNI_FALSE;
+    return (Settings::IsAnyMouseModeActive() ||
+            Settings::values.mouse_mode.GetValue() == Settings::MouseMode::JoyCon2Mouse)
+               ? JNI_TRUE
+               : JNI_FALSE;
 }
 
 } // extern "C"

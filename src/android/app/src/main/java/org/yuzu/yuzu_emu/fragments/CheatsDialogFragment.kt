@@ -518,10 +518,16 @@ class CheatsDialogFragment : DialogFragment() {
                 }
             }
 
-            // 1. HamletDuFromage/switch-cheats-db JSON
+            // 1. HamletDuFromage/switch-cheats-db JSON (jsDelivr CDN + live GitHub Raw + Switch 2 Edition fallback)
             try {
-                val jsonUrl = "https://cdn.jsdelivr.net/gh/HamletDuFromage/switch-cheats-db@master/cheats/${tidUpper}.json"
-                val jsonText = fetchUrl(jsonUrl)
+                val sw1FallbackTid = if (tidUpper.startsWith("0400") && tidUpper.length == 16) "0100" + tidUpper.substring(4) else null
+                var jsonText = fetchUrl("https://cdn.jsdelivr.net/gh/HamletDuFromage/switch-cheats-db@master/cheats/${tidUpper}.json")
+                if (jsonText.isNullOrEmpty() || !jsonText.startsWith("{")) {
+                    jsonText = fetchUrl("https://raw.githubusercontent.com/HamletDuFromage/switch-cheats-db/master/cheats/${tidUpper}.json")
+                }
+                if ((jsonText.isNullOrEmpty() || !jsonText.startsWith("{")) && sw1FallbackTid != null) {
+                    jsonText = fetchUrl("https://raw.githubusercontent.com/HamletDuFromage/switch-cheats-db/master/cheats/${sw1FallbackTid}.json")
+                }
                 if (!jsonText.isNullOrEmpty() && jsonText.startsWith("{")) {
                     val jsonObj = JSONObject(jsonText)
                     val keys = jsonObj.keys()
@@ -610,8 +616,10 @@ class CheatsDialogFragment : DialogFragment() {
             // 3. ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats (60FPS, Resolution, Graphics cheats)
             for (bid in knownBuildIds) {
                 try {
-                    val chanseyUrl = "https://cdn.jsdelivr.net/gh/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats@main/titles/${tidUpper}/cheats/${bid}.txt"
-                    val chanseyText = fetchUrl(chanseyUrl)
+                    var chanseyText = fetchUrl("https://cdn.jsdelivr.net/gh/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats@main/titles/${tidUpper}/cheats/${bid}.txt")
+                    if (chanseyText.isNullOrEmpty()) {
+                        chanseyText = fetchUrl("https://raw.githubusercontent.com/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats/main/titles/${tidUpper}/cheats/${bid}.txt")
+                    }
                     if (!chanseyText.isNullOrEmpty() && chanseyText.contains("[")) {
                         parseRawCheatText(chanseyText, bid)
                     }

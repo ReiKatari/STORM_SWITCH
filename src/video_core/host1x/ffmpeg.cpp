@@ -171,6 +171,8 @@ Decoder::Decoder(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
             return AV_CODEC_ID_H264;
         case Tegra::Host1x::NvdecCommon::VideoCodec::VP8:
             return AV_CODEC_ID_VP8;
+        case Tegra::Host1x::NvdecCommon::VideoCodec::H265:
+            return AV_CODEC_ID_HEVC;
         case Tegra::Host1x::NvdecCommon::VideoCodec::VP9:
             return AV_CODEC_ID_VP9;
         case Tegra::Host1x::NvdecCommon::VideoCodec::AV1:

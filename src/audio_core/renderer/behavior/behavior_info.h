@@ -396,6 +396,27 @@ public:
      */
     bool IsBiquadFilterParameterForSplitterEnabled() const;
 
+    /**
+     * Check if REV16+ biquad crossfade curves are supported.
+     *
+     * @return True if supported, otherwise false.
+     */
+    bool IsBiquadCrossfadeSupported() const;
+
+    /**
+     * Check if REV16+ 3D HRTF spatial audio rendering is supported.
+     *
+     * @return True if supported, otherwise false.
+     */
+    bool IsSpatialAudio3DHrtfSupported() const;
+
+    /**
+     * Check if REV16+ extended mixer/effects parameters are supported.
+     *
+     * @return True if supported, otherwise false.
+     */
+    bool IsExtendedMixerEffectsSupported() const;
+
     /// Host version
     u32 process_revision;
     /// User version

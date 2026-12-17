@@ -59,7 +59,9 @@ u64 ShaderCache::MeshStateHash() const {
         const auto& geometry{regs.pipelines[static_cast<size_t>(Regs::ShaderType::Geometry)]};
         const GPUVAddr address{(static_cast<u64>(geometry.reserved[0] & 0x1ffff) << 32) |
                                geometry.reserved[1]};
-        gpu_memory->ReadBlockUnsafe(address, state.data() + 3, 20 * sizeof(u32));
+        if (gpu_memory->IsFullyMappedRange(address, 20 * sizeof(u32))) {
+            gpu_memory->ReadBlockUnsafe(address, state.data() + 3, 20 * sizeof(u32));
+        }
     }
     return Common::CityHash64(reinterpret_cast<const char*>(state.data()), sizeof(state)) | 1;
 }
@@ -75,6 +77,7 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
     const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
     const bool mesh{native && maxwell3d->regs.IsMeshEnabled()};
     RefreshShaderCompatFlags();
+    staged_gfx_hashes.fill(0);
     const bool enable_native_gs = !shader_compat.disable_native_geometry_stage;
     for (size_t index = 0; index < Tegra::Engines::Maxwell3D::Regs::MaxShaderProgram; ++index) {
         if (!maxwell3d->regs.IsShaderConfigEnabled(index)) {
@@ -94,6 +97,7 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
             continue;
         }
         const bool allowed_native_stage =
+            program == Tegra::Engines::Maxwell3D::Regs::ShaderType::VertexA ||
             program == Tegra::Engines::Maxwell3D::Regs::ShaderType::VertexB ||
             program == Tegra::Engines::Maxwell3D::Regs::ShaderType::TessellationInit ||
             program == Tegra::Engines::Maxwell3D::Regs::ShaderType::Tessellation ||
@@ -158,8 +162,10 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
             }
             const u32 start_address{native ? 0 : shader_config.offset};
             try {
-                GraphicsEnvironment env{*maxwell3d, *gpu_memory, program, native ? shader_addr : base_addr, start_address};
-                shader_info = MakeShaderInfo(env, *cpu_shader_addr);
+                staged_gfx_envs[index] = GraphicsEnvironment{*maxwell3d, *gpu_memory, program,
+                                                             native ? shader_addr : base_addr, start_address};
+                shader_info = MakeShaderInfo(staged_gfx_envs[index], *cpu_shader_addr);
+                staged_gfx_hashes[index] = shader_info->unique_hash;
             } catch (const Shader::Exception& error) {
                 if (!native) throw;
                 {
@@ -243,6 +249,7 @@ const ShaderInfo* ShaderCache::ComputeShader() {
             }
         }
     }
+    staged_compute_hash = 0;
     if (const ShaderInfo* const shader = TryGet(*cpu_shader_addr)) {
         return shader;
     }
@@ -283,7 +290,12 @@ const ShaderInfo* ShaderCache::ComputeShader() {
         if (replaced) {
             throw VideoCommon::FireEmblemUpscale::DispatchReplaced{};
         }
-        return MakeShaderInfo(env, *cpu_shader_addr);
+        const ShaderInfo* const info = MakeShaderInfo(env, *cpu_shader_addr);
+        if (info) {
+            staged_compute_env = std::move(env);
+            staged_compute_hash = info->unique_hash;
+        }
+        return info;
     } catch (const Shader::Exception& error) {
         if (!native && !VideoCore::Nx2IsActive() && !Settings::IsCurrentProgramSwitch2()) {
             throw;
@@ -317,21 +329,44 @@ void ShaderCache::GetGraphicsEnvironments(GraphicsEnvironments& result,
     size_t env_index{};
     const GPUVAddr base_addr{maxwell3d->regs.program_region.Address()};
     const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
-    for (size_t index = 0; index < NUM_PROGRAMS; ++index) {
-        if (unique_hashes[index] == 0) {
-            continue;
+    try {
+        for (size_t index = 0; index < NUM_PROGRAMS; ++index) {
+            if (unique_hashes[index] == 0) {
+                continue;
+            }
+            const auto program{static_cast<Tegra::Engines::Maxwell3D::Regs::ShaderType>(index)};
+            auto& env{result.envs[index]};
+            if (shader_infos[index] && staged_gfx_hashes[index] == shader_infos[index]->unique_hash) {
+                env = std::move(staged_gfx_envs[index]);
+                env.SetCachedSize(shader_infos[index]->size_bytes);
+                staged_gfx_hashes[index] = 0;
+            } else {
+                const auto& config = maxwell3d->regs.pipelines[index];
+                const u32 start_address{native ? 0 : config.offset};
+                const GPUVAddr address = native
+                    ? (static_cast<u64>(config.reserved[0] & 0x1ffff) << 32) | config.reserved[1]
+                    : base_addr;
+                env = GraphicsEnvironment{*maxwell3d, *gpu_memory, program, address, start_address};
+                env.SetCachedSize(shader_infos[index]->size_bytes);
+            }
+            result.env_ptrs[env_index++] = &env;
         }
-        const auto program{static_cast<Tegra::Engines::Maxwell3D::Regs::ShaderType>(index)};
-        auto& env{result.envs[index]};
-        const auto& config = maxwell3d->regs.pipelines[index];
-        const u32 start_address{native ? 0 : config.offset};
-        const GPUVAddr address = native
-            ? (static_cast<u64>(config.reserved[0] & 0x1ffff) << 32) | config.reserved[1]
-            : base_addr;
-        env = GraphicsEnvironment{*maxwell3d, *gpu_memory, program, address, start_address};
-        env.SetCachedSize(shader_infos[index]->size_bytes);
-        result.env_ptrs[env_index++] = &env;
+    } catch (const Shader::Exception& error) {
+        if (!native) {
+            throw;
+        }
+        result.env_ptrs.fill(nullptr);
+        LOG_WARNING(HW_GPU, "Native graphics environment capture failed: {}", error.what());
     }
+}
+
+bool ShaderCache::TakeStagedComputeEnvironment(u64 unique_hash, ComputeEnvironment& out_env) {
+    if (unique_hash != 0 && staged_compute_hash == unique_hash) {
+        out_env = std::move(staged_compute_env);
+        staged_compute_hash = 0;
+        return true;
+    }
+    return false;
 }
 
 ShaderInfo* ShaderCache::TryGet(VAddr addr) const {

@@ -24,6 +24,7 @@ private:
     Result SetCustomData();
     Result DeleteSaveDataBackupSetting();
     Result GetSaveDataBackupInfoCache(Out<u32> out_count);
+    void HandleAsyncBackupCommand(HLERequestContext& ctx);
     Result Unknown40(Out<u8> out_val);
     Result Unknown42();
 

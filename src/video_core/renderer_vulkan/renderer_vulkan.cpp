@@ -200,7 +200,7 @@ try
                                    Common::Compat::Quirk::ForceAstcBc3Recompression))) &&
         Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Uncompressed) {
         LOG_INFO(Render_Vulkan,
-                 "Mario Kart World on non-ASTC GPU: enabling BC3/BC1 ASTC recompression to prevent giant terrain atlas VRAM exhaustion");
+                 "Switch 2 on non-ASTC GPU: enabling BC3/BC1 ASTC recompression to prevent giant terrain atlas VRAM exhaustion");
         Settings::values.astc_recompression.SetValue(Settings::AstcRecompression::Bc3);
     }
 
@@ -217,9 +217,16 @@ try
             target_fps = 30.0f;
             break;
         case Settings::FramePacingMode::Target_60:
-        case Settings::FramePacingMode::Target_Auto:
             target_fps = 60.0f;
             break;
+        case Settings::FramePacingMode::Target_Auto: {
+            const bool nx2_120hz = Settings::IsCurrentProgramSwitch2() &&
+                                   (!Settings::IsDockedMode() ||
+                                    Settings::values.auto_60fps_unlock.GetValue() ||
+                                    swapchain.GetDisplayRefreshHz() >= 110U);
+            target_fps = nx2_120hz ? 120.0f : 60.0f;
+            break;
+        }
         case Settings::FramePacingMode::Target_90:
             target_fps = 90.0f;
             break;

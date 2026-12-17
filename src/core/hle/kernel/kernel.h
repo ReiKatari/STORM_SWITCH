@@ -154,6 +154,18 @@ public:
     /// Gets the an instance of the respective physical CPU core.
     const Kernel::PhysicalCore& PhysicalCore(std::size_t id) const;
 
+    /// Returns true if the kernel was initialized with the Nintendo Switch 2 hardware profile.
+    [[nodiscard]] bool IsSwitch2() const noexcept { return m_is_switch2; }
+
+    /// Returns active physical core count (4 on Switch 1, 8 on Switch 2).
+    [[nodiscard]] u32 ActiveCoreCount() const noexcept { return m_active_core_count; }
+
+    /// Returns active game-usable core count (4 on Switch 1, 6 on Switch 2).
+    [[nodiscard]] u32 ActiveGameCoreCount() const noexcept { return m_active_game_core_count; }
+
+    /// Alias for ActiveCoreCount().
+    [[nodiscard]] u32 NumPhysicalCores() const noexcept { return m_active_core_count; }
+
     /// Gets the current physical core index for the running host thread.
     std::size_t CurrentPhysicalCoreIndex() const;
 
@@ -338,6 +350,9 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl;
 
+    bool m_is_switch2{false};
+    u32 m_active_core_count{Core::Hardware::SWITCH1_CPU_CORES};
+    u32 m_active_game_core_count{Core::Hardware::SWITCH1_CPU_CORES};
     bool exception_exited{};
 
 private:

@@ -546,7 +546,7 @@ Id EmitBoundImageWrite(EmitContext&) {
 }
 
 static Id SanitizeBloomSample(EmitContext& ctx, Id result, bool is_integer) {
-    if (!Settings::values.fix_bloom_effects.GetValue() || is_integer) {
+    if (!ctx.fix_bloom_effects || is_integer) {
         return result;
     }
     const Id bvec4 = ctx.TypeVector(ctx.U1, 4);

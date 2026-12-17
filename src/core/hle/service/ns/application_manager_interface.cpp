@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <unordered_set>
 #include <vector>
 
 namespace Service::NS {
@@ -151,16 +152,16 @@ IApplicationManagerInterface::IApplicationManagerInterface(Core::System& system_
         {418, nullptr, "InvalidateApplicationControlCacheOfTheStage"}, //19.0.0+
         {419, D<&IApplicationManagerInterface::RequestDownloadApplicationControlDataInBackground>, "RequestDownloadApplicationControlDataInBackground"},
         {420, nullptr, "CloneApplicationControlDataCacheForDebug"},
-        {421, nullptr, "Unknown421"}, //20.0.0+
-        {422, nullptr, "Unknown422"}, //20.0.0+
-        {423, nullptr, "Unknown423"}, //20.0.0+
-        {424, nullptr, "Unknown424"}, //20.0.0+
-        {425, nullptr, "Unknown425"}, //20.0.0+
-        {426, nullptr, "Unknown426"}, //20.0.0+
-        {427, nullptr, "Unknown427"}, //20.0.0+
-        {428, nullptr, "Unknown428"}, //21.0.0+
-        {429, nullptr, "Unknown429"}, //21.0.0+
-        {430, nullptr, "Unknown430"}, //21.0.0+
+        {421, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown421"}, //20.0.0+
+        {422, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown422"}, //20.0.0+
+        {423, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown423"}, //20.0.0+
+        {424, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown424"}, //20.0.0+
+        {425, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown425"}, //20.0.0+
+        {426, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown426"}, //20.0.0+
+        {427, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown427"}, //20.0.0+
+        {428, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown428"}, //21.0.0+
+        {429, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown429"}, //21.0.0+
+        {430, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown430"}, //21.0.0+
         {502, nullptr, "RequestCheckGameCardRegistration"},
         {503, nullptr, "RequestGameCardRegistrationGoldPoint"},
         {504, nullptr, "RequestRegisterGameCard"},
@@ -172,13 +173,13 @@ IApplicationManagerInterface::IApplicationManagerInterface(Core::System& system_
         {510, nullptr, "GetGameCardPlatformRegion"},
         {511, D<&IApplicationManagerInterface::GetGameCardWakenReadyEvent>, "GetGameCardWakenReadyEvent"},
         {512, D<&IApplicationManagerInterface::IsGameCardApplicationRunning>, "IsGameCardApplicationRunning"},
-        {513, nullptr, "Unknown513"}, //20.0.0+
-        {514, nullptr, "Unknown514"}, //20.0.0+
-        {515, nullptr, "Unknown515"}, //20.0.0+
-        {516, nullptr, "Unknown516"}, //21.0.0+
-        {517, nullptr, "Unknown517"}, //21.0.0+
-        {518, nullptr, "Unknown518"}, //21.0.0+
-        {519, nullptr, "Unknown519"}, //21.0.0+
+        {513, &IApplicationManagerInterface::HandleVirtualGameCardCommand, "Unknown513"}, //20.0.0+
+        {514, &IApplicationManagerInterface::HandleVirtualGameCardCommand, "Unknown514"}, //20.0.0+
+        {515, &IApplicationManagerInterface::HandleVirtualGameCardCommand, "Unknown515"}, //20.0.0+
+        {516, &IApplicationManagerInterface::HandleVirtualGameCardCommand, "Unknown516"}, //21.0.0+
+        {517, &IApplicationManagerInterface::HandleVirtualGameCardCommand, "Unknown517"}, //21.0.0+
+        {518, &IApplicationManagerInterface::HandleVirtualGameCardCommand, "Unknown518"}, //21.0.0+
+        {519, &IApplicationManagerInterface::HandleVirtualGameCardCommand, "Unknown519"}, //21.0.0+
         {600, nullptr, "CountApplicationContentMeta"},
         {601, nullptr, "ListApplicationContentMetaStatus"},
         {602, nullptr, "ListAvailableAddOnContent"},
@@ -304,8 +305,8 @@ IApplicationManagerInterface::IApplicationManagerInterface(Core::System& system_
         {2019, nullptr, "Unknown2019"}, //20.0.0+
         {2050, D<&IApplicationManagerInterface::GetApplicationRightsOnClient>, "GetApplicationRightsOnClient"},
         {2051, nullptr, "InvalidateRightsIdCache"},
-        {2052, nullptr, "Unknown2052"}, //20.0.0+
-        {2053, nullptr, "Unknown2053"}, //20.0.0+
+        {2052, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2052"}, //20.0.0+
+        {2053, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2053"}, //20.0.0+
         {2100, D<&IApplicationManagerInterface::GetApplicationTerminateResult>, "GetApplicationTerminateResult"},
         {2101, nullptr, "GetRawApplicationTerminateResult"},
         {2150, nullptr, "CreateRightsEnvironment"},
@@ -322,7 +323,7 @@ IApplicationManagerInterface::IApplicationManagerInterface(Core::System& system_
         {2180, nullptr, "RequestExtendRightsInRightsEnvironment"},
         {2181, nullptr, "GetResultOfExtendRightsInRightsEnvironment"},
         {2182, nullptr, "SetActiveRightsContextUsingStateToRightsEnvironment"},
-        {2183, nullptr, "Unknown2183"}, //20.1.0+
+        {2183, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2183"}, //20.1.0+
         {2190, nullptr, "GetRightsEnvironmentHandleForApplication"},
         {2199, nullptr, "GetRightsEnvironmentCountForDebug"},
         {2200, nullptr, "GetGameCardApplicationCopyIdentifier"},
@@ -341,14 +342,14 @@ IApplicationManagerInterface::IApplicationManagerInterface(Core::System& system_
         {2359, nullptr, "IsMultiCoreDownloadEnabled"},
         {2360, nullptr, "GetApplicationDownloadTaskCount"}, //19.0.0+
         {2361, nullptr, "GetMaxApplicationDownloadTaskCount"}, //19.0.0+
-        {2362, nullptr, "Unknown2362"}, //20.0.0+
-        {2363, nullptr, "Unknown2363"}, //20.0.0+
-        {2364, nullptr, "Unknown2364"}, //20.0.0+
-        {2365, nullptr, "Unknown2365"}, //20.0.0+
-        {2366, nullptr, "Unknown2366"}, //20.0.0+
-        {2367, nullptr, "Unknown2367"}, //20.0.0+
-        {2368, nullptr, "Unknown2368"}, //20.0.0+
-        {2369, nullptr, "Unknown2369"}, //21.0.0+
+        {2362, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2362"}, //20.0.0+
+        {2363, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2363"}, //20.0.0+
+        {2364, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2364"}, //20.0.0+
+        {2365, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2365"}, //20.0.0+
+        {2366, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2366"}, //20.0.0+
+        {2367, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2367"}, //20.0.0+
+        {2368, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2368"}, //20.0.0+
+        {2369, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2369"}, //21.0.0+
         {2400, nullptr, "GetPromotionInfo"},
         {2401, nullptr, "CountPromotionInfo"},
         {2402, nullptr, "ListPromotionInfo"},
@@ -369,7 +370,7 @@ IApplicationManagerInterface::IApplicationManagerInterface(Core::System& system_
         {2522, nullptr, "IsRomRedirectionAvailable"},
         {2523, nullptr, "GetProgramId"}, //17.0.0+
         {2524, nullptr, "Unknown2524"}, //19.0.0+
-        {2525, nullptr, "Unknown2525"}, //20.0.0+
+        {2525, &IApplicationManagerInterface::HandleNsQueryCommand, "Unknown2525"}, //20.0.0+
         {2800, nullptr, "GetApplicationIdOfPreomia"},
         {3000, nullptr, "RegisterDeviceLockKey"},
         {3001, nullptr, "UnregisterDeviceLockKey"},
@@ -391,7 +392,7 @@ IApplicationManagerInterface::IApplicationManagerInterface(Core::System& system_
         {3105, nullptr, "GetApplicationStartupMovie"}, //18.0.0+
         {3250, D<&IApplicationManagerInterface::Unknown3250>, "Unknown3250"}, //23.5.0+
         {3251, D<&IApplicationManagerInterface::Unknown3251>, "Unknown3251"}, //23.5.0+
-        {3252, nullptr, "Unknown3252"}, //23.5.0+
+        {3252, &IApplicationManagerInterface::HandleVirtualGameCardCommand, "Unknown3252"}, //23.5.0+
         {3253, D<&IApplicationManagerInterface::Unknown3253>, "Unknown3253"}, //23.5.0+
         {3254, D<&IApplicationManagerInterface::Unknown3254>, "Unknown3254"}, //23.5.0+
         {3255, D<&IApplicationManagerInterface::Unknown3255>, "Unknown3255"}, //23.5.0+
@@ -402,94 +403,94 @@ IApplicationManagerInterface::IApplicationManagerInterface(Core::System& system_
         {3260, D<&IApplicationManagerInterface::Unknown3260>, "Unknown3260"}, //23.5.0+
         {3261, D<&IApplicationManagerInterface::Unknown3261>, "Unknown3261"}, //23.5.0+
         {3262, D<&IApplicationManagerInterface::Unknown3262>, "Unknown3262"}, //23.5.0+
-        {4000, nullptr, "Unknown4000"}, //20.0.0+
-        {4004, nullptr, "Unknown4004"}, //20.0.0+
-        {4006, nullptr, "Unknown4006"}, //20.0.0+
-        {4007, nullptr, "Unknown4007"}, //20.0.0+
-        {4008, nullptr, "Unknown4008"}, //20.0.0+
-        {4009, nullptr, "Unknown4009"}, //20.0.0+
-        {4010, nullptr, "Unknown4010"}, //20.0.0+
-        {4011, nullptr, "Unknown4011"}, //20.0.0+
-        {4012, nullptr, "Unknown4012"}, //20.0.0+
-        {4013, nullptr, "Unknown4013"}, //20.0.0+
-        {4015, nullptr, "Unknown4015"}, //20.0.0+
-        {4017, nullptr, "Unknown4017"}, //20.0.0+
-        {4019, nullptr, "Unknown4019"}, //20.0.0+
-        {4020, nullptr, "Unknown4020"}, //20.0.0+
-        {4021, nullptr, "Unknown4021"}, //20.0.0+
+        {4000, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4000"}, //20.0.0+
+        {4004, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4004"}, //20.0.0+
+        {4006, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4006"}, //20.0.0+
+        {4007, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4007"}, //20.0.0+
+        {4008, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4008"}, //20.0.0+
+        {4009, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4009"}, //20.0.0+
+        {4010, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4010"}, //20.0.0+
+        {4011, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4011"}, //20.0.0+
+        {4012, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4012"}, //20.0.0+
+        {4013, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4013"}, //20.0.0+
+        {4015, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4015"}, //20.0.0+
+        {4017, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4017"}, //20.0.0+
+        {4019, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4019"}, //20.0.0+
+        {4020, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4020"}, //20.0.0+
+        {4021, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4021"}, //20.0.0+
         {4022, D<&IApplicationManagerInterface::Unknown4022>, "Unknown4022"}, //20.0.0+
         {4023, D<&IApplicationManagerInterface::Unknown4023>, "Unknown4023"}, //20.0.0+
-        {4024, nullptr, "Unknown4024"}, //20.0.0+
-        {4025, nullptr, "Unknown4025"}, //20.0.0+
-        {4026, nullptr, "Unknown4026"}, //20.0.0+
-        {4027, nullptr, "Unknown4027"}, //20.0.0+
-        {4028, nullptr, "Unknown4028"}, //20.0.0+
-        {4029, nullptr, "Unknown4029"}, //20.0.0+
-        {4030, nullptr, "Unknown4030"}, //20.0.0+
-        {4031, nullptr, "Unknown4031"}, //20.0.0+
-        {4032, nullptr, "Unknown4032"}, //20.0.0+
-        {4033, nullptr, "Unknown4033"}, //20.0.0+
-        {4034, nullptr, "Unknown4034"}, //20.0.0+
-        {4035, nullptr, "Unknown4035"}, //20.0.0+
-        {4037, nullptr, "Unknown4037"}, //20.0.0+
-        {4038, nullptr, "Unknown4038"}, //20.0.0+
-        {4039, nullptr, "Unknown4039"}, //20.0.0+
-        {4040, nullptr, "Unknown4040"}, //20.0.0+
-        {4041, nullptr, "Unknown4041"}, //20.0.0+
+        {4024, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4024"}, //20.0.0+
+        {4025, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4025"}, //20.0.0+
+        {4026, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4026"}, //20.0.0+
+        {4027, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4027"}, //20.0.0+
+        {4028, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4028"}, //20.0.0+
+        {4029, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4029"}, //20.0.0+
+        {4030, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4030"}, //20.0.0+
+        {4031, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4031"}, //20.0.0+
+        {4032, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4032"}, //20.0.0+
+        {4033, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4033"}, //20.0.0+
+        {4034, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4034"}, //20.0.0+
+        {4035, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4035"}, //20.0.0+
+        {4037, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4037"}, //20.0.0+
+        {4038, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4038"}, //20.0.0+
+        {4039, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4039"}, //20.0.0+
+        {4040, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4040"}, //20.0.0+
+        {4041, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4041"}, //20.0.0+
         {4042, D<&IApplicationManagerInterface::Unknown4042>, "Unknown4042"}, //20.0.0+
-        {4043, nullptr, "Unknown4043"}, //20.0.0+
-        {4044, nullptr, "Unknown4044"}, //20.0.0+
-        {4045, nullptr, "Unknown4045"}, //20.0.0+
-        {4046, nullptr, "Unknown4046"}, //20.0.0+
-        {4049, nullptr, "Unknown4049"}, //20.0.0+
-        {4050, nullptr, "Unknown4050"}, //20.0.0+
-        {4051, nullptr, "Unknown4051"}, //20.0.0+
-        {4052, nullptr, "Unknown4052"}, //20.0.0+
+        {4043, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4043"}, //20.0.0+
+        {4044, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4044"}, //20.0.0+
+        {4045, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4045"}, //20.0.0+
+        {4046, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4046"}, //20.0.0+
+        {4049, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4049"}, //20.0.0+
+        {4050, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4050"}, //20.0.0+
+        {4051, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4051"}, //20.0.0+
+        {4052, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4052"}, //20.0.0+
         {4053, D<&IApplicationManagerInterface::Unknown4053>, "Unknown4053"}, //20.0.0+
-        {4054, nullptr, "Unknown4054"}, //20.0.0+
-        {4055, nullptr, "Unknown4055"}, //20.0.0+
-        {4056, nullptr, "Unknown4056"}, //20.0.0+
-        {4057, nullptr, "Unknown4057"}, //20.0.0+
-        {4058, nullptr, "Unknown4058"}, //20.0.0+
-        {4059, nullptr, "Unknown4059"}, //20.0.0+
-        {4060, nullptr, "Unknown4060"}, //20.0.0+
-        {4061, nullptr, "Unknown4061"}, //20.0.0+
-        {4062, nullptr, "Unknown4062"}, //20.0.0+
-        {4063, nullptr, "Unknown4063"}, //20.0.0+
-        {4064, nullptr, "Unknown4064"}, //20.0.0+
-        {4065, nullptr, "Unknown4065"}, //20.0.0+
-        {4066, nullptr, "Unknown4066"}, //20.0.0+
-        {4067, nullptr, "Unknown4067"}, //20.0.0+
-        {4068, nullptr, "Unknown4068"}, //20.0.0+
-        {4069, nullptr, "Unknown4069"}, //20.0.0+
-        {4070, nullptr, "Unknown4070"}, //20.0.0+
-        {4071, nullptr, "Unknown4071"}, //20.0.0+
-        {4072, nullptr, "Unknown4072"}, //20.0.0+
-        {4073, nullptr, "Unknown4073"}, //20.0.0+
-        {4074, nullptr, "Unknown4074"}, //20.0.0+
-        {4075, nullptr, "Unknown4075"}, //20.0.0+
-        {4076, nullptr, "Unknown4076"}, //20.0.0+
-        {4077, nullptr, "Unknown4077"}, //20.0.0+
-        {4078, nullptr, "Unknown4078"}, //20.0.0+
-        {4079, nullptr, "Unknown4079"}, //20.0.0+
-        {4080, nullptr, "Unknown4080"}, //20.0.0+
-        {4081, nullptr, "Unknown4081"}, //20.0.0+
-        {4083, nullptr, "Unknown4083"}, //20.0.0+
-        {4084, nullptr, "Unknown4084"}, //20.0.0+
-        {4085, nullptr, "Unknown4085"}, //20.0.0+
-        {4086, nullptr, "Unknown4086"}, //20.0.0+
-        {4087, nullptr, "Unknown4087"}, //20.0.0+
+        {4054, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4054"}, //20.0.0+
+        {4055, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4055"}, //20.0.0+
+        {4056, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4056"}, //20.0.0+
+        {4057, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4057"}, //20.0.0+
+        {4058, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4058"}, //20.0.0+
+        {4059, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4059"}, //20.0.0+
+        {4060, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4060"}, //20.0.0+
+        {4061, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4061"}, //20.0.0+
+        {4062, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4062"}, //20.0.0+
+        {4063, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4063"}, //20.0.0+
+        {4064, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4064"}, //20.0.0+
+        {4065, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4065"}, //20.0.0+
+        {4066, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4066"}, //20.0.0+
+        {4067, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4067"}, //20.0.0+
+        {4068, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4068"}, //20.0.0+
+        {4069, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4069"}, //20.0.0+
+        {4070, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4070"}, //20.0.0+
+        {4071, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4071"}, //20.0.0+
+        {4072, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4072"}, //20.0.0+
+        {4073, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4073"}, //20.0.0+
+        {4074, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4074"}, //20.0.0+
+        {4075, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4075"}, //20.0.0+
+        {4076, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4076"}, //20.0.0+
+        {4077, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4077"}, //20.0.0+
+        {4078, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4078"}, //20.0.0+
+        {4079, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4079"}, //20.0.0+
+        {4080, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4080"}, //20.0.0+
+        {4081, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4081"}, //20.0.0+
+        {4083, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4083"}, //20.0.0+
+        {4084, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4084"}, //20.0.0+
+        {4085, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4085"}, //20.0.0+
+        {4086, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4086"}, //20.0.0+
+        {4087, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4087"}, //20.0.0+
         {4088, D<&IApplicationManagerInterface::Unknown4022>, "Unknown4088"}, //20.0.0+
-        {4089, nullptr, "Unknown4089"}, //20.0.0+
-        {4090, nullptr, "Unknown4090"}, //20.0.0+
-        {4091, nullptr, "Unknown4091"}, //20.0.0+
-        {4092, nullptr, "Unknown4092"}, //20.0.0+
-        {4093, nullptr, "Unknown4093"}, //20.0.0+
-        {4094, nullptr, "Unknown4094"}, //20.0.0+
-        {4095, nullptr, "Unknown4095"}, //20.0.0+
-        {4096, nullptr, "Unknown4096"}, //20.0.0+
-        {4097, nullptr, "Unknown4097"}, //20.0.0+
-        {4099, nullptr, "Unknown4099"}, //21.0.0+
+        {4089, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4089"}, //20.0.0+
+        {4090, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4090"}, //20.0.0+
+        {4091, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4091"}, //20.0.0+
+        {4092, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4092"}, //20.0.0+
+        {4093, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4093"}, //20.0.0+
+        {4094, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4094"}, //20.0.0+
+        {4095, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4095"}, //20.0.0+
+        {4096, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4096"}, //20.0.0+
+        {4097, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4097"}, //20.0.0+
+        {4099, &IApplicationManagerInterface::HandleGameShareOrUpgradeCommand, "Unknown4099"}, //21.0.0+
         {5000, nullptr, "Unknown5000"}, //18.0.0+
         {5001, nullptr, "Unknown5001"}, //18.0.0+
         {9999, nullptr, "GetApplicationCertificate"}, //10.0.0-10.2.0
@@ -588,22 +589,37 @@ Result IApplicationManagerInterface::ListApplicationRecord(
     std::vector<ApplicationRecord> records;
     records.reserve(installed_games.size());
 
+    std::unordered_set<u64> installed_base_ids;
     for (const auto& [slot, game] : installed_games) {
-         if (game.title_id == 0 || game.title_id < 0x0100000000001FFFull) {
-             continue;
-         }
-         if ((game.title_id & 0xFFF) != 0) {
-             continue; // skip sub-programs (e.g., 001)
-         }
+        if (game.title_id >= 0x0100000000001FFFull && (game.title_id & 0xFFF) == 0) {
+            installed_base_ids.insert(game.title_id);
+        }
+    }
 
-         ApplicationRecord record{};
-         record.application_id = game.title_id;
-         record.last_event = ApplicationEvent::Installed;
-         record.attributes = 0;
-         record.last_updated = Core::LaunchTimestampCache::GetLaunchTimestamp(game.title_id);
+    for (const auto& [slot, game] : installed_games) {
+        if (game.title_id == 0 || game.title_id < 0x0100000000001FFFull) {
+            continue;
+        }
+        if ((game.title_id & 0xFFF) != 0) {
+            continue; // skip sub-programs (e.g., 001)
+        }
 
-         records.push_back(record);
-     }
+        ApplicationRecord record{};
+        record.application_id = game.title_id;
+        record.last_event = ApplicationEvent::Installed;
+        // Tag Switch 2 Edition Upgrade (0400...) records linked to an installed 0100... base title.
+        u8 attrs = 0;
+        if ((game.title_id & 0xFF00000000000000ULL) == 0x0400000000000000ULL) {
+            const u64 s1_base = (game.title_id & 0x00FFFFFFFFFFFFFFULL) | 0x0100000000000000ULL;
+            if (installed_base_ids.contains(s1_base)) {
+                attrs |= 0x1;
+            }
+        }
+        record.attributes = attrs;
+        record.last_updated = Core::LaunchTimestampCache::GetLaunchTimestamp(game.title_id);
+
+        records.push_back(record);
+    }
 
      std::sort(records.begin(), records.end(), [](const ApplicationRecord& lhs, const ApplicationRecord& rhs) {
          if (lhs.last_updated == rhs.last_updated) {
@@ -952,8 +968,26 @@ Result IApplicationManagerInterface::Unknown3250(
 
 Result IApplicationManagerInterface::Unknown3251(Out<s64> out_count,
                                                  OutBuffer<BufferAttr_HipcMapAlias> out_buffer) {
-    LOG_WARNING(Service_NS, "(STUBBED) called");
-    *out_count = 0;
+    // List Virtual Game Cards / Switch 2 Edition Upgrade packs.
+    const auto& cache = system.GetContentProviderUnion();
+    const auto installed = cache.ListEntriesFilterOrigin(
+        std::nullopt, FileSys::TitleType::Application, FileSys::ContentRecordType::Program);
+    s64 written = 0;
+    const std::size_t entry_stride = sizeof(u64) * 2;
+    for (const auto& [slot, entry] : installed) {
+        if ((entry.title_id & 0xFFF) != 0) {
+            continue;
+        }
+        if (static_cast<std::size_t>(written + 1) * entry_stride > out_buffer.size()) {
+            break;
+        }
+        const u64 tid = entry.title_id;
+        const u64 flags = virtual_game_cards[tid].mounted ? 1ULL : 0ULL;
+        std::memcpy(out_buffer.data() + static_cast<std::size_t>(written) * entry_stride, &tid, sizeof(tid));
+        std::memcpy(out_buffer.data() + static_cast<std::size_t>(written) * entry_stride + sizeof(tid), &flags, sizeof(flags));
+        ++written;
+    }
+    *out_count = written;
     R_SUCCEED();
 }
 
@@ -973,7 +1007,14 @@ Result IApplicationManagerInterface::Unknown3254(Out<s64> out_count,
 }
 
 Result IApplicationManagerInterface::Unknown3255(u8 arg, u64 id) {
-    LOG_WARNING(Service_NS, "(STUBBED) called, id={:016X}, arg={}", id, arg);
+    LOG_DEBUG(Service_NS, "MountVirtualGameCard id={:016X}, arg={}", id, arg);
+    auto& state = virtual_game_cards[id];
+    state.mounted = true;
+    state.licensed = true;
+    if ((id & 0xFF00000000000000ULL) == 0x0400000000000000ULL) {
+        state.linked_base_id = (id & 0x00FFFFFFFFFFFFFFULL) | 0x0100000000000000ULL;
+    }
+    present_event.Signal(system.Kernel());
     R_SUCCEED();
 }
 
@@ -983,7 +1024,9 @@ Result IApplicationManagerInterface::Unknown3256(std::array<u8, 0x48> args) {
 }
 
 Result IApplicationManagerInterface::Unknown3257(u64 id) {
-    LOG_WARNING(Service_NS, "(STUBBED) called, id={:016X}", id);
+    LOG_DEBUG(Service_NS, "UnmountVirtualGameCard id={:016X}", id);
+    virtual_game_cards[id].mounted = false;
+    present_event.Signal(system.Kernel());
     R_SUCCEED();
 }
 
@@ -1007,16 +1050,70 @@ Result IApplicationManagerInterface::Unknown3260(bool flag1, bool flag2, u64 arg
 }
 
 Result IApplicationManagerInterface::Unknown3261(Out<bool> out_result, u64 arg) {
-    LOG_WARNING(Service_NS, "(STUBBED) called, arg={:016X}", arg);
-    *out_result = false;
+    const auto it = virtual_game_cards.find(arg);
+    bool mounted = (it != virtual_game_cards.end()) && it->second.mounted;
+    if (!mounted && arg != 0) {
+        const auto& cache = system.GetContentProviderUnion();
+        mounted = cache.GetEntry(arg, FileSys::ContentRecordType::Program) != nullptr;
+    }
+    *out_result = mounted;
     R_SUCCEED();
 }
 
 Result IApplicationManagerInterface::Unknown3262(Out<s64> out_count,
                                                  OutBuffer<BufferAttr_HipcMapAlias> out_buffer) {
-    LOG_WARNING(Service_NS, "(STUBBED) called");
+    LOG_DEBUG(Service_NS, "ListVirtualGameCardLicenses");
     *out_count = 0;
     R_SUCCEED();
+}
+
+void IApplicationManagerInterface::HandleVirtualGameCardCommand(HLERequestContext& ctx) {
+    const u32 cmd = ctx.GetCommand();
+    if (ctx.CanWriteBuffer()) {
+        std::vector<u8> zeros(ctx.GetWriteBufferSize(), 0);
+        ctx.WriteBuffer(zeros);
+    }
+    IPC::ResponseBuilder rb{ctx, 4};
+    rb.Push(ResultSuccess);
+    if (cmd == 3252) {
+        rb.Push<u64>(static_cast<u64>(virtual_game_cards.size()));
+    } else {
+        rb.Push<u64>(0);
+    }
+}
+
+void IApplicationManagerInterface::HandleGameShareOrUpgradeCommand(HLERequestContext& ctx) {
+    const u32 cmd = ctx.GetCommand();
+    if (cmd == 4000 || cmd == 4004) {
+        gameshare_session.active = true;
+        gameshare_session.host_application_id = system.GetApplicationProcessProgramID();
+    } else if (cmd == 4054) {
+        gameshare_session.active = false;
+    }
+    if (ctx.CanWriteBuffer()) {
+        std::vector<u8> buf(ctx.GetWriteBufferSize(), 0);
+        if (gameshare_session.active && buf.size() >= sizeof(u64) * 2) {
+            std::memcpy(buf.data(), &gameshare_session.host_application_id, sizeof(u64));
+            const u64 active_flag = 1;
+            std::memcpy(buf.data() + sizeof(u64), &active_flag, sizeof(u64));
+        }
+        ctx.WriteBuffer(buf);
+    }
+    LOG_DEBUG(Service_NS, "GameShare/Upgrade cmd={} active={}", cmd, gameshare_session.active);
+    IPC::ResponseBuilder rb{ctx, 4};
+    rb.Push(ResultSuccess);
+    rb.Push<u64>(0);
+}
+
+void IApplicationManagerInterface::HandleNsQueryCommand(HLERequestContext& ctx) {
+    if (ctx.CanWriteBuffer()) {
+        std::vector<u8> zeros(ctx.GetWriteBufferSize(), 0);
+        ctx.WriteBuffer(zeros);
+    }
+    LOG_DEBUG(Service_NS, "NS Switch 2 query cmd={}", ctx.GetCommand());
+    IPC::ResponseBuilder rb{ctx, 4};
+    rb.Push(ResultSuccess);
+    rb.Push<u64>(0);
 }
 
 } // namespace Service::NS

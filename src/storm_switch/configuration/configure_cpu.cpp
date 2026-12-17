@@ -107,7 +107,8 @@ void ConfigureCpu::Setup(const ConfigurationShared::Builder& builder) {
         } else if (setting->Id() == Settings::values.cpu_ticks.Id() ||
                    setting->Id() == Settings::values.cpu_affinity_pinning.Id() ||
                    setting->Id() == Settings::values.use_storm_tier2_compiler.Id() ||
-                   setting->Id() == Settings::values.cpu_clock.Id()) {
+                   setting->Id() == Settings::values.cpu_clock.Id() ||
+                   setting->Id() == Settings::values.nx2_cpu_topology.Id()) {
             if (widget->IsInputOrSelectionControl()) {
                 general_inputs.push_back(widget);
             } else {

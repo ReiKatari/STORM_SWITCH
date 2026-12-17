@@ -170,6 +170,17 @@ void MainWindow::InitializeHotkeys() {
             SetMouseCaptureState(true, true);
         }
     });
+    connect_shortcut(QStringLiteral("Toggle Joy-Con 2 Mouse"), [&] {
+        const bool is_jc2 = Settings::values.mouse_mode.GetValue() == Settings::MouseMode::JoyCon2Mouse;
+        Settings::values.mouse_mode.SetValue(is_jc2 ? Settings::MouseMode::Off : Settings::MouseMode::JoyCon2Mouse);
+        if (render_window) {
+            render_window->SetUserReleasedCapture(is_jc2);
+        }
+        if (emulation_running && QtCommon::emu_thread && QtCommon::emu_thread->IsRunning()) {
+            SetMouseCaptureState(!is_jc2, true);
+        }
+        UpdateStatusButtons();
+    });
 }
 
 void MainWindow::SetDefaultUIGeometry() {
@@ -547,6 +558,8 @@ void MainWindow::ConnectMenuEvents() {
     connect(ui->action_Show_Room, &QAction::triggered, multiplayer_state,
             &MultiplayerState::OnOpenNetworkRoom);
     connect(multiplayer_state, &MultiplayerState::SaveConfig, this, &MainWindow::OnSaveConfig);
+    connect(multiplayer_state, &MultiplayerState::StatusButtonUpdated, this,
+            &MainWindow::ScheduleStatusBarResponsiveUpdate);
 
     // Tools
     connect_menu(ui->action_Launch_PhotoViewer, [this] {

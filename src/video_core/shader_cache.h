@@ -99,6 +99,9 @@ protected:
     void GetGraphicsEnvironments(GraphicsEnvironments& result,
                                  const std::array<u64, NUM_PROGRAMS>& unique_hashes);
 
+    /// @brief Reuses a ComputeEnvironment captured in ComputeShader() when hashes match.
+    bool TakeStagedComputeEnvironment(u64 unique_hash, ComputeEnvironment& out_env);
+
     /// Refreshes cached shader compatibility flags from the active game profile.
     void RefreshShaderCompatFlags() noexcept {
         shader_compat = GetActiveShaderCompatFlags();
@@ -167,6 +170,10 @@ private:
     ankerl::unordered_dense::map<u64, size_t> failed_native_page_refs;
     ankerl::unordered_dense::map<VAddr, u64> native_compute_keys;
     std::atomic<bool> has_failed_native_shaders{false};
+    std::array<GraphicsEnvironment, NUM_PROGRAMS> staged_gfx_envs;
+    std::array<u64, NUM_PROGRAMS> staged_gfx_hashes{};
+    ComputeEnvironment staged_compute_env;
+    u64 staged_compute_hash{};
 };
 
 } // namespace VideoCommon

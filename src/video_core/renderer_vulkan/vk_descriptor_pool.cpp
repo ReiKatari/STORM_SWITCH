@@ -60,11 +60,12 @@ static DescriptorBankInfo MakeBankInfo(std::span<const Shader::Info> infos) {
     return bank;
 }
 
-static void AllocatePool(const Device& device, DescriptorBank& bank, u32 extra_sets_needed = 0) {
+static void AllocatePool(const Device& device, DescriptorBank& bank, u32 extra_sets_needed = 0,
+                         u32 scale_override = 0) {
     std::array<VkDescriptorPoolSize, 6> pool_sizes;
     size_t pool_cursor{};
     const u32 base_sets = std::max(device.GetSetsPerPool(), 256U);
-    const u32 scale = 1u << std::min<size_t>(bank.pools.size(), 4);
+    const u32 scale = scale_override > 0 ? scale_override : (1u << std::min<size_t>(bank.pools.size(), 3));
     const u32 sets_per_pool = std::max(base_sets * scale, extra_sets_needed * 2U);
     const auto add = [&](VkDescriptorType type, u32 count) {
         if (count > 0) {
@@ -119,9 +120,10 @@ vk::DescriptorSets DescriptorAllocator::AllocateDescriptors(size_t count) {
         return new_sets;
     }
 
-    // Current pool is out of memory or fragmented. Allocate a new pool bank with expanded size and retry.
-    for (size_t retry = 0; retry < 5; ++retry) {
-        AllocatePool(*device, *bank, static_cast<u32>(count));
+    // Current pool is out of memory or fragmented. Allocate new scaled pools up to MaxAllocateRetries.
+    for (size_t retry = 0; retry < MaxAllocateRetries; ++retry) {
+        const u32 retry_scale = 1u << std::min<size_t>(retry + 1, 3);
+        AllocatePool(*device, *bank, static_cast<u32>(count), retry_scale);
         allocate_info.descriptorPool = *bank->pools.back();
         new_sets = bank->pools.back().Allocate(allocate_info);
         if (!new_sets.IsOutOfPoolMemory()) {

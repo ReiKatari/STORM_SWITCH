@@ -130,72 +130,18 @@ namespace Vulkan {
 using namespace Common::Literals;
 namespace {
 namespace Alternatives {
-constexpr std::array STENCIL8_UINT{
-    VK_FORMAT_D16_UNORM_S8_UINT,
-    VK_FORMAT_D24_UNORM_S8_UINT,
-    VK_FORMAT_D32_SFLOAT_S8_UINT,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array DEPTH24_UNORM_STENCIL8_UINT{
-    VK_FORMAT_D32_SFLOAT_S8_UINT,
-    VK_FORMAT_D16_UNORM_S8_UINT,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array DEPTH24_UNORM_DONTCARE8{
-    VK_FORMAT_D32_SFLOAT,
-    VK_FORMAT_D16_UNORM,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array DEPTH16_UNORM_STENCIL8_UINT{
-    VK_FORMAT_D32_SFLOAT_S8_UINT,
-    VK_FORMAT_D24_UNORM_S8_UINT,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array B5G6R5_UNORM_PACK16{
-    VK_FORMAT_R5G6B5_UNORM_PACK16,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array R4G4_UNORM_PACK8{
-    VK_FORMAT_R8_UNORM,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array R16G16B16_SFLOAT{
-    VK_FORMAT_R16G16B16A16_SFLOAT,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array R16G16B16_SSCALED{
-    VK_FORMAT_R16G16B16A16_SSCALED,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array R8G8B8_SSCALED{
-    VK_FORMAT_R8G8B8A8_SSCALED,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array VK_FORMAT_R32G32B32_SFLOAT{
-    VK_FORMAT_R32G32B32A32_SFLOAT,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array VK_FORMAT_A4B4G4R4_UNORM_PACK16{
-    VK_FORMAT_R4G4B4A4_UNORM_PACK16,
-    VK_FORMAT_UNDEFINED,
-};
-
-constexpr std::array B10G11R11_UFLOAT_PACK32{
-    VK_FORMAT_R16G16B16A16_SFLOAT,
-    VK_FORMAT_A8B8G8R8_SRGB_PACK32,
-    VK_FORMAT_UNDEFINED,
-};
-
+constexpr std::array STENCIL8_UINT{VK_FORMAT_D16_UNORM_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_UNDEFINED};
+constexpr std::array DEPTH24_UNORM_STENCIL8_UINT{VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D16_UNORM_S8_UINT, VK_FORMAT_UNDEFINED};
+constexpr std::array DEPTH24_UNORM_DONTCARE8{VK_FORMAT_D32_SFLOAT, VK_FORMAT_D16_UNORM, VK_FORMAT_UNDEFINED};
+constexpr std::array DEPTH16_UNORM_STENCIL8_UINT{VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_UNDEFINED};
+constexpr std::array B5G6R5_UNORM_PACK16{VK_FORMAT_R5G6B5_UNORM_PACK16, VK_FORMAT_UNDEFINED};
+constexpr std::array R4G4_UNORM_PACK8{VK_FORMAT_R8_UNORM, VK_FORMAT_UNDEFINED};
+constexpr std::array R16G16B16_SFLOAT{VK_FORMAT_R16G16B16A16_SFLOAT, VK_FORMAT_UNDEFINED};
+constexpr std::array R16G16B16_SSCALED{VK_FORMAT_R16G16B16A16_SSCALED, VK_FORMAT_UNDEFINED};
+constexpr std::array R8G8B8_SSCALED{VK_FORMAT_R8G8B8A8_SSCALED, VK_FORMAT_UNDEFINED};
+constexpr std::array VK_FORMAT_R32G32B32_SFLOAT{VK_FORMAT_R32G32B32A32_SFLOAT, VK_FORMAT_UNDEFINED};
+constexpr std::array VK_FORMAT_A4B4G4R4_UNORM_PACK16{VK_FORMAT_R4G4B4A4_UNORM_PACK16, VK_FORMAT_UNDEFINED};
+constexpr std::array B10G11R11_UFLOAT_PACK32{VK_FORMAT_R16G16B16A16_SFLOAT, VK_FORMAT_A8B8G8R8_SRGB_PACK32, VK_FORMAT_UNDEFINED};
 } // namespace Alternatives
 
 template <typename T>
@@ -684,9 +630,9 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         const auto patch_status = adrenotools_get_bcn_type(major, minor, vendor);
         const int api_level = android_get_device_api_level();
 
-        // Never binary-patch Adreno 8xx (Gen 8 / SM8750 / SM8850 / Android 15-16+) drivers in memory
-        bool should_patch_bcn = (api_level >= 28) && (major < 800) && !is_adreno_8xx;
-        if (Settings::values.patch_old_qcom_drivers.GetValue() && major < 800 && !is_adreno_8xx) {
+        // Never binary-patch Adreno 8xx (Gen 8 / SM8750 / SM8850) hardware, while allowing Adreno 6xx/7xx on 842.x drivers
+        bool should_patch_bcn = (api_level >= 28) && !is_adreno_8xx;
+        if (Settings::values.patch_old_qcom_drivers.GetValue() && !is_adreno_8xx) {
             should_patch_bcn = true;
         }
 
@@ -780,23 +726,24 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         // AMD/NVIDIA drivers benefit from a higher amount of Sets per Pool in heavy titles.
         sets_per_pool = 512;
 
-        const bool amd_lacks_fp16 = !features.shader_float16_int8.shaderFloat16;
-        // Disable VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT on AMD GCN4 and lower as it is broken.
-        if (amd_lacks_fp16) {
-            LOG_WARNING(Render_Vulkan,
-                        "AMD GCN4 and earlier have broken VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT");
-            has_broken_cube_compatibility = true;
-        } else {
-            // AMD drivers (2026+) have broken float16 math on DKCR
-            LOG_WARNING(Render_Vulkan,
-                        "AMD drivers (2026+) have broken float16 math");
-            features.shader_float16_int8.shaderFloat16 = false;
-        }
-        if (extensions.sampler_filter_minmax && amd_lacks_fp16) {
-            LOG_WARNING(Render_Vulkan,
-                        "AMD GCN4 and earlier have broken VK_EXT_sampler_filter_minmax");
-            RemoveExtension(extensions.sampler_filter_minmax,
-                            VK_EXT_SAMPLER_FILTER_MINMAX_EXTENSION_NAME);
+        if (is_amd_driver) {
+            const bool amd_lacks_fp16 = !features.shader_float16_int8.shaderFloat16;
+            // Disable VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT on AMD GCN4 and lower as it is broken.
+            if (amd_lacks_fp16) {
+                LOG_WARNING(Render_Vulkan,
+                            "AMD GCN4 and earlier have broken VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT");
+                has_broken_cube_compatibility = true;
+            } else {
+                // AMD drivers (2026+) have broken float16 math on DKCR / Switch 2 HDR bloom
+                LOG_WARNING(Render_Vulkan, "AMD drivers (2026+) have broken float16 math");
+                features.shader_float16_int8.shaderFloat16 = false;
+            }
+            if (extensions.sampler_filter_minmax && amd_lacks_fp16) {
+                LOG_WARNING(Render_Vulkan,
+                            "AMD GCN4 and earlier have broken VK_EXT_sampler_filter_minmax");
+                RemoveExtension(extensions.sampler_filter_minmax,
+                                VK_EXT_SAMPLER_FILTER_MINMAX_EXTENSION_NAME);
+            }
         }
     }
 
@@ -805,10 +752,10 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         LOG_WARNING(Render_Vulkan, "Intel has broken float16 math");
         features.shader_float16_int8.shaderFloat16 = false;
     }
-
     if (features.shader_float16_int8.shaderFloat16 &&
         ((is_turnip && Settings::values.fix_bloom_effects.GetValue()) ||
-         (!is_turnip && (is_qualcomm || is_adreno_5xx || is_adreno_8xx || is_adreno_x1 || is_mali || is_xclipse || is_powervr)))) {
+         (!is_turnip && (is_adreno_5xx || is_mali || is_powervr ||
+                         is_qualcomm || is_adreno_8xx || is_adreno_x1 || is_xclipse)))) {
         LOG_WARNING(Render_Vulkan, "Mobile GPU auto-optimization: Disabling shaderFloat16 to prevent FP16 lighting and post-process artifacts");
         features.shader_float16_int8.shaderFloat16 = false;
     }
@@ -982,7 +929,7 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         RemoveExtensionFeature(extensions.descriptor_buffer, features.descriptor_buffer,
                                VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME);
     }
-    if (!extensions.descriptor_buffer) {
+    if (!extensions.descriptor_buffer && !extensions.acceleration_structure) {
         RemoveExtensionFeature(extensions.buffer_device_address, features.buffer_device_address,
                                VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME);
     }
@@ -1004,6 +951,19 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
 #endif
 
     logical = vk::Device::Create(physical, queue_cis, ExtensionListForVulkan(loaded_extensions), first_next, dld);
+    if (dld.vkGetDeviceProcAddr) {
+        const auto get_proc = [&](const char* name) { return dld.vkGetDeviceProcAddr(*logical, name); };
+        if (extensions.mesh_shader) {
+            cmd_draw_mesh_tasks_indirect = reinterpret_cast<PFN_vkCmdDrawMeshTasksIndirectEXT>(get_proc("vkCmdDrawMeshTasksIndirectEXT"));
+            cmd_draw_mesh_tasks_indirect_count = reinterpret_cast<PFN_vkCmdDrawMeshTasksIndirectCountEXT>(get_proc("vkCmdDrawMeshTasksIndirectCountEXT"));
+        }
+        if (extensions.fragment_shading_rate) {
+            cmd_set_fragment_shading_rate = reinterpret_cast<PFN_vkCmdSetFragmentShadingRateKHR>(get_proc("vkCmdSetFragmentShadingRateKHR"));
+        }
+        if (extensions.hdr_metadata) {
+            set_hdr_metadata = reinterpret_cast<PFN_vkSetHdrMetadataEXT>(get_proc("vkSetHdrMetadataEXT"));
+        }
+    }
 
     graphics_queue = logical.GetQueue(graphics_family);
     present_queue = logical.GetQueue(present_family);
@@ -1387,9 +1347,16 @@ bool Device::GetSuitability(bool requires_swapchain) {
     FOR_EACH_VK_FEATURE_EXT(FEATURE_EXTENSION);
     FOR_EACH_VK_EXTENSION(EXTENSION);
 #ifdef VK_GOOGLE_display_timing
-    if (extensions.swapchain) {
-        EXTENSION(GOOGLE, DISPLAY_TIMING, google_display_timing);
-    }
+    if (extensions.swapchain) { EXTENSION(GOOGLE, DISPLAY_TIMING, google_display_timing); }
+#endif
+#ifdef VK_KHR_SHADER_BFLOAT16_EXTENSION_NAME
+    EXTENSION(KHR, SHADER_BFLOAT16, shader_bfloat16);
+#endif
+#ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
+    if (extensions.swapchain) { EXTENSION(EXT, PRESENT_MODE_FIFO_LATEST_READY, present_mode_fifo_latest_ready); }
+#endif
+#ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+    if (extensions.swapchain) { EXTENSION(KHR, PRESENT_WAIT, present_wait); }
 #endif
 
     if (supported_extensions.contains(VK_KHR_ROBUSTNESS_2_EXTENSION_NAME)) {
@@ -1475,6 +1442,15 @@ bool Device::GetSuitability(bool requires_swapchain) {
         FOR_EACH_VK_FEATURE_1_3(EXT_FEATURE);
     }
 
+#ifdef VK_KHR_SHADER_BFLOAT16_EXTENSION_NAME
+    EXT_FEATURE(KHR, ShaderBfloat16, SHADER_BFLOAT16, shader_bfloat16)
+#endif
+#ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
+    EXT_FEATURE(EXT, PresentModeFifoLatestReady, PRESENT_MODE_FIFO_LATEST_READY, present_mode_fifo_latest_ready)
+#endif
+#ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+    EXT_FEATURE(KHR, PresentWait, PRESENT_WAIT, present_wait)
+#endif
 #undef EXT_FEATURE
 #undef FEATURE
 
@@ -1567,9 +1543,16 @@ bool Device::GetSuitability(bool requires_swapchain) {
         SetNext(next, properties.custom_border_color);
     }
     if (extensions.texel_buffer_alignment || instance_version >= VK_API_VERSION_1_3) {
-        properties.texel_buffer_alignment.sType =
-            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TEXEL_BUFFER_ALIGNMENT_PROPERTIES;
+        properties.texel_buffer_alignment.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TEXEL_BUFFER_ALIGNMENT_PROPERTIES;
         SetNext(next, properties.texel_buffer_alignment);
+    }
+    if (extensions.conservative_rasterization) {
+        properties.conservative_rasterization.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_CONSERVATIVE_RASTERIZATION_PROPERTIES_EXT;
+        SetNext(next, properties.conservative_rasterization);
+    }
+    if (extensions.fragment_shading_rate) {
+        properties.fragment_shading_rate.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_PROPERTIES_KHR;
+        SetNext(next, properties.fragment_shading_rate);
     }
     VkPhysicalDeviceExternalMemoryHostPropertiesEXT ext_mem_host_props{};
     if (extensions.external_memory_host) {
@@ -1836,59 +1819,67 @@ void Device::RemoveUnsuitableExtensions() {
                                        features.extended_dynamic_state3,
                                        VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
 
-    // VK_EXT_mesh_shader: Switch 2 titles draw some geometry with task and mesh programs. Only
-    // the two stages are used; the multiview, shading rate and query features need more.
-    features.mesh_shader.multiviewMeshShader = VK_FALSE;
-    features.mesh_shader.primitiveFragmentShadingRateMeshShader = VK_FALSE;
-    features.mesh_shader.meshShaderQueries = VK_FALSE;
-    extensions.mesh_shader = features.mesh_shader.taskShader && features.mesh_shader.meshShader;
-    RemoveExtensionFeatureIfUnsuitable(extensions.mesh_shader, features.mesh_shader,
-                                       VK_EXT_MESH_SHADER_EXTENSION_NAME);
+    // S2-GPU-24/45/46/47/48: Probe/validate Switch 2 Ampere & Present extensions before mesh shader check
+    extensions.graphics_pipeline_library = features.graphics_pipeline_library.graphicsPipelineLibrary != VK_FALSE;
+    RemoveExtensionFeatureIfUnsuitable(extensions.graphics_pipeline_library, features.graphics_pipeline_library, VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME);
+    const bool has_rp2 = instance_version >= VK_API_VERSION_1_2 || extensions.create_renderpass_2;
+    extensions.fragment_shading_rate = has_rp2 &&
+        (features.fragment_shading_rate.pipelineFragmentShadingRate || features.fragment_shading_rate.primitiveFragmentShadingRate || features.fragment_shading_rate.attachmentFragmentShadingRate);
+    RemoveExtensionFeatureIfUnsuitable(extensions.fragment_shading_rate, features.fragment_shading_rate, VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
+    extensions.cooperative_matrix = features.cooperative_matrix.cooperativeMatrix != VK_FALSE;
+    RemoveExtensionFeatureIfUnsuitable(extensions.cooperative_matrix, features.cooperative_matrix, VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME);
+#ifdef VK_KHR_SHADER_BFLOAT16_EXTENSION_NAME
+    extensions.shader_bfloat16 = features.shader_bfloat16.shaderBFloat16Type != VK_FALSE;
+    RemoveExtensionFeatureIfUnsuitable(extensions.shader_bfloat16, features.shader_bfloat16, VK_KHR_SHADER_BFLOAT16_EXTENSION_NAME);
+#endif
+    extensions.deferred_host_operations = loaded_extensions.contains(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME);
+    RemoveExtensionIfUnsuitable(extensions.deferred_host_operations, VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME);
+    extensions.acceleration_structure = extensions.deferred_host_operations && features.buffer_device_address.bufferDeviceAddress && features.acceleration_structure.accelerationStructure;
+    RemoveExtensionFeatureIfUnsuitable(extensions.acceleration_structure, features.acceleration_structure, VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
+    extensions.ray_query = extensions.acceleration_structure && features.ray_query.rayQuery;
+    RemoveExtensionFeatureIfUnsuitable(extensions.ray_query, features.ray_query, VK_KHR_RAY_QUERY_EXTENSION_NAME);
+    extensions.hdr_metadata = loaded_extensions.contains(VK_EXT_HDR_METADATA_EXTENSION_NAME);
+    RemoveExtensionIfUnsuitable(extensions.hdr_metadata, VK_EXT_HDR_METADATA_EXTENSION_NAME);
+    extensions.present_id = extensions.swapchain && features.present_id.presentId;
+    RemoveExtensionFeatureIfUnsuitable(extensions.present_id, features.present_id, VK_KHR_PRESENT_ID_EXTENSION_NAME);
+#ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
+    extensions.present_mode_fifo_latest_ready = extensions.swapchain && features.present_mode_fifo_latest_ready.presentModeFifoLatestReady;
+    RemoveExtensionFeatureIfUnsuitable(extensions.present_mode_fifo_latest_ready, features.present_mode_fifo_latest_ready, VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME);
+#endif
+#ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+    extensions.present_wait = extensions.present_id && features.present_wait.presentWait;
+    RemoveExtensionFeatureIfUnsuitable(extensions.present_wait, features.present_wait, VK_KHR_PRESENT_WAIT_EXTENSION_NAME);
+#endif
 
-    // Enforce user and per-game dyna_state level limits
+    // VK_EXT_mesh_shader (S2-GPU-31): keep meshShaderQueries and VRS mesh shading rate when supported
+    features.mesh_shader.multiviewMeshShader = VK_FALSE;
+    if (!extensions.fragment_shading_rate || !features.fragment_shading_rate.primitiveFragmentShadingRate) {
+        features.mesh_shader.primitiveFragmentShadingRateMeshShader = VK_FALSE;
+    }
+    extensions.mesh_shader = features.mesh_shader.taskShader && features.mesh_shader.meshShader;
+    RemoveExtensionFeatureIfUnsuitable(extensions.mesh_shader, features.mesh_shader, VK_EXT_MESH_SHADER_EXTENSION_NAME);
+
+    const auto clear_eds3 = [&] {
+        dynamic_state3_blending = false;
+        dynamic_state3_enables = false;
+        dynamic_state3_depth_clamp_enable = false;
+        dynamic_state3_logic_op_enable = false;
+        dynamic_state3_line_raster_mode = false;
+        dynamic_state3_conservative_raster_mode = false;
+        dynamic_state3_line_stipple_enable = false;
+        dynamic_state3_alpha_to_coverage = false;
+        dynamic_state3_alpha_to_one = false;
+    };
     const auto dyna_setting = Settings::values.dyna_state.GetValue();
     if (dyna_setting == Settings::ExtendedDynamicState::Disabled) {
-        RemoveExtensionFeature(extensions.extended_dynamic_state, features.extended_dynamic_state,
-                               VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME);
-        RemoveExtensionFeature(extensions.extended_dynamic_state2, features.extended_dynamic_state2,
-                               VK_EXT_EXTENDED_DYNAMIC_STATE_2_EXTENSION_NAME);
-        RemoveExtensionFeature(extensions.extended_dynamic_state3, features.extended_dynamic_state3,
-                               VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
-        dynamic_state3_blending = false;
-        dynamic_state3_enables = false;
-        dynamic_state3_depth_clamp_enable = false;
-        dynamic_state3_logic_op_enable = false;
-        dynamic_state3_line_raster_mode = false;
-        dynamic_state3_conservative_raster_mode = false;
-        dynamic_state3_line_stipple_enable = false;
-        dynamic_state3_alpha_to_coverage = false;
-        dynamic_state3_alpha_to_one = false;
-    } else if (dyna_setting == Settings::ExtendedDynamicState::EDS1) {
-        RemoveExtensionFeature(extensions.extended_dynamic_state2, features.extended_dynamic_state2,
-                               VK_EXT_EXTENDED_DYNAMIC_STATE_2_EXTENSION_NAME);
-        RemoveExtensionFeature(extensions.extended_dynamic_state3, features.extended_dynamic_state3,
-                               VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
-        dynamic_state3_blending = false;
-        dynamic_state3_enables = false;
-        dynamic_state3_depth_clamp_enable = false;
-        dynamic_state3_logic_op_enable = false;
-        dynamic_state3_line_raster_mode = false;
-        dynamic_state3_conservative_raster_mode = false;
-        dynamic_state3_line_stipple_enable = false;
-        dynamic_state3_alpha_to_coverage = false;
-        dynamic_state3_alpha_to_one = false;
-    } else if (dyna_setting == Settings::ExtendedDynamicState::EDS2) {
-        RemoveExtensionFeature(extensions.extended_dynamic_state3, features.extended_dynamic_state3,
-                               VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
-        dynamic_state3_blending = false;
-        dynamic_state3_enables = false;
-        dynamic_state3_depth_clamp_enable = false;
-        dynamic_state3_logic_op_enable = false;
-        dynamic_state3_line_raster_mode = false;
-        dynamic_state3_conservative_raster_mode = false;
-        dynamic_state3_line_stipple_enable = false;
-        dynamic_state3_alpha_to_coverage = false;
-        dynamic_state3_alpha_to_one = false;
+        RemoveExtensionFeature(extensions.extended_dynamic_state, features.extended_dynamic_state, VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME);
+    }
+    if (dyna_setting <= Settings::ExtendedDynamicState::EDS1) {
+        RemoveExtensionFeature(extensions.extended_dynamic_state2, features.extended_dynamic_state2, VK_EXT_EXTENDED_DYNAMIC_STATE_2_EXTENSION_NAME);
+    }
+    if (dyna_setting <= Settings::ExtendedDynamicState::EDS2) {
+        RemoveExtensionFeature(extensions.extended_dynamic_state3, features.extended_dynamic_state3, VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
+        clear_eds3();
     }
 
     // VK_EXT_robustness2
@@ -2083,6 +2074,8 @@ void Device::SetupFamilies(VkSurfaceKHR surface) {
     }
     if (graphics) {
         graphics_family = *graphics;
+        graphics_queue_supports_sparse =
+            (queue_family_properties[graphics_family].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT) != 0;
     }
     if (present) {
         present_family = *present;
@@ -2177,7 +2170,9 @@ void Device::CollectPhysicalMemoryInfo() {
         u64 memory_size = 4_GiB;
         switch (Settings::values.vram_usage_mode.GetValue()) {
         case Settings::VramUsageMode::Conservative:
-            memory_size = 3_GiB;
+            memory_size = (Settings::IsCurrentProgramSwitch2() && available_memory > static_cast<s64>(6_GiB))
+                              ? (std::min<u64>)(static_cast<u64>(available_memory) * 4ULL / 5ULL, 8_GiB)
+                              : 3_GiB;
             break;
         case Settings::VramUsageMode::Normal:
             memory_size = 5_GiB;
@@ -2204,9 +2199,12 @@ void Device::CollectPhysicalMemoryInfo() {
         }
     } else {
         if (Settings::values.vram_usage_mode.GetValue() == Settings::VramUsageMode::Conservative) {
-            const size_t conservative_memory = 4_GiB;
-            const size_t scaler_memory = 512_MiB * Settings::values.resolution_info.ScaleUp(1);
-            device_access_memory = std::min<u64>(device_access_memory, conservative_memory + scaler_memory);
+            u64 conservative_memory = 4_GiB;
+            if (Settings::IsCurrentProgramSwitch2() && device_physical_memory > 6_GiB) {
+                conservative_memory = (std::max<u64>)(4_GiB, (std::min<u64>)((device_physical_memory * 4ULL) / 5ULL, 8_GiB));
+            }
+            const u64 scaler_memory = 512_MiB * Settings::values.resolution_info.ScaleUp(1);
+            device_access_memory = (std::min<u64>)(device_access_memory, conservative_memory + scaler_memory);
         } else if (Settings::values.vram_usage_mode.GetValue() == Settings::VramUsageMode::Normal) {
             // On discrete GPUs in Normal mode, reserve a small buffer (max 1 GiB) for Windows DWM and OS compositor, unlocking the rest of the VRAM (e.g. 19 GiB on a 20GB card)
             const u64 reserve_memory = std::min<u64>(device_access_memory / 16, 1_GiB);

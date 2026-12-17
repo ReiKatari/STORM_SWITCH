@@ -20,10 +20,11 @@ namespace Common {
 
 class WallClock {
 public:
-    static constexpr u64 CNTFRQ = 19'200'000;         // CNTPCT_EL0 Frequency = 19.2 MHz
-    static constexpr u64 Switch2CNTFRQ = 31'250'000;  // Switch 2 CNTPCT_EL0 Frequency = 31.25 MHz
-    static constexpr u64 GPUTickFreq = 614'400'000;   // GM20B GPU Tick Frequency = 614.4 MHz
-    static constexpr u64 CPUTickFreq = 1'020'000'000; // T210/4 A57 CPU Tick Frequency = 1020.0 MHz
+    static constexpr u64 CNTFRQ = 19'200'000;                // CNTPCT_EL0 Frequency = 19.2 MHz
+    static constexpr u64 Switch2CNTFRQ = 31'250'000;         // Switch 2 CNTPCT_EL0 Frequency = 31.25 MHz
+    static constexpr u64 GPUTickFreq = 614'400'000;          // GM20B GPU Tick Frequency = 614.4 MHz
+    static constexpr u64 CPUTickFreq = 1'020'000'000;        // T210/4 A57 CPU Tick Frequency = 1020.0 MHz
+    static constexpr u64 Switch2CPUTickFreq = 1'101'000'000; // T239 A78C CPU Tick Frequency = 1101.0 MHz
 
     explicit WallClock(bool invariant, u64 rdtsc_frequency_) noexcept;
 
@@ -36,8 +37,19 @@ public:
         return guest_cntfrq.load(std::memory_order_relaxed);
     }
 
-    /// @returns Emulated CPU ticks (single core timing) as guest CNTPCT ticks.
+    /// Sets the emulated guest CPU clock frequency (Switch 1 1020 MHz vs Switch 2 1101+ MHz).
+    void SetGuestCPUFreq(u64 frequency) {
+        guest_cpu_freq.store(frequency > 0 ? frequency : CPUTickFreq, std::memory_order_relaxed);
+    }
+
+    [[nodiscard]] u64 GetGuestCPUFreq() const {
+        return guest_cpu_freq.load(std::memory_order_relaxed);
+    }
+
+    /// @returns Emulated CPU ticks (single core timing) as guest CNTPCT ticks / ns / us.
     [[nodiscard]] u64 CPUTickToGuestCNTPCT(u64 cpu_tick) const;
+    [[nodiscard]] u64 CPUTickToGuestNS(u64 cpu_tick) const;
+    [[nodiscard]] u64 CPUTickToGuestUS(u64 cpu_tick) const;
 
     /// @returns The time in nanoseconds since the construction of this clock.
     std::chrono::nanoseconds GetTimeNS() const;
@@ -106,6 +118,7 @@ public:
     using CPUTickToGPUTickRatio = std::ratio<GPUTickFreq, CPUTickFreq>;
 
     std::atomic<u64> guest_cntfrq{CNTFRQ};
+    std::atomic<u64> guest_cpu_freq{CPUTickFreq};
 #if defined(ARCHITECTURE_x86_64)
     u64 rdtsc_frequency;
     u64 ns_rdtsc_factor;

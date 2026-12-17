@@ -8,6 +8,8 @@
 
 #include <memory>
 #include <thread>
+#include <unordered_map>
+#include <opus_multistream.h>
 
 #include "audio_core/adsp/apps/opus/shared_memory.h"
 #include "audio_core/adsp/mailbox.h"
@@ -89,7 +91,14 @@ private:
     bool running{};
     /// Structure shared with the host, input data set by the host before sending a mailbox message,
     /// and the responses are written back by the OpusDecoder.
+    struct MultiStreamFallback {
+        ::OpusMSDecoder* decoder{};
+        u32 channel_count{};
+        u32 final_range{};
+    };
+
     SharedMemory* shared_memory{};
+    std::unordered_map<u64, MultiStreamFallback> multistream_fallbacks;
 };
 
 } // namespace AudioCore::ADSP::OpusDecoder

@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstdio>
+#include <atomic>
 #include <filesystem>
 #include <span>
 #include <type_traits>
@@ -464,7 +465,7 @@ private:
 
     std::FILE* file = nullptr;
     mutable s64 cached_pos{-1};
-    mutable bool cached_pos_valid{false};
+    mutable std::atomic<bool> cached_pos_valid{false};
 };
 
 } // namespace Common::FS

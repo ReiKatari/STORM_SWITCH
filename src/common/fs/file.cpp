@@ -231,7 +231,9 @@ IOFile::IOFile(IOFile&& other) noexcept {
     std::swap(file_type, other.file_type);
     std::swap(file, other.file);
     std::swap(cached_pos, other.cached_pos);
-    std::swap(cached_pos_valid, other.cached_pos_valid);
+    const bool tmp_valid = cached_pos_valid.load(std::memory_order_relaxed);
+    cached_pos_valid.store(other.cached_pos_valid.exchange(tmp_valid, std::memory_order_relaxed),
+                           std::memory_order_relaxed);
 }
 
 IOFile& IOFile::operator=(IOFile&& other) noexcept {
@@ -240,7 +242,9 @@ IOFile& IOFile::operator=(IOFile&& other) noexcept {
     std::swap(file_type, other.file_type);
     std::swap(file, other.file);
     std::swap(cached_pos, other.cached_pos);
-    std::swap(cached_pos_valid, other.cached_pos_valid);
+    const bool tmp_valid = cached_pos_valid.load(std::memory_order_relaxed);
+    cached_pos_valid.store(other.cached_pos_valid.exchange(tmp_valid, std::memory_order_relaxed),
+                           std::memory_order_relaxed);
     return *this;
 }
 

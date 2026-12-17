@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_ov20_skin_storm_aurora_glass">STORM 極光玻璃 3D</string>
     <string name="storm_ov20_desc_aurora_glass">帶鏡面斜角的晶瑩極光玻璃 #00E5FF / #6366F1</string>
-    <string name="storm_ov20_skin_switch_2_magnetic">Switch 2 Pro 磁吸</string>
+    <string name="storm_ov20_skin_switch_2_magnetic">Nintendo Switch 2 磁吸</string>
     <string name="storm_ov20_desc_switch_2_magnetic">霧面石墨底色上的水青色與珊瑚橘雙色調</string>
     <string name="storm_ov20_skin_cyberpunk_edge">賽博龐克邊緣霓虹</string>
     <string name="storm_ov20_desc_cyberpunk_edge">45° 倒角八邊形科技邊框 #FACC15 / #06B6D4</string>
@@ -47,7 +47,7 @@
     <string name="storm_ov20_ctrl_pause_cooling">暫停與散熱</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">安全降低裝置溫度</string>
     <string name="storm_ov20_ctrl_game_chat">C 鍵 (GameChat)</string>
-    <string name="storm_ov20_ctrl_game_chat_desc">Switch 2 專用 GameChat 按鍵</string>
+    <string name="storm_ov20_ctrl_game_chat_desc">Nintendo Switch 2 專用 GameChat 按鍵</string>
     <string name="storm_ov20_ctrl_gyro_toggle">陀螺儀開關</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">啟用或停用體感瞄準</string>
     <string name="storm_ov20_ctrl_mouse_mode">Joy-Con 2 滑鼠模式</string>

@@ -169,7 +169,7 @@
    <item>
     <widget class="QGroupBox" name="groupBoxNx2Online">
      <property name="title">
-      <string>Switch 2 Online / NPLN Server (playDB-CNT)</string>
+      <string>Nintendo Switch 2 Online / NPLN Server (playDB-CNT)</string>
      </property>
      <layout class="QVBoxLayout" name="verticalLayoutNx2Online">
       <item>
@@ -205,7 +205,7 @@
         <item row="2" column="0" colspan="2">
          <widget class="QLabel" name="label_nx2_info">
           <property name="text">
-           <string>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</string>
+           <string>Routes Nintendo Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</string>
           </property>
           <property name="wordWrap">
            <bool>true</bool>

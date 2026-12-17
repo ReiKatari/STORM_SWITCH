@@ -11,6 +11,7 @@
 #include "core/hle/service/ns/language.h"
 #include "core/hle/service/ns/ns_types.h"
 #include "core/hle/service/os/event.h"
+#include <unordered_map>
 #include "core/hle/service/service.h"
 
 namespace Service::NS {
@@ -101,8 +102,23 @@ public:
 
     void PushApplicationRecord(HLERequestContext& ctx);
     void ListApplicationTitle(HLERequestContext& ctx);
+    void HandleVirtualGameCardCommand(HLERequestContext& ctx);
+    void HandleGameShareOrUpgradeCommand(HLERequestContext& ctx);
+    void HandleNsQueryCommand(HLERequestContext& ctx);
 
 private:
+    struct VirtualGameCardState {
+        bool mounted{false};
+        bool licensed{true};
+        u64 linked_base_id{0};
+    };
+    struct GameShareSessionState {
+        bool active{false};
+        u64 host_application_id{0};
+        u32 participant_count{0};
+    };
+    std::unordered_map<u64, VirtualGameCardState> virtual_game_cards;
+    GameShareSessionState gameshare_session{};
     KernelHelpers::ServiceContext service_context;
     Event record_update_system_event;
     Event sd_card_mount_status_event;

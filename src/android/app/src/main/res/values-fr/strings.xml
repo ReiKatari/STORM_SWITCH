@@ -435,7 +435,7 @@
     <string name="custom_cpu_ticks_description">Définissez une valeur personnalisée de ticks CPU. Des valeurs plus élevées peuvent améliorer les performances, mais peuvent aussi provoquer des gels du jeu. Une plage de 77 à 21000 est recommandée.</string>
     <string name="cpu_ticks">Cycles</string>
     <string name="memory_layout">Disposition de la mémoire</string>
-    <string name="memory_layout_description">(EXPÉRIMENTAL) Modifie la disposition de la mémoire émulée.\nCe paramètre n’améliore pas les performances, mais peut aider pour les jeux utilisant des résolutions élevées via des mods. Ne pas utiliser sur les téléphones avec 8 Go de RAM ou moins. Fonctionne uniquement avec le backend Dynarmic (JIT).</string>
+    <string name="memory_layout_description">(EXPÉRIMENTAL) Taille de la DRAM émulée : 4 / 6 / 8 / 10 / 12 Go. Augmenter la DRAM aide pour les jeux exigeants Nintendo Switch et Nintendo Switch 2, les packs HD et les mods. Nécessite assez de RAM.</string>
 
     <string name="generate">Générer</string>
 
@@ -1159,7 +1159,7 @@
     <string name="cheats_count_summary">Total des codes: %1$d | Activés: %2$d</string>
     <string name="eco_thermal_mode">Mode Éco et thermique</string>
 
-    <string name="memory_12gb_not_enough_ram">Le mode 12 Go DRAM nécessite un appareil disposant d\'au moins 12 Go de RAM physique.</string>
+    <string name="memory_12gb_not_enough_ram">Le mode DRAM 12 Go nécessite un appareil disposant d\'au moins 12 Go de RAM physique.</string>
     <string name="game_fix_apply_and_launch">Appliquer les correctifs et lancer</string>
     <string name="game_fix_dont_ask_again">Ne plus demander pour ce jeu</string>
     <string name="game_fix_recommended_header">Paramètres recommandés STORM SWITCH</string>
@@ -1656,7 +1656,7 @@ Lancez un jeu ou connectez-vous à un autre appareil.</string>
     <string name="storm_sync_badge_remote_only">Distant uniquement</string>
     <string name="storm_sync_btn_download">Télécharger</string>
     <string name="storm_sync_badge_unknown">Inconnu</string>
-    <string name="storm_world_subtitle">Catalogue cloud officiel de jeux Nintendo Switch</string>
+    <string name="storm_world_subtitle">Catalogue Nintendo Switch et Nintendo Switch 2</string>
     <string name="storm_world_search_hint">Rechercher un jeu par titre ou ID…</string>
     <string name="storm_world_filter_all_langs">Toutes les langues</string>
     <string name="storm_world_filter_russian">Russe</string>
@@ -2242,9 +2242,9 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="nx2_online_redirect_enabled_description">Autoriser la redirection uniquement pour les domaines valides de la liste blanche vers le serveur IPv4.</string>
     <string name="nx2_online_server_error">Indiquez une adresse IPv4 unicast valide (par exemple 127.0.0.1, :port facultatif).</string>
     <string name="nx2_online_hosts_error">Liste blanche invalide : utilisez des domaines exacts ou *.domain.tld (* et *.tld sont interdits).</string>
-    <string name="nx2_online_server">Serveur Switch 2 Online / NPLN</string>
-    <string name="nx2_online_server_description">Adresse IP du serveur de bouclage ou LAN de remplacement (ex. 127.0.0.1) pour Switch 2 NPLN et les tests réseau (playDB-CNT).</string>
-    <string name="nx2_online_hosts">Masques d\'hôte Switch 2 Online</string>
+    <string name="nx2_online_server">Serveur Nintendo Switch 2 Online / NPLN</string>
+    <string name="nx2_online_server_description">Adresse IP du serveur de bouclage ou LAN de remplacement (ex. 127.0.0.1) pour Nintendo Switch 2 NPLN et les tests réseau (playDB-CNT).</string>
+    <string name="nx2_online_hosts">Masques d\'hôte Nintendo Switch 2 Online</string>
     <string name="nx2_online_hosts_description">Modèles de domaine séparés par des virgules redirigés vers le serveur de remplacement (ex. *.fromsoftware-game.net,*.srv.nintendo.net,*.npln.srv.nintendo.net).</string>
     <string name="extended_logging">Activer la journalisation étendue</string>
     <string name="extended_logging_description">Augmente la taille maximale du fichier journal de 100 Mio à 1 Gio.</string>
@@ -2400,8 +2400,8 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="adaptive_pipeline_workers_description">Ajuste automatiquement les fils de compilation Vulkan en arrière-plan selon les images par seconde pour limiter les saccades.</string>
     <string name="skip_pipeline_optimization">Ignorer l\'optimisation des pipelines Vulkan</string>
     <string name="skip_pipeline_optimization_description" formatted="false">Utilise VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT pour accélérer la compilation de 25 à 30 %.</string>
-    <string name="nx2_frames_ahead">Présentation anticipée Switch 2</string>
-    <string name="nx2_frames_ahead_description">Contrôle la file d\'images anticipées Switch 2 (Auto par jeu, Activé pour plus d\'images par seconde, Désactivé pour la latence minimale).</string>
+    <string name="nx2_frames_ahead">Présentation anticipée Nintendo Switch 2</string>
+    <string name="nx2_frames_ahead_description">Contrôle la file d\'images anticipées Nintendo Switch 2 (Auto par jeu, Activé pour plus d\'images/s avec 1 image de latence, Désactivé pour une latence minimale).</string>
     <string name="nx2_frames_ahead_auto">Automatique (Recommandé)</string>
     <string name="nx2_frames_ahead_off">Désactivé (Latence minimale)</string>
     <string name="nx2_frames_ahead_on">Activé (Plus d\'images par seconde)</string>
@@ -2423,23 +2423,23 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="game_badge_mods_count_fmt">Mods : %1$d</string>
     <string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
     <string name="storm_world_filter_installed">Installés</string>
-    <string name="storm_world_sort_sw2_short">Switch 2</string>
-    <string name="storm_world_sort_by_sw2">Switch 2 d\'abord</string>
+    <string name="storm_world_sort_sw2_short">Nintendo Switch 2</string>
+    <string name="storm_world_sort_by_sw2">Nintendo Switch 2 en premier</string>
     <string name="storm_world_btn_queue_add">En file d\'attente</string>
     <string name="storm_world_btn_queue_remove_fmt">En file (#%1$d)</string>
-    <string name="storm_world_platform_all_fmt">Tout (%1$d)</string>
-    <string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
-    <string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
+    <string name="storm_world_platform_all_fmt">Tous (%1$d)</string>
+    <string name="storm_world_platform_sw1_fmt">Nintendo Switch (%1$d)</string>
+    <string name="storm_world_platform_sw2_fmt">Nintendo Switch 2 (%1$d)</string>
     <string name="turbo_mode_on">Avance rapide (Turbo ACTIVÉ)</string>
     <string name="turbo_mode_off">Vitesse normale</string>
     <string name="speed_limit_turbo_on">Vitesse Turbo : OUI</string>
     <string name="speed_limit_normal">Limite de vitesse : Normale (100%)</string>
     <string name="network_mode">Mode réseau</string>
-    <string name="network_mode_description">Sélectionne le mode réseau de la console émulée (Hors ligne, LAN/LDN, Relais de salle ou Switch 2 Online).</string>
+    <string name="network_mode_description">Sélectionne le mode réseau de la console émulée (Hors ligne, LAN/LDN, Relais de salle ou Nintendo Switch 2 Online).</string>
     <string name="network_mode_offline">Hors ligne (Mode avion)</string>
     <string name="network_mode_lan">Réseau local (LAN / LDN)</string>
     <string name="network_mode_relay">Relais de salle multijoueur</string>
-    <string name="network_mode_nx2">Switch 2 Online / NPLN</string>
+    <string name="network_mode_nx2">Nintendo Switch 2 en ligne / NPLN</string>
     <string name="dns_preset">Préréglage DNS</string>
     <string name="dns_preset_description">Sélectionne le profil de résolveur DNS annoncé aux jeux via NIFM.</string>
     <string name="dns_preset_auto">Auto (Système / Intelligent)</string>
@@ -2467,7 +2467,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="web_enable_cache">Activer le cache web et du catalogue</string>
     <string name="web_enable_cache_description">Met en cache localement les index du catalogue et les réponses API pour un chargement instantané.</string>
     <string name="emulate_cartridge_speed">Émuler la vitesse de cartouche</string>
-    <string name="emulate_cartridge_speed_description">Limite la vitesse de lecture IStorage au débit cartouche (40 Mo/s sur Switch 1, 100 Mo/s sur Switch 2). Laisser désactivé pour un chargement rapide.</string>
+    <string name="emulate_cartridge_speed_description">Limite la lecture IStorage au débit cartouche (40 Mo/s sur Nintendo Switch, 100 Mo/s sur Nintendo Switch 2). Laisser désactivé pour un chargement rapide.</string>
     <string name="setup_error_fmt">Erreur de configuration : %1$s</string>
     <string name="storm_prof_land_hint">4 préréglages intégrés optimisés pour différentes classes d\'appareils et scénarios de jeu. Créez des profils personnalisés pour des jeux précis et partagez-les.</string>
     <string name="auto_correction_profile_badge">PROFIL STORM</string>
@@ -2478,7 +2478,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="impact_applet_hle_lle">Définit si l\'applet s\'exécute en mode HLE ou LLE (actuellement non câblé dans library_applet_creator).</string>
     <string name="impact_general_config">Paramètre de configuration de base de l\'émulateur.</string>
     <string name="impact_sound_index">Mode audio système (Mono/Stéréo/Surround). Ignoré par audio_core.</string>
-    <string name="impact_memory_layout">Configure la taille de la mémoire DRAM physique invitée (4 Go, 6 Go, 8 Go).</string>
+    <string name="impact_memory_layout">Configure la taille du pool DRAM physique invité (4 Go, 6 Go, 8 Go, 10 Go, 12 Go).</string>
     <string name="impact_speed_limit">Limite de vitesse d\'émulation (100 % = vitesse normale du jeu).</string>
     <string name="impact_cpu_accuracy">Sélectionne le niveau d\'optimisation Dynarmic JIT (Auto, Précis, Non sûr, Paranoïaque, Débogage).</string>
     <string name="impact_dynarmic_ir_pass_fmt">Indicateur de passe IR Dynarmic (%1$s). Ignoré hors CpuAccuracy::Debugging.</string>
@@ -2649,4 +2649,60 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="emulation_swap_stick_dpad">Inverser stick gauche et croix directionnelle</string>
     <string name="emulation_swap_stick_dpad_enabled">Stick gauche et croix directionnelle inversés</string>
     <string name="emulation_swap_stick_dpad_disabled">Stick gauche et croix directionnelle rétablis</string>
+    <string name="nx2_sparse_texture_mode">Mode textures éparses Nintendo Switch 2</string>
+    <string name="nx2_sparse_texture_mode_description">Contrôle l\'allocation mémoire des textures éparses Nintendo Switch 2 (Auto diffère les grands pools &gt;= 32 Mio, Strict alloue immédiatement, Agressif réduit la VRAM).</string>
+    <string name="nx2_sparse_texture_mode_auto">Automatique (recommandé)</string>
+    <string name="nx2_sparse_texture_mode_strict">Strict (toujours alloué)</string>
+    <string name="nx2_sparse_texture_mode_aggressive">Agressif (moins de VRAM)</string>
+    <string name="memory_10gb">10 Go (instable)</string>
+    <string name="memory_10gb_not_enough_ram">Le mode DRAM 10 Go nécessite un appareil disposant d\'au moins 12 Go de RAM physique.</string>
+    <string name="console_hardware_mode">Mode matériel de la console</string>
+    <string name="console_hardware_mode_description">Sélectionne le profil matériel émulé (Auto détecte via le jeu, Nintendo Switch force le matériel d\'origine, Nintendo Switch 2 force le profil Ounce).</string>
+    <string name="console_hardware_mode_auto">Automatique (selon le jeu)</string>
+    <string name="console_hardware_mode_switch1">Nintendo Switch</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="nx2_dlss_mode">Remplacement DLSS Nintendo Switch 2</string>
+    <string name="nx2_dlss_mode_description">Sélectionne comment les appels DLSS de Nintendo Switch 2 sont traités sur le GPU hôte (Auto choisit le meilleur moteur pris en charge).</string>
+    <string name="nx2_dlss_mode_auto">Automatique (recommandé)</string>
+    <string name="nx2_dlss_mode_off">Désactivé</string>
+    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
+    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
+    <string name="nx2_dlss_mode_host_dlss">DLSS hôte</string>
+    <string name="nx2_refresh_rate">Taux de rafraîchissement Nintendo Switch 2</string>
+    <string name="nx2_refresh_rate_description">Contrôle le taux de rafraîchissement signalé aux jeux Nintendo Switch 2 (Auto s\'adapte à l\'écran).</string>
+    <string name="nx2_refresh_rate_auto">Automatique (recommandé)</string>
+    <string name="nx2_refresh_rate_60hz">60 Hz</string>
+    <string name="nx2_refresh_rate_120hz">120 Hz</string>
+    <string name="enable_vrr">Taux de rafraîchissement variable (VRR)</string>
+    <string name="enable_vrr_description">Active la signalisation VRR pour une fluidité accrue sur les écrans 120 Hz compatibles.</string>
+    <string name="enable_hdr10">Activer HDR10</string>
+    <string name="enable_hdr10_description">Active l\'espace colorimétrique HDR10 (BT.2020 PQ / ST2084) pour les écrans HDR et OLED compatibles.</string>
+    <string name="mic_enabled">Activer le microphone (GameChat)</string>
+    <string name="mic_enabled_description">Active le microphone intégré émulé de la Nintendo Switch 2 pour le chat vocal et les jeux compatibles.</string>
+    <string name="mic_gain">Gain du microphone</string>
+    <string name="mic_gain_description">Ajuste l\'amplification du volume d\'entrée du microphone émulé.</string>
+    <string name="mic_push_to_talk">Microphone appuyer-pour-parler</string>
+    <string name="mic_push_to_talk_description">Capture l\'audio du microphone uniquement lorsque le bouton dédié est maintenu.</string>
+    <string name="mouse_mode">Mode souris</string>
+    <string name="mouse_mode_description">Définit comment le pointeur ou le tactile est transmis à la souris émulée et aux capteurs optiques Joy-Con 2.</string>
+    <string name="mouse_mode_off">Désactivé</string>
+    <string name="mouse_mode_hid">Souris USB HID</string>
+    <string name="mouse_mode_panning">Rotation à la souris (stick analogique)</string>
+    <string name="mouse_mode_touch_cursor">Curseur virtuel tactile</string>
+    <string name="mouse_mode_joycon2">Souris optique Joy-Con 2</string>
+    <string name="joycon2_mouse_hand">Côté souris Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_description">Sélectionne le capteur optique Joy-Con 2 recevant les mouvements de souris (Droit, Gauche ou Double).</string>
+    <string name="joycon2_mouse_hand_right">Joy-Con 2 droit</string>
+    <string name="joycon2_mouse_hand_left">Joy-Con 2 gauche</string>
+    <string name="joycon2_mouse_hand_dual">Double Joy-Con 2</string>
+    <string name="joycon2_mouse_sensitivity">Sensibilité souris Joy-Con 2</string>
+    <string name="joycon2_mouse_sensitivity_description">Ajuste la sensibilité du suivi optique en mode souris Joy-Con 2.</string>
+    <string name="usb_camera_enabled">Activer la caméra USB-C (Nintendo Switch 2)</string>
+    <string name="usb_camera_enabled_description">Active la caméra USB-C émulée de Nintendo Switch 2 à l\'aide de la caméra de l\'appareil.</string>
+    <string name="sort_switch2_priority">Nintendo Switch 2 en premier</string>
+    <string name="filter_platform_switch1">Nintendo Switch</string>
+    <string name="filter_platform_switch2">Nintendo Switch 2</string>
+    <string name="platform_nintendo_switch">Nintendo Switch</string>
+    <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
+    <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch : %2$d | Nintendo Switch 2 : %3$d)</string>
 </resources>

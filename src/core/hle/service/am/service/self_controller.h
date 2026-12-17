@@ -77,6 +77,7 @@ private:
     Kernel::KProcess* const m_process;
     const std::shared_ptr<Applet> m_applet;
     Kernel::KClientSession* m_graphics_supervisor_session = nullptr;
+    u32 m_nx2_mode_hint{0};
 };
 
 } // namespace Service::AM

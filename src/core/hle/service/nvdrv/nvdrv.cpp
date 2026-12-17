@@ -22,7 +22,12 @@
 #include "core/hle/service/nvdrv/devices/nvhost_tsg_gpu.h"
 #include "core/hle/service/nvdrv/devices/nvhost_nvdec.h"
 #include "core/hle/service/nvdrv/devices/nvhost_nvdec_common.h"
+#include "common/scratch_buffer.h"
+#include "common/string_util.h"
+#include "core/hle/kernel/k_process.h"
+#include "core/hle/kernel/k_readable_event.h"
 #include "core/hle/service/nvdrv/devices/nvhost_nvjpg.h"
+#include "core/hle/service/nvdrv/devices/nvhost_ofa.h"
 #include "core/hle/service/nvdrv/devices/nvhost_vic.h"
 #include "core/hle/service/nvdrv/devices/nvmap.h"
 #include "core/hle/service/nvdrv/devices/nx2_stub_device.h"
@@ -53,56 +58,291 @@ void EventInterface::FreeEvent(Kernel::KEvent* event) {
 class NVGEM_C final : public ServiceFramework<NVGEM_C> {
 public:
     explicit NVGEM_C(Core::System& system_)
-        : ServiceFramework{system_, "nvgem:c"}
-    {
+        : ServiceFramework{system_, "nvgem:c"}, service_context{system_, "nvgem:c"} {
+        event = service_context.CreateEvent("NvGemC:Event");
         static const FunctionInfo functions[] = {
-            {0, nullptr, "Initialize"},
-            {1, nullptr, "GetEventHandle"},
-            {2, nullptr, "ControlNotification"},
-            {3, nullptr, "SetNotificationPerm"},
-            {4, nullptr, "SetCoreDumpPerm"},
-            {5, nullptr, "GetAruid"},
-            {6, nullptr, "Reset"},
-            {7, nullptr, "GetAruid2"},
+            {0, &NVGEM_C::Initialize, "Initialize"},
+            {1, &NVGEM_C::GetEventHandle, "GetEventHandle"},
+            {2, &NVGEM_C::ControlNotification, "ControlNotification"},
+            {3, &NVGEM_C::SetNotificationPerm, "SetNotificationPerm"},
+            {4, &NVGEM_C::SetCoreDumpPerm, "SetCoreDumpPerm"},
+            {5, &NVGEM_C::GetAruid, "GetAruid"},
+            {6, &NVGEM_C::Reset, "Reset"},
+            {7, &NVGEM_C::GetAruid2, "GetAruid2"},
         };
         RegisterHandlers(functions);
     }
+
+    ~NVGEM_C() override {
+        service_context.CloseEvent(event);
+    }
+
+private:
+    void Initialize(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_C::Initialize called");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void GetEventHandle(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_C::GetEventHandle called");
+        IPC::ResponseBuilder rb{ctx, 2, 1};
+        rb.Push(ResultSuccess);
+        rb.PushCopyObjects(ctx, event->GetReadableEvent());
+    }
+
+    void ControlNotification(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_C::ControlNotification called");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void SetNotificationPerm(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_C::SetNotificationPerm called");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void SetCoreDumpPerm(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_C::SetCoreDumpPerm called");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void GetAruid(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_C::GetAruid called");
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u64>(system.GetApplicationProcessProgramID());
+    }
+
+    void Reset(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_C::Reset called");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void GetAruid2(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_C::GetAruid2 called");
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u64>(system.GetApplicationProcessProgramID());
+    }
+
+    KernelHelpers::ServiceContext service_context;
+    Kernel::KEvent* event{};
 };
 
 class NVGEM_CD final : public ServiceFramework<NVGEM_CD> {
 public:
-    explicit NVGEM_CD(Core::System& system_)
-        : ServiceFramework{system_, "nvgem:cd"}
-    {
+    explicit NVGEM_CD(Core::System& system_) : ServiceFramework{system_, "nvgem:cd"} {
         static const FunctionInfo functions[] = {
-            {0, nullptr, "Initialize"},
-            {1, nullptr, "GetAruid"},
-            {2, nullptr, "ReadNextBlock"},
-            {3, nullptr, "GetNextBlockSize"},
-            {4, nullptr, "ReadNextBlock2"},
+            {0, &NVGEM_CD::Initialize, "Initialize"},
+            {1, &NVGEM_CD::GetAruid, "GetAruid"},
+            {2, &NVGEM_CD::ReadNextBlock, "ReadNextBlock"},
+            {3, &NVGEM_CD::GetNextBlockSize, "GetNextBlockSize"},
+            {4, &NVGEM_CD::ReadNextBlock2, "ReadNextBlock2"},
         };
         RegisterHandlers(functions);
+    }
+
+private:
+    void Initialize(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_CD::Initialize called");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void GetAruid(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_CD::GetAruid called");
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u64>(system.GetApplicationProcessProgramID());
+    }
+
+    void ReadNextBlock(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_CD::ReadNextBlock called");
+        if (const size_t size = ctx.GetWriteBufferSize(); size > 0) {
+            std::vector<u8> zeroes(size, 0);
+            ctx.WriteBuffer(zeroes);
+        }
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u64>(0);
+    }
+
+    void GetNextBlockSize(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_CD::GetNextBlockSize called");
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u64>(0);
+    }
+
+    void ReadNextBlock2(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVGEM_CD::ReadNextBlock2 called");
+        if (const size_t size = ctx.GetWriteBufferSize(); size > 0) {
+            std::vector<u8> zeroes(size, 0);
+            ctx.WriteBuffer(zeroes);
+        }
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<u64>(0);
     }
 };
 
 class NVDBG_D final : public ServiceFramework<NVDBG_D> {
 public:
-    explicit NVDBG_D(Core::System& system_)
-        : ServiceFramework{system_, "nvdbg:d"}
-    {
+    explicit NVDBG_D(Core::System& system_, std::shared_ptr<Module> nvdrv_)
+        : ServiceFramework{system_, "nvdbg:d"}, nvdrv{std::move(nvdrv_)} {
         static const FunctionInfo functions[] = {
-            {0, nullptr, "Open"},
-            {1, nullptr, "Ioctl"},
-            {2, nullptr, "Close"},
-            {4, nullptr, "QueryEvent"},
-            {9, nullptr, "DumpStatus"},
-            {10, nullptr, "InitializeDevtools"},
-            {11, nullptr, "Ioctl2"},
-            {12, nullptr, "Ioctl3"},
-            {13, nullptr, "SetConfiguration"},
+            {0, &NVDBG_D::Open, "Open"},
+            {1, &NVDBG_D::Ioctl1, "Ioctl"},
+            {2, &NVDBG_D::Close, "Close"},
+            {4, &NVDBG_D::QueryEvent, "QueryEvent"},
+            {9, &NVDBG_D::DumpStatus, "DumpStatus"},
+            {10, &NVDBG_D::InitializeDevtools, "InitializeDevtools"},
+            {11, &NVDBG_D::Ioctl2, "Ioctl2"},
+            {12, &NVDBG_D::Ioctl3, "Ioctl3"},
+            {13, &NVDBG_D::SetConfiguration, "SetConfiguration"},
         };
         RegisterHandlers(functions);
     }
+
+    ~NVDBG_D() override {
+        if (is_initialized) {
+            nvdrv->GetContainer().CloseSession(session_id);
+        }
+    }
+
+private:
+    void EnsureSession(HLERequestContext& ctx) {
+        if (is_initialized) {
+            return;
+        }
+        auto* process = ctx.GetThread().GetOwnerProcess();
+        session_id = nvdrv->GetContainer().OpenSession(process);
+        is_initialized = true;
+    }
+
+    void Open(HLERequestContext& ctx) {
+        EnsureSession(ctx);
+        const auto& buffer = ctx.ReadBuffer();
+        const std::string device_name(Common::StringFromBuffer(buffer));
+        const DeviceFD fd = nvdrv->Open(device_name, session_id);
+        IPC::ResponseBuilder rb{ctx, 4};
+        rb.Push(ResultSuccess);
+        rb.Push<DeviceFD>(fd);
+        rb.PushEnum(fd != INVALID_NVDRV_FD ? NvResult::Success : NvResult::FileOperationFailed);
+    }
+
+    void Ioctl1(HLERequestContext& ctx) {
+        EnsureSession(ctx);
+        IPC::RequestParser rp{ctx};
+        const auto fd = rp.Pop<DeviceFD>();
+        const auto command = rp.PopRaw<Ioctl>();
+        output_buffer.resize_destructive(ctx.GetWriteBufferSize(0));
+        const auto input_buffer = ctx.ReadBuffer(0);
+        const auto nv_result = nvdrv->Ioctl1(fd, command, input_buffer, output_buffer);
+        if (command.is_out != 0) {
+            ctx.WriteBuffer(output_buffer);
+        }
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.PushEnum(nv_result);
+    }
+
+    void Ioctl2(HLERequestContext& ctx) {
+        EnsureSession(ctx);
+        IPC::RequestParser rp{ctx};
+        const auto fd = rp.Pop<DeviceFD>();
+        const auto command = rp.PopRaw<Ioctl>();
+        const auto input_buffer = ctx.ReadBuffer(0);
+        const auto inline_input = ctx.ReadBuffer(1);
+        output_buffer.resize_destructive(ctx.GetWriteBufferSize(0));
+        const auto nv_result =
+            nvdrv->Ioctl2(fd, command, input_buffer, inline_input, output_buffer);
+        if (command.is_out != 0) {
+            ctx.WriteBuffer(output_buffer);
+        }
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.PushEnum(nv_result);
+    }
+
+    void Ioctl3(HLERequestContext& ctx) {
+        EnsureSession(ctx);
+        IPC::RequestParser rp{ctx};
+        const auto fd = rp.Pop<DeviceFD>();
+        const auto command = rp.PopRaw<Ioctl>();
+        const auto input_buffer = ctx.ReadBuffer(0);
+        output_buffer.resize_destructive(ctx.GetWriteBufferSize(0));
+        inline_output_buffer.resize_destructive(ctx.GetWriteBufferSize(1));
+        const auto nv_result =
+            nvdrv->Ioctl3(fd, command, input_buffer, output_buffer, inline_output_buffer);
+        if (command.is_out != 0) {
+            ctx.WriteBuffer(output_buffer, 0);
+            ctx.WriteBuffer(inline_output_buffer, 1);
+        }
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.PushEnum(nv_result);
+    }
+
+    void Close(HLERequestContext& ctx) {
+        EnsureSession(ctx);
+        IPC::RequestParser rp{ctx};
+        const auto fd = rp.Pop<DeviceFD>();
+        const auto result = nvdrv->Close(fd);
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.PushEnum(result);
+    }
+
+    void QueryEvent(HLERequestContext& ctx) {
+        EnsureSession(ctx);
+        IPC::RequestParser rp{ctx};
+        const auto fd = rp.Pop<DeviceFD>();
+        const auto event_id = rp.Pop<u32>();
+        Kernel::KEvent* event = nullptr;
+        const NvResult result = nvdrv->QueryEvent(fd, event_id, event);
+        if (result == NvResult::Success && event) {
+            IPC::ResponseBuilder rb{ctx, 3, 1};
+            rb.Push(ResultSuccess);
+            rb.PushCopyObjects(ctx, event->GetReadableEvent());
+            rb.PushEnum(NvResult::Success);
+        } else {
+            IPC::ResponseBuilder rb{ctx, 3};
+            rb.Push(ResultSuccess);
+            rb.PushEnum(result);
+        }
+    }
+
+    void DumpStatus(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVDBG_D::DumpStatus called");
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+    }
+
+    void InitializeDevtools(HLERequestContext& ctx) {
+        EnsureSession(ctx);
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVDBG_D::InitializeDevtools called");
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.PushEnum(NvResult::Success);
+    }
+
+    void SetConfiguration(HLERequestContext& ctx) {
+        LOG_DEBUG(Service_NVDRV, "(STUBBED) NVDBG_D::SetConfiguration called");
+        IPC::ResponseBuilder rb{ctx, 3};
+        rb.Push(ResultSuccess);
+        rb.PushEnum(NvResult::Success);
+    }
+
+    std::shared_ptr<Module> nvdrv;
+    bool is_initialized{};
+    NvCore::SessionId session_id{};
+    Common::ScratchBuffer<u8> output_buffer;
+    Common::ScratchBuffer<u8> inline_output_buffer;
 };
 
 void LoopProcess(Core::System& system) {
@@ -122,7 +362,7 @@ void LoopProcess(Core::System& system) {
     server_manager->RegisterNamedService("nvgem:cd", std::make_shared<NVGEM_CD>(system));
     // +10.0.0
     if (FirmwareManager::GetFirmwareVersion(system).first.major >= 10) {
-        server_manager->RegisterNamedService("nvdbg:d", std::make_shared<NVDBG_D>(system));
+        server_manager->RegisterNamedService("nvdbg:d", std::make_shared<NVDBG_D>(system, module));
     }
     ServerManager::RunServer(std::move(server_manager));
 }
@@ -179,8 +419,16 @@ Module::Module(Core::System& system)
         auto device = std::make_shared<Devices::nvhost_nvdec>(system, container);
         return open_files.emplace(fd, std::move(device)).first;
     };
+    builders["/dev/nvhost-nvdec1"] = [this, &system](DeviceFD fd) {
+        auto device = std::make_shared<Devices::nvhost_nvdec>(system, container);
+        return open_files.emplace(fd, std::move(device)).first;
+    };
     builders["/dev/nvhost-nvjpg"] = [this, &system](DeviceFD fd) {
-        auto device = std::make_shared<Devices::nvhost_nvjpg>(system);
+        auto device = std::make_shared<Devices::nvhost_nvjpg>(system, container);
+        return open_files.emplace(fd, std::move(device)).first;
+    };
+    builders["/dev/nvhost-ofa"] = [this, &system](DeviceFD fd) {
+        auto device = std::make_shared<Devices::nvhost_ofa>(system, container);
         return open_files.emplace(fd, std::move(device)).first;
     };
     builders["/dev/nvhost-fde"] = [this, &system](DeviceFD fd) {

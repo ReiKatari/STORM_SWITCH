@@ -21,9 +21,9 @@ public:
     // This can be overridden as needed.
     static constexpr size_t SecureAppletMemorySize = 4 * 1024 * 1024; // 4_MB
 
-    // Extra DRAM on the 12 GB layout for memory the Switch 2 graphics server keeps itself (nx2:gpu
-    // 214 GPU-only regions). It sits in the non-secure system pool, outside the application pool.
-    static constexpr size_t Nx2GraphicsServerMemorySize = 8ULL * 1024 * 1024 * 1024; // 8_GiB
+    // S2-CORE-13: Switch 2 physical DRAM is strictly 12 GiB total (9 GiB App + ~2 GiB SystemNonSecure
+    // for lazy block-backed nx2:gpu regions + Applet + Kernel); do not inflate guest DRAM to 20 GiB.
+    static constexpr size_t Nx2GraphicsServerMemorySize = 0;
 
 public:
     class Init {

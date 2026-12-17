@@ -7,6 +7,7 @@
 #include <atomic>
 #include <compare>
 #include <functional>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -53,6 +54,25 @@ public:
 
     void Register(u64 address, u64 size) {
         MapAt(address, address, size);
+    }
+
+    bool IsMapped(u64 gpu_address, u64 cpu_address, u64 size) {
+        if (size == 0) {
+            return true;
+        }
+        if (size > (std::numeric_limits<u64>::max)() - gpu_address) {
+            return false;
+        }
+        std::scoped_lock lk{mutex};
+        const u64 end = gpu_address + size;
+        for (const auto& m : mappings) {
+            const u64 m_end = m.gpu_address + m.size;
+            if (m.gpu_address <= gpu_address && m_end >= end &&
+                m.cpu_address + (gpu_address - m.gpu_address) == cpu_address) {
+                return true;
+            }
+        }
+        return false;
     }
 
     void MapAt(u64 gpu_address, u64 cpu_address, u64 size) {

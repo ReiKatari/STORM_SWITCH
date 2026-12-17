@@ -6,10 +6,12 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <span>
 #include <bc_decoder.h>
 
 #include "common/common_types.h"
+#include "common/logging.h"
 #include "video_core/texture_cache/decode_bc.h"
 
 namespace VideoCommon {
@@ -65,33 +67,92 @@ u32 ConvertedBytesPerBlock(VideoCore::Surface::PixelFormat pixel_format) {
 template <auto decompress, PixelFormat pixel_format>
 void DecompressBlocks(std::span<const u8> input, std::span<u8> output, BufferImageCopy& copy,
                       bool is_signed = false) {
-    const u32 out_bpp = ConvertedBytesPerBlock(pixel_format);
-    const u32 block_size = BlockSize(pixel_format);
     const u32 width = copy.image_extent.width;
     const u32 height = copy.image_extent.height * copy.image_subresource.num_layers;
     const u32 depth = copy.image_extent.depth;
+    if (width == 0 || height == 0 || depth == 0 || input.empty() || output.empty()) {
+        return;
+    }
+
+    const u32 out_bpp = ConvertedBytesPerBlock(pixel_format);
+    const u32 block_size = BlockSize(pixel_format);
     const u32 block_width = (std::min)(width, BLOCK_SIZE);
     const u32 block_height = (std::min)(height, BLOCK_SIZE);
-    const u32 pitch = width * out_bpp;
+    const size_t pitch = static_cast<size_t>(width) * out_bpp;
+    const size_t input_row_stride =
+        (static_cast<size_t>(copy.buffer_row_length) * block_size) / BLOCK_SIZE;
+    const size_t num_blocks_x = (static_cast<size_t>(width) + block_width - 1) / block_width;
+    const size_t num_blocks_y = (static_cast<size_t>(height) + block_height - 1) / block_height;
+    const size_t total_block_rows = static_cast<size_t>(depth) * num_blocks_y;
+    const size_t slice_output_stride = num_blocks_y * static_cast<size_t>(block_height) * pitch;
+    const size_t max_input_end =
+        (total_block_rows - 1) * input_row_stride + num_blocks_x * block_size;
+    const size_t max_output_end =
+        static_cast<size_t>(depth - 1) * slice_output_stride + static_cast<size_t>(height) * pitch;
+
+    const auto decode_one = [&](const u8* src, u8* dst, u32 x, u32 y) {
+        if constexpr (IsSigned(pixel_format)) {
+            decompress(src, dst, x, y, width, height, is_signed);
+        } else {
+            decompress(src, dst, x, y, width, height);
+        }
+    };
+
+    if (max_input_end <= input.size() && max_output_end <= output.size()) {
+        size_t input_offset = 0;
+        size_t output_offset = 0;
+        for (u32 slice = 0; slice < depth; ++slice) {
+            for (u32 y = 0; y < height; y += block_height) {
+                size_t src_offset = input_offset;
+                size_t dst_offset = output_offset;
+                for (u32 x = 0; x < width; x += block_width) {
+                    decode_one(input.data() + src_offset, output.data() + dst_offset, x, y);
+                    src_offset += block_size;
+                    dst_offset += static_cast<size_t>(block_width) * out_bpp;
+                }
+                input_offset += input_row_stride;
+                output_offset += static_cast<size_t>(block_height) * pitch;
+            }
+        }
+        return;
+    }
+
+    static std::atomic<u32> oob_warn_count{0};
+    if (oob_warn_count.load(std::memory_order_relaxed) < 16 &&
+        oob_warn_count.fetch_add(1, std::memory_order_relaxed) < 16) {
+        LOG_WARNING(HW_GPU,
+                    "DecompressBlocks clamped out-of-bounds BCn copy: {}x{}x{} row_len={} "
+                    "in={} (need {}) out={} (need {})",
+                    width, height, depth, copy.buffer_row_length, input.size(), max_input_end,
+                    output.size(), max_output_end);
+    }
+
     size_t input_offset = 0;
     size_t output_offset = 0;
     for (u32 slice = 0; slice < depth; ++slice) {
         for (u32 y = 0; y < height; y += block_height) {
+            if (input_offset >= input.size() || output_offset >= output.size()) {
+                return;
+            }
+            const size_t rows_in_block = (std::min<size_t>)(BLOCK_SIZE, height - y);
             size_t src_offset = input_offset;
             size_t dst_offset = output_offset;
             for (u32 x = 0; x < width; x += block_width) {
-                const u8* src = input.data() + src_offset;
-                u8* const dst = output.data() + dst_offset;
-                if constexpr (IsSigned(pixel_format)) {
-                    decompress(src, dst, x, y, width, height, is_signed);
-                } else {
-                    decompress(src, dst, x, y, width, height);
+                if (src_offset > input.size() || block_size > input.size() - src_offset) {
+                    break;
                 }
+                const size_t cols_in_block = (std::min<size_t>)(BLOCK_SIZE, width - x);
+                const size_t write_end =
+                    dst_offset + (rows_in_block - 1) * pitch + cols_in_block * out_bpp;
+                if (write_end > output.size()) {
+                    break;
+                }
+                decode_one(input.data() + src_offset, output.data() + dst_offset, x, y);
                 src_offset += block_size;
-                dst_offset += block_width * out_bpp;
+                dst_offset += static_cast<size_t>(block_width) * out_bpp;
             }
-            input_offset += copy.buffer_row_length * block_size / BLOCK_SIZE;
-            output_offset += block_height * pitch;
+            input_offset += input_row_stride;
+            output_offset += static_cast<size_t>(block_height) * pitch;
         }
     }
 }

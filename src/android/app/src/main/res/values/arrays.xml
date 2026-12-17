@@ -38,6 +38,7 @@
         <item>@string/memory_4gb</item>
         <item>@string/memory_6gb</item>
         <item>@string/memory_8gb</item>
+        <item>@string/memory_10gb</item>
         <item>@string/memory_12gb</item>
     </string-array>
 
@@ -45,6 +46,7 @@
         <item>0</item>
         <item>1</item>
         <item>2</item>
+        <item>3</item>
         <item>4</item>
     </integer-array>
 
@@ -184,6 +186,69 @@
         <item>0</item>
         <item>1</item>
         <item>2</item>
+    </integer-array>
+
+    <string-array name="consoleHardwareModeNames">
+        <item>@string/console_hardware_mode_auto</item>
+        <item>@string/console_hardware_mode_switch1</item>
+        <item>@string/console_hardware_mode_switch2</item>
+    </string-array>
+    <integer-array name="consoleHardwareModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
+
+    <string-array name="nx2DlssModeNames">
+        <item>@string/nx2_dlss_mode_auto</item>
+        <item>@string/nx2_dlss_mode_off</item>
+        <item>@string/nx2_dlss_mode_fsr3</item>
+        <item>@string/nx2_dlss_mode_xess</item>
+        <item>@string/nx2_dlss_mode_host_dlss</item>
+    </string-array>
+    <integer-array name="nx2DlssModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </integer-array>
+
+    <string-array name="nx2RefreshRateNames">
+        <item>@string/nx2_refresh_rate_auto</item>
+        <item>@string/nx2_refresh_rate_60hz</item>
+        <item>@string/nx2_refresh_rate_120hz</item>
+    </string-array>
+    <integer-array name="nx2RefreshRateValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
+
+    <string-array name="nx2SparseTextureModeNames">
+        <item>@string/nx2_sparse_texture_mode_auto</item>
+        <item>@string/nx2_sparse_texture_mode_strict</item>
+        <item>@string/nx2_sparse_texture_mode_aggressive</item>
+    </string-array>
+    <integer-array name="nx2SparseTextureModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
+
+    <string-array name="mouseModeNames">
+        <item>@string/mouse_mode_off</item>
+        <item>@string/mouse_mode_hid</item>
+        <item>@string/mouse_mode_panning</item>
+        <item>@string/mouse_mode_touch_cursor</item>
+        <item>@string/mouse_mode_joycon2</item>
+    </string-array>
+    <integer-array name="mouseModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
     </integer-array>
 
     <string-array name="rendererNvdecNames">

@@ -126,6 +126,8 @@ void ConfigureCamera::ApplyConfiguration() {
     std::replace(current_device.begin(), current_device.end(), '\\', '|');
 #endif
     Settings::values.ir_sensor_device.SetValue(current_device);
+    Settings::values.usb_camera_device.SetValue(current_device);
+    Settings::values.usb_camera_enabled.SetValue(current_device != "auto" && !current_device.empty());
 }
 
 void ConfigureCamera::LoadConfiguration() {

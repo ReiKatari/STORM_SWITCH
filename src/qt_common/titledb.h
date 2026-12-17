@@ -53,6 +53,8 @@ private:
     std::unordered_map<u64, Entry> db_by_id;
     std::unordered_map<u64, std::vector<Entry>> base_to_dlcs;
     std::unordered_map<u64, int> base_to_dlc_count;
+    std::unordered_map<u64, u64> sw2_to_sw1_base;
+    std::unordered_map<u64, u64> sw1_to_sw2_upgrade;
 
     std::atomic<bool> is_loaded{false};
     std::atomic<bool> is_loading{false};

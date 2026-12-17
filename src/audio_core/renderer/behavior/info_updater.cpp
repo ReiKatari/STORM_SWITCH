@@ -4,6 +4,9 @@
 // SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include <cmath>
+
 #include "audio_core/common/feature_support.h"
 #include "audio_core/renderer/behavior/behavior_info.h"
 #include "audio_core/renderer/behavior/info_updater.h"
@@ -81,6 +84,9 @@ Result InfoUpdater::UpdateVoices(VoiceContext& voice_context,
     for (u32 i = 0; i < voice_count; i++) {
         VoiceInfo::InParameter local_in{};
         std::array<VoiceInfo::BiquadFilterParameter2, MaxBiquadFilters> float_biquads{};
+        u8 crossfade_curve{0};
+        u32 external_ctx{0};
+        u32 external_ctx_size{0};
 
         if (!use_v2) {
             const auto* in_param_ptr = reinterpret_cast<const VoiceInfo::InParameter*>(
@@ -132,10 +138,12 @@ Result InfoUpdater::UpdateVoices(VoiceContext& voice_context,
             static_assert(sizeof(VoiceInParameterV2) == 0x188);
             static_assert(offsetof(VoiceInParameterV2, crossfade_curve) == 0x177);
             const auto* vin = reinterpret_cast<const VoiceInParameterV2*>(input + i * in_stride);
-            if (behaviour.GetUserRevisionNum() >= 16 && vin->in_use && vin->crossfade_curve != 0) {
-                LOG_ERROR(Service_Audio, "Unsupported voice biquad crossfade curve {}",
-                          vin->crossfade_curve);
-                return Service::Audio::ResultInvalidUpdateInfo;
+            crossfade_curve = vin->crossfade_curve;
+            external_ctx = vin->external_ctx;
+            external_ctx_size = vin->external_ctx_size;
+            if (vin->in_use && external_ctx_size > 0) {
+                LOG_TRACE(Service_Audio, "Voice {} external_ctx={:#x}, size={:#x}", vin->id,
+                          external_ctx, external_ctx_size);
             }
             local_in.id = vin->id;
             local_in.node_id = vin->node_id;
@@ -181,6 +189,8 @@ Result InfoUpdater::UpdateVoices(VoiceContext& voice_context,
             local_in.src_quality = vin->src_quality;
         }
         const auto& in_param = local_in;
+        (void)external_ctx;
+        (void)external_ctx_size;
         std::array<VoiceState*, MaxChannels> voice_states{};
 
         if (!in_param.in_use) {
@@ -211,10 +221,52 @@ Result InfoUpdater::UpdateVoices(VoiceContext& voice_context,
         BehaviorInfo::ErrorInfo update_error{};
         voice_info.UpdateParameters(update_error, in_param, pool_mapper, behaviour);
 
-        // For REV15+, store the native float biquad coefficients
+        // For REV15+, store the native float biquad coefficients (with REV16 crossfade curve)
         if (use_v2) {
+            if (behaviour.IsBiquadCrossfadeSupported() && crossfade_curve != 0 &&
+                !in_param.is_new && voice_info.use_float_biquads) {
+                const f32 alpha = [&]() -> f32 {
+                    switch (crossfade_curve) {
+                    case 1: // Linear ramp step
+                        return 0.5f;
+                    case 2: // Raised-cosine S-curve ramp step
+                        return 0.5f * (1.0f - std::cos(3.14159265358979323846f * 0.4f));
+                    default:
+                        return 0.5f;
+                    }
+                }();
+                auto interp = [alpha](f32 prev, f32 target) -> f32 {
+                    return std::abs(target - prev) < 1e-5f ? target : prev + (target - prev) * alpha;
+                };
+                for (size_t filter_idx = 0; filter_idx < MaxBiquadFilters; filter_idx++) {
+                    auto& dst_f = voice_info.biquads_float[filter_idx];
+                    const auto& target_f = float_biquads[filter_idx];
+                    if (dst_f.enabled && target_f.enabled) {
+                        for (size_t c = 0; c < 3; c++) {
+                            dst_f.numerator[c] = interp(dst_f.numerator[c], target_f.numerator[c]);
+                        }
+                        for (size_t c = 0; c < 2; c++) {
+                            dst_f.denominator[c] =
+                                interp(dst_f.denominator[c], target_f.denominator[c]);
+                        }
+                        auto& dst_q = voice_info.biquads[filter_idx];
+                        dst_q.enabled = true;
+                        for (size_t c = 0; c < 3; c++) {
+                            dst_q.b[c] = static_cast<s16>(
+                                std::clamp(dst_f.numerator[c] * 16384.0f, -32768.0f, 32767.0f));
+                        }
+                        for (size_t c = 0; c < 2; c++) {
+                            dst_q.a[c] = static_cast<s16>(
+                                std::clamp(dst_f.denominator[c] * 16384.0f, -32768.0f, 32767.0f));
+                        }
+                    } else {
+                        dst_f = target_f;
+                    }
+                }
+            } else {
+                voice_info.biquads_float = float_biquads;
+            }
             voice_info.use_float_biquads = true;
-            voice_info.biquads_float = float_biquads;
         } else {
             voice_info.use_float_biquads = false;
         }

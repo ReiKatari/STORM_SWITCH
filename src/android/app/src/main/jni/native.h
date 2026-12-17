@@ -16,6 +16,10 @@
 
 #pragma once
 
+namespace Loader {
+class AppLoader;
+}
+
 class EmulationSession final {
 public:
     explicit EmulationSession();
@@ -55,18 +59,28 @@ public:
     const Core::PerfStatsResults& PerfStats();
     int ShadersBuilding();
     void ConfigureFilesystemProvider(const std::string& filepath);
+    void ConfigureFilesystemProviderWithFile(const FileSys::VirtualFile& file,
+                                             Loader::AppLoader* preloaded_loader,
+                                             const std::string& filepath);
     void ConfigureFilesystemProviderFromGameFolder(const std::string& filepath);
     void InitializeSystem(bool reload);
     void SetAppletId(int applet_id);
     Core::SystemResultStatus InitializeEmulation(const std::string& filepath,
                                                  const std::size_t program_index,
-                                                 const bool frontend_initiated);
+                                                 const bool frontend_initiated,
+                                                 u64 cached_program_id = 0,
+                                                 std::string cached_title = {});
 
     Common::Android::SoftwareKeyboard::AndroidKeyboard* SoftwareKeyboard();
 
     static void OnEmulationStarted();
 
     static u64 GetProgramId(JNIEnv* env, jstring jprogramId);
+    static Core::SystemResultStatus RunEmulationWithMetadata(const std::string& filepath,
+                                                             std::size_t program_index,
+                                                             bool frontend_initiated,
+                                                             u64 cached_program_id = 0,
+                                                             std::string cached_title = {});
 
 private:
     static void LoadDiskCacheProgress(VideoCore::LoadCallbackStage stage, int progress, int max);
@@ -105,3 +119,13 @@ private:
     // Program index for next boot
     std::atomic<s32> m_next_program_index = -1;
 };
+
+namespace AndroidSwitch2 {
+constexpr u8 PlatformFlagNone = 0;
+constexpr u8 PlatformFlagNativeSwitch2 = 1 << 0;
+constexpr u8 PlatformFlagSwitch2EditionUpgrade = 1 << 1;
+
+u8 GetCachedPlatformFlags(const std::string& raw_path);
+void ClampAndroidGuestMemoryLayout(u64 host_ram_bytes);
+bool SupportsVulkanSparseResidency();
+} // namespace AndroidSwitch2

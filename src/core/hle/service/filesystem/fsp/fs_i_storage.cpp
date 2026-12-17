@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <thread>
+#include <vector>
 
 #include "common/compat_registry.h"
 #include "common/settings.h"
@@ -8,6 +10,7 @@
 #include "core/file_sys/common_funcs.h"
 #include "core/file_sys/errors.h"
 #include "core/hle/service/cmif_serialization.h"
+#include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/filesystem/fsp/fs_i_storage.h"
 
 namespace Service::FileSystem {
@@ -32,7 +35,7 @@ IStorage::IStorage(Core::System& system_, FileSys::VirtualFile backend_)
         {3, D<&IStorage::SetSize>, "SetSize"},
         {4, D<&IStorage::GetSize>, "GetSize"},
         {5, D<&IStorage::OperateRange>, "OperateRange"},
-        {6, D<&IStorage::BatchRead>, "BatchRead"},
+        {6, &IStorage::BatchRead, "BatchRead"},
     };
     RegisterHandlers(functions);
 }
@@ -130,11 +133,124 @@ Result IStorage::OperateRange(Out<FsRangeInfo> out_info, u32 operation_type, s64
     R_SUCCEED();
 }
 
-Result IStorage::BatchRead(
-    OutBuffer<BufferAttr_HipcMapAlias | BufferAttr_HipcMapTransferAllowsNonSecure | BufferAttr_HipcAutoSelect | BufferAttr_HipcPointer> out_bytes,
-    s64 offset, s64 length) {
-    LOG_DEBUG(Service_FS, "IStorage::BatchRead (HOS 23.0.0+): offset={:#x}, length={}", offset, length);
-    return Read(out_bytes, offset, length);
+void IStorage::BatchRead(HLERequestContext& ctx) {
+    if (!backend) {
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(FileSys::ResultTargetNotFound);
+        return;
+    }
+
+    auto throttle_read = [this](s64 total_len) {
+        if (bytes_per_second > 0 && total_len > 0) {
+            const auto now = std::chrono::steady_clock::now();
+            if (now < next_read_tick) {
+                std::this_thread::sleep_for(next_read_tick - now);
+            }
+            next_read_tick = std::chrono::steady_clock::now() +
+                             std::chrono::nanoseconds{std::min(total_len, MaxChargedReadSize) *
+                                                      1'000'000'000 / bytes_per_second};
+        }
+    };
+
+    // Scatter-gather mode: input buffer carries range descriptors ({offset, size} or {offset, size, dst_offset}).
+    if (ctx.CanReadBuffer()) {
+        const auto ranges_buf = ctx.ReadBuffer();
+        if (!ctx.CanWriteBuffer()) {
+            IPC::ResponseBuilder rb{ctx, 2};
+            rb.Push(FileSys::ResultNullptrArgument);
+            return;
+        }
+        const std::size_t out_size = ctx.GetWriteBufferSize();
+        std::vector<u8> out_buf(out_size, 0);
+        s64 total_read = 0;
+
+        if (ranges_buf.size() >= 24 && (ranges_buf.size() % 24) == 0 &&
+            (ranges_buf.size() % 16) != 0) {
+            struct ScatterRangeEx {
+                s64 offset;
+                s64 size;
+                u64 dst_offset;
+            };
+            const std::size_t count = ranges_buf.size() / sizeof(ScatterRangeEx);
+            for (std::size_t i = 0; i < count; ++i) {
+                ScatterRangeEx r{};
+                std::memcpy(&r, ranges_buf.data() + i * sizeof(ScatterRangeEx), sizeof(r));
+                if (r.offset < 0 || r.size < 0) {
+                    IPC::ResponseBuilder rb{ctx, 2};
+                    rb.Push(r.offset < 0 ? FileSys::ResultInvalidOffset : FileSys::ResultInvalidSize);
+                    return;
+                }
+                if (r.size == 0 || r.dst_offset >= out_size) {
+                    continue;
+                }
+                const std::size_t to_read = std::min<std::size_t>(
+                    static_cast<std::size_t>(r.size), out_size - static_cast<std::size_t>(r.dst_offset));
+                total_read += static_cast<s64>(
+                    backend->Read(out_buf.data() + r.dst_offset, to_read, r.offset));
+            }
+        } else {
+            struct ScatterRange {
+                s64 offset;
+                s64 size;
+            };
+            const std::size_t count = ranges_buf.size() / sizeof(ScatterRange);
+            std::size_t cursor = 0;
+            for (std::size_t i = 0; i < count && cursor < out_size; ++i) {
+                ScatterRange r{};
+                std::memcpy(&r, ranges_buf.data() + i * sizeof(ScatterRange), sizeof(r));
+                if (r.offset < 0 || r.size < 0) {
+                    IPC::ResponseBuilder rb{ctx, 2};
+                    rb.Push(r.offset < 0 ? FileSys::ResultInvalidOffset : FileSys::ResultInvalidSize);
+                    return;
+                }
+                if (r.size == 0) {
+                    continue;
+                }
+                const std::size_t to_read =
+                    std::min<std::size_t>(static_cast<std::size_t>(r.size), out_size - cursor);
+                total_read +=
+                    static_cast<s64>(backend->Read(out_buf.data() + cursor, to_read, r.offset));
+                cursor += to_read;
+            }
+        }
+
+        throttle_read(total_read);
+        ctx.WriteBuffer(out_buf);
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+        return;
+    }
+
+    // Legacy single-range BatchRead(offset, length)
+    IPC::RequestParser rp{ctx};
+    const s64 offset = rp.Pop<s64>();
+    const s64 length = rp.Pop<s64>();
+    LOG_DEBUG(Service_FS, "IStorage::BatchRead (HOS 23.0.0+): offset={:#x}, length={}", offset,
+              length);
+    if (length < 0) {
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(FileSys::ResultInvalidSize);
+        return;
+    }
+    if (offset < 0) {
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(FileSys::ResultInvalidOffset);
+        return;
+    }
+    if (length == 0 || !ctx.CanWriteBuffer()) {
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
+        return;
+    }
+
+    throttle_read(length);
+    const std::size_t to_read =
+        std::min<std::size_t>(static_cast<std::size_t>(length), ctx.GetWriteBufferSize());
+    std::vector<u8> out_buf(to_read, 0);
+    backend->Read(out_buf.data(), to_read, offset);
+    ctx.WriteBuffer(out_buf);
+    IPC::ResponseBuilder rb{ctx, 2};
+    rb.Push(ResultSuccess);
 }
 
 } // namespace Service::FileSystem

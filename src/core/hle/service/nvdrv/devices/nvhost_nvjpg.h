@@ -1,18 +1,18 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
-#include <vector>
-#include "common/common_types.h"
-#include "common/swap.h"
-#include "core/hle/service/nvdrv/devices/nvdevice.h"
+#include "core/hle/service/nvdrv/devices/nvhost_nvdec_common.h"
 
 namespace Service::Nvidia::Devices {
 
-class nvhost_nvjpg final : public nvdevice {
+class nvhost_nvjpg final : public nvhost_nvdec_common {
 public:
-    explicit nvhost_nvjpg(Core::System& system_);
+    explicit nvhost_nvjpg(Core::System& system_, NvCore::Container& core);
     ~nvhost_nvjpg() override;
 
     NvResult Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> input,
@@ -26,14 +26,8 @@ public:
     void OnClose(DeviceFD fd) override;
 
 private:
-    struct IoctlSetNvmapFD {
-        s32_le nvmap_fd{};
-    };
-    static_assert(sizeof(IoctlSetNvmapFD) == 4, "IoctlSetNvmapFD is incorrect size");
-
-    s32_le nvmap_fd{};
-
-    NvResult SetNVMAPfd(IoctlSetNvmapFD& params);
+    NvResult SubmitNvJpg(IoctlSubmit& params, std::span<u8> data, DeviceFD fd);
+    void AdvanceSyncpoints(std::span<const u8> data, const IoctlSubmit& params);
 };
 
 } // namespace Service::Nvidia::Devices

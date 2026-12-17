@@ -40,6 +40,9 @@ public:
     void LinkVsyncEvent(u64 display_id, Event* event);
     void UnlinkVsyncEvent(u64 display_id, Event* event);
 
+    static void SetActiveRefreshRateHz(f32 refresh_rate_hz);
+    static f32 GetActiveRefreshRateHz();
+
 private:
     void ProcessVsync();
     void VsyncThread(std::stop_token token);

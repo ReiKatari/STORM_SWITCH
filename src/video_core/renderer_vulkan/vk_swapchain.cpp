@@ -52,7 +52,9 @@ VkSurfaceFormatKHR ChooseSwapSurfaceFormat(vk::Span<VkSurfaceFormatKHR> formats)
         return format;
     }
 
-    if (Settings::values.enable_hdr10.GetValue() && Settings::IsDockedMode()) {
+    const bool allow_hdr10 = Settings::values.enable_hdr10.GetValue() &&
+                             (Settings::IsDockedMode() || Settings::IsCurrentProgramSwitch2());
+    if (allow_hdr10) {
         const auto& hdr10 = std::find_if(formats.begin(), formats.end(), [](const auto& format) {
             return (format.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 ||
                     format.format == VK_FORMAT_R16G16B16A16_SFLOAT) &&
@@ -79,6 +81,9 @@ static Settings::VSyncMode VkPresentModeToSetting(VkPresentModeKHR mode) noexcep
         return Settings::VSyncMode::Mailbox;
     case VK_PRESENT_MODE_FIFO_RELAXED_KHR:
         return Settings::VSyncMode::FifoRelaxed;
+#ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
+    case VK_PRESENT_MODE_FIFO_LATEST_READY_EXT:
+#endif
     case VK_PRESENT_MODE_FIFO_KHR:
     default:
         return Settings::VSyncMode::Fifo;
@@ -101,18 +106,33 @@ static const char* VSyncModeName(Settings::VSyncMode mode) noexcept {
 }
 
 static VkPresentModeKHR ChooseSwapPresentMode(bool has_imm, bool has_mailbox,
-                                              bool has_fifo_relaxed) {
+                                              bool has_fifo_relaxed,
+                                              bool has_fifo_latest_ready) {
+    const auto fifo_mode = [&]() noexcept -> VkPresentModeKHR {
+#ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
+        if (has_fifo_latest_ready &&
+            ((Settings::IsCurrentProgramSwitch2() && Settings::values.enable_vrr.GetValue()) ||
+             Settings::values.low_latency_display.GetValue())) {
+            return VK_PRESENT_MODE_FIFO_LATEST_READY_EXT;
+        }
+#else
+        (void)has_fifo_latest_ready;
+#endif
+        if (Settings::values.enable_vrr.GetValue() && Settings::IsCurrentProgramSwitch2() &&
+            has_fifo_relaxed) {
+            return VK_PRESENT_MODE_FIFO_RELAXED_KHR;
+        }
+        return VK_PRESENT_MODE_FIFO_KHR;
+    };
 #ifdef __ANDROID__
     if (Settings::values.low_latency_display.GetValue() && has_mailbox) {
         return VK_PRESENT_MODE_MAILBOX_KHR;
     }
-    // On Android, force FIFO present mode to eliminate frame-pacing judder, tearing, and thermal spikes
-    return VK_PRESENT_MODE_FIFO_KHR;
+    return fifo_mode();
 #else
     if (Settings::values.low_latency_display.GetValue() && has_mailbox) {
         return VK_PRESENT_MODE_MAILBOX_KHR;
     }
-    // Desktop: respect user VSync choice independently of speed limit / turbo mode
     Settings::VSyncMode setting = Settings::values.vsync_mode.GetValue();
     if (Settings::values.frame_gen.GetValue()) {
         setting = setting == Settings::VSyncMode::FifoRelaxed ? setting : Settings::VSyncMode::Fifo;
@@ -133,11 +153,11 @@ static VkPresentModeKHR ChooseSwapPresentMode(bool has_imm, bool has_mailbox,
     case Settings::VSyncMode::Mailbox:
         return VK_PRESENT_MODE_MAILBOX_KHR;
     case Settings::VSyncMode::Fifo:
-        return VK_PRESENT_MODE_FIFO_KHR;
+        return fifo_mode();
     case Settings::VSyncMode::FifoRelaxed:
         return VK_PRESENT_MODE_FIFO_RELAXED_KHR;
     default:
-        return VK_PRESENT_MODE_FIFO_KHR;
+        return fifo_mode();
     }
 #endif
 }
@@ -218,6 +238,12 @@ Swapchain::Swapchain(
     , device{device_}
     , scheduler{scheduler_}
 {
+#ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+    if (device.IsKhrPresentWaitSupported() && device.GetDispatchLoader().vkGetDeviceProcAddr) {
+        wait_for_present = reinterpret_cast<PFN_vkWaitForPresentKHR>(
+            device.GetDispatchLoader().vkGetDeviceProcAddr(*device.GetLogical(), "vkWaitForPresentKHR"));
+    }
+#endif
 #ifdef VK_GOOGLE_display_timing
     if (device.IsGoogleDisplayTimingSupported()) {
         const auto& dld = device.GetDispatchLoader();
@@ -405,6 +431,20 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
         next_present_time_ns = 0;
     }
 #endif
+#ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+    VkPresentIdKHR present_id_info{};
+    u64 active_present_id = 0;
+    if (device.IsKhrPresentWaitSupported()) {
+        active_present_id = ++present_wait_id;
+        present_id_info = VkPresentIdKHR{
+            .sType = VK_STRUCTURE_TYPE_PRESENT_ID_KHR,
+            .pNext = present_info.pNext,
+            .swapchainCount = 1,
+            .pPresentIds = &active_present_id,
+        };
+        present_info.pNext = &present_id_info;
+    }
+#endif
     std::scoped_lock lock{scheduler.submit_mutex};
     switch (const VkResult result = present_queue.Present(present_info)) {
     case VK_SUCCESS:
@@ -433,6 +473,12 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
     if (frame_index >= image_count) {
         frame_index = 0;
     }
+#ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+    if (wait_for_present && active_present_id > 1 && Settings::values.low_latency_display.GetValue() &&
+        present_mode == VK_PRESENT_MODE_FIFO_KHR) {
+        (void)wait_for_present(*device.GetLogical(), *swapchain, active_present_id - 1, 16'000'000ULL);
+    }
+#endif
 }
 
 void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
@@ -446,10 +492,15 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
                         VK_PRESENT_MODE_IMMEDIATE_KHR) != present_modes.end();
     has_fifo_relaxed = std::find(present_modes.begin(), present_modes.end(),
                                  VK_PRESENT_MODE_FIFO_RELAXED_KHR) != present_modes.end();
+#ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
+    has_fifo_latest_ready = device.IsExtPresentModeFifoLatestReadySupported() &&
+                            std::find(present_modes.begin(), present_modes.end(),
+                                      VK_PRESENT_MODE_FIFO_LATEST_READY_EXT) != present_modes.end();
+#endif
 
     const VkCompositeAlphaFlagBitsKHR alpha_flags{ChooseAlphaFlags(capabilities)};
     surface_format = ChooseSwapSurfaceFormat(formats);
-    present_mode = ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed);
+    present_mode = ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed, has_fifo_latest_ready);
 
     u32 requested_image_count{capabilities.minImageCount + 1};
     const bool needs_triple_buffer =
@@ -567,6 +618,21 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
     // Don't add code within this and the swapchain creation.
     vk::SwapchainKHR new_swapchain = device.GetLogical().CreateSwapchainKHR(swapchain_ci);
     swapchain = std::move(new_swapchain);
+    if (device.IsExtHdrMetadataSupported() && IsHdr10Active()) {
+        const VkHdrMetadataEXT hdr_metadata{
+            .sType = VK_STRUCTURE_TYPE_HDR_METADATA_EXT,
+            .pNext = nullptr,
+            .displayPrimaryRed = {0.708f, 0.292f},
+            .displayPrimaryGreen = {0.170f, 0.797f},
+            .displayPrimaryBlue = {0.131f, 0.046f},
+            .whitePoint = {0.3127f, 0.3290f},
+            .maxLuminance = 1000.0f,
+            .minLuminance = 0.001f,
+            .maxContentLightLevel = 1000.0f,
+            .maxFrameAverageLightLevel = 400.0f,
+        };
+        device.SetHdrMetadataEXT(*swapchain, hdr_metadata);
+    }
 
     const u32 supported_mask =
         (1u << static_cast<u32>(Settings::VSyncMode::Fifo)) |
@@ -622,7 +688,7 @@ void Swapchain::Destroy() {
 }
 
 bool Swapchain::NeedsPresentModeUpdate() const {
-    const auto requested_mode = ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed);
+    const auto requested_mode = ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed, has_fifo_latest_ready);
     return present_mode != requested_mode;
 }
 

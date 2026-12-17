@@ -23,6 +23,7 @@
 #include "common/math_util.h"
 #include "common/settings.h"
 #include "video_core/engines/const_buffer_info.h"
+#include "video_core/engines/ampere_ext_state.h"
 #include "video_core/engines/engine_interface.h"
 #include "video_core/engines/engine_upload.h"
 #include "video_core/gpu.h"
@@ -3110,7 +3111,7 @@ public:
     Regs regs{};
 
     /// Store temporary hw register values, used by some calls to restore state after a operation
-    Regs shadow_state;
+    Regs shadow_state; AmpereExtended3DState ampere_ext_state{};
 
     // None Engine
     enum class EngineHint : u32 {
@@ -3721,5 +3722,4 @@ ASSERT_REG_POSITION(shader_performance, 0x333C);
 ASSERT_REG_POSITION(shadow_scratch, 0x3400);
 
 #undef ASSERT_REG_POSITION
-
 } // namespace Tegra::Engines

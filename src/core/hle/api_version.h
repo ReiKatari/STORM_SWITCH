@@ -25,9 +25,19 @@ constexpr u8 SDK_REVISION_MAJOR = 1;
 constexpr u8 SDK_REVISION_MINOR = 0;
 
 constexpr char PLATFORM_STRING[0x20] = "NX";
+constexpr char OUNCE_PLATFORM_STRING[0x20] = "Ounce";
 constexpr char VERSION_HASH[0x40] = "c2663accb7490a6ccfe9bc4dfd120ca215490525";
 constexpr char DISPLAY_VERSION[0x18] = "23.5.0";
 constexpr char DISPLAY_TITLE[0x80] = "NintendoSDK Firmware for NX 23.5.0-1.0 ";
+constexpr char OUNCE_DISPLAY_TITLE[0x80] = "NintendoSDK Firmware for Ounce 23.5.0-1.0 ";
+
+constexpr const char* GetPlatformString(bool is_switch2) {
+    return is_switch2 ? OUNCE_PLATFORM_STRING : PLATFORM_STRING;
+}
+
+constexpr const char* GetDisplayTitle(bool is_switch2) {
+    return is_switch2 ? OUNCE_DISPLAY_TITLE : DISPLAY_TITLE;
+}
 constexpr char VERSION_DIGEST[0x40] = "";
 
 // Atmosphere version constants.

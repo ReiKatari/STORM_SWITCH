@@ -8,6 +8,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shared_translation.h"
+#include "qt_common/config/shared_translation_s2.h"
 
 #include <map>
 #include <memory>
@@ -991,8 +992,7 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
            tr("Displays floating quick translation overlay button."));
 
 #undef INSERT
-
-
+    AppendSwitch2SettingTranslations(translations.get(), parent);
 #ifdef _DEBUG
     // Item 18: Startup validation that every Setting in linkage has a translation
     for (const auto& [category, category_settings] : Settings::values.linkage.by_category) {
@@ -1468,7 +1468,7 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
 
 #undef PAIR
 #undef CTX_PAIR
-
+    AppendSwitch2ComboboxTranslations(translations.get(), parent);
     return translations;
 }
 } // namespace ConfigurationShared

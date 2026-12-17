@@ -597,8 +597,33 @@ ResolvedDebugOverride ResolveDebugOverrideLocked(std::string_view key) {
         res = from_str(values.nx2_dump_spec);
     } else if (key == "EDEN_VI2_MAX_RESOLUTION_MODE") {
         res = from_str(values.nx2_vi2_max_resolution_mode);
+    } else if (key == "EDEN_NX2_DLSS_REPLACEMENT") {
+        switch (values.nx2_dlss_mode.GetValue()) {
+        case Nx2DlssMode::Off:
+            res = {InternDebugValueLocked("0"), "Renderer setting"};
+            break;
+        case Nx2DlssMode::Quality:
+            res = {InternDebugValueLocked("quality"), "Renderer setting"};
+            break;
+        case Nx2DlssMode::Balanced:
+            res = {InternDebugValueLocked("balanced"), "Renderer setting"};
+            break;
+        case Nx2DlssMode::Performance:
+            res = {InternDebugValueLocked("performance"), "Renderer setting"};
+            break;
+        case Nx2DlssMode::Auto:
+        default:
+            break;
+        }
     } else if (key == "EDEN_NX2_VSYNC_HZ") {
         res = from_u32(values.nx2_vsync_hz);
+        if (res.value == nullptr) {
+            if (values.nx2_refresh_rate.GetValue() == Nx2RefreshRate::Hz60) {
+                res = {InternDebugValueLocked("60"), "Renderer setting"};
+            } else if (values.nx2_refresh_rate.GetValue() == Nx2RefreshRate::Hz120) {
+                res = {InternDebugValueLocked("120"), "Renderer setting"};
+            }
+        }
     } else if (key == "EDEN_NX2_VDEC_EOS_RELEASE_NOW") {
         res = from_str(values.nx2_vdec_eos_release_now);
     } else if (key == "EDEN_NX2_VDEC_DUMP") {

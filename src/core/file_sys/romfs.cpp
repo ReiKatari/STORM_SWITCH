@@ -247,22 +247,19 @@ std::optional<u128> ComputeRomFSMetadataHash(const VirtualFile& file) {
     hash = Common::CityHash128WithSeed(reinterpret_cast<const char*>(&total_size),
                                        sizeof(total_size), hash);
 
-    if (header.directory_meta.size > 0) {
-        const auto dir_meta = file->ReadBytes(static_cast<std::size_t>(header.directory_meta.size),
-                                              static_cast<std::size_t>(header.directory_meta.offset));
-        if (!dir_meta.empty()) {
-            hash = Common::CityHash128WithSeed(reinterpret_cast<const char*>(dir_meta.data()),
-                                               dir_meta.size(), hash);
+    std::array<u8, 65536> chunk_buf{};
+    auto hash_range = [&](u64 start_off, u64 total_len) {
+        u64 done = 0;
+        while (done < total_len) {
+            const std::size_t to_read = static_cast<std::size_t>((std::min<u64>)(chunk_buf.size(), total_len - done));
+            const std::size_t got = file->Read(chunk_buf.data(), to_read, static_cast<std::size_t>(start_off + done));
+            if (got == 0) break;
+            hash = Common::CityHash128WithSeed(reinterpret_cast<const char*>(chunk_buf.data()), got, hash);
+            done += got;
         }
-    }
-    if (header.file_meta.size > 0) {
-        const auto file_meta = file->ReadBytes(static_cast<std::size_t>(header.file_meta.size),
-                                               static_cast<std::size_t>(header.file_meta.offset));
-        if (!file_meta.empty()) {
-            hash = Common::CityHash128WithSeed(reinterpret_cast<const char*>(file_meta.data()),
-                                               file_meta.size(), hash);
-        }
-    }
+    };
+    if (header.directory_meta.size > 0) hash_range(header.directory_meta.offset, header.directory_meta.size);
+    if (header.file_meta.size > 0) hash_range(header.file_meta.offset, header.file_meta.size);
     return hash;
 }
 

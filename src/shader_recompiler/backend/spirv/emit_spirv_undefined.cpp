@@ -17,11 +17,11 @@ namespace {
 // writing its colour on some pixels, which AMD blended in as green patches on the road.
 // EDEN_NX2_UNDEF_ZERO=0 emits OpUndef again.
 bool UndefIsZero() {
-    static const bool zero = [] {
-        const char* const value = Settings::GetDebugOverride("EDEN_NX2_UNDEF_ZERO");
-        return value == nullptr || value[0] != '0';
-    }();
-    return zero;
+    static const char* const value = Settings::GetDebugOverride("EDEN_NX2_UNDEF_ZERO");
+    if (value != nullptr) {
+        return value[0] != '0';
+    }
+    return Settings::IsCurrentProgramSwitch2();
 }
 } // Anonymous namespace
 
@@ -29,20 +29,29 @@ Id EmitUndefU1(EmitContext& ctx) {
     return UndefIsZero() ? ctx.false_value : ctx.OpUndef(ctx.U1);
 }
 
-Id EmitUndefU8(EmitContext&) {
-    throw NotImplementedException("SPIR-V Instruction");
+Id EmitUndefU8(EmitContext& ctx) {
+    if (!Sirit::ValidId(ctx.U8)) {
+        return UndefIsZero() ? ctx.u32_zero_value : ctx.OpUndef(ctx.U32[1]);
+    }
+    return UndefIsZero() ? ctx.Constant(ctx.U8, u32{0}) : ctx.OpUndef(ctx.U8);
 }
 
-Id EmitUndefU16(EmitContext&) {
-    throw NotImplementedException("SPIR-V Instruction");
+Id EmitUndefU16(EmitContext& ctx) {
+    if (!Sirit::ValidId(ctx.U16)) {
+        return UndefIsZero() ? ctx.u32_zero_value : ctx.OpUndef(ctx.U32[1]);
+    }
+    return UndefIsZero() ? ctx.Constant(ctx.U16, u32{0}) : ctx.OpUndef(ctx.U16);
 }
 
 Id EmitUndefU32(EmitContext& ctx) {
     return UndefIsZero() ? ctx.u32_zero_value : ctx.OpUndef(ctx.U32[1]);
 }
 
-Id EmitUndefU64(EmitContext&) {
-    throw NotImplementedException("SPIR-V Instruction");
+Id EmitUndefU64(EmitContext& ctx) {
+    if (!Sirit::ValidId(ctx.U64)) {
+        return UndefIsZero() ? ctx.u32_zero_value : ctx.OpUndef(ctx.U32[1]);
+    }
+    return UndefIsZero() ? ctx.Constant(ctx.U64, u64{0}) : ctx.OpUndef(ctx.U64);
 }
 
 } // namespace Shader::Backend::SPIRV

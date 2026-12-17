@@ -8,6 +8,7 @@
 #include <array>
 #include <cstring>
 #include <limits>
+#include <thread>
 #include <optional>
 #include "common/assert.h"
 #include "common/bit_util.h"
@@ -15,6 +16,7 @@
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/core_timing.h"
+#include "video_core/cache_types.h"
 #include "video_core/dirty_flags.h"
 #include "video_core/engines/maxwell_3d.h"
 #include "video_core/nx2.h"
@@ -536,6 +538,9 @@ void Maxwell3D::CallMethod(Core::System& system, u32 method, u32 method_argument
     }
 
     if (method >= Regs::NUM_REGS) {
+        if (cached_native_turing) {
+            ampere_ext_state.WriteExtRegister(method, method_argument);
+        }
         return;
     }
     if (VideoCommon::Nx2Profile::Enabled()) [[unlikely]] {
@@ -708,11 +713,33 @@ void Maxwell3D::ProcessQueryGet() {
             rasterizer->Query(mirror, query_type, flags, payload, subreport);
         }
         break;
-    case Regs::ReportSemaphore::Operation::Acquire:
-        // TODO(Blinkhawk): Under this operation, the GPU waits for the CPU to write a value that
-        // matches the current payload.
-        LOG_WARNING(HW_GPU, "Unimplemented query operation ACQUIRE");
+    case Regs::ReportSemaphore::Operation::Acquire: {
+        constexpr auto sem_caches = VideoCommon::CacheType::BufferCache | VideoCommon::CacheType::QueryCache;
+        const auto read_sem = [&]() -> u32 {
+            if (const auto cpu_addr = memory_manager.GpuToCpuAddress(sequence_address);
+                cpu_addr && rasterizer->MustFlushRegion(*cpu_addr, sizeof(u32), sem_caches)) {
+                rasterizer->FlushRegion(*cpu_addr, sizeof(u32), sem_caches);
+            }
+            return memory_manager.IsFullyMappedRange(sequence_address, sizeof(u32))
+                       ? memory_manager.Read<u32>(sequence_address)
+                       : payload;
+        };
+        const auto matches = [&](u32 value) {
+            return regs.report_semaphore.query.comparison == Regs::ReportSemaphore::Comparison::GreaterOrEqual
+                       ? (value >= payload)
+                       : (value == payload);
+        };
+        if (sequence_address != 0 && !matches(read_sem())) {
+            rasterizer->ReleaseFences(false);
+            for (u32 attempt = 0; attempt < 16 && !memory_manager.IsShuttingDown() && !matches(read_sem()); ++attempt) {
+                std::this_thread::yield();
+            }
+        }
+        if (regs.report_semaphore.query.acquire == Regs::ReportSemaphore::Acquire::BeforeAnyFollowingWrites) {
+            rasterizer->FragmentBarrier();
+        }
         break;
+    }
     case Regs::ReportSemaphore::Operation::ReportOnly:
         rasterizer->Query(sequence_address, query_type, flags, payload, subreport);
         if (const u64 mirror = Tegra::Nx2SemaphoreMirror(sequence_address); mirror != 0) {
@@ -720,7 +747,16 @@ void Maxwell3D::ProcessQueryGet() {
         }
         break;
     case Regs::ReportSemaphore::Operation::Trap:
-        LOG_WARNING(HW_GPU, "Unimplemented query operation TRAP");
+        if (sequence_address != 0 && memory_manager.IsFullyMappedRange(sequence_address, sizeof(u32))) {
+            rasterizer->Query(sequence_address, query_type, flags, payload, subreport);
+            if (const u64 mirror = Tegra::Nx2SemaphoreMirror(sequence_address); mirror != 0) {
+                rasterizer->Query(mirror, query_type, flags, payload, subreport);
+            }
+        }
+        if (regs.report_semaphore.query.awaken_enable) {
+            rasterizer->ReleaseFences(false);
+        }
+        LOG_DEBUG(HW_GPU, "Processed query operation TRAP at {:#x} (payload={:#x})", sequence_address, payload);
         break;
     default:
         LOG_ERROR(HW_GPU, "Unknown query operation: {}", static_cast<u32>(regs.report_semaphore.query.operation.Value()));

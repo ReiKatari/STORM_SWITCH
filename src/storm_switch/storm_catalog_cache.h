@@ -26,6 +26,8 @@ public:
 
     bool HasUpdate(u64 title_id, const QString& installed_ver) const;
     QString GetLatestVersion(u64 title_id) const;
+    u64 GetSwitch2UpgradeId(u64 sw1_title_id) const;
+    u64 GetSwitch1BaseId(u64 sw2_title_id) const;
 
     static int CompareVersions(const QString& v1, const QString& v2);
 
@@ -41,6 +43,8 @@ private:
 
     mutable std::mutex m_mutex;
     QMap<u64, QString> m_latest_versions;
+    QMap<u64, u64> m_sw1_to_sw2_upgrade;
+    QMap<u64, u64> m_sw2_to_sw1_base;
     std::atomic<bool> m_loaded{false};
     std::atomic<bool> m_loading{false};
     std::atomic<bool> m_shutting_down{false};

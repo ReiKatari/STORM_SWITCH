@@ -493,7 +493,7 @@
     <string name="about_fork_title">Eden Project Fork</string>
     <string name="about_fork_description">STORM SWITCH is a performance-focused fork of the Eden emulator. It integrates dedicated ARM64 NCE optimizations, custom GPU driver management (Turnip/Mesa), full GameBanana mod support, TitleDB metadata integration, and 10 exclusive STORM themes.</string>
     <string name="special_thanks_title">Special Thanks and Acknowledgements</string>
-    <string name="special_thanks_description">[1. Core Emulators and Architectural Foundation]\n• Eden Emulator Team (Camille LaVey, Crueter, and contributors) - open-source core, compiler, graphics, and HLE optimizations\n• Yuzu and Citra Teams (Bunnei, Lioncache, Subv, BreadFish64, Blinkhawk, Morph, Rodrigo, MerryMage, byte[], FearlessTobi, ogniK, german77, toastUnlimited) - foundational Switch and 3DS emulation architecture\n• Ryujinx and Ryubing Teams (gdkchan, Ac_K, Mary, riperiperi, Thog, LotP1, GreemDev) - Horizon OS, HLE services, audio, and Maxwell GPU research\n• jarrodnorwell and Sudachi - modern title compatibility, applets, and firmware fixes\n• Citron Emulator Team (zephyron, BignBooty, EmuGamer) - Android stability and shader pipeline improvements\n• Ghael-V and Lemon-Project - streaming NSZ/XCZ decompression, Vulkan barriers, and sparse savestates\n• Suyu, Torzu, Uzuy and Sumi Teams - independent open-source community branches\n\n[2. Nintendo Switch 2 and Next-Gen Research]\n• Eglantine Team - pioneering next-generation low-level syscall and architecture research\n• MythosOfs and Orchid - Tegra T239 (Ampere), shader microcode translation, and next-gen HLE\n• zortos293 and Lichii - kernel structures, pl:u system font service, NACP metadata, and .nup packages\n• moceure (BananaNative and eden-nx2-android) - ARM64 NCE and virtual memory adaptation for NX2 on Android\n• sikoGD and playDB-CNT - NPLN network protocol infrastructure and local multiplayer servers\n• Pound Team (pound-emu) and 0xNikilite (Oboromi) - graphics pipeline, DLSS active regions, sparse tiles, and NX2 OS reverse engineering\n\n[3. GPU Drivers, CPU Compilers and Kernel]\n• Rob Clark, Danylo Piliaiev, Connor Abbott, Samuel Iglesias Gonsálvez and Mesa 3D / Turnip / Freedreno - open-source Qualcomm Adreno Vulkan drivers\n• Alyssa Rosenzweig, Boris Brezillon, Erik Faye-Lund, Collabora and PanVK / Panfrost - open-source ARM Mali drivers and compilers\n• bylaws (Billy Laws) - libadrenotools custom Android GPU driver loader\n• K11MCH1, MrPurple666, Weab-chan, whitebelyash - custom Turnip / Qualcomm driver builds and profiling\n• MerryMage (merryhime) and Dynarmic Contributors - ARM64/ARM32 dynamic JIT recompiler\n• Skyline and Strato Teams (Mark, Billy Laws, Lynx), herumi (xbyak) and Oak Authors - ARM64 NCE and runtime code emitters\n• SciresM, TuxSH, fincs, hexkyz, mtheall and Atmosphère / Switchbrew - hardware docs, Mesosphere specs, and hactool / libnx\n\n[4. Formats, Multimedia and System Libraries]\n• nicoboss (NSZ), Yann Collet and Zstandard / LZ4 Teams - streamable game container and savestate compression\n• Khronos Group, AMD GPUOpen (FidelityFX FSR/CAS and VMA) and Sirit (Rodrigo) - Vulkan and SPIR-V ecosystem\n• The Qt Company, SDL (Sam Lantinga), Mozilla Cubeb, Google Oboe, FFmpeg, VideoLAN (dav1d), Opus, Boost, fmt, nlohmann/json, OpenSSL, MbedTLS, libusb, enet and Inno Setup\n\n[5. Mods, Databases, Ecosystem and Community]\n• GameBanana, blawar (TitleDB), N3evin (AmiiboAPI) and 60 FPS / Dynamic FPS Patch Authors (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181)\n• STORM TEAM and STORM GAMES WORLD - emulator engineering, STORM SAVE SYNC, GameFix Database, and STORM AURORA FLUID\n• Community Testers and Bug Reporters across 4PDA, GitHub, Discord, and Forums - extensive game testing, logs, and feedback</string>
+    <string name="special_thanks_description">[1. Core Emulators and Architectural Foundation]\n• Eden Emulator Team (Camille LaVey, Crueter, and contributors) - open-source core, compiler, graphics, and HLE optimizations\n• Yuzu and Citra Teams (Bunnei, Lioncache, Subv, BreadFish64, Blinkhawk, Morph, Rodrigo, MerryMage, byte[], FearlessTobi, ogniK, german77, toastUnlimited) - foundational Switch and 3DS emulation architecture\n• Ryujinx and Ryubing Teams (gdkchan, Ac_K, Mary, riperiperi, Thog, LotP1, GreemDev) - Horizon OS, HLE services, audio, and Maxwell GPU research\n• jarrodnorwell and Sudachi - modern title compatibility, applets, and firmware fixes\n• Citron Emulator Team (zephyron, BignBooty, EmuGamer) - Android stability and shader pipeline improvements\n• Ghael-V and Lemon-Project - streaming NSZ/XCZ decompression, Vulkan barriers, and sparse savestates\n• Suyu, Torzu, Uzuy and Sumi Teams - independent open-source community branches\n\n[2. Nintendo Switch 2 and Next-Gen Research]\n• Eglantine Team - pioneering next-generation low-level syscall and architecture research\n• MythosOfs and Orchid - Tegra T239 (Ampere), shader microcode translation, and next-gen HLE\n• zortos293 and Lichii - kernel structures, pl:u system font service, NACP metadata, and .nup packages\n• moceure (BananaNative and eden-nx2-android) - ARM64 NCE and virtual memory adaptation for Nintendo Switch 2 on Android\n• sikoGD and playDB-CNT - NPLN network protocol infrastructure and local multiplayer servers\n• Pound Team (pound-emu) and 0xNikilite (Oboromi) - graphics pipeline, DLSS active regions, sparse tiles, and Nintendo Switch 2 OS reverse engineering\n\n[3. GPU Drivers, CPU Compilers and Kernel]\n• Rob Clark, Danylo Piliaiev, Connor Abbott, Samuel Iglesias Gonsálvez and Mesa 3D / Turnip / Freedreno - open-source Qualcomm Adreno Vulkan drivers\n• Alyssa Rosenzweig, Boris Brezillon, Erik Faye-Lund, Collabora and PanVK / Panfrost - open-source ARM Mali drivers and compilers\n• bylaws (Billy Laws) - libadrenotools custom Android GPU driver loader\n• K11MCH1, MrPurple666, Weab-chan, whitebelyash - custom Turnip / Qualcomm driver builds and profiling\n• MerryMage (merryhime) and Dynarmic Contributors - ARM64/ARM32 dynamic JIT recompiler\n• Skyline and Strato Teams (Mark, Billy Laws, Lynx), herumi (xbyak) and Oak Authors - ARM64 NCE and runtime code emitters\n• SciresM, TuxSH, fincs, hexkyz, mtheall and Atmosphère / Switchbrew - hardware docs, Mesosphere specs, and hactool / libnx\n\n[4. Formats, Multimedia and System Libraries]\n• nicoboss (NSZ), Yann Collet and Zstandard / LZ4 Teams - streamable game container and savestate compression\n• Khronos Group, AMD GPUOpen (FidelityFX FSR/CAS and VMA) and Sirit (Rodrigo) - Vulkan and SPIR-V ecosystem\n• The Qt Company, SDL (Sam Lantinga), Mozilla Cubeb, Google Oboe, FFmpeg, VideoLAN (dav1d), Opus, Boost, fmt, nlohmann/json, OpenSSL, MbedTLS, libusb, enet and Inno Setup\n\n[5. Mods, Databases, Ecosystem and Community]\n• GameBanana, blawar (TitleDB), N3evin (AmiiboAPI) and 60 FPS / Dynamic FPS Patch Authors (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181)\n• STORM TEAM and STORM GAMES WORLD - emulator engineering, STORM SAVE SYNC, GameFix Database, and STORM AURORA FLUID\n• Community Testers and Bug Reporters across 4PDA, GitHub, Discord, and Forums - extensive game testing, logs, and feedback</string>
     <string name="contributors">Contributors</string>
     <string name="contributors_description">People who make STORM SWITCH and Eden possible</string>
     <string name="contributors_link" translatable="false">https://git.eden-emu.dev/eden-emu/eden/activity/contributors</string>
@@ -549,7 +549,7 @@
     <string name="custom_cpu_ticks_description">Set a custom value of CPU ticks. Higher values can increase performance, but may also cause the game to freeze. A range of 77-21000 is recommended.</string>
     <string name="cpu_ticks">Ticks</string>
     <string name="memory_layout">DRAM size (console memory layout)</string>
-    <string name="memory_layout_description">(EXPERIMENTAL) emulated Switch DRAM memory size: 4 / 6 / 8 / 12 GB. Increasing DRAM helps with demanding games, high-resolution texture packs, and mods. Only works on Dynarmic (JIT) and requires sufficient device RAM.</string>
+    <string name="memory_layout_description">(EXPERIMENTAL) Emulated console DRAM size: 4 / 6 / 8 / 10 / 12 GB. Increasing DRAM helps with demanding Nintendo Switch and Nintendo Switch 2 games, high-resolution texture packs, and mods. Requires sufficient device RAM.</string>
 
     <string name="generate">Generate</string>
 
@@ -563,9 +563,9 @@
     <string name="nx2_online_redirect_enabled_description">Allow redirecting only validated domains from the whitelist to the configured IPv4 server.</string>
     <string name="nx2_online_server_error">Enter a valid unicast IPv4 address (for example 127.0.0.1 or 192.168.1.10, optional :port).</string>
     <string name="nx2_online_hosts_error">Invalid domain whitelist: use exact domains or *.domain.tld (bare * and *.tld are forbidden).</string>
-    <string name="nx2_online_server">Switch 2 online / NPLN server</string>
-    <string name="nx2_online_server_description">Stand-in loopback or LAN server IP address (e.g. 127.0.0.1) for Switch 2 NPLN and network tests (playDB-CNT).</string>
-    <string name="nx2_online_hosts">Switch 2 online host masks</string>
+    <string name="nx2_online_server">Nintendo Switch 2 online / NPLN server</string>
+    <string name="nx2_online_server_description">Stand-in loopback or LAN server IP address (e.g. 127.0.0.1) for Nintendo Switch 2 NPLN and network tests (playDB-CNT).</string>
+    <string name="nx2_online_hosts">Nintendo Switch 2 online host masks</string>
     <string name="nx2_online_hosts_description">Comma-separated domain patterns redirected to the stand-in server (e.g. *.fromsoftware-game.net,*.srv.nintendo.net,*.npln.srv.nintendo.net).</string>
 
 
@@ -2378,7 +2378,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="storm_sync_badge_remote_only">Remote only</string>
     <string name="storm_sync_btn_download">Download</string>
     <string name="storm_sync_badge_unknown">Unknown</string>
-    <string name="storm_world_subtitle">Nintendo Switch and Switch 2 catalog</string>
+    <string name="storm_world_subtitle">Nintendo Switch and Nintendo Switch 2 catalog</string>
     <string name="storm_world_search_hint">Search games by title or ID...</string>
     <string name="storm_world_filter_all_langs">All languages</string>
     <string name="storm_world_filter_russian">Russian</string>
@@ -3101,22 +3101,22 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
 <string name="game_badge_mods_count_fmt">Mods: %1$d</string>
 <string name="game_badge_mods_catalog_fmt">+%1$d MOD</string>
 <string name="storm_world_filter_installed">Installed</string>
-<string name="storm_world_sort_sw2_short">Switch 2</string>
-<string name="storm_world_sort_by_sw2">Switch 2 first</string>
+<string name="storm_world_sort_sw2_short">Nintendo Switch 2</string>
+<string name="storm_world_sort_by_sw2">Nintendo Switch 2 first</string>
 <string name="storm_world_btn_queue_add">Add to queue</string>
 <string name="storm_world_btn_queue_remove_fmt">Queued (#%1$d)</string>
 <string name="storm_world_platform_all_fmt">All (%1$d)</string>
-<string name="storm_world_platform_sw1_fmt">Switch (%1$d)</string>
-<string name="storm_world_platform_sw2_fmt">Switch 2 (%1$d)</string>
+<string name="storm_world_platform_sw1_fmt">Nintendo Switch (%1$d)</string>
+<string name="storm_world_platform_sw2_fmt">Nintendo Switch 2 (%1$d)</string>
     <string name="filter_platform_all">All</string>
-    <string name="filter_platform_switch1" translatable="false">Nintendo Switch</string>
-    <string name="filter_platform_switch2" translatable="false">Nintendo Switch 2</string>
+    <string name="filter_platform_switch1">Nintendo Switch</string>
+    <string name="filter_platform_switch2">Nintendo Switch 2</string>
     <string name="adaptive_pipeline_workers">Adaptive pipeline compilation workers</string>
     <string name="adaptive_pipeline_workers_description">Automatically scales background Vulkan pipeline compilation threads based on live FPS to prevent micro-stutters.</string>
     <string name="skip_pipeline_optimization">Skip Vulkan pipeline optimization</string>
     <string name="skip_pipeline_optimization_description" formatted="false">Uses VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT to reduce pipeline compile time by 25-30% at a slight GPU shader cost.</string>
-    <string name="nx2_frames_ahead">Switch 2 frame-ahead presentation</string>
-    <string name="nx2_frames_ahead_description">Controls Switch 2 pre-queued frames (auto chooses per game, on increases FPS with 1 frame of latency, off minimizes input lag).</string>
+    <string name="nx2_frames_ahead">Nintendo Switch 2 frame-ahead presentation</string>
+    <string name="nx2_frames_ahead_description">Controls Nintendo Switch 2 pre-queued frames (Auto chooses per game, On increases FPS with 1 frame of latency, Off minimizes input lag).</string>
     <string name="nx2_frames_ahead_auto">Auto (recommended)</string>
     <string name="nx2_frames_ahead_off">Off (lowest latency)</string>
     <string name="nx2_frames_ahead_on">On (higher FPS)</string>
@@ -3136,11 +3136,11 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="speed_limit_turbo_on">Turbo speed: ON</string>
     <string name="speed_limit_normal">Speed limit: normal (100%)</string>
     <string name="network_mode">Network mode</string>
-    <string name="network_mode_description">Selects how emulated console networking operates (offline, LAN/LDN, room relay, or Switch 2 online).</string>
+    <string name="network_mode_description">Selects how emulated console networking operates (offline, LAN/LDN, room relay, or Nintendo Switch 2 online).</string>
     <string name="network_mode_offline">Offline (airplane mode)</string>
     <string name="network_mode_lan">Local wireless (LAN / LDN)</string>
     <string name="network_mode_relay">Multiplayer room relay</string>
-    <string name="network_mode_nx2">Switch 2 Online / NPLN</string>
+    <string name="network_mode_nx2">Nintendo Switch 2 Online / NPLN</string>
     <string name="dns_preset">DNS preset</string>
     <string name="dns_preset_description">Selects which DNS resolver profile is advertised to games via NIFM.</string>
     <string name="dns_preset_auto">Auto (system / smart)</string>
@@ -3168,7 +3168,7 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="web_enable_cache">Enable web and catalog cache</string>
     <string name="web_enable_cache_description">Caches catalog indexes and API responses locally for instant loading.</string>
     <string name="emulate_cartridge_speed">Emulate cartridge speed</string>
-    <string name="emulate_cartridge_speed_description">Limits IStorage read speed to cartridge throughput (40 MB/s on Switch 1, 100 MB/s on Switch 2). Keep disabled for fastest loading; enable per-game only if a title has fast-load timing issues.</string>
+    <string name="emulate_cartridge_speed_description">Limits IStorage read speed to cartridge throughput (40 MB/s on Nintendo Switch, 100 MB/s on Nintendo Switch 2). Keep disabled for fastest loading; enable per-game only if a title has fast-load timing issues.</string>
     <string name="setup_error_fmt">Setup error: %1$s</string>
     <string name="storm_prof_land_hint">4 built-in presets optimized for different device classes and play scenarios. Create custom profiles for specific games and share them.</string>
     <string name="auto_correction_profile_badge">STORM PROFILE</string>
@@ -3183,9 +3183,9 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="amiibo_ntag215_size_fmt" translatable="false">NTAG215 • %1$d %2$s</string>
     <string name="driver_malisx2_label" translatable="false">malisx2 (Android 10+)</string>
     <string name="save_state_session_fmt" translatable="false">%1$s • SESS 2</string>
-    <string name="storm_world_status_platforms_fmt" translatable="false">%1$s (Switch: %2$d | Switch 2: %3$d)</string>
-    <string name="platform_nintendo_switch" translatable="false">Nintendo Switch</string>
-    <string name="platform_nintendo_switch_2" translatable="false">Nintendo Switch 2</string>
+    <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
+    <string name="platform_nintendo_switch">Nintendo Switch</string>
+    <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
     <string name="game_dlc_count_badge_fmt" translatable="false">%1$d DLC</string>
     <string name="storm_switch_version_fmt" translatable="false">STORM SWITCH %1$s</string>
     <string name="log_viewer_subtitle_fmt" translatable="false">%1$s%2$s | %3$s</string>
@@ -3209,7 +3209,7 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="impact_applet_hle_lle">Configures whether applet runs in HLE or LLE mode. Currently not wired in library_applet_creator.</string>
     <string name="impact_general_config">Base emulator configuration parameter.</string>
     <string name="impact_sound_index">System sound mode (Mono/Stereo/Surround). Ignored by audio_core.</string>
-    <string name="impact_memory_layout">Configures guest physical DRAM pool size (4 GB, 6 GB, 8 GB).</string>
+    <string name="impact_memory_layout">Configures guest physical DRAM pool size (4 GB, 6 GB, 8 GB, 10 GB, 12 GB).</string>
     <string name="impact_speed_limit">Emulation speed limit (100% = normal game speed).</string>
     <string name="impact_cpu_accuracy">Selects Dynarmic JIT optimization tier (Auto, Accurate, Unsafe, Paranoid, Debugging).</string>
     <string name="impact_dynarmic_ir_pass_fmt">Dynarmic IR pass flag (%1$s). Ignored outside CpuAccuracy::Debugging.</string>
@@ -3380,4 +3380,55 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="emulation_swap_stick_dpad">Swap Left Stick and D-Pad</string>
     <string name="emulation_swap_stick_dpad_enabled">Left Stick and D-Pad swapped</string>
     <string name="emulation_swap_stick_dpad_disabled">Left Stick and D-Pad restored</string>
+    <string name="nx2_sparse_texture_mode">Nintendo Switch 2 sparse texture mode</string>
+    <string name="nx2_sparse_texture_mode_description">Controls how unwritten Nintendo Switch 2 sparse texture pools are backed (Auto defers large pools &gt;= 32 MiB until first write, Strict always backs immediately, Aggressive defers all pools to reduce VRAM usage).</string>
+    <string name="nx2_sparse_texture_mode_auto">Auto (recommended)</string>
+    <string name="nx2_sparse_texture_mode_strict">Strict (always backed)</string>
+    <string name="nx2_sparse_texture_mode_aggressive">Aggressive (lower VRAM)</string>
+    <string name="memory_10gb">10GB (unsafe)</string>
+    <string name="memory_10gb_not_enough_ram">10GB DRAM mode requires a device with at least 12GB of physical RAM.</string>
+    <string name="console_hardware_mode">Console hardware mode</string>
+    <string name="console_hardware_mode_description">Selects the emulated console hardware profile (Auto detects from title metadata, Nintendo Switch forces original hardware, Nintendo Switch 2 forces Ounce hardware profile).</string>
+    <string name="console_hardware_mode_auto">Auto (detect by title)</string>
+    <string name="console_hardware_mode_switch1">Nintendo Switch</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="nx2_dlss_mode">Nintendo Switch 2 DLSS replacement</string>
+    <string name="nx2_dlss_mode_description">Selects how Nintendo Switch 2 DLSS upscaling calls are handled on the host GPU (Auto chooses the best supported backend).</string>
+    <string name="nx2_dlss_mode_auto">Auto (recommended)</string>
+    <string name="nx2_dlss_mode_off">Off</string>
+    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
+    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
+    <string name="nx2_dlss_mode_host_dlss">Host DLSS</string>
+    <string name="nx2_refresh_rate">Nintendo Switch 2 refresh rate</string>
+    <string name="nx2_refresh_rate_description">Controls the target display refresh rate reported to Nintendo Switch 2 games (Auto matches display capabilities).</string>
+    <string name="nx2_refresh_rate_auto">Auto (recommended)</string>
+    <string name="nx2_refresh_rate_60hz">60 Hz</string>
+    <string name="nx2_refresh_rate_120hz">120 Hz</string>
+    <string name="enable_vrr">Variable Refresh Rate (VRR)</string>
+    <string name="enable_vrr_description">Enables Variable Refresh Rate signaling for smoother frame pacing on compatible 120 Hz displays.</string>
+    <string name="enable_hdr10">Enable HDR10</string>
+    <string name="enable_hdr10_description">Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</string>
+    <string name="mic_enabled">Enable microphone (GameChat)</string>
+    <string name="mic_enabled_description">Enables the emulated Nintendo Switch 2 built-in microphone for voice chat and supported games.</string>
+    <string name="mic_gain">Microphone gain</string>
+    <string name="mic_gain_description">Adjusts input volume amplification for the emulated microphone.</string>
+    <string name="mic_push_to_talk">Microphone push-to-talk</string>
+    <string name="mic_push_to_talk_description">Captures microphone audio only while the push-to-talk button is held.</string>
+    <string name="mouse_mode">Mouse mode</string>
+    <string name="mouse_mode_description">Selects how pointer or touch input is routed to emulated console mouse and Joy-Con 2 optical sensors.</string>
+    <string name="mouse_mode_off">Off</string>
+    <string name="mouse_mode_hid">USB HID mouse</string>
+    <string name="mouse_mode_panning">Mouse panning (analog stick)</string>
+    <string name="mouse_mode_touch_cursor">Touch virtual cursor</string>
+    <string name="mouse_mode_joycon2">Joy-Con 2 optical mouse</string>
+    <string name="joycon2_mouse_hand">Joy-Con 2 mouse hand</string>
+    <string name="joycon2_mouse_hand_description">Selects which Joy-Con 2 optical sensor receives mouse movement (Right, Left, or Dual).</string>
+    <string name="joycon2_mouse_hand_right">Right Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_left">Left Joy-Con 2</string>
+    <string name="joycon2_mouse_hand_dual">Dual Joy-Con 2</string>
+    <string name="joycon2_mouse_sensitivity">Joy-Con 2 mouse sensitivity</string>
+    <string name="joycon2_mouse_sensitivity_description">Adjusts optical mouse tracking sensitivity for Joy-Con 2 mouse mode.</string>
+    <string name="usb_camera_enabled">Enable USB-C camera (Nintendo Switch 2)</string>
+    <string name="usb_camera_enabled_description">Enables emulated Nintendo Switch 2 USB-C camera input using the device camera.</string>
+    <string name="sort_switch2_priority">Nintendo Switch 2 first</string>
 </resources>

@@ -96,11 +96,35 @@ void MainWindow::StormSessionBackup::Capture() {
             }
         }
     }
+    generic_entries.clear();
+    for (const auto& [cat, cat_settings] : Settings::values.linkage.by_category) {
+        if (cat == Settings::Category::Paths || cat == Settings::Category::Ui ||
+            cat == Settings::Category::UiGeneral || cat == Settings::Category::UiGameList) {
+            continue;
+        }
+        for (auto* s : cat_settings) {
+            if (s && s->Switchable()) {
+                generic_entries.emplace_back(s, s->ToStringGlobal(), s->UsingGlobal());
+            }
+        }
+    }
     is_active = true;
 }
 
-void MainWindow::StormSessionBackup::Restore() {
-    if (!is_active) return;
+bool MainWindow::StormSessionBackup::Restore() {
+    if (!is_active) return false;
+    bool changed = false;
+    for (const auto& [s, saved_val, saved_global] : generic_entries) {
+        if (!s) continue;
+        if (s->UsingGlobal() != saved_global || s->ToStringGlobal() != saved_val) {
+            changed = true;
+        }
+        s->SetGlobal(true);
+        if (s->ToStringGlobal() != saved_val) {
+            s->LoadString(saved_val);
+        }
+    }
+    generic_entries.clear();
     auto restore_switchable = [](auto& setting, const auto& pair) {
         setting.SetGlobal(true);
         setting.SetValue(pair.first);
@@ -192,14 +216,15 @@ void MainWindow::StormSessionBackup::Restore() {
     Settings::UpdateGPUAccuracy();
     Settings::UpdateRescalingInfo();
     is_active = false;
+    return changed;
 }
 
 void MainWindow::RestoreSessionSettings() {
     s_autofix_snapshot.Restore();
     if (m_session_backup.is_active) {
         Settings::RestoreGlobalState(false);
-        m_session_backup.Restore();
-        if (config) {
+        const bool settings_changed = m_session_backup.Restore();
+        if (config && settings_changed) {
             config->SaveAllValues();
         }
         Core::GameFixDatabase::SetFixesEnabled(false);
@@ -355,8 +380,9 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     if (params.program_id != 0) {
         title_id = params.program_id;
     } else {
-        static const QRegularExpression tid_regex(QStringLiteral(R"(([0-9a-fA-F]{16}))"));
-        const auto match = tid_regex.match(filename);
+        static const QRegularExpression tid_regex(QStringLiteral(R"(((?:0100|0400)[0-9a-fA-F]{12}))"));
+        const QString leaf_name = QFileInfo(filename).fileName();
+        const auto match = tid_regex.match(leaf_name);
         if (match.hasMatch()) {
             bool ok = false;
             const u64 parsed = match.captured(1).toULongLong(&ok, 16);
@@ -398,8 +424,12 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
 
     if (params.program_id != 0) {
         Settings::SetCurrentProgramID(params.program_id);
-        Settings::SetCurrentProgramIsSwitch2((params.program_id >> 48) == 0x0400 ||
-                                            (params.program_id >> 40) == 0x040000);
+        const bool is_s2 = Common::IsSwitch2TitleId(params.program_id);
+        Settings::SetCurrentProgramIsSwitch2(is_s2);
+        if (is_s2) {
+            Settings::values.cpuopt_ignore_memory_aborts.SetGlobal(false);
+            Settings::values.cpuopt_ignore_memory_aborts.SetValue(true);
+        }
     }
 
     if (type == StartGameType::Normal) {
@@ -882,6 +912,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     }
 
     emulation_running = true;
+    UpdateStatusBarResponsiveVisibility();
     if (Settings::IsAnyMouseModeActive()) {
         SetMouseCaptureState(true, true);
     }
@@ -1143,7 +1174,8 @@ void MainWindow::OnEmulationStopped() {
     refresh_button->setVisible(true);
     LoadFooterSettings();
 
-    if (!firmware_label->text().isEmpty()) {
+    if (!firmware_label->text().isEmpty() &&
+        !firmware_label->property("stormUserHidden").toBool()) {
         firmware_label->setVisible(true);
     }
 
@@ -1174,6 +1206,7 @@ void MainWindow::OnEmulationStopped() {
     UpdateSpeedLimitText();
     UpdateNvdecText();
     UpdateDockedButton();
+    UpdateStatusBarResponsiveVisibility();
     m_is_stopping_emulation = false;
     if (!m_is_closing_window && stopped_prog_id != 0) {
         // Update only the stopped game's row to show new play time without a full library rescan

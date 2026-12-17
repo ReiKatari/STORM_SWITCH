@@ -110,6 +110,7 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
     edit_filter = new QLineEdit(this);
     edit_filter->clear();
     edit_filter->installEventFilter(key_release_eater);
+    edit_filter->setProperty("stormSearchInput", true);
     edit_filter->addAction(StormIcons::Get(StormIcons::IconId::Search, 15), QLineEdit::LeadingPosition);
     auto* clear_act = edit_filter->addAction(StormIcons::Get(StormIcons::IconId::ClearClose, 14), QLineEdit::TrailingPosition);
     clear_act->setVisible(false);
@@ -143,7 +144,7 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
         return btn;
     };
 
-    btn_platform_all = make_pill(QStringLiteral("Все"), Yuzu::PlatformFilter::All, true);
+    btn_platform_all = make_pill(tr("All"), Yuzu::PlatformFilter::All, true);
     btn_platform_switch1 = make_pill(QStringLiteral("Nintendo Switch"), Yuzu::PlatformFilter::Switch1, false);
     btn_platform_switch2 = make_pill(QStringLiteral("Nintendo Switch 2"), Yuzu::PlatformFilter::Switch2, false);
     connect(platform_filter_group, &QButtonGroup::idClicked, this, &GameListSearchField::PlatformFilterChanged);
@@ -208,7 +209,7 @@ void GameListSearchField::changeEvent(QEvent* event) {
 }
 
 void GameListSearchField::RetranslateUI() {
-    label_filter->setText(StormLang(QStringLiteral("Фильтр:"), QStringLiteral("Filter:"), QStringLiteral("Filter:"), QStringLiteral("Filtre :"), QStringLiteral("筛选:"), QStringLiteral("フィルター:")));
+    label_filter->setText(StormLang(QStringLiteral("Поиск:"), QStringLiteral("Search:"), QStringLiteral("Suche:"), QStringLiteral("Recherche :"), QStringLiteral("搜索:"), QStringLiteral("検索:")));
     edit_filter->setPlaceholderText(StormLang(QStringLiteral("Поиск по названию или Title ID..."), QStringLiteral("Search by title or Title ID..."), QStringLiteral("Nach Titel oder Title ID suchen..."), QStringLiteral("Rechercher par titre ou Title ID..."), QStringLiteral("按名称或 Title ID 搜索..."), QStringLiteral("タイトルまたは Title ID で検索...")));
     if (btn_platform_all) {
         btn_platform_all->setText(StormLang(QStringLiteral("Все"), QStringLiteral("All"), QStringLiteral("Alle"), QStringLiteral("Tous"), QStringLiteral("全部"), QStringLiteral("すべて")));
@@ -240,7 +241,7 @@ void GameListSearchField::RetranslateUI() {
         sort_combobox->addItem(StormLang(QStringLiteral("Имя (Я-А)"), QStringLiteral("Name (Z-A)"), QStringLiteral("Name (Z-A)"), QStringLiteral("Nom (Z-A)"), QStringLiteral("名称 (Z-A)"), QStringLiteral("名前 (Z-A)")), 1);
         sort_combobox->addItem(StormLang(QStringLiteral("Время игры"), QStringLiteral("Play time"), QStringLiteral("Spielzeit"), QStringLiteral("Temps de jeu"), QStringLiteral("游玩时间"), QStringLiteral("プレイ時間")), 2);
         sort_combobox->addItem(StormLang(QStringLiteral("Размер файла"), QStringLiteral("File size"), QStringLiteral("Dateigröße"), QStringLiteral("Taille du fichier"), QStringLiteral("文件大小"), QStringLiteral("ファイルサイズ")), 3);
-        sort_combobox->addItem(QStringLiteral("Switch 2 / 1"), 4);
+        sort_combobox->addItem(tr("Nintendo Switch 2 / 1"), 4);
         if (cur_idx >= 0 && cur_idx < sort_combobox->count()) {
             sort_combobox->setCurrentIndex(cur_idx);
         }

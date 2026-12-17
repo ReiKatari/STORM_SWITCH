@@ -28,7 +28,7 @@ Controller::~Controller() = default;
 
 void Controller::SetPerformanceConfiguration(PerformanceMode mode,
                                              PerformanceConfiguration config) {
-    static constexpr std::array<std::pair<PerformanceConfiguration, u32>, 16> config_to_speed{{
+    static constexpr std::array<std::pair<PerformanceConfiguration, u32>, 27> config_to_speed{{
         {PerformanceConfiguration::Config1, 1020},
         {PerformanceConfiguration::Config2, 1020},
         {PerformanceConfiguration::Config3, 1224},
@@ -45,6 +45,17 @@ void Controller::SetPerformanceConfiguration(PerformanceMode mode,
         {PerformanceConfiguration::Config14, 1785},
         {PerformanceConfiguration::Config15, 1020},
         {PerformanceConfiguration::Config16, 1020},
+        {PerformanceConfiguration::Config17, 1400},
+        {PerformanceConfiguration::Config18, 1400},
+        {PerformanceConfiguration::Config19, 1700},
+        {PerformanceConfiguration::Config20, 1700},
+        {PerformanceConfiguration::OunceNormal, 998},
+        {PerformanceConfiguration::OunceBoost, 1400},
+        {PerformanceConfiguration::OunceDocked, 1101},
+        {PerformanceConfiguration::OunceDockedBoost, 1500},
+        {PerformanceConfiguration::OunceFastLoad, 1700},
+        {PerformanceConfiguration::OuncePartial, 1101},
+        {PerformanceConfiguration::OunceOverclock, 1700},
     }};
 
     const auto iter = std::find_if(config_to_speed.cbegin(), config_to_speed.cend(),
@@ -60,14 +71,50 @@ void Controller::SetPerformanceConfiguration(PerformanceMode mode,
 }
 
 void Controller::SetFromCpuBoostMode(CpuBoostMode mode) {
-    static constexpr std::array<PerformanceConfiguration, 3> BOOST_MODE_TO_CONFIG_MAP{{
+    static constexpr std::array<PerformanceConfiguration, 5> BOOST_MODE_TO_CONFIG_MAP{{
         PerformanceConfiguration::Config7,
         PerformanceConfiguration::Config13,
         PerformanceConfiguration::Config15,
+        PerformanceConfiguration::OunceFastLoad,
+        PerformanceConfiguration::OunceOverclock,
+    }};
+    static constexpr std::array<PerformanceConfiguration, 5> OUNCE_BOOST_MODE_TO_CONFIG_MAP{{
+        PerformanceConfiguration::OunceNormal,
+        PerformanceConfiguration::OunceFastLoad,
+        PerformanceConfiguration::OuncePartial,
+        PerformanceConfiguration::OunceFastLoad,
+        PerformanceConfiguration::OunceOverclock,
     }};
 
-    SetPerformanceConfiguration(PerformanceMode::Boost,
-                                BOOST_MODE_TO_CONFIG_MAP.at(static_cast<u32>(mode)));
+    const auto index = static_cast<std::size_t>(mode);
+    const auto& table = Settings::IsCurrentProgramSwitch2() ? OUNCE_BOOST_MODE_TO_CONFIG_MAP
+                                                          : BOOST_MODE_TO_CONFIG_MAP;
+    if (index >= table.size()) {
+        LOG_ERROR(Service_APM, "Invalid CpuBoostMode={}, clamping to max", static_cast<u32>(mode));
+        SetPerformanceConfiguration(PerformanceMode::Boost, table.back());
+        return;
+    }
+
+    SetPerformanceConfiguration(PerformanceMode::Boost, table[index]);
+}
+
+void Controller::SetCpuOverclockEnabled(bool enabled) {
+    cpu_overclock_enabled = enabled;
+    if (enabled) {
+        const auto cfg = Settings::IsCurrentProgramSwitch2()
+                             ? PerformanceConfiguration::OunceOverclock
+                             : PerformanceConfiguration::Config13;
+        SetPerformanceConfiguration(GetCurrentPerformanceMode(), cfg);
+    } else {
+        const auto cfg = Settings::IsCurrentProgramSwitch2()
+                             ? PerformanceConfiguration::OunceNormal
+                             : DEFAULT_PERFORMANCE_CONFIGURATION;
+        SetPerformanceConfiguration(GetCurrentPerformanceMode(), cfg);
+    }
+}
+
+bool Controller::IsCpuOverclockEnabled() const {
+    return cpu_overclock_enabled;
 }
 
 PerformanceMode Controller::GetCurrentPerformanceMode() const {

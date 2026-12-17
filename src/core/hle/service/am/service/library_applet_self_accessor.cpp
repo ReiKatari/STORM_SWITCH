@@ -5,9 +5,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core_timing.h"
+#include "core/file_sys/common_funcs.h"
 #include "core/file_sys/control_metadata.h"
 #include "core/file_sys/patch_manager.h"
 #include "core/file_sys/registered_cache.h"
+#include "core/loader/loader.h"
 #include "core/hle/service/acc/profile_manager.h"
 #include "core/hle/service/am/applet_data_broker.h"
 #include "core/hle/service/am/applet_manager.h"
@@ -251,10 +253,46 @@ Result ILibraryAppletSelfAccessor::GetMainAppletApplicationDesiredLanguage(
     // Default to 0 (all languages supported)
     u32 supported_languages = 0;
 
-    const auto res = FileSys::PatchManager::GetMetadataFromBaseOrUpdate(system, identity.application_id);
+    auto res = FileSys::PatchManager::GetMetadataFromBaseOrUpdate(system, identity.application_id);
+    if (res.first == nullptr) {
+        const u64 base_tid = FileSys::GetBaseTitleID(identity.application_id);
+        if (base_tid != identity.application_id) {
+            res = FileSys::PatchManager::GetMetadataFromBaseOrUpdate(system, base_tid);
+        }
+    }
+    if (res.first == nullptr) {
+        const u64 base_tid = FileSys::GetBaseTitleID(identity.application_id);
+        const u64 top_byte = base_tid & 0xFF00000000000000ULL;
+        if (top_byte == 0x0400000000000000ULL || top_byte == 0x0100000000000000ULL) {
+            const u64 alt_prefix = top_byte == 0x0400000000000000ULL ? 0x0100000000000000ULL
+                                                                     : 0x0400000000000000ULL;
+            res = FileSys::PatchManager::GetMetadataFromBaseOrUpdate(
+                system, (base_tid & 0x00FFFFFFFFFFFFFFULL) | alt_prefix);
+        }
+    }
 
     if (res.first != nullptr) {
         supported_languages = res.first->GetSupportedLanguages();
+    }
+    if (res.first == nullptr || supported_languages == 0) {
+        auto& loader = system.GetAppLoader();
+        u64 loader_program_id{};
+        const auto pid_status = loader.ReadProgramId(loader_program_id);
+        const bool pid_matches =
+            pid_status == Loader::ResultStatus::Success &&
+            (FileSys::GetBaseTitleID(loader_program_id) & 0x00FFFFFFFFFFFFFFULL) ==
+                (FileSys::GetBaseTitleID(identity.application_id) & 0x00FFFFFFFFFFFFFFULL);
+        FileSys::NACP app_nacp{};
+        if (pid_matches && loader.ReadControlData(app_nacp) == Loader::ResultStatus::Success) {
+            const u32 nacp_langs = app_nacp.GetSupportedLanguages();
+            if (nacp_langs != 0) {
+                supported_languages = nacp_langs;
+                LOG_INFO(Service_AM,
+                         "GetMainAppletApplicationDesiredLanguage: NACP fallback from app_loader "
+                         "for {:016X} -> supported_languages={:08X}",
+                         identity.application_id, supported_languages);
+            }
+        }
     }
 
     // Call IApplicationManagerInterface implementation.

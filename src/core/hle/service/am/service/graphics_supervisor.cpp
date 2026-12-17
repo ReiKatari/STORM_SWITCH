@@ -75,6 +75,7 @@ struct NativeImageRegistry {
     std::shared_ptr<Nvidia::Module> module;
     std::optional<Nvidia::NvCore::SessionId> memory_session;
     std::vector<Image> images;
+    std::shared_ptr<Nx2NativeObjects> nx2_objects;
 };
 using NativeImage = NativeImageRegistry::Image;
 
@@ -853,22 +854,15 @@ Result IGraphicsSupervisor::HandleSyncRequest(Kernel::KServerSession& session,
     }
     if (cmd == 902 || cmd == 906 || cmd == 1002 || cmd == 602 || cmd == 1202) {
         InvokeRequestTipc(ctx);
-        static auto s_nx2_objects = CreateNx2NativeObjects();
+        if (!m_image_registry->nx2_objects) { m_image_registry->nx2_objects = CreateNx2NativeObjects(); }
         Kernel::KClientSession* client{};
         Result res = ResultSuccess;
         if (cmd == 902 || cmd == 906 || cmd == 1002) {
-            res = CreateGraphicsSession(
-                system, ctx,
-                CreateNx2VideoSession(system, s_nx2_objects,
-                                      cmd == 1002 ? "nx2:vdec2" : "nx2:vdec"),
-                &client);
+            res = CreateGraphicsSession(system, ctx, CreateNx2VideoSession(system, m_image_registry->nx2_objects, cmd == 1002 ? "nx2:vdec2" : "nx2:vdec"), &client);
         } else if (cmd == 1202) {
             res = CreateGraphicsSession(system, ctx, CreateNx2ChatGsvSession(system), &client);
         } else {
-            res = CreateGraphicsSession(
-                system, ctx,
-                std::make_shared<INx2StubInterface>(system, INx2StubInterface::InternName("nx2:camera")),
-                &client);
+            res = CreateGraphicsSession(system, ctx, CreateNx2CameraSession(system), &client);
         }
         IPC::ResponseBuilder rb{ctx, 2, 0, 1};
         rb.Push(res.raw);

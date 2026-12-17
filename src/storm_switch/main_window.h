@@ -582,6 +582,8 @@ private:
     static QString CleanDisplayString(const QString& str);
     void UpdateVolumeUI();
     void UpdateStatusBar();
+    void UpdateStatusBarResponsiveVisibility();
+    void ScheduleStatusBarResponsiveUpdate();
     void UpdateGPUAccuracyButton();
     void UpdateUISettings();
     void UpdateInputDrivers();
@@ -703,9 +705,10 @@ private:
         bool disable_macro_jit{false};
         bool use_auto_stub{false};
         bool disable_web_applet{true};
+        std::vector<std::tuple<Settings::BasicSetting*, std::string, bool>> generic_entries;
 
         void Capture();
-        void Restore();
+        bool Restore();
     };
 
     StormSessionBackup m_session_backup;
@@ -751,6 +754,8 @@ private:
     QPushButton* footer_customize_button = nullptr;
     std::vector<QWidget*> m_status_groups;
     std::vector<QPushButton*> m_status_group_headers;
+    bool m_updating_statusbar_visibility = false;
+    bool m_statusbar_responsive_dirty = false;
     u64 m_current_addons_title_id = 0;
     QString m_current_addons_game_name;
     std::string m_current_addons_game_path;

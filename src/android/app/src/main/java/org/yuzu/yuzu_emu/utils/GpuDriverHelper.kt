@@ -749,4 +749,12 @@ object GpuDriverHelper {
 
     fun getPerGameDriver(game: Game): Pair<Boolean, String?> =
         GpuDriverInstallHelper.getPerGameDriver(game)
+
+    // S2-UI-39: Check whether current GPU driver supports Vulkan sparse residency well for Switch 2 titles
+    fun supportsSwitch2SparseResidency(rendererName: String? = null): Boolean {
+        if (isTurnipDriverActive()) return true
+        val lower = (rendererName ?: "").lowercase()
+        return lower.contains("adreno (tm) 7") || lower.contains("adreno (tm) 8") ||
+            lower.contains("xclipse") || lower.contains("immortalis")
+    }
 }

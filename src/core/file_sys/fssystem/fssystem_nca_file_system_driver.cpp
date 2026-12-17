@@ -17,6 +17,7 @@
 #include "core/file_sys/fssystem/fssystem_nca_file_system_driver.h"
 #include "core/file_sys/fssystem/fssystem_sparse_storage.h"
 #include "core/file_sys/fssystem/fssystem_switch_storage.h"
+#include "common/settings.h"
 #include "core/file_sys/fssystem/fssystem_hierarchical_sha3_storage.h"
 #include "core/file_sys/vfs/vfs_offset.h"
 #include "core/file_sys/vfs/vfs_vector.h"
@@ -333,20 +334,19 @@ Result NcaFileSystemDriver::CreateStorageByRawStorage(VirtualFile* out,
                                   header_reader->GetHashData().hierarchical_sha256_data));
         break;
     case NcaFsHeader::HashType::HierarchicalIntegrityHash:
-        R_TRY(CreateIntegrityVerificationStorage(&storage, std::move(storage),
-                                                 header_reader->GetHashData().integrity_meta_info));
+    case NcaFsHeader::HashType::HierarchicalIntegritySha3Hash:
+        R_TRY(CreateIntegrityVerificationStorage(&storage, std::move(storage), header_reader->GetHashData().integrity_meta_info));
         break;
     case NcaFsHeader::HashType::HierarchicalSha3256Hash:
-        R_TRY(CreateSha3Storage(&storage, std::move(storage),
-                                header_reader->GetHashData().hierarchical_sha256_data));
+    case NcaFsHeader::HashType::AutoSha3:
+        if (header_reader->GetFsType() == NcaFsHeader::FsType::RomFs && header_reader->GetHashType() == NcaFsHeader::HashType::AutoSha3) {
+            R_TRY(CreateIntegrityVerificationStorage(&storage, std::move(storage), header_reader->GetHashData().integrity_meta_info));
+        } else { R_TRY(CreateSha3Storage(&storage, std::move(storage), header_reader->GetHashData().hierarchical_sha256_data)); }
         break;
     default:
-        LOG_ERROR(Loader, "Unhandled Fs HashType enum={}",
-                  static_cast<int>(header_reader->GetHashType()));
+        LOG_ERROR(Loader, "Unhandled Fs HashType enum={}", static_cast<int>(header_reader->GetHashType()));
         R_THROW(ResultInvalidNcaFsHeaderHashType);
     }
-
-
     // Process compression layer.
     if (header_reader->ExistsCompressionLayer()) {
         R_TRY(this->CreateCompressedStorage(
@@ -1367,11 +1367,10 @@ Result NcaFileSystemDriver::CreateSha256Storage(
 Result NcaFileSystemDriver::CreateIntegrityVerificationStorage(
     VirtualFile* out, VirtualFile base_storage,
     const NcaFsHeader::HashData::IntegrityMetaInfo& meta_info) {
-
+    const bool s2 = Settings::IsCurrentProgramSwitch2();
     R_RETURN(this->CreateIntegrityVerificationStorageImpl(
-        out, base_storage, meta_info, 0, IntegrityDataCacheCount, IntegrityHashCacheCount,
-        HierarchicalIntegrityVerificationStorage::GetDefaultDataCacheBufferLevel(
-            meta_info.level_hash_info.max_layers)));
+        out, base_storage, meta_info, 0, s2 ? 96 : IntegrityDataCacheCount, s2 ? 32 : IntegrityHashCacheCount,
+        HierarchicalIntegrityVerificationStorage::GetDefaultDataCacheBufferLevel(meta_info.level_hash_info.max_layers)));
 }
 
 Result NcaFileSystemDriver::CreateIntegrityVerificationStorageForMeta(

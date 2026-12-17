@@ -257,7 +257,39 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationControlData(
 
 Result IReadOnlyApplicationControlDataInterface::GetApplicationDesiredLanguage(
     Out<ApplicationLanguage> out_desired_language, u32 supported_languages) {
-    LOG_DEBUG(Service_NS, "called with supported_languages={:08X}", supported_languages);
+    if (supported_languages == 0) {
+        FileSys::NACP app_nacp{};
+        const auto nacp_rc = system.GetAppLoader().ReadControlData(app_nacp);
+        if (nacp_rc == Loader::ResultStatus::Success) {
+            const u32 loader_langs = app_nacp.GetSupportedLanguages();
+            if (loader_langs != 0) {
+                supported_languages = loader_langs;
+            }
+            LOG_INFO(Service_NS,
+                     "GetApplicationDesiredLanguage: resolved from AppLoader NACP -> mask={:08X}",
+                     supported_languages);
+        } else if (const u64 cur_pid = Settings::GetCurrentProgramID(); cur_pid != 0) {
+            const auto& cached = GetOrCreateCachedControl(cur_pid);
+            if (cached.has_nacp && cached.nacp_bytes.size() >= sizeof(FileSys::RawNACP)) {
+                u32 raw_mask = 0;
+                std::memcpy(&raw_mask, cached.nacp_bytes.data() + offsetof(FileSys::RawNACP, supported_languages),
+                            sizeof(raw_mask));
+                if (raw_mask == 0) {
+                    std::memcpy(&raw_mask,
+                                cached.nacp_bytes.data() + offsetof(FileSys::RawNACP, supported_language_copy),
+                                sizeof(raw_mask));
+                }
+                if (raw_mask != 0) {
+                    supported_languages = raw_mask;
+                }
+            }
+            LOG_INFO(Service_NS,
+                     "GetApplicationDesiredLanguage: AppLoader rc={} cached_nacp={} -> mask={:08X}",
+                     static_cast<u32>(nacp_rc), cached.has_nacp, supported_languages);
+        }
+    }
+    LOG_INFO(Service_NS, "GetApplicationDesiredLanguage: supported_languages={:08X}, setting_lang={}",
+             supported_languages, static_cast<u32>(Settings::values.language_index.GetValue()));
 
     // Get language code from settings
     const auto language_code =
@@ -309,8 +341,22 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationDesiredLanguage(
     }
     const bool known_unflagged_rus = Common::Compat::HasQuirk(
         base_tid, Common::Compat::Quirk::AllowUnflaggedRussianLanguage);
-    if (supported_languages == 0 || (supported_languages & desired_flag) == desired_flag ||
-        has_romfs_mod || known_unflagged_rus) {
+    if (supported_languages == 0) {
+        if (Settings::IsCurrentProgramSwitch2() && !is_english_variant && !has_romfs_mod &&
+            !known_unflagged_rus) {
+            *out_desired_language = ApplicationLanguage::AmericanEnglish;
+            LOG_INFO(Service_NS,
+                     "Switch 2 title {:016X} has supported_languages=0 without Russian quirk/mod; "
+                     "falling back to AmericanEnglish",
+                     base_tid);
+            R_SUCCEED();
+        }
+        *out_desired_language = *application_language;
+        LOG_DEBUG(Service_NS, "Using user configured application language: {}", *application_language);
+        R_SUCCEED();
+    }
+    if ((supported_languages & desired_flag) == desired_flag || has_romfs_mod ||
+        known_unflagged_rus) {
         *out_desired_language = *application_language;
         LOG_DEBUG(Service_NS, "Using user configured application language: {}", *application_language);
         R_SUCCEED();
@@ -321,7 +367,7 @@ Result IReadOnlyApplicationControlDataInterface::GetApplicationDesiredLanguage(
         const auto supported_flag = GetSupportedLanguageFlag(lang);
         if ((supported_languages & supported_flag) == supported_flag) {
             *out_desired_language = lang;
-            LOG_DEBUG(Service_NS, "Fallback application language: {}", lang);
+            LOG_INFO(Service_NS, "Fallback application language: {} (supported_languages={:08X})", lang, supported_languages);
             R_SUCCEED();
         }
     }

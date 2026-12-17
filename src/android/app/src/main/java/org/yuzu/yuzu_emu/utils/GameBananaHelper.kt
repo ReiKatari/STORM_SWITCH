@@ -59,68 +59,144 @@ object GameBananaHelper {
             .build()
     }
 
+    // Live-verified against GameBanana API v11 (Switch 1 & Switch 2, 2026)
     fun resolveGameBananaGameId(titleIdLong: Long, gameName: String): Int {
         when (titleIdLong) {
-            0x01007EF00011E000L -> return 5866   // The Legend of Zelda: Breath of the Wild (Switch)
-            0x0100F2C0115B6000L -> return 17654  // The Legend of Zelda: Tears of the Kingdom
-            0x01006A800016E000L -> return 6686   // Super Smash Bros. Ultimate
-            0x0100000000010000L -> return 6150   // Super Mario Odyssey
-            0x0100152000022000L -> return 6507   // Mario Kart 8 Deluxe
-            0x01006F8002326000L -> return 8282   // Animal Crossing: New Horizons
-            0x0100A3D008C5C000L -> return 16871  // Pokemon Scarlet
-            0x01008F6008C5E000L -> return 16871  // Pokemon Violet
-            0x0100ABF008968000L -> return 7616   // Pokemon Sword
-            0x01008DB008C2C000L -> return 7616   // Pokemon Shield
-            0x01001F5010DFA000L -> return 12845  // Pokemon Legends: Arceus
-            0x0100000011D90000L -> return 18365  // Pokemon Legends: Z-A
-            0x0100000000014000L -> return 7018   // Pokemon: Let's Go, Pikachu!
-            0x0100000000015000L -> return 7018   // Pokemon: Let's Go, Eevee!
-            0x0100000011DE8000L -> return 12844  // Pokemon Brilliant Diamond / Shining Pearl
-            0x01002DA013484000L -> return 11394  // Metroid Dread
-            0x0100121014688000L -> return 14457  // Metroid Prime Remastered
-            0x01000A10041EA000L -> return 16777  // Persona 5 Royal (Switch)
-            0x010074F013262000L -> return 16781  // Xenoblade Chronicles 3
-            0x0100E95004038000L -> return 6927   // Xenoblade Chronicles 2
-            0x0100FF500E34A000L -> return 8449   // Xenoblade Chronicles: Definitive Edition
-            0x0100C2500FC20000L -> return 15797  // Splatoon 3
-            0x01003BC0000A0000L -> return 5956   // Splatoon 2
-            0x0100C9A00ECE6000L -> return 17462  // Fire Emblem Engage
-            0x010055D009F78000L -> return 7460   // Fire Emblem: Three Houses
-            0x01004A4010FE8000L -> return 17088  // Bayonetta 3
-            0x01004D300C5AE000L -> return 15206  // Kirby and the Forgotten Land
-            0x010003200D166000L -> return 17497  // Sonic Frontiers (Switch)
-            0x010028600EBDA000L -> return 17655  // Super Mario Bros. Wonder
-            0x01009B90006DC000L -> return 6848   // Super Mario Party
-            0x0100D8701267E000L -> return 12797  // Mario Party Superstars
-            0x01002B4019BCA000L -> return 18980  // Super Mario Party Jamboree
-            0x01009AA000FAA000L -> return 6853   // Luigi's Mansion 3
-            0x0100B04011742000L -> return 12836  // Super Mario 3D World + Bowser's Fury
-            0x01004BC0000AA000L -> return 6554   // Super Mario Maker 2
-            0x01004A5013054000L -> return 18600  // The Legend of Zelda: Echoes of Wisdom
-            0x01006BB00C6F0000L -> return 7433   // The Legend of Zelda: Link's Awakening
-            0x010065800002A000L -> return 6168   // The Legend of Zelda: Skyward Sword HD
+            0x0400C3F00006E000L, 0x0400C3F00895E000L -> return 22152 // Mario Kart World
+            0x040074A01BF12000L, 0x040074A018F32000L -> return 23092 // Donkey Kong Bananza
+            0x040015100B514000L, 0x040015100B5B4000L -> return 18604 // Super Mario Bros. Wonder (Switch 2)
+            0x04004D300C5AE000L, 0x04004D300C5AF000L -> return 15908 // Kirby and the Forgotten Land (Switch 2)
+            0x040036601D380000L, 0x0400965017338000L, 0x0400C9D013F0E000L -> return 20512 // Super Mario Party Jamboree (Switch 2)
+            0x0400486024DEC000L -> return 7060  // The Legend of Zelda: Ocarina of Time
+            0x01007EF00011E000L -> return 6386  // The Legend of Zelda: Breath of the Wild (Switch)
+            0x0100F2C0115B6000L -> return 7617  // The Legend of Zelda: Tears of the Kingdom
+            0x01008CF01BAAC000L, 0x01008CF01BAEC000L -> return 20511 // The Legend of Zelda: Echoes of Wisdom
+            0x01006BB00C6F0000L -> return 7562  // The Legend of Zelda: Link's Awakening (Switch)
+            0x01002DA013484000L -> return 12657 // The Legend of Zelda: Skyward Sword HD
+            0x01002B00111A2000L -> return 8483  // Hyrule Warriors: Age of Calamity
+            0x01006A800016E000L -> return 6498  // Super Smash Bros. Ultimate
+            0x0100000000010000L -> return 6376  // Super Mario Odyssey
+            0x0100152000022000L -> return 6507  // Mario Kart 8 Deluxe
+            0x010015100B514000L -> return 18604 // Super Mario Bros. Wonder
+            0x010028600EBDA000L -> return 8482  // Super Mario 3D World + Bowser's Fury
+            0x010049900F546000L, 0x0100427010476000L -> return 8481 // Super Mario 3D All-Stars
+            0x0100EA80032EA000L -> return 6886  // New Super Mario Bros. U Deluxe
+            0x01009B90006DC000L -> return 7348  // Super Mario Maker 2
+            0x0100BC0018138000L, 0x01008D3017B4C000L -> return 18647 // Super Mario RPG (2023)
+            0x010019401051C000L -> return 16585 // Mario Strikers: Battle League
+            0x010036B0034E4000L -> return 6712  // Super Mario Party
+            0x01006FE013472000L -> return 14332 // Mario Party Superstars
+            0x010036601D380000L, 0x0100C9D013F0E000L, 0x0100965017338000L -> return 20512 // Super Mario Party Jamboree
+            0x010091801E8B2000L, 0x01006D0017F7A000L, 0x0100600017F7A000L -> return 20508 // Mario & Luigi: Brothership
+            0x0100ECD018EBE000L, 0x01004D701742A000L -> return 19143 // Paper Mario: The Thousand-Year Door
+            0x0100A3900C3E2000L -> return 8318  // Paper Mario: The Origami King
+            0x0100DCA0064A6000L, 0x0100D870045B6000L -> return 7659 // Luigi's Mansion 3
+            0x0100C2A01A03A000L, 0x0100C8901844A000L, 0x0100EB501BB68000L -> return 19208 // Luigi's Mansion 2 HD
+            0x0100FA701A7CA000L, 0x010006701B4B2000L -> return 19206 // Princess Peach: Showtime!
+            0x01006F8002326000L -> return 7923  // Animal Crossing: New Horizons
+            0x0100F43008C44000L -> return 23582 // Pokemon Legends: Z-A
+            0x0100A3D008C5C000L, 0x01008F6008C5E000L, 0x01008C30086E0000L, 0x0100A3D0086EE000L -> return 17220 // Pokemon Scarlet & Violet
+            0x0100ABF008968000L, 0x01008DB008C2C000L -> return 7676 // Pokemon Sword & Shield
+            0x01001F5010DFA000L -> return 15053 // Pokemon Legends: Arceus
+            0x0100000011D90000L, 0x010018E011D92000L -> return 14783 // Pokemon Brilliant Diamond & Shining Pearl
+            0x010003F003A34000L, 0x0100151003A36000L -> return 6773 // Pokemon Let's Go!
+            0x010093801237C000L, 0x01005AF00BA7A000L -> return 14275 // Metroid Dread
+            0x0100121014688000L, 0x010012101468C000L -> return 17936 // Metroid Prime Remastered
+            0x01005CA01580E000L, 0x01005CA0157CA000L, 0x010053201F9B4000L -> return 17354 // Persona 5 Royal (Switch)
+            0x010074F013262000L -> return 16871 // Xenoblade Chronicles 3
+            0x0100E95004038000L -> return 7242  // Xenoblade Chronicles 2
+            0x0100FF500E34A000L -> return 8221  // Xenoblade Chronicles: Definitive Edition
+            0x0100453019AA8000L -> return 22078 // Xenoblade Chronicles X: Definitive Edition
+            0x0100C2500FC20000L -> return 15056 // Splatoon 3
+            0x01003C700009C000L, 0x01003BC0000A0000L -> return 6383 // Splatoon 2
+            0x0100A6301214E000L, 0x0100C9A00ECE6000L -> return 17832 // Fire Emblem Engage
+            0x010055D009F78000L, 0x01005FA00BAFA000L -> return 7492 // Fire Emblem: Three Houses
+            0x01007E3015C3E000L -> return 16735 // Fire Emblem Warriors: Three Hopes
+            0x01004A4010F22000L, 0x01004A4010FEA000L, 0x01004A4010FE8000L -> return 17404 // Bayonetta 3
+            0x01004D300C5AE000L -> return 15908 // Kirby and the Forgotten Land
+            0x0100483017770000L -> return 17438 // Kirby's Return to Dream Land Deluxe
+            0x01007E3006DDA000L -> return 6623  // Kirby Star Allies
+            0x010069200E60E000L, 0x0100AA80194B0000L -> return 18712 // Pikmin 4
+            0x010056D015DB6000L, 0x01004C90141A4000L, 0x0100508013AE0000L, 0x010003200D166000L -> return 17497 // Sonic Frontiers (Switch)
+            0x0100B04011742000L, 0x0100830007780000L -> return 8898 // Monster Hunter Rise
+            0x01007300020FA000L -> return 7629  // Astral Chain
+            0x010077200889E000L, 0x0100C1F0051B2000L -> return 19071 // Donkey Kong Country: Tropical Freeze
+            0x0100B870097D6000L -> return 14768 // Shin Megami Tensei V
+            0x01000B901C46E000L, 0x01006F801BC4C000L, 0x01007E3019808000L -> return 19905 // Shin Megami Tensei V: Vengeance
+            0x01000BC0000A0000L -> return 8609  // Hollow Knight
+            0x0100735010B46000L, 0x0100535012974000L -> return 8720 // Hades
         }
 
         val lower = gameName.lowercase()
-        if (lower.contains("breath of the wild") || lower.contains("botw")) return 5866
-        if (lower.contains("tears of the kingdom") || lower.contains("totk")) return 17654
-        if (lower.contains("smash bros") || lower.contains("smash ultimate")) return 6686
-        if (lower.contains("mario odyssey")) return 6150
-        if (lower.contains("mario kart 8")) return 6507
-        if (lower.contains("animal crossing")) return 8282
-        if (lower.contains("metroid dread")) return 11394
-        if (lower.contains("metroid prime")) return 14457
-        if (lower.contains("splatoon 3")) return 15797
-        if (lower.contains("splatoon 2")) return 5956
-        if (lower.contains("persona 5")) return 16777
-        if (lower.contains("xenoblade 3")) return 16781
-        if (lower.contains("xenoblade 2")) return 6927
-        if (lower.contains("sonic frontiers")) return 17497
-        if (lower.contains("mario wonder")) return 17655
-        if (lower.contains("echoes of wisdom")) return 18600
-        if (lower.contains("jamboree")) return 18980
-
-        return 0
+        return when {
+            lower.contains("mario kart world") -> 22152
+            lower.contains("donkey kong bananza") -> 23092
+            lower.contains("legends: z-a") || lower.contains("legends z-a") -> 23582
+            lower.contains("metroid prime 4") -> 23873
+            lower.contains("echoes of wisdom") -> 20511
+            lower.contains("brothership") -> 20508
+            lower.contains("jamboree") -> 20512
+            lower.contains("thousand-year door") || lower.contains("thousand year door") -> 19143
+            lower.contains("xenoblade chronicles x") -> 22078
+            lower.contains("princess peach") -> 19206
+            lower.contains("silksong") -> 23332
+            lower.contains("shadow generations") -> 19886
+            lower.contains("luigi's mansion 2") || lower.contains("luigis mansion 2") -> 19208
+            lower.contains("breath of the wild") || lower.contains("botw") -> 6386
+            lower.contains("tears of the kingdom") || lower.contains("totk") -> 7617
+            lower.contains("link's awakening") -> 7562
+            lower.contains("skyward sword") -> 12657
+            lower.contains("ocarina of time") -> 7060
+            lower.contains("age of calamity") -> 8483
+            lower.contains("smash bros") || lower.contains("smash ultimate") -> 6498
+            lower.contains("mario odyssey") -> 6376
+            lower.contains("mario kart 8") -> 6507
+            lower.contains("mario wonder") || lower.contains("mario bros. wonder") -> 18604
+            lower.contains("bowser's fury") || lower.contains("3d world") -> 8482
+            lower.contains("3d all-stars") -> 8481
+            lower.contains("u deluxe") -> 6886
+            lower.contains("mario maker 2") -> 7348
+            lower.contains("super mario rpg") -> 18647
+            lower.contains("battle league") -> 16585
+            lower.contains("mario party superstars") -> 14332
+            lower.contains("super mario party") -> 6712
+            lower.contains("origami king") -> 8318
+            lower.contains("luigi's mansion 3") -> 7659
+            lower.contains("animal crossing") -> 7923
+            lower.contains("scarlet") || lower.contains("violet") -> 17220
+            lower.contains("sword") || lower.contains("shield") -> 7676
+            lower.contains("arceus") -> 15053
+            lower.contains("brilliant diamond") || lower.contains("shining pearl") -> 14783
+            lower.contains("let's go") -> 6773
+            lower.contains("metroid dread") -> 14275
+            lower.contains("metroid prime remastered") -> 17936
+            lower.contains("persona 5") -> 17354
+            lower.contains("persona 4 golden") -> 17433
+            lower.contains("xenoblade 3") || lower.contains("xenoblade chronicles 3") -> 16871
+            lower.contains("xenoblade 2") || lower.contains("xenoblade chronicles 2") -> 7242
+            lower.contains("xenoblade") -> 8221
+            lower.contains("splatoon 3") -> 15056
+            lower.contains("splatoon 2") -> 6383
+            lower.contains("fire emblem engage") -> 17832
+            lower.contains("three houses") -> 7492
+            lower.contains("three hopes") -> 16735
+            lower.contains("bayonetta 3") -> 17404
+            lower.contains("forgotten land") -> 15908
+            lower.contains("return to dream land") -> 17438
+            lower.contains("star allies") -> 6623
+            lower.contains("pikmin 4") -> 18712
+            lower.contains("sonic frontiers") -> 17497
+            lower.contains("sonic superstars") -> 18552
+            lower.contains("monster hunter rise") -> 8898
+            lower.contains("astral chain") -> 7629
+            lower.contains("tropical freeze") -> 19071
+            lower.contains("vengeance") -> 19905
+            lower.contains("megami tensei v") -> 14768
+            lower.contains("hollow knight") -> 8609
+            lower.contains("hades ii") -> 23434
+            lower.contains("hades") -> 8720
+            else -> 0
+        }
     }
 
     fun cleanTitle(rawTitle: String): String {

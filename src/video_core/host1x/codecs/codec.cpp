@@ -57,6 +57,23 @@ void Codec::Decode() {
             vp9_decoder.ComposeFrame(state);
             vp9_hidden_frame = vp9_decoder.WasFrameHidden();
             return vp9_decoder.GetFrameBytes();
+        case Tegra::Host1x::NvdecCommon::VideoCodec::H265:
+        case Tegra::Host1x::NvdecCommon::VideoCodec::AV1: {
+            // S2-GPU-14: Read raw Host1x NVDEC HEVC/AV1 bitstream packet from guest memory.
+            const u64 bs_addr = state.frame_bitstream_offset.Address();
+            const u64 pic_addr = state.picture_info_offset.Address();
+            u32 bs_size = 0;
+            if (pic_addr != 0) {
+                host1x.MemoryManager().ReadBlock(pic_addr + 0x10, &bs_size, sizeof(bs_size));
+            }
+            if (bs_addr != 0 && bs_size > 0 && bs_size <= (32U << 20)) {
+                static thread_local std::vector<u8> raw_bitstream;
+                raw_bitstream.resize(bs_size);
+                host1x.MemoryManager().ReadBlock(bs_addr, raw_bitstream.data(), bs_size);
+                return std::span<const u8>{raw_bitstream};
+            }
+            return std::span<const u8>{};
+        }
         default:
             LOG_ERROR(HW_GPU, "Unsupported video codec {}", current_codec);
             return std::span<const u8>{};

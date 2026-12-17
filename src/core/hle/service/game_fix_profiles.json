@@ -9,7 +9,7 @@
       "fixes_ru": "✓ Точность ГПУ: Обычная (исправлена синхронизация BlitColor и проходов рендеринга)\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Режим «В самолете»: Включено",
       "fixes_en": "✓ GPU Accuracy: Normal (Fixed BlitColor and renderpass state synchronization)\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Airplane Mode: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "System\\airplane_mode": "true",
         "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -60,7 +60,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "alt_title_ids": [
         "0x0100232014B9C800"
@@ -96,7 +96,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "alt_title_ids": [
         "0x010073E014BA0800"
@@ -297,7 +297,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "alt_title_ids": [
         "0x0100DDF01A03A800"
@@ -389,7 +389,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "alt_title_ids": [
         "0x01008BA02525A800"
@@ -411,7 +411,7 @@
       "fixes_ru": "✓ Память: 8 ГБ DRAM (устраняет дедлок и краш при загрузке боя)\n✓ Быстрое время ГПУ: Отключено (исправление зависания на заставке и стартовом тексте)\n✓ Декодирование ASTC: ГПУ\n✓ Поведение барьеров ГПУ: Стандартное (0)\n✓ Точность DMA: Стандартная\n✓ Динамическое состояние: Базовое (EDS1)\n✓ Точность ЦП: Авто (стабильный быстрый JIT-компилятор)\n✓ Синхронизация памяти: Отключено\n✓ Реактивная очистка: Отключено\n✓ Режим полёта: Включено (пропуск серверов WB Play)\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Игнорирование сбоев памяти: Включено\n✓ Точность ГПУ: Высокая",
       "fixes_en": "✓ Memory Layout: 8GB DRAM (Fixes fight load crash)\n✓ Fast GPU Time: Disabled (Fixes intro and epilepsy warning freeze)\n✓ ASTC Decoding: GPU\n✓ GPU Fence Behavior: Standard (0)\n✓ DMA Accuracy: Standard\n✓ Dynamic State: Basic (EDS1)\n✓ CPU Accuracy: Auto (Stable fast JIT compiler)\n✓ Sync Memory Operations: Disabled\n✓ Reactive Flushing: Disabled\n✓ Airplane Mode: Enabled (Bypasses WB Play online check)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Ignore Memory Aborts: Enabled\n✓ GPU Accuracy: High",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "System\\airplane_mode": "true",
         "Network\\airplane_mode": "true",
         "Services\\airplane_mode": "true",
@@ -445,7 +445,16 @@
       "issues_ja": "• 起動時の即座のクラッシュ (UE4 TaskGraph / アトミック命令)\n• WB Games イントロでのフリーズとメモリ不足 (OOM) クラッシュ\n• Extended Dynamic State使用時のアリーナシェーダークラッシュ\n• キャラクターおよび背景テクスチャのストリーミング欠落",
       "fixes_ja": "✓ メモリレイアウト: 8GB DRAM (戦闘読み込み時のクラッシュを修正)\n✓ 高速 GPU タイマー: 無効 (イントロおよび光過敏性発作の注意画面でのフリーズを修正)\n✓ ASTC デコード: GPU\n✓ GPU フェンス動作: 標準 (0)\n✓ DMA 精度: 標準\n✓ ダイナミックステート: 基本 (EDS1)\n✓ CPU 精度: 自動 (安定した高速 JIT コンパイラ)\n✓ メモリ操作の同期: 無効\n✓ リアクティブフラッシュ: 無効\n✓ 機内モード: 有効 (WB Play オンラインチェックをスキップ)\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効\n✓ メモリアボートを無視: 有効\n✓ GPU 精度: 高",
       "issues_zh": "• 启动时瞬间崩溃 (UE4 TaskGraph / 原子操作)\n• WB Games 片头卡死与内存溢出 (OOM) 崩溃\n• 竞技场着色器因 Extended Dynamic State 崩溃\n• 角色与环境纹理流式加载丢失",
-      "fixes_zh": "✓ 内存布局: 8GB DRAM (修复加载战斗时崩溃)\n✓ 快速 GPU 时间: 禁用 (修复片头和光敏性癫痫警告界面卡死)\n✓ ASTC 解码: GPU\n✓ GPU 同步栅栏行为: 标准 (0)\n✓ DMA 精度: 标准\n✓ 动态状态: 基础 (EDS1)\n✓ CPU 精度: 自动 (稳定的高速 JIT 编译器)\n✓ 同步内存操作: 禁用\n✓ 反应式刷新: 禁用\n✓ 飞行模式: 开启 (跳过 WB Play 联网检测)\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启\n✓ 忽略内存异常中止: 开启\n✓ GPU 精度: 高"
+      "fixes_zh": "✓ 内存布局: 8GB DRAM (修复加载战斗时崩溃)\n✓ 快速 GPU 时间: 禁用 (修复片头和光敏性癫痫警告界面卡死)\n✓ ASTC 解码: GPU\n✓ GPU 同步栅栏行为: 标准 (0)\n✓ DMA 精度: 标准\n✓ 动态状态: 基础 (EDS1)\n✓ CPU 精度: 自动 (稳定的高速 JIT 编译器)\n✓ 同步内存操作: 禁用\n✓ 反应式刷新: 禁用\n✓ 飞行模式: 开启 (跳过 WB Play 联网检测)\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启\n✓ 忽略内存异常中止: 开启\n✓ GPU 精度: 高",
+      "vendor_overrides": {
+        "mali": {
+          "Renderer\\gpu_accuracy": "1",
+          "Renderer\\astc_recompression": "2",
+          "Renderer\\vram_garbage_collection": "true",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\resolution_setup": "2"
+        }
+      }
     },
     {
       "title_id": "0x0100F2200C984000",
@@ -455,7 +464,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая (устраняет черные силуэты на Mali, разлет полигонов и артефакты)\n✓ Быстрое время ГПУ: Отключено\n✓ Синхронизация памяти ГПУ: Отключено (стабильный конвейер)\n✓ Реактивная очистка: Отключено (исправление освещения)\n✓ Barrier Feedback Loops: Включено (исправление частиц)\n✓ Сжатие ASTC: Без сжатия\n✓ Память: 6 ГБ DRAM",
       "fixes_en": "✓ GPU Accuracy: High (Fixes Mali black silhouettes, exploding vertices and glitches)\n✓ Fast GPU Time: Disabled\n✓ Sync Memory Operations: Disabled\n✓ Reactive Flushing: Disabled\n✓ Barrier Feedback Loops: Enabled\n✓ ASTC Recompression: Uncompressed\n✓ Memory Layout: 6GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "System\\airplane_mode": "false",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -569,7 +578,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM (предотвращает краш аллокатора при загрузке сейва)\n✓ Игнорирование сбоев памяти: Включено (стабильность физики Havok)\n✓ Точность ГПУ: Обычная\n✓ Реактивная очистка: Отключено (стабильность кадрового буфера)\n✓ Barrier Feedback Loops: Включено\n✓ Сжатие ASTC: Отключено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM (Prevents save loading OOM)\n✓ Ignore Memory Aborts: Enabled (Havok physics stability)\n✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Barrier Feedback Loops: Enabled\n✓ ASTC Recompression: Uncompressed",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "System\\airplane_mode": "false",
         "Network\\airplane_mode": "false",
         "Renderer\\gpu_accuracy": "1",
@@ -607,7 +616,7 @@
         },
         "adreno": {
           "Renderer\\gpu_accuracy": "1",
-          "Renderer\\use_reactive_flushing": "true",
+          "Renderer\\use_reactive_flushing": "false",
           "Renderer\\barrier_feedback_loops": "true",
           "Renderer\\astc_recompression": "0"
         }
@@ -629,7 +638,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM (критично для движка Frostbite и Карьеры)\n✓ Режим полета: Включено (пропуск серверов EA Connect)\n✓ Асинхронные шейдеры: Отключено (стабильность загрузки)\n✓ Патчер NCE для динамических NRO (ldr:ro): Включено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM (Critical for Frostbite Engine & Career Mode)\n✓ Airplane Mode: Enabled (Bypasses EA Connect handshake)\n✓ Asynchronous Shaders: Disabled (Prevents boot crash)\n✓ Runtime NRO NCE Patcher (ldr:ro): Enabled\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "System\\airplane_mode": "true",
         "Network\\airplane_mode": "true",
         "Services\\airplane_mode": "true",
@@ -655,7 +664,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM (критично для движка Frostbite и режима Карьеры)\n✓ Режим полета: Включено (пропуск серверов EA Connect)\n✓ Асинхронные шейдеры: Отключено (стабильность загрузки)\n✓ Патчер NCE для динамических NRO (ldr:ro): Включено\n✓ Авто-заглушки сервисов HLE: Включено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM (Critical for Frostbite Engine & Career Mode)\n✓ Airplane Mode: Enabled (Bypasses EA Connect handshake)\n✓ Asynchronous Shaders: Disabled (Prevents boot crash)\n✓ Runtime NRO NCE Patcher (ldr:ro): Enabled\n✓ HLE Service Auto-Stub: Enabled\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "System\\airplane_mode": "true",
         "Network\\airplane_mode": "true",
         "Services\\airplane_mode": "true",
@@ -685,7 +694,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM (устраняет вылет через время)\n✓ Асинхронные шейдеры: Отключено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents crash over time)\n✓ Asynchronous Shaders: Disabled\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\use_asynchronous_shaders": "false",
         "Cpu\\cpuopt_fastmem": "true"
       },
@@ -709,7 +718,7 @@
         "Renderer\\astc_recompression": "0",
         "Renderer\\use_asynchronous_shaders": "false",
         "Renderer\\use_reactive_flushing": "false",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpuopt_fastmem": "true"
       },
       "issues_de": "• Stroboskopisches Flimmern von Bildschirm und Umgebung\n• Fehlende Charakter- und Hintergrundtexturen\n• ASTC-Kompressionsartefakte",
@@ -755,7 +764,7 @@
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\astc_recompression": "0",
         "Renderer\\barrier_feedback_loops": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "2"
       },
       "issues_de": "• Fehlerhaftes Rendering und schwarze Halos um Objekte\n• TAA-Fehler und dunkle UE4-Geometrieartefakte",
       "fixes_de": "✓ Reaktives Flushing: Deaktiviert (Behebt schwarze Halos)\n✓ GPU-Genauigkeit: Hoch\n✓ ASTC-Neukomprimierung: Unkomprimiert\n✓ Barrier-Feedback-Schleifen: Aktiviert\n✓ Speicherlayout: 8GB DRAM",
@@ -774,7 +783,7 @@
       "fixes_ru": "✓ Сжатие ASTC: Отключено (четкие текстуры снега и гор)\n✓ Реактивная очистка: Отключено (исправление отражений воды)\n✓ Точность ГПУ: Высокая\n✓ Быстрое время ГПУ: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Память: 8GB DRAM",
       "fixes_en": "✓ ASTC Recompression: Uncompressed (Crisp snow and terrain)\n✓ Reactive Flushing: Disabled (Fixes water reflections)\n✓ GPU Accuracy: High\n✓ Fast GPU Time: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "System\\airplane_mode": "false",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -818,7 +827,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM (критично для стабильности)\n✓ Исправление Bloom и FP16/MUFU NaN-защита: Включено (устраняет фиолетовые круги и радугу днем и ночью)\n✓ Реактивная очистка: Отключено (исправление освещения замка)\n✓ Barrier Feedback Loops: Включено\n✓ Сжатие ASTC: Отключено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM (Critical for stability)\n✓ Fix Bloom & FP16/MUFU NaN Sanitization: Enabled (Eliminates purple circles and rainbow lighting day & night)\n✓ Reactive Flushing: Disabled (Fixes castle lighting)\n✓ Barrier Feedback Loops: Enabled\n✓ ASTC Recompression: Uncompressed",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "false",
         "Renderer\\use_reactive_flushing": "false",
@@ -853,7 +862,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая (исправление теней и освещения)\n✓ Реактивная очистка: Включено (устранение мерцания магии Ультраруки и рун)\n✓ Сжатие ASTC: Отключено (прозрачная чистая вода)\n✓ Быстрое время ГПУ: Отключено\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Память: 8GB DRAM",
       "fixes_en": "✓ GPU Accuracy: High (Fixes character shadows and lighting)\n✓ Reactive Flushing: Enabled (Fixes Ultrahand and rune magic flickering)\n✓ ASTC Recompression: Uncompressed\n✓ Fast GPU Time: Disabled\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "System\\airplane_mode": "false",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -1073,7 +1082,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Critical for Android launch!)\n✓ Fast GPU Time: Disabled (Fixes infinite loading!)\n✓ Dynamic State: Basic\n✓ GPU Accuracy: High\n✓ CPU Accuracy: Accurate\n✓ Reactive Flushing: Disabled\n✓ Memory Layout: 8GB DRAM",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\use_fast_gpu_time": "false",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_reactive_flushing": "false",
@@ -1103,7 +1112,8 @@
         "Renderer\\astc_recompression": "0",
         "Cpu\\cpu_accuracy": "0",
         "Cpu\\cpuopt_fastmem": "true",
-        "Cpu\\cpuopt_ignore_memory_aborts": "true"
+        "Cpu\\cpuopt_ignore_memory_aborts": "true",
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Audioknistern und Desynchronisation in Zwischensequenzen\n• Mikroruckler in Physik-Threads der RAGE Engine",
       "fixes_de": "✓ CPU-Genauigkeit: Präzise\n✓ Cubeb-Audiopuffer: 80 ms\n✓ Speicheroperationen synchronisieren: Deaktiviert",
@@ -1112,7 +1122,15 @@
       "issues_ja": "• カットシーンでの音割れと音声同期ズレ\n• RAGE Engine物理演算スレッドのマイクロスタッター",
       "fixes_ja": "✓ CPU 精度: 正確\n✓ Cubeb オーディオバッファ: 80 ms\n✓ メモリ操作の同期: 無効",
       "issues_zh": "• 过场动画中的音频爆音和音画不同步\n• RAGE Engine 物理线程出现微卡顿",
-      "fixes_zh": "✓ CPU 精度: 精确\n✓ Cubeb 音频缓冲: 80 ms\n✓ 同步内存操作: 禁用"
+      "fixes_zh": "✓ CPU 精度: 精确\n✓ Cubeb 音频缓冲: 80 ms\n✓ 同步内存操作: 禁用",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\gpu_accuracy": "1",
+          "Renderer\\barrier_feedback_loops": "true",
+          "Renderer\\use_asynchronous_shaders": "true",
+          "Renderer\\use_fast_gpu_time": "false"
+        }
+      }
     },
     {
       "title_id": "0x0100D870045B6000",
@@ -1146,7 +1164,7 @@
       "fixes_ru": "✓ Контроль отсечения глубины: Включено\n✓ Точность ГПУ: Высокая\n✓ Реактивная очистка: Включено (отрисовка интерфейса)\n✓ Сжатие ASTC: Отключено\n✓ Синхронизация операций памяти: Включено\n✓ Конфигурация памяти: 8 ГБ DRAM",
       "fixes_en": "✓ Depth Clip Control: Enabled\n✓ GPU Accuracy: High\n✓ Reactive Flushing: Enabled (fixes missing UI)\n✓ ASTC Recompression: Uncompressed\n✓ Sync Memory Operations: Enabled\n✓ Memory Layout: 8GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "false",
         "Renderer\\use_reactive_flushing": "true",
@@ -1187,7 +1205,9 @@
         "Renderer\\accelerate_astc": "1",
         "Renderer\\astc_recompression": "0",
         "Renderer\\emulate_bgr565": "true",
-        "Renderer\\fix_bloom_effects": "true"
+        "Renderer\\fix_bloom_effects": "true",
+        "System\\memory_layout_mode": "0",
+        "Cpu\\cpuopt_fastmem": "true"
       },
       "issues_de": "• Fehlende Neon-Leuchteffekte der Legion\n• Dunkle Bildschirmtönung und Audio-Endlosschleife",
       "fixes_de": "✓ BGR565 emulieren: Aktiviert\n✓ Bloom-Effekte korrigieren: Aktiviert",
@@ -1209,7 +1229,11 @@
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\astc_recompression": "0",
         "Renderer\\dyna_state": "2",
-        "Debugging\\disable_web_applet": "true"
+        "Debugging\\disable_web_applet": "true",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Cpu\\cpuopt_fastmem": "true",
+        "System\\airplane_mode": "true",
+        "Cpu\\cpu_accuracy": "0"
       },
       "issues_de": "• Absturz auf dem Siegesbildschirm oder der Pinnwand (Web Applet)",
       "fixes_de": "✓ Web-Applet deaktivieren: Aktiviert\n✓ Mii-Applet: LLE",
@@ -1228,7 +1252,7 @@
       "fixes_ru": "✓ Требуется Firmware 18.0.0+ и системные файлы Mii\n✓ Сжатие ASTC: Отключено\n✓ Реактивный сброс: Включено\n✓ Конфигурация памяти: 6 ГБ DRAM",
       "fixes_en": "✓ Firmware 18.0.0+ and Mii system files required\n✓ ASTC Recompression: Uncompressed\n✓ Reactive Flushing: Enabled\n✓ Memory Layout: 6GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_reactive_flushing": "true",
@@ -1260,7 +1284,9 @@
         "Renderer\\use_fast_gpu_time": "true",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\astc_recompression": "0",
-        "Renderer\\max_anisotropy": "5"
+        "Renderer\\max_anisotropy": "5",
+        "System\\memory_layout_mode": "0",
+        "Cpu\\cpuopt_fastmem": "true"
       },
       "issues_de": "• Vertex-Explosion bei Baum- und Grasgeometrie\n• Schattenfehler bei Kampfübergängen",
       "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Anisotrope Filterung: 16x\n✓ ASTC-GPU-Dekodierung: Aktiviert",
@@ -1327,7 +1353,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM (устраняет вылет после предупреждения об эпилепсии)\n✓ Игнорировать прерывания памяти: Включено\n✓ Динамическое состояние: Базовое (EDS1)\n✓ Точность DMA: Safe\n✓ Точность ГПУ: Обычная\n✓ Обратные циклы барьеров: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents crash after epilepsy warning)\n✓ Ignore Memory Aborts: Enabled\n✓ Dynamic State: Basic (EDS1)\n✓ DMA Accuracy: Safe\n✓ GPU Accuracy: Normal\n✓ Barrier Feedback Loops: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "System\\airplane_mode": "true",
         "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -1394,7 +1420,7 @@
       "fixes_ru": "✓ Сжатие ASTC: Отключено\n✓ Память: 8GB DRAM",
       "fixes_en": "✓ ASTC Recompression: BC1\n✓ Memory Layout: 8GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "false",
         "Renderer\\use_reactive_flushing": "false",
@@ -1444,7 +1470,7 @@
       "fixes_ru": "✓ Память: 6 ГБ DRAM (устраняет сбой аллокатора памяти)\n✓ Fastmem Exclusives: Отключено (устраняет дедлоки потоков REDengine)\n✓ Игнорировать прерывания памяти: Включено\n✓ Точность ГПУ: Обычная\n✓ Обратные циклы барьеров: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents host allocator OOM)\n✓ Fastmem Exclusives: Disabled (Fixes REDengine thread deadlocks)\n✓ Ignore Memory Aborts: Enabled\n✓ GPU Accuracy: Normal\n✓ Barrier Feedback Loops: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "System\\airplane_mode": "true",
         "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -1457,7 +1483,18 @@
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpuopt_fastmem_exclusives": "false",
-        "Renderer\\fsr_sharpening_slider": "85"
+        "Renderer\\fsr_sharpening_slider": "85",
+        "Renderer\\enable_gpu_buffer_readback": "false",
+        "Renderer\\dyna_state": "1",
+        "Renderer\\dma_accuracy": "0",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\async_presentation": "true",
+        "Renderer\\vram_garbage_collection": "false",
+        "Renderer\\enable_compute_pipelines": "true",
+        "Renderer\\max_anisotropy": "5",
+        "Renderer\\scaling_filter": "1",
+        "Renderer\\anti_aliasing": "0"
       },
       "alt_title_ids": [
         "0x0100BFF00E256000",
@@ -1470,7 +1507,17 @@
       "issues_ja": "• REDengine スレッドデッドロックとホストの OOM メモリクラッシュ\n• ノヴィグラドでの影と水面のちらつき",
       "fixes_ja": "✓ メモリレイアウト: 6GB DRAM (ホスト側アロケータの OOM を防止)\n✓ Fastmem 排他処理: 無効 (REDengine のスレッドデッドロックを修正)\n✓ メモリアボートを無視: 有効\n✓ GPU 精度: 標準\n✓ バリアフィードバックループ: 有効",
       "issues_zh": "• REDengine 线程死锁与主机端 OOM 内存崩溃\n• 诺维格瑞区域阴影与水面闪烁",
-      "fixes_zh": "✓ 内存布局: 6GB DRAM (防止主机分配器内存溢出)\n✓ Fastmem 独占访问: 禁用 (修复 REDengine 线程死锁)\n✓ 忽略内存异常中止: 开启\n✓ GPU 精度: 标准\n✓ 屏障反馈循环: 开启"
+      "fixes_zh": "✓ 内存布局: 6GB DRAM (防止主机分配器内存溢出)\n✓ Fastmem 独占访问: 禁用 (修复 REDengine 线程死锁)\n✓ 忽略内存异常中止: 开启\n✓ GPU 精度: 标准\n✓ 屏障反馈循环: 开启",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\vram_garbage_collection": "true",
+          "Renderer\\vram_budget_governor": "true"
+        },
+        "mali": {
+          "Renderer\\vram_garbage_collection": "true",
+          "Renderer\\vram_budget_governor": "true"
+        }
+      }
     },
     {
       "title_id": "0x010056D015DB6000",
@@ -1480,7 +1527,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Анизотропная фильтрация: 16x\n✓ Сжатие ASTC: Отключено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ Anisotropic Filtering: 16x\n✓ ASTC Recompression: Uncompressed",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_reactive_flushing": "true",
@@ -1646,7 +1693,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM (предотвращение вылетов Unity)\n✓ Точность ГПУ: Обычная (высокий FPS без статтеров)\n✓ Вычислительные конвейеры: Включено (корректный туман и освещение)\n✓ Исправление Bloom и FP16 NaN-защита: Включено\n✓ Реактивная очистка: Отключено (без задержек 200 мс)\n✓ Сжатие ASTC: Отключено (гибридный декодер)",
       "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents Unity OOM crashes)\n✓ GPU Accuracy: Normal (High FPS without stalls)\n✓ Compute Pipelines: Enabled (Correct fog and dynamic lighting)\n✓ Fix Bloom & FP16 NaN Sanitization: Enabled\n✓ Reactive Flushing: Disabled (Zero 200ms stalls)\n✓ ASTC Recompression: Uncompressed (Hybrid decode)",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\astc_recompression": "0",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\gpu_accuracy": "1",
@@ -1680,7 +1727,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM (предотвращение вылетов Unity)\n✓ Точность ГПУ: Обычная\n✓ Вычислительные конвейеры: Включено\n✓ Исправление Bloom: Включено\n✓ Сжатие ASTC: Отключено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents Unity OOM crashes)\n✓ GPU Accuracy: Normal\n✓ Compute Pipelines: Enabled\n✓ Fix Bloom: Enabled\n✓ ASTC Recompression: Uncompressed",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\astc_recompression": "0",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\gpu_accuracy": "1",
@@ -1710,7 +1757,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM (предотвращение вылетов Unity)\n✓ Точность ГПУ: Обычная\n✓ Вычислительные конвейеры: Включено\n✓ Исправление Bloom: Включено\n✓ Сжатие ASTC: Отключено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents Unity OOM crashes)\n✓ GPU Accuracy: Normal\n✓ Compute Pipelines: Enabled\n✓ Fix Bloom: Enabled\n✓ ASTC Recompression: Uncompressed",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\astc_recompression": "0",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\gpu_accuracy": "1",
@@ -1741,7 +1788,10 @@
       "fixes_en": "✓ CPU Accuracy: Accurate\n✓ Memory Layout: 6GB DRAM\n✓ Dynamic State: EDS1",
       "ini_settings": {
         "Cpu\\cpu_accuracy": "0",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1",
+        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Cpu\\cpuopt_fastmem": "true"
       },
       "issues_de": "• FPS-Einbrüche und Mikroruckler beim Gleiten über Arkham City",
       "fixes_de": "✓ CPU-Genauigkeit: Präzise\n✓ Speicherlayout: 6GB DRAM\n✓ Dynamischer Zustand: EDS1",
@@ -1788,7 +1838,15 @@
       "issues_ja": "• 引き伸ばされた黒ポリゴン、ジオメトリ欠落、緑色のテクスチャアーティファクト\n• AndroidのNCE環境での起動時ブラックスクリーンおよび0 FPSハング",
       "fixes_ja": "✓ メモリレイアウト: 6GB DRAM\n✓ GPU 精度: 高 + リアクティブフラッシュ\n✓ 同期シェーダー (ジオメトリの欠落を防止)\n✓ バッファ再順序付け無効 (地形ジオメトリの破損を防止)\n✓ 安全な GPU フェンスと VRAM キャッシュ (早期フェンス解放と積極的 GC を無効化)\n✓ ダイナミックステート: EDS2、ASTC: GPU 非圧縮",
       "issues_zh": "• 黑色拉伸多边形、几何体缺失及绿色纹理异常\n• Android 平台 NCE 模式下启动黑屏及 0 FPS 卡死",
-      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ GPU 精度: 高 + 反应式刷新\n✓ 同步着色器 (防止几何体缺失)\n✓ 禁用缓冲区重排 (防止地形几何体损坏)\n✓ 安全 GPU 同步栅栏和 VRAM 缓存 (禁用提前释放栅栏 / 激进垃圾回收)\n✓ 动态状态: EDS2，ASTC: GPU 未压缩"
+      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ GPU 精度: 高 + 反应式刷新\n✓ 同步着色器 (防止几何体缺失)\n✓ 禁用缓冲区重排 (防止地形几何体损坏)\n✓ 安全 GPU 同步栅栏和 VRAM 缓存 (禁用提前释放栅栏 / 激进垃圾回收)\n✓ 动态状态: EDS2，ASTC: GPU 未压缩",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\vram_garbage_collection": "true"
+        },
+        "mali": {
+          "Renderer\\vram_garbage_collection": "true"
+        }
+      }
     },
     {
       "title_id": "0x0100E95004038000",
@@ -1816,7 +1874,8 @@
         "Renderer\\astc_recompression": "0",
         "Renderer\\dyna_state": "2",
         "Renderer\\enable_gpu_buffer_readback": "false",
-        "Renderer\\sync_memory_operations": "false"
+        "Renderer\\sync_memory_operations": "false",
+        "Renderer\\barrier_feedback_loops": "true"
       },
       "issues_de": "• Fehlende Texturen und Stockungen bei der Shader-Kompilierung oder DRS-Sperre\n• VRAM-Lecks und Frame-Einbrüche in dichten Titanengebieten (Gormott, Mor Ardain)",
       "fixes_de": "✓ Speicherlayout: 6GB DRAM\n✓ GPU-Genauigkeit: Hoch + Reaktives Flushing\n✓ Synchrone Shader (verhindert fehlende Texturen und HUD)\n✓ Puffer-Neuanordnung deaktiviert (verhindert Beschädigung der Terrain-Geometrie)\n✓ Sichere GPU-Fences und VRAM-Cache (deaktiviert frühe Fence-Freigabe / aggressive GC)\n✓ Dynamischer Zustand: EDS2, ASTC: GPU unkomprimiert",
@@ -1825,7 +1884,15 @@
       "issues_ja": "• シェーダーコンパイル中やDRS固定時のテクスチャ欠落およびストール\n• 高密度巨神獣エリア (グーラ、スペルビア) での VRAM リークとフレーム低下",
       "fixes_ja": "✓ メモリレイアウト: 6GB DRAM\n✓ GPU 精度: 高 + リアクティブフラッシュ\n✓ 同期シェーダー (テクスチャと HUD の欠落を防止)\n✓ バッファ再順序付け無効 (地形ジオメトリの破損を防止)\n✓ 安全な GPU フェンスと VRAM キャッシュ (早期フェンス解放と積極的 GC を無効化)\n✓ ダイナミックステート: EDS2、ASTC: GPU 非圧縮",
       "issues_zh": "• 着色器编译或 DRS 锁定期间纹理缺失和卡顿\n• 密集巨神兽区域 (古拉、斯佩比亚) 出现 VRAM 泄漏与掉帧",
-      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ GPU 精度: 高 + 反应式刷新\n✓ 同步着色器 (防止纹理和 HUD 缺失)\n✓ 禁用缓冲区重排 (防止地形几何体损坏)\n✓ 安全 GPU 同步栅栏和 VRAM 缓存 (禁用提前释放栅栏 / 激进垃圾回收)\n✓ 动态状态: EDS2，ASTC: GPU 未压缩"
+      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ GPU 精度: 高 + 反应式刷新\n✓ 同步着色器 (防止纹理和 HUD 缺失)\n✓ 禁用缓冲区重排 (防止地形几何体损坏)\n✓ 安全 GPU 同步栅栏和 VRAM 缓存 (禁用提前释放栅栏 / 激进垃圾回收)\n✓ 动态状态: EDS2，ASTC: GPU 未压缩",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\vram_garbage_collection": "true"
+        },
+        "mali": {
+          "Renderer\\vram_garbage_collection": "true"
+        }
+      }
     },
     {
       "title_id": "0x010074F013262000",
@@ -1861,7 +1928,8 @@
         "Renderer\\require_native_resolution": "true",
         "System\\russian_fallback_language": "14",
         "Core\\cpu_clock": "0",
-        "Core\\gpu_clock": "0"
+        "Core\\gpu_clock": "0",
+        "System\\use_docked_mode": "true"
       },
       "issues_de": "• Stocken bei 0 FPS durch Shader-Kompilierung und DRS-GPU-Tick-Blockaden\n• VRAM-Lecks und Mikroruckler bei vollen 7-Charakter-Kampfgruppen",
       "fixes_de": "✓ Speicherlayout: 6GB DRAM\n✓ Synchrone Shader (stabile Geometrie und Partikel)\n✓ Puffer-Neuanordnung deaktiviert\n✓ Schnelle GPU-Zeit / DRS-Sperre / Bildübersprung: Deaktiviert\n✓ Dynamischer Zustand: EDS2\n✓ GPU-Genauigkeit: Hoch",
@@ -1870,7 +1938,15 @@
       "issues_ja": "• シェーダーコンパイルおよびDRS GPUティック待機による0 FPS停止\n• 7 人フルパーティ戦闘時の VRAM リークとマイクロスタッター",
       "fixes_ja": "✓ メモリレイアウト: 6GB DRAM\n✓ 同期シェーダー (安定したジオメトリとパーティクル)\n✓ バッファ再順序付け無効\n✓ 高速 GPU タイマー / DRS ロック / フレームスキップ: 無効\n✓ ダイナミックステート: EDS2\n✓ GPU 精度: 高",
       "issues_zh": "• 着色器编译卡顿和 DRS GPU 节拍停顿导致的 0 FPS 卡顿\n• 7 名角色全员参战时出现 VRAM 泄漏与微卡顿",
-      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ 同步着色器 (稳定几何体和粒子效果)\n✓ 禁用缓冲区重排\n✓ 快速 GPU 时间 / DRS 锁定 / 跳帧: 禁用\n✓ 动态状态: EDS2\n✓ GPU 精度: 高"
+      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ 同步着色器 (稳定几何体和粒子效果)\n✓ 禁用缓冲区重排\n✓ 快速 GPU 时间 / DRS 锁定 / 跳帧: 禁用\n✓ 动态状态: EDS2\n✓ GPU 精度: 高",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\vram_garbage_collection": "true"
+        },
+        "mali": {
+          "Renderer\\vram_garbage_collection": "true"
+        }
+      }
     },
     {
       "title_id": "0x0100453019AA8000",
@@ -1926,7 +2002,7 @@
       "fixes_ru": "✓ Память: 6 ГБ DRAM (устраняет падение аллокатора памяти хоста)\n✓ Fastmem Exclusives: Отключено (устраняет дедлоки диспетчера потоков)\n✓ Игнорировать прерывания памяти: Включено\n✓ Точность ГПУ: Обычная\n✓ Обратные циклы барьеров: Включено\n✓ Сжатие ASTC: Отключено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents host memory allocator OOM)\n✓ Fastmem Exclusives: Disabled (Fixes REDengine thread deadlocks)\n✓ Ignore Memory Aborts: Enabled\n✓ GPU Accuracy: Normal\n✓ Barrier Feedback Loops: Enabled\n✓ ASTC Recompression: Uncompressed",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_fastmem_exclusives": "false",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
@@ -1956,7 +2032,17 @@
       "issues_ja": "• ノヴィグラドおよびトゥサンでの REDengine スレッドデッドロックと OOM クラッシュ\n• 影と水面のちらつき",
       "fixes_ja": "✓ メモリレイアウト: 6GB DRAM (ホスト側メモリアロケータの OOM を防止)\n✓ Fastmem 排他処理: 無効 (REDengine のスレッドデッドロックを修正)\n✓ メモリアボートを無視: 有効\n✓ GPU 精度: 標準\n✓ バリアフィードバックループ: 有効\n✓ ASTC 再圧縮: 非圧縮",
       "issues_zh": "• 诺维格瑞与陶森特区域出现 REDengine 线程死锁及 OOM 崩溃\n• 阴影与水面闪烁",
-      "fixes_zh": "✓ 内存布局: 6GB DRAM (防止主机内存分配器内存溢出)\n✓ Fastmem 独占访问: 禁用 (修复 REDengine 线程死锁)\n✓ 忽略内存异常中止: 开启\n✓ GPU 精度: 标准\n✓ 屏障反馈循环: 开启\n✓ ASTC 重压缩: 无压缩"
+      "fixes_zh": "✓ 内存布局: 6GB DRAM (防止主机内存分配器内存溢出)\n✓ Fastmem 独占访问: 禁用 (修复 REDengine 线程死锁)\n✓ 忽略内存异常中止: 开启\n✓ GPU 精度: 标准\n✓ 屏障反馈循环: 开启\n✓ ASTC 重压缩: 无压缩",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\vram_garbage_collection": "true",
+          "Renderer\\vram_budget_governor": "true"
+        },
+        "mali": {
+          "Renderer\\vram_garbage_collection": "true",
+          "Renderer\\vram_budget_governor": "true"
+        }
+      }
     },
     {
       "title_id": "0x010074600EE26000",
@@ -1968,7 +2054,7 @@
       "ini_settings": {
         "System\\airplane_mode": "true",
         "Renderer\\use_asynchronous_shaders": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\astc_recompression": "0"
       },
       "issues_de": "• Endloses Laden bei der Autorisierung an den EA-Autolog-Servern\n• Zeitüberschreitung beim Handshake der Netzwerkverbindung",
@@ -2063,8 +2149,11 @@
       },
       "vendor_overrides": {
         "adreno": {
-          "Renderer\\accelerate_astc": "1",
-          "Renderer\\use_asynchronous_shaders": "true"
+          "Renderer\\use_asynchronous_shaders": "false",
+          "Renderer\\use_reactive_flushing": "true",
+          "Renderer\\barrier_feedback_loops": "true",
+          "Renderer\\dyna_state": "0",
+          "Renderer\\gpu_accuracy": "2"
         },
         "intel": {
           "Renderer\\gpu_accuracy": "0",
@@ -2084,7 +2173,10 @@
       "issues_ja": "• ドア開閉移動時のシェーダーコンパイルによるスタッタリング\n• バイザー UI とパーティクルのちらつき",
       "fixes_ja": "✓ 非同期シェーダー: 有効\n✓ Fastmem: 有効\n✓ ASTC 再圧縮: 非圧縮",
       "issues_zh": "• 开门切换区域时的着色器编译卡顿\n• 面罩 UI 与粒子特效闪烁",
-      "fixes_zh": "✓ 异步着色器: 开启\n✓ 快速内存 (Fastmem): 开启\n✓ ASTC 重压缩: 无压缩"
+      "fixes_zh": "✓ 异步着色器: 开启\n✓ 快速内存 (Fastmem): 开启\n✓ ASTC 重压缩: 无压缩",
+      "alt_title_ids": [
+        "0x010012101468C000"
+      ]
     },
     {
       "title_id": "0x0100DCA0064A6000",
@@ -2094,7 +2186,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Обратные циклы барьеров: Включено\n✓ Реактивная очистка: Включено\n✓ Память: 6GB DRAM",
       "fixes_en": "✓ GPU Accuracy: High\n✓ Barrier Feedback Loops: Enabled\n✓ Reactive Flushing: Enabled\n✓ Memory Layout: 6GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "false",
         "Renderer\\use_reactive_flushing": "true",
@@ -2160,29 +2252,6 @@
       "fixes_zh": "✓ GPU 精度: 高\n✓ 异步着色器: 开启\n✓ 快速内存 (Fastmem): 开启"
     },
     {
-      "title_id": "0x01006A800016E000",
-      "game_name": "Super Smash Bros. Ultimate",
-      "issues_ru": "• Рассинхрон звука при загрузке 8 бойцов\n• Микрофризы при активации спецэффектов",
-      "issues_en": "• Audio desync with 8 active fighters\n• Visual effect stutter",
-      "fixes_ru": "✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
-      "fixes_en": "✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
-      "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\astc_recompression": "0",
-        "Renderer\\dyna_state": "2",
-        "Cpu\\cpuopt_fastmem": "true"
-      },
-      "issues_de": "• Audio-Desynchronisation bei 8 aktiven Kämpfern\n• Ruckler bei visuellen Effekten",
-      "fixes_de": "✓ Asynchrone Shader: Aktiviert\n✓ Fastmem: Aktiviert",
-      "issues_fr": "• Désynchronisation audio avec 8 combattants actifs\n• Saccades des effets visuels",
-      "fixes_fr": "✓ Shaders asynchrones: Activés\n✓ Fastmem: Activé",
-      "issues_ja": "• 8人同時対戦時の音声同期ズレ\n• ビジュアルエフェクトのスタッター",
-      "fixes_ja": "✓ 非同期シェーダー: 有効\n✓ Fastmem: 有効",
-      "issues_zh": "• 8 名角色同场战斗时的音频不同步\n• 视觉特效卡顿",
-      "fixes_zh": "✓ 异步着色器: 开启\n✓ 快速内存 (Fastmem): 开启"
-    },
-    {
       "title_id": "0x0100A38018D5A000",
       "game_name": "EA SPORTS FC 24",
       "issues_ru": "• Вылет при входе в режим Карьеры (SIGILL при загрузке динамических NRO-модулей Frostbite)\n• Зависание на заставке EA Connect\n• Утечки памяти в режиме карьеры",
@@ -2190,7 +2259,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM (критично для движка Frostbite и режима Карьеры)\n✓ Режим полета (В самолете): Включено (пропуск серверов EA)\n✓ Асинхронные шейдеры: Отключено\n✓ Патчер NCE для динамических NRO (ldr:ro): Включено\n✓ Авто-заглушки сервисов HLE: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM (Critical for Frostbite & Career Mode)\n✓ Airplane Mode: Enabled\n✓ Asynchronous Shaders: Disabled\n✓ Runtime NRO NCE Patcher (ldr:ro): Enabled\n✓ HLE Service Auto-Stub: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "System\\airplane_mode": "true",
         "Network\\airplane_mode": "true",
         "Services\\airplane_mode": "true",
@@ -2215,31 +2284,6 @@
       "fixes_zh": "✓ 内存布局: 8GB DRAM (Frostbite 引擎和生涯模式必需)\n✓ 飞行模式: 已启用\n✓ 异步着色器: 禁用\n✓ 运行时 NRO NCE 补丁器 (ldr:ro): 开启\n✓ HLE 服务自动桩函数: 开启"
     },
     {
-      "title_id": "0x01001F5010DFA000",
-      "game_name": "Pokémon Legends: Arceus",
-      "issues_ru": "• Микрофризы при спавне диких покемонов в небе/траве\n• Артефакты освещения в разломах",
-      "issues_en": "• Wild pokemon spawn micro-stutters\n• Space-time distortion lighting artifacts",
-      "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Реактивная очистка: Включено\n✓ Память: 6GB DRAM",
-      "fixes_en": "✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Enabled\n✓ Memory Layout: 6GB DRAM",
-      "ini_settings": {
-        "System\\memory_layout_mode": "0",
-        "Renderer\\gpu_accuracy": "2",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "true",
-        "Renderer\\use_fast_gpu_time": "true",
-        "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "0"
-      },
-      "issues_de": "• Mikroruckler beim Spawnen wilder Pokémon\n• Beleuchtungsartefakte bei Raum-Zeit-Verzerrungen",
-      "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Asynchrone Shader: Aktiviert\n✓ Reaktives Flushing: Aktiviert\n✓ Speicherlayout: 6GB DRAM",
-      "issues_fr": "• Micro-saccades lors de l'apparition des Pokémon sauvages\n• Artefacts d'éclairage des distorsions spatio-temporelles",
-      "fixes_fr": "✓ Précision GPU: Élevée\n✓ Shaders asynchrones: Activés\n✓ Vidage réactif: Activé\n✓ Disposition mémoire: 6GB DRAM",
-      "issues_ja": "• 野生ポケモン出現時のマイクロスタッター\n• 時空の歪みにおけるライティングの描画乱れ",
-      "fixes_ja": "✓ GPU 精度: 高\n✓ 非同期シェーダー: 有効\n✓ リアクティブフラッシュ: 有効\n✓ メモリレイアウト: 6GB DRAM",
-      "issues_zh": "• 野生宝可梦刷新时微卡顿\n• 时空扭曲裂隙光照异常",
-      "fixes_zh": "✓ GPU 精度: 高\n✓ 异步着色器: 开启\n✓ 反应式刷新: 开启\n✓ 内存布局: 6GB DRAM"
-    },
-    {
       "title_id": "0x0100A3D008C5C000",
       "game_name": "Pokémon Scarlet / Violet",
       "issues_ru": "• Утечки VRAM в городах и на водных просторах\n• Падение FPS и замедление анимаций",
@@ -2247,13 +2291,14 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Сжатие ASTC: Отключено\n✓ Реактивная очистка: Включено\n✓ Память: 6GB DRAM",
       "fixes_en": "✓ GPU Accuracy: High\n✓ ASTC Recompression: Uncompressed\n✓ Reactive Flushing: Enabled\n✓ Memory Layout: 6GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\use_fast_gpu_time": "true",
         "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "0"
+        "Renderer\\astc_recompression": "0",
+        "Cpu\\cpuopt_fastmem": "true"
       },
       "issues_de": "• Schwere VRAM-Lecks in Städten und an Seen\n• Frame-Einbrüche und verlangsamte NPC-Animationen",
       "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ ASTC-Neukomprimierung: Unkomprimiert\n✓ Reaktives Flushing: Aktiviert\n✓ Speicherlayout: 6GB DRAM",
@@ -2278,7 +2323,8 @@
         "Renderer\\use_fast_gpu_time": "true",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\astc_recompression": "0",
-        "Cpu\\cpuopt_fastmem": "true"
+        "Cpu\\cpuopt_fastmem": "true",
+        "Renderer\\max_anisotropy": "5"
       },
       "alt_title_ids": [
         "0x01008DB008C2C000"
@@ -2346,7 +2392,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Реактивная очистка: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Память: 6GB DRAM",
       "fixes_en": "✓ GPU Accuracy: High\n✓ Reactive Flushing: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 6GB DRAM",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_reactive_flushing": "true",
@@ -2364,31 +2410,6 @@
       "fixes_zh": "✓ GPU 精度: 高\n✓ 反应式刷新: 开启\n✓ 异步着色器: 开启\n✓ 内存布局: 6GB DRAM"
     },
     {
-      "title_id": "0x01007300020FA000",
-      "game_name": "Astral Chain",
-      "issues_ru": "• Падение кадров при цепных комбо-атаках легионов\n• Размытие динамических неоновых вывесок",
-      "issues_en": "• Legion chain attack FPS drops\n• Blurry dynamic neon bloom reflections",
-      "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Быстрое время ГПУ: Включено\n✓ Память: 6GB DRAM",
-      "fixes_en": "✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Fast GPU Time: Enabled\n✓ Memory Layout: 6GB DRAM",
-      "ini_settings": {
-        "System\\memory_layout_mode": "0",
-        "Renderer\\gpu_accuracy": "2",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "true",
-        "Renderer\\use_fast_gpu_time": "true",
-        "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "0"
-      },
-      "issues_de": "• FPS-Einbrüche bei Kettenangriffen der Legionen\n• Unscharfe dynamische Neon-Bloom-Reflexionen",
-      "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Asynchrone Shader: Aktiviert\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Speicherlayout: 6GB DRAM",
-      "issues_fr": "• Chutes de FPS lors des attaques en chaîne des Légions\n• Reflets néon dynamiques flous",
-      "fixes_fr": "✓ Précision GPU: Élevée\n✓ Shaders asynchrones: Activés\n✓ Temps GPU rapide: Activé\n✓ Disposition mémoire: 6GB DRAM",
-      "issues_ja": "• レギオンチェインアタック時のFPS低下\n• 動的ネオンブルーム反射のぼやけ",
-      "fixes_ja": "✓ GPU 精度: 高\n✓ 非同期シェーダー: 有効\n✓ 高速 GPU タイマー: 有効\n✓ メモリレイアウト: 6GB DRAM",
-      "issues_zh": "• 雷基恩连携攻击时 FPS 下降\n• 动态霓虹泛光反射模糊",
-      "fixes_zh": "✓ GPU 精度: 高\n✓ 异步着色器: 开启\n✓ 快速 GPU 时间: 开启\n✓ 内存布局: 6GB DRAM"
-    },
-    {
       "title_id": "0x01006F801BC4C000",
       "game_name": "Shin Megami Tensei V: Vengeance",
       "issues_ru": "• Нагрев и просадки кадров в песчаных бурях Даата\n• Черные тени демонов",
@@ -2399,7 +2420,7 @@
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\astc_recompression": "0",
         "Renderer\\use_reactive_flushing": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "2"
       },
       "issues_de": "• Thermische Drosselung und FPS-Einbrüche in Sandstürmen von Da'at\n• Fehlerhafte Dämonenschatten",
       "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ ASTC-Neukomprimierung: Unkomprimiert\n✓ Reaktives Flushing: Aktiviert\n✓ Speicherlayout: 8GB DRAM",
@@ -2493,7 +2514,7 @@
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\barrier_feedback_loops": "true",
         "Renderer\\use_asynchronous_shaders": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Fehlerhafte volumetrische Beleuchtung bei Sonnenauf- und Sonnenuntergang\n• FPS-Einbrüche in der Stadt Blackwater",
       "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Barrier-Feedback-Schleifen: Aktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ Speicherlayout: 6GB DRAM",
@@ -2502,7 +2523,15 @@
       "issues_ja": "• 日の出/日の入りのボリュメトリックライティング破損\n• ブラックウォーターの街でのFPS低下",
       "fixes_ja": "✓ GPU 精度: 高\n✓ バリアフィードバックループ: 有効\n✓ 非同期シェーダー: 有効\n✓ メモリレイアウト: 6GB DRAM",
       "issues_zh": "• 日出/日落体积光照渲染损坏\n• Blackwater 城镇 FPS 下降",
-      "fixes_zh": "✓ GPU 精度: 高\n✓ 屏障反馈循环: 开启\n✓ 异步着色器: 开启\n✓ 内存布局: 6GB DRAM"
+      "fixes_zh": "✓ GPU 精度: 高\n✓ 屏障反馈循环: 开启\n✓ 异步着色器: 开启\n✓ 内存布局: 6GB DRAM",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\gpu_accuracy": "1",
+          "Renderer\\barrier_feedback_loops": "true",
+          "Renderer\\use_asynchronous_shaders": "true",
+          "Renderer\\use_fast_gpu_time": "false"
+        }
+      }
     },
     {
       "title_id": "0x010023A017E94000",
@@ -2512,7 +2541,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM\n✓ Сжатие ASTC: Отключено\n✓ Асинхронные шейдеры: Включено\n✓ Точность ГПУ: Высокая",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ ASTC Recompression: Uncompressed\n✓ Asynchronous Shaders: Enabled\n✓ GPU Accuracy: High",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\astc_recompression": "0",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\gpu_accuracy": "2"
@@ -2525,27 +2554,6 @@
       "fixes_ja": "✓ メモリレイアウト: 8GB DRAM\n✓ ASTC 再圧縮: 非圧縮\n✓ 非同期シェーダー: 有効\n✓ GPU 精度: 高",
       "issues_zh": "• 驾驶蝙蝠车时 FPS 严重下降\n• 哥谭市开放世界出现内存不足 (OOM) 崩溃",
       "fixes_zh": "✓ 内存布局: 8GB DRAM\n✓ ASTC 重压缩: 无压缩\n✓ 异步着色器: 开启\n✓ GPU 精度: 高"
-    },
-    {
-      "title_id": "0x01003AE017DB0000",
-      "game_name": "Batman: Arkham City",
-      "issues_ru": "• Мерцание снега и тумана над городом\n• Микрофризы при планировании с плащом",
-      "issues_en": "• Snow particle and fog flickering\n• Glide traversal micro-stutters",
-      "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
-      "fixes_en": "✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
-      "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Cpu\\cpuopt_fastmem": "true"
-      },
-      "issues_de": "• Flimmern von Schneepartikeln und Nebel\n• Mikroruckler beim Gleiten",
-      "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Asynchrone Shader: Aktiviert\n✓ Fastmem: Aktiviert",
-      "issues_fr": "• Scintillement des particules de neige et du brouillard\n• Micro-saccades lors des déplacements en planeur",
-      "fixes_fr": "✓ Précision GPU: Élevée\n✓ Shaders asynchrones: Activés\n✓ Fastmem: Activé",
-      "issues_ja": "• 雪パーティクルと霧のちらつき\n• グライド移動時のマイクロスタッター",
-      "fixes_ja": "✓ GPU 精度: 高\n✓ 非同期シェーダー: 有効\n✓ Fastmem: 有効",
-      "issues_zh": "• 雪花粒子与雾气闪烁\n• 滑翔移动时出现微卡顿",
-      "fixes_zh": "✓ GPU 精度: 高\n✓ 异步着色器: 开启\n✓ 快速内存 (Fastmem): 开启"
     },
     {
       "title_id": "0x010071700F8BA000",
@@ -2621,7 +2629,7 @@
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Cpu\\cpuopt_fastmem": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Stottern beim Drehen der DMW-Walze\n• Fehlerhafte volumetrische Beleuchtung in Midgar",
       "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Asynchrone Shader: Aktiviert\n✓ Fastmem: Aktiviert\n✓ Speicherlayout: 6GB DRAM",
@@ -2631,48 +2639,6 @@
       "fixes_ja": "✓ GPU 精度: 高\n✓ 非同期シェーダー: 有効\n✓ Fastmem: 有効\n✓ メモリレイアウト: 6GB DRAM",
       "issues_zh": "• DMW 转盘旋转卡顿\n• 米德加区域体积光照损坏",
       "fixes_zh": "✓ GPU 精度: 高\n✓ 异步着色器: 开启\n✓ 快速内存 (Fastmem): 开启\n✓ 内存布局: 6GB DRAM"
-    },
-    {
-      "title_id": "0x01003D100E9C6000",
-      "game_name": "The Witcher 3: Wild Hunt",
-      "issues_ru": "• Вылеты памяти (OOM) и зависания диспетчера потоков REDengine\n• Мерцание теней и воды в Новиграде",
-      "issues_en": "• REDengine thread deadlocks and host OOM memory crashes\n• Shadow and water flickering in Novigrad",
-      "fixes_ru": "✓ Память: 6 ГБ DRAM (устраняет сбой аллокатора памяти)\n✓ Fastmem Exclusives: Отключено (устраняет дедлоки диспетчера потоков)\n✓ Игнорировать прерывания памяти: Включено\n✓ Точность ГПУ: Обычная\n✓ Обратные циклы барьеров: Включено\n✓ Анизотропная фильтрация: 16x",
-      "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents host allocator OOM)\n✓ Fastmem Exclusives: Disabled (Fixes REDengine thread deadlocks)\n✓ Ignore Memory Aborts: Enabled\n✓ GPU Accuracy: Normal\n✓ Barrier Feedback Loops: Enabled\n✓ Anisotropic Filtering: 16x",
-      "ini_settings": {
-        "System\\memory_layout_mode": "0",
-        "System\\airplane_mode": "true",
-        "Renderer\\gpu_accuracy": "1",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "false",
-        "Renderer\\use_fast_gpu_time": "false",
-        "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "0",
-        "Renderer\\barrier_feedback_loops": "true",
-        "Renderer\\enable_gpu_buffer_readback": "false",
-        "Renderer\\dyna_state": "1",
-        "Renderer\\dma_accuracy": "0",
-        "Renderer\\gpu_fence_behavior": "0",
-        "Renderer\\early_release_fences": "false",
-        "Renderer\\async_presentation": "true",
-        "Renderer\\vram_garbage_collection": "false",
-        "Renderer\\enable_compute_pipelines": "true",
-        "Cpu\\cpu_accuracy": "0",
-        "Cpu\\cpuopt_fastmem": "true",
-        "Cpu\\cpuopt_ignore_memory_aborts": "true",
-        "Cpu\\cpuopt_fastmem_exclusives": "false",
-        "Renderer\\max_anisotropy": "5",
-        "Renderer\\scaling_filter": "1",
-        "Renderer\\anti_aliasing": "0"
-      },
-      "issues_de": "• Thread-Deadlocks der REDengine und Host-OOM-Speicherabstürze\n• Flimmern von Schatten und Wasser in Novigrad",
-      "fixes_de": "✓ Speicherlayout: 6GB DRAM (Verhindert Host-Allocator-OOM)\n✓ Fastmem Exclusives: Deaktiviert (Behebt REDengine-Thread-Deadlocks)\n✓ Speicherabbrüche ignorieren: Aktiviert\n✓ GPU-Genauigkeit: Normal\n✓ Barrier-Feedback-Schleifen: Aktiviert\n✓ Anisotrope Filterung: 16x",
-      "issues_fr": "• Interblocages de threads REDengine et plantages mémoire OOM sur l'hôte\n• Scintillement des ombres et de l'eau à Novigrad",
-      "fixes_fr": "✓ Disposition mémoire: 6GB DRAM (évite les erreurs OOM de l'allocateur hôte)\n✓ Exclusivités Fastmem: Désactivées (corrige les interblocages de threads REDengine)\n✓ Ignorer les abandons mémoire: Activé\n✓ Précision GPU: Normale\n✓ Boucles de rétroaction de barrière: Activées\n✓ Filtrage anisotrope: 16x",
-      "issues_ja": "• REDengine スレッドデッドロックとホストの OOM メモリクラッシュ\n• ノヴィグラドでの影と水面のちらつき",
-      "fixes_ja": "✓ メモリレイアウト: 6GB DRAM (ホスト側アロケータの OOM を防止)\n✓ Fastmem 排他処理: 無効 (REDengine のスレッドデッドロックを修正)\n✓ メモリアボートを無視: 有効\n✓ GPU 精度: 標準\n✓ バリアフィードバックループ: 有効\n✓ 異方性フィルタリング: 16x",
-      "issues_zh": "• REDengine 线程死锁与主机端 OOM 内存崩溃\n• 诺维格瑞区域阴影与水面闪烁",
-      "fixes_zh": "✓ 内存布局: 6GB DRAM (防止主机分配器内存溢出)\n✓ Fastmem 独占访问: 禁用 (修复 REDengine 线程死锁)\n✓ 忽略内存异常中止: 开启\n✓ GPU 精度: 标准\n✓ 屏障反馈循环: 开启\n✓ 各向异性过滤: 16x"
     },
     {
       "title_id": "0x0100B04011742000",
@@ -2709,7 +2675,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM (устраняет вылет после предупреждения об эпилепсии)\n✓ Игнорировать прерывания памяти: Включено\n✓ Динамическое состояние: Базовое (EDS1)\n✓ Точность DMA: Safe\n✓ Точность ГПУ: Обычная\n✓ Обратные циклы барьеров: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM (Prevents crash after epilepsy warning)\n✓ Ignore Memory Aborts: Enabled\n✓ Dynamic State: Basic (EDS1)\n✓ DMA Accuracy: Safe\n✓ GPU Accuracy: Normal\n✓ Barrier Feedback Loops: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Renderer\\gpu_accuracy": "1",
@@ -2751,7 +2717,7 @@
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\max_anisotropy": "5",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Frame-Pacing-Latenz in Bullet-Hell-Abschnitten\n• Flimmern von Wüstensand",
       "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Fastmem: Aktiviert\n✓ Anisotrope Filterung: 16x\n✓ Speicherlayout: 6GB DRAM",
@@ -2931,7 +2897,7 @@
       "fixes_ru": "✓ Память DRAM: 6 ГБ (устранение микрофризов UE4)\n✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Реактивная очистка: Включено\n✓ Быстрая память (Fastmem): Включено\n✓ Игнорирование сбоев памяти: Включено",
       "fixes_en": "✓ DRAM Memory Layout: 6GB (Fixes UE4 micro-stutters)\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Enabled\n✓ Fastmem: Enabled\n✓ Ignore Memory Aborts: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_reactive_flushing": "true",
@@ -2961,7 +2927,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Реактивная очистка: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_reactive_flushing": "true"
@@ -3197,7 +3163,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM\n✓ Точность ЦП: Точная\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ CPU Accuracy: Accurate\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpu_accuracy": "0",
         "Renderer\\use_asynchronous_shaders": "true"
       },
@@ -3218,7 +3184,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
@@ -3513,10 +3479,13 @@
       "fixes_ru": "✓ Память: 8GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Обратные циклы барьеров: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Barrier Feedback Loops: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\barrier_feedback_loops": "true",
-        "Renderer\\use_asynchronous_shaders": "true"
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\vram_garbage_collection": "true"
       },
       "issues_de": "• OOM-Speicherabstürze beim Eintritt in Planetenatmosphären\n• Grafikartefakte bei prozeduralem Voxel-Terrain",
       "fixes_de": "✓ Speicherlayout: 8GB DRAM\n✓ GPU-Genauigkeit: Hoch\n✓ Barrier-Feedback-Schleifen: Aktiviert\n✓ Asynchrone Shader: Aktiviert",
@@ -3614,27 +3583,6 @@
       "fixes_zh": "✓ GPU 精度: 高\n✓ 反应式刷新: 开启\n✓ 异步着色器: 开启"
     },
     {
-      "title_id": "0x0100DDF01A03A000",
-      "game_name": "Dave the Diver",
-      "issues_ru": "• Задержка прогрузки глубоководных биомов\n• Микрофризы в суши-ресторане Банчо",
-      "issues_en": "• Deep sea biome transition latency\n• Bancho Sushi rush hour micro-stutters",
-      "fixes_ru": "✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Сжатие ASTC: Отключено",
-      "fixes_en": "✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ ASTC Recompression: Uncompressed",
-      "ini_settings": {
-        "Cpu\\cpuopt_fastmem": "true",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\astc_recompression": "0"
-      },
-      "issues_de": "• Latenz beim Übergang in Tiefsee-Biome\n• Mikroruckler zur Stoßzeit in Bancho Sushi",
-      "fixes_de": "✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ ASTC-Neukomprimierung: Unkomprimiert",
-      "issues_fr": "• Latence de transition dans les biomes des grands fonds\n• Micro-saccades aux heures de pointe chez Bancho Sushi",
-      "fixes_fr": "✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés\n✓ Recompression ASTC: Non compressé",
-      "issues_ja": "• 深海バイオーム切り替え時の読み込み遅延\n• バンチョ寿司のラッシュアワー時のマイクロスタッタリング",
-      "fixes_ja": "✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効\n✓ ASTC 再圧縮: 非圧縮",
-      "issues_zh": "• 深海生态区切换加载延迟\n• Bancho Sushi 高峰时段微卡顿",
-      "fixes_zh": "✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启\n✓ ASTC 重压缩: 无压缩"
-    },
-    {
       "title_id": "0x01002BE01584E000",
       "game_name": "Cult of the Lamb",
       "issues_ru": "• Просадки FPS при большом числе последователей в поселении\n• Сбои динамических теней",
@@ -3699,28 +3647,6 @@
       "fixes_zh": "✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启\n✓ 各向异性过滤: 16x"
     },
     {
-      "title_id": "0x010028600EBDA000",
-      "game_name": "Super Mario 3D World + Bowser's Fury",
-      "issues_ru": "• Просадки FPS при появлении Яростного Боузера в открытом море\n• Мерцание шейдеров дождя и лавы",
-      "issues_en": "• Bowser's Fury open sea stormy weather FPS drops\n• Rain splash and lava dynamic shader flickering",
-      "fixes_ru": "✓ Память: 8GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
-      "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
-      "ini_settings": {
-        "System\\memory_layout_mode": "0",
-        "Renderer\\gpu_accuracy": "2",
-        "Cpu\\cpuopt_fastmem": "true",
-        "Renderer\\use_asynchronous_shaders": "true"
-      },
-      "issues_de": "• FPS-Einbrüche bei stürmischem Wetter auf offener See in Bowser's Fury\n• Flimmern dynamischer Regenspritzer- und Lava-Shader",
-      "fixes_de": "✓ Speicherlayout: 8GB DRAM\n✓ GPU-Genauigkeit: Hoch\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert",
-      "issues_fr": "• Chutes de FPS par temps orageux en pleine mer dans Bowser's Fury\n• Scintillement des shaders dynamiques d'éclaboussures de pluie et de lave",
-      "fixes_fr": "✓ Disposition mémoire: 8GB DRAM\n✓ Précision GPU: Élevée\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés",
-      "issues_ja": "• Bowser's Furyの嵐の海におけるFPS低下\n• 雨しぶきと溶岩の動的シェーダーのちらつき",
-      "fixes_ja": "✓ メモリレイアウト: 8GB DRAM\n✓ GPU 精度: 高\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効",
-      "issues_zh": "• Bowser's Fury 暴风雨海域 FPS 下降\n• 雨水飞溅与熔岩动态着色器闪烁",
-      "fixes_zh": "✓ 内存布局: 8GB DRAM\n✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
-    },
-    {
       "title_id": "0x010036601D380000",
       "game_name": "Super Mario Party Jamboree",
       "issues_ru": "• Микрофризы в мини-играх на 20 игроков Koopathlon\n• Рассинхронизация счетчика очков",
@@ -3769,7 +3695,7 @@
         "Renderer\\barrier_feedback_loops": "true",
         "Renderer\\sync_memory_operations": "true",
         "Renderer\\async_presentation": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "alt_title_ids": [
         "0x01006D0017F7A000"
@@ -3856,7 +3782,9 @@
       "ini_settings": {
         "Cpu\\cpu_accuracy": "0",
         "Renderer\\gpu_accuracy": "2",
-        "Cpu\\cpuopt_fastmem": "true"
+        "Cpu\\cpuopt_fastmem": "true",
+        "System\\airplane_mode": "true",
+        "Renderer\\use_asynchronous_shaders": "true"
       },
       "issues_de": "• Eingabeverzögerung in der Zone-Speed-Zeitlupe\n• Leuchtartefakte am Schläger bei Spezialschlägen",
       "fixes_de": "✓ CPU-Genauigkeit: Präzise\n✓ GPU-Genauigkeit: Hoch\n✓ Fastmem: Aktiviert",
@@ -3897,7 +3825,7 @@
       "fixes_ru": "✓ Режим полёта: Включено (офлайн-кампания без сетевых задержек)\n✓ Память: 8GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Реактивная очистка: Включено",
       "fixes_en": "✓ Airplane Mode: Enabled (Instant offline Hero mode)\n✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "System\\airplane_mode": "true",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -3942,7 +3870,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Cpu\\cpuopt_fastmem": "true"
@@ -3985,7 +3913,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true"
       },
@@ -4095,7 +4023,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Cpu\\cpuopt_fastmem": "true"
@@ -4117,7 +4045,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM\n✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_asynchronous_shaders": "true",
         "Cpu\\cpuopt_fastmem": "true"
@@ -4262,32 +4190,6 @@
       "fixes_zh": "✓ ASTC 重压缩: 无压缩 (修复切换区域卡死!)\n✓ 反应式刷新: 开启\n✓ NVDEC 模拟: GPU 视频核心\n✓ 异步着色器: 开启\n✓ 快速内存 (Fastmem): 开启"
     },
     {
-      "title_id": "0x01007300020FA000",
-      "game_name": "Astral Chain",
-      "issues_ru": "• Просадки FPS при вызове Легионов и комбо-атаках в Арке\n• Утечки VRAM при длительной игре",
-      "issues_en": "• Legion summon and chain sync combo FPS drops\n• Long session VRAM exhaustion in the Ark",
-      "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
-      "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
-      "ini_settings": {
-        "System\\memory_layout_mode": "0",
-        "Renderer\\gpu_accuracy": "2",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "true",
-        "Renderer\\use_fast_gpu_time": "false",
-        "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "0",
-        "Cpu\\cpuopt_fastmem": "true"
-      },
-      "issues_de": "• FPS-Einbrüche beim Beschwören von Legionen und bei Sync-Kombo-Ketten\n• VRAM-Erschöpfung bei langen Spielsitzungen in der Arche",
-      "fixes_de": "✓ Speicherlayout: 6GB DRAM\n✓ GPU-Genauigkeit: Hoch\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert",
-      "issues_fr": "• Chutes de FPS lors de l'invocation des Légions et des combos synchronisés en chaîne\n• Épuisement de la VRAM lors des longues sessions dans l'Arche",
-      "fixes_fr": "✓ Disposition mémoire: 6GB DRAM\n✓ Précision GPU: Élevée\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés",
-      "issues_ja": "• レギオン召喚とチェインシンクコンボ時のFPS低下\n• アーク内での長時間プレイによるVRAM枯渇",
-      "fixes_ja": "✓ メモリレイアウト: 6GB DRAM\n✓ GPU 精度: 高\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効",
-      "issues_zh": "• 召唤雷基恩及同步连击时 FPS 下降\n• 长时间游玩时方舟区域 VRAM 耗尽",
-      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
-    },
-    {
       "title_id": "0x01005FA00BAFA000",
       "game_name": "Fire Emblem: Three Houses",
       "issues_ru": "• Утечки памяти при перемещении по монастырю Гаррег Мах\n• Просадки FPS на тактической сетке боев",
@@ -4295,7 +4197,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ГПУ: Высокая\n✓ Реактивная очистка: Включено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Reactive Flushing: Enabled\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_reactive_flushing": "true",
         "Cpu\\cpuopt_fastmem": "true"
@@ -4354,60 +4256,6 @@
       "fixes_zh": "✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启\n✓ 各向异性过滤: 16x"
     },
     {
-      "title_id": "0x0100ABF008968000",
-      "game_name": "Pokemon Sword & Shield",
-      "issues_ru": "• Просадки FPS при динамической смене погоды в Диких землях Галара\n• Мерцание свечения Гигантамакса",
-      "issues_en": "• Galar Wild Area weather dynamic lighting drops\n• Dynamax aura rendering flicker",
-      "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Анизотропная фильтрация: 16x",
-      "fixes_en": "✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Anisotropic Filtering: 16x",
-      "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "true",
-        "Renderer\\use_fast_gpu_time": "true",
-        "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "0",
-        "Cpu\\cpuopt_fastmem": "true",
-        "Renderer\\max_anisotropy": "5"
-      },
-      "alt_title_ids": [
-        "0x01008DB008C2C000"
-      ],
-      "issues_de": "• Bildrateneinbrüche bei dynamischer Wetterbeleuchtung in der Naturzone von Galar\n• Flackern beim Rendern der Dynamax-Aura",
-      "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ Anisotrope Filterung: 16x",
-      "issues_fr": "• Chutes de FPS dues à l'éclairage dynamique météo dans les Terres Sauvages de Galar\n• Scintillement du rendu de l'aura Dynamax",
-      "fixes_fr": "✓ Précision GPU: Élevée\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés\n✓ Filtrage anisotrope: 16x",
-      "issues_ja": "• ガラル地方ワイルドエリアの天候動的ライティングによるFPS低下\n• ダイマックスオーラ描画のちらつき",
-      "fixes_ja": "✓ GPU 精度: 高\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効\n✓ 異方性フィルタリング: 16x",
-      "issues_zh": "• 伽勒尔旷野地带天气动态光照导致帧率下降\n• Dynamax 光环渲染闪烁",
-      "fixes_zh": "✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启\n✓ 各向异性过滤: 16x"
-    },
-    {
-      "title_id": "0x01006A800016E000",
-      "game_name": "Super Smash Bros. Ultimate",
-      "issues_ru": "• Инпут-лаг и просадки кадров в боях на 8 игроков\n• Зависание катсцен и задержки проверки Духов онлайн",
-      "issues_en": "• 8-fighter intense brawl input latency\n• Spirit Board online latency & cutscene sync pause",
-      "fixes_ru": "✓ Режим полёта: Включено (пропуск онлайн-опроса Духов)\n✓ Точность ЦП: Точная\n✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
-      "fixes_en": "✓ Airplane Mode: Enabled (Bypasses Spirit Board network check)\n✓ CPU Accuracy: Accurate\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
-      "ini_settings": {
-        "System\\airplane_mode": "true",
-        "Renderer\\gpu_accuracy": "2",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\astc_recompression": "0",
-        "Renderer\\dyna_state": "2",
-        "Cpu\\cpu_accuracy": "0",
-        "Cpu\\cpuopt_fastmem": "true"
-      },
-      "issues_de": "• Eingabeverzögerung bei intensiven Kämpfen mit 8 Kämpfern\n• Online-Latenz auf der Geistertafel und Synchronisationspause in Zwischensequenzen",
-      "fixes_de": "✓ Flugmodus: Aktiviert (Umgeht Spirit Board-Netzwerkprüfung)\n✓ CPU-Genauigkeit: Präzise\n✓ GPU-Genauigkeit: Hoch\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert",
-      "issues_fr": "• Latence d'entrée lors des combats intenses à 8 combattants\n• Latence en ligne du Tableau des esprits et pause de synchronisation des cinématiques",
-      "fixes_fr": "✓ Mode avion: Activé (contourne la vérification réseau du tableau des esprits)\n✓ Précision CPU: Précise\n✓ Précision GPU: Élevée\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés",
-      "issues_ja": "• 8人乱闘バトル時の入力遅延\n• スピリッツボードのオンライン遅延とカットシーン同期停止",
-      "fixes_ja": "✓ 機内モード: 有効 (スピリッツボードのネットワーク確認を回避)\n✓ CPU 精度: 正確\n✓ GPU 精度: 高\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効",
-      "issues_zh": "• 8 人激烈乱斗时的输入延迟\n• 命魂板在线延迟和过场动画同步停顿",
-      "fixes_zh": "✓ 飞行模式: 开启 (跳过命魂板网络检测)\n✓ CPU 精度: 精确\n✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
-    },
-    {
       "title_id": "0x01004C00000CE000",
       "game_name": "Dragon Quest XI S: Echoes of an Elusive Age",
       "issues_ru": "• Микрофризы при быстрой скачке на лошади по королевству Гелиодор в UE4\n• Размытие волос и брони",
@@ -4415,7 +4263,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
@@ -4437,7 +4285,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Реактивная очистка: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -4528,7 +4376,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Bypasses Activision online login)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
       },
@@ -4575,7 +4423,7 @@
         "System\\airplane_mode": "true",
         "Network\\airplane_mode": "true",
         "Services\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -4604,7 +4452,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Skips Battle.net server check)\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ GPU Accuracy: High",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\gpu_accuracy": "2"
@@ -4631,7 +4479,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Skips online verification)\n✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
@@ -4654,7 +4502,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Fixes Hunter Search lobby lag)\n✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
@@ -4720,7 +4568,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Bypasses EA online login requirement)\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
       },
@@ -4810,7 +4658,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Bypasses Conton City server)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Memory Layout: 8GB DRAM",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
       },
@@ -4835,7 +4683,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Bypasses 2K server handshake)\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
       },
@@ -4892,28 +4740,6 @@
       "fixes_zh": "✓ 飞行模式: 开启 (离线即刻启动)\n✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
     },
     {
-      "title_id": "0x0100BDE00862A000",
-      "game_name": "Mario Tennis Aces",
-      "issues_ru": "• Зависание на проверке онлайн-турниров при старте\n• Просадки FPS при Zone Shot спецэффектах",
-      "issues_en": "• Tournament online leaderboard check hang\n• Zone Shot particle slowdowns",
-      "fixes_ru": "✓ Режим полёта: Включено (пропуск онлайн-проверки турниров)\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Точность ГПУ: Высокая",
-      "fixes_en": "✓ Airplane Mode: Enabled (Skips tournament online check)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ GPU Accuracy: High",
-      "ini_settings": {
-        "System\\airplane_mode": "true",
-        "Cpu\\cpuopt_fastmem": "true",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\gpu_accuracy": "2"
-      },
-      "issues_de": "• Hänger bei der Online-Bestenlistenprüfung für Turniere\n• Verlangsamungen durch Zone-Shot-Partikel",
-      "fixes_de": "✓ Flugmodus: Aktiviert (Überspringt Turnier-Online-Prüfung)\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ GPU-Genauigkeit: Hoch",
-      "issues_fr": "• Blocage lors de la vérification du classement des tournois en ligne\n• Ralentissements des particules de Zone Shot",
-      "fixes_fr": "✓ Mode avion: Activé (ignore la vérification en ligne des tournois)\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés\n✓ Précision GPU: Élevée",
-      "issues_ja": "• トーナメントのオンラインリーダーボード確認時のハング\n• ゾーンショットパーティクル時の処理落ち",
-      "fixes_ja": "✓ 機内モード: 有効 (トーナメントのオンライン確認をスキップ)\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効\n✓ GPU 精度: 高",
-      "issues_zh": "• 锦标赛在线排行榜检查卡死\n• Zone Shot 特效粒子导致帧率下降",
-      "fixes_zh": "✓ 飞行模式: 开启 (跳过锦标赛联网检测)\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启\n✓ GPU 精度: 高"
-    },
-    {
       "title_id": "0x0100874011EE6000",
       "game_name": "Mario Golf: Super Rush",
       "issues_ru": "• Задержка и зависание при сетевом поиске ранговых матчей\n• Мерцание дальних флажков и травы",
@@ -4943,7 +4769,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
@@ -4958,31 +4784,6 @@
       "fixes_zh": "✓ 内存布局: 8GB DRAM\n✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
     },
     {
-      "title_id": "0x0100121014688000",
-      "game_name": "Metroid Prime Remastered",
-      "issues_ru": "• Артефакты визора и HUD-интерфейса\n• Микрофризы при открытии переходных дверей между комнатами",
-      "issues_en": "• Combat/Scan visor HUD graphical glitches\n• Room transition door loading stutters",
-      "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Сжатие ASTC: Отключено (исправление визора)\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
-      "fixes_en": "✓ GPU Accuracy: High\n✓ ASTC Recompression: Uncompressed (Fixes visor artifacts)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
-      "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "false",
-        "Renderer\\use_fast_gpu_time": "false",
-        "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "0",
-        "Cpu\\cpuopt_fastmem": "true"
-      },
-      "issues_de": "• Grafikfehler beim Kampf-/Scan-Visier-HUD\n• Ruckler beim Laden von Übergangstüren zwischen Räumen",
-      "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ ASTC-Neukomprimierung: Unkomprimiert (Behebt Visier-Artefakte)\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert",
-      "issues_fr": "• Bugs graphiques du viseur de combat/analyse et du HUD\n• Saccades de chargement des portes lors des transitions de salles",
-      "fixes_fr": "✓ Précision GPU: Élevée\n✓ Recompression ASTC: Non compressé (corrige les artefacts du viseur)\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés",
-      "issues_ja": "• コンバット・スキャンバイザーHUDのグラフィックス不具合\n• 部屋移動時のドア読み込みスタッター",
-      "fixes_ja": "✓ GPU 精度: 高\n✓ ASTC 再圧縮: 非圧縮 (バイザーの描画乱れを修正)\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効",
-      "issues_zh": "• 战斗/扫描面罩 HUD 图形故障\n• 房间过门加载卡顿",
-      "fixes_zh": "✓ GPU 精度: 高\n✓ ASTC 重压缩: 无压缩 (修复面罩渲染异常)\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
-    },
-    {
       "title_id": "0x01005E3017B46000",
       "game_name": "Crisis Core -Final Fantasy VII- Reunion",
       "issues_ru": "• Микрозадержки при срабатывании барабана рулетки DMW в бою\n• Мерцание динамического освещения в UE4",
@@ -4990,7 +4791,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ГПУ: Высокая\n✓ Реактивная очистка: Включено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Reactive Flushing: Enabled\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_reactive_flushing": "true",
         "Cpu\\cpuopt_fastmem": "true"
@@ -5078,7 +4879,7 @@
       "fixes_en": "✓ Airplane Mode: Enabled (Bypasses network connection retry)\n✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled",
       "ini_settings": {
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true"
       },
@@ -5090,30 +4891,6 @@
       "fixes_ja": "✓ 機内モード: 有効 (ネットワーク接続の再試行待ちを回避)\n✓ メモリレイアウト: 8GB DRAM\n✓ GPU 精度: 高\n✓ Fastmem: 有効",
       "issues_zh": "• 标题界面服务器登录连接无限循环\n• 中继中心内存压力过高",
       "fixes_zh": "✓ 飞行模式: 开启 (跳过网络连接重试等待)\n✓ 内存布局: 8GB DRAM\n✓ GPU 精度: 高\n✓ 快速内存 (Fastmem): 开启"
-    },
-    {
-      "title_id": "0x010077001A8D4000",
-      "game_name": "Brotato",
-      "issues_ru": "• Просадки FPS ниже 60 при спавне больших волн врагов и сотен пуль\n• Избыточная нагрузка на GPU при точности High",
-      "issues_en": "• Framerate drops below 60 during large monster waves and bullet storms\n• Excessive GPU overhead with High GPU accuracy",
-      "fixes_ru": "✓ Точность ЦП: Авто / Небезопасная (максимальная скорость для сотен мобов)\n✓ Точность ГПУ: Обычная (стабильные 60 FPS)\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Реактивная очистка: Отключено",
-      "fixes_en": "✓ CPU Accuracy: Auto / Unsafe (Maximum CPU throughput for 200+ mobs)\n✓ GPU Accuracy: Normal (Locked 60 FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Reactive Flushing: Disabled",
-      "ini_settings": {
-        "Cpu\\cpu_accuracy": "1",
-        "Renderer\\gpu_accuracy": "1",
-        "Cpu\\cpuopt_fastmem": "true",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "false",
-        "Renderer\\astc_recompression": "0"
-      },
-      "issues_de": "• Bildrateneinbrüche unter 60 bei großen Monsterwellen und Kugelhageln\n• Übermäßiger GPU-Overhead bei hoher GPU-Genauigkeit",
-      "fixes_de": "✓ CPU-Genauigkeit: Automatisch / Unsicher (Maximaler CPU-Durchsatz für über 200 Gegner)\n✓ GPU-Genauigkeit: Normal (Fixierte 60 FPS)\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ Reaktives Flushing: Deaktiviert",
-      "issues_fr": "• Chutes de fréquence d'images sous 60 lors de grandes vagues de monstres et de pluies de projectiles\n• Surcharge GPU excessive avec la précision GPU élevée",
-      "fixes_fr": "✓ Précision CPU: Auto / Non sécurisée (débit CPU maximal pour plus de 200 ennemis)\n✓ Précision GPU: Normale (60 FPS constants)\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés\n✓ Vidage réactif: Désactivé",
-      "issues_ja": "• 大規模なモンスターの波と弾幕時の60 FPS未満へのフレームレート低下\n• High GPU accuracy使用時の過剰なGPU負荷",
-      "fixes_ja": "✓ CPU 精度: 自動 / 不安定 (200 体以上のモブ向けに CPU スループットを最大化)\n✓ GPU 精度: 標準 (60 FPS 固定)\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効\n✓ リアクティブフラッシュ: 無効",
-      "issues_zh": "• 大规模怪物潮与弹幕风暴期间帧率跌破 60\n• 高 GPU 精度下 GPU 开销过大",
-      "fixes_zh": "✓ CPU 精度: 自动 / 不安全 (为 200+ 怪物同屏提供最大 CPU 吞吐量)\n✓ GPU 精度: 标准 (锁定 60 FPS)\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启\n✓ 反应式刷新: 禁用"
     },
     {
       "title_id": "0x010085C019864000",
@@ -5151,7 +4928,7 @@
         "Renderer\\astc_recompression": "0",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "alt_title_ids": [
         "0x010066E012594000"
@@ -5195,7 +4972,7 @@
       "fixes_en": "✓ GPU Accuracy: Normal\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
         "Renderer\\gpu_accuracy": "1",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
       },
@@ -5219,7 +4996,7 @@
         "Renderer\\gpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "2"
       },
       "issues_de": "• Shader-Kompilierungsruckler in dunklen Herrenhaus-Korridoren\n• Flackern der dynamischen Taschenlampenbeleuchtung",
       "fixes_de": "✓ GPU-Genauigkeit: Normal\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ Speicherlayout: 8GB DRAM",
@@ -5275,58 +5052,6 @@
       "fixes_zh": "✓ CPU 精度: 自动 / 不安全 (最大化 JIT 性能)\n✓ GPU 精度: 标准 (60 FPS)\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
     },
     {
-      "title_id": "0x01001F5010DFA000",
-      "game_name": "Pokemon Legends: Arceus",
-      "issues_ru": "• Микрофризы и просадки FPS при спавне диких Покемонов\n• Утечки памяти в деревне Джубилайф",
-      "issues_en": "• Micro-stutters and framerate drops during wild Pokemon spawns\n• Memory pressure in Jubilife Village",
-      "fixes_ru": "✓ Точность ГПУ: Обычная (стабильные 30 FPS)\n✓ Память: 6GB DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
-      "fixes_en": "✓ GPU Accuracy: Normal (Smooth 30 FPS)\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
-      "ini_settings": {
-        "System\\memory_layout_mode": "0",
-        "Renderer\\gpu_accuracy": "1",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "true",
-        "Renderer\\use_fast_gpu_time": "true",
-        "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "0",
-        "Cpu\\cpuopt_fastmem": "true"
-      },
-      "issues_de": "• Mikroruckler und Bildrateneinbrüche beim Erscheinen wilder Pokémon\n• Hoher Speicherdruck in Jubeldorf",
-      "fixes_de": "✓ GPU-Genauigkeit: Normal (Flüssige 30 FPS)\n✓ Speicherlayout: 6GB DRAM\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert",
-      "issues_fr": "• Micro-saccades et chutes de FPS lors de l'apparition de Pokémon sauvages\n• Pression sur la mémoire dans le village de Rusti-Cité",
-      "fixes_fr": "✓ Précision GPU: Normale (30 FPS fluides)\n✓ Disposition mémoire: 6GB DRAM\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés",
-      "issues_ja": "• 野生ポケモン出現時のマイクロスタッターとFPS低下\n• コトブキムラでのメモリ圧迫",
-      "fixes_ja": "✓ GPU 精度: 標準 (滑らかな 30 FPS)\n✓ メモリレイアウト: 6GB DRAM\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効",
-      "issues_zh": "• 野生宝可梦生成时出现微卡顿和帧率下降\n• 祝庆村区域内存压力过大",
-      "fixes_zh": "✓ GPU 精度: 标准 (流畅 30 FPS)\n✓ 内存布局: 6GB DRAM\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
-    },
-    {
-      "title_id": "0x0100A3D008C5C000",
-      "game_name": "Pokemon Scarlet",
-      "issues_ru": "• Тяжелые утечки памяти в открытом мире Палдеи (>9 ГБ видеопамяти)\n• Падения FPS и рывки камеры",
-      "issues_en": "• Massive open world memory leaks in Paldea (>9 GB VRAM)\n• Framerate drops and camera stuttering",
-      "fixes_ru": "✓ Точность ГПУ: Обычная\n✓ Реактивная очистка: Отключено\n✓ Память: 6GB DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
-      "fixes_en": "✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
-      "ini_settings": {
-        "System\\memory_layout_mode": "0",
-        "Renderer\\gpu_accuracy": "1",
-        "Renderer\\use_asynchronous_shaders": "true",
-        "Renderer\\use_reactive_flushing": "false",
-        "Renderer\\use_fast_gpu_time": "true",
-        "Renderer\\accelerate_astc": "1",
-        "Renderer\\astc_recompression": "2",
-        "Cpu\\cpuopt_fastmem": "true"
-      },
-      "issues_de": "• Massive Speicherlecks in der offenen Welt von Paldea (>9 GB VRAM)\n• Bildrateneinbrüche und Kameraruckeln",
-      "fixes_de": "✓ GPU-Genauigkeit: Normal\n✓ Reaktives Flushing: Deaktiviert\n✓ Speicherlayout: 6GB DRAM\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert",
-      "issues_fr": "• Fuites de mémoire massives en monde ouvert à Paldea (>9 GB de VRAM)\n• Chutes de fréquence d'images et saccades de caméra",
-      "fixes_fr": "✓ Précision GPU: Normale\n✓ Vidage réactif: Désactivé\n✓ Disposition mémoire: 6GB DRAM\n✓ Fastmem: Activé\n✓ Shaders asynchrones: Activés",
-      "issues_ja": "• パルデア地方のオープンワールドでの大規模メモリリーク (>9 GB VRAM)\n• フレームレート低下とカメラのカクつき",
-      "fixes_ja": "✓ GPU 精度: 標準\n✓ リアクティブフラッシュ: 無効\n✓ メモリレイアウト: 6GB DRAM\n✓ Fastmem: 有効\n✓ 非同期シェーダー: 有効",
-      "issues_zh": "• 帕底亚开放世界严重内存泄漏 (>9 GB VRAM)\n• 帧率下降与镜头卡顿",
-      "fixes_zh": "✓ GPU 精度: 标准\n✓ 反应式刷新: 禁用\n✓ 内存布局: 6GB DRAM\n✓ 快速内存 (Fastmem): 开启\n✓ 异步着色器: 开启"
-    },
-    {
       "title_id": "0x01008F6008C5E000",
       "game_name": "Pokemon Violet",
       "issues_ru": "• Тяжелые утечки памяти в открытом мире Палдеи (>9 ГБ видеопамяти)\n• Падения FPS и рывки камеры",
@@ -5334,7 +5059,7 @@
       "fixes_ru": "✓ Точность ГПУ: Обычная\n✓ Реактивная очистка: Отключено\n✓ Память: 8GB DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ GPU Accuracy: Normal\n✓ Reactive Flushing: Disabled\n✓ Memory Layout: 8GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_reactive_flushing": "false",
@@ -5383,7 +5108,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ЦП: Авто / Небезопасная\n✓ Точность ГПУ: Обычная\n✓ Сжатие ASTC: Отключено\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal\n✓ ASTC Recompression: Uncompressed\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpu_accuracy": "1",
         "Renderer\\gpu_accuracy": "1",
         "Renderer\\astc_recompression": "0",
@@ -5519,7 +5244,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ЦП: Авто / Небезопасная\n✓ Точность ГПУ: Обычная (60 FPS)\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpu_accuracy": "1",
         "Renderer\\gpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
@@ -5674,7 +5399,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ЦП: Авто / Небезопасная\n✓ Точность ГПУ: Обычная\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpu_accuracy": "1",
         "Renderer\\gpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
@@ -5719,7 +5444,7 @@
       "fixes_ru": "✓ Авто-заглушки сервисов HLE (Auto-Stub): Включено\n✓ Режим полёта: Включено\n✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ГПУ: Обычная\n✓ Быстрая память: Включено",
       "fixes_en": "✓ HLE Service Auto-Stub: Enabled\n✓ Airplane Mode: Enabled\n✓ Memory Layout: 8GB DRAM\n✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Debugging\\use_auto_stub": "true",
         "System\\airplane_mode": "true",
         "Network\\airplane_mode": "true",
@@ -5884,7 +5609,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Точность ЦП: Авто / Небезопасная\n✓ Точность ГПУ: Обычная (60 FPS)\n✓ Быстрая память: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ CPU Accuracy: Auto / Unsafe\n✓ GPU Accuracy: Normal (60 FPS)\n✓ Fastmem: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpu_accuracy": "1",
         "Renderer\\gpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
@@ -5929,7 +5654,7 @@
       "fixes_ru": "✓ Память: 8GB DRAM (критично для стабильной работы открытого мира)\n✓ Точность ЦП: Авто / Небезопасная (максимальный FPS)\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Режим полёта: Включено (пропуск сетевых хуков)\n✓ Авто-заглушки: Включено",
       "fixes_en": "✓ Memory Layout: 8GB DRAM (Critical for open-world stability)\n✓ CPU Accuracy: Auto / Unsafe (Max FPS)\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Airplane Mode: Enabled\n✓ Auto Stub: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "2",
         "Cpu\\cpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -5955,7 +5680,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ЦП: Авто / Небезопасная\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ CPU Accuracy: Auto / Unsafe\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -5979,7 +5704,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Точность ГПУ: Обычная",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ GPU Accuracy: Normal",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\gpu_accuracy": "1"
@@ -6001,7 +5726,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Точность ГПУ: Обычная",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ GPU Accuracy: Normal",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\gpu_accuracy": "1"
@@ -6023,7 +5748,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
@@ -6088,7 +5813,7 @@
       "fixes_ru": "✓ Память: 6GB DRAM\n✓ Точность ГПУ: Обычная\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: Normal\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
@@ -6180,7 +5905,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Abstürze beim Übergang in den Schlund auf Unreal Engine 4\n• Artefakte bei dynamischen Taschenlampenschatten\n• Starke Bildrateneinbrüche durch hohe GPU-Genauigkeit",
       "fixes_de": "✓ Speicherlayout: 6GB DRAM (Behebt UE4-Abstürze)\n✓ GPU-Genauigkeit: Normal (Flüssige 60 FPS)\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Frühe Fence-Freigabe: Aktiviert\n✓ Barrier-Feedback-Schleifen: Aktiviert (UE4-Beleuchtung und -Schatten)\n✓ Reaktives Flushing: Deaktiviert\n✓ Dynamischer Zustand: Basis (EDS 1)\n✓ Asynchrone Shader: Aktiviert\n✓ Speicherabbrüche ignorieren: Aktiviert\n✓ Fastmem: Aktiviert",
@@ -6220,7 +5945,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Abstürze durch hohen Speicherdruck (OOM) in der Fahlen Stadt\n• Artefakte bei volumetrischem Nebel und Beleuchtung\n• Starke Bildrateneinbrüche durch hohe GPU-Genauigkeit",
       "fixes_de": "✓ Speicherlayout: 6GB DRAM (Behebt Abstürze durch Speichermangel)\n✓ GPU-Genauigkeit: Normal (Flüssige 60 FPS)\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Frühe Fence-Freigabe: Aktiviert\n✓ Barrier-Feedback-Schleifen: Aktiviert\n✓ Reaktives Flushing: Deaktiviert\n✓ Dynamischer Zustand: Basis (EDS 1)\n✓ Asynchrone Shader: Aktiviert\n✓ Speicherabbrüche ignorieren: Aktiviert\n✓ Fastmem: Aktiviert",
@@ -6260,7 +5985,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Hohe DRAM-Auslastung und komplexe Spiral-Shader\n• Multithreading-Synchronisation in Unreal Engine 5\n• Bildrateneinbrüche",
       "fixes_de": "✓ Speicherlayout: 6GB DRAM (Behebt UE5-Abstürze)\n✓ GPU-Genauigkeit: Normal (Flüssige 60 FPS)\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Frühe Fence-Freigabe: Aktiviert\n✓ Barrier-Feedback-Schleifen: Aktiviert\n✓ Reaktives Flushing: Deaktiviert\n✓ Dynamischer Zustand: Basis (EDS 1)\n✓ Asynchrone Shader: Aktiviert\n✓ Speicherabbrüche ignorieren: Aktiviert\n✓ Fastmem: Aktiviert",
@@ -6460,7 +6185,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Start-Absturz (Userspace PANIC debug_buffer_err_code=0)\n• Erschöpfung der DRAM-Pool-Zuweisung für die Emulation\n• Timing-Desynchronisation bei 60 FPS",
       "fixes_de": "✓ Speicherlayout: 6GB DRAM (Beseitigt VM-Absturz)\n✓ Speicherabbrüche ignorieren: Aktiviert (Behebt Userspace PANIC)\n✓ GPU-Genauigkeit: Normal (Flüssige 60 FPS)\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Frühe Fence-Freigabe: Aktiviert\n✓ Reaktives Flushing: Deaktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ Fastmem: Aktiviert",
@@ -6500,7 +6225,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Userspace-Absturz (PANIC debug_buffer_err_code=1A80A)\n• Bildrateneinbrüche bei Gegnerwellen und starken Partikeleffekten\n• Mikroruckler bei der Physikberechnung",
       "fixes_de": "✓ Speicherlayout: 6GB DRAM\n✓ GPU-Genauigkeit: Normal (Flüssige 60 FPS)\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Frühe Fence-Freigabe: Aktiviert\n✓ Reaktives Flushing: Deaktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ Speicherabbrüche ignorieren: Aktiviert\n✓ Fastmem: Aktiviert",
@@ -6540,7 +6265,7 @@
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpu_accuracy": "0",
         "System\\airplane_mode": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Warnungen zu Unmapped Device ReadBlock 0x1000\n• Pipeline-Fence-Stockungen und Bildrateneinbrüche\n• Mikroruckler beim Sprite-Streaming",
       "fixes_de": "✓ Speicherlayout: 6GB DRAM\n✓ GPU-Genauigkeit: Normal (Flüssige 60 FPS)\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Frühe Fence-Freigabe: Aktiviert\n✓ Reaktives Flushing: Deaktiviert\n✓ Asynchrone Shader: Aktiviert\n✓ Speicherabbrüche ignorieren: Aktiviert\n✓ Fastmem: Aktiviert",
@@ -6559,7 +6284,7 @@
       "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ГПУ: Высокая\n✓ Динамическое состояние: Базовое\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено",
       "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High\n✓ Dynamic State: Basic\n✓ Fastmem: Enabled\n✓ Auto Stub: Enabled",
       "ini_settings": {
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\dyna_state": "1",
         "Cpu\\cpuopt_fastmem": "true",
@@ -6688,26 +6413,26 @@
       "game_name": "Assassin's Creed: The Rebel Collection",
       "issues_ru": "• Случайные вылеты из-за сбоев разыменования нулевых указателей в анимациях\n• Мерцание геометрии и исчезновение NPC из-за рассинхронизации барьеров и окклюзии\n• Волны бьют сквозь палубу и Т-поза персонажей из-за неточного FMA",
       "issues_en": "• Random crash from null pointer memory access in complex animations\n• Geometry flickering and disappearing NPCs due to fence desync and occlusion queries\n• Ocean waves clipping through deck and character T-pose from unfused FMA",
-      "fixes_ru": "✓ Точность ЦП: Точно (расчёт физики воды и волн, устранение Т-позы)\n✓ Обратное чтение буферов ГПУ: Включено (окклюзия и видимость NPC)\n✓ Барьеры ГПУ: Стандартный режим (устранение мерцания геометрии)\n✓ Асинхронные шейдеры: Включено (устранение микрофризов)\n✓ Синхронизация операций памяти: Включено\n✓ Реактивный сброс памяти: Включено\n✓ Асинхронный вывод кадров: Включено (стабильные 60 FPS)\n✓ Сборщик мусора VRAM: Отключено\n✓ Игнорировать прерывания памяти: Включено\n✓ Быстрая память: Включено\n✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Точность ГПУ: Высокая",
-      "fixes_en": "✓ CPU Accuracy: Accurate (Ocean waves and buoyancy physics, fixes T-pose)\n✓ GPU Buffer Readback: Enabled (Occlusion and NPC visibility)\n✓ GPU Barriers: Standard mode (Fixes geometry flickering)\n✓ Asynchronous Shaders: Enabled (Stutter elimination)\n✓ Sync Memory Operations: Enabled\n✓ Reactive Flushing: Enabled\n✓ Async Presentation: Enabled (Stable 60 FPS)\n✓ VRAM Garbage Collection: Disabled\n✓ Ignore Memory Aborts: Enabled\n✓ Fastmem: Enabled\n✓ Memory Layout: 6GB DRAM\n✓ GPU Accuracy: High",
+      "fixes_ru": "✓ Точность ЦП: Точно, базовая частота (физика волн и устранение Т-позы AnvilNext)\n✓ Барьеры ГПУ: Точный режим (gpu_fence_behavior=3) + синхронизация occlusion queries (устранение моргания NPC)\n✓ Обратные барьеры (barrier_feedback_loops): Включено; синхронные шейдеры (без пропуска скиннинга)\n✓ Квирки ядра: DisableHostConditionalRendering + DisableDeferredInlineCopy (NVIDIA Vulkan)\n✓ Конфигурация памяти: 6 ГБ DRAM; Точность ГПУ: Высокая",
+      "fixes_en": "✓ CPU Accuracy: Accurate, normal clock (wave physics and AnvilNext T-pose fix)\n✓ GPU Fence Behavior: Accurate (syncs occlusion queries, eliminates NPC flicker)\n✓ Barrier Feedback Loops: Enabled; synchronous shaders (prevents skipped skinning passes)\n✓ Core Quirks: DisableHostConditionalRendering + DisableDeferredInlineCopy (NVIDIA Vulkan)\n✓ Memory Layout: 6GB DRAM; GPU Accuracy: High",
       "ini_settings": {
         "Cpu\\cpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpuopt_unsafe_unfuse_fma": "false",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_fast_gpu_time": "false",
-        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_asynchronous_shaders": "false",
         "Renderer\\astc_recompression": "0",
-        "Renderer\\async_presentation": "true",
+        "Renderer\\async_presentation": "false",
         "Renderer\\vram_garbage_collection": "false",
         "Renderer\\enable_gpu_buffer_readback": "true",
-        "Renderer\\barrier_feedback_loops": "false",
+        "Renderer\\barrier_feedback_loops": "true",
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\sync_memory_operations": "true",
         "Renderer\\early_release_fences": "false",
-        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\gpu_fence_behavior": "3",
         "Renderer\\dma_accuracy": "3",
         "Renderer\\enable_compute_pipelines": "true",
         "Renderer\\use_disk_shader_cache": "true",
@@ -6715,7 +6440,13 @@
         "Renderer\\anti_aliasing": "0",
         "System\\airplane_mode": "true",
         "Network\\airplane_mode": "true",
-        "Services\\airplane_mode": "true"
+        "Services\\airplane_mode": "true",
+        "Cpu\\cpu_clock": "0",
+        "Renderer\\dyna_state": "3",
+        "Renderer\\smart_shader_throttle": "false",
+        "Renderer\\enable_frame_skipping": "false",
+        "Renderer\\vram_budget_governor": "false",
+        "Renderer\\dynamic_performance_scaler": "false"
       },
       "alt_title_ids": [
         "0x010044700DC30000",
@@ -6748,7 +6479,7 @@
         "Renderer\\use_fast_gpu_time": "false",
         "Renderer\\gpu_fence_behavior": "0",
         "Renderer\\dma_accuracy": "0",
-        "System\\memory_layout_mode": "0",
+        "System\\memory_layout_mode": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -6954,7 +6685,7 @@
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "System\\airplane_mode": "false",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "issues_de": "• Hänger mit schwarzem Bildschirm bei aufwendiger ASTC-Texturdekodierung auf der CPU\n• Abstürze durch Speichermangel bei Verwendung der russischen LayeredFS-Mod\n• Ruckler durch Shader-Kompilierung",
       "fixes_de": "✓ ASTC-Hardware-Dekodierung: GPU (Behebt Hänger mit schwarzem Bildschirm beim Laden)\n✓ Speicherlayout: 6GB DRAM (Verhindert Mod-OOM-Absturz)\n✓ GPU-Genauigkeit: Hoch\n✓ ASTC-Neukomprimierung: BC1 (Spart VRAM)\n✓ Asynchrone Shader: Aktiviert\n✓ Asynchrone Präsentation: Aktiviert",
@@ -7156,7 +6887,7 @@
         "Renderer\\enable_compute_pipelines": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpuopt_fastmem": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "1"
       },
       "alt_title_ids": [
         "0x0100EA6010560000",
@@ -7194,7 +6925,7 @@
         "Renderer\\enable_compute_pipelines": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpuopt_fastmem": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "2"
       },
       "issues_de": "• Abstürze nach der Charaktererstellung bei ungenauer GPU-Synchronisation\n• Device Loss-Absturz beim Übergang von der Zwischensequenz zum Match\n• Einbrüche durch Shader-Kompilierung bei Spezialschuss-Effekten im Fußball\n• Hoher Speicherdruck bei installierten DLCs",
       "fixes_de": "✓ GPU-Genauigkeit: Hoch (Behebt Absturz bei Charaktererstellung)\n✓ Schnelle GPU-Zeit: Deaktiviert (Behebt Device Loss-Absturz nach Zwischensequenzen)\n✓ Dynamischer Zustand: Basis (EDS1, Pipeline-Stabilität)\n✓ Speicheroperationen synchronisieren: Aktiviert (Unreal Engine 4 Stabilität und Device Loss-Korrektur)\n✓ Barrier-Feedback-Schleifen: Deaktiviert (Pipeline-Stabilität)\n✓ ASTC-Dekodierung: GPU\n✓ NVDEC: CPU (Stabilität von Zwischensequenzen)\n✓ Skalierungs-Kompatibilitätsmodus: Aktiviert (Behebt Gesichts- und Augendecal-Ghosting bei 2X+)\n✓ Compute-Pipelines: Aktiviert\n✓ Speicherabbrüche ignorieren: Aktiviert (Behebt UE4 Task-Graph-Abbrüche)\n✓ Fastmem: Aktiviert\n✓ Speicherlayout: 8GB DRAM (DLC- und Mod-Stabilität)",
@@ -7470,7 +7201,7 @@
         "Renderer\\early_release_fences": "false",
         "Renderer\\astc_recompression": "0",
         "Renderer\\enable_compute_pipelines": "true",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "2"
       },
       "issues_de": "• Eingabelatenz in präzisen Plattform-Abschnitten\n• Instabiles Frame-Pacing bei 60 FPS\n• Schwarzer Bildschirm und Unity-Pipeline-Absturz bei niedriger GPU-Genauigkeit mit Lokalisierungs-Mods",
       "fixes_de": "✓ GPU-Genauigkeit: Hoch\n✓ Compute-Pipelines: Aktiviert\n✓ Speicherlayout: 8GB DRAM",
@@ -7875,7 +7606,7 @@
         "Renderer\\barrier_feedback_loops": "true",
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\use_fast_gpu_time": "false",
-        "System\\memory_layout_mode": "0"
+        "System\\memory_layout_mode": "2"
       },
       "issues_de": "• Einfrieren und Absturz nach dem ersten Kampftreffer durch 4GB-Speicherlimit und deaktivierte Compute-Shader\n• Banding-Artefakte in dunklen Lichtverläufen\n• Unschärfe von Sprites bei ASTC-Neukomprimierung",
       "fixes_de": "✓ Speicherlayout: 8GB DRAM (Behebt Kampf-Treffer-OOM-Abstürze mit Mods)\n✓ Compute-Pipelines: Aktiviert (Behebt Einfrieren beim ersten Treffer)\n✓ GPU-Genauigkeit: Hoch\n✓ Reaktives Flushing: Aktiviert",
@@ -8527,7 +8258,12 @@
       "ini_settings": {
         "Renderer\\async_presentation": "false",
         "Renderer\\gpu_accuracy": "2",
-        "Renderer\\astc_recompression": "0"
+        "Renderer\\astc_recompression": "0",
+        "Renderer\\vram_garbage_collection": "true",
+        "Renderer\\vram_budget_governor": "true",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Cpu\\cpuopt_ignore_memory_aborts": "true"
       },
       "issues_de": "• Unruhiges Frame-Pacing bei der 2D-Bilddarstellung\n• Verlust der Pixel-Art-Schärfe am Brunnen",
       "fixes_de": "✓ Empfohlene STORM SOFT-Profileinstellungen für Stabilität und maximale FPS",
@@ -9018,7 +8754,19 @@
       "issues_ja": "• ボクセルトンネルの表面・テクスチャの黒化または欠落 (GS OUTFINAL/stream/exit-handler)\n• 同期スプリットストールおよび無効化された頂点ストリーム再処理によるFPS低下",
       "fixes_ja": "✓ GPU 精度: 標準 (Switch 2 の最高速度と安定性向け)\n✓ リアクティブフラッシュ: 有効 (正確なボクセルと UI テクスチャ)\n✓ 非同期シェーダーと VRAM GC/ガバナー: 有効\n✓ ASTC デコード: GPU\n✓ ディスクシェーダーキャッシュと Fastmem: 有効",
       "issues_zh": "• 体素隧道表面/纹理变黑或缺失 (GS OUTFINAL/stream/exit-handler)\n• 同步拆分停顿及禁用的顶点流重新解析导致的 FPS 下降",
-      "fixes_zh": "✓ GPU 精度: 标准，实现最高 Switch 2 速度和稳定性\n✓ 反应式刷新: 开启 (精确渲染体素和 UI 纹理)\n✓ 异步着色器和 VRAM 垃圾回收/调度器: 开启\n✓ ASTC 解码: GPU\n✓ 磁盘着色器缓存和 Fastmem: 开启"
+      "fixes_zh": "✓ GPU 精度: 标准，实现最高 Switch 2 速度和稳定性\n✓ 反应式刷新: 开启 (精确渲染体素和 UI 纹理)\n✓ 异步着色器和 VRAM 垃圾回收/调度器: 开启\n✓ ASTC 解码: GPU\n✓ 磁盘着色器缓存和 Fastmem: 开启",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        },
+        "mali": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        }
+      }
     },
     {
       "title_id": "0x04007EF01F8AE000",
@@ -9061,7 +8809,19 @@
       "issues_ja": "• PLAYER PHASE / ENEMY PHASEオーバーレイ表示時のブラックスクリーンと0-2 FPSへの低下 (Switch 2)\n• リサンプラーでの音割れとメニュー遷移時のGPU書き込みテクスチャ欠落",
       "fixes_ja": "✓ GPU 精度: 標準 (最大 FPS と Switch 2 の安定性向け)\n✓ 空間 DLSS ジッター除去補正 (1X/2X/3X スケーリング対応)\n✓ 非同期シェーダーと頂点入力ダイナミックステート: 有効\n✓ VRAM ガベージコレクションと予算ガバナー: 有効\n✓ ASTC デコード: GPU",
       "issues_zh": "• 出现 PLAYER PHASE / ENEMY PHASE 覆盖层时黑屏及帧率暴跌至 0-2 FPS (Switch 2)\n• 菜单切换时重采样器音频爆音及 GPU 写入纹理丢失",
-      "fixes_zh": "✓ GPU 精度: 标准，实现最高 FPS 和 Switch 2 稳定性\n✓ 空间 DLSS 去抖动补偿 (支持 1X/2X/3X 缩放)\n✓ 异步着色器和动态顶点输入: 开启\n✓ VRAM 垃圾回收和预算调度器: 开启\n✓ ASTC 解码: GPU"
+      "fixes_zh": "✓ GPU 精度: 标准，实现最高 FPS 和 Switch 2 稳定性\n✓ 空间 DLSS 去抖动补偿 (支持 1X/2X/3X 缩放)\n✓ 异步着色器和动态顶点输入: 开启\n✓ VRAM 垃圾回收和预算调度器: 开启\n✓ ASTC 解码: GPU",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        },
+        "mali": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        }
+      }
     },
     {
       "title_id": "0x0400C3F00006E000",
@@ -9086,8 +8846,7 @@
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_disk_shader_cache": "true",
         "Renderer\\enable_gpu_buffer_readback": "false",
-        "Renderer\\accelerate_astc": "3",
-        "Renderer\\astc_recompression": "2",
+        "Renderer\\accelerate_astc": "1",
         "Renderer\\nvdec_emulation": "2",
         "Cpu\\cpu_accuracy": "0",
         "Cpu\\cpuopt_fastmem": "true",
@@ -9103,7 +8862,27 @@
       "issues_ja": "• 部分的なRTクリア無効化とStage 2/3テッセレーションシェーダースキップによるテクスチャ欠落\n• Switch 2 上での split/async wait ストールによる読み込み遅延と低 FPS",
       "fixes_ja": "✓ GPU 精度: 標準 (Switch 2 GPU ティックタイムスタンプ対応)\n✓ 非同期 ASTC デコード + メインスレッド停止なしの BC3/BC1 再圧縮\n✓ 非同期シェーダーと VRAM GC/ガバナー: 有効\n✓ ディスクシェーダーキャッシュと Fastmem: 有効",
       "issues_zh": "• 部分 RT 清除失效及跳过 Stage 2/3 曲面细分着色器导致纹理缺失\n• Switch 2 上因拆分/异步等待阻塞导致的加载缓慢与低 FPS",
-      "fixes_zh": "✓ GPU 精度: 标准，附带 Switch 2 GPU 时钟周期时间戳\n✓ 异步 ASTC 解码 + BC3/BC1 重压缩，避免主线程卡顿\n✓ 异步着色器和 VRAM 垃圾回收/调度器: 开启\n✓ 磁盘着色器缓存和 Fastmem: 开启"
+      "fixes_zh": "✓ GPU 精度: 标准，附带 Switch 2 GPU 时钟周期时间戳\n✓ 异步 ASTC 解码 + BC3/BC1 重压缩，避免主线程卡顿\n✓ 异步着色器和 VRAM 垃圾回收/调度器: 开启\n✓ 磁盘着色器缓存和 Fastmem: 开启",
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\astc_recompression": "2",
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\accelerate_astc": "3"
+        },
+        "mali": {
+          "Renderer\\astc_recompression": "2",
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\accelerate_astc": "3"
+        },
+        "xclipse": {
+          "Renderer\\accelerate_astc": "3",
+          "Renderer\\astc_recompression": "2",
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true"
+        }
+      }
     },
     {
       "title_id": "0x0400D4201C6EA000",
@@ -9134,7 +8913,6 @@
         "Cpu\\cpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
-        "System\\russian_fallback_language": "1",
         "Core\\cpu_clock": "0",
         "Core\\gpu_clock": "0",
         "Renderer\\optimize_spirv_output": "0"
@@ -9219,6 +8997,413 @@
       "fixes_ja": "✓ ローカル playDB-CNT ループバックサーバーへの DNS リダイレクト\n✓ *.fromsoftware-game.net と *.srv.nintendo.net のホワイトリスト許可\n✓ GPU 精度: 標準\n✓ 高速 GPU タイマー: 無効\n✓ 機内モード: 無効",
       "issues_zh": "• 连接 FromSoftware 游戏服务器 (*.fromsoftware-game.net) 出错\n• *.srv.nintendo.net 的 DNS 解析拦截\n• NPLN TLS 握手期间网络套接字超时",
       "fixes_zh": "✓ DNS 重定向至本地 playDB-CNT 回环服务器\n✓ *.fromsoftware-game.net 和 *.srv.nintendo.net 白名单放行\n✓ GPU 精度: 标准\n✓ 快速 GPU 时间: 禁用\n✓ 飞行模式: 已禁用"
+    },
+    {
+      "title_id": "0x010027F017B12000",
+      "game_name": "Inscryption",
+      "issues_ru": "• Ошибка логики карт на Android NCE (нельзя выложить Белку, сбой жертвоприношения в обучении)",
+      "issues_en": "• Card game logic corruption under Android NCE (Squirrel placement and sacrifice bug in tutorial)",
+      "fixes_ru": "✓ Бэкенд ЦП: Dynarmic JIT + точная эмуляция ЦП на Android\n✓ Отключение игнорирования абортов памяти для корректной логики Unity IL2CPP",
+      "fixes_en": "✓ CPU Backend: Dynarmic JIT + Accurate CPU on Android\n✓ Disable ignore memory aborts for accurate Unity IL2CPP logic",
+      "ini_settings": {
+        "Cpu\\cpu_backend": "0",
+        "Cpu\\cpu_accuracy": "1",
+        "Cpu\\cpuopt_ignore_memory_aborts": "false",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\use_asynchronous_shaders": "true"
+      },
+      "alt_title_ids": []
+    },
+    {
+      "title_id": "0x0100E870163CA000",
+      "game_name": "Batman: Arkham Asylum",
+      "issues_ru": "• Ошибочный перехват профилем Arkham Knight\n• Дрейф камеры и персонажа в UE3 на Android",
+      "issues_en": "• Incorrectly hijacked by Arkham Knight profile\n• UE3 camera and movement drift on Android",
+      "fixes_ru": "✓ Выделенный профиль Arkham Asylum без тяжёлых настроек Arkham Knight\n✓ Конфигурация памяти: 6 ГБ DRAM; стабильная синхронизация кадров",
+      "fixes_en": "✓ Dedicated Arkham Asylum profile isolated from Arkham Knight\n✓ Memory Layout: 6GB DRAM; stable frame synchronization",
+      "ini_settings": {
+        "System\\memory_layout_mode": "1",
+        "Cpu\\cpu_accuracy": "1",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\barrier_feedback_loops": "true",
+        "Renderer\\early_release_fences": "false"
+      },
+      "alt_title_ids": [
+        "0x01001D4017DA8000"
+      ]
+    },
+    {
+      "title_id": "0x0100FBD00F5F6000",
+      "game_name": "Remothered: Broken Porcelain",
+      "issues_ru": "• Падение FPS до нуля и вылет из-за переполнения кэша VRAM в UE4 на Android",
+      "issues_en": "• Sudden FPS drop and crash from UE4 VRAM cache exhaustion on Android",
+      "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Включены сборщик мусора VRAM, контроллер бюджета VRAM и пересжатие ASTC BC3",
+      "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ Enabled VRAM Garbage Collection, VRAM Budget Governor, and ASTC BC3 recompression",
+      "ini_settings": {
+        "System\\memory_layout_mode": "1",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\vram_garbage_collection": "true",
+        "Renderer\\vram_budget_governor": "true",
+        "Renderer\\astc_recompression": "2",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Cpu\\cpuopt_ignore_memory_aborts": "true"
+      },
+      "alt_title_ids": []
+    },
+    {
+      "title_id": "0x01009040091E0000",
+      "game_name": "Wolfenstein II: The New Colossus",
+      "issues_ru": "• Ошибочный перехват профилем Wolf3D/iortcw\n• Сплошные графические артефакты id Tech 6 на Adreno 8xx из-за float16 и отсутствия EDS",
+      "issues_en": "• Incorrectly hijacked by Wolf3D/iortcw profile\n• Full-screen id Tech 6 corruption on Adreno 8xx from float16 and missing EDS",
+      "fixes_ru": "✓ Выделенный профиль id Tech 6: высокая точность ГПУ, синхронные шейдеры, реактивный сброс, барьеры\n✓ На Adreno: принудительное отключение проблемного float16 (fix_bloom_effects=true) и dyna_state=0",
+      "fixes_en": "✓ Dedicated id Tech 6 profile: High GPU accuracy, sync shaders, reactive flushing, barrier feedback loops\n✓ On Adreno: disable broken float16 (fix_bloom_effects=true) and dyna_state=0",
+      "ini_settings": {
+        "System\\memory_layout_mode": "1",
+        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\use_asynchronous_shaders": "false",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\barrier_feedback_loops": "true",
+        "Renderer\\astc_recompression": "0",
+        "Renderer\\dyna_state": "0",
+        "Renderer\\early_release_fences": "false"
+      },
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\fix_bloom_effects": "true",
+          "Renderer\\dyna_state": "0"
+        }
+      },
+      "alt_title_ids": [
+        "0x01002A3008E88000"
+      ]
+    },
+    {
+      "title_id": "0x0100650018FE0000",
+      "game_name": "Kingdom Come: Deliverance - Royal Edition",
+      "issues_ru": "• Высокое потребление памяти и вылеты CryEngine на длительных сессиях",
+      "issues_en": "• High CryEngine memory pressure and crashes during extended play",
+      "fixes_ru": "✓ Конфигурация памяти: 8 ГБ DRAM\n✓ Сборщик мусора VRAM, контроллер бюджета и стабильные барьеры",
+      "fixes_en": "✓ Memory Layout: 8GB DRAM\n✓ VRAM Garbage Collection, budget governor, and stable fences",
+      "ini_settings": {
+        "System\\memory_layout_mode": "2",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\vram_garbage_collection": "true",
+        "Renderer\\vram_budget_governor": "true",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_fast_gpu_time": "false"
+      },
+      "alt_title_ids": [
+        "0x010062C015792000"
+      ]
+    },
+    {
+      "title_id": "0x01008C8012920000",
+      "game_name": "Dying Light: Definitive Edition",
+      "issues_ru": "• Вылеты по VRAM и графические сбои на мобильных GPU Adreno 8xx / SD 8 Elite",
+      "issues_en": "• VRAM exhaustion crashes and rendering issues on Adreno 8xx / SD 8 Elite",
+      "fixes_ru": "✓ Конфигурация памяти: 6 ГБ DRAM\n✓ Реактивный сброс памяти, сборщик мусора VRAM и отключение раннего освобождения барьеров",
+      "fixes_en": "✓ Memory Layout: 6GB DRAM\n✓ Reactive flushing, VRAM GC, and early fence release disabled",
+      "ini_settings": {
+        "System\\memory_layout_mode": "1",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\vram_garbage_collection": "true",
+        "Renderer\\vram_budget_governor": "true",
+        "Renderer\\use_asynchronous_shaders": "true"
+      },
+      "alt_title_ids": []
+    },
+    {
+      "title_id": "0x01008F2005154000",
+      "game_name": "South Park: The Fractured But Whole",
+      "issues_ru": "• Артефакты теней и нестабильность движка Snowdrop без базового профиля",
+      "issues_en": "• Snowdrop shadow artifacts and instability without baseline profile",
+      "fixes_ru": "✓ Базовый профиль Snowdrop: 6 ГБ DRAM, барьеры обратной связи, стабильные барьеры ГПУ",
+      "fixes_en": "✓ Snowdrop baseline: 6GB DRAM, barrier feedback loops, stable GPU fences",
+      "ini_settings": {
+        "System\\memory_layout_mode": "1",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\barrier_feedback_loops": "true",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_asynchronous_shaders": "true"
+      },
+      "alt_title_ids": []
+    },
+    {
+      "title_id": "0x04003F40232DE000",
+      "game_name": "Hyrule Warriors: Age of Imprisonment",
+      "issues_ru": "• Гонки потоков загрузки при мгновенном чтении картриджа Switch 2\n• Просадки FPS и заикания компиляции шейдеров в массовых сражениях",
+      "issues_en": "• Streaming race condition with unthrottled Switch 2 cartridge reads\n• Framerate drops and shader compilation stutters in large-scale battles",
+      "fixes_ru": "✓ Эмуляция скорости картриджа Switch 2 (100 МБ/с): Включено\n✓ Точность ГПУ: Обычная (Normal)\n✓ Асинхронные шейдеры и кэш на диске: Включено\n✓ Быстрая память (Fastmem): Включено",
+      "fixes_en": "✓ Switch 2 Cartridge Speed Emulation (100 MB/s): Enabled\n✓ GPU Accuracy: Normal\n✓ Asynchronous Shaders & Disk Shader Cache: Enabled\n✓ Fastmem: Enabled",
+      "ini_settings": {
+        "System\\emulate_cartridge_speed": "true",
+        "System\\eco_thermal_mode": "false",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_disk_shader_cache": "true",
+        "Renderer\\vram_garbage_collection": "true",
+        "Renderer\\vram_budget_governor": "true",
+        "Renderer\\accelerate_astc": "1",
+        "Renderer\\nvdec_emulation": "2",
+        "Cpu\\cpuopt_fastmem": "true",
+        "Cpu\\cpuopt_ignore_memory_aborts": "true"
+      },
+      "alt_title_ids": [],
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true"
+        },
+        "mali": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true"
+        }
+      }
+    },
+    {
+      "title_id": "0x040036601D380000",
+      "game_name": "Super Mario Party Jamboree (Switch 2 Edition)",
+      "issues_ru": "• Зависания или сбой инициализации USB-C камеры и микрофона GameChat в режиме Switch 2\n• Просадки FPS и мерцание персонажей при обновлении кэша шейдеров",
+      "issues_en": "• Hang or camera/mic initialization failure in Switch 2 Jamboree TV / GameChat modes\n• Framerate drops and character flicker during shader cache updates",
+      "fixes_ru": "✓ Точность ГПУ: Обычная (Normal)\n✓ Асинхронные шейдеры и кэш на диске: Включено\n✓ Быстрая память (Fastmem) и стабильные барьеры ГПУ: Включено\n✓ Декодирование ASTC: ГПУ",
+      "fixes_en": "✓ GPU Accuracy: Normal\n✓ Asynchronous Shaders & Disk Shader Cache: Enabled\n✓ Fastmem & Stable GPU Fences: Enabled\n✓ ASTC Decode: GPU",
+      "ini_settings": {
+        "System\\eco_thermal_mode": "false",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_disk_shader_cache": "true",
+        "Renderer\\accelerate_astc": "1",
+        "Renderer\\nvdec_emulation": "2",
+        "Cpu\\cpuopt_fastmem": "true",
+        "Cpu\\cpuopt_ignore_memory_aborts": "true"
+      },
+      "alt_title_ids": [
+        "0x0400965017338000",
+        "0x0400C9D013F0E000"
+      ]
+    },
+    {
+      "title_id": "0x040000B00006C000",
+      "game_name": "Switch 2 Eglantine System/Title",
+      "issues_ru": "• Ошибки запуска при несовпадении профиля памяти и системных настроек Switch 2 Eglantine",
+      "issues_en": "• Launch instability when Switch 2 Eglantine system/memory profile defaults are missing",
+      "fixes_ru": "✓ Базовый профиль Switch 2: Обычная точность ГПУ, Fastmem и асинхронные шейдеры",
+      "fixes_en": "✓ Switch 2 Baseline Profile: Normal GPU Accuracy, Fastmem, and Async Shaders",
+      "ini_settings": {
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_disk_shader_cache": "true",
+        "Renderer\\nvdec_emulation": "2",
+        "Cpu\\cpuopt_fastmem": "true",
+        "Cpu\\cpuopt_ignore_memory_aborts": "true"
+      },
+      "alt_title_ids": []
+    },
+    {
+      "title_id": "0x0400380020056000",
+      "game_name": "Switch 2 Frame-Ahead-Off Title",
+      "issues_ru": "• Артефакты синхронизации кадров при включенном frame-ahead в конвейере Switch 2",
+      "issues_en": "• Frame synchronization stalls with frame-ahead enabled in Switch 2 pipeline",
+      "fixes_ru": "✓ Стабильные барьеры ГПУ без раннего освобождения\n✓ Асинхронные шейдеры и Fastmem: Включено",
+      "fixes_en": "✓ Stable GPU fences without early release\n✓ Asynchronous Shaders & Fastmem: Enabled",
+      "ini_settings": {
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_disk_shader_cache": "true",
+        "Renderer\\nvdec_emulation": "2",
+        "Cpu\\cpuopt_fastmem": "true",
+        "Cpu\\cpuopt_ignore_memory_aborts": "true"
+      },
+      "alt_title_ids": []
+    },
+    {
+      "title_id": "0x0400D1D02399A000",
+      "game_name": "Switch 2 GPU-Only Constants Title",
+      "issues_ru": "• Сбой чтения константных буферов в GPU-only областях памяти Switch 2",
+      "issues_en": "• Constant buffer read failures in Switch 2 GPU-only memory regions",
+      "fixes_ru": "✓ Точность ГПУ: Обычная с реактивным сбросом и Fastmem",
+      "fixes_en": "✓ GPU Accuracy: Normal with reactive flushing and Fastmem",
+      "ini_settings": {
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_disk_shader_cache": "true",
+        "Renderer\\nvdec_emulation": "2",
+        "Cpu\\cpuopt_fastmem": "true",
+        "Cpu\\cpuopt_ignore_memory_aborts": "true"
+      },
+      "alt_title_ids": []
+    },
+    {
+      "title_id": "0x0400453019AA8001",
+      "game_name": "Xenoblade Chronicles X: Definitive Edition (Nintendo Switch 2 Edition)",
+      "alt_title_ids": [
+        "0x0400453019AA8000",
+        "0x0400453019AA8800"
+      ],
+      "issues_ru": "• Черный экран с полосой артефактов сверху из-за нативного тензорного апскейлера DLSS (HMMA.16816.F16)\n• Блокировка DRS и просадки FPS при компиляции шейдеров Switch 2",
+      "issues_en": "• Black screen with top-edge stippled strip caused by native DLSS tensor upscaler (HMMA.16816.F16)\n• DRS resolution lock conflicts and shader compile stutters on Switch 2",
+      "issues_de": "• Schwarzer Bildschirm mit Streifenartefakten am oberen Rand durch den nativen DLSS-Tensor-Upscaler (HMMA.16816.F16)\n• DRS-Aufloesungssperre und Shader-Kompilierungsruckler auf Switch 2",
+      "issues_fr": "• Ecran noir avec bande d'artefacts en haut cause par l'upscaler tenseur DLSS natif (HMMA.16816.F16)\n• Conflits de verrouillage DRS et saccades de compilation de shaders sur Switch 2",
+      "issues_ja": "• ネイティブDLSSテンソルアップスケーラー(HMMA.16816.F16)によるブラックスクリーンおよび画面上端の帯状アーティファクト\n• Switch 2でのDRS解像度ロック競合とシェーダーコンパイル時のカクつき",
+      "issues_zh": "• 原生 DLSS 张量超分辨率着色器 (HMMA.16816.F16) 导致黑屏与顶部条状花屏\n• Switch 2 上的 DRS 分辨率锁定冲突与着色器编译卡顿",
+      "fixes_ru": "✓ Замена нативного тензорного апскейлера DLSS на аппаратный апскейлер Switch 2 (shader_reject_native_tensor_ops)\n✓ Точность ГПУ: Обычная + асинхронные шейдеры и кэш шейдеров\n✓ Декодирование ASTC: ГПУ, NVDEC: ГПУ",
+      "fixes_en": "✓ Replaces native DLSS tensor upscaler with hardware Switch 2 upscaler (shader_reject_native_tensor_ops)\n✓ GPU Accuracy: Normal + asynchronous shaders and disk shader cache\n✓ ASTC Decode: GPU, NVDEC: GPU",
+      "fixes_de": "✓ Ersetzt den nativen DLSS-Tensor-Upscaler durch den Switch-2-Hardware-Upscaler (shader_reject_native_tensor_ops)\n✓ GPU-Genauigkeit: Normal + asynchrone Shader und Shader-Cache\n✓ ASTC-Dekodierung: GPU, NVDEC: GPU",
+      "fixes_fr": "✓ Remplace l'upscaler tenseur DLSS natif par l'upscaler materiel Switch 2 (shader_reject_native_tensor_ops)\n✓ Precision GPU: Normale + shaders asynchrones et cache disque\n✓ Decodage ASTC: GPU, NVDEC: GPU",
+      "fixes_ja": "✓ ネイティブDLSSテンソルアップスケーラーをSwitch 2ハードウェアアップスケーラーに置換 (shader_reject_native_tensor_ops)\n✓ GPU精度: 標準 + 非同期シェーダーおよびディスクシェーダーキャッシュ\n✓ ASTCデコード: GPU、NVDEC: GPU",
+      "fixes_zh": "✓ 将原生 DLSS 张量超分替换为 Switch 2 硬件超分 (shader_reject_native_tensor_ops)\n✓ GPU 精度: 标准 + 异步着色器与磁盘着色器缓存\n✓ ASTC 解码: GPU，NVDEC: GPU",
+      "ini_settings": {
+        "System\\eco_thermal_mode": "false",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\drs_resolution_lock": "false",
+        "Renderer\\dynamic_performance_scaler": "false",
+        "Renderer\\enable_frame_skipping": "false",
+        "Renderer\\smart_shader_throttle": "false",
+        "Renderer\\sync_memory_operations": "false",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_disk_shader_cache": "true",
+        "Renderer\\enable_gpu_buffer_readback": "false",
+        "Renderer\\accelerate_astc": "1",
+        "Renderer\\nvdec_emulation": "2",
+        "Renderer\\shader_reject_native_tensor_ops": "true"
+      },
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        },
+        "mali": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        }
+      }
+    },
+    {
+      "title_id": "0x0400FF500E34A001",
+      "game_name": "Xenoblade Chronicles: Definitive Edition (Nintendo Switch 2 Edition)",
+      "alt_title_ids": [
+        "0x0400FF500E34A000",
+        "0x0400FF500E34A800"
+      ],
+      "issues_ru": "• Артефакты и черный экран из-за нативного тензорного апскейлера DLSS (Switch 2)\n• Просадки FPS при компиляции шейдеров",
+      "issues_en": "• Visual artifacts and black screen from native DLSS tensor upscaler (Switch 2)\n• Shader compilation stutters",
+      "issues_de": "• Bildartefakte und schwarzer Bildschirm durch nativen DLSS-Tensor-Upscaler (Switch 2)\n• Ruckler bei der Shader-Kompilierung",
+      "issues_fr": "• Artefacts visuels et ecran noir dus a l'upscaler tenseur DLSS natif (Switch 2)\n• Saccades lors de la compilation des shaders",
+      "issues_ja": "• ネイティブDLSSテンソルアップスケーラーによる映像異常とブラックスクリーン (Switch 2)\n• シェーダーコンパイル時のカクつき",
+      "issues_zh": "• 原生 DLSS 张量超分导致画面异常与黑屏 (Switch 2)\n• 着色器编译卡顿",
+      "fixes_ru": "✓ Замена нативного тензорного апскейлера DLSS на аппаратный апскейлер Switch 2 (shader_reject_native_tensor_ops)\n✓ Точность ГПУ: Обычная + асинхронные шейдеры и кэш шейдеров\n✓ Декодирование ASTC: ГПУ, NVDEC: ГПУ",
+      "fixes_en": "✓ Replaces native DLSS tensor upscaler with hardware Switch 2 upscaler (shader_reject_native_tensor_ops)\n✓ GPU Accuracy: Normal + asynchronous shaders and disk shader cache\n✓ ASTC Decode: GPU, NVDEC: GPU",
+      "fixes_de": "✓ Ersetzt den nativen DLSS-Tensor-Upscaler durch den Switch-2-Hardware-Upscaler (shader_reject_native_tensor_ops)\n✓ GPU-Genauigkeit: Normal + asynchrone Shader und Shader-Cache\n✓ ASTC-Dekodierung: GPU, NVDEC: GPU",
+      "fixes_fr": "✓ Remplace l'upscaler tenseur DLSS natif par l'upscaler materiel Switch 2 (shader_reject_native_tensor_ops)\n✓ Precision GPU: Normale + shaders asynchrones et cache disque\n✓ Decodage ASTC: GPU, NVDEC: GPU",
+      "fixes_ja": "✓ ネイティブDLSSテンソルアップスケーラーをSwitch 2ハードウェアアップスケーラーに置換 (shader_reject_native_tensor_ops)\n✓ GPU精度: 標準 + 非同期シェーダーおよびディスクシェーダーキャッシュ\n✓ ASTCデコード: GPU、NVDEC: GPU",
+      "fixes_zh": "✓ 将原生 DLSS 张量超分替换为 Switch 2 硬件超分 (shader_reject_native_tensor_ops)\n✓ GPU 精度: 标准 + 异步着色器与磁盘着色器缓存\n✓ ASTC 解码: GPU，NVDEC: GPU",
+      "ini_settings": {
+        "System\\eco_thermal_mode": "false",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\drs_resolution_lock": "false",
+        "Renderer\\dynamic_performance_scaler": "false",
+        "Renderer\\enable_frame_skipping": "false",
+        "Renderer\\smart_shader_throttle": "false",
+        "Renderer\\sync_memory_operations": "false",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_disk_shader_cache": "true",
+        "Renderer\\enable_gpu_buffer_readback": "false",
+        "Renderer\\accelerate_astc": "1",
+        "Renderer\\nvdec_emulation": "2",
+        "Renderer\\shader_reject_native_tensor_ops": "true"
+      },
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        },
+        "mali": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        }
+      }
+    },
+    {
+      "title_id": "0x0400E95004038001",
+      "game_name": "Xenoblade Chronicles 2 (Nintendo Switch 2 Edition)",
+      "alt_title_ids": [
+        "0x0400E95004038000",
+        "0x0400E95004038800"
+      ],
+      "issues_ru": "• Артефакты и черный экран из-за нативного тензорного апскейлера DLSS (Switch 2)\n• Просадки FPS при компиляции шейдеров",
+      "issues_en": "• Visual artifacts and black screen from native DLSS tensor upscaler (Switch 2)\n• Shader compilation stutters",
+      "issues_de": "• Bildartefakte und schwarzer Bildschirm durch nativen DLSS-Tensor-Upscaler (Switch 2)\n• Ruckler bei der Shader-Kompilierung",
+      "issues_fr": "• Artefacts visuels et ecran noir dus a l'upscaler tenseur DLSS natif (Switch 2)\n• Saccades lors de la compilation des shaders",
+      "issues_ja": "• ネイティブDLSSテンソルアップスケーラーによる映像異常とブラックスクリーン (Switch 2)\n• シェーダーコンパイル時のカクつき",
+      "issues_zh": "• 原生 DLSS 张量超分导致画面异常与黑屏 (Switch 2)\n• 着色器编译卡顿",
+      "fixes_ru": "✓ Замена нативного тензорного апскейлера DLSS на аппаратный апскейлер Switch 2 (shader_reject_native_tensor_ops)\n✓ Точность ГПУ: Обычная + асинхронные шейдеры и кэш шейдеров\n✓ Декодирование ASTC: ГПУ, NVDEC: ГПУ",
+      "fixes_en": "✓ Replaces native DLSS tensor upscaler with hardware Switch 2 upscaler (shader_reject_native_tensor_ops)\n✓ GPU Accuracy: Normal + asynchronous shaders and disk shader cache\n✓ ASTC Decode: GPU, NVDEC: GPU",
+      "fixes_de": "✓ Ersetzt den nativen DLSS-Tensor-Upscaler durch den Switch-2-Hardware-Upscaler (shader_reject_native_tensor_ops)\n✓ GPU-Genauigkeit: Normal + asynchrone Shader und Shader-Cache\n✓ ASTC-Dekodierung: GPU, NVDEC: GPU",
+      "fixes_fr": "✓ Remplace l'upscaler tenseur DLSS natif par l'upscaler materiel Switch 2 (shader_reject_native_tensor_ops)\n✓ Precision GPU: Normale + shaders asynchrones et cache disque\n✓ Decodage ASTC: GPU, NVDEC: GPU",
+      "fixes_ja": "✓ ネイティブDLSSテンソルアップスケーラーをSwitch 2ハードウェアアップスケーラーに置換 (shader_reject_native_tensor_ops)\n✓ GPU精度: 標準 + 非同期シェーダーおよびディスクシェーダーキャッシュ\n✓ ASTCデコード: GPU、NVDEC: GPU",
+      "fixes_zh": "✓ 将原生 DLSS 张量超分替换为 Switch 2 硬件超分 (shader_reject_native_tensor_ops)\n✓ GPU 精度: 标准 + 异步着色器与磁盘着色器缓存\n✓ ASTC 解码: GPU，NVDEC: GPU",
+      "ini_settings": {
+        "System\\eco_thermal_mode": "false",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\gpu_fence_behavior": "0",
+        "Renderer\\use_fast_gpu_time": "false",
+        "Renderer\\early_release_fences": "false",
+        "Renderer\\drs_resolution_lock": "false",
+        "Renderer\\dynamic_performance_scaler": "false",
+        "Renderer\\enable_frame_skipping": "false",
+        "Renderer\\smart_shader_throttle": "false",
+        "Renderer\\sync_memory_operations": "false",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_disk_shader_cache": "true",
+        "Renderer\\enable_gpu_buffer_readback": "false",
+        "Renderer\\accelerate_astc": "1",
+        "Renderer\\nvdec_emulation": "2",
+        "Renderer\\shader_reject_native_tensor_ops": "true"
+      },
+      "vendor_overrides": {
+        "adreno": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        },
+        "mali": {
+          "Renderer\\nx2_sparse_texture_mode": "2",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\vram_garbage_collection": "true"
+        }
+      }
     }
   ]
 }

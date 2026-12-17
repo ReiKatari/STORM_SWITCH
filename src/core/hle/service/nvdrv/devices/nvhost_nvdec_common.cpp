@@ -9,7 +9,11 @@
 
 #include "common/assert.h"
 #include "common/common_types.h"
+#include <limits>
 #include "common/logging.h"
+#include "common/settings.h"
+#include "core/hle/service/nvdrv/devices/ioctl_serialization.h"
+#include "core/hle/service/nvdrv/devices/nx2_stub_device.h"
 #include "core/core.h"
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/service/nvdrv/core/container.h"
@@ -121,14 +125,47 @@ NvResult nvhost_nvdec_common::Submit(IoctlSubmit& params, std::span<u8> data, De
         }
     }
 
+    const bool is_nx2 = g_nx2_driver || Settings::IsCurrentProgramSwitch2();
     for (const auto& cmd_buffer : command_buffers) {
+        if (cmd_buffer.memory_id == 0 || cmd_buffer.word_count <= 0) {
+            continue;
+        }
         const auto object = nvmap.GetHandle(cmd_buffer.memory_id);
-        ASSERT_OR_EXECUTE(object, return NvResult::InvalidState;);
+        if (!object || !session || !session->process) {
+            LOG_ERROR(Service_NVDRV, "Submit failed: invalid nvmap handle {} or session",
+                      cmd_buffer.memory_id);
+            return NvResult::InvalidState;
+        }
         Core::Memory::CpuGuestMemory<Tegra::ChCommandHeader,
                                      Core::Memory::GuestMemoryFlags::SafeRead>
             cmdlist(session->process->GetMemory(), object->address + cmd_buffer.offset,
                     cmd_buffer.word_count);
+        if (is_nx2 && channel_type == NvCore::ChannelType::NvDec) {
+            // Inspect Switch 2 NVDEC streams for HEVC/AV1 codec selection diagnostics.
+            for (const auto& hdr : cmdlist) {
+                if (hdr.submission_mode.Value() == Tegra::ChSubmissionMode::Immediate &&
+                    hdr.method_offset == 0x80) {
+                    const u32 codec_id = hdr.value & 0xfff;
+                    if (codec_id == 0x7 || codec_id == 0xb) {
+                        LOG_DEBUG(Service_NVDRV,
+                                  "Routing Switch 2 NVDEC codec {:#x} submission to Host1x",
+                                  codec_id);
+                    }
+                    break;
+                }
+            }
+        }
         host1x.PushEntries(fd, std::move(cmdlist));
+    }
+    if (is_nx2 && command_buffers.empty() && !syncpt_increments.empty()) {
+        auto& host1x_sp = host1x.GetSyncpointManager();
+        for (size_t i = 0; i < syncpt_increments.size(); ++i) {
+            const u32 threshold = i < fence_thresholds.size()
+                                      ? fence_thresholds[i]
+                                      : syncpoint_manager.GetSyncpointFence(syncpt_increments[i].id).value;
+            host1x_sp.AdvanceTo(syncpt_increments[i].id, threshold);
+            syncpoint_manager.UpdateMin(syncpt_increments[i].id);
+        }
     }
 
     // Some games expect command_buffers to be written back
@@ -158,8 +195,23 @@ NvResult nvhost_nvdec_common::MapBuffer(IoctlMapBuffer& params, std::span<MapBuf
                                         DeviceFD fd) {
     const size_t num_entries = (std::min)(params.num_entries, static_cast<u32>(entries.size()));
     for (size_t i = 0; i < num_entries; i++) {
-        DAddr pin_address = nvmap.PinHandle(entries[i].map_handle, true);
+        const DAddr pin_address = nvmap.PinHandle(entries[i].map_handle, true);
+        if (pin_address > (std::numeric_limits<u32>::max)()) {
+            LOG_ERROR(Service_NVDRV, "MapBuffer 32-bit entry overflows for address {:#x}",
+                      pin_address);
+        }
         entries[i].map_address = static_cast<u32>(pin_address);
+    }
+
+    return NvResult::Success;
+}
+
+NvResult nvhost_nvdec_common::MapBuffer64(IoctlMapBuffer& params,
+                                          std::span<MapBufferEntry64> entries, DeviceFD fd) {
+    const size_t num_entries = (std::min)(params.num_entries, static_cast<u32>(entries.size()));
+    for (size_t i = 0; i < num_entries; i++) {
+        const DAddr pin_address = nvmap.PinHandle(entries[i].map_handle, false);
+        entries[i].map_address = static_cast<u64>(pin_address);
     }
 
     return NvResult::Success;
@@ -177,6 +229,122 @@ NvResult nvhost_nvdec_common::UnmapBuffer(IoctlMapBuffer& params,
 
     params = {};
     return NvResult::Success;
+}
+
+NvResult nvhost_nvdec_common::UnmapBuffer64(IoctlMapBuffer& params,
+                                            std::span<MapBufferEntry64> entries) {
+    const size_t num_entries = (std::min)(params.num_entries, static_cast<u32>(entries.size()));
+    for (size_t i = 0; i < num_entries; i++) {
+        if (entries[i].map_handle != 0) {
+            nvmap.UnpinHandle(entries[i].map_handle);
+        }
+        entries[i] = {};
+    }
+
+    params = {};
+    return NvResult::Success;
+}
+
+NvResult nvhost_nvdec_common::MapBufferDispatch(std::span<const u8> input, std::span<u8> output,
+                                                std::span<u8> inline_output, DeviceFD fd) {
+    if (input.size() < sizeof(IoctlMapBuffer)) {
+        return NvResult::BadParameter;
+    }
+    IoctlMapBuffer hdr{};
+    std::memcpy(&hdr, input.data(), sizeof(hdr));
+    const size_t rem = input.size() - sizeof(IoctlMapBuffer);
+    const bool is_64 =
+        hdr.num_entries > 0 &&
+        (rem == static_cast<size_t>(hdr.num_entries) * sizeof(MapBufferEntry64) ||
+         inline_output.size() == static_cast<size_t>(hdr.num_entries) * sizeof(MapBufferEntry64));
+
+    if (!is_64 && inline_output.empty()) {
+        return WrapFixedVariable(this, &nvhost_nvdec_common::MapBuffer, input, output, fd);
+    }
+
+    if (is_64) {
+        const size_t n =
+            (std::min)(static_cast<size_t>(hdr.num_entries), rem / sizeof(MapBufferEntry64));
+        std::vector<MapBufferEntry64> entries(n);
+        if (n > 0) {
+            std::memcpy(entries.data(), input.data() + sizeof(IoctlMapBuffer),
+                        n * sizeof(MapBufferEntry64));
+        }
+        const auto res = MapBuffer64(hdr, entries, fd);
+        if (output.size() >= sizeof(IoctlMapBuffer)) {
+            std::memcpy(output.data(), &hdr, sizeof(IoctlMapBuffer));
+            const size_t out_bytes =
+                (std::min)(output.size() - sizeof(IoctlMapBuffer), n * sizeof(MapBufferEntry64));
+            if (out_bytes > 0) {
+                std::memcpy(output.data() + sizeof(IoctlMapBuffer), entries.data(), out_bytes);
+            }
+        }
+        if (!inline_output.empty()) {
+            const size_t bytes = (std::min)(inline_output.size(), n * sizeof(MapBufferEntry64));
+            std::memcpy(inline_output.data(), entries.data(), bytes);
+        }
+        return res;
+    }
+
+    const size_t n =
+        (std::min)(static_cast<size_t>(hdr.num_entries), rem / sizeof(MapBufferEntry));
+    std::vector<MapBufferEntry> entries(n);
+    if (n > 0) {
+        std::memcpy(entries.data(), input.data() + sizeof(IoctlMapBuffer),
+                    n * sizeof(MapBufferEntry));
+    }
+    const auto res = MapBuffer(hdr, entries, fd);
+    if (output.size() >= sizeof(IoctlMapBuffer)) {
+        std::memcpy(output.data(), &hdr, sizeof(IoctlMapBuffer));
+        const size_t out_bytes =
+            (std::min)(output.size() - sizeof(IoctlMapBuffer), n * sizeof(MapBufferEntry));
+        if (out_bytes > 0) {
+            std::memcpy(output.data() + sizeof(IoctlMapBuffer), entries.data(), out_bytes);
+        }
+    }
+    if (!inline_output.empty()) {
+        const size_t bytes = (std::min)(inline_output.size(), n * sizeof(MapBufferEntry));
+        std::memcpy(inline_output.data(), entries.data(), bytes);
+    }
+    return res;
+}
+
+NvResult nvhost_nvdec_common::UnmapBufferDispatch(std::span<const u8> input,
+                                                  std::span<u8> output) {
+    if (input.size() < sizeof(IoctlMapBuffer)) {
+        return NvResult::BadParameter;
+    }
+    IoctlMapBuffer hdr{};
+    std::memcpy(&hdr, input.data(), sizeof(hdr));
+    const size_t rem = input.size() - sizeof(IoctlMapBuffer);
+    if (hdr.num_entries > 0 &&
+        rem == static_cast<size_t>(hdr.num_entries) * sizeof(MapBufferEntry64)) {
+        return WrapFixedVariable(this, &nvhost_nvdec_common::UnmapBuffer64, input, output);
+    }
+    return WrapFixedVariable(this, &nvhost_nvdec_common::UnmapBuffer, input, output);
+}
+
+NvResult nvhost_nvdec_common::SubmitEx(std::span<const u8> input,
+                                       std::span<const u8> inline_input, std::span<u8> output,
+                                       DeviceFD fd) {
+    if (input.size() < sizeof(IoctlSubmit)) {
+        return NvResult::BadParameter;
+    }
+    IoctlSubmit params{};
+    std::memcpy(&params, input.data(), sizeof(params));
+    std::vector<u8> payload(inline_input.begin(), inline_input.end());
+    if (payload.empty() && input.size() > sizeof(IoctlSubmit)) {
+        payload.assign(input.begin() + sizeof(IoctlSubmit), input.end());
+    }
+    const auto res = Submit(params, payload, fd);
+    if (output.size() >= sizeof(IoctlSubmit)) {
+        std::memcpy(output.data(), &params, sizeof(params));
+        const size_t out_bytes = (std::min)(output.size() - sizeof(IoctlSubmit), payload.size());
+        if (out_bytes > 0) {
+            std::memcpy(output.data() + sizeof(IoctlSubmit), payload.data(), out_bytes);
+        }
+    }
+    return res;
 }
 
 NvResult nvhost_nvdec_common::SetSubmitTimeout(u32 timeout) {

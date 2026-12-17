@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <cstring>
 #include <fstream>
 #include <tuple>
 #include <utility>
@@ -17,6 +18,18 @@ namespace Service {
 namespace {
 
 thread_local DispatchFrame* t_current_dispatch = nullptr;
+
+struct RecentIpcEntry {
+    char service[32]{};
+    char function[56]{};
+    u32 cmd_id{};
+    u32 result_raw{};
+};
+
+constexpr std::size_t RECENT_IPC_RING_SIZE = 32;
+std::mutex g_recent_ipc_mutex;
+RecentIpcEntry g_recent_ipc_ring[RECENT_IPC_RING_SIZE]{};
+u64 g_recent_ipc_seq = 0;
 
 std::string_view KindToString(StubKind kind) noexcept {
     return kind == StubKind::Unimplemented ? "unimplemented" : "stub";
@@ -354,6 +367,43 @@ void StubTelemetry::OnServiceStubLog(Common::Log::Class log_class, std::string_v
         return;
     }
     telemetry.RecordInternal("Service", 0, TrimStubMessageToFunction(message), StubKind::Stub);
+}
+
+void StubTelemetry::RecordRecentDispatch(std::string_view service_name, u32 cmd_id,
+                                         std::string_view function_name,
+                                         u32 result_raw) noexcept {
+    std::scoped_lock lock{g_recent_ipc_mutex};
+    auto& e = g_recent_ipc_ring[g_recent_ipc_seq % RECENT_IPC_RING_SIZE];
+    const auto slen = (std::min)(service_name.size(), sizeof(e.service) - 1);
+    std::memcpy(e.service, service_name.data(), slen);
+    e.service[slen] = '\0';
+    const auto flen = (std::min)(function_name.size(), sizeof(e.function) - 1);
+    std::memcpy(e.function, function_name.data(), flen);
+    e.function[flen] = '\0';
+    e.cmd_id = cmd_id;
+    e.result_raw = result_raw;
+    ++g_recent_ipc_seq;
+}
+
+void StubTelemetry::DumpRecentDispatches(std::string_view reason) const {
+    RecentIpcEntry copy[RECENT_IPC_RING_SIZE]{};
+    u64 seq = 0;
+    {
+        std::scoped_lock lock{g_recent_ipc_mutex};
+        seq = g_recent_ipc_seq;
+        std::memcpy(copy, g_recent_ipc_ring, sizeof(copy));
+    }
+    const u64 count = (std::min)(seq, static_cast<u64>(RECENT_IPC_RING_SIZE));
+    const u64 start = seq - count;
+    LOG_INFO(Service, "=== Recent IPC Dispatches ({}, total={}, showing {}) ===", reason, seq, count);
+    for (u64 i = 0; i < count; ++i) {
+        const auto& e = copy[(start + i) % RECENT_IPC_RING_SIZE];
+        const u32 mod = e.result_raw & 0x1FFu;
+        const u32 desc = (e.result_raw >> 9) & 0x1FFFu;
+        LOG_INFO(Service, "  IPC[-{:02}] {}::{} (cmd={}) -> {:#x} ({:04}-{:04})",
+                 count - i, e.service, e.function, e.cmd_id, e.result_raw,
+                 e.result_raw ? (2000u + mod) : 0u, desc);
+    }
 }
 
 } // namespace Service

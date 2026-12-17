@@ -342,8 +342,8 @@ void ConfigureWeb::RetranslateUI() {
         StormLang(QStringLiteral("Веб-сервис STORM SWITCH"),
                   QStringLiteral("STORM SWITCH Web Service")));
     ui->groupBoxNx2Online->setTitle(
-        StormLang(QStringLiteral("Сервер Switch 2 Online / NPLN (белый список хостов)"),
-                  QStringLiteral("Switch 2 Online / NPLN server (host whitelist)"),
+        StormLang(QStringLiteral("Сервер Nintendo Switch 2 Online / NPLN (белый список хостов)"),
+                  QStringLiteral("Nintendo Switch 2 Online / NPLN server (host whitelist)"),
                   QStringLiteral("Switch 2 Online / NPLN-Server (Host-Whitelist)"),
                   QStringLiteral("Serveur Switch 2 Online / NPLN (liste blanche)"),
                   QStringLiteral("Switch 2 Online / NPLN 服务器（主机白名单）"),

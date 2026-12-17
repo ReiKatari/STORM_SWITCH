@@ -67,6 +67,7 @@
 #include "core/hle/service/nvdrv/devices/nx2_stub_device.h"
 #include "core/hle/service/nvdrv/nvdrv.h"
 #include "core/hle/service/nvdrv/nvdrv_interface.h"
+#include "core/hle/service/nx2_gsv_ext.h"
 #include "core/hle/service/nx2_stub_interface.h"
 #include "core/hle/service/sm/sm.h"
 #include "core/hle/service/server_manager.h"
@@ -121,6 +122,55 @@ void ReturnRawSession(Core::System& system, HLERequestContext& ctx,
     IPC::ResponseBuilder rb{ctx, 2, 1, 0};
     rb.Push(ResultSuccess);
     rb.PushCopyObjects(ctx, *client);
+}
+
+// Invalidates the GPU texture cache over the SMMU-mapped device addresses backing [cpu_addr, +range_size).
+// Must run on the GPU thread.
+void Nx2InvalidateGpuRange(Core::System& system, u64 cpu_addr, u64 range_size) {
+    auto& memory = system.ApplicationMemory();
+    auto& gpu_ref = system.GPU();
+    auto& dev_mem = system.Host1x().MemoryManager();
+    Common::ScratchBuffer<u32> daddrs;
+    DAddr run_start = 0;
+    u64 run_size = 0;
+    const auto flush_run = [&]() {
+        if (run_size != 0) {
+            gpu_ref.InvalidateRegionImmediate(run_start, run_size);
+            run_start = 0;
+            run_size = 0;
+        }
+    };
+    u64 cur = cpu_addr;
+    u64 rem = range_size;
+    bool invalidated_any = false;
+    while (rem > 0) {
+        const u64 page_off = cur & (Core::Memory::YUZU_PAGESIZE - 1);
+        const u64 chunk = (std::min)(rem, Core::Memory::YUZU_PAGESIZE - page_off);
+        if (const u8* ptr = memory.GetPointerSilent(Common::ProcessAddress{cur}); ptr != nullptr) {
+            dev_mem.ApplyOpOnPointer(ptr, daddrs, [&](DAddr daddr) {
+                if (daddr != 0) {
+                    invalidated_any = true;
+                    if (run_size != 0 && run_start + run_size == daddr) {
+                        run_size += chunk;
+                    } else {
+                        flush_run();
+                        run_start = daddr;
+                        run_size = chunk;
+                    }
+                } else {
+                    flush_run();
+                }
+            });
+        } else {
+            flush_run();
+        }
+        cur += chunk;
+        rem -= chunk;
+    }
+    flush_run();
+    if (!invalidated_any) {
+        gpu_ref.InvalidateGPUCache();
+    }
 }
 
 // Placeholder for the Switch 2 NVIDIA driver server (nn::nvsrv). It has no handlers, so every
@@ -604,18 +654,38 @@ private:
                 !lazy_sparse && (!LazyGpuOnlyRegions() || KeepsConstantsInGpuOnlyRegions());
             std::scoped_lock lk{m_region_mutex};
             FreeReleasedRegions();
-            // A title may re-create a region at the same start with a different size without 215
-            // (e.g. Mario Kart World growing 300 MB -> 600 MB -> 1 GB): drop the old one first.
-            u64 old_size = 0;
-            if (const auto old = m_sparse_regions.find(start); old != m_sparse_regions.end()) {
-                old_size = old->second.size;
-            } else if (const auto whole = m_gpu_only_regions.find(start);
-                       whole != m_gpu_only_regions.end()) {
-                old_size = whole->second.size;
+            // A title may re-create or resize a region overlapping an existing sparse or GPU-only
+            // region without calling 215 (e.g. Mario Kart World growing 300 MB -> 600 MB -> 1 GB):
+            // destroy all overlapping regions first.
+            const auto overlaps = [start, last](u64 r_start, u64 r_size) {
+                return r_size != 0 && r_start <= last &&
+                       (r_start >= start || r_size - 1 >= start - r_start);
+            };
+            std::vector<std::pair<u64, u64>> sparse_overlapping;
+            for (const auto& [r_start, r] : m_sparse_regions) {
+                if (overlaps(r_start, r.size)) {
+                    sparse_overlapping.emplace_back(r_start, r_start + r.size - 1);
+                }
             }
-            if (old_size != 0) {
-                DestroyRegionLocked(start, start + old_size - 1);
+            std::vector<std::pair<u64, u64>> gpu_only_overlapping;
+            for (const auto& [r_start, r] : m_gpu_only_regions) {
+                if (overlaps(r_start, r.size)) {
+                    gpu_only_overlapping.emplace_back(r_start, r_start + r.size - 1);
+                }
             }
+            for (const auto& [r_start, r_last] : sparse_overlapping) {
+                if (m_sparse_regions.contains(r_start)) {
+                    DestroyRegionLocked(r_start, r_last);
+                }
+            }
+            for (const auto& [r_start, r_last] : gpu_only_overlapping) {
+                if (m_gpu_only_regions.contains(r_start)) {
+                    DestroyRegionLocked(r_start, r_last);
+                }
+            }
+            std::erase_if(m_gpu_only_ranges, [&overlaps](const auto& entry) {
+                return overlaps(entry.first, entry.second);
+            });
             if (!is_sparse) {
                 m_gpu_only_ranges[start] = size;
             }
@@ -1234,9 +1304,23 @@ struct Nx2NativeObjects {
         const u64 stride = it->second.size ? it->second.size : Nx2CalculateImageLayout(it->second.preference.data()).size;
         return {&it->second, it->second.decoder ? it->second.offset : (image_id - it->first) * stride};
     }
+    bool IsRangeUsedByOtherMappedImageLocked(u64 addr, u64 size) const {
+        if (addr == 0 || size == 0) {
+            return false;
+        }
+        const u64 last = addr + size - 1;
+        return std::any_of(mapped_images.begin(), mapped_images.end(),
+                           [addr, last](const auto& entry) {
+                               const u64 e_start = entry.second.first;
+                               const u64 e_size = entry.second.second;
+                               return e_size != 0 && e_start <= last &&
+                                      (e_start >= addr || e_size - 1 >= addr - e_start);
+                           });
+    }
     std::mutex mutex;
     std::map<u32, Memory> memories;
     std::map<u32, Image> images;
+    std::map<u32, std::pair<u64, u64>> mapped_images; ///< Handle -> (GPU/CPU addr, mapped size)
     u32 next_memory{1};
     u32 next_image{1};
 };
@@ -1284,116 +1368,7 @@ Nx2ImageLayout Nx2CalculateNativeImageRequirements(const u32* preference, u32 co
     return layout;
 }
 
-// GameChat's graphics side (nn::chat::gsv), handed out by gsv 1202. Read from the SDK's
-// nn::chat::gsv::Initialize: TIPC 1() returns a u32 id at word 3 (it aborts with 2162-0001 if
-// the id is over 0x3ff), then TIPC 11(u32 id) returns an event (copy handle at word 3, result at
-// word 4) that it attaches as a system event. Everything else falls through to the nx2 auto stub.
-class INx2ChatGsvSession final : public ServiceFramework<INx2ChatGsvSession> {
-public:
-    explicit INx2ChatGsvSession(Core::System& system_)
-        : ServiceFramework{system_, "nx2:chat:gsv"}, m_context{system_, "nx2:chat:gsv"} {
-        RegisterHandlersTipc({
-            {1, &INx2ChatGsvSession::GetEventId, "GetEventId (guessed)"},
-            {11, &INx2ChatGsvSession::GetEvent, "GetEvent (guessed)"},
-            {103, &INx2ChatGsvSession::OpenVirtualDisplay, "OpenVirtualDisplay"},
-            {121, &INx2ChatGsvSession::StubZero, "Stub121"},
-        });
-    }
-
-    ~INx2ChatGsvSession() override {
-        for (auto& [id, event] : m_events) {
-            m_context.CloseEvent(event);
-        }
-    }
-
-private:
-    void GetEventId(HLERequestContext& ctx) {
-        LOG_WARNING(Service, "(STUBBED) nx2:chat:gsv TIPC 1, returning id 0");
-        TipcReplyWords(ctx, {0});
-    }
-
-    void GetEvent(HLERequestContext& ctx) {
-        const u32 id = ctx.CommandBuffer()[2];
-        LOG_WARNING(Service, "(STUBBED) nx2:chat:gsv TIPC 11 id={}, returning an event", id);
-        auto*& event = m_events[id];
-        if (event == nullptr) {
-            event = m_context.CreateEvent(fmt::format("nx2:chat:gsv:Event{}", id));
-        }
-        IPC::ResponseBuilder rb{ctx, 2, 1, 0};
-        rb.Push(ResultSuccess);
-        rb.PushCopyObjects(ctx, event->GetReadableEvent());
-    }
-
-    void OpenVirtualDisplay(HLERequestContext& ctx) {
-        LOG_DEBUG(Service, "nx2:chat:gsv TIPC 103 [2]={:#x} [3]={:#x} [4]={:#x}",
-                  ctx.CommandBuffer()[2], ctx.CommandBuffer()[3], ctx.CommandBuffer()[4]);
-        IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
-    }
-
-    void StubZero(HLERequestContext& ctx) {
-        LOG_DEBUG(Service, "nx2:chat:gsv TIPC 121 stubbed");
-        TipcReplyWords(ctx, {0});
-    }
-
-    KernelHelpers::ServiceContext m_context;
-    std::map<u32, Kernel::KEvent*> m_events;
-};
-
-// nn::camera::sdk camera context (gsv 602). GameChat builds its local camera video storage from it
-// and polls it every frame. 3(char name[16]) opens "Default" and returns a u64 camera id,
-// 21(u64 id) returns a copy handle attached as the camera's system event, and 29 checks preference.
-class INx2CameraSession final : public ServiceFramework<INx2CameraSession> {
-public:
-    explicit INx2CameraSession(Core::System& system_)
-        : ServiceFramework{system_, "nx2:camera"}, m_context{system_, "nx2:camera"} {
-        static const FunctionInfo functions[] = {
-            {3, &INx2CameraSession::OpenCamera, "OpenCamera"},
-            {21, &INx2CameraSession::GetCameraEvent, "GetCameraEvent"},
-            {29, &INx2CameraSession::CheckImagePreference, "CheckImagePreference"},
-        };
-        RegisterHandlers(functions);
-        m_event = m_context.CreateEvent("nx2:camera:Event");
-    }
-
-    ~INx2CameraSession() override {
-        m_context.CloseEvent(m_event);
-    }
-
-private:
-    void OpenCamera(HLERequestContext& ctx) {
-        IPC::RequestParser rp{ctx};
-        const auto name = rp.PopRaw<std::array<char, 16>>();
-        const std::string_view name_view{name.data(), name.size()};
-        LOG_WARNING(Service, "(STUBBED) nx2:camera 3 name={}, returning camera id 0",
-                    name_view.substr(0, name_view.find('\0')));
-        IPC::ResponseBuilder rb{ctx, 4};
-        rb.Push(ResultSuccess);
-        rb.Push<u64>(0);
-    }
-
-    void GetCameraEvent(HLERequestContext& ctx) {
-        IPC::RequestParser rp{ctx};
-        LOG_WARNING(Service, "(STUBBED) nx2:camera 21 id={}, returning an event", rp.Pop<u64>());
-        IPC::ResponseBuilder rb{ctx, 2, 1};
-        rb.Push(ResultSuccess);
-        rb.PushCopyObjects(ctx, m_event->GetReadableEvent());
-    }
-
-    void CheckImagePreference(HLERequestContext& ctx) {
-        if (!m_logged_29) {
-            m_logged_29 = true;
-            LOG_WARNING(Service, "(STUBBED) nx2:camera 29 [8]={:#x}, returning success",
-                        ctx.CommandBuffer()[8]);
-        }
-        IPC::ResponseBuilder rb{ctx, 2};
-        rb.Push(ResultSuccess);
-    }
-
-    KernelHelpers::ServiceContext m_context;
-    Kernel::KEvent* m_event;
-    bool m_logged_29 = false;
-};
+// INx2ChatGsvSession and INx2CameraSession live in nx2_gsv_ext.h
 
 // Video decoder output images (nn::codec image pools, gsv 991/911/961). The preference
 // (MakeDecodeImagePreference) holds an output layout code at word 1 and (width - 1) |
@@ -1466,32 +1441,32 @@ public:
             {212, &INx2Vi2Session::GetClientAvailability, "GetLayerBufferBits"},
             {228, &INx2Vi2Session::CancelClientBuffer, "CancelClientBuffer"},
             {229, &INx2Vi2Session::PresentClientBuffer, "PresentClientBuffer"},
-            {13, &INx2Vi2Session::SucceedQuietly, "Unknown13"},
-            {51, &INx2Vi2Session::SucceedQuietly, "Unknown51"},
-            {101, &INx2Vi2Session::SucceedQuietly, "Unknown101"},
-            {102, &INx2Vi2Session::SucceedQuietly, "Unknown102"},
-            {107, &INx2Vi2Session::SucceedQuietly, "Unknown107"},
-            {108, &INx2Vi2Session::SucceedQuietly, "Unknown108"},
-            {111, &INx2Vi2Session::SucceedQuietly, "Unknown111"},
-            {112, &INx2Vi2Session::SucceedQuietly, "Unknown112"},
-            {113, &INx2Vi2Session::SucceedQuietly, "Unknown113"},
-            {201, &INx2Vi2Session::SucceedQuietly, "Unknown201"},
-            {202, &INx2Vi2Session::SucceedQuietly, "Unknown202"},
-            {230, &INx2Vi2Session::SucceedQuietly, "Unknown230"},
-            {231, &INx2Vi2Session::SucceedQuietly, "Unknown231"},
-            {232, &INx2Vi2Session::SucceedQuietly, "Unknown232"},
-            {251, &INx2Vi2Session::SucceedQuietly, "Unknown251"},
-            {252, &INx2Vi2Session::SucceedQuietly, "Unknown252"},
-            {301, &INx2Vi2Session::SucceedQuietly, "Unknown301"},
-            {302, &INx2Vi2Session::SucceedQuietly, "Unknown302"},
-            {351, &INx2Vi2Session::SucceedQuietly, "Unknown351"},
-            {352, &INx2Vi2Session::SucceedQuietly, "Unknown352"},
-            {353, &INx2Vi2Session::SucceedQuietly, "Unknown353"},
-            {354, &INx2Vi2Session::SucceedQuietly, "Unknown354"},
-            {355, &INx2Vi2Session::SucceedQuietly, "Unknown355"},
-            {356, &INx2Vi2Session::SucceedQuietly, "Unknown356"},
-            {358, &INx2Vi2Session::SucceedQuietly, "Unknown358"},
-            {359, &INx2Vi2Session::SucceedQuietly, "Unknown359"},
+            {13, &INx2Vi2Session::HandleQueryOrConfig, "QueryDisplayCapabilities"},
+            {51, &INx2Vi2Session::HandleQueryOrConfig, "ConfigureTimestampRecorder"},
+            {101, &INx2Vi2Session::HandleQueryOrConfig, "QueryDisplayResolution"},
+            {102, &INx2Vi2Session::HandleQueryOrConfig, "QueryColorSpaceAndEotf"},
+            {107, &INx2Vi2Session::HandleQueryOrConfig, "QueryDisplayVrrCapability"},
+            {108, &INx2Vi2Session::HandleQueryOrConfig, "QueryDisplayScalingCapability"},
+            {111, &INx2Vi2Session::HandleQueryOrConfig, "ConfigVrrMode"},
+            {112, &INx2Vi2Session::HandleQueryOrConfig, "ConfigColorSpace"},
+            {113, &INx2Vi2Session::HandleQueryOrConfig, "ConfigHdrEotf"},
+            {201, &INx2Vi2Session::HandleQueryOrConfig, "OpenVi2Layer"},
+            {202, &INx2Vi2Session::HandleQueryOrConfig, "CloseVi2Layer"},
+            {230, &INx2Vi2Session::HandleQueryOrConfig, "SetLayerViewport"},
+            {231, &INx2Vi2Session::HandleQueryOrConfig, "SetLayerCrop"},
+            {232, &INx2Vi2Session::HandleQueryOrConfig, "SetLayerScalingMode"},
+            {251, &INx2Vi2Session::HandleQueryOrConfig, "SetLayerVisibility"},
+            {252, &INx2Vi2Session::HandleQueryOrConfig, "SetLayerZOrder"},
+            {301, &INx2Vi2Session::HandleQueryOrConfig, "SetDisplayPower"},
+            {302, &INx2Vi2Session::HandleQueryOrConfig, "QueryDisplayPower"},
+            {351, &INx2Vi2Session::HandleQueryOrConfig, "QueryPanelEdidStatus"},
+            {352, &INx2Vi2Session::HandleQueryOrConfig, "QuerySubsystem352"},
+            {353, &INx2Vi2Session::HandleQueryOrConfig, "QuerySubsystem353"},
+            {354, &INx2Vi2Session::HandleQueryOrConfig, "QuerySubsystem354"},
+            {355, &INx2Vi2Session::HandleQueryOrConfig, "QuerySubsystem355"},
+            {356, &INx2Vi2Session::HandleQueryOrConfig, "QuerySubsystem356"},
+            {358, &INx2Vi2Session::HandleQueryOrConfig, "QuerySubsystem358"},
+            {359, &INx2Vi2Session::HandleQueryOrConfig, "QuerySubsystem359"},
         });
     }
 
@@ -1578,6 +1553,9 @@ private:
             WaitForFrame(~w[22], w[24]);
         }
         const auto waited = std::chrono::steady_clock::now();
+        if (w[7] == 0) {
+            Nx2Vi2TryTrackPresentCrop(w, m_vi2_state);
+        }
         Composite(w[5], ~w[22], w[24], w[7]);
         const auto composited = std::chrono::steady_clock::now();
         const auto release = PresentQueue() ? QueueRelease(w[12]) : std::array<u32, 4>{};
@@ -1698,7 +1676,8 @@ private:
             m_vblank_pacer.Reset();
             return;
         }
-        const auto interval = std::chrono::nanoseconds{100'000'000'000LL / 60 / Settings::SpeedLimit()};
+        const u32 hz = (std::max)(Nx2Vi2ResolveRefreshRateHz(m_vi2_state), 1U);
+        const auto interval = std::chrono::nanoseconds{100'000'000'000LL / hz / Settings::SpeedLimit()};
         m_vblank_pacer.Pace(interval);
     }
 
@@ -1779,14 +1758,16 @@ private:
         // into the top-left 1920x1080, the handheld panel's resolution; the console's display
         // scans out only that region. Showing whole images put the frame in a corner inside black
         // margins that scaled with the window (seen on Mario Kart World and Splatoon Raiders).
-        if (!Settings::IsDockedMode()) {
+        if (!has_shown_size && m_vi2_state.has_layer_crop) {
+            crop_width = (std::min)(m_vi2_state.layer_crop.width, layout.width);
+            crop_height = (std::min)(m_vi2_state.layer_crop.height, layout.height);
+        } else if (!Settings::IsDockedMode()) {
             crop_width = (std::min)(crop_width, 1920U);
             crop_height = (std::min)(crop_height, 1080U);
         } else if (!has_shown_size &&
                    Common::Compat::HasQuirk(system.GetApplicationProcessProgramID(),
                                             Common::Compat::Quirk::Nx2CropDocked4kTo1440p) &&
                    layout.width == 3840 && layout.height == 2160) {
-            // Mario Kart World docked draws 2560x1440 into the top-left of its 4K images.
             crop_width = 2560;
             crop_height = 1440;
         }
@@ -1938,8 +1919,7 @@ private:
         if (packet[0] == 0x7a && packet[1] == 2) {
             result = Result{ErrorModule::VI, 7};
             if (name == DefaultDisplay) {
-                static const char* forced = Settings::GetDebugOverride("EDEN_VI2_MAX_RESOLUTION_MODE");
-                mode = forced ? std::strtoull(forced, nullptr, 0) : Settings::IsDockedMode() ? 4 : 2;
+                mode = Nx2Vi2ResolveMaxResolutionMode();
                 result = ResultSuccess;
             }
         }
@@ -1955,7 +1935,9 @@ private:
 
     // nn::vi2::QueryDisplayRefreshRate(display name): u32 refresh rate in Hz, then a bool.
     void QueryDisplayRefreshRate(HLERequestContext& ctx) {
-        TipcReplyWords(ctx, {60, 0});
+        const u32 hz = Nx2Vi2ResolveRefreshRateHz(m_vi2_state);
+        m_vsync->refresh_hz.store(hz, std::memory_order_relaxed);
+        TipcReplyWords(ctx, {hz, Nx2Vi2IsVrrSupported(hz)});
     }
 
     // nn::vi2::QueryDisplayHdrPaperWhite(display name): u16 reference white in nits.
@@ -1975,12 +1957,16 @@ private:
 
     // 104(u64 display name): u64 output format (1 = SDR, 2 = HDR), u16 peak luminance in nits.
     void GetHdrStatus(HLERequestContext& ctx) {
-        TipcReplyWords(ctx, {1, 0, 0});
+        u32 fmt = 1;
+        u32 nits = 0;
+        Nx2Vi2ResolveHdrStatus(fmt, nits);
+        TipcReplyWords(ctx, {fmt, 0, nits});
     }
 
-    // Zeroed success reply for unknown firmware commands.
-    void SucceedQuietly(HLERequestContext& ctx) {
-        TipcReplyWords(ctx, {0, 0, 0, 0});
+    void HandleQueryOrConfig(HLERequestContext& ctx) {
+        const auto words = Nx2Vi2HandleQueryOrConfig(ctx.GetCommand(), ctx.CommandBuffer(), m_vi2_state);
+        m_vsync->refresh_hz.store(Nx2Vi2ResolveRefreshRateHz(m_vi2_state), std::memory_order_relaxed);
+        TipcReplyWords(ctx, words);
     }
 
     // Must be < 8; nn::vi::detail::LayerHistory creates 7 timestamp recorders per layer.
@@ -2115,22 +2101,23 @@ private:
 
     void StartVsyncTimer() {
         if (!m_vsync_timer) {
+            const u32 init_hz = (std::max)(Nx2Vi2ResolveRefreshRateHz(m_vi2_state), 1U);
+            m_vsync->refresh_hz.store(init_hz, std::memory_order_relaxed);
             m_vsync_timer = Core::Timing::CreateEvent(
                 "nx2:vi2 vsync",
                 [vsync_state = m_vsync, &kernel = system.Kernel()](
                     s64, std::chrono::nanoseconds) -> std::optional<std::chrono::nanoseconds> {
-                    std::scoped_lock lk{vsync_state->mutex};
-                    for (auto* vsync : vsync_state->events) {
-                        vsync->Signal(kernel);
+                    {
+                        std::scoped_lock lk{vsync_state->mutex};
+                        for (auto* vsync : vsync_state->events) {
+                            vsync->Signal(kernel);
+                        }
                     }
-                    return std::nullopt;
+                    const u32 hz = (std::max)(vsync_state->refresh_hz.load(std::memory_order_relaxed), 1U);
+                    return std::chrono::nanoseconds{1'000'000'000LL / hz};
                 });
-            static const std::chrono::nanoseconds VblankInterval{[] {
-                const char* text = Settings::GetDebugOverride("EDEN_NX2_VSYNC_HZ");
-                const long long hz = text ? (std::max)(std::strtoll(text, nullptr, 10), 1LL) : 60LL;
-                return 1'000'000'000LL / hz;
-            }()};
-            system.CoreTiming().ScheduleLoopingEvent(VblankInterval, VblankInterval, m_vsync_timer);
+            const std::chrono::nanoseconds vblank{1'000'000'000LL / init_hz};
+            system.CoreTiming().ScheduleLoopingEvent(vblank, vblank, m_vsync_timer);
         }
     }
 
@@ -2142,7 +2129,9 @@ private:
     struct VsyncState {
         std::mutex mutex;
         std::vector<Kernel::KEvent*> events;
+        std::atomic<u32> refresh_hz{60};
     };
+    Nx2Vi2State m_vi2_state{};
     std::shared_ptr<VsyncState> m_vsync = std::make_shared<VsyncState>();
     std::shared_ptr<Core::Timing::EventType> m_vsync_timer;
     std::shared_ptr<Core::Timing::EventType> m_release_timer;
@@ -2200,6 +2189,7 @@ public:
             {109, &INx2VideoSession::SubmitInput, "SubmitInputBuffer"},
             {115, &INx2VideoSession::Finalize, "Finalize"},
             {200, &INx2VideoSession::Succeed, "Initialize"},
+            {201, &INx2VideoSession::Succeed, "InitializeEx"},
             {207, &INx2VideoSession::Flush, "Stop"},
             {212, &INx2VideoSession::UnregisterBuffer, "UnregisterBuffer"},
             {213, &INx2VideoSession::GetOutputInfo, "GetOutputInfo"},
@@ -2775,54 +2765,13 @@ private:
                 return;
             }
             auto& memory = system.ApplicationMemory();
-            auto& gpu_ref = system.GPU();
-            auto& dev_mem = system.Host1x().MemoryManager();
-            const auto invalidate_gpu_range = [&](u64 cpu_addr, u64 range_size) {
-                Common::ScratchBuffer<u32> daddrs;
-                DAddr run_start = 0;
-                u64 run_size = 0;
-                const auto flush_run = [&]() {
-                    if (run_size != 0) {
-                        gpu_ref.InvalidateRegionImmediate(run_start, run_size);
-                        run_start = 0;
-                        run_size = 0;
-                    }
-                };
-                u64 cur = cpu_addr;
-                u64 rem = range_size;
-                while (rem > 0) {
-                    const u64 page_off = cur & (Core::Memory::YUZU_PAGESIZE - 1);
-                    const u64 chunk = (std::min)(rem, Core::Memory::YUZU_PAGESIZE - page_off);
-                    if (const u8* ptr = memory.GetPointerSilent(Common::ProcessAddress{cur});
-                        ptr != nullptr) {
-                        dev_mem.ApplyOpOnPointer(ptr, daddrs, [&](DAddr daddr) {
-                            if (daddr != 0) {
-                                if (run_size != 0 && run_start + run_size == daddr) {
-                                    run_size += chunk;
-                                } else {
-                                    flush_run();
-                                    run_start = daddr;
-                                    run_size = chunk;
-                                }
-                            } else {
-                                flush_run();
-                            }
-                        });
-                    } else {
-                        flush_run();
-                    }
-                    cur += chunk;
-                    rem -= chunk;
-                }
-                flush_run();
-            };
             const u64 write_size = block_linear ? payload->size() : luma_size;
             memory.WriteBlockUnsafe(address, payload->data(), write_size);
-            invalidate_gpu_range(address, write_size);
+            Nx2InvalidateGpuRange(system, address, write_size);
             if (!block_linear && chroma_size > 0) {
                 memory.WriteBlockUnsafe(address + layout.chroma_offset,
                                         payload->data() + layout.chroma_offset, chroma_size);
-                invalidate_gpu_range(address + layout.chroma_offset, chroma_size);
+                Nx2InvalidateGpuRange(system, address + layout.chroma_offset, chroma_size);
             }
         });
         gpu.WaitForSyncOperation(fence);
@@ -2942,6 +2891,7 @@ public:
             {402, &INx2GraphicsSystemSession::Succeed, "DetachSwapchainLayer"},
             {430, &INx2GraphicsSystemSession::DestroyNativeImage, "DestroyNativeImage"},
             {426, &INx2GraphicsSystemSession::QueryNativeImage, "MapNativeImage"},
+            {427, &INx2GraphicsSystemSession::UnmapNativeImage, "UnmapNativeImage"},
             {428, &INx2GraphicsSystemSession::QueryNativeImage, "QueryNativeImage"},
             {434, &INx2GraphicsSystemSession::Handle434, "QueryNativeImageState"},
             {435, &INx2GraphicsSystemSession::CalculateNativeImageSize, "CalculateNativeImageSize"},
@@ -3392,8 +3342,22 @@ private:
                 }
             }
         }
+        const auto layout = Nx2CalculateImageLayout(preference.data());
+        const auto dec_layout = Nx2CalculateDecoderImageLayout(preference.data());
+        const u64 out_pitch = is_decoder ? dec_layout.pitch : layout.pitch;
+        const u64 out_size = is_decoder ? dec_layout.size : layout.size;
+        const bool is_nv12 = is_decoder && dec_layout.format == Tegra::Host1x::Nx2PictureFormat::Nv12;
+        const u64 gpu_address = ctx.GetCommand() == 426 ? memory_address + image_offset : 0;
+        if (found_image && ctx.GetCommand() == 426 && gpu_address != 0 && out_size != 0) {
+            const u64 map_size = Common::AlignUp(out_size, Core::Memory::YUZU_PAGESIZE);
+            auto& registry = Nvidia::Devices::Nx2GpuMemoryRegistry::Get();
+            if (!registry.IsMapped(gpu_address, gpu_address, map_size)) {
+                registry.MapAt(gpu_address, gpu_address, map_size);
+                std::scoped_lock lk{m_objects->mutex};
+                m_objects->mapped_images[handle] = {gpu_address, map_size};
+            }
+        }
         if (relayout_address != 0) {
-            const auto dec_layout = Nx2CalculateDecoderImageLayout(preference.data());
             if (dec_layout.format != Tegra::Host1x::Nx2PictureFormat::Nv12 && system.ApplicationProcess() != nullptr) {
                 auto& gpu_ref = system.GPU();
                 const u64 fence = gpu_ref.RunOnGpuThread([&system = this->system, relayout_address, dec_layout]() {
@@ -3407,17 +3371,11 @@ private:
                     Tegra::Texture::SwizzleTexture(tiled, linear, 4, static_cast<u32>(dec_layout.pitch / 4),
                                                    dec_layout.height, 1, 4, 0, 1, true);
                     memory.WriteBlockUnsafe(relayout_address, tiled.data(), tiled.size());
-                    system.GPU().InvalidateGPUCache();
+                    Nx2InvalidateGpuRange(system, relayout_address, tiled.size());
                 });
                 gpu_ref.WaitForSyncOperation(fence);
             }
         }
-        const auto layout = Nx2CalculateImageLayout(preference.data());
-        const auto dec_layout = Nx2CalculateDecoderImageLayout(preference.data());
-        const u64 out_pitch = is_decoder ? dec_layout.pitch : layout.pitch;
-        const u64 out_size = is_decoder ? dec_layout.size : layout.size;
-        const bool is_nv12 = is_decoder && dec_layout.format == Tegra::Host1x::Nx2PictureFormat::Nv12;
-        const u64 gpu_address = ctx.GetCommand() == 426 ? memory_address + image_offset : 0;
         std::array<u32, 37> words{};
         words[0] = static_cast<u32>(gpu_address); words[1] = static_cast<u32>(gpu_address >> 32);
         words[2] = static_cast<u32>(image_offset); words[3] = static_cast<u32>(image_offset >> 32);
@@ -3439,6 +3397,65 @@ private:
                         is_decoder ? dec_layout.height : layout.height, out_size, gpu_address);
         }
         TipcReplyWords(ctx, words);
+    }
+
+    // 427 nn::gpu::sdk::UnmapNativeImage: unmaps a range previously mapped by 426 without
+    // disturbing other images sharing a pool or ranges mapped via nx2:gpu 101.
+    void UnmapNativeImage(HLERequestContext& ctx) {
+        const auto* w = ctx.CommandBuffer();
+        const u32 in_words = w[1] & 0x3FFU;
+        static std::atomic<u32> unmap_logs{0};
+        if (unmap_logs.fetch_add(1, std::memory_order_relaxed) < 16) {
+            LOG_INFO(Service,
+                     "nx2:gsv 427 UnmapNativeImage words={} [2]={:#x} [3]={:#x} [4]={:#x} [5]={:#x} [6]={:#x}",
+                     in_words, in_words >= 1 ? w[2] : 0, in_words >= 2 ? w[3] : 0,
+                     in_words >= 3 ? w[4] : 0, in_words >= 4 ? w[5] : 0, in_words >= 5 ? w[6] : 0);
+        }
+        u64 unmap_addr = 0;
+        u64 unmap_size = 0;
+        const auto try_range = [&](u64 first, u64 last) {
+            if (last <= first) {
+                return false;
+            }
+            const u64 size = last - first + 1;
+            if ((first & (Core::Memory::YUZU_PAGESIZE - 1)) != 0 ||
+                (size & (Core::Memory::YUZU_PAGESIZE - 1)) != 0) {
+                return false;
+            }
+            std::scoped_lock lk{m_objects->mutex};
+            for (auto it = m_objects->mapped_images.begin(); it != m_objects->mapped_images.end();
+                 ++it) {
+                if (it->second.first == first && it->second.second == size) {
+                    m_objects->mapped_images.erase(it);
+                    if (!m_objects->IsRangeUsedByOtherMappedImageLocked(first, size)) {
+                        unmap_addr = first;
+                        unmap_size = size;
+                    }
+                    return true;
+                }
+            }
+            return false;
+        };
+        const bool handled_range = (in_words >= 5 && try_range(Pair(w, 3), Pair(w, 5))) ||
+                                   (in_words >= 4 && try_range(Pair(w, 2), Pair(w, 4)));
+        if (!handled_range && in_words >= 1) {
+            const u32 handle = w[2];
+            std::scoped_lock lk{m_objects->mutex};
+            if (const auto it = m_objects->mapped_images.find(handle);
+                it != m_objects->mapped_images.end()) {
+                const auto [addr, size] = it->second;
+                m_objects->mapped_images.erase(it);
+                if (!m_objects->IsRangeUsedByOtherMappedImageLocked(addr, size)) {
+                    unmap_addr = addr;
+                    unmap_size = size;
+                }
+            }
+        }
+        if (unmap_addr != 0 && unmap_size != 0) {
+            Nvidia::Devices::Nx2GpuMemoryRegistry::Get().Unmap(unmap_addr, unmap_size);
+        }
+        IPC::ResponseBuilder rb{ctx, 2};
+        rb.Push(ResultSuccess);
     }
 
     // 911(preference[16], u32 count, u32 memory id) (nn::codec::InitializeDecoderImagePool):
@@ -3598,6 +3615,10 @@ std::shared_ptr<Nx2NativeObjects> CreateNx2NativeObjects() {
 std::shared_ptr<SessionRequestHandler> CreateNx2VideoSession(
     Core::System& system, std::shared_ptr<Nx2NativeObjects> objects, const char* name) {
     return std::make_shared<INx2VideoSession>(system, std::move(objects), name);
+}
+
+std::shared_ptr<SessionRequestHandler> CreateNx2CameraSession(Core::System& system) {
+    return std::make_shared<INx2CameraSession>(system);
 }
 
 std::shared_ptr<SessionRequestHandler> CreateNx2ChatGsvSession(Core::System& system) {

@@ -74,8 +74,10 @@ auto Find128ByName(std::string_view name) {
     });
 }
 
-constexpr std::array<std::pair<std::string_view, KeyIndex<S256KeyType>>, 6> s256_file_id{{
+constexpr std::array<std::pair<std::string_view, KeyIndex<S256KeyType>>, 8> s256_file_id{{
     {"header_key", {S256KeyType::Header, 0, 0}},
+    {"ounce_header_key", {S256KeyType::OunceHeader, 0, 0}},
+    {"switch2_header_key", {S256KeyType::OunceHeader, 0, 0}},
     {"sd_card_save_key_source", {S256KeyType::SDKeySource, u64(SDKeyType::Save), 0}},
     {"sd_card_nca_key_source", {S256KeyType::SDKeySource, u64(SDKeyType::NCA), 0}},
     {"header_key_source", {S256KeyType::HeaderSource, 0, 0}},

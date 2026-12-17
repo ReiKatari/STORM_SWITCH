@@ -57,6 +57,189 @@ void MainWindow::OnTasStateChanged() {
     ui->action_TAS_Reset->setEnabled(emulation_running);
 }
 
+void MainWindow::ScheduleStatusBarResponsiveUpdate() {
+    if (m_statusbar_responsive_dirty || m_is_closing_window) {
+        return;
+    }
+    m_statusbar_responsive_dirty = true;
+    QPointer<MainWindow> safe_this(this);
+    QTimer::singleShot(0, this, [safe_this]() {
+        if (!safe_this || safe_this->m_is_closing_window ||
+            !safe_this->m_statusbar_responsive_dirty) {
+            return;
+        }
+        safe_this->m_statusbar_responsive_dirty = false;
+        safe_this->UpdateStatusBarResponsiveVisibility();
+    });
+}
+
+void MainWindow::UpdateStatusBarResponsiveVisibility() {
+    if (m_updating_statusbar_visibility || m_is_closing_window) {
+        return;
+    }
+    QStatusBar* sb = statusBar();
+    if (!sb || sb->isHidden() || m_status_groups.size() < 8) {
+        return;
+    }
+    const int raw_win_w = width();
+    const int raw_sb_w = sb->width();
+    const int sb_width = (raw_win_w > 0) ? raw_win_w : raw_sb_w;
+    if (sb_width <= 0) {
+        return;
+    }
+
+    struct ReentrancyGuard {
+        bool& flag;
+        ~ReentrancyGuard() {
+            flag = false;
+        }
+    };
+    m_updating_statusbar_visibility = true;
+    ReentrancyGuard guard{m_updating_statusbar_visibility};
+    m_statusbar_responsive_dirty = false;
+
+    const QMargins sb_margins = sb->contentsMargins();
+    const int sb_spacing =
+        (sb->layout() && sb->layout()->spacing() >= 0) ? sb->layout()->spacing() : 6;
+    const int safety_margin = sb->isSizeGripEnabled() ? 28 : 12;
+    const int available_width =
+        std::max(0, sb_width - sb_margins.left() - sb_margins.right() - safety_margin);
+
+    auto is_button_user_eligible = [this](const QWidget* w) -> bool {
+        if (!w || w->property("stormUserHidden").toBool()) {
+            return false;
+        }
+        if (w == refresh_button && emulation_running) {
+            return false;
+        }
+        if (w == firmware_label) {
+            const auto* fw_btn = qobject_cast<const QPushButton*>(w);
+            if (fw_btn && fw_btn->text().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    auto compute_group_width = [&is_button_user_eligible](QWidget* group) -> int {
+        if (!group || group->property("stormUserHidden").toBool()) {
+            return 0;
+        }
+        auto* btn_row =
+            group->findChild<QWidget*>(QStringLiteral("StatusBarBtnRow"), Qt::FindDirectChildrenOnly);
+        if (!btn_row) {
+            return !group->isHidden() ? std::max(group->sizeHint().width(), group->minimumWidth())
+                                      : 0;
+        }
+        int btn_count = 0;
+        int btns_w = 0;
+        const int btn_spacing = (btn_row->layout() && btn_row->layout()->spacing() >= 0)
+                                    ? btn_row->layout()->spacing()
+                                    : 2;
+        for (auto* child :
+             btn_row->findChildren<QWidget*>(QString{}, Qt::FindDirectChildrenOnly)) {
+            if (!is_button_user_eligible(child)) {
+                continue;
+            }
+            const int cw = std::max(child->sizeHint().width(), child->minimumWidth());
+            btns_w += cw;
+            if (btn_count > 0) {
+                btns_w += btn_spacing;
+            }
+            ++btn_count;
+        }
+        if (btn_count == 0) {
+            return 0;
+        }
+        auto* header_btn = group->findChild<QWidget*>(QStringLiteral("StatusBarGroupLabel"),
+                                                      Qt::FindDirectChildrenOnly);
+        const int header_w =
+            header_btn ? std::max(header_btn->sizeHint().width(), header_btn->minimumWidth()) : 24;
+        const int grp_spacing =
+            (group->layout() && group->layout()->spacing() >= 0) ? group->layout()->spacing() : 2;
+        const QMargins grp_margins =
+            group->layout() ? group->layout()->contentsMargins() : QMargins(3, 2, 3, 2);
+        // +14px accounts for QSS StatusBarGroup margin (0 2px), border (1px*2), and padding (1px 4px)
+        const int computed_w =
+            header_w + grp_spacing + btns_w + grp_margins.left() + grp_margins.right() + 14;
+        if (!group->isHidden()) {
+            return std::max(group->sizeHint().width(), computed_w);
+        }
+        return computed_w;
+    };
+
+    auto set_visible_if_needed = [](QWidget* w, bool visible) {
+        if (w && w->isHidden() == visible) {
+            w->setVisible(visible);
+        }
+    };
+
+    int fixed_width = 0;
+
+    // Always-visible non-collapsible groups: Group 0 (Controls) and Group 5 (Mode)
+    // Still hide the capsule if user hid it or 0 child buttons are eligible (prevents orphan icons).
+    for (size_t idx : {size_t{0}, size_t{5}}) {
+        QWidget* grp = m_status_groups[idx];
+        const int gw = compute_group_width(grp);
+        set_visible_if_needed(grp, gw > 0);
+        if (gw > 0) {
+            fixed_width += gw + sb_spacing;
+        }
+    }
+
+    if (footer_customize_button && !footer_customize_button->isHidden()) {
+        fixed_width += std::max(footer_customize_button->sizeHint().width(),
+                                footer_customize_button->minimumWidth()) +
+                       sb_spacing;
+    }
+    if (tas_label && !tas_label->isHidden()) {
+        fixed_width += std::max(tas_label->sizeHint().width(), tas_label->minimumWidth()) + sb_spacing;
+    }
+    if (message_label && !message_label->isHidden()) {
+        fixed_width += std::max(message_label->minimumSizeHint().width(), 8) + sb_spacing;
+    }
+    for (QLabel* lbl : {shader_building_label, res_scale_label, emu_speed_label, game_fps_label,
+                        emu_frametime_label, emu_ram_label}) {
+        if (lbl && !lbl->isHidden()) {
+            fixed_width += std::max(lbl->sizeHint().width(), lbl->minimumWidth()) + sb_spacing;
+        }
+    }
+
+    // Collapsible tiers in exact hiding order (1 -> 2 -> 3 -> 4 -> 5 -> 6):
+    // 1. ASTC (group 4: astc_decode_button, astc_recompress_button)
+    // 2. Add-ons & Auto-Fix (group 1: addons_status_button, gamefix_status_button)
+    // 3. Render API & GPU (group 2: renderer_status_button, gpu_accuracy_button, ...)
+    // 4. Filter & Resolution (group 3: filter_status_button, res_scale_button, ...)
+    // 5. Network (group 7: multiplayer_state->GetStatusButton())
+    // 6. Firmware (group 6: firmware_label)
+    static constexpr std::array<size_t, 6> kHideOrderGroupIndices = {4, 1, 2, 3, 7, 6};
+
+    std::array<int, 6> tier_widths{};
+    int total_width = fixed_width;
+    for (size_t t = 0; t < kHideOrderGroupIndices.size(); ++t) {
+        const int gw = compute_group_width(m_status_groups[kHideOrderGroupIndices[t]]);
+        tier_widths[t] = gw;
+        if (gw > 0) {
+            total_width += gw + sb_spacing;
+        }
+    }
+
+    for (size_t t = 0; t < kHideOrderGroupIndices.size(); ++t) {
+        QWidget* grp = m_status_groups[kHideOrderGroupIndices[t]];
+        const int gw = tier_widths[t];
+        if (gw <= 0) {
+            set_visible_if_needed(grp, false);
+            continue;
+        }
+        if (total_width > available_width) {
+            set_visible_if_needed(grp, false);
+            total_width -= (gw + sb_spacing);
+        } else {
+            set_visible_if_needed(grp, true);
+        }
+    }
+}
+
 void MainWindow::UpdateStatusBar() {
     if (QtCommon::emu_thread == nullptr || !QtCommon::system || !QtCommon::system->IsPoweredOn() ||
         QtCommon::system->IsShuttingDown() || m_is_stopping_emulation || !emulation_running) {
@@ -213,6 +396,7 @@ void MainWindow::UpdateStatusBar() {
     emu_speed_label->setVisible(true);
     game_fps_label->setVisible(true);
     emu_frametime_label->setVisible(true);
+    UpdateStatusBarResponsiveVisibility();
     static u32 s_fps_log_counter = 0;
     if (++s_fps_log_counter >= 40) {
         s_fps_log_counter = 0;
@@ -412,6 +596,7 @@ void MainWindow::UpdateGPUAccuracyButton() {
         QStringLiteral("Précision de calcul du GPU (équivalent Ryujinx : GPU Buffer Reads).\n'Rapide' pour FPS maximal.\n'Élevée' applique la précision stricte FP32."),
         QStringLiteral("GPU 计算精度（在 Ryujinx 中为 GPU Buffer Reads）。\n“快速”使用宽松缓冲区同步以获得最高帧率。\n“高精度”强制使用严格的 FP32 精度和内存屏障。"),
         QStringLiteral("GPU計算精度（RyujinxにおけるGPU Buffer Reads）。\n「高速」はバッファ同期を緩和して最高FPSを実現。\n「高精度」は厳密なFP32精度とメモリバリアを強制。")));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateDockedButton() {
@@ -428,6 +613,7 @@ void MainWindow::UpdateDockedButton() {
                            QStringLiteral("掌机模式"), QStringLiteral("휴대 모드"), QStringLiteral("携帯モード"), QStringLiteral("Portátil"),
                            QStringLiteral("Portatile"), QStringLiteral("Portátil"), QStringLiteral("हैंडहेल्ड"));
     dock_status_button->setText(mode_text);
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateAPIText() {
@@ -452,6 +638,7 @@ void MainWindow::UpdateAPIText() {
     default:                                      api_text = QStringLiteral("Vulkan"); break;
     }
     renderer_status_button->setText(api_text);
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateShaderText() {
@@ -478,6 +665,7 @@ void MainWindow::UpdateShaderText() {
         QStringLiteral("مظلل المعالجة اللاحقة (RetroArch): %1\nانقر للبحث السريع والتبديل الفوري"),
         QStringLiteral("Sombreador de postprocesado (RetroArch): %1\nHaz clic para buscar y cambiar en tiempo real")
     ).arg(full_name));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateFilterText() {
@@ -552,6 +740,7 @@ void MainWindow::UpdateFilterText() {
         QStringLiteral("Фильтр: %1"), QStringLiteral("Filter: %1"), QStringLiteral("Filter: %1"), QStringLiteral("Filtre : %1"),
         QStringLiteral("滤镜: %1"), QStringLiteral("필터: %1"), QStringLiteral("フィルター: %1"), QStringLiteral("Filtro: %1"),
         QStringLiteral("Filtro: %1"), QStringLiteral("Filtro: %1"), QStringLiteral("फ़िल्टर: %1")).arg(filter_text));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateAAText() {
@@ -575,6 +764,7 @@ void MainWindow::UpdateAAText() {
         QStringLiteral("Сглаживание: %1"), QStringLiteral("Anti-aliasing: %1"), QStringLiteral("Kantenglättung: %1"), QStringLiteral("Anticrénelage : %1"),
         QStringLiteral("抗锯齿: %1"), QStringLiteral("안티앨리어싱: %1"), QStringLiteral("アンチエイリアス: %1"), QStringLiteral("Antialiasing: %1"),
         QStringLiteral("Antialiasing: %1"), QStringLiteral("Antialiasing: %1"), QStringLiteral("एंटी-एलियासिंग: %1")).arg(val_text));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateVolumeUI() {
@@ -599,6 +789,7 @@ void MainWindow::UpdateVolumeUI() {
         volume_button->setIcon(StormIcons::Get(volume_value <= 50 ? StormIcons::IconId::VolumeLow : StormIcons::IconId::VolumeHigh, 15));
         volume_button->setText(QStringLiteral("%1%").arg(volume_value));
     }
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateAspectText() {
@@ -677,6 +868,7 @@ void MainWindow::UpdateAspectText() {
         QStringLiteral("屏幕宽高比"),
         QStringLiteral("画面のアスペクト比")
     ));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateDmaText() {
@@ -716,6 +908,7 @@ void MainWindow::UpdateDmaText() {
         QStringLiteral("直接内存访问 (DMA) 精度"),
         QStringLiteral("Direct Memory Access (DMA) 精度")
     ));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateGpuFenceText() {
@@ -761,6 +954,7 @@ void MainWindow::UpdateGpuFenceText() {
         QStringLiteral("Barrières de commandes GPU (équivalent Ryujinx : Fast Draw Synchronization).\nSynchronise les commandes de rendu et réduit la latence d'entrée."),
         QStringLiteral("GPU 命令栅栏（在 Ryujinx 中为 Fast Draw Synchronization）。\n同步渲染命令与帧同步。降低输入延迟。"),
         QStringLiteral("GPU コマンドバリア（RyujinxにおけるFast Draw Synchronization）。\n描画コマンドとフレームペーシングを同期し入力遅延を低減。")));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateVramText() {
@@ -797,6 +991,7 @@ void MainWindow::UpdateVramText() {
         QStringLiteral("显存 (VRAM) 使用模式\n• 保守: 严格限制显存使用\n• 正常: 完整分配物理显存并保留系统冗余\n• 激进: 无限制榨干 100% 显存性能"),
         QStringLiteral("ビデオメモリ (VRAM) 使用モード\n• 省メモリ: 厳格なVRAM制限\n• 通常: OS用の予約を確保しつつ全物理VRAMを割り当て\n• アグレッシブ: 制限なしで100%のGPUメモリパワーを使用")
     ));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateAnisotropyText() {
@@ -830,6 +1025,7 @@ void MainWindow::UpdateAnisotropyText() {
         QStringLiteral("Анизотропия: %1"), QStringLiteral("Anisotropy: %1"), QStringLiteral("Anisotropie: %1"), QStringLiteral("Anisotropie : %1"),
         QStringLiteral("各向异性: %1"), QStringLiteral("이방성: %1"), QStringLiteral("異方性: %1"), QStringLiteral("Anisotropía: %1"),
         QStringLiteral("Anisotropia: %1"), QStringLiteral("Anisotropia: %1"), QStringLiteral("एनिसोट्रॉपी: %1")).arg(val_text));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateAstcDecodeText() {
@@ -858,6 +1054,7 @@ void MainWindow::UpdateAstcDecodeText() {
         QStringLiteral("ASTC декодер: %1"), QStringLiteral("ASTC decoder: %1"), QStringLiteral("ASTC-Decoder: %1"), QStringLiteral("Décodeur ASTC : %1"),
         QStringLiteral("ASTC 解码器: %1"), QStringLiteral("ASTC 디코더: %1"), QStringLiteral("ASTC デコーダー: %1"), QStringLiteral("Decodificador ASTC: %1"),
         QStringLiteral("Decoder ASTC: %1"), QStringLiteral("Decodificador ASTC: %1"), QStringLiteral("ASTC डिकोडर: %1")).arg(val_text));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateAstcRecompressText() {
@@ -877,6 +1074,7 @@ void MainWindow::UpdateAstcRecompressText() {
         QStringLiteral("Пересжатие ASTC: %1"), QStringLiteral("ASTC recompression: %1"), QStringLiteral("ASTC-Rekompression: %1"), QStringLiteral("Recompression ASTC : %1"),
         QStringLiteral("ASTC 重压缩: %1"), QStringLiteral("ASTC 재압축: %1"), QStringLiteral("ASTC 再圧縮: %1"), QStringLiteral("Recompresión ASTC: %1"),
         QStringLiteral("Ricompressione ASTC: %1"), QStringLiteral("Recompressão ASTC: %1"), QStringLiteral("ASTC रीकंप्रेशन: %1")).arg(val_text));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateResScaleText() {
@@ -901,6 +1099,7 @@ void MainWindow::UpdateResScaleText() {
     }
     res_scale_button->setIcon(StormIcons::Get(StormIcons::IconId::ResolutionScale, 15));
     res_scale_button->setText(val_text);
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateAddonsStatusButton(u64 title_id, const QString& game_name) {
@@ -963,6 +1162,7 @@ void MainWindow::UpdateAddonsStatusButton(u64 title_id, const QString& game_name
          .arg(tinfoil_dlc_count)
          .arg(cur_name.isEmpty() ? StormLang(QStringLiteral("игре"), QStringLiteral("game"), QStringLiteral("Spiel"), QStringLiteral("jeu"), QStringLiteral("游戏"), QStringLiteral("ゲーム")) : cur_name,
               QStringLiteral("%1").arg(cur_tid, 16, 16, QLatin1Char('0')).toUpper()));
+        ScheduleStatusBarResponsiveUpdate();
     };
 
     {
@@ -1145,6 +1345,7 @@ void MainWindow::UpdateGameFixStatusButton() {
             QStringLiteral("クイック設定メニュー (LSFG フレーム生成, DRS 100%, リアクティブフラッシング, GPU リードバック, HDR ブルーム)")
         ));
     }
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateAirplaneModeButton() {
@@ -1167,6 +1368,7 @@ void MainWindow::UpdateAirplaneModeButton() {
         QStringLiteral("飞行模式 (禁用 Switch 网络功能)"),
         QStringLiteral("機内モード (Switch ネットワーク機能を無効化)")
     ));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateVSyncText() {
@@ -1223,6 +1425,7 @@ void MainWindow::UpdateVSyncText() {
             QStringLiteral("VSync モード: %1")
         ).arg(val_text));
     }
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateSpeedLimitText() {
@@ -1236,6 +1439,7 @@ void MainWindow::UpdateSpeedLimitText() {
     } else {
         speed_limit_button->setText(QStringLiteral("%1%").arg(Settings::values.speed_limit.GetValue()));
     }
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateNvdecText() {
@@ -1262,6 +1466,7 @@ void MainWindow::UpdateNvdecText() {
     }
     nvdec_status_button->setIcon(StormIcons::Get(StormIcons::IconId::Camera, 15));
     nvdec_status_button->setText(QStringLiteral("NVDEC: %1").arg(val_text));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateCpuAccuracyText() {
@@ -1299,6 +1504,7 @@ void MainWindow::UpdateCpuAccuracyText() {
         QStringLiteral("Точность ЦП: %1"), QStringLiteral("CPU accuracy: %1"), QStringLiteral("CPU-Genauigkeit: %1"), QStringLiteral("Précision CPU : %1"),
         QStringLiteral("CPU 精度: %1"), QStringLiteral("CPU 정확도: %1"), QStringLiteral("CPU 精度: %1"), QStringLiteral("Precisión CPU: %1"),
         QStringLiteral("Precisione CPU: %1"), QStringLiteral("Precisão CPU: %1"), QStringLiteral("CPU सटीकता: %1")).arg(val_text));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateDiskCacheText() {
@@ -1312,6 +1518,7 @@ void MainWindow::UpdateDiskCacheText() {
         : StormLangStorm11(QStringLiteral("Кэш шейдеров: Выключен"), QStringLiteral("Disk cache: Off"), QStringLiteral("Shader-Cache: Aus"), QStringLiteral("Cache disque : Désactivé"),
                            QStringLiteral("着色器缓存: 关闭"), QStringLiteral("디스크 캐시: 꺼짐"), QStringLiteral("シェーダーキャッシュ: オフ"), QStringLiteral("Caché de disco: Desactivada"),
                            QStringLiteral("Cache disco: Disattiva"), QStringLiteral("Cache de disco: Desativado"), QStringLiteral("डिस्क कैश: बंद")));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateRefreshButton() {
@@ -1329,6 +1536,7 @@ void MainWindow::UpdateRefreshButton() {
         QStringLiteral("刷新游戏列表"),
         QStringLiteral("ゲームリストを更新")
     ));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateFullscreenButton() {
@@ -1342,6 +1550,7 @@ void MainWindow::UpdateFullscreenButton() {
         : StormLangStorm11(QStringLiteral("Экран: Окно"), QStringLiteral("Screen: Windowed"), QStringLiteral("Bildschirm: Fenster"), QStringLiteral("Écran : Fenêtre"),
                            QStringLiteral("屏幕: 窗口"), QStringLiteral("화면: 창 모드"), QStringLiteral("画面: ウィンドウ"), QStringLiteral("Pantalla: Ventana"),
                            QStringLiteral("Schermo: Finestra"), QStringLiteral("Tela: Janela"), QStringLiteral("स्क्रीन: विंडो")));
+    ScheduleStatusBarResponsiveUpdate();
 }
 
 void MainWindow::UpdateMuteButton() {
@@ -1355,5 +1564,6 @@ void MainWindow::UpdateMuteButton() {
         : StormLangStorm11(QStringLiteral("Звук: Включён"), QStringLiteral("Sound: On"), QStringLiteral("Ton: Ein"), QStringLiteral("Son : Activé"),
                            QStringLiteral("声音: 开启"), QStringLiteral("소리: 켜짐"), QStringLiteral("サウンド: オン"), QStringLiteral("Sonido: Activado"),
                            QStringLiteral("Audio: Attivo"), QStringLiteral("Som: Ativo"), QStringLiteral("ध्वनि: चालू")));
+    ScheduleStatusBarResponsiveUpdate();
 }
 

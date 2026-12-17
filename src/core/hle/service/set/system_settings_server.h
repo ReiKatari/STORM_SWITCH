@@ -15,6 +15,7 @@
 #include "common/uuid.h"
 #include "core/hle/result.h"
 #include "core/hle/service/cmif_types.h"
+#include "core/hle/service/kernel_helpers.h"
 #include "core/hle/service/psc/time/common.h"
 #include "core/hle/service/service.h"
 #include "core/hle/service/set/setting_formats/appln_settings.h"
@@ -25,6 +26,11 @@
 
 namespace Core {
 class System;
+}
+
+namespace Kernel {
+class KEvent;
+class KReadableEvent;
 }
 
 namespace Service::Set {
@@ -167,9 +173,18 @@ public:
     Result GetPanelCrcMode(Out<s32> out_panel_crc_mode);
     Result SetPanelCrcMode(s32 panel_crc_mode);
     Result GetHttpAuthConfigs(Out<s32> out_count, OutBuffer<BufferAttr_HipcMapAlias> out_configs);
+    Result AcquireVphymDirtyFlagEventHandle(OutCopyHandle<Kernel::KReadableEvent> out_event);
+    Result GetVphymDirtyFlags(Out<u64> out_flags);
+    void ConvertToProductModel(HLERequestContext& ctx);
+    void ConvertToProductModelName(HLERequestContext& ctx);
+    Result GetDefaultAccountIdentificationFlagSet(Out<u64> out_flags);
+    Result AcquirePushNotificationDirtyFlagEventHandle(OutCopyHandle<Kernel::KReadableEvent> out_event);
+    Result GetPushNotificationDirtyFlags(Out<u64> out_flags);
     Result GetAccountUserSettings(
         Out<u32> out_count,
         OutLargeData<AccountUserSettings, BufferAttr_HipcMapAlias> out_settings);
+    Result SetAccountUserSettings(
+        InLargeData<AccountUserSettings, BufferAttr_HipcMapAlias> settings);
     Result GetDefaultAccountUserSettings(Out<AccountUserSettings> out_settings);
 
 private:
@@ -180,6 +195,10 @@ private:
     void SetSaveNeeded();
 
     Core::System& m_system;
+    KernelHelpers::ServiceContext m_service_context;
+    Kernel::KEvent* m_vphym_dirty_event{};
+    Kernel::KEvent* m_push_notif_dirty_event{};
+    AccountUserSettings m_account_user_settings{};
     SystemSettings m_system_settings{};
     PrivateSettings m_private_settings{};
     DeviceSettings m_device_settings{};

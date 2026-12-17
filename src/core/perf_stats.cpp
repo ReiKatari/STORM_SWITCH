@@ -104,16 +104,16 @@ PerfStats::~PerfStats() {
 }
 
 void PerfStats::BeginSystemFrame() {
-    std::scoped_lock lock{object_mutex};
-
-    frame_begin = Clock::now();
+    frame_begin_ns.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
 }
 
 void PerfStats::EndSystemFrame() {
+    const auto frame_end = Clock::now();
+    const s64 begin_ns = frame_begin_ns.load(std::memory_order_relaxed);
+    const auto frame_begin_tp =
+        begin_ns > 0 ? Clock::time_point{Clock::duration{begin_ns}} : frame_end;
+    const auto frame_time = frame_end - frame_begin_tp;
     std::scoped_lock lock{object_mutex};
-
-    auto frame_end = Clock::now();
-    const auto frame_time = frame_end - frame_begin;
     if (current_index < perf_history.size()) {
         perf_history[current_index++] =
             std::chrono::duration<double, std::milli>(frame_time).count();

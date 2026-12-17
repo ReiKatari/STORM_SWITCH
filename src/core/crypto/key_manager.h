@@ -172,6 +172,7 @@ enum class S256KeyType : u64 {
     Header,       //
     SDKeySource,  // f1=SDKeyType
     HeaderSource, //
+    OunceHeader,  // Switch 2 (Ounce) NCA header XTS key (does not overwrite Switch 1 header_key)
 };
 
 enum class S128KeyType : u64 {

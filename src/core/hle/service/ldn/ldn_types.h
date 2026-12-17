@@ -16,8 +16,10 @@ namespace Service::LDN {
 
 constexpr size_t SsidLengthMax = 32;
 constexpr size_t AdvertiseDataSizeMax = 384;
+constexpr size_t AdvertiseDataV2SizeMax = 1024;
 constexpr size_t UserNameBytesMax = 32;
 constexpr int NodeCountMax = 8;
+constexpr int NodeCountV2Max = 16;
 constexpr int StationCountMax = NodeCountMax - 1;
 constexpr size_t PassphraseLengthMax = 64;
 
@@ -112,6 +114,19 @@ enum class WifiChannel : s16 {
     Wifi50_40 = 40,
     Wifi50_44 = 44,
     Wifi50_48 = 48,
+    Wifi50_52 = 52,
+    Wifi50_56 = 56,
+    Wifi50_60 = 60,
+    Wifi50_64 = 64,
+    Wifi50_149 = 149,
+    Wifi50_153 = 153,
+    Wifi50_157 = 157,
+    Wifi50_161 = 161,
+    // Switch 2 Wi-Fi 6 / 6GHz (802.11ax) channel identifiers
+    Wifi60_Ch1 = 0x1001,
+    Wifi60_Ch5 = 0x1005,
+    Wifi60_Ch21 = 0x1015,
+    Wifi60_Ch37 = 0x1025,
 };
 
 enum class LinkLevel : s8 {
@@ -351,5 +366,12 @@ struct ConnectNetworkData {
     ConnectOption option;
 };
 static_assert(sizeof(ConnectNetworkData) == 0x7c, "ConnectNetworkData is an invalid size");
+
+struct LdnAdvertiseDataV2 {
+    u16 advertise_data_size;
+    u16 version;
+    std::array<u8, AdvertiseDataV2SizeMax> advertise_data;
+};
+static_assert(sizeof(LdnAdvertiseDataV2) == 0x404, "LdnAdvertiseDataV2 is an invalid size");
 
 } // namespace Service::LDN

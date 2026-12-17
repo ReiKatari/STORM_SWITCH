@@ -216,6 +216,16 @@ public:
 
         INSERT_PADDING_WORDS(0x10);
     } launch_description{};
+    // S2-GPU-08: Full 49-bit native QMD constant buffer addresses (preserving Maxwell LaunchParams layout).
+    std::array<GPUVAddr, NumConstBuffers> native_const_buffer_addresses{};
+    [[nodiscard]] GPUVAddr ConstBufferAddress(u32 slot) const noexcept {
+        if (slot < NumConstBuffers && native_const_buffer_addresses[slot] != 0) {
+            return native_const_buffer_addresses[slot];
+        }
+        return launch_description.const_buffer_config[slot].Address();
+    }
+    // S2-GPU-10: Lifetime guard for async SignalFence reduction callbacks.
+    std::shared_ptr<std::atomic<bool>> alive_token = std::make_shared<std::atomic<bool>>(true);
 
     struct {
         u32 write_offset = 0;
@@ -307,6 +317,7 @@ private:
     std::unordered_map<GPUVAddr, std::pair<std::vector<u32>, std::vector<u32>>>
         native_image_handles_cache;
     std::unordered_set<GPUVAddr> logged_upscale_programs;
+    std::unordered_set<GPUVAddr> failed_upscale_programs;
     std::optional<GPUVAddr> indirect_compute{};
 };
 

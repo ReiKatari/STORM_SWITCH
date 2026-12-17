@@ -193,9 +193,13 @@ u32 XCI::GetSystemUpdateVersion() {
             continue;
         }
 
-        if (nca.GetType() == NCAContentType::Meta && nca.GetTitleId() == 0x0100000000000816) {
+        const u64 tid = nca.GetTitleId();
+        if (nca.GetType() == NCAContentType::Meta &&
+            (tid == 0x0100000000000816ULL || tid == 0x0400000000000816ULL)) {
             const auto dir = nca.GetSubdirectories()[0];
-            const auto cnmt = dir->GetFile("SystemUpdate_0100000000000816.cnmt");
+            const auto cnmt = dir->GetFile(tid == 0x0400000000000816ULL
+                                               ? "SystemUpdate_0400000000000816.cnmt"
+                                               : "SystemUpdate_0100000000000816.cnmt");
             if (cnmt == nullptr) {
                 continue;
             }
@@ -365,7 +369,7 @@ Loader::ResultStatus XCI::TryReadHeader() {
     };
 
     // Try common offsets where XCI headers or cart dumps begin
-    for (size_t candidate_offset : {0x0ULL, 0x1000ULL, 0x200ULL, 0x2000ULL, 0x10000ULL, 0x8000ULL}) {
+    for (size_t candidate_offset : {0x0ULL, 0x1000ULL, 0x200ULL, 0x2000ULL, 0x4000ULL, 0x8000ULL, 0x10000ULL, 0x40000ULL}) {
         if (ReadCardHeaderAt(candidate_offset)) {
             return Loader::ResultStatus::Success;
         }
