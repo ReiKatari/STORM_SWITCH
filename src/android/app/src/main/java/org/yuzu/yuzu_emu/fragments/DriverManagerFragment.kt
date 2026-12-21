@@ -33,9 +33,11 @@ import org.yuzu.yuzu_emu.features.settings.model.StringSetting
 import org.yuzu.yuzu_emu.features.settings.ui.SettingsSubscreen
 import org.yuzu.yuzu_emu.model.DriverViewModel
 import org.yuzu.yuzu_emu.model.HomeViewModel
+import org.yuzu.yuzu_emu.utils.DriverRepositoryCatalog
 import org.yuzu.yuzu_emu.utils.FileUtil
 import org.yuzu.yuzu_emu.utils.GpuDriverHelper
 import org.yuzu.yuzu_emu.utils.NativeConfig
+import org.yuzu.yuzu_emu.utils.StormNetwork
 import org.yuzu.yuzu_emu.utils.ViewUtils.updateMargins
 import org.yuzu.yuzu_emu.utils.collect
 import java.io.File
@@ -154,11 +156,23 @@ class DriverManagerFragment : Fragment() {
             }
         }
 
+        driverViewModel.driverList.collect(viewLifecycleOwner) { list ->
+            if (_binding != null) {
+                (binding.listDrivers.adapter as? DriverAdapter)?.replaceList(list)
+                updateRecommendedBanner()
+            }
+        }
+
         setInsets()
 
         if (!GpuDriverHelper.supportsCustomDriverLoading()) {
             showDriverWarningDialog()
         }
+    }
+
+    override fun onDestroyView() {
+        _binding = null
+        super.onDestroyView()
     }
 
     override fun onDestroy() {
@@ -173,11 +187,13 @@ class DriverManagerFragment : Fragment() {
 
     private fun refreshDriverList() {
         if (_binding == null) return
-        driverViewModel.reloadDriverData()
-        driverViewModel.updateDriverList()
-        (binding.listDrivers.adapter as? DriverAdapter)
-            ?.replaceList(driverViewModel.driverList.value)
-        updateRecommendedBanner()
+        driverViewModel.reloadDriverDataAsync {
+            if (_binding != null) {
+                (binding.listDrivers.adapter as? DriverAdapter)
+                    ?.replaceList(driverViewModel.driverList.value)
+                updateRecommendedBanner()
+            }
+        }
     }
 
     private fun setInsets() =
@@ -359,9 +375,14 @@ class DriverManagerFragment : Fragment() {
         } else {
             driverViewModel.updateDriverNameForGame(args.game)
         }
-        driverViewModel.reloadDriverData()
-        refreshDriverList()
-        updateDriverSelectionUi()
+        driverViewModel.reloadDriverDataAsync {
+            if (_binding != null) {
+                (binding.listDrivers.adapter as? DriverAdapter)
+                    ?.replaceList(driverViewModel.driverList.value)
+                updateRecommendedBanner()
+                updateDriverSelectionUi()
+            }
+        }
         homeViewModel.reloadPropertiesList(true)
 
         if (!BooleanSetting.DONT_SHOW_DRIVER_SHADER_WARNING.getBoolean(needsGlobal = true)) {
@@ -425,13 +446,14 @@ class DriverManagerFragment : Fragment() {
 
     private fun updateRecommendedBanner() {
         if (_binding == null) return
-        val model = (GpuDriverHelper.hookLibPath?.let { GpuDriverHelper.getGpuModel(hookLibPath = it) } ?: "").trim()
+        val model = (GpuDriverHelper.getGpuModel() ?: "").trim()
         val modelLower = model.lowercase()
         val isMali = !GpuDriverHelper.isAdrenoGpu() && (modelLower.contains("mali") || modelLower.contains("immortalis"))
+        val stormVer = DriverRepositoryCatalog.CURRENT_STORM_DRIVER_VERSION
         val (vendor, rec) = when {
             isMali && android.os.Build.VERSION.SDK_INT >= 29 -> {
                 val name = if (model.isNotEmpty()) model else "Arm Mali"
-                name to "malisx2 (Arm Mali v7-v12) / System"
+                name to "malisx2 / PanVK / ${getString(R.string.system_gpu_driver)}"
             }
             isMali -> {
                 val name = if (model.isNotEmpty()) model else "Arm Mali"
@@ -439,24 +461,26 @@ class DriverManagerFragment : Fragment() {
             }
             modelLower.contains("xclipse") -> {
                 val name = if (model.isNotEmpty()) model else "Samsung Xclipse"
-                name to "System Xclipse RDNA"
+                name to "${getString(R.string.system_gpu_driver)} (Xclipse RDNA)"
             }
             modelLower.contains("adreno") -> {
                 val name = if (model.isNotEmpty()) model else "Qualcomm Adreno"
-                name to "Turnip / STORM DRIVER 13.0.0"
+                name to "Turnip / STORM DRIVER $stormVer"
             }
             else -> {
-                val name = if (model.isNotEmpty()) model else "Universal GPU"
-                name to "STORM DRIVER 13.0.0"
+                val name = if (model.isNotEmpty()) model else getString(R.string.unknown)
+                name to "STORM DRIVER $stormVer"
             }
         }
         binding.textGpuVendorRecommendation.text = getString(R.string.storm_driver_10_recommendation, vendor, rec)
 
         val activePath = StringSetting.DRIVER_PATH.getString()
-        val customMeta = GpuDriverHelper.customDriverSettingData
+        val customMeta = driverViewModel.activeCustomMetadata
         if (isMali) {
             val isMalisx2Active = GpuDriverHelper.isMalisx2Metadata(customMeta) ||
-                activePath.contains("malisx2", ignoreCase = true)
+                GpuDriverHelper.isPanVkMetadata(customMeta) ||
+                activePath.contains("malisx2", ignoreCase = true) ||
+                activePath.contains("panvk", ignoreCase = true)
             if (android.os.Build.VERSION.SDK_INT < 29) {
                 binding.buttonInstallStormDriver.isEnabled = false
                 binding.buttonInstallStormDriver.setText(R.string.driver_malisx2_label)
@@ -471,9 +495,10 @@ class DriverManagerFragment : Fragment() {
         }
 
         binding.buttonInstallStormDriver.isEnabled = true
-        val is13Active = customMeta.version?.contains("13.0") == true ||
-                         customMeta.name?.contains("13.0") == true ||
-                         activePath.contains("13.0", ignoreCase = true)
+        val stormMajorMinor = stormVer.substringBeforeLast('.')
+        val is13Active = customMeta.version?.contains(stormMajorMinor) == true ||
+            customMeta.name?.contains(stormMajorMinor) == true ||
+            activePath.contains(stormMajorMinor, ignoreCase = true)
 
         if (is13Active) {
             binding.buttonInstallStormDriver.text = getString(R.string.storm_driver_10_active)
@@ -505,84 +530,86 @@ class DriverManagerFragment : Fragment() {
         progressDialog.show()
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
-            var resolvedName = "malisx2-0.6.1-9fbc7da290.zip"
-            var resolvedUrl = "https://github.com/bmdhacks/malisx2/releases/download/v0.6.1/malisx2-0.6.1-9fbc7da290.zip"
+            var resolvedName = DriverRepositoryCatalog.CURRENT_MALISX2_FILENAME
+            var resolvedUrl = DriverRepositoryCatalog.CURRENT_MALISX2_URL
             var downloadedFile: File? = null
             var downloadSuccess = false
 
-            val client = okhttp3.OkHttpClient.Builder()
-                .dns(org.yuzu.yuzu_emu.utils.SmartDns)
-                .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-                .followRedirects(true)
-                .followSslRedirects(true)
-                .retryOnConnectionFailure(true)
-                .build()
-
-            withContext(Dispatchers.IO) {
-                // 1. Resolve latest release .zip from GitHub API (falls back to v0.6.1 on rate limit)
-                try {
-                    val apiReq = okhttp3.Request.Builder()
-                        .url("https://api.github.com/repos/bmdhacks/malisx2/releases/latest")
-                        .header("User-Agent", "StormSwitch/18.4.3")
-                        .header("Accept", "application/vnd.github.v3+json")
-                        .build()
-                    client.newCall(apiReq).execute().use { resp ->
-                        if (resp.isSuccessful) {
-                            val bodyStr = resp.body?.string() ?: ""
-                            if (bodyStr.isNotBlank()) {
-                                val json = org.json.JSONObject(bodyStr)
-                                val assets = json.optJSONArray("assets")
-                                if (assets != null) {
-                                    for (i in 0 until assets.length()) {
-                                        val asset = assets.getJSONObject(i)
-                                        val aName = asset.optString("name", "")
-                                        val aUrl = asset.optString("browser_download_url", "")
-                                        if (aName.endsWith(".zip", ignoreCase = true) && aUrl.isNotBlank()) {
-                                            resolvedName = aName
-                                            resolvedUrl = aUrl
-                                            break
+            try {
+                withContext(Dispatchers.IO) {
+                    // 1. Resolve latest release .zip from GitHub API (falls back to v0.7.2 on rate limit)
+                    try {
+                        val apiReq = okhttp3.Request.Builder()
+                            .url("https://api.github.com/repos/bmdhacks/malisx2/releases/latest")
+                            .header("User-Agent", StormNetwork.USER_AGENT)
+                            .header("Accept", "application/vnd.github.v3+json")
+                            .build()
+                        StormNetwork.sharedClient.newCall(apiReq).execute().use { resp ->
+                            if (resp.isSuccessful) {
+                                val bodyStr = resp.body?.string() ?: ""
+                                if (bodyStr.isNotBlank()) {
+                                    val json = org.json.JSONObject(bodyStr)
+                                    val assets = json.optJSONArray("assets")
+                                    if (assets != null) {
+                                        for (i in 0 until assets.length()) {
+                                            val asset = assets.getJSONObject(i)
+                                            val aName = asset.optString("name", "")
+                                            val aUrl = asset.optString("browser_download_url", "")
+                                            if (DriverRepositoryCatalog.isAndroidDriverAsset(aName, "bmdhacks/malisx2") &&
+                                                aUrl.isNotBlank()
+                                            ) {
+                                                resolvedName = aName
+                                                resolvedUrl = aUrl
+                                                break
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
+                    } catch (err: Exception) {
+                        org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}")
                     }
-                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}") }
 
-                val existingPath = "${GpuDriverHelper.driverStoragePath}$resolvedName"
-                val existing = File(existingPath)
-                if (existing.exists() && existing.length() > 1024L &&
-                    GpuDriverHelper.getMetadataFromZip(existing).name != null) {
-                    downloadedFile = existing
-                    downloadSuccess = true
-                    return@withContext
-                }
+                    val existingPath = "${GpuDriverHelper.driverStoragePath}$resolvedName"
+                    val existing = File(existingPath)
+                    if (existing.exists() && existing.length() > 1024L &&
+                        GpuDriverHelper.getMetadataFromZip(existing).name != null
+                    ) {
+                        downloadedFile = existing
+                        downloadSuccess = true
+                        return@withContext
+                    }
 
-                val tempTarget = File(requireContext().cacheDir, resolvedName)
-                try {
-                    val req = okhttp3.Request.Builder()
-                        .url(resolvedUrl)
-                        .header("User-Agent", "StormSwitch/18.4.3")
-                        .header("Accept", "application/octet-stream, */*")
-                        .build()
-                    client.newCall(req).execute().use { resp ->
-                        if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-                        val body = resp.body ?: throw IOException("Empty body")
-                        body.byteStream().use { input ->
-                            java.io.FileOutputStream(tempTarget).use { output ->
-                                input.copyTo(output)
+                    val tempTarget = File(requireContext().cacheDir, resolvedName)
+                    try {
+                        val req = okhttp3.Request.Builder()
+                            .url(resolvedUrl)
+                            .header("User-Agent", StormNetwork.USER_AGENT)
+                            .header("Accept", "application/octet-stream, */*")
+                            .build()
+                        StormNetwork.downloadClient.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+                            val body = resp.body ?: throw IOException("Empty body")
+                            body.byteStream().use { input ->
+                                java.io.FileOutputStream(tempTarget).use { output ->
+                                    input.copyTo(output)
+                                }
                             }
                         }
+                        if (tempTarget.exists() && tempTarget.length() > 1024L) {
+                            downloadedFile = tempTarget
+                            downloadSuccess = true
+                        }
+                    } catch (err: Exception) {
+                        org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}")
                     }
-                    if (tempTarget.exists() && tempTarget.length() > 1024L) {
-                        downloadedFile = tempTarget
-                        downloadSuccess = true
-                    }
-                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}") }
+                }
+            } finally {
+                runCatching { if (progressDialog.isShowing) progressDialog.dismiss() }
             }
 
-            progressDialog.dismiss()
+            if (!isAdded || _binding == null) return@launch
 
             if (!downloadSuccess || downloadedFile == null) {
                 android.widget.Toast.makeText(requireContext(), getString(R.string.driver_empty), android.widget.Toast.LENGTH_SHORT).show()
@@ -592,41 +619,53 @@ class DriverManagerFragment : Fragment() {
             try {
                 val targetPath = "${GpuDriverHelper.driverStoragePath}$resolvedName"
                 if (downloadedFile!!.absolutePath.equals(targetPath, ignoreCase = true)) {
-                    refreshDriverList()
                     val currentPath = StringSetting.DRIVER_PATH.getString()
                     if (currentPath.equals(targetPath, ignoreCase = true)) {
                         android.widget.Toast.makeText(requireContext(), getString(R.string.storm_driver_already_active), android.widget.Toast.LENGTH_SHORT).show()
                         return@launch
                     }
-                    promptDriverApplication(targetPath, findDriverPosition(targetPath))
+                    driverViewModel.reloadDriverDataAsync {
+                        if (isAdded && _binding != null) {
+                            promptDriverApplication(targetPath, findDriverPosition(targetPath))
+                        }
+                    }
                 } else {
                     val uri = android.net.Uri.fromFile(downloadedFile!!)
-                    if (GpuDriverHelper.copyDriverToInternalStorage(uri)) {
-                        refreshDriverList()
-                        promptDriverApplication(targetPath, findDriverPosition(targetPath))
+                    val copied = withContext(Dispatchers.IO) {
+                        GpuDriverHelper.copyDriverToInternalStorage(uri)
+                    }
+                    if (!isAdded || _binding == null) return@launch
+                    if (copied) {
+                        driverViewModel.reloadDriverDataAsync {
+                            if (isAdded && _binding != null) {
+                                promptDriverApplication(targetPath, findDriverPosition(targetPath))
+                            }
+                        }
                     } else {
                         android.widget.Toast.makeText(requireContext(), getString(R.string.select_gpu_driver_error), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
-                android.widget.Toast.makeText(requireContext(), e.localizedMessage ?: "Error", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(requireContext(), e.localizedMessage ?: getString(R.string.unknown), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun installStormDriver10() {
-        val model = (GpuDriverHelper.hookLibPath?.let { GpuDriverHelper.getGpuModel(hookLibPath = it) } ?: "").lowercase()
+        val model = (GpuDriverHelper.getGpuModel() ?: "").lowercase()
         if (!GpuDriverHelper.isAdrenoGpu() && (model.contains("mali") || model.contains("immortalis"))) {
             installMalisx2Driver()
             return
         }
 
-        val fileName = "STORM_DRIVER_13.0.0.zip"
+        val stormVer = DriverRepositoryCatalog.CURRENT_STORM_DRIVER_VERSION
+        val fileName = DriverRepositoryCatalog.CURRENT_STORM_DRIVER_FILENAME
         val storagePath = "${GpuDriverHelper.driverStoragePath}$fileName"
         val existingFile = File(storagePath)
 
         if (existingFile.exists() && existingFile.length() > 0L) {
-            val meta = GpuDriverHelper.getMetadataFromZip(existingFile)
+            val meta = driverViewModel.findInstalledDriverForArtifact(fileName)?.second
+                ?: GpuDriverHelper.getMetadataFromZip(existingFile)
             if (meta.name != null) {
                 val currentPath = StringSetting.DRIVER_PATH.getString()
                 if (currentPath.equals(storagePath, ignoreCase = true)) {
@@ -652,62 +691,61 @@ class DriverManagerFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
             val downloadMirrors = listOf(
-                "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_13.0.0.zip",
-                "https://github.com/ReiKatari/STORM_DRIVER/releases/download/13.0.0/STORM_DRIVER_13.0.0.zip",
-                "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/STORM_DRIVER_13.0.0.zip",
-                "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/STORM_DRIVER_13.0.0.zip"
+                "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/$fileName",
+                "https://github.com/ReiKatari/STORM_DRIVER/releases/download/$stormVer/$fileName",
+                "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/$fileName",
+                "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/$fileName"
             )
 
             var downloadedFile: File? = null
             var downloadSuccess = false
 
-            val client = okhttp3.OkHttpClient.Builder()
-                .dns(org.yuzu.yuzu_emu.utils.SmartDns)
-                .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-                .followRedirects(true)
-                .followSslRedirects(true)
-                .retryOnConnectionFailure(true)
-                .build()
-
-            withContext(Dispatchers.IO) {
-                val tempTarget = File(requireContext().cacheDir, fileName)
-                for ((idx, url) in downloadMirrors.withIndex()) {
-                    try {
-                        withContext(Dispatchers.Main) {
-                            dialogBinding.status.text = if (idx > 0) {
-                                getString(R.string.release_dl_mirror_fmt, idx)
-                            } else {
-                                getString(R.string.downloading)
-                            }
-                        }
-
-                        val req = okhttp3.Request.Builder()
-                            .url(url)
-                            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) StormSwitch/16.2.4")
-                            .header("Accept", "application/octet-stream, */*")
-                            .build()
-
-                        client.newCall(req).execute().use { resp ->
-                            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-                            val body = resp.body ?: throw IOException("Empty body")
-                            body.byteStream().use { input ->
-                                java.io.FileOutputStream(tempTarget).use { output ->
-                                    input.copyTo(output)
+            try {
+                withContext(Dispatchers.IO) {
+                    val tempTarget = File(requireContext().cacheDir, fileName)
+                    for ((idx, url) in downloadMirrors.withIndex()) {
+                        try {
+                            withContext(Dispatchers.Main) {
+                                if (isAdded && progressDialog.isShowing) {
+                                    dialogBinding.status.text = if (idx > 0) {
+                                        getString(R.string.release_dl_mirror_fmt, idx)
+                                    } else {
+                                        getString(R.string.downloading)
+                                    }
                                 }
                             }
-                        }
 
-                        if (tempTarget.exists() && tempTarget.length() > 1024L) {
-                            downloadedFile = tempTarget
-                            downloadSuccess = true
-                            break
+                            val req = okhttp3.Request.Builder()
+                                .url(url)
+                                .header("User-Agent", StormNetwork.USER_AGENT)
+                                .header("Accept", "application/octet-stream, */*")
+                                .build()
+
+                            StormNetwork.downloadClient.newCall(req).execute().use { resp ->
+                                if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+                                val body = resp.body ?: throw IOException("Empty body")
+                                body.byteStream().use { input ->
+                                    java.io.FileOutputStream(tempTarget).use { output ->
+                                        input.copyTo(output)
+                                    }
+                                }
+                            }
+
+                            if (tempTarget.exists() && tempTarget.length() > 1024L) {
+                                downloadedFile = tempTarget
+                                downloadSuccess = true
+                                break
+                            }
+                        } catch (err: Exception) {
+                            org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}")
                         }
-                    } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverManagerFragment] ${err.message ?: "error"}") }
+                    }
                 }
+            } finally {
+                runCatching { if (progressDialog.isShowing) progressDialog.dismiss() }
             }
 
-            progressDialog.dismiss()
+            if (!isAdded || _binding == null) return@launch
 
             if (!downloadSuccess || downloadedFile == null) {
                 android.widget.Toast.makeText(requireContext(), getString(R.string.driver_empty), android.widget.Toast.LENGTH_SHORT).show()
@@ -716,15 +754,22 @@ class DriverManagerFragment : Fragment() {
 
             try {
                 val uri = android.net.Uri.fromFile(downloadedFile!!)
-                if (GpuDriverHelper.copyDriverToInternalStorage(uri)) {
-                    refreshDriverList()
+                val copied = withContext(Dispatchers.IO) {
+                    GpuDriverHelper.copyDriverToInternalStorage(uri)
+                }
+                if (!isAdded || _binding == null) return@launch
+                if (copied) {
                     val targetPath = "${GpuDriverHelper.driverStoragePath}$fileName"
-                    promptDriverApplication(targetPath, findDriverPosition(targetPath))
+                    driverViewModel.reloadDriverDataAsync {
+                        if (isAdded && _binding != null) {
+                            promptDriverApplication(targetPath, findDriverPosition(targetPath))
+                        }
+                    }
                 } else {
                     android.widget.Toast.makeText(requireContext(), getString(R.string.select_gpu_driver_error), android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
-                android.widget.Toast.makeText(requireContext(), e.localizedMessage ?: "Error", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(requireContext(), e.localizedMessage ?: getString(R.string.unknown), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }

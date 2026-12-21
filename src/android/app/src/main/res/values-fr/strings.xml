@@ -1185,7 +1185,7 @@
     <string name="memory_12gb">12 Go (Extrême)</string>
     <!-- 100% Full Localization -->
     <string name="copy_to_clipboard">Copier les informations</string>
-    <string name="view_logs">Journaux d\'activité (Logs)</string>
+    <string name="view_logs">Journaux d\'activité</string>
     <string name="pipeline_worker_cores">Threads de travail du pipeline</string>
     <string name="frame_gen">Génération d\'images</string>
     <string name="frame_gen_per_game_description">Configurer la génération d\'images pour ce jeu</string>
@@ -1525,7 +1525,7 @@
     <string name="auto_correction_reset_toast">Paramètres restaurés au profil par défaut</string>
     <string name="auto_correction_no_profile">Le profil universel haute performance est actif</string>
     <string name="auto_correction_issues_content">• Charge thermique GPU élevée : le rendu en haute résolution chauffe le SoC au-dessus de 40°C\n• Bridage thermique : la réduction de fréquence du SoC se déclenche au-dessus de 40°C, faisant chuter les FPS sous 30\n• Saturation du bus mémoire : les textures ASTC non compressées augmentent la bande passante DRAM et la dissipation thermique\n• Blocages du pipeline : le vidage réactif et la synchronisation stricte bloquent les threads de rendu</string>
-    <string name="auto_correction_recommendations_content">Résolution : 0.75X (540p / 810p) (réduit la température du SoC de 4-6°C et augmente les FPS)\n Recompression ASTC : Non compressé (qualité de texture maximale sans textures manquantes)\n Timings GPU : Accéléré (élimine la latence des commandes GPU et maintient 30+ FPS stables)\n Vidage réactif : Désactivé (réduit la charge GPU et les micro-saccades)\n Émulation Host MMU (Fastmem) : Activée (performances CPU maximales avec chaleur réduite)\n Mode éco thermique et régulation : Activés (évite les pics de bridage thermique du SoC)\n Filtrage anisotrope : Par défaut (supprime la surcharge inutile d\'échantillonnage des textures)</string>
+    <string name="auto_correction_recommendations_content">Résolution: 0.75X (540p / 810p) (réduit la température du SoC de 4-6°C et augmente les FPS)\n Recompression ASTC: Non compressé (qualité de texture maximale sans textures manquantes)\n Timings GPU: Accéléré (élimine la latence des commandes GPU et maintient 30+ FPS stables)\n Vidage réactif: Désactivé (réduit la charge GPU et les micro-saccades)\n Émulation Host MMU: Activée (performances CPU maximales avec chaleur réduite)\n Mode éco thermique et régulation: Activés (évite les pics de bridage thermique du SoC)\n Filtrage anisotrope: Par défaut (supprime la surcharge inutile d\'échantillonnage des textures)</string>
     <string name="online_install_firmware">Installation du firmware en ligne</string>
     <string name="online_install_firmware_description">Télécharger et installer directement le firmware Nintendo Switch sans enregistrer d\'archives dans le stockage</string>
     <string name="online_install_keys">Installation des clés en ligne</string>
@@ -1585,7 +1585,7 @@
     <string name="anisotropic_filtering_automatic">Automatique</string>
     <string name="oboe">Oboe</string>
     <string name="apply_driver_current_game">Pour le jeu actuel</string>
-    <string name="storm_tier2_compiler">Compilateur JIT STORM Tier-2</string>
+    <string name="storm_tier2_compiler">Compilateur STORM COMPILER</string>
     <string name="storm_tier2_compiler_description">Pré-optimiseur d\'instructions sans surcharge et optimiseur JIT de superblocs (canonicalise les indications ARMv8.3 PAC/BTI et accélère la lecture du compteur CNTVCT_EL0)</string>
     <string name="storm_notif_channel_name">Téléchargements STORM SWITCH</string>
     <string name="storm_notif_channel_desc">Téléchargement de jeux en arrière-plan depuis STORM GAMES WORLD</string>
@@ -1798,10 +1798,10 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_mem_reg">Patch de registre mémoire</string>
     <string name="cheat_desc_mem_ptr">Patch de pointeur / décalage mémoire</string>
     <string name="cheat_desc_custom">Code de triche Atmosphere personnalisé</string>
-    <string name="log_viewer_title">JOURNAL DES ÉVÉNEMENTS (LOG)</string>
+    <string name="log_viewer_title">JOURNAL DES ÉVÉNEMENTS</string>
     <string name="log_viewer_save_file">Enregistrer dans un fichier</string>
     <string name="log_viewer_share">Partager</string>
-    <string name="log_viewer_search_hint">Rechercher dans les journaux (Error, Warning, Vulkan, NSO...)</string>
+    <string name="log_viewer_search_hint">Rechercher dans les journaux (Erreur, Avertissement, Vulkan, NSO...)</string>
     <string name="log_viewer_chip_all">Tout</string>
     <string name="log_viewer_chip_errors">Erreurs</string>
     <string name="log_viewer_chip_warnings">Avertissements</string>
@@ -2275,7 +2275,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="save_state_confirm_delete">Voulez-vous vraiment supprimer l\'état de sauvegarde pour l\'emplacement %1$d ?</string>
     <string name="update">Mettre à jour</string>
     <string name="profile_empty_state">Aucun profil de paramètres enregistré\nAppuyez sur « Enregistrer le profil » pour en créer un</string>
-    <string name="barrier_feedback_loops">Boucles de rétroaction de barrière (Barrier Feedback Loops)</string>
+    <string name="barrier_feedback_loops">Boucles de rétroaction de barrière</string>
     <string name="barrier_feedback_loops_description">Améliore le rendu de la transparence et des effets de profondeur dans les jeux comme Unravel Two</string>
     <string name="game_fix_status_badge">CORRECTION AUTO</string>
     <string name="tier_flagship_elite">ULTRA-HAUT DE GAMME</string>
@@ -2394,7 +2394,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_sbs_full">Côte à côte complet (SBS Full 3D)</string>
     <string name="depth_3d_interlaced">Entrelacé 3D</string>
     <string name="depth_3d_reverse_interlaced">Entrelacé inversé 3D</string>
-    <string name="depth_3d_wiggle">Effet de relief 3D (Wiggle 3D)</string>
+    <string name="depth_3d_wiggle">Effet de relief 3D</string>
     <string name="filter_platform_all">Tous</string>
     <string name="adaptive_pipeline_workers">Fils adaptatifs de compilation de pipelines</string>
     <string name="adaptive_pipeline_workers_description">Ajuste automatiquement les fils de compilation Vulkan en arrière-plan selon les images par seconde pour limiter les saccades.</string>
@@ -2581,7 +2581,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_memory_layout">Disposition mémoire (DRAM)</string>
     <string name="game_fix_key_airplane_mode">Mode avion</string>
     <string name="game_fix_key_cpu_backend">Moteur CPU</string>
-    <string name="game_fix_key_fastmem">Mémoire rapide (Fastmem)</string>
+    <string name="game_fix_key_fastmem">Mémoire rapide</string>
     <string name="game_fix_key_ignore_mem_aborts">Ignorer les erreurs mémoire</string>
     <string name="game_fix_key_dyna_state">État dynamique (EDS)</string>
     <string name="game_fix_key_accelerate_astc">Méthode de décodage ASTC</string>
@@ -2601,7 +2601,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">Régulation intelligente des shaders</string>
     <string name="game_fix_key_sync_core_speed">Synchroniser la vitesse des cœurs</string>
     <string name="game_fix_key_auto_stub">Bouchons de services automatiques</string>
-    <string name="game_fix_key_storm_tier2">Compilateur JIT STORM Tier-2</string>
+    <string name="game_fix_key_storm_tier2">Compilateur STORM COMPILER</string>
     <string name="game_fix_key_video_framerate">Synchronisation vidéo FPS</string>
     <string name="game_fix_key_recompile_exclusives">Recompiler les instructions exclusives</string>
     <string name="game_fix_key_unsafe_host_mmu">Accès direct MMU hôte</string>
@@ -2657,17 +2657,14 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="memory_10gb">10 Go (instable)</string>
     <string name="memory_10gb_not_enough_ram">Le mode DRAM 10 Go nécessite un appareil disposant d\'au moins 12 Go de RAM physique.</string>
     <string name="console_hardware_mode">Mode matériel de la console</string>
-    <string name="console_hardware_mode_description">Sélectionne le profil matériel émulé (Auto détecte via le jeu, Nintendo Switch force le matériel d\'origine, Nintendo Switch 2 force le profil Ounce).</string>
+    <string name="console_hardware_mode_description">Sélectionne le profil matériel émulé (Auto détecte via le jeu, Nintendo Switch force le matériel d\'origine, Nintendo Switch 2 force le profil nouvelle génération).</string>
     <string name="console_hardware_mode_auto">Automatique (selon le jeu)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Remplacement DLSS Nintendo Switch 2</string>
     <string name="nx2_dlss_mode_description">Sélectionne comment les appels DLSS de Nintendo Switch 2 sont traités sur le GPU hôte (Auto choisit le meilleur moteur pris en charge).</string>
     <string name="nx2_dlss_mode_auto">Automatique (recommandé)</string>
     <string name="nx2_dlss_mode_off">Désactivé</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">DLSS hôte</string>
     <string name="nx2_refresh_rate">Taux de rafraîchissement Nintendo Switch 2</string>
     <string name="nx2_refresh_rate_description">Contrôle le taux de rafraîchissement signalé aux jeux Nintendo Switch 2 (Auto s\'adapte à l\'écran).</string>
     <string name="nx2_refresh_rate_auto">Automatique (recommandé)</string>
@@ -2677,7 +2674,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">Active la signalisation VRR pour une fluidité accrue sur les écrans 120 Hz compatibles.</string>
     <string name="enable_hdr10">Activer HDR10</string>
     <string name="enable_hdr10_description">Active l\'espace colorimétrique HDR10 (BT.2020 PQ / ST2084) pour les écrans HDR et OLED compatibles.</string>
-    <string name="mic_enabled">Activer le microphone (GameChat)</string>
+    <string name="mic_enabled">Activer le microphone</string>
     <string name="mic_enabled_description">Active le microphone intégré émulé de la Nintendo Switch 2 pour le chat vocal et les jeux compatibles.</string>
     <string name="mic_gain">Gain du microphone</string>
     <string name="mic_gain_description">Ajuste l\'amplification du volume d\'entrée du microphone émulé.</string>
@@ -2705,4 +2702,21 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="platform_nintendo_switch">Nintendo Switch</string>
     <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
     <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch : %2$d | Nintendo Switch 2 : %3$d)</string>
+    <string name="nx2_dlss_mode_quality">Qualité (temporel)</string>
+    <string name="nx2_dlss_mode_balanced">Équilibré (temporel)</string>
+    <string name="nx2_dlss_mode_performance">Performances (spatial)</string>
+    <string name="nx2_cpu_topology">Topologie CPU Nintendo Switch 2</string>
+    <string name="nx2_cpu_topology_description">Sélectionne le nombre de cœurs CPU émulés pour Switch 1 et Switch 2 (Auto choisit le profil adapté).</string>
+    <string name="nx2_cpu_topology_auto">Automatique</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 cœurs)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 cœurs)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 cœurs)</string>
+    <string name="button_layout">Disposition des boutons de la manette</string>
+    <string name="button_layout_description">Remplace la détection automatique des boutons A, B, X et Y en jeu sans modifier la navigation des menus.</string>
+    <string name="button_layout_auto">Automatique (selon identifiant)</string>
+    <string name="button_layout_standard">Standard (selon étiquettes)</string>
+    <string name="button_layout_nintendo">Nintendo (X haut, A droite, B bas, Y gauche)</string>
+    <string name="button_layout_xbox">Xbox (Y haut, B droite, A bas, X gauche)</string>
+    <string name="serialize_adreno8xx_pso">Sérialiser les PSO sur pilote système Adreno 8xx</string>
+    <string name="serialize_adreno8xx_pso_description">Compile les pipelines Vulkan séquentiellement sur les pilotes système Adreno 8xx pour éviter les plantages.</string>
 </resources>

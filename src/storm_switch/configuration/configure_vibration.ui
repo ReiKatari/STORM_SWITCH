@@ -82,13 +82,13 @@
              <widget class="QSpinBox" name="vibrationSpinPlayer1">
               <property name="minimumSize">
                <size>
-                <width>68</width>
+                <width>96</width>
                 <height>21</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>68</width>
+                <width>120</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -134,13 +134,13 @@
              <widget class="QSpinBox" name="vibrationSpinPlayer2">
               <property name="minimumSize">
                <size>
-                <width>68</width>
+                <width>96</width>
                 <height>21</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>68</width>
+                <width>120</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -186,13 +186,13 @@
              <widget class="QSpinBox" name="vibrationSpinPlayer3">
               <property name="minimumSize">
                <size>
-                <width>68</width>
+                <width>96</width>
                 <height>21</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>68</width>
+                <width>120</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -238,13 +238,13 @@
              <widget class="QSpinBox" name="vibrationSpinPlayer4">
               <property name="minimumSize">
                <size>
-                <width>68</width>
+                <width>96</width>
                 <height>21</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>68</width>
+                <width>120</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -308,13 +308,13 @@
              <widget class="QSpinBox" name="vibrationSpinPlayer7">
               <property name="minimumSize">
                <size>
-                <width>68</width>
+                <width>96</width>
                 <height>21</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>68</width>
+                <width>120</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -360,13 +360,13 @@
              <widget class="QSpinBox" name="vibrationSpinPlayer8">
               <property name="minimumSize">
                <size>
-                <width>68</width>
+                <width>96</width>
                 <height>21</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>68</width>
+                <width>120</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -412,13 +412,13 @@
              <widget class="QSpinBox" name="vibrationSpinPlayer5">
               <property name="minimumSize">
                <size>
-                <width>68</width>
+                <width>96</width>
                 <height>21</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>68</width>
+                <width>120</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -464,13 +464,13 @@
              <widget class="QSpinBox" name="vibrationSpinPlayer6">
               <property name="minimumSize">
                <size>
-                <width>68</width>
+                <width>96</width>
                 <height>21</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>68</width>
+                <width>120</width>
                 <height>16777215</height>
                </size>
               </property>

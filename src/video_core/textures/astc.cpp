@@ -13,6 +13,7 @@
 #include <cassert>
 #include <condition_variable>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <span>
 #include <vector>
@@ -2049,19 +2050,24 @@ void Decompress(std::span<const uint8_t> data, uint32_t width, uint32_t height, 
         return;
     }
 
+    struct BatchState {
+        explicit BatchState(size_t total) : remaining{total} {}
+        std::atomic<size_t> remaining;
+        std::mutex done_mutex;
+        std::condition_variable done_cv;
+    };
+
     Common::ThreadWorker& workers{GetThreadWorkers()};
-    std::atomic<size_t> remaining{total_rows};
-    std::mutex done_mutex;
-    std::condition_variable done_cv;
+    auto state = std::make_shared<BatchState>(total_rows);
 
     for (u32 z = 0; z < depth; ++z) {
         for (u32 y_index = 0; y_index < rows; ++y_index) {
             workers.QueueWork(
-                [decompress_row, z, y_index, &remaining, &done_mutex, &done_cv] {
+                [decompress_row, z, y_index, state] {
                     SCOPE_EXIT {
-                        if (remaining.fetch_sub(1, std::memory_order_acq_rel) == 1) {
-                            std::scoped_lock lock{done_mutex};
-                            done_cv.notify_all();
+                        std::scoped_lock lock{state->done_mutex};
+                        if (state->remaining.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+                            state->done_cv.notify_all();
                         }
                     };
                     decompress_row(z, y_index);
@@ -2072,11 +2078,11 @@ void Decompress(std::span<const uint8_t> data, uint32_t width, uint32_t height, 
 
     // Help drain High-priority leaf subtasks on the calling thread to prevent deadlock when all
     // unified TextureWorker threads are concurrently executing nested async texture decodes.
-    while (remaining.load(std::memory_order_acquire) > 0) {
+    while (state->remaining.load(std::memory_order_acquire) > 0) {
         if (!workers.RunOneTask(Common::ThreadWorker::Priority::High)) {
-            std::unique_lock lock{done_mutex};
-            done_cv.wait(lock, [&remaining] {
-                return remaining.load(std::memory_order_acquire) == 0;
+            std::unique_lock lock{state->done_mutex};
+            state->done_cv.wait(lock, [&state] {
+                return state->remaining.load(std::memory_order_acquire) == 0;
             });
         }
     }

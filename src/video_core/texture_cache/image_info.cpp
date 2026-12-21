@@ -7,6 +7,7 @@
 #include <fmt/ranges.h>
 
 #include "common/assert.h"
+#include "common/compat_registry.h"
 #include "common/logging.h"
 #include "common/settings.h"
 #include "video_core/surface.h"
@@ -44,7 +45,13 @@ ImageInfo::ImageInfo(const TICEntry& config) noexcept {
             .height = config.block_height,
             .depth = config.block_depth,
         };
-        maxwell_gob_layout = config.load_store_hint != 0;
+        const bool is_bc7 = format == PixelFormat::BC7_UNORM || format == PixelFormat::BC7_SRGB;
+        const bool full_load_store_hint = Common::Compat::HasQuirk(
+            Settings::GetCurrentProgramID(),
+            Common::Compat::Quirk::MaxwellGobLayoutForLoadStoreHint);
+        maxwell_gob_layout =
+            config.load_store_hint != 0 &&
+            (full_load_store_hint || (config.texture_type != TextureType::Texture3D && is_bc7));
     }
     rescaleable = false;
     is_sparse = config.is_sparse != 0;

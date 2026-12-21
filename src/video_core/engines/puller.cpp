@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: 2022 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <atomic>
 #include <cstdlib>
 
 #include "common/assert.h"
@@ -222,6 +223,22 @@ void Puller::ProcessSemaphoreTriggerMethod(DmaPusher& dma_pusher) {
                         const auto wait_cpu = dma_pusher.memory_manager.GpuToCpuAddress(wait_addr);
                         if (wait_cpu) {
                             Tegra::Nx2SemaphoreWaiters::Get().Add(this, *wait_cpu, regs.semaphore_sequence, static_cast<u32>(op));
+                        } else if (const auto syncpoint_id =
+                                       dma_pusher.memory_manager.NativeSyncpointShimId(wait_addr)) {
+                            Tegra::Nx2SemaphoreWaiters::Get().Add(
+                                this, Tegra::Nx2SemaphoreWaiters::SyncpointKey(*syncpoint_id),
+                                regs.semaphore_sequence, static_cast<u32>(op));
+                        } else {
+                            static std::atomic<u32> unmapped_wait_count{0};
+                            const u32 count =
+                                unmapped_wait_count.fetch_add(1, std::memory_order_relaxed) + 1;
+                            if (count <= 16 || (count % 1024) == 0) {
+                                LOG_WARNING(HW_GPU,
+                                            "Native semaphore acquire on unmapped GPU address={:#x} "
+                                            "channel={} required={} op={} (#{})",
+                                            wait_addr, dma_pusher.channel_state.bind_id,
+                                            regs.semaphore_sequence, static_cast<u32>(op), count);
+                            }
                         }
                         // Re-check once after registering waiter to close any race with async fence thread.
                         word = ReadNativeSemaphoreWord(dma_pusher, wait_addr);

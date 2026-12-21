@@ -6,7 +6,11 @@
 
 #pragma once
 
+#include <algorithm>
+#include <atomic>
+#include <condition_variable>
 #include <cstddef>
+#include <mutex>
 #include <optional>
 
 #include <boost/container/small_vector.hpp>
@@ -408,5 +412,104 @@ inline void PushImageDescriptors(TextureCache& texture_cache,
         rescaling.PushImage(is_rescaled);
     }
 }
+
+/// Coordinates runtime shader/pipeline compilation concurrency so background tasks neither starve
+/// when the emulation thread waits nor saturate the host CPU during active gameplay.
+class CompileGate {
+public:
+    class WaitScope {
+    public:
+        explicit WaitScope(const CompileGate* gate_) noexcept : gate{gate_} {
+            if (gate) {
+                gate->main_waiting.fetch_add(1U, std::memory_order_acq_rel);
+                gate->NotifyAll();
+            }
+        }
+        ~WaitScope() {
+            if (gate) {
+                gate->main_waiting.fetch_sub(1U, std::memory_order_acq_rel);
+                gate->NotifyAll();
+            }
+        }
+        WaitScope(const WaitScope&) = delete;
+        WaitScope& operator=(const WaitScope&) = delete;
+
+    private:
+        const CompileGate* gate{};
+    };
+
+    void SetGameplayActive(bool active) noexcept {
+        gameplay_active.store(active, std::memory_order_release);
+        NotifyAll();
+    }
+
+    void SetGameplayLimit(u32 limit) noexcept {
+        gameplay_limit.store((std::max<u32>)(1U, limit), std::memory_order_release);
+        NotifyAll();
+    }
+
+    void NotifyAll() const noexcept {
+        std::scoped_lock lock{mutex};
+        cv.notify_all();
+    }
+
+    template <typename Func>
+    void RunGated(Func&& func, const std::atomic_bool* cancel = nullptr,
+                  bool is_background = false) const {
+        if (cancel && cancel->load(std::memory_order_acquire)) {
+            return;
+        }
+        if (!gameplay_active.load(std::memory_order_acquire)) {
+            func();
+            return;
+        }
+        struct ActiveGuard {
+            const CompileGate& gate;
+            bool acquired{false};
+            ~ActiveGuard() {
+                if (acquired) {
+                    {
+                        std::scoped_lock lock{gate.mutex};
+                        if (gate.active_compiles > 0) {
+                            --gate.active_compiles;
+                        }
+                    }
+                    gate.cv.notify_all();
+                }
+            }
+        } guard{*this};
+        {
+            std::unique_lock lock{mutex};
+            cv.wait(lock, [&] {
+                if (cancel && cancel->load(std::memory_order_acquire)) {
+                    return true;
+                }
+                if (!gameplay_active.load(std::memory_order_acquire)) {
+                    return true;
+                }
+                if (!is_background && main_waiting.load(std::memory_order_acquire) > 0) {
+                    return true;
+                }
+                const u32 base = (std::max<u32>)(1U, gameplay_limit.load(std::memory_order_acquire));
+                const u32 limit = is_background ? (std::max<u32>)(1U, base / 2U) : base;
+                return active_compiles < limit;
+            });
+            if (cancel && cancel->load(std::memory_order_acquire)) {
+                return;
+            }
+            ++active_compiles;
+            guard.acquired = true;
+        }
+        func();
+    }
+
+private:
+    mutable std::mutex mutex;
+    mutable std::condition_variable cv;
+    mutable u32 active_compiles{0};
+    mutable std::atomic<u32> main_waiting{0};
+    std::atomic_bool gameplay_active{false};
+    std::atomic<u32> gameplay_limit{2};
+};
 
 } // namespace Vulkan

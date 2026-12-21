@@ -430,7 +430,7 @@ vk::Pipeline CreateWrappedComputePipeline(const Device& device, vk::PipelineLayo
         .layout = *layout,
         .basePipelineHandle = VK_NULL_HANDLE,
         .basePipelineIndex = 0,
-    });
+    }, device.StaticPipelineCache());
 }
 
 vk::PipelineLayout CreateWrappedPipelineLayout(const Device& device,

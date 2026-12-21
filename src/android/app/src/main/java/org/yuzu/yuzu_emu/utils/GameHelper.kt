@@ -357,7 +357,12 @@ object GameHelper {
         }
         NativeConfig.getGameDirs().forEach { dir ->
             if (dir.uriString.isNotBlank() && seenDirUris.add(dir.uriString)) {
-                gameDirs.add(dir)
+                val parsedUri = runCatching { Uri.parse(dir.uriString) }.getOrNull()
+                if (parsedUri != null && parsedUri.scheme == "content" && !FileUtil.isSafUriReadable(parsedUri)) {
+                    Log.warning("[GameHelper] Filtering stale/unpermitted SAF game directory: ${dir.uriString}")
+                } else {
+                    gameDirs.add(dir)
+                }
             }
         }
 
@@ -366,7 +371,10 @@ object GameHelper {
         if (gameDirs.isEmpty() && backupDirs.isNotEmpty()) {
             backupDirs.forEach { uriStr ->
                 if (uriStr.isNotBlank() && seenDirUris.add(uriStr)) {
-                    gameDirs.add(GameDir(uriStr, true))
+                    val parsedUri = runCatching { Uri.parse(uriStr) }.getOrNull()
+                    if (parsedUri == null || parsedUri.scheme != "content" || FileUtil.isSafUriReadable(parsedUri)) {
+                        gameDirs.add(GameDir(uriStr, true))
+                    }
                 }
             }
             if (gameDirs.isNotEmpty()) {

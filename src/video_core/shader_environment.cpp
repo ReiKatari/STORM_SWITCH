@@ -214,8 +214,8 @@ std::array<u32, 3> GenericEnvironment::WorkgroupSize() const {
 }
 
 Shader::EnvSnapshot GenericEnvironment::CaptureEnvSnapshot() const {
-    if (IsNativeProgram() || HasHLEMacroState() || has_unbound_instructions ||
-        !cbuf_replacements.empty() || !storage_pointer_types.empty()) {
+    if (HasHLEMacroState() || has_unbound_instructions || !cbuf_replacements.empty() ||
+        (!IsNativeProgram() && !storage_pointer_types.empty())) {
         return {};
     }
     Shader::EnvSnapshot snap;
@@ -476,7 +476,7 @@ Tegra::Texture::TICEntry GenericEnvironment::ReadTextureInfo(GPUVAddr tic_addr, 
 
 void GenericEnvironment::InitializeNativeCode(
     u32 source_header_size, const std::function<bool(u64)>& on_native_key,
-    bool geometry_stage, u8 tessellation_stage, bool is_compute) {
+    bool geometry_stage, u8 tessellation_stage, bool is_compute, bool allow_emulated_tensor) {
     using Shader::Ampere::Instruction;
     const u32 native_header_size = source_header_size;
     constexpr u32 maximum_instructions = Shader::Ampere::ProgramCaptureState::MaximumInstructions;
@@ -537,12 +537,14 @@ void GenericEnvironment::InitializeNativeCode(
                                            }))) {
         throw Shader::Ampere::TrapGuardError{};
     }
-    const bool reject_tensor = GetActiveShaderCompatFlags().reject_native_tensor_ops;
+    const bool reject_tensor =
+        GetActiveShaderCompatFlags().reject_native_tensor_ops && !allow_emulated_tensor;
     auto lowered = Shader::Ampere::LowerToMaxwell(
         native, Shader::Ampere::LowerToMaxwellOptions{
                     .geometry = geometry_stage,
                     .tensor = false,
                     .reject_tensor = reject_tensor,
+                    .force_emulate = allow_emulated_tensor,
                     .native_code_address = program_base + native_header_size,
                     .verified_traps = verified_traps,
                     .tessellation = static_cast<Shader::Ampere::TessellationStage>(tessellation_stage),
@@ -641,7 +643,8 @@ void GenericEnvironment::InitializeNativeCode(
     native_lowering_flags = static_cast<u8>(
         (geometry_stage ? 1U : 0U) |
         (reject_tensor ? 2U : 0U) |
-        ((static_cast<u32>(tessellation_stage) & 0x0FU) << 2));
+        ((static_cast<u32>(tessellation_stage) & 0x0FU) << 2) |
+        (allow_emulated_tensor ? 64U : 0U));
     native_source_size = native_header_size + lowered.source_size;
     code.resize(sizeof(sph) / sizeof(u64));
     std::memcpy(code.data(), &sph, sizeof(sph));
@@ -873,7 +876,8 @@ std::optional<u32> GraphicsEnvironment::ReadTrapGuardConstant(u32 bank, u32 offs
 ComputeEnvironment::ComputeEnvironment(Tegra::Engines::KeplerCompute& kepler_compute_,
                                        Tegra::MemoryManager& gpu_memory_, GPUVAddr program_base_,
                                        u32 start_address_,
-                                       const std::function<bool(u64)>& on_native_key)
+                                       const std::function<bool(u64)>& on_native_key,
+                                       bool allow_emulated_tensor)
     : GenericEnvironment{gpu_memory_, program_base_, start_address_}, kepler_compute{
                                                                           &kepler_compute_} {
     const auto& qmd{kepler_compute->launch_description};
@@ -886,7 +890,7 @@ ComputeEnvironment::ComputeEnvironment(Tegra::Engines::KeplerCompute& kepler_com
     if (kepler_compute->IsNativeMode()) {
         initial_offset = sizeof(sph);
         is_proprietary_driver = true;
-        InitializeNativeCode(0, on_native_key, false, 0, true);
+        InitializeNativeCode(0, on_native_key, false, 0, true, allow_emulated_tensor);
         start_address = sizeof(sph);
     }
 }
@@ -1099,12 +1103,14 @@ bool FileEnvironment::PrepareNativeForAbi(u32 expected_abi, bool abi_migrated,
     }
     const bool geometry_stage = (native_lowering_flags & 1U) != 0;
     const bool reject_tensor = (native_lowering_flags & 2U) != 0;
+    const bool force_emulate = (native_lowering_flags & 64U) != 0;
     const u8 tess_stage = static_cast<u8>((native_lowering_flags >> 2) & 0x0FU);
     auto lowered = Shader::Ampere::LowerToMaxwell(
         native, Shader::Ampere::LowerToMaxwellOptions{
                     .geometry = geometry_stage,
                     .tensor = false,
                     .reject_tensor = reject_tensor,
+                    .force_emulate = force_emulate,
                     .native_code_address = native_code_address,
                     .verified_traps = native_verified_traps,
                     .tessellation = static_cast<Shader::Ampere::TessellationStage>(tess_stage),
@@ -1230,7 +1236,7 @@ std::array<u32, 3> FileEnvironment::WorkgroupSize() const {
 }
 
 Shader::EnvSnapshot FileEnvironment::CaptureEnvSnapshot() const {
-    if (native_program || !cbuf_replacements.empty() || !storage_pointer_types.empty()) {
+    if (!cbuf_replacements.empty() || (!native_program && !storage_pointer_types.empty())) {
         return {};
     }
     Shader::EnvSnapshot snap;

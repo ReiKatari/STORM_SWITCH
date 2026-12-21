@@ -63,6 +63,9 @@ public:
 
     void ResetUsageTracking() noexcept {
         tracker.Reset();
+        last_usage_tick = 0;
+        last_marked_offset = 0;
+        last_marked_size = 0;
     }
 
     [[nodiscard]] u64 LastUsageTick() const noexcept {
@@ -89,6 +92,8 @@ private:
     VkDeviceAddress device_address{};
     u64 descriptor_generation{NextDescriptorResourceGeneration()};
     u64 last_usage_tick{};
+    u64 last_marked_offset{};
+    u64 last_marked_size{};
     bool is_null{};
     bool track_usage{true};
 };

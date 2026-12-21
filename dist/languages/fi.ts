@@ -28,7 +28,7 @@ li.unchecked::marker { content: "\2610"; }
 li.checked::marker { content: "\2612"; }
 &lt;/style&gt;&lt;/head&gt;&lt;body style=" font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;"&gt;
 &lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;Eden is an experimental open-source emulator for the Nintendo Switch licensed under GPLv3.0+ which is based on the yuzu emulator which ended development back in March 2024. &lt;br /&gt;&lt;br /&gt;This software should not be used to play games you have not legally obtained.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd"&gt; &lt;html&gt;&lt;head&gt;&lt;meta name="qrichtext" content="1" /&gt;&lt;meta charset="utf-8" /&gt;&lt;style type="text/css"&gt; p, li { white-space: pre-wrap; } hr { height: 1px; border-width: 0; } li.unchecked::marker { content: "\2610"; } li.checked::marker { content: "\2612"; } &lt;/style&gt;&lt;/head&gt;&lt;body style=" font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;"&gt; &lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;Eden on kokeellinen, avoimen lähdekoodin Nintendo Switch -emulaattori, joka on lisensoitu  GPLv3.0+  lisenssillä. Eden perustuu Yuzu -emulaattoriin, jonka kehitys loppui maaliskuussa 2024. &lt;br /&gt;&lt;br /&gt;Tällä emulaattorilla saat pelata vain niitä pelejä, jotka laillisesti omistat.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd"&gt; &lt;html&gt;&lt;head&gt;&lt;meta name="qrichtext" content="1" /&gt;&lt;meta charset="utf-8" /&gt;&lt;style type="text/css"&gt; p, li { white-space: pre-wrap; } hr { height: 1px; border-width: 0; } li.unchecked::marker { content: "\2610"; } li.checked::marker { content: "\2612"; } &lt;/style&gt;&lt;/head&gt;&lt;body style=" font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;"&gt; &lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;Eden on kokeellinen, avoimen lähdekoodin Nintendo Switch -emulaattori, joka on lisensoitu GPLv3.0+ lisenssillä. Eden perustuu Yuzu -emulaattoriin, jonka kehitys loppui maaliskuussa 2024. &lt;br /&gt;&lt;br /&gt;Tällä emulaattorilla saat pelata vain niitä pelejä, jotka laillisesti omistat.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="131" />
@@ -167,7 +167,7 @@ li.checked::marker { content: "\2612"; }
       <source>Are you sure you would like to &lt;b&gt;kick and ban&lt;/b&gt; %1?
 
 This would ban both their forum username and their IP address.</source>
-      <translation>Oletko varma, että haluat &lt;b&gt;potkaista ulos ja bännätä&lt;/b&gt;  pelaajan %1? Tämä bännää sekä fooruminimen, että hänen IP-osoitteensa.</translation>
+      <translation>Oletko varma, että haluat &lt;b&gt;potkaista ulos ja bännätä&lt;/b&gt; pelaajan %1? Tämä bännää sekä fooruminimen, että hänen IP-osoitteensa.</translation>
     </message>
   </context>
   <context>
@@ -444,7 +444,7 @@ Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MH
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Enable Host MMU Emulation (fastmem)</translation>
+      <translation>Enable Host MMU Emulation</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -730,7 +730,7 @@ Immediate (no synchronization) presents whatever is available and can exhibit te
       <translation>FIFO (VSync) does not drop frames or exhibit tearing but is limited by the screen refresh rate.
 FIFO Relaxed allows tearing as it recovers from a slow down.
 Mailbox can have lower latency than FIFO and does not tear but may drop frames.
-Immediate (no synchronization) presents whatever is available and can exhibit tearing.</translation>
+Immediate presents whatever is available and can exhibit tearing.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="209" />
@@ -1634,8 +1634,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Japanese (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Japanese</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1644,23 +1644,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>French (français)</translation>
+      <source>French</source>
+      <translation>French</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>German (Deutsch)</translation>
+      <source>German</source>
+      <translation>German</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Italian (italiano)</translation>
+      <source>Italian</source>
+      <translation>Italian</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Spanish (español)</translation>
+      <source>Spanish</source>
+      <translation>Spanish</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1669,23 +1669,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Korean (한국어)</translation>
+      <source>Korean</source>
+      <translation>Korean</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>Dutch (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>Dutch</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Portuguese (português)</translation>
+      <source>Portuguese</source>
+      <translation>Portuguese</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Russian (Русский)</translation>
+      <source>Russian</source>
+      <translation>Russian</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1714,23 +1714,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Traditional Chinese (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Traditional Chinese</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Brazilian Portuguese (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Brazilian Portuguese</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polish (polska)</translation>
+      <translation>Polish</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Thai (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2335,8 +2335,8 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>&lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it inlines accesses to PageTable::pointers into emitted code.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;</translation>
+ &lt;div style="white-space: nowrap"&gt;Enabling it inlines accesses to PageTable::pointers into emitted code.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -2423,7 +2423,7 @@ Ota sisäiset sivutaulukot käyttöön</translation>
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>&lt;div style="white-space: nowrap"&gt;When enabled, a misalignment is only triggered when an access crosses a page boundary.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;</translation>
+ &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -2438,8 +2438,8 @@ Ota sisäiset sivutaulukot käyttöön</translation>
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>&lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it causes guest memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;</translation>
+ &lt;div style="white-space: nowrap"&gt;Enabling it causes guest memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -2454,8 +2454,8 @@ Ota sisäiset sivutaulukot käyttöön</translation>
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>&lt;div style="white-space: nowrap"&gt;This optimization speeds up exclusive memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it causes guest exclusive memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;</translation>
+ &lt;div style="white-space: nowrap"&gt;Enabling it causes guest exclusive memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -2469,7 +2469,7 @@ Ota sisäiset sivutaulukot käyttöön</translation>
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>&lt;div style="white-space: nowrap"&gt;This optimization speeds up exclusive memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;</translation>
+ &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -2483,7 +2483,7 @@ Ota sisäiset sivutaulukot käyttöön</translation>
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>&lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by allowing invalid memory accesses to succeed.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;</translation>
+ &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -2626,7 +2626,7 @@ Ota sisäiset sivutaulukot käyttöön</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -2776,7 +2776,7 @@ Ota sisäiset sivutaulukot käyttöön</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
       <source> (bitmask)</source>
-      <translation>(bitmask)</translation>
+      <translation>(bittimaski)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
@@ -6338,9 +6338,9 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 / %n</numerusform>
-        <numerusform>%1 / %n</numerusform>
-      </translation>
+ <numerusform>%1 / %n</numerusform>
+ <numerusform>%1 / %n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -7589,9 +7589,9 @@ Debug Message:</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -7616,27 +7616,27 @@ Please, only use this feature to install updates and DLC.</translation>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -7887,9 +7887,9 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Building: %n shader(s)</numerusform>
-        <numerusform>Building: %n shader(s)</numerusform>
-      </translation>
+ <numerusform>Building: %n shader(s)</numerusform>
+ <numerusform>Building: %n shader(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9937,7 +9937,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Verify your keys file has a .keys extension and try again.</translation>
+      <translation>Verify your keys file has a.keys extension and try again.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

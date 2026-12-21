@@ -353,7 +353,7 @@ void PerformanceOverlay::SetupUI() {
     exp_header->addWidget(m_game_title_lbl);
     exp_header->addStretch(1);
 
-    auto* btn_to_compact = new QPushButton(tr("Свернуть в HUD"), m_expanded_widget);
+    auto* btn_to_compact = new QPushButton(tr("Minimize to HUD"), m_expanded_widget);
     btn_to_compact->setProperty("ovRole", QStringLiteral("compactBtn"));
     exp_header->addWidget(btn_to_compact);
 
@@ -372,7 +372,7 @@ void PerformanceOverlay::SetupUI() {
 
     auto* tab_monitoring = new QWidget();
     SetupMonitoringTab(tab_monitoring);
-    m_tabs->addTab(tab_monitoring, tr("Мониторинг"));
+    m_tabs->addTab(tab_monitoring, tr("Monitoring"));
 
     auto* tab_cheats = new QWidget();
     SetupCheatsTab(tab_cheats);
@@ -380,7 +380,7 @@ void PerformanceOverlay::SetupUI() {
 
     auto* tab_saves = new QWidget();
     SetupSaveStatesTab(tab_saves);
-    m_tabs->addTab(tab_saves, tr("Сохранения"));
+    m_tabs->addTab(tab_saves, tr("Save states"));
 
     auto* tab_amiibo = new QWidget();
     SetupAmiiboTab(tab_amiibo);
@@ -388,7 +388,7 @@ void PerformanceOverlay::SetupUI() {
 
     auto* tab_cfw = new QWidget();
     SetupCfwTab(tab_cfw);
-    m_tabs->addTab(tab_cfw, tr("CFW твики"));
+    m_tabs->addTab(tab_cfw, tr("CFW tweaks"));
 
     exp_layout->addWidget(m_tabs, 1);
 
@@ -499,7 +499,7 @@ void PerformanceOverlay::SetupCheatsTab(QWidget* tab) {
     top_row->addWidget(m_cheat_status);
     top_row->addStretch(1);
 
-    auto* btn_reload = new QPushButton(tr("Перезагрузить читы"), tab);
+    auto* btn_reload = new QPushButton(tr("Reload cheats"), tab);
     btn_reload->setProperty("ovRole", QStringLiteral("reloadBtn"));
     connect(btn_reload, &QPushButton::clicked, this, &PerformanceOverlay::OnReloadCheats);
     top_row->addWidget(btn_reload);
@@ -519,7 +519,7 @@ void PerformanceOverlay::SetupSaveStatesTab(QWidget* tab) {
     layout->setContentsMargins(12, 12, 12, 12);
     layout->setSpacing(8);
 
-    auto* info_lbl = new QLabel(tr("Быстрые сохранения работают мгновенно без выхода из игры (F5 - сохранить, F7 - загрузить):"), tab);
+    auto* info_lbl = new QLabel(tr("Quick saves work instantly without exiting the game (F5 to save, F7 to load):"), tab);
     info_lbl->setProperty("ovRole", QStringLiteral("infoSmall"));
     layout->addWidget(info_lbl);
 
@@ -531,12 +531,12 @@ void PerformanceOverlay::SetupSaveStatesTab(QWidget* tab) {
         m_slots[i].label->setProperty("ovRole", QStringLiteral("slotLabel"));
         row->addWidget(m_slots[i].label, 1);
 
-        m_slots[i].btn_save = new QPushButton(tr("Сохранить"), tab);
+        m_slots[i].btn_save = new QPushButton(tr("Save"), tab);
         m_slots[i].btn_save->setProperty("ovRole", QStringLiteral("slotSave"));
         connect(m_slots[i].btn_save, &QPushButton::clicked, this, [this, i]() { OnSaveSlot(i + 1); });
         row->addWidget(m_slots[i].btn_save);
 
-        m_slots[i].btn_load = new QPushButton(tr("Загрузить"), tab);
+        m_slots[i].btn_load = new QPushButton(tr("Load"), tab);
         m_slots[i].btn_load->setProperty("ovRole", QStringLiteral("slotLoad"));
         connect(m_slots[i].btn_load, &QPushButton::clicked, this, [this, i]() { OnLoadSlot(i + 1); });
         row->addWidget(m_slots[i].btn_load);
@@ -570,12 +570,12 @@ void PerformanceOverlay::SetupAmiiboTab(QWidget* tab) {
     layout->addLayout(select_row);
 
     auto* btn_row = new QHBoxLayout();
-    m_btn_inject_amiibo = new QPushButton(tr("Инжектировать Amiibo"), tab);
+    m_btn_inject_amiibo = new QPushButton(tr("Inject Amiibo"), tab);
     m_btn_inject_amiibo->setProperty("ovRole", QStringLiteral("injectAmiibo"));
     connect(m_btn_inject_amiibo, &QPushButton::clicked, this, &PerformanceOverlay::OnInjectAmiibo);
     btn_row->addWidget(m_btn_inject_amiibo);
 
-    m_btn_eject_amiibo = new QPushButton(tr("Извлечь Amiibo"), tab);
+    m_btn_eject_amiibo = new QPushButton(tr("Eject Amiibo"), tab);
     m_btn_eject_amiibo->setProperty("ovRole", QStringLiteral("ejectAmiibo"));
     connect(m_btn_eject_amiibo, &QPushButton::clicked, this, &PerformanceOverlay::OnEjectAmiibo);
     btn_row->addWidget(m_btn_eject_amiibo);
@@ -599,7 +599,7 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     m_docked_status->setProperty("ovRole", QStringLiteral("dockedStatus"));
     docked_box->addWidget(m_docked_status, 1);
 
-    m_btn_toggle_docked = new QPushButton(tr("Переключить (ReverseNX)"), tab);
+    m_btn_toggle_docked = new QPushButton(tr("Toggle (ReverseNX)"), tab);
     m_btn_toggle_docked->setProperty("ovRole", QStringLiteral("toggleDocked"));
     connect(m_btn_toggle_docked, &QPushButton::clicked, this, &PerformanceOverlay::OnToggleDocked);
     docked_box->addWidget(m_btn_toggle_docked);
@@ -693,7 +693,7 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     connect(m_btn_gpu_acc, &QPushButton::clicked, this, &PerformanceOverlay::OnToggleGpuAccuracy);
     gpu_acc_box->addWidget(m_btn_gpu_acc, 1);
 
-    m_btn_heal_gpu = new QPushButton(tr("Автолечение артефактов"), tab);
+    m_btn_heal_gpu = new QPushButton(tr("Auto-heal artifacts"), tab);
     m_btn_heal_gpu->setProperty("ovRole", QStringLiteral("healGpuBtn"));
     m_btn_heal_gpu->setToolTip(tr("Мгновенно устраняет полосы, засветы и битые текстуры (GPU High + Safe DMA + Accurate Barriers + Reactive Flushing)"));
     connect(m_btn_heal_gpu, &QPushButton::clicked, this, &PerformanceOverlay::OnAutoHealGraphicsArtifacts);
@@ -1087,11 +1087,11 @@ void PerformanceOverlay::OnSaveSlot(int slot) {
     auto res = Core::CreateSaveState(*QtCommon::system, path);
 
     if (res == Core::SaveStateResult::Success) {
-        m_save_status->setText(tr("Состояние игры успешно сохранено в Слот %1!").arg(slot));
+        m_save_status->setText(tr("Game state saved to Slot %1!").arg(slot));
         StormDesign::ApplyDynamicProperty(m_save_status, "ovTone", QStringLiteral("ok"));
         RefreshSaveSlots();
     } else {
-        m_save_status->setText(tr("Ошибка при сохранении в Слот %1.").arg(slot));
+        m_save_status->setText(tr("Failed to save to Slot %1.").arg(slot));
         StormDesign::ApplyDynamicProperty(m_save_status, "ovTone", QStringLiteral("error"));
     }
 }
@@ -1109,10 +1109,10 @@ void PerformanceOverlay::OnLoadSlot(int slot) {
     auto res = Core::LoadSaveState(*QtCommon::system, path);
 
     if (res == Core::SaveStateResult::Success) {
-        m_save_status->setText(tr("Состояние игры успешно загружено из Слота %1!").arg(slot));
+        m_save_status->setText(tr("Game state loaded from Slot %1!").arg(slot));
         StormDesign::ApplyDynamicProperty(m_save_status, "ovTone", QStringLiteral("ok"));
     } else {
-        m_save_status->setText(tr("Ошибка при загрузке Слота %1.").arg(slot));
+        m_save_status->setText(tr("Failed to load Slot %1.").arg(slot));
         StormDesign::ApplyDynamicProperty(m_save_status, "ovTone", QStringLiteral("error"));
     }
 }
@@ -1131,7 +1131,7 @@ void PerformanceOverlay::RefreshAmiiboList() {
     }
 
     if (m_mainWindow && m_mainWindow->IsAmiiboActive()) {
-        m_amiibo_status->setText(tr("Виртуальный Amiibo активен в игре"));
+        m_amiibo_status->setText(tr("Virtual Amiibo active in game"));
         StormDesign::ApplyDynamicProperty(m_amiibo_status, "ovTone", QStringLiteral("active"));
     } else {
         m_amiibo_status->setText(tr("Amiibo не подключен"));
@@ -1294,7 +1294,7 @@ void PerformanceOverlay::OnAutoHealGraphicsArtifacts() {
         m_mainWindow->OnHealGraphicsArtifacts();
         RefreshCfwInfo();
         if (m_btn_heal_gpu) {
-            m_btn_heal_gpu->setText(tr("Артефакты устранены!"));
+            m_btn_heal_gpu->setText(tr("Artifacts fixed!"));
         }
     }
 }
@@ -1473,10 +1473,18 @@ void PerformanceOverlay::SetupSidebarUI() {
 
     m_sidebar_scaling_combo = new QComboBox(group_settings);
     m_sidebar_scaling_combo->setCursor(Qt::PointingHandCursor);
-    m_sidebar_scaling_combo->addItem(QStringLiteral("Nearest (Ближайший)"), static_cast<int>(Settings::ScalingFilter::NearestNeighbor));
-    m_sidebar_scaling_combo->addItem(QStringLiteral("Bilinear (Билинейный)"), static_cast<int>(Settings::ScalingFilter::Bilinear));
-    m_sidebar_scaling_combo->addItem(QStringLiteral("Bicubic (Бикубический)"), static_cast<int>(Settings::ScalingFilter::Bicubic));
-    m_sidebar_scaling_combo->addItem(QStringLiteral("Gaussian (Гауссов)"), static_cast<int>(Settings::ScalingFilter::Gaussian));
+    m_sidebar_scaling_combo->addItem(
+        StormLang(QStringLiteral("Nearest (Ближайший)"), QStringLiteral("Nearest")),
+        static_cast<int>(Settings::ScalingFilter::NearestNeighbor));
+    m_sidebar_scaling_combo->addItem(
+        StormLang(QStringLiteral("Bilinear (Билинейный)"), QStringLiteral("Bilinear")),
+        static_cast<int>(Settings::ScalingFilter::Bilinear));
+    m_sidebar_scaling_combo->addItem(
+        StormLang(QStringLiteral("Bicubic (Бикубический)"), QStringLiteral("Bicubic")),
+        static_cast<int>(Settings::ScalingFilter::Bicubic));
+    m_sidebar_scaling_combo->addItem(
+        StormLang(QStringLiteral("Gaussian (Гауссов)"), QStringLiteral("Gaussian")),
+        static_cast<int>(Settings::ScalingFilter::Gaussian));
     m_sidebar_scaling_combo->addItem(QStringLiteral("ScaleForce"), static_cast<int>(Settings::ScalingFilter::ScaleForce));
     m_sidebar_scaling_combo->addItem(QStringLiteral("AMD FSR"), static_cast<int>(Settings::ScalingFilter::Fsr));
     m_sidebar_scaling_combo->addItem(QStringLiteral("AMD FSR 3"), static_cast<int>(Settings::ScalingFilter::Fsr3));

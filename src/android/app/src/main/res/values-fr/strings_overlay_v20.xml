@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">Basculer le maintien en tir rapide haute fréquence</string>
     <string name="storm_ov20_ctrl_pause_cooling">Pause et refroidissement</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Refroidir la température de l\'appareil en toute sécurité</string>
-    <string name="storm_ov20_ctrl_game_chat">Bouton C (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">Bouton C</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Bouton GameChat dédié Nintendo Switch 2</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Basculer le gyroscope</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Activer ou désactiver la visée par capteur de mouvement</string>

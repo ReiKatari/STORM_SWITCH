@@ -251,6 +251,14 @@ public:
 
     bool IsNativeMode() const { return native_mode; }
 
+    bool AllowEmulatedTensorOps() const noexcept {
+        return allow_emulated_tensor_ops;
+    }
+
+    void MarkLastComputeTensorRejected() noexcept {
+        last_compute_tensor_rejected = true;
+    }
+
     // Called only for the identified Fire Emblem final DLSS pass and its prepass.
     bool TryFireEmblemSpatialUpscale();
     void CaptureFireEmblemJitter();
@@ -313,7 +321,10 @@ private:
     std::optional<VideoCommon::FireEmblemUpscale::JitterSample> fe_last_frame_jitter;
     std::unordered_map<GPUVAddr, bool> decodes_srgb;
     std::unordered_map<GPUVAddr, std::pair<u64, bool>> rejected_native_compute;
+    std::unordered_map<GPUVAddr, u64> allow_emulated_tensor_programs;
     std::unordered_set<GPUVAddr> fe_prepass_programs;
+    bool allow_emulated_tensor_ops{false};
+    bool last_compute_tensor_rejected{false};
     std::unordered_map<GPUVAddr, std::pair<std::vector<u32>, std::vector<u32>>>
         native_image_handles_cache;
     std::unordered_set<GPUVAddr> logged_upscale_programs;

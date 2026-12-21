@@ -202,9 +202,9 @@
     <string-array name="nx2DlssModeNames">
         <item>@string/nx2_dlss_mode_auto</item>
         <item>@string/nx2_dlss_mode_off</item>
-        <item>@string/nx2_dlss_mode_fsr3</item>
-        <item>@string/nx2_dlss_mode_xess</item>
-        <item>@string/nx2_dlss_mode_host_dlss</item>
+        <item>@string/nx2_dlss_mode_quality</item>
+        <item>@string/nx2_dlss_mode_balanced</item>
+        <item>@string/nx2_dlss_mode_performance</item>
     </string-array>
     <integer-array name="nx2DlssModeValues">
         <item>0</item>
@@ -212,6 +212,32 @@
         <item>2</item>
         <item>3</item>
         <item>4</item>
+    </integer-array>
+
+    <string-array name="nx2CpuTopologyNames">
+        <item>@string/nx2_cpu_topology_auto</item>
+        <item>@string/nx2_cpu_topology_switch1_4core</item>
+        <item>@string/nx2_cpu_topology_switch2_6core</item>
+        <item>@string/nx2_cpu_topology_switch2_8core</item>
+    </string-array>
+    <integer-array name="nx2CpuTopologyValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </integer-array>
+
+    <string-array name="buttonLayoutNames">
+        <item>@string/button_layout_auto</item>
+        <item>@string/button_layout_standard</item>
+        <item>@string/button_layout_nintendo</item>
+        <item>@string/button_layout_xbox</item>
+    </string-array>
+    <integer-array name="buttonLayoutValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
     </integer-array>
 
     <string-array name="nx2RefreshRateNames">

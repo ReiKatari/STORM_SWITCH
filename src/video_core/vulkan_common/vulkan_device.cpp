@@ -833,10 +833,10 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
                  "Mobile GPU / driver not in EDS whitelist (driver={}.{}): ExtendedDynamicState disabled for hardware pipeline stability",
                  qcom_major, qcom_minor);
         effective_dyna_state = Settings::ExtendedDynamicState::Disabled;
-    } else if ((is_whitelisted_mobile_eds || (is_intel_windows && is_integrated)) &&
+    } else if ((is_whitelisted_mobile_eds || is_intel_windows) &&
                effective_dyna_state > Settings::ExtendedDynamicState::EDS1) {
         LOG_INFO(Render_Vulkan,
-                 "Whitelisted mobile GPU / Intel iGPU auto-optimization: Clamping ExtendedDynamicState to EDS1 to ensure pipeline stability");
+                 "Whitelisted mobile GPU / Intel Windows GPU auto-optimization: Clamping ExtendedDynamicState to EDS1 to ensure pipeline stability");
         effective_dyna_state = Settings::ExtendedDynamicState::EDS1;
     }
 
@@ -1554,6 +1554,11 @@ bool Device::GetSuitability(bool requires_swapchain) {
         properties.fragment_shading_rate.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_PROPERTIES_KHR;
         SetNext(next, properties.fragment_shading_rate);
     }
+    if (extensions.graphics_pipeline_library) {
+        properties.graphics_pipeline_library.sType =
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_PROPERTIES_EXT;
+        SetNext(next, properties.graphics_pipeline_library);
+    }
     VkPhysicalDeviceExternalMemoryHostPropertiesEXT ext_mem_host_props{};
     if (extensions.external_memory_host) {
         ext_mem_host_props.sType =
@@ -1820,7 +1825,9 @@ void Device::RemoveUnsuitableExtensions() {
                                        VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
 
     // S2-GPU-24/45/46/47/48: Probe/validate Switch 2 Ampere & Present extensions before mesh shader check
-    extensions.graphics_pipeline_library = features.graphics_pipeline_library.graphicsPipelineLibrary != VK_FALSE;
+    extensions.graphics_pipeline_library =
+        extensions.pipeline_library &&
+        features.graphics_pipeline_library.graphicsPipelineLibrary != VK_FALSE;
     RemoveExtensionFeatureIfUnsuitable(extensions.graphics_pipeline_library, features.graphics_pipeline_library, VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME);
     const bool has_rp2 = instance_version >= VK_API_VERSION_1_2 || extensions.create_renderpass_2;
     extensions.fragment_shading_rate = has_rp2 &&
@@ -2182,8 +2189,25 @@ void Device::CollectPhysicalMemoryInfo() {
             break;
         }
 #if defined(__ANDROID__)
-        // Mobile Android integrated GPU memory cap (4-6 GiB) to prevent LMKD OOM
-        const u64 max_mobile_cap = (Settings::values.vram_usage_mode.GetValue() == Settings::VramUsageMode::Aggressive) ? 6_GiB : 4_GiB;
+        // Mobile Android integrated GPU memory cap: keep 4-6 GiB on <=8 GB phones to avoid LMKD OOM,
+        // but allow higher VRAM budgets on 12/16+ GB devices when heapBudget reports ample memory.
+        const auto vram_mode = Settings::values.vram_usage_mode.GetValue();
+        const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
+        const u64 avail_u64 = available_memory > 0 ? static_cast<u64>(available_memory) : 0ULL;
+        u64 max_mobile_cap = 4_GiB;
+        if (vram_mode == Settings::VramUsageMode::Aggressive) {
+            max_mobile_cap = (avail_u64 > 8_GiB)
+                                 ? (std::min<u64>)((avail_u64 * 3ULL) / 4ULL, 10_GiB)
+                                 : 6_GiB;
+        } else if (vram_mode == Settings::VramUsageMode::Normal) {
+            if (avail_u64 > 7_GiB) {
+                max_mobile_cap = is_switch2
+                                     ? (std::min<u64>)((avail_u64 * 2ULL) / 3ULL, 8_GiB)
+                                     : 6_GiB;
+            }
+        } else if (is_switch2 && avail_u64 > 8_GiB) {
+            max_mobile_cap = 5_GiB;
+        }
         memory_size = (std::min<u64>)(memory_size, max_mobile_cap);
 #endif
         if (available_memory > 0) {

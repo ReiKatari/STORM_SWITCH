@@ -10,18 +10,23 @@ StormGamesWorldDialog::StormGamesWorldDialog(QWidget* parent)
         std::lock_guard<std::mutex> lock(s_global_cache_mutex);
         s_active_dialog = this;
     }
-    // Warm up downloaded cache synchronously in 0 ms
-    RefreshDownloadedFilesCache(GetDefaultDownloadDir());
 
     SetupUI();
     ApplyStormStyles();
     StormUI::StructureEngine::ModernizeForm(this);
     StormUI::StructureEngine::InstallEscDismiss(this);
-    LoadCachedCatalog();
-    OnFetchCatalog();
 
-    // Trigger async background scanner to discover any newly added files
-    StartBackgroundScanner();
+    // Defer cache load, tree population, SWR network refresh, and scanner past first paint
+    // so the dialog window appears instantly with zero UI freeze.
+    QTimer::singleShot(0, this, [this]() {
+        if (is_closing) {
+            return;
+        }
+        RefreshDownloadedFilesCache(GetDefaultDownloadDir());
+        LoadCachedCatalog();
+        OnFetchCatalog();
+        StartBackgroundScanner();
+    });
 }
 
 void StormGamesWorldDialog::AbortMissingGameProbes() {
@@ -40,43 +45,62 @@ void StormGamesWorldDialog::AbortMissingGameProbes() {
 
 void StormGamesWorldDialog::CancelAllNetworkRequests() {
     is_closing = true;
+    ++catalog_parse_generation;
+    ++row_icon_generation;
     AbortMissingGameProbes();
 
+    const auto icon_replies = active_row_icon_replies.values();
+    active_row_icon_replies.clear();
+    for (QNetworkReply* r : icon_replies) {
+        if (!r) continue;
+        disconnect(r, nullptr, nullptr, nullptr);
+        r->abort();
+        r->deleteLater();
+    }
+    pending_row_icon_fetches.clear();
+    queued_row_icon_keys.clear();
+
     if (formats_reply) {
-        disconnect(formats_reply, nullptr, nullptr, nullptr);
-        formats_reply->abort();
-        formats_reply->deleteLater();
+        QNetworkReply* r = formats_reply;
         formats_reply = nullptr;
+        disconnect(r, nullptr, nullptr, nullptr);
+        r->abort();
+        r->deleteLater();
     }
     if (catalog_reply) {
-        disconnect(catalog_reply, nullptr, nullptr, nullptr);
-        catalog_reply->abort();
-        catalog_reply->deleteLater();
+        QNetworkReply* r = catalog_reply;
         catalog_reply = nullptr;
+        disconnect(r, nullptr, nullptr, nullptr);
+        r->abort();
+        r->deleteLater();
     }
     if (download_reply) {
-        disconnect(download_reply, nullptr, nullptr, nullptr);
-        download_reply->abort();
-        download_reply->deleteLater();
+        QNetworkReply* r = download_reply;
         download_reply = nullptr;
+        disconnect(r, nullptr, nullptr, nullptr);
+        r->abort();
+        r->deleteLater();
     }
     if (head_reply) {
-        disconnect(head_reply, nullptr, nullptr, nullptr);
-        head_reply->abort();
-        head_reply->deleteLater();
+        QNetworkReply* r = head_reply;
         head_reply = nullptr;
+        disconnect(r, nullptr, nullptr, nullptr);
+        r->abort();
+        r->deleteLater();
     }
     if (cover_reply) {
-        disconnect(cover_reply, nullptr, nullptr, nullptr);
-        cover_reply->abort();
-        cover_reply->deleteLater();
+        QNetworkReply* r = cover_reply;
         cover_reply = nullptr;
+        disconnect(r, nullptr, nullptr, nullptr);
+        r->abort();
+        r->deleteLater();
     }
     if (details_reply) {
-        disconnect(details_reply, nullptr, nullptr, nullptr);
-        details_reply->abort();
-        details_reply->deleteLater();
+        QNetworkReply* r = details_reply;
         details_reply = nullptr;
+        disconnect(r, nullptr, nullptr, nullptr);
+        r->abort();
+        r->deleteLater();
     }
     if (output_file && output_file->isOpen()) {
         output_file->close();
@@ -102,18 +126,28 @@ void StormGamesWorldDialog::showEvent(QShowEvent* event) {
 }
 
 void StormGamesWorldDialog::closeEvent(QCloseEvent* event) {
+    {
+        std::lock_guard<std::mutex> lock(s_global_cache_mutex);
+        if (s_active_dialog == this) {
+            s_active_dialog = nullptr;
+        }
+    }
     CancelAllNetworkRequests();
     QDialog::closeEvent(event);
 }
 
 void StormGamesWorldDialog::LoadCachedCatalog() {
-    bool loaded = false;
+    QJsonArray cached_arr;
     {
+        // Copy under lock and release BEFORE ParseCatalogArray() to avoid recursive
+        // std::mutex deadlock (ParseCatalogArray -> PopulateGameList -> RefreshDownloadedFilesCache).
         std::lock_guard<std::mutex> lock(s_global_cache_mutex);
-        if (!s_cached_catalog_games.isEmpty()) {
-            ParseCatalogArray(s_cached_catalog_games);
-            loaded = true;
-        }
+        cached_arr = s_cached_catalog_games;
+    }
+    bool loaded = false;
+    if (!cached_arr.isEmpty()) {
+        ParseCatalogArray(cached_arr);
+        loaded = true;
     }
     if (!loaded) {
         const QByteArray cached_data = StormCatalogCache::Instance().GetRawCacheData();
@@ -123,7 +157,14 @@ void StormGamesWorldDialog::LoadCachedCatalog() {
         }
     }
     if (status_label && !all_games.empty()) {
-        status_label->setText(tr("Catalog loaded from cache (available: %1)").arg(all_games.size()));
+        int sw1_cnt = 0;
+        int sw2_cnt = 0;
+        for (const auto& g : all_games) {
+            if (g.is_switch2) ++sw2_cnt;
+            else ++sw1_cnt;
+        }
+        status_label->setText(tr("Catalog loaded from cache. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)")
+            .arg(all_games.size()).arg(sw1_cnt).arg(sw2_cnt));
     }
 }
 
@@ -360,11 +401,12 @@ void StormGamesWorldDialog::SetupUI() {
 
     games_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     games_tree->header()->setSectionResizeMode(1, QHeaderView::Fixed);
-    games_tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    games_tree->header()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+    games_tree->header()->setSectionResizeMode(2, QHeaderView::Interactive);
+    games_tree->header()->setSectionResizeMode(3, QHeaderView::Interactive);
     games_tree->header()->setSectionResizeMode(4, QHeaderView::Interactive);
-    games_tree->header()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
+    games_tree->header()->setSectionResizeMode(5, QHeaderView::Interactive);
     games_tree->header()->setSectionResizeMode(6, QHeaderView::Interactive);
+    games_tree->setUniformRowHeights(true);
 
     games_tree->setColumnWidth(1, 88);
     games_tree->setColumnWidth(2, 118);
@@ -518,11 +560,12 @@ void StormGamesWorldDialog::SetupUI() {
     dl_buttons->setSpacing(10);
 
     download_btn = new QPushButton(tr("Download Game"), download_box);
+    download_btn->setProperty("primary", true);
     download_btn->setCursor(Qt::PointingHandCursor);
     download_btn->setEnabled(false);
     download_btn->setMinimumWidth(130);
     download_btn->setMinimumHeight(32);
-    download_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Download, Qt::white, 16));
+    download_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Download, QColor(StormTheme::ContrastTextForHex(pal.accent)), 16));
     dl_buttons->addWidget(download_btn, 1);
 
     pause_btn = new QPushButton(tr("Pause"), download_box);
@@ -558,7 +601,9 @@ void StormGamesWorldDialog::SetupUI() {
     bottom_bar->addWidget(status_label, 1);
 
     auto* close_btn = new QPushButton(tr("Close"), this);
-    close_btn->setStyleSheet(QStringLiteral("padding: 6px 18px; border-radius: 5px; font-weight: bold;"));
+    close_btn->setCursor(Qt::PointingHandCursor);
+    close_btn->setMinimumHeight(30);
+    close_btn->setMinimumWidth(104);
     bottom_bar->addWidget(close_btn);
 
     root_layout->addLayout(bottom_bar);
@@ -581,219 +626,53 @@ void StormGamesWorldDialog::ApplyStormStyles() {
 
     const QColor acc(pal.accent);
     const QString acc_15 = QStringLiteral("rgba(%1, %2, %3, 0.15)").arg(acc.red()).arg(acc.green()).arg(acc.blue());
-    const QString acc_25 = QStringLiteral("rgba(%1, %2, %3, 0.25)").arg(acc.red()).arg(acc.green()).arg(acc.blue());
     const QString acc_35 = QStringLiteral("rgba(%1, %2, %3, 0.35)").arg(acc.red()).arg(acc.green()).arg(acc.blue());
-
+    const QString accent_fg = StormTheme::ContrastTextForHex(pal.accent);
     const QString ui_font = StormDesign::ResolveActiveUiFontFamily();
-    const QString custom_style = QStringLiteral(
-        "QDialog {"
-        "    background-color: %1;"
-        "    color: %2;"
-        "    font-family: \"%19\", \"Segoe UI\", sans-serif;"
-        "}"
-        "QFrame#details_panel {"
-        "    background: %3;"
-        "    border: none;"
-        "    border-radius: 10px;"
-        "}"
-        "QFrame#HeaderCard, QFrame#DownloadBox {"
-        "    background: %5;"
-        "    border: none;"
-        "    border-radius: 8px;"
-        "}"
-        "QLineEdit {"
-        "    background: %5;"
-        "    border: none;"
-        "    border-radius: 6px;"
-        "    padding: 6px 12px;"
-        "    color: %2;"
-        "    font-size: 12px;"
-        "}"
-        "QLineEdit:focus {"
-        "    border: none;"
-        "    background: %8;"
-        "}"
-        "QTreeWidget {"
-        "    background-color: %6;"
-        "    border: none;"
-        "    border-radius: 8px;"
-        "    color: %2;"
-        "    alternate-background-color: %5;"
-        "    selection-background-color: %9;"
-        "    selection-color: %2;"
-        "}"
-        "QTreeWidget::item {"
-        "    height: 34px;"
-        "    min-height: 34px;"
-        "    padding: 2px 4px;"
-        "    border-right: 1px solid %10;"
-        "}"
-        "QTreeWidget::item:hover {"
-        "    background-color: %8;"
-        "}"
-        "QTreeWidget::item:selected {"
-        "    background-color: %9;"
-        "}"
-        "QHeaderView::section {"
-        "    background-color: %11;"
-        "    color: %7;"
-        "    font-weight: bold;"
-        "    border: none;"
-        "    border-right: 1px solid %4;"
-        "    border-bottom: 1px solid %4;"
-        "    padding: 7px 8px;"
-        "}"
-        "QTextBrowser {"
-        "    background-color: %6;"
-        "    border: none;"
-        "    border-radius: 8px;"
-        "    color: %2;"
-        "    font-size: 12px;"
-        "    padding: 8px;"
-        "}"
-        "QComboBox {"
-        "    background: %6;"
-        "    border: none;"
-        "    border-radius: 6px;"
-        "    color: %2;"
-        "    padding: 5px 10px;"
-        "    font-weight: bold;"
-        "}"
-        "QComboBox QAbstractItemView {"
-        "    background-color: %11;"
-        "    color: %2;"
-        "    selection-background-color: %7;"
-        "    selection-color: %13;"
-        "    border: none;"
-        "}"
-        "QPushButton {"
-        "    background: %14;"
-        "    border: none;"
-        "    color: %2;"
-        "    padding: 6px 14px;"
-        "    border-radius: 6px;"
-        "    font-weight: 600;"
-        "    font-size: 12px;"
-        "    min-height: 24px;"
-        "}"
-        "QPushButton:hover {"
-        "    background: %16;"
-        "    border: none;"
-        "    color: %7;"
-        "}"
-        "QPushButton:pressed {"
-        "    background: %6;"
-        "    color: %2;"
-        "    border: none;"
-        "}"
-        "QPushButton:disabled {"
-        "    background: transparent;"
-        "    color: %17;"
-        "    border: none;"
-        "}"
-        "QPushButton#FilterPill {"
-        "    background: %5;"
-        "    color: %2;"
-        "    border: none;"
-        "    border-radius: 6px;"
-        "    padding: 4px 14px;"
-        "    font-size: 11px;"
-        "    font-weight: bold;"
-        "    min-height: 28px;"
-        "}"
-        "QPushButton#FilterPill:hover, QPushButton#FilterPill:checked {"
-        "    background: %8;"
-        "    border: 1px solid %7;"
-        "    color: %7;"
-        "}"
-        "QPushButton#PlatformTab {"
-        "    background: %5;"
-        "    color: %2;"
-        "    border: 1px solid %4;"
-        "    border-radius: 6px;"
-        "    padding: 4px 16px;"
-        "    font-size: 11px;"
-        "    font-weight: bold;"
-        "    min-height: 28px;"
-        "}"
-        "QPushButton#PlatformTab:hover, QPushButton#PlatformTab:checked {"
-        "    background: %8;"
-        "    border: 1px solid %7;"
-        "    color: %7;"
-        "}"
-        "QPushButton#PlatformTabSwitch2 {"
-        "    background: %5;"
-        "    color: %2;"
-        "    border: 1px solid rgba(230, 0, 18, 0.35);"
-        "    border-radius: 6px;"
-        "    padding: 4px 16px;"
-        "    font-size: 11px;"
-        "    font-weight: bold;"
-        "    min-height: 28px;"
-        "}"
-        "QPushButton#PlatformTabSwitch2:hover, QPushButton#PlatformTabSwitch2:checked {"
-        "    background: rgba(230, 0, 18, 0.22);"
-        "    border: 1px solid #FF3B4E;"
-        "    color: #FF4D5E;"
-        "}"
-        "QProgressBar {"
-        "    border: none;"
-        "    border-radius: 5px;"
-        "    text-align: center;"
-        "    background: %6;"
-        "    color: %2;"
-        "    font-weight: bold;"
-        "    font-size: 11px;"
-        "}"
-        "QProgressBar::chunk {"
-        "    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %7, stop:1 %18);"
-        "    border-radius: 4px;"
-        "}"
-        "QScrollBar:vertical {"
-        "    background: %1;"
-        "    width: 12px;"
-        "    margin: 0;"
-        "}"
-        "QScrollBar::handle:vertical {"
-        "    background: %4;"
-        "    min-height: 24px;"
-        "    border-radius: 6px;"
-        "}"
-        "QScrollBar::handle:vertical:hover {"
-        "    background: %7;"
-        "}"
-        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
-    ).arg(
-        pal.bg,
-        pal.textPrimary,
-        pal.card,
-        pal.border,
-        pal.cardAlt,
-        pal.inputBg,
-        pal.accent,
-        acc_15,
-        acc_35,
-        acc_15,
-        pal.surface,
-        pal.textSecondary,
-        StormTheme::ContrastTextForHex(pal.accent),
-        pal.buttonBg,
-        pal.buttonBorder,
-        pal.itemHover,
-        pal.textSecondary,
-        pal.accentHover,
-        ui_font
-    );
 
-    if (description_browser && description_browser->document()) {
-        description_browser->document()->setDefaultStyleSheet(QStringLiteral("body, p { color: %1; }").arg(pal.textPrimary));
-    }
-    if (description_browser && description_browser->document()) {
-        description_browser->document()->setDefaultStyleSheet(QStringLiteral("body, p { color: %1; }").arg(pal.textPrimary));
-    }
-    if (description_browser && description_browser->document()) {
-        description_browser->document()->setDefaultStyleSheet(QStringLiteral("body, p { color: %1; }").arg(pal.textPrimary));
-    }
+    // Split into small scoped QSS chunks so placeholder indices can NEVER drift.
+    QString custom_style;
+    custom_style.reserve(4096);
+    custom_style += QStringLiteral(
+        "QDialog { background-color: %1; color: %2; font-family: \"%3\", \"Segoe UI\", sans-serif; }"
+        "QFrame#details_panel { background: %4; border: none; border-radius: 10px; }"
+        "QFrame#HeaderCard, QFrame#DownloadBox { background: %5; border: none; border-radius: 8px; }"
+    ).arg(pal.bg, pal.textPrimary, ui_font, pal.card, pal.cardAlt);
+
+    custom_style += QStringLiteral(
+        "QLineEdit { background: %1; border: none; border-radius: 6px; padding: 6px 12px; color: %2; font-size: 12px; }"
+        "QLineEdit:focus { border: none; background: %3; }"
+        "QTextBrowser { background-color: %4; border: none; border-radius: 8px; color: %2; font-size: 12px; padding: 8px; }"
+        "QComboBox { background: %4; border: none; border-radius: 6px; color: %2; padding: 5px 10px; font-weight: bold; }"
+        "QComboBox QAbstractItemView { background-color: %5; color: %2; selection-background-color: %6; selection-color: %7; border: none; }"
+    ).arg(pal.cardAlt, pal.textPrimary, acc_15, pal.inputBg, pal.surface, pal.accent, accent_fg);
+
+    custom_style += QStringLiteral(
+        "QTreeWidget { background-color: %1; border: none; border-radius: 8px; color: %2; alternate-background-color: %3; selection-background-color: %4; selection-color: %2; }"
+        "QTreeWidget::item { height: 34px; min-height: 34px; padding: 2px 4px; border-right: 1px solid %5; }"
+        "QTreeWidget::item:hover { background-color: %5; }"
+        "QTreeWidget::item:selected { background-color: %4; }"
+        "QHeaderView::section { background-color: %6; color: %7; font-weight: bold; border: none; border-right: 1px solid %8; border-bottom: 1px solid %8; padding: 7px 8px; }"
+    ).arg(pal.inputBg, pal.textPrimary, pal.cardAlt, acc_35, acc_15, pal.surface, pal.accent, pal.border);
+
+    custom_style += QStringLiteral(
+        "QPushButton#FilterPill { background: %1; color: %2; border: none; border-radius: 6px; padding: 4px 14px; font-size: 11px; font-weight: bold; min-height: 28px; }"
+        "QPushButton#FilterPill:hover, QPushButton#FilterPill:checked { background: %3; border: 1px solid %4; color: %4; }"
+        "QPushButton#PlatformTab { background: %1; color: %2; border: 1px solid %5; border-radius: 6px; padding: 4px 16px; font-size: 11px; font-weight: bold; min-height: 28px; }"
+        "QPushButton#PlatformTab:hover, QPushButton#PlatformTab:checked { background: %3; border: 1px solid %4; color: %4; }"
+        "QPushButton#PlatformTabSwitch2 { background: %1; color: %2; border: 1px solid rgba(230, 0, 18, 0.35); border-radius: 6px; padding: 4px 16px; font-size: 11px; font-weight: bold; min-height: 28px; }"
+        "QPushButton#PlatformTabSwitch2:hover, QPushButton#PlatformTabSwitch2:checked { background: rgba(230, 0, 18, 0.22); border: 1px solid #FF3B4E; color: #FF4D5E; }"
+    ).arg(pal.cardAlt, pal.textPrimary, acc_15, pal.accent, pal.border);
+
+    custom_style += QStringLiteral(
+        "QProgressBar { border: none; border-radius: 5px; text-align: center; background: %1; color: %2; font-weight: bold; font-size: 11px; }"
+        "QProgressBar::chunk { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %3, stop:1 %4); border-radius: 4px; }"
+        "QScrollBar:vertical { background: %5; width: 12px; margin: 0; }"
+        "QScrollBar::handle:vertical { background: %6; min-height: 24px; border-radius: 6px; }"
+        "QScrollBar::handle:vertical:hover { background: %3; }"
+        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
+    ).arg(pal.inputBg, pal.textPrimary, pal.accent, pal.accentHover, pal.bg, pal.border);
+
     if (description_browser && description_browser->document()) {
         description_browser->document()->setDefaultStyleSheet(QStringLiteral("body, p { color: %1; }").arg(pal.textPrimary));
     }

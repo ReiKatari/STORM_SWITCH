@@ -453,7 +453,7 @@ Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MH
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Enable Host MMU Emulation (fastmem)</translation>
+      <translation>Enable Host MMU Emulation</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -739,7 +739,7 @@ Immediate (no synchronization) presents whatever is available and can exhibit te
       <translation>FIFO (VSync) does not drop frames or exhibit tearing but is limited by the screen refresh rate.
 FIFO Relaxed allows tearing as it recovers from a slow down.
 Mailbox can have lower latency than FIFO and does not tear but may drop frames.
-Immediate (no synchronization) presents whatever is available and can exhibit tearing.</translation>
+Immediate presents whatever is available and can exhibit tearing.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="209" />
@@ -1643,8 +1643,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Japansk (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Japansk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1653,23 +1653,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Fransk (français)</translation>
+      <source>French</source>
+      <translation>Fransk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>Tysk (Deutsch)</translation>
+      <source>German</source>
+      <translation>Tysk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Italiensk (italiano)</translation>
+      <source>Italian</source>
+      <translation>Italiensk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Spansk (español)</translation>
+      <source>Spanish</source>
+      <translation>Spansk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1678,23 +1678,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Koreansk (한국어)</translation>
+      <source>Korean</source>
+      <translation>Koreansk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>Nederlandsk (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>Nederlandsk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Portugisisk (português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugisisk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Russisk (Русский)</translation>
+      <source>Russian</source>
+      <translation>Russisk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1723,23 +1723,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Tradisjonell kinesisk (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Tradisjonell kinesisk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Brasiliansk portugisisk (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Brasiliansk portugisisk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polsk (polska)</translation>
+      <translation>Polsk</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Thai (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2388,10 +2388,10 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gir raskere minnetilgang for gjesteprogrammet.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Ved å aktivere den innbygger tilgang til PageTable::pointere i utstedt kode.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Deaktivering av dette tvinger alle minnetilganger til å gå gjennom funksjonene Memory::Read/Memory::Write.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gir raskere minnetilgang for gjesteprogrammet.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Ved å aktivere den innbygger tilgang til PageTable::pointere i utstedt kode.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Deaktivering av dette tvinger alle minnetilganger til å gå gjennom funksjonene Memory::Read/Memory::Write.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -2404,8 +2404,8 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Denne optimaliseringen unngår dispatcher-oppslag ved å la utsendte grunnblokker hoppe direkte til andre grunnblokker hvis destinasjons-PC-en er statisk.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Denne optimaliseringen unngår dispatcher-oppslag ved å la utsendte grunnblokker hoppe direkte til andre grunnblokker hvis destinasjons-PC-en er statisk.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -2418,8 +2418,8 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Denne optimaliseringen unngår dispatcher-oppslag ved å holde oversikt over potensielle returadresser for BL-instruksjoner. Dette er tilnærmet hva som skjer med en returbuffer på en ekte CPU.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Denne optimaliseringen unngår dispatcher-oppslag ved å holde oversikt over potensielle returadresser for BL-instruksjoner. Dette er tilnærmet hva som skjer med en returbuffer på en ekte CPU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -2432,8 +2432,8 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Aktiver et todelt utsendingssystem. En raskere utsender skrevet i assembly har en liten MRU-cache med hoppdestinasjoner som brukes først. Hvis det mislykkes, faller utsendelsen tilbake til den tregere C++ utsenderen.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Aktiver et todelt utsendingssystem. En raskere utsender skrevet i assembly har en liten MRU-cache med hoppdestinasjoner som brukes først. Hvis det mislykkes, faller utsendelsen tilbake til den tregere C++ utsenderen.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -2446,8 +2446,8 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Muliggjør en IR-optimalisering som reduserer unødvendige tilganger til CPU-kontekststrukturen.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Muliggjør en IR-optimalisering som reduserer unødvendige tilganger til CPU-kontekststrukturen.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -2460,8 +2460,8 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Muliggjør IR-optimaliseringer som innebærer konstant utbredelse.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Muliggjør IR-optimaliseringer som innebærer konstant utbredelse.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -2474,8 +2474,8 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Slår på diverse IR-optimaliseringer.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Slår på diverse IR-optimaliseringer.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -2489,9 +2489,9 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Når dette er aktivert, utløses en feiljustering bare når en tilgang krysser en sidegrense.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Når dette er deaktivert, utløses en feiljustering på alle feiljusterte tilganger.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Når dette er aktivert, utløses en feiljustering bare når en tilgang krysser en sidegrense.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Når dette er deaktivert, utløses en feiljustering på alle feiljusterte tilganger.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -2506,10 +2506,10 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gjør minneaksesser raskere for gjesteprogrammet.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Å slå den på gjør at gjestens minne lese- og skriveoperasjoner går direkte til minnet og bruker vertens MMU.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Å slå den av tvinger all minneaksess til å bruke programvarebasert MMU-emulering.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gjør minneaksesser raskere for gjesteprogrammet.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Å slå den på gjør at gjestens minne lese- og skriveoperasjoner går direkte til minnet og bruker vertens MMU.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Å slå den av tvinger all minneaksess til å bruke programvarebasert MMU-emulering.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -2524,10 +2524,10 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gjør eksklusivt minne-aksess raskere for gjesteprogrammet.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Å slå den på gjør at gjestens eksklusivt minne lese- og -skriveoperasjoner går direkte til minne og bruker vertens MMU.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Å slå den av tvinger all eksklusivt minne-aksess til å bruke programvarebasert MMU-emulering.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gjør eksklusivt minne-aksess raskere for gjesteprogrammet.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Å slå den på gjør at gjestens eksklusivt minne lese- og -skriveoperasjoner går direkte til minne og bruker vertens MMU.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Å slå den av tvinger all eksklusivt minne-aksess til å bruke programvarebasert MMU-emulering.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -2541,9 +2541,9 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gjør eksklusivt minne-aksess raskere for gjesteprogrammet.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Å slå den på reduserer kostnadene ved fastmem-feil ved eksklusivt minne-aksess.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gjør eksklusivt minne-aksess raskere for gjesteprogrammet.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Å slå den på reduserer kostnadene ved fastmem-feil ved eksklusivt minne-aksess.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -2557,9 +2557,9 @@ When a program attempts to open the controller applet, it is immediately closed.
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gir raskere minnetilgang ved å la ugyldige minnetilganger lykkes.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Aktivering av det reduserer overhead for alle minnetilganger og har ingen innvirkning på programmer som ikke har tilgang til ugyldig minne.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denne optimaliseringen gir raskere minnetilgang ved å la ugyldige minnetilganger lykkes.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Aktivering av det reduserer overhead for alle minnetilganger og har ingen innvirkning på programmer som ikke har tilgang til ugyldig minne.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -2702,7 +2702,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -2807,7 +2807,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Kioskmodus (Quest-modus)</translation>
+      <translation>Kioskmodus</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -2852,7 +2852,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
       <source> (bitmask)</source>
-      <translation>(bitmask)</translation>
+      <translation>(bitmaske)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
@@ -3162,7 +3162,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="120" />
       <source>Select Mod Load Directory...</source>
-      <translation>Velg modinnlastingsmappe ...</translation>
+      <translation>Velg modinnlastingsmappe...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="148" />
@@ -6457,9 +6457,9 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 of %n resultat</numerusform>
-        <numerusform>%1 av %n resultat(er)</numerusform>
-      </translation>
+ <numerusform>%1 of %n resultat</numerusform>
+ <numerusform>%1 av %n resultat(er)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -6813,7 +6813,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/loading_screen.cpp" line="86" />
       <source>Loading...</source>
-      <translation>Laster inn ...</translation>
+      <translation>Laster inn...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/loading_screen.cpp" line="87" />
@@ -6823,7 +6823,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/loading_screen.cpp" line="88" />
       <source>Launching...</source>
-      <translation>Starter ...</translation>
+      <translation>Starter...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/loading_screen.cpp" line="173" />
@@ -7040,12 +7040,12 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="254" />
       <source>&amp;Install Files to NAND...</source>
-      <translation>&amp;Installér filer til NAND ...</translation>
+      <translation>&amp;Installér filer til NAND...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="259" />
       <source>L&amp;oad File...</source>
-      <translation>La&amp;st inn fil ...</translation>
+      <translation>La&amp;st inn fil...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="264" />
@@ -7086,7 +7086,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="308" />
       <source>Con&amp;figure...</source>
-      <translation>Se&amp;tt opp ...</translation>
+      <translation>Se&amp;tt opp...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="311" />
@@ -7151,7 +7151,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="402" />
       <source>Load/Remove &amp;Amiibo...</source>
-      <translation>Last/Fjern &amp;amiibo ...</translation>
+      <translation>Last/Fjern &amp;amiibo...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="407" />
@@ -7206,12 +7206,12 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="460" />
       <source>&amp;Configure TAS...</source>
-      <translation>&amp;Konfigurer TAS ...</translation>
+      <translation>&amp;Konfigurer TAS...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="471" />
       <source>Configure C&amp;urrent Game...</source>
-      <translation>Konfigurer nåværende spill ...</translation>
+      <translation>Konfigurer nåværende spill...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="482" />
@@ -7508,7 +7508,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2095" />
       <source>Closing software...</source>
-      <translation>Lukker programvare ...</translation>
+      <translation>Lukker programvare...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2261" />
@@ -7708,14 +7708,14 @@ Debug Message:</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
       <source>Installing file "%1"...</source>
-      <translation>Installerer filen «%1» ...</translation>
+      <translation>Installerer filen «%1»...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2886" />
@@ -7735,27 +7735,27 @@ Please, only use this feature to install updates and DLC.</translation>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -8006,9 +8006,9 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Building: %n shader(s)</numerusform>
-        <numerusform>Building: %n shader(s)</numerusform>
-      </translation>
+ <numerusform>Building: %n shader(s)</numerusform>
+ <numerusform>Building: %n shader(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9357,7 +9357,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="45" />
       <source>Installing Firmware...</source>
-      <translation>Installerer fastvare ...</translation>
+      <translation>Installerer fastvare...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="45" />
@@ -10064,7 +10064,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Kontroller at nøkkelfilen din har filendelsen .keys og prøv på nytt.</translation>
+      <translation>Kontroller at nøkkelfilen din har filendelsen.keys og prøv på nytt.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

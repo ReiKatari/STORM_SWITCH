@@ -44,8 +44,7 @@ private:
 
         const bool is_enhanced =
             Settings::IsCurrentProgramSwitch2() && is_docked &&
-            (Settings::values.resolution_setup.GetValue() >= Settings::ResolutionSetup::Res2X ||
-             Settings::values.enable_hdr10.GetValue());
+            Settings::values.enable_hdr10.GetValue();
         *out_scale = is_enhanced ? 30U : (is_docked ? 20U : 10U);
         LOG_DEBUG(Service_AM, "called, scale={} (docked={}, enhanced={})", *out_scale, is_docked,
                   is_enhanced);

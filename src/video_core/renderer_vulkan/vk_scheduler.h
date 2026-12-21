@@ -6,10 +6,12 @@
 
 #pragma once
 
+#include <array>
 #include <condition_variable>
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <span>
 #include <chrono>
 #include <thread>
 #include <utility>
@@ -93,6 +95,9 @@ public:
 
     /// Update the rescaling state. Returns true if the state has to be updated.
     bool UpdateRescaling(bool is_rescaling);
+
+    /// Update the rescaling texture/image bitmask words. Returns true if push constants changed.
+    bool UpdateRescalingWords(std::span<const u32> words);
 
     /// Returns true when the descriptor buffer chunk has to be bound into the command buffer.
     bool UpdateDescriptorBufferChunk(u32 descriptor_chunk);
@@ -307,6 +312,9 @@ private:
         bool is_rescaling = false;
         bool rescaling_defined = false;
         f32 rescaling_down_factor = 1.0f;
+        bool rescaling_words_defined = false;
+        std::array<u32, 8> rescaling_words{};
+        size_t rescaling_words_count = 0;
         bool needs_state_enable_refresh = false;
         u32 descriptor_buffer_chunk = 0;
         bool descriptor_buffer_bound = false;

@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">고속 연사 홀드 모드 전환</string>
     <string name="storm_ov20_ctrl_pause_cooling">일시정지 및 쿨링</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">기기 온도를 안전하게 낮춤</string>
-    <string name="storm_ov20_ctrl_game_chat">C 버튼 (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">C 버튼</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Nintendo Switch 2 전용 GameChat 버튼</string>
     <string name="storm_ov20_ctrl_gyro_toggle">자이로스코프 전환</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">모션 센서 조준 활성화 또는 비활성화</string>

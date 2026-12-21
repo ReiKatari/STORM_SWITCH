@@ -24,8 +24,6 @@ import org.yuzu.yuzu_emu.utils.GpuDriverHelper
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.utils.GpuDriverMetadata
 import org.yuzu.yuzu_emu.utils.NativeConfig
-import android.os.Handler
-import android.os.Looper
 import android.widget.Toast
 import org.yuzu.yuzu_emu.utils.DirectoryInitialization
 import org.yuzu.yuzu_emu.utils.Log
@@ -49,6 +47,17 @@ class DriverViewModel : ViewModel() {
     private val driverDataLock = Any()
     @Volatile
     var driverData = mutableListOf<Pair<String, GpuDriverMetadata>>()
+
+    @Volatile
+    var installedZipNames: Set<String> = emptySet()
+        private set
+
+    @Volatile
+    private var installedByFileName: Map<String, Pair<String, GpuDriverMetadata>> = emptyMap()
+
+    @Volatile
+    var activeCustomMetadata: GpuDriverMetadata = GpuDriverMetadata()
+        private set
 
     private val _driverList = MutableStateFlow(emptyList<Driver>())
     val driverList: StateFlow<List<Driver>> get() = _driverList
@@ -80,7 +89,9 @@ class DriverViewModel : ViewModel() {
                 val loaded = GpuDriverHelper.getDrivers()
                 synchronized(driverDataLock) {
                     driverData = loaded
+                    rebuildInstalledIndexLocked(loaded)
                 }
+                refreshActiveCustomMetadataFromDisk()
                 updateDriverList()
                 updateDriverNameForGame(null)
                 previousDriverPath = StringSetting.DRIVER_PATH.getString()
@@ -90,21 +101,95 @@ class DriverViewModel : ViewModel() {
         }
     }
 
+    private fun rebuildInstalledIndexLocked(entries: List<Pair<String, GpuDriverMetadata>>) {
+        val byName = HashMap<String, Pair<String, GpuDriverMetadata>>(entries.size)
+        val names = HashSet<String>(entries.size)
+        for (entry in entries) {
+            val fname = File(entry.first).name.lowercase()
+            if (fname.isNotEmpty()) {
+                byName[fname] = entry
+                names.add(fname)
+            }
+        }
+        installedByFileName = byName
+        installedZipNames = names
+    }
+
+    private fun refreshActiveCustomMetadataFromDisk() {
+        val currentDriverPath = StringSetting.DRIVER_PATH.getString()
+        if (currentDriverPath.isEmpty()) {
+            activeCustomMetadata = GpuDriverMetadata()
+            return
+        }
+        val currentFileName = File(currentDriverPath).name.lowercase()
+        val cached = installedByFileName[currentFileName]?.second
+        if (cached != null) {
+            activeCustomMetadata = cached
+            return
+        }
+        val file = File(currentDriverPath)
+        activeCustomMetadata = if (file.exists()) {
+            GpuDriverHelper.getMetadataFromZip(file)
+        } else {
+            GpuDriverMetadata()
+        }
+    }
+
+    fun findInstalledDriverForArtifact(artifactName: String): Pair<String, GpuDriverMetadata>? {
+        val lower = artifactName.lowercase()
+        installedByFileName[lower]?.let { return it }
+        val snapshot = synchronized(driverDataLock) { driverData.toList() }
+        return snapshot.firstOrNull { entry ->
+            File(entry.first).name.equals(artifactName, ignoreCase = true) ||
+                (!entry.second.name.isNullOrEmpty() &&
+                    artifactName.contains(entry.second.name!!, ignoreCase = true) &&
+                    !entry.second.version.isNullOrEmpty() &&
+                    artifactName.contains(entry.second.version!!, ignoreCase = true))
+        }
+    }
+
     fun reloadDriverData() {
         _areDriversLoading.value = true
-        val loaded = GpuDriverHelper.getDrivers()
-            .filterNot { driversToDelete.contains(it.first) }
-            .toMutableList()
-        synchronized(driverDataLock) {
-            driverData = loaded
+        try {
+            val loaded = GpuDriverHelper.getDrivers()
+                .filterNot { driversToDelete.contains(it.first) }
+                .toMutableList()
+            synchronized(driverDataLock) {
+                driverData = loaded
+                rebuildInstalledIndexLocked(loaded)
+            }
+            refreshActiveCustomMetadataFromDisk()
+            updateDriverList()
+        } finally {
+            _areDriversLoading.value = false
         }
-        updateDriverList()
-        _areDriversLoading.value = false
+    }
+
+    fun reloadDriverDataAsync(onComplete: (() -> Unit)? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            reloadDriverData()
+            if (onComplete != null) {
+                withContext(Dispatchers.Main) {
+                    onComplete()
+                }
+            }
+        }
     }
 
     fun updateDriverList() {
-        val selectedDriver = GpuDriverHelper.customDriverSettingData
         val currentDriverPath = StringSetting.DRIVER_PATH.getString()
+        val snapshot = synchronized(driverDataLock) { driverData.toList() }
+        val selectedDriver = if (currentDriverPath.isEmpty()) {
+            GpuDriverMetadata()
+        } else {
+            val currentName = File(currentDriverPath).name
+            snapshot.firstOrNull {
+                it.first.equals(currentDriverPath, ignoreCase = true) ||
+                    File(it.first).name.equals(currentName, ignoreCase = true)
+            }?.second ?: activeCustomMetadata
+        }
+        activeCustomMetadata = selectedDriver
+
         val systemDriverName = try {
             NativeLibrary.getSystemDriverName()
         } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[DriverViewModel] ${err.message ?: "error"}")
@@ -112,7 +197,8 @@ class DriverViewModel : ViewModel() {
         }
         val systemDriverTitle = YuzuApplication.appContext.getString(R.string.system_gpu_driver)
 
-        val isSystemSelected = currentDriverPath.isEmpty() || (!File(currentDriverPath).exists() && selectedDriver.name == null)
+        val isSystemSelected = currentDriverPath.isEmpty() ||
+            (selectedDriver.name == null && !File(currentDriverPath).exists())
 
         val newDriverList = mutableListOf(
             Driver(
@@ -122,7 +208,6 @@ class DriverViewModel : ViewModel() {
                 description = systemDriverName
             )
         )
-        val snapshot = synchronized(driverDataLock) { driverData.toList() }
         snapshot.forEach {
             val isSelected = !isSystemSelected && (
                 it.first.equals(currentDriverPath, ignoreCase = true) ||
@@ -190,14 +275,19 @@ class DriverViewModel : ViewModel() {
         }
         if (safePosition == 0) {
             StringSetting.DRIVER_PATH.setString("")
+            activeCustomMetadata = GpuDriverMetadata()
             if (!skipInstall && activeGame == null) {
                 GpuDriverHelper.installDefaultDriver()
             }
         } else {
-            val driverFile = File(driverData[safePosition - 1].first)
-            StringSetting.DRIVER_PATH.setString(driverFile.path)
-            if (!skipInstall && activeGame == null && driverFile.exists()) {
-                GpuDriverHelper.installCustomDriver(driverFile)
+            val selectedEntry = synchronized(driverDataLock) { driverData.getOrNull(safePosition - 1) }
+            if (selectedEntry != null) {
+                val driverFile = File(selectedEntry.first)
+                StringSetting.DRIVER_PATH.setString(driverFile.path)
+                activeCustomMetadata = selectedEntry.second
+                if (!skipInstall && activeGame == null && driverFile.exists()) {
+                    GpuDriverHelper.installCustomDriver(driverFile)
+                }
             }
         }
         if (activeGame == null) {
@@ -334,42 +424,47 @@ class DriverViewModel : ViewModel() {
     }
 
     fun deleteDriver(driverPath: String) {
-        val file = File(driverPath)
-        if (file.exists()) {
-            file.delete()
-        }
-        driversToDelete.remove(driverPath)
-
-        val currentSelectedPath = StringSetting.DRIVER_PATH.getString()
-        val isCurrentSelected = currentSelectedPath.equals(driverPath, ignoreCase = true) ||
-            (file.name.isNotEmpty() && File(currentSelectedPath).name.equals(file.name, ignoreCase = true))
-
-        reloadDriverData()
-
-        if (isCurrentSelected) {
-            val fallbackDriverPath = driverData.firstOrNull()?.first ?: ""
-            StringSetting.DRIVER_PATH.setString(fallbackDriverPath)
-            if (activeGame == null) {
-                if (fallbackDriverPath.isNotEmpty() && File(fallbackDriverPath).exists()) {
-                    GpuDriverHelper.installCustomDriver(File(fallbackDriverPath))
-                } else {
-                    GpuDriverHelper.installDefaultDriver()
-                }
-                NativeConfig.saveGlobalConfig()
-            } else {
-                NativeConfig.savePerGameConfig()
+        viewModelScope.launch(Dispatchers.IO) {
+            val file = File(driverPath)
+            if (file.exists()) {
+                file.delete()
             }
-            wipeAllShaders()
+            driversToDelete.remove(driverPath)
+
+            val currentSelectedPath = StringSetting.DRIVER_PATH.getString()
+            val isCurrentSelected = currentSelectedPath.equals(driverPath, ignoreCase = true) ||
+                (file.name.isNotEmpty() && File(currentSelectedPath).name.equals(file.name, ignoreCase = true))
+
+            reloadDriverData()
+
+            if (isCurrentSelected) {
+                val fallbackDriverPath = synchronized(driverDataLock) { driverData.firstOrNull()?.first ?: "" }
+                StringSetting.DRIVER_PATH.setString(fallbackDriverPath)
+                if (activeGame == null) {
+                    if (fallbackDriverPath.isNotEmpty() && File(fallbackDriverPath).exists()) {
+                        GpuDriverHelper.installCustomDriver(File(fallbackDriverPath))
+                    } else {
+                        GpuDriverHelper.installDefaultDriver()
+                    }
+                    NativeConfig.saveGlobalConfig()
+                } else {
+                    NativeConfig.savePerGameConfig()
+                }
+                wipeAllShaders()
+            }
+
+            refreshActiveCustomMetadataFromDisk()
+            updateDriverList()
+            updateName()
+
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    YuzuApplication.appContext,
+                    R.string.driver_deleted,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
-
-        updateDriverList()
-        updateName()
-
-        Toast.makeText(
-            YuzuApplication.appContext,
-            R.string.driver_deleted,
-            Toast.LENGTH_SHORT
-        ).show()
     }
 
     fun addDriverOnly(driver: Pair<String, GpuDriverMetadata>) {
@@ -377,11 +472,14 @@ class DriverViewModel : ViewModel() {
             driversToDelete.remove(driver.first)
         }
 
-        val existingDriverIndex = driverData.indexOfFirst {
-            it.first == driver.first || it.second == driver.second
-        }
-        if (existingDriverIndex == -1) {
-            driverData.add(driver)
+        synchronized(driverDataLock) {
+            val existingDriverIndex = driverData.indexOfFirst {
+                it.first == driver.first || it.second == driver.second
+            }
+            if (existingDriverIndex == -1) {
+                driverData.add(driver)
+            }
+            rebuildInstalledIndexLocked(driverData)
         }
     }
 
@@ -655,11 +753,19 @@ class DriverViewModel : ViewModel() {
 
     private fun updateName() {
         val currentDriverPath = StringSetting.DRIVER_PATH.getString()
-        val customDriver = if (currentDriverPath.isNotEmpty() && File(currentDriverPath).exists()) {
-            val fromSetting = GpuDriverHelper.customDriverSettingData
-            if (fromSetting.name != null) fromSetting else GpuDriverHelper.getMetadataFromZip(File(currentDriverPath))
+        val customDriver = if (currentDriverPath.isEmpty()) {
+            GpuDriverMetadata()
         } else {
-            GpuDriverHelper.customDriverSettingData
+            val currentName = File(currentDriverPath).name.lowercase()
+            installedByFileName[currentName]?.second
+                ?: activeCustomMetadata.takeIf { it.name != null }
+                ?: if (File(currentDriverPath).exists()) {
+                    GpuDriverHelper.getMetadataFromZip(File(currentDriverPath)).also {
+                        activeCustomMetadata = it
+                    }
+                } else {
+                    GpuDriverMetadata()
+                }
         }
 
         applyDriverMetadataToTitle(customDriver)

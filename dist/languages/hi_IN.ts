@@ -451,7 +451,7 @@ Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MH
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Enable Host MMU Emulation (fastmem)</translation>
+      <translation>Enable Host MMU Emulation</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -735,7 +735,7 @@ Immediate (no synchronization) presents whatever is available and can exhibit te
       <translation>FIFO (VSync) does not drop frames or exhibit tearing but is limited by the screen refresh rate.
 FIFO Relaxed allows tearing as it recovers from a slow down.
 Mailbox can have lower latency than FIFO and does not tear but may drop frames.
-Immediate (no synchronization) presents whatever is available and can exhibit tearing.</translation>
+Immediate presents whatever is available and can exhibit tearing.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="209" />
@@ -863,7 +863,7 @@ Use 256 for maximal performance and 512 for maximal graphics fidelity.</translat
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="236" />
       <source>GPU Unswizzle</source>
-      <translation>GPU अनस्विज़ल (Unswizzle)</translation>
+      <translation>GPU अनस्विज़ल</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="237" />
@@ -1319,7 +1319,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="426" />
       <source>Null</source>
-      <translation>रिक्त (Null)</translation>
+      <translation>रिक्त</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="429" />
@@ -1349,7 +1349,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="441" />
       <source>Immediate</source>
-      <translation>तत्काल (Immediate)</translation>
+      <translation>तत्काल</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="442" />
@@ -1359,7 +1359,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="444" />
       <source>Strict</source>
-      <translation>सख़्त (Strict)</translation>
+      <translation>सख़्त</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="451" />
@@ -1484,17 +1484,17 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="491" />
       <source>Bilinear</source>
-      <translation>द्वि-रैखिक (Bilinear)</translation>
+      <translation>द्वि-रैखिक</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="492" />
       <source>Bicubic</source>
-      <translation>द्वि-घनीय (Bicubic)</translation>
+      <translation>द्वि-घनीय</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="493" />
       <source>Gaussian</source>
-      <translation>गॉसियन (Gaussian)</translation>
+      <translation>गॉसियन</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="494" />
@@ -1530,7 +1530,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="497" />
       <source>Area</source>
-      <translation>क्षेत्र (Area)</translation>
+      <translation>क्षेत्र</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="498" />
@@ -1644,8 +1644,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Японский (日本語)</translation>
+      <source>Japanese</source>
+      <translation>जापानी</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1654,23 +1654,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Французский (français)</translation>
+      <source>French</source>
+      <translation>फ़्रेंच</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>जर्मन (Deutsch)</translation>
+      <source>German</source>
+      <translation>जर्मन</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>इतालवी (italiano)</translation>
+      <source>Italian</source>
+      <translation>इतालवी</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Испанский (español)</translation>
+      <source>Spanish</source>
+      <translation>स्पेनिश</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1679,23 +1679,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Корейский (한국어)</translation>
+      <source>Korean</source>
+      <translation>कोरियाई</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>डच (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>डच</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Португальский (português)</translation>
+      <source>Portuguese</source>
+      <translation>पुर्तगाली</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Русский</translation>
+      <source>Russian</source>
+      <translation>रूसी</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1724,23 +1724,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Традиционный китайский (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>पारंपरिक चीनी</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Бразильский португальский (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>ब्राज़ीलियाई पुर्तगाली</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polish (polska)</translation>
+      <translation>Polish</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Тайский (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>थाई</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2215,11 +2215,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Выбирать пользователя при запуске</source>
-      <translation>Выбор активного профиля</translation>
+      <translation>सक्रिय प्रोफ़ाइल चुनें</translation>
     </message>
     <message>
       <source>Выбор активного профиля</source>
-      <translation>Выбор активного профиля</translation>
+      <translation>सक्रिय प्रोफ़ाइल चुनें</translation>
     </message>
     <message>
       <source>Home Menu</source>
@@ -2239,23 +2239,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Режим консоли</source>
-      <translation>Режим док-станции</translation>
+      <translation>डॉक मोड</translation>
     </message>
     <message>
       <source>Режим док-станции:</source>
-      <translation>Режим док-станции</translation>
+      <translation>डॉक मोड:</translation>
     </message>
     <message>
       <source>Режим док-станции</source>
-      <translation>Режим док-станции</translation>
+      <translation>डॉक मोड</translation>
     </message>
     <message>
       <source>Ограничивать скорость</source>
-      <translation>Использовать лимит скорости</translation>
+      <translation>गति सीमा का उपयोग करें</translation>
     </message>
     <message>
       <source>Использовать лимит скорости</source>
-      <translation>Использовать лимит скорости</translation>
+      <translation>गति सीमा का उपयोग करें</translation>
     </message>
     <message>
       <source>Speed Limit</source>
@@ -2267,11 +2267,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Предел скорости</source>
-      <translation>Лимит скорости</translation>
+      <translation>गति सीमा</translation>
     </message>
     <message>
       <source>Лимит скорости</source>
-      <translation>Лимит скорости</translation>
+      <translation>गति सीमा</translation>
     </message>
     <message>
       <source>Fast-forward Speed</source>
@@ -2283,11 +2283,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Предел турбо-скорости</source>
-      <translation>Лимит турбо-скорости</translation>
+      <translation>टर्बो गति सीमा</translation>
     </message>
     <message>
       <source>Лимит турбо-скорости</source>
-      <translation>Лимит турбо-скорости</translation>
+      <translation>टर्बो गति सीमा</translation>
     </message>
     <message>
       <source>Slow-motion Speed</source>
@@ -2299,11 +2299,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Предел замедленной скорости</source>
-      <translation>Лимит замедленной скорости</translation>
+      <translation>धीमी गति सीमा</translation>
     </message>
     <message>
       <source>Лимит замедленной скорости</source>
-      <translation>Лимит замедленной скорости</translation>
+      <translation>धीमी गति सीमा</translation>
     </message>
     <message>
       <source>Language</source>
@@ -2315,15 +2315,15 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Язык:</source>
-      <translation>Язык системы</translation>
+      <translation>सिस्टम भाषा:</translation>
     </message>
     <message>
       <source>Язык системы:</source>
-      <translation>Язык системы</translation>
+      <translation>सिस्टम भाषा:</translation>
     </message>
     <message>
       <source>Язык системы</source>
-      <translation>Язык системы</translation>
+      <translation>सिस्टम भाषा</translation>
     </message>
     <message>
       <source>Sync Core Speeds</source>
@@ -2331,11 +2331,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Синхронизировать скорость ядер</source>
-      <translation>Синхронизация скорости ядер</translation>
+      <translation>कोर गति सिंक्रनाइज़ करें</translation>
     </message>
     <message>
       <source>Синхронизация скорости ядер</source>
-      <translation>Синхронизация скорости ядер</translation>
+      <translation>कोर गति सिंक्रनाइज़ करें</translation>
     </message>
     <message>
       <source>CPU Affinity</source>
@@ -2347,11 +2347,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Закрепление ядер ЦП</source>
-      <translation>Привязка к ядрам ЦП</translation>
+      <translation>CPU कोर पिनिंग</translation>
     </message>
     <message>
       <source>Привязка к ядрам ЦП</source>
-      <translation>Привязка к ядрам ЦП</translation>
+      <translation>CPU कोर पिनिंग</translation>
     </message>
     <message>
       <source>API</source>
@@ -2367,11 +2367,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Графический API:</source>
-      <translation>Графический API</translation>
+      <translation>ग्राफ़िक्स API:</translation>
     </message>
     <message>
       <source>Графический API</source>
-      <translation>Графический API</translation>
+      <translation>ग्राफ़िक्स API</translation>
     </message>
     <message>
       <source>VSync Mode</source>
@@ -2379,19 +2379,19 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Режим VSync:</source>
-      <translation>Режим вертикальной синхронизации</translation>
+      <translation>वर्टिकल सिंक मोड:</translation>
     </message>
     <message>
       <source>Режим VSync</source>
-      <translation>Режим вертикальной синхронизации</translation>
+      <translation>वर्टिकल सिंक मोड</translation>
     </message>
     <message>
       <source>Режим вертикальной синхронизации:</source>
-      <translation>Режим вертикальной синхронизации</translation>
+      <translation>वर्टिकल सिंक मोड:</translation>
     </message>
     <message>
       <source>Режим вертикальной синхронизации</source>
-      <translation>Режим вертикальной синхронизации</translation>
+      <translation>वर्टिकल सिंक मोड</translation>
     </message>
     <message>
       <source>Frame Gen FP16</source>
@@ -2399,7 +2399,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Вычисления FP16</source>
-      <translation>Вычисления FP16</translation>
+      <translation>FP16 गणना</translation>
     </message>
     <message>
       <source>Flow Scale Auto / Manual</source>
@@ -2411,7 +2411,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Авто-масштаб потока</source>
-      <translation>Авто-масштаб потока</translation>
+      <translation>ऑटो ऑप्टिकल फ़्लो स्केल</translation>
     </message>
     <message>
       <source>GPU Fence Behavior</source>
@@ -2423,11 +2423,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Синхронизация барьеров</source>
-      <translation>Барьеры ГПУ</translation>
+      <translation>GPU फ़ेंस व्यवहार</translation>
     </message>
     <message>
       <source>Барьеры ГПУ</source>
-      <translation>Барьеры ГПУ</translation>
+      <translation>GPU फ़ेंस व्यवहार</translation>
     </message>
     <message>
       <source>VRAM Usage Mode</source>
@@ -2435,19 +2435,19 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Использование VRAM:</source>
-      <translation>Использование виртуальной памяти</translation>
+      <translation>वीडियो मेमोरी उपयोग:</translation>
     </message>
     <message>
       <source>Использование VRAM</source>
-      <translation>Использование виртуальной памяти</translation>
+      <translation>वीडियो मेमोरी उपयोग</translation>
     </message>
     <message>
       <source>Использование виртуальной памяти:</source>
-      <translation>Использование виртуальной памяти</translation>
+      <translation>वर्चुअल मेमोरी उपयोग:</translation>
     </message>
     <message>
       <source>Использование виртуальной памяти</source>
-      <translation>Использование виртуальной памяти</translation>
+      <translation>वर्चुअल मेमोरी उपयोग</translation>
     </message>
     <message>
       <source>ASTC Decoding Method</source>
@@ -2455,23 +2455,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Декодирование ASTC</source>
-      <translation>Метод декодирования ASTC</translation>
+      <translation>ASTC डिकोडिंग विधि</translation>
     </message>
     <message>
       <source>Метод декодирования ASTC:</source>
-      <translation>Метод декодирования ASTC</translation>
+      <translation>ASTC डिकोडिंग विधि:</translation>
     </message>
     <message>
       <source>Метод декодирования ASTC</source>
-      <translation>Метод декодирования ASTC</translation>
+      <translation>ASTC डिकोडिंग विधि</translation>
     </message>
     <message>
       <source>Синхронизация памяти</source>
-      <translation>Синхронизация операций памяти</translation>
+      <translation>मेमोरी संचालन सिंक्रनाइज़ करें</translation>
     </message>
     <message>
       <source>Синхронизация операций памяти</source>
-      <translation>Синхронизация операций памяти</translation>
+      <translation>मेमोरी संचालन सिंक्रनाइज़ करें</translation>
     </message>
     <message>
       <source>Disk Shader Cache</source>
@@ -2483,11 +2483,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Кэш шейдеров</source>
-      <translation>Дисковый кэш шейдеров</translation>
+      <translation>डिस्क शेडर कैश</translation>
     </message>
     <message>
       <source>Дисковый кэш шейдеров</source>
-      <translation>Дисковый кэш шейдеров</translation>
+      <translation>डिस्क शेडर कैश</translation>
     </message>
     <message>
       <source>Force Maximum Clocks</source>
@@ -2495,11 +2495,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Максимальная частота</source>
-      <translation>Принудительная максимальная частота</translation>
+      <translation>अधिकतम क्लॉक बाध्य करें</translation>
     </message>
     <message>
       <source>Принудительная максимальная частота</source>
-      <translation>Принудительная максимальная частота</translation>
+      <translation>अधिकतम क्लॉक बाध्य करें</translation>
     </message>
     <message>
       <source>GPU Buffer Readback</source>
@@ -2507,11 +2507,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Обратное чтение GPU</source>
-      <translation>Обратное чтение буфера ГПУ</translation>
+      <translation>GPU बफ़र रीडबैक</translation>
     </message>
     <message>
       <source>Обратное чтение буфера ГПУ</source>
-      <translation>Обратное чтение буфера ГПУ</translation>
+      <translation>GPU बफ़र रीडबैक</translation>
     </message>
     <message>
       <source>Asynchronous GPU Emulation</source>
@@ -2519,11 +2519,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Асинхронный ГПУ</source>
-      <translation>Асинхронная эмуляция ГПУ</translation>
+      <translation>अतुल्यकालिक GPU एमुलेशन</translation>
     </message>
     <message>
       <source>Асинхронная эмуляция ГПУ</source>
-      <translation>Асинхронная эмуляция ГПУ</translation>
+      <translation>अतुल्यकालिक GPU एमुलेशन</translation>
     </message>
     <message>
       <source>Texture Unswizzle</source>
@@ -2535,11 +2535,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Ансвиззлинг текстур</source>
-      <translation>Разделение развертки</translation>
+      <translation>GPU टेक्सचर अनस्विज़ल</translation>
     </message>
     <message>
       <source>Разделение развертки</source>
-      <translation>Разделение развертки</translation>
+      <translation>GPU टेक्सचर अनस्विज़ल</translation>
     </message>
     <message>
       <source>Fix Bloom</source>
@@ -2547,11 +2547,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Исправление Bloom</source>
-      <translation>Исправление эффектов свечения</translation>
+      <translation>ब्लूम प्रभाव सुधार</translation>
     </message>
     <message>
       <source>Исправление эффектов свечения</source>
-      <translation>Исправление эффектов свечения</translation>
+      <translation>ब्लूम प्रभाव सुधार</translation>
     </message>
     <message>
       <source>Frame Pacing</source>
@@ -2563,11 +2563,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Выравнивание кадров</source>
-      <translation>Эко-выравнивание кадров</translation>
+      <translation>इको फ़्रेम पेसिंग</translation>
     </message>
     <message>
       <source>Эко-выравнивание кадров</source>
-      <translation>Эко-выравнивание кадров</translation>
+      <translation>इको फ़्रेम पेसिंग</translation>
     </message>
     <message>
       <source>Shader Throttling</source>
@@ -2579,11 +2579,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Троттлинг шейдеров</source>
-      <translation>Умный троттлинг шейдеров</translation>
+      <translation>स्मार्ट शेडर थ्रॉटल</translation>
     </message>
     <message>
       <source>Умный троттлинг шейдеров</source>
-      <translation>Умный троттлинг шейдеров</translation>
+      <translation>स्मार्ट शेडर थ्रॉटल</translation>
     </message>
     <message>
       <source>Vulkan Pipeline Cache</source>
@@ -2591,11 +2591,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Кэш Vulkan</source>
-      <translation>Кэш конвейеров Vulkan</translation>
+      <translation>Vulkan पाइपलाइन कैश</translation>
     </message>
     <message>
       <source>Кэш конвейеров Vulkan</source>
-      <translation>Кэш конвейеров Vulkan</translation>
+      <translation>Vulkan पाइपलाइन कैश</translation>
     </message>
     <message>
       <source>VRAM Garbage Collection</source>
@@ -2603,23 +2603,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Сборка мусора VRAM</source>
-      <translation>Очистка виртуальной памяти</translation>
+      <translation>VRAM गार्बेज कलेक्शन</translation>
     </message>
     <message>
       <source>Сборщик мусора видеопамяти</source>
-      <translation>Очистка виртуальной памяти</translation>
+      <translation>VRAM गार्बेज कलेक्शन</translation>
     </message>
     <message>
       <source>Очистка виртуальной памяти</source>
-      <translation>Очистка виртуальной памяти</translation>
+      <translation>VRAM गार्बेज कलेक्शन</translation>
     </message>
     <message>
       <source>Mii редактор</source>
-      <translation>Запуск апплета Mii</translation>
+      <translation>Mii एप्लेट लॉन्च करें</translation>
     </message>
     <message>
       <source>Запуск апплета Mii</source>
-      <translation>Запуск апплета Mii</translation>
+      <translation>Mii एप्लेट लॉन्च करें</translation>
     </message>
     <message>
       <source>Web Applet</source>
@@ -2627,11 +2627,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Веб-апплет</source>
-      <translation>Встроенный браузер</translation>
+      <translation>अंतर्निहित ब्राउज़र</translation>
     </message>
     <message>
       <source>Встроенный браузер</source>
-      <translation>Встроенный браузер</translation>
+      <translation>अंतर्निहित ब्राउज़र</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -2639,19 +2639,19 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Кабинет Amiibo</source>
-      <translation>Кабинет Amiibo</translation>
+      <translation>Amiibo कैबिनेट</translation>
     </message>
     <message>
       <source>Проверять наличие обновлений</source>
-      <translation>Проверка обновлений</translation>
+      <translation>अपडेट की जाँच करें</translation>
     </message>
     <message>
       <source>Проверять обновления</source>
-      <translation>Проверка обновлений</translation>
+      <translation>अपडेट की जाँच करें</translation>
     </message>
     <message>
       <source>Проверка обновлений</source>
-      <translation>Проверка обновлений</translation>
+      <translation>अपडेट की जाँच करें</translation>
     </message>
     <message>
       <source>CPU Affinity Pinning</source>
@@ -2717,7 +2717,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source>
-      <translation>Снижает температуру ЦП и ГПУ на 10-15°C во время интервалов ожидания кадров без падения целевого фреймрейта.</translation>
+      <translation>लक्ष्य फ़्रेम दर गिराए बिना फ़्रेम प्रतीक्षा अंतराल के दौरान CPU और GPU के तापमान को 10-15°C तक कम करता है।</translation>
     </message>
     <message>
       <source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source>
@@ -2792,12 +2792,12 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
       <translation>कस्टम RNG सीड</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>STORM Tier-2 JIT कंपाइलर</translation>
+      <source>STORM COMPILER</source>
+      <translation>STORM COMPILER कंपाइलर</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>शून्य-ओवरहेड STORM Tier-2 निर्देश प्री-ऑप्टिमाइज़र और सुपरब्लॉक JIT ट्यूनर सक्षम करता है (ARMv8.3 PAC/BTI और CNTVCT_EL0 टाइमर पठन को तेज़ करता है)।</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>शून्य-ओवरहेड STORM COMPILER निर्देश प्री-ऑप्टिमाइज़र और सुपरब्लॉक JIT ट्यूनर सक्षम करता है (ARMv8.3 PAC/BTI और CNTVCT_EL0 टाइमर पठन को तेज़ करता है)।</translation>
     </message>
     <message>
       <source>Enable Frame Generation (LSFG)</source>
@@ -2909,7 +2909,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Force 32:9 (Super UltraWide)</source>
-      <translation>32:9 बाध्य करें (Super UltraWide)</translation>
+      <translation>32:9 बाध्य करें</translation>
     </message>
     <message>
       <source>Force 1:1 (Square)</source>
@@ -2925,7 +2925,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Force 18:9 (2:1 Univisium)</source>
-      <translation>18:9 बाध्य करें (2:1 Univisium)</translation>
+      <translation>18:9 बाध्य करें</translation>
     </message>
     <message>
       <source>Force 19.5:9 (Modern Mobile)</source>
@@ -2941,11 +2941,11 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Force 24:10 (3840x1600 UltraWide+)</source>
-      <translation>24:10 बाध्य करें (3840x1600 UltraWide+)</translation>
+      <translation>24:10 बाध्य करें (3840x1600)</translation>
     </message>
     <message>
       <source>Force 32:10 (Super UltraWide 16:10)</source>
-      <translation>32:10 बाध्य करें (Super UltraWide 16:10)</translation>
+      <translation>32:10 बाध्य करें</translation>
     </message>
     <message>
       <source>Force 48:9 (Triple Monitor 3x16:9)</source>
@@ -2964,8 +2964,8 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
       <translation>60/120 FPS ऑटो-अनलॉक</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>Португальский (Português)</translation>
+      <source>Portuguese</source>
+      <translation>पुर्तगाली</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -3035,16 +3035,16 @@ Required by some games for proper physics or rendering effects, but significantl
 Required by some games for proper physics or rendering effects, but significantly reduces performance.</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>पोलिश (polski)</translation>
+      <source>Polish</source>
+      <translation>पोलिश</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
-      <translation>Цельсий (°C)</translation>
+      <translation>सेल्सियस (°C)</translation>
     </message>
     <message>
       <source>Fahrenheit (°F)</source>
-      <translation>Фаренгейт (°F)</translation>
+      <translation>फ़ारेनहाइट (°F)</translation>
     </message>
     <message>
       <source>Errors Only</source>
@@ -3102,7 +3102,7 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>Веб-апплет</source>
-      <translation>Встроенный браузер</translation>
+      <translation>अंतर्निहित ब्राउज़र</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -3212,11 +3212,11 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>Закрепление ядер ЦП</source>
-      <translation>Привязка к ядрам ЦП</translation>
+      <translation>CPU कोर पिनिंग</translation>
     </message>
     <message>
       <source>Привязка к ядрам ЦП</source>
-      <translation>Привязка к ядрам ЦП</translation>
+      <translation>CPU कोर पिनिंग</translation>
     </message>
     <message>
       <source>Backend</source>
@@ -3257,10 +3257,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it inlines accesses to PageTable::pointers into emitted code.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Enabling it inlines accesses to PageTable::pointers into emitted code.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -3273,8 +3273,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -3287,8 +3287,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -3301,8 +3301,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -3315,8 +3315,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -3329,8 +3329,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -3343,8 +3343,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -3358,9 +3358,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;When enabled, a misalignment is only triggered when an access crosses a page boundary.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;When enabled, a misalignment is only triggered when an access crosses a page boundary.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -3375,10 +3375,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it causes guest memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Enabling it causes guest memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -3393,10 +3393,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;This optimization speeds up exclusive memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it causes guest exclusive memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;This optimization speeds up exclusive memory accesses by the guest program.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Enabling it causes guest exclusive memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -3410,9 +3410,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;This optimization speeds up exclusive memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;This optimization speeds up exclusive memory accesses by the guest program.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -3426,9 +3426,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by allowing invalid memory accesses to succeed.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by allowing invalid memory accesses to succeed.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -3579,7 +3579,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3684,7 +3684,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Kiosk (Quest) Mode</translation>
+      <translation>Kiosk Mode</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -3777,11 +3777,11 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>Сброс по строкам</source>
-      <translation>Сброс логов по строкам</translation>
+      <translation>प्रति पंक्ति लॉग फ़्लश करें</translation>
     </message>
     <message>
       <source>Сброс логов по строкам</source>
-      <translation>Сброс логов по строкам</translation>
+      <translation>प्रति पंक्ति लॉग फ़्लश करें</translation>
     </message>
     <message>
       <source>GPU Log Level</source>
@@ -4243,19 +4243,19 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Выбирать пользователя при запуске</source>
-      <translation>Выбор активного профиля</translation>
+      <translation>सक्रिय प्रोफ़ाइल चुनें</translation>
     </message>
     <message>
       <source>Выбор активного профиля</source>
-      <translation>Выбор активного профиля</translation>
+      <translation>सक्रिय प्रोफ़ाइल चुनें</translation>
     </message>
     <message>
       <source>Сбросить все настройки</source>
-      <translation>Сбросить настройки по умолчанию</translation>
+      <translation>डिफ़ॉल्ट सेटिंग्स पर रीसेट करें</translation>
     </message>
     <message>
       <source>Сбросить настройки по умолчанию</source>
-      <translation>Сбросить настройки по умолчанию</translation>
+      <translation>डिफ़ॉल्ट सेटिंग्स पर रीसेट करें</translation>
     </message>
   </context>
   <context>
@@ -4334,11 +4334,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Графический API:</source>
-      <translation>Графический API</translation>
+      <translation>ग्राफ़िक्स API:</translation>
     </message>
     <message>
       <source>Графический API</source>
-      <translation>Графический API</translation>
+      <translation>ग्राफ़िक्स API</translation>
     </message>
     <message>
       <source>VSync Mode:</source>
@@ -4350,15 +4350,15 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Режим VSync</source>
-      <translation>Режим вертикальной синхронизации</translation>
+      <translation>वर्टिकल सिंक मोड</translation>
     </message>
     <message>
       <source>Режим VSync:</source>
-      <translation>Режим вертикальной синхронизации</translation>
+      <translation>वर्टिकल सिंक मोड:</translation>
     </message>
     <message>
       <source>Режим вертикальной синхронизации</source>
-      <translation>Режим вертикальной синхронизации</translation>
+      <translation>वर्टिकल सिंक मोड</translation>
     </message>
     <message>
       <source>Frame Gen FP16</source>
@@ -4366,7 +4366,7 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Вычисления FP16</source>
-      <translation>Вычисления FP16</translation>
+      <translation>FP16 गणना</translation>
     </message>
     <message>
       <source>Flow Scale Auto / Manual</source>
@@ -4378,7 +4378,7 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Авто-масштаб потока</source>
-      <translation>Авто-масштаб потока</translation>
+      <translation>ऑटो ऑप्टिकल फ़्लो स्केल</translation>
     </message>
     <message>
       <source>Asynchronous GPU Emulation</source>
@@ -4390,11 +4390,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Асинхронный ГПУ</source>
-      <translation>Асинхронная эмуляция ГПУ</translation>
+      <translation>अतुल्यकालिक GPU एमुलेशन</translation>
     </message>
     <message>
       <source>Асинхронная эмуляция ГПУ</source>
-      <translation>Асинхронная эмуляция ГПУ</translation>
+      <translation>अतुल्यकालिक GPU एमुलेशन</translation>
     </message>
     <message>
       <source>Frame Pacing</source>
@@ -4406,11 +4406,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Выравнивание кадров</source>
-      <translation>Эко-выравнивание кадров</translation>
+      <translation>इको फ़्रेम पेसिंग</translation>
     </message>
     <message>
       <source>Эко-выравнивание кадров</source>
-      <translation>Эко-выравнивание кадров</translation>
+      <translation>इको फ़्रेम पेसिंग</translation>
     </message>
   </context>
   <context>
@@ -4444,11 +4444,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Синхронизация барьеров</source>
-      <translation>Барьеры ГПУ</translation>
+      <translation>GPU फ़ेंस व्यवहार</translation>
     </message>
     <message>
       <source>Барьеры ГПУ</source>
-      <translation>Барьеры ГПУ</translation>
+      <translation>GPU फ़ेंस व्यवहार</translation>
     </message>
     <message>
       <source>VRAM Usage Mode:</source>
@@ -4460,11 +4460,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Использование VRAM</source>
-      <translation>Использование виртуальной памяти</translation>
+      <translation>वीडियो मेमोरी उपयोग</translation>
     </message>
     <message>
       <source>Использование виртуальной памяти</source>
-      <translation>Использование виртуальной памяти</translation>
+      <translation>वर्चुअल मेमोरी उपयोग</translation>
     </message>
     <message>
       <source>ASTC Decoding Method:</source>
@@ -4476,11 +4476,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Декодирование ASTC</source>
-      <translation>Метод декодирования ASTC</translation>
+      <translation>ASTC डिकोडिंग विधि</translation>
     </message>
     <message>
       <source>Метод декодирования ASTC</source>
-      <translation>Метод декодирования ASTC</translation>
+      <translation>ASTC डिकोडिंग विधि</translation>
     </message>
     <message>
       <source>Sync Memory Operations</source>
@@ -4488,11 +4488,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Синхронизация памяти</source>
-      <translation>Синхронизация операций памяти</translation>
+      <translation>मेमोरी संचालन सिंक्रनाइज़ करें</translation>
     </message>
     <message>
       <source>Синхронизация операций памяти</source>
-      <translation>Синхронизация операций памяти</translation>
+      <translation>मेमोरी संचालन सिंक्रनाइज़ करें</translation>
     </message>
     <message>
       <source>Disk Shader Cache</source>
@@ -4504,11 +4504,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Кэш шейдеров</source>
-      <translation>Дисковый кэш шейдеров</translation>
+      <translation>डिस्क शेडर कैश</translation>
     </message>
     <message>
       <source>Дисковый кэш шейдеров</source>
-      <translation>Дисковый кэш шейдеров</translation>
+      <translation>डिस्क शेडर कैश</translation>
     </message>
     <message>
       <source>Force Maximum Clocks</source>
@@ -4520,11 +4520,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Максимальная частота</source>
-      <translation>Принудительная максимальная частота</translation>
+      <translation>अधिकतम क्लॉक बाध्य करें</translation>
     </message>
     <message>
       <source>Принудительная максимальная частота</source>
-      <translation>Принудительная максимальная частота</translation>
+      <translation>अधिकतम क्लॉक बाध्य करें</translation>
     </message>
     <message>
       <source>GPU Buffer Readback</source>
@@ -4536,11 +4536,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Обратное чтение GPU</source>
-      <translation>Обратное чтение буфера ГПУ</translation>
+      <translation>GPU बफ़र रीडबैक</translation>
     </message>
     <message>
       <source>Обратное чтение буфера ГПУ</source>
-      <translation>Обратное чтение буфера ГПУ</translation>
+      <translation>GPU बफ़र रीडबैक</translation>
     </message>
     <message>
       <source>Texture Unswizzle</source>
@@ -4552,11 +4552,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Ансвиззлинг текстур</source>
-      <translation>Разделение развертки</translation>
+      <translation>GPU टेक्सचर अनस्विज़ल</translation>
     </message>
     <message>
       <source>Разделение развертки</source>
-      <translation>Разделение развертки</translation>
+      <translation>GPU टेक्सचर अनस्विज़ल</translation>
     </message>
     <message>
       <source>Fix Bloom</source>
@@ -4568,11 +4568,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Исправление Bloom</source>
-      <translation>Исправление эффектов свечения</translation>
+      <translation>ब्लूम प्रभाव सुधार</translation>
     </message>
     <message>
       <source>Исправление эффектов свечения</source>
-      <translation>Исправление эффектов свечения</translation>
+      <translation>ब्लूम प्रभाव सुधार</translation>
     </message>
     <message>
       <source>Shader Throttling</source>
@@ -4584,11 +4584,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Троттлинг шейдеров</source>
-      <translation>Умный троттлинг шейдеров</translation>
+      <translation>स्मार्ट शेडर थ्रॉटल</translation>
     </message>
     <message>
       <source>Умный троттлинг шейдеров</source>
-      <translation>Умный троттлинг шейдеров</translation>
+      <translation>स्मार्ट शेडर थ्रॉटल</translation>
     </message>
     <message>
       <source>Use Vulkan pipeline cache</source>
@@ -4600,11 +4600,11 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Кэш Vulkan</source>
-      <translation>Кэш конвейеров Vulkan</translation>
+      <translation>Vulkan पाइपलाइन कैश</translation>
     </message>
     <message>
       <source>Кэш конвейеров Vulkan</source>
-      <translation>Кэш конвейеров Vulkan</translation>
+      <translation>Vulkan पाइपलाइन कैश</translation>
     </message>
     <message>
       <source>VRAM Garbage Collection</source>
@@ -4612,15 +4612,15 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Сборка мусора VRAM</source>
-      <translation>Очистка виртуальной памяти</translation>
+      <translation>VRAM गार्बेज कलेक्शन</translation>
     </message>
     <message>
       <source>Сборщик мусора видеопамяти</source>
-      <translation>Очистка виртуальной памяти</translation>
+      <translation>VRAM गार्बेज कलेक्शन</translation>
     </message>
     <message>
       <source>Очистка виртуальной памяти</source>
-      <translation>Очистка виртуальной памяти</translation>
+      <translation>VRAM गार्बेज कलेक्शन</translation>
     </message>
   </context>
   <context>
@@ -4912,7 +4912,7 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Настройка вибрации</source>
-      <translation>Вибрация и тактильная отдача</translation>
+      <translation>कंपन और हैप्टिक फ़ीडबैक</translation>
     </message>
   </context>
   <context>
@@ -5089,7 +5089,7 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
       <source>Движение и сенсор</source>
-      <translation>Гироскоп хоста и контроллера</translation>
+      <translation>होस्ट और कंट्रोलर जायरोस्कोप</translation>
     </message>
     <message>
       <source>Disable SDL WGI/XInput (restart required)</source>
@@ -6411,11 +6411,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Режим консоли</source>
-      <translation>Режим док-станции</translation>
+      <translation>डॉक मोड</translation>
     </message>
     <message>
       <source>Режим док-станции</source>
-      <translation>Режим док-станции</translation>
+      <translation>डॉक मोड</translation>
     </message>
     <message>
       <source>Limit Speed Percent</source>
@@ -6427,11 +6427,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Ограничивать скорость</source>
-      <translation>Использовать лимит скорости</translation>
+      <translation>गति सीमा का उपयोग करें</translation>
     </message>
     <message>
       <source>Использовать лимит скорости</source>
-      <translation>Использовать лимит скорости</translation>
+      <translation>गति सीमा का उपयोग करें</translation>
     </message>
     <message>
       <source>Speed Limit</source>
@@ -6443,11 +6443,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Предел скорости</source>
-      <translation>Лимит скорости</translation>
+      <translation>गति सीमा</translation>
     </message>
     <message>
       <source>Лимит скорости</source>
-      <translation>Лимит скорости</translation>
+      <translation>गति सीमा</translation>
     </message>
     <message>
       <source>Fast-forward Speed</source>
@@ -6459,11 +6459,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Предел турбо-скорости</source>
-      <translation>Лимит турбо-скорости</translation>
+      <translation>टर्बो गति सीमा</translation>
     </message>
     <message>
       <source>Лимит турбо-скорости</source>
-      <translation>Лимит турбо-скорости</translation>
+      <translation>टर्बो गति सीमा</translation>
     </message>
     <message>
       <source>Slow-motion Speed</source>
@@ -6475,11 +6475,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Предел замедленной скорости</source>
-      <translation>Лимит замедленной скорости</translation>
+      <translation>धीमी गति सीमा</translation>
     </message>
     <message>
       <source>Лимит замедленной скорости</source>
-      <translation>Лимит замедленной скорости</translation>
+      <translation>धीमी गति सीमा</translation>
     </message>
     <message>
       <source>Language:</source>
@@ -6495,15 +6495,15 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Язык:</source>
-      <translation>Язык системы</translation>
+      <translation>सिस्टम भाषा:</translation>
     </message>
     <message>
       <source>Язык</source>
-      <translation>Язык системы</translation>
+      <translation>सिस्टम भाषा</translation>
     </message>
     <message>
       <source>Язык системы</source>
-      <translation>Язык системы</translation>
+      <translation>सिस्टम भाषा</translation>
     </message>
     <message>
       <source>Sync Core Speeds</source>
@@ -6511,11 +6511,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Синхронизировать скорость ядер</source>
-      <translation>Синхронизация скорости ядер</translation>
+      <translation>कोर गति सिंक्रनाइज़ करें</translation>
     </message>
     <message>
       <source>Синхронизация скорости ядер</source>
-      <translation>Синхронизация скорости ядер</translation>
+      <translation>कोर गति सिंक्रनाइज़ करें</translation>
     </message>
   </context>
   <context>
@@ -6890,11 +6890,11 @@ Drag points to change position, or double-click table cells to edit values.</tra
     </message>
     <message>
       <source>Тема:</source>
-      <translation>Тема и цвета</translation>
+      <translation>थीम और रंग:</translation>
     </message>
     <message>
       <source>Тема</source>
-      <translation>Тема и цвета</translation>
+      <translation>थीम और रंग</translation>
     </message>
     <message>
       <source>Interface language</source>
@@ -6910,7 +6910,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     </message>
     <message>
       <source>Язык интерфейса:</source>
-      <translation>Язык приложения</translation>
+      <translation>एप्लिकेशन भाषा:</translation>
     </message>
     <message>
       <source>Screenshots Path:</source>
@@ -7664,12 +7664,12 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="601" />
       <source>▲ Move Up</source>
-      <translation>▲ Переместить вверх</translation>
+      <translation>▲ ऊपर ले जाएँ</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="602" />
       <source>▼ Move Down</source>
-      <translation>▼ Переместить вниз</translation>
+      <translation>▼ नीचे ले जाएँ</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="603" />
@@ -7787,9 +7787,9 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%n परिणामों में से %1</numerusform>
-        <numerusform>%n परिणामों में से %1</numerusform>
-      </translation>
+ <numerusform>%n परिणामों में से %1</numerusform>
+ <numerusform>%n परिणामों में से %1</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -9049,9 +9049,9 @@ Debug Message: </translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n फ़ाइल शेष</numerusform>
-        <numerusform>%n फ़ाइलें शेष</numerusform>
-      </translation>
+ <numerusform>%n फ़ाइल शेष</numerusform>
+ <numerusform>%n फ़ाइलें शेष</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -9075,33 +9075,33 @@ Please, only use this feature to install updates and DLC.</translation>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n नई फ़ाइल स्थापित की गई
+ <numerusform>%n नई फ़ाइल स्थापित की गई
 </numerusform>
-        <numerusform>%n नई फ़ाइलें स्थापित की गईं
+ <numerusform>%n नई फ़ाइलें स्थापित की गईं
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n फ़ाइल अधिलेखित की गई
+ <numerusform>%n फ़ाइल अधिलेखित की गई
 </numerusform>
-        <numerusform>%n फ़ाइलें अधिलेखित की गईं
+ <numerusform>%n फ़ाइलें अधिलेखित की गईं
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n फ़ाइल स्थापित करने में विफल
+ <numerusform>%n फ़ाइल स्थापित करने में विफल
 </numerusform>
-        <numerusform>%n फ़ाइलें स्थापित करने में विफल
+ <numerusform>%n फ़ाइलें स्थापित करने में विफल
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -9349,9 +9349,9 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>निर्माण: %n शेडर</numerusform>
-        <numerusform>%n शेडर्स का निर्माण हो रहा है</numerusform>
-      </translation>
+ <numerusform>निर्माण: %n शेडर</numerusform>
+ <numerusform>%n शेडर्स का निर्माण हो रहा है</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9513,12 +9513,12 @@ Would you like to bypass this and exit anyway?</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="40" />
       <source>Bilinear</source>
-      <translation>द्वि-रैखिक (Bilinear)</translation>
+      <translation>द्वि-रैखिक</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="41" />
       <source>Bicubic</source>
-      <translation>द्वि-घनीय (Bicubic)</translation>
+      <translation>द्वि-घनीय</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="43" />
@@ -9543,7 +9543,7 @@ Would you like to bypass this and exit anyway?</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="49" />
       <source>Gaussian</source>
-      <translation>गॉसियन (Gaussian)</translation>
+      <translation>गॉसियन</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="50" />
@@ -9563,7 +9563,7 @@ Would you like to bypass this and exit anyway?</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="54" />
       <source>Area</source>
-      <translation>क्षेत्र (Area)</translation>
+      <translation>क्षेत्र</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="55" />
@@ -9623,11 +9623,11 @@ Would you like to bypass this and exit anyway?</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="78" />
       <source>Null</source>
-      <translation>रिक्त (Null)</translation>
+      <translation>रिक्त</translation>
     </message>
     <message>
-      <source>F&amp;amp;ullscreen</source>
-      <translation>F&amp;amp;ullscreen</translation>
+      <source>F&amp;ullscreen</source>
+      <translation>F&amp;ullscreen</translation>
     </message>
     <message>
       <source>Fullscreen</source>
@@ -9639,31 +9639,31 @@ Would you like to bypass this and exit anyway?</translation>
     </message>
     <message>
       <source>&amp;Полноэкранный режим</source>
-      <translation>Полноэкранный режим</translation>
+      <translation>पूर्ण स्क्रीन मोड</translation>
     </message>
     <message>
       <source>Полный экран</source>
-      <translation>Полноэкранный режим</translation>
+      <translation>पूर्ण स्क्रीन मोड</translation>
     </message>
     <message>
       <source>&amp;Полный экран</source>
-      <translation>Полноэкранный режим</translation>
+      <translation>पूर्ण स्क्रीन मोड</translation>
     </message>
     <message>
       <source>Проверка &amp;обновлений...</source>
-      <translation>Проверка обновлений</translation>
+      <translation>अपडेट की जाँच करें...</translation>
     </message>
     <message>
-      <source>Проверка &amp;amp;обновлений...</source>
-      <translation>Проверка обновлений</translation>
+      <source>Проверка &amp;обновлений...</source>
+      <translation>अपडेट की जाँच करें...</translation>
     </message>
     <message>
       <source>Проверка обновлений...</source>
-      <translation>Проверка обновлений</translation>
+      <translation>अपडेट की जाँच करें...</translation>
     </message>
     <message>
       <source>Проверка обновлений</source>
-      <translation>Проверка обновлений</translation>
+      <translation>अपडेट की जाँच करें</translation>
     </message>
     <message>
       <source>Check for Updates</source>
@@ -9683,11 +9683,11 @@ Would you like to bypass this and exit anyway?</translation>
     </message>
     <message>
       <source>Проверить обновления</source>
-      <translation>Проверка обновлений</translation>
+      <translation>अपडेट की जाँच करें</translation>
     </message>
     <message>
       <source>&amp;Проверить обновления</source>
-      <translation>Проверка обновлений</translation>
+      <translation>अपडेट की जाँच करें</translation>
     </message>
     <message>
       <source>Home Menu</source>
@@ -9710,8 +9710,8 @@ Would you like to bypass this and exit anyway?</translation>
       <translation>Mii Edit</translation>
     </message>
     <message>
-      <source>Am&amp;amp;iibo</source>
-      <translation>Am&amp;amp;iibo</translation>
+      <source>Am&amp;iibo</source>
+      <translation>Am&amp;iibo</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -9719,7 +9719,7 @@ Would you like to bypass this and exit anyway?</translation>
     </message>
     <message>
       <source>Папка NAND</source>
-      <translation>Каталог NAND</translation>
+      <translation>NAND फ़ोल्डर</translation>
     </message>
     <message>
       <source>NAND</source>
@@ -9727,7 +9727,7 @@ Would you like to bypass this and exit anyway?</translation>
     </message>
     <message>
       <source>Папка SDMC</source>
-      <translation>Каталог SDMC</translation>
+      <translation>SDMC फ़ोल्डर</translation>
     </message>
     <message>
       <source>Create Home Menu Shortcut</source>
@@ -9751,15 +9751,15 @@ Would you like to bypass this and exit anyway?</translation>
     </message>
     <message>
       <source>&amp;Установить файлы в NAND...</source>
-      <translation>Установить файлы в NAND</translation>
+      <translation>NAND में फ़ाइलें इंस्टॉल करें...</translation>
     </message>
     <message>
       <source>&amp;Установить файлы в NAND</source>
-      <translation>Установить файлы в NAND</translation>
+      <translation>NAND में फ़ाइलें इंस्टॉल करें</translation>
     </message>
     <message>
       <source>Установить файлы в NAND</source>
-      <translation>Установить файлы в NAND</translation>
+      <translation>NAND में फ़ाइलें इंस्टॉल करें</translation>
     </message>
   </context>
   <context>
@@ -11429,7 +11429,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Verify your keys file has a .keys extension and try again.</translation>
+      <translation>Verify your keys file has a.keys extension and try again.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

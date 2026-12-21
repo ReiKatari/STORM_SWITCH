@@ -467,7 +467,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
                     try {
                         val request = Request.Builder()
                             .url(reqUrl)
-                            .header("User-Agent", "STORM-SWITCH/16.0.6")
+                            .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                             .build()
                         val response = httpClient.newCall(request).execute()
                         if (response.isSuccessful) {
@@ -627,7 +627,7 @@ class OnlineToolsDialogFragment : DialogFragment() {
 
                         val request = Request.Builder()
                             .url(dlUrl)
-                            .header("User-Agent", "STORM-SWITCH/16.0.6")
+                            .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                             .header("Accept-Encoding", "identity")
                             .build()
 

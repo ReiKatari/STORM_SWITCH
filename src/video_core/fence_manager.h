@@ -88,6 +88,8 @@ public:
         if constexpr (!can_async_check) {
             TryReleasePendingFences<false>();
         }
+        const bool has_unfenced_reports = HasUnfencedReports();
+        should_flush = should_flush || has_unfenced_reports;
         query_cache.CommitAsyncFlushes();
         TFence new_fence = CreateFence(!should_flush);
         if constexpr (can_async_check) {
@@ -110,6 +112,17 @@ public:
             cv.notify_all();
         }
         rasterizer.InvalidateGPUCache();
+    }
+
+    [[nodiscard]] bool HasUnfencedReports() const {
+        if (!uncommitted_operations.empty()) {
+            return true;
+        }
+        if constexpr (requires { query_cache.HasPendingSyncOrUnregister(); }) {
+            return query_cache.HasPendingSyncOrUnregister();
+        } else {
+            return false;
+        }
     }
 
     void SignalSyncPoint(u32 value) {

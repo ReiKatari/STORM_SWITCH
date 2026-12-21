@@ -451,7 +451,7 @@ Usa Boost (1700MHz) para ejecutar a la velocidad nativa maximo de Switch, o Fast
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Activar la emulación del huesped MMU (fastmem)</translation>
+      <translation>Activar la emulación del huesped MMU</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -470,7 +470,7 @@ Desactivando este opción obliga a que todos los accesos a la memoria utilicen e
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="119" />
       <source>This option improves speed by reducing accuracy of fused-multiply-add instructions on CPUs without native FMA support.</source>
-      <translation>Esta opción mejora el rendimiento al reducir la precisión de las instrucciones fused-multiply-add en las CPU sin soporte nativo FMA.           </translation>
+      <translation>Esta opción mejora el rendimiento al reducir la precisión de las instrucciones fused-multiply-add en las CPU sin soporte nativo FMA. </translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="122" />
@@ -823,7 +823,7 @@ Balanced offers better compatibility and may fix issues in some games.
 Accurate further improves compatibility at the cost of some performance.
 Strict is the slowest option, but can fix issues that require stricter synchronization.
 Default follows the GPU Accuracy setting.</source>
-      <translation>Controla cómo se sincronizan las vallas (fences) de GPU.
+      <translation>Controla cómo se sincronizan las barreras de GPU.
 Predeterminado sigue la precisión de GPU.
 Inmediato señala al instante.
 Equilibrado espera solo cuando es necesario.
@@ -1644,8 +1644,8 @@ Cuando un programa intenta abrir el applet del controlador, se cierra inmediatam
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Japonés (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Japonés</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1654,22 +1654,22 @@ Cuando un programa intenta abrir el applet del controlador, se cierra inmediatam
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Francés (français)</translation>
+      <source>French</source>
+      <translation>Francés</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
+      <source>German</source>
       <translation>Alemán (deutsch)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Italiano (italiano)</translation>
+      <source>Italian</source>
+      <translation>Italiano</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
+      <source>Spanish</source>
       <translation>Español</translation>
     </message>
     <message>
@@ -1679,23 +1679,23 @@ Cuando un programa intenta abrir el applet del controlador, se cierra inmediatam
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Coreano (한국어)</translation>
+      <source>Korean</source>
+      <translation>Coreano</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
+      <source>Dutch</source>
       <translation>Holandés (nederlands)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Portugués (português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugués</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Ruso (Русский)</translation>
+      <source>Russian</source>
+      <translation>Ruso</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1724,23 +1724,23 @@ Cuando un programa intenta abrir el applet del controlador, se cierra inmediatam
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Chino tradicional (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Chino tradicional</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Portugués brasileño (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Portugués brasileño</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polaco (polska)</translation>
+      <translation>Polaco</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Tailandés (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Tailandés</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2792,12 +2792,12 @@ Las CPUs menos potentes pueden ver reducido su rendimiento.</translation>
       <translation>Semilla RNG personalizada</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>Compilador JIT STORM Tier-2</translation>
+      <source>STORM COMPILER</source>
+      <translation>Compilador STORM COMPILER</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>Habilita el preoptimizador de instrucciones STORM Tier-2 sin sobrecarga y el ajustador JIT de superbloques.</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>Habilita el preoptimizador de instrucciones STORM COMPILER sin sobrecarga y el ajustador JIT de superbloques.</translation>
     </message>
     <message>
       <source>Enable Frame Generation (LSFG)</source>
@@ -2964,8 +2964,8 @@ Las CPUs menos potentes pueden ver reducido su rendimiento.</translation>
       <translation>Desbloqueo automático de 60/120 FPS</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>Portugués (Português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugués</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -3022,7 +3022,7 @@ Default follows the GPU accuracy setting.
 Immediate signals fences right away (fastest, least accurate).
 Balanced waits only when required.
 Accurate always waits for the GPU to finish (slowest, most accurate).</source>
-      <translation>Controla cómo se sincronizan las vallas (fences) de GPU.
+      <translation>Controla cómo se sincronizan las barreras de GPU.
 Predeterminado sigue la precisión de GPU.
 Inmediato señala al instante.
 Equilibrado espera solo cuando es necesario.
@@ -3035,8 +3035,8 @@ Required by some games for proper physics or rendering effects, but significantl
 Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>Polaco (polski)</translation>
+      <source>Polish</source>
+      <translation>Polaco</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
@@ -3257,10 +3257,10 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta optimización acelera los accesos a la memoria del programa anfitrión.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Al activarlo, integra los accesos a PageTable::pointers en el código emitido.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Al desactivar esto, obliga a que todos los accesos a la memoria pasen por las funciones Memory::Read/Memory::Write.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta optimización acelera los accesos a la memoria del programa anfitrión.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Al activarlo, integra los accesos a PageTable::pointers en el código emitido.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Al desactivar esto, obliga a que todos los accesos a la memoria pasen por las funciones Memory::Read/Memory::Write.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -3273,8 +3273,8 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Esta optimización evita las búsquedas del emisor permitiendo que los bloques básicos emitidos salten directamente a otros bloques básicos si el PC de destino es estático.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Esta optimización evita las búsquedas del emisor permitiendo que los bloques básicos emitidos salten directamente a otros bloques básicos si el PC de destino es estático.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -3287,8 +3287,8 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Esta optimización evita las búsquedas del emisor al rastrear las direcciones potenciales de retorno de las instrucciones BL. Esto se aproxima a lo que sucede con un búfer acumulado de retorno en una CPU real.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Esta optimización evita las búsquedas del emisor al rastrear las direcciones potenciales de retorno de las instrucciones BL. Esto se aproxima a lo que sucede con un búfer acumulado de retorno en una CPU real.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -3301,8 +3301,8 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Habilitar un sistema de emisión de dos niveles. Un emisor más rápido escrito en ensamblado que tiene un pequeño caché MRU de destinos de salto se utiliza primero. Si esto falla, el emisor vuelve al emisor más lento de C++.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Habilitar un sistema de emisión de dos niveles. Un emisor más rápido escrito en ensamblado que tiene un pequeño caché MRU de destinos de salto se utiliza primero. Si esto falla, el emisor vuelve al emisor más lento de C++.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -3315,8 +3315,8 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Activa una optimización de IR que reduce los accesos innecesarios a la estructura del contexto de la CPU.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Activa una optimización de IR que reduce los accesos innecesarios a la estructura del contexto de la CPU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -3329,8 +3329,8 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Activa optimizaciones de IR que implican una propagación constante.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Activa optimizaciones de IR que implican una propagación constante.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -3343,8 +3343,8 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Activa optimizaciones misceláneas IR.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Activa optimizaciones misceláneas IR.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -3358,9 +3358,9 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Cuando esté activada, una desalineación solo se activa cuando un acceso cruza el límite de una página.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Cuando esté desactivado, se produce una desalineación en todos los accesos desalineados.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Cuando esté activada, una desalineación solo se activa cuando un acceso cruza el límite de una página.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Cuando esté desactivado, se produce una desalineación en todos los accesos desalineados.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -3375,10 +3375,10 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta optimización acelera los accesos de memoria por el programa anfitrión.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Activarlo causa que la lectura/escritura de la memoria del anfitrión se haga directamente en la memoria y utilicen el MMU del Host.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Desactivar esto fuerza a todos los accesos de memoria a usar la Emulación del Software de MMU.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta optimización acelera los accesos de memoria por el programa anfitrión.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Activarlo causa que la lectura/escritura de la memoria del anfitrión se haga directamente en la memoria y utilicen el MMU del Host.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Desactivar esto fuerza a todos los accesos de memoria a usar la Emulación del Software de MMU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -3393,10 +3393,10 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta optimización acelera exclusivamente los accesos a la memoria por el programa del anfitrión.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Activarlo causa que las lecturas/escrituras exclusivas de la memoria del anfitrión puedan ser realizadas directamente en la memoria y hacer uso del MMU del anfitrión.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Desactivar esto fuerza a toda la memoria exclusiva a acceder al uso de Emulación MMU por Software.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta optimización acelera exclusivamente los accesos a la memoria por el programa del anfitrión.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Activarlo causa que las lecturas/escrituras exclusivas de la memoria del anfitrión puedan ser realizadas directamente en la memoria y hacer uso del MMU del anfitrión.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Desactivar esto fuerza a toda la memoria exclusiva a acceder al uso de Emulación MMU por Software.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -3410,9 +3410,9 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta optimización acelera la velocidad de los accesos de la memoria exclusiva del programa del anfitrión.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Habilitar esto reduce la sobrecarga de las fallas de memoria rápida de el acceso de la memoria exclusiva.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta optimización acelera la velocidad de los accesos de la memoria exclusiva del programa del anfitrión.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Habilitar esto reduce la sobrecarga de las fallas de memoria rápida de el acceso de la memoria exclusiva.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -3426,9 +3426,9 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta optimización acelera los accesos a la memoria al permitir que los accesos no válidos tengan éxito.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Activarlo reduce la sobrecarga de todos los accesos a la memoria y no tiene ningún impacto en los programas que no acceden a la memoria no válida.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta optimización acelera los accesos a la memoria al permitir que los accesos no válidos tengan éxito.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Activarlo reduce la sobrecarga de todos los accesos a la memoria y no tiene ningún impacto en los programas que no acceden a la memoria no válida.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -3579,7 +3579,7 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>Al activarlo, volcará el bytecode original del sombreador huesped Maxwell (la entrada al recompilador) como archivos .ash bajo DumpDir/shaders/. Útil para inspeccionar con nvdisasm.</translation>
+      <translation>Al activarlo, volcará el bytecode original del sombreador huesped Maxwell (la entrada al recompilador) como archivos.ash bajo DumpDir/shaders/. Útil para inspeccionar con nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3684,7 +3684,7 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Modo quiosco (Quest)</translation>
+      <translation>Modo quiosco</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -3719,7 +3719,7 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="648" />
       <source>Set debug knobs (bitmask)</source>
-      <translation> Establecer parámetros de depuración (bitmask)</translation>
+      <translation> Establecer parámetros de depuración (máscara de bits)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="651" />
@@ -3729,7 +3729,7 @@ Necesario en algunos juegos para físicas o efectos, pero reduce el rendimiento.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
       <source> (bitmask)</source>
-      <translation>(bitmask)</translation>
+      <translation>(máscara de bits)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
@@ -7500,7 +7500,7 @@ Por favor, vaya a Configuración -&gt; Sistema -&gt; Red y selecciona una interf
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="911" />
       <source>Your GPU may not support one or more required OpenGL extensions. Please ensure you have the latest graphics driver.&lt;br&gt;&lt;br&gt;GL Renderer:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Unsupported extensions:&lt;br&gt;%2</source>
-      <translation>Es posible que la GPU no soporte una o más extensiones necesarias de OpenGL . Por favor, asegúrate de tener los últimos controladores de la tarjeta gráfica.&lt;br&gt;&lt;br&gt;GL Renderer:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Extensiones no soportadas:&lt;br&gt;%2</translation>
+      <translation>Es posible que la GPU no soporte una o más extensiones necesarias de OpenGL. Por favor, asegúrate de tener los últimos controladores de la tarjeta gráfica.&lt;br&gt;&lt;br&gt;GL Renderer:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Extensiones no soportadas:&lt;br&gt;%2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="921" />
@@ -7786,10 +7786,10 @@ Por favor, vaya a Configuración -&gt; Sistema -&gt; Red y selecciona una interf
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 de %n resulto(s)</numerusform>
-        <numerusform>%1 de %n resultado(s)</numerusform>
-        <numerusform>%1 de %n resultado(s)</numerusform>
-      </translation>
+ <numerusform>%1 de %n resulto(s)</numerusform>
+ <numerusform>%1 de %n resultado(s)</numerusform>
+ <numerusform>%1 de %n resultado(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -9049,10 +9049,10 @@ Mensaje de depuración:</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n archivo(s) restantes</numerusform>
-        <numerusform>%n archivo(s) restantes</numerusform>
-        <numerusform>%n archivo(s) restantes</numerusform>
-      </translation>
+ <numerusform>%n archivo(s) restantes</numerusform>
+ <numerusform>%n archivo(s) restantes</numerusform>
+ <numerusform>%n archivo(s) restantes</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -9076,39 +9076,39 @@ Por favor, use solo esta función para instalar actualizaciones y contenido desc
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n archivo(s) se instalaron recientemente
+ <numerusform>%n archivo(s) se instalaron recientemente
 </numerusform>
-        <numerusform>%n archivo(s) se instalaron recientemente
+ <numerusform>%n archivo(s) se instalaron recientemente
 </numerusform>
-        <numerusform>%n archivo(s) se instalaron recientemente
+ <numerusform>%n archivo(s) se instalaron recientemente
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n archivo(s) fueron sobreescritos
+ <numerusform>%n archivo(s) fueron sobreescritos
 </numerusform>
-        <numerusform>%n archivo(s) fueron sobreescritos
+ <numerusform>%n archivo(s) fueron sobreescritos
 </numerusform>
-        <numerusform>%n archivo(s) fueron sobreescritos
+ <numerusform>%n archivo(s) fueron sobreescritos
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>fallo al instalar %n archivo(s)
+ <numerusform>fallo al instalar %n archivo(s)
 </numerusform>
-        <numerusform>fallo al instalar %n archivo(s)
+ <numerusform>fallo al instalar %n archivo(s)
 </numerusform>
-        <numerusform>fallo al instalar %n archivo(s)
+ <numerusform>fallo al instalar %n archivo(s)
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -9356,10 +9356,10 @@ Por favor, use solo esta función para instalar actualizaciones y contenido desc
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Construyendo: %n sombreador(es)</numerusform>
-        <numerusform>Construyendo: %n sombreador(es)</numerusform>
-        <numerusform>Construyendo: %n sombreador(es)</numerusform>
-      </translation>
+ <numerusform>Construyendo: %n sombreador(es)</numerusform>
+ <numerusform>Construyendo: %n sombreador(es)</numerusform>
+ <numerusform>Construyendo: %n sombreador(es)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9634,8 +9634,8 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Nulo</translation>
     </message>
     <message>
-      <source>F&amp;amp;ullscreen</source>
-      <translation>F&amp;amp;ullscreen</translation>
+      <source>F&amp;ullscreen</source>
+      <translation>F&amp;ullscreen</translation>
     </message>
     <message>
       <source>Fullscreen</source>
@@ -9662,7 +9662,7 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
-      <source>Проверка &amp;amp;обновлений...</source>
+      <source>Проверка &amp;обновлений...</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
@@ -9718,8 +9718,8 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Editor de Mii</translation>
     </message>
     <message>
-      <source>Am&amp;amp;iibo</source>
-      <translation>Am&amp;amp;iibo</translation>
+      <source>Am&amp;iibo</source>
+      <translation>Am&amp;iibo</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -9790,7 +9790,7 @@ If this is not desirable, delete the following files:
 %4</source>
       <translation>
 
-Nota que tu configuration y datos se compartirán con  %1.
+Nota que tu configuration y datos se compartirán con %1.
 Si esto no es deseable, borre los siguientes archivos:
 %2
 %3
@@ -10813,7 +10813,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="233" />
       <source>Firmware installation cancelled, firmware may be in a bad state or corrupted. File contents could not be checked for validity.</source>
-      <translation>Instalacion de firmware cancellado , firmware podria estar en un mal estado o coruptos. contenidos de el archivo no pudieron ser verificados para validez.</translation>
+      <translation>Instalacion de firmware cancellado, firmware podria estar en un mal estado o coruptos. contenidos de el archivo no pudieron ser verificados para validez.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="240" />
@@ -11440,7 +11440,7 @@ Asegúrate de que el directorio de datos de la aplicación tenga permisos de esc
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Verifica que tu archivo de llaves tenga la extensión .keys e inténtalo nuevamente.</translation>
+      <translation>Verifica que tu archivo de llaves tenga la extensión.keys e inténtalo nuevamente.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

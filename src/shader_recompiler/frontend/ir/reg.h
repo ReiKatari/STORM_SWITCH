@@ -271,7 +271,9 @@ enum class Reg : u64 {
 static_assert(static_cast<int>(Reg::RZ) == 255);
 
 constexpr size_t NUM_USER_REGS = 255;
-constexpr size_t NUM_REGS = 256;
+constexpr size_t SHADOW_HIGH_REG_BASE = 256;
+constexpr size_t SHADOW_SAVE_REG_BASE = 512;
+constexpr size_t NUM_REGS = 768;
 
 [[nodiscard]] constexpr Reg operator+(Reg reg, int num) {
     if (reg == Reg::RZ) {
@@ -324,6 +326,14 @@ struct fmt::formatter<Shader::IR::Reg> {
             return fmt::format_to(ctx.out(), "RZ");
         } else if (static_cast<int>(reg) >= 0 && static_cast<int>(reg) < 255) {
             return fmt::format_to(ctx.out(), "R{}", static_cast<int>(reg));
+        } else if (static_cast<size_t>(reg) >= Shader::IR::SHADOW_HIGH_REG_BASE &&
+                   static_cast<size_t>(reg) < Shader::IR::SHADOW_SAVE_REG_BASE) {
+            return fmt::format_to(ctx.out(), "H{}",
+                                  static_cast<size_t>(reg) - Shader::IR::SHADOW_HIGH_REG_BASE);
+        } else if (static_cast<size_t>(reg) >= Shader::IR::SHADOW_SAVE_REG_BASE &&
+                   static_cast<size_t>(reg) < Shader::IR::NUM_REGS) {
+            return fmt::format_to(ctx.out(), "S{}",
+                                  static_cast<size_t>(reg) - Shader::IR::SHADOW_SAVE_REG_BASE);
         } else {
             throw Shader::LogicError("Invalid register with raw value {}", static_cast<int>(reg));
         }

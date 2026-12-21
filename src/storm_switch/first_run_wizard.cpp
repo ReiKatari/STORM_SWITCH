@@ -83,48 +83,78 @@ void FirstRunWizard::SetupPages() {
     lay1->setContentsMargins(24, 20, 24, 20);
     lay1->setSpacing(14);
 
-    auto* lang_lbl = new QLabel(StormLang(QStringLiteral("Язык интерфейса:"), QStringLiteral("Interface Language:")), m_page_lang);
-    lang_lbl->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 10pt;"));
-    lay1->addWidget(lang_lbl);
+    m_lang_label = new QLabel(StormLang(QStringLiteral("Язык интерфейса:"), QStringLiteral("Interface Language:")), m_page_lang);
+    m_lang_label->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 10pt;"));
+    lay1->addWidget(m_lang_label);
 
     m_lang_combo = new QComboBox(m_page_lang);
     m_lang_combo->setObjectName(QStringLiteral("WizardLangCombo"));
-    m_lang_combo->addItem(QStringLiteral("Русский (Russian)"), QStringLiteral("ru"));
-    m_lang_combo->addItem(QStringLiteral("English (US)"), QStringLiteral("en"));
-    m_lang_combo->addItem(QStringLiteral("Deutsch (German)"), QStringLiteral("de"));
-    m_lang_combo->addItem(QStringLiteral("Français (French)"), QStringLiteral("fr"));
-    m_lang_combo->addItem(QStringLiteral("Español (Spanish)"), QStringLiteral("es"));
-    m_lang_combo->addItem(QStringLiteral("简体中文 (Simplified Chinese)"), QStringLiteral("zh"));
-    m_lang_combo->addItem(QStringLiteral("日本語 (Japanese)"), QStringLiteral("ja"));
-    m_lang_combo->addItem(QStringLiteral("한국어 (Korean)"), QStringLiteral("ko"));
-    m_lang_combo->addItem(QStringLiteral("Italiano (Italian)"), QStringLiteral("it"));
-    m_lang_combo->addItem(QStringLiteral("Português (Portuguese)"), QStringLiteral("pt"));
-    m_lang_combo->addItem(QStringLiteral("العربية (Arabic)"), QStringLiteral("ar"));
+    m_lang_combo->addItem(QStringLiteral("Русский"), QStringLiteral("ru_RU"));
+    m_lang_combo->addItem(QStringLiteral("English"), QStringLiteral("en"));
+    m_lang_combo->addItem(QStringLiteral("Deutsch"), QStringLiteral("de"));
+    m_lang_combo->addItem(QStringLiteral("Français"), QStringLiteral("fr"));
+    m_lang_combo->addItem(QStringLiteral("Español"), QStringLiteral("es"));
+    m_lang_combo->addItem(QStringLiteral("简体中文"), QStringLiteral("zh_CN"));
+    m_lang_combo->addItem(QStringLiteral("日本語"), QStringLiteral("ja_JP"));
+    m_lang_combo->addItem(QStringLiteral("한국어"), QStringLiteral("ko_KR"));
+    m_lang_combo->addItem(QStringLiteral("Italiano"), QStringLiteral("it"));
+    m_lang_combo->addItem(QStringLiteral("Português"), QStringLiteral("pt_BR"));
+    m_lang_combo->addItem(QStringLiteral("हिन्दी"), QStringLiteral("hi_IN"));
 
-    const std::string cur_lang = UISettings::values.language.GetValue();
-    int lang_idx = m_lang_combo->findData(QString::fromStdString(cur_lang));
+    const QString cur_lang_q = QString::fromStdString(UISettings::values.language.GetValue());
+    int lang_idx = m_lang_combo->findData(cur_lang_q);
+    if (lang_idx < 0 && !cur_lang_q.isEmpty()) {
+        for (int i = 0; i < m_lang_combo->count(); ++i) {
+            if (m_lang_combo->itemData(i).toString().startsWith(cur_lang_q.left(2), Qt::CaseInsensitive)) {
+                lang_idx = i;
+                break;
+            }
+        }
+    }
     if (lang_idx >= 0) {
         m_lang_combo->setCurrentIndex(lang_idx);
     }
     connect(m_lang_combo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         const QString l = m_lang_combo->itemData(idx).toString();
         UISettings::values.language = l.toStdString();
+        RetranslateUI();
     });
     lay1->addWidget(m_lang_combo);
 
-    auto* theme_lbl = new QLabel(StormLang(QStringLiteral("Тема оформления STORM:"), QStringLiteral("Visual Theme:")), m_page_lang);
-    theme_lbl->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 10pt; margin-top: 12px;"));
-    lay1->addWidget(theme_lbl);
+    m_theme_label = new QLabel(StormLang(QStringLiteral("Тема оформления STORM:"), QStringLiteral("Visual Theme:")), m_page_lang);
+    m_theme_label->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 10pt; margin-top: 12px;"));
+    lay1->addWidget(m_theme_label);
 
     m_theme_combo = new QComboBox(m_page_lang);
     m_theme_combo->setObjectName(QStringLiteral("WizardThemeCombo"));
-    m_theme_combo->addItem(QStringLiteral("STORM Dark (Кибер-сланец / Неон)"), QStringLiteral("storm_dark"));
-    m_theme_combo->addItem(QStringLiteral("STORM Midnight (Глубокая полуночная)"), QStringLiteral("storm_midnight"));
-    m_theme_combo->addItem(QStringLiteral("STORM Day (Светлая высококонтрастная)"), QStringLiteral("storm_day"));
-    m_theme_combo->addItem(QStringLiteral("STORM Cyberpunk (Неоновый киберпанк)"), QStringLiteral("storm_cyberpunk"));
-    m_theme_combo->addItem(QStringLiteral("STORM Matrix (Цифровая матрица)"), QStringLiteral("storm_matrix"));
-    m_theme_combo->addItem(QStringLiteral("STORM Elemental (Стихийная)"), QStringLiteral("storm_elemental"));
-    m_theme_combo->addItem(QStringLiteral("STORM Flagship (Флагманская)"), QStringLiteral("storm_flagship"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Dark (Кибер-сланец / Неон)"),
+                  QStringLiteral("STORM Dark (Cyber slate and neon)")),
+        QStringLiteral("storm_dark"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Midnight (Глубокая полуночная)"),
+                  QStringLiteral("STORM Midnight (Deep midnight)")),
+        QStringLiteral("storm_midnight"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Day (Светлая высококонтрастная)"),
+                  QStringLiteral("STORM Day (High-contrast light)")),
+        QStringLiteral("storm_day"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Cyberpunk (Неоновый киберпанк)"),
+                  QStringLiteral("STORM Cyberpunk (Neon cyberpunk)")),
+        QStringLiteral("storm_cyberpunk"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Matrix (Цифровая матрица)"),
+                  QStringLiteral("STORM Matrix (Digital matrix)")),
+        QStringLiteral("storm_matrix"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Elemental (Стихийная)"),
+                  QStringLiteral("STORM Elemental (Elemental)")),
+        QStringLiteral("storm_elemental"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Flagship (Флагманская)"),
+                  QStringLiteral("STORM Flagship (Flagship)")),
+        QStringLiteral("storm_flagship"));
 
     const std::string cur_theme = UISettings::values.theme;
     int theme_idx = m_theme_combo->findData(QString::fromStdString(cur_theme));
@@ -134,6 +164,11 @@ void FirstRunWizard::SetupPages() {
     connect(m_theme_combo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         const QString th = m_theme_combo->itemData(idx).toString();
         UISettings::values.theme = th.toStdString();
+        const auto pal = StormTheme::GetThemePalette();
+        setStyleSheet(StormDesign::BuildDialogStylesheet(pal));
+        const QString hint_style = QStringLiteral("color: %1; font-size: 8.5pt;").arg(pal.textSecondary);
+        if (m_keys_hint_label) m_keys_hint_label->setStyleSheet(hint_style);
+        if (m_fw_hint_label) m_fw_hint_label->setStyleSheet(hint_style);
     });
     lay1->addWidget(m_theme_combo);
     lay1->addStretch();
@@ -195,12 +230,12 @@ void FirstRunWizard::SetupPages() {
     keys_btn_lay->addWidget(m_import_title_keys_btn);
     lay2->addWidget(keys_btn_box);
 
-    auto* keys_hint = new QLabel(StormLang(
+    m_keys_hint_label = new QLabel(StormLang(
         QStringLiteral("Если у вас пока нет файлов ключей, вы можете пропустить этот шаг и добавить их позже через меню «Инструменты»."),
         QStringLiteral("If you don't have keys right now, you can skip this step and install them later via the Tools menu.")), m_page_keys);
-    keys_hint->setStyleSheet(QStringLiteral("color: %1; font-size: 8.5pt;").arg(frw_pal.textSecondary));
-    keys_hint->setWordWrap(true);
-    lay2->addWidget(keys_hint);
+    m_keys_hint_label->setStyleSheet(QStringLiteral("color: %1; font-size: 8.5pt;").arg(frw_pal.textSecondary));
+    m_keys_hint_label->setWordWrap(true);
+    lay2->addWidget(m_keys_hint_label);
     lay2->addStretch();
     addPage(m_page_keys);
 
@@ -250,12 +285,12 @@ void FirstRunWizard::SetupPages() {
     fw_btn_lay->addWidget(m_install_firmware_folder_btn);
     lay3->addWidget(fw_btn_box);
 
-    auto* fw_hint = new QLabel(StormLang(
+    m_fw_hint_label = new QLabel(StormLang(
         QStringLiteral("Установка прошивки не является строго обязательной для всех игр. Вы можете пропустить этот шаг."),
         QStringLiteral("Firmware installation is optional for many titles. You can skip this step and proceed.")), m_page_firmware);
-    fw_hint->setStyleSheet(QStringLiteral("color: %1; font-size: 8.5pt;").arg(frw_pal.textSecondary));
-    fw_hint->setWordWrap(true);
-    lay3->addWidget(fw_hint);
+    m_fw_hint_label->setStyleSheet(QStringLiteral("color: %1; font-size: 8.5pt;").arg(frw_pal.textSecondary));
+    m_fw_hint_label->setWordWrap(true);
+    lay3->addWidget(m_fw_hint_label);
     lay3->addStretch();
     addPage(m_page_firmware);
 
@@ -323,6 +358,73 @@ void FirstRunWizard::SetupPages() {
     gd_btn_lay->addWidget(m_remove_gamedir_btn);
     lay4->addWidget(gd_btn_box);
     addPage(m_page_gamedirs);
+}
+
+void FirstRunWizard::RetranslateUI() {
+    setWindowTitle(StormLang(
+        QStringLiteral("STORM SWITCH - Мастер первоначальной настройки"),
+        QStringLiteral("STORM SWITCH - Initial Setup Wizard"),
+        QStringLiteral("STORM SWITCH - Ersteinrichtungsassistent"),
+        QStringLiteral("STORM SWITCH - Assistant de configuration initiale"),
+        QStringLiteral("STORM SWITCH - 初始设置向导"),
+        QStringLiteral("STORM SWITCH - 初期セットアップウィザード")));
+    setButtonText(QWizard::NextButton, StormLang(QStringLiteral("Далее →"), QStringLiteral("Next →")));
+    setButtonText(QWizard::BackButton, StormLang(QStringLiteral("← Назад"), QStringLiteral("← Back")));
+    setButtonText(QWizard::FinishButton, StormLang(QStringLiteral("Завершить и начать"), QStringLiteral("Finish and Start")));
+    setButtonText(QWizard::CancelButton, StormLang(QStringLiteral("Пропустить"), QStringLiteral("Skip")));
+    if (m_page_lang) {
+        m_page_lang->setTitle(StormLang(QStringLiteral("Добро пожаловать в STORM SWITCH!"), QStringLiteral("Welcome to STORM SWITCH!")));
+        m_page_lang->setSubTitle(StormLang(
+            QStringLiteral("Выберите предпочитаемый язык интерфейса и визуальную тему оформления эмулятора:"),
+            QStringLiteral("Select your preferred interface language and visual theme:")));
+    }
+    if (m_lang_label) m_lang_label->setText(StormLang(QStringLiteral("Язык интерфейса:"), QStringLiteral("Interface Language:")));
+    if (m_theme_label) m_theme_label->setText(StormLang(QStringLiteral("Тема оформления STORM:"), QStringLiteral("Visual Theme:")));
+    if (m_theme_combo && m_theme_combo->count() >= 7) {
+        m_theme_combo->setItemText(0, StormLang(QStringLiteral("STORM Dark (Кибер-сланец / Неон)"), QStringLiteral("STORM Dark (Cyber slate and neon)")));
+        m_theme_combo->setItemText(1, StormLang(QStringLiteral("STORM Midnight (Глубокая полуночная)"), QStringLiteral("STORM Midnight (Deep midnight)")));
+        m_theme_combo->setItemText(2, StormLang(QStringLiteral("STORM Day (Светлая высококонтрастная)"), QStringLiteral("STORM Day (High-contrast light)")));
+        m_theme_combo->setItemText(3, StormLang(QStringLiteral("STORM Cyberpunk (Неоновый киберпанк)"), QStringLiteral("STORM Cyberpunk (Neon cyberpunk)")));
+        m_theme_combo->setItemText(4, StormLang(QStringLiteral("STORM Matrix (Цифровая матрица)"), QStringLiteral("STORM Matrix (Digital matrix)")));
+        m_theme_combo->setItemText(5, StormLang(QStringLiteral("STORM Elemental (Стихийная)"), QStringLiteral("STORM Elemental (Elemental)")));
+        m_theme_combo->setItemText(6, StormLang(QStringLiteral("STORM Flagship (Флагманская)"), QStringLiteral("STORM Flagship (Flagship)")));
+    }
+    if (m_page_keys) {
+        m_page_keys->setTitle(StormLang(QStringLiteral("Ключи дешифрования (prod.keys / title.keys)"), QStringLiteral("Decryption Keys (prod.keys / title.keys)")));
+        m_page_keys->setSubTitle(StormLang(
+            QStringLiteral("Для расшифровки и запуска игр необходимы ключи Nintendo Switch."),
+            QStringLiteral("Decryption keys dumped from your Nintendo Switch console are required to launch games.")));
+    }
+    if (m_import_prod_keys_btn) m_import_prod_keys_btn->setText(StormLang(QStringLiteral("Выбрать файл prod.keys..."), QStringLiteral("Browse for prod.keys...")));
+    if (m_import_title_keys_btn) m_import_title_keys_btn->setText(StormLang(QStringLiteral("Выбрать файл title.keys..."), QStringLiteral("Browse for title.keys...")));
+    if (m_keys_hint_label) {
+        m_keys_hint_label->setText(StormLang(
+            QStringLiteral("Если у вас пока нет файлов ключей, вы можете пропустить этот шаг и добавить их позже через меню «Инструменты»."),
+            QStringLiteral("If you don't have keys right now, you can skip this step and install them later via the Tools menu.")));
+    }
+    if (m_page_firmware) {
+        m_page_firmware->setTitle(StormLang(QStringLiteral("Системная прошивка Switch"), QStringLiteral("Switch System Firmware")));
+        m_page_firmware->setSubTitle(StormLang(
+            QStringLiteral("Прошивка требуется для системных шрифтов, аватаров Mii и корректной работы апплетов."),
+            QStringLiteral("System firmware is recommended for system fonts, Mii applets, and full game compatibility.")));
+    }
+    if (m_install_firmware_zip_btn) m_install_firmware_zip_btn->setText(StormLang(QStringLiteral("Установить из архива ZIP..."), QStringLiteral("Install from ZIP archive...")));
+    if (m_install_firmware_folder_btn) m_install_firmware_folder_btn->setText(StormLang(QStringLiteral("Установить из папки..."), QStringLiteral("Install from Folder...")));
+    if (m_fw_hint_label) {
+        m_fw_hint_label->setText(StormLang(
+            QStringLiteral("Установка прошивки не является строго обязательной для всех игр. Вы можете пропустить этот шаг."),
+            QStringLiteral("Firmware installation is optional for many titles. You can skip this step and proceed.")));
+    }
+    if (m_page_gamedirs) {
+        m_page_gamedirs->setTitle(StormLang(QStringLiteral("Каталог игр"), QStringLiteral("Game Library Directories")));
+        m_page_gamedirs->setSubTitle(StormLang(
+            QStringLiteral("Укажите одну или несколько папок, где хранятся дампы ваших игр (.nsp, .xci):"),
+            QStringLiteral("Specify one or more folders where your dumped games (.nsp, .xci) are stored:")));
+    }
+    if (m_add_gamedir_btn) m_add_gamedir_btn->setText(StormLang(QStringLiteral("Добавить папку с играми..."), QStringLiteral("Add Game Folder...")));
+    if (m_remove_gamedir_btn) m_remove_gamedir_btn->setText(StormLang(QStringLiteral("Удалить выбранную"), QStringLiteral("Remove Selected")));
+    UpdateKeysStatus();
+    UpdateFirmwareStatus();
 }
 
 void FirstRunWizard::UpdateKeysStatus() {

@@ -1650,8 +1650,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>일본어(日本語)</translation>
+      <source>Japanese</source>
+      <translation>일본어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1660,23 +1660,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>프랑스어(français)</translation>
+      <source>French</source>
+      <translation>프랑스어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>독일어(Deutsch)</translation>
+      <source>German</source>
+      <translation>독일어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>이탈리아어(italiano)</translation>
+      <source>Italian</source>
+      <translation>이탈리아어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>스페인어(español)</translation>
+      <source>Spanish</source>
+      <translation>스페인어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1685,23 +1685,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>한국어(Korean)</translation>
+      <source>Korean</source>
+      <translation>한국어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>네덜란드어(Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>네덜란드어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>포르투갈어(português)</translation>
+      <source>Portuguese</source>
+      <translation>포르투갈어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>러시아어(Русский)</translation>
+      <source>Russian</source>
+      <translation>러시아어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1730,23 +1730,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>중국어 번체(正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>중국어 번체</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>브라질 포르투갈어(português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>브라질 포르투갈어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>폴란드어(polska)</translation>
+      <translation>폴란드어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>태국어(แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>태국어</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2565,7 +2565,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Eco Frame Pacing</source>
-      <translation>エコフレームペーシング</translation>
+      <translation>에코 프레임 페이싱</translation>
     </message>
     <message>
       <source>Выравнивание кадров</source>
@@ -2581,7 +2581,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Smart Shader Throttle</source>
-      <translation>スマートシェーダースロットル</translation>
+      <translation>스마트 셰이더 스로틀링</translation>
     </message>
     <message>
       <source>Троттлинг шейдеров</source>
@@ -2605,7 +2605,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>VRAM Garbage Collection</source>
-      <translation>VRAM ガベージコレクション</translation>
+      <translation>VRAM 가비지 컬렉션</translation>
     </message>
     <message>
       <source>Сборка мусора VRAM</source>
@@ -2661,27 +2661,27 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>CPU Affinity Pinning</source>
-      <translation>CPU アフィニティ固定</translation>
+      <translation>CPU 코어 선호도 고정</translation>
     </message>
     <message>
       <source>FP16 Frame Generation</source>
-      <translation>FP16 フレーム生成</translation>
+      <translation>FP16 프레임 생성</translation>
     </message>
     <message>
       <source>Auto Optical Flow Scale</source>
-      <translation>自動オプティカルフロースケール</translation>
+      <translation>자동 광학 흐름 스케일</translation>
     </message>
     <message>
       <source>Emulate BGR565</source>
-      <translation>BGR565 をエミュレート</translation>
+      <translation>BGR565 에뮬레이션</translation>
     </message>
     <message>
       <source>Low-End Turbo</source>
-      <translation>低スペック高速化</translation>
+      <translation>저사양 PC 터보</translation>
     </message>
     <message>
       <source>Thermal Governor</source>
-      <translation>温度ガバナー</translation>
+      <translation>발열 제어기</translation>
     </message>
     <message>
       <source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
@@ -2691,35 +2691,35 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source>
-      <translation>GPU の処理が実際よりも速く完了したとゲームに認識させ、動的解像度や描画距離の低下を防ぎます。</translation>
+      <translation>GPU 작업이 실제보다 빨리 완료된 것처럼 게임이 인식하게 하여 Switch 클럭에 맞춘 해상도 및 가시거리 저하를 방지합니다.</translation>
     </message>
     <message>
       <source>Pins emulation threads to physical performance cores.</source>
-      <translation>エミュレーションスレッドを物理的な高性能コアに固定します。</translation>
+      <translation>에뮬레이션 스레드를 물리 고성능 코어에 고정합니다.</translation>
     </message>
     <message>
       <source>Reduces power draw and frame stuttering with adaptive delivery.</source>
-      <translation>適応型フレーム配信により消費電力を抑え、画面のカクつきを低減します。</translation>
+      <translation>적응형 프레임 전달로 전력 소모와 끊김을 줄입니다.</translation>
     </message>
     <message>
       <source>Locks dynamic resolution scale to prevent resolution drops.</source>
-      <translation>動的解像度スケーリングを固定し、解像度の低下を防止します。</translation>
+      <translation>해상도 저하를 방지하기 위해 동적 해상도 배율을 고정합니다.</translation>
     </message>
     <message>
       <source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source>
-      <translation>バックグラウンドのシェーダーコンパイルスレッドの優先度を動的に調整し、マイクロスタッターを防ぎます。</translation>
+      <translation>미세 끊김을 방지하기 위해 백그라운드 셰이더 컴파일 스레드의 우선순위를 동적으로 조절합니다.</translation>
     </message>
     <message>
       <source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source>
-      <translation>未使用のテクスチャバッファと ASTC キャッシュをバックグラウンドで定期解放し、VRAM リークを防ぎます。</translation>
+      <translation>VRAM 누수를 방지하기 위해 사용하지 않는 텍스처 버퍼와 ASTC 캐시를 주기적으로 정리합니다.</translation>
     </message>
     <message>
       <source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source>
-      <translation>VRAM の使用率が85%を超えた際に非アクティブなテクスチャをアンロードし、メモリ不足によるクラッシュを防ぎます。</translation>
+      <translation>VRAM 사용량이 85%를 초과하면 비활성 텍스처를 언로드하여 메모리 부족 충돌을 방지합니다.</translation>
     </message>
     <message>
       <source>Maximizes smoothness on entry-level multi-core processors and weak GPUs.</source>
-      <translation>エントリー向けマルチコア CPU や低スペック GPU での滑らかさを最大化します。</translation>
+      <translation>보급형 멀티코어 프로세서 및 저사양 GPU에서 프레임 매끄러움을 극대화합니다.</translation>
     </message>
     <message>
       <source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source>
@@ -2727,163 +2727,163 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source>
-      <translation>CPU と GPU を最高パフォーマンス状態に固定し、省電力やサーマルスロットリングを無効化します。</translation>
+      <translation>CPU와 GPU를 최고 성능 상태로 고정하고 공격적인 스로틀링 및 절전 제한을 비활성화합니다.</translation>
     </message>
     <message>
       <source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source>
-      <translation>対応する HDR および OLED ディスプレイ向けに HDR10 (BT.2020 PQ / ST2084) 色空間を有効化します。</translation>
+      <translation>호환되는 HDR 및 OLED 디스플레이에 대해 HDR10(BT.2020 PQ / ST2084) 색 공간을 활성화합니다.</translation>
     </message>
     <message>
       <source>Uses 16-bit half precision floating point for frame generation.</source>
-      <translation>フレーム生成に 16 ビット半精度浮動小数点 (FP16) を使用して高速化します。</translation>
+      <translation>프레임 생성 가속을 위해 16비트 반정밀도 부동소수점(FP16)을 사용합니다.</translation>
     </message>
     <message>
       <source>Automatically calculates optical flow grid scale for frame generation.</source>
-      <translation>フレーム生成用のオプティカルフローグリッドスケールを自動計算します。</translation>
+      <translation>프레임 생성을 위한 광학 흐름 그리드 스케일을 자동으로 계산합니다.</translation>
     </message>
     <message>
       <source>Emulates BGR565 color format by software swapping red and blue channels.</source>
-      <translation>赤と青のチャンネルをソフトウェアで入れ替えることで BGR565 カラーフォーマットを再現します。</translation>
+      <translation>빨간색과 파란색 채널을 소프트웨어로 교체하여 BGR565 색상 포맷을 에뮬레이션합니다.</translation>
     </message>
     <message>
       <source>Releases synchronization fences earlier to reduce frame presentation latency.</source>
-      <translation>同期フェンスを早期に解放し、フレーム表示の遅延を低減します。</translation>
+      <translation>프레임 표시 지연 시간을 줄이기 위해 동기화 펜스를 조기에 해제합니다.</translation>
     </message>
     <message>
       <source>Runs optimization passes on compiled SPIR-V shaders.</source>
-      <translation>コンパイルされた SPIR-V シェーダーに対して最適化パスを実行します。</translation>
+      <translation>컴파일된 SPIR-V 셰이더에 최적화 패스를 실행합니다.</translation>
     </message>
     <message>
       <source>Uses fast monotonic GPU timer queries for frame pacing.</source>
-      <translation>高速な単調増加 GPU タイマークエリを使用してフレームペーシングを行います。</translation>
+      <translation>프레임 페이싱을 위해 빠른 단조 GPU 타이머 쿼리를 사용합니다.</translation>
     </message>
     <message>
       <source>Skips rendering non-critical frames when emulation falls behind target rate.</source>
-      <translation>エミュレーションが目標速度に追いつかない場合、重要度の低いフレームの描画をスキップします。</translation>
+      <translation>에뮬레이션 속도가 목표 속도보다 뒤처질 때 중요하지 않은 프레임 렌더링을 건너뜁니다.</translation>
     </message>
     <message>
       <source>Reduces power consumption and fan noise on portable devices.</source>
-      <translation>ポータブルデバイスでの消費電力とファンの騒音を抑制します。</translation>
+      <translation>휴대용 기기에서 전력 소모와 팬 소음을 줄입니다.</translation>
     </message>
     <message>
       <source>Displays floating quick translation overlay button.</source>
-      <translation>フローティングクイック翻訳ボタンを表示します。</translation>
+      <translation>빠른 화면 번역을 위한 플로팅 오버레이 버튼을 표시합니다.</translation>
     </message>
     <message>
       <source>CPU Clocks</source>
-      <translation>CPU クロック</translation>
+      <translation>CPU 클럭</translation>
     </message>
     <message>
       <source>GPU Clocks</source>
-      <translation>GPU クロック</translation>
+      <translation>GPU 클럭</translation>
     </message>
     <message>
       <source>Eco Thermal Mode</source>
-      <translation>エコ熱管理モード</translation>
+      <translation>에코 발열 제어 모드</translation>
     </message>
     <message>
       <source>Custom RTC Offset:</source>
-      <translation>RTC オフセット:</translation>
+      <translation>사용자 지정 RTC 오프셋:</translation>
     </message>
     <message>
       <source>Custom RTC Offset</source>
-      <translation>RTC オフセット</translation>
+      <translation>사용자 지정 RTC 오프셋</translation>
     </message>
     <message>
       <source>Custom RTC</source>
-      <translation>カスタム RTC 日時</translation>
+      <translation>사용자 지정 RTC</translation>
     </message>
     <message>
       <source>Custom RNG Seed</source>
-      <translation>カスタム RNG シード</translation>
+      <translation>사용자 지정 RNG 시드</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>STORM Tier-2 JIT コンパイラ</translation>
+      <source>STORM COMPILER</source>
+      <translation>STORM COMPILER 컴파일러</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>ゼロオーバーヘッドの STORM Tier-2 命令プリオプティマイザおよびスーパーブロック JIT チューナーを有効にします。</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>오버헤드 없는 STORM COMPILER 명령어 사전 최적화기 및 슈퍼블록 JIT 튜너를 활성화합니다 (ARMv8.3 PAC/BTI 정규화 및 CNTVCT_EL0 카운터 가속).</translation>
     </message>
     <message>
       <source>Enable Frame Generation (LSFG)</source>
-      <translation>フレーム生成を有効化 (LSFG)</translation>
+      <translation>프레임 생성 활성화 (LSFG)</translation>
     </message>
     <message>
       <source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source>
-      <translation>Lossless Scaling オプティカルフローを使用して中間フレームを生成し、FPS を 2〜4 倍に向上させます。</translation>
+      <translation>Lossless Scaling 광학 흐름을 사용하여 중간 프레임을 생성해 FPS를 2배-4배로 높입니다.</translation>
     </message>
     <message>
       <source>Frame Generation Multiplier:</source>
-      <translation>フレーム生成倍率:</translation>
+      <translation>프레임 생성 배율:</translation>
     </message>
     <message>
       <source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source>
-      <translation>生成フレームの倍率（2x = 2倍 FPS、3x = 3倍 FPS、4x = 4倍 FPS）。</translation>
+      <translation>생성 프레임 배율입니다 (2x = 2배 FPS, 3x = 3배 FPS, 4x = 4배 FPS).</translation>
     </message>
     <message>
       <source>Target Frame Rate (Hz):</source>
-      <translation>目標フレームレート (Hz):</translation>
+      <translation>목표 프레임 레이트 (Hz):</translation>
     </message>
     <message>
       <source>Target output frame rate in Hz for Frame Generation.</source>
-      <translation>フレーム生成の目標出力フレームレート (Hz)。</translation>
+      <translation>프레임 생성의 목표 출력 주사율(Hz)입니다.</translation>
     </message>
     <message>
       <source>Optical Flow Scale (%):</source>
-      <translation>オプティカルフロースケール (%):</translation>
+      <translation>광학 흐름 스케일 (%):</translation>
     </message>
     <message>
       <source>Manual resolution scale percentage for optical flow estimation.</source>
-      <translation>オプティカルフロー推定の手動解像度スケール（%）。</translation>
+      <translation>광학 흐름 추정을 위한 수동 해상도 배율(%)입니다.</translation>
     </message>
     <message>
       <source>Frame Queue Depth:</source>
-      <translation>フレームキュー深度:</translation>
+      <translation>프레임 대기열 깊이:</translation>
     </message>
     <message>
       <source>Number of frames queued for optical flow interpolation.</source>
-      <translation>オプティカルフロー補間のためにキューイングされるフレーム数。</translation>
+      <translation>광학 흐름 보간을 위해 대기열에 넣는 프레임 수입니다.</translation>
     </message>
     <message>
       <source>Debug Optical Flow Vectors</source>
-      <translation>オプティカルフローベクトルのデバッグ表示</translation>
+      <translation>광학 흐름 벡터 디버그</translation>
     </message>
     <message>
       <source>Visualizes optical flow motion vectors on screen for debugging.</source>
-      <translation>デバッグ用にオプティカルフローの動きベクトルを画面上に可視化します。</translation>
+      <translation>디버깅을 위해 화면에 광학 흐름 모션 벡터를 시각화합니다.</translation>
     </message>
     <message>
       <source>Lock Dynamic Resolution</source>
-      <translation>動的解像度ロック</translation>
+      <translation>동적 해상도 고정</translation>
     </message>
     <message>
       <source>Force Maximum Clocks (PC and Mobile)</source>
-      <translation>最大クロックを強制</translation>
+      <translation>최대 클럭 강제 적용 (PC 및 모바일)</translation>
     </message>
     <message>
       <source>Early Release Fences</source>
-      <translation>フェンスの早期解放</translation>
+      <translation>GPU 펜스 조기 해제</translation>
     </message>
     <message>
       <source>Optimize SPIR-V Output</source>
-      <translation>SPIR-V 出力を最適化</translation>
+      <translation>SPIR-V 출력 최적화</translation>
     </message>
     <message>
       <source>Enable Frame Skipping</source>
-      <translation>フレームスキップを有効化</translation>
+      <translation>프레임 스킵 활성화</translation>
     </message>
     <message>
       <source>Enable HDR10</source>
-      <translation>HDR10 を有効化</translation>
+      <translation>HDR10 활성화</translation>
     </message>
     <message>
       <source>VRAM Budget Governor</source>
-      <translation>VRAM 予算ガバナー</translation>
+      <translation>VRAM 예산 제어기</translation>
     </message>
     <message>
       <source>Floating Translate Button</source>
-      <translation>フローティング翻訳ボタン</translation>
+      <translation>플로팅 번역 버튼</translation>
     </message>
     <message>
       <source>Normal</source>
@@ -2891,11 +2891,11 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Boost</source>
-      <translation>ブースト</translation>
+      <translation>부스트</translation>
     </message>
     <message>
       <source>Overclock</source>
-      <translation>オーバークロック</translation>
+      <translation>오버클럭</translation>
     </message>
     <message>
       <source>BC5 (High quality)</source>
@@ -2903,15 +2903,15 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Hybrid Video Decoding</source>
-      <translation>ハイブリッド</translation>
+      <translation>하이브리드 비디오 디코딩</translation>
     </message>
     <message>
       <source>Hybrid</source>
-      <translation>ハイブリッド</translation>
+      <translation>하이브리드</translation>
     </message>
     <message>
       <source>Carousel View</source>
-      <translation>カルーセル表示</translation>
+      <translation>캐러셀 보기</translation>
     </message>
     <message>
       <source>Force 32:9 (Super UltraWide)</source>
@@ -2959,19 +2959,19 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Auto Window Aspect (True 3D Fit)</source>
-      <translation>ウィンドウ比率に自動調整 (3D)</translation>
+      <translation>자동 창 비율 (실제 3D 맞춤)</translation>
     </message>
     <message>
       <source>Auto-Patch 3D Aspect Ratio (No Stretch)</source>
-      <translation>3Dアスペクト比自動パッチ</translation>
+      <translation>3D 화면비 자동 패치</translation>
     </message>
     <message>
       <source>Auto-Unlock 60/120 FPS</source>
-      <translation>60/120 FPS 自動ロック解除</translation>
+      <translation>60/120 FPS 자동 잠금 해제</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>Португальский (Português)</translation>
+      <source>Portuguese</source>
+      <translation>Португальский</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -2979,23 +2979,23 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Brazilian Portuguese</source>
-      <translation>ブラジルポルトガル語</translation>
+      <translation>브라질 포르투갈어</translation>
     </message>
     <message>
       <source>Dynamic performance scaler</source>
-      <translation>動的パフォーマンススケーラー</translation>
+      <translation>동적 성능 스케일러</translation>
     </message>
     <message>
       <source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source>
-      <translation>ターゲットフレームレートを維持するために描画解像度を自動的に調整します。負荷が高い時は解像度を下げ、余裕がある時は復元します。</translation>
+      <translation>목표 프레임레이트를 유지하도록 렌더링 해상도를 자동 조절합니다. 부하가 높으면 해상도를 낮추고 여유가 생기면 즉시 복구합니다.</translation>
     </message>
     <message>
       <source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source>
-      <translation>選択したアスペクト比（4:3、16:10、18:9、21:9、32:9、48:9 など）に合わせてゲーム実行ファイル内の 3D カメラ定数を自動パッチし、3D ジオメトリの引き伸ばしを防ぎます。</translation>
+      <translation>3D 지오메트리를 늘리지 않고 선택한 화면비(4:3, 16:10, 18:9, 21:9, 32:9, 48:9 등)에 맞춰 게임 실행 파일의 3D 카메라 상수를 자동 패치합니다.</translation>
     </message>
     <message>
       <source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source>
-      <translation>30 FPS の垂直同期（スワップ間隔）制限を自動解除し、60/120 FPS での描画を可能にします。</translation>
+      <translation>30 FPS VSync 제한을 자동으로 해제하여 60/120 FPS 렌더링을 허용합니다.</translation>
     </message>
     <message>
       <source>Selects the scaling filter used when adapting the rendered image to the window size.
@@ -3041,8 +3041,8 @@ Required by some games for proper physics or rendering effects, but significantl
 Required by some games for proper physics or rendering effects, but significantly reduces performance.</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>ポーランド語 (polski)</translation>
+      <source>Polish</source>
+      <translation>폴란드어</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
@@ -3054,7 +3054,7 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>Errors Only</source>
-      <translation>エラーのみ</translation>
+      <translation>오류만</translation>
     </message>
     <message>
       <source>Standard</source>
@@ -3263,10 +3263,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;이 최적화는 게스트 프로그램의 메모리 접근 속도를 높입니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;이 기능을 활성화하면 PageTable::pointers에 대한 접근이 출력된 코드에 인라인으로 포함됩니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;이 기능을 비활성화하면 모든 메모리 접근이 Memory::Read/Memory::Write 함수를 통해 이루어지게 됩니다.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;이 최적화는 게스트 프로그램의 메모리 접근 속도를 높입니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;이 기능을 활성화하면 PageTable::pointers에 대한 접근이 출력된 코드에 인라인으로 포함됩니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;이 기능을 비활성화하면 모든 메모리 접근이 Memory::Read/Memory::Write 함수를 통해 이루어지게 됩니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -3279,8 +3279,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;이 최적화는 대상 PC가 정적인 경우 방출된 기본 블록이 다른 기본 블록으로 직접 점프할 수 있도록 하여 디스패처 조회를 방지합니다.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;이 최적화는 대상 PC가 정적인 경우 방출된 기본 블록이 다른 기본 블록으로 직접 점프할 수 있도록 하여 디스패처 조회를 방지합니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -3293,8 +3293,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;이 최적화는 BL 명령어의 잠재적 반환 주소를 추적하여 디스패처 조회를 방지합니다. 이것은 실제 CPU에서 반환 스택 버퍼에서 발생하는 상황을 대략적으로 나타냅니다.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;이 최적화는 BL 명령어의 잠재적 반환 주소를 추적하여 디스패처 조회를 방지합니다. 이것은 실제 CPU에서 반환 스택 버퍼에서 발생하는 상황을 대략적으로 나타냅니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -3307,8 +3307,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;이중 계층 디스패치 시스템을 활성화합니다. 어셈블리로 작성된 더 빠른 디스패처는 점프 대상의 MRU 캐시 크기가 작으므로 먼저 사용됩니다. 만약 이 디스패처가 실패하면, 더 느린 C++ 디스패처로 되돌아갑니다.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;이중 계층 디스패치 시스템을 활성화합니다. 어셈블리로 작성된 더 빠른 디스패처는 점프 대상의 MRU 캐시 크기가 작으므로 먼저 사용됩니다. 만약 이 디스패처가 실패하면, 더 느린 C++ 디스패처로 되돌아갑니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -3321,8 +3321,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;CPU 컨텍스트 구조에 대한 불필요한 액세스를 줄이는 IR 최적화를 활성화합니다.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;CPU 컨텍스트 구조에 대한 불필요한 액세스를 줄이는 IR 최적화를 활성화합니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -3335,8 +3335,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;지속적인 전파를 포함하는 IR 최적화를 활성화합니다.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;지속적인 전파를 포함하는 IR 최적화를 활성화합니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -3349,8 +3349,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;기타 IR 최적화를 활성화합니다.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;기타 IR 최적화를 활성화합니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -3364,9 +3364,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;활성화되면 액세스가 페이지 경계를 넘을 때만 정렬 불량이 트리거됩니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;비활성화되면 잘못 정렬된 모든 액세스에서 정렬 불량이 트리거됩니다.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;활성화되면 액세스가 페이지 경계를 넘을 때만 정렬 불량이 트리거됩니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;비활성화되면 잘못 정렬된 모든 액세스에서 정렬 불량이 트리거됩니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -3381,10 +3381,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;이 최적화는 게스트 프로그램의 메모리 액세스 속도를 높입니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;활성화하면 게스트 메모리 읽기/쓰기가 메모리에 직접 수행되고 호스트의 MMU를 사용합니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;이 기능을 비활성화하면 모든 메모리 액세스가 소프트웨어 MMU 에뮬레이션을 사용하도록 합니다.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;이 최적화는 게스트 프로그램의 메모리 액세스 속도를 높입니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;활성화하면 게스트 메모리 읽기/쓰기가 메모리에 직접 수행되고 호스트의 MMU를 사용합니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;이 기능을 비활성화하면 모든 메모리 액세스가 소프트웨어 MMU 에뮬레이션을 사용하도록 합니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -3399,10 +3399,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;이 최적화는 게스트 프로그램의 독점 메모리 액세스 속도를 높입니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;활성화하면 게스트 전용 메모리 읽기/쓰기가 메모리에 직접 수행되고 호스트의 MMU를 사용합니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;이 기능을 비활성화하면 모든 독점 메모리 액세스가 소프트웨어 MMU 에뮬레이션을 사용하도록 합니다.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;이 최적화는 게스트 프로그램의 독점 메모리 액세스 속도를 높입니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;활성화하면 게스트 전용 메모리 읽기/쓰기가 메모리에 직접 수행되고 호스트의 MMU를 사용합니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;이 기능을 비활성화하면 모든 독점 메모리 액세스가 소프트웨어 MMU 에뮬레이션을 사용하도록 합니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -3416,9 +3416,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;이 최적화는 게스트 프로그램의 전용 메모리 접근 속도를 향상시킵니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;이 옵션을 활성화하면 전용 메모리 접근 시 패스트멤 실패로 인한 오버헤드가 줄어듭니다.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;이 최적화는 게스트 프로그램의 전용 메모리 접근 속도를 향상시킵니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;이 옵션을 활성화하면 전용 메모리 접근 시 패스트멤 실패로 인한 오버헤드가 줄어듭니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -3432,9 +3432,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;이 최적화는 유효하지 않은 메모리 접속에 성공하도록 허용하여 메모리 접속 속도를 높입니다.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;이를 활성화하면 모든 메모리 접속의 오버헤드가 줄어들고 유효하지 않은 메모리에 접속하지 않는 프로그램에는 영향을 미치지 않습니다.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;이 최적화는 유효하지 않은 메모리 접속에 성공하도록 허용하여 메모리 접속 속도를 높입니다.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;이를 활성화하면 모든 메모리 접속의 오버헤드가 줄어들고 유효하지 않은 메모리에 접속하지 않는 프로그램에는 영향을 미치지 않습니다.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -3452,7 +3452,7 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>CPU settings are only available when a game is not running.</source>
-      <translation>CPU 設定はゲームが実行されていない場合のみ利用可能です。</translation>
+      <translation>CPU 설정은 게임이 실행 중이지 않을 때만 사용할 수 있습니다.</translation>
     </message>
   </context>
   <context>
@@ -3585,7 +3585,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>이 옵션을 선택하면 원래 Maxwell 게스트 셰이더 바이트코드(재컴파일러에 대한 입력)가 DumpDir/shaders/ 아래에 .ash 파일로 덤프됩니다. nvdisasm로 검사하는 데 유용합니다.</translation>
+      <translation>이 옵션을 선택하면 원래 Maxwell 게스트 셰이더 바이트코드(재컴파일러에 대한 입력)가 DumpDir/shaders/ 아래에.ash 파일로 덤프됩니다. nvdisasm로 검사하는 데 유용합니다.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -4408,7 +4408,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Eco Frame Pacing</source>
-      <translation>エコフレームペーシング</translation>
+      <translation>에코 프레임 페이싱</translation>
     </message>
     <message>
       <source>Выравнивание кадров</source>
@@ -4586,7 +4586,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Smart Shader Throttle</source>
-      <translation>スマートシェーダースロットル</translation>
+      <translation>스마트 셰이더 스로틀링</translation>
     </message>
     <message>
       <source>Троттлинг шейдеров</source>
@@ -4614,7 +4614,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>VRAM Garbage Collection</source>
-      <translation>VRAM ガベージコレクション</translation>
+      <translation>VRAM 가비지 컬렉션</translation>
     </message>
     <message>
       <source>Сборка мусора VRAM</source>
@@ -4673,7 +4673,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Modifying these settings can cause problems. For advanced users only!</source>
-      <translation>これらの設定を変更すると問題が発生する可能性があります。上級ユーザー専用です！</translation>
+      <translation>이 설정을 변경하면 문제가 발생할 수 있습니다. 고급 사용자 전용입니다!</translation>
     </message>
   </context>
   <context>
@@ -5099,11 +5099,11 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Disable SDL WGI/XInput (restart required)</source>
-      <translation>SDL WGI/XInput を無効化 (再起動が必要)</translation>
+      <translation>SDL WGI/XInput 비활성화 (재시작 필요)</translation>
     </message>
     <message>
       <source>Disables SDL WGI and XInput controller drivers. Prevents trigger conflicts, vibration issues, and synthetic Home button presses. Emulator restart required.</source>
-      <translation>SDL WGI および XInput コントローラー ドライバーを無効化します。トリガーの競合、振動の問題、予期しない Home ボタンの押下を防ぎます。エミュレータの再起動が必要です。</translation>
+      <translation>SDL WGI 및 XInput 컨트롤러 드라이버를 비활성화합니다. 트리거 충돌, 진동 문제 및 의도치 않은 홈 버튼 입력을 방지합니다. 에뮬레이터 재시작이 필요합니다.</translation>
     </message>
   </context>
   <context>
@@ -5955,7 +5955,7 @@ Current values are %1% and %2% respectively.</source>
     </message>
     <message>
       <source>Cheats</source>
-      <translation>チート</translation>
+      <translation>치트</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game.cpp" line="79" />
@@ -7792,8 +7792,8 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%n개 결과 중 %1개</numerusform>
-      </translation>
+ <numerusform>%n개 결과 중 %1개</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -9053,8 +9053,8 @@ Debug Message: </source>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n개 파일 남음</numerusform>
-      </translation>
+ <numerusform>%n개 파일 남음</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -9078,27 +9078,27 @@ Please, only use this feature to install updates and DLC.</source>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n개 파일이 새로 설치됨
+ <numerusform>%n개 파일이 새로 설치됨
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n개 파일이 덮어쓰기됨
+ <numerusform>%n개 파일이 덮어쓰기됨
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n개 파일 설치 실패
+ <numerusform>%n개 파일 설치 실패
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -9346,8 +9346,8 @@ Please, only use this feature to install updates and DLC.</source>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>구축 중: %n개 셰이더</numerusform>
-      </translation>
+ <numerusform>구축 중: %n개 셰이더</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9622,8 +9622,8 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Null</translation>
     </message>
     <message>
-      <source>F&amp;amp;ullscreen</source>
-      <translation>F&amp;amp;ullscreen</translation>
+      <source>F&amp;ullscreen</source>
+      <translation>F&amp;ullscreen</translation>
     </message>
     <message>
       <source>Fullscreen</source>
@@ -9650,7 +9650,7 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
-      <source>Проверка &amp;amp;обновлений...</source>
+      <source>Проверка &amp;обновлений...</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
@@ -9675,7 +9675,7 @@ Would you like to bypass this and exit anyway?</source>
     </message>
     <message>
       <source>Check for Updates...</source>
-      <translation>アップデートを確認...</translation>
+      <translation>업데이트 확인...</translation>
     </message>
     <message>
       <source>Проверить обновления</source>
@@ -9706,8 +9706,8 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Mii 편집</translation>
     </message>
     <message>
-      <source>Am&amp;amp;iibo</source>
-      <translation>Am&amp;amp;iibo</translation>
+      <source>Am&amp;iibo</source>
+      <translation>Am&amp;iibo</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -9735,7 +9735,7 @@ Would you like to bypass this and exit anyway?</source>
     </message>
     <message>
       <source>Install Files to NAND...</source>
-      <translation>NAND にファイルをインストール...</translation>
+      <translation>NAND에 파일 설치...</translation>
     </message>
     <message>
       <source>&amp;Install Files to NAND</source>
@@ -11425,7 +11425,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>키 파일에 .keys 확장자가 있는지 확인하고 다시 시도하세요.</translation>
+      <translation>키 파일에.keys 확장자가 있는지 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

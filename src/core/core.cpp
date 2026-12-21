@@ -87,6 +87,9 @@
 #include "video_core/host1x/host1x.h"
 #include "video_core/renderer_base.h"
 #include "video_core/video_core.h"
+#include "video_core/vulkan_common/vulkan_instance.h"
+#include "video_core/vulkan_common/vulkan_library.h"
+#include "video_core/vulkan_common/vulkan_wrapper.h"
 
 // This is defined by synchapi.h and conflicts with Timing::CreateEvent
 #undef CreateEvent
@@ -512,9 +515,11 @@ struct System::Impl {
             const bool limited_ram = is_android || (Common::GetMemInfo().TotalPhysicalMemory < (14ULL * 1024ULL * 1024ULL * 1024ULL));
             const auto cur_mem = Settings::values.memory_layout_mode.GetValue();
             if (limited_ram) {
-                if (cur_mem == Settings::MemoryLayout::Memory_10Gb || cur_mem == Settings::MemoryLayout::Memory_12Gb ||
+                if (cur_mem == Settings::MemoryLayout::Memory_10Gb ||
+                    cur_mem == Settings::MemoryLayout::Memory_12Gb ||
+                    cur_mem == Settings::MemoryLayout::Memory_6Gb ||
                     cur_mem == Settings::MemoryLayout::Memory_4Gb) {
-                    LOG_WARNING(Core, "Switch 2 program ({:016X}): host RAM < 14 GiB or Android, clamping layout to 8 GiB", params.program_id);
+                    LOG_WARNING(Core, "Switch 2 program ({:016X}): host RAM < 14 GiB or Android, setting layout to 8 GiB", params.program_id);
                     Settings::values.memory_layout_mode.SetGlobal(false);
                     Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_8Gb);
                 }
@@ -684,8 +689,46 @@ struct System::Impl {
         // Make the process created be the application
         kernel.MakeApplicationProcess(process->GetHandle());
 
+        // Probe Vulkan physical device vendor before SetupForApplicationProcess so per-game
+        // GPU/Vulkan overrides apply BEFORE RendererVulkan, PipelineCache, and TextureCache init.
+        if (Settings::values.renderer_backend.GetValue() == Settings::RendererBackend::Vulkan) {
+            try {
+                auto probe_ctx = emu_window.CreateSharedContext();
+                if (auto lib = Vulkan::OpenLibrary(probe_ctx.get()); lib && lib->IsOpen()) {
+                    Vulkan::vk::InstanceDispatch dld{};
+                    auto instance = Vulkan::CreateInstance(
+                        *lib, dld, VK_API_VERSION_1_1, emu_window.GetWindowInfo().type, false, {});
+                    const auto physical_devices = instance.EnumeratePhysicalDevices();
+                    if (!physical_devices.empty()) {
+                        const s32 dev_idx = Settings::values.vulkan_device.GetValue();
+                        const size_t safe_idx =
+                            (dev_idx >= 0 && static_cast<size_t>(dev_idx) < physical_devices.size())
+                                ? static_cast<size_t>(dev_idx)
+                                : 0;
+                        const Vulkan::vk::PhysicalDevice phys_dev{physical_devices[safe_idx], dld};
+                        const auto props = phys_dev.GetProperties();
+                        std::string_view dev_name{props.deviceName};
+                        if (dev_name.find("Xclipse") != std::string_view::npos ||
+                            dev_name.find("xclipse") != std::string_view::npos) {
+                            Core::GameFixDatabase::SetDetectedGpuVendor("Xclipse");
+                        } else {
+                            Core::GameFixDatabase::SetDetectedGpuVendorFromDriver(
+                                props.vendorID, std::string{dev_name});
+                        }
+                    }
+                }
+            } catch (...) {
+                // Fall back to existing detected vendor / post-init LoadOverrides
+            }
+        }
+
         // Apply base/known-vendor GameFix overrides BEFORE GPU / PipelineCache / DmaPusher initialization
         Core::GameFixDatabase::ReapplyVendorOverrides(params.program_id);
+        if (Core::GameFixDatabase::AreFixesEnabled() &&
+            Common::Compat::HasQuirk(params.program_id,
+                                     Common::Compat::Quirk::ForceSquashedIteratedBlend)) {
+            Settings::values.use_squashed_iterated_blend = true;
+        }
 
         // Set up the rest of the system.
         SystemResultStatus init_result{SetupForApplicationProcess(system, emu_window)};

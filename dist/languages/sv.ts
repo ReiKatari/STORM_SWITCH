@@ -453,7 +453,7 @@ Använd Boost (1700MHz) för att köra med Switchens högsta inbyggda klocka, el
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Aktivera värd-MMU-emulering (fastmem)</translation>
+      <translation>Aktivera värd-MMU-emulering</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -1646,8 +1646,8 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Japanska (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Japanska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1656,23 +1656,23 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Franska (français)</translation>
+      <source>French</source>
+      <translation>Franska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>Tyska (Deutsch)</translation>
+      <source>German</source>
+      <translation>Tyska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Italienska (italiano)</translation>
+      <source>Italian</source>
+      <translation>Italienska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Spanska (español)</translation>
+      <source>Spanish</source>
+      <translation>Spanska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1681,23 +1681,23 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Koreanska (한국어)</translation>
+      <source>Korean</source>
+      <translation>Koreanska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>Nederländska (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>Nederländska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Portugisiska (português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugisiska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Ryska (Русский)</translation>
+      <source>Russian</source>
+      <translation>Ryska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1726,23 +1726,23 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Traditionell kinesiska (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Traditionell kinesiska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Brasiliansk portugisiska (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Brasiliansk portugisiska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polska (polska)</translation>
+      <translation>Polska</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Thai (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2359,10 +2359,10 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denna optimering snabbar upp gästprogrammets minnesåtkomst.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Om du aktiverar den inlinesas åtkomst till PageTable::-pekare i den emitterade koden.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Om du inaktiverar detta måste all minnesåtkomst gå via funktionerna Memory::Read/Memory::Write.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denna optimering snabbar upp gästprogrammets minnesåtkomst.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Om du aktiverar den inlinesas åtkomst till PageTable::-pekare i den emitterade koden.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Om du inaktiverar detta måste all minnesåtkomst gå via funktionerna Memory::Read/Memory::Write.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -2375,8 +2375,8 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Denna optimering gör att man undviker att leta efter avsändare genom att låta emitterade basblock hoppa direkt till andra basblock om destinationsdatorn är statisk.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Denna optimering gör att man undviker att leta efter avsändare genom att låta emitterade basblock hoppa direkt till andra basblock om destinationsdatorn är statisk.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -2389,8 +2389,8 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Denna optimering undviker uppslagningar i dispatchern genom att hålla reda på potentiella returadresser för BL-instruktioner. Detta motsvarar ungefär vad som händer med en returstackbuffert på en riktig CPU.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Denna optimering undviker uppslagningar i dispatchern genom att hålla reda på potentiella returadresser för BL-instruktioner. Detta motsvarar ungefär vad som händer med en returstackbuffert på en riktig CPU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -2403,8 +2403,8 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Aktivera ett tvådelat sändningssystem. En snabbare avsändare som är skriven i assembly och har en liten MRU-cache med hoppdestinationer används först. Om det misslyckas faller sändningen tillbaka till den långsammare C++-sändaren.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Aktivera ett tvådelat sändningssystem. En snabbare avsändare som är skriven i assembly och har en liten MRU-cache med hoppdestinationer används först. Om det misslyckas faller sändningen tillbaka till den långsammare C++-sändaren.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -2417,8 +2417,8 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Aktiverar en IR-optimering som minskar onödiga åtkomster till CPU-kontextstrukturen.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Aktiverar en IR-optimering som minskar onödiga åtkomster till CPU-kontextstrukturen.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -2431,8 +2431,8 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Aktiverar IR-optimeringar som innebär konstantutbredning.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Aktiverar IR-optimeringar som innebär konstantutbredning.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -2445,8 +2445,8 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Aktiverar diverse IR-optimeringar.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Aktiverar diverse IR-optimeringar.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -2460,9 +2460,9 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;När funktionen är aktiverad utlöses en felinriktning endast när en åtkomst korsar en sidgräns.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;När den är inaktiverad utlöses en feljustering vid alla feljusterade accesser.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;När funktionen är aktiverad utlöses en felinriktning endast när en åtkomst korsar en sidgräns.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;När den är inaktiverad utlöses en feljustering vid alla feljusterade accesser.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -2477,10 +2477,10 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denna optimering snabbar upp gästprogrammets minnesåtkomst.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Om du aktiverar den görs läsningar/skrivningar i gästminnet direkt i minnet och värdens MMU används.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Om den inaktiveras måste all minnesåtkomst använda Software MMU Emulation.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denna optimering snabbar upp gästprogrammets minnesåtkomst.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Om du aktiverar den görs läsningar/skrivningar i gästminnet direkt i minnet och värdens MMU används.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Om den inaktiveras måste all minnesåtkomst använda Software MMU Emulation.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -2495,10 +2495,10 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denna optimering påskyndar gästprogrammets exklusiva minnesåtkomst.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Om du aktiverar den görs läsningar/skrivningar i gästens exklusiva minne direkt i minnet och värdens MMU används.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Om du inaktiverar den här optimeringen måste alla exklusiva minnesåtkomster använda Software MMU Emulation.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denna optimering påskyndar gästprogrammets exklusiva minnesåtkomst.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Om du aktiverar den görs läsningar/skrivningar i gästens exklusiva minne direkt i minnet och värdens MMU används.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Om du inaktiverar den här optimeringen måste alla exklusiva minnesåtkomster använda Software MMU Emulation.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -2512,9 +2512,9 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denna optimering påskyndar gästprogrammets exklusiva minnesåtkomst.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Om du aktiverar den minskar omkostnaderna för fastmem-fel vid exklusiv minnesåtkomst.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denna optimering påskyndar gästprogrammets exklusiva minnesåtkomst.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Om du aktiverar den minskar omkostnaderna för fastmem-fel vid exklusiv minnesåtkomst.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -2528,9 +2528,9 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Denna optimering snabbar upp minnesåtkomster genom att tillåta att ogiltiga minnesåtkomster lyckas.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Om du aktiverar den minskar overhead för alla minnesåtkomster och den har ingen inverkan på program som inte använder ogiltigt minne.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Denna optimering snabbar upp minnesåtkomster genom att tillåta att ogiltiga minnesåtkomster lyckas.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Om du aktiverar den minskar overhead för alla minnesåtkomster och den har ingen inverkan på program som inte använder ogiltigt minne.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -2673,7 +2673,7 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -2778,7 +2778,7 @@ När ett program försöker öppna kontrollerappletten stängs den omedelbart.</
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Kiosk-läge (Quest)</translation>
+      <translation>Kiosk-läge</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -5298,7 +5298,7 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="27" />
       <source>To check which hotkeys control the playback/recording, please refer to the Hotkey settings (Configure -&gt; General -&gt; Hotkeys).</source>
-      <translation>För att kontrollera vilka snabbtangenter som styr uppspelning/inspelning, se inställningarna för snabbtangenter (Configure -&gt; General -&gt; Hotkeys).</translation>
+      <translation>För att kontrollera vilka snabbtangenter som styr uppspelning/inspelning, se inställningarna för snabbtangenter (Konfigurera -&gt; Allmänt -&gt; Snabbtangenter).</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="37" />
@@ -6431,9 +6431,9 @@ Gå till Konfigurera -&gt; System -&gt; Nätverk och gör ett val.</translation>
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 av %n resultat</numerusform>
-        <numerusform>%1 av %n resultat</numerusform>
-      </translation>
+ <numerusform>%1 av %n resultat</numerusform>
+ <numerusform>%1 av %n resultat</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -7682,9 +7682,9 @@ Felsökningsmeddelande: </translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n fil återstår</numerusform>
-        <numerusform>%n filer återstår</numerusform>
-      </translation>
+ <numerusform>%n fil återstår</numerusform>
+ <numerusform>%n filer återstår</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -7709,33 +7709,33 @@ Använd endast denna funktion för att installera uppdateringar och DLC.</transl
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n ny fil installerades
+ <numerusform>%n ny fil installerades
 </numerusform>
-        <numerusform>%n nya filer installerades
+ <numerusform>%n nya filer installerades
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n fil skrevs över
+ <numerusform>%n fil skrevs över
 </numerusform>
-        <numerusform>%n filer skrevs över
+ <numerusform>%n filer skrevs över
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n fil gick inte att installera
+ <numerusform>%n fil gick inte att installera
 </numerusform>
-        <numerusform>%n filer gick inte att installera
+ <numerusform>%n filer gick inte att installera
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -7755,12 +7755,12 @@ Använd endast denna funktion för att installera uppdateringar och DLC.</transl
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2911" />
       <source>Firmware Package (Type A)</source>
-      <translation>Firmware-paket (Type A)</translation>
+      <translation>Firmware-paket (Typ A)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2912" />
       <source>Firmware Package (Type B)</source>
-      <translation>Firmware-paket (Type B)</translation>
+      <translation>Firmware-paket (Typ B)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2913" />
@@ -7986,9 +7986,9 @@ Använd endast denna funktion för att installera uppdateringar och DLC.</transl
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Bygger: %n shader</numerusform>
-        <numerusform>Bygger: %n shaders</numerusform>
-      </translation>
+ <numerusform>Bygger: %n shader</numerusform>
+ <numerusform>Bygger: %n shaders</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -10048,7 +10048,7 @@ De flesta mods är RomFS-mods, men patchar (.pchtxt) är vanligtvis ExeFS-mods.<
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Kontrollera att din nyckelfil har filändelsen .keys och försök igen.</translation>
+      <translation>Kontrollera att din nyckelfil har filändelsen.keys och försök igen.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

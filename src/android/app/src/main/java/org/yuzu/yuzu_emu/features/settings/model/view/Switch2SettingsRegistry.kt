@@ -47,6 +47,15 @@ object Switch2SettingsRegistry {
         )
         put(
             SingleChoiceSetting(
+                IntSetting.NX2_CPU_TOPOLOGY,
+                titleId = R.string.nx2_cpu_topology,
+                descriptionId = R.string.nx2_cpu_topology_description,
+                choicesId = R.array.nx2CpuTopologyNames,
+                valuesId = R.array.nx2CpuTopologyValues
+            )
+        )
+        put(
+            SingleChoiceSetting(
                 IntSetting.MOUSE_MODE,
                 titleId = R.string.mouse_mode,
                 descriptionId = R.string.mouse_mode_description,
@@ -78,7 +87,8 @@ object Switch2SettingsRegistry {
     }
 
     fun systemKeys(): List<String> = listOf(
-        IntSetting.CONSOLE_HARDWARE_MODE.key
+        IntSetting.CONSOLE_HARDWARE_MODE.key,
+        IntSetting.NX2_CPU_TOPOLOGY.key
     )
 
     fun graphicsSwitch2Keys(): List<String> = listOf(

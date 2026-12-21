@@ -87,8 +87,8 @@ inline void ParseAmpereProgramHeader(const AmpereProgramHeader& amp_sph,
         (base & 0x180U) == 0x080U) {
         return 0U;
     }
-    if (op == 0x3c2 || op == 0x3c4) {
-        return 2U; // Ra only (Rd is uniform UR)
+    if (op == 0x3c2 || op == 0x3c4 || op == 0x804) {
+        return 2U; // Ra only (Rd is uniform UR or predicate PR)
     }
     if (op == 0x805 || op == 0x919 || op == 0x34e || op == 0x802 || op == 0xa02 || op == 0xc02 ||
         op == 0x908 || op == 0xb08 || op == 0xd08 || op == 0xc3e || op == 0x845 || op == 0x906 ||
@@ -96,8 +96,8 @@ inline void ParseAmpereProgramHeader(const AmpereProgramHeader& amp_sph,
         return 1U; // Rd only
     }
     if (op == 0x202 || op == 0x300 || op == 0x301 || op == 0x304 || op == 0x305 || op == 0x306 ||
-        op == 0x308 || op == 0x309 || op == 0x311 || op == 0x312 || op == 0x213 || op == 0xa13 ||
-        op == 0xc13) {
+        op == 0x307 || op == 0x308 || op == 0x309 || op == 0x311 || op == 0x312 || op == 0x213 ||
+        op == 0xa13 || op == 0xc13 || op == 0x243 || op == 0x245) {
         return (form == 1) ? (1U | 4U) : 1U; // Rd, Rb (if register form)
     }
     if (op == 0x806) {
@@ -105,6 +105,20 @@ inline void ParseAmpereProgramHeader(const AmpereProgramHeader& amp_sph,
     }
     if (op == 0x3a2) {
         return 1U; // ELECT Rd
+    }
+    if (op == 0x381 || op == 0x981 || op == 0x983 || op == 0x984 || op == 0xb82 || op == 0x83b ||
+        op == 0xfae || op == 0x923 || op == 0x989 || op == 0x621) {
+        return 1U | 2U; // Rd, Ra
+    }
+    if (op == 0x386 || op == 0x387 || op == 0x388 || op == 0x986 || op == 0x987 || op == 0x988 ||
+        op == 0x927 || op == 0x59f || op == 0x98e) {
+        return 2U | 4U; // Ra, Rb/data (no Rd, no Rc)
+    }
+    if (op == 0x589 || op == 0x321) {
+        return 1U | 2U | 4U; // Rd, Ra, Rb
+    }
+    if (op == 0x322) {
+        return 2U | 4U | 8U; // Ra, Rb, Rc
     }
     if (base == 0x00b || base == 0x00c || base == 0x02a) {
         return (form == 1) ? (2U | 4U) : 2U; // FSETP/ISETP/DSETP: Ra (+ Rb if reg form)
@@ -122,9 +136,9 @@ inline void ParseAmpereProgramHeader(const AmpereProgramHeader& amp_sph,
         return 1U | 4U; // ATOMG uniform addr: Rd (16), data Rb (32); bits 64..69 are URc, not GPR
     }
     u32 mask = 1U | 2U | 8U; // Rd, Ra, Rc
-    if (form == 1 || op == 0xb60 || op == 0xb66 || op == 0xb6c || op == 0xf6c || op == 0x986 ||
-        op == 0x987 || op == 0xf66 || op == 0x988 || op == 0x927 || op == 0x9a8 || op == 0x98e ||
-        op == 0x59f || op == 0x38d || op == 0x38c || op == 0x3a8) {
+    if (form == 1 || op == 0xb60 || op == 0xf60 || op == 0xb63 || op == 0xf63 || op == 0xb66 ||
+        op == 0xf66 || op == 0xb69 || op == 0xf69 || op == 0xb6c || op == 0xf6c || op == 0xb6f ||
+        op == 0xf6f || op == 0x38d || op == 0x38c || op == 0x3a8) {
         mask |= 4U;
     }
     return mask;
@@ -132,19 +146,13 @@ inline void ParseAmpereProgramHeader(const AmpereProgramHeader& amp_sph,
 
 [[nodiscard]] inline bool InstructionRequiresHighRegShadow(const Instruction& insn,
                                                            u32 limit) noexcept {
-    const u32 opcode = insn.Bits(0, 12);
-    if (opcode == 0x81c) {
-        return false;
-    }
-    for (u32 bit : {16U, 24U, 32U, 64U}) {
-        if (bit == 32 && insn.Bits(9, 3) != 1 && opcode != 0xb60 && opcode != 0xb66 &&
-            opcode != 0xb6c && opcode != 0xf6c && opcode != 0x986 && opcode != 0x987 &&
-            opcode != 0xf66 && opcode != 0x988 && opcode != 0x927 && opcode != 0x9a8 &&
-            opcode != 0x98e && opcode != 0x59f && opcode != 0x38d && opcode != 0x38c &&
-            opcode != 0x3a8) {
+    const u32 mask = InstructionGprOperandMask(insn);
+    static constexpr std::array<u32, 4> kBits{16U, 24U, 32U, 64U};
+    for (size_t i = 0; i < kBits.size(); ++i) {
+        if ((mask & (1U << i)) == 0U) {
             continue;
         }
-        const u32 reg = insn.Bits(bit, 8);
+        const u32 reg = insn.Bits(kBits[i], 8);
         if (reg >= limit && reg < 255U) {
             return true;
         }
@@ -173,7 +181,15 @@ inline RegisterPressure PrepareExtendedRegisterPressure(const Instruction& input
     };
     std::vector<OpField> fields;
     static constexpr std::array<u32, 4> kBits{16U, 24U, 32U, 64U};
-    if ((op >= 0x235U && op <= 0x239U) || op == 0x23cU) {
+    if (op == 0x23cU) {
+        const u32 dc_count = input.Bits(76, 1) ? 4U : 2U;
+        const u32 a_count = input.Bits(75, 1) ? 4U : 2U;
+        const u32 b_count = input.Bits(75, 1) ? 2U : 1U;
+        fields.push_back({16U, dc_count});
+        fields.push_back({24U, a_count});
+        fields.push_back({32U, b_count});
+        fields.push_back({64U, dc_count});
+    } else if (op >= 0x235U && op <= 0x239U) {
         fields.push_back({16U, 4U});
         fields.push_back({24U, 2U});
         fields.push_back({32U, 1U});
@@ -225,8 +241,10 @@ inline RegisterPressure PrepareExtendedRegisterPressure(const Instruction& input
         for (u32 c = 0; c < 4; ++c) {
             const u32 low = borrow + c, high = g * 4 + c;
             used[low] = true;
-            result.prefix.push_back(NativeRegisterCopy(254, low, 15, high));
-            result.suffix.push_back(NativeRegisterCopy(15, high, 254, low));
+            result.prefix.push_back(NativeRegisterCopy(2, low, 0, low));
+            result.prefix.push_back(NativeRegisterCopy(0, low, 1, high));
+            result.suffix.push_back(NativeRegisterCopy(1, high, 0, low));
+            result.suffix.push_back(NativeRegisterCopy(0, low, 2, low));
         }
     }
     for (const auto [bit, count] : fields) {
@@ -303,7 +321,8 @@ struct Sm87EmitContext {
 /// S2-GPU-19: Tensor Core lowering (HMMA.F16, HMMA.F32, BF16, IMMA/BMMA/DMMA safe hooks + reject_tensor guard).
 template <typename UniformRegFn>
 [[nodiscard]] inline bool TryLowerTensorOp(const Sm87EmitContext& ctx, bool reject_tensor,
-                                           UniformRegFn&& /*uniform_register*/) {
+                                           UniformRegFn&& /*uniform_register*/,
+                                           bool force_emulate_option = false) {
     const u32 op = ctx.opcode;
     const bool is_hmma = op == 0x23c;
     const bool is_imma = op == 0x235 || op == 0x237;
@@ -312,8 +331,10 @@ template <typename UniformRegFn>
     if (!is_hmma && !is_imma && !is_dmma && !is_bmma) {
         return false;
     }
-    static const char* const tensor_mode = Settings::GetDebugOverride("EDEN_NX2_TENSOR");
-    const bool force_emulate = (tensor_mode != nullptr && std::string_view{tensor_mode} == "emulate");
+    // Emulation is the default mode unless the per-title flag or EDEN_NX2_TENSOR=reject requests rejection.
+    const char* const tensor_mode = Settings::GetDebugOverride("EDEN_NX2_TENSOR");
+    const bool force_emulate =
+        force_emulate_option || (tensor_mode != nullptr && std::string_view{tensor_mode} == "emulate");
     const bool force_reject = (tensor_mode != nullptr && std::string_view{tensor_mode} == "reject");
     if (force_reject || (!force_emulate && reject_tensor)) {
         return ctx.Fail("native matrix multiply");
@@ -338,6 +359,11 @@ template <typename UniformRegFn>
             ctx.Emit(0x0400000000000000ULL | ctx.predicate | target | (u64{src_reg} << 8) |
                      (u64{0xffff0000U} << 20));
         }
+    };
+
+    const auto iadd_imm = [&](u32 dst_reg, u32 src_reg, u32 imm32) {
+        ctx.Emit(0x1c00000000000000ULL | ctx.predicate | dst_reg | (u64{src_reg} << 8) |
+                 (u64{imm32} << 20));
     };
 
     if (is_hmma) {
@@ -379,33 +405,70 @@ template <typename UniformRegFn>
                 }
             }
         }
+        const auto extract_val = [&](u32 src_reg, u32 half, u32 dst_reg) {
+            if (bf16) {
+                extract_bf16(src_reg, half, dst_reg);
+            } else {
+                extract_fp16(src_reg, half, dst_reg);
+            }
+        };
+        const auto emit_ffma = [&](u32 acc_reg, u32 a_reg, u32 b_reg) {
+            ctx.Emit(0x5980000000000000ULL | ctx.predicate | acc_reg | (u64{a_reg} << 8) |
+                     (u64{b_reg} << 20) | (u64{acc_reg} << 39));
+        };
+        // Optimized HMMA warp expansion strictly within scratch R246..R254:
+        // Deduplicates A shuffles across half (2x) and B shuffles across row*half (4x),
+        // cutting SHFL.IDX from 96 -> 32 per HMMA.16816 with bit-exact FFMA ordering.
         for (u32 pair = 0; pair < depth / 2; ++pair) {
+            const u32 p = pair & 3U;
+            const u32 a_base = a + (pair >= 4 ? 2U : 0U);
+            const u32 b_reg = b + (pair / 4U);
+            // Compute lane_a = (laneid & 0x1c) + p and shuffle packed A[row=0..1] into R252, R253.
+            ctx.Emit(0xf0c8000000000000ULL | ctx.predicate | 250);
+            ctx.Emit(0x0400000000000000ULL | ctx.predicate | 251 | (u64{250} << 8) | (u64{0x1c} << 20));
+            if (p != 0) {
+                iadd_imm(251, 251, p);
+            }
+            shuffle(252, a_base, 251);
+            shuffle(253, a_base + 1U, 251);
+
+            // Column 0: lane_b0 = ((laneid & 3) << 3) + p; shuffle packed B[col=0] into R251.
+            ctx.Emit(0x0400000000000000ULL | ctx.predicate | 251 | (u64{250} << 8) | (u64{3} << 20));
+            ctx.Emit(0x3848000000000000ULL | ctx.predicate | 251 | (u64{251} << 8) | (u64{3} << 20));
+            if (p != 0) {
+                iadd_imm(251, 251, p);
+            }
+            shuffle(251, b_reg, 251);
+            // R250 and R254 are now free while R252=a0_p, R253=a1_p, R251=b0_p.
+            extract_val(251, 0, 254);
+            extract_val(252, 0, 250);
+            emit_ffma(246, 250, 254);
+            extract_val(253, 0, 250);
+            emit_ffma(248, 250, 254);
+            extract_val(251, 1, 251);
+            extract_val(252, 1, 250);
+            emit_ffma(246, 250, 251);
+            extract_val(253, 1, 250);
+            emit_ffma(248, 250, 251);
+
+            // Column 1: lane_b1 = ((laneid & 3) << 3) + p + 4; shuffle packed B[col=1] into R251.
             ctx.Emit(0xf0c8000000000000ULL | ctx.predicate | 250);
             ctx.Emit(0x0400000000000000ULL | ctx.predicate | 251 | (u64{250} << 8) | (u64{3} << 20));
             ctx.Emit(0x3848000000000000ULL | ctx.predicate | 251 | (u64{251} << 8) | (u64{3} << 20));
-            ctx.Emit(0x0400000000000000ULL | ctx.predicate | 250 | (u64{250} << 8) | (u64{0x1c} << 20));
-            ctx.MovImm(254, pair & 3);
-            for (u32 reg : {250U, 251U}) {
-                ctx.Emit(0x5c10000000000000ULL | ctx.predicate | reg | (u64{reg} << 8) | (u64{254} << 20));
-            }
-            for (u32 row = 0; row < 2; ++row) {
-                for (u32 half = 0; half < 2; ++half) {
-                    shuffle(252, a + (pair >= 4 ? 2U : 0U) + row, 250);
-                    if (bf16) extract_bf16(252, half, 252);
-                    else extract_fp16(252, half, 252);
-                    for (u32 col = 0; col < 2; ++col) {
-                        ctx.MovImm(254, col * 4);
-                        ctx.Emit(0x5c10000000000000ULL | ctx.predicate | 254 | (u64{251} << 8) | (u64{254} << 20));
-                        shuffle(253, b + pair / 4U, 254);
-                        if (bf16) extract_bf16(253, half, 253);
-                        else extract_fp16(253, half, 253);
-                        const u32 acc = 246 + row * 2 + col;
-                        ctx.Emit(0x5980000000000000ULL | ctx.predicate | acc | (u64{252} << 8) |
-                                 (u64{253} << 20) | (u64{acc} << 39));
-                    }
-                }
-            }
-            if (!fp32_acc && (pair & 3) == 3) {
+            iadd_imm(251, 251, p + 4U);
+            shuffle(251, b_reg, 251);
+            extract_val(251, 0, 254);
+            extract_val(252, 0, 250);
+            emit_ffma(247, 250, 254);
+            extract_val(253, 0, 250);
+            emit_ffma(249, 250, 254);
+            extract_val(251, 1, 251);
+            extract_val(252, 1, 252);
+            emit_ffma(247, 252, 251);
+            extract_val(253, 1, 253);
+            emit_ffma(249, 253, 251);
+
+            if (!fp32_acc && p == 3U) {
                 for (u32 reg = 246; reg < 250; ++reg) {
                     ctx.Emit(0x5ca8000000000000ULL | ctx.predicate | reg | (u64{1} << 8) |
                              (u64{2} << 10) | (u64{reg} << 20));
@@ -441,25 +504,31 @@ template <typename UniformRegFn>
             if (c == 255) ctx.MovImm(246 + i, 0);
             else ctx.MovReg(246 + i, c + i);
         }
+        // Hoist base_a = (laneid & 0x1c) in R250 and base_b = (laneid & 3) << 3 in R251 once.
+        ctx.Emit(0xf0c8000000000000ULL | ctx.predicate | 250);
+        ctx.Emit(0x0400000000000000ULL | ctx.predicate | 251 | (u64{250} << 8) | (u64{3} << 20));
+        ctx.Emit(0x3848000000000000ULL | ctx.predicate | 251 | (u64{251} << 8) | (u64{3} << 20));
+        ctx.Emit(0x0400000000000000ULL | ctx.predicate | 250 | (u64{250} << 8) | (u64{0x1c} << 20));
         for (u32 k = 0; k < 4; ++k) {
-            ctx.Emit(0xf0c8000000000000ULL | ctx.predicate | 250);
-            ctx.Emit(0x0400000000000000ULL | ctx.predicate | 251 | (u64{250} << 8) | (u64{3} << 20));
-            ctx.Emit(0x3848000000000000ULL | ctx.predicate | 251 | (u64{251} << 8) | (u64{3} << 20));
-            ctx.Emit(0x0400000000000000ULL | ctx.predicate | 250 | (u64{250} << 8) | (u64{0x1c} << 20));
-            ctx.MovImm(254, k);
-            for (u32 reg : {250U, 251U}) {
-                ctx.Emit(0x5c10000000000000ULL | ctx.predicate | reg | (u64{reg} << 8) | (u64{254} << 20));
+            if (k != 0) {
+                iadd_imm(250, 250, 1U);
+                iadd_imm(251, 251, 1U);
             }
-            for (u32 row = 0; row < 2; ++row) {
-                shuffle(252, a + row, 250);
-                for (u32 col = 0; col < 2; ++col) {
-                    ctx.MovImm(254, col * 4);
-                    ctx.Emit(0x5c10000000000000ULL | ctx.predicate | 254 | (u64{251} << 8) | (u64{254} << 20));
-                    shuffle(253, b, 254);
+            shuffle(252, a, 250);
+            shuffle(253, a + 1U, 250);
+            for (u32 col = 0; col < 2; ++col) {
+                u32 lane_b = 251;
+                if (col != 0) {
+                    iadd_imm(254, 251, 4U);
+                    lane_b = 254;
+                }
+                shuffle(254, b, lane_b);
+                // Maxwell IDP.4A (0x53f8...): bits 47=signed_a, 48=signed_b.
+                for (u32 row = 0; row < 2; ++row) {
                     const u32 acc = 246 + row * 2 + col;
-                    // Maxwell IDP.4A (0x53f8...): bits 47=signed_a, 48=signed_b.
-                    ctx.Emit(0x53f8000000000000ULL | ctx.predicate | acc | (u64{252} << 8) |
-                             (u64{253} << 20) | (u64{acc} << 39) |
+                    const u32 a_shfl = 252 + row;
+                    ctx.Emit(0x53f8000000000000ULL | ctx.predicate | acc | (u64{a_shfl} << 8) |
+                             (u64{254} << 20) | (u64{acc} << 39) |
                              (u64{signed_a} << 47) | (u64{signed_b} << 48));
                 }
             }
@@ -482,26 +551,31 @@ template <typename UniformRegFn>
             if (c == 255) ctx.MovImm(246 + i, 0);
             else ctx.MovReg(246 + i, c + i);
         }
+        // Hoist base_a in R250 and base_b in R251 once.
+        ctx.Emit(0xf0c8000000000000ULL | ctx.predicate | 250);
+        ctx.Emit(0x0400000000000000ULL | ctx.predicate | 251 | (u64{250} << 8) | (u64{3} << 20));
+        ctx.Emit(0x3848000000000000ULL | ctx.predicate | 251 | (u64{251} << 8) | (u64{3} << 20));
+        ctx.Emit(0x0400000000000000ULL | ctx.predicate | 250 | (u64{250} << 8) | (u64{0x1c} << 20));
         for (u32 k = 0; k < 4; ++k) {
-            ctx.Emit(0xf0c8000000000000ULL | ctx.predicate | 250);
-            ctx.Emit(0x0400000000000000ULL | ctx.predicate | 251 | (u64{250} << 8) | (u64{3} << 20));
-            ctx.Emit(0x3848000000000000ULL | ctx.predicate | 251 | (u64{251} << 8) | (u64{3} << 20));
-            ctx.Emit(0x0400000000000000ULL | ctx.predicate | 250 | (u64{250} << 8) | (u64{0x1c} << 20));
-            ctx.MovImm(254, k);
-            for (u32 reg : {250U, 251U}) {
-                ctx.Emit(0x5c10000000000000ULL | ctx.predicate | reg | (u64{reg} << 8) | (u64{254} << 20));
+            if (k != 0) {
+                iadd_imm(250, 250, 1U);
+                iadd_imm(251, 251, 1U);
             }
-            for (u32 row = 0; row < 2; ++row) {
-                shuffle(252, a + row, 250);
-                for (u32 col = 0; col < 2; ++col) {
-                    ctx.MovImm(254, col * 4);
-                    ctx.Emit(0x5c10000000000000ULL | ctx.predicate | 254 | (u64{251} << 8) | (u64{254} << 20));
-                    shuffle(253, b, 254);
-                    ctx.Emit(0x5c40000000000000ULL | ctx.predicate | 253 | (u64{252} << 8) |
-                             (u64{253} << 20) | (u64{is_and ? 0U : 2U} << 41) | (u64{7} << 48));
+            for (u32 col = 0; col < 2; ++col) {
+                u32 lane_b = 251;
+                if (col != 0) {
+                    iadd_imm(252, 251, 4U);
+                    lane_b = 252;
+                }
+                shuffle(252, b, lane_b);
+                for (u32 row = 0; row < 2; ++row) {
+                    shuffle(253, a + row, 250);
+                    ctx.Emit(0x5c40000000000000ULL | ctx.predicate | 253 | (u64{253} << 8) |
+                             (u64{252} << 20) | (u64{is_and ? 0U : 2U} << 41) | (u64{7} << 48));
                     ctx.Emit(0x5c08000000000000ULL | ctx.predicate | 253 | (u64{253} << 20));
                     const u32 acc = 246 + row * 2 + col;
-                    ctx.Emit(0x5c10000000000000ULL | ctx.predicate | acc | (u64{acc} << 8) | (u64{253} << 20));
+                    ctx.Emit(0x5c10000000000000ULL | ctx.predicate | acc | (u64{acc} << 8) |
+                             (u64{253} << 20));
                 }
             }
         }

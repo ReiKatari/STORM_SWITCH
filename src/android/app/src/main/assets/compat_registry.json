@@ -176,6 +176,11 @@
       "bit": 34,
       "subsystem": "video_core/buffer_cache",
       "description": "Force synchronous UBO InlineMemory uploads instead of deferred inline copies to prevent AnvilNext skinning T-pose."
+    },
+    "MaxwellGobLayoutForLoadStoreHint": {
+      "bit": 35,
+      "subsystem": "video_core/texture_cache",
+      "description": "Use Maxwell GOB layout for all block-linear formats with load_store_hint != 0 (fixes XCX/XC2/XCDE 3D LUTs and fonts without breaking native Switch 2 layouts)."
     }
   },
   "profiles": [
@@ -391,7 +396,8 @@
       "platform": "switch1",
       "quirks": [
         "ForceD24DepthFormat",
-        "DisableBufferUsageTracking"
+        "DisableBufferUsageTracking",
+        "MaxwellGobLayoutForLoadStoreHint"
       ],
       "regression_notes": "Needs D24 depth format and disabled Vulkan buffer usage tracking."
     },
@@ -401,7 +407,8 @@
       "platform": "switch1",
       "quirks": [
         "ForceD24DepthFormat",
-        "DisableBufferUsageTracking"
+        "DisableBufferUsageTracking",
+        "MaxwellGobLayoutForLoadStoreHint"
       ],
       "regression_notes": "Needs D24 depth format and disabled Vulkan buffer usage tracking."
     },
@@ -420,7 +427,8 @@
       "name": "Xenoblade Chronicles X: Definitive Edition",
       "platform": "switch1",
       "quirks": [
-        "DisableBufferUsageTracking"
+        "DisableBufferUsageTracking",
+        "MaxwellGobLayoutForLoadStoreHint"
       ],
       "regression_notes": "Needs disabled Vulkan buffer usage tracking."
     },
@@ -758,6 +766,34 @@
       "quirks": [
         "AllowUnflaggedRussianLanguage"
       ]
+    },
+    {
+      "title_id": "0400453019AA8000",
+      "name": "Xenoblade Chronicles X: Definitive Edition (Nintendo Switch 2 Edition)",
+      "platform": "switch2",
+      "quirks": [
+        "MaxwellGobLayoutForLoadStoreHint"
+      ],
+      "regression_notes": "Requires Maxwell GOB layout on load_store_hint textures (3D LUTs, BC7, RGBA8 fonts); isolated from Fire Emblem and other native Switch 2 titles."
+    },
+    {
+      "title_id": "0400FF500E34A000",
+      "name": "Xenoblade Chronicles: Definitive Edition (Nintendo Switch 2 Edition)",
+      "platform": "switch2",
+      "quirks": [
+        "ForceD24DepthFormat",
+        "MaxwellGobLayoutForLoadStoreHint"
+      ],
+      "regression_notes": "Requires D24 depth format and Maxwell GOB layout on load_store_hint textures (3D LUTs, BC7, RGBA8 fonts); isolated from Fire Emblem and other native Switch 2 titles."
+    },
+    {
+      "title_id": "0400E95004038000",
+      "name": "Xenoblade Chronicles 2 (Nintendo Switch 2 Edition)",
+      "platform": "switch2",
+      "quirks": [
+        "MaxwellGobLayoutForLoadStoreHint"
+      ],
+      "regression_notes": "Requires Maxwell GOB layout on load_store_hint textures (3D LUTs, BC7, RGBA8 fonts); isolated from Fire Emblem and other native Switch 2 titles."
     }
   ],
   "isolation_invariants": [

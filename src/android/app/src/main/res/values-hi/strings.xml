@@ -33,9 +33,9 @@
     <string name="overlay_auto_hide_description">निर्धारित समय तक निष्क्रिय रहने के बाद टच नियंत्रण ओवरले को स्वचालित रूप से छिपाएँ।</string>
     <string name="enable_input_overlay_auto_hide">सक्षम करें Overlay स्वतः Hide</string>
     <string name="hide_overlay_on_controller_input">Hide Overlay on कंट्रोलर Input</string>
-    <string name="hide_overlay_on_controller_input_description">Automatically hide the touch controls overlay when a physical कंट्रोलर is used. Overlay reappears when कंट्रोलर is disconnected.</string>
+    <string name="hide_overlay_on_controller_input_description">भौतिक कंट्रोलर का उपयोग होने पर टच कंट्रोल ओवरले को स्वचालित रूप से छिपाता है। कंट्रोलर डिस्कनेक्ट होने पर ओवरले फिर दिखाई देता है।</string>
     <string name="invert_confirm_back_controller_buttons">Invert पुष्टि करें/वापस कंट्रोलर Buttons</string>
-    <string name="invert_confirm_back_controller_buttons_description">Swap Android पुष्टि करें and वापस button handling to match both Switch and Xbox styles while using the app UI.</string>
+    <string name="invert_confirm_back_controller_buttons_description">ऐप UI में Switch और Xbox दोनों शैलियों से मेल खाने के लिए Android पुष्टि और वापस बटन के व्यवहार की अदला-बदली करें।</string>
 
     <string name="input_overlay_options">इनपुट ओवरले</string>
     <string name="input_overlay_options_description">ऑन-स्क्रीन नियंत्रण कॉन्फ़िगर करें</string>
@@ -54,7 +54,7 @@
     <string name="stats_overlay_items">दृश्यता</string>
     <string name="stats_overlay_options">प्रदर्शन Overlay</string>
     <string name="enable_stats_overlay_">सक्षम करें प्रदर्शन Stats Overlay</string>
-    <string name="stats_overlay_options_description">Configure what information is shown in the प्रदर्शन stats overlay</string>
+    <string name="stats_overlay_options_description">कॉन्फ़िगर करें कि प्रदर्शन आँकड़े ओवरले में क्या जानकारी दिखाई जाए</string>
     <string name="show_fps">FPS दिखाएँ</string>
     <string name="show_fps_description">प्रति सेकंड वर्तमान फ़्रेम दिखाएँ</string>
     <string name="show_frametime">फ़्रेमटाइम दिखाएँ</string>
@@ -69,7 +69,7 @@
     <string name="show_shaders_building">शेडर निर्माण दिखाएँ</string>
     <string name="show_shaders_building_description">वर्तमान में बन रहे शेडरों की संख्या दिखाएँ</string>
     <string name="pipeline_worker_cores">पाइपलाइन वर्कर थ्रेड्स</string>
-    <string name="pipeline_worker_cores_description">Manage the amount of cores used for building Vulkan pipelines, the higher value will improve pipeline compilation प्रदर्शन but temperatures will increase as well.</string>
+    <string name="pipeline_worker_cores_description">Vulkan पाइपलाइन बनाने के लिए उपयोग किए जाने वाले कोर की संख्या प्रबंधित करें। अधिक मान संकलन प्रदर्शन बढ़ाता है, लेकिन तापमान भी बढ़ सकता है।</string>
     <string name="overlay_position">ओवरले स्थिति</string>
     <string name="overlay_position_description">चुनें कि स्क्रीन पर ओवरले कहाँ दिखाई दे</string>
     <string name="overlay_position_top_left">ऊपर बाएँ</string>
@@ -96,12 +96,12 @@
 
     <!-- Eden\'s Veil -->
     <string name="buffer_reorder_disable">अक्षम करें Buffer Reorder</string>
-    <string name="buffer_reorder_disable_description">When checked, disables reordering of mapped मेमोरी uploads which allows to associate uploads with specific draws. May reduce प्रदर्शन in some cases.</string>
+    <string name="buffer_reorder_disable_description">सक्षम होने पर मैप किए गए मेमोरी अपलोड की पुनर्व्यवस्था अक्षम करता है। कुछ मामलों में प्रदर्शन कम हो सकता है।</string>
 
     <string name="use_sync_core">कोर गति सिंक्रनाइज़ करें</string>
-    <string name="use_sync_core_description">Synchronize the core tick speed to the maximum speed percentage to improve प्रदर्शन without altering the game\'s actual speed.</string>
+    <string name="use_sync_core_description">गेम की वास्तविक गति बदले बिना प्रदर्शन सुधारने के लिए कोर टिक गति को अधिकतम गति प्रतिशत से सिंक करता है।</string>
     <string name="cpuopt_unsafe_host_mmu">सक्षम करें Host MMU Emulation</string>
-    <string name="cpuopt_unsafe_host_mmu_description">This optimization speeds up मेमोरी accesses by the guest program. Enabling it causes guest मेमोरी reads/writes to be done directly into मेमोरी and make use of Host\'s MMU. Disabling this forces सभी मेमोरी accesses to use Software MMU Emulation.</string>
+    <string name="cpuopt_unsafe_host_mmu_description">यह अनुकूलन गेस्ट प्रोग्राम द्वारा मेमोरी एक्सेस को तेज़ करता है और होस्ट MMU का उपयोग करता है। अक्षम करने पर सभी मेमोरी एक्सेस सॉफ़्टवेयर MMU एमुलेशन का उपयोग करते हैं।</string>
     <string name="debug_knobs">डीबग नॉब्स</string>
     <string name="debug_knobs_description">केवल डेवलपमेंट उपयोग के लिए।</string>
     <string name="debug_knobs_hint">0 से 65535</string>
@@ -116,18 +116,18 @@
     <string name="auto_correction_title">स्वतः-correction</string>
     <string name="auto_correction_description">अधिक गर्म होने और फ़्रेम गिरने के लिए गतिशील थर्मल कूलिंग और FPS बूस्ट</string>
     <string name="auto_correction_dialog_title">थर्मल कूलिंग और FPS बूस्ट</string>
-    <string name="auto_correction_dialog_subtitle">Dynamic thermal throttling mitigation and प्रदर्शन optimizer</string>
+    <string name="auto_correction_dialog_subtitle">डायनेमिक थर्मल थ्रॉटलिंग शमन और प्रदर्शन ऑप्टिमाइज़र</string>
     <string name="auto_correction_status_active">स्वतः-correction active (cooling सक्षम)</string>
-    <string name="auto_correction_status_inactive">Thermal throttling (above 40°C) or निम्न FPS (below 30) detected</string>
-    <string name="auto_correction_issues_title">Thermal लोड करें and throttling factors</string>
+    <string name="auto_correction_status_inactive">थर्मल थ्रॉटलिंग (40°C से ऊपर) या कम FPS (30 से नीचे) का पता चला</string>
+    <string name="auto_correction_issues_title">थर्मल लोड और थ्रॉटलिंग कारक</string>
     <string name="auto_correction_recommendations_title">अनुशंसित कूलिंग और FPS सेटिंग्स</string>
-    <string name="auto_correction_apply">Apply स्वतः-correction (reduce heat and boost FPS)</string>
+    <string name="auto_correction_apply">स्वतः-सुधार लागू करें (ताप कम करें और FPS बढ़ाएँ)</string>
     <string name="auto_correction_reset">डिफ़ॉल्ट पर रीसेट करें</string>
-    <string name="auto_correction_applied_toast">Cooling and FPS boost profile सफलतापूर्वक applied</string>
+    <string name="auto_correction_applied_toast">कूलिंग और FPS बूस्ट प्रोफ़ाइल सफलतापूर्वक लागू की गई</string>
     <string name="auto_correction_reset_toast">Settings restored to डिफ़ॉल्ट profile</string>
     <string name="auto_correction_no_profile">Universal उच्च प्रदर्शन profile is active</string>
-    <string name="auto_correction_issues_content">• उच्च GPU thermal लोड करें: उच्च रिज़ॉल्यूशन rendering heats SoC above 40°C\n• Thermal throttling: SoC clock scaling triggers when device temperature exceeds 40°C, dropping FPS below 30\n• मेमोरी bus saturation: uncompressed ASTC textures increase DRAM bandwidth and heat dissipation\n• Pipeline stalls: reactive flushing and strict synchronization stall render threads</string>
-    <string name="auto_correction_recommendations_content">रिज़ॉल्यूशन: 0.75X (540p / 810p) (reduces SoC temperature by 4-6°C and boosts FPS)\n ASTC Recompression: Uncompressed (maximum texture quality with zero missing textures)\n GPU Timings: Boost (eliminates GPU command latency and keeps stable 30+ FPS)\n Reactive Flushing: अक्षम (reduces GPU लोड करें and micro-stutter)\n Host MMU Emulation (Fastmem): सक्षम (maximum CPU प्रदर्शन with reduced heat)\n Eco Thermal Mode and Pacing: सक्षम (prevents SoC thermal throttling spikes)\n एनिस्ट्रॉपिक फ़िल्टरिंग: डिफ़ॉल्ट (eliminates redundant texture sampling overhead)</string>
+    <string name="auto_correction_issues_content">• उच्च GPU थर्मल लोड: उच्च रिज़ॉल्यूशन रेंडरिंग SoC को 40°C से ऊपर गर्म करती है\n• थर्मल थ्रॉटलिंग: डिवाइस का तापमान 40°C से अधिक होने पर SoC क्लॉक स्केलिंग सक्रिय होती है और FPS 30 से नीचे गिर जाता है\n• मेमोरी बस संतृप्ति: असम्पीडित ASTC टेक्सचर DRAM बैंडविड्थ और गर्मी बढ़ाते हैं\n• पाइपलाइन रुकावट: रिएक्टिव फ़्लशिंग और सख़्त सिंक्रनाइज़ेशन रेंडर थ्रेड्स को रोकते हैं</string>
+    <string name="auto_correction_recommendations_content">रिज़ॉल्यूशन: 0.75X (540p / 810p) (SoC तापमान 4-6°C कम करता है और FPS बढ़ाता है)\n ASTC पुनः संपीड़न: असम्पीडित (शून्य गायब टेक्सचर के साथ अधिकतम गुणवत्ता)\n GPU टाइमिंग: बूस्ट (GPU कमांड विलंबता हटाता है और स्थिर 30+ FPS रखता है)\n रिएक्टिव फ़्लशिंग: अक्षम (GPU लोड और माइक्रो-स्टटर कम करता है)\n होस्ट MMU एमुलेशन: सक्षम (कम गर्मी के साथ अधिकतम CPU प्रदर्शन)\n इको थर्मल मोड और पेसिंग: सक्षम (SoC थर्मल थ्रॉटलिंग स्पाइक्स रोकता है)\n एनिसोट्रोपिक फ़िल्टरिंग: डिफ़ॉल्ट (अनावश्यक टेक्सचर सैंपलिंग ओवरहेड हटाता है)</string>
 
     <!-- Optimize SPIRV output -->
     <string name="never">कभी नहीं</string>
@@ -228,7 +228,7 @@
     <string name="firmware">फ़र्मवेयर</string>
     <string name="firmware_description">नीचे दिए गए बटन से अपनी &lt;b&gt;firmware.zip&lt;/b&gt; फ़ाइल चुनें।</string>
     <string name="games">गेम</string>
-    <string name="games_description">Select your &lt;b>Games&lt;/b> फ़ोल्डर with the button below.</string>
+    <string name="games_description">नीचे दिए बटन से अपना <b>गेम्स</b> फ़ोल्डर चुनें।</string>
     <string name="done">पूर्ण</string>
     <string name="done_description">You\'re सभी set.\nEnjoy your games!</string>
     <string name="next">आगे</string>
@@ -248,7 +248,7 @@
     <string name="dont_show_again">फिर से न दिखाएँ</string>
     <string name="add_directory_success">New game निर्देशिका added सफलतापूर्वक </string>
     <string name="enable_update_checks">अपडेट की जाँच करें</string>
-    <string name="enable_update_checks_description">Check for updates on launch, and optionally डाउनलोड करें and इंस्टॉल करें the new अपडेट करें.</string>
+    <string name="enable_update_checks_description">लॉन्च पर अपडेट की जाँच करें और वैकल्पिक रूप से नया अपडेट डाउनलोड और इंस्टॉल करें।</string>
     <string name="update_available">अपडेट करें Available</string>
     <string name="update_available_description">A new version is available: %1$s\n\nWould you like to डाउनलोड करें it?</string>
     <string name="downloading_update">Downloading अपडेट करें</string>
@@ -257,11 +257,11 @@
     <string name="update_install_failed">करने में विफल: इंस्टॉल करें अपडेट करें: %1$s</string>
     <string name="home_search">खोजें</string>
     <string name="home_settings">सेटिंग्स</string>
-    <string name="empty_gamelist">नहीं files were found or नहीं game निर्देशिका has been selected yet.</string>
+    <string name="empty_gamelist">कोई फ़ाइल नहीं मिली या अभी तक कोई गेम निर्देशिका नहीं चुनी गई है।</string>
     <string name="manage_game_folders">गेम फ़ोल्डर प्रबंधित करें</string>
     <string name="select_games_folder_description">STORM SWITCH को गेम सूची भरने की अनुमति देता है</string>
     <string name="add_games_warning">Skip selecting games फ़ोल्डर?</string>
-    <string name="add_games_warning_description">Games won\'t be displayed in the Games list if a फ़ोल्डर isn\'t selected.</string>
+    <string name="add_games_warning_description">यदि फ़ोल्डर नहीं चुना गया है तो गेम सूची में दिखाई नहीं देंगे।</string>
     <string name="home_search_games">खोजें games</string>
     <string name="search_settings">खोजें settings</string>
     <string name="install_prod_keys">इंस्टॉल करें prod.keys</string>
@@ -273,14 +273,14 @@
     <string name="emulator_data_description">एमुलेटर के काम करने के लिए कुंजियाँ आवश्यक हैं और फ़र्मवेयर अनुशंसित है तथा QLaunch एप्लेट का उपयोग करने के लिए आवश्यक है</string>
     <string name="permissions">अनुमतियाँ दें</string>
     <string name="permissions_description">एमुलेटर की विशिष्ट सुविधाओं का उपयोग करने के लिए वैकल्पिक अनुमतियाँ दें</string>
-    <string name="storage_permission">सभी files access (Required)</string>
-    <string name="storage_permission_description">Grant access to manage सभी files to create and use the shared STORM SWITCH निर्देशिका</string>
-    <string name="storage_permission_required_notice">सभी files access is required to continue setup and run STORM SWITCH</string>
+    <string name="storage_permission">सभी फ़ाइलों तक पहुँच (आवश्यक)</string>
+    <string name="storage_permission_description">साझा STORM SWITCH निर्देशिका बनाने और उपयोग करने के लिए सभी फ़ाइलों को प्रबंधित करने की अनुमति दें</string>
+    <string name="storage_permission_required_notice">सेटअप जारी रखने और STORM SWITCH चलाने के लिए सभी फ़ाइलों तक पहुँच आवश्यक है</string>
     <string name="install_firmware_warning_description">कई गेम को ठीक से चलने के लिए फ़र्मवेयर तक पहुँच की आवश्यकता होती है।</string>
     <string name="notifications">सूचनाएँ</string>
     <string name="notifications_description">नीचे दिए गए बटन से सूचना अनुमति प्रदान करें।</string>
     <string name="permission_denied">अनुमति अस्वीकृत</string>
-    <string name="permission_denied_description">You denied this permission too many times and now you have to manually grant it in सिस्टम सेटिंग्स.</string>
+    <string name="permission_denied_description">आपने यह अनुमति कई बार अस्वीकार की है और अब आपको इसे सिस्टम सेटिंग्स में मैन्युअल रूप से देना होगा।</string>
     <string name="about">के बारे में</string>
     <string name="about_description">बिल्ड संस्करण, श्रेय और अधिक</string>
     <string name="system_information">सिस्टम जानकारी</string>
@@ -310,17 +310,17 @@
     <string name="install_amiibo_keys_description">गेम में Amiibo का उपयोग करने के लिए आवश्यक</string>
     <string name="gpu_driver_fetcher">GPU ड्राइवर fetcher</string>
     <string name="gpu_driver_manager">GPU ड्राइवर manager</string>
-    <string name="install_gpu_driver_description">इंस्टॉल करें alternative drivers for potentially better प्रदर्शन or सटीकता</string>
+    <string name="install_gpu_driver_description">संभावित बेहतर प्रदर्शन या सटीकता के लिए वैकल्पिक GPU ड्राइवर इंस्टॉल करें</string>
     <string name="frame_gen">फ़्रेम जनरेशन</string>
     <string name="frame_gen_per_game_description">इस गेम के लिए फ़्रेम जनरेशन कॉन्फ़िगर करें</string>
-    <string name="frame_gen_description">Insert interpolated frames between rendered ones using Lossless Scaling. Forces FIFO presentation while सक्षम.</string>
+    <string name="frame_gen_description">Lossless Scaling का उपयोग करके रेंडर किए गए फ़्रेमों के बीच इंटरपोलेटेड फ़्रेम जोड़ता है। सक्षम होने पर FIFO प्रस्तुति बाध्य करता है।</string>
     <string name="frame_gen_multiplier">फ़्रेम गुणक</string>
     <string name="frame_gen_multiplier_description">प्रत्येक रेंडर किए गए फ़्रेम के लिए कितने फ़्रेम प्रदर्शित किए जाएँ। उच्च मानों में आनुपातिक रूप से अधिक GPU समय लगता है। आपके डिस्प्ले की क्षमता से अधिक की माँग करने पर एमुलेशन धीमा हो जाएगा।</string>
     <string name="frame_gen_multiplier_2x">2x</string>
     <string name="frame_gen_multiplier_3x">3x</string>
     <string name="frame_gen_multiplier_4x">4x</string>
     <string name="frame_gen_target_rate">लक्षित फ़्रेम दर</string>
-    <string name="frame_gen_target_rate_description">Pick the rate your display can actually show. The multiplier then rises or falls on its own to hold it, and rolls वापस any step that makes the game itself run slower.</string>
+    <string name="frame_gen_target_rate_description">वह दर चुनें जिसे आपका डिस्प्ले वास्तव में दिखा सकता है। गुणक इसे बनाए रखने के लिए स्वतः समायोजित होता है।</string>
     <string name="frame_gen_target_rate_off">निश्चित गुणक का उपयोग करें</string>
     <string name="frame_gen_target_rate_60">60 FPS</string>
     <string name="frame_gen_target_rate_90">90 FPS</string>
@@ -332,16 +332,16 @@
     <string name="frame_gen_queue_target_0">न्यूनतम विलंब (बिना बफ़र)</string>
     <string name="frame_gen_queue_target_1">संतुलित (1 फ़्रेम)</string>
     <string name="frame_gen_queue_target_2">सबसे सहज (2 फ़्रेम)</string>
-    <string name="frame_gen_flow_scale_auto">Match मोशन estimation to the game</string>
-    <string name="frame_gen_flow_scale_auto_description">Estimate मोशन at the रिज़ॉल्यूशन the game actually renders instead of the upscaled output. Costs nothing in सटीकता, since upscaling adds नहीं मोशन detail.</string>
+    <string name="frame_gen_flow_scale_auto">मोशन अनुमान को गेम से मिलाएँ</string>
+    <string name="frame_gen_flow_scale_auto_description">अपस्केल्ड आउटपुट के बजाय गेम के वास्तविक रेंडर रिज़ॉल्यूशन पर मोशन का अनुमान लगाता है, जिससे सटीकता खोए बिना प्रदर्शन बचता है।</string>
     <string name="frame_gen_flow_scale">मोशन estimation रिज़ॉल्यूशन</string>
-    <string name="frame_gen_flow_scale_description">रिज़ॉल्यूशन of the optical flow pass, as a fraction of the output. Lowering it is the cheapest way to reclaim प्रदर्शन.</string>
+    <string name="frame_gen_flow_scale_description">आउटपुट के अंश के रूप में ऑप्टिकल फ़्लो पास का रिज़ॉल्यूशन। इसे कम करना प्रदर्शन बढ़ाने का सबसे आसान तरीका है।</string>
     <string name="frame_gen_fp16">हाफ़ प्रिसिजन शेडर</string>
-    <string name="frame_gen_fp16_description">Use the 16-bit shader variant. Falls वापस automatically if the driver or the file lacks it.</string>
+    <string name="frame_gen_fp16_description">16-बिट शेडर वेरिएंट का उपयोग करता है। ड्राइवर द्वारा समर्थित न होने पर स्वतः वापस आ जाता है।</string>
     <string name="frame_gen_dump_flow">जनरेटेड फ़्रेम डंप करें</string>
-    <string name="frame_gen_dump_flow_description">Write the optical flow mip levels and the interpolated frame to the lossless/debug फ़ोल्डर once, for troubleshooting</string>
+    <string name="frame_gen_dump_flow_description">समस्या निवारण के लिए ऑप्टिकल फ़्लो मिप स्तर और इंटरपोलेटेड फ़्रेम को एक बार lossless/debug फ़ोल्डर में लिखता है</string>
     <string name="frame_gen_unsupported">फ़्रेम जनरेशन अनुपलब्ध</string>
-    <string name="frame_gen_unsupported_description">This GPU ड्राइवर does not support the Vulkan मेमोरी model, which the Lossless Scaling shaders require.</string>
+    <string name="frame_gen_unsupported_description">यह GPU ड्राइवर Vulkan मेमोरी मॉडल का समर्थन नहीं करता है, जो Lossless Scaling शेडर्स के लिए आवश्यक है।</string>
     <string name="lossless_scaling_setup_description">Optional. Provide your own Lossless.dll to सक्षम करें frame generation later</string>
     <string name="lossless_scaling_install">इंस्टॉल करें Lossless.dll</string>
     <string name="lossless_scaling_install_description">फ़्रेम जनरेशन के लिए Lossless Scaling से आपकी अपनी कानूनी Lossless.dll प्रति आवश्यक है</string>
@@ -355,11 +355,11 @@
     <string name="lossless_scaling_not_installed">इंस्टॉल नहीं है</string>
     <string name="lossless_scaling_replace">बदलें</string>
     <string name="lossless_scaling_remove">हटाएं</string>
-    <string name="lossless_scaling_remove_description">हटाएं the installed Lossless.dll and its prepared shaders</string>
+    <string name="lossless_scaling_remove_description">इंस्टॉल किया गया Lossless.dll और इसके तैयार शेडर्स हटाएँ</string>
     <string name="lossless_scaling_remove_confirmation">Frame generation will stop working until you इंस्टॉल करें Lossless.dll again. Your original file is not affected.</string>
     <string name="lossless_scaling_missing">Lossless.dll इंस्टॉल नहीं है</string>
-    <string name="lossless_scaling_missing_description">इंस्टॉल करें it from Settings › Frame generation to use frame generation.</string>
-    <string name="lossless_scaling_locked">बंद करें the game first</string>
+    <string name="lossless_scaling_missing_description">फ़्रेम जनरेशन का उपयोग करने के लिए इसे सेटिंग्स › फ़्रेम जनरेशन से इंस्टॉल करें।</string>
+    <string name="lossless_scaling_locked">पहले गेम बंद करें</string>
     <string name="lossless_scaling_locked_description">गेम चलते समय Lossless.dll को बदला नहीं जा सकता।</string>
     <string name="lossless_scaling_remove_unavailable">Nothing to हटाएं</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll अभी तक इंस्टॉल नहीं है।</string>
@@ -369,7 +369,7 @@
     <string name="error_lossless_copy_failed">चयनित फ़ाइल कॉपी नहीं की जा सकी।</string>
     <string name="error_lossless_unreadable">चयनित फ़ाइल पढ़ी नहीं जा सकी।</string>
     <string name="error_lossless_not_pe">चयनित फ़ाइल Windows लाइब्रेरी नहीं है। अपने Lossless Scaling इंस्टॉलेशन से Lossless.dll चुनें।</string>
-    <string name="error_lossless_missing_shaders">This copy of Lossless.dll does not contain the frame generation shaders. अपडेट करें Lossless Scaling and try again.</string>
+    <string name="error_lossless_missing_shaders">Lossless.dll की इस प्रति में फ़्रेम जनरेशन शेडर्स नहीं हैं। Lossless Scaling अपडेट करें और पुनः प्रयास करें।</string>
     <string name="error_lossless_translation_failed">फ़्रेम जनरेशन शेडर का अनुवाद नहीं हो सका। Lossless Scaling का यह संस्करण अभी समर्थित नहीं है।</string>
     <string name="error_lossless_cache_failed">The translated shaders could not be written to स्टोरेज. Check that there is free space available.</string>
     <string name="advanced_settings">उन्नत सेटिंग्स</string>
@@ -381,22 +381,22 @@
     <string name="app_settings_description">ऐप के व्यवहार और रूप को संशोधित करें</string>
     <string name="no_file_manager">नहीं file manager found</string>
     <string name="notification_no_directory_link">STORM SWITCH निर्देशिका नहीं खोली जा सकी</string>
-    <string name="notification_no_directory_link_description">Please locate the user फ़ोल्डर with the file manager\'s side panel manually.</string>
+    <string name="notification_no_directory_link_description">कृपया फ़ाइल प्रबंधक के साइड पैनल से उपयोगकर्ता फ़ोल्डर को मैन्युअल रूप से खोजें।</string>
     <string name="manage_save_data">Manage सहेजें data</string>
-    <string name="manage_save_data_description">सहेजें data found. Please select an option below.</string>
+    <string name="manage_save_data_description">सेव डेटा मिला। कृपया नीचे एक विकल्प चुनें।</string>
     <string name="import_save_warning">आयात करें सहेजें data</string>
-    <string name="import_save_warning_description">This will overwrite सभी existing सहेजें data with the provided file. क्या आप वाकई चाहते हैं that you want to continue?</string>
-    <string name="save_files_importing">Importing सहेजें files…</string>
-    <string name="save_files_exporting">Exporting सहेजें files…</string>
+    <string name="import_save_warning_description">यह प्रदान की गई फ़ाइल के साथ सभी मौजूदा सेव डेटा को अधिलेखित कर देगा। क्या आप वाकई जारी रखना चाहते हैं?</string>
+    <string name="save_files_importing">सेव फ़ाइलें आयात की जा रही हैं…</string>
+    <string name="save_files_exporting">सेव फ़ाइलें निर्यात की जा रही हैं…</string>
     <string name="save_file_imported_success">Imported सफलतापूर्वक</string>
     <string name="save_file_invalid_zip_structure">Invalid सहेजें निर्देशिका structure</string>
     <string name="save_file_invalid_zip_structure_description">पहले सबफ़ोल्डर का नाम गेम की टाइटल ID होना चाहिए।</string>
     <string name="install_firmware">इंस्टॉल करें firmware</string>
     <string name="install_firmware_description">फ़र्मवेयर एक ZIP संग्रह में होना चाहिए और कुछ गेम बूट करने के लिए आवश्यक है</string>
     <string name="online_install_firmware">ऑनलाइन फ़र्मवेयर इंस्टॉलेशन</string>
-    <string name="online_install_firmware_description">डाउनलोड करें and इंस्टॉल करें Nintendo Switch firmware directly without saving archives to स्टोरेज</string>
+    <string name="online_install_firmware_description">स्टोरेज में आर्काइव सहेजे बिना सीधे Nintendo Switch फ़र्मवेयर डाउनलोड और इंस्टॉल करें</string>
     <string name="online_install_keys">ऑनलाइन कुंजी इंस्टॉलेशन</string>
-    <string name="online_install_keys_description">डाउनलोड करें and इंस्टॉल करें prod.keys and title.keys directly without saving archives to स्टोरेज</string>
+    <string name="online_install_keys_description">स्टोरेज में आर्काइव सहेजे बिना सीधे prod.keys और title.keys डाउनलोड और इंस्टॉल करें</string>
     <string name="firmware_installing">फ़र्मवेयर इंस्टॉल हो रहा है</string>
     <string name="firmware_installed_failure">फ़र्मवेयर इंस्टॉलेशन विफल रहा</string>
     <string name="firmware_installed_failure_description">सुनिश्चित करें कि फ़र्मवेयर nca फ़ाइलें zip के रूट में हैं और पुनः प्रयास करें।</string>
@@ -414,19 +414,19 @@
     <string name="install_game_content_failure_description">कृपया सुनिश्चित करें कि सामग्री मान्य है और prod.keys फ़ाइल इंस्टॉल है।</string>
     <string name="install_game_content_failure_base">संभावित टकरावों से बचने के लिए बेस गेम की स्थापना की अनुमति नहीं है।</string>
     <string name="install_game_content_failed_count">%1$d installation त्रुटि(s)</string>
-    <string name="install_game_content_success">Game content(s) installed सफलतापूर्वक</string>
+    <string name="install_game_content_success">गेम सामग्री सफलतापूर्वक इंस्टॉल हुई</string>
     <string name="install_game_content_success_install">%1$d installed सफलतापूर्वक</string>
     <string name="install_game_content_success_overwrite">%1$d overwritten सफलतापूर्वक</string>
-    <string name="resolution_change_warning">Changing रिज़ॉल्यूशन in-game may cause visual artifacts. Restarting the game is recommended.</string>
+    <string name="resolution_change_warning">गेम के दौरान रिज़ॉल्यूशन बदलने से दृश्य त्रुटियाँ हो सकती हैं। गेम को पुनः प्रारंभ करने की अनुशंसा की जाती है।</string>
     <string name="custom_driver_not_supported">कस्टम drivers not supported</string>
-    <string name="custom_driver_not_supported_description">कस्टम driver loading isn\'t currently supported for this device.\nCheck this option again in the future to see if support was added!</string>
+    <string name="custom_driver_not_supported_description">इस डिवाइस के लिए कस्टम ड्राइवर लोडिंग वर्तमान में समर्थित नहीं है।\nयह देखने के लिए भविष्य में इस विकल्प की फिर से जाँच करें कि समर्थन जोड़ा गया है या नहीं!</string>
     <string name="manage_yuzu_data">STORM SWITCH डेटा प्रबंधित करें</string>
-    <string name="manage_yuzu_data_description">आयात करें/निर्यात करें firmware, keys, user data, and more!</string>
+    <string name="manage_yuzu_data_description">फ़र्मवेयर, कुंजियाँ, उपयोगकर्ता डेटा और बहुत कुछ आयात/निर्यात करें!</string>
     <string name="game_folders">गेम फ़ोल्डर</string>
     <string name="deep_scan">गहन स्कैन</string>
     <string name="add_game_folder">Add game फ़ोल्डर</string>
     <string name="folder_already_added">This फ़ोल्डर was already added!</string>
-    <string name="game_folder_properties">Game फ़ोल्डर properties</string>
+    <string name="game_folder_properties">गेम फ़ोल्डर गुण</string>
         <plurals name="saves_import_failed">
         <item quantity="one">%1$d सेव आयात करने में विफल</item>
         <item quantity="other">%1$d सेव आयात करने में विफल</item>
@@ -437,13 +437,13 @@
     </plurals>
     <string name="no_save_data_found">नहीं सहेजें data found</string>
     <string name="verify_installed_content">इंस्टॉल की गई सामग्री सत्यापित करें</string>
-    <string name="verify_installed_content_description">Checks सभी installed content for corruption</string>
+    <string name="verify_installed_content_description">भ्रष्टाचार के लिए सभी इंस्टॉल की गई सामग्री की जाँच करता है</string>
 
     <string name="keys_missing">एन्क्रिप्शन कुंजियाँ गायब हैं</string>
     <string name="keys_missing_description">फ़र्मवेयर और खुदरा गेम डिक्रिप्ट नहीं किए जा सकते</string>
 
     <string name="uninstall_firmware">फ़र्मवेयर अनइंस्टॉल करें</string>
-    <string name="uninstall_firmware_description">Uninstalling the firmware will हटाएं it from the device and may affect game compatibility.</string>
+    <string name="uninstall_firmware_description">फ़र्मवेयर अनइंस्टॉल करने से यह डिवाइस से हट जाएगा और गेम संगतता प्रभावित हो सकती है।</string>
     <string name="firmware_uninstalling">फ़र्मवेयर अनइंस्टॉल हो रहा है</string>
     <string name="firmware_uninstalled_success">Firmware uninstalled सफलतापूर्वक</string>
 
@@ -451,7 +451,7 @@
     <string name="keys_install_success">Keys सफलतापूर्वक installed</string>
     <string name="error_keys_copy_failed">One or more keys करने में विफल: copy.</string>
     <string name="error_keys_invalid_filename">सत्यापित करें कि आपकी कुंजी फ़ाइल में .keys एक्सटेंशन है और पुनः प्रयास करें।</string>
-    <string name="error_keys_failed_init">Keys करने में विफल: initialize. Check that your dumping tools are up to date and re-dump keys.</string>
+    <string name="error_keys_failed_init">कुंजियाँ प्रारंभ करने में विफल। जाँचें कि आपके डंपिंग टूल अद्यतित हैं और कुंजियाँ पुनः डंप करें।</string>
 
     <!-- Applet launcher strings -->
     <string name="qlaunch_applet">Qlaunch</string>
@@ -462,11 +462,11 @@
     <string name="applets_error_applet">एप्लेट उपलब्ध नहीं है</string>
     <string name="applets_error_description">कृपया सुनिश्चित करें कि आपकी &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; फ़ाइल और &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware\"&gt;फ़र्मवेयर&lt;/a&gt; इंस्टॉल हैं और पुनः प्रयास करें।</string>
     <string name="album_applet">एल्बम</string>
-    <string name="album_applet_description">See images stored in the user screenshots फ़ोल्डर with the system photo viewer</string>
+    <string name="album_applet_description">सिस्टम फ़ोटो व्यूअर के साथ उपयोगकर्ता स्क्रीनशॉट फ़ोल्डर में संग्रहीत छवियाँ देखें</string>
     <string name="mii_edit_applet">Mii संपादक</string>
     <string name="mii_edit_applet_description">सिस्टम संपादक के साथ Mii देखें और संपादित करें</string>
     <string name="cabinet_applet">कैबिनेट</string>
-    <string name="cabinet_applet_description">Edit and हटाएं data stored on Amiibo</string>
+    <string name="cabinet_applet_description">Amiibo पर संग्रहीत डेटा संपादित करें और हटाएँ</string>
     <string name="cabinet_launcher">कैबिनेट लॉन्चर</string>
     <string name="cabinet_nickname_and_owner">उपनाम और स्वामी सेटिंग्स</string>
     <string name="cabinet_game_data_eraser">गेम डेटा इरेज़र</string>
@@ -476,30 +476,30 @@
     <!-- About screen strings -->
     <string name="gaia_is_not_real">Gaia वास्तविक नहीं है</string>
     <string name="copied_to_clipboard">क्लिपबोर्ड पर कॉपी किया गया</string>
-    <string name="about_app_description">STORM SWITCH - Advanced उच्च-प्रदर्शन Fork of the Eden Nintendo Switch Emulator</string>
+    <string name="about_app_description">STORM SWITCH - Eden Nintendo Switch एमुलेटर का उन्नत उच्च-प्रदर्शन फ़ोर्क</string>
     <string name="about_fork_title">Eden प्रोजेक्ट फ़ोर्क</string>
-    <string name="about_fork_description">STORM SWITCH is a प्रदर्शन-focused fork of the Eden emulator. It integrates dedicated ARM64 NCE optimizations, कस्टम GPU ड्राइवर management (Turnip/Mesa), full GameBanana mod support, TitleDB metadata integration, and 10 exclusive STORM themes.</string>
+    <string name="about_fork_description">STORM SWITCH Eden एमुलेटर का प्रदर्शन-केंद्रित फ़ोर्क है। इसमें समर्पित ARM64 NCE अनुकूलन, कस्टम GPU ड्राइवर प्रबंधन (Turnip/Mesa), पूर्ण GameBanana मॉड समर्थन, TitleDB मेटाडेटा एकीकरण और 10 विशेष STORM थीम शामिल हैं।</string>
     <string name="special_thanks_title">Special Thanks और Acknowledgements</string>
-    <string name="special_thanks_description">• Eden Project और Team - original project और core emulator foundation\n• Yuzu और Citra Teams - groundbreaking emulation codebase\n• Ryujinx Team - invaluable reverse engineering और Switch HLE research\n• Skyline / Strato Team - ARM64 NCE and Android प्रदर्शन techniques\n• Mesa, Freedreno और Turnip Teams - open-source Vulkan driver development\n• Global open-source emulation contributors</string>
+    <string name="special_thanks_description">• Eden Project और टीम - मूल प्रोजेक्ट और कोर एमुलेटर नींव\n• Yuzu और Citra टीमें - अभूतपूर्व एमुलेशन कोडबेस\n• Ryujinx टीम - अमूल्य रिवर्स इंजीनियरिंग और Switch HLE शोध\n• Skyline / Strato टीम - ARM64 NCE और Android प्रदर्शन तकनीकें\n• Mesa, Freedreno और Turnip टीमें - ओपन-सोर्स Vulkan ड्राइवर विकास\n• वैश्विक ओपन-सोर्स एमुलेशन योगदानकर्ता</string>
     <string name="contributors">योगदानकर्ता</string>
     <string name="contributors_description">वे लोग जिन्होंने STORM SWITCH और Eden को संभव बनाया</string>
     <string name="licenses_description">ओपन-सोर्स लाइसेंस और तृतीय-पक्ष लाइब्रेरी (GPLv3.0+)</string>
     <string name="build">बिल्ड</string>
     <string name="user_data">उपयोगकर्ता डेटा</string>
-    <string name="user_data_description">आयात करें/निर्यात करें सभी app data.\n\nWhen importing user data, सभी existing user data will be deleted!\n\nImporting data from Citron may cause issues. It\'s recommended to manually आयात करें सभी needed data.</string>
+    <string name="user_data_description">सभी ऐप डेटा आयात/निर्यात करें।\n\nउपयोगकर्ता डेटा आयात करने पर सभी मौजूदा उपयोगकर्ता डेटा हटा दिए जाएँगे!\n\nCitron से डेटा आयात करने पर समस्याएँ हो सकती हैं। आवश्यक डेटा मैन्युअल रूप से आयात करने की अनुशंसा की जाती है।</string>
     <string name="exporting_user_data">उपयोगकर्ता डेटा निर्यात हो रहा है…</string>
     <string name="importing_user_data">उपयोगकर्ता डेटा आयात हो रहा है…</string>
     <string name="invalid_yuzu_backup">अमान्य STORM SWITCH बैकअप</string>
     <string name="user_data_export_success">User data exported सफलतापूर्वक</string>
     <string name="user_data_import_success">User data imported सफलतापूर्वक</string>
     <string name="user_data_export_cancelled">निर्यात करें cancelled</string>
-    <string name="user_data_import_failed_description">Make sure the user data folders are at the root of the zip फ़ोल्डर and contain a config file at config/config.ini and try again.</string>
+    <string name="user_data_import_failed_description">सुनिश्चित करें कि उपयोगकर्ता डेटा फ़ोल्डर zip आर्काइव के रूट में हैं और config/config.ini फ़ाइल मौजूद है, फिर पुनः प्रयास करें।</string>
 
     <!-- General settings strings -->
     <string name="frame_limit_enable">गति सीमित करें</string>
     <string name="frame_limit_enable_description">Limits emulation speed to a specified percentage of सामान्य speed.</string>
     <string name="frame_limit_slider">गति सीमा प्रतिशत</string>
-    <string name="frame_limit_slider_description" formatted="false">Specifies the percentage to limit emulation speed. 100% is the सामान्य speed. Values higher or lower will increase or decrease the गति सीमा.</string>
+    <string name="frame_limit_slider_description" formatted="false">एमुलेशन गति सीमित करने के लिए प्रतिशत निर्दिष्ट करता है। 100% सामान्य गति है। अधिक या कम मान गति सीमा को बढ़ाते या घटाते हैं।</string>
     <string name="turbo_speed_limit">टर्बो गति</string>
     <string name="turbo_speed_limit_description">When Turbo Mode is सक्षम, emulation will run at this speed.</string>
     <string name="slow_speed_limit">धीमी गति</string>
@@ -514,20 +514,20 @@
     <!-- System settings strings -->
     <string name="device_name">डिवाइस नाम</string>
     <string name="use_docked_mode">डॉक्ड मोड</string>
-    <string name="use_docked_mode_description">Increases रिज़ॉल्यूशन, decreasing प्रदर्शन. हैंडहेल्ड मोड is used when अक्षम, lowering रिज़ॉल्यूशन and increasing प्रदर्शन.</string>
+    <string name="use_docked_mode_description">रिज़ॉल्यूशन बढ़ाता है और प्रदर्शन कम करता है। अक्षम होने पर हैंडहेल्ड मोड उपयोग होता है, जो रिज़ॉल्यूशन घटाकर प्रदर्शन बढ़ाता है।</string>
     <string name="emulated_region">एमुलेटेड क्षेत्र</string>
     <string name="emulated_language">Emulated भाषा</string>
     <string name="select_rtc_date">RTC दिनांक चुनें</string>
     <string name="select_rtc_time">RTC समय चुनें</string>
     <string name="use_custom_rtc">कस्टम RTC</string>
-    <string name="use_custom_rtc_description">Allows you to set a कस्टम real-time clock separate from your current system time.</string>
+    <string name="use_custom_rtc_description">आपको अपने वर्तमान सिस्टम समय से अलग कस्टम रियल-टाइम क्लॉक सेट करने की अनुमति देता है।</string>
     <string name="set_custom_rtc">Set कस्टम RTC</string>
 
     <!-- CPU -->
     <string name="fast_cpu_time">CPU क्लॉक</string>
-    <string name="fast_cpu_time_description">Raises the clock the emulated CPU reports, which removes some FPS limiters. Weaker CPUs may see reduced प्रदर्शन, and certain games may behave improperly.</string>
+    <string name="fast_cpu_time_description">एमुलेटेड CPU द्वारा रिपोर्ट की गई क्लॉक बढ़ाता है, जिससे कुछ FPS सीमाएँ हट जाती हैं। कमज़ोर CPU पर प्रदर्शन कम हो सकता है और कुछ गेम अनुचित व्यवहार कर सकते हैं।</string>
     <string name="custom_cpu_ticks">कस्टम CPU Ticks</string>
-    <string name="custom_cpu_ticks_description">Set a कस्टम value of CPU ticks. Higher values can increase प्रदर्शन, but may also cause the game to freeze. A range of 77-21000 is recommended.</string>
+    <string name="custom_cpu_ticks_description">CPU टिक्स का कस्टम मान सेट करें। उच्च मान प्रदर्शन बढ़ा सकते हैं, लेकिन गेम फ़्रीज़ भी हो सकता है। 77-21000 की सीमा अनुशंसित है।</string>
     <string name="cpu_ticks">टिक्स</string>
     <string name="memory_layout">DRAM Size (Console मेमोरी Layout)</string>
     <string name="memory_layout_description">(प्रायोगिक) एमुलेटेड कंसोल DRAM आकार: 4 / 6 / 8 / 10 / 12 जीबी। अधिक DRAM भारी Nintendo Switch और Nintendo Switch 2 गेम, HD टेक्सचर और मॉड्स में मदद करता है।</string>
@@ -542,9 +542,9 @@
     <string name="network">नेटवर्क</string>
 
     <!-- Graphics settings strings -->
-    <string name="renderer_resolution">रिज़ॉल्यूशन (Handheld/Docked)</string>
+    <string name="renderer_resolution">रिज़ॉल्यूशन (हैंडहेल्ड/डॉक्ड)</string>
     <string name="renderer_vsync">VSync मोड</string>
-    <string name="renderer_scaling_filter">Window adapting फ़िल्टर</string>
+    <string name="renderer_scaling_filter">विंडो अनुकूलन फ़िल्टर</string>
     <string name="fsr_sharpness">FSR/SGSR तीक्ष्णता</string>
     <string name="fsr_sharpness_description">निर्धारित करता है कि FSR या SGSR फ़िल्टर का उपयोग करते समय छवि कितनी तीक्ष्ण दिखाई देगी</string>
     <string name="renderer_anti_aliasing">एंटी-अलियासिंग method</string>
@@ -552,42 +552,42 @@
 <string name="advanced">उन्नत</string>
 
     <string name="renderer_accuracy">GPU मोड</string>
-    <string name="renderer_accuracy_description">Controls the GPU emulation mode. Most games render fine with तेज़, but सटीक is still required for some. Particles tend to only render correctly with सटीक mode.</string>
+    <string name="renderer_accuracy_description">GPU एमुलेशन मोड नियंत्रित करता है। अधिकांश गेम तेज़ मोड में ठीक रेंडर होते हैं, लेकिन कुछ के लिए सटीक मोड आवश्यक है।</string>
     <string name="dma_accuracy">DMA सटीकता</string>
-    <string name="dma_accuracy_description">Controls the DMA precision सटीकता. सुरक्षित precision can fix issues in some games, but it can also impact प्रदर्शन in some cases. If unsure, leave this on डिफ़ॉल्ट.</string>
+    <string name="dma_accuracy_description">DMA सटीकता नियंत्रित करता है। सुरक्षित मोड कुछ गेम्स की समस्याएँ ठीक कर सकता है, लेकिन प्रदर्शन को प्रभावित कर सकता है। अनिश्चित होने पर डिफ़ॉल्ट छोड़ें।</string>
     <string name="gpu_fence_behavior">GPU फेंस व्यवहार</string>
-    <string name="gpu_fence_behavior_description">Controls the GPU fence synchronization behavior. Immediate is the fastest option, but can introduce some issues. Balanced offers better compatibility and may fix issues in some games. सटीक further improves compatibility at the cost of some प्रदर्शन. Strict is the slowest option, but can fix issues that require stricter synchronization. डिफ़ॉल्ट follows the GPU सटीकता setting.</string>
+    <string name="gpu_fence_behavior_description">GPU फ़ेंस सिंक्रनाइज़ेशन व्यवहार नियंत्रित करता है। तत्काल सबसे तेज़ है लेकिन समस्याएँ ला सकता है। संतुलित बेहतर संगतता देता है। सटीक और सख़्त कठिन सिंक समस्याएँ ठीक करते हैं। डिफ़ॉल्ट GPU सटीकता का अनुसरण करता है।</string>
     <string name="anisotropic_filtering">एनिस्ट्रॉपिक फ़िल्टरिंग</string>
     <string name="anisotropic_filtering_description">तिरछे कोणों से देखने पर टेक्सचर की गुणवत्ता में सुधार करता है</string>
     <string name="vram_usage_mode">VRAM उपयोग मोड</string>
-    <string name="vram_usage_mode_description">Control how aggressively the emulator allocates and frees GPU मेमोरी.</string>
+    <string name="vram_usage_mode_description">नियंत्रित करें कि एमुलेटर कितनी आक्रामकता से GPU मेमोरी आवंटित और मुक्त करता है।</string>
     <string name="accelerate_astc">ASTC डिकोडिंग विधि</string>
-    <string name="accelerate_astc_description">Pick how ASTC-compressed textures are decoded for rendering: CPU (slow, सुरक्षित), GPU (तेज़, recommended), or CPU Async (नहीं stutters, may cause issues)</string>
+    <string name="accelerate_astc_description">चुनें कि रेंडरिंग के लिए ASTC-सम्पीडित टेक्सचर कैसे डिकोड हों: CPU (धीमा, सुरक्षित), GPU (तेज़, अनुशंसित), या CPU असिंक्रोनस (कोई अटकाव नहीं, समस्याएँ हो सकती हैं)</string>
     <string name="astc_recompression">ASTC टेक्सचर पुनः संपीड़न</string>
     <string name="astc_recompression_description" formatted="false">RAM और VRAM उपयोग को 50-80% तक कम करने के लिए ASTC टेक्सचर को तुरंत BC1, BC3 या BC5 प्रारूपों में पुनः संपीड़ित करता है।</string>
     <string name="astc_recompression_uncompressed">असंपीड़ित (उच्चतम गुणवत्ता / अधिकतम RAM)</string>
     <string name="astc_recompression_bc1">BC1 (निम्न Quality / Max RAM Savings)</string>
     <string name="astc_recompression_bc3" formatted="false">BC3 (मध्यम Quality / 50% RAM Savings)</string>
-    <string name="astc_recompression_bc5">BC5 (उच्च Quality for Normals)</string>
+    <string name="astc_recompression_bc5">BC5 (नॉर्मल मैप्स के लिए उच्च गुणवत्ता)</string>
 
     <string name="sync_memory_operations">Sync मेमोरी Operations</string>
-    <string name="sync_memory_operations_description">Ensures data consistency between compute and मेमोरी operations. This option should fix issues in some games, but may also reduce प्रदर्शन in some cases. Unreal Engine 4 games often see the most significant changes thereof.</string>
+    <string name="sync_memory_operations_description">कंप्यूट और मेमोरी संचालन के बीच डेटा संगति सुनिश्चित करता है। यह कुछ गेम्स की समस्याएँ ठीक करता है लेकिन प्रदर्शन कम कर सकता है।</string>
     <string name="use_disk_shader_cache">डिस्क शेडर कैश</string>
     <string name="use_disk_shader_cache_description">जनरेट किए गए शेडरों को स्थानीय रूप से सहेजकर और लोड करके अटकना कम करता है।</string>
     <string name="renderer_force_max_clock">अधिकतम क्लॉक बाध्य करें (PC और मोबाइल)</string>
-    <string name="renderer_force_max_clock_description">Forces CPU and GPU to maintain peak clock frequencies, disabling power throttling across सभी PC (Intel, AMD, NVIDIA) and mobile (Snapdragon, Dimensity, Exynos, Tensor) processors.</string>
+    <string name="renderer_force_max_clock_description">सभी PC (Intel, AMD, NVIDIA) और मोबाइल (Snapdragon, Dimensity, Exynos, Tensor) प्रोसेसर पर पावर थ्रॉटलिंग अक्षम करके CPU और GPU को अधिकतम क्लॉक आवृत्ति पर बनाए रखता है।</string>
     <string name="renderer_asynchronous_gpu_emulation">GPU अतुल्यकालिक एमुलेशन</string>
-    <string name="renderer_asynchronous_gpu_emulation_description">This hack can increase प्रदर्शन by running GPU emulation asynchronously at the cost of graphical issues and increased crash rates by timing-related operations.</string>
+    <string name="renderer_asynchronous_gpu_emulation_description">GPU एमुलेशन को असिंक्रोनस रूप से चलाकर प्रदर्शन बढ़ा सकता है, लेकिन ग्राफ़िकल त्रुटियाँ और क्रैश बढ़ सकते हैं।</string>
     <string name="renderer_async_presentation">अतुल्यकालिक प्रस्तुति</string>
-    <string name="renderer_async_presentation_description">This hack can increase प्रदर्शन by moving presentation to a separate CPU thread at the cost of graphical issues.</string>
+    <string name="renderer_async_presentation_description">प्रस्तुति को अलग CPU थ्रेड पर ले जाकर प्रदर्शन बढ़ा सकता है, लेकिन ग्राफ़िकल त्रुटियाँ हो सकती हैं।</string>
     <string name="renderer_reactive_flushing">रिएक्टिव फ्लशिंग का उपयोग करें</string>
-    <string name="renderer_reactive_flushing_description">Improves rendering सटीकता in some games at the cost of प्रदर्शन.</string>
+    <string name="renderer_reactive_flushing_description">प्रदर्शन की कीमत पर कुछ गेम्स में रेंडरिंग सटीकता सुधारता है।</string>
     <string name="enable_buffer_history">सक्षम करें buffer history</string>
-    <string name="enable_buffer_history_description">Enables access to previous buffer states. This option may improve rendering quality and प्रदर्शन consistency in some games.</string>
+    <string name="enable_buffer_history_description">पिछली बफ़र स्थितियों तक पहुँच सक्षम करता है। कुछ गेम्स में रेंडरिंग गुणवत्ता और प्रदर्शन स्थिरता सुधार सकता है।</string>
     <string name="enable_gpu_buffer_readback">सक्षम करें GPU Buffer Readback</string>
-    <string name="enable_gpu_buffer_readback_description">Preserves GPU-modified buffer data by reading it वापस before uploads. Some games require this to render certain effects properly. May cause issues if the hardware cannot handle the additional workload.</string>
+    <string name="enable_gpu_buffer_readback_description">अपलोड से पहले वापस पढ़कर GPU-संशोधित बफ़र डेटा सुरक्षित रखता है। कुछ गेम्स में विशेष प्रभावों के लिए आवश्यक है।</string>
     <string name="use_optimized_vertex_buffers">अनुकूलित वर्टेक्स बफ़र्स</string>
-    <string name="use_optimized_vertex_buffers_description">Enables optimized vertex buffer binding for improved प्रदर्शन. Requires Mesa 26.0+ Turnip drivers/ QCOM drivers. Will crash on older Turnip drivers (25.3 and below).</string>
+    <string name="use_optimized_vertex_buffers_description">बेहतर प्रदर्शन के लिए अनुकूलित वर्टेक्स बफ़र बाइंडिंग सक्षम करता है। Mesa 26.0+ Turnip या QCOM ड्राइवर आवश्यक हैं; पुराने Turnip ड्राइवर (25.3 और नीचे) पर क्रैश होगा।</string>
 
     <string name="renderer_early_release_fences">फेंस को जल्दी मुक्त करें</string>
     <string name="renderer_early_release_fences_description">फ़्रेम प्रतीक्षा विलंब को कम करके Ori 2, DKCR:HD, Subnautica Below Zero जैसे गेम में 0 FPS डेडलॉक को रोकता है।</string>
@@ -601,9 +601,9 @@
     <string name="hacks">हैक्स</string>
 
     <string name="fast_gpu_time">GPU क्लॉक</string>
-    <string name="fast_gpu_time_description">Makes the game believe GPU work finishes faster than it does, so it stops lowering रिज़ॉल्यूशन and render distance to fit the Switch\'s clocks.</string>
+    <string name="fast_gpu_time_description">गेम को यह विश्वास दिलाता है कि GPU कार्य वास्तविकता से तेज़ पूरा होता है, जिससे रिज़ॉल्यूशन और ड्रॉ डिस्टेंस कम नहीं होते।</string>
     <string name="skip_cpu_inner_invalidation">CPU आंतरिक अमान्यता को छोड़ें</string>
-    <string name="skip_cpu_inner_invalidation_description">Skips certain CPU-side cache invalidations during मेमोरी updates, reducing CPU usage and improving it\'s प्रदर्शन. This may cause glitches or crashes on some games.</string>
+    <string name="skip_cpu_inner_invalidation_description">मेमोरी अपडेट के दौरान कुछ CPU-साइड कैश इनवैलिडेशन छोड़कर प्रदर्शन बढ़ाता है। कुछ गेम्स में गड़बड़ियाँ या क्रैश हो सकते हैं।</string>
     <string name="fix_bloom_effects">ब्लूम प्रभाव ठीक करें</string>
     <string name="fix_bloom_effects_description">Reduces bloom blur in LA/EOW (Adreno A6XX - A7XX/ Turnip), removes bloom in Burnout. चेतावनी: may cause graphical artifacts in other games.</string>
     <string name="emulate_bgr565">BGR565 एमुलेट करें</string>
@@ -613,11 +613,11 @@
     <string name="renderer_asynchronous_shaders">अतुल्यकालिक शेडर का उपयोग करें</string>
     <string name="renderer_asynchronous_shaders_description">शेडरों को अतुल्यकालिक रूप से संकलित करता है। इससे अटकना कम हो सकता है लेकिन ग्राफ़िकल गड़बड़ियाँ भी आ सकती हैं।</string>
     <string name="gpu_unswizzle_settings">GPU अनस्विज़ल सेटिंग्स</string>
-    <string name="gpu_unswizzle_settings_description">Configure GPU-based texture unswizzling parameters or अक्षम करें it entirely. Adjust these settings to balance प्रदर्शन and texture loading quality.</string>
+    <string name="gpu_unswizzle_settings_description">GPU-आधारित टेक्सचर अनस्विज़लिंग पैरामीटर कॉन्फ़िगर करें या इसे पूरी तरह अक्षम करें।</string>
     <string name="gpu_unswizzle_enable">सक्षम करें GPU Unswizzle</string>
     <string name="gpu_unswizzle_disabled">अक्षम</string>
     <string name="gpu_unswizzle_texture_size">GPU अनस्विज़ल अधिकतम टेक्सचर आकार</string>
-    <string name="gpu_unswizzle_texture_size_description">Sets the maximum size (MB) for GPU-based texture unswizzling. While the GPU is faster for मध्यम and large textures, the CPU may be more efficient for very small ones. Adjust this to find the balance between GPU acceleration and CPU overhead.</string>
+    <string name="gpu_unswizzle_texture_size_description">GPU-आधारित टेक्सचर अनस्विज़लिंग के लिए अधिकतम आकार (MB) सेट करता है। मध्यम और बड़े टेक्सचर के लिए GPU तेज़ है, जबकि बहुत छोटे टेक्सचर के लिए CPU अधिक कुशल हो सकता है।</string>
     <string name="gpu_unswizzle_stream_size">GPU अनस्विज़ल स्ट्रीम आकार</string>
     <string name="gpu_unswizzle_stream_size_description">बड़े टेक्सचर को अनस्विज़ल करने के लिए प्रति फ़्रेम डेटा सीमा निर्धारित करता है। उच्च मान अधिक फ़्रेम विलंब की कीमत पर टेक्सचर लोडिंग को तेज़ करते हैं; निम्न मान GPU ओवरहेड कम करते हैं लेकिन टेक्सचर धीरे-धीरे लोड होते दिख सकते हैं।</string>
     <string name="gpu_unswizzle_chunk_size">GPU अनस्विज़ल चंक आकार</string>
@@ -632,7 +632,7 @@
     <string name="vertex_input_dynamic_state">वर्टेक्स इनपुट डायनेमिक स्टेट</string>
     <string name="vertex_input_dynamic_state_description">इस सुविधा को सक्षम करने से अधिक लचीली वर्टेक्स इनपुट हैंडलिंग संभव होती है, जिससे वर्टेक्स/बफ़र में पाइपलाइन संकलन समय संभावित रूप से कम हो जाता है।</string>
     <string name="sample_shading_fraction">सैंपल शेडिंग</string>
-    <string name="sample_shading_fraction_description">Allows the fragment shader to execute per sample in a multi-sampled fragment instead once per fragment. Improves graphics quality at the cost of some प्रदर्शन.</string>
+    <string name="sample_shading_fraction_description">मल्टी-सैंपल्ड फ़्रैगमेंट में प्रति सैंपल फ़्रैगमेंट शेडर निष्पादित करने की अनुमति देता है। कुछ प्रदर्शन की कीमत पर ग्राफ़िक्स गुणवत्ता सुधारता है।</string>
 
 <string name="display">डिस्प्ले</string>
 
@@ -642,7 +642,7 @@
     <string name="picture_in_picture">पिक्चर इन पिक्चर</string>
     <string name="picture_in_picture_description">पृष्ठभूमि में रखे जाने पर विंडो को छोटा करें</string>
 
-    <string name="warning_resolution">रिज़ॉल्यूशन scaling to 2x or higher is known to cause issues, and may result in significant slowdowns of your device.</string>
+    <string name="warning_resolution">2x या उससे अधिक रिज़ॉल्यूशन स्केलिंग से समस्याएँ और डिवाइस में भारी धीमापन हो सकता है।</string>
 
     <!-- Debug settings strings -->
     <string name="cpu">सीपीयू (CPU)</string>
@@ -674,13 +674,13 @@
     <string name="gpu_log_vulkan_calls">Vulkan API कॉल लॉग करें</string>
     <string name="gpu_log_vulkan_calls_description">Track सभी Vulkan API calls in ring buffer</string>
     <string name="gpu_log_shader_dumps">SPIR-V शेडर डंप करें</string>
-    <string name="gpu_log_shader_dumps_description">सहेजें recompiled SPIR-V binaries (.spv) to dump फ़ोल्डर. Inspect with spirv-dis/spirv-cross/spirv-val.</string>
+    <string name="gpu_log_shader_dumps_description">पुनः संकलित SPIR-V बाइनरी (.spv) को डंप फ़ोल्डर में सहेजें। spirv-dis/spirv-cross/spirv-val से जाँचें।</string>
     <string name="dump_guest_shaders">गेस्ट (Maxwell) शेडर डंप करें</string>
-    <string name="dump_guest_shaders_description">सहेजें Maxwell guest shader bytecode files (*.ash) to dump फ़ोल्डर. Inspect with nvdisasm.</string>
+    <string name="dump_guest_shaders_description">Maxwell गेस्ट शेडर बाइटकोड फ़ाइलें (*.ash) डंप फ़ोल्डर में सहेजें। nvdisasm से जाँचें।</string>
     <string name="dump_macros">Maxwell मैक्रोज़ डंप करें</string>
-    <string name="dump_macros_description">सहेजें Maxwell macro program files (*.macro) to dump फ़ोल्डर. Inspect with envydis.</string>
+    <string name="dump_macros_description">Maxwell मैक्रो प्रोग्राम फ़ाइलें (*.macro) डंप फ़ोल्डर में सहेजें। envydis से जाँचें।</string>
     <string name="gpu_log_memory_tracking">Track GPU मेमोरी</string>
-    <string name="gpu_log_memory_tracking_description">Monitor GPU मेमोरी allocations and deallocations</string>
+    <string name="gpu_log_memory_tracking_description">GPU मेमोरी आवंटन और मुक्ति की निगरानी करें</string>
     <string name="gpu_log_driver_debug">ड्राइवर डीबग जानकारी</string>
     <string name="gpu_log_driver_debug_description">ड्राइवर-विशिष्ट डीबग जानकारी कैप्चर करें (Turnip ब्रेडक्रंब आदि)</string>
     <string name="gpu_log_ring_buffer_size">रिंग बफ़र आकार</string>
@@ -692,7 +692,7 @@
     <!-- Audio settings strings -->
     <string name="audio_output_engine">आउटपुट इंजन</string>
     <string name="audio_volume">ध्वनि</string>
-    <string name="audio_volume_description">Specifies the ध्वनि of audio output.</string>
+    <string name="audio_volume_description">ऑडियो आउटपुट की ध्वनि मात्रा निर्दिष्ट करता है।</string>
 
     <!-- Input strings -->
     <string name="buttons">बटन</string>
@@ -729,13 +729,13 @@
     <string name="qualified_axis">अक्ष %1$s%2$s</string>
     <string name="unused">अनुपयोगी</string>
     <string name="input_mapping_filter">Input mapping फ़िल्टर</string>
-    <string name="input_mapping_filter_description">Select a device to फ़िल्टर mapping inputs</string>
+    <string name="input_mapping_filter_description">इनपुट मैपिंग फ़िल्टर करने के लिए एक डिवाइस चुनें</string>
     <string name="auto_map">स्वतः-map a कंट्रोलर</string>
-    <string name="auto_map_description">Select a device to attempt स्वतः-mapping</string>
+    <string name="auto_map_description">स्वतः-मैपिंग का प्रयास करने के लिए एक डिवाइस चुनें</string>
     <string name="attempted_auto_map">%1$s के साथ स्वतः-मानचित्रण का प्रयास किया गया</string>
     <string name="controller_type">कंट्रोलर type</string>
     <string name="pro_controller">Pro कंट्रोलर</string>
-    <string name="handheld">हैंडहेल्ड (Handheld)</string>
+    <string name="handheld">हैंडहेल्ड</string>
     <string name="dual_joycons">दोहरे Joy-Con</string>
     <string name="left_joycon">बायाँ Joy-Con</string>
     <string name="right_joycon">दायाँ Joy-Con</string>
@@ -767,7 +767,7 @@
     <string name="failed_to_load_profile">करने में विफल: लोड करें profile</string>
     <string name="failed_to_save_profile">करने में विफल: सहेजें profile</string>
     <string name="reset_mapping">मैपिंग रीसेट करें</string>
-    <string name="reset_mapping_description">क्या आप वाकई चाहते हैं that you want to सभी रीसेट करें mappings for this कंट्रोलर to डिफ़ॉल्ट? This cannot be undone.</string>
+    <string name="reset_mapping_description">क्या आप वाकई इस कंट्रोलर की सभी मैपिंग को डिफ़ॉल्ट पर रीसेट करना चाहते हैं? इसे पूर्ववत नहीं किया जा सकता।</string>
 
     <!-- Miscellaneous -->
     <string name="slider_default">डिफ़ॉल्ट</string>
@@ -784,7 +784,7 @@
     <string name="learn_more">अधिक जानें</string>
     <string name="auto">स्वतः</string>
     <string name="submit">सबमिट करें</string>
-    <string name="string_null">रिक्त (Null)</string>
+    <string name="string_null">रिक्त</string>
     <string name="string_import">आयात करें</string>
     <string name="export">निर्यात करें</string>
     <string name="export_failed">निर्यात करें failed</string>
@@ -861,20 +861,20 @@
 
     <!-- Custom Paths settings -->
     <string name="custom_save_directory">सहेजें Data निर्देशिका</string>
-    <string name="custom_save_directory_description">Set a कस्टम path for सहेजें data स्टोरेज</string>
+    <string name="custom_save_directory_description">सेव डेटा स्टोरेज के लिए कस्टम पथ सेट करें</string>
     <string name="reset_to_nand">Reset to डिफ़ॉल्ट</string>
     <string name="migrate_save_data">Migrate सहेजें Data</string>
-    <string name="migrate_save_data_question">Do you want to migrate existing सहेजें data to the new location?</string>
+    <string name="migrate_save_data_question">क्या आप मौजूदा सेव डेटा को नए स्थान पर स्थानांतरित करना चाहते हैं?</string>
     <string name="save_migration_complete">सहेजें data migrated सफलतापूर्वक</string>
     <string name="save_migration_failed">सहेजें data migration failed</string>
     <string name="save_directory_set">सहेजें निर्देशिका set</string>
     <string name="destination_has_saves">गंतव्य फ़ोल्डर में पहले से डेटा मौजूद है। क्या आप इसे ओवरराइट करना चाहते हैं?</string>
-    <string name="all_files_permission_required">सभी Files Access permission is required for कस्टम paths</string>
+    <string name="all_files_permission_required">कस्टम पथों के लिए सभी फ़ाइलों तक पहुँच की अनुमति आवश्यक है</string>
     <string name="grant_permission">अनुमति दें</string>
     <string name="custom_nand_directory">NAND निर्देशिका</string>
-    <string name="custom_nand_directory_description">Set a कस्टम path for NAND स्टोरेज</string>
+    <string name="custom_nand_directory_description">NAND स्टोरेज के लिए कस्टम पथ सेट करें</string>
     <string name="custom_sdmc_directory">SD Card निर्देशिका</string>
-    <string name="custom_sdmc_directory_description">Set a कस्टम path for virtual SD card स्टोरेज</string>
+    <string name="custom_sdmc_directory_description">वर्चुअल SD कार्ड स्टोरेज के लिए कस्टम पथ सेट करें</string>
     <string name="path_set">Path set सफलतापूर्वक</string>
     <string name="skip_migration">छोड़ें</string>
 
@@ -893,8 +893,8 @@
     <string name="add_ons_description">मॉड, अपडेट और DLC टॉगल करें</string>
     <string name="playtime">खेलने का समय:</string>
     <string name="reset_playtime">साफ़ करें Playtime</string>
-    <string name="reset_playtime_description">Reset the current game\'s playtime वापस to 0 seconds</string>
-    <string name="reset_playtime_warning_description">This will साफ़ करें the current game\'s playtime data. क्या आप वाकई चाहते हैं?</string>
+    <string name="reset_playtime_description">वर्तमान गेम का खेलने का समय वापस 0 सेकंड पर रीसेट करें</string>
+    <string name="reset_playtime_warning_description">यह वर्तमान गेम के खेलने के समय का डेटा साफ़ कर देगा। क्या आप वाकई जारी रखना चाहते हैं?</string>
     <string name="playtime_reset_successfully">खेलने का समय रीसेट कर दिया गया है</string>
     <string name="edit_playtime">खेलने का समय संपादित करें</string>
     <string name="hours">घंटे</string>
@@ -911,7 +911,7 @@
     <string name="clear_shader_cache_warning_description">शेडर कैश फिर से बनने के दौरान आपको अधिक अटकने की समस्या का अनुभव होगा</string>
     <string name="cleared_shaders_successfully">Cleared shaders सफलतापूर्वक</string>
     <string name="driver_shader_wipe_dialog_title">शेडर साफ़ किए गए</string>
-    <string name="driver_shader_wipe_dialog_message">STORM SWITCH has automatically cleared सभी shader caches to maintain Vulkan pipeline validation. This is required when switching GPU drivers to prevent crashes and graphical corruption. You may experience some stuttering as shaders rebuild.</string>
+    <string name="driver_shader_wipe_dialog_message">Vulkan पाइपलाइन सत्यापन बनाए रखने के लिए STORM SWITCH ने सभी शेडर कैश स्वचालित रूप से साफ़ कर दिए हैं। GPU ड्राइवर बदलते समय क्रैश और ग्राफ़िकल त्रुटियों को रोकने के लिए यह आवश्यक है।</string>
     <string name="addons_game">ऐड-ऑन: %1$s</string>
     <string name="save_data">सहेजें data</string>
     <string name="save_data_description">Manage सहेजें data specific to this game</string>
@@ -921,13 +921,13 @@
     <string name="save_data_deleted_successfully">सहेजें data deleted सफलतापूर्वक</string>
     <string name="select_content_type">सामग्री का प्रकार</string>
     <string name="updates_and_dlc">अपडेट और DLC</string>
-    <string name="mods_and_cheats">Mods and चीट्स</string>
+    <string name="mods_and_cheats">मॉड्स और चीट्स</string>
     <string name="addon_notice">महत्वपूर्ण ऐड-ऑन सूचना</string>
     <!-- \"cheats/" "romfs/" and \"exefs/ should not be translated -->
-    <string name="addon_notice_description">In order to इंस्टॉल करें mods and चीट्स, you must select a फ़ोल्डर that contains a चीट्स/, romfs/, or exefs/ निर्देशिका. We can\'t verify if these will be compatible with your game so be careful!</string>
+    <string name="addon_notice_description">मॉड्स और चीट्स इंस्टॉल करने के लिए ऐसा फ़ोल्डर चुनें जिसमें cheats/, romfs/, या exefs/ निर्देशिका हो।</string>
     <string name="invalid_directory">Invalid निर्देशिका</string>
     <!-- \"cheats/" "romfs/" and \"exefs/ should not be translated -->
-    <string name="invalid_directory_description">Please make sure that the निर्देशिका you selected contains a चीट्स/, romfs/, or exefs/ फ़ोल्डर and try again.</string>
+    <string name="invalid_directory_description">कृपया सुनिश्चित करें कि आपके द्वारा चुनी गई निर्देशिका में cheats/, romfs/, या exefs/ फ़ोल्डर है और पुनः प्रयास करें।</string>
     <string name="addon_installed_successfully">Addon installed सफलतापूर्वक</string>
     <string name="verifying_content">सामग्री सत्यापित की जा रही है…</string>
     <string name="content_install_notice">Content इंस्टॉल करें notice</string>
@@ -951,7 +951,7 @@
     <string name="loader_error_encrypted">आपका ROM एन्क्रिप्टेड है</string>
     <string name="loader_error_encrypted_roms_description">कृपया अपने &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-physical-titles-game-cards\"&gt;गेम कार्ट्रिज&lt;/a&gt; या &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-digital-titles-eshop\"&gt;इंस्टॉल किए गए टाइटल&lt;/a&gt; को फिर से डंप करने के लिए गाइड का पालन करें।</string>
     <string name="loader_error_encrypted_keys_description">कृपया सुनिश्चित करें कि आपकी &lt;a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\"&gt;prod.keys&lt;/a&gt; फ़ाइल इंस्टॉल है ताकि गेम को डिक्रिप्ट किया जा सके।</string>
-    <string name="loader_error_video_core">An त्रुटि occurred initializing the video core</string>
+    <string name="loader_error_video_core">वीडियो कोर प्रारंभ करते समय एक त्रुटि हुई</string>
     <string name="loader_error_video_core_description">This is usually caused by an incompatible GPU ड्राइवर. Installing a कस्टम GPU ड्राइवर may resolve this problem.</string>
     <string name="loader_error_file_not_found">ROM फ़ाइल मौजूद नहीं है</string>
 
@@ -962,14 +962,14 @@
     <string name="searching_for_game">गेम खोजा जा रहा है...</string>
     <string name="game_not_found_for_title_id">Title ID: %1$s के लिए गेम नहीं मिला</string>
     <string name="custom_settings_failed_title">कस्टम Settings Failed</string>
-    <string name="custom_settings_failed_message">करने में विफल: apply कस्टम settings for %1$s: %2$s</string>
-    <string name="launch_with_default_settings">Launch with डिफ़ॉल्ट Settings</string>
+    <string name="custom_settings_failed_message">%1$s के लिए कस्टम सेटिंग्स लागू करने में विफल: %2$s</string>
+    <string name="launch_with_default_settings">डिफ़ॉल्ट सेटिंग्स के साथ लॉन्च करें</string>
     <string name="launch_cancelled">लॉन्च रद्द किया गया</string>
     <string name="custom_settings_failure_reasons">अनुरोधित सेटिंग्स लागू करने में असमर्थ। यह GPU ड्राइवर की कमी या कॉन्फ़िगरेशन समस्याओं के कारण हो सकता है।</string>
     <string name="custom_settings_applied">कस्टम settings applied</string>
     <string name="launching_game">%1$s लॉन्च हो रहा है...</string>
     <string name="failed_to_initialize_game">करने में विफल: initialize game</string>
-    <string name="custom_intent_launch_message_with_settings">Would you like to launch %1$s with कस्टम settings?</string>
+    <string name="custom_intent_launch_message_with_settings">क्या आप %1$s को कस्टम सेटिंग्स के साथ लॉन्च करना चाहते हैं?</string>
     <string name="custom_intent_launch_message">क्या आप %1$s लॉन्च करना चाहेंगे?</string>
     <string name="custom_intent_launch_title">गेम लॉन्च करें</string>
     <string name="launch">लॉन्च करें</string>
@@ -986,10 +986,10 @@
     <!-- Driver strings -->
     <string name="driver_not_found">आवश्यक ड्राइवर इंस्टॉल नहीं है: %s</string>
     <string name="invalid_driver_file">अमान्य ड्राइवर फ़ाइल: %s</string>
-    <string name="network_unavailable">नहीं network connection available. Please check your internet connection and try again.</string>
-    <string name="driver_missing_title">GPU ड्राइवर Required</string>
+    <string name="network_unavailable">कोई नेटवर्क कनेक्शन उपलब्ध नहीं है। कृपया अपना इंटरनेट कनेक्शन जाँचें और पुनः प्रयास करें।</string>
+    <string name="driver_missing_title">GPU ड्राइवर आवश्यक है</string>
     <string name="driver_missing_message">गेम कॉन्फ़िगरेशन के लिए GPU ड्राइवर \"%s\" की आवश्यकता है जो आपके डिवाइस पर स्थापित नहीं है।\n\nक्या आप इसे अभी डाउनलोड और इंस्टॉल करना चाहते हैं?</string>
-    <string name="driver_download_cancelled">Driver डाउनलोड करें cancelled. The game cannot be launched without the required driver.</string>
+    <string name="driver_download_cancelled">ड्राइवर डाउनलोड रद्द किया गया। आवश्यक ड्राइवर के बिना गेम लॉन्च नहीं किया जा सकता।</string>
     <string name="download">डाउनलोड करें</string>
 
     <!-- Emulation Menu -->
@@ -1016,7 +1016,7 @@
     <string name="lock_drawer">ड्रॉअर लॉक करें</string>
     <string name="unlock_drawer">ड्रॉअर अनलॉक करें</string>
     <string name="reset">रीसेट करें</string>
-    <string name="game_fix_manual_override_warning">Manual settings prioritized: %s. स्वतः-fix partially overridden.</string>
+    <string name="game_fix_manual_override_warning">मैन्युअल सेटिंग्स को प्राथमिकता दी गई: %s। स्वतः-सुधार आंशिक रूप से ओवरराइड किया गया।</string>
 
     <!-- Amiibo -->
     <string name="amiibo_title">Amiibo</string>
@@ -1038,7 +1038,7 @@
     <string name="system_archive_general">एक सिस्टम आर्काइव</string>
     <string name="save_load_error">सहेजें/लोड करें त्रुटि</string>
     <string name="fatal_error">Fatal त्रुटि</string>
-    <string name="fatal_error_message">A fatal त्रुटि occurred. Check the log for details.\nContinuing emulation may result in crashes.</string>
+    <string name="fatal_error_message">एक गंभीर त्रुटि हुई। विवरण के लिए लॉग जाँचें।\nएमुलेशन जारी रखने से क्रैश हो सकता है।</string>
     <string name="device_memory_inadequate">डिवाइस RAM: %1$s\nअनुशंसित: %2$s</string>
     <string name="memory_formatted">%1$s %2$s</string>
     <string name="no_game_present">नहीं bootable game present!</string>
@@ -1114,7 +1114,7 @@
     <string name="renderer_accuracy_high">उच्च</string>
     <string name="renderer_accuracy_extreme">अत्यधिक</string>
     <string name="enable_fast_gpu_time">सक्षम करें तेज़ GPU Time</string>
-    <string name="enable_fast_gpu_time_description">Speeds up GPU timer queries to boost प्रदर्शन in games with heavy CPU-GPU synchronization, but may cause visual timing glitches in some titles.</string>
+    <string name="enable_fast_gpu_time_description">भारी CPU-GPU सिंक्रनाइज़ेशन वाले गेम्स में प्रदर्शन बढ़ाने के लिए GPU टाइमर क्वेरी तेज़ करता है, लेकिन कुछ गेम्स में दृश्य टाइमिंग गड़बड़ी हो सकती है।</string>
 
     <!-- DMA Accuracy -->
     <string name="dma_accuracy_default">डिफ़ॉल्ट</string>
@@ -1125,10 +1125,10 @@
 
     <!-- GPU Fence Behavior -->
     <string name="gpu_fence_behavior_default">डिफ़ॉल्ट</string>
-    <string name="gpu_fence_behavior_immediate">तत्काल (Immediate)</string>
+    <string name="gpu_fence_behavior_immediate">तत्काल</string>
     <string name="gpu_fence_behavior_balanced">संतुलित</string>
     <string name="gpu_fence_behavior_accurate">सटीक</string>
-    <string name="gpu_fence_behavior_strict">सख़्त (Strict)</string>
+    <string name="gpu_fence_behavior_strict">सख़्त</string>
 
     <!-- ASTC Decoding Method Choices -->
     <string name="accelerate_astc_hybrid">हाइब्रिड</string>
@@ -1196,9 +1196,9 @@
     <string name="freedreno_error_empty_name">वेरिएबल का नाम खाली नहीं हो सकता</string>
     <string name="freedreno_error_setting_variable">करने में विफल: set variable</string>
     <string name="freedreno_info_title">Freedreno कॉन्फ़िगरेशन के बारे में</string>
-    <string name="freedreno_info_description">Configure Freedreno/Turnip GPU ड्राइवर options for debugging, profiling, and प्रदर्शन optimization. Changes are saved automatically. See https://docs.mesa3d.org/drivers/freedreno.html for detailed documentation.</string>
+    <string name="freedreno_info_description">डीबगिंग, प्रोफ़ाइलिंग और प्रदर्शन अनुकूलन के लिए Freedreno/Turnip GPU ड्राइवर विकल्प कॉन्फ़िगर करें। परिवर्तन स्वतः सहेजे जाते हैं। विवरण: https://docs.mesa3d.org/drivers/freedreno.html</string>
     <string name="freedreno_per_game_title">Freedreno सेटिंग्स</string>
-    <string name="freedreno_per_game_description">Configure GPU ड्राइवर settings for this game</string>
+    <string name="freedreno_per_game_description">इस गेम के लिए GPU ड्राइवर सेटिंग्स कॉन्फ़िगर करें</string>
     <string name="freedreno_per_game_saved">Freedreno कॉन्फ़िगरेशन सहेजा गया</string>
 
     <!-- Gamepad Buttons -->
@@ -1233,7 +1233,7 @@
 
     <!-- Black backgrounds theme -->
     <string name="use_black_backgrounds">काला बैकग्राउंड</string>
-    <string name="use_black_backgrounds_description">When using the dark थीम, apply black backgrounds.</string>
+    <string name="use_black_backgrounds_description">डार्क थीम का उपयोग करते समय शुद्ध काली पृष्ठभूमि लागू करें।</string>
 
     <!-- Buttons -->
     <string name="enable_folder_button">फ़ोल्डर</string>
@@ -1243,7 +1243,7 @@
 
     <!-- App Language -->
     <string name="app_language">App भाषा</string>
-    <string name="app_language_description">Change the भाषा of the app interface</string>
+    <string name="app_language_description">ऐप इंटरफ़ेस की भाषा बदलें</string>
     <string name="app_language_system">सिस्टम के अनुसार</string>
 
     <!-- Static Themes -->
@@ -1274,24 +1274,24 @@
     <!-- GameBanana &amp; Add-ons -->
     <string name="search">खोजें</string>
     <string name="gamebanana_mods">GameBanana मॉड्स</string>
-    <string name="gamebanana_mods_description">Browse and डाउनलोड करें community mods from GameBanana</string>
+    <string name="gamebanana_mods_description">GameBanana से समुदाय मॉड्स ब्राउज़ और डाउनलोड करें</string>
     <string name="gamebanana_search_hint">खोजें mods on GameBanana…</string>
-    <string name="gamebanana_no_mods">नहीं mods found for this game</string>
+    <string name="gamebanana_no_mods">इस गेम के लिए कोई मॉड नहीं मिला</string>
     <string name="gamebanana_downloading">मॉड डाउनलोड हो रहा है…</string>
     <string name="gamebanana_install_success">Mod installed सफलतापूर्वक!</string>
     <string name="gamebanana_install_error">करने में विफल: इंस्टॉल करें mod</string>
     <string name="gamebanana_author">निर्माता: %1$s</string>
     <string name="gamebanana_downloads">%1$d डाउनलोड</string>
-    <string name="gamebanana_download_button">डाउनलोड करें and इंस्टॉल करें</string>
+    <string name="gamebanana_download_button">डाउनलोड और इंस्टॉल करें</string>
     <string name="gamebanana_install_manual">इंस्टॉल करें mod manually</string>
-    <string name="gamebanana_install_manual_description">Select a ZIP archive containing the mod to unpack and structure in लोड करें</string>
+    <string name="gamebanana_install_manual_description">लोड करने के लिए अनपैक और संरचित करने हेतु मॉड वाला ZIP आर्काइव चुनें</string>
     <string name="gamebanana_installing_manual">मॉड की संरचना निकाली और व्यवस्थित की जा रही है…</string>
-    <string name="gamebanana_manual_success">Mod «%1$s» installed सफलतापूर्वक and available in Addons!</string>
-    <string name="gamebanana_manual_error">करने में विफल: इंस्टॉल करें mod from selected archive</string>
+    <string name="gamebanana_manual_success">मॉड «%1$s» सफलतापूर्वक इंस्टॉल हो गया और ऐड-ऑन में उपलब्ध है!</string>
+    <string name="gamebanana_manual_error">चयनित आर्काइव से मॉड इंस्टॉल करने में विफल</string>
     <string name="gamebanana_manual_source_zip">ZIP आर्काइव चुनें</string>
-    <string name="gamebanana_manual_source_folder">Select mod फ़ोल्डर</string>
+    <string name="gamebanana_manual_source_folder">मॉड फ़ोल्डर चुनें</string>
     <string name="addons_overview">ऐड-ऑन और संशोधन</string>
-    <string name="addons_overview_description">Manage installed updates, DLCs, and कस्टम mods</string>
+    <string name="addons_overview_description">इंस्टॉल किए गए अपडेट, DLC और कस्टम मॉड्स प्रबंधित करें</string>
     <string name="game_version_label">संस्करण %1$s</string>
 
     <!-- Picture-In-Picture -->
@@ -1341,8 +1341,8 @@
     <string name="profile_max_users_title">अधिकतम उपयोगकर्ता सीमा पूर्ण</string>
     <string name="profile_max_users_message">You cannot create more than 8 user profiles. Please हटाएं an existing profile to create a new one.</string>
     <string name="profile_delete_confirm_title">हटाएं Profile?</string>
-    <string name="profile_delete_confirm_message">क्या आप वाकई चाहते हैं you want to हटाएं %1$s? सभी सहेजें data for this user will be deleted.</string>
-    <string name="profile_delete_current_user_message">क्या आप वाकई चाहते हैं you want to हटाएं %1$s? This is the currently selected user. The first available user will be selected instead.</string>
+    <string name="profile_delete_confirm_message">क्या आप वाकई %1$s को हटाना चाहते हैं? इस उपयोगकर्ता का सभी सेव डेटा हटा दिया जाएगा।</string>
+    <string name="profile_delete_current_user_message">क्या आप वाकई %1$s को हटाना चाहते हैं? यह वर्तमान में चयनित उपयोगकर्ता है। इसके बजाय पहला उपलब्ध उपयोगकर्ता चुना जाएगा।</string>
     <string name="profile_create_failed">करने में विफल: create user profile</string>
     <string name="profile_update_failed">करने में विफल: अपडेट करें user profile</string>
     <string name="profile_image_load_error">करने में विफल: लोड करें image: %1$s</string>
@@ -1351,7 +1351,7 @@
 
     <!-- Licenses screen strings -->
     <string name="licenses">लाइसेंस</string>
-    <string name="license_fidelityfx_fsr_description">उच्च-quality upscaling from AMD</string>
+    <string name="license_fidelityfx_fsr_description">AMD की उच्च-गुणवत्ता अपस्केलिंग</string>
 
     <string name="external_content">बाहरी सामग्री</string>
     <string name="add_folders">Add फ़ोल्डर</string>
@@ -1373,7 +1373,7 @@
     <string name="inject_amiibo">इंजेक्ट करें</string>
     <string name="amiibo_saved_format">सहेजा गया: %1$s</string>
     <string name="amiibo_injected_success">%1$s सफलतापूर्वक खेल में लोड किया गया!</string>
-    <string name="amiibo_injected_fail">करने में विफल: inject Amiibo. Make sure the game is requesting an Amiibo tag.</string>
+    <string name="amiibo_injected_fail">Amiibo इंजेक्ट करने में विफल। सुनिश्चित करें कि गेम Amiibo टैग का अनुरोध कर रहा है।</string>
     <string name="amiibo_pick_file">स्थानीय .bin फ़ाइल चुनें...</string>
 
     <!-- GameBanana Mods -->
@@ -1387,7 +1387,7 @@
     <string name="page_format">पृष्ठ %1$d</string>
     <string name="loading_mod_details">मॉड फ़ाइलें और विवरण लोड हो रहे हैं...</string>
     <string name="installing_mod_title">%1$s इंस्टॉल हो रहा है</string>
-    <string name="gamebanana_no_files">नहीं downloadable files found for this mod.</string>
+    <string name="gamebanana_no_files">इस मॉड के लिए कोई डाउनलोड करने योग्य फ़ाइल नहीं मिली।</string>
     <string name="gamebanana_installed_success">%1$s installed सफलतापूर्वक!</string>
     <string name="gamebanana_likes">%1$d पसंद</string>
 
@@ -1401,7 +1401,7 @@
     <string name="translator_enable_floating_button">अनुवाद बटन दिखाएं</string>
     <string name="translator_disable_floating_button">अनुवाद बटन छिपाएं</string>
     <string name="translator_engine">अनुवाद इंजन</string>
-    <string name="translator_source_lang">Source भाषा</string>
+    <string name="translator_source_lang">स्रोत भाषा</string>
     <string name="translator_target_lang">Target भाषा</string>
     <string name="translator_auto_tts">स्वतः Text-to-Speech</string>
 
@@ -1427,12 +1427,12 @@
     <string name="amiibo_disconnect_button">वर्तमान Amiibo डिस्कनेक्ट करें</string>
     <string name="amiibo_currently_attached">सक्रिय Amiibo: %1$s</string>
     <string name="amiibo_no_attached">नहीं Amiibo currently active on कंट्रोलर</string>
-    <string name="amiibo_removed_toast">Amiibo removed from कंट्रोलर</string>
+    <string name="amiibo_removed_toast">कंट्रोलर से Amiibo हटाया गया</string>
 
     <string name="translator_floating_btn_title">फ़्लोटिंग अनुवाद बटन</string>
     <string name="translator_floating_btn_description">गेमप्ले के दौरान फ़्लोटिंग स्क्रीन अनुवाद बटन दिखाएं</string>
     <string name="hotkey_quick_actions">हॉटकी और त्वरित क्रियाएं</string>
-    <string name="hotkey_quick_actions_desc">Configure on-screen hotkeys and तेज़ action overlays</string>
+    <string name="hotkey_quick_actions_desc">ऑन-स्क्रीन हॉटकी और त्वरित क्रिया ओवरले कॉन्फ़िगर करें</string>
 
     <string name="cheats">चीट कोड</string>
     <string name="cheats_description">Manage Atmosphere cheat codes, toggle active चीट्स, डाउनलोड करें online database</string>
@@ -1440,14 +1440,14 @@
     <string name="download_cheats">डाउनलोड करें Online चीट्स</string>
     <string name="downloading_cheats">Downloading online चीट्स database…</string>
     <string name="cheats_download_success">चीट्स डेटाबेस सफलतापूर्वक डाउनलोड किया गया! %1$d चीट कोड मिले।</string>
-    <string name="cheats_not_found">नहीं चीट्स found for this game in the database. You can add your own cheat code.</string>
+    <string name="cheats_not_found">डेटाबेस में इस गेम के लिए कोई चीट नहीं मिला। आप अपना स्वयं का चीट कोड जोड़ सकते हैं।</string>
     <string name="add_cheat">चीट जोड़ें</string>
     <string name="cheat_name">चीट का नाम</string>
     <string name="cheat_code">Atmosphere चीट कोड</string>
     <string name="cheat_status_active">गेम में सक्रिय</string>
     <string name="cheat_status_enabled">सक्षम</string>
     <string name="cheat_status_disabled">अक्षम</string>
-    <string name="select_all">Select सभी</string>
+    <string name="select_all">सभी चुनें</string>
     <string name="deselect_all">Deselect सभी</string>
     <string name="cheats_count_summary">Total चीट्स: %1$d | सक्षम: %2$d</string>
 
@@ -1460,11 +1460,11 @@
     <string name="smart_shader_throttle">स्मार्ट बैकग्राउंड शेडर पेसिंग</string>
     <string name="smart_shader_throttle_description">बैकग्राउंड पाइपलाइन संकलन को दक्षता कोर पर गतिशील रूप से संतुलित करता है ताकि मुख्य गेम थ्रेड कभी फ़्रेम न खोए या ज़्यादा गरम न हो।</string>
     <string name="cpu_affinity_pinning">CPU कोर एफिनिटी पिनिंग</string>
-    <string name="cpu_affinity_pinning_description">Pins critical JIT and GPU emulation threads to उच्च-प्रदर्शन Big/Mid Cortex cores and routes helper tasks to efficiency cores.</string>
+    <string name="cpu_affinity_pinning_description">महत्वपूर्ण JIT और GPU एमुलेशन थ्रेड्स को उच्च-प्रदर्शन Big/Mid Cortex कोर पर पिन करता है और सहायक कार्यों को दक्षता कोर पर भेजता है।</string>
     <string name="vulkan_pipeline_cache">Vulkan पाइपलाइन कैश</string>
-    <string name="vulkan_pipeline_cache_description">Precompiles and serializes Vulkan binary pipeline caches on स्टोरेज to eliminate runtime shader compilation stutter.</string>
+    <string name="vulkan_pipeline_cache_description">रनटाइम शेडर संकलन अटकाव को समाप्त करने के लिए स्टोरेज पर Vulkan बाइनरी पाइपलाइन कैश को पहले से संकलित और सहेजता है।</string>
     <string name="vram_garbage_collection">VRAM गार्बेज कलेक्शन</string>
-    <string name="vram_garbage_collection_description">Periodically frees unreferenced texture मेमोरी and stale ASTC buffers to prevent Android LMK (निम्न मेमोरी Killer) stutter.</string>
+    <string name="vram_garbage_collection_description">Android LMK (कम मेमोरी किलर) अटकाव रोकने के लिए अप्रयुक्त टेक्सचर मेमोरी और पुराने ASTC बफ़र्स को समय-समय पर मुक्त करता है।</string>
 
     <!-- Auto Optimization Wizard -->
     <string name="auto_optimization_wizard_title">स्वतः कॉन्फ़िगरेशन</string>
@@ -1495,23 +1495,23 @@
     <string name="launch_method_title">लॉन्च विधि</string>
     <string name="launch_mode_auto_fix">स्वतः-fix</string>
     <string name="launch_mode_auto_fix_description">अधिकतम स्थिरता के लिए स्वच्छ संदर्भ STORM SOFT प्रोफ़ाइल</string>
-    <string name="launch_mode_auto_fix_with_custom">स्वतः-fix with कस्टम settings</string>
+    <string name="launch_mode_auto_fix_with_custom">कस्टम सेटिंग्स के साथ स्वतः-सुधार</string>
     <string name="launch_mode_auto_fix_with_custom_description">Game optimization while preserving your manual settings (User Priority)</string>
     <string name="launch_mode_custom">कस्टम settings</string>
-    <string name="launch_mode_custom_description">Launch exclusively with कस्टम per-game profile settings</string>
+    <string name="launch_mode_custom_description">विशेष रूप से कस्टम प्रति-गेम प्रोफ़ाइल सेटिंग्स के साथ लॉन्च करें</string>
     <string name="launch_mode_global">Global settings</string>
     <string name="launch_mode_global_description">मानक वैश्विक एमुलेटर सेटिंग्स के साथ लॉन्च करें</string>
-    <string name="apply_global_to_all_games">Apply global settings to सभी games</string>
+    <string name="apply_global_to_all_games">सभी गेम्स पर वैश्विक सेटिंग्स लागू करें</string>
     <string name="apply_global_to_all_games_description">प्रति-गेम प्रोफ़ाइल रीसेट करें और पूरी लाइब्रेरी पर वैश्विक सेटिंग्स लागू करें</string>
-    <string name="apply_global_to_all_games_confirm_title">Apply to सभी games?</string>
-    <string name="apply_global_to_all_games_confirm_message">Do you want to reset कस्टम profiles for सभी games? Current global settings will be applied across your entire game library.</string>
-    <string name="apply_global_to_all_games_positive">Apply to सभी</string>
+    <string name="apply_global_to_all_games_confirm_title">सभी गेम्स पर लागू करें?</string>
+    <string name="apply_global_to_all_games_confirm_message">क्या आप सभी गेम्स के लिए कस्टम प्रोफ़ाइल रीसेट करना चाहते हैं? वर्तमान वैश्विक सेटिंग्स आपकी पूरी गेम लाइब्रेरी पर लागू की जाएँगी।</string>
+    <string name="apply_global_to_all_games_positive">सभी पर लागू करें</string>
     <string name="apply_global_to_all_games_success">सभी गेम्स पर ग्लोबल सेटिंग्स लागू की गईं (%d प्रोफाइल रीसेट किए गए)</string>
 
     <!-- Settings Profiles -->
     <string name="settings_profiles_title">सेटिंग्स प्रोफ़ाइल</string>
-    <string name="settings_profiles_description">Create, सहेजें, quickly लोड करें, rename, निर्यात करें and share settings profiles.</string>
-    <string name="profile_preset_fast_title">तेज़ (Maximum FPS and निम्न Temp)</string>
+    <string name="settings_profiles_description">सेटिंग्स प्रोफ़ाइल बनाएँ, सहेजें, तेज़ी से लोड करें, नाम बदलें, निर्यात करें और साझा करें।</string>
+    <string name="profile_preset_fast_title">तेज़ (अधिकतम FPS और कम तापमान)</string>
     <string name="profile_preset_fast_desc">0.75X रिज़ॉल्यूशन, तेज़ JIT, असिंक्रोनस शेडर्स, अक्षम reactive flushing, 6GB DRAM, cool SoC.</string>
     <string name="profile_preset_balanced_title">संतुलित (अनुशंसित)</string>
     <string name="profile_preset_balanced_desc" formatted="false">1.0X (720p/1080p), FSR 85%, तेज़ JIT, असिंक शेडर, EDS1 डायनामिक स्टेट, 6GB DRAM।</string>
@@ -1526,7 +1526,7 @@
     <string name="profile_btn_create">सहेजें Current</string>
     <string name="profile_btn_import">आयात करें</string>
     <string name="profile_create_title">सहेजें Settings Profile</string>
-    <string name="profile_create_msg">Enter a name for the new profile to सहेजें current emulator settings:</string>
+    <string name="profile_create_msg">वर्तमान एमुलेटर सेटिंग्स सहेजने के लिए नई प्रोफ़ाइल का नाम दर्ज करें:</string>
     <string name="profile_name_hint">प्रोफ़ाइल का नाम</string>
     <string name="profile_rename_title">प्रोफ़ाइल का नाम बदलें</string>
     <string name="profile_delete_title">हटाएं Profile</string>
@@ -1540,7 +1540,7 @@
     <string name="storm_games_world">STORM GAMES WORLD</string>
     <string name="storm_games_world_description">Nintendo Switch गेम कैटलॉग और डाउनलोड</string>
     <string name="storm_save_sync">सहेजें sync (STORM सहेजें SYNC)</string>
-    <string name="storm_save_sync_description">Cross-platform Switch सहेजें synchronization between PC and Android using secure key</string>
+    <string name="storm_save_sync_description">सुरक्षित कुंजी का उपयोग करके PC और Android के बीच क्रॉस-प्लेटफ़ॉर्म Switch सेव सिंक्रनाइज़ेशन</string>
     <string name="storm_save_key_copied">कनेक्शन कुंजी क्लिपबोर्ड पर कॉपी हो गई</string>
     <string name="storm_save_conflict_title">सहेजें conflict रिज़ॉल्यूशन</string>
     <string name="storm_save_replace_current">वर्तमान को बदलें</string>
@@ -1548,15 +1548,15 @@
     <string name="storm_save_keep_both">दोनों विकल्प रखें</string>
     <string name="gamebanana_tab_online">GameBanana कैटलॉग</string>
     <string name="gamebanana_tab_installed">इंस्टॉल किए गए</string>
-    <string name="gamebanana_no_installed_mods">नहीं mods installed for this game</string>
+    <string name="gamebanana_no_installed_mods">इस गेम के लिए कोई मॉड इंस्टॉल नहीं है</string>
     <string name="gamebanana_installed_stats">Total: %1$d | सक्षम: %2$d | अक्षम: %3$d</string>
     <string name="gamebanana_mod_deleted">मॉड \"%1$s\" हटाया गया</string>
 
     <!-- Overlay Toggle Controls -->
     <string name="overlay_ctrl_button_a">बटन A</string>
-    <string name="overlay_ctrl_button_a_desc">Primary action and पुष्टि करें</string>
+    <string name="overlay_ctrl_button_a_desc">प्राथमिक क्रिया और पुष्टि</string>
     <string name="overlay_ctrl_button_b">बटन B</string>
-    <string name="overlay_ctrl_button_b_desc">Action, रद्द करें, and jump</string>
+    <string name="overlay_ctrl_button_b_desc">क्रिया, रद्द करें और कूदें</string>
     <string name="overlay_ctrl_button_x">बटन X</string>
     <string name="overlay_ctrl_button_x_desc">द्वितीयक क्रिया और मेनू</string>
     <string name="overlay_ctrl_button_y">बटन Y</string>
@@ -1598,16 +1598,16 @@
     <string name="anisotropic_filtering_automatic">स्वचालित</string>
     <string name="oboe">Oboe</string>
     <string name="driver_incompatible_adreno8xx">Turnip a6xx/a7xx ड्राइवर Adreno 8xx (Snapdragon 8 Elite) के साथ असंगत है। सिस्टम ड्राइवर पर स्विच किया गया।</string>
-    <string name="apply_driver_title">Apply GPU ड्राइवर</string>
-    <string name="apply_driver_message">How would you like to apply the installed GPU ड्राइवर?</string>
-    <string name="apply_driver_globally">Globally for सभी</string>
+    <string name="apply_driver_title">GPU ड्राइवर लागू करें</string>
+    <string name="apply_driver_message">आप इंस्टॉल किए गए GPU ड्राइवर को कैसे लागू करना चाहेंगे?</string>
+    <string name="apply_driver_globally">सभी के लिए वैश्विक रूप से</string>
     <string name="apply_driver_keep_custom">Without affecting कस्टम settings</string>
     <string name="apply_driver_current_game">वर्तमान गेम के लिए</string>
     <string name="online_install_recommended">ऑनलाइन इंस्टॉलेशन (अनुशंसित)</string>
     <string name="select_keys_file">डिवाइस से keys फ़ाइल चुनें</string>
-    <string name="select_keys_folder">Select keys फ़ोल्डर</string>
+    <string name="select_keys_folder">कुंजियाँ फ़ोल्डर चुनें</string>
     <string name="select_firmware_zip">फर्मवेयर ZIP आर्काइव चुनें</string>
-    <string name="select_firmware_folder">Select firmware फ़ोल्डर (.nca)</string>
+    <string name="select_firmware_folder">फ़र्मवेयर फ़ोल्डर चुनें (.nca)</string>
     <string name="sort_games_title">गेम क्रमबद्ध करें</string>
     <string name="sort_by_title_asc">शीर्षक के अनुसार (A-Z)</string>
     <string name="sort_by_title_desc">शीर्षक के अनुसार (Z-A)</string>
@@ -1633,7 +1633,7 @@
     <string name="thermal_emergency_limit">थर्मल पॉज़ सीमा</string>
     <string name="thermal_emergency_limit_description">आपातकालीन पॉज़ के लिए सीमा तापमान</string>
     <string name="thermal_emergency_pause_toast">आपातकालीन पॉज़: चिपसेट तापमान %1$s°C। डिवाइस ठंडा हो रहा है...</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT कंपाइलर</string>
+    <string name="storm_tier2_compiler">STORM COMPILER कंपाइलर</string>
     <string name="storm_tier2_compiler_description">ज़ीरो-ओवरहेड निर्देश प्री-ऑप्टिमाइज़र और सुपरब्लॉक JIT ट्यूनर (ARMv8.3 PAC/BTI संकेतों को मानकीकृत करता है और CNTVCT_EL0 काउंटर रीड को तेज़ करता है)</string>
     <string name="ratio_32_9">32:9 (सुपर अल्ट्रावाइड)</string>
     <string name="ratio_1_1">1:1 (वर्गाकार)</string>
@@ -1646,10 +1646,10 @@
     <string name="ratio_24_10">24:10 / 2.4:1 (सिनेमा)</string>
     <string name="ratio_32_10">32:10 (दोहरा 16:10)</string>
     <string name="ratio_48_9">48:9 (ट्रिपल 16:9)</string>
-    <string name="ratio_auto_window">स्वतः Window Aspect (3D Native)</string>
+    <string name="ratio_auto_window">स्वतः विंडो आस्पेक्ट (3D नेटिव)</string>
 
     <string name="storm_notif_channel_name">STORM GAMES WORLD डाउनलोड</string>
-    <string name="storm_notif_channel_desc">Notifications for game and अपडेट करें downloads</string>
+    <string name="storm_notif_channel_desc">गेम और अपडेट डाउनलोड के लिए सूचनाएँ</string>
     <string name="storm_sync_subtitle">Cross-platform सहेजें synchronization</string>
     <string name="storm_sync_refresh">रीफ़्रेश करें</string>
     <string name="storm_sync_close">बंद करें</string>
@@ -1669,7 +1669,7 @@
     <string name="storm_sync_btn_sync_all">Sync सभी</string>
     <string name="storm_sync_search_hint">खोजें saves by title or ID...</string>
     <string name="storm_sync_empty_saves">नहीं saves found. Connect to a device or start a game.</string>
-    <string name="storm_sync_conflict_desc">Different सहेजें versions were detected on the current and remote devices. Compare creation times and choose an action.</string>
+    <string name="storm_sync_conflict_desc">वर्तमान और रिमोट डिवाइस पर अलग-अलग सेव संस्करण पाए गए। निर्माण समय की तुलना करें और कार्रवाई चुनें।</string>
     <string name="storm_sync_current_device_phone">वर्तमान डिवाइस (फ़ोन)</string>
     <string name="storm_sync_remote_device_pc">दूरस्थ डिवाइस (पीसी)</string>
     <string name="storm_sync_remote_device_fmt">दूरस्थ डिवाइस (%1$s)</string>
@@ -1691,7 +1691,7 @@
     <string name="storm_sync_toast_self_key">आपने वर्तमान डिवाइस की कुंजी दर्ज की है। कृपया किसी अन्य डिवाइस (पीसी या दूसरे फ़ोन) की कुंजी दर्ज करें।</string>
     <string name="storm_sync_state_connecting_fmt">%1$s:%2$d से कनेक्ट हो रहा है...</string>
     <string name="storm_sync_state_conn_error_fmt">Connection त्रुटि to %1$s:%2$d</string>
-    <string name="storm_sync_toast_conn_error_fmt">करने में विफल: connect to %1$s:%2$d. Make sure STORM सहेजें SYNC is running on the second device and port %2$d is open.</string>
+    <string name="storm_sync_toast_conn_error_fmt">%1$s:%2$d से कनेक्ट करने में विफल। सुनिश्चित करें कि दूसरे डिवाइस पर STORM SAVE SYNC चल रहा है और पोर्ट %2$d खुला है।</string>
     <string name="storm_sync_toast_identical">सेव फ़ाइलें पूरी तरह समान हैं</string>
     <string name="storm_sync_conflict_game_fmt">गेम: %1$s [%2$s]</string>
     <string name="storm_sync_conflict_date_fmt">Date और time: %1$s</string>
@@ -1745,7 +1745,7 @@
     <string name="storm_world_folder_default_name">फ़ोल्डर</string>
     <string name="storm_world_folder_label_fmt">फ़ोल्डर: %1$s</string>
     <string name="storm_world_toast_download_folder_fmt">डाउनलोड करें फ़ोल्डर: %1$s</string>
-    <string name="storm_world_toast_bg_download">Game डाउनलोड करें continues in the background</string>
+    <string name="storm_world_toast_bg_download">गेम डाउनलोड पृष्ठभूमि में जारी है</string>
     <string name="storm_world_status_available_fmt">Available Nintendo Switch games: %1$d</string>
     <string name="storm_world_status_syncing">क्लाउड कैटलॉग सिंक हो रहा है...</string>
     <string name="storm_world_empty_cloud">नहीं games available in cloud</string>
@@ -1757,11 +1757,11 @@
     <string name="storm_world_no_description">नहीं description available</string>
     <string name="storm_world_dlc_fallback_fmt">ऐड-ऑन %1$d</string>
     <string name="storm_world_dlc_official_fallback_fmt">आधिकारिक ऐड-ऑन (DLC #%1$d)</string>
-    <string name="storm_world_pick_new_folder">Select a new फ़ोल्डर on device...</string>
+    <string name="storm_world_pick_new_folder">डिवाइस पर नया फ़ोल्डर चुनें...</string>
     <string name="storm_world_game_folder_item_fmt">Games फ़ोल्डर: %1$s</string>
     <string name="storm_world_default_folder_option">डिफ़ॉल्ट (डाउनलोड करें/STORM_SWITCH_GAMES)</string>
     <string name="storm_world_toast_folder_reset">डाउनलोड करें फ़ोल्डर reset to डिफ़ॉल्ट</string>
-    <string name="storm_world_dialog_folder_title">Game डाउनलोड करें फ़ोल्डर</string>
+    <string name="storm_world_dialog_folder_title">गेम डाउनलोड फ़ोल्डर</string>
     <string name="storm_world_bg_download_status_fmt">Background डाउनलोड करें: %1$s (%2$d%%)</string>
     <string name="storm_dl_error_default">डाउनलोड करें त्रुटि</string>
     <string name="storm_dl_stats_error_fmt">त्रुटि: %1$s</string>
@@ -1769,9 +1769,9 @@
     <string name="storm_dl_paused">डाउनलोड करें paused</string>
     <string name="storm_dl_paused_pct_fmt">डाउनलोड करें paused (%1$d%%)</string>
     <string name="storm_dl_cancelled">डाउनलोड करें cancelled</string>
-    <string name="storm_dl_err_open_dir">करने में विफल: open सहेजें फ़ोल्डर. Please select an accessible फ़ोल्डर at the bottom of the game card.</string>
-    <string name="storm_dl_err_open_file">करने में विफल: open target file for writing</string>
-    <string name="storm_dl_resuming_fmt">Resuming डाउनलोड करें from %1$d MB (%2$s)...</string>
+    <string name="storm_dl_err_open_dir">सेव फ़ोल्डर खोलने में विफल। कृपया गेम कार्ड के नीचे एक सुलभ फ़ोल्डर चुनें।</string>
+    <string name="storm_dl_err_open_file">लिखने के लिए लक्ष्य फ़ाइल खोलने में विफल</string>
+    <string name="storm_dl_resuming_fmt">%1$d MB (%2$s) से डाउनलोड पुनः प्रारंभ हो रहा है...</string>
     <string name="storm_dl_connecting_target_fmt">Connecting to डाउनलोड करें server (%1$s)...</string>
     <string name="storm_dl_err_empty_body">सर्वर से खाली प्रतिक्रिया</string>
     <string name="storm_dl_stats_line1_total_fmt">डाउनलोड किया गया: %1$s MB / %2$s MB (%3$d%%)</string>
@@ -1781,7 +1781,7 @@
     <string name="storm_dl_reconnecting_fmt">पुनः कनेक्ट हो रहा है (%1$s)। प्रयास %2$d / %3$d...</string>
     <string name="storm_dl_err_connection_lost">कनेक्शन विफल रहा</string>
     <string name="storm_dl_stats_error_long_fmt">डाउनलोड करें त्रुटि: %1$s</string>
-    <string name="storm_dl_completed">Game downloaded सफलतापूर्वक!</string>
+    <string name="storm_dl_completed">गेम सफलतापूर्वक डाउनलोड हो गया!</string>
     <string name="storm_dl_interrupted_resume">डाउनलोड करें interrupted. Tap \"Resume\".</string>
     <string name="storm_dl_subtext_speed_eta_fmt">%1$s MB/s • शेष समय: %2$d मिनट</string>
     <string name="storm_dl_progress_pct_fmt">डाउनलोड हो रहा है: %1$d%%</string>
@@ -1832,7 +1832,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="cheat_desc_lod">बढ़ी हुई ड्रॉ दूरी (LOD)</string>
     <string name="cheat_desc_godmode">अजेयता (गॉड मोड)</string>
     <string name="cheat_desc_inf_hp">अनंत स्वास्थ्य (HP)</string>
-    <string name="cheat_desc_inf_stamina">अनंत सहनशक्ति (Stamina)</string>
+    <string name="cheat_desc_inf_stamina">अनंत सहनशक्ति</string>
     <string name="cheat_desc_inf_mana">अनंत माना (MP)</string>
     <string name="cheat_desc_max_armor">अधिकतम कवच / सुरक्षा</string>
     <string name="cheat_desc_money">पैसे / सोना</string>
@@ -1862,7 +1862,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="log_viewer_title">रनटाइम लॉग (एमुलेटर लॉग)</string>
     <string name="log_viewer_save_file">सहेजें to file</string>
     <string name="log_viewer_share">साझा करें</string>
-    <string name="log_viewer_search_hint">खोजें logs (त्रुटि, चेतावनी, Vulkan, NSO...)</string>
+    <string name="log_viewer_search_hint">लॉग खोजें (त्रुटि, चेतावनी, Vulkan, NSO...)</string>
     <string name="log_viewer_chip_all">सभी</string>
     <string name="log_viewer_chip_errors">त्रुटियाँ</string>
     <string name="log_viewer_chip_warnings">चेतावनियाँ</string>
@@ -1876,7 +1876,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="log_viewer_filter_info">जानकारी</string>
     <string name="log_viewer_filter_all">सभी</string>
     <string name="log_viewer_stats_filtered_fmt">फ़िल्टर (%1$s): %2$d / %3$d</string>
-    <string name="log_viewer_empty_filtered">नहीं entries match the selected फ़िल्टर</string>
+    <string name="log_viewer_empty_filtered">चयनित फ़िल्टर से कोई प्रविष्टि मेल नहीं खाती</string>
     <string name="log_viewer_toast_empty">लॉग खाली है</string>
     <string name="log_viewer_toast_copied_fmt">लॉग क्लिपबोर्ड पर कॉपी किया गया (%1$d पंक्तियाँ)</string>
     <string name="log_viewer_toast_empty_save">Log is empty, nothing to सहेजें</string>
@@ -1891,7 +1891,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
 
 </string>
     <string name="log_viewer_share_tg_title">Telegram / MAX पर लॉग भेजें</string>
-    <string name="mapping_press_prompt">Press a button or move a stick on the कंट्रोलर</string>
+    <string name="mapping_press_prompt">कंट्रोलर पर कोई बटन दबाएँ या स्टिक हिलाएँ</string>
     <string name="overlay_toggle_subtitle">स्पर्श नियंत्रणों की दृश्यता कॉन्फ़िगर करें</string>
     <string name="online_tools_badge_active">सक्रिय</string>
     <string name="online_tools_badge_not_installed">इंस्टॉल नहीं है</string>
@@ -1917,7 +1917,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="online_tools_err_html">सर्वर ने फ़ाइल के बजाय एक वेब पेज लौटाया</string>
     <string name="online_tools_err_empty">खाली प्रतिक्रिया</string>
     <string name="online_tools_downloading_short_fmt">डाउनलोड हो रहा है: %1$s</string>
-    <string name="online_tools_err_all_sources">करने में विफल: डाउनलोड करें file from available sources</string>
+    <string name="online_tools_err_all_sources">उपलब्ध स्रोतों से फ़ाइल डाउनलोड करने में विफल</string>
     <string name="online_tools_err_install_fmt">Installation त्रुटि: %1$s</string>
     <string name="online_tools_toast_err_fmt">ऑनलाइन इंस्टॉलेशन विफल: %1$s</string>
     <string name="online_tools_item_subtitle_fmt">फ़ाइल: %1$s • आकार: %2$s</string>
@@ -1926,8 +1926,8 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="translator_quick_now_title">स्क्रीन का अभी अनुवाद करें</string>
     <string name="translator_quick_now_desc">तत्काल कैप्चर और टेक्स्ट ओवरले</string>
     <string name="translator_quick_auto_title">स्वतः-translate on frame change</string>
-    <string name="translator_quick_auto_off">Status: अक्षम (on tap)</string>
-    <string name="translator_quick_auto_on">Status: [ सक्षम - स्वतः-scan ]</string>
+    <string name="translator_quick_auto_off">स्थिति: अक्षम (टैप पर)</string>
+    <string name="translator_quick_auto_on">स्थिति: [ सक्षम - स्वतः स्कैन ]</string>
     <string name="translator_quick_model_title">मॉडल / न्यूरल इंजन</string>
     <string name="translator_quick_roi_title">स्क्रीन स्कैन क्षेत्र</string>
     <string name="translator_quick_roi_desc">उपशीर्षक और संवाद क्षेत्र कॉन्फ़िगर करें</string>
@@ -1943,9 +1943,9 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="translator_settings_subtitle">रियल-टाइम न्यूरल अनुवाद और वाक् संश्लेषण</string>
     <string name="translator_sec_engine_langs">TRANSLATION ENGINE और LANGUAGES</string>
     <string name="translator_lbl_service">अनुवाद सेवा:</string>
-    <string name="translator_lbl_source_lang">Game भाषा (Source):</string>
+    <string name="translator_lbl_source_lang">गेम की भाषा:</string>
     <string name="translator_lbl_target_lang">Translation भाषा:</string>
-    <string name="translator_hint_api_key">API key (for DeepL / कस्टम AI)</string>
+    <string name="translator_hint_api_key">API कुंजी (DeepL / कस्टम AI के लिए)</string>
     <string name="translator_sec_style">SUBTITLE STYLE और OVERLAY</string>
     <string name="translator_lbl_overlay_style">टेक्स्ट ओवरले शैली:</string>
     <string name="translator_sec_roi">स्क्रीन स्कैन क्षेत्र (ROI)</string>
@@ -1964,7 +1964,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="translator_engine_google">Google Translate (तेज़ / Free)</string>
     <string name="translator_engine_yandex">Yandex Translate (उच्च quality Russian)</string>
     <string name="translator_engine_lingva">Lingva Neural (असीमित / मुफ़्त)</string>
-    <string name="translator_engine_libre">LibreTranslate (Open-Source / मुफ़्त)</string>
+    <string name="translator_engine_libre">LibreTranslate (ओपन-सोर्स / मुफ़्त)</string>
     <string name="translator_engine_custom_ai">Neural / कस्टम AI (OpenAI / Claude / Gemini / DeepSeek)</string>
     <string name="translator_lang_auto">स्वतः-detect</string>
     <string name="translator_lang_ja">जापानी</string>
@@ -1984,7 +1984,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="translator_roi_bottom">निचला तिहाई भाग (संवाद बॉक्स)</string>
     <string name="translator_roi_center">Center area (Subtitles और cutscenes)</string>
     <string name="translator_roi_top">Top third (Quests, HUD और hints)</string>
-    <string name="translator_roi_custom">कस्टम regions (Manual selection)</string>
+    <string name="translator_roi_custom">कस्टम क्षेत्र (मैनुअल चयन)</string>
     <string name="translator_toast_capture_failed">करने में विफल: capture game frame</string>
     <string name="translator_toast_recognizing">पहचान और अनुवाद हो रहा है...</string>
     <string name="translator_toast_no_text_region">नहीं text found in selected region</string>
@@ -2036,28 +2036,27 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="emulation_hud_cpu">सीपीयू:</string>
     <string name="emulation_hud_gpu">जीपीयू:</string>
     <string name="emulation_hud_ram">रैम:</string>
-    <string name="quick_settings_subtitle">Dynamic graphics and प्रदर्शन tuning</string>
+    <string name="quick_settings_subtitle">डायनेमिक ग्राफ़िक्स और प्रदर्शन ट्यूनिंग</string>
     <string name="game_badge_update_avail_fmt">%1$s • अपडेट करें available</string>
     <string name="game_badge_dlc_count_fmt">ऐड-ऑन: %1$d</string>
     <string name="release_dl_mirror_fmt">मिरर %1$d के माध्यम से डाउनलोड हो रहा है...</string>
     <string name="release_dl_progress_mb_fmt">डाउनलोड हो रहा है: %1$s / %2$s MB</string>
     <string name="release_dl_done_mb_fmt">डाउनलोड किया गया: %1$s MB</string>
     <string name="profile_default_balanced_name">संतुलित</string>
-    <string name="profile_default_balanced_desc">Optimal balance of प्रदर्शन, thermals, and visual quality</string>
+    <string name="profile_default_balanced_desc">प्रदर्शन, तापमान और दृश्य गुणवत्ता का इष्टतम संतुलन</string>
     <string name="profile_default_perf_name">Maximum प्रदर्शन</string>
     <string name="profile_default_perf_desc">अधिकतम फ़्रेमरेट और कम बिजली खपत को प्राथमिकता</string>
     <string name="profile_default_quality_name">अधिकतम गुणवत्ता</string>
-    <string name="profile_default_quality_desc">Priority on उच्च रिज़ॉल्यूशन, rendering सटीकता, and visual effects</string>
+    <string name="profile_default_quality_desc">उच्च रिज़ॉल्यूशन, रेंडरिंग सटीकता और दृश्य प्रभावों को प्राथमिकता</string>
     <string name="profile_default_eco_name">Battery Saver (2D और Indie)</string>
     <string name="profile_default_eco_desc">2D और इंडी गेम्स के लिए अधिकतम बैटरी जीवन और न्यूनतम गर्मी</string>
     <string name="amiibo_installed_total_fmt">कुल: %1$s</string>
     <string name="gamebanana_no_mod_desc">नहीं mod description available.</string>
-    <string name="gamebanana_avail_files_header">
- Available files for डाउनलोड करें:</string>
-    <string name="game_fix_toast_autofix_custom">स्वतः-Fix: Applied with your कस्टम settings preserved</string>
+    <string name="gamebanana_avail_files_header">डाउनलोड के लिए उपलब्ध फ़ाइलें:</string>
+    <string name="game_fix_toast_autofix_custom">स्वतः-सुधार: आपकी कस्टम सेटिंग्स सुरक्षित रखते हुए लागू किया गया</string>
     <string name="game_fix_toast_autofix_clean">स्वतः-Fix: Clean reference profile applied</string>
     <string name="game_fix_toast_custom_saved">स्वतः-Fix: कस्टम settings preserved</string>
-    <string name="game_fix_toast_launch_custom">कस्टम Settings: Launching with your profile</string>
+    <string name="game_fix_toast_launch_custom">कस्टम सेटिंग्स: आपकी प्रोफ़ाइल के साथ लॉन्च हो रहा है</string>
     <string name="game_fix_toast_launch_global">वैश्विक सेटिंग्स: वैश्विक सेटिंग्स के साथ लॉन्च हो रहा है</string>
     <string name="overlay_style_neon_glow">नियॉन साइबर ग्लो (3D)</string>
     <string name="overlay_style_joycon">मूल Joy-Con शैली (3D)</string>
@@ -2070,21 +2069,21 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="Preferences">सेटिंग्स</string>
     <string name="search_and_filter">खोजें और फ़िल्टर करें</string>
     <string name="select_games_folder">गेम फ़ोल्डर चुनें</string>
-    <string name="cheat_desc_dynamic_res">Disables dynamic रिज़ॉल्यूशन scaling for maximum image sharpness</string>
+    <string name="cheat_desc_dynamic_res">अधिकतम छवि स्पष्टता के लिए डायनेमिक रिज़ॉल्यूशन स्केलिंग अक्षम करता है</string>
     <string name="cheat_desc_god_mode">Invincibility / God Mode (नहीं damage taken)</string>
     <string name="cheat_desc_inf_health">अनंत स्वास्थ्य (HP)</string>
     <string name="cheat_desc_armor">Maximum Defense / Infinite Armor और Shield</string>
     <string name="cheat_desc_items">अनंत वस्तुएँ / संसाधन / सामग्री (x99)</string>
-    <string name="cheat_desc_durability">Unbreakable Weapons और Equipment (Infinite Durability)</string>
+    <string name="cheat_desc_durability">अटूट हथियार और उपकरण (अनंत टिकाऊपन)</string>
     <string name="cheat_desc_jump">Moon Jump / Infinite उच्च Jump</string>
     <string name="cheat_desc_attack">बढ़ी हुई आक्रमण शक्ति / नुकसान गुणक</string>
-    <string name="cheat_desc_cooldown">नहीं Skill Cooldowns (Instant Recharge)</string>
+    <string name="cheat_desc_cooldown">कौशल कूलडाउन नहीं (तुरंत रिचार्ज)</string>
     <string name="cheat_desc_level">Maximum Level / तेज़ EXP Multiplier</string>
-    <string name="cheat_desc_fog">Removes Fog और Atmospheric Blur</string>
+    <string name="cheat_desc_fog">कोहरा और वायुमंडलीय धुंधलापन हटाता है</string>
     <string name="cheat_desc_widescreen">Widescreen / UltraWide पहलू अनुपात Patch</string>
     <string name="cheat_desc_unlock">Unlocks सभी Characters, Costumes और Extras</string>
     <string name="cheat_desc_timer">इन-गेम टाइमर फ़्रीज़ करें / अनंत समय</string>
-    <string name="cheat_desc_master">Master Code (required for other चीट्स)</string>
+    <string name="cheat_desc_master">मास्टर कोड (अन्य चीट्स के लिए आवश्यक)</string>
     <string name="cheat_desc_qty_fmt">%1$s (मान: %2$d)</string>
     <string name="storm_world_unit_gb">GB</string>
     <string name="storm_world_unit_mb">MB</string>
@@ -2139,12 +2138,12 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="post_shader_28">SABR 3.0 (उन्नत तिरछा किनारा स्मूथिंग)</string>
     <string name="post_shader_29">AdvMAME Scale4x (सटीक पैलेट-संरक्षित Scale4x)</string>
     <string name="post_shader_30">2xSal (स्मूथ 2D कंटूर फ़िल्टरिंग)</string>
-    <string name="post_shader_31">Anime4K 4.0 Restore + Upscale (Line Reconstruction for Anime, JRPG और 3D)</string>
-    <string name="post_shader_32">Anime4K 4.0 तेज़ (उच्च-Speed Line Clarity for 60+ FPS)</string>
+    <string name="post_shader_31">Anime4K 4.0 Restore + Upscale (एनीमे, JRPG और 3D के लिए रेखा पुनर्निर्माण)</string>
+    <string name="post_shader_32">Anime4K 4.0 तेज़ (60+ FPS के लिए उच्च-गति रेखा स्पष्टता)</string>
     <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS (FidelityFX Super रिज़ॉल्यूशन)</string>
     <string name="post_shader_34">Snapdragon SGSR 2 (Edge-Directed Super रिज़ॉल्यूशन)</string>
     <string name="post_shader_35">ScaleForce (उच्च-Precision 3D/2D Texture Upscaler)</string>
-    <string name="post_shader_36">RAVU-Zoom-R3 (Rapid and सटीक Video Upscaling)</string>
+    <string name="post_shader_36">RAVU-Zoom-R3 (तेज़ और सटीक वीडियो अपस्केलिंग)</string>
     <string name="post_shader_37">NNEDI3 64-Neurons (न्यूरल नेटवर्क एज-डायरेक्टेड इंटरपोलेटर)</string>
     <string name="post_shader_38">FSRCNNX (Convolutional Super-रिज़ॉल्यूशन Detail Enhancer)</string>
     <string name="post_shader_39">Jinc2-Sharp (एंटी-रिंगिंग EWA Lanczos)</string>
@@ -2156,10 +2155,10 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="post_shader_45">Pixel-AA (बिना धुंधलेपन के सबपिक्सल ग्रिड एंटीअलियासिंग)</string>
     <string name="post_shader_46">LCD-Grid 2 (हैंडहेल्ड RGB सबपिक्सल LCD मैट्रिक्स)</string>
     <string name="post_shader_47">ZFast-LCD (तेज़ Lightweight Handheld LCD Grid)</string>
-    <string name="post_shader_48">GBA Color + LCD Grid (Warm Game Boy Advance Color और Grid)</string>
+    <string name="post_shader_48">GBA Color + LCD Grid (गर्म Game Boy Advance रंग और ग्रिड)</string>
     <string name="post_shader_49">GBC Dot-Matrix (रिफ़्लेक्टिव Game Boy Color डॉट-मैट्रिक्स)</string>
     <string name="post_shader_50">Game Boy DMG-01 Olive Green (क्लासिक 1989 ऑलिव डॉट-मैट्रिक्स)</string>
-    <string name="post_shader_51">Game Boy Pocket Silver (उच्च-Contrast Monochrome Matrix)</string>
+    <string name="post_shader_51">Game Boy Pocket Silver (उच्च-कंट्रास्ट मोनोक्रोम मैट्रिक्स)</string>
     <string name="post_shader_52">PSP Color Matrix (PlayStation Portable डिस्प्ले रंग क्षेत्र)</string>
     <string name="post_shader_53">NDS LCD Grid (Nintendo DS Subpixel Grid और Gamma)</string>
     <string name="post_shader_54">AMD CAS (कंट्रास्ट अनुकूली शार्पनिंग)</string>
@@ -2176,13 +2175,13 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="post_shader_65">Fake HDR + Vibrance और Bloom (Rich Dynamic Contrast और Soft Glow)</string>
     <string name="post_shader_66">Switch OLED Vivid (Deep True Black और Vivid Switch OLED Palette)</string>
     <string name="post_shader_67">VHS Pro Tape (80s Magnetic Tape, Chroma Shift और Tracking Lines)</string>
-    <string name="post_shader_68">NTSC Adaptive Composite (Analog Composite TV Signal और Rainbow Artifacting)</string>
-    <string name="post_shader_69">35mm Film Grain और Halation (Analog 35mm Cinema Stock)</string>
+    <string name="post_shader_68">NTSC Adaptive Composite (एनालॉग कम्पोज़िट TV सिग्नल और रेनबो प्रभाव)</string>
+    <string name="post_shader_69">35mm Film Grain और Halation (एनालॉग 35mm सिनेमा स्टॉक)</string>
     <string name="post_shader_70">Technicolor Cine (विंटेज सिनेमा कलर ग्रेडिंग)</string>
     <string name="post_shader_71">Cel-Shading / Comic Ink (Comic Book Ink Outline और Shading)</string>
     <string name="post_shader_72">Sepia Vintage (गर्म प्राचीन फ़ोटोग्राफ़ टोनिंग)</string>
     <string name="post_shader_73">Night Vision Goggles (हरा फॉस्फर सामरिक NVG)</string>
-    <string name="post_shader_74">Halation और Dual-Kawase Glow (Neon Atmospheric Highlight Bloom)</string>
+    <string name="post_shader_74">Halation और Dual-Kawase Glow (नियॉन वायुमंडलीय हाइलाइट ब्लूम)</string>
 
     <!-- Save State System (SESS v2) -->
     <string name="menu_quick_save">त्वरित सहेजें (स्लॉट 1)</string>
@@ -2448,7 +2447,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="depth_3d_sbs_full">साइड-बाय-साइड पूर्ण (SBS Full 3D)</string>
     <string name="depth_3d_interlaced">इंटरलेस्ड 3D</string>
     <string name="depth_3d_reverse_interlaced">रिवर्स इंटरलेस्ड 3D</string>
-    <string name="depth_3d_wiggle">विगल 3D (Wiggle 3D)</string>
+    <string name="depth_3d_wiggle">विगल 3D</string>
     <string name="filter_platform_all">सभी</string>
     <string name="adaptive_pipeline_workers">अनुकूली पाइपलाइन संकलन थ्रेड</string>
     <string name="adaptive_pipeline_workers_description">सूक्ष्म अटकन रोकने के लिए लाइव FPS के आधार पर बैकग्राउंड Vulkan पाइपलाइन थ्रेड्स को स्वचालित रूप से समायोजित करता है।</string>
@@ -2659,7 +2658,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="game_fix_key_smart_shader_throttle">स्मार्ट शेडर थ्रॉटलिंग</string>
     <string name="game_fix_key_sync_core_speed">कोर गति सिंक करें</string>
     <string name="game_fix_key_auto_stub">स्वचालित सेवा स्टब</string>
-    <string name="game_fix_key_storm_tier2">STORM Tier-2 JIT कंपाइलर</string>
+    <string name="game_fix_key_storm_tier2">STORM COMPILER कंपाइलर</string>
     <string name="game_fix_key_video_framerate">वीडियो फ़्रेमरेट सिंक</string>
     <string name="game_fix_key_recompile_exclusives">एक्सक्लूसिव निर्देश रीकंपाइल करें</string>
     <string name="game_fix_key_unsafe_host_mmu">डायरेक्ट होस्ट MMU एक्सेस</string>
@@ -2680,7 +2679,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="game_fix_val_enabled">सक्षम</string>
     <string name="game_fix_val_cpu_ffmpeg">CPU (FFmpeg सॉफ़्टवेयर)</string>
     <string name="game_fix_val_gpu_hw">GPU (हार्डवेयर)</string>
-    <string name="game_fix_val_hybrid3">हाइब्रिड (Hybrid 3)</string>
+    <string name="game_fix_val_hybrid3">हाइब्रिड 3</string>
     <string name="game_fix_val_uncompressed">असंपीड़ित</string>
     <string name="game_fix_val_bc1">BC1 (कम गुणवत्ता / अधिकतम RAM बचत)</string>
     <string name="game_fix_val_bc3">BC3 (मध्यम गुणवत्ता / 50% RAM बचत)</string>
@@ -2715,17 +2714,14 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="memory_10gb">10 जीबी (असुरक्षित)</string>
     <string name="memory_10gb_not_enough_ram">10 जीबी DRAM मोड के लिए कम से कम 12 जीबी भौतिक RAM वाला डिवाइस आवश्यक है।</string>
     <string name="console_hardware_mode">कंसोल हार्डवेयर मोड</string>
-    <string name="console_hardware_mode_description">एमुलेटेड कंसोल हार्डवेयर प्रोफ़ाइल चुनता है (ऑटो गेम से पहचानता है, Nintendo Switch मूल हार्डवेयर और Nintendo Switch 2 Ounce प्रोफ़ाइल लागू करता है)।</string>
+    <string name="console_hardware_mode_description">एमुलेटेड कंसोल हार्डवेयर प्रोफ़ाइल चुनता है (ऑटो गेम से पहचानता है, Nintendo Switch मूल हार्डवेयर और Nintendo Switch 2 नई पीढ़ी की हार्डवेयर प्रोफ़ाइल लागू करता है)।</string>
     <string name="console_hardware_mode_auto">स्वतः (गेम के अनुसार)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Nintendo Switch 2 DLSS प्रतिस्थापन</string>
     <string name="nx2_dlss_mode_description">चुनता है कि होस्ट GPU पर Nintendo Switch 2 DLSS अपस्केलिंग कॉल कैसे संभाले जाएं (ऑटो सर्वश्रेष्ठ समर्थित बैकएंड चुनता है)।</string>
     <string name="nx2_dlss_mode_auto">स्वतः (अनुशंसित)</string>
     <string name="nx2_dlss_mode_off">बंद</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">होस्ट DLSS</string>
     <string name="nx2_refresh_rate">Nintendo Switch 2 रिफ्रेश दर</string>
     <string name="nx2_refresh_rate_description">Nintendo Switch 2 गेम को बताई जाने वाली लक्ष्य रिफ्रेश दर नियंत्रित करता है (ऑटो डिस्प्ले के अनुसार मेल खाता है)।</string>
     <string name="nx2_refresh_rate_auto">स्वतः (अनुशंसित)</string>
@@ -2735,7 +2731,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="enable_vrr_description">संगत 120 Hz डिस्प्ले पर अधिक स्मूथ फ्रेम पेसिंग के लिए VRR सिग्नलिंग सक्षम करता है।</string>
     <string name="enable_hdr10">HDR10 सक्षम करें</string>
     <string name="enable_hdr10_description">संगत HDR और OLED डिस्प्ले के लिए HDR10 (BT.2020 PQ / ST2084) कलर स्पेस सक्षम करता है।</string>
-    <string name="mic_enabled">माइक्रोफोन सक्षम करें (GameChat)</string>
+    <string name="mic_enabled">माइक्रोफोन सक्षम करें</string>
     <string name="mic_enabled_description">वॉइस चैट और समर्थित गेम के लिए Nintendo Switch 2 का एमुलेटेड इनबिल्ट माइक्रोफोन सक्षम करता है।</string>
     <string name="mic_gain">माइक्रोफोन गेन</string>
     <string name="mic_gain_description">एमुलेटेड माइक्रोफोन के इनपुट वॉल्यूम स्तर को समायोजित करता है।</string>
@@ -2763,4 +2759,21 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="platform_nintendo_switch">Nintendo Switch</string>
     <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
     <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
+    <string name="nx2_dlss_mode_quality">गुणवत्ता (टेम्पोरल)</string>
+    <string name="nx2_dlss_mode_balanced">संतुलित (टेम्पोरल)</string>
+    <string name="nx2_dlss_mode_performance">प्रदर्शन (स्पेशल)</string>
+    <string name="nx2_cpu_topology">Nintendo Switch 2 CPU टोपोलॉजी</string>
+    <string name="nx2_cpu_topology_description">Switch 1 और Switch 2 के लिए एमुलेटेड CPU कोर की संख्या चुनता है।</string>
+    <string name="nx2_cpu_topology_auto">स्वचालित</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 कोर)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 कोर)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 कोर)</string>
+    <string name="button_layout">फिजिकल कंट्रोलर बटन लेआउट</string>
+    <string name="button_layout_description">मेनू नेविगेशन को प्रभावित किए बिना गेम में A, B, X और Y बटन की स्वचालित पहचान को ओवरराइड करता है।</string>
+    <string name="button_layout_auto">स्वचालित (कंट्रोलर ID के अनुसार)</string>
+    <string name="button_layout_standard">मानक (लेबल के अनुसार)</string>
+    <string name="button_layout_nintendo">Nintendo (X ऊपर, A दाएं, B नीचे, Y बाएं)</string>
+    <string name="button_layout_xbox">Xbox (Y ऊपर, B दाएं, A नीचे, X बाएं)</string>
+    <string name="serialize_adreno8xx_pso">Adreno 8xx सिस्टम ड्राइवर पर PSO क्रमबद्ध करें</string>
+    <string name="serialize_adreno8xx_pso_description">ड्राइवर क्रैश रोकने के लिए Adreno 8xx सिस्टम ड्राइवर पर Vulkan पाइपलाइन क्रमिक रूप से संकलित करता है।</string>
 </resources>

@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">उच्च-आवृत्ति रैपिड फायर होल्ड टॉगल करें</string>
     <string name="storm_ov20_ctrl_pause_cooling">रोकें और कूलिंग</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">डिवाइस का तापमान सुरक्षित रूप से ठंडा करें</string>
-    <string name="storm_ov20_ctrl_game_chat">बटन C (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">बटन C</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Nintendo Switch 2 समर्पित GameChat बटन</string>
     <string name="storm_ov20_ctrl_gyro_toggle">जाइरोस्कोप टॉगल</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">मोशन सेंसर एमिंग सक्षम या अक्षम करें</string>

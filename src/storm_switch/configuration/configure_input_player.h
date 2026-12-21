@@ -226,6 +226,10 @@ private:
     /// ConfigureInput widget. On show, add this widget to the main layout. This will change the
     /// parent of the widget to this widget (but that's fine).
     QWidget* bottom_row;
+    QWidget* switch2_row_container{nullptr};
+    QGroupBox* switch2_gl_group{nullptr};
+    QGroupBox* switch2_c_group{nullptr};
+    QGroupBox* switch2_gr_group{nullptr};
 
     Core::HID::HIDCore& hid_core;
 };

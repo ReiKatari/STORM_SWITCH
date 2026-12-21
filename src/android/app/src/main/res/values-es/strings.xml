@@ -1259,7 +1259,7 @@
     <string name="auto_correction_reset_toast">Ajustes restaurados al perfil predeterminado</string>
     <string name="auto_correction_no_profile">El perfil universal de alto rendimiento está activo</string>
     <string name="auto_correction_issues_content">• Alta carga térmica de GPU: el renderizado en alta resolución calienta el SoC por encima de 40 °C\n• Estrangulamiento térmico: la reducción de frecuencias del SoC se activa cuando la temperatura del dispositivo supera los 40 °C, bajando los FPS por debajo de 30\n• Saturación del bus de memoria: las texturas ASTC sin comprimir aumentan el ancho de banda DRAM y la disipación de calor\n• Bloqueos del pipeline: el vaciado reactivo y la sincronización estricta detienen los hilos de renderizado</string>
-    <string name="auto_correction_recommendations_content">Resolución: 0.75X (540p / 810p) (reduce la temperatura del SoC en 4-6 °C y aumenta los FPS)\n Recompresión ASTC: Sin comprimir (máxima calidad de texturas sin texturas faltantes)\n Tiempos de GPU: Acelerado (elimina la latencia de comandos de GPU y mantiene 30+ FPS estables)\n Vaciado reactivo: Desactivado (reduce la carga de GPU y los microtartamudeos)\n Emulación de Host MMU (Fastmem): Activada (máximo rendimiento de CPU con menor calor)\n Modo térmico Eco y control de ritmo: Activado (evita picos de estrangulamiento térmico del SoC)\n Filtrado anisotrópico: Predeterminado (elimina la sobrecarga innecesaria de muestreo de texturas)</string>
+    <string name="auto_correction_recommendations_content">Resolución: 0.75X (540p / 810p) (reduce la temperatura del SoC en 4-6 °C y aumenta los FPS)\n Recompresión ASTC: Sin comprimir (máxima calidad de texturas sin texturas faltantes)\n Tiempos de GPU: Acelerado (elimina la latencia de comandos de GPU y mantiene 30+ FPS estables)\n Vaciado reactivo: Desactivado (reduce la carga de GPU y los microtartamudeos)\n Emulación de Host MMU: Activada (máximo rendimiento de CPU con menor calor)\n Modo térmico Eco y control de ritmo: Activado (evita picos de estrangulamiento térmico del SoC)\n Filtrado anisotrópico: Predeterminado (elimina la sobrecarga innecesaria de muestreo de texturas)</string>
     <string name="storage_permission">Acceso a todos los archivos (Obligatorio)</string>
     <string name="storage_permission_description">Concede acceso para gestionar todos los archivos y poder crear y usar la carpeta compartida STORM SWITCH</string>
     <string name="storage_permission_required_notice">El acceso a todos los archivos es obligatorio para continuar la configuración y ejecutar STORM SWITCH</string>
@@ -1593,7 +1593,7 @@
     <string name="thermal_emergency_limit">Límite de pausa térmica</string>
     <string name="thermal_emergency_limit_description">Temperatura límite para activar la pausa de emergencia</string>
     <string name="thermal_emergency_pause_toast">Pausa de emergencia: temperatura del chipset %1$s °C. Enfriando dispositivo...</string>
-    <string name="storm_tier2_compiler">Compilador JIT STORM Tier-2</string>
+    <string name="storm_tier2_compiler">Compilador STORM COMPILER</string>
     <string name="storm_tier2_compiler_description">Preoptimizador de instrucciones sin sobrecarga y ajustador JIT de superbloques (canoniza las sugerencias ARMv8.3 PAC/BTI y acelera las lecturas del contador CNTVCT_EL0)</string>
     <string name="storm_notif_channel_name">Descargas de juegos STORM SWITCH</string>
     <string name="storm_notif_channel_desc">Descargas en segundo plano desde STORM GAMES WORLD</string>
@@ -1806,10 +1806,10 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_mem_reg">Parche de registros de memoria</string>
     <string name="cheat_desc_mem_ptr">Parche de puntero / desplazamiento de memoria</string>
     <string name="cheat_desc_custom">Código de truco personalizado de Atmosphere</string>
-    <string name="log_viewer_title">REGISTRO DE EVENTOS (LOG)</string>
+    <string name="log_viewer_title">REGISTRO DE EVENTOS</string>
     <string name="log_viewer_save_file">Guardar en archivo</string>
     <string name="log_viewer_share">Compartir</string>
-    <string name="log_viewer_search_hint">Buscar en registros (Error, Warning, Vulkan, NSO...)</string>
+    <string name="log_viewer_search_hint">Buscar en registros (Error, Advertencia, Vulkan, NSO...)</string>
     <string name="log_viewer_chip_all">Todo</string>
     <string name="log_viewer_chip_errors">Errores</string>
     <string name="log_viewer_chip_warnings">Avisos</string>
@@ -2289,7 +2289,7 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="save_state_confirm_delete">¿Seguro que quieres eliminar el estado guardado para la ranura %1$d?</string>
     <string name="update">Actualizar</string>
     <string name="profile_empty_state">No hay perfiles de configuración guardados\nToca «Guardar perfil» para crear uno</string>
-    <string name="barrier_feedback_loops">Bucles de retroalimentación de barrera (Barrier Feedback Loops)</string>
+    <string name="barrier_feedback_loops">Bucles de retroalimentación de barrera</string>
     <string name="barrier_feedback_loops_description">Mejora el renderizado de la transparencia y los efectos de profundidad en juegos como Unravel Two</string>
     <string name="game_fix_status_badge">CORRECCIÓN AUTO</string>
     <string name="tier_flagship_elite">GAMA ULTRA-ALTA</string>
@@ -2395,7 +2395,7 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_sbs_full">Lado a lado completo (SBS Full 3D)</string>
     <string name="depth_3d_interlaced">Entrelazado 3D</string>
     <string name="depth_3d_reverse_interlaced">Entrelazado inverso 3D</string>
-    <string name="depth_3d_wiggle">Movimiento 3D (Wiggle 3D)</string>
+    <string name="depth_3d_wiggle">Movimiento 3D</string>
     <string name="filter_platform_all">Todos</string>
     <string name="adaptive_pipeline_workers">Hilos adaptativos de compilación de pipelines</string>
     <string name="adaptive_pipeline_workers_description">Ajusta automáticamente los hilos de compilación Vulkan en segundo plano según los FPS para evitar tirones.</string>
@@ -2586,7 +2586,7 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_memory_layout">Disposición de memoria (DRAM)</string>
     <string name="game_fix_key_airplane_mode">Modo avión</string>
     <string name="game_fix_key_cpu_backend">Backend de CPU</string>
-    <string name="game_fix_key_fastmem">Memoria rápida (Fastmem)</string>
+    <string name="game_fix_key_fastmem">Memoria rápida</string>
     <string name="game_fix_key_ignore_mem_aborts">Ignorar errores de memoria</string>
     <string name="game_fix_key_dyna_state">Estado dinámico (EDS)</string>
     <string name="game_fix_key_accelerate_astc">Método de decodificación ASTC</string>
@@ -2606,7 +2606,7 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">Limitación inteligente de shaders</string>
     <string name="game_fix_key_sync_core_speed">Sincronizar velocidad de núcleos</string>
     <string name="game_fix_key_auto_stub">Stubs automáticos de servicios</string>
-    <string name="game_fix_key_storm_tier2">Compilador JIT STORM Tier-2</string>
+    <string name="game_fix_key_storm_tier2">Compilador STORM COMPILER</string>
     <string name="game_fix_key_video_framerate">Sincronización de FPS de vídeo</string>
     <string name="game_fix_key_recompile_exclusives">Recompilar instrucciones exclusivas</string>
     <string name="game_fix_key_unsafe_host_mmu">Acceso directo MMU del anfitrión</string>
@@ -2662,17 +2662,14 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="memory_10gb">10 GB (inseguro)</string>
     <string name="memory_10gb_not_enough_ram">El modo DRAM de 10 GB requiere un dispositivo con al menos 12 GB de RAM física.</string>
     <string name="console_hardware_mode">Modo de hardware de consola</string>
-    <string name="console_hardware_mode_description">Selecciona el perfil de hardware emulado (Auto detecta según el juego, Nintendo Switch fuerza el hardware original, Nintendo Switch 2 fuerza el perfil Ounce).</string>
+    <string name="console_hardware_mode_description">Selecciona el perfil de hardware emulado (Auto detecta según el juego, Nintendo Switch fuerza el hardware original, Nintendo Switch 2 fuerza el perfil de nueva generación).</string>
     <string name="console_hardware_mode_auto">Automático (detectar por título)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Reemplazo de DLSS de Nintendo Switch 2</string>
     <string name="nx2_dlss_mode_description">Selecciona cómo se procesan las llamadas DLSS de Nintendo Switch 2 en la GPU del dispositivo (Auto elige el mejor backend compatible).</string>
     <string name="nx2_dlss_mode_auto">Automático (recomendado)</string>
     <string name="nx2_dlss_mode_off">Desactivado</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">DLSS del host</string>
     <string name="nx2_refresh_rate">Frecuencia de actualización de Nintendo Switch 2</string>
     <string name="nx2_refresh_rate_description">Controla la frecuencia de actualización reportada a juegos de Nintendo Switch 2 (Auto se adapta a la pantalla).</string>
     <string name="nx2_refresh_rate_auto">Automático (recomendado)</string>
@@ -2682,7 +2679,7 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">Habilita la señalización VRR para un ritmo de fotogramas más fluido en pantallas de 120 Hz compatibles.</string>
     <string name="enable_hdr10">Habilitar HDR10</string>
     <string name="enable_hdr10_description">Habilita el espacio de color HDR10 (BT.2020 PQ / ST2084) para pantallas HDR y OLED compatibles.</string>
-    <string name="mic_enabled">Habilitar micrófono (GameChat)</string>
+    <string name="mic_enabled">Habilitar micrófono</string>
     <string name="mic_enabled_description">Activa el micrófono integrado emulado de Nintendo Switch 2 para chat de voz y juegos compatibles.</string>
     <string name="mic_gain">Ganancia del micrófono</string>
     <string name="mic_gain_description">Ajusta la amplificación del volumen de entrada del micrófono emulado.</string>
@@ -2710,4 +2707,21 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="platform_nintendo_switch">Nintendo Switch</string>
     <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
     <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
+    <string name="nx2_dlss_mode_quality">Calidad (temporal)</string>
+    <string name="nx2_dlss_mode_balanced">Equilibrado (temporal)</string>
+    <string name="nx2_dlss_mode_performance">Rendimiento (espacial)</string>
+    <string name="nx2_cpu_topology">Topología de CPU de Nintendo Switch 2</string>
+    <string name="nx2_cpu_topology_description">Selecciona el número de núcleos de CPU emulados para Switch 1 y Switch 2 (Auto elige el perfil adecuado).</string>
+    <string name="nx2_cpu_topology_auto">Automático</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 núcleos)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 núcleos)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 núcleos)</string>
+    <string name="button_layout">Disposición de botones del mando físico</string>
+    <string name="button_layout_description">Anula la detección automática de los botones A, B, X e Y en juegos sin afectar la navegación del menú.</string>
+    <string name="button_layout_auto">Automático (por ID del mando)</string>
+    <string name="button_layout_standard">Estándar (según etiquetas)</string>
+    <string name="button_layout_nintendo">Nintendo (X arriba, A derecha, B abajo, Y izquierda)</string>
+    <string name="button_layout_xbox">Xbox (Y arriba, B derecha, A abajo, X izquierda)</string>
+    <string name="serialize_adreno8xx_pso">Serializar PSO en controlador del sistema Adreno 8xx</string>
+    <string name="serialize_adreno8xx_pso_description">Compila pipelines de Vulkan secuencialmente en controladores del sistema Adreno 8xx para evitar cierres.</string>
 </resources>

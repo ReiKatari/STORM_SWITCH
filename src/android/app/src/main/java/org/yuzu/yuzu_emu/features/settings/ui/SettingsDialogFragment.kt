@@ -23,6 +23,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import android.content.res.ColorStateList
 import android.util.TypedValue
 import com.google.android.material.color.MaterialColors
@@ -32,6 +34,8 @@ import com.google.android.material.slider.Slider
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.databinding.DialogEditTextBinding
+import org.yuzu.yuzu_emu.databinding.DialogListBinding
+import org.yuzu.yuzu_emu.databinding.DialogSingleChoiceItemBinding
 import org.yuzu.yuzu_emu.databinding.DialogSliderBinding
 import org.yuzu.yuzu_emu.databinding.DialogSpinboxBinding
 import org.yuzu.yuzu_emu.features.input.NativeInput
@@ -190,11 +194,8 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                 } else {
                     item.choicesId
                 }
-
-                MaterialAlertDialogBuilder(themedContext)
-                    .setTitle(item.title)
-                    .setSingleChoiceItems(choicesId, value, this)
-                    .create()
+                val choices = themedContext.resources.getStringArray(choicesId)
+                createSingleChoiceDialog(themedContext, item.title, choices, value)
             }
 
             SettingsItem.TYPE_SLIDER -> {
@@ -442,18 +443,12 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
 
             SettingsItem.TYPE_STRING_SINGLE_CHOICE -> {
                 val item = settingsViewModel.clickedItem as StringSingleChoiceSetting
-                MaterialAlertDialogBuilder(themedContext)
-                    .setTitle(item.title)
-                    .setSingleChoiceItems(item.choices, item.selectedValueIndex, this)
-                    .create()
+                createSingleChoiceDialog(themedContext, item.title, item.choices, item.selectedValueIndex)
             }
 
             SettingsItem.TYPE_INT_SINGLE_CHOICE -> {
                 val item = settingsViewModel.clickedItem as IntSingleChoiceSetting
-                MaterialAlertDialogBuilder(themedContext)
-                    .setTitle(item.title)
-                    .setSingleChoiceItems(item.choices, item.selectedValueIndex, this)
-                    .create()
+                createSingleChoiceDialog(themedContext, item.title, item.choices, item.selectedValueIndex)
             }
 
             else -> super.onCreateDialog(savedInstanceState)
@@ -500,6 +495,10 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                         .show()
                 }
                 scSetting.setSelectedValue(value)
+
+                if (scSetting.setting.key == IntSetting.BUTTON_LAYOUT.key) {
+                    org.yuzu.yuzu_emu.utils.InputHandler.refreshButtonLayout()
+                }
 
                 if (scSetting.setting.key == IntSetting.RENDERER_SCALING_FILTER.key) {
                     if (value == 6) {
@@ -567,6 +566,68 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
         settingsViewModel.setAdapterItemChanged(position)
         clearDialogState()
         dismiss()
+    }
+
+    private fun createSingleChoiceDialog(
+        themedContext: android.content.Context,
+        title: String,
+        choices: Array<String>,
+        selectedIndex: Int
+    ): AlertDialog {
+        val listBinding = DialogListBinding.inflate(LayoutInflater.from(themedContext))
+        val dialog = MaterialAlertDialogBuilder(themedContext)
+            .setTitle(title)
+            .setView(listBinding.root)
+            .setNegativeButton(android.R.string.cancel, defaultCancelListener)
+            .create()
+
+        val layoutManager = LinearLayoutManager(themedContext)
+        listBinding.dialogList.apply {
+            this.layoutManager = layoutManager
+            setHasFixedSize(true)
+            itemAnimator = null
+            overScrollMode = View.OVER_SCROLL_NEVER
+            adapter = SingleChoiceRecyclerAdapter(choices, selectedIndex) { which ->
+                onClick(dialog, which)
+            }
+            if (selectedIndex in choices.indices && selectedIndex > 0) {
+                layoutManager.scrollToPositionWithOffset(selectedIndex, 0)
+            }
+        }
+        return dialog
+    }
+
+    private class SingleChoiceRecyclerAdapter(
+        private val choices: Array<String>,
+        private var selectedIndex: Int,
+        private val onItemSelected: (Int) -> Unit
+    ) : RecyclerView.Adapter<SingleChoiceRecyclerAdapter.ChoiceViewHolder>() {
+
+        class ChoiceViewHolder(val binding: DialogSingleChoiceItemBinding) :
+            RecyclerView.ViewHolder(binding.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChoiceViewHolder {
+            val binding = DialogSingleChoiceItemBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            return ChoiceViewHolder(binding)
+        }
+
+        override fun onBindViewHolder(holder: ChoiceViewHolder, position: Int) {
+            holder.binding.title.text = choices[position]
+            holder.binding.radioButton.isChecked = position == selectedIndex
+            holder.binding.root.setOnClickListener {
+                val adapterPos = holder.bindingAdapterPosition
+                if (adapterPos != RecyclerView.NO_POSITION) {
+                    selectedIndex = adapterPos
+                    onItemSelected(adapterPos)
+                }
+            }
+        }
+
+        override fun getItemCount(): Int = choices.size
     }
 
     private fun clearDialogState() {

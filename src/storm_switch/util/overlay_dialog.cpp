@@ -5,6 +5,7 @@
 
 #include <QKeyEvent>
 #include <QScreen>
+#include <QTimer>
 #include <QWindow>
 
 #include "core/core.h"
@@ -233,20 +234,27 @@ void OverlayDialog::TranslateButtonPress(Core::HID::NpadButton button) {
 }
 
 void OverlayDialog::StartInputThread() {
-    input_thread = std::jthread([&](std::stop_token stoken) {
-        while (!stoken.stop_requested()) {
+    if (!input_poll_timer) {
+        input_poll_timer = new QTimer(this);
+        input_poll_timer->setInterval(50);
+        connect(input_poll_timer, &QTimer::timeout, this, [this]() {
+            if (!input_interpreter) {
+                return;
+            }
             input_interpreter->PollInput();
             HandleButtonPressedOnce<Core::HID::NpadButton::A, Core::HID::NpadButton::B,
                                     Core::HID::NpadButton::Left, Core::HID::NpadButton::Right,
                                     Core::HID::NpadButton::StickLLeft,
                                     Core::HID::NpadButton::StickLRight>();
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        }
-    });
+        });
+    }
+    input_poll_timer->start();
 }
 
 void OverlayDialog::StopInputThread() {
-    input_thread.request_stop();
+    if (input_poll_timer) {
+        input_poll_timer->stop();
+    }
 }
 
 void OverlayDialog::keyPressEvent(QKeyEvent* e) {

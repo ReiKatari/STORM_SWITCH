@@ -1391,12 +1391,12 @@ void MainWindow::SetupMenuIcons() {
 
     if (!log_viewer_action) {
         log_viewer_action = new QAction(StormLang(
-            QStringLiteral("Журнал работы (Логи)..."),
-            QStringLiteral("Log Viewer (Logs)..."),
-            QStringLiteral("Ereignisprotokoll (Logs)..."),
-            QStringLiteral("Journal des opérations (Logs)..."),
-            QStringLiteral("运行日志 (Logs)..."),
-            QStringLiteral("動作ログ (Logs)...")
+            QStringLiteral("Журнал работы..."),
+            QStringLiteral("Log Viewer..."),
+            QStringLiteral("Ereignisprotokoll..."),
+            QStringLiteral("Journal des opérations..."),
+            QStringLiteral("运行日志..."),
+            QStringLiteral("動作ログ...")
         ), this);
         log_viewer_action->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+L")));
     }

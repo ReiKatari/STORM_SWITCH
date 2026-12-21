@@ -12,6 +12,7 @@
 #include <atomic>
 #include <mutex>
 #include <thread>
+#include <tuple>
 #include <unordered_map>
 
 #include "storm_switch/storm_catalog_cache.h"
@@ -23,7 +24,9 @@
 #include "common/scope_exit.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
-#include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_webp_decoder.h"
+#include <QtConcurrent/QtConcurrentRun>
+#include <QImageReader>
 
 #include <algorithm>
 #include <QClipboard>
@@ -67,9 +70,6 @@
 #include <QComboBox>
 #include <QGridLayout>
 
-#include "common/fs/fs.h"
-#include "common/fs/path_util.h"
-#include "common/logging.h"
 #include "qt_common/titledb.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/qt_common.h"
@@ -131,7 +131,12 @@ extern std::map<u64, std::set<QString>> s_global_installed_title_id_formats;
 extern std::map<QString, std::set<QString>> s_global_installed_title_formats;
 extern std::unordered_map<std::string, LocalPackageVersionInfo> s_global_pkg_ver_cache;
 extern bool s_global_cache_ready;
+extern std::atomic<u64> s_global_cache_version;
 extern QJsonArray s_cached_catalog_games;
+extern QByteArray s_cached_catalog_hash;
+extern QByteArray s_cached_catalog_etag;
+extern qint64 s_last_catalog_fetch_ms;
+extern std::atomic<qint64> s_last_scanner_finish_ms;
 extern std::atomic<bool> s_scan_in_progress;
 extern StormGamesWorldDialog* s_active_dialog;
 extern std::atomic<bool> s_scanner_shutting_down;

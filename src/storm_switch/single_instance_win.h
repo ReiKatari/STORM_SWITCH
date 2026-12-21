@@ -98,6 +98,70 @@ inline bool DoesWindowBelongToInstallDir(HWND hwnd, const std::wstring& target_d
     return NormalizeExeParentDirLower(std::move(exe_path)) == target_dir_lower;
 }
 
+namespace detail {
+
+struct ExitWatchdogState {
+    HANDLE cancel_event{nullptr};
+    HANDLE thread{nullptr};
+    DWORD timeout_ms{7000};
+    UINT exit_code{0};
+};
+
+inline ExitWatchdogState& GetExitWatchdogState() {
+    static ExitWatchdogState s_state;
+    return s_state;
+}
+
+inline DWORD WINAPI ExitWatchdogThreadProc(LPVOID param) {
+    auto* state = static_cast<ExitWatchdogState*>(param);
+    if (!state || !state->cancel_event) {
+        return 0;
+    }
+    if (::WaitForSingleObject(state->cancel_event, state->timeout_ms) == WAIT_TIMEOUT) {
+        ::TerminateProcess(::GetCurrentProcess(), state->exit_code);
+    }
+    return 0;
+}
+
+} // namespace detail
+
+/// Arms a cancellable Win32 exit watchdog after configs and saves are flushed.
+inline void ArmExitWatchdog(DWORD timeout_ms, UINT exit_code) {
+    auto& state = detail::GetExitWatchdogState();
+    if (state.thread != nullptr) {
+        return;
+    }
+    if (!state.cancel_event) {
+        state.cancel_event = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    } else {
+        ::ResetEvent(state.cancel_event);
+    }
+    if (!state.cancel_event) {
+        return;
+    }
+    state.timeout_ms = timeout_ms;
+    state.exit_code = exit_code;
+    state.thread =
+        ::CreateThread(nullptr, 0, detail::ExitWatchdogThreadProc, &state, 0, nullptr);
+}
+
+/// Cancels an armed close-event exit watchdog when main() proceeds cleanly to teardown.
+inline void CancelExitWatchdog() {
+    auto& state = detail::GetExitWatchdogState();
+    if (state.cancel_event) {
+        ::SetEvent(state.cancel_event);
+    }
+    if (state.thread) {
+        ::WaitForSingleObject(state.thread, 1000);
+        ::CloseHandle(state.thread);
+        state.thread = nullptr;
+    }
+    if (state.cancel_event) {
+        ::CloseHandle(state.cancel_event);
+        state.cancel_event = nullptr;
+    }
+}
+
 } // namespace StormWin
 
 #endif // _WIN32

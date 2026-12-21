@@ -485,7 +485,7 @@
     <string name="web_username">Web Username</string>
     <string name="web_username_description">Username to be shown in multiplayer lobbies. It must be 4-20 characters, containing only alphanumeric characters, dashes, periods, underscores, and spaces.</string>
     <string name="network">Network</string>
-    <string name="renderer_resolution">Resolution (Handheld/Docked)</string>
+    <string name="renderer_resolution">ความละเอียด (พกพา/ต่อแท่น)</string>
     <string name="renderer_vsync">VSync mode</string>
     <string name="renderer_scaling_filter">Window adapting filter</string>
     <string name="fsr_sharpness">FSR/SGSR sharpness</string>
@@ -1400,7 +1400,7 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT Compiler</string>
+    <string name="storm_tier2_compiler">คอมไพเลอร์ STORM COMPILER</string>
     <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
@@ -1624,7 +1624,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_mem_reg">Memory Register Patch</string>
     <string name="cheat_desc_mem_ptr">Memory Pointer / Offset Patch</string>
     <string name="cheat_desc_custom">Custom Atmosphere Cheat Code</string>
-    <string name="log_viewer_title">บันทึกเหตุการณ์ (LOG)</string>
+    <string name="log_viewer_title">บันทึกเหตุการณ์</string>
     <string name="log_viewer_save_file">Save to file</string>
     <string name="log_viewer_share">Share</string>
     <string name="log_viewer_search_hint">Search logs (Error, Warning, Vulkan, NSO...)</string>
@@ -2217,17 +2217,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="impact_memory_layout">กำหนดขนาด DRAM จำลอง (4 GB, 6 GB, 8 GB, 10 GB, 12 GB)</string>
     <string name="game_fix_key_memory_layout">การจัดสรรหน่วยความจำ (DRAM)</string>
     <string name="console_hardware_mode">โหมดฮาร์ดแวร์คอนโซล</string>
-    <string name="console_hardware_mode_description">เลือกโปรไฟล์ฮาร์ดแวร์จำลอง (อัตโนมัติตรวจจากเกม, Nintendo Switch บังคับรุ่นแรก, Nintendo Switch 2 บังคับโปรไฟล์ Ounce)</string>
+    <string name="console_hardware_mode_description">เลือกโปรไฟล์ฮาร์ดแวร์จำลอง (อัตโนมัติตรวจจากเกม, Nintendo Switch บังคับรุ่นแรก, Nintendo Switch 2 บังคับโปรไฟล์รุ่นใหม่)</string>
     <string name="console_hardware_mode_auto">อัตโนมัติ (ตรวจตามเกม)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">ตัวแทน DLSS ของ Nintendo Switch 2</string>
     <string name="nx2_dlss_mode_description">เลือกวิธีประมวลผลการอัปสเกล DLSS ของ Nintendo Switch 2 บน GPU โฮสต์ (อัตโนมัติเลือกแบ็กเอนด์ที่ดีที่สุด)</string>
     <string name="nx2_dlss_mode_auto">อัตโนมัติ (แนะนำ)</string>
     <string name="nx2_dlss_mode_off">ปิด</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">Host DLSS</string>
     <string name="nx2_refresh_rate">อัตรารีเฟรช Nintendo Switch 2</string>
     <string name="nx2_refresh_rate_description">ควบคุมอัตรารีเฟรชเป้าหมายที่รายงานต่อเกม Nintendo Switch 2 (อัตโนมัติปรับตามหน้าจอ)</string>
     <string name="nx2_refresh_rate_auto">อัตโนมัติ (แนะนำ)</string>
@@ -2237,7 +2234,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">เปิดสัญญาณ VRR เพื่อจังหวะเฟรมที่ลื่นไหลยิ่งขึ้นบนหน้าจอ 120 Hz ที่รองรับ</string>
     <string name="enable_hdr10">เปิดใช้งาน HDR10</string>
     <string name="enable_hdr10_description">เปิดใช้งานช่วงสี HDR10 (BT.2020 PQ / ST2084) สำหรับหน้าจอ HDR และ OLED ที่รองรับ</string>
-    <string name="mic_enabled">เปิดไมโครโฟน (GameChat)</string>
+    <string name="mic_enabled">เปิดไมโครโฟน</string>
     <string name="mic_enabled_description">เปิดไมโครโฟนในตัวจำลองของ Nintendo Switch 2 สำหรับแชตเสียงและเกมที่รองรับ</string>
     <string name="mic_gain">อัตราขยายไมโครโฟน</string>
     <string name="mic_gain_description">ปรับระดับความดังอินพุตของไมโครโฟนจำลอง</string>
@@ -2281,4 +2278,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nx2_online_redirect_enabled_description">อนุญาตให้เปลี่ยนเส้นทางเฉพาะโดเมนที่ตรวจสอบแล้วในรายการไปยังเซิร์ฟเวอร์ IPv4</string>
     <string name="nx2_online_server_error">ป้อนที่อยู่ IPv4 unicast ที่ถูกต้อง (เช่น 127.0.0.1 หรือ 192.168.1.10, :พอร์ต ไม่บังคับ)</string>
     <string name="nx2_online_hosts_error">รายการโดเมนไม่ถูกต้อง: ใช้โดเมนตรงตัวหรือ *.domain.tld (ห้าม * และ *.tld)</string>
+    <string name="nx2_dlss_mode_quality">คุณภาพ (เชิงเวลา)</string>
+    <string name="nx2_dlss_mode_balanced">สมดุล (เชิงเวลา)</string>
+    <string name="nx2_dlss_mode_performance">ประสิทธิภาพ (เชิงพื้นที่)</string>
+    <string name="nx2_cpu_topology">โทโพโลยี CPU ของ Nintendo Switch 2</string>
+    <string name="nx2_cpu_topology_description">เลือกจำนวนคอร์ CPU จำลองสำหรับ Switch 1 และ Switch 2</string>
+    <string name="nx2_cpu_topology_auto">อัตโนมัติ</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 คอร์)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 คอร์)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 คอร์)</string>
+    <string name="button_layout">รูปแบบปุ่มคอนโทรลเลอร์จริง</string>
+    <string name="button_layout_description">กำหนดปุ่ม A, B, X และ Y ในเกมแทนการตรวจจับอัตโนมัติโดยไม่กระทบการนำทางเมนู</string>
+    <string name="button_layout_auto">อัตโนมัติ (ตาม ID คอนโทรลเลอร์)</string>
+    <string name="button_layout_standard">มาตรฐาน (ตามป้ายชื่อ)</string>
+    <string name="button_layout_nintendo">Nintendo (X บน, A ขวา, B ล่าง, Y ซ้าย)</string>
+    <string name="button_layout_xbox">Xbox (Y บน, B ขวา, A ล่าง, X ซ้าย)</string>
+    <string name="serialize_adreno8xx_pso">จัดลำดับ PSO บนไดรเวอร์ระบบ Adreno 8xx</string>
+    <string name="serialize_adreno8xx_pso_description">คอมไพล์ไปป์ไลน์ Vulkan ตามลำดับบนไดรเวอร์ระบบ Adreno 8xx เพื่อป้องกันอาการแครช</string>
 </resources>

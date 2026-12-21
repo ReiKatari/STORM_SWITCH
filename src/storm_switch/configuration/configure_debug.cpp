@@ -251,12 +251,12 @@ void ConfigureDebug::RetranslateUI() {
     ui->retranslateUi(this);
     if (storm_tier2_rewrite_checkbox) {
         storm_tier2_rewrite_checkbox->setText(StormLang(
-            QStringLiteral("Экспериментальный переписчик страниц Tier-2 JIT (Dynarmic)"),
-            QStringLiteral("Experimental Tier-2 JIT page rewriter (Dynarmic)"),
-            QStringLiteral("Experimenteller Tier-2-JIT-Seiten-Rewriter (Dynarmic)"),
-            QStringLiteral("Réécriture expérimentale des pages JIT Tier-2 (Dynarmic)"),
-            QStringLiteral("实验性 Tier-2 JIT 页面重写器 (Dynarmic)"),
-            QStringLiteral("実験的 Tier-2 JIT ページリライター (Dynarmic)")));
+            QStringLiteral("Экспериментальный переписчик страниц STORM COMPILER (Dynarmic)"),
+            QStringLiteral("Experimental STORM COMPILER page rewriter (Dynarmic)"),
+            QStringLiteral("Experimenteller STORM COMPILER Seiten-Rewriter (Dynarmic)"),
+            QStringLiteral("Réécriture expérimentale des pages STORM COMPILER (Dynarmic)"),
+            QStringLiteral("实验性 STORM COMPILER 页面重写器 (Dynarmic)"),
+            QStringLiteral("実験的 STORM COMPILER ページリライター (Dynarmic)")));
         storm_tier2_rewrite_checkbox->setToolTip(StormLang(
             QStringLiteral("Включает предварительную оптимизацию 4-КБ страниц кода AArch64 (CNTVCT, BTI, self-MOV, парные YIELD) перед Dynarmic. По умолчанию отключено."),
             QStringLiteral("Enables AArch64 4 KiB code page pre-optimization (CNTVCT, BTI, self-MOV, paired YIELD) before Dynarmic lifting. Disabled by default."),

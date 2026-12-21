@@ -377,7 +377,7 @@
     <string name="renderer_screen_layout">화면 방향</string>
     <string name="renderer_aspect_ratio">화면비</string>
     <string name="vertical_alignment">수직 정렬</string>
-    <string name="picture_in_picture">픽처 인 픽처 (Picture-in-Picture)</string>
+    <string name="picture_in_picture">픽처 인 픽처</string>
     <string name="picture_in_picture_description">앱을 백그라운드에서 실행할 때 창을 최소화합니다.</string>
 
     <string name="warning_resolution">해상도를 2x 이상으로 스케일링하면 문제가 발생할 수 있으며 기기가 크게 느려질 수 있습니다.</string>
@@ -852,7 +852,7 @@
     <string name="debug_knobs">디버그 세부 설정</string>
     <string name="debug_knobs_description">개발자 전용 설정입니다.</string>
     <string name="debug_knobs_hint">0에서 65535까지</string>
-    <string name="nvdec_emulation_hybrid">ハイブリッド</string>
+    <string name="nvdec_emulation_hybrid">하이브리드</string>
     <string name="auto_correction_title">자동 보정</string>
     <string name="auto_correction_description">발열 및 프레임 저하 시 동적 열 냉각 및 FPS 향상</string>
     <string name="auto_correction_dialog_title">열 냉각 및 FPS 향상</string>
@@ -867,7 +867,7 @@
     <string name="auto_correction_reset_toast">설정이 기본 프로필로 복원되었습니다</string>
     <string name="auto_correction_no_profile">범용 고성능 프로필이 활성화되어 있습니다</string>
     <string name="auto_correction_issues_content">• 높은 GPU 열 부하: 고해상도 렌더링으로 SoC 온도가 40°C를 초과하여 상승합니다\n• 열 스로틀링: 기기 온도가 40°C를 넘으면 SoC 클럭 제한이 작동하여 FPS가 30 미만으로 떨어집니다\n• 메모리 버스 포화: 비압축 ASTC 텍스처는 DRAM 대역폭 사용량과 발열을 증가시킵니다\n• 파이프라인 정체: 반응형 플러싱 및 엄격한 동기화가 렌더링 스레드를 지연시킵니다</string>
-    <string name="auto_correction_recommendations_content">해상도: 0.75X (540p / 810p) (SoC 온도를 4-6°C 낮추고 FPS를 향상시킵니다)\n ASTC 재압축: 비압축 (텍스처 누락 없이 최고 수준의 텍스처 품질 유지)\n GPU 타이밍: 부스트 (GPU 명령 지연을 제거하고 안정적인 30+ FPS 유지)\n 반응형 플러싱: 비활성화 (GPU 부하 및 미세 끊김 감소)\n 호스트 MMU 에뮬레이션 (Fastmem): 활성화 (발열을 줄이면서 최대 CPU 성능 발휘)\n 에코 열 관리 모드 및 페이싱: 활성화 (SoC 열 스로틀링 급증 방지)\n 이방성 필터링: 기본값 (불필요한 텍스처 샘플링 부하 제거)</string>
+    <string name="auto_correction_recommendations_content">해상도: 0.75X (540p / 810p) (SoC 온도를 4-6°C 낮추고 FPS를 향상시킵니다)\n ASTC 재압축: 비압축 (텍스처 누락 없이 최고 수준의 텍스처 품질 유지)\n GPU 타이밍: 부스트 (GPU 명령 지연을 제거하고 안정적인 30+ FPS 유지)\n 반응형 플러싱: 비활성화 (GPU 부하 및 미세 끊김 감소)\n 호스트 MMU 에뮬레이션: 활성화 (발열을 줄이면서 최대 CPU 성능 발휘)\n 에코 열 관리 모드 및 페이싱: 활성화 (SoC 열 스로틀링 급증 방지)\n 이방성 필터링: 기본값 (불필요한 텍스처 샘플링 부하 제거)</string>
     <string name="clear">비우기</string>
     <string name="firmware_description">아래 버튼을 사용하여 &lt;b&gt;firmware.zip&lt;/b&gt; 파일을 선택하세요.</string>
     <string name="done_description">모든 설정이 완료되었습니다.\n게임을 즐겨보세요!</string>
@@ -993,7 +993,7 @@
     <string name="slow_speed_limit_description">저속 모드가 활성화되면 에뮬레이션이 이 속도로 실행됩니다.</string>
     <string name="program_args">홈브루 인수</string>
     <string name="program_args_description">홈브루 실행 시 전달되는 명령줄 인수(예: -noglsl).</string>
-    <string name="fast_cpu_time">CPU クロック</string>
+    <string name="fast_cpu_time">CPU 클럭</string>
     <string name="fast_cpu_time_description">에뮬레이션된 CPU가 보고하는 클럭을 높여 일부 FPS 제한을 해제합니다. 성능이 낮은 CPU에서는 성능이 저하될 수 있으며, 일부 게임이 비정상적으로 동작할 수 있습니다.</string>
     <string name="fsr_sharpness">FSR/SGSR 선명도</string>
     <string name="fsr_sharpness_description">FSR 또는 SGSR 필터 사용 시 이미지의 선명도 정도를 결정합니다</string>
@@ -1020,18 +1020,18 @@
     <string name="use_optimized_vertex_buffers_description">성능 향상을 위해 최적화된 버텍스 버퍼 바인딩을 활성화합니다. Mesa 26.0+ Turnip 드라이버 또는 QCOM 드라이버가 필요합니다. 구형 Turnip 드라이버(25.3 이하)에서는 충돌이 발생합니다.</string>
     <string name="renderer_early_release_fences">펜스 조기 해제</string>
     <string name="renderer_early_release_fences_description">프레임 대기 지연을 최소화하여 Ori 2, DKCR:HD, Subnautica Below Zero 같은 게임에서 0 FPS 멈춤 현상을 방지합니다.</string>
-    <string name="renderer_optimize_spirv_output">SPIR-V 出力を最適化</string>
+    <string name="renderer_optimize_spirv_output">SPIR-V 출력 최적화</string>
     <string name="renderer_optimize_spirv_output_description">spirv-opt를 통해 셰이더를 최적화하여 드라이버 컴파일 부하를 줄이고 끊김을 없애며 SoC 발열을 낮춥니다.</string>
-    <string name="enable_frame_skipping">フレームスキップを有効化</string>
+    <string name="enable_frame_skipping">프레임 스킵 활성화</string>
     <string name="enable_frame_skipping_description">렌더링 저하 시 중요하지 않은 중간 프레임을 건너뛰어 게임 속도를 부드럽게 유지하고 온도를 낮춥니다.</string>
     <string name="enable_frame_interpolation">프레임 보간 활성화 (중간 프레임 생성)</string>
     <string name="enable_frame_interpolation_description">연속된 프레임을 보간하여 프레임 전환을 부드럽게 만듭니다.</string>
     <string name="hacks">핵</string>
-    <string name="fast_gpu_time">GPU クロック</string>
-    <string name="fast_gpu_time_description">GPU の処理が実際よりも速く完了したとゲームに認識させ、動的解像度や描画距離の低下を防ぎます。</string>
+    <string name="fast_gpu_time">GPU 클럭</string>
+    <string name="fast_gpu_time_description">GPU 작업이 실제보다 빨리 완료된 것처럼 게임이 인식하게 하여 동적 해상도 및 가시거리 저하를 방지합니다.</string>
     <string name="fix_bloom_effects">블룸 효과 수정</string>
     <string name="fix_bloom_effects_description">LA/EOW(Adreno A6XX - A7XX / Turnip)의 블룸 흐림을 줄이고, Burnout의 블룸을 제거합니다. 경고: 다른 게임에서는 그래픽 오류가 발생할 수 있습니다.</string>
-    <string name="emulate_bgr565">BGR565 をエミュレート</string>
+    <string name="emulate_bgr565">BGR565 에뮬레이션</string>
     <string name="emulate_bgr565_description">게임 내 색상이 반전되거나 이상한 아티팩트 또는 비정상적인 그림자가 나타나는 문제를 수정합니다.</string>
     <string name="rescale_hack">기존 크기 조정 무시 활성화</string>
     <string name="rescale_hack_description">빠른 리스케일 경로를 사용하여 게임의 리스케일 구성 패스에 대한 레거시 처리를 활성화합니다</string>
@@ -1149,7 +1149,7 @@
     <string name="destination_has_saves">대상 위치에 이미 데이터가 있습니다. 덮어쓰시겠습니까?</string>
     <string name="all_files_permission_required">사용자 지정 경로를 사용하려면 모든 파일 액세스 권한이 필요합니다</string>
     <string name="grant_permission">권한 허용</string>
-    <string name="custom_nand_directory">NAND ディレクトリ</string>
+    <string name="custom_nand_directory">NAND 디렉터리</string>
     <string name="custom_nand_directory_description">NAND 저장소용 사용자 지정 경로 설정</string>
     <string name="custom_sdmc_directory">SD 카드 폴더</string>
     <string name="custom_sdmc_directory_description">가상 SD 카드 저장소용 사용자 지정 경로 설정</string>
@@ -1197,8 +1197,8 @@
     <string name="device_memory_inadequate">기기 RAM: %1$s\n권장: %2$s</string>
     <string name="clock_normal">보통</string>
     <string name="fast_gpu_normal">보통</string>
-    <string name="fast_gpu_medium">ブースト</string>
-    <string name="fast_gpu_high">オーバークロック</string>
+    <string name="fast_gpu_medium">부스트</string>
+    <string name="fast_gpu_high">오버클럭</string>
     <string name="gpu_texturesizeswizzle_verysmall">아주 작은 크기(16 MB)</string>
     <string name="gpu_texturesizeswizzle_small">작은 크기(32 MB)</string>
     <string name="gpu_texturesizeswizzle_normal">보통 크기(128 MB)</string>
@@ -1222,7 +1222,7 @@
     <string name="gpu_fence_behavior_balanced">균형</string>
     <string name="gpu_fence_behavior_accurate">정확</string>
     <string name="gpu_fence_behavior_strict">염격</string>
-    <string name="accelerate_astc_hybrid">ハイブリッド</string>
+    <string name="accelerate_astc_hybrid">하이브리드</string>
     <string name="vram_usage_normal">보통</string>
     <string name="cpu_backend_nce">STORM COMPILER (NCE)</string>
     <string name="cpu_backend_dynarmic">STORM COMPILER (JIT)</string>
@@ -1371,7 +1371,7 @@
     <string name="amiibo_currently_attached">활성 Amiibo: %1$s</string>
     <string name="amiibo_no_attached">현재 컨트롤러에 활성화된 Amiibo가 없습니다</string>
     <string name="amiibo_removed_toast">컨트롤러에서 Amiibo가 제거되었습니다</string>
-    <string name="translator_floating_btn_title">フローティング翻訳ボタン</string>
+    <string name="translator_floating_btn_title">플로팅 번역 버튼</string>
     <string name="translator_floating_btn_description">게임 플레이 중 화면 번역 플로팅 버튼 표시</string>
     <string name="hotkey_quick_actions">단축키 및 빠른 작업</string>
     <string name="hotkey_quick_actions_desc">화면 단축키 및 빠른 작업 오버레이 구성</string>
@@ -1516,7 +1516,7 @@
     <string name="thermal_emergency_limit">발열 일시 중지 한계</string>
     <string name="thermal_emergency_limit_description">긴급 일시 중지를 위한 임계 온도</string>
     <string name="thermal_emergency_pause_toast">긴급 일시 중지: 칩셋 온도 %1$s°C. 기기를 식히는 중...</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT コンパイラ</string>
+    <string name="storm_tier2_compiler">STORM COMPILER 컴파일러</string>
     <string name="storm_tier2_compiler_description">오버헤드 없는 명령어 사전 최적화 도구 및 슈퍼블록 JIT 튜너 (ARMv8.3 PAC/BTI 힌트를 정규화하고 CNTVCT_EL0 카운터 읽기를 가속화)</string>
     <string name="ratio_32_9">32:9 (슈퍼 울트라와이드)</string>
     <string name="ratio_1_1">1:1 (정사각형)</string>
@@ -1529,7 +1529,7 @@
     <string name="ratio_24_10">24:10 / 2.4:1 (시네마)</string>
     <string name="ratio_32_10">32:10 (듀얼 16:10)</string>
     <string name="ratio_48_9">48:9 (트리플 16:9)</string>
-    <string name="ratio_auto_window">ウィンドウ比率に自動適応 (3D ネイティブ)</string>
+    <string name="ratio_auto_window">창 비율 자동 맞춤 (3D 네이티브)</string>
     <string name="storm_notif_channel_name">STORM GAMES WORLD 다운로드</string>
     <string name="storm_notif_channel_desc">게임 및 업데이트 다운로드 알림</string>
     <string name="storm_sync_subtitle">키를 사용하여 PC와 스마트폰 간 세이브 데이터 동기화</string>
@@ -1740,10 +1740,10 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="cheat_desc_mem_reg">메모리 레지스터 패치</string>
     <string name="cheat_desc_mem_ptr">메모리 포인터 / 오프셋 패치</string>
     <string name="cheat_desc_custom">사용자 지정 Atmosphere 치트 코드</string>
-    <string name="log_viewer_title">이벤트 로그 (LOG)</string>
+    <string name="log_viewer_title">이벤트 로그</string>
     <string name="log_viewer_save_file">파일로 저장</string>
     <string name="log_viewer_share">공유</string>
-    <string name="log_viewer_search_hint">로그 검색 (Error, Warning, Vulkan, NSO...)</string>
+    <string name="log_viewer_search_hint">로그 검색 (오류, 경고, Vulkan, NSO...)</string>
     <string name="log_viewer_chip_all">전체</string>
     <string name="log_viewer_chip_errors">오류</string>
     <string name="log_viewer_chip_warnings">경고</string>
@@ -2227,7 +2227,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="post_shader_30">2xSal (부드러운 2D 윤곽선 필터링)</string>
     <string name="post_shader_31">Anime4K 4.0 Restore + Upscale (애니메이션, JRPG 및 3D를 위한 라인 재구성)</string>
     <string name="post_shader_32">Anime4K 4.0 Fast (60+ FPS를 위한 고속 라인 선명화)</string>
-    <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS（FidelityFX Super Resolution - アダプティブアップスケーリング）</string>
+    <string name="post_shader_33">AMD FSR 1.0 EASU + RCAS (적응형 업스케일링)</string>
     <string name="post_shader_34">Snapdragon SGSR 2 (에지 방향 초해상도)</string>
     <string name="post_shader_35">ScaleForce (고정밀 3D/2D 텍스처 업스케일러)</string>
     <string name="post_shader_36">RAVU-Zoom-R3 (빠르고 정확한 비디오 업스케일링)</string>
@@ -2281,7 +2281,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="storm_error_fmt">오류: %1$s</string>
     <string name="storm_invalid_request_missing_tid">잘못된 요청: Title ID가 없습니다</string>
     <string name="storm_qlaunch_failed_fmt">HOME 메뉴 실행 실패: %1$s</string>
-    <string name="storm_sync_tooltip_refresh">リストを更新</string>
+    <string name="storm_sync_tooltip_refresh">목록 새로고침</string>
     <string name="storm_world_tooltip_download">게임 다운로드</string>
     <string name="storm_sync_tooltip_close">창 닫기</string>
     <string name="storm_sync_tooltip_copy_key">연결 키 복사</string>
@@ -2523,7 +2523,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="game_fix_key_memory_layout">메모리 레이아웃(DRAM)</string>
     <string name="game_fix_key_airplane_mode">비행기 모드</string>
     <string name="game_fix_key_cpu_backend">CPU 백엔드</string>
-    <string name="game_fix_key_fastmem">빠른 메모리(Fastmem)</string>
+    <string name="game_fix_key_fastmem">빠른 메모리</string>
     <string name="game_fix_key_ignore_mem_aborts">메모리 중단 무시</string>
     <string name="game_fix_key_dyna_state">동적 상태(EDS)</string>
     <string name="game_fix_key_accelerate_astc">ASTC 디코딩 방식</string>
@@ -2543,7 +2543,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="game_fix_key_smart_shader_throttle">스마트 셰이더 스로틀링</string>
     <string name="game_fix_key_sync_core_speed">코어 속도 동기화</string>
     <string name="game_fix_key_auto_stub">자동 서비스 스텁</string>
-    <string name="game_fix_key_storm_tier2">STORM Tier-2 JIT 컴파일러</string>
+    <string name="game_fix_key_storm_tier2">STORM COMPILER 컴파일러</string>
     <string name="game_fix_key_video_framerate">비디오 프레임 속도 동기화</string>
     <string name="game_fix_key_recompile_exclusives">배타적 명령어 재컴파일</string>
     <string name="game_fix_key_unsafe_host_mmu">직접 호스트 MMU 액세스</string>
@@ -2564,7 +2564,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="game_fix_val_enabled">활성화됨</string>
     <string name="game_fix_val_cpu_ffmpeg">CPU(FFmpeg 소프트웨어)</string>
     <string name="game_fix_val_gpu_hw">GPU(하드웨어)</string>
-    <string name="game_fix_val_hybrid3">하이브리드(Hybrid 3)</string>
+    <string name="game_fix_val_hybrid3">하이브리드 3</string>
     <string name="game_fix_val_uncompressed">비압축</string>
     <string name="game_fix_val_bc1">BC1(저화질 / 최대 RAM 절약)</string>
     <string name="game_fix_val_bc3">BC3(중간 화질 / RAM 50% 절약)</string>
@@ -2599,17 +2599,14 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="memory_10gb">10GB (불안정)</string>
     <string name="memory_10gb_not_enough_ram">10GB DRAM 모드는 최소 12GB 이상의 물리 RAM이 탑재된 기기가 필요합니다.</string>
     <string name="console_hardware_mode">콘솔 하드웨어 모드</string>
-    <string name="console_hardware_mode_description">에뮬레이션할 콘솔 하드웨어 프로필을 선택합니다(자동은 타이틀 메타데이터로 감지, Nintendo Switch는 기존 기기 강제, Nintendo Switch 2는 Ounce 프로필 강제).</string>
+    <string name="console_hardware_mode_description">에뮬레이션할 콘솔 하드웨어 프로필을 선택합니다(자동은 타이틀 메타데이터로 감지, Nintendo Switch는 기존 기기 강제, Nintendo Switch 2는 차세대 기기 프로필 강제).</string>
     <string name="console_hardware_mode_auto">자동 (타이틀별 감지)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Nintendo Switch 2 DLSS 대체</string>
     <string name="nx2_dlss_mode_description">호스트 GPU에서 Nintendo Switch 2 DLSS 업스케일링 호출을 처리하는 방식을 선택합니다(자동은 최적의 백엔드 선택).</string>
     <string name="nx2_dlss_mode_auto">자동 (권장)</string>
     <string name="nx2_dlss_mode_off">끄기</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">호스트 DLSS</string>
     <string name="nx2_refresh_rate">Nintendo Switch 2 주사율</string>
     <string name="nx2_refresh_rate_description">Nintendo Switch 2 게임에 보고되는 목표 화면 주사율을 제어합니다(자동은 디스플레이 사양에 맞춤).</string>
     <string name="nx2_refresh_rate_auto">자동 (권장)</string>
@@ -2619,7 +2616,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="enable_vrr_description">호환되는 120 Hz 디스플레이에서 더 부드러운 프레임 출력을 위해 VRR 신호를 활성화합니다.</string>
     <string name="enable_hdr10">HDR10 활성화</string>
     <string name="enable_hdr10_description">호환되는 HDR 및 OLED 디스플레이에 대해 HDR10(BT.2020 PQ / ST2084) 색 공간을 활성화합니다.</string>
-    <string name="mic_enabled">마이크 활성화 (GameChat)</string>
+    <string name="mic_enabled">마이크 활성화</string>
     <string name="mic_enabled_description">음성 채팅 및 지원 게임을 위해 에뮬레이션된 Nintendo Switch 2 내장 마이크를 활성화합니다.</string>
     <string name="mic_gain">마이크 게인</string>
     <string name="mic_gain_description">에뮬레이션된 마이크의 입력 볼륨 증폭을 조절합니다.</string>
@@ -2647,4 +2644,21 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="platform_nintendo_switch">Nintendo Switch</string>
     <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
     <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
+    <string name="nx2_dlss_mode_quality">품질(시간적)</string>
+    <string name="nx2_dlss_mode_balanced">균형(시간적)</string>
+    <string name="nx2_dlss_mode_performance">성능(공간적)</string>
+    <string name="nx2_cpu_topology">Nintendo Switch 2 CPU 토폴로지</string>
+    <string name="nx2_cpu_topology_description">Switch 1 및 Switch 2 작업에 사용할 에뮬레이션 CPU 코어 수를 선택합니다.</string>
+    <string name="nx2_cpu_topology_auto">자동</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1(4코어)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2(6코어)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2(8코어)</string>
+    <string name="button_layout">물리 컨트롤러 버튼 배치</string>
+    <string name="button_layout_description">메뉴 탐색에 영향을 주지 않고 게임 내 A, B, X, Y 버튼의 자동 감지를 재정의합니다.</string>
+    <string name="button_layout_auto">자동(컨트롤러 ID 기준)</string>
+    <string name="button_layout_standard">표준(표기 그대로)</string>
+    <string name="button_layout_nintendo">Nintendo(위 X, 오른쪽 A, 아래 B, 왼쪽 Y)</string>
+    <string name="button_layout_xbox">Xbox(위 Y, 오른쪽 B, 아래 A, 왼쪽 X)</string>
+    <string name="serialize_adreno8xx_pso">Adreno 8xx 시스템 드라이버에서 PSO 직렬화</string>
+    <string name="serialize_adreno8xx_pso_description">드라이버 충돌을 방지하기 위해 Adreno 8xx 기본 드라이버에서 Vulkan 파이프라인을 순차 컴파일합니다.</string>
 </resources>

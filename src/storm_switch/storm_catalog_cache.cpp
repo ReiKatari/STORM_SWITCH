@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -91,18 +92,23 @@ void StormCatalogCache::LoadCacheWithStop(std::stop_token stoken) {
 }
 
 void StormCatalogCache::SaveCache(const QByteArray& json_data) {
+    if (m_shutting_down.load(std::memory_order_acquire)) {
+        return;
+    }
     const QString path = GetCacheFilePath();
     QFileInfo fi(path);
     QDir().mkpath(fi.absolutePath());
 
-    QFile file(path);
+    QSaveFile file(path);
     if (file.open(QIODevice::WriteOnly)) {
         file.write(json_data);
-        file.close();
+        file.commit();
     }
     ParseCatalogJson(json_data);
     m_loaded = true;
-    emit CacheLoaded();
+    if (!m_shutting_down.load(std::memory_order_acquire)) {
+        emit CacheLoaded();
+    }
 }
 
 void StormCatalogCache::ClearCache() {

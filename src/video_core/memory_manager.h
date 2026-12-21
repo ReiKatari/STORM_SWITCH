@@ -8,6 +8,7 @@
 
 #include <atomic>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <vector>
@@ -45,6 +46,19 @@ public:
     ~MemoryManager();
 
     void SetNativeSyncpointShim(GPUVAddr address);
+
+    [[nodiscard]] std::optional<u32> NativeSyncpointShimId(GPUVAddr addr) const noexcept {
+        const auto shim = native_syncpoint_shim.load(std::memory_order_acquire);
+        if (shim != 0 && addr >= shim && addr - shim < 192 * sizeof(u32) &&
+            ((addr - shim) & (sizeof(u32) - 1)) == 0) {
+            return static_cast<u32>((addr - shim) / sizeof(u32));
+        }
+        return std::nullopt;
+    }
+
+    [[nodiscard]] u64 TlbGeneration() const noexcept {
+        return tlb_generation.load(std::memory_order_acquire);
+    }
     void EnableNativeTiling() { native_tiling = true; }
     bool UsesNativeTiling() const { return native_tiling; }
     bool IsShuttingDown() const;
@@ -183,6 +197,7 @@ private:
         }
     }
 
+    inline bool IsSingleContinuousPage(GPUVAddr gpu_addr, std::size_t size) const;
     inline bool IsBigPageContinuous(size_t big_page_index) const;
     inline void SetBigPageContinuous(size_t big_page_index, bool value);
 
@@ -190,6 +205,11 @@ private:
     void GetSubmappedRangeImpl(
         GPUVAddr gpu_addr, std::size_t size,
         boost::container::small_vector<std::pair<std::conditional_t<is_gpu_address, GPUVAddr, DAddr>, std::size_t>, 32>& result) const;
+
+    template <typename Func>
+    auto WithStablePageTables(Func&& func) const;
+
+    using DirtyRangeList = boost::container::small_vector<std::pair<GPUVAddr, u64>, 8>;
 
     std::atomic<GPUVAddr> native_syncpoint_shim{};
     Core::System& system;
@@ -217,9 +237,14 @@ private:
         Mapped = 2,
     };
 
-    std::vector<u64> entries;
-    std::vector<u64> big_entries;
+    std::unique_ptr<std::atomic<u64>[]> entries;
+    std::size_t entries_size{};
+    std::unique_ptr<std::atomic<u64>[]> big_entries;
+    std::size_t big_entries_size{};
 
+    void PageTableOpLocked(GPUVAddr gpu_addr, [[maybe_unused]] DAddr dev_addr, size_t size, PTEKind kind, EntryType entry_type, DirtyRangeList& dirty_ranges);
+    void BigPageTableOpLocked(GPUVAddr gpu_addr, [[maybe_unused]] DAddr dev_addr, size_t size, PTEKind kind, EntryType entry_type, DirtyRangeList& dirty_ranges);
+    void FlushDirtyRanges(const DirtyRangeList& dirty_ranges) const;
     GPUVAddr PageTableOp(GPUVAddr gpu_addr, [[maybe_unused]] DAddr dev_addr, size_t size, PTEKind kind, EntryType entry_type);
     GPUVAddr BigPageTableOp(GPUVAddr gpu_addr, [[maybe_unused]] DAddr dev_addr, size_t size, PTEKind kind, EntryType entry_type);
 
@@ -230,12 +255,12 @@ private:
     Common::RangeMap<GPUVAddr, PTEKind> kind_map;
     Common::SparseLargeVector<u32> big_page_table_dev;
 
-    std::vector<u64> big_page_continuous;
-    boost::container::small_vector<std::pair<DAddr, std::size_t>, 32> page_stash{};
-    boost::container::small_vector<std::pair<DAddr, std::size_t>, 32> page_stash2{};
+    std::unique_ptr<std::atomic<u64>[]> big_page_continuous;
+    std::size_t big_page_continuous_size{};
 
     bool native_tiling{};
     mutable std::mutex guard;
+    mutable std::atomic<u64> tlb_generation{0};
 
     static constexpr size_t continuous_bits = 64;
 

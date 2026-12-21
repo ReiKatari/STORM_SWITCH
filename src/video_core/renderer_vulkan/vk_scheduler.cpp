@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -265,6 +266,7 @@ void Scheduler::RequestRenderpass(const Framebuffer* framebuffer) {
 
 void Scheduler::RequestOutsideRenderPassOperationContext() {
     EndRenderPass();
+    state.rescaling_words_defined = false;
 }
 
 bool Scheduler::UpdateGraphicsPipeline(GraphicsPipeline* pipeline) {
@@ -302,6 +304,21 @@ bool Scheduler::UpdateRescaling(bool is_rescaling) {
     state.rescaling_defined = true;
     state.is_rescaling = is_rescaling;
     state.rescaling_down_factor = cur_down_factor;
+    return true;
+}
+
+bool Scheduler::UpdateRescalingWords(std::span<const u32> words) {
+    if (words.size() > state.rescaling_words.size()) [[unlikely]] {
+        state.rescaling_words_defined = false;
+        return true;
+    }
+    if (state.rescaling_words_defined && state.rescaling_words_count == words.size() &&
+        std::equal(words.begin(), words.end(), state.rescaling_words.begin())) {
+        return false;
+    }
+    std::copy(words.begin(), words.end(), state.rescaling_words.begin());
+    state.rescaling_words_count = words.size();
+    state.rescaling_words_defined = true;
     return true;
 }
 
@@ -539,6 +556,7 @@ void Scheduler::AllocateNewContext() {
 void Scheduler::InvalidateState() {
     state.graphics_pipeline = nullptr;
     state.rescaling_defined = false;
+    state.rescaling_words_defined = false;
     state.descriptor_buffer_bound = false;
     state.has_xfb = false;
     state.index_buffer = VK_NULL_HANDLE;

@@ -74,7 +74,7 @@ void ClampAndroidGuestMemoryLayout(u64 host_ram_bytes) {
 
     if (total_ram <= 4ULL * GiB && current != Settings::MemoryLayout::Memory_4Gb) {
         target = Settings::MemoryLayout::Memory_4Gb;
-    } else if (total_ram < 7ULL * GiB &&
+    } else if (total_ram < (6ULL * GiB + 400ULL * 1024ULL * 1024ULL) &&
                (current == Settings::MemoryLayout::Memory_8Gb ||
                 current == Settings::MemoryLayout::Memory_10Gb ||
                 current == Settings::MemoryLayout::Memory_12Gb)) {

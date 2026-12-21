@@ -11,10 +11,12 @@
 #include <deque>
 #include <list>
 #include <memory>
+#include <mutex>
 #include <utility>
 
 #include "common/assert.h"
 #include "common/logging.h"
+#include "common/scope_exit.h"
 #include "common/settings.h"
 #include "common/settings_enums.h"
 #include <algorithm>
@@ -84,17 +86,25 @@ struct GPU::Impl {
 
     std::shared_ptr<Control::ChannelState> CreateChannel(s32 channel_id) {
         auto channel_state = std::make_shared<Tegra::Control::ChannelState>(channel_id);
-        channels.emplace(channel_id, channel_state);
+        {
+            std::scoped_lock lk{channels_mutex};
+            channels.emplace(channel_id, channel_state);
+        }
         scheduler.DeclareChannel(channel_state);
         return channel_state;
     }
 
     void BindChannel(s32 channel_id) {
         if (bound_channel != channel_id) {
-            auto it = channels.find(channel_id);
-            ASSERT(it != channels.end());
+            Tegra::Control::ChannelState* target_channel = nullptr;
+            {
+                std::scoped_lock lk{channels_mutex};
+                auto it = channels.find(channel_id);
+                ASSERT(it != channels.end());
+                target_channel = it->second.get();
+            }
             bound_channel = channel_id;
-            current_channel = it->second.get();
+            current_channel = target_channel;
             renderer->ReadRasterizer()->BindChannel(*current_channel);
         }
     }
@@ -114,7 +124,39 @@ struct GPU::Impl {
     }
 
     void ReleaseChannel(Control::ChannelState& to_release) {
-        LOG_DEBUG(HW_GPU, "ReleaseChannel called");
+        const s32 channel_id = to_release.bind_id;
+        const bool was_initialized = to_release.initialized;
+        {
+            std::scoped_lock lk{channels_mutex};
+            channels.erase(channel_id);
+        }
+        if (was_initialized && renderer && renderer->ReadRasterizer()) {
+            if (gpu_started.load(std::memory_order_acquire) &&
+                !shutting_down.load(std::memory_order_acquire)) {
+                const u64 fence = RequestSyncOperation([this, channel_id]() {
+                    if (bound_channel == channel_id) {
+                        bound_channel = -1;
+                        current_channel = nullptr;
+                    }
+                    if (renderer && renderer->ReadRasterizer()) {
+                        renderer->ReadRasterizer()->ReleaseChannel(channel_id);
+                    }
+                });
+                gpu_thread.TickGPU(is_async);
+                WaitForSyncOperation(fence);
+            } else if (!gpu_started.load(std::memory_order_acquire)) {
+                if (bound_channel == channel_id) {
+                    bound_channel = -1;
+                    current_channel = nullptr;
+                }
+                renderer->ReadRasterizer()->ReleaseChannel(channel_id);
+            }
+        }
+        to_release.initialized = false;
+        to_release.payload.reset();
+        to_release.memory_manager_owner.reset();
+        to_release.memory_manager = nullptr;
+        LOG_DEBUG(HW_GPU, "Released GPU channel {}", channel_id);
     }
 
     /// Binds a renderer to the GPU.
@@ -192,6 +234,17 @@ struct GPU::Impl {
         if (pending_sync_requests.load(std::memory_order_acquire) == 0) {
             return;
         }
+        // Serialize sync_requests execution across GPU and GPUBack threads in strict FIFO order.
+        // Guard against re-entrant TickWork() calls from inside a request() callback so a nested
+        // tick cannot pull and run subsequent requests out of order before the current one finishes.
+        std::unique_lock exec_lck{sync_exec_mutex};
+        if (in_tick_work) {
+            return;
+        }
+        in_tick_work = true;
+        SCOPE_EXIT {
+            in_tick_work = false;
+        };
         std::unique_lock lck{sync_request_mutex};
         bool ran_any = false;
         while (!sync_requests.empty()) {
@@ -204,8 +257,8 @@ struct GPU::Impl {
             ran_any = true;
             lck.lock();
         }
+        lck.unlock();
         if (ran_any) {
-            lck.unlock();
             sync_request_cv.notify_all();
         }
     }
@@ -237,11 +290,13 @@ struct GPU::Impl {
     /// core timing events.
     void Start() {
         Settings::UpdateGPUAccuracy();
+        gpu_started.store(true, std::memory_order_release);
         gpu_thread.StartThread(*renderer, renderer->Context(), scheduler);
     }
 
     void NotifyShutdown() {
         shutting_down.store(true, std::memory_order_release);
+        gpu_started.store(false, std::memory_order_release);
         {
             std::scoped_lock lk{sync_mutex};
             sync_cv.notify_all();
@@ -450,6 +505,7 @@ struct GPU::Impl {
     VideoCore::ShaderNotify shader_notify;
     /// When true, we are about to shut down emulation session, so terminate outstanding tasks
     std::atomic_bool shutting_down{};
+    std::atomic_bool gpu_started{};
     std::atomic_bool refresh_present_pending{false};
 
     std::array<std::atomic<u32>, Service::Nvidia::MaxSyncPoints> syncpoints{};
@@ -467,6 +523,8 @@ struct GPU::Impl {
     std::atomic<u32> pending_sync_requests{};
     std::atomic<u64> current_sync_fence{};
     u64 last_sync_fence{};
+    std::recursive_mutex sync_exec_mutex;
+    bool in_tick_work{false};
     std::mutex sync_request_mutex;
     std::condition_variable sync_request_cv;
 
@@ -475,6 +533,7 @@ struct GPU::Impl {
     std::unique_ptr<Core::Frontend::GraphicsContext> cpu_context;
 
     Tegra::Control::Scheduler scheduler;
+    std::mutex channels_mutex;
     ankerl::unordered_dense::map<s32, std::shared_ptr<Tegra::Control::ChannelState>> channels;
     Tegra::Control::ChannelState* current_channel;
     s32 bound_channel{-1};

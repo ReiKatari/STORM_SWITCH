@@ -462,10 +462,10 @@ std::optional<StorageBufferAddr> Track(const IR::Value& value, const Bias* bias,
         }
         return storage_buffer;
     }};
-    // A pointer loaded from memory is a new address, not an offset into the buffer that supplied
-    // it. Do not follow that load back to its own constant-buffer descriptor.
+    // A pointer loaded from memory or a boolean Select condition is not an SSBO base pointer.
     const auto stop_at_memory = [](IR::Value operand) {
-        if (!operand.IsImmediate() && IsGlobalMemory(*operand.InstRecursive())) {
+        if (operand.Type() == IR::Type::U1 ||
+            (!operand.IsImmediate() && IsGlobalMemory(*operand.InstRecursive()))) {
             return IR::Value{u32{0}};
         }
         return operand;
@@ -2739,7 +2739,13 @@ std::optional<StorageBufferAddr> Track(const IR::Value& value, const Bias* bias)
         }
         return storage_buffer;
     }};
-    return BreadthFirstSearch(value, pred);
+    const auto stop_at_u1 = [](IR::Value operand) {
+        if (operand.Type() == IR::Type::U1) {
+            return IR::Value{u32{0}};
+        }
+        return operand;
+    };
+    return BreadthFirstSearch(value, pred, stop_at_u1);
 }
 
 /// Collects the storage buffer used by a global memory instruction and the instruction itself

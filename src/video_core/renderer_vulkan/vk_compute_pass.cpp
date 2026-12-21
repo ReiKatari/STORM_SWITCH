@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
+#include <bit>
 #include <cstdlib>
 #include <memory>
 #include <numeric>
@@ -818,7 +819,7 @@ struct alignas(16) BlockLinearUnswizzle3DPushConstants {
     u32 native_tiling;           // Offset 56
 
     s32 destination[3];          // Offset 60
-    s32 _pad_end;                // Offset 72
+    u32 tile_shift;              // Offset 72
 };
 static_assert(sizeof(BlockLinearUnswizzle3DPushConstants) <= 128);
 
@@ -942,6 +943,8 @@ void BlockLinearUnswizzle3DPass::UnswizzleChunk(
     pc.blocks_dim[0] = blocks_x;
     pc.blocks_dim[1] = blocks_y;
     pc.blocks_dim[2] = z_count; // Only process the count
+    pc.tile_shift =
+        static_cast<u32>(std::countr_zero(VideoCore::Surface::DefaultBlockWidth(image.info.format)));
 
     compute_pass_descriptor_queue.Acquire(scheduler, 3);
     compute_pass_descriptor_queue.AddBuffer(swizzled.buffer,

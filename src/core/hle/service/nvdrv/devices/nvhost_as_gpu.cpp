@@ -1042,18 +1042,21 @@ NvResult nvhost_as_gpu::UnmapBuffer(IoctlUnmapBuffer& params) {
 
         auto const it = mapping_map.find(params.offset);
         auto const mapping = it->second;
+        const u32 page_size{mapping.big_page ? vm.big_page_size : VM::YUZU_PAGESIZE};
+        const u64 aligned_size{Common::AlignUp(mapping.size, page_size)};
         if (!mapping.fixed) {
             auto& allocator{mapping.big_page ? *vm.big_page_allocator : *vm.small_page_allocator};
             u32 page_size_bits{mapping.big_page ? vm.big_page_size_bits : VM::PAGE_SIZE_BITS};
-            allocator.Free(u32(mapping.offset >> page_size_bits), u32(mapping.size >> page_size_bits));
+            allocator.Free(u32(mapping.offset >> page_size_bits), u32(aligned_size >> page_size_bits));
         }
 
         // Sparse mappings shouldn't be fully unmapped, just returned to their sparse state
         // Only FreeSpace can unmap them fully
+        const u64 unmap_size = mapping.fixed ? mapping.size : aligned_size;
         if (mapping.sparse_alloc) {
-            gmmu->MapSparse(params.offset, mapping.size, mapping.big_page);
+            gmmu->MapSparse(params.offset, unmap_size, mapping.big_page);
         } else {
-            gmmu->Unmap(params.offset, mapping.size);
+            gmmu->Unmap(params.offset, unmap_size);
         }
 
         nvmap.UnpinHandle(mapping.handle);

@@ -446,7 +446,7 @@ object StormWorldCatalogRepository {
         val disk = loadDiskInstalledLibraryIndex(context)
         if (disk != null && disk.allFiles.isNotEmpty()) {
             cachedInstalledLibraryIndex = disk
-            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            catalogSyncScope.launch {
                 try {
                     val fresh = buildInstalledLibraryIndex(context)
                     cachedInstalledLibraryIndex = fresh
@@ -902,7 +902,7 @@ object StormWorldCatalogRepository {
         }
         if (isWarmingCatalog) return
         isWarmingCatalog = true
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+        catalogSyncScope.launch {
             try {
                 val list = getCachedCatalog(context.applicationContext)
                 catalogIndexBySerial = buildCatalogSerialIndex(list)
@@ -1107,7 +1107,7 @@ object StormWorldCatalogRepository {
             try {
                 val fmtReq = Request.Builder()
                     .url("https://stormgamesworld.ru/uploads/switch-catalog-formats.json?t=$ts")
-                    .header("User-Agent", "STORM_SWITCH/18.9.4 (Android)")
+                    .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                     .header("Cache-Control", "no-cache")
                     .build()
                 val fmtResp = sharedHttpClient.newCall(fmtReq).execute()
@@ -1127,7 +1127,7 @@ object StormWorldCatalogRepository {
 
             val req = Request.Builder()
                 .url("https://stormgamesworld.ru/api/games/index?refresh=1&t=$ts")
-                .header("User-Agent", "STORM_SWITCH/18.9.4 (Android)")
+                .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                 .header("Cache-Control", "no-cache")
                 .build()
 
@@ -1212,7 +1212,7 @@ object StormWorldCatalogRepository {
                                         val headReq = Request.Builder()
                                             .url("https://stormgamesworld.ru/api/games/$gid/download")
                                             .head()
-                                            .header("User-Agent", "STORM_SWITCH/18.9.4 (Android)")
+                                            .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                                             .header("Cache-Control", "no-cache")
                                             .build()
                                         sharedHttpClient.newCall(headReq).execute().use { headResp ->

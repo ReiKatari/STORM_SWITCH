@@ -673,49 +673,46 @@ private:
                     gpu_only_overlapping.emplace_back(r_start, r_start + r.size - 1);
                 }
             }
-            for (const auto& [r_start, r_last] : sparse_overlapping) {
-                if (m_sparse_regions.contains(r_start)) {
-                    DestroyRegionLocked(r_start, r_last);
+            const auto existing_sparse = m_sparse_regions.find(start);
+            const bool can_reuse_sparse =
+                !back_whole &&
+                existing_sparse != m_sparse_regions.end() &&
+                existing_sparse->second.size == size &&
+                existing_sparse->second.gpu_only == !lazy_sparse &&
+                sparse_overlapping.size() == 1 &&
+                std::ranges::all_of(gpu_only_overlapping, [start, last](const auto& r) {
+                    return r.first >= start && r.second <= last;
+                });
+            if (can_reuse_sparse) {
+                if (!is_sparse) {
+                    m_gpu_only_ranges[start] = size;
                 }
-            }
-            for (const auto& [r_start, r_last] : gpu_only_overlapping) {
-                if (m_gpu_only_regions.contains(r_start)) {
-                    DestroyRegionLocked(r_start, r_last);
-                }
-            }
-            std::erase_if(m_gpu_only_ranges, [&overlaps](const auto& entry) {
-                return overlaps(entry.first, entry.second);
-            });
-            if (!is_sparse) {
-                m_gpu_only_ranges[start] = size;
-            }
-            if (lazy_sparse) {
-                // Terrain texture arrays and layer pools (170 MB-5.8 GB, mostly empty):
-                // backed whole, they run the pool dry. Give the region a device range of its own,
-                // unbacked pages read zero, and BackSparseWrite gives a block memory on write.
-                m_sparse_regions[start] = {
-                    .gpu_only = false,
-                    .size = size,
-                    .blocks = std::vector<u8>(Common::DivCeil(size, SparseBlockSize)),
-                };
-                Nvidia::Devices::Nx2GpuMemoryRegistry::Get().CreateSparse(start, size);
-                Tegra::Nx2SparseRegionCreated(start, size, SparseBlockSize);
-                Tegra::Nx2AddSparseSpan(start, size);
                 WantReserve();
-                LOG_INFO(Service, "nx2:gpu 214 sparse region [{:#x}, {:#x}] backed as the GPU writes it",
-                         start, last);
+                LOG_DEBUG(Service, "nx2:gpu 214 reusing existing {} region [{:#x}, {:#x}]",
+                          lazy_sparse ? "sparse" : "GPU-only", start, last);
             } else {
-                const auto address = back_whole ? BackGpuOnlyRegion(start, size) : std::nullopt;
-                if (address) {
-                    Nvidia::Devices::Nx2GpuMemoryRegistry::Get().MapAt(start, *address, size);
-                    LOG_INFO(Service, "nx2:gpu 214 GPU-only region [{:#x}, {:#x}] backed at {:#x} "
-                                      "({} MiB of GPU-only memory in use, peak {} MiB)",
-                             start, last, *address, m_gpu_only_bytes >> 20, m_gpu_only_peak >> 20);
-                } else {
-                    // Back lazily block-by-block on first GPU write (avoids exhausting SystemNonSecure
-                    // pool on multi-GB render-target / GPU-only regions like Mario Kart World).
+                for (const auto& [r_start, r_last] : sparse_overlapping) {
+                    if (m_sparse_regions.contains(r_start)) {
+                        DestroyRegionLocked(r_start, r_last);
+                    }
+                }
+                for (const auto& [r_start, r_last] : gpu_only_overlapping) {
+                    if (m_gpu_only_regions.contains(r_start)) {
+                        DestroyRegionLocked(r_start, r_last);
+                    }
+                }
+                std::erase_if(m_gpu_only_ranges, [&overlaps](const auto& entry) {
+                    return overlaps(entry.first, entry.second);
+                });
+                if (!is_sparse) {
+                    m_gpu_only_ranges[start] = size;
+                }
+                if (lazy_sparse) {
+                    // Terrain texture arrays and layer pools (170 MB-5.8 GB, mostly empty):
+                    // backed whole, they run the pool dry. Give the region a device range of its own,
+                    // unbacked pages read zero, and BackSparseWrite gives a block memory on write.
                     m_sparse_regions[start] = {
-                        .gpu_only = true,
+                        .gpu_only = false,
                         .size = size,
                         .blocks = std::vector<u8>(Common::DivCeil(size, SparseBlockSize)),
                     };
@@ -723,14 +720,36 @@ private:
                     Tegra::Nx2SparseRegionCreated(start, size, SparseBlockSize);
                     Tegra::Nx2AddSparseSpan(start, size);
                     WantReserve();
-                    LOG_INFO(Service, "nx2:gpu 214 GPU-only region [{:#x}, {:#x}] backed as it is written",
+                    LOG_INFO(Service, "nx2:gpu 214 sparse region [{:#x}, {:#x}] backed as the GPU writes it",
                              start, last);
+                } else {
+                    const auto address = back_whole ? BackGpuOnlyRegion(start, size) : std::nullopt;
+                    if (address) {
+                        Nvidia::Devices::Nx2GpuMemoryRegistry::Get().MapAt(start, *address, size);
+                        LOG_INFO(Service, "nx2:gpu 214 GPU-only region [{:#x}, {:#x}] backed at {:#x} "
+                                          "({} MiB of GPU-only memory in use, peak {} MiB)",
+                                 start, last, *address, m_gpu_only_bytes >> 20, m_gpu_only_peak >> 20);
+                    } else {
+                        // Back lazily block-by-block on first GPU write (avoids exhausting SystemNonSecure
+                        // pool on multi-GB render-target / GPU-only regions like Mario Kart World).
+                        m_sparse_regions[start] = {
+                            .gpu_only = true,
+                            .size = size,
+                            .blocks = std::vector<u8>(Common::DivCeil(size, SparseBlockSize)),
+                        };
+                        Nvidia::Devices::Nx2GpuMemoryRegistry::Get().CreateSparse(start, size);
+                        Tegra::Nx2SparseRegionCreated(start, size, SparseBlockSize);
+                        Tegra::Nx2AddSparseSpan(start, size);
+                        WantReserve();
+                        LOG_INFO(Service, "nx2:gpu 214 GPU-only region [{:#x}, {:#x}] backed as it is written",
+                                 start, last);
+                    }
                 }
             }
         } else {
             LOG_WARNING(Service, "nx2:gpu 214 unexpected region [{:#x}, {:#x}]", start, last);
         }
-        EventFor(slot)->Signal(system.Kernel());
+        SignalAfterGpu(slot);
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
     }
@@ -2569,9 +2588,12 @@ private:
                 m_ready->room.store(m_inputs.size() < MaxQueuedInputs, std::memory_order_relaxed);
             }
             const std::string codec = m_codec;
+            const u32 conf_width = m_width;
+            const u32 conf_height = m_height;
             lk.unlock();
             if (!decoder || decoder->Name() != codec) {
-                decoder = std::make_unique<Tegra::Host1x::Nx2VideoDecoder>(codec);
+                decoder = std::make_unique<Tegra::Host1x::Nx2VideoDecoder>(codec, conf_width,
+                                                                           conf_height);
             }
             pictures.clear();
             decoder->Decode(input.data, input.pts, pictures);

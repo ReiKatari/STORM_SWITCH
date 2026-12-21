@@ -465,6 +465,9 @@ class SettingsFragmentPresenter(
             add(BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.key)
             add(BooleanSetting.ENABLE_FAST_GPU_TIME.key)
             add(IntSetting.ANDROID_PIPELINE_WORKERS.key)
+            if (org.yuzu.yuzu_emu.utils.GpuDriverHelper.isAdreno8xx()) {
+                add(BooleanSetting.SERIALIZE_ADRENO8XX_PSO.key)
+            }
             add(BooleanSetting.RENDERER_ASYNCHRONOUS_GPU_EMULATION.key)
             add(BooleanSetting.RENDERER_ASYNC_PRESENTATION.key)
             add(SettingsItem.GPU_UNSWIZZLE_COMBINED)
@@ -569,6 +572,7 @@ class SettingsFragmentPresenter(
 
     private fun addInputSettings(sl: ArrayList<SettingsItem>) {
         settingsViewModel.currentDevice = 0
+        settingsViewModel.currentFilterPlayerIndex = -1
 
         if (NativeConfig.isPerGameConfigLoaded()) {
             NativeInput.loadInputProfiles()
@@ -667,6 +671,8 @@ class SettingsFragmentPresenter(
                     iconId = getConnectedIcon(7)
                 )
             )
+            add(IntSetting.BUTTON_LAYOUT.key)
+            Switch2SettingsRegistry.controlsSwitch2Keys().forEach { add(it) }
             add(BooleanSetting.USE_DEVICE_SENSORS.key)
         }
     }
@@ -828,6 +834,13 @@ class SettingsFragmentPresenter(
                 )
             )
 
+            val filterControllers = settingsViewModel.getFilteredControllers()
+            if (settingsViewModel.currentFilterPlayerIndex != playerIndex) {
+                settingsViewModel.currentFilterPlayerIndex = playerIndex
+                val matchingIdx = filterControllers.indexOfFirst { it.get("port", -1) == playerIndex }
+                settingsViewModel.currentDevice = if (matchingIdx >= 0) matchingIdx else -1
+            }
+
             val mappingFilterSetting = object : AbstractIntSetting {
                 override val key = "mapping_filter"
 
@@ -846,12 +859,8 @@ class SettingsFragmentPresenter(
                 override val isRuntimeModifiable: Boolean = true
             }
 
-            val prettyControllerList = InputHandler.registeredControllers.mapNotNull {
-                return@mapNotNull if (it.get("port", 0) == 100) {
-                    null
-                } else {
-                    it.get("display", unknownString)
-                }
+            val prettyControllerList = filterControllers.map {
+                it.get("display", unknownString)
             }.toTypedArray()
             add(
                 IntSingleChoiceSetting(

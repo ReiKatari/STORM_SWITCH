@@ -24,6 +24,8 @@ class SettingsViewModel : ViewModel() {
 
     var currentDevice = 0
 
+    var currentFilterPlayerIndex = -1
+
     val shouldRecreate: StateFlow<Boolean> get() = _shouldRecreate
     private val _shouldRecreate = MutableStateFlow(false)
 
@@ -141,10 +143,14 @@ class SettingsViewModel : ViewModel() {
         _pathSettingPosition.value = value
     }
 
-    fun getCurrentDeviceParams(defaultParams: ParamPackage): ParamPackage =
-        try {
-            InputHandler.registeredControllers[currentDevice]
-        } catch (e: IndexOutOfBoundsException) {
-            defaultParams
+    fun getFilteredControllers(): List<ParamPackage> =
+        InputHandler.registeredControllers.filter { it.get("port", -1) != 100 }
+
+    fun getCurrentDeviceParams(defaultParams: ParamPackage): ParamPackage {
+        val filtered = getFilteredControllers()
+        if (currentDevice < 0) {
+            return ParamPackage()
         }
+        return filtered.getOrElse(currentDevice) { defaultParams }
+    }
 }

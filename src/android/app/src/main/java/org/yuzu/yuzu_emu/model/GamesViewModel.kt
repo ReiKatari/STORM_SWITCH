@@ -301,13 +301,20 @@ class GamesViewModel : ViewModel() {
     }
 
     private fun getGameDirsAndExternalContent(reloadList: Boolean = false) {
-        val gameDirs = NativeConfig.getGameDirs().filter { it.uriString.isNotBlank() }.distinctBy { it.uriString }.toMutableList()
+        val rawGameDirs = NativeConfig.getGameDirs().filter { it.uriString.isNotBlank() }.distinctBy { it.uriString }
+        val gameDirs = rawGameDirs.filter { dir ->
+            val parsedUri = runCatching { Uri.parse(dir.uriString) }.getOrNull()
+            parsedUri == null || parsedUri.scheme != "content" || org.yuzu.yuzu_emu.utils.FileUtil.isSafUriReadable(parsedUri)
+        }.toMutableList()
         val prefs = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
         val backupDirs = prefs.getStringSet("game_directories_backup", emptySet()) ?: emptySet()
         if (gameDirs.isEmpty() && backupDirs.isNotEmpty()) {
             backupDirs.forEach { uriStr ->
                 if (uriStr.isNotBlank() && gameDirs.none { it.uriString == uriStr }) {
-                    gameDirs.add(GameDir(uriStr, true))
+                    val parsedUri = runCatching { Uri.parse(uriStr) }.getOrNull()
+                    if (parsedUri == null || parsedUri.scheme != "content" || org.yuzu.yuzu_emu.utils.FileUtil.isSafUriReadable(parsedUri)) {
+                        gameDirs.add(GameDir(uriStr, true))
+                    }
                 }
             }
             if (gameDirs.isNotEmpty()) {

@@ -351,7 +351,7 @@ Dit zou zowel hun forum gebruikersnaam als hun IP-adres verbannen.</translation>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="64" />
       <source>This option increases CPU emulation thread use from 1 to the maximum of 4.
 This is mainly a debug option and shouldn't be disabled.</source>
-      <translation>Deze optie verhoogt het gebruik van CPU-emulatiethreads van 1 tot maximaal 4.                                           Dit is voornamelijk een debugoptie en mag niet worden uitgeschakeld.</translation>
+      <translation>Deze optie verhoogt het gebruik van CPU-emulatiethreads van 1 tot maximaal 4. Dit is voornamelijk een debugoptie en mag niet worden uitgeschakeld.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="66" />
@@ -453,7 +453,7 @@ Gebruik Boost (1700 MHz) om op de hoogste native kloksnelheid van de Switch te d
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Host MMU-emulatie inschakelen (fastmem)</translation>
+      <translation>Host MMU-emulatie inschakelen</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -739,7 +739,7 @@ Immediate (no synchronization) presents whatever is available and can exhibit te
       <translation>FIFO (VSync) does not drop frames or exhibit tearing but is limited by the screen refresh rate.
 FIFO Relaxed allows tearing as it recovers from a slow down.
 Mailbox can have lower latency than FIFO and does not tear but may drop frames.
-Immediate (no synchronization) presents whatever is available and can exhibit tearing.</translation>
+Immediate presents whatever is available and can exhibit tearing.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="209" />
@@ -1643,8 +1643,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Japans (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Japans</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1653,22 +1653,22 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
+      <source>French</source>
       <translation>Frans (Français)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>Duits (Deutsch)</translation>
+      <source>German</source>
+      <translation>Duits</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Italiaans (italiano)</translation>
+      <source>Italian</source>
+      <translation>Italiaans</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
+      <source>Spanish</source>
       <translation>Spaans (Español)</translation>
     </message>
     <message>
@@ -1678,23 +1678,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Koreaans (한국어)</translation>
+      <source>Korean</source>
+      <translation>Koreaans</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>Nederlands (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>Nederlands</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Portugees (português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugees</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Russisch (Русский)</translation>
+      <source>Russian</source>
+      <translation>Russisch</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1723,23 +1723,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Traditioneel Chinees (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Traditioneel Chinees</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Braziliaans-Portugees (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Braziliaans-Portugees</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polish (polska)</translation>
+      <translation>Polish</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Thai (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2654,7 +2654,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -2759,7 +2759,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Kiosk-modus (Quest)</translation>
+      <translation>Kiosk-modus</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -2804,7 +2804,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
       <source> (bitmask)</source>
-      <translation>(bitmask)</translation>
+      <translation>(bitmasker)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
@@ -6394,9 +6394,9 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 van %n resultaat(en)</numerusform>
-        <numerusform>%1 van %n resultaat(en)</numerusform>
-      </translation>
+ <numerusform>%1 van %n resultaat(en)</numerusform>
+ <numerusform>%1 van %n resultaat(en)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -7645,9 +7645,9 @@ Debug Message:</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -7672,27 +7672,27 @@ Please, only use this feature to install updates and DLC.</translation>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -7943,9 +7943,9 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Building: %n shader(s)</numerusform>
-        <numerusform>Building: %n shader(s)</numerusform>
-      </translation>
+ <numerusform>Building: %n shader(s)</numerusform>
+ <numerusform>Building: %n shader(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9997,7 +9997,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Verify your keys file has a .keys extension and try again.</translation>
+      <translation>Verify your keys file has a.keys extension and try again.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

@@ -70,8 +70,13 @@ public:
         });
     }
 
+    [[nodiscard]] u64 CpuModifiedEpoch() const noexcept {
+        return cpu_modified_epoch;
+    }
+
     /// Mark region as CPU modified, notifying the device_tracker about this change
     void MarkRegionAsCpuModified(VAddr dirty_cpu_addr, u64 query_size, bool keep_tracking = false) {
+        ++cpu_modified_epoch;
         IteratePages<true>(dirty_cpu_addr, query_size,
                            [keep_tracking](Manager* manager, u64 offset, size_t size) {
                                manager->ChangeRegionState(Type::CPU, true,
@@ -127,12 +132,16 @@ public:
 
     /// Flushes cached CPU writes, and notify the device_tracker about the deltas
     void FlushCachedWrites(VAddr query_cpu_addr, u64 query_size) noexcept {
+        ++cpu_modified_epoch;
         IteratePages<false>(query_cpu_addr, query_size, [](Manager* manager, [[maybe_unused]] u64 offset, [[maybe_unused]] size_t size) {
             manager->FlushCachedWrites();
         });
     }
 
     void FlushCachedWrites() noexcept {
+        if (!cached_pages.empty()) {
+            ++cpu_modified_epoch;
+        }
         for (auto id : cached_pages) {
             if (id < NUM_HIGH_PAGES && top_tier[id]) {
                 top_tier[id]->FlushCachedWrites();
@@ -257,6 +266,7 @@ private:
         if (page_index >= NUM_HIGH_PAGES) {
             return;
         }
+        ++cpu_modified_epoch;
         const VAddr base_cpu_addr = page_index << HIGHER_PAGE_BITS;
         top_tier[page_index] = GetNewManager(base_cpu_addr);
     }
@@ -281,6 +291,7 @@ private:
     std::deque<Manager*> free_managers;
     ankerl::unordered_dense::set<u32> cached_pages;
     DeviceTracker* device_tracker = nullptr;
+    u64 cpu_modified_epoch{1};
 };
 
 } // namespace VideoCommon

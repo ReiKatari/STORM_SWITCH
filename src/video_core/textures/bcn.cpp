@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <memory>
 #include <mutex>
 #include <stb_dxt.h>
 #include <string.h>
@@ -77,19 +78,24 @@ void CompressBCN(std::span<const uint8_t> data, uint32_t width, uint32_t height,
         return;
     }
 
+    struct BatchState {
+        explicit BatchState(size_t total) : remaining{total} {}
+        std::atomic<size_t> remaining;
+        std::mutex done_mutex;
+        std::condition_variable done_cv;
+    };
+
     Common::ThreadWorker& workers{GetThreadWorkers()};
-    std::atomic<size_t> remaining{total_rows};
-    std::mutex done_mutex;
-    std::condition_variable done_cv;
+    auto state = std::make_shared<BatchState>(total_rows);
 
     for (u32 z = 0; z < depth; z++) {
         for (u32 y = 0; y < height; y += 4) {
             workers.QueueWork(
-                [compress_row, z, y, &remaining, &done_mutex, &done_cv] {
+                [compress_row, z, y, state] {
                     SCOPE_EXIT {
-                        if (remaining.fetch_sub(1, std::memory_order_acq_rel) == 1) {
-                            std::scoped_lock lock{done_mutex};
-                            done_cv.notify_all();
+                        std::scoped_lock lock{state->done_mutex};
+                        if (state->remaining.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+                            state->done_cv.notify_all();
                         }
                     };
                     compress_row(z, y);
@@ -98,11 +104,11 @@ void CompressBCN(std::span<const uint8_t> data, uint32_t width, uint32_t height,
         }
     }
 
-    while (remaining.load(std::memory_order_acquire) > 0) {
+    while (state->remaining.load(std::memory_order_acquire) > 0) {
         if (!workers.RunOneTask(Common::ThreadWorker::Priority::High)) {
-            std::unique_lock lock{done_mutex};
-            done_cv.wait(lock, [&remaining] {
-                return remaining.load(std::memory_order_acquire) == 0;
+            std::unique_lock lock{state->done_mutex};
+            state->done_cv.wait(lock, [&state] {
+                return state->remaining.load(std::memory_order_acquire) == 0;
             });
         }
     }

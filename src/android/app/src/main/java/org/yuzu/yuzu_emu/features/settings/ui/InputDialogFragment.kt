@@ -152,7 +152,6 @@ class InputDialogFragment : DialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         view.requestFocus()
         view.setOnFocusChangeListener { v, hasFocus -> if (!hasFocus) v.requestFocus() }
-        dialog?.setOnKeyListener { _, _, keyEvent -> onKeyEvent(keyEvent) }
         binding.root.setOnGenericMotionListener { _, motionEvent -> onMotionEvent(motionEvent) }
         NativeInput.beginMapping(inputSetting.inputType.int)
     }
@@ -226,8 +225,8 @@ class InputDialogFragment : DialogFragment() {
                 // Invert DPad up and left bindings by default
                 val tempSetting = inputSetting as? ButtonInputSetting
                 if (tempSetting != null) {
-                    if (tempSetting.nativeButton == NativeButton.DUp ||
-                        tempSetting.nativeButton == NativeButton.DLeft &&
+                    if ((tempSetting.nativeButton == NativeButton.DUp ||
+                            tempSetting.nativeButton == NativeButton.DLeft) &&
                         params.has("axis")
                     ) {
                         params.set("invert", "-")
@@ -301,11 +300,14 @@ class InputDialogFragment : DialogFragment() {
     override fun onStart() {
         super.onStart()
         dialog?.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_ESCAPE && event.action == KeyEvent.ACTION_UP) {
-                dismissAllowingStateLoss()
+            if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                if (event.action == KeyEvent.ACTION_UP) {
+                    NativeInput.stopMapping()
+                    dismissAllowingStateLoss()
+                }
                 true
             } else {
-                false
+                onKeyEvent(event)
             }
         }
     }

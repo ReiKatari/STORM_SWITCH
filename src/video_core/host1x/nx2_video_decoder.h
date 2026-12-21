@@ -40,7 +40,7 @@ enum class Nx2PictureFormat : u32 {
 class Nx2VideoDecoder {
 public:
     /// mime: the codec name nn::codec sends with Configure ("video/vp9", "video/vp8", ...).
-    explicit Nx2VideoDecoder(std::string_view mime);
+    explicit Nx2VideoDecoder(std::string_view mime, u32 width = 0, u32 height = 0);
     ~Nx2VideoDecoder();
 
     bool IsOpen() const;

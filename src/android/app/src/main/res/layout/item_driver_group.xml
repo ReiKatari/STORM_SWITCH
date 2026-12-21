@@ -10,45 +10,88 @@
     android:layout_marginVertical="4dp"
     app:cardCornerRadius="12dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="vertical"
         android:padding="12dp">
 
-        <TextView
-            android:id="@+id/text_group_name"
-            android:layout_width="0dp"
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/header_group"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="?attr/colorPrimary"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/image_dropdown_arrow"
-            tools:text="KIMCHI Turnip Drivers"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
 
-        <ImageView
-            android:id="@+id/image_dropdown_arrow"
-            android:layout_width="28dp"
-            android:layout_height="22dp"
-            android:src="@drawable/ic_dropdown_arrow"
-            app:tint="?attr/colorPrimary"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/text_group_name"
-            app:layout_constraintBottom_toBottomOf="@id/text_group_name"
-            android:contentDescription="@string/show_releases" />
+            <TextView
+                android:id="@+id/text_group_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:layout_constraintEnd_toStartOf="@id/text_release_count"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                tools:text="KIMCHI Turnip Drivers" />
+
+            <TextView
+                android:id="@+id/text_latest_date"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="8dp"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp"
+                app:layout_constraintEnd_toStartOf="@id/text_release_count"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/text_group_name"
+                tools:text="20.12.2026" />
+
+            <TextView
+                android:id="@+id/text_release_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/item_release_latest_badge_background"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/image_dropdown_arrow"
+                app:layout_constraintTop_toTopOf="parent"
+                tools:text="10" />
+
+            <ImageView
+                android:id="@+id/image_dropdown_arrow"
+                android:layout_width="28dp"
+                android:layout_height="22dp"
+                android:contentDescription="@string/show_releases"
+                android:src="@drawable/ic_dropdown_arrow"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:tint="?attr/colorPrimary" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler_releases"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@id/text_group_name"
-            app:layout_constraintStart_toStartOf="parent"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="8dp"
+            android:visibility="gone" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

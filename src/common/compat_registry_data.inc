@@ -40,9 +40,10 @@ enum class Quirk : u64 {
     AndroidMrStormConfFlag = 1ULL << 32,
     DisableHostConditionalRendering = 1ULL << 33,
     DisableDeferredInlineCopy = 1ULL << 34,
+    MaxwellGobLayoutForLoadStoreHint = 1ULL << 35,
 };
 
-inline constexpr std::array<ProfileEntry, 80> kCompatRegistryEntries = {{
+inline constexpr std::array<ProfileEntry, 83> kCompatRegistryEntries = {{
     {0x0100000000010000ULL, 0x0000000000000020ULL, "Super Mario Odyssey"},
     {0x010003000E146000ULL, 0x0000000000100000ULL, "Olympic Games Tokyo 2020"},
     {0x01000B900D8B0000ULL, 0x0000000000000020ULL, "Cadence of Hyrule"},
@@ -59,7 +60,7 @@ inline constexpr std::array<ProfileEntry, 80> kCompatRegistryEntries = {{
     {0x010034B00E14C000ULL, 0x0000000000100000ULL, "Olympic Games Tokyo 2020"},
     {0x010042D00D900000ULL, 0x0000000000000020ULL, "LEGO Star Wars: The Skywalker Saga"},
     {0x010044700DEB0000ULL, 0x0000000600400000ULL, "Assassin's Creed: The Rebel Collection"},
-    {0x0100453019AA8000ULL, 0x0000000000000080ULL, "Xenoblade Chronicles X: Definitive Edition"},
+    {0x0100453019AA8000ULL, 0x0000000800000080ULL, "Xenoblade Chronicles X: Definitive Edition"},
     {0x01004D701742A000ULL, 0x0000000000000020ULL, "Paper Mario: The Thousand-Year Door"},
     {0x01005AF00BA7A000ULL, 0x0000000000000020ULL, "Metroid Dread"},
     {0x01005CA00F966000ULL, 0x0000000110000000ULL, "Mario + Rabbids: Sparks of Hope"},
@@ -101,14 +102,15 @@ inline constexpr std::array<ProfileEntry, 80> kCompatRegistryEntries = {{
     {0x0100DCA0064A6000ULL, 0x0000000000000020ULL, "Luigi's Mansion 3"},
     {0x0100E5D00CC0C000ULL, 0x0000000004000000ULL, "Unravel Two"},
     {0x0100E65002BB8000ULL, 0x0000000000000020ULL, "Stardew Valley"},
-    {0x0100E95004038000ULL, 0x00000000000000A0ULL, "Xenoblade Chronicles 2"},
+    {0x0100E95004038000ULL, 0x00000008000000A0ULL, "Xenoblade Chronicles 2"},
     {0x0100F2C0115B6000ULL, 0x0000000000000020ULL, "The Legend of Zelda: Tears of the Kingdom"},
-    {0x0100FF500E34A000ULL, 0x00000000000000A0ULL, "Xenoblade Chronicles: Definitive Edition"},
+    {0x0100FF500E34A000ULL, 0x00000008000000A0ULL, "Xenoblade Chronicles: Definitive Edition"},
     {0x040000B00006C000ULL, 0x0000000000000001ULL, "Switch 2 Eglantine System/Title"},
     {0x040015100B514000ULL, 0x0000000000000400ULL, "Super Mario Bros. Wonder (Switch 2 Edition)"},
     {0x040015100B5B4000ULL, 0x0000000000000400ULL, "Super Mario Bros. Wonder (Switch 2 Edition)"},
     {0x0400380020056000ULL, 0x0000000000020000ULL, "Switch 2 Frame-Ahead-Off Title"},
     {0x04003F40232DE000ULL, 0x0000000000200000ULL, "Hyrule Warriors: Age of Imprisonment"},
+    {0x0400453019AA8000ULL, 0x0000000800000000ULL, "Xenoblade Chronicles X: Definitive Edition (Nintendo Switch 2 Edition)"},
     {0x0400486024DEC000ULL, 0x0000000000848000ULL, "The Legend of Zelda: Ocarina of Time"},
     {0x04004D300C5AE000ULL, 0x0000000000000000ULL, "Kirby and the Forgotten Land (Switch 2 Edition)"},
     {0x04006000040C2000ULL, 0x0000000000000000ULL, "Yoshi and the Mysterious Book"},
@@ -123,4 +125,6 @@ inline constexpr std::array<ProfileEntry, 80> kCompatRegistryEntries = {{
     {0x0400D4201C6EA000ULL, 0x0000000000004008ULL, "Mario Tennis Fever"},
     {0x0400DB000C0DE000ULL, 0x0000000000000000ULL, "The Duskbloods (Network Test)"},
     {0x0400DB100C300000ULL, 0x0000000000000000ULL, "The Duskbloods (Network Test)"},
+    {0x0400E95004038000ULL, 0x0000000800000000ULL, "Xenoblade Chronicles 2 (Nintendo Switch 2 Edition)"},
+    {0x0400FF500E34A000ULL, 0x0000000800000020ULL, "Xenoblade Chronicles: Definitive Edition (Nintendo Switch 2 Edition)"},
 }};

@@ -283,11 +283,11 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
         "  min-height: 28px;"
         "}"
         "QPushButton:hover {"
-        "  background-color: %4;"
+        "  background-color: %3;"
         "  border: none;"
-        "  color: %6;"
+        "  color: %4;"
         "}"
-    ).arg(pal.buttonBg, pal.textSecondary, pal.buttonBorder, pal.itemHover, pal.accent, pal.textPrimary));
+    ).arg(pal.buttonBg, pal.textSecondary, pal.itemHover, pal.textPrimary));
     toolbar_layout->addWidget(open_folder_button);
 
     main_layout->addLayout(toolbar_layout);
@@ -335,19 +335,19 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
         "  height: 18px;"
         "  border: none;"
         "  border-radius: 4px;"
-        "  background-color: %9;"
+        "  background-color: %8;"
         "}"
         "QTreeWidget::indicator:hover {"
         "  border: none;"
         "}"
         "QTreeWidget::indicator:checked {"
-        "  background-color: %10;"
+        "  background-color: %9;"
         "  border: none;"
         "  image: none;"
         "}"
         "QHeaderView::section {"
-        "  background-color: %11;"
-        "  color: %12;"
+        "  background-color: %10;"
+        "  color: %11;"
         "  border: none;"
         "  border-right: 1px solid %3;"
         "  border-bottom: 1px solid %3;"
@@ -363,7 +363,6 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
         pal.border,
         pal.itemHover,
         pal.itemSelected,
-        pal.borderHover,
         pal.inputBg,
         pal.accent,
         pal.surface,
@@ -393,16 +392,16 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
     select_all_button->setIcon(MakeCheatIcon(CheatIconType::Check, QColor(pal.accent)));
     select_all_button->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: %1; color: %2; border: none; border-radius: 5px; padding: 5px 12px; font-weight: 600; font-size: 8.5pt; min-height: 24px; }"
-        "QPushButton:hover { background-color: %4; border: none; color: #FFFFFF; }"
-    ).arg(pal.buttonBg, pal.textPrimary, pal.buttonBorder, pal.itemHover, pal.accent));
+        "QPushButton:hover { background-color: %3; border: none; color: #FFFFFF; }"
+    ).arg(pal.buttonBg, pal.textPrimary, pal.itemHover));
     bottom_layout->addWidget(select_all_button);
 
     deselect_all_button = new QPushButton(StormLang(QStringLiteral("Отключить все"), QStringLiteral("Disable All")), this);
     deselect_all_button->setIcon(MakeCheatIcon(CheatIconType::Cross, QColor(pal.textSecondary)));
     deselect_all_button->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: %1; color: %2; border: none; border-radius: 5px; padding: 5px 12px; font-weight: 600; font-size: 8.5pt; min-height: 24px; }"
-        "QPushButton:hover { background-color: %4; border: none; color: #FFFFFF; }"
-    ).arg(pal.buttonBg, pal.textSecondary, pal.buttonBorder, pal.itemHover, pal.accent));
+        "QPushButton:hover { background-color: %3; border: none; color: #FFFFFF; }"
+    ).arg(pal.buttonBg, pal.textSecondary, pal.itemHover));
     bottom_layout->addWidget(deselect_all_button);
 
     filter_enabled_btn = new QPushButton(StormLang(QStringLiteral("Только включённые"), QStringLiteral("Only Enabled")), this);
@@ -410,9 +409,9 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
     filter_enabled_btn->setIcon(MakeCheatIcon(CheatIconType::Lightning, QColor(pal.accent)));
     filter_enabled_btn->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: %1; color: %2; border: none; border-radius: 5px; padding: 5px 12px; font-weight: 600; font-size: 8.5pt; min-height: 24px; }"
-        "QPushButton:checked { background-color: %4; color: #FFFFFF; border: none; }"
+        "QPushButton:checked { background-color: %3; color: #FFFFFF; border: none; }"
         "QPushButton:hover { border: none; }"
-    ).arg(pal.buttonBg, pal.textPrimary, pal.buttonBorder, pal.accent, pal.accentHover));
+    ).arg(pal.buttonBg, pal.textPrimary, pal.accent));
     bottom_layout->addWidget(filter_enabled_btn);
 
     connect(filter_enabled_btn, &QPushButton::toggled, this, [this](bool only_enabled) {

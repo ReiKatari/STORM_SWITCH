@@ -691,6 +691,12 @@ void RewriteOpcodes(std::vector<u32>& code, std::span<const std::pair<u32, spv::
     if (rewrites.empty()) {
         return;
     }
+    const bool use_binary_search = rewrites.size() > 8;
+    std::vector<std::pair<u32, spv::Op>> sorted_rewrites;
+    if (use_binary_search) {
+        sorted_rewrites.assign(rewrites.begin(), rewrites.end());
+        std::ranges::sort(sorted_rewrites, {}, &std::pair<u32, spv::Op>::first);
+    }
     size_t offset = 5;
     while (offset + 2 < code.size()) {
         const u32 word_count{code[offset] >> 16};
@@ -700,10 +706,19 @@ void RewriteOpcodes(std::vector<u32>& code, std::span<const std::pair<u32, spv::
         }
         if (opcode == spv::Op::OpGroupNonUniformShuffleXor ||
             opcode == spv::Op::OpGroupNonUniformQuadBroadcast) {
-            const auto it{std::ranges::find(rewrites, code[offset + 2],
-                                            &std::pair<u32, spv::Op>::first)};
-            if (it != rewrites.end()) {
-                code[offset] = (code[offset] & 0xFFFF0000u) | static_cast<u32>(it->second);
+            const u32 target_id = code[offset + 2];
+            if (use_binary_search) {
+                const auto it{std::ranges::lower_bound(sorted_rewrites, target_id, {},
+                                                       &std::pair<u32, spv::Op>::first)};
+                if (it != sorted_rewrites.end() && it->first == target_id) {
+                    code[offset] = (code[offset] & 0xFFFF0000u) | static_cast<u32>(it->second);
+                }
+            } else {
+                const auto it{std::ranges::find(rewrites, target_id,
+                                                &std::pair<u32, spv::Op>::first)};
+                if (it != rewrites.end()) {
+                    code[offset] = (code[offset] & 0xFFFF0000u) | static_cast<u32>(it->second);
+                }
             }
         }
         offset += word_count;

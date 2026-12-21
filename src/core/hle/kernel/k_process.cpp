@@ -1302,7 +1302,8 @@ void KProcess::LoadModule(KernelCore& kernel, CodeSet code_set, KProcessAddress 
 #ifdef HAS_NCE
     const auto& patch = code_set.PatchSegment();
     const auto& post_patch = code_set.PostPatchSegment();
-    if (this->IsApplication() && Settings::IsNceEnabled() && patch.size != 0) {
+    if (this->IsApplication() && Settings::IsNceEnabled() && patch.size != 0 &&
+        kernel.System().DeviceMemory().buffer.VirtualBasePointer() != nullptr) {
         auto& buffer = kernel.System().DeviceMemory().buffer;
         const auto& code = code_set.CodeSegment();
         buffer.Protect(GetInteger(base_addr + code.addr), code.size,
@@ -1343,7 +1344,13 @@ void KProcess::InitializeInterfaces(KernelCore& kernel) {
     m_exclusive_monitor = Core::MakeExclusiveMonitor(this->GetMemory(), active_cores);
 
 #ifdef HAS_NCE
-    if (this->IsApplication() && this->Is64Bit() && Settings::IsNceEnabled()) {
+    const bool has_fastmem_arena =
+        kernel.System().DeviceMemory().buffer.VirtualBasePointer() != nullptr;
+    if (this->IsApplication() && this->Is64Bit() && Settings::IsNceEnabled() && !has_fastmem_arena) {
+        LOG_WARNING(Core_ARM, "NCE requested without fastmem virtual base; falling back to Dynarmic");
+        Settings::SetNceEnabled(false);
+    }
+    if (this->IsApplication() && this->Is64Bit() && Settings::IsNceEnabled() && has_fastmem_arena) {
         for (size_t i = 0; i < active_cores; i++)
             m_arm_interfaces[i] = std::make_unique<Core::ArmNce>(kernel.System(), true, i);
     } else

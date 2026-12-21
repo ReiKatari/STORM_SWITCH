@@ -79,7 +79,7 @@ object SmartDns : Dns {
                 conn.connectTimeout = 3000
                 conn.readTimeout = 3000
                 conn.setRequestProperty("Accept", "application/dns-json")
-                conn.setRequestProperty("User-Agent", "STORM-SWITCH-Updater")
+                conn.setRequestProperty("User-Agent", StormNetwork.USER_AGENT)
                 if (conn.responseCode == 200) {
                     val jsonStr = conn.inputStream.bufferedReader().use { it.readText() }
                     val json = JSONObject(jsonStr)

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <string_view>
 #include <vector>
 
 #include "common/assert.h"
@@ -281,8 +282,10 @@ const ShaderInfo* ShaderCache::ComputeShader() {
         return false;
     };
     try {
+        const bool allow_emulated_tensor = native && kepler_compute->AllowEmulatedTensorOps();
         ComputeEnvironment env{*kepler_compute, *gpu_memory, program_base, qmd.program_start,
-                               native ? on_native_key : std::function<bool(u64)>{}};
+                               native ? on_native_key : std::function<bool(u64)>{},
+                               allow_emulated_tensor};
         if (native && captured_key != 0) {
             std::scoped_lock lock{lookup_mutex};
             native_compute_keys[*cpu_shader_addr] = captured_key;

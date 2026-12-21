@@ -4,56 +4,191 @@
 #pragma once
 
 #include <array>
+#include <initializer_list>
 #include <QGroupBox>
 #include <QHBoxLayout>
-#include <QLabel>
-#include <QPushButton>
 #include <QLayout>
+#include <QPushButton>
+#include <QVBoxLayout>
 #include "common/settings_input.h"
+#include "hid_core/hid_types.h"
 #include "storm_switch/common/storm_lang.h"
 
 namespace StormSwitch2InputUI {
 
-// S2-UI-29: Creates bindable Nintendo Switch 2 C (GameChat), GL, and GR grip buttons
-// inside ConfigureInputPlayer without growing configure_input_player.cpp past L-02 limits.
-inline void AttachSwitch2ExtraButtons(
-    QWidget* parent, QLayout* target_layout,
-    std::array<QPushButton*, Settings::NativeButton::NumButtons>& button_map) {
-    if (!parent || !target_layout) {
-        return;
-    }
-    auto* box = new QGroupBox(
-        StormLang(QStringLiteral("Кнопки Nintendo Switch 2 (C / GL / GR)"),
-                  QStringLiteral("Nintendo Switch 2 Buttons (C / GL / GR)"),
-                  QStringLiteral("Nintendo Switch 2-Tasten (C / GL / GR)"),
-                  QStringLiteral("Boutons Nintendo Switch 2 (C / GL / GR)"),
-                  QStringLiteral("Nintendo Switch 2 按键 (C / GL / GR)"),
-                  QStringLiteral("Nintendo Switch 2 ボタン (C / GL / GR)"),
-                  QStringLiteral("أزرار Nintendo Switch 2 (C / GL / GR)"),
-                  QStringLiteral("Botones de Nintendo Switch 2 (C / GL / GR)")),
-        parent);
-    auto* row = new QHBoxLayout(box);
-    row->setContentsMargins(6, 4, 6, 4);
-    row->setSpacing(6);
+struct Switch2ButtonWidgets {
+    QWidget* row_container{nullptr};
+    QGroupBox* outer_box{nullptr};
+    QGroupBox* gl_group{nullptr};
+    QGroupBox* c_group{nullptr};
+    QGroupBox* gr_group{nullptr};
+};
 
-    auto make_btn = [&](const QString& label_text, int button_idx) {
-        auto* lbl = new QLabel(label_text, box);
-        auto* btn = new QPushButton(box);
+// S2-UI-29: Places bindable Nintendo Switch 2 GL, C (GameChat), and GR buttons inside
+// bottomMiddleLayout directly under miscButtons using the exact same compact titled-cell
+// pattern as ZL/L/Minus/Plus/ZR/R, Motion 1/2, and Home (zero full-width sprawl or clipping).
+inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
+    QWidget* parent, QVBoxLayout* bottom_middle_layout,
+    std::array<QPushButton*, Settings::NativeButton::NumButtons>& button_map) {
+    Switch2ButtonWidgets result{};
+    if (!parent || !bottom_middle_layout) {
+        return result;
+    }
+
+    auto* row_container = new QWidget(parent);
+    row_container->setObjectName(QStringLiteral("switch2ExtraRow"));
+    auto* center_row = new QHBoxLayout(row_container);
+    center_row->setContentsMargins(0, 2, 0, 0);
+    center_row->setSpacing(0);
+    center_row->addStretch(1);
+
+    auto* outer_box = new QGroupBox(QStringLiteral("Nintendo Switch 2"), row_container);
+    outer_box->setObjectName(QStringLiteral("switch2ButtonsGroup"));
+    outer_box->setProperty("stormCompactGroup", true);
+    outer_box->setAlignment(Qt::AlignHCenter);
+    outer_box->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+
+    auto* cells_row = new QHBoxLayout(outer_box);
+    cells_row->setContentsMargins(6, 10, 6, 4);
+    cells_row->setSpacing(6);
+
+    auto make_cell = [&](const QString& title, const QString& obj_name,
+                         const QString& tooltip, int button_idx) -> QGroupBox* {
+        auto* cell = new QGroupBox(title, outer_box);
+        cell->setObjectName(obj_name);
+        cell->setProperty("stormCompactGroup", true);
+        cell->setAlignment(Qt::AlignHCenter);
+        cell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        cell->setMinimumWidth(98);
+        cell->setMaximumWidth(156);
+
+        auto* vlay = new QVBoxLayout(cell);
+        vlay->setContentsMargins(5, 10, 5, 4);
+        vlay->setSpacing(0);
+
+        auto* btn = new QPushButton(cell);
+        btn->setProperty("stormButtonRole", QStringLiteral("mapping"));
         btn->setProperty("stormInputBtn", true);
-        btn->setMinimumSize(72, 22);
-        btn->setMaximumSize(104, 25);
-        row->addWidget(lbl);
-        row->addWidget(btn);
+        btn->setMinimumSize(82, 22);
+        btn->setMaximumSize(140, 26);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setToolTip(tooltip);
+        vlay->addWidget(btn);
+
         if (button_idx >= 0 && button_idx < Settings::NativeButton::NumButtons) {
             button_map[static_cast<std::size_t>(button_idx)] = btn;
         }
+        cells_row->addWidget(cell);
+        return cell;
     };
 
-    make_btn(QStringLiteral("C"), Settings::NativeButton::C);
-    make_btn(QStringLiteral("GL"), Settings::NativeButton::GL);
-    make_btn(QStringLiteral("GR"), Settings::NativeButton::GR);
-    row->addStretch(1);
-    target_layout->addWidget(box);
+    result.gl_group = make_cell(
+        QStringLiteral("GL"), QStringLiteral("buttonSwitch2GLGroup"),
+        StormLang(QStringLiteral("Левая задняя кнопка GL"), QStringLiteral("Left rear grip button GL"),
+                  QStringLiteral("Linke Rücktaste GL"), QStringLiteral("Bouton arrière gauche GL"),
+                  QStringLiteral("左背键 GL"), QStringLiteral("左背面ボタン GL")),
+        Settings::NativeButton::GL);
+
+    result.c_group = make_cell(
+        QStringLiteral("C"), QStringLiteral("buttonSwitch2CGroup"),
+        StormLang(QStringLiteral("Кнопка C Nintendo Switch 2"), QStringLiteral("Nintendo Switch 2 C button"),
+                  QStringLiteral("Nintendo Switch 2 C-Taste"), QStringLiteral("Bouton C Nintendo Switch 2"),
+                  QStringLiteral("Nintendo Switch 2 C 键"), QStringLiteral("Nintendo Switch 2 Cボタン")),
+        Settings::NativeButton::C);
+
+    result.gr_group = make_cell(
+        QStringLiteral("GR"), QStringLiteral("buttonSwitch2GRGroup"),
+        StormLang(QStringLiteral("Правая задняя кнопка GR"), QStringLiteral("Right rear grip button GR"),
+                  QStringLiteral("Rechte Rücktaste GR"), QStringLiteral("Bouton arrière droit GR"),
+                  QStringLiteral("右背键 GR"), QStringLiteral("右背面ボタン GR")),
+        Settings::NativeButton::GR);
+
+    center_row->addWidget(outer_box);
+    center_row->addStretch(1);
+    bottom_middle_layout->addWidget(row_container);
+
+    result.row_container = row_container;
+    result.outer_box = outer_box;
+    return result;
+}
+
+inline void ApplyCompactInputLayout(
+    QWidget* host, QVBoxLayout* main_layout, QHBoxLayout* misc_layout, QWidget* controller_frame,
+    const std::array<QPushButton*, Settings::NativeButton::NumButtons>& button_map,
+    const std::array<std::array<QPushButton*, 4>, Settings::NativeAnalog::NumAnalogs>& analog_btns,
+    const std::array<QPushButton*, Settings::NativeAnalog::NumAnalogs>& mod_btns,
+    std::initializer_list<QGroupBox*> shoulder_groups,
+    std::initializer_list<QPushButton*> shoulder_btns,
+    std::initializer_list<QGroupBox*> misc_groups,
+    std::initializer_list<QPushButton*> misc_btns) {
+    host->setStyleSheet(host->styleSheet() + QStringLiteral(
+        "ConfigureInputPlayer QGroupBox { margin-top: 8px; padding: 11px 5px 5px 5px; border-radius: 6px; }"
+        "ConfigureInputPlayer QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; top: 0px; left: 6px; padding: 0px 5px; font-size: 7.8pt; font-weight: 700; }"
+        "ConfigureInputPlayer QGroupBox QGroupBox { margin-top: 6px; padding: 10px 4px 4px 4px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.08); }"
+        "ConfigureInputPlayer QGroupBox QGroupBox::title { font-size: 7.4pt; padding: 0px 4px; left: 5px; }"
+        "ConfigureInputPlayer QPushButton[stormInputBtn=\"true\"] { text-align: center; padding: 1px 6px; min-height: 22px; max-height: 26px; min-width: 82px; max-width: 140px; font-weight: 600; font-size: 8pt; border-radius: 5px; }"
+        "ConfigureInputPlayer QPushButton[stormShoulderBtn=\"true\"] { text-align: center; padding: 1px 5px; min-height: 22px; max-height: 26px; min-width: 74px; max-width: 132px; font-weight: 600; font-size: 7.8pt; border-radius: 5px; }"
+        "ConfigureInputPlayer QSpinBox[stormInputSpin=\"true\"] { padding: 2px 18px 2px 6px; font-weight: 600; font-size: 9pt; }"));
+
+    for (auto* gb : host->findChildren<QGroupBox*>()) {
+        gb->setProperty("stormCompactGroup", true);
+    }
+    for (auto* lay : host->findChildren<QLayout*>()) {
+        lay->setSpacing(4);
+        lay->setContentsMargins(4, 3, 4, 3);
+    }
+    if (main_layout) {
+        main_layout->setSpacing(5);
+        main_layout->setContentsMargins(4, 3, 4, 3);
+    }
+    auto style_btn = [](QPushButton* b, const char* prop, int min_w, int max_w) {
+        if (!b) return;
+        b->setProperty("stormButtonRole", QStringLiteral("mapping"));
+        b->setProperty(prop, true);
+        b->setMinimumSize(min_w, 22);
+        b->setMaximumSize(max_w, 26);
+        b->setCursor(Qt::PointingHandCursor);
+    };
+    for (auto* btn : button_map) style_btn(btn, "stormInputBtn", 82, 140);
+    for (const auto& sg : analog_btns) {
+        for (auto* btn : sg) style_btn(btn, "stormInputBtn", 82, 140);
+    }
+    for (auto* btn : mod_btns) style_btn(btn, "stormInputBtn", 82, 140);
+    for (auto* grp : shoulder_groups) {
+        if (grp) {
+            grp->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+            grp->setMinimumWidth(88);
+            grp->setMaximumWidth(156);
+            grp->setAlignment(Qt::AlignHCenter);
+        }
+    }
+    for (auto* btn : shoulder_btns) style_btn(btn, "stormShoulderBtn", 74, 132);
+    if (controller_frame) {
+        controller_frame->setMinimumSize(360, 220);
+        controller_frame->setMaximumHeight(300);
+    }
+    for (auto* grp : misc_groups) {
+        if (grp) {
+            grp->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+            grp->setMinimumWidth(104);
+            grp->setMaximumWidth(168);
+            grp->setAlignment(Qt::AlignHCenter);
+        }
+    }
+    for (auto* btn : misc_btns) style_btn(btn, "stormInputBtn", 82, 140);
+    if (misc_layout) {
+        misc_layout->setAlignment(Qt::AlignHCenter);
+        misc_layout->setSpacing(8);
+        misc_layout->setContentsMargins(0, 2, 0, 2);
+    }
+}
+
+inline void UpdateSwitch2Visibility(const Switch2ButtonWidgets& w, Core::HID::NpadStyleIndex layout) {
+    if (!w.row_container) return;
+    w.row_container->setVisible(layout != Core::HID::NpadStyleIndex::GameCube);
+    if (w.gl_group) w.gl_group->setVisible(layout != Core::HID::NpadStyleIndex::JoyconRight);
+    if (w.c_group) w.c_group->setVisible(layout != Core::HID::NpadStyleIndex::JoyconLeft);
+    if (w.gr_group) w.gr_group->setVisible(layout != Core::HID::NpadStyleIndex::JoyconLeft);
 }
 
 } // namespace StormSwitch2InputUI

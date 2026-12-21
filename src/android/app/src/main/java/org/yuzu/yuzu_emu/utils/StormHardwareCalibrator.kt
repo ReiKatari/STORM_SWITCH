@@ -430,8 +430,8 @@ object StormHardwareCalibrator {
             if (profile.totalRamGb < 5.2 && currentMemLayout > 0) {
                 IntSetting.MEMORY_LAYOUT.setInt(0) // Force 4GB DRAM on <=4GB RAM phones
                 changed = true
-            } else if (profile.totalRamGb < 7.2 && currentMemLayout > 1) {
-                IntSetting.MEMORY_LAYOUT.setInt(1) // Clamp 8GB -> 6GB DRAM on 6GB RAM phones
+            } else if (profile.totalRamGb < 6.4 && currentMemLayout > 1) {
+                IntSetting.MEMORY_LAYOUT.setInt(1) // Clamp 8GB -> 6GB DRAM on 6GB RAM phones (allow 6.8-7.1 GiB 8GB phones to use 8GB)
                 changed = true
             } else if (profile.totalRamGb < 9.5 && currentMemLayout >= 3) {
                 IntSetting.MEMORY_LAYOUT.setInt(2) // Clamp 10GB/12GB -> 8GB DRAM on 8GB RAM phones
@@ -480,6 +480,16 @@ object StormHardwareCalibrator {
                 IntSetting.ANDROID_PIPELINE_WORKERS.setInt(currentWorkers.coerceIn(1, 8))
                 changed = true
             }
+            if (profile.isAdreno830 && !isTurnip && BooleanSetting.SERIALIZE_ADRENO8XX_PSO.getBoolean()) {
+                if (IntSetting.ANDROID_PIPELINE_WORKERS.getInt() != 1) {
+                    IntSetting.ANDROID_PIPELINE_WORKERS.setInt(1)
+                    changed = true
+                }
+                if (BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.getBoolean()) {
+                    BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.setBoolean(false)
+                    changed = true
+                }
+            }
 
             if (changed) {
                 Log.info("[StormHardwareCalibrator] Auto-sanitized settings for ${profile.socName} (${String.format("%.1f", profile.totalRamGb)} GB RAM, Turnip=$isTurnip)")
@@ -518,9 +528,13 @@ object StormHardwareCalibrator {
             if (profile.totalRamGb < 5.2 && memVal > 0) {
                 settings["Core\\memory_layout_mode"] = "0"
                 settings["System\\memory_layout_mode"] = "0"
-            } else if (profile.totalRamGb < 7.2 && memVal > 1) {
+            } else if (profile.totalRamGb < 6.4 && memVal > 1) {
                 settings["Core\\memory_layout_mode"] = "1"
                 settings["System\\memory_layout_mode"] = "1"
+            }
+            if (profile.isAdreno830 && !GpuDriverHelper.isTurnipDriverActive() && BooleanSetting.SERIALIZE_ADRENO8XX_PSO.getBoolean()) {
+                settings["Renderer\\pipeline_worker_threads"] = "1"
+                settings["Renderer\\use_asynchronous_shaders"] = "false"
             }
 
             // 3. Low-RAM & Adreno 6xx VRAM / ASTC OOM protection

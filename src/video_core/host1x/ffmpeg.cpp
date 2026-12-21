@@ -33,6 +33,29 @@ namespace FFmpeg {
 
 namespace {
 
+AVCodecID ToAvCodecId(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
+    switch (codec) {
+    case Tegra::Host1x::NvdecCommon::VideoCodec::H264:
+        return AV_CODEC_ID_H264;
+    case Tegra::Host1x::NvdecCommon::VideoCodec::VP8:
+        return AV_CODEC_ID_VP8;
+    case Tegra::Host1x::NvdecCommon::VideoCodec::H265:
+        return AV_CODEC_ID_HEVC;
+    case Tegra::Host1x::NvdecCommon::VideoCodec::VP9:
+        return AV_CODEC_ID_VP9;
+    case Tegra::Host1x::NvdecCommon::VideoCodec::AV1:
+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(58, 9, 100)
+        return AV_CODEC_ID_AV1;
+#else
+        LOG_WARNING(Service_NVDRV, "FFmpeg built without AV1 support");
+        return AV_CODEC_ID_NONE;
+#endif
+    default:
+        LOG_ERROR(Service_NVDRV, "Unknown codec {}", codec);
+        return AV_CODEC_ID_NONE;
+    }
+}
+
 constexpr AVPixelFormat PreferredGpuFormat = AV_PIX_FMT_NV12;
 constexpr AVPixelFormat PreferredCpuFormat = AV_PIX_FMT_YUV420P;
 constexpr std::array PreferredGpuDecoders = {
@@ -165,28 +188,7 @@ Frame::~Frame() {
 }
 
 Decoder::Decoder(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
-    const AVCodecID av_codec = [&] {
-        switch (codec) {
-        case Tegra::Host1x::NvdecCommon::VideoCodec::H264:
-            return AV_CODEC_ID_H264;
-        case Tegra::Host1x::NvdecCommon::VideoCodec::VP8:
-            return AV_CODEC_ID_VP8;
-        case Tegra::Host1x::NvdecCommon::VideoCodec::H265:
-            return AV_CODEC_ID_HEVC;
-        case Tegra::Host1x::NvdecCommon::VideoCodec::VP9:
-            return AV_CODEC_ID_VP9;
-        case Tegra::Host1x::NvdecCommon::VideoCodec::AV1:
-#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(58, 9, 100)
-            return AV_CODEC_ID_AV1;
-#else
-            LOG_WARNING(Service_NVDRV, "FFmpeg built without AV1 support");
-            return AV_CODEC_ID_NONE;
-#endif
-        default:
-            LOG_ERROR(Service_NVDRV, "Unknown codec {}", codec);
-            return AV_CODEC_ID_NONE;
-        }
-    }();
+    const AVCodecID av_codec = ToAvCodecId(codec);
 
 #if defined(__ANDROID__)
     const auto nvdec_mode = Settings::values.nvdec_emulation.GetValue();
@@ -209,8 +211,23 @@ Decoder::Decoder(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
     }
 #endif
     if (!m_codec) {
-        m_codec = avcodec_find_decoder(av_codec);
+        m_codec = FindSoftwareDecoder(codec);
     }
+}
+
+const AVCodec* Decoder::FindSoftwareDecoder(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
+    const AVCodecID av_codec = ToAvCodecId(codec);
+    if (av_codec == AV_CODEC_ID_NONE) {
+        return nullptr;
+    }
+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(58, 9, 100)
+    if (av_codec == AV_CODEC_ID_AV1) {
+        if (const AVCodec* dav1d = avcodec_find_decoder_by_name("libdav1d")) {
+            return dav1d;
+        }
+    }
+#endif
+    return avcodec_find_decoder(av_codec);
 }
 
 Decoder::Decoder(const AVCodec* codec) : m_codec{codec} {}
@@ -425,6 +442,7 @@ std::shared_ptr<Frame> DecoderContext::ReceiveFrame() {
 }
 
 void DecodeApi::Reset() {
+    m_codec = Tegra::Host1x::NvdecCommon::VideoCodec::None;
     m_cached_extradata.clear();
     m_hardware_context.reset();
     m_decoder_context.reset();
@@ -442,6 +460,7 @@ void DecodeApi::Reset() {
 
 bool DecodeApi::Initialize(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
     this->Reset();
+    m_codec = codec;
     m_decoder.emplace(codec);
     m_decoder_context.emplace(*m_decoder);
 
@@ -543,8 +562,9 @@ bool DecodeApi::SendPacket(std::span<const u8> packet_data, const FrameOffsets& 
         if (!m_decoder_context->OpenContext(*m_decoder, extradata_span)) {
 #if defined(__ANDROID__)
             if (m_defer_android_mediacodec_open) {
-                LOG_WARNING(HW_GPU, "MediaCodec OpenContext failed, falling back to software H264 decoder");
-                const AVCodec* sw_codec = avcodec_find_decoder(AV_CODEC_ID_H264);
+                LOG_WARNING(HW_GPU, "MediaCodec OpenContext failed for codec {}, falling back to software decoder",
+                            static_cast<u32>(m_codec));
+                const AVCodec* sw_codec = Decoder::FindSoftwareDecoder(m_codec);
                 if (sw_codec) {
                     m_decoder.emplace(sw_codec);
                     m_decoder_context.emplace(*m_decoder);

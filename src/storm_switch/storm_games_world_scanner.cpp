@@ -11,7 +11,12 @@ std::map<u64, std::set<QString>> s_global_installed_title_id_formats;
 std::map<QString, std::set<QString>> s_global_installed_title_formats;
 std::unordered_map<std::string, LocalPackageVersionInfo> s_global_pkg_ver_cache;
 bool s_global_cache_ready = false;
+std::atomic<u64> s_global_cache_version{0};
 QJsonArray s_cached_catalog_games;
+QByteArray s_cached_catalog_hash;
+QByteArray s_cached_catalog_etag;
+qint64 s_last_catalog_fetch_ms = 0;
+std::atomic<qint64> s_last_scanner_finish_ms{0};
 std::atomic<bool> s_scan_in_progress{false};
 StormGamesWorldDialog* s_active_dialog{nullptr};
 std::atomic<bool> s_scanner_shutting_down{false};
@@ -185,6 +190,7 @@ void LoadDownloadedIndexDiskCache() {
         s_global_cached_dir_files.push_back(std::move(info));
     }
     s_global_cache_ready = true;
+    s_global_cache_version.fetch_add(1, std::memory_order_release);
 }
 
 void SaveDownloadedIndexDiskCache() {
@@ -238,6 +244,11 @@ void StormGamesWorldDialog::StopBackgroundScanner() {
 void StormGamesWorldDialog::StartBackgroundScanner() {
     if (s_scanner_shutting_down.load(std::memory_order_acquire)) {
         return;
+    }
+    const qint64 now_ms = QDateTime::currentMSecsSinceEpoch();
+    const qint64 last_finish = s_last_scanner_finish_ms.load(std::memory_order_acquire);
+    if (last_finish > 0 && (now_ms - last_finish) < 60LL * 1000LL) {
+        return; // Cooldown: avoid re-scanning disk on rapid reopen
     }
     if (s_scan_in_progress.exchange(true)) {
         return; // Scan already in progress
@@ -440,7 +451,9 @@ void StormGamesWorldDialog::StartBackgroundScanner() {
                 s_global_installed_title_id_formats = std::move(new_installed_title_id_formats);
                 s_global_installed_title_formats = std::move(new_installed_title_formats);
                 s_global_cache_ready = true;
+                s_global_cache_version.fetch_add(1, std::memory_order_release);
             }
+            s_last_scanner_finish_ms.store(QDateTime::currentMSecsSinceEpoch(), std::memory_order_release);
 
             if (is_stopped()) {
                 return;
@@ -502,7 +515,11 @@ void StormGamesWorldDialog::SaveDownloadDir(const QString bitand dir) {
 }
 
 void StormGamesWorldDialog::RefreshDownloadedFilesCache(const QString bitand dir_path) const {
-    // 0 ms Fast Path: if global cache is ready, immediately copy
+    // 0 ms O(1) Fast Path: version match skips mutex & deep copy completely
+    const u64 cur_ver = s_global_cache_version.load(std::memory_order_acquire);
+    if (cur_ver != 0 && cached_dir_version_ == cur_ver && cached_dir_path == dir_path) {
+        return;
+    }
     {
         std::lock_guard<std::mutex> lock(s_global_cache_mutex);
         if (!s_global_cache_ready) {
@@ -513,6 +530,7 @@ void StormGamesWorldDialog::RefreshDownloadedFilesCache(const QString bitand dir
             installed_title_id_formats_ = s_global_installed_title_id_formats;
             installed_title_formats_ = s_global_installed_title_formats;
             cached_dir_path = dir_path;
+            cached_dir_version_ = s_global_cache_version.load(std::memory_order_acquire);
             return;
         }
     }
@@ -821,7 +839,9 @@ bool StormGamesWorldDialog::IsGameDownloaded(const StormWorldGame bitand game, c
         return true;
     }
 
-    RefreshDownloadedFilesCache(dir_path);
+    if (cached_dir_files.empty()) {
+        RefreshDownloadedFilesCache(dir_path);
+    }
     if (cached_dir_files.empty()) return false;
 
     QString expected_ext = game.real_extension.trimmed().remove(QLatin1Char('.')).toLower();
@@ -894,7 +914,7 @@ bool StormGamesWorldDialog::IsGameDownloaded(const StormWorldGame bitand game, c
     for (const auto bitand file : cached_dir_files) {
         // [Rule 1: MANDATORY FORMAT MATCH]
         // An NSP file NEVER matches an NSZ entry; an NSZ file NEVER matches an NSP entry!
-        const QString file_ext = file.extension.trimmed().remove(QLatin1Char('.')).toUpper();
+        const QString file_ext = file.extension.trimmed().remove(QLatin1Char('.')).toLower();
         if (!file_ext.isEmpty() && !expected_ext.isEmpty() && file_ext != expected_ext) {
             continue;
         }

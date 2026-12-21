@@ -3,6 +3,9 @@
 
 #include "storm_switch/main_window_internal.h"
 #include "storm_switch/common/storm_icons.h"
+#ifdef _WIN32
+#include "storm_switch/single_instance_win.h"
+#endif
 
 void MainWindow::SaveFooterSettings() {
     QStringList hidden;
@@ -942,6 +945,11 @@ void MainWindow::PrepareForProcessExit() {
     if (config) {
         config->SaveAllValues();
     }
+#ifdef _WIN32
+    // Arm the exit watchdog right after all saves and configs are flushed so even a hang
+    // in UnloadInputDevices() or Network::Shutdown() cannot leave a zombie process.
+    StormWin::ArmExitWatchdog(7000, 0);
+#endif
 
     if (render_window) {
         render_window->close();
@@ -964,6 +972,13 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     }
 
     PrepareForProcessExit();
+
+#ifdef _WIN32
+    // Issue #98: Arm a 7-second cancellable Win32 exit watchdog immediately after configs,
+    // caches, playtime, and save states are flushed so a hung Qt event loop or driver thread
+    // never leaves a background zombie process on Windows 11.
+    StormWin::ArmExitWatchdog(7000, 0);
+#endif
 
     QWidget::closeEvent(event);
 #ifdef _WIN32

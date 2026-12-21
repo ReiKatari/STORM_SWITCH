@@ -38,6 +38,7 @@ object PerGameDrircGenerator {
         ALAN_WAKE,
         LEGEND_OF_HEROES,
         SONIC,
+        SONIC_ORIGINS,
         LITTLE_NIGHTMARES,
         DISCO_ELYSIUM,
         MARIO_RABBIDS,
@@ -420,6 +421,10 @@ object PerGameDrircGenerator {
             return GameProfileType.MARIO_WONDER_JAMBOREE
         }
 
+        if (cleanTitle.contains("bananza")) {
+            return GameProfileType.SWITCH_2
+        }
+
         // 22. Mario Series (Odyssey, Wonder, 3D World, Kart, RPG, etc.)
         if (cleanId.startsWith("0100000000010") || // Odyssey
             cleanId.startsWith("010015100B5C4") || // Wonder
@@ -450,7 +455,14 @@ object PerGameDrircGenerator {
             return GameProfileType.SUPER_MARIO_ODYSSEY
         }
 
-        // 23. Sonic 3D Series (Hedgehog Engine 2)
+        // 23. Sonic Origins / Origins Plus (RetroEngine + HE2, disable concurrent binning)
+        if (cleanId.startsWith("0100757014E58") ||
+            cleanTitle.contains("sonic origins")
+        ) {
+            return GameProfileType.SONIC_ORIGINS
+        }
+
+        // 23b. Sonic 3D Series (Hedgehog Engine 2)
         if (cleanId.startsWith("01006CD0127BE") || // Frontiers
             cleanId.startsWith("01006CD016142") || // Superstars
             cleanId.startsWith("0100DA80036C8") || // Forces
@@ -522,7 +534,12 @@ object PerGameDrircGenerator {
                 optionsBuilder.append("            <option name=\"tu_enable_d24s8_border_color_workaround\" value=\"true\" />\n")
                 optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")
             }
+            GameProfileType.SONIC_ORIGINS -> {
+                optionsBuilder.append("            <option name=\"tu_allow_concurrent_binning\" value=\"false\" />\n")
+                optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")
+            }
             GameProfileType.SWITCH_2 -> {
+                optionsBuilder.append("            <option name=\"tu_allow_concurrent_binning\" value=\"false\" />\n")
                 optionsBuilder.append("            <option name=\"tu_enable_d24s8_border_color_workaround\" value=\"true\" />\n")
                 optionsBuilder.append("            <option name=\"tu_allow_oob_indirect_ubo_loads\" value=\"true\" />\n")
             }

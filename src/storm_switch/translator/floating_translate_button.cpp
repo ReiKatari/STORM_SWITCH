@@ -173,11 +173,11 @@ void FloatingTranslateButton::contextMenuEvent(QContextMenuEvent* event) {
         "QMenu::separator { height: 1px; background: %4; margin: 4px 8px; }"
     ).arg(ftb_pal.surface, ftb_pal.textPrimary, ftb_pal.accent, ftb_pal.border));
 
-    auto* act_translate = menu.addAction(StormIcons::Get(StormIcons::IconId::TranslateGlobe, 16), tr("Перевести экран сейчас"));
-    auto* act_settings = menu.addAction(StormIcons::Get(StormIcons::IconId::CustomizeGear, 16), tr("Настройки переводчика..."));
-    auto* act_hud = menu.addAction(tr("Показать / Скрыть HUD субтитры"));
+    auto* act_translate = menu.addAction(StormIcons::Get(StormIcons::IconId::TranslateGlobe, 16), tr("Translate screen now"));
+    auto* act_settings = menu.addAction(StormIcons::Get(StormIcons::IconId::CustomizeGear, 16), tr("Translator settings..."));
+    auto* act_hud = menu.addAction(tr("Show or hide HUD subtitles"));
     menu.addSeparator();
-    auto* act_hide = menu.addAction(tr("Скрыть плавающую кнопку"));
+    auto* act_hide = menu.addAction(tr("Hide floating button"));
 
     connect(act_translate, &QAction::triggered, this, &FloatingTranslateButton::TranslateRequested);
     connect(act_settings, &QAction::triggered, this, &FloatingTranslateButton::OpenSettingsRequested);

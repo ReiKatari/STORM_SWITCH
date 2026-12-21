@@ -6,13 +6,13 @@
 #pragma once
 
 #include <memory>
-#include <thread>
 
 #include <QDialog>
 
 #include "common/common_types.h"
 
 class InputInterpreter;
+class QTimer;
 
 namespace Core {
 class System;
@@ -99,5 +99,5 @@ private:
     bool use_rich_text;
 
     std::unique_ptr<InputInterpreter> input_interpreter;
-    std::jthread input_thread;
+    QTimer* input_poll_timer{nullptr};
 };

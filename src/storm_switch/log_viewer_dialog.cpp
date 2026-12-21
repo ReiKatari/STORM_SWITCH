@@ -3,7 +3,7 @@
 
 #include "storm_switch/log_viewer_dialog.h"
 #include "storm_switch/common/storm_design_engine.h"
-#include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 
 #include <QButtonGroup>
@@ -123,7 +123,13 @@ QString LogViewerDialog::FindActiveLogPath() const {
 
 void LogViewerDialog::SetupUI() {
     const auto pal = StormTheme::GetThemePalette();
-    setWindowTitle(tr("Журнал работы (Логи) - STORM SWITCH"));
+    setWindowTitle(StormLang(
+        QStringLiteral("Журнал работы - STORM SWITCH"),
+        QStringLiteral("Log Viewer - STORM SWITCH"),
+        QStringLiteral("Ereignisprotokoll - STORM SWITCH"),
+        QStringLiteral("Journal des opérations - STORM SWITCH"),
+        QStringLiteral("运行日志 - STORM SWITCH"),
+        QStringLiteral("動作ログ - STORM SWITCH")));
     resize(1040, 680);
     setMinimumSize(640, 440);
 

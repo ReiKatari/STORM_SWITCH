@@ -272,8 +272,15 @@ ButtonMapping Android::GetButtonMappingForDevice(const Common::ParamPackage& par
                                  BuildButtonParamPackageForButton(identifier, KEYCODE_BUTTON_R2));
     }
 
+    // 0 = Auto (VID flip matrix), 1 = Standard, 2 = Nintendo, 3 = Xbox.
+    // Manual layouts disable VID auto-flip to prevent double-swapping A/B and X/Y.
+    const int button_layout = params.Get("button_layout", 0);
+    const bool use_vid_flip = (button_layout == 0);
+    const bool flip_ab = use_vid_flip && MatchVID(identifier.guid, flipped_ab_vids);
+    const bool flip_xy = use_vid_flip && MatchVID(identifier.guid, flipped_xy_vids);
+
     if (available_keys.find(KEYCODE_BUTTON_A) != available_keys.end()) {
-        if (MatchVID(identifier.guid, flipped_ab_vids)) {
+        if (flip_ab) {
             mapping.insert_or_assign(Settings::NativeButton::B, BuildButtonParamPackageForButton(
                                                                     identifier, KEYCODE_BUTTON_A));
         } else {
@@ -282,7 +289,7 @@ ButtonMapping Android::GetButtonMappingForDevice(const Common::ParamPackage& par
         }
     }
     if (available_keys.find(KEYCODE_BUTTON_B) != available_keys.end()) {
-        if (MatchVID(identifier.guid, flipped_ab_vids)) {
+        if (flip_ab) {
             mapping.insert_or_assign(Settings::NativeButton::A, BuildButtonParamPackageForButton(
                                                                     identifier, KEYCODE_BUTTON_B));
         } else {
@@ -291,7 +298,7 @@ ButtonMapping Android::GetButtonMappingForDevice(const Common::ParamPackage& par
         }
     }
     if (available_keys.find(KEYCODE_BUTTON_X) != available_keys.end()) {
-        if (MatchVID(identifier.guid, flipped_xy_vids)) {
+        if (flip_xy) {
             mapping.insert_or_assign(Settings::NativeButton::Y, BuildButtonParamPackageForButton(
                                                                     identifier, KEYCODE_BUTTON_X));
         } else {
@@ -300,7 +307,7 @@ ButtonMapping Android::GetButtonMappingForDevice(const Common::ParamPackage& par
         }
     }
     if (available_keys.find(KEYCODE_BUTTON_Y) != available_keys.end()) {
-        if (MatchVID(identifier.guid, flipped_xy_vids)) {
+        if (flip_xy) {
             mapping.insert_or_assign(Settings::NativeButton::X, BuildButtonParamPackageForButton(
                                                                     identifier, KEYCODE_BUTTON_Y));
         } else {

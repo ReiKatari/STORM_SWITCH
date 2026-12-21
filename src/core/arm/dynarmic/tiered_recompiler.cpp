@@ -27,7 +27,7 @@ void TieredRecompiler::Initialize() {
     }
 
     background_thread = std::thread(&TieredRecompiler::BackgroundCompilationLoop, this);
-    LOG_INFO(Core_ARM, "TieredRecompiler: JIT Profiler & Tier-2 Optimizer Initialized (Threshold = {} executions)",
+    LOG_INFO(Core_ARM, "STORM COMPILER: JIT Profiler Initialized (Threshold = {} executions)",
              TIER2_RECOMPILATION_THRESHOLD);
 }
 

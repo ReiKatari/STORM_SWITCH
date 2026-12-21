@@ -321,13 +321,13 @@
                      <widget class="QPushButton" name="buttonLStickDown">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -370,13 +370,13 @@
                      <widget class="QPushButton" name="buttonLStickRight">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -419,13 +419,13 @@
                      <widget class="QPushButton" name="buttonLStickLeft">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -471,13 +471,13 @@
                      <widget class="QPushButton" name="buttonLStickUp">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -528,13 +528,13 @@
                     <widget class="QPushButton" name="buttonLStick">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -577,13 +577,13 @@
                     <widget class="QPushButton" name="buttonLStickMod">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -804,13 +804,13 @@
                      <widget class="QPushButton" name="buttonDpadDown">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -853,13 +853,13 @@
                      <widget class="QPushButton" name="buttonDpadLeft">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -902,13 +902,13 @@
                      <widget class="QPushButton" name="buttonDpadRight">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -951,13 +951,13 @@
                      <widget class="QPushButton" name="buttonDpadUp">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -1063,13 +1063,13 @@
                     <widget class="QPushButton" name="buttonSRLeft">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -1112,13 +1112,13 @@
                     <widget class="QPushButton" name="buttonSLLeft">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -1222,13 +1222,13 @@
                     <widget class="QPushButton" name="buttonZL">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -1287,13 +1287,13 @@
                     <widget class="QPushButton" name="buttonL">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -1373,13 +1373,13 @@
                  <widget class="QPushButton" name="buttonMinus">
                   <property name="minimumSize">
                    <size>
-                    <width>70</width>
+                    <width>82</width>
                     <height>0</height>
                    </size>
                   </property>
                   <property name="maximumSize">
                    <size>
-                    <width>68</width>
+                    <width>140</width>
                     <height>16777215</height>
                    </size>
                   </property>
@@ -1422,13 +1422,13 @@
                  <widget class="QPushButton" name="buttonPlus">
                   <property name="minimumSize">
                    <size>
-                    <width>70</width>
+                    <width>82</width>
                     <height>0</height>
                    </size>
                   </property>
                   <property name="maximumSize">
                    <size>
-                    <width>68</width>
+                    <width>140</width>
                     <height>16777215</height>
                    </size>
                   </property>
@@ -1529,13 +1529,13 @@
                     <widget class="QPushButton" name="buttonZR">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -1594,13 +1594,13 @@
                     <widget class="QPushButton" name="buttonR">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -1698,13 +1698,13 @@
                     <widget class="QPushButton" name="buttonSRRight">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -1747,13 +1747,13 @@
                     <widget class="QPushButton" name="buttonSLRight">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -1851,13 +1851,13 @@
                  <widget class="QPushButton" name="buttonMotionLeft">
                   <property name="minimumSize">
                    <size>
-                    <width>70</width>
+                    <width>82</width>
                     <height>0</height>
                    </size>
                   </property>
                   <property name="maximumSize">
                    <size>
-                    <width>68</width>
+                    <width>140</width>
                     <height>16777215</height>
                    </size>
                   </property>
@@ -1900,13 +1900,13 @@
                  <widget class="QPushButton" name="buttonMotionRight">
                   <property name="minimumSize">
                    <size>
-                    <width>70</width>
+                    <width>82</width>
                     <height>0</height>
                    </size>
                   </property>
                   <property name="maximumSize">
                    <size>
-                    <width>68</width>
+                    <width>140</width>
                     <height>16777215</height>
                    </size>
                   </property>
@@ -1949,13 +1949,13 @@
                  <widget class="QPushButton" name="buttonScreenshot">
                   <property name="minimumSize">
                    <size>
-                    <width>70</width>
+                    <width>82</width>
                     <height>0</height>
                    </size>
                   </property>
                   <property name="maximumSize">
                    <size>
-                    <width>68</width>
+                    <width>140</width>
                     <height>16777215</height>
                    </size>
                   </property>
@@ -1998,15 +1998,18 @@
                  <widget class="QPushButton" name="buttonHome">
                   <property name="minimumSize">
                    <size>
-                    <width>72</width>
-                    <height>24</height>
+                    <width>82</width>
+                    <height>22</height>
                    </size>
                   </property>
                   <property name="maximumSize">
                    <size>
-                    <width>90</width>
-                    <height>28</height>
+                    <width>140</width>
+                    <height>26</height>
                    </size>
+                  </property>
+                  <property name="stormButtonRole" stdset="0">
+                   <string>mapping</string>
                   </property>
                   <property name="text">
                    <string>Home</string>
@@ -2131,13 +2134,13 @@
                      <widget class="QPushButton" name="buttonX">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -2180,13 +2183,13 @@
                      <widget class="QPushButton" name="buttonB">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -2229,13 +2232,13 @@
                      <widget class="QPushButton" name="buttonA">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -2278,13 +2281,13 @@
                      <widget class="QPushButton" name="buttonY">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -2387,13 +2390,13 @@
                      <widget class="QPushButton" name="buttonRStickRight">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -2436,13 +2439,13 @@
                      <widget class="QPushButton" name="buttonRStickDown">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -2485,13 +2488,13 @@
                      <widget class="QPushButton" name="buttonRStickLeft">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -2534,13 +2537,13 @@
                      <widget class="QPushButton" name="buttonRStickUp">
                       <property name="minimumSize">
                        <size>
-                        <width>70</width>
+                        <width>82</width>
                         <height>0</height>
                        </size>
                       </property>
                       <property name="maximumSize">
                        <size>
-                        <width>68</width>
+                        <width>140</width>
                         <height>16777215</height>
                        </size>
                       </property>
@@ -2612,13 +2615,13 @@
                     <widget class="QPushButton" name="buttonRStick">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>
@@ -2661,13 +2664,13 @@
                     <widget class="QPushButton" name="buttonRStickMod">
                      <property name="minimumSize">
                       <size>
-                       <width>70</width>
+                       <width>82</width>
                        <height>0</height>
                       </size>
                      </property>
                      <property name="maximumSize">
                       <size>
-                       <width>68</width>
+                       <width>140</width>
                        <height>16777215</height>
                       </size>
                      </property>

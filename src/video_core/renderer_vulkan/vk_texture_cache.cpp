@@ -2794,6 +2794,11 @@ Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu
                 flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
                 break;
             default:
+#ifdef __ANDROID__
+                if (info.size.depth == 1) {
+                    flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
+                }
+#endif
                 break;
             }
         }
@@ -2803,6 +2808,10 @@ Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu
     if (IsPixelFormatBCn(info.format) && !runtime->device.IsOptimalBcnSupported()) {
         flags |= VideoCommon::ImageFlagBits::Converted;
         flags |= VideoCommon::ImageFlagBits::CostlyLoad;
+        if (!original_image.IsUnbacked() && info.size.depth == 1 &&
+            info.type != ImageType::Linear && info.type != ImageType::Buffer) {
+            flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
+        }
     }
     if (runtime->device.HasDebuggingToolAttached()) {
         original_image.SetObjectNameEXT(VideoCommon::Name(*this).c_str());
@@ -3285,12 +3294,35 @@ void Image::DownloadMemory(const StagingBufferRef& map, std::span<const BufferIm
 }
 
 VkImageView Image::StorageImageView(s32 level) noexcept {
+    if (level < 0 || static_cast<size_t>(level) >= storage_image_views.size()) {
+        return VK_NULL_HANDLE;
+    }
     auto& view = storage_image_views[level];
     if (!view) {
         auto format_info =
-            MaxwellToVK::SurfaceFormat(runtime->device, FormatType::Optimal, true, info.format);
+            MaxwellToVK::SurfaceFormat(runtime->device, FormatType::Optimal, false, info.format);
         if (True(flags & VideoCommon::ImageFlagBits::AcceleratedUpload)) {
             format_info.format = VK_FORMAT_A8B8G8R8_UNORM_PACK32;
+        } else if (!format_info.storage) {
+            switch (BytesPerBlock(info.format)) {
+            case 1:
+                format_info.format = VK_FORMAT_R8_UINT;
+                break;
+            case 2:
+                format_info.format = VK_FORMAT_R16_UINT;
+                break;
+            case 4:
+                format_info.format = VK_FORMAT_A8B8G8R8_UNORM_PACK32;
+                break;
+            case 8:
+                format_info.format = VK_FORMAT_R16G16B16A16_UINT;
+                break;
+            case 16:
+                format_info.format = VK_FORMAT_R32G32B32A32_UINT;
+                break;
+            default:
+                break;
+            }
         }
         view = MakeStorageView(runtime->device.GetLogical(), level, *(this->*current_image),
                                format_info.format);

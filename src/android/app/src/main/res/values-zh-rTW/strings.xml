@@ -1004,7 +1004,7 @@
     <string name="dma_accuracy_normal">標準（推薦）</string>
     <string name="cheats_manager_title">金手指管理器</string>
     <string name="auto_optimization_wizard_description">智慧分析 CPU、GPU 及記憶體，自動為您配置最適合本機的設定</string>
-    <string name="eco_frame_pacing">節能幀同步 (Eco Frame Pacing)</string>
+    <string name="eco_frame_pacing">節能幀同步</string>
     <string name="cheat_name">作弊碼名稱</string>
     <string name="vram_garbage_collection_description">定期清理未引用的紋理快取，防止微卡頓及 Android 記憶體不足閃退。</string>
     <string name="vulkan_pipeline_cache_description">在儲存中預編譯並持久化 Vulkan 管線快取，徹底消除遊戲內卡頓。</string>
@@ -1046,7 +1046,7 @@
     <string name="auto_correction_reset_toast">已將設定還原為預設設定檔</string>
     <string name="auto_correction_no_profile">目前已啟用通用高效能設定檔</string>
     <string name="auto_correction_issues_content">• 高 GPU 熱負載：高解析度渲染會使 SoC 升溫超過 40°C\n• 熱降頻：裝置溫度超過 40°C 時會觸發 SoC 時脈調節，導致 FPS 降至 30 以下\n• 記憶體匯流排飽和：未壓縮的 ASTC 紋理會增加 DRAM 頻寬佔用與發熱量\n• 管線停滯：反應式清除與嚴格同步會阻塞渲染執行緒</string>
-    <string name="auto_correction_recommendations_content">解析度：0.75X (540p / 810p) (可降低 SoC 溫度 4-6°C 並提升 FPS)\n ASTC 重新壓縮：未壓縮 (最高紋理畫質且無紋理遺失)\n GPU 時序：加速 (消除 GPU 指令延遲並維持穩定 30+ FPS)\n 反應式清除：停用 (降低 GPU 負載與微卡頓)\n Host MMU 模擬 (Fastmem)：啟用 (以最低發熱量發揮最高 CPU 效能)\n 節能散熱模式與步調控制：啟用 (防止 SoC 熱降頻峰值)\n 非等向性過濾：預設 (消除多餘的紋理取樣額外開銷)</string>
+    <string name="auto_correction_recommendations_content">解析度：0.75X (540p / 810p) (可降低 SoC 溫度 4-6°C 並提升 FPS)\n ASTC 重新壓縮：未壓縮 (最高紋理畫質且無紋理遺失)\n GPU 時序：加速 (消除 GPU 指令延遲並維持穩定 30+ FPS)\n 反應式清除：停用 (降低 GPU 負載與微卡頓)\n Host MMU 模擬：啟用 (以最低發熱量發揮最高 CPU 效能)\n 節能散熱模式與步調控制：啟用 (防止 SoC 熱降頻峰值)\n 非等向性過濾：預設 (消除多餘的紋理取樣額外開銷)</string>
     <string name="storage_permission">所有檔案存取權限 (必要)</string>
     <string name="storage_permission_description">授予管理所有檔案的權限，以建立並使用共用的 STORM SWITCH 目錄</string>
     <string name="storage_permission_required_notice">必須授予所有檔案存取權限，才能繼續設定並執行 STORM SWITCH</string>
@@ -1153,7 +1153,7 @@
     <string name="emulate_bgr565_description">修正遊戲中的顏色反轉、異常破圖或異常陰影問題。</string>
     <string name="rescale_hack">啟用舊版重縮放通道</string>
     <string name="rescale_hack_description">透過快速重縮放路徑，為遊戲啟用舊版的重縮放設定通道處理方式</string>
-    <string name="gpu_unswizzle_settings">GPU 紋理解交錯 (Unswizzle) 設定</string>
+    <string name="gpu_unswizzle_settings">GPU 紋理解交錯 設定</string>
     <string name="gpu_unswizzle_settings_description">設定基於 GPU 的紋理解交錯參數，或完全停用此功能。調整這些設定以在效能與紋理載入品質之間取得平衡。</string>
     <string name="gpu_unswizzle_enable">啟用 GPU 紋理解交錯</string>
     <string name="gpu_unswizzle_disabled">已禁用</string>
@@ -1542,7 +1542,7 @@
     <string name="thermal_emergency_limit">高溫暫停閾值</string>
     <string name="thermal_emergency_limit_description">觸發緊急暫停的臨界溫度</string>
     <string name="thermal_emergency_pause_toast">緊急暫停：晶片組溫度達 %1$s°C。正在為裝置降溫...</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT 编译器</string>
+    <string name="storm_tier2_compiler">STORM COMPILER 編譯器</string>
     <string name="storm_tier2_compiler_description">零額外負擔指令預先最佳化器與超級區塊 JIT 調校器 (標準化 ARMv8.3 PAC/BTI 提示並加速 CNTVCT_EL0 計數器讀取)</string>
     <string name="ratio_32_9">32:9 (超寬螢幕)</string>
     <string name="ratio_1_1">1:1 (正方形)</string>
@@ -1760,16 +1760,16 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_drop_rate" formatted="false">100% 稀有道具掉落率</string>
     <string name="cheat_desc_unlock_all">解鎖全部內容</string>
     <string name="cheat_desc_freeze_timer">凍結計時器 (無限時間)</string>
-    <string name="cheat_desc_master_code">主代碼 (Master Code)</string>
+    <string name="cheat_desc_master_code">主代碼</string>
     <string name="cheat_desc_mem_32">記憶體修補: 32 位元直接寫入</string>
     <string name="cheat_desc_mem_64">記憶體修補: 64 位元直接寫入</string>
     <string name="cheat_desc_mem_reg">記憶體暫存器修補</string>
     <string name="cheat_desc_mem_ptr">記憶體指標 / 偏移量修補</string>
     <string name="cheat_desc_custom">自訂 Atmosphere 金手指代碼</string>
-    <string name="log_viewer_title">事件日誌 (LOG)</string>
+    <string name="log_viewer_title">事件日誌</string>
     <string name="log_viewer_save_file">儲存至檔案</string>
     <string name="log_viewer_share">分享</string>
-    <string name="log_viewer_search_hint">搜尋日誌 (Error、Warning、Vulkan、NSO...)</string>
+    <string name="log_viewer_search_hint">搜尋日誌 (錯誤、警告、Vulkan、NSO...)</string>
     <string name="log_viewer_chip_all">全部</string>
     <string name="log_viewer_chip_errors">錯誤</string>
     <string name="log_viewer_chip_warnings">警告</string>
@@ -2338,7 +2338,7 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_sbs_full">全寬並排 3D (SBS Full 3D)</string>
     <string name="depth_3d_interlaced">隔行掃描 3D</string>
     <string name="depth_3d_reverse_interlaced">反向隔行掃描 3D</string>
-    <string name="depth_3d_wiggle">搖擺立體 3D (Wiggle 3D)</string>
+    <string name="depth_3d_wiggle">搖擺立體 3D</string>
     <string name="filter_platform_all">全部</string>
     <string name="adaptive_pipeline_workers">自適應管線編譯執行緒</string>
     <string name="adaptive_pipeline_workers_description">依據即時影格率自動調整背景 Vulkan 管線編譯執行緒數量以減少微卡頓。</string>
@@ -2549,7 +2549,7 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_memory_layout">記憶體配置（DRAM）</string>
     <string name="game_fix_key_airplane_mode">飛航模式</string>
     <string name="game_fix_key_cpu_backend">CPU 後端</string>
-    <string name="game_fix_key_fastmem">快速記憶體（Fastmem）</string>
+    <string name="game_fix_key_fastmem">快速記憶體</string>
     <string name="game_fix_key_ignore_mem_aborts">忽略記憶體異常中止</string>
     <string name="game_fix_key_dyna_state">動態狀態（EDS）</string>
     <string name="game_fix_key_accelerate_astc">ASTC 解碼方式</string>
@@ -2569,7 +2569,7 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">智慧著色器限流</string>
     <string name="game_fix_key_sync_core_speed">同步核心速度</string>
     <string name="game_fix_key_auto_stub">自動服務存根</string>
-    <string name="game_fix_key_storm_tier2">STORM Tier-2 JIT 編譯器</string>
+    <string name="game_fix_key_storm_tier2">STORM COMPILER 編譯器</string>
     <string name="game_fix_key_video_framerate">視訊幀率同步</string>
     <string name="game_fix_key_recompile_exclusives">重編譯獨佔指令</string>
     <string name="game_fix_key_unsafe_host_mmu">直接主機 MMU 存取</string>
@@ -2590,7 +2590,7 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="game_fix_val_enabled">已啟用</string>
     <string name="game_fix_val_cpu_ffmpeg">CPU（FFmpeg 軟解）</string>
     <string name="game_fix_val_gpu_hw">GPU（硬體）</string>
-    <string name="game_fix_val_hybrid3">混合模式（Hybrid 3）</string>
+    <string name="game_fix_val_hybrid3">混合 3</string>
     <string name="game_fix_val_uncompressed">未壓縮</string>
     <string name="game_fix_val_bc1">BC1（低畫質 / 最大節省記憶體）</string>
     <string name="game_fix_val_bc3">BC3（中等畫質 / 節省 50% 記憶體）</string>
@@ -2625,17 +2625,14 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="memory_10gb">10 GB（不穩定）</string>
     <string name="memory_10gb_not_enough_ram">10 GB DRAM 模式需要裝置至少具備 12 GB 實體記憶體。</string>
     <string name="console_hardware_mode">主機硬體模式</string>
-    <string name="console_hardware_mode_description">選擇模擬主機硬體設定檔（自動依遊戲中繼資料偵測，Nintendo Switch 強制初代硬體，Nintendo Switch 2 強制 Ounce 硬體設定檔）。</string>
+    <string name="console_hardware_mode_description">選擇模擬主機硬體設定檔（自動依遊戲中繼資料偵測，Nintendo Switch 強制初代硬體，Nintendo Switch 2 強制次世代硬體設定檔）。</string>
     <string name="console_hardware_mode_auto">自動（依遊戲偵測）</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Nintendo Switch 2 DLSS 替代</string>
     <string name="nx2_dlss_mode_description">選擇主機 GPU 處理 Nintendo Switch 2 DLSS 升頻呼叫的方式（自動會選擇最佳支援後端）。</string>
     <string name="nx2_dlss_mode_auto">自動（建議）</string>
     <string name="nx2_dlss_mode_off">關閉</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">主機 DLSS</string>
     <string name="nx2_refresh_rate">Nintendo Switch 2 更新率</string>
     <string name="nx2_refresh_rate_description">控制回報給 Nintendo Switch 2 遊戲的目標螢幕更新率（自動會符合顯示器規格）。</string>
     <string name="nx2_refresh_rate_auto">自動（建議）</string>
@@ -2645,11 +2642,11 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">在相容的 120 Hz 螢幕上啟用可變更新率訊號，讓畫面更流暢。</string>
     <string name="enable_hdr10">啟用 HDR10</string>
     <string name="enable_hdr10_description">為相容的 HDR 與 OLED 顯示器啟用 HDR10 (BT.2020 PQ / ST2084) 色彩空間。</string>
-    <string name="mic_enabled">啟用麥克風 (GameChat)</string>
+    <string name="mic_enabled">啟用麥克風</string>
     <string name="mic_enabled_description">啟用模擬的 Nintendo Switch 2 內建麥克風，用於語音聊天與支援的遊戲。</string>
     <string name="mic_gain">麥克風增益</string>
     <string name="mic_gain_description">調整模擬麥克風的輸入音量增益。</string>
-    <string name="mic_push_to_talk">按鍵發話 (Push-to-Talk)</string>
+    <string name="mic_push_to_talk">按鍵發話</string>
     <string name="mic_push_to_talk_description">僅在按住發話鍵時擷取麥克風音訊。</string>
     <string name="mouse_mode">滑鼠模式</string>
     <string name="mouse_mode_description">選擇指標或觸控輸入如何導向模擬主機滑鼠與 Joy-Con 2 光學感測器。</string>
@@ -2673,4 +2670,21 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="platform_nintendo_switch">Nintendo Switch</string>
     <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
     <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
+    <string name="nx2_dlss_mode_quality">品質（時間域）</string>
+    <string name="nx2_dlss_mode_balanced">平衡（時間域）</string>
+    <string name="nx2_dlss_mode_performance">效能（空間域）</string>
+    <string name="nx2_cpu_topology">Nintendo Switch 2 CPU 拓撲</string>
+    <string name="nx2_cpu_topology_description">選擇 Switch 1 與 Switch 2 模擬 CPU 核心數（自動將匹配對應主機配置）。</string>
+    <string name="nx2_cpu_topology_auto">自動</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1（4 核）</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2（6 核）</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2（8 核）</string>
+    <string name="button_layout">實體控制器按鍵配置</string>
+    <string name="button_layout_description">在不影響選單導覽的情況下，覆寫遊戲中 A、B、X 與 Y 鍵的自動廠商偵測。</string>
+    <string name="button_layout_auto">自動（依控制器 ID）</string>
+    <string name="button_layout_standard">標準（依標示）</string>
+    <string name="button_layout_nintendo">Nintendo（上 X、右 A、下 B、左 Y）</string>
+    <string name="button_layout_xbox">Xbox（上 Y、右 B、下 A、左 X）</string>
+    <string name="serialize_adreno8xx_pso">在 Adreno 8xx 系統驅動程式上序列化 PSO</string>
+    <string name="serialize_adreno8xx_pso_description">在 Adreno 8xx 系統驅動程式上依序編譯 Vulkan 管線，避免驅動程式崩潰。</string>
 </resources>

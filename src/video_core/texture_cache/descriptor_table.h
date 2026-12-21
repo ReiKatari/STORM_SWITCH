@@ -32,6 +32,42 @@ public:
 
     void Invalidate() noexcept {
         std::ranges::fill(read_descriptors, 0);
+        rejected_indices.clear();
+        rejected_overflow = false;
+    }
+
+    void MarkRejected(u32 index, u64 tlb_gen) noexcept {
+        rejected_tlb_gen = tlb_gen;
+        if (rejected_overflow) {
+            return;
+        }
+        if (std::ranges::find(rejected_indices, index) != rejected_indices.end()) {
+            return;
+        }
+        if (rejected_indices.size() >= 64) {
+            rejected_overflow = true;
+            return;
+        }
+        rejected_indices.push_back(index);
+    }
+
+    [[nodiscard]] bool ClearRejectedIfTlbChanged(u64 current_tlb_gen) noexcept {
+        if ((rejected_indices.empty() && !rejected_overflow) ||
+            current_tlb_gen == rejected_tlb_gen) [[likely]] {
+            return false;
+        }
+        if (rejected_overflow) {
+            Invalidate();
+            return true;
+        }
+        for (const u32 index : rejected_indices) {
+            const size_t word = index >> 6;
+            if (word < read_descriptors.size()) {
+                read_descriptors[word] &= ~(1ULL << (index & 63));
+            }
+        }
+        rejected_indices.clear();
+        return true;
     }
 
     [[nodiscard]] const T* ReadChanged(Tegra::MemoryManager const& gpu_memory, u32 index) noexcept {
@@ -87,12 +123,17 @@ public:
         read_descriptors.resize(Common::DivCeil(num_descriptors, 64U));
         old_size = (std::min)(old_size, read_descriptors.size());
         std::fill(read_descriptors.begin(), read_descriptors.begin() + old_size, 0);
+        rejected_indices.clear();
+        rejected_overflow = false;
         //
         descriptors.resize(num_descriptors);
     }
 
     std::vector<u64> read_descriptors;
     std::vector<T> descriptors;
+    std::vector<u32> rejected_indices;
+    u64 rejected_tlb_gen{};
+    bool rejected_overflow{};
     GPUVAddr current_gpu_addr{};
     u32 current_limit{};
 };

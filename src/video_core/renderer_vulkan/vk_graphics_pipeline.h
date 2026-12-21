@@ -10,9 +10,12 @@
 #include <array>
 #include <atomic>
 #include <condition_variable>
+#include <cstddef>
 #include <mutex>
 #include <type_traits>
 #include <vector>
+
+#include <ankerl/unordered_dense.h>
 
 #include "common/thread_worker.h"
 #include "shader_recompiler/shader_info.h"
@@ -72,6 +75,78 @@ class RescalingPushConstant;
 class RenderAreaPushConstant;
 class Scheduler;
 
+struct GplVertexInputKey {
+    std::array<VkVertexInputBindingDescription, 32> bindings{};
+    std::array<VkVertexInputBindingDivisorDescriptionEXT, 32> divisors{};
+    std::array<VkVertexInputAttributeDescription, 32> attributes{};
+    u32 topology{};
+    u32 primitive_restart_enable{};
+    u32 flags{};
+    u32 binding_count{};
+    u32 divisor_count{};
+    u32 attribute_count{};
+
+    size_t Hash() const noexcept;
+    bool operator==(const GplVertexInputKey& rhs) const noexcept;
+};
+static_assert(std::has_unique_object_representations_v<GplVertexInputKey>);
+
+struct GplFragmentOutputKey {
+    u64 render_pass{};
+    std::array<VkPipelineColorBlendAttachmentState, Maxwell::NumRenderTargets> attachments{};
+    std::array<u32, 12> dynamic_states{};
+    u32 dynamic_state_count{};
+    u32 pipeline_flags{};
+    u32 rasterization_samples{};
+    u32 sample_shading_enable{};
+    u32 min_sample_shading_bits{};
+    u32 alpha_to_coverage_enable{};
+    u32 alpha_to_one_enable{};
+    u32 logic_op_enable{};
+    u32 logic_op{};
+    u32 attachment_count{};
+
+    size_t Hash() const noexcept;
+    bool operator==(const GplFragmentOutputKey& rhs) const noexcept;
+};
+static_assert(std::has_unique_object_representations_v<GplFragmentOutputKey>);
+
+} // namespace Vulkan
+
+namespace std {
+template <>
+struct hash<Vulkan::GplVertexInputKey> {
+    size_t operator()(const Vulkan::GplVertexInputKey& k) const noexcept {
+        return k.Hash();
+    }
+};
+template <>
+struct hash<Vulkan::GplFragmentOutputKey> {
+    size_t operator()(const Vulkan::GplFragmentOutputKey& k) const noexcept {
+        return k.Hash();
+    }
+};
+} // namespace std
+
+namespace Vulkan {
+
+class GplLibraryCache {
+public:
+    VkPipeline GetOrCreateVertexInput(const Device& device, VkPipelineCache cache,
+                                      const GplVertexInputKey& key,
+                                      const VkGraphicsPipelineCreateInfo& ci);
+
+    VkPipeline GetOrCreateFragmentOutput(const Device& device, VkPipelineCache cache,
+                                         const GplFragmentOutputKey& key,
+                                         const VkGraphicsPipelineCreateInfo& ci);
+
+private:
+    std::mutex vi_mutex;
+    ankerl::unordered_dense::map<GplVertexInputKey, vk::Pipeline> vi_cache;
+    std::mutex fo_mutex;
+    ankerl::unordered_dense::map<GplFragmentOutputKey, vk::Pipeline> fo_cache;
+};
+
 class GraphicsPipeline {
     static constexpr size_t NUM_STAGES = Tegra::Engines::Maxwell3D::Regs::MaxShaderStage;
 
@@ -84,7 +159,10 @@ public:
         DescriptorBufferRing& descriptor_buffer_ring, Common::ThreadWorker* worker_thread,
         PipelineStatistics* pipeline_statistics, RenderPassCache& render_pass_cache,
         const GraphicsPipelineCacheKey& key, std::array<vk::ShaderModule, NUM_STAGES> stages,
-        const std::array<const Shader::Info*, NUM_STAGES>& infos);
+        const std::array<const Shader::Info*, NUM_STAGES>& infos,
+        GplLibraryCache* gpl_cache = nullptr, const CompileGate* compile_gate = nullptr);
+
+    ~GraphicsPipeline();
 
     [[nodiscard]] const GraphicsPipelineCacheKey& Key() const noexcept {
         return key;
@@ -109,7 +187,7 @@ public:
     }
 
     bool IsBound() const noexcept {
-        return static_cast<bool>(pipeline);
+        return active_pipeline.load(std::memory_order_acquire) != VK_NULL_HANDLE;
     }
     GraphicsPipeline& operator=(GraphicsPipeline&&) noexcept = delete;
     GraphicsPipeline(GraphicsPipeline&&) noexcept = delete;
@@ -154,7 +232,7 @@ public:
     }
 
     [[nodiscard]] bool HasPipeline() const noexcept {
-        return IsBuilt() && static_cast<bool>(pipeline);
+        return IsBuilt() && active_pipeline.load(std::memory_order_acquire) != VK_NULL_HANDLE;
     }
 
     [[nodiscard]] bool WaitBuilt(std::chrono::microseconds timeout) noexcept {
@@ -173,7 +251,7 @@ public:
     [[nodiscard]] bool WaitBuiltOnEmulationThread(
         std::chrono::milliseconds timeout = DEFAULT_BUILD_WAIT_TIMEOUT) noexcept {
         if (IsBuilt()) {
-            return static_cast<bool>(pipeline);
+            return active_pipeline.load(std::memory_order_acquire) != VK_NULL_HANDLE;
         }
         return WaitBuiltOnEmulationThreadSlow(timeout);
     }
@@ -224,7 +302,7 @@ private:
     bool ConfigureDraw(const RescalingPushConstant& rescaling,
                        const RenderAreaPushConstant& render_are);
 
-    void MakePipeline(VkRenderPass render_pass);
+    void MakePipeline(VkRenderPass render_pass, Common::ThreadWorker* worker_thread);
 
     void Validate();
 
@@ -263,7 +341,15 @@ private:
     DescriptorAllocator descriptor_allocator;
     vk::PipelineLayout pipeline_layout;
     vk::DescriptorUpdateTemplate descriptor_update_template;
+    // Sub-libraries must outlive fast-linked `pipeline` and `lto_pipeline` (NVIDIA binds sub-libraries directly).
+    vk::Pipeline gpl_pre_rast;
+    vk::Pipeline gpl_frag;
     vk::Pipeline pipeline;
+    vk::Pipeline lto_pipeline;
+    std::atomic<VkPipeline> active_pipeline{VK_NULL_HANDLE};
+    GplLibraryCache* gpl_cache{};
+    const CompileGate* compile_gate{};
+    VideoCore::ShaderNotify* shader_notify{};
 
     DescriptorBufferLayout descriptor_buffer_layout;
     std::unique_ptr<DescriptorUpdateEntry[]> last_descriptor_payload;
@@ -277,6 +363,8 @@ private:
     std::condition_variable build_condvar;
     std::mutex build_mutex;
     std::atomic_bool is_built{false};
+    std::atomic_bool cancel_build{false};
+    std::atomic<u32> active_tasks{0};
     bool uses_push_descriptor{false};
     bool uses_descriptor_buffer{false};
 };

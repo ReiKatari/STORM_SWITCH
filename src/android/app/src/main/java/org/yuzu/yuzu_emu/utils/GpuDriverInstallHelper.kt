@@ -580,9 +580,9 @@ internal object GpuDriverInstallHelper {
             if (!migratedV13 && !GpuDriverHelper.isMaliGpu() && !GpuDriverHelper.isXclipseGpu()) {
                 val storageDirCheck = File(GpuDriverHelper.driverStoragePath)
                 val driver13Present = listOf(
-                    File("/storage/emulated/0/STORM SWITCH/gpu_drivers", "STORM_DRIVER_13.0.0.zip"),
-                    File("/sdcard/STORM SWITCH/gpu_drivers", "STORM_DRIVER_13.0.0.zip"),
-                    File(storageDirCheck, "STORM_DRIVER_13.0.0.zip")
+                    File("/storage/emulated/0/STORM SWITCH/gpu_drivers", DriverRepositoryCatalog.CURRENT_STORM_DRIVER_FILENAME),
+                    File("/sdcard/STORM SWITCH/gpu_drivers", DriverRepositoryCatalog.CURRENT_STORM_DRIVER_FILENAME),
+                    File(storageDirCheck, DriverRepositoryCatalog.CURRENT_STORM_DRIVER_FILENAME)
                 ).any { it.exists() && it.length() > 1024L }
                 if (driver13Present) {
                     clearDriverBlacklist()
@@ -604,7 +604,7 @@ internal object GpuDriverInstallHelper {
 
             GpuDriverHelper.initializeDirectories()
             val storageDir = File(GpuDriverHelper.driverStoragePath)
-            val driver13FileName = "STORM_DRIVER_13.0.0.zip"
+            val driver13FileName = DriverRepositoryCatalog.CURRENT_STORM_DRIVER_FILENAME
             val targetDriver13 = File(storageDir, driver13FileName)
 
             val currentSelectedPath = GpuDriverHelper.readSelectedDriverPath()
@@ -754,11 +754,11 @@ internal object GpuDriverInstallHelper {
         Thread {
             try {
                 val urls = listOf(
-                    "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_13.0.0.zip",
-                    "https://github.com/ReiKatari/STORM_DRIVER/releases/download/13.0.0/STORM_DRIVER_13.0.0.zip"
+                    "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/${DriverRepositoryCatalog.CURRENT_STORM_DRIVER_FILENAME}",
+                    "https://github.com/ReiKatari/STORM_DRIVER/releases/download/${DriverRepositoryCatalog.CURRENT_STORM_DRIVER_VERSION}/${DriverRepositoryCatalog.CURRENT_STORM_DRIVER_FILENAME}"
                 )
                 targetDriver13.parentFile?.mkdirs()
-                val tmpFile = File(targetDriver13.parentFile, "STORM_DRIVER_13.0.0.zip.tmp")
+                val tmpFile = File(targetDriver13.parentFile, "${DriverRepositoryCatalog.CURRENT_STORM_DRIVER_FILENAME}.tmp")
                 var fetched = false
                 for (urlStr in urls) {
                     try {
@@ -766,7 +766,7 @@ internal object GpuDriverInstallHelper {
                         conn.connectTimeout = 8000
                         conn.readTimeout = 25000
                         conn.instanceFollowRedirects = true
-                        conn.setRequestProperty("User-Agent", "STORM_SWITCH/18.9.4")
+                        conn.setRequestProperty("User-Agent", StormNetwork.USER_AGENT)
                         if (conn.responseCode in 200..299) {
                             conn.inputStream.use { inp ->
                                 tmpFile.outputStream().use { out -> inp.copyTo(out) }

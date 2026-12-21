@@ -97,6 +97,8 @@ add_executable(yuzu
     common/storm_i18n_dict_ru_en_b.cpp
     common/storm_network_manager.h
     common/storm_theme.h
+    common/storm_webp_decoder.cpp
+    common/storm_webp_decoder.h
     configuration/storm_ui_structure_helper.cpp
     configuration/storm_ui_structure_helper.h
     configuration/configure_filesystem.cpp
@@ -492,17 +494,17 @@ elseif(WIN32)
     # compile as a win32 gui application instead of a console application
     target_link_libraries(yuzu PRIVATE Qt6::EntryPointPrivate)
     if(MSVC)
-        target_link_libraries(yuzu PRIVATE version.lib)
+        target_link_libraries(yuzu PRIVATE version.lib windowscodecs.lib ole32.lib)
         set_target_properties(yuzu PROPERTIES LINK_FLAGS_RELEASE "/SUBSYSTEM:WINDOWS")
         set_target_properties(yuzu PROPERTIES LINK_FLAGS_RELWITHDEBINFO "/SUBSYSTEM:WINDOWS")
     elseif(MINGW)
         set_target_properties(yuzu PROPERTIES LINK_FLAGS_RELEASE "-Wl,--subsystem,windows")
-        target_link_libraries(yuzu PRIVATE dwmapi)
+        target_link_libraries(yuzu PRIVATE dwmapi windowscodecs ole32)
     endif()
 endif()
 
 target_link_libraries(yuzu PRIVATE nlohmann_json::nlohmann_json)
-target_link_libraries(yuzu PRIVATE common core input_common frontend_common network video_core qt_common QuaZip::QuaZip)
+target_link_libraries(yuzu PRIVATE common core input_common frontend_common network video_core qt_common QuaZip::QuaZip FFmpeg::avcodec FFmpeg::avutil FFmpeg::swscale)
 target_link_libraries(yuzu PRIVATE Boost::headers Qt6::Widgets Qt6::Charts Qt6::Concurrent Qt6::Network)
 target_link_libraries(yuzu PRIVATE ${PLATFORM_LIBRARIES} Threads::Threads)
 if (ENABLE_OPENGL)

@@ -14,6 +14,7 @@
 #include <unordered_set>
 #include "common/assert.h"
 #include "common/logging.h"
+#include "common/scope_exit.h"
 #include "common/settings.h"
 #include "shader_recompiler/exception.h"
 #include "core/core.h"
@@ -549,7 +550,12 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
         if (skipping) {
             return true;
         }
+    } else if (!VideoCommon::OotNetwork::IsProfileActive()) {
+        native_upscale_input.reset();
+        network_skip_remaining = 0;
     }
+    last_compute_tensor_rejected = false;
+    allow_emulated_tensor_ops = false;
     try {
         rasterizer->DispatchCompute();
     } catch (const VideoCommon::FireEmblemUpscale::DispatchReplaced&) {
@@ -826,12 +832,50 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
         };
         const auto cand_in = input ? input : ConstBuffer0Image(0x60U);
         const auto cand_out = output ? output : ConstBuffer0Image(0x70U);
+        std::string extra_tics;
+        if (reason == "discover_pair_failed" && (cbuf_enable_mask & 1U) != 0U && cbuf_address != 0) {
+            const auto [r_offs, s_offs] = NativeImageHandles(program);
+            extra_tics = fmt::format(" reads={} stores={}", r_offs.size(), s_offs.size());
+            const auto append_list = [&](const char* tag, const std::vector<u32>& offs) {
+                if (offs.empty()) {
+                    return;
+                }
+                extra_tics += fmt::format(" {}=[", tag);
+                for (size_t i = 0; i < offs.size() && i < 8; ++i) {
+                    const u32 off = offs[i];
+                    const auto tic = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
+                        memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
+                        regs.tic.limit, off);
+                    if (i > 0) {
+                        extra_tics += ", ";
+                    }
+                    extra_tics += fmt::format("{:#x}({:#x}):{}", off, read_raw(off),
+                                              describe_tic(tic));
+                }
+                extra_tics += "]";
+            };
+            append_list("r", r_offs);
+            append_list("s", s_offs);
+            if (r_offs.empty() && s_offs.empty()) {
+                const u32 scan_end = (std::min)(cbuf.size.Value(), 0x120U);
+                u32 shown = 0;
+                for (u32 off = 0; off + sizeof(u32) <= scan_end && shown < 8; off += sizeof(u32)) {
+                    const auto tic = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
+                        memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
+                        regs.tic.limit, off);
+                    if (tic && tic->Address() != 0 && tic->Width() >= 32 && tic->Height() >= 32) {
+                        extra_tics += fmt::format(" c[{:#x}]={}", off, describe_tic(tic));
+                        ++shown;
+                    }
+                }
+            }
+        }
         LOG_WARNING(HW_GPU,
                     "UpscaleInsteadOfNativeProgram failed at {:#x}: reason={} cbuf0_size={:#x} "
-                    "raw60={:#x} raw70={:#x} raw90={:#x} rawa0={:#x} in=[{}] out=[{}]",
+                    "raw60={:#x} raw70={:#x} raw90={:#x} rawa0={:#x} in=[{}] out=[{}]{}",
                     program, reason, cbuf.size.Value(), read_raw(0x60U), read_raw(0x70U),
                     read_raw(0x90U), read_raw(0xa0U), describe_tic(cand_in),
-                    describe_tic(cand_out));
+                    describe_tic(cand_out), extra_tics);
     };
 
     if ((cbuf_enable_mask & 1U) == 0U) {
@@ -862,8 +906,49 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
     } else if (!VideoCore::Nx2Upscaler::DiscoverPair(
                    memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
                    regs.tic.limit, false, input, output, temporal_slot)) {
-        log_fail("discover_pair_failed");
-        return false;
+        // Fallback: inspect exact TEX/TLD reads and SUST stores from the native shader binary
+        // for narrow/portrait upscale pairs below the 320x180 full-frame heuristic threshold.
+        const auto [reads, stores] = NativeImageHandles(program);
+        u64 best_out_area = 0;
+        u64 best_in_area = 0;
+        for (const u32 r_off : reads) {
+            const auto cand_in = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
+                memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
+                regs.tic.limit, r_off);
+            if (!cand_in || !VideoCore::Nx2Upscaler::IsPlain2DBlockLinear(*cand_in) ||
+                !IsNativeUpscaleFormat(cand_in->format)) {
+                continue;
+            }
+            for (const u32 s_off : stores) {
+                const auto cand_out = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
+                    memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
+                    regs.tic.limit, s_off);
+                if (!cand_out || cand_out->Address() == cand_in->Address() ||
+                    !VideoCore::Nx2Upscaler::IsPlain2DBlockLinear(*cand_out) ||
+                    !IsNativeUpscaleFormat(cand_out->format)) {
+                    continue;
+                }
+                if ((cand_out->Width() <= cand_in->Width() &&
+                     cand_out->Height() <= cand_in->Height()) ||
+                    !VideoCore::Nx2Upscaler::HasCompatibleAspectAndScale(*cand_in, *cand_out, 64U,
+                                                                         64U)) {
+                    continue;
+                }
+                const u64 out_area = u64{cand_out->Width()} * cand_out->Height();
+                const u64 in_area = u64{cand_in->Width()} * cand_in->Height();
+                if (out_area > best_out_area ||
+                    (out_area == best_out_area && in_area > best_in_area)) {
+                    best_out_area = out_area;
+                    best_in_area = in_area;
+                    input = cand_in;
+                    output = cand_out;
+                }
+            }
+        }
+        if (!input || !output) {
+            log_fail("discover_pair_failed");
+            return false;
+        }
     }
     if (!VideoCore::Nx2Upscaler::BlitFormatForTic(*input) ||
         !VideoCore::Nx2Upscaler::BlitFormatForTic(*output)) {

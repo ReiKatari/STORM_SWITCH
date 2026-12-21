@@ -724,6 +724,75 @@ u32 QuadButterflyMask(const IR::Inst& inst) {
     return index.U32();
 }
 
+std::optional<u32> QuadBroadcastLane(const IR::Inst& inst) {
+    if (inst.GetOpcode() == IR::Opcode::QuadBroadcast) {
+        const IR::Value lane{inst.Arg(1).Resolve()};
+        if (!lane.IsImmediate()) {
+            return std::nullopt;
+        }
+        return lane.U32();
+    }
+    if (inst.GetOpcode() != IR::Opcode::ShuffleIndex) {
+        return std::nullopt;
+    }
+    const IR::Value index{inst.Arg(1).Resolve()};
+    const IR::Value clamp{inst.Arg(2).Resolve()};
+    const IR::Value segmentation_mask{inst.Arg(3).Resolve()};
+    if (!index.IsImmediate() || !clamp.IsImmediate() || !segmentation_mask.IsImmediate()) {
+        return std::nullopt;
+    }
+    if (clamp.U32() != 3 || segmentation_mask.U32() != 28) {
+        return std::nullopt;
+    }
+    return index.U32();
+}
+
+void FoldQuadDerivative(const Environment& env, IR::Block& block, IR::Inst& inst) {
+    if (env.ShaderStage() != Stage::Fragment) {
+        return;
+    }
+    const auto outer_lane{QuadBroadcastLane(inst)};
+    if (!outer_lane || (*outer_lane != 1 && *outer_lane != 2)) {
+        return;
+    }
+    const IR::Value inner{GetThroughCast(inst.Arg(0).Resolve(), IR::Opcode::BitCastU32F32)};
+    if (inner.IsImmediate()) {
+        return;
+    }
+    IR::Inst* const fswz{inner.InstRecursive()};
+    if (fswz->GetOpcode() != IR::Opcode::FSwizzleAdd) {
+        return;
+    }
+    const IR::Value swizzle{fswz->Arg(2).Resolve()};
+    if (!swizzle.IsImmediate() || swizzle.U32() != 0xd7) {
+        return;
+    }
+    const IR::Value op_a{GetThroughCast(fswz->Arg(0).Resolve(), IR::Opcode::BitCastF32U32)};
+    const IR::Value op_b{GetThroughCast(fswz->Arg(1).Resolve(), IR::Opcode::BitCastF32U32)};
+    if (op_b.IsImmediate()) {
+        return;
+    }
+    const IR::Inst* const inner_bcast{op_b.InstRecursive()};
+    const auto inner_lane{QuadBroadcastLane(*inner_bcast)};
+    if (!inner_lane || *inner_lane != 0) {
+        return;
+    }
+    const IR::Value bcast_src{
+        GetThroughCast(inner_bcast->Arg(0).Resolve(), IR::Opcode::BitCastU32F32)};
+    if (op_a != bcast_src) {
+        if (!op_a.IsImmediate() || !bcast_src.IsImmediate()) {
+            return;
+        }
+        if (std::bit_cast<u32>(op_a.F32()) != bcast_src.U32()) {
+            return;
+        }
+    }
+    IR::IREmitter ir{block, IR::Block::InstructionList::s_iterator_to(inst)};
+    const IR::F32 src{fswz->Arg(0)};
+    const IR::F32 deriv{*outer_lane == 1 ? ir.DPdxCoarse(src) : ir.DPdyCoarse(src)};
+    inst.ReplaceUsesWith(ir.BitCast<IR::U32>(deriv));
+}
+
 void FoldFSwizzleAdd(IR::Block& block, IR::Inst& inst) {
     const IR::Value swizzle{inst.Arg(2)};
     if (!swizzle.IsImmediate()) {
@@ -1251,6 +1320,9 @@ void ConstantPropagation(Environment& env, IR::Block& block, IR::Inst& inst) {
                                     IR::Opcode::CompositeInsertF16x4);
     case IR::Opcode::FSwizzleAdd:
         return FoldFSwizzleAdd(block, inst);
+    case IR::Opcode::QuadBroadcast:
+    case IR::Opcode::ShuffleIndex:
+        return FoldQuadDerivative(env, block, inst);
     case IR::Opcode::GetCbufF32:
     case IR::Opcode::GetCbufU32:
         if (env.HasHLEMacroState()) {

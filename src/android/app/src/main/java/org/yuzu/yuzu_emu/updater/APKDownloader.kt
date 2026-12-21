@@ -67,7 +67,7 @@ class APKDownloader(
                     while (redirects < 6 && !isCancelled) {
                         val request = Request.Builder()
                             .url(currentUrl)
-                            .header("User-Agent", "STORM-SWITCH-Updater")
+                            .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                             .header("Accept", "application/octet-stream, */*")
                             .build()
 

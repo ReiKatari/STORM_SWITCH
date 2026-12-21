@@ -323,7 +323,7 @@
     <string name="network">Mạng</string>
 
     <!-- Graphics settings strings -->
-    <string name="renderer_resolution">Độ phân giải (Handheld/Docked)</string>
+    <string name="renderer_resolution">Độ phân giải (Cầm tay/Gắn đế)</string>
     <string name="renderer_vsync">Chế độ VSync</string>
     <string name="renderer_scaling_filter">Bộ lọc điều chỉnh cửa sổ</string>
     <string name="renderer_anti_aliasing">Phương pháp khử răng cưa</string>
@@ -1505,7 +1505,7 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT Compiler</string>
+    <string name="storm_tier2_compiler">Trình biên dịch STORM COMPILER</string>
     <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
@@ -2322,17 +2322,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="impact_memory_layout">Cấu hình dung lượng DRAM vật lý máy khách (4, 6, 8, 10, 12 GB).</string>
     <string name="game_fix_key_memory_layout">Bố cục bộ nhớ (DRAM)</string>
     <string name="console_hardware_mode">Chế độ phần cứng máy chơi game</string>
-    <string name="console_hardware_mode_description">Chọn cấu hình phần cứng giả lập (Tự động nhận theo game, Nintendo Switch ép phần cứng gốc, Nintendo Switch 2 ép hồ sơ Ounce).</string>
+    <string name="console_hardware_mode_description">Chọn cấu hình phần cứng giả lập (Tự động nhận theo game, Nintendo Switch ép phần cứng gốc, Nintendo Switch 2 ép hồ sơ thế hệ mới).</string>
     <string name="console_hardware_mode_auto">Tự động (theo tựa game)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Thay thế DLSS cho Nintendo Switch 2</string>
     <string name="nx2_dlss_mode_description">Chọn cách xử lý nâng độ phân giải DLSS của Nintendo Switch 2 trên GPU thiết bị (Tự động chọn backend tốt nhất).</string>
     <string name="nx2_dlss_mode_auto">Tự động (khuyên dùng)</string>
     <string name="nx2_dlss_mode_off">Tắt</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">DLSS máy chủ</string>
     <string name="nx2_refresh_rate">Tần số quét Nintendo Switch 2</string>
     <string name="nx2_refresh_rate_description">Kiểm soát tần số quét mục tiêu báo cho game Nintendo Switch 2 (Tự động khớp màn hình).</string>
     <string name="nx2_refresh_rate_auto">Tự động (khuyên dùng)</string>
@@ -2342,7 +2339,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">Bật tín hiệu VRR để nhịp khung hình mượt mà hơn trên màn hình 120 Hz tương thích.</string>
     <string name="enable_hdr10">Bật HDR10</string>
     <string name="enable_hdr10_description">Bật không gian màu HDR10 (BT.2020 PQ / ST2084) cho màn hình HDR và OLED tương thích.</string>
-    <string name="mic_enabled">Bật micro (GameChat)</string>
+    <string name="mic_enabled">Bật micro</string>
     <string name="mic_enabled_description">Bật micro tích hợp giả lập của Nintendo Switch 2 cho trò chuyện thoại và game hỗ trợ.</string>
     <string name="mic_gain">Độ khuếch đại micro</string>
     <string name="mic_gain_description">Điều chỉnh mức khuếch đại âm lượng đầu vào cho micro giả lập.</string>
@@ -2386,4 +2383,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nx2_online_redirect_enabled_description">Chỉ cho phép chuyển hướng các tên miền hợp lệ trong danh sách sang máy chủ IPv4 đã cấu hình.</string>
     <string name="nx2_online_server_error">Nhập địa chỉ IPv4 unicast hợp lệ (ví dụ 127.0.0.1 hoặc 192.168.1.10, tùy chọn :cổng).</string>
     <string name="nx2_online_hosts_error">Danh sách tên miền không hợp lệ: dùng tên miền chính xác hoặc *.domain.tld (cấm * và *.tld).</string>
+    <string name="nx2_dlss_mode_quality">Chất lượng (theo thời gian)</string>
+    <string name="nx2_dlss_mode_balanced">Cân bằng (theo thời gian)</string>
+    <string name="nx2_dlss_mode_performance">Hiệu năng (không gian)</string>
+    <string name="nx2_cpu_topology">Cấu trúc liên kết CPU Nintendo Switch 2</string>
+    <string name="nx2_cpu_topology_description">Chọn số nhân CPU giả lập cho Switch 1 và Switch 2 (Tự động chọn cấu hình phù hợp).</string>
+    <string name="nx2_cpu_topology_auto">Tự động</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 nhân)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 nhân)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 nhân)</string>
+    <string name="button_layout">Bố cục nút tay cầm vật lý</string>
+    <string name="button_layout_description">Ghi đè tự động nhận diện nút A, B, X và Y trong trò chơi mà không ảnh hưởng điều hướng menu.</string>
+    <string name="button_layout_auto">Tự động (theo ID tay cầm)</string>
+    <string name="button_layout_standard">Tiêu chuẩn (theo nhãn)</string>
+    <string name="button_layout_nintendo">Nintendo (X trên, A phải, B dưới, Y trái)</string>
+    <string name="button_layout_xbox">Xbox (Y trên, B phải, A dưới, X trái)</string>
+    <string name="serialize_adreno8xx_pso">Tuần tự hóa PSO trên trình điều khiển hệ thống Adreno 8xx</string>
+    <string name="serialize_adreno8xx_pso_description">Biên dịch pipeline Vulkan tuần tự trên trình điều khiển hệ thống Adreno 8xx để tránh văng ứng dụng.</string>
 </resources>

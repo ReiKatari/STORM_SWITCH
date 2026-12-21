@@ -136,6 +136,10 @@ object FileUtil {
 
     private fun openRawPathViaSafTree(rawPath: String, openMode: String?): Int {
         try {
+            if (rawPath.startsWith("content://") && !isSafUriReadable(Uri.parse(rawPath))) {
+                Log.warning("[FileUtil]: Skipping stale or unpermitted SAF URI: $rawPath")
+                return -1
+            }
             val docId = rawPathToSafDocId(rawPath) ?: return -1
 
             val resolver = context.contentResolver
@@ -161,6 +165,10 @@ object FileUtil {
 
     private fun existsRawPathViaSafTree(rawPath: String): Boolean {
         try {
+            if (rawPath.startsWith("content://") && !isSafUriReadable(Uri.parse(rawPath))) {
+                Log.warning("[FileUtil]: Skipping stale or unpermitted SAF URI: $rawPath")
+                return false
+            }
             val docId = rawPathToSafDocId(rawPath) ?: return false
 
             val resolver = context.contentResolver
@@ -190,6 +198,10 @@ object FileUtil {
 
     private fun getFileSizeRawPathViaSafTree(rawPath: String): Long {
         try {
+            if (rawPath.startsWith("content://") && !isSafUriReadable(Uri.parse(rawPath))) {
+                Log.warning("[FileUtil]: Skipping stale or unpermitted SAF URI: $rawPath")
+                return 0L
+            }
             val docId = rawPathToSafDocId(rawPath) ?: return 0L
 
             val resolver = context.contentResolver
@@ -278,6 +290,40 @@ object FileUtil {
      * with only the required columns. Returns null if the directory is invalid or unreadable,
      * allowing callers to validate and list in one pass without a separate isTreeUriValid query.
      */
+    fun isSafUriReadable(uri: Uri): Boolean {
+        if (uri.scheme != "content") {
+            return true
+        }
+        val realPath = PathUtil.getPathFromUri(uri)
+        if (!realPath.isNullOrEmpty()) {
+            val f = File(realPath)
+            if (f.exists() && f.canRead()) {
+                return true
+            }
+        }
+        return try {
+            if (context.checkUriPermission(
+                    uri,
+                    android.os.Process.myPid(),
+                    android.os.Process.myUid(),
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                return true
+            }
+            val persisted = context.contentResolver.persistedUriPermissions
+            val uriStr = uri.toString()
+            persisted.any { perm ->
+                perm.isReadPermission && (
+                    perm.uri == uri ||
+                        uriStr.startsWith(perm.uri.toString())
+                    )
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun listFilesOrNull(uri: Uri): Array<MinimalDocumentFile>? {
         if (uri.scheme == "file" || !uri.toString().startsWith("content://")) {
             val rawPath = if (uri.scheme == "file") uri.path ?: "" else uri.toString()
@@ -359,6 +405,11 @@ object FileUtil {
                     return results.toTypedArray()
                 }
             }
+        }
+
+        if (!isSafUriReadable(uri)) {
+            Log.warning("[FileUtil]: Skipping stale or unpermitted SAF URI: $uri")
+            return null
         }
 
         val resolver = context.contentResolver
@@ -501,6 +552,12 @@ object FileUtil {
             val clean = if (path.startsWith("file://")) (Uri.parse(path).path ?: Uri.decode(path.substring(7))) else path
             return File(clean).isDirectory
         }
+        val mUri = Uri.parse(path)
+        if (mUri.scheme == "content" && !isSafUriReadable(mUri)) {
+            Log.warning("[FileUtil]: Skipping stale or unpermitted SAF URI: $mUri")
+            return false
+        }
+
         val resolver = context.contentResolver
         val columns = arrayOf(
             DocumentsContract.Document.COLUMN_MIME_TYPE
@@ -508,7 +565,6 @@ object FileUtil {
         var isDirectory = false
         var c: Cursor? = null
         try {
-            val mUri = Uri.parse(path)
             c = resolver.query(mUri, columns, null, null, null)
             if (c != null && c.moveToNext()) {
                 val mimeType = c.getString(0)
@@ -584,6 +640,12 @@ object FileUtil {
             if (safSize > 0L) return safSize
             return f.length()
         }
+        val mUri = path.toUri()
+        if (mUri.scheme == "content" && !isSafUriReadable(mUri)) {
+            Log.warning("[FileUtil]: Skipping stale or unpermitted SAF URI: $mUri")
+            return 0L
+        }
+
         val resolver = context.contentResolver
         val columns = arrayOf(
             DocumentsContract.Document.COLUMN_SIZE
@@ -591,7 +653,6 @@ object FileUtil {
         var size: Long = 0
         var c: Cursor? = null
         try {
-            val mUri = path.toUri()
             c = resolver.query(mUri, columns, null, null, null)
             if (c != null && c.moveToNext()) {
                 size = c.getLong(0)
@@ -879,6 +940,11 @@ object FileUtil {
                 return true
             }
         }
+        if (!isSafUriReadable(uri)) {
+            Log.warning("[FileUtil]: Skipping stale or unpermitted SAF URI: $uri")
+            return false
+        }
+
         val resolver = context.contentResolver
         val columns = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,

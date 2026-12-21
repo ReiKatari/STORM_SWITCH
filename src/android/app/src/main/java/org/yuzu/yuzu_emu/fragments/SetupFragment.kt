@@ -22,10 +22,14 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import androidx.preference.PreferenceManager
 import androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback
 import com.google.android.material.transition.MaterialFadeThrough
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.yuzu.yuzu_emu.NativeLibrary
 import java.io.File
 import org.yuzu.yuzu_emu.R
@@ -586,6 +590,48 @@ class SetupFragment : Fragment() {
             }
         }
 
+    @Volatile
+    private var keysReloadTriggered = false
+
+    @Volatile
+    private var firmwareInitTriggered = false
+
+    private fun triggerBackgroundKeysReload() {
+        if (keysReloadTriggered) return
+        keysReloadTriggered = true
+        val owner = runCatching { viewLifecycleOwner }.getOrNull() ?: return
+        owner.lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                NativeLibrary.reloadKeys()
+            } catch (err: Exception) {
+                org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}")
+            }
+            withContext(Dispatchers.Main) {
+                if (isAdded && _binding != null) {
+                    refreshAllButtonStates()
+                }
+            }
+        }
+    }
+
+    private fun triggerBackgroundFirmwareInit() {
+        if (firmwareInitTriggered) return
+        firmwareInitTriggered = true
+        val owner = runCatching { viewLifecycleOwner }.getOrNull() ?: return
+        owner.lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                NativeLibrary.initializeSystem(true)
+            } catch (err: Exception) {
+                org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}")
+            }
+            withContext(Dispatchers.Main) {
+                if (isAdded && _binding != null) {
+                    refreshAllButtonStates()
+                }
+            }
+        }
+    }
+
     private fun areKeysInstalled(): Boolean {
         val candidates = listOfNotNull(
             DirectoryInitialization.userDirectory?.let { File(it, "keys/prod.keys") },
@@ -595,9 +641,7 @@ class SetupFragment : Fragment() {
         )
         val fileExists = candidates.any { it.exists() && it.length() > 0 }
         if (fileExists) {
-            try {
-                NativeLibrary.reloadKeys()
-            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}") }
+            triggerBackgroundKeysReload()
         }
         return fileExists || NativeLibrary.areKeysPresent()
     }
@@ -615,9 +659,7 @@ class SetupFragment : Fragment() {
             dir.exists() && dir.isDirectory && (dir.listFiles { f -> f.extension.equals("nca", ignoreCase = true) }?.isNotEmpty() == true)
         }
         if (filesExist) {
-            try {
-                NativeLibrary.initializeSystem(true)
-            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[SetupFragment] ${err.message ?: "error"}") }
+            triggerBackgroundFirmwareInit()
         }
         return filesExist || NativeLibrary.isFirmwareAvailable()
     }

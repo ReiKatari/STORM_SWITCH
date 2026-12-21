@@ -9,6 +9,7 @@
 #include "common/logging.h"
 #include "common/settings.h"
 #include "video_core/host1x/syncpoint_manager.h"
+#include "video_core/nx2.h"
 
 namespace Tegra {
 
@@ -216,6 +217,10 @@ void SyncpointManager::Increment(std::atomic<u32>& syncpoint, std::condition_var
                                                     std::memory_order_acq_rel);
         }
         const u32 new_value{syncpoint.fetch_add(1, std::memory_order_acq_rel) + 1};
+        if (mirrored_id) {
+            Tegra::Nx2SemaphoreWaiters::Get().OnWrite(
+                Tegra::Nx2SemaphoreWaiters::SyncpointKey(*mirrored_id), new_value);
+        }
         auto it = action_storage.begin();
         while (it != action_storage.end()) {
             if (it->expected_value > new_value) {

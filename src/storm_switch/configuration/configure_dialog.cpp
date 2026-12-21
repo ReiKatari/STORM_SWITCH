@@ -211,35 +211,45 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     ));
     qa_lay->addWidget(m_search_edit, 1);
 
-    auto* open_profiles_btn = new QPushButton(StormLang(
-        QStringLiteral("Профили настроек"),
-        QStringLiteral("Settings Profiles")), top_toolbar);
-    open_profiles_btn->setObjectName(QStringLiteral("StormQuickProfilesBtn"));
-    open_profiles_btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
-    open_profiles_btn->setCursor(Qt::PointingHandCursor);
-    connect(open_profiles_btn, &QPushButton::clicked, this, [this]() {
+    m_open_profiles_btn = new QPushButton(StormLangStorm11(
+        QStringLiteral("Профили настроек"), QStringLiteral("Settings Profiles"),
+        QStringLiteral("Einstellungsprofile"), QStringLiteral("Profils de paramètres"),
+        QStringLiteral("设置配置文件"), QStringLiteral("설정 프로필"),
+        QStringLiteral("設定プロファイル"), QStringLiteral("Perfiles de ajustes"),
+        QStringLiteral("Profili impostazioni"), QStringLiteral("Perfis de configuração"),
+        QStringLiteral("सेटिंग्स प्रोफाइल")), top_toolbar);
+    m_open_profiles_btn->setObjectName(QStringLiteral("StormQuickProfilesBtn"));
+    m_open_profiles_btn->setIcon(StormIcons::Get(StormIcons::IconId::TabProfiles, 16));
+    m_open_profiles_btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    m_open_profiles_btn->setCursor(Qt::PointingHandCursor);
+    connect(m_open_profiles_btn, &QPushButton::clicked, this, [this]() {
         SettingsProfilesDialog dlg(this, const_cast<Core::System*>(&system));
         dlg.exec();
         SetConfiguration();
         ConfigurationShared::ReloadAllActiveWidgets();
         ConfigurationShared::NotifyGlobalSettingChanged();
     });
-    qa_lay->addWidget(open_profiles_btn, 0);
+    qa_lay->addWidget(m_open_profiles_btn, 0);
 
-    auto* open_autoconfig_btn = new QPushButton(StormLang(
-        QStringLiteral("Авто-настройка"),
-        QStringLiteral("Auto-Config")), top_toolbar);
-    open_autoconfig_btn->setObjectName(QStringLiteral("StormQuickAutoConfigBtn"));
-    open_autoconfig_btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
-    open_autoconfig_btn->setCursor(Qt::PointingHandCursor);
-    connect(open_autoconfig_btn, &QPushButton::clicked, this, [this]() {
+    m_open_autoconfig_btn = new QPushButton(StormLangStorm11(
+        QStringLiteral("Авто-настройка"), QStringLiteral("Auto-Config"),
+        QStringLiteral("Auto-Konfiguration"), QStringLiteral("Configuration auto"),
+        QStringLiteral("自动配置"), QStringLiteral("자동 구성"),
+        QStringLiteral("自動設定"), QStringLiteral("Auto-configuración"),
+        QStringLiteral("Auto-configurazione"), QStringLiteral("Auto-configuração"),
+        QStringLiteral("ऑटो-कॉन्फ़िग")), top_toolbar);
+    m_open_autoconfig_btn->setObjectName(QStringLiteral("StormQuickAutoConfigBtn"));
+    m_open_autoconfig_btn->setIcon(StormIcons::Get(StormIcons::IconId::CustomizeGear, 16));
+    m_open_autoconfig_btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    m_open_autoconfig_btn->setCursor(Qt::PointingHandCursor);
+    connect(m_open_autoconfig_btn, &QPushButton::clicked, this, [this]() {
         GameFixDialog dlg(this, 0, QString(), true, const_cast<Core::System&>(system));
         dlg.Execute();
         SetConfiguration();
         ConfigurationShared::ReloadAllActiveWidgets();
         ConfigurationShared::NotifyGlobalSettingChanged();
     });
-    qa_lay->addWidget(open_autoconfig_btn, 0);
+    qa_lay->addWidget(m_open_autoconfig_btn, 0);
 
     ui->verticalLayout->insertWidget(0, top_toolbar);
 
@@ -275,15 +285,16 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
                 &ConfigureDialog::HandleApplyButtonClicked);
     }
 
-    m_restore_defaults_btn = ui->buttonBox->addButton(StormLang(
-        QStringLiteral("↺ Сбросить настройки"),
-        QStringLiteral("↺ Restore Defaults"),
-        QStringLiteral("↺ Standardeinstellungen"),
-        QStringLiteral("↺ Paramètres par défaut"),
-        QStringLiteral("↺ 恢复默认设置"),
-        QStringLiteral("↺ デフォルトに戻す")
+    m_restore_defaults_btn = ui->buttonBox->addButton(StormLangStorm11(
+        QStringLiteral("Сбросить настройки"), QStringLiteral("Restore Defaults"),
+        QStringLiteral("Standardeinstellungen"), QStringLiteral("Paramètres par défaut"),
+        QStringLiteral("恢复默认设置"), QStringLiteral("기본값 복원"),
+        QStringLiteral("デフォルトに戻す"), QStringLiteral("Restaurar valores"),
+        QStringLiteral("Ripristina predefiniti"), QStringLiteral("Restaurar padrões"),
+        QStringLiteral("डिफ़ॉल्ट पुनर्स्थापित करें")
     ), QDialogButtonBox::ActionRole);
     m_restore_defaults_btn->setObjectName(QStringLiteral("RestoreDefaultsButton"));
+    m_restore_defaults_btn->setIcon(StormIcons::Get(StormIcons::IconId::Refresh, 16));
     m_restore_defaults_btn->setCursor(Qt::PointingHandCursor);
     connect(m_restore_defaults_btn, &QPushButton::clicked, this, &ConfigureDialog::OnRestoreDefaultsClicked);
 
@@ -366,6 +377,7 @@ void ConfigureDialog::FinalizeLazyTab(QWidget* tab) {
         sa->setMinimumSize(200, 160);
     }
     StormUI::StructureEngine::ModernizeForm(tab);
+    m_search_index_dirty = true;
     const QString active_fnt = property("_stormConfigFont").toString();
     if (!active_fnt.isEmpty()) {
         StormDesign::PropagateFontToWidgetTree(tab, active_fnt);
@@ -534,33 +546,15 @@ void ConfigureDialog::ReloadAllTabs() {
     }
     s_in_reload = true;
     ConfigurationShared::ReloadAllActiveWidgets();
-    if (general_tab) {
-        general_tab->SetConfiguration();
-    }
-    if (system_tab) {
-        system_tab->SetConfiguration();
-    }
-    if (applets_tab) {
-        applets_tab->SetConfiguration();
-    }
-    if (cpu_tab) {
-        cpu_tab->SetConfiguration();
-    }
-    if (graphics_tab) {
-        graphics_tab->SetConfiguration();
-    }
-    if (graphics_advanced_tab) {
-        graphics_advanced_tab->SetConfiguration();
-    }
-    if (graphics_extensions_tab) {
-        graphics_extensions_tab->SetConfiguration();
-    }
-    if (debug_tab_tab) {
-        debug_tab_tab->SetConfiguration();
-    }
-    if (audio_tab) {
-        audio_tab->SetConfiguration();
-    }
+    if (general_tab) general_tab->SetConfiguration();
+    if (system_tab) system_tab->SetConfiguration();
+    if (applets_tab) applets_tab->SetConfiguration();
+    if (cpu_tab) cpu_tab->SetConfiguration();
+    if (graphics_tab) graphics_tab->SetConfiguration();
+    if (graphics_advanced_tab) graphics_advanced_tab->SetConfiguration();
+    if (graphics_extensions_tab) graphics_extensions_tab->SetConfiguration();
+    if (debug_tab_tab) debug_tab_tab->SetConfiguration();
+    if (audio_tab) audio_tab->SetConfiguration();
     s_in_reload = false;
 }
 
@@ -616,14 +610,32 @@ void ConfigureDialog::RetranslateUI() {
         ));
     }
 
+    if (m_open_profiles_btn) {
+        m_open_profiles_btn->setText(StormLangStorm11(
+            QStringLiteral("Профили настроек"), QStringLiteral("Settings Profiles"),
+            QStringLiteral("Einstellungsprofile"), QStringLiteral("Profils de paramètres"),
+            QStringLiteral("设置配置文件"), QStringLiteral("설정 프로필"),
+            QStringLiteral("設定プロファイル"), QStringLiteral("Perfiles de ajustes"),
+            QStringLiteral("Profili impostazioni"), QStringLiteral("Perfis de configuração"),
+            QStringLiteral("सेटिंग्स प्रोफाइल")));
+    }
+    if (m_open_autoconfig_btn) {
+        m_open_autoconfig_btn->setText(StormLangStorm11(
+            QStringLiteral("Авто-настройка"), QStringLiteral("Auto-Config"),
+            QStringLiteral("Auto-Konfiguration"), QStringLiteral("Configuration auto"),
+            QStringLiteral("自动配置"), QStringLiteral("자동 구성"),
+            QStringLiteral("自動設定"), QStringLiteral("Auto-configuración"),
+            QStringLiteral("Auto-configurazione"), QStringLiteral("Auto-configuração"),
+            QStringLiteral("ऑटो-कॉन्फ़िग")));
+    }
     if (m_restore_defaults_btn) {
-        m_restore_defaults_btn->setText(StormLang(
-            QStringLiteral("↺ Сбросить настройки"),
-            QStringLiteral("↺ Restore Defaults"),
-            QStringLiteral("↺ Standardeinstellungen"),
-            QStringLiteral("↺ Paramètres par défaut"),
-            QStringLiteral("↺ 恢复默认设置"),
-            QStringLiteral("↺ デフォルトに戻す")
+        m_restore_defaults_btn->setText(StormLangStorm11(
+            QStringLiteral("Сбросить настройки"), QStringLiteral("Restore Defaults"),
+            QStringLiteral("Standardeinstellungen"), QStringLiteral("Paramètres par défaut"),
+            QStringLiteral("恢复默认设置"), QStringLiteral("기본값 복원"),
+            QStringLiteral("デフォルトに戻す"), QStringLiteral("Restaurar valores"),
+            QStringLiteral("Ripristina predefiniti"), QStringLiteral("Restaurar padrões"),
+            QStringLiteral("डिफ़ॉल्ट पुनर्स्थापित करें")
         ));
         m_restore_defaults_btn->setToolTip(StormLang(
             QStringLiteral("Сбросить все параметры эмуляции на стандартные значения"),
@@ -634,6 +646,7 @@ void ConfigureDialog::RetranslateUI() {
             QStringLiteral("すべてのエミュレーション設定をデフォルトに戻す")
         ));
     }
+    m_search_index_dirty = true;
 
     if (ui->label) {
         ui->label->setText(StormLang(
@@ -1138,33 +1151,9 @@ void ConfigureDialog::OnSearchTextChanged(const QString& text) {
     }
 }
 
-void ConfigureDialog::RunSearchFilter() {
-    const QString query = m_search_edit ? m_search_edit->text().trimmed() : QString{};
-    const bool has_query = query.length() >= 2;
-    const QStringList tokens = query.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-
-    const bool was_updates_enabled = updatesEnabled();
-    if (was_updates_enabled) {
-        setUpdatesEnabled(false);
-    }
-
-    if (has_query) {
-        EnsureAllCategoriesConstructed();
-    }
-
-    ClearSearchHighlight();
-
-    auto matches_all_tokens = [&](const QString& haystack) -> bool {
-        if (!has_query) {
-            return true;
-        }
-        for (const QString& tok : tokens) {
-            if (!haystack.contains(tok, Qt::CaseInsensitive)) {
-                return false;
-            }
-        }
-        return true;
-    };
+void ConfigureDialog::RebuildSearchIndex() {
+    m_search_index.clear();
+    m_search_index_dirty = false;
 
     auto extract_widget_summary = [](QWidget* w, QString& out_title, QString& out_value, QString& out_search_blob) {
         QStringList titles;
@@ -1216,16 +1205,6 @@ void ConfigureDialog::RunSearchFilter() {
         out_search_blob = blobs.join(QLatin1Char(' '));
     };
 
-    struct SearchCandidate {
-        int score;
-        int cat_row;
-        int tab_idx;
-        QString display_text;
-        QString tooltip;
-        QWidget* widget;
-    };
-    std::vector<SearchCandidate> candidates;
-
     for (int row = 0; row < ui->selectorList->count(); ++row) {
         auto* cat_item = ui->selectorList->item(row);
         const QString cat_name = cat_item->data(Qt::UserRole + 10).toString();
@@ -1238,62 +1217,74 @@ void ConfigureDialog::RunSearchFilter() {
                 continue;
             }
             const QString tab_name = GetLocalizedTabText(tab->accessibleName());
+            auto add_entry = [&](QWidget* w, bool is_shared, bool fallback_title) -> bool {
+                QString title, value, blob;
+                extract_widget_summary(w, title, value, blob);
+                if (title.isEmpty()) {
+                    if (!fallback_title) return false;
+                    title = tab_name;
+                }
+                const QString full_blob = cat_name + QLatin1Char(' ') + tab_name + QLatin1Char(' ') + blob;
+                m_search_index.push_back(SearchEntry{row, t_idx, is_shared, cat_name, tab_name,
+                                                     std::move(title), std::move(value), w->toolTip(),
+                                                     full_blob, w});
+                return true;
+            };
             const auto shared_widgets = tab->findChildren<ConfigurationShared::Widget*>();
-
             if (!shared_widgets.isEmpty()) {
                 for (auto* sw : shared_widgets) {
-                    QString title, val, blob;
-                    extract_widget_summary(sw, title, val, blob);
-                    const QString full_blob = cat_name + QLatin1Char(' ') + tab_name + QLatin1Char(' ') + blob;
-                    const bool match = matches_all_tokens(full_blob);
-                    sw->setVisible(match);
-                    if (has_query && match && !title.isEmpty()) {
-                        int score = 10;
-                        if (title.startsWith(query, Qt::CaseInsensitive)) {
-                            score = 100;
-                        } else if (title.contains(query, Qt::CaseInsensitive)) {
-                            score = 70;
-                        } else if (val.contains(query, Qt::CaseInsensitive)) {
-                            score = 50;
-                        }
-                        const QString disp = val.isEmpty()
-                            ? QStringLiteral("• [%1 › %2]  %3").arg(cat_name, tab_name, title)
-                            : QStringLiteral("• [%1 › %2]  %3  -  %4").arg(cat_name, tab_name, title, val);
-                        candidates.push_back({score, row, t_idx, disp, sw->toolTip(), sw});
-                    }
+                    add_entry(sw, true, false);
                 }
-            } else if (has_query) {
-                // Non-ConfigurationShared tabs (General, Audio, System, Controls, Hotkeys, Network, etc.)
-                const auto group_boxes = tab->findChildren<QGroupBox*>();
-                bool added_subwidget = false;
-                for (auto* gb : group_boxes) {
-                    QString title, val, blob;
-                    extract_widget_summary(gb, title, val, blob);
-                    const QString full_blob = cat_name + QLatin1Char(' ') + tab_name + QLatin1Char(' ') + blob;
-                    if (matches_all_tokens(full_blob) && !title.isEmpty()) {
-                        int score = title.startsWith(query, Qt::CaseInsensitive) ? 95
-                                  : (title.contains(query, Qt::CaseInsensitive) ? 65 : 20);
-                        const QString disp = val.isEmpty()
-                            ? QStringLiteral("• [%1 › %2]  %3").arg(cat_name, tab_name, title)
-                            : QStringLiteral("• [%1 › %2]  %3  -  %4").arg(cat_name, tab_name, title, val);
-                        candidates.push_back({score, row, t_idx, disp, gb->toolTip(), gb});
-                        added_subwidget = true;
-                    }
+            } else {
+                bool added_sub = false;
+                for (auto* gb : tab->findChildren<QGroupBox*>()) {
+                    added_sub |= add_entry(gb, false, false);
                 }
-                if (!added_subwidget) {
-                    QString title, val, blob;
-                    extract_widget_summary(tab, title, val, blob);
-                    const QString full_blob = cat_name + QLatin1Char(' ') + tab_name + QLatin1Char(' ') + blob;
-                    if (matches_all_tokens(full_blob)) {
-                        const QString disp = QStringLiteral("• [%1 › %2]  %3").arg(cat_name, tab_name, title.isEmpty() ? tab_name : title);
-                        candidates.push_back({15, row, t_idx, disp, tab->toolTip(), tab});
-                    }
+                if (!added_sub) {
+                    add_entry(tab, false, true);
                 }
             }
         }
     }
+}
+
+void ConfigureDialog::RunSearchFilter() {
+    const QString query = m_search_edit ? m_search_edit->text().trimmed() : QString{};
+    const bool has_query = query.length() >= 2;
+    const QStringList tokens = query.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+
+    const bool was_updates_enabled = updatesEnabled();
+    if (was_updates_enabled) {
+        setUpdatesEnabled(false);
+    }
+
+    if (has_query) {
+        EnsureAllCategoriesConstructed();
+        if (m_search_index_dirty || m_search_index.empty()) {
+            RebuildSearchIndex();
+        }
+    }
+
+    ClearSearchHighlight();
+
+    auto matches_all_tokens = [&](const QString& haystack) -> bool {
+        if (!has_query) {
+            return true;
+        }
+        for (const QString& tok : tokens) {
+            if (!haystack.contains(tok, Qt::CaseInsensitive)) {
+                return false;
+            }
+        }
+        return true;
+    };
 
     if (!has_query) {
+        for (const auto& entry : m_search_index) {
+            if (entry.is_shared && entry.widget) {
+                entry.widget->setVisible(true);
+            }
+        }
         for (int r = 0; r < ui->selectorList->count(); ++r) {
             auto* cat_item = ui->selectorList->item(r);
             const QString orig = cat_item->data(Qt::UserRole + 10).toString();
@@ -1312,14 +1303,42 @@ void ConfigureDialog::RunSearchFilter() {
         return;
     }
 
+    struct SearchCandidate {
+        int score;
+        int cat_row;
+        int tab_idx;
+        QString display_text;
+        QString tooltip;
+        QWidget* widget;
+    };
+    std::vector<SearchCandidate> candidates;
+    candidates.reserve(64);
+
+    for (const auto& entry : m_search_index) {
+        const bool match = matches_all_tokens(entry.full_blob);
+        if (entry.is_shared && entry.widget) {
+            entry.widget->setVisible(match);
+        }
+        if (match && !entry.title.isEmpty()) {
+            int score = entry.is_shared ? 10 : 15;
+            if (entry.title.startsWith(query, Qt::CaseInsensitive)) {
+                score = entry.is_shared ? 100 : 95;
+            } else if (entry.title.contains(query, Qt::CaseInsensitive)) {
+                score = entry.is_shared ? 70 : 65;
+            } else if (entry.value.contains(query, Qt::CaseInsensitive)) {
+                score = 50;
+            }
+            const QString disp = entry.value.isEmpty()
+                ? QStringLiteral("• [%1 › %2]  %3").arg(entry.cat_name, entry.tab_name, entry.title)
+                : QStringLiteral("• [%1 › %2]  %3  -  %4").arg(entry.cat_name, entry.tab_name, entry.title, entry.value);
+            candidates.push_back({score, entry.cat_row, entry.tab_idx, disp, entry.tooltip, entry.widget});
+        }
+    }
+
     std::vector<int> cat_match_counts(ui->selectorList->count(), 0);
-    int first_matching_row = -1;
     for (const auto& c : candidates) {
         if (c.cat_row >= 0 && c.cat_row < static_cast<int>(cat_match_counts.size())) {
             cat_match_counts[c.cat_row]++;
-            if (first_matching_row == -1) {
-                first_matching_row = c.cat_row;
-            }
         }
     }
     for (int r = 0; r < ui->selectorList->count(); ++r) {
@@ -1328,15 +1347,7 @@ void ConfigureDialog::RunSearchFilter() {
             ? item->data(Qt::UserRole + 10).toString()
             : item->text();
         const int cnt = cat_match_counts[r];
-        if (cnt > 0) {
-            item->setText(QStringLiteral("%1 (%2)").arg(orig_name).arg(cnt));
-        } else {
-            item->setText(orig_name);
-        }
-    }
-    const int current_row = ui->selectorList->currentRow();
-    if (first_matching_row >= 0 && (current_row < 0 || cat_match_counts[current_row] == 0)) {
-        ui->selectorList->setCurrentRow(first_matching_row);
+        item->setText(cnt > 0 ? QStringLiteral("%1 (%2)").arg(orig_name).arg(cnt) : orig_name);
     }
 
     std::stable_sort(candidates.begin(), candidates.end(), [](const SearchCandidate& a, const SearchCandidate& b) {
@@ -1369,7 +1380,6 @@ void ConfigureDialog::RunSearchFilter() {
         const int row_h = std::max(28, m_search_results_list->sizeHintForRow(0));
         const int list_h = std::clamp(m_search_results_list->count() * row_h + 12, 42, 195);
         m_search_results_list->setFixedHeight(list_h);
-        ActivateSearchResult(m_search_results_list->item(0));
     } else {
         auto* empty_item = new QListWidgetItem(
             StormLang(QStringLiteral("Ничего не найдено по запросу «%1»"),

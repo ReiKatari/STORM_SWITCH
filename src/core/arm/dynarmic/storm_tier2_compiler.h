@@ -204,6 +204,7 @@ public:
             config.optimizations |= Dynarmic::OptimizationFlag::GetSetElimination;
             config.optimizations |= Dynarmic::OptimizationFlag::ConstProp;
             config.optimizations |= Dynarmic::OptimizationFlag::MiscIROpt;
+            config.optimizations |= Dynarmic::OptimizationFlag::CodeSpeed;
             if (accuracy == Settings::CpuAccuracy::Unsafe && !Settings::IsCurrentProgramSwitch2()) {
                 if (Settings::values.cpuopt_unsafe_ignore_standard_fpcr.GetValue()) {
                     config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_IgnoreStandardFPCRValue;
@@ -239,6 +240,7 @@ public:
             config.optimizations |= Dynarmic::OptimizationFlag::GetSetElimination;
             config.optimizations |= Dynarmic::OptimizationFlag::ConstProp;
             config.optimizations |= Dynarmic::OptimizationFlag::MiscIROpt;
+            config.optimizations |= Dynarmic::OptimizationFlag::CodeSpeed;
             if (accuracy == Settings::CpuAccuracy::Unsafe && !Settings::IsCurrentProgramSwitch2()) {
                 if (Settings::values.cpuopt_unsafe_ignore_standard_fpcr.GetValue()) {
                     config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_IgnoreStandardFPCRValue;

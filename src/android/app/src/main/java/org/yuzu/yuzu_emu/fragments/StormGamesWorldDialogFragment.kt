@@ -849,7 +849,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             try {
                 val req = Request.Builder()
                     .url("https://stormgamesworld.ru/api/games?id=${game.rawGameId}")
-                    .header("User-Agent", "STORM_SWITCH/9.1.0 (Android)")
+                    .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                     .build()
                 val resp = httpClient.newCall(req).execute()
                 val body = resp.body?.string().orEmpty()
@@ -901,7 +901,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                         val headReq = Request.Builder()
                             .url("https://stormgamesworld.ru/api/games/${game.rawGameId}/download$fmtParam")
                             .head()
-                            .header("User-Agent", "STORM_SWITCH/18.9.4 (Android)")
+                            .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                             .build()
                         val headResp = httpClient.newCall(headReq).execute()
                         val xFmt = headResp.header("X-Format").orEmpty().trim().removePrefix(".").lowercase(Locale.ROOT)
@@ -1467,7 +1467,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 try {
                     val req = Request.Builder()
                         .url("https://stormgamesworld.ru/api/games?id=${game.rawGameId}")
-                        .header("User-Agent", "STORM_SWITCH/9.1.0 (Android)")
+                        .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
                         .build()
                     val resp = httpClient.newCall(req).execute()
                     val body = resp.body?.string().orEmpty()

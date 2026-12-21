@@ -14,8 +14,9 @@ struct RegisterPressure {
     bool valid = true;
 };
 inline u64 NativeRegisterCopy(u32 destination_bank, u32 destination, u32 source_bank, u32 source) {
-    return 0x5c98000000070000ULL | (u64{10} << 44) | destination | (u64{destination_bank} << 8) |
-           (u64{source_bank} << 10) | (u64{source} << 20);
+    return 0x5c98000000070000ULL | (u64{15} << 39) | (destination & 0xffU) |
+           (u64{destination_bank & 3U} << 8) | (u64{source_bank & 3U} << 10) |
+           (u64{source & 0xffU} << 20);
 }
 // Preserve high guest registers in SSA while borrowing aligned low quartets
 // for one native instruction. The expanded instruction owns its temporary bank.
@@ -227,12 +228,14 @@ inline RegisterPressure PrepareRegisterPressure(const Instruction& input, u32 re
         operand(16, 1U << input.Bits(72, 2));
         operand(24);
         break;
-    case 0x23c:
-        operand(16, 2);
-        operand(24, input.Bits(75, 1) ? 4 : 2);
-        operand(32, input.Bits(75, 1) ? 2 : 1);
-        operand(64, 2);
+    case 0x23c: {
+        const u32 dc_count = input.Bits(76, 1) ? 4U : 2U;
+        operand(16, dc_count);
+        operand(24, input.Bits(75, 1) ? 4U : 2U);
+        operand(32, input.Bits(75, 1) ? 2U : 1U);
+        operand(64, dc_count);
         break;
+    }
     case 0x388:
     case 0x984:
     case 0x988: {

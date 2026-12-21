@@ -31,6 +31,7 @@ struct LoweringOptions {
     bool geometry{};
     bool tensor{};
     bool reject_tensor{};
+    bool force_emulate{};
     u64 native_code_address{};
     std::span<const u32> verified_traps{};
     TessellationStage tessellation_stage = TessellationStage::None;
@@ -1824,7 +1825,8 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
         case 0x23c: case 0x235: case 0x236: case 0x237: case 0x238: case 0x239: {
             (void)compact_matrix;
             const Sm87EmitContext sctx{insn, index, opcode, native_predicate, predicate, dest, uses_uniform_bank ? high_uniform_base : 246U, uses_uniform_bank, result.instructions, operand_error};
-            if (!TryLowerTensorOp(sctx, options.reject_tensor, uniform_register)) {
+            if (!TryLowerTensorOp(sctx, options.reject_tensor, uniform_register,
+                                  options.force_emulate)) {
                 return fail(index, operand_error.empty() ? "native tensor mode" : operand_error);
             }
             break;
@@ -4192,6 +4194,7 @@ struct LowerToMaxwellOptions {
     bool geometry{};
     bool tensor = true;
     bool reject_tensor{};
+    bool force_emulate{};
     u64 native_code_address{};
     std::span<const u32> verified_traps{};
     TessellationStage tessellation{};
@@ -4327,7 +4330,8 @@ inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
     const u8 options_key = static_cast<u8>((options.geometry ? 1U : 0U) |
                                            (static_cast<u32>(options.tessellation) << 1) |
                                            (options.tensor ? 8U : 0U) |
-                                           (options.reject_tensor ? 16U : 0U));
+                                           (options.reject_tensor ? 16U : 0U) |
+                                           (options.force_emulate ? 32U : 0U));
     const u64 cache_code_addr = options.geometry ? options.native_code_address : 0ULL;
     u64 code_hash =
         HashAmpereCodeSpan(code) ^ (static_cast<u64>(options_key) * 0x9e3779b97f4a7c15ULL);
@@ -4347,6 +4351,7 @@ inline LoweredProgram LowerToMaxwell(std::span<const Instruction> code,
         .geometry = options.geometry,
         .tensor = options.tensor,
         .reject_tensor = options.reject_tensor,
+        .force_emulate = options.force_emulate,
         .native_code_address = options.native_code_address,
         .verified_traps = options.verified_traps,
         .tessellation_stage = options.tessellation,

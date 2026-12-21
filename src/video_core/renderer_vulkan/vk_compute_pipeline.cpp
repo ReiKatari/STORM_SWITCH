@@ -64,11 +64,12 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                                  Common::ThreadWorker* thread_worker,
                                  PipelineStatistics* pipeline_statistics,
                                  VideoCore::ShaderNotify* shader_notify, const Shader::Info& info_,
-                                 vk::ShaderModule spv_module_, u64 shader_hash_)
+                                 vk::ShaderModule spv_module_, u64 shader_hash_,
+                                 const CompileGate* compile_gate_)
     : device{device_},
       pipeline_cache(pipeline_cache_), guest_descriptor_queue{guest_descriptor_queue_},
       descriptor_buffer_ring{descriptor_buffer_ring_}, info{info_},
-      shader_hash{shader_hash_}, spv_module(std::move(spv_module_)) {
+      shader_hash{shader_hash_}, spv_module(std::move(spv_module_)), compile_gate{compile_gate_} {
     ClearTimedOutComputePipeline(this);
     VideoCore::ShaderNotify* const active_notify = thread_worker ? shader_notify : nullptr;
     if (active_notify) {
@@ -109,49 +110,6 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
     }
 
     auto func{[this, active_notify, pipeline_statistics] {
-        const VkPipelineShaderStageRequiredSubgroupSizeCreateInfoEXT subgroup_size_ci{
-            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO_EXT,
-            .pNext = nullptr,
-            .requiredSubgroupSize = GuestWarpSize,
-        };
-        const bool uses_warp_ops = info.uses_subgroup_vote || info.uses_subgroup_invocation_id ||
-                                   info.uses_subgroup_shuffles || info.uses_subgroup_mask ||
-                                   info.uses_quad_shuffles || info.uses_fswzadd;
-        VkPipelineCreateFlags flags{};
-        if (device.IsKhrPipelineExecutablePropertiesEnabled() && Settings::values.renderer_debug.GetValue()) {
-            flags |= VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR;
-        }
-        if (uses_descriptor_buffer) {
-            flags |= VK_PIPELINE_CREATE_DESCRIPTOR_BUFFER_BIT_EXT;
-        }
-        if (Settings::values.skip_pipeline_optimization.GetValue() &&
-            !Settings::IsCurrentProgramSwitch2()) {
-            flags |= VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT;
-        }
-        static const bool dump_compute_hash = Settings::GetDebugOverride("STORM_DUMP_COMPUTE_HASH") != nullptr;
-        if (dump_compute_hash) {
-            LOG_INFO(Render_Vulkan, "Creating compute pipeline {:016X} (flags={:#x})",
-                     shader_hash, flags);
-        }
-        const VkComputePipelineCreateInfo compute_ci{
-            .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
-            .pNext = nullptr,
-            .flags = flags,
-            .stage{
-                .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-                .pNext = (device.IsExtSubgroupSizeControlSupported() && uses_warp_ops)
-                             ? &subgroup_size_ci
-                             : nullptr,
-                .flags = 0,
-                .stage = VK_SHADER_STAGE_COMPUTE_BIT,
-                .module = *spv_module,
-                .pName = "main",
-                .pSpecializationInfo = nullptr,
-            },
-            .layout = *pipeline_layout,
-            .basePipelineHandle = 0,
-            .basePipelineIndex = 0,
-        };
         bool completed_notified = false;
         auto finish_build = [&] {
             if (completed_notified) {
@@ -168,36 +126,96 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                 active_notify->MarkShaderComplete();
             }
         };
-        try {
-            pipeline = device.GetLogical().CreateComputePipeline(compute_ci, *pipeline_cache);
-            if (GPU::Logging::IsActive()) {
-                GPU::Logging::GPULogger::GetInstance().LogPipelineStateChange(
-                    "ComputePipeline created");
+        auto compile_impl = [&] {
+            if (cancel_build.load(std::memory_order_acquire)) {
+                return;
             }
-            if (pipeline_statistics && pipeline) {
-                pipeline_statistics->Collect(device, *pipeline);
+            const VkPipelineShaderStageRequiredSubgroupSizeCreateInfoEXT subgroup_size_ci{
+                .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO_EXT,
+                .pNext = nullptr,
+                .requiredSubgroupSize = GuestWarpSize,
+            };
+            const bool uses_warp_ops = info.uses_subgroup_vote || info.uses_subgroup_invocation_id ||
+                                       info.uses_subgroup_shuffles || info.uses_subgroup_mask ||
+                                       info.uses_quad_shuffles || info.uses_fswzadd;
+            VkPipelineCreateFlags flags{};
+            if (device.IsKhrPipelineExecutablePropertiesEnabled() && Settings::values.renderer_debug.GetValue()) {
+                flags |= VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR;
             }
-        } catch (const vk::Exception& exception) {
-            LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build failed: {}", shader_hash,
-                         exception.what());
-        } catch (const std::exception& exception) {
-            LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build exception: {}", shader_hash,
-                         exception.what());
-        } catch (...) {
-            LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build unknown exception",
-                         shader_hash);
+            if (uses_descriptor_buffer) {
+                flags |= VK_PIPELINE_CREATE_DESCRIPTOR_BUFFER_BIT_EXT;
+            }
+            if (Settings::values.skip_pipeline_optimization.GetValue() &&
+                !Settings::IsCurrentProgramSwitch2()) {
+                flags |= VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT;
+            }
+            static const bool dump_compute_hash = Settings::GetDebugOverride("STORM_DUMP_COMPUTE_HASH") != nullptr;
+            if (dump_compute_hash) {
+                LOG_INFO(Render_Vulkan, "Creating compute pipeline {:016X} (flags={:#x})",
+                         shader_hash, flags);
+            }
+            const VkComputePipelineCreateInfo compute_ci{
+                .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
+                .pNext = nullptr,
+                .flags = flags,
+                .stage{
+                    .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+                    .pNext = (device.IsExtSubgroupSizeControlSupported() && uses_warp_ops)
+                                 ? &subgroup_size_ci
+                                 : nullptr,
+                    .flags = 0,
+                    .stage = VK_SHADER_STAGE_COMPUTE_BIT,
+                    .module = *spv_module,
+                    .pName = "main",
+                    .pSpecializationInfo = nullptr,
+                },
+                .layout = *pipeline_layout,
+                .basePipelineHandle = 0,
+                .basePipelineIndex = 0,
+            };
+            try {
+                pipeline = device.GetLogical().CreateComputePipeline(compute_ci, *pipeline_cache);
+                if (GPU::Logging::IsActive()) {
+                    GPU::Logging::GPULogger::GetInstance().LogPipelineStateChange(
+                        "ComputePipeline created");
+                }
+                if (pipeline_statistics && pipeline) {
+                    pipeline_statistics->Collect(device, *pipeline);
+                }
+            } catch (const vk::Exception& exception) {
+                LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build failed: {}", shader_hash,
+                             exception.what());
+            } catch (const std::exception& exception) {
+                LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build exception: {}", shader_hash,
+                             exception.what());
+            } catch (...) {
+                LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build unknown exception",
+                             shader_hash);
+            }
+        };
+        if (compile_gate) {
+            compile_gate->RunGated(compile_impl, &cancel_build);
+        } else {
+            compile_impl();
         }
         finish_build();
+        {
+            std::scoped_lock lock{build_mutex};
+            active_tasks.fetch_sub(1U, std::memory_order_acq_rel);
+        }
+        build_condvar.notify_all();
     }};
     if (thread_worker) {
         const auto priority = active_notify ? Common::ThreadWorker::Priority::High
                                             : Common::ThreadWorker::Priority::Low;
+        active_tasks.fetch_add(1U, std::memory_order_acq_rel);
         try {
             thread_worker->QueueWork(std::move(func), priority);
         } catch (...) {
             {
                 std::scoped_lock lock{build_mutex};
                 is_built.store(true, std::memory_order_release);
+                active_tasks.fetch_sub(1U, std::memory_order_acq_rel);
             }
             ClearTimedOutComputePipeline(this);
             build_condvar.notify_all();
@@ -207,8 +225,20 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
             throw;
         }
     } else {
+        active_tasks.fetch_add(1U, std::memory_order_acq_rel);
         func();
     }
+}
+
+ComputePipeline::~ComputePipeline() {
+    cancel_build.store(true, std::memory_order_release);
+    if (compile_gate) {
+        compile_gate->NotifyAll();
+    }
+    std::unique_lock lock{build_mutex};
+    build_condvar.wait(lock, [this] {
+        return active_tasks.load(std::memory_order_acquire) == 0;
+    });
 }
 
 bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
@@ -220,6 +250,7 @@ bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
     if (scheduler.IsLost()) {
         return false;
     }
+    const CompileGate::WaitScope wait_scope{compile_gate};
     // Dispatch already-recorded commands to the Vulkan scheduler worker so prior work keeps
     // encoding and submitting in parallel while the GPU emulation thread waits.
     scheduler.DispatchWork();
@@ -251,14 +282,16 @@ bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
         const auto now = std::chrono::steady_clock::now();
         if (now >= deadline) {
             lock.unlock();
-            MarkComputePipelineTimedOut(this);
-            static std::atomic<u64> timeout_warn_count{0};
-            const u64 n = timeout_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
-            if (n <= 8 || (n & (n - 1)) == 0) {
-                LOG_WARNING(Render_Vulkan,
-                            "Compute pipeline {:016X} build timed out after {} ms on GPU thread "
-                            "(skipping dispatch without blocking Vulkan scheduler; count={})",
-                            shader_hash, effective_timeout.count(), n);
+            if (effective_timeout >= std::chrono::milliseconds{500}) {
+                MarkComputePipelineTimedOut(this);
+                static std::atomic<u64> timeout_warn_count{0};
+                const u64 n = timeout_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
+                if (n <= 8 || (n & (n - 1)) == 0) {
+                    LOG_WARNING(Render_Vulkan,
+                                "Compute pipeline {:016X} build timed out after {} ms on GPU thread "
+                                "(skipping dispatch without blocking Vulkan scheduler; count={})",
+                                shader_hash, effective_timeout.count(), n);
+                }
             }
             return false;
         }
@@ -441,7 +474,7 @@ ComputePipeline::ConfigureResult ComputePipeline::Configure(
         }
     }
 
-    if (!WaitBuiltOnEmulationThread(scheduler)) {
+    if (!pipelines.WaitComputePipelineBuilt(*this)) {
         return ConfigureResult::Skipped;
     }
 

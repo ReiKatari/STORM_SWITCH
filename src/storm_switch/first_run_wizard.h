@@ -43,18 +43,22 @@ private:
 
     // Page 1: Language & Theme
     QWizardPage* m_page_lang{nullptr};
+    QLabel* m_lang_label{nullptr};
+    QLabel* m_theme_label{nullptr};
     QComboBox* m_lang_combo{nullptr};
     QComboBox* m_theme_combo{nullptr};
 
     // Page 2: Decryption Keys
     QWizardPage* m_page_keys{nullptr};
     QLabel* m_keys_status_label{nullptr};
+    QLabel* m_keys_hint_label{nullptr};
     QPushButton* m_import_prod_keys_btn{nullptr};
     QPushButton* m_import_title_keys_btn{nullptr};
 
     // Page 3: Firmware
     QWizardPage* m_page_firmware{nullptr};
     QLabel* m_firmware_status_label{nullptr};
+    QLabel* m_fw_hint_label{nullptr};
     QPushButton* m_install_firmware_zip_btn{nullptr};
     QPushButton* m_install_firmware_folder_btn{nullptr};
 

@@ -9,7 +9,10 @@
 #include <algorithm>
 #include <atomic>
 #include <bit>
+#include <chrono>
 #include <limits>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <ankerl/unordered_dense.h>
 #include <boost/container/small_vector.hpp>
@@ -52,6 +55,40 @@ using namespace Common::Literals;
     return False(image.flags & ImageFlagBits::CpuModified) &&
            True(image.flags & (ImageFlagBits::GpuModified | ImageFlagBits::RenderTarget));
 }
+
+namespace detail {
+struct FakeImageTracker {
+    ankerl::unordered_dense::map<u32, std::pair<ImageId, u64>> images;
+    u64 total_bytes{0};
+    u64 insert_count{0};
+};
+
+inline ankerl::unordered_dense::map<const void*, std::unique_ptr<FakeImageTracker>>& FakeTrackerMap(
+    std::mutex*& out_mutex) {
+    static std::mutex map_mutex;
+    static ankerl::unordered_dense::map<const void*, std::unique_ptr<FakeImageTracker>> trackers;
+    out_mutex = &map_mutex;
+    return trackers;
+}
+
+inline FakeImageTracker& GetFakeTracker(const void* cache) {
+    std::mutex* map_mutex = nullptr;
+    auto& trackers = FakeTrackerMap(map_mutex);
+    std::scoped_lock lk{*map_mutex};
+    auto& entry = trackers[cache];
+    if (!entry) {
+        entry = std::make_unique<FakeImageTracker>();
+    }
+    return *entry;
+}
+
+inline void RemoveFakeTracker(const void* cache) {
+    std::mutex* map_mutex = nullptr;
+    auto& trackers = FakeTrackerMap(map_mutex);
+    std::scoped_lock lk{*map_mutex};
+    trackers.erase(cache);
+}
+} // namespace detail
 
 template <class P>
 TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManager& device_memory_)
@@ -146,8 +183,14 @@ TextureCache<P>::~TextureCache() {
             decode->cancelled.store(true, std::memory_order_release);
         }
     }
+    for (auto& sparse : sparse_upload_queue) {
+        if (sparse.inflight_slice) {
+            sparse.inflight_slice->cancelled.store(true, std::memory_order_release);
+        }
+    }
     texture_decode_worker.SetMaxActiveWorkers(texture_decode_worker.TotalWorkers());
     texture_decode_worker.WaitForRequests();
+    sparse_upload_queue.clear();
     if constexpr (requires { runtime.SupportsDeferredUploadStaging(); }) {
         for (auto& decode : async_decodes) {
             if (decode && decode->preallocated_staging.has_value()) {
@@ -158,6 +201,7 @@ TextureCache<P>::~TextureCache() {
     }
     async_decodes.clear();
     async_decode_pending_bytes = 0;
+    detail::RemoveFakeTracker(this);
 }
 
 template <class P>
@@ -300,6 +344,41 @@ void TextureCache<P>::RunGarbageCollector() {
         return false;
     };
     Configure(false);
+    auto& fake_tracker = detail::GetFakeTracker(this);
+    if (!fake_tracker.images.empty()) {
+        boost::container::small_vector<ImageId, 32> stale_fake_ids;
+        for (const auto& [idx, entry] : fake_tracker.images) {
+            const ImageId id = entry.first;
+            const auto& img = slot_images[id];
+            if (True(img.flags & ImageFlagBits::IsDecoding) ||
+                frame_tick < img.last_frame_tick + 2ULL) {
+                continue;
+            }
+            bool is_bound_rt = (id == rt_depth_image_id);
+            if (!is_bound_rt) {
+                for (const ImageId rt_id : rt_image_id) {
+                    if (rt_id == id) {
+                        is_bound_rt = true;
+                        break;
+                    }
+                }
+            }
+            if (!is_bound_rt) {
+                stale_fake_ids.push_back(id);
+                if (stale_fake_ids.size() >= 64) {
+                    break;
+                }
+            }
+        }
+        for (const ImageId id : stale_fake_ids) {
+            auto& img = slot_images[id];
+            if (True(img.flags & ImageFlagBits::Tracked)) {
+                UntrackImage(img, id);
+            }
+            UnregisterImage(id);
+            DeleteImage(id, img.scale_tick > frame_tick + 5);
+        }
+    }
     if (is_s2 && EffectiveUsedMemory() < expected_memory) {
         return;
     }
@@ -394,7 +473,12 @@ void TextureCache<P>::TickFrame() {
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
     const bool budget_gov = Settings::values.vram_budget_governor.GetValue();
     const u64 gc_cadence = Settings::IsCurrentProgramSwitch2() ? 60ULL : 60ULL;
+    const auto& fake_tracker = detail::GetFakeTracker(this);
     if (used_memory > critical_memory) {
+        RunGarbageCollector();
+    } else if (!fake_tracker.images.empty() &&
+               (fake_tracker.images.size() > 32 || fake_tracker.total_bytes > 64_MiB ||
+                (frame_tick % 10 == 0))) {
         RunGarbageCollector();
     } else if ((budget_gov || vram_gc) && used_memory > expected_memory &&
                (frame_tick % gc_cadence == 0)) {
@@ -405,6 +489,7 @@ void TextureCache<P>::TickFrame() {
     sentenced_image_view.Tick();
     TickAsyncDecode();
     TickAsyncUnswizzle();
+    TickAsyncSparseUpload();
 
     runtime.TickFrame();
     ++frame_tick;
@@ -476,6 +561,13 @@ void TextureCache<P>::FillImageViews(std::span<ImageViewInOut> views, bool compu
                     auto& image = slot_images[image_view.image_id];
                     has_blacklisted |= ScaleDown(image);
                     image.scale_rating = 0;
+                    if (compute && False(image.flags & ImageFlagBits::ComputeStorageWritten)) {
+                        image.flags |= ImageFlagBits::ComputeStorageWritten;
+                        image.flags &= ~ImageFlagBits::IsRescalable;
+                        for (const auto& alias : image.aliased_images) {
+                            slot_images[alias.id].flags &= ~ImageFlagBits::IsRescalable;
+                        }
+                    }
                 }
             }
         }
@@ -579,6 +671,8 @@ void TextureCache<P>::SynchronizeDescriptors(bool compute) {
             bindings_changed = true;
         if (channel_state->compute_image_table.Synchronize(kepler_compute->regs.tic.Address(), tic_limit))
             bindings_changed = true;
+        if (channel_state->compute_image_table.ClearRejectedIfTlbChanged(gpu_memory->TlbGeneration()))
+            bindings_changed = true;
         if (bindings_changed) {
             ++texture_bindings_serial;
         }
@@ -590,6 +684,8 @@ void TextureCache<P>::SynchronizeDescriptors(bool compute) {
         if (channel_state->graphics_sampler_table.Synchronize(maxwell3d->regs.tex_sampler.Address(), tsc_limit))
             bindings_changed = true;
         if (channel_state->graphics_image_table.Synchronize(maxwell3d->regs.tex_header.Address(), tic_limit))
+            bindings_changed = true;
+        if (channel_state->graphics_image_table.ClearRejectedIfTlbChanged(gpu_memory->TlbGeneration()))
             bindings_changed = true;
         if (bindings_changed) {
             ++texture_bindings_serial;
@@ -934,6 +1030,7 @@ ImageViewId TextureCache<P>::VisitImageView(u32 index, bool compute) {
             }
         }
         if (descriptor->Address() != 0) {
+            table.MarkRejected(index, gpu_memory->TlbGeneration());
             static std::atomic<u32> reject_visit_diag{0};
             if (reject_visit_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
                 Common::Log::WriteGameDiag(
@@ -1412,15 +1509,16 @@ bool TextureCache<P>::TemporalUpscale(const Tegra::Engines::Fermi2D::Surface& ds
         Image& dst_image = slot_images[dst_id];
         if (True(src_image.flags & ImageFlagBits::Rescaled)) {
             if (False(dst_image.flags & ImageFlagBits::Rescaled)) {
-                ScaleUp(dst_image);
+                if (!ImageCanRescale(dst_image) || !ScaleUp(dst_image)) {
+                    return false;
+                }
             }
             if (motion_id != src_id) {
                 Image& motion_image = slot_images[motion_id];
                 if (False(motion_image.flags & ImageFlagBits::Rescaled)) {
-                    if (!motion_image.info.rescaleable) {
+                    if (!ImageCanRescale(motion_image) || !ScaleUp(motion_image)) {
                         return false;
                     }
-                    ScaleUp(motion_image);
                 }
             }
             const auto& resolution = Settings::values.resolution_info;
@@ -1969,7 +2067,8 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
     }
     if (True(image.flags & ImageFlagBits::Unbacked)) {
         if (image.info.type != ImageType::Buffer && image.info.type != ImageType::Linear) {
-            UploadLargeImage(image);
+            runtime.TransitionImageLayout(image);
+            QueueAsyncSparseUpload(image, image_id);
         } else {
             runtime.TransitionImageLayout(image);
         }
@@ -2126,7 +2225,9 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
         for (s32 layer = 0; layer < info.resources.layers; ++layer) {
             const GPUVAddr slice_gpu =
                 image.gpu_addr + level_offsets[level] + u64{static_cast<u32>(layer)} * layer_stride;
-            if (Tegra::Nx2SparseUnwritten(slice_gpu, guest_level_size)) {
+            if (Tegra::Nx2SparseUnwritten(slice_gpu, guest_level_size) ||
+                (True(image.flags & ImageFlagBits::Unbacked) &&
+                 gpu_memory->GetSubmappedRange(slice_gpu, guest_level_size).empty())) {
                 ++skipped_unwritten;
                 continue;
             }
@@ -2314,11 +2415,9 @@ template <class P>
 ImageId TextureCache<P>::FindImage(const ImageInfo& info, GPUVAddr gpu_addr,
                                    RelaxedOptions options) {
     std::optional<DAddr> cpu_addr = gpu_memory->GpuToCpuAddress(gpu_addr);
+    const size_t guest_size = cpu_addr ? 0 : CalculateGuestSizeInBytes(info);
     if (!cpu_addr) {
-        cpu_addr = gpu_memory->GpuToCpuAddress(gpu_addr, CalculateGuestSizeInBytes(info));
-        if (!cpu_addr) {
-            return ImageId{};
-        }
+        cpu_addr = gpu_memory->GpuToCpuAddress(gpu_addr, guest_size);
     }
     const bool broken_views =
         runtime.HasBrokenTextureViewFormats() || True(options & RelaxedOptions::ForceBrokenViews);
@@ -2354,7 +2453,19 @@ ImageId TextureCache<P>::FindImage(const ImageInfo& info, GPUVAddr gpu_addr,
         }
         return false;
     };
-    ForEachImageInRegion(*cpu_addr, CalculateGuestSizeInBytes(info), lambda);
+    if (!cpu_addr) {
+        if (guest_size > 0 && !detail::GetFakeTracker(this).images.empty()) {
+            ForEachImageInRegionGPU(gpu_memory->GetID(), gpu_addr, guest_size,
+                                    [&](ImageId existing_id, Image& existing) {
+                                        if (existing.cpu_addr < ~(1ULL << 40ULL)) {
+                                            return false;
+                                        }
+                                        return lambda(existing_id, existing);
+                                    });
+        }
+    } else {
+        ForEachImageInRegion(*cpu_addr, CalculateGuestSizeInBytes(info), lambda);
+    }
     if (image_ids.size() <= 1) [[likely]] {
         return image_id;
     }
@@ -2371,6 +2482,9 @@ bool TextureCache<P>::ImageCanRescale(ImageBase& image) {
     if (!image.info.rescaleable) {
         return false;
     }
+    if (True(image.flags & ImageFlagBits::ComputeStorageWritten)) {
+        return false;
+    }
     if constexpr (requires { runtime.GetMaxScaledExtent(); }) {
         if (!ScaledImageFits(image.info, Settings::values.resolution_info,
                              runtime.GetMaxScaledExtent())) {
@@ -2383,6 +2497,13 @@ bool TextureCache<P>::ImageCanRescale(ImageBase& image) {
     }
     if (Settings::values.resolution_info.downscale && !image.info.downscaleable) {
         return false;
+    }
+    if (Common::Compat::HasQuirk(Settings::GetCurrentProgramID(),
+                                 Common::Compat::Quirk::OotNetworkBypassTarget)) {
+        const u32 min_full_height = Settings::IsDockedMode() ? 720U : 512U;
+        if (!image.info.downscaleable || image.info.size.height <= min_full_height) {
+            return false;
+        }
     }
     if (True(image.flags & (ImageFlagBits::Rescaled | ImageFlagBits::CheckingRescalable))) {
         return true;
@@ -2857,6 +2978,288 @@ void TextureCache<P>::TickAsyncUnswizzle() {
 }
 
 template <class P>
+void TextureCache<P>::QueueAsyncSparseUpload(Image& image, ImageId image_id) {
+    const ImageInfo& info = image.info;
+    if (info.type == ImageType::Buffer || info.type == ImageType::Linear) {
+        return;
+    }
+    for (auto& existing : sparse_upload_queue) {
+        if (existing.image_id == image_id) {
+            if (existing.inflight_slice) {
+                existing.inflight_slice->cancelled.store(true, std::memory_order_release);
+                existing.inflight_slice.reset();
+            }
+            existing.gpu_addr = image.gpu_addr;
+            existing.allocation_tick = image.allocation_tick;
+            existing.info = info;
+            existing.level_offsets = CalculateMipLevelOffsets(info);
+            existing.level_sizes = CalculateMipLevelSizes(info);
+            existing.layer_stride = CalculateLayerStride(info);
+            existing.next_level = 0;
+            existing.next_layer = 0;
+            existing.is_converted = True(image.flags & ImageFlagBits::Converted);
+            existing.is_astc = VideoCore::Surface::IsPixelFormatASTC(info.format);
+            return;
+        }
+    }
+    PendingSparseUpload task{};
+    task.image_id = image_id;
+    task.gpu_addr = image.gpu_addr;
+    task.allocation_tick = image.allocation_tick;
+    task.info = info;
+    task.level_offsets = CalculateMipLevelOffsets(info);
+    task.level_sizes = CalculateMipLevelSizes(info);
+    task.layer_stride = CalculateLayerStride(info);
+    task.is_converted = True(image.flags & ImageFlagBits::Converted);
+    task.is_astc = VideoCore::Surface::IsPixelFormatASTC(info.format);
+    LOG_INFO(HW_GPU,
+             "QueueAsyncSparseUpload: addr={:#x} {}x{}x{} fmt={} levels={} layers={} converted={}",
+             image.gpu_addr, info.size.width, info.size.height, info.size.depth,
+             static_cast<u32>(info.format), info.resources.levels, info.resources.layers,
+             task.is_converted);
+    static std::atomic<u32> queue_sparse_diag{0};
+    if (queue_sparse_diag.fetch_add(1, std::memory_order_relaxed) < 32) {
+        Common::Log::WriteGameDiag(
+            "TEX.SPARSE",
+            fmt::format("op=queue_async_sparse addr={:#x} size={:#x} fmt={} {}x{}x{} layers={} mips={} conv={}",
+                        image.gpu_addr, image.guest_size_bytes, static_cast<u32>(info.format),
+                        info.size.width, info.size.height, info.size.depth,
+                        info.resources.layers, info.resources.levels, task.is_converted));
+    }
+    sparse_upload_queue.push_back(std::move(task));
+}
+
+template <class P>
+void TextureCache<P>::TickAsyncSparseUpload() {
+    std::scoped_lock lock{mutex};
+    if (sparse_upload_queue.empty()) {
+        return;
+    }
+    static constexpr auto SLICE_BUDGET = std::chrono::milliseconds{4};
+    static constexpr size_t MAX_SYNC_BYTES_PER_TICK = 16_MiB;
+    const auto start_time = std::chrono::steady_clock::now();
+    size_t uploaded_bytes = 0;
+    bool any_uploaded = false;
+    u32 scan_steps = 0;
+
+    while (!sparse_upload_queue.empty()) {
+        PendingSparseUpload& task = sparse_upload_queue.front();
+        if (!slot_images.contains(task.image_id)) {
+            if (task.inflight_slice) {
+                task.inflight_slice->cancelled.store(true, std::memory_order_release);
+            }
+            sparse_upload_queue.pop_front();
+            continue;
+        }
+        Image& image = slot_images[task.image_id];
+        if (image.gpu_addr != task.gpu_addr || image.allocation_tick != task.allocation_tick ||
+            False(image.flags & ImageFlagBits::Unbacked)) {
+            if (task.inflight_slice) {
+                task.inflight_slice->cancelled.store(true, std::memory_order_release);
+            }
+            sparse_upload_queue.pop_front();
+            continue;
+        }
+
+        const ImageInfo& info = task.info;
+        const s32 num_levels = (std::min)(info.resources.levels, static_cast<s32>(MAX_MIP_LEVELS));
+
+        if (task.inflight_slice) {
+            if (!task.inflight_slice->complete.load(std::memory_order_acquire)) {
+                break;
+            }
+            auto slice = std::move(task.inflight_slice);
+            if (!slice->cancelled.load(std::memory_order_acquire) && slice->out_bytes > 0) {
+                auto staging = runtime.UploadStagingBuffer(slice->out_bytes);
+                if (staging.mapped_span.size() >= slice->out_bytes &&
+                    slice->decoded_data.size() >= slice->out_bytes) {
+                    std::memcpy(staging.mapped_span.data(), slice->decoded_data.data(),
+                                slice->out_bytes);
+                    image.UploadMemory(staging, std::span{&slice->copy, 1});
+                    any_uploaded = true;
+                    uploaded_bytes += slice->out_bytes;
+                } else {
+                    LOG_WARNING(HW_GPU,
+                                "Async sparse slice staging insufficient ({} < {} bytes)",
+                                staging.mapped_span.size(), slice->out_bytes);
+                }
+            }
+            if (task.next_level >= num_levels) {
+                sparse_upload_queue.pop_front();
+                continue;
+            }
+            break;
+        }
+
+        auto advance_slice = [&task, &info]() {
+            ++task.next_layer;
+            if (task.next_layer >= info.resources.layers) {
+                task.next_layer = 0;
+                ++task.next_level;
+            }
+        };
+
+        bool yielded = false;
+        while (task.next_level < num_levels) {
+            const s32 level = task.next_level;
+            const s32 layer = task.next_layer;
+            const u64 guest_level_size = task.level_sizes[level];
+            if (guest_level_size == 0) {
+                advance_slice();
+                continue;
+            }
+            const GPUVAddr slice_gpu = image.gpu_addr + task.level_offsets[level] +
+                                       u64{static_cast<u32>(layer)} * task.layer_stride;
+            if (Tegra::Nx2SparseUnwritten(slice_gpu, guest_level_size) ||
+                gpu_memory->GetSubmappedRange(slice_gpu, guest_level_size).empty()) {
+                advance_slice();
+                if ((++scan_steps & 15U) == 0U &&
+                    std::chrono::steady_clock::now() - start_time >= SLICE_BUDGET) {
+                    yielded = true;
+                    break;
+                }
+                continue;
+            }
+
+            Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead>
+                slice_swizzle(*gpu_memory, slice_gpu, guest_level_size, &swizzle_data_buffer);
+
+            bool all_zero = false;
+            if (task.is_astc || !task.is_converted || True(image.flags & ImageFlagBits::Unbacked)) {
+                const std::span<const u8> raw{slice_swizzle.data(), slice_swizzle.size()};
+                all_zero = true;
+                const size_t qwords = raw.size() / sizeof(u64);
+                for (size_t q = 0; q < qwords; ++q) {
+                    u64 val{};
+                    std::memcpy(&val, raw.data() + q * sizeof(u64), sizeof(u64));
+                    if (val != 0) {
+                        all_zero = false;
+                        break;
+                    }
+                }
+                if (all_zero) {
+                    for (size_t b = qwords * sizeof(u64); b < raw.size(); ++b) {
+                        if (raw[b] != 0) {
+                            all_zero = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            bool sparse_strict = false;
+            if constexpr (requires { runtime.IsSparseResidencyNonResidentStrict(); }) {
+                sparse_strict = runtime.IsSparseResidencyNonResidentStrict();
+            }
+            if (all_zero && sparse_strict) {
+                advance_slice();
+                if (std::chrono::steady_clock::now() - start_time >= SLICE_BUDGET) {
+                    yielded = true;
+                    break;
+                }
+                continue;
+            }
+
+            const Extent3D level_size = MipSize(info.size, static_cast<u32>(level));
+            const size_t host_bytes_per_layer =
+                static_cast<size_t>(CalculateSliceUnswizzledSizeBytes(info, level));
+            const size_t out_bytes_per_layer =
+                task.is_converted
+                    ? static_cast<size_t>(CalculateSliceConvertedSizeBytes(info, level))
+                    : host_bytes_per_layer;
+
+            if (task.is_converted && !all_zero) {
+                auto slice = std::make_shared<PendingSparseSliceDecode>();
+                try {
+                    slice->unswizzled.resize(host_bytes_per_layer);
+                } catch (const std::exception& e) {
+                    LOG_WARNING(HW_GPU, "Async sparse slice buffer alloc failed ({} bytes): {}",
+                                host_bytes_per_layer, e.what());
+                    yielded = true;
+                    break;
+                }
+                slice->copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, slice->unswizzled);
+                slice->out_bytes = out_bytes_per_layer;
+                ImageInfo single_layer_info = info;
+                single_layer_info.resources.layers = 1;
+                task.inflight_slice = slice;
+                advance_slice();
+                texture_decode_worker.QueueWork(
+                    [slice = std::move(slice), single_layer_info, layer]() mutable {
+                        try {
+                            if (!slice->cancelled.load(std::memory_order_acquire)) {
+                                slice->decoded_data.resize_destructive(slice->out_bytes);
+                                ConvertImage(slice->unswizzled, single_layer_info,
+                                             slice->decoded_data, std::span{&slice->copy, 1});
+                                slice->copy.image_subresource.base_layer = layer;
+                            }
+                        } catch (const std::exception& e) {
+                            LOG_ERROR(HW_GPU, "Async sparse slice decode exception: {}", e.what());
+                            slice->cancelled.store(true, std::memory_order_release);
+                        }
+                        slice->unswizzled = {};
+                        slice->complete.store(true, std::memory_order_release);
+                    },
+                    Common::ThreadWorker::Priority::Background);
+                yielded = true;
+                break;
+            }
+
+            auto staging = runtime.UploadStagingBuffer(out_bytes_per_layer);
+            if (staging.mapped_span.size() < out_bytes_per_layer) {
+                LOG_WARNING(HW_GPU,
+                            "Async sparse staging failed ({} < {} bytes) at level={} layer={}",
+                            staging.mapped_span.size(), out_bytes_per_layer, level, layer);
+                yielded = true;
+                break;
+            }
+            const std::span<u8> dst_span = staging.mapped_span.subspan(0, out_bytes_per_layer);
+            BufferImageCopy copy{};
+            if (all_zero) {
+                std::memset(dst_span.data(), 0, dst_span.size());
+                copy = task.is_converted ? BufferImageCopy{
+                                               .buffer_offset = 0,
+                                               .buffer_size = out_bytes_per_layer,
+                                               .buffer_row_length = level_size.width,
+                                               .buffer_image_height = level_size.height,
+                                               .image_subresource =
+                                                   {
+                                                       .base_level = level,
+                                                       .base_layer = layer,
+                                                       .num_layers = 1,
+                                                   },
+                                               .image_offset = {0, 0, 0},
+                                               .image_extent = level_size,
+                                           }
+                                         : MakeUnswizzledSliceCopy(info, level, layer);
+            } else {
+                copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, dst_span);
+                copy.image_subresource.base_layer = layer;
+            }
+            image.UploadMemory(staging, std::span{&copy, 1});
+            any_uploaded = true;
+            uploaded_bytes += out_bytes_per_layer;
+            advance_slice();
+            if (uploaded_bytes >= MAX_SYNC_BYTES_PER_TICK ||
+                std::chrono::steady_clock::now() - start_time >= SLICE_BUDGET) {
+                yielded = true;
+                break;
+            }
+        }
+        if (yielded) {
+            break;
+        }
+        if (task.next_level >= num_levels && !task.inflight_slice) {
+            sparse_upload_queue.pop_front();
+        } else {
+            break;
+        }
+    }
+    if (any_uploaded) {
+        runtime.InsertUploadMemoryBarrier();
+    }
+}
+
+template <class P>
 bool TextureCache<P>::ScaleUp(Image& image) {
     const bool has_copy = image.HasScaled();
     const bool rescaled = image.ScaleUp();
@@ -2890,9 +3293,73 @@ ImageId TextureCache<P>::InsertImage(const ImageInfo& info, GPUVAddr gpu_addr,
         const auto size = CalculateGuestSizeInBytes(info);
         cpu_addr = gpu_memory->GpuToCpuAddress(gpu_addr, size);
         if (!cpu_addr) {
-            const DAddr fake_addr = ~(1ULL << 40ULL) + virtual_invalid_space;
-            virtual_invalid_space += Common::AlignUp(size, 32);
-            cpu_addr = std::optional<DAddr>(fake_addr);
+            auto& fake_tracker = detail::GetFakeTracker(this);
+            std::optional<DAddr> reused_fake;
+            if (!fake_tracker.images.empty()) {
+                ForEachImageInRegionGPU(gpu_memory->GetID(), gpu_addr,
+                                        (std::max<size_t>)(size, 1),
+                                        [&](ImageId, Image& existing) {
+                                            if (existing.cpu_addr >= ~(1ULL << 40ULL) &&
+                                                existing.gpu_addr == gpu_addr) {
+                                                reused_fake = existing.cpu_addr;
+                                                return true;
+                                            }
+                                            return false;
+                                        });
+            }
+            if (reused_fake) {
+                cpu_addr = reused_fake;
+            } else {
+                if (fake_tracker.images.size() >= 32 || fake_tracker.total_bytes >= 128_MiB) {
+                    boost::container::small_vector<std::pair<u64, ImageId>, 64> candidates;
+                    for (const auto& [idx, entry] : fake_tracker.images) {
+                        const ImageId id = entry.first;
+                        const auto& img = slot_images[id];
+                        if (img.gpu_addr == gpu_addr ||
+                            True(img.flags & ImageFlagBits::IsDecoding)) {
+                            continue;
+                        }
+                        bool is_bound_rt = (id == rt_depth_image_id);
+                        if (!is_bound_rt) {
+                            for (const ImageId rt_id : rt_image_id) {
+                                if (rt_id == id) {
+                                    is_bound_rt = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!is_bound_rt) {
+                            candidates.emplace_back(img.last_frame_tick, id);
+                        }
+                    }
+                    std::ranges::sort(candidates, [](const auto& a, const auto& b) {
+                        return a.first < b.first;
+                    });
+                    for (const auto& [tick, evict_id] : candidates) {
+                        if (fake_tracker.images.size() <= 16 && fake_tracker.total_bytes <= 64_MiB) {
+                            break;
+                        }
+                        auto& img = slot_images[evict_id];
+                        if (True(img.flags & ImageFlagBits::Tracked)) {
+                            UntrackImage(img, evict_id);
+                        }
+                        UnregisterImage(evict_id);
+                        DeleteImage(evict_id);
+                    }
+                }
+                const u64 count = ++fake_tracker.insert_count;
+                if (count <= 8 || (count % 256) == 0) {
+                    LOG_WARNING(HW_GPU,
+                                "TextureCache::InsertImage unmapped gpu_addr={:#x} size={:#x} "
+                                "{}x{}x{} fmt={} (fake_count={}, fake_mib={}, total={})",
+                                gpu_addr, size, info.size.width, info.size.height, info.size.depth,
+                                static_cast<u32>(info.format), fake_tracker.images.size(),
+                                fake_tracker.total_bytes >> 20, count);
+                }
+                const DAddr fake_addr = ~(1ULL << 40ULL) + virtual_invalid_space;
+                virtual_invalid_space += Common::AlignUp(size, 32);
+                cpu_addr = std::optional<DAddr>(fake_addr);
+            }
         }
     }
     ASSERT_MSG(cpu_addr, "Tried to insert an image to an invalid gpu_addr={:#x}", gpu_addr);
@@ -3634,6 +4101,11 @@ void TextureCache<P>::RegisterImage(ImageId image_id) {
     const u64 mem_bytes = ImageMemoryBytes(image);
     total_used_memory += mem_bytes;
     image_bytes += mem_bytes;
+    if (image.cpu_addr >= ~(1ULL << 40ULL)) {
+        auto& fake_tracker = detail::GetFakeTracker(this);
+        fake_tracker.images.insert_or_assign(image_id.index, std::pair{image_id, mem_bytes});
+        fake_tracker.total_bytes += mem_bytes;
+    }
     image.lru_index = lru_cache.Insert(image_id, frame_tick);
     image.last_frame_tick = frame_tick;
 
@@ -3669,6 +4141,16 @@ void TextureCache<P>::UnregisterImage(ImageId image_id) {
                "Trying to unregister an already registered image");
     image.flags &= ~ImageFlagBits::Registered;
     image.flags &= ~ImageFlagBits::BadOverlap;
+    if (image.cpu_addr >= ~(1ULL << 40ULL)) {
+        auto& fake_tracker = detail::GetFakeTracker(this);
+        if (const auto it = fake_tracker.images.find(image_id.index); it != fake_tracker.images.end()) {
+            const u64 tracked_bytes = it->second.second;
+            fake_tracker.total_bytes = (fake_tracker.total_bytes > tracked_bytes)
+                                           ? (fake_tracker.total_bytes - tracked_bytes)
+                                           : 0ULL;
+            fake_tracker.images.erase(it);
+        }
+    }
     lru_cache.Free(image.lru_index);
     const auto& clear_page_table =
         [image_id](u64 page, ankerl::unordered_dense::map<u64, std::vector<ImageId>, Common::IdentityHash<u64>>& selected_page_table) {
@@ -4080,15 +4562,17 @@ void TextureCache<P>::CopyImage(ImageId dst_id, ImageId src_id, std::vector<Imag
     bool src_rescaled = True(src.flags & ImageFlagBits::Rescaled);
     bool dst_rescaled = True(dst.flags & ImageFlagBits::Rescaled);
     if (src_rescaled && !dst_rescaled) {
-        ScaleUp(dst);
-        dst_rescaled = True(dst.flags & ImageFlagBits::Rescaled);
+        if (ImageCanRescale(dst) && ScaleUp(dst)) {
+            dst_rescaled = True(dst.flags & ImageFlagBits::Rescaled);
+        }
         if (!dst_rescaled) {
             ScaleDown(src);
             src_rescaled = false;
         }
     } else if (!src_rescaled && dst_rescaled) {
-        ScaleUp(src);
-        src_rescaled = True(src.flags & ImageFlagBits::Rescaled);
+        if (ImageCanRescale(src) && ScaleUp(src)) {
+            src_rescaled = True(src.flags & ImageFlagBits::Rescaled);
+        }
         if (!src_rescaled) {
             ScaleDown(dst);
             dst_rescaled = false;

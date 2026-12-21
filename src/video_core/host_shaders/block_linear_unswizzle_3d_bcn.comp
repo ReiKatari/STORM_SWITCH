@@ -42,9 +42,12 @@ layout(push_constant) uniform PushConstants {
 
     uint block_depth;           // Offset 48
     uint block_depth_mask;      // Offset 52
-    uint native_tiling;                   // Offset 56
+    uint native_tiling;         // Offset 56
 
-    ivec3 destination;          // Offset 60
+    int destination_x;          // Offset 60
+    int destination_y;          // Offset 64
+    int destination_z;          // Offset 68
+    uint tile_shift;            // Offset 72
 } pc;
 #else
 BEGIN_PUSH_CONSTANTS
@@ -60,6 +63,7 @@ BEGIN_PUSH_CONSTANTS
     UNIFORM(9)  uint  block_depth_mask;
     UNIFORM(10) uvec3 blocks_dim;
     UNIFORM(11) uint native_tiling;
+    UNIFORM(12) uint tile_shift;
 END_PUSH_CONSTANTS
 #define pc // Map pc prefix to nothing for OpenGL compatibility
 #endif
@@ -116,15 +120,38 @@ uvec4 ReadTexel(uint offset) {
     uint bpl2 = pc.bytes_per_block_log2;
     switch (bpl2) {
 #if HAS_EXTENDED_TYPES
-        case 0u: return uvec4(u8data[offset], 0u, 0u, 0u);
-        case 1u: return uvec4(u16data[offset / 2u], 0u, 0u, 0u);
+        case 0u:
+            return (offset < u8data.length()) ? uvec4(u8data[offset], 0u, 0u, 0u) : uvec4(0u);
+        case 1u: {
+            uint idx = offset / 2u;
+            return (idx < u16data.length()) ? uvec4(u16data[idx], 0u, 0u, 0u) : uvec4(0u);
+        }
 #else
-        case 0u: return uvec4(bitfieldExtract(u32data[offset / 4u], int((offset * 8u) & 24u), 8), 0u, 0u, 0u);
-        case 1u: return uvec4(bitfieldExtract(u32data[offset / 4u], int((offset * 8u) & 16u), 16), 0u, 0u, 0u);
+        case 0u: {
+            uint idx = offset / 4u;
+            return (idx < u32data.length())
+                       ? uvec4(bitfieldExtract(u32data[idx], int((offset * 8u) & 24u), 8), 0u, 0u, 0u)
+                       : uvec4(0u);
+        }
+        case 1u: {
+            uint idx = offset / 4u;
+            return (idx < u32data.length())
+                       ? uvec4(bitfieldExtract(u32data[idx], int((offset * 8u) & 16u), 16), 0u, 0u, 0u)
+                       : uvec4(0u);
+        }
 #endif
-        case 2u: return uvec4(u32data[offset / 4u], 0u, 0u, 0u);
-        case 3u: return uvec4(u64data[offset / 8u], 0u, 0u);
-        case 4u: return u128data[offset / 16u];
+        case 2u: {
+            uint idx = offset / 4u;
+            return (idx < u32data.length()) ? uvec4(u32data[idx], 0u, 0u, 0u) : uvec4(0u);
+        }
+        case 3u: {
+            uint idx = offset / 8u;
+            return (idx < u64data.length()) ? uvec4(u64data[idx], 0u, 0u) : uvec4(0u);
+        }
+        case 4u: {
+            uint idx = offset / 16u;
+            return (idx < u128data.length()) ? u128data[idx] : uvec4(0u);
+        }
     }
     return uvec4(0u);
 }
@@ -136,10 +163,10 @@ void main() {
     }
 
     uint bytes_per_block = 1u << pc.bytes_per_block_log2;
-    // Origin is in pixels, divide by 4 for block-space (e.g. BCn formats)
+    // Origin is in pixels, divide by tile size for block-space (e.g. 4x4 BCn formats)
     uvec3 pos;
-    pos.x = (block_coord.x + (pc.origin.x >> 2u)) * bytes_per_block;
-    pos.y = block_coord.y + (pc.origin.y >> 2u);
+    pos.x = (block_coord.x + (pc.origin.x >> pc.tile_shift)) * bytes_per_block;
+    pos.y = block_coord.y + (pc.origin.y >> pc.tile_shift);
     pos.z = block_coord.z + pc.origin.z;
 
     uint swizzle = SwizzleOffset(pos.xy);
@@ -159,11 +186,17 @@ void main() {
     uint block_index = block_coord.x +
                        (block_coord.y * pc.blocks_dim.x) +
                        (block_coord.z * pc.blocks_dim.x * pc.blocks_dim.y);
-    uint out_idx = block_index * (bytes_per_block >> 2u);
+    uint words_per_block = max(bytes_per_block >> 2u, 1u);
+    uint out_idx = block_index * words_per_block;
+    uint out_len = out_u32.length();
 
-    out_u32[out_idx]     = texel.x;
-    out_u32[out_idx + 1u] = texel.y;
-    if (pc.bytes_per_block_log2 == 4u) {
+    if (out_idx < out_len) {
+        out_u32[out_idx] = texel.x;
+    }
+    if (pc.bytes_per_block_log2 >= 3u && (out_idx + 1u) < out_len) {
+        out_u32[out_idx + 1u] = texel.y;
+    }
+    if (pc.bytes_per_block_log2 == 4u && (out_idx + 3u) < out_len) {
         out_u32[out_idx + 2u] = texel.z;
         out_u32[out_idx + 3u] = texel.w;
     }

@@ -432,6 +432,83 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
         }
     }
 
+    const bool is_switch2_boot =
+        (params.program_id != 0 && Common::IsSwitch2TitleId(params.program_id)) ||
+        filename.endsWith(QStringLiteral(".nup"), Qt::CaseInsensitive);
+    if (params.launch_type != Service::AM::LaunchType::ApplicationInitiated &&
+        !CheckFirmwarePresence()) {
+        const bool is_headless_boot =
+            QGuiApplication::platformName().compare(QStringLiteral("offscreen"),
+                                                    Qt::CaseInsensitive) == 0 ||
+            qEnvironmentVariable("QT_QPA_PLATFORM").compare(QStringLiteral("offscreen"),
+                                                            Qt::CaseInsensitive) == 0 ||
+            QCoreApplication::arguments().contains(QStringLiteral("--no-firmware-prompt"));
+        LOG_WARNING(Frontend,
+                    "Booting {} without installed system firmware (FW: None) - title may stall on a black screen",
+                    is_switch2_boot ? "Switch 2 title" : "Switch title");
+
+        const QString fw_warn_title = tr("System firmware not installed");
+        const QString fw_warn_body =
+            is_switch2_boot
+                ? tr("No system firmware is installed (FW: None).\n\n"
+                     "Nintendo Switch 2 titles (.nup / 0400...) require system firmware "
+                     "(system fonts, Mii archives, and OS modules) and usually stall on a black "
+                     "screen during kernel and GPU startup without it.\n\n"
+                     "Install firmware now or continue at your own risk?")
+                : tr("No system firmware is installed (FW: None).\n\n"
+                     "Many Nintendo Switch games require system firmware (system fonts, "
+                     "Mii applets, and OS modules) and may stall on a black screen or fail to boot "
+                     "without it.\n\n"
+                     "Install firmware now or continue at your own risk?");
+
+        if (is_headless_boot) {
+            statusBar()->showMessage(fw_warn_title, 8000);
+        } else {
+            QMessageBox fw_box(QMessageBox::Warning, fw_warn_title, fw_warn_body,
+                               QMessageBox::NoButton, this);
+            QPushButton* install_btn =
+                fw_box.addButton(tr("Install firmware"), QMessageBox::ActionRole);
+            QPushButton* continue_btn =
+                fw_box.addButton(tr("Continue anyway"), QMessageBox::AcceptRole);
+            QPushButton* cancel_btn = fw_box.addButton(tr("Cancel"), QMessageBox::RejectRole);
+            fw_box.setDefaultButton(install_btn);
+            fw_box.exec();
+
+            if (fw_box.clickedButton() == install_btn) {
+                OnInstallFirmwareOnline();
+                if (!CheckFirmwarePresence()) {
+                    LOG_INFO(Frontend,
+                             "Game launch canceled because system firmware was not installed");
+                    QtCommon::system->ClearPreloadedLoader();
+                    RestoreSessionSettings();
+                    m_session_backup.is_active = false;
+                    if (game_list) {
+                        game_list->setEnabled(true);
+                    }
+                    return;
+                }
+            } else if (fw_box.clickedButton() == continue_btn) {
+                statusBar()->showMessage(fw_warn_title, 8000);
+                if (in_game_notification) {
+                    in_game_notification->ShowNotification(
+                        fw_warn_title,
+                        tr("System firmware is missing (Tools -> Install firmware)."),
+                        QColor(245, 158, 11), QStringLiteral(""), 5000);
+                }
+            } else {
+                (void)cancel_btn;
+                LOG_INFO(Frontend, "Game launch canceled by missing firmware warning");
+                QtCommon::system->ClearPreloadedLoader();
+                RestoreSessionSettings();
+                m_session_backup.is_active = false;
+                if (game_list) {
+                    game_list->setEnabled(true);
+                }
+                return;
+            }
+        }
+    }
+
     if (type == StartGameType::Normal) {
         if (params.launch_type == Service::AM::LaunchType::ApplicationInitiated) {
             Core::GameFixDatabase::SetFixesEnabled(true);

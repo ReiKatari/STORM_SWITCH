@@ -55,9 +55,13 @@
 #endif // ^^^ POSIX ^^^
 
 #include <algorithm>
+#include <atomic>
+#include <fstream>
 #include <map>
 #include <mutex>
 #include <random>
+#include <sstream>
+#include <string>
 #include <vector>
 
 #include "common/alignment.h"
@@ -646,11 +650,71 @@ private:
 
 #ifdef ARCHITECTURE_arm64
 
+static void* TryMapFreeGapFromProcMaps(size_t virtual_size, uintptr_t min_addr, uintptr_t max_addr) {
+    if (max_addr <= min_addr || (max_addr - min_addr) < virtual_size) {
+        return MAP_FAILED;
+    }
+    std::ifstream maps("/proc/self/maps");
+    if (!maps.is_open()) {
+        return MAP_FAILED;
+    }
+    std::vector<std::pair<uintptr_t, uintptr_t>> used;
+    std::string line;
+    while (std::getline(maps, line)) {
+        const auto dash = line.find('-');
+        const auto space = line.find(' ');
+        if (dash == std::string::npos || space == std::string::npos || dash >= space) {
+            continue;
+        }
+        try {
+            const uintptr_t s = static_cast<uintptr_t>(std::stoull(line.substr(0, dash), nullptr, 16));
+            const uintptr_t e =
+                static_cast<uintptr_t>(std::stoull(line.substr(dash + 1, space - dash - 1), nullptr, 16));
+            if (e > min_addr && s < max_addr) {
+                used.emplace_back(s, e);
+            }
+        } catch (...) {
+        }
+    }
+    std::sort(used.begin(), used.end());
+
+    uintptr_t cursor = Common::AlignUp(min_addr, HugePageSize);
+    auto try_gap = [&](uintptr_t gap_end) -> void* {
+        if (gap_end <= cursor || (gap_end - cursor) < virtual_size) {
+            return MAP_FAILED;
+        }
+        void* p = mmap(reinterpret_cast<void*>(cursor), virtual_size, PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_NOCORE, -1, 0);
+        if (reinterpret_cast<uintptr_t>(p) == cursor) {
+            return p;
+        }
+        if (p != MAP_FAILED) {
+            munmap(p, virtual_size);
+        }
+        return MAP_FAILED;
+    };
+
+    for (const auto& [s, e] : used) {
+        const uintptr_t clamped_s = (std::min<uintptr_t>)(s, max_addr);
+        if (void* p = try_gap(clamped_s); p != MAP_FAILED) {
+            return p;
+        }
+        if (e > cursor) {
+            cursor = Common::AlignUp(e, HugePageSize);
+        }
+        if (cursor >= max_addr) {
+            break;
+        }
+    }
+    return try_gap(max_addr);
+}
+
 static void* ChooseVirtualBase(size_t virtual_size) {
     constexpr uintptr_t Map39BitSize = (1ULL << 39);
     constexpr uintptr_t Map40BitSize = (1ULL << 40);
     constexpr uintptr_t Map47BitSize = (1ULL << 47);
     constexpr uintptr_t Map36BitSize = (1ULL << 36);
+    constexpr uintptr_t LowVaFloor = (1ULL << 28); // 256 MiB floor for fallback scan
 
     // S2-CORE-22: Prevent unsigned underflow when virtual_size >= (Map39BitSize - Map36BitSize)
     // by expanding hint ceiling to 40-bit / 47-bit host VA on ARM64 Linux/Android.
@@ -692,6 +756,25 @@ static void* ChooseVirtualBase(size_t virtual_size) {
         if (map_pointer != MAP_FAILED) {
             munmap(map_pointer, virtual_size);
         }
+    }
+
+    // Deterministic fallback: inspect /proc/self/maps for a contiguous free gap within va_limit.
+    if (void* p = TryMapFreeGapFromProcMaps(virtual_size, Map36BitSize, va_limit); p != MAP_FAILED) {
+        return p;
+    }
+    if (void* p = TryMapFreeGapFromProcMaps(virtual_size, LowVaFloor, va_limit); p != MAP_FAILED) {
+        return p;
+    }
+
+    // Final deterministic mmap(nullptr, ...) attempt, verifying it fits inside the 39-bit guest ceiling.
+    void* auto_ptr = mmap(nullptr, virtual_size, PROT_READ | PROT_WRITE,
+                          MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_NOCORE, -1, 0);
+    if (auto_ptr != MAP_FAILED) {
+        const uintptr_t addr = reinterpret_cast<uintptr_t>(auto_ptr);
+        if (addr <= va_limit - virtual_size) {
+            return auto_ptr;
+        }
+        munmap(auto_ptr, virtual_size);
     }
 
     return MAP_FAILED;
@@ -766,7 +849,10 @@ public:
 
     bool Init() {
         long page_size = sysconf(_SC_PAGESIZE);
-        ASSERT_MSG(page_size == 0x1000, "page size {:#x} is incompatible with 4K paging", page_size);
+        if (page_size != 0x1000) {
+            LOG_WARNING(HW_Memory, "Host page size {:#x} is incompatible with 4K fastmem; falling back", page_size);
+            return false;
+        }
         // Backing memory initialization
 #if defined(__sun__) || defined(__HAIKU__) || defined(__NetBSD__) || defined(__DragonFly__)
         fd = shm_open_anon(O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
@@ -801,8 +887,8 @@ public:
             LOG_WARNING(Common_Memory, "Using private mappings instead of shared ones");
             backing_base = static_cast<u8*>(mmap(nullptr, backing_size, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE | MAP_NORESERVE | MAP_NOCORE, -1, 0));
             if (fd > 0) {
-                fd = -1;
                 close(fd);
+                fd = -1;
             }
         } else {
             backing_base = static_cast<u8*>(mmap(nullptr, backing_size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_NORESERVE | MAP_NOCORE, fd, 0));
@@ -1079,6 +1165,14 @@ private:
 
 #endif // ^^^ POSIX ^^^
 
+namespace {
+std::atomic<bool> g_fastmem_arena_available{true};
+} // namespace
+
+bool HostMemory::IsFastmemArenaAvailable() noexcept {
+    return g_fastmem_arena_available.load(std::memory_order_acquire);
+}
+
 HostMemory::HostMemory(size_t backing_size_, size_t virtual_size_)
     : backing_size(backing_size_)
     , virtual_size(virtual_size_)
@@ -1106,6 +1200,10 @@ HostMemory::HostMemory(size_t backing_size_, size_t virtual_size_)
         impl.reset();
     }
 #endif
+    if (virtual_size_ >= (1ULL << 36)) {
+        g_fastmem_arena_available.store(virtual_base != nullptr && !fallback_buffer,
+                                        std::memory_order_release);
+    }
 }
 
 HostMemory::~HostMemory() {

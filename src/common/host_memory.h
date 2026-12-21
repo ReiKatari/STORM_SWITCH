@@ -57,6 +57,9 @@ public:
     /// Bytes Map, Unmap and Protect have covered since start.
     static u64 MappedBytes() noexcept;
 
+    /// Returns true if the most recent large virtual arena (fastmem) reservation succeeded.
+    [[nodiscard]] static bool IsFastmemArenaAvailable() noexcept;
+
     [[nodiscard]] u8* BackingBasePointer() noexcept {
         return backing_base;
     }

@@ -453,7 +453,7 @@ Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MH
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>啟用主機 MMU 模擬（fastmem）</translation>
+      <translation>啟用主機 MMU 模擬</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -695,7 +695,7 @@ BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="186" />
       <source>Frame Pacing Mode (Vulkan only)</source>
-      <translation>帧同步模式 (仅限 Vulkan)</translation>
+      <translation>帧同步模式 (僅限 Vulkan)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="187" />
@@ -738,7 +738,7 @@ Immediate (no synchronization) presents whatever is available and can exhibit te
       <translation>FIFO (VSync) does not drop frames or exhibit tearing but is limited by the screen refresh rate.
 FIFO Relaxed allows tearing as it recovers from a slow down.
 Mailbox can have lower latency than FIFO and does not tear but may drop frames.
-Immediate (no synchronization) presents whatever is available and can exhibit tearing.</translation>
+Immediate presents whatever is available and can exhibit tearing.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="209" />
@@ -933,7 +933,7 @@ This option can improve shader loading time significantly in cases where the Vul
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="257" />
       <source>Enable Compute Pipelines (Intel Vulkan Only)</source>
-      <translation>启用计算管线 (仅限 Intel 显卡 Vulkan 模式)</translation>
+      <translation>启用计算管线 (僅限 Intel 顯示卡 Vulkan 模式)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="258" />
@@ -1298,7 +1298,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="415" />
       <source>Conservative</source>
-      <translation>保守模式(节省 VRAM)</translation>
+      <translation>保守模式(節省 VRAM)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="416" />
@@ -1642,8 +1642,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>日文 (日本語)</translation>
+      <source>Japanese</source>
+      <translation>日文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1652,23 +1652,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>法文 (français)</translation>
+      <source>French</source>
+      <translation>法文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>德文 (Deutsch)</translation>
+      <source>German</source>
+      <translation>德文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>義大利文 (italiano)</translation>
+      <source>Italian</source>
+      <translation>義大利文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>西班牙文 (español)</translation>
+      <source>Spanish</source>
+      <translation>西班牙文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1677,23 +1677,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>韓文 (한국어)</translation>
+      <source>Korean</source>
+      <translation>韓文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>荷蘭文 (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>荷蘭文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>葡萄牙文 (português)</translation>
+      <source>Portuguese</source>
+      <translation>葡萄牙文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>俄文 (Русский)</translation>
+      <source>Russian</source>
+      <translation>俄文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1722,23 +1722,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>正體中文 (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>正體中文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>巴西-葡萄牙語 (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>巴西-葡萄牙語</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polish (polska)</translation>
+      <translation>Polish</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Thai (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2232,12 +2232,12 @@ When a program attempts to open the controller applet, it is immediately closed.
       <translation>CPU 核心亲和性绑定</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>STORM Tier-2 JIT 编译器</translation>
+      <source>STORM COMPILER</source>
+      <translation>STORM COMPILER 編譯器</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>启用零开销 STORM Tier-2 指令预优化器与超块 JIT 调优器。</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>啟用零開銷 STORM COMPILER 指令預優化器與超區塊 JIT 調校器。</translation>
     </message>
     <message>
       <source>Eco Frame Pacing</source>
@@ -2317,7 +2317,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Early Release Fences</source>
-      <translation>提前释放同步栅栏 (Fences)</translation>
+      <translation>提前释放同步栅栏</translation>
     </message>
     <message>
       <source>Optimize SPIR-V Output</source>
@@ -2432,8 +2432,8 @@ When a program attempts to open the controller applet, it is immediately closed.
       <translation>自动解锁 60/120 FPS</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>葡萄牙语 (Português)</translation>
+      <source>Portuguese</source>
+      <translation>葡萄牙语</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -2459,7 +2459,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Pins emulation threads to physical performance cores.</source>
-      <translation>将模拟线程绑定到物理性能核心 (P-Cores)。</translation>
+      <translation>将模拟线程绑定到物理性能核心。</translation>
     </message>
     <message>
       <source>Reduces power draw and frame stuttering with adaptive delivery.</source>
@@ -2503,7 +2503,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Releases synchronization fences earlier to reduce frame presentation latency.</source>
-      <translation>更早释放同步栅栏 (Fences)，以降低画面呈现的输入延迟。</translation>
+      <translation>更早释放同步栅栏，以降低画面呈现的输入延迟。</translation>
     </message>
     <message>
       <source>Runs optimization passes on compiled SPIR-V shaders.</source>
@@ -2572,7 +2572,7 @@ Default follows the GPU accuracy setting.
 Immediate signals fences right away (fastest, least accurate).
 Balanced waits only when required.
 Accurate always waits for the GPU to finish (slowest, most accurate).</source>
-      <translation>控制 GPU 栅栏（Fence）的同步方式。
+      <translation>控制 GPU 栅栏的同步方式。
 默认遵循 GPU 精度设置。
 立即会马上发出信号（最快）。
 平衡仅在需要时等待。
@@ -2585,8 +2585,8 @@ Required by some games for proper physics or rendering effects, but significantl
 某些游戏需要此功能才能实现正常的物理或渲染效果，但会显著降低性能。</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>波兰语 (polski)</translation>
+      <source>Polish</source>
+      <translation>波兰语</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
@@ -2614,11 +2614,11 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>Turbo</source>
-      <translation>加速 (Turbo)</translation>
+      <translation>加速</translation>
     </message>
     <message>
       <source>Slow</source>
-      <translation>减速 (Slow)</translation>
+      <translation>减速</translation>
     </message>
     <message>
       <source>Theme:</source>
@@ -2815,8 +2815,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -2829,8 +2829,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -2843,8 +2843,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -2857,8 +2857,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -2871,8 +2871,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -2885,8 +2885,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -2900,9 +2900,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;When enabled, a misalignment is only triggered when an access crosses a page boundary.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;When enabled, a misalignment is only triggered when an access crosses a page boundary.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -2917,10 +2917,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it causes guest memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;This optimization speeds up memory accesses by the guest program.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Enabling it causes guest memory reads/writes to be done directly into memory and make use of Host's MMU.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -2935,10 +2935,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;此優化能提高正在運行的遊戲對專屬記憶體的存取速度。&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;啟用此選項可使模擬專屬記憶體的讀/寫直接在記憶體中進行，並利用主機的 MMU 機制。&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;禁用此功能將迫使所有的專屬記憶體存取都透過軟體 MMU 進行模擬。&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;此優化能提高正在運行的遊戲對專屬記憶體的存取速度。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;啟用此選項可使模擬專屬記憶體的讀/寫直接在記憶體中進行，並利用主機的 MMU 機制。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;禁用此功能將迫使所有的專屬記憶體存取都透過軟體 MMU 進行模擬。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -3113,7 +3113,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3218,7 +3218,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Kiosk (Quest) 模式</translation>
+      <translation>展示模式</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -3263,7 +3263,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
       <source> (bitmask)</source>
-      <translation>(bitmask)</translation>
+      <translation>(位元遮罩)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
@@ -6933,8 +6933,8 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 / %n</numerusform>
-      </translation>
+ <numerusform>%1 / %n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -8198,8 +8198,8 @@ Debug Message:</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -8224,24 +8224,24 @@ Please, only use this feature to install updates and DLC.</translation>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -8492,8 +8492,8 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Building: %n shader(s)</numerusform>
-      </translation>
+ <numerusform>Building: %n shader(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -8591,12 +8591,12 @@ Would you like to force it for future launches?</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4329" />
       <source>Slow</source>
-      <translation>减速 (Slow)</translation>
+      <translation>减速</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4332" />
       <source>Turbo</source>
-      <translation>加速 (Turbo)</translation>
+      <translation>加速</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4336" />
@@ -11715,7 +11715,7 @@ Error code: %3</translation>
     </message>
     <message>
       <source>DLCs: %1, Mods: %2 (click to view DLC list)</source>
-      <translation>DLC: %1, 模组: %2 (点击查看 DLC 列表)</translation>
+      <translation>DLC: %1, 模组: %2 (點擊查看 DLC 清單)</translation>
     </message>
     <message>
       <source>Click to view the list of add-ons (DLC)</source>

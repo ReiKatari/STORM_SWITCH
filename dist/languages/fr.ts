@@ -314,17 +314,17 @@ Cela bannirait à la fois son nom d'utilisateur du forum et son adresse IP.</tra
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="54" />
       <source>Output Engine:</source>
-      <translation>Moteur de Sortie :</translation>
+      <translation>Moteur de Sortie:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="55" />
       <source>Output Device:</source>
-      <translation>Périphérique de sortie :</translation>
+      <translation>Périphérique de sortie:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="56" />
       <source>Input Device:</source>
-      <translation>Périphérique d'entrée :</translation>
+      <translation>Périphérique d'entrée:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="57" />
@@ -334,7 +334,7 @@ Cela bannirait à la fois son nom d'utilisateur du forum et son adresse IP.</tra
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="58" />
       <source>Volume:</source>
-      <translation>Volume :</translation>
+      <translation>Volume:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="60" />
@@ -414,7 +414,7 @@ Peut aider à réduire les saccades à des framerates faibles.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="91" />
       <source>Accuracy:</source>
-      <translation>Précision :</translation>
+      <translation>Précision:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="92" />
@@ -424,7 +424,7 @@ Peut aider à réduire les saccades à des framerates faibles.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="93" />
       <source>Backend:</source>
-      <translation>Arrière-plan :</translation>
+      <translation>Arrière-plan:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="95" />
@@ -451,7 +451,7 @@ Utilisez Boost (1700 MHz) pour fonctionner à l'horloge native la plus élevée 
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Activer l'émulation MMU de l'hôte (fastmem)</translation>
+      <translation>Activer l'émulation MMU de l'hôte</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -531,7 +531,7 @@ Veuillez noter que cela peut entraîner des blocages et d'autres conditions de c
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="142" />
       <source>API:</source>
-      <translation>API :</translation>
+      <translation>API:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="143" />
@@ -543,7 +543,7 @@ Vulkan est recommandé.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="144" />
       <source>Device:</source>
-      <translation>Appareil :</translation>
+      <translation>Appareil:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="145" />
@@ -553,7 +553,7 @@ Vulkan est recommandé.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="146" />
       <source>Resolution:</source>
-      <translation>Résolution :</translation>
+      <translation>Résolution:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="147" />
@@ -567,12 +567,12 @@ Des options inférieures à 1X peuvent provoquer des artefacts.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="150" />
       <source>Window Adapting Filter:</source>
-      <translation>Filtre de fenêtre adaptatif :</translation>
+      <translation>Filtre de fenêtre adaptatif:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="151" />
       <source>FSR Sharpness:</source>
-      <translation>Netteté FSR :</translation>
+      <translation>Netteté FSR:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="152" />
@@ -582,7 +582,7 @@ Des options inférieures à 1X peuvent provoquer des artefacts.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="153" />
       <source>Anti-Aliasing Method:</source>
-      <translation>Méthode d'anticrénelage :</translation>
+      <translation>Méthode d'anticrénelage:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="154" />
@@ -596,7 +596,7 @@ FXAA peut produire une image plus stable à des résolutions plus faibles.</tran
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="156" />
       <source>Fullscreen Mode:</source>
-      <translation>Mode Plein écran :</translation>
+      <translation>Mode Plein écran:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="157" />
@@ -610,7 +610,7 @@ Le mode plein écran exclusif peut offrir de meilleures performances et un meill
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="161" />
       <source>Aspect Ratio:</source>
-      <translation>Format :</translation>
+      <translation>Format:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="162" />
@@ -648,7 +648,7 @@ Cette option doit toujours rester activée.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="171" />
       <source>NVDEC emulation:</source>
-      <translation>Émulation NVDEC :</translation>
+      <translation>Émulation NVDEC:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="172" />
@@ -662,7 +662,7 @@ Dans la plupart des cas, le décodage GPU offre les meilleures performances.</tr
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="175" />
       <source>ASTC Decoding Method:</source>
-      <translation>Méthode de décodage ASTC :</translation>
+      <translation>Méthode de décodage ASTC:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="176" />
@@ -672,14 +672,14 @@ GPU: Use the GPU's compute shaders to decode ASTC textures (recommended).
 CPU Asynchronously: Use the CPU to decode ASTC textures on demand. EliminatesASTC decoding
 stuttering but may present artifacts.</source>
       <translation>Cette option contrôle la façon dont les textures ASTC doivent être décodées.
-CPU : Utiliser le CPU pour le décodage.
-GPU : Utiliser les shaders de calcul du GPU pour décoder les textures ASTC (recommandé).
-CPU asynchrone : Utiliser le CPU pour décoder les textures ASTC à la demande. Élimine les saccades liées au décodage ASTC, mais peut provoquer des artefacts.</translation>
+CPU: Utiliser le CPU pour le décodage.
+GPU: Utiliser les shaders de calcul du GPU pour décoder les textures ASTC (recommandé).
+CPU asynchrone: Utiliser le CPU pour décoder les textures ASTC à la demande. Élimine les saccades liées au décodage ASTC, mais peut provoquer des artefacts.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="181" />
       <source>ASTC Recompression Method:</source>
-      <translation>Méthode de recompression ASTC :</translation>
+      <translation>Méthode de recompression ASTC:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="182" />
@@ -702,7 +702,7 @@ BC1/BC3 : Le format intermédiaire sera recompressé en BC1 ou BC3, ce qui éc
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="189" />
       <source>VRAM Usage Mode:</source>
-      <translation>Mode d'utilisation de la VRAM :</translation>
+      <translation>Mode d'utilisation de la VRAM:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="190" />
@@ -724,7 +724,7 @@ Le mode agressif peut affecter les performances d’autres applications, comme l
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="196" />
       <source>VSync Mode:</source>
-      <translation>Mode VSync :</translation>
+      <translation>Mode VSync:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="197" />
@@ -774,7 +774,7 @@ Les jeux Unreal Engine 4 sont souvent ceux qui bénéficient le plus de ce régl
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="219" />
       <source>Anisotropic Filtering:</source>
-      <translation>Filtrage anisotropique :</translation>
+      <translation>Filtrage anisotropique:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="220" />
@@ -786,7 +786,7 @@ Il est sûr de le régler à 16x sur la plupart des GPU.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="222" />
       <source>GPU Mode:</source>
-      <translation>Mode GPU :</translation>
+      <translation>Mode GPU:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="223" />
@@ -800,7 +800,7 @@ Normal est plus rapide, mais peut causer des problèmes graphiques.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="225" />
       <source>DMA Accuracy:</source>
-      <translation>Précision du DMA :</translation>
+      <translation>Précision du DMA:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="226" />
@@ -814,7 +814,7 @@ Sûr est plus lent, mais corrige les problèmes graphiques.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="227" />
       <source>GPU Fence Behavior:</source>
-      <translation>Comportement des barrières GPU :</translation>
+      <translation>Comportement des barrières GPU:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="228" />
@@ -886,7 +886,7 @@ Désactivez en cas de plantages ou d'anomalies graphiques.</translation>
       <source>Sets the maximum size (MiB) for GPU-based texture unswizzling.
 While the GPU is faster for medium and large textures, the CPU may be more efficient for very small ones.
 Adjust this to find the balance between GPU acceleration and CPU overhead.</source>
-      <translation>Définit la taille maximale (Mio) pour le décodage (unswizzle) de textures par le GPU.
+      <translation>Définit la taille maximale (Mio) pour le décodage de textures par le GPU.
 Bien que le GPU soit plus rapide pour les textures moyennes et grandes, le CPU peut être plus efficace pour les très petites.
 Ajustez cette valeur pour trouver l'équilibre entre accélération GPU et surcharge CPU.</translation>
     </message>
@@ -1074,7 +1074,7 @@ Principalement utilisé pour le speedrun.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="305" />
       <source>Custom RTC Date:</source>
-      <translation>Date RTC personnalisée :</translation>
+      <translation>Date RTC personnalisée:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="306" />
@@ -1091,7 +1091,7 @@ Peut être utilisée pour manipuler le temps dans les jeux.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="311" />
       <source>Language:</source>
-      <translation>Langue :</translation>
+      <translation>Langue:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="312" />
@@ -1101,7 +1101,7 @@ Peut être utilisée pour manipuler le temps dans les jeux.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="313" />
       <source>Region:</source>
-      <translation>Région :</translation>
+      <translation>Région:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="313" />
@@ -1111,7 +1111,7 @@ Peut être utilisée pour manipuler le temps dans les jeux.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="314" />
       <source>Time Zone:</source>
-      <translation>Fuseau horaire :</translation>
+      <translation>Fuseau horaire:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="314" />
@@ -1121,12 +1121,12 @@ Peut être utilisée pour manipuler le temps dans les jeux.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="315" />
       <source>Sound Output Mode:</source>
-      <translation>Mode de sortie sonore :</translation>
+      <translation>Mode de sortie sonore:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="316" />
       <source>Console Mode:</source>
-      <translation>Mode console :</translation>
+      <translation>Mode console:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="317" />
@@ -1649,8 +1649,8 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Japonais (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Japonais</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1659,23 +1659,23 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Français (français)</translation>
+      <source>French</source>
+      <translation>Français</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>Allemand (Deutsch)</translation>
+      <source>German</source>
+      <translation>Allemand</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Italien (italiano)</translation>
+      <source>Italian</source>
+      <translation>Italien</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Espagnol (español)</translation>
+      <source>Spanish</source>
+      <translation>Espagnol</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1684,23 +1684,23 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Coréen (한국어)</translation>
+      <source>Korean</source>
+      <translation>Coréen</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>Néerlandais (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>Néerlandais</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Portugais (português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugais</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Russe (Русский)</translation>
+      <source>Russian</source>
+      <translation>Russe</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1729,23 +1729,23 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Chinois Traditionnel (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Chinois Traditionnel</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Portugais Brésilien (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Portugais Brésilien</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polonais (polski)</translation>
+      <translation>Polonais</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Thai (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2196,7 +2196,7 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <source>Theme:</source>
-      <translation>Thème :</translation>
+      <translation>Thème:</translation>
     </message>
     <message>
       <source>Theme</source>
@@ -2204,7 +2204,7 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <source>Interface language:</source>
-      <translation>Langue de l'interface :</translation>
+      <translation>Langue de l'interface:</translation>
     </message>
     <message>
       <source>Interface language</source>
@@ -2268,7 +2268,7 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <source>Speed Limit:</source>
-      <translation>Limite de vitesse :</translation>
+      <translation>Limite de vitesse:</translation>
     </message>
     <message>
       <source>Предел скорости</source>
@@ -2284,7 +2284,7 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <source>Fast-forward Speed:</source>
-      <translation>Vitesse d'avance rapide :</translation>
+      <translation>Vitesse d'avance rapide:</translation>
     </message>
     <message>
       <source>Предел турбо-скорости</source>
@@ -2300,7 +2300,7 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <source>Slow-motion Speed:</source>
-      <translation>Vitesse de ralenti :</translation>
+      <translation>Vitesse de ralenti:</translation>
     </message>
     <message>
       <source>Предел замедленной скорости</source>
@@ -2364,7 +2364,7 @@ Lorsqu’un programme tente d’ouvrir ce menu, il est immédiatement fermé.</t
     </message>
     <message>
       <source>Graphics API:</source>
-      <translation>API graphique :</translation>
+      <translation>API graphique:</translation>
     </message>
     <message>
       <source>Graphics API</source>
@@ -2782,7 +2782,7 @@ Les processeurs moins puissants peuvent voir leurs performances réduites.</tran
     </message>
     <message>
       <source>Custom RTC Offset:</source>
-      <translation>Décalage RTC :</translation>
+      <translation>Décalage RTC:</translation>
     </message>
     <message>
       <source>Custom RTC Offset</source>
@@ -2797,12 +2797,12 @@ Les processeurs moins puissants peuvent voir leurs performances réduites.</tran
       <translation>Graine RNG personnalisée</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>Compilateur JIT STORM Tier-2</translation>
+      <source>STORM COMPILER</source>
+      <translation>Compilateur STORM COMPILER</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>Active le pré-optimiseur d'instructions STORM Tier-2 sans surcoût et le réglage JIT superbloc.</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>Active le pré-optimiseur d'instructions STORM COMPILER sans surcoût et le réglage JIT superbloc.</translation>
     </message>
     <message>
       <source>Enable Frame Generation (LSFG)</source>
@@ -2814,7 +2814,7 @@ Les processeurs moins puissants peuvent voir leurs performances réduites.</tran
     </message>
     <message>
       <source>Frame Generation Multiplier:</source>
-      <translation>Multiplicateur de génération d'images :</translation>
+      <translation>Multiplicateur de génération d'images:</translation>
     </message>
     <message>
       <source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source>
@@ -2822,7 +2822,7 @@ Les processeurs moins puissants peuvent voir leurs performances réduites.</tran
     </message>
     <message>
       <source>Target Frame Rate (Hz):</source>
-      <translation>Fréquence d'images cible (Hz) :</translation>
+      <translation>Fréquence d'images cible (Hz):</translation>
     </message>
     <message>
       <source>Target output frame rate in Hz for Frame Generation.</source>
@@ -2830,7 +2830,7 @@ Les processeurs moins puissants peuvent voir leurs performances réduites.</tran
     </message>
     <message>
       <source>Optical Flow Scale (%):</source>
-      <translation>Échelle du flux optique (%) :</translation>
+      <translation>Échelle du flux optique (%):</translation>
     </message>
     <message>
       <source>Manual resolution scale percentage for optical flow estimation.</source>
@@ -2838,7 +2838,7 @@ Les processeurs moins puissants peuvent voir leurs performances réduites.</tran
     </message>
     <message>
       <source>Frame Queue Depth:</source>
-      <translation>Profondeur de la file d'images :</translation>
+      <translation>Profondeur de la file d'images:</translation>
     </message>
     <message>
       <source>Number of frames queued for optical flow interpolation.</source>
@@ -2969,8 +2969,8 @@ Les processeurs moins puissants peuvent voir leurs performances réduites.</tran
       <translation>Déverrouillage auto 60/120 FPS</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>Portugais (Português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugais</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -2986,7 +2986,7 @@ Les processeurs moins puissants peuvent voir leurs performances réduites.</tran
     </message>
     <message>
       <source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source>
-      <translation>Ajuste automatiquement la résolution de rendu pour maintenir la fréquence d'images cible. Lorsque les images prennent trop de temps, la résolution diminue ; lorsque les images sont rapides, elle est rétablie.</translation>
+      <translation>Ajuste automatiquement la résolution de rendu pour maintenir la fréquence d'images cible. Lorsque les images prennent trop de temps, la résolution diminue; lorsque les images sont rapides, elle est rétablie.</translation>
     </message>
     <message>
       <source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source>
@@ -3040,8 +3040,8 @@ Required by some games for proper physics or rendering effects, but significantl
 Requis par certains jeux pour la physique ou les effets, mais réduit les performances.</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>Polonais (polski)</translation>
+      <source>Polish</source>
+      <translation>Polonais</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
@@ -3137,12 +3137,12 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     <message>
       <location filename="../../src/yuzu/configuration/configure_camera.ui" line="52" />
       <source>Camera Image Source:</source>
-      <translation>Source de l'image de la caméra :</translation>
+      <translation>Source de l'image de la caméra:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_camera.ui" line="71" />
       <source>Input device:</source>
-      <translation>Périphérique d'entrée :</translation>
+      <translation>Périphérique d'entrée:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_camera.ui" line="96" />
@@ -3152,7 +3152,7 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     <message>
       <location filename="../../src/yuzu/configuration/configure_camera.ui" line="108" />
       <source>Resolution: 320*240</source>
-      <translation>Résolution : 320*240</translation>
+      <translation>Résolution: 320*240</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_camera.ui" line="115" />
@@ -3262,10 +3262,10 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès de mémoire par le programme invité.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;L'activer montre les accès en ligne à la PageTable::pointeurs dans le code émis.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;La désactiver force tout les accès à la mémoire à passer par la Mémoire::Lire/Mémoire::Fonctions d'écriture.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès de mémoire par le programme invité.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;L'activer montre les accès en ligne à la PageTable::pointeurs dans le code émis.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;La désactiver force tout les accès à la mémoire à passer par la Mémoire::Lire/Mémoire::Fonctions d'écriture.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -3278,8 +3278,8 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Cette optimisation permet d'éviter les recherches de répartiteur en autorisant les blocs basiques émis à changer directement vers d'autres blocs basiques si le PC de destination est statique. &lt;/div&gt;
-           </translation>
+ &lt;div&gt;Cette optimisation permet d'éviter les recherches de répartiteur en autorisant les blocs basiques émis à changer directement vers d'autres blocs basiques si le PC de destination est statique. &lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -3292,8 +3292,8 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Cette optimisation permet d'éviter les recherches de répartiteur en suivant les potentiels retours des adresses des instructions BL. Cela permet de se rapprocher de ce qu'il se passe avec un retour de tampon de pile sur un vrai CPU.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Cette optimisation permet d'éviter les recherches de répartiteur en suivant les potentiels retours des adresses des instructions BL. Cela permet de se rapprocher de ce qu'il se passe avec un retour de tampon de pile sur un vrai CPU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -3306,8 +3306,8 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Active un système de répartiteur à deux niveaux. Un répartiteur plus rapide écrit en assembleur à un petit cache MRU pour changer de destinations qui est utilisé en premier. Si cela échoue, la répartition a recours au répartiteur C++ qui est plus lent.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Active un système de répartiteur à deux niveaux. Un répartiteur plus rapide écrit en assembleur à un petit cache MRU pour changer de destinations qui est utilisé en premier. Si cela échoue, la répartition a recours au répartiteur C++ qui est plus lent.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -3320,8 +3320,8 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Active une optimisation IR qui réduit les accès inutiles à la structure de contexte CPU.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Active une optimisation IR qui réduit les accès inutiles à la structure de contexte CPU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -3334,8 +3334,8 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Active une optimisation IR qui implique une propagation constante.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Active une optimisation IR qui implique une propagation constante.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -3348,8 +3348,8 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Active des optimisations IR diverses.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Active des optimisations IR diverses.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -3363,9 +3363,9 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Quand activée, un désalignement est seulement déclenché quand un accès franchit une limite de page.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Quand désactivée, un désalignement est déclenché sur tous les accès désalignés.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Quand activée, un désalignement est seulement déclenché quand un accès franchit une limite de page.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Quand désactivée, un désalignement est déclenché sur tous les accès désalignés.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -3380,10 +3380,10 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès mémoire par le programme invité.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Activer cette option permet à l'invité de lire/écrire directement dans la mémoire et utilise le MMU de l'Hôte..&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Désactiver cette option force tous les accès mémoire à utiliser l'Émulation Logicielle du MMU.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès mémoire par le programme invité.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Activer cette option permet à l'invité de lire/écrire directement dans la mémoire et utilise le MMU de l'Hôte..&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Désactiver cette option force tous les accès mémoire à utiliser l'Émulation Logicielle du MMU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -3398,10 +3398,10 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès exclusifs à la mémoire par le programme invité.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Son activation entraîne l'exécution directe de lectures/écritures de la mémoire exclusive de l'invité dans la mémoire et l'utilisation du MMU de l'hôte.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;La désactivation de cette option force tous les accès exclusifs à la mémoire à utiliser l'émulation logicielle MMU.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès exclusifs à la mémoire par le programme invité.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Son activation entraîne l'exécution directe de lectures/écritures de la mémoire exclusive de l'invité dans la mémoire et l'utilisation du MMU de l'hôte.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;La désactivation de cette option force tous les accès exclusifs à la mémoire à utiliser l'émulation logicielle MMU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -3415,9 +3415,9 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès exclusifs à la mémoire par le programme invité.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;L'activer réduit la surcharge de l'échec fastmem des accès exclusifs à la mémoire.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès exclusifs à la mémoire par le programme invité.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;L'activer réduit la surcharge de l'échec fastmem des accès exclusifs à la mémoire.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -3431,9 +3431,9 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès à la mémoire en laissant les accès mémoire invalides aboutir.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;L'activer réduit l'en-tête de tous les accès mémoire et n'a pas d'impact sur les programmes qui n'accèdent pas à de la mémoire invalide.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Cette optimisation accélère les accès à la mémoire en laissant les accès mémoire invalides aboutir.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;L'activer réduit l'en-tête de tous les accès mémoire et n'a pas d'impact sur les programmes qui n'accèdent pas à de la mémoire invalide.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -3469,7 +3469,7 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="119" />
       <source>Port:</source>
-      <translation>Port :</translation>
+      <translation>Port:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="157" />
@@ -3584,7 +3584,7 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>Lorsque coché, exporte le bytecode original des shaders invités Maxwell (l'entrée du recompilateur) sous forme de fichiers .ash dans DumpDir/shaders/. Utile pour l'inspection avec nvdisasm.</translation>
+      <translation>Lorsque coché, exporte le bytecode original des shaders invités Maxwell (l'entrée du recompilateur) sous forme de fichiers.ash dans DumpDir/shaders/. Utile pour l'inspection avec nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3689,7 +3689,7 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Mode Kiosk (Quest)</translation>
+      <translation>Mode Kiosk</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -3709,12 +3709,12 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="592" />
       <source>Battery Serial:</source>
-      <translation>Numéro de série de la batterie :</translation>
+      <translation>Numéro de série de la batterie:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="632" />
       <source>Debug Knobs:</source>
-      <translation>Options de débogage :</translation>
+      <translation>Options de débogage:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="645" />
@@ -3734,12 +3734,12 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
       <source> (bitmask)</source>
-      <translation>(bitmask)</translation>
+      <translation>(masque de bits)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
       <source>Unit Serial:</source>
-      <translation>Numéro de série de l'unité :</translation>
+      <translation>Numéro de série de l'unité:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="720" />
@@ -3943,7 +3943,7 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     </message>
     <message>
       <source>Profile: &lt;b style='color: #00D2FF;'&gt;%1&lt;/b&gt;</source>
-      <translation>Profil : &lt;b style='color: #00D2FF;'&gt;%1&lt;/b&gt;</translation>
+      <translation>Profil: &lt;b style='color: #00D2FF;'&gt;%1&lt;/b&gt;</translation>
     </message>
   </context>
   <context>
@@ -4081,7 +4081,7 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="149" />
       <source>Choose an action for the save data directory:</source>
-      <translation>Choisissez une action pour le répertoire des données de sauvegarde :</translation>
+      <translation>Choisissez une action pour le répertoire des données de sauvegarde:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="151" />
@@ -4104,11 +4104,11 @@ Would you like to migrate saves from the old location?
 WARNING: This will overwrite any conflicting saves in the new location!</source>
       <translation>Des données de sauvegarde existent à la fois dans l'ancien et le nouvel emplacement.
 
-Ancien : %1
-Nouveau : %2
+Ancien: %1
+Nouveau: %2
 
 Voulez-vous migrer les sauvegardes depuis l'ancien emplacement ?
-AVERTISSEMENT : cela écrasera toute sauvegarde en conflit dans le nouvel emplacement !</translation>
+AVERTISSEMENT: cela écrasera toute sauvegarde en conflit dans le nouvel emplacement !</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="216" />
@@ -4118,8 +4118,8 @@ From: %1
 To: %2</source>
       <translation>Voulez-vous migrer vos données de sauvegarde vers le nouvel emplacement ?
 
-De : %1
-Vers : %2</translation>
+De: %1
+Vers: %2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="224" />
@@ -4150,7 +4150,7 @@ Vers : %2</translation>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="253" />
       <source>Failed to migrate save data:
 %1</source>
-      <translation>Échec de la migration des données de sauvegarde :
+      <translation>Échec de la migration des données de sauvegarde:
 %1</translation>
     </message>
     <message>
@@ -4288,7 +4288,7 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_graphics.ui" line="103" />
       <source>Background Color:</source>
-      <translation>Couleur de l’arrière plan :</translation>
+      <translation>Couleur de l’arrière plan:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_graphics.cpp" line="224" />
@@ -4323,7 +4323,7 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     </message>
     <message>
       <source>API:</source>
-      <translation>API :</translation>
+      <translation>API:</translation>
     </message>
     <message>
       <source>API</source>
@@ -4331,7 +4331,7 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     </message>
     <message>
       <source>Graphics API:</source>
-      <translation>API graphique :</translation>
+      <translation>API graphique:</translation>
     </message>
     <message>
       <source>Graphics API</source>
@@ -4347,7 +4347,7 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     </message>
     <message>
       <source>VSync Mode:</source>
-      <translation>Mode VSync :</translation>
+      <translation>Mode VSync:</translation>
     </message>
     <message>
       <source>VSync Mode</source>
@@ -4437,7 +4437,7 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     </message>
     <message>
       <source>GPU Fence Behavior:</source>
-      <translation>Comportement des barrières GPU :</translation>
+      <translation>Comportement des barrières GPU:</translation>
     </message>
     <message>
       <source>GPU Fence Behavior</source>
@@ -4457,7 +4457,7 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     </message>
     <message>
       <source>VRAM Usage Mode:</source>
-      <translation>Mode d'utilisation de la VRAM :</translation>
+      <translation>Mode d'utilisation de la VRAM:</translation>
     </message>
     <message>
       <source>VRAM Usage Mode</source>
@@ -4473,7 +4473,7 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     </message>
     <message>
       <source>ASTC Decoding Method:</source>
-      <translation>Méthode de décodage ASTC :</translation>
+      <translation>Méthode de décodage ASTC:</translation>
     </message>
     <message>
       <source>ASTC Decoding Method</source>
@@ -4725,7 +4725,7 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_hotkeys.cpp" line="156" />
       <source>The entered key sequence is already assigned to: %1</source>
-      <translation>La séquence de touches entrée est déjà attribuée à : %1</translation>
+      <translation>La séquence de touches entrée est déjà attribuée à: %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_hotkeys.cpp" line="194" />
@@ -4765,12 +4765,12 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_hotkeys.cpp" line="407" />
       <source>The default button sequence is already assigned to: %1</source>
-      <translation>La séquence de bouton par défaut est déjà assignée à : %1</translation>
+      <translation>La séquence de bouton par défaut est déjà assignée à: %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_hotkeys.cpp" line="422" />
       <source>The default key sequence is already assigned to: %1</source>
-      <translation>La séquence de touches par défaut est déjà attribuée à : %1</translation>
+      <translation>La séquence de touches par défaut est déjà attribuée à: %1</translation>
     </message>
   </context>
   <context>
@@ -5258,12 +5258,12 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="698" />
       <source>Deadzone: 0%</source>
-      <translation>Zone morte : 0%</translation>
+      <translation>Zone morte: 0%</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="722" />
       <source>Modifier Range: 0%</source>
-      <translation>Modification de la course : 0%</translation>
+      <translation>Modification de la course: 0%</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="755" />
@@ -5445,12 +5445,12 @@ Pour inverser les axes, bougez d'abord votre joystick verticalement, puis horizo
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="703" />
       <source>Deadzone: %1%</source>
-      <translation>Zone morte : %1%</translation>
+      <translation>Zone morte: %1%</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="712" />
       <source>Modifier Range: %1%</source>
-      <translation>Modification de la course : %1%</translation>
+      <translation>Modification de la course: %1%</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="753" />
@@ -5545,7 +5545,7 @@ Pour inverser les axes, bougez d'abord votre joystick verticalement, puis horizo
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1578" />
       <source>Enter a profile name:</source>
-      <translation>Entrez un nom de profil :</translation>
+      <translation>Entrez un nom de profil:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1586" />
@@ -5642,7 +5642,7 @@ Pour inverser les axes, bougez d'abord votre joystick verticalement, puis horizo
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="23" />
       <source>UDP Calibration:</source>
-      <translation>Calibration UDP :</translation>
+      <translation>Calibration UDP:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="30" />
@@ -5657,7 +5657,7 @@ Pour inverser les axes, bougez d'abord votre joystick verticalement, puis horizo
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="57" />
       <source>Touch from button profile:</source>
-      <translation>Appuyer sur le profil du bouton :</translation>
+      <translation>Appuyer sur le profil du bouton:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="85" />
@@ -5672,12 +5672,12 @@ Pour inverser les axes, bougez d'abord votre joystick verticalement, puis horizo
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="134" />
       <source>Server:</source>
-      <translation>Serveur :</translation>
+      <translation>Serveur:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="161" />
       <source>Port:</source>
-      <translation>Port :</translation>
+      <translation>Port:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.ui" line="194" />
@@ -6068,7 +6068,7 @@ Les valeurs actuelles sont respectivement de %1% et %2%.</translation>
       <source>Failed to install the following mods:
 	%1
 Check the log for details.</source>
-      <translation>Échec de l'installation des mods suivants :
+      <translation>Échec de l'installation des mods suivants:
 	%1
 Consultez le journal pour plus de détails.</translation>
     </message>
@@ -6195,7 +6195,7 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="195" />
       <source>Error occurred attempting to overwrite previous image at: %1.</source>
-      <translation>Une erreur est survenue en essayant de changer l'image précédente à : %1.</translation>
+      <translation>Une erreur est survenue en essayant de changer l'image précédente à: %1.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="203" />
@@ -6205,7 +6205,7 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="204" />
       <source>Unable to delete existing file: %1.</source>
-      <translation>Impossible de supprimer le fichier existant : %1.</translation>
+      <translation>Impossible de supprimer le fichier existant: %1.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="211" />
@@ -6259,8 +6259,8 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="397" />
       <source>Name: %1
 UUID: %2</source>
-      <translation>Nom : %1
-UUID : %2</translation>
+      <translation>Nom: %1
+UUID: %2</translation>
     </message>
   </context>
   <context>
@@ -6293,7 +6293,7 @@ UUID : %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="206" />
       <source>Deadzone: 0%</source>
-      <translation>Zone morte : 0%</translation>
+      <translation>Zone morte: 0%</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="233" />
@@ -6343,7 +6343,7 @@ UUID : %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="194" />
       <source>Deadzone: %1%</source>
-      <translation>Zone morte : %1%</translation>
+      <translation>Zone morte: %1%</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="282" />
@@ -6442,7 +6442,7 @@ UUID : %2</translation>
     </message>
     <message>
       <source>Speed Limit:</source>
-      <translation>Limite de vitesse :</translation>
+      <translation>Limite de vitesse:</translation>
     </message>
     <message>
       <source>Предел скорости</source>
@@ -6458,7 +6458,7 @@ UUID : %2</translation>
     </message>
     <message>
       <source>Fast-forward Speed:</source>
-      <translation>Vitesse d'avance rapide :</translation>
+      <translation>Vitesse d'avance rapide:</translation>
     </message>
     <message>
       <source>Предел турбо-скорости</source>
@@ -6474,7 +6474,7 @@ UUID : %2</translation>
     </message>
     <message>
       <source>Slow-motion Speed:</source>
-      <translation>Vitesse de ralenti :</translation>
+      <translation>Vitesse de ralenti:</translation>
     </message>
     <message>
       <source>Предел замедленной скорости</source>
@@ -6486,7 +6486,7 @@ UUID : %2</translation>
     </message>
     <message>
       <source>Language:</source>
-      <translation>Langue :</translation>
+      <translation>Langue:</translation>
     </message>
     <message>
       <source>Language</source>
@@ -6555,7 +6555,7 @@ UUID : %2</translation>
     </message>
     <message>
       <source>WARNING: This is an experimental feature.&lt;br/&gt;It will not play back scripts frame perfectly with the current, imperfect syncing method.</source>
-      <translation>AVERTISSEMENT : Cette fonctionnalité est expérimentale.&lt;br/&gt;Elle n'exécutera pas les scripts à l'image près avec l'actuelle méthode, imparfaite, de synchronisation.</translation>
+      <translation>AVERTISSEMENT: Cette fonctionnalité est expérimentale.&lt;br/&gt;Elle n'exécutera pas les scripts à l'image près avec l'actuelle méthode, imparfaite, de synchronisation.</translation>
     </message>
     <message>
       <source>Settings</source>
@@ -6601,7 +6601,7 @@ UUID : %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.ui" line="22" />
       <source>Mapping:</source>
-      <translation>Mappage :</translation>
+      <translation>Mappage:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.ui" line="48" />
@@ -6675,7 +6675,7 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="219" />
       <source>New name:</source>
-      <translation>Nouveau nom :</translation>
+      <translation>Nouveau nom:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="231" />
@@ -6693,7 +6693,7 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     <message>
       <location filename="../../src/yuzu/configuration/configure_touchscreen_advanced.ui" line="26" />
       <source>Warning: The settings in this page affect the inner workings of Eden's emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</source>
-      <translation>Avertissement : Les paramètres de cette page affectent le fonctionnement interne de l'écran tactile émulé d'Eden. Les modifier peut entraîner un comportement indésirable, comme un écran tactile partiellement fonctionnel, voire complètement inutilisable. Vous ne devez utiliser cette page que si vous savez ce que vous faites.</translation>
+      <translation>Avertissement: Les paramètres de cette page affectent le fonctionnement interne de l'écran tactile émulé d'Eden. Les modifier peut entraîner un comportement indésirable, comme un écran tactile partiellement fonctionnel, voire complètement inutilisable. Vous ne devez utiliser cette page que si vous savez ce que vous faites.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touchscreen_advanced.ui" line="52" />
@@ -6784,17 +6784,17 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="31" />
       <source>Note: Changing language will apply your configuration.</source>
-      <translation>Note : Changer la langue appliquera votre configuration.</translation>
+      <translation>Note: Changer la langue appliquera votre configuration.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="43" />
       <source>Interface language:</source>
-      <translation>Langue de l'interface :</translation>
+      <translation>Langue de l'interface:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="57" />
       <source>Theme:</source>
-      <translation>Thème :</translation>
+      <translation>Thème:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="74" />
@@ -6824,17 +6824,17 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="112" />
       <source>Folder Icon Size:</source>
-      <translation>Taille de l'icône du dossier :</translation>
+      <translation>Taille de l'icône du dossier:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="126" />
       <source>Row 1 Text:</source>
-      <translation>Texte rangée 1 :</translation>
+      <translation>Texte rangée 1:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="140" />
       <source>Row 2 Text:</source>
-      <translation>Texte rangée 2 :</translation>
+      <translation>Texte rangée 2:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="157" />
@@ -6849,7 +6849,7 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="174" />
       <source>Screenshots Path: </source>
-      <translation>Chemin du dossier des captures d'écran :</translation>
+      <translation>Chemin du dossier des captures d'écran:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="184" />
@@ -6864,7 +6864,7 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="219" />
       <source>Resolution:</source>
-      <translation>Résolution :</translation>
+      <translation>Résolution:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.cpp" line="132" />
@@ -6905,7 +6905,7 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     </message>
     <message>
       <source>Language:</source>
-      <translation>Langue :</translation>
+      <translation>Langue:</translation>
     </message>
     <message>
       <source>Language</source>
@@ -6917,7 +6917,7 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     </message>
     <message>
       <source>Screenshots Path:</source>
-      <translation>Chemin des captures d'écran :</translation>
+      <translation>Chemin des captures d'écran:</translation>
     </message>
   </context>
   <context>
@@ -7013,12 +7013,12 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="33" />
       <source>Token: </source>
-      <translation>Token :</translation>
+      <translation>Token:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="46" />
       <source>Username: </source>
-      <translation>Pseudonyme :</translation>
+      <translation>Pseudonyme:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="105" />
@@ -7060,11 +7060,11 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     </message>
     <message>
       <source>Token:</source>
-      <translation>Jeton :</translation>
+      <translation>Jeton:</translation>
     </message>
     <message>
       <source>Username:</source>
-      <translation>Nom d'utilisateur :</translation>
+      <translation>Nom d'utilisateur:</translation>
     </message>
     <message>
       <source>Switch 2 Online / NPLN Server (playDB-CNT)</source>
@@ -7072,11 +7072,11 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     </message>
     <message>
       <source>Server / IP (Stand-in Host):</source>
-      <translation>Serveur / IP (hôte local) :</translation>
+      <translation>Serveur / IP (hôte local):</translation>
     </message>
     <message>
       <source>Host Masks:</source>
-      <translation>Masques d'hôtes :</translation>
+      <translation>Masques d'hôtes:</translation>
     </message>
     <message>
       <source>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
@@ -7504,7 +7504,7 @@ Veuillez aller dans Configurer -&gt; Système -&gt; Réseau puis en choisir une.
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="911" />
       <source>Your GPU may not support one or more required OpenGL extensions. Please ensure you have the latest graphics driver.&lt;br&gt;&lt;br&gt;GL Renderer:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Unsupported extensions:&lt;br&gt;%2</source>
-      <translation>Votre GPU peut ne pas prendre en charge une ou plusieurs extensions OpenGL requises. Veuillez vous assurer que vous disposez du dernier pilote graphique.&lt;br&gt;&lt;br&gt;GL Renderer :&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Extensions non prises en charge :&lt;br&gt;%2</translation>
+      <translation>Votre GPU peut ne pas prendre en charge une ou plusieurs extensions OpenGL requises. Veuillez vous assurer que vous disposez du dernier pilote graphique.&lt;br&gt;&lt;br&gt;GL Renderer:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Extensions non prises en charge:&lt;br&gt;%2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="921" />
@@ -7790,15 +7790,15 @@ Veuillez aller dans Configurer -&gt; Système -&gt; Réseau puis en choisir une.
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 sur %n résultat</numerusform>
-        <numerusform>%1 sur %n résultats</numerusform>
-        <numerusform>%1 sur %n résultat(s)</numerusform>
-      </translation>
+ <numerusform>%1 sur %n résultat</numerusform>
+ <numerusform>%1 sur %n résultats</numerusform>
+ <numerusform>%1 sur %n résultat(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
       <source>Filter:</source>
-      <translation>Filtre :</translation>
+      <translation>Filtre:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="123" />
@@ -7807,7 +7807,7 @@ Veuillez aller dans Configurer -&gt; Système -&gt; Réseau puis en choisir une.
     </message>
     <message>
       <source>Search:</source>
-      <translation>Recherche :</translation>
+      <translation>Recherche:</translation>
     </message>
     <message>
       <source>Search by title or Title ID...</source>
@@ -7902,7 +7902,7 @@ Veuillez aller dans Configurer -&gt; Système -&gt; Réseau puis en choisir une.
       <source>Failed to announce the room to the public lobby. In order to host a room publicly, you must have a valid Eden account configured in Emulation -&gt; Configure -&gt; Web. If you do not want to publish a room in the public lobby, then select Unlisted instead.
 Debug Message: </source>
       <translation>Échec de l'annonce du salon dans le hall public. Pour héberger un salon publiquement, vous devez configurer un compte Eden valide dans Émulation -&gt; Configuration -&gt; Web. Si vous ne souhaitez pas publier le salon dans le hall public, sélectionnez "Non répertorié" à la place.
-Message de débogage :</translation>
+Message de débogage:</translation>
     </message>
   </context>
   <context>
@@ -8122,7 +8122,7 @@ Message de débogage :</translation>
       <location filename="../../src/yuzu/util/limitable_input_dialog.cpp" line="60" />
       <source>The text can't contain any of the following characters:
 %1</source>
-      <translation>Le texte ne peut contenir aucun des caractères suivants :
+      <translation>Le texte ne peut contenir aucun des caractères suivants:
 %1</translation>
     </message>
   </context>
@@ -8218,7 +8218,7 @@ Message de débogage :</translation>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="122" />
       <source>Password:</source>
-      <translation>Mot de passe :</translation>
+      <translation>Mot de passe:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="229" />
@@ -8256,7 +8256,7 @@ Message de débogage :</translation>
     </message>
     <message>
       <source>Filters:</source>
-      <translation>Filtres :</translation>
+      <translation>Filtres:</translation>
     </message>
     <message>
       <source>Owned Games</source>
@@ -8793,7 +8793,7 @@ Message de débogage :</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1822" />
       <source>Warning: Outdated Game Format</source>
-      <translation>Avertissement : format de jeu obsolète</translation>
+      <translation>Avertissement: format de jeu obsolète</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1823" />
@@ -9053,9 +9053,9 @@ Message de débogage :</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -9079,27 +9079,27 @@ Veuillez n'utiliser cette fonction que pour installer des mises à jour et des D
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -9155,7 +9155,7 @@ Veuillez n'utiliser cette fonction que pour installer des mises à jour et des D
       <location filename="../../src/yuzu/main_window.cpp" line="2920" />
       <source>Please select the type of title you would like to install this NCA as:
 (In most instances, the default 'Game' is fine.)</source>
-      <translation>Veuillez sélectionner le type de titre sous lequel vous souhaitez installer ce NCA :
+      <translation>Veuillez sélectionner le type de titre sous lequel vous souhaitez installer ce NCA:
 (Dans la plupart des cas, la valeur par défaut « Jeu » convient.)</translation>
     </message>
     <message>
@@ -9316,22 +9316,22 @@ Veuillez n'utiliser cette fonction que pour installer des mises à jour et des D
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4043" />
       <source>TAS state: Running %1/%2</source>
-      <translation>État TAS : Lecture %1/%2</translation>
+      <translation>État TAS: Lecture %1/%2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4047" />
       <source>TAS state: Recording %1</source>
-      <translation>État TAS : Enregistrement %1</translation>
+      <translation>État TAS: Enregistrement %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4049" />
       <source>TAS state: Idle %1/%2</source>
-      <translation>État TAS : Inactif %1/%2</translation>
+      <translation>État TAS: Inactif %1/%2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4053" />
       <source>TAS State: Invalid</source>
-      <translation>État TAS : Invalide</translation>
+      <translation>État TAS: Invalide</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4067" />
@@ -9347,9 +9347,9 @@ Veuillez n'utiliser cette fonction que pour installer des mises à jour et des D
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Building: %n shader(s)</numerusform>
-        <numerusform>Building: %n shader(s)</numerusform>
-      </translation>
+ <numerusform>Building: %n shader(s)</numerusform>
+ <numerusform>Building: %n shader(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9370,12 +9370,12 @@ Veuillez n'utiliser cette fonction que pour installer des mises à jour et des D
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4112" />
       <source>Game: %1 FPS</source>
-      <translation>Jeu : %1 FPS</translation>
+      <translation>Jeu: %1 FPS</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4118" />
       <source>Frame: %1 ms</source>
-      <translation>Image : %1 ms</translation>
+      <translation>Image: %1 ms</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4159" />
@@ -9385,7 +9385,7 @@ Veuillez n'utiliser cette fonction que pour installer des mises à jour et des D
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4168" />
       <source>VOLUME: MUTE</source>
-      <translation>VOLUME : MUET</translation>
+      <translation>VOLUME: MUET</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4171" />
@@ -9624,8 +9624,8 @@ Voulez-vous ignorer cette demande et quitter quand même ?</translation>
       <translation>Nul</translation>
     </message>
     <message>
-      <source>F&amp;amp;ullscreen</source>
-      <translation>Plein &amp;amp;écran</translation>
+      <source>F&amp;ullscreen</source>
+      <translation>Plein &amp;écran</translation>
     </message>
     <message>
       <source>Fullscreen</source>
@@ -9652,7 +9652,7 @@ Voulez-vous ignorer cette demande et quitter quand même ?</translation>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
-      <source>Проверка &amp;amp;обновлений...</source>
+      <source>Проверка &amp;обновлений...</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
@@ -9708,8 +9708,8 @@ Voulez-vous ignorer cette demande et quitter quand même ?</translation>
       <translation>Édition de Mii</translation>
     </message>
     <message>
-      <source>Am&amp;amp;iibo</source>
-      <translation>Am&amp;amp;iibo</translation>
+      <source>Am&amp;iibo</source>
+      <translation>Am&amp;iibo</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -9759,6 +9759,50 @@ Voulez-vous ignorer cette demande et quitter quand même ?</translation>
       <source>Установить файлы в NAND</source>
       <translation>Установить файлы в NAND</translation>
     </message>
+    <message>
+      <source>System firmware not installed</source>
+      <translation>Firmware système non installé</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
+
+Nintendo Switch 2 titles (.nup / 0400...) require system firmware (system fonts, Mii archives, and OS modules) and usually stall on a black screen during kernel and GPU startup without it.
+
+Install firmware now or continue at your own risk?</source>
+      <translation>Aucun firmware système n'est installé (FW: Aucun).
+
+Les titres Nintendo Switch 2 (.nup / 0400...) nécessitent le firmware système (polices système, archives Mii et modules du système) et se figent généralement sur un écran noir au démarrage du noyau et du GPU sans lui.
+
+Installer le firmware maintenant ou continuer à vos risques et périls ?</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
+
+Many Nintendo Switch games require system firmware (system fonts, Mii applets, and OS modules) and may stall on a black screen or fail to boot without it.
+
+Install firmware now or continue at your own risk?</source>
+      <translation>Aucun firmware système n'est installé (FW: Aucun).
+
+De nombreux jeux Nintendo Switch nécessitent le firmware système (polices système, applets Mii et modules du système) et peuvent se figer sur un écran noir ou ne pas démarrer sans lui.
+
+Installer le firmware maintenant ou continuer à vos risques et périls ?</translation>
+    </message>
+    <message>
+      <source>Install firmware</source>
+      <translation>Installer le firmware</translation>
+    </message>
+    <message>
+      <source>Continue anyway</source>
+      <translation>Continuer quand même</translation>
+    </message>
+    <message>
+      <source>System firmware is missing (Tools -&gt; Install firmware).</source>
+      <translation>Firmware système manquant (Outils -&gt; Installer le firmware).</translation>
+    </message>
+    <message>
+      <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
+      <translation>Impossible de vérifier les mises à jour sur GitHub et stormgamesworld.ru: %1</translation>
+    </message>
   </context>
   <context>
     <name>MigrationWorker</name>
@@ -9767,7 +9811,7 @@ Voulez-vous ignorer cette demande et quitter quand même ?</translation>
       <source>Linking the old directory failed. You may need to re-run with administrative privileges on Windows.
 OS gave error: %1</source>
       <translation>La liaison de l'ancien répertoire a échoué. Vous devrez peut-être réexécuter avec des privilèges administratifs sous Windows.
-L'OS a renvoyé l'erreur : %1</translation>
+L'OS a renvoyé l'erreur: %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/migration_worker.cpp" line="70" />
@@ -9781,7 +9825,7 @@ If this is not desirable, delete the following files:
       <translation>
 
 Note votre configuration et vos données seront partagé avec %1.
-Si cela n'est pas convenable, supprimez les fichiers suivants :
+Si cela n'est pas convenable, supprimez les fichiers suivants:
 %2
 %3
 %4</translation>
@@ -9794,7 +9838,7 @@ If you wish to clean up the files which were left in the old data location, you 
 %1</source>
       <translation>
 
-Si vous souhaitez supprimer les fichiers qui ont été laissés dans l'ancien emplacement de données, vous pouvez le faire en supprimant le répertoire suivant :
+Si vous souhaitez supprimer les fichiers qui ont été laissés dans l'ancien emplacement de données, vous pouvez le faire en supprimant le répertoire suivant:
 %1</translation>
     </message>
     <message>
@@ -9901,7 +9945,7 @@ Si vous souhaitez supprimer les fichiers qui ont été laissés dans l'ancien em
       <source>Failed to update the room information. Please check your Internet connection and try hosting the room again.
 Debug Message: </source>
       <translation>Impossible de mettre à jour les informations du salon. Veuillez vérifier votre connexion internet et d'héberger le salon à nouveau.
-Message de Débogage :</translation>
+Message de Débogage:</translation>
     </message>
   </context>
   <context>
@@ -10163,6 +10207,78 @@ p, li { white-space: pre-wrap; }
       <source>%1 ms</source>
       <translation>%1 ms</translation>
     </message>
+    <message>
+      <source>Minimize to HUD</source>
+      <translation>Réduire vers le HUD</translation>
+    </message>
+    <message>
+      <source>Monitoring</source>
+      <translation>Surveillance</translation>
+    </message>
+    <message>
+      <source>Save states</source>
+      <translation>États de sauvegarde</translation>
+    </message>
+    <message>
+      <source>CFW tweaks</source>
+      <translation>Ajustements CFW</translation>
+    </message>
+    <message>
+      <source>Reload cheats</source>
+      <translation>Recharger les codes</translation>
+    </message>
+    <message>
+      <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
+      <translation>Les sauvegardes rapides fonctionnent instantanément sans quitter le jeu (F5 pour sauvegarder, F7 pour charger):</translation>
+    </message>
+    <message>
+      <source>Save</source>
+      <translation>Sauvegarder</translation>
+    </message>
+    <message>
+      <source>Load</source>
+      <translation>Charger</translation>
+    </message>
+    <message>
+      <source>Inject Amiibo</source>
+      <translation>Injecter Amiibo</translation>
+    </message>
+    <message>
+      <source>Eject Amiibo</source>
+      <translation>Éjecter Amiibo</translation>
+    </message>
+    <message>
+      <source>Toggle (ReverseNX)</source>
+      <translation>Basculer (ReverseNX)</translation>
+    </message>
+    <message>
+      <source>Auto-heal artifacts</source>
+      <translation>Réparer les artefacts</translation>
+    </message>
+    <message>
+      <source>Game state saved to Slot %1!</source>
+      <translation>État du jeu enregistré dans l'emplacement %1 !</translation>
+    </message>
+    <message>
+      <source>Failed to save to Slot %1.</source>
+      <translation>Échec de l'enregistrement dans l'emplacement %1.</translation>
+    </message>
+    <message>
+      <source>Game state loaded from Slot %1!</source>
+      <translation>État du jeu chargé depuis l'emplacement %1 !</translation>
+    </message>
+    <message>
+      <source>Failed to load Slot %1.</source>
+      <translation>Échec du chargement de l'emplacement %1.</translation>
+    </message>
+    <message>
+      <source>Virtual Amiibo active in game</source>
+      <translation>Amiibo virtuel actif en jeu</translation>
+    </message>
+    <message>
+      <source>Artifacts fixed!</source>
+      <translation>Artefacts corrigés !</translation>
+    </message>
   </context>
   <context>
     <name>PlayerControlPreview</name>
@@ -10231,7 +10347,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/user_data_migration.cpp" line="122" />
       <source>You can manually re-trigger this prompt by deleting the new config directory:
 %1</source>
-      <translation>Vous pouvez relancer manuellement cette invite en supprimant le nouveau répertoire de configuration :
+      <translation>Vous pouvez relancer manuellement cette invite en supprimant le nouveau répertoire de configuration:
 %1</translation>
     </message>
     <message>
@@ -10568,7 +10684,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="95" />
       <source>Play Time: %1</source>
-      <translation>Temps de jeu : %1</translation>
+      <translation>Temps de jeu: %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="98" />
@@ -10706,12 +10822,12 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="236" />
       <source>The following amiibo data will be formatted:</source>
-      <translation>Les données de cet Amiibo vont être formatées :</translation>
+      <translation>Les données de cet Amiibo vont être formatées:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="239" />
       <source>The following game data will removed:</source>
-      <translation>Les données de ce jeu vont être enlevés :</translation>
+      <translation>Les données de ce jeu vont être enlevés:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="242" />
@@ -10766,7 +10882,7 @@ p, li { white-space: pre-wrap; }
       <source>Verification failed for the following files:
 
 %1</source>
-      <translation>La vérification a échoué pour les fichiers suivants :
+      <translation>La vérification a échoué pour les fichiers suivants:
 
 %1</translation>
     </message>
@@ -10828,7 +10944,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="329" />
       <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
-      <translation>DES CHOSES GRAVES INATTENDUES PEUVENT SURVENIR SI VOUS NE LISEZ PAS CECI !&lt;br&gt;STORM SWITCH a détecté les répertoires de sauvegarde suivants sans profil associé :&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Les profils suivants sont valides :&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Cliquez sur « OK » pour ouvrir votre dossier de sauvegarde et corriger vos profils.&lt;br&gt;Astuce : copiez le contenu du dossier le plus volumineux ou le plus récemment modifié ailleurs, supprimez tous les profils orphelins et déplacez le contenu copié vers le profil correct.&lt;br&gt;&lt;br&gt;Toujours confus ? Consultez la &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;page d’aide&lt;/a&gt;.&lt;br&gt;</translation>
+      <translation>DES CHOSES GRAVES INATTENDUES PEUVENT SURVENIR SI VOUS NE LISEZ PAS CECI !&lt;br&gt;STORM SWITCH a détecté les répertoires de sauvegarde suivants sans profil associé:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Les profils suivants sont valides:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Cliquez sur « OK » pour ouvrir votre dossier de sauvegarde et corriger vos profils.&lt;br&gt;Astuce: copiez le contenu du dossier le plus volumineux ou le plus récemment modifié ailleurs, supprimez tous les profils orphelins et déplacez le contenu copié vers le profil correct.&lt;br&gt;&lt;br&gt;Toujours confus ? Consultez la &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;page d’aide&lt;/a&gt;.&lt;br&gt;</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="348" />
@@ -10999,7 +11115,7 @@ Check write permissions in the system temp directory and try again.
 OS reported error: %1</source>
       <translation>Impossible de nettoyer le cache du firmware extrait.
 Vérifiez les autorisations d'écriture dans le répertoire temporaire du système et réessayez.
-Erreur signalée par le système : %1</translation>
+Erreur signalée par le système: %1</translation>
     </message>
   </context>
   <context>
@@ -11025,7 +11141,7 @@ Erreur signalée par le système : %1</translation>
 	%1
 To:
 	%2</source>
-      <translation>Impossible de lier le répertoire :
+      <translation>Impossible de lier le répertoire:
 	%1
 To:
 	%2</translation>
@@ -11048,7 +11164,7 @@ To:
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="69" />
       <source>OS returned error: %1</source>
-      <translation>Le système a renvoyé l’erreur : %1</translation>
+      <translation>Le système a renvoyé l’erreur: %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="78" />
@@ -11427,7 +11543,7 @@ La plupart des mods sont des mods RomFS, mais les correctifs (.pchtxt) sont gén
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Vérifiez que votre fichier de clés a l’extension .keys et réessayez.</translation>
+      <translation>Vérifiez que votre fichier de clés a l’extension.keys et réessayez.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />
@@ -11472,7 +11588,7 @@ La plupart des mods sont des mods RomFS, mais les correctifs (.pchtxt) sont gén
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="110" />
       <source>Eden has detected user data for the following emulators:</source>
-      <translation>Eden a détecté des données utilisateur pour les émulateurs suivants :</translation>
+      <translation>Eden a détecté des données utilisateur pour les émulateurs suivants:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="112" />
@@ -11551,12 +11667,12 @@ Ceci est recommandé si vous souhaitez partager les données entre les émulateu
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="129" />
       <source>Supported Controller Types:</source>
-      <translation>Types de contrôleurs supportés :</translation>
+      <translation>Types de contrôleurs supportés:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="282" />
       <source>Players:</source>
-      <translation>Joueurs :</translation>
+      <translation>Joueurs:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="300" />
@@ -11759,7 +11875,7 @@ Ceci est recommandé si vous souhaitez partager les données entre les émulateu
     <message>
       <location filename="../../src/yuzu/applets/qt_error.cpp" line="30" />
       <source>Error Code: %1-%2 (0x%3)</source>
-      <translation>Code d'erreur : %1-%2 (0x%3)</translation>
+      <translation>Code d'erreur: %1-%2 (0x%3)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_error.cpp" line="34" />
@@ -11872,7 +11988,7 @@ Veuillez essayer à nouveau ou contactez le développeur du logiciel.</translati
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="228" />
       <source>Select a user:</source>
-      <translation>Choisir un utilisateur :</translation>
+      <translation>Choisir un utilisateur:</translation>
     </message>
   </context>
   <context>
@@ -11958,7 +12074,7 @@ En sélectionnant « Depuis Eden », les données de sauvegarde précédemment s
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.cpp" line="38" />
       <source>OS returned error: %1</source>
-      <translation>Le système a renvoyé l’erreur : %1</translation>
+      <translation>Le système a renvoyé l’erreur: %1</translation>
     </message>
   </context>
   <context>
@@ -11979,17 +12095,17 @@ En sélectionnant « Depuis Eden », les données de sauvegarde précédemment s
     <message>
       <location filename="../../src/yuzu/set_play_time_dialog.ui" line="25" />
       <source>Hours:</source>
-      <translation>Heures :</translation>
+      <translation>Heures:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/set_play_time_dialog.ui" line="39" />
       <source>Minutes:</source>
-      <translation>Minutes :</translation>
+      <translation>Minutes:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/set_play_time_dialog.ui" line="53" />
       <source>Seconds:</source>
-      <translation>Secondes :</translation>
+      <translation>Secondes:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/set_play_time_dialog.cpp" line="49" />
@@ -12078,7 +12194,7 @@ En sélectionnant « Depuis Eden », les données de sauvegarde précédemment s
       <source>Could not download from %1%2
 Error code: %3</source>
       <translation>Impossible de télécharger depuis %1%2
-Code d'erreur : %3</translation>
+Code d'erreur: %3</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="171" />
@@ -13284,6 +13400,22 @@ Code d'erreur : %3</translation>
       <source>STORM SWITCH - Translate</source>
       <translation>STORM SWITCH - Traduire</translation>
     </message>
+    <message>
+      <source>Translate screen now</source>
+      <translation>Traduire l'écran maintenant</translation>
+    </message>
+    <message>
+      <source>Translator settings...</source>
+      <translation>Paramètres du traducteur...</translation>
+    </message>
+    <message>
+      <source>Show or hide HUD subtitles</source>
+      <translation>Afficher ou masquer les sous-titres HUD</translation>
+    </message>
+    <message>
+      <source>Hide floating button</source>
+      <translation>Masquer le bouton flottant</translation>
+    </message>
   </context>
   <context>
     <name>StormGamesWorldDialog</name>
@@ -13293,7 +13425,7 @@ Code d'erreur : %3</translation>
     </message>
     <message>
       <source>Connection error: %1</source>
-      <translation>Erreur de connexion : %1</translation>
+      <translation>Erreur de connexion: %1</translation>
     </message>
     <message>
       <source>Catalog loaded (%1). Checking for new games (%2)...</source>
@@ -13301,7 +13433,7 @@ Code d'erreur : %3</translation>
     </message>
     <message>
       <source>Catalog updated. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</source>
-      <translation>Catalogue mis à jour. Total des jeux : %1 (Nintendo Switch : %2, Nintendo Switch 2 : %3)</translation>
+      <translation>Catalogue mis à jour. Total des jeux: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</translation>
     </message>
     <message>
       <source>Invalid server response format</source>
@@ -13309,11 +13441,11 @@ Code d'erreur : %3</translation>
     </message>
     <message>
       <source>Showing: %1 / %2</source>
-      <translation>Affichés : %1 / %2</translation>
+      <translation>Affichés: %1 / %2</translation>
     </message>
     <message>
       <source>Showing: 0</source>
-      <translation>Affichés : 0</translation>
+      <translation>Affichés: 0</translation>
     </message>
     <message>
       <source>Recommended latest game version (%1)</source>
@@ -13321,7 +13453,7 @@ Code d'erreur : %3</translation>
     </message>
     <message>
       <source>DLCs: %1, Mods: %2 (click to view DLC list)</source>
-      <translation>DLC : %1, Mods : %2 (cliquer pour la liste des DLC)</translation>
+      <translation>DLC: %1, Mods: %2 (cliquer pour la liste des DLC)</translation>
     </message>
     <message>
       <source>Click to view the list of add-ons (DLC)</source>
@@ -13353,7 +13485,7 @@ Code d'erreur : %3</translation>
     </message>
     <message>
       <source>Catalog loaded from cache (available: %1)</source>
-      <translation>Catalogue chargé depuis le cache (disponibles : %1)</translation>
+      <translation>Catalogue chargé depuis le cache (disponibles: %1)</translation>
     </message>
     <message>
       <source>STORM SWITCH - STORM GAMES WORLD Catalog and Game Manager</source>
@@ -13385,47 +13517,47 @@ Code d'erreur : %3</translation>
     </message>
     <message>
       <source>Format: All</source>
-      <translation>Format : Tous</translation>
+      <translation>Format: Tous</translation>
     </message>
     <message>
       <source>Format: NSZ</source>
-      <translation>Format : NSZ</translation>
+      <translation>Format: NSZ</translation>
     </message>
     <message>
       <source>Format: NSP</source>
-      <translation>Format : NSP</translation>
+      <translation>Format: NSP</translation>
     </message>
     <message>
       <source>Format: XCI</source>
-      <translation>Format : XCI</translation>
+      <translation>Format: XCI</translation>
     </message>
     <message>
       <source>Format: XCZ</source>
-      <translation>Format : XCZ</translation>
+      <translation>Format: XCZ</translation>
     </message>
     <message>
       <source>Sort: By Name (A-Z)</source>
-      <translation>Tri : Par nom (A-Z)</translation>
+      <translation>Tri: Par nom (A-Z)</translation>
     </message>
     <message>
       <source>Sort: By Name (Z-A)</source>
-      <translation>Tri : Par nom (Z-A)</translation>
+      <translation>Tri: Par nom (Z-A)</translation>
     </message>
     <message>
       <source>Sort: Nintendo Switch 2 First</source>
-      <translation>Tri : Nintendo Switch 2 en premier</translation>
+      <translation>Tri: Nintendo Switch 2 en premier</translation>
     </message>
     <message>
       <source>Sort: Size (Smallest)</source>
-      <translation>Tri : Taille (croissante)</translation>
+      <translation>Tri: Taille (croissante)</translation>
     </message>
     <message>
       <source>Sort: Size (Largest)</source>
-      <translation>Tri : Taille (décroissante)</translation>
+      <translation>Tri: Taille (décroissante)</translation>
     </message>
     <message>
       <source>Sort: Owned First</source>
-      <translation>Tri : Possédés en premier</translation>
+      <translation>Tri: Possédés en premier</translation>
     </message>
     <message>
       <source>Reset</source>
@@ -13433,7 +13565,7 @@ Code d'erreur : %3</translation>
     </message>
     <message>
       <source>Save folder:</source>
-      <translation>Dossier de sauvegarde :</translation>
+      <translation>Dossier de sauvegarde:</translation>
     </message>
     <message>
       <source>Browse...</source>
@@ -13485,35 +13617,35 @@ Code d'erreur : %3</translation>
     </message>
     <message>
       <source>Version: -</source>
-      <translation>Version : -</translation>
+      <translation>Version: -</translation>
     </message>
     <message>
       <source>Build: -</source>
-      <translation>Build : -</translation>
+      <translation>Build: -</translation>
     </message>
     <message>
       <source>Size: -</source>
-      <translation>Taille : -</translation>
+      <translation>Taille: -</translation>
     </message>
     <message>
       <source>Add-ons: -</source>
-      <translation>Extensions : -</translation>
+      <translation>Extensions: -</translation>
     </message>
     <message>
       <source>Mods: -</source>
-      <translation>Mods : -</translation>
+      <translation>Mods: -</translation>
     </message>
     <message>
       <source>Language: -</source>
-      <translation>Langue : -</translation>
+      <translation>Langue: -</translation>
     </message>
     <message>
       <source>Available Version:</source>
-      <translation>Version disponible :</translation>
+      <translation>Version disponible:</translation>
     </message>
     <message>
       <source>Description and Release Contents:</source>
-      <translation>Description et contenu de la version :</translation>
+      <translation>Description et contenu de la version:</translation>
     </message>
     <message>
       <source>Select a game to view its story description and package contents...</source>
@@ -13550,6 +13682,13 @@ Code d'erreur : %3</translation>
     <message>
       <source>Select Game Download Folder</source>
       <translation>Sélectionner le dossier de téléchargement des jeux</translation>
+    </message>
+  </context>
+  <context>
+    <name>ConfigureGameBananaMods</name>
+    <message>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
+      <translation>Total des mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Activés: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Désactivés: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
     </message>
   </context>
 </TS>

@@ -157,6 +157,15 @@ enum class SpecialRegister : u64 {
         return ir.SubgroupGeMask();
     case SpecialRegister::SR_Y_DIRECTION:
         return ir.BitCast<IR::U32>(ir.YDirection());
+    case SpecialRegister::SR_DIRECTCBEWRITEADDRESSLOW:
+        LOG_DEBUG(Shader, "(STUBBED) SR_DIRECTCBEWRITEADDRESSLOW");
+        return ir.Imm32(0);
+    case SpecialRegister::SR_DIRECTCBEWRITEADDRESSHIGH:
+        LOG_DEBUG(Shader, "(STUBBED) SR_DIRECTCBEWRITEADDRESSHIGH");
+        return ir.Imm32(0);
+    case SpecialRegister::SR_DIRECTCBEWRITEENABLE:
+        LOG_DEBUG(Shader, "(STUBBED) SR_DIRECTCBEWRITEENABLE");
+        return ir.Imm32(0);
     case SpecialRegister::SR_AFFINITY:
         LOG_WARNING(Shader, "(STUBBED) SR_AFFINITY");
         return ir.Imm32(0); // This is the default value hardware returns.

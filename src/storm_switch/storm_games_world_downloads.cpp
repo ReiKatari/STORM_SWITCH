@@ -32,7 +32,9 @@ void StormGamesWorldDialog::OnGameSelectionChanged() {
             LoadCover(game);
             if (!is_downloading) {
                 FetchGameDetails(game.id);
-                FetchRealExtension(game.id);
+                if (!game.extension_verified) {
+                    FetchRealExtension(game.id);
+                }
             }
             if (is_downloading && game.id == current_download_game_id) {
                 download_btn->setEnabled(false);
@@ -464,16 +466,31 @@ void StormGamesWorldDialog::LoadCover(const StormWorldGame bitand game) {
     const QString cache_dir_q = QString::fromStdString(Common::FS::PathToUTF8String(cache_dir));
     QDir().mkpath(cache_dir_q);
 
-    current_cover_cache_file = QDir(cache_dir_q).filePath(tid.isEmpty() ? QStringLiteral("game_%1.jpg").arg(game.id) : QStringLiteral("%1.jpg").arg(tid));
+    current_cover_icon_key = (!tid.isEmpty() && tid != QStringLiteral("-"))
+        ? tid
+        : QStringLiteral("game_%1").arg(game.id);
+    current_cover_cache_file = QDir(cache_dir_q).filePath(current_cover_icon_key + QStringLiteral(".jpg"));
 
-    // Check local covers cache
+    // Check local covers cache (supports both JPEG/PNG and legacy raw WebP bytes saved earlier)
     if (QFile::exists(current_cover_cache_file)) {
         QFileInfo fi(current_cover_cache_file);
         if (fi.size() > 500) {
             QPixmap cached_pix;
             if (cached_pix.load(current_cover_cache_file)) {
                 cover_label->setPixmap(cached_pix.scaled(148, 148, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                UpdateTreeIconForKey(current_cover_icon_key, cached_pix);
                 return;
+            }
+            QFile cf(current_cover_cache_file);
+            if (cf.open(QIODevice::ReadOnly)) {
+                const QPixmap decoded = StormImage::DecodePixmapBytes(cf.readAll());
+                cf.close();
+                if (!decoded.isNull()) {
+                    decoded.save(current_cover_cache_file, "JPG", 90);
+                    cover_label->setPixmap(decoded.scaled(148, 148, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                    UpdateTreeIconForKey(current_cover_icon_key, decoded);
+                    return;
+                }
             }
         }
     }
@@ -495,7 +512,24 @@ void StormGamesWorldDialog::LoadCover(const StormWorldGame bitand game) {
         }
     }
 
-    // A. TitleDB Official Nintendo eShop Icon
+    // A. Storm Games World Cover URL (authoritative server cover, supports WebP via StormImage)
+    if (!game.cover_url.isEmpty()) {
+        QString full_cover;
+        if (game.cover_url.startsWith(QLatin1String("http"), Qt::CaseInsensitive)) {
+            full_cover = game.cover_url;
+        } else {
+            const qsizetype q_pos = game.cover_url.indexOf(QLatin1Char('?'));
+            const QString path_part = (q_pos >= 0) ? game.cover_url.left(q_pos) : game.cover_url;
+            const QString query_part = (q_pos >= 0) ? game.cover_url.mid(q_pos) : QString();
+            full_cover = QStringLiteral("https://stormgamesworld.ru") +
+                         QString::fromUtf8(QUrl::toPercentEncoding(path_part, "/")) + query_part;
+        }
+        if (!current_cover_candidates.contains(full_cover)) {
+            current_cover_candidates.append(full_cover);
+        }
+    }
+
+    // B. TitleDB Official Nintendo eShop Icon
     if (!tid.isEmpty() and tid != QStringLiteral("-")) {
         bool ok = false;
         const u64 tid_val = tid.toULongLong(bitand ok, 16);
@@ -507,31 +541,23 @@ void StormGamesWorldDialog::LoadCover(const StormWorldGame bitand game) {
         }
     }
 
-    // B. Storm Games World Cover URL
-    if (!game.cover_url.isEmpty()) {
-        QString full_cover = game.cover_url.startsWith(QLatin1String("http"))
-            ? game.cover_url
-            : QStringLiteral("https://stormgamesworld.ru") + game.cover_url;
-        full_cover.replace(QLatin1Char(' '), QStringLiteral("%20"));
-        current_cover_candidates.append(full_cover);
-    }
-
     // C. LibRetro Switch Boxart CDN
     const QString raw_title = game.final_title.isEmpty() ? game.title : game.final_title;
     const QString clean_title = SanitizeLibretroName(raw_title);
     if (!clean_title.isEmpty()) {
         const QString esc_title = QString::fromUtf8(QUrl::toPercentEncoding(clean_title));
-        current_cover_candidates.append(QStringLiteral("https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Switch/master/Named_Boxarts/%1.png").arg(esc_title));
+        current_cover_candidates.append(QStringLiteral("https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Switch/master/Named_Boxarts/") + esc_title + QStringLiteral(".png"));
 
         // Base title without parenthesis
         static const QRegularExpression reg(QStringLiteral("\\s*\\([^)]*\\)"));
         const QString base_title = clean_title.split(reg).first().trimmed();
         if (!base_title.isEmpty() and base_title != clean_title) {
             const QString esc_base = QString::fromUtf8(QUrl::toPercentEncoding(base_title));
-            current_cover_candidates.append(QStringLiteral("https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Switch/master/Named_Boxarts/%1%20(USA).png").arg(esc_base));
-            current_cover_candidates.append(QStringLiteral("https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Switch/master/Named_Boxarts/%1%20(World).png").arg(esc_base));
-            current_cover_candidates.append(QStringLiteral("https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Switch/master/Named_Boxarts/%1%20(Europe).png").arg(esc_base));
-            current_cover_candidates.append(QStringLiteral("https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Switch/master/Named_Boxarts/%1.png").arg(esc_base));
+            const QString libretro_prefix = QStringLiteral("https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Switch/master/Named_Boxarts/");
+            current_cover_candidates.append(libretro_prefix + esc_base + QStringLiteral("%20(USA).png"));
+            current_cover_candidates.append(libretro_prefix + esc_base + QStringLiteral("%20(World).png"));
+            current_cover_candidates.append(libretro_prefix + esc_base + QStringLiteral("%20(Europe).png"));
+            current_cover_candidates.append(libretro_prefix + esc_base + QStringLiteral(".png"));
         }
     }
 
@@ -553,34 +579,33 @@ void StormGamesWorldDialog::TryNextCoverCandidate() {
     const QString url_str = current_cover_candidates[current_cover_candidate_index++];
     QNetworkRequest req{QUrl(url_str)};
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/122.0.0.0 Safari/537.36"));
+    req.setTransferTimeout(10000);
 
     cover_reply = network_mgr->get(req);
     connect(cover_reply, &QNetworkReply::finished, this, [this]() {
         if (is_closing || !cover_reply) return;
 
-        if (cover_reply->error() == QNetworkReply::NoError) {
-            const QByteArray data = cover_reply->readAll();
-            if (data.size() > 300) {
-                QPixmap pix;
-                if (pix.loadFromData(data)) {
-                    QFile out(current_cover_cache_file);
-                    if (out.open(QIODevice::WriteOnly)) {
-                        out.write(data);
-                        out.close();
-                    }
+        QNetworkReply* reply = cover_reply;
+        cover_reply = nullptr;
+        QByteArray data;
+        if (reply->error() == QNetworkReply::NoError) {
+            data = reply->readAll();
+        }
+        reply->deleteLater();
 
-                    if (!is_closing && cover_label) {
-                        cover_label->setPixmap(pix.scaled(148, 148, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-                    }
-                    cover_reply->deleteLater();
-                    cover_reply = nullptr;
-                    return;
+        if (data.size() > 300) {
+            const QImage img = StormImage::DecodeImageBytes(data);
+            if (!img.isNull()) {
+                // Save decoded JPEG so future loads (including row icons) hit native Qt fast path
+                img.save(current_cover_cache_file, "JPG", 90);
+                const QPixmap pix = QPixmap::fromImage(img);
+                if (!is_closing && cover_label) {
+                    cover_label->setPixmap(pix.scaled(148, 148, Qt::KeepAspectRatio, Qt::SmoothTransformation));
                 }
+                UpdateTreeIconForKey(current_cover_icon_key, pix);
+                return;
             }
         }
-
-        cover_reply->deleteLater();
-        cover_reply = nullptr;
 
         if (!is_closing) {
             TryNextCoverCandidate();

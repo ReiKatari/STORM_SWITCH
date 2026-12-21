@@ -45,7 +45,7 @@ li.checked::marker { content: "\2612"; }
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="147" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;Nintendo Switch&amp;quot; is a trademark of Nintendo. Eden is not affiliated with Nintendo in any way.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;نينتندو سويتش&amp;quot;  هي علامة تجارية مملوكة لشركة نينتندو. لا ترتبط إيدن بشركة نينتندو بأي شكل من الأشكال.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;نينتندو سويتش&amp;quot; هي علامة تجارية مملوكة لشركة نينتندو. لا ترتبط إيدن بشركة نينتندو بأي شكل من الأشكال.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
   </context>
   <context>
@@ -453,7 +453,7 @@ Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MH
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>(fastmem) المضيف MMU تمكين محاكاة</translation>
+      <translation> المضيف MMU تمكين محاكاة</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -1633,8 +1633,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>اليابانية (日本語)</translation>
+      <source>Japanese</source>
+      <translation>اليابانية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1643,23 +1643,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>الفرنسية (français)</translation>
+      <source>French</source>
+      <translation>الفرنسية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>الألمانية (Deutsch)</translation>
+      <source>German</source>
+      <translation>الألمانية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>الإيطالية (Italiano)</translation>
+      <source>Italian</source>
+      <translation>الإيطالية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>الإسبانية (español)</translation>
+      <source>Spanish</source>
+      <translation>الإسبانية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1668,23 +1668,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>الكورية (한국어)</translation>
+      <source>Korean</source>
+      <translation>الكورية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>الهولندية (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>الهولندية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>البرتغالية (Português)</translation>
+      <source>Portuguese</source>
+      <translation>البرتغالية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>الروسية (Русский)</translation>
+      <source>Russian</source>
+      <translation>الروسية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1713,23 +1713,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>الصينية التقليدية (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>الصينية التقليدية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>البرتغالية البرازيلية (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>البرتغالية البرازيلية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>البولندية (polska)</translation>
+      <translation>البولندية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>التايلاندية (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>التايلاندية</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2223,12 +2223,12 @@ When a program attempts to open the controller applet, it is immediately closed.
       <translation>تثبيت أنوية المعالج</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>مترجم STORM Tier-2 JIT</translation>
+      <source>STORM COMPILER</source>
+      <translation>مترجم STORM COMPILER</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>يفعل محسن تعليمات STORM Tier-2 ومضبط JIT الفائق بدون حمل إضافي.</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>يفعل محسن تعليمات STORM COMPILER ومضبط JIT الفائق بدون حمل إضافي.</translation>
     </message>
     <message>
       <source>Eco Frame Pacing</source>
@@ -2308,7 +2308,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Early Release Fences</source>
-      <translation>تحرير المزامنة المبكر (Fences)</translation>
+      <translation>تحرير المزامنة المبكر</translation>
     </message>
     <message>
       <source>Optimize SPIR-V Output</source>
@@ -2423,8 +2423,8 @@ When a program attempts to open the controller applet, it is immediately closed.
       <translation>فتح 60/120 إطار تلقائياً</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>البرتغالية (Português)</translation>
+      <source>Portuguese</source>
+      <translation>البرتغالية</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -2576,8 +2576,8 @@ Required by some games for proper physics or rendering effects, but significantl
 مطلوب لبعض الألعاب للفيزياء أو التأثيرات، ولكنه يقلل الأداء.</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>البولندية (polski)</translation>
+      <source>Polish</source>
+      <translation>البولندية</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
@@ -2810,7 +2810,7 @@ Required by some games for proper physics or rendering effects, but significantl
 &lt;div style="white-space: nowrap"&gt;يعمل هذا التحسين على تسريع عمليات الوصول إلى الذاكرة بواسطة برنامج الضيف.&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;يؤدي تمكينه إلى تضمين الوصول إلى مؤشرات PageTable::pointers في الكود الصادر.&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;يؤدي تعطيل هذا إلى إجبار جميع عمليات الوصول إلى الذاكرة على المرور عبر وظائف Memory::Read/Memory::Write.&lt;/div&gt;
-            </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -2824,7 +2824,7 @@ Required by some games for proper physics or rendering effects, but significantl
            </source>
       <translation>
 &lt;div&gt;يتجنب هذا التحسين عمليات البحث عن المرسل من خلال السماح للكتل الأساسية المنبعثة بالانتقال مباشرة إلى كتل أساسية أخرى إذا كان جهاز الكمبيوتر الوجهة ثابتًا.&lt;/div&gt;
-  </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -2838,7 +2838,7 @@ Required by some games for proper physics or rendering effects, but significantl
            </source>
       <translation>
 &lt;div&gt;يتجنب هذا التحسين عمليات بحث المُرسِل من خلال تتبع عناوين الإرجاع المحتملة لتعليمات BL. يُشبه هذا ما يحدث مع مخزن كومة الإرجاع على وحدة معالجة مركزية حقيقية.&lt;/div&gt;
-  </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -2852,7 +2852,7 @@ Required by some games for proper physics or rendering effects, but significantl
            </source>
       <translation>
 &lt;div&gt;تفعيل نظام إرسال ثنائي المستوى. جهاز الإرسال الأسرع المكتوب بلغة التجميع يحتوي على ذاكرة تخزين مؤقتة صغيرة لوحدات MRU لوجهات الاتصال، ويُستخدم أولاً. في حال فشل ذلك، يعود الإرسال إلى جهاز الإرسال الأبطأ بلغة C++.&lt;/div&gt;
-   </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -2866,7 +2866,7 @@ Required by some games for proper physics or rendering effects, but significantl
            </source>
       <translation>
 &lt;div&gt;يمكّن تحسين IR الذي يقلل من عمليات الوصول غير الضرورية إلى بنية سياق وحدة المعالجة المركزية.&lt;/div&gt;
-  </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -2879,8 +2879,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;يتيح تحسينات الأشعة تحت الحمراء التي تنطوي على انتشار مستمر&lt;/div&gt;
-           </translation>
+ &lt;div&gt;يتيح تحسينات الأشعة تحت الحمراء التي تنطوي على انتشار مستمر&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -2893,8 +2893,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;يتيح تحسينات متنوعة للأشعة تحت الحمراء&lt;/div&gt;
-           </translation>
+ &lt;div&gt;يتيح تحسينات متنوعة للأشعة تحت الحمراء&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -2908,9 +2908,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;عند التمكين، لا يتم تشغيل عدم المحاذاة إلا عندما يتجاوز الوصول حدود الصفحة&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;عند التعطيل، يتم تشغيل عدم المحاذاة على جميع عمليات الوصول غير المتوافقة&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;عند التمكين، لا يتم تشغيل عدم المحاذاة إلا عندما يتجاوز الوصول حدود الصفحة&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;عند التعطيل، يتم تشغيل عدم المحاذاة على جميع عمليات الوصول غير المتوافقة&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -2928,7 +2928,7 @@ Required by some games for proper physics or rendering effects, but significantl
 &lt;div style="white-space: nowrap"&gt;يعمل هذا التحسين على تسريع عمليات الوصول إلى الذاكرة بواسطة برنامج الضيف.&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;يؤدي تمكينه إلى إجراء عمليات قراءة/كتابة ذاكرة الضيف مباشرة في الذاكرة والاستفادة من وحدة MMU الخاصة بالمضيف.&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;يؤدي تعطيل هذا إلى إجبار جميع عمليات الوصول إلى الذاكرة على استخدام محاكاة MMU البرمجية.&lt;/div&gt;
-  </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -2946,7 +2946,7 @@ Required by some games for proper physics or rendering effects, but significantl
 &lt;div style="white-space: nowrap"&gt;يعمل هذا التحسين على تسريع عمليات الوصول الحصري للذاكرة بواسطة برنامج الضيف.&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;يؤدي تمكينه إلى إجراء عمليات قراءة/كتابة للذاكرة الحصرية للضيوف مباشرة في الذاكرة والاستفادة من وحدة MMU الخاصة بالمضيف.&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;يؤدي تعطيل هذا إلى إجبار جميع عمليات الوصول الحصرية للذاكرة على استخدام محاكاة MMU البرمجية.&lt;/div&gt;
-  </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -2962,7 +2962,7 @@ Required by some games for proper physics or rendering effects, but significantl
       <translation>
 &lt;div style="white-space: nowrap"&gt;يعمل هذا التحسين على تسريع عمليات الوصول الحصري للذاكرة بواسطة برنامج الضيف.&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;يؤدي تمكينه إلى تقليل التكلفة الإضافية لفشل fastmem في الوصول إلى الذاكرة الحصرية.&lt;/div&gt;
-  </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -2976,9 +2976,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;يعمل هذا التحسين على تسريع عمليات الوصول إلى الذاكرة عن طريق السماح بنجاح الوصول إلى الذاكرة غير الصالحة.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;يؤدي تمكينه إلى تقليل الحمل الزائد لجميع عمليات الوصول إلى الذاكرة وليس له أي تأثير على البرامج التي لا تصل إلى الذاكرة غير الصالحة.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;يعمل هذا التحسين على تسريع عمليات الوصول إلى الذاكرة عن طريق السماح بنجاح الوصول إلى الذاكرة غير الصالحة.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;يؤدي تمكينه إلى تقليل الحمل الزائد لجميع عمليات الوصول إلى الذاكرة وليس له أي تأثير على البرامج التي لا تصل إلى الذاكرة غير الصالحة.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -3121,7 +3121,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>عند تفعيل هذه الخاصية، سيتم استخراج بايت كود تظليل الضيف الأصلي من ماكسويل (المدخل إلى المُجمِّع المُعاد) كملفات بامتداد .ash ضمن مجلد DumpDir/shaders/. وهذا مفيد للفحص باستخدام nvdisasm.</translation>
+      <translation>عند تفعيل هذه الخاصية، سيتم استخراج بايت كود تظليل الضيف الأصلي من ماكسويل (المدخل إلى المُجمِّع المُعاد) كملفات بامتداد.ash ضمن مجلد DumpDir/shaders/. وهذا مفيد للفحص باستخدام nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3226,7 +3226,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Kiosk (Quest) Mode</translation>
+      <translation>Kiosk Mode</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -4578,7 +4578,7 @@ Would you like to delete the old save data?</source>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="722" />
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2796" />
       <source>Modifier Range: 0%</source>
-      <translation>0% :تعديل النطاق</translation>
+      <translation>0%:تعديل النطاق</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="755" />
@@ -4806,7 +4806,7 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="712" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1073" />
       <source>Modifier Range: %1%</source>
-      <translation>%1% :تعديل النطاق</translation>
+      <translation>%1%:تعديل النطاق</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="753" />
@@ -6955,13 +6955,13 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
-        <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
-        <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
-        <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
-        <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
-        <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
-      </translation>
+ <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
+ <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
+ <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
+ <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
+ <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
+ <numerusform>%1 من %n نتيجة (نتائج)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -7973,7 +7973,7 @@ Debug Message: </source>
       <location filename="../../src/yuzu/main_window.cpp" line="1834" />
       <location filename="../../src/yuzu/main_window.cpp" line="1866" />
       <source>Error while loading ROM!</source>
-      <translation>ROM خطأ أثناء تحميل  </translation>
+      <translation>ROM خطأ أثناء تحميل </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1835" />
@@ -8226,13 +8226,13 @@ Debug Message: </source>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n ملف (ملفات) متبقية</numerusform>
-        <numerusform>%n ملف (ملفات) متبقية</numerusform>
-        <numerusform>%n ملف (ملفات) متبقية</numerusform>
-        <numerusform>%n ملف (ملفات) متبقية</numerusform>
-        <numerusform>%n ملف (ملفات) متبقية</numerusform>
-        <numerusform>%n ملف (ملفات) متبقية</numerusform>
-      </translation>
+ <numerusform>%n ملف (ملفات) متبقية</numerusform>
+ <numerusform>%n ملف (ملفات) متبقية</numerusform>
+ <numerusform>%n ملف (ملفات) متبقية</numerusform>
+ <numerusform>%n ملف (ملفات) متبقية</numerusform>
+ <numerusform>%n ملف (ملفات) متبقية</numerusform>
+ <numerusform>%n ملف (ملفات) متبقية</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -8257,57 +8257,57 @@ Please, only use this feature to install updates and DLC.</source>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n تم تثبيت ملف (ملفات) جديدة
+ <numerusform>%n تم تثبيت ملف (ملفات) جديدة
 </numerusform>
-        <numerusform>%n تم تثبيت ملف (ملفات) جديدة
+ <numerusform>%n تم تثبيت ملف (ملفات) جديدة
 </numerusform>
-        <numerusform>%n تم تثبيت ملف (ملفات) جديدة
+ <numerusform>%n تم تثبيت ملف (ملفات) جديدة
 </numerusform>
-        <numerusform>%n تم تثبيت ملف (ملفات) جديدة
+ <numerusform>%n تم تثبيت ملف (ملفات) جديدة
 </numerusform>
-        <numerusform>%n تم تثبيت ملف (ملفات) جديدة
+ <numerusform>%n تم تثبيت ملف (ملفات) جديدة
 </numerusform>
-        <numerusform>%n تم تثبيت ملف (ملفات) جديدة
+ <numerusform>%n تم تثبيت ملف (ملفات) جديدة
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n تم استبدال ملف (ملفات)
+ <numerusform>%n تم استبدال ملف (ملفات)
 </numerusform>
-        <numerusform>%n تم استبدال ملف (ملفات)
+ <numerusform>%n تم استبدال ملف (ملفات)
 </numerusform>
-        <numerusform>%n تم استبدال ملف (ملفات)
+ <numerusform>%n تم استبدال ملف (ملفات)
 </numerusform>
-        <numerusform>%n تم استبدال ملف (ملفات)
+ <numerusform>%n تم استبدال ملف (ملفات)
 </numerusform>
-        <numerusform>%n تم استبدال ملف (ملفات)
+ <numerusform>%n تم استبدال ملف (ملفات)
 </numerusform>
-        <numerusform>%n تم استبدال ملف (ملفات)
+ <numerusform>%n تم استبدال ملف (ملفات)
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n فشل تثبيت ملف (ملفات)
+ <numerusform>%n فشل تثبيت ملف (ملفات)
 </numerusform>
-        <numerusform>%n فشل تثبيت ملف (ملفات)
+ <numerusform>%n فشل تثبيت ملف (ملفات)
 </numerusform>
-        <numerusform>%n فشل تثبيت ملف (ملفات)
+ <numerusform>%n فشل تثبيت ملف (ملفات)
 </numerusform>
-        <numerusform>%n فشل تثبيت ملف (ملفات)
+ <numerusform>%n فشل تثبيت ملف (ملفات)
 </numerusform>
-        <numerusform>%n فشل تثبيت ملف (ملفات)
+ <numerusform>%n فشل تثبيت ملف (ملفات)
 </numerusform>
-        <numerusform>%n فشل تثبيت ملف (ملفات)
+ <numerusform>%n فشل تثبيت ملف (ملفات)
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -8558,13 +8558,13 @@ Please, only use this feature to install updates and DLC.</source>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>بناء: %n تظليل(ات)</numerusform>
-        <numerusform>بناء: %n تظليل(ات)</numerusform>
-        <numerusform>بناء: %n تظليل(ات)</numerusform>
-        <numerusform>بناء: %n تظليل(ات)</numerusform>
-        <numerusform>بناء: %n تظليل(ات)</numerusform>
-        <numerusform>بناء: %n تظليل(ات)</numerusform>
-      </translation>
+ <numerusform>بناء: %n تظليل(ات)</numerusform>
+ <numerusform>بناء: %n تظليل(ات)</numerusform>
+ <numerusform>بناء: %n تظليل(ات)</numerusform>
+ <numerusform>بناء: %n تظليل(ات)</numerusform>
+ <numerusform>بناء: %n تظليل(ات)</numerusform>
+ <numerusform>بناء: %n تظليل(ات)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -8606,7 +8606,7 @@ Please, only use this feature to install updates and DLC.</source>
       <location filename="../../src/yuzu/main_window.cpp" line="4171" />
       <source>VOLUME: %1%</source>
       <comment>Volume percentage (e.g. 50%)</comment>
-      <translation>%1% :الصوت</translation>
+      <translation>%1%:الصوت</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4234" />
@@ -10561,7 +10561,7 @@ Would you like to manually select a portable folder to use?</source>
 Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</source>
       <translation>تعذر الكشف عن نوع التعديل تلقائيًا. يرجى تحديد نوع التعديل الذي قمت بتنزيله يدويًا.
 
-  عادةً ما تكون تعديلات (.pchtxt) ولكن التصحيحات .RomFS معظم التعديلات هي  ExeFS.</translation>
+ عادةً ما تكون تعديلات (.pchtxt) ولكن التصحيحات.RomFS معظم التعديلات هي ExeFS.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/mod.cpp" line="126" />

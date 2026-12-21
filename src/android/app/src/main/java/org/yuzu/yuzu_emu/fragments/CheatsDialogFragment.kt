@@ -437,7 +437,7 @@ class CheatsDialogFragment : DialogFragment() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             val tidUpper = game.programIdHex.uppercase()
-            val userAgent = "STORM-SWITCH/16.0.6"
+            val userAgent = org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT
             val timeoutMs = 10000
 
             // Helper for HTTP GET with timeout and User-Agent

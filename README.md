@@ -12,23 +12,24 @@
 
 ## **Технологический стек**
 - **Языки программирования**: C++20, C, Kotlin, Java, CMake
-- **Графический стек**: Vulkan (Desktop & Mobile), Qualcomm Adreno Turnip / Freedreno Extensions, ARM Mali / PanVK Optimizations, SPIRV-Cross, Sirit, Shader Recompiler, AMD FidelityFX (FSR / CAS), DLSS Active Rectangles, скалярная декомпозиция невыровненных SSBO в SPIR-V, транслятор микрокода Ampere
-- **Архитектура Switch 2**: Tegra T239 HLE/LLE, многоочередная изоляция `nvhost_tsg_gpu` VEID, синхронизация снапшотов GPFIFO, сервис системных шрифтов Switch 2 Font Service (`pl:u`)
-- **Компиляция кода и ЦП**: Dynarmic (ARM64/ARM32 JIT Recompiler), Native Code Execution (NCE) для Android ARM64, поддержка инструкций ARMv8-A / ARMv8.5-A PAC и BTI, аппаратная диспетчеризация P-ядер гибридных процессоров Windows
-- **Память и виртуализация**: Разреженное адресное пространство VMM (4 / 6 / 8 / 12 GiB) с ленивым выделением страниц и неблокирующим отслеживанием страниц GPU (`Nx2MayBeGpuWritten`)
-- **Аудио**: Cubeb, SDL Audio, OpenSL ES / Oboe
-- **Декомпрессия и форматы**: Контейнеры `.nup` (Nintendo Switch 2 Package), Zstandard (блочное и solid потоковое декодирование `NSZ / NCZ / XCZ` с кольцевым LRU-кэшем), `hactool`, LZ4
-- **Мультимедиа и видео**: Аппаратное и программное декодирование видеопотоков H.264 / VP9 / AV1 (FFmpeg)
+- **Графический стек**: Vulkan (Desktop и Mobile), 4-компонентный `VK_EXT_graphics_pipeline_library` (GPL) с быстрой линковкой и фоновой LTO, Qualcomm Adreno Turnip / Freedreno Extensions, ARM Mali / PanVK / `malisx2` и Samsung Xclipse Optimizations, SPIRV-Cross, Sirit, Shader Recompiler, AMD FidelityFX (FSR / CAS), DLSS Active Rectangles, скалярная декомпозиция невыровненных SSBO в SPIR-V, транслятор микрокода Ampere SM 8.7 и нативная эмуляция Tensor Core (HMMA)
+- **Архитектура Switch 2**: Tegra T239 HLE/LLE, многоочередная изоляция `nvhost_tsg_gpu` VEID, синхронизация снапшотов GPFIFO, асинхронная разреженная загрузка текстур (`QueueAsyncSparseUpload`), ленивое выделение GPU-only областей (`BackSparseWrite`), сервис системных шрифтов Switch 2 Font Service (`pl:u`) и аппаратный декодер `hwacod` Opus
+- **Компиляция кода и ЦП**: Dynarmic (ARM64/ARM32 JIT Recompiler), Native Code Execution (NCE) для Android ARM64 с детерминированным резервированием 39-битного VA (`/proc/self/maps`) и эмуляцией не-HINT инструкций ARMv8.3 `FEAT_PAuth` (`PACIA`/`AUTIA`/`RETAA`/`BLRAA`/`XPACI`), поддержка BTI, аппаратная диспетчеризация P-ядер гибридных процессоров Windows
+- **Память и виртуализация**: Разреженное адресное пространство VMM (4 / 6 / 8 / 10 / 12 GiB) с ленивым выделением страниц и неблокирующим отслеживанием страниц GPU (`Nx2MayBeGpuWritten`)
+- **Аудио**: Cubeb, SDL Audio, OpenSL ES / Oboe, `libopus`
+- **Декомпрессия и форматы**: Контейнеры `.nup` (Nintendo Switch 2 Package), Zstandard (блочное и solid потоковое декодирование `NSZ / NCZ / XCZ` с кольцевым LRU-кэшем и `FSSystem` Zstd), `hactool`, LZ4
+- **Мультимедиа и видео**: Аппаратное и программное декодирование видеопотоков H.264 / VP8 / VP9 / AV1 (`FFmpeg`, `libdav1d`, 10-bit HDR и нативный Android `AMediaCodec` AV1 через `libmediandk.so`)
 - **Сеть и экосистема**: Локальный мультиплеер, протокол NPLN (`playDB-CNT`), каталог **STORM GAMES WORLD**, облако **STORM SAVE SYNC**, интеграция **GameBanana Mods**, **TitleDB** и **AmiiboAPI**
 - **Пользовательский интерфейс**: Qt (Windows), Material / Native Android UI (Android), дизайн-система **STORM AURORA FLUID**
 
 ## **Ключевые возможности**
 - **Прямая потоковая работа со сжатыми архивами (`NSZ / NCZ / XCZ`)**: Мгновенный запуск сжатых дампов и объединённых контейнеров (`Base + Update + DLC`) на лету без предварительной распаковки на диск с кольцевым LRU-кэшем Zstandard.
-- **Расширенная база автопрофилей (`GameFix Database`)**: Более 450 проверенных профилей автоматической настройки памяти, точности компилятора CPU, синхронных/асинхронных шейдеров, барьеров обратной связи Vulkan и текстур ASTC под конкретные коммерческие игры и порты (*Super Mario Bros. Wonder*, *The Legend of Zelda: Tears of the Kingdom*, *Breath of the Wild*, *Diablo II: Resurrected*, *Castlevania: Belmont's Curse*, *Red Dead Redemption*, *Metroid Dread* и др.).
-- **Универсальная оптимизация Vulkan и предпрогрев шейдеров**: Многопоточная компиляция дискового кэша конвейеров Vulkan, барьеры compute-шейдеров и специализированные профили под Qualcomm Adreno (Turnip / Proprietary), ARM Mali (Bifrost / Valhall / Immortals), Samsung Xclipse, Imagination PowerVR, NVIDIA GeForce, AMD Radeon и Intel Arc / Iris Xe.
+- **Расширенная база автопрофилей (`GameFix Database`)**: Более 350 проверенных профилей (с охватом региональных и альтернативных Title ID) для автоматической настройки памяти, точности компилятора CPU, синхронных/асинхронных шейдеров, барьеров обратной связи Vulkan, декодера NVDEC и текстур ASTC под конкретные коммерческие игры (*Fire Emblem: Fortune's Weave*, *Mario Kart World*, *Mario Tennis Fever*, *Xenoblade Chronicles X / 2 / DE*, *The Legend of Zelda: Ocarina of Time*, *Tears of the Kingdom*, *Breath of the Wild*, *Unravel Two*, *Cricket 24*, *Sonic Origins Plus*, *Graveyard Keeper*, *Kingdom Hearts HD 1.5+2.5 ReMIX* и др.).
+- **Универсальная оптимизация Vulkan и 4-компонентный GPL**: Многопоточная компиляция дискового кэша конвейеров Vulkan с поддержкой 4-частного `VK_EXT_graphics_pipeline_library`, быстрой линковкой и фоновой LTO, а также специализированные профили под Qualcomm Adreno (Turnip / Proprietary), ARM Mali (`malisx2` / PanVK), Samsung Xclipse, Imagination PowerVR, NVIDIA GeForce, AMD Radeon и Intel Arc / Iris Xe.
+- **Полный паритет Switch 2 на Android и настройка геймпадов**: Аппаратное и программное декодирование AV1 через Android `AMediaCodec`, укреплённый NCE для 39-битных ядер и ARMv8.2 SoC, пороговый профиль ОЗУ 8 ГБ для Android, индивидуальный `drirc` Turnip и переключатель раскладки лицевых кнопок физических контроллеров (`Auto / Standard / Nintendo / Xbox`) без двойного обмена VID.
 - **Быстрые сохранения `Zstd` и внутриигровой сайдбар**: Мгновенные Quick Save / Quick Load с разреженным кодированием страниц памяти и быстрый вызов панели настроек и телеметрии прямо во время игры (`F10` на ПК и боковая панель на Android).
-- **Единый центр каталогов и модификаций**: Встроенные модули **STORM GAMES WORLD**, **STORM SAVE SYNC** (трёхстороннее разрешение конфликтов сохранений между ПК и Android), **Менеджер читов**, **Менеджер Amiibo** и **Моды GameBanana / LayeredFS**.
-- **Поддержка архитектуры Nintendo Switch 2 (Tegra T239 / Ampere)**: Изоляция очередей VEID, понижение инструкций шейдеров Ampere (`IMAD.HI`, `OUT`, `LEPC`, `MUFU`), выравнивание вершинных буферов `69B -> 72B`, контейнеры `.nup`, наследование DLC Switch 1, области апскейла DLSS, Sparse Tile Mapping и редирект NPLN.
+- **Единый центр каталогов и модификаций**: Встроенные модули **STORM GAMES WORLD**, **STORM SAVE SYNC** (трёхстороннее разрешение конфликтов сохранений между ПК и Android), **Менеджер читов**, **Менеджер Amiibo**, **Моды GameBanana / LayeredFS** и живое превью всех 74 шейдеров RetroArch.
+- **Поддержка архитектуры Nintendo Switch 2 (Tegra T239 / Ampere)**: Изоляция очередей VEID, понижение инструкций шейдеров Ampere SM 8.7 (`IMAD.HI`, `OUT`, `LEPC`, `MUFU`, `TEX`, `HMMA`), масштабирование compute `ImageWrite`, выравнивание вершинных буферов `69B -> 72B`, контейнеры `.nup`, наследование DLC Switch 1, области апскейла DLSS, Sparse Tile Mapping и редирект NPLN.
 
 ## **Поддерживаемые платформы и форматы**
 - **Операционные системы**: Windows 10 x64, Windows 11 x64, Android (ARM64-v8a: Snapdragon / MediaTek Dimensity / Exynos / Tensor)
@@ -39,17 +40,17 @@
 ## **Установка и запуск**
 1. Перейдите в раздел **Releases** репозитория GitHub или на страницу проекта в каталоге **STORM GAMES WORLD**.
 2. **Для Windows**:
-   - **Мастер установки**: скачайте подписанный автономный установщик `STORM_SWITCH_20.2.0_Setup.exe` и выберите стандартный или портативный режим установки.
-   - **Портативная сборка**: скачайте архив `STORM_SWITCH_20.2.0_Windows11.zip` (для Windows 11 x64) или `STORM_SWITCH_20.2.0_Windows10.zip` (для Windows 10 x64), распакуйте в любую папку и запустите `STORM_SWITCH.exe` (системные библиотеки MSVC CRT уже встроены).
-3. **Для Android**: скачайте подходящий подписанный пакет APK (поддерживается бесшовное обновление поверх предыдущих сборок по схеме APK Signature Scheme v3 Key Rotation):
-   - `STORM_SWITCH_20.2.0.apk` - основная сборка для современных устройств ARM64 с поддержкой кастомных драйверов Qualcomm / Turnip;
-   - `STORM_SWITCH_20.2.0_LEGACY.apk` - сборка расширенной совместимости для видеочипов ARM Mali, PowerVR, Xclipse и более ранних Adreno;
-   - `STORM_SWITCH_20.2.0_SDK27.apk` - сборка максимальной совместимости для устройств предыдущих поколений Android.
+   - **Мастер установки**: скачайте подписанный автономный установщик `STORM_SWITCH_20.3.0_Setup.exe` и выберите стандартный или портативный режим установки.
+   - **Портативная сборка**: скачайте архив `STORM_SWITCH_20.3.0_Windows11.zip` (для Windows 11 x64) или `STORM_SWITCH_20.3.0_Windows10.zip` (для Windows 10 x64), распакуйте в любую папку и запустите `STORM_SWITCH.exe` (системные библиотеки MSVC CRT уже встроены).
+3. **Для Android**: скачайте подходящий подписанный пакет APK (поддерживается бесшовное обновление поверх предыдущих сборок по схеме APK Signature Scheme V1+V2+V3):
+   - `STORM_SWITCH_20.3.0.apk` - основная сборка для современных устройств ARM64 с поддержкой кастомных драйверов Qualcomm / Turnip;
+   - `STORM_SWITCH_20.3.0_LEGACY.apk` - сборка расширенной совместимости для видеочипов ARM Mali, PowerVR, Xclipse и более ранних Adreno;
+   - `STORM_SWITCH_20.3.0_SDK27.apk` - сборка максимальной совместимости для устройств предыдущих поколений Android.
 4. Укажите папку с играми, установите системные ключи (`prod.keys`) и прошивку (Firmware) через меню настроек эмулятора.
 
 ---
 
-## **Благодарности (Credits & Acknowledgments)**
+## **Благодарности**
 Проект **STORM SWITCH** создан благодаря многолетнему труду, открытым исследованиям и инженерному мастерству разработчиков мирового сообщества эмуляции и свободного ПО. Выражаем глубокую признательность и уважение всем авторам, командам и участникам:
 
 ### **1. Базовые эмуляторы и фундамент архитектуры**
@@ -65,7 +66,7 @@
 - **Команда Eglantine** - за пионерские исследования низкоуровневых механизмов, системных вызовов и архитектурных принципов консоли нового поколения.
 - **MythosOfs и проект Orchid** - за глубокие изыскания в области архитектуры Tegra T239 (Ampere), трансляции шейдерного микрокода, HLE-сервисов и графических интерфейсов следующего поколения.
 - **zortos293 и проект Lichii** - за инновационные исследования структур ядра, сервиса системных шрифтов `pl:u`, метаданных NACP и формата контейнеров `.nup`.
-- **moceure (BananaNative & eden-nx2-android)** - за выдающиеся достижения в адаптации Native Code Execution (NCE), виртуальной памяти и мобильной эмуляции архитектуры NX2 на Android.
+- **moceure (BananaNative и eden-nx2-android)** - за выдающиеся достижения в адаптации Native Code Execution (NCE), виртуальной памяти и мобильной эмуляции архитектуры NX2 на Android.
 - **sikoGD и проект playDB-CNT** - за разработку инфраструктуры сетевого протокола NPLN и stand-in серверов локального мультиплеера.
 - **Команда Pound (pound-emu)** - за открытые исследования, декомпиляцию и анализ алгоритмов графического конвейера, активных областей DLSS и тайловой памяти нового поколения.
 - **0xNikilite и проект Oboromi** - за неоценимый вклад в реверс-инжиниринг и анализ подсистем операционной системы NX2.
@@ -84,7 +85,7 @@
 - **nicoboss и контрибьюторы проекта NSZ** - за создание спецификации и алгоритмов потоково-совместимого сжатия игровых контейнеров `NSZ / NCZ / XCZ`.
 - **Yann Collet и команды Zstandard (Meta) и LZ4** - за эталонные сверхбыстрые алгоритмы сжатия и декомпрессии данных в реальном времени.
 - **Команда Khronos Group** - за развитие спецификаций графического стандарта Vulkan, байткода SPIR-V, `Vulkan-Headers`, `glslang` и транслятора шейдеров `SPIRV-Cross`.
-- **Команда AMD GPUOpen (FidelityFX & Vulkan Memory Allocator)** - за открытые технологии масштабирования изображения `FidelityFX Super Resolution (FSR)` / `CAS` и библиотеку управления видеопамятью `VMA`.
+- **Команда AMD GPUOpen (FidelityFX и Vulkan Memory Allocator)** - за открытые технологии масштабирования изображения `FidelityFX Super Resolution (FSR)` / `CAS` и библиотеку управления видеопамятью `VMA`.
 - **Команда Sirit (Rodrigo и контрибьюторы)** - за компактную и быструю библиотеку динамической генерации модулей SPIR-V.
 - **The Qt Company и контрибьюторы проекта Qt** - за кроссплатформенный графический фреймворк настольного интерфейса.
 - **Sam Lantinga и команда Simple DirectMedia Layer (SDL), Mozilla (Cubeb) и Google Oboe / OpenAL** - за надёжный кроссплатформенный стек ввода геймпадов, датчиков движения, вибрации HD-Rumble и вывода аудио с минимальной задержкой.

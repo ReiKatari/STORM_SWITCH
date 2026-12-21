@@ -10,6 +10,7 @@
 #include <bit>
 #include <limits>
 #include <utility>
+#include <boost/container/small_vector.hpp>
 
 #include "common/alignment.h"
 #include "common/common_funcs.h"
@@ -129,6 +130,39 @@ public:
         write_tick = write_tick_;
     }
 
+    [[nodiscard]] bool IsRangeClean(u64 epoch, DAddr begin, DAddr end) const noexcept {
+        if (clean_cpu_epoch != epoch || begin >= end) {
+            return false;
+        }
+        for (const auto& [clean_begin, clean_end] : clean_ranges) {
+            if (clean_begin <= begin && end <= clean_end) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void MarkRangeClean(u64 epoch, DAddr begin, DAddr end) noexcept {
+        if (begin >= end) {
+            return;
+        }
+        if (clean_cpu_epoch != epoch) {
+            clean_ranges.clear();
+            clean_cpu_epoch = epoch;
+        }
+        for (auto& [clean_begin, clean_end] : clean_ranges) {
+            if (begin <= clean_end && clean_begin <= end) {
+                clean_begin = (std::min)(clean_begin, begin);
+                clean_end = (std::max)(clean_end, end);
+                return;
+            }
+        }
+        if (clean_ranges.size() >= 8) {
+            clean_ranges.erase(clean_ranges.begin());
+        }
+        clean_ranges.emplace_back(begin, end);
+    }
+
 private:
     VAddr cpu_addr = 0;
     BufferFlagBits flags{};
@@ -136,6 +170,8 @@ private:
     size_t lru_id = SIZE_MAX;
     size_t size_bytes = 0;
     u64 write_tick = 0;
+    u64 clean_cpu_epoch = 0;
+    boost::container::small_vector<std::pair<DAddr, DAddr>, 4> clean_ranges;
 };
 
 } // namespace VideoCommon

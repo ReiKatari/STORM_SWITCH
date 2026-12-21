@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">切換高頻連發按住模式</string>
     <string name="storm_ov20_ctrl_pause_cooling">暫停與散熱</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">安全降低裝置溫度</string>
-    <string name="storm_ov20_ctrl_game_chat">C 鍵 (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">C 鍵</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Nintendo Switch 2 專用 GameChat 按鍵</string>
     <string name="storm_ov20_ctrl_gyro_toggle">陀螺儀開關</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">啟用或停用體感瞄準</string>

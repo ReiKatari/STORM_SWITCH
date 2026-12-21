@@ -125,10 +125,17 @@ Buffer::~Buffer() {
 }
 
 void Buffer::MarkUsage(u64 offset, u64 size) noexcept {
+    const u64 stamp_tick = scheduler->CurrentTick();
+    if (last_usage_tick == stamp_tick &&
+        (!track_usage || (last_marked_offset == offset && last_marked_size == size))) {
+        return;
+    }
     if (track_usage) {
         tracker.Track(offset, size);
+        last_marked_offset = offset;
+        last_marked_size = size;
     }
-    last_usage_tick = scheduler->CurrentTick();
+    last_usage_tick = stamp_tick;
 }
 
 VkBufferView Buffer::View(u32 offset, u32 size, VideoCore::Surface::PixelFormat format) {
@@ -664,7 +671,8 @@ u32 BufferCacheRuntime::GetStorageBufferAlignment() const {
 
 void BufferCacheRuntime::TickFrame(Common::SlotVector<Buffer>& slot_buffers) noexcept {
     for (auto it = slot_buffers.begin(); it != slot_buffers.end(); it++) {
-        if (scheduler.IsFree(it->LastUsageTick())) {
+        const u64 usage_tick = it->LastUsageTick();
+        if (usage_tick != 0 && scheduler.IsFree(usage_tick)) {
             it->ResetUsageTracking();
         }
     }

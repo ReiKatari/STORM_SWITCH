@@ -137,6 +137,8 @@ public:
     explicit Decoder(const AVCodec* codec);
     ~Decoder() = default;
 
+    static const AVCodec* FindSoftwareDecoder(Tegra::Host1x::NvdecCommon::VideoCodec codec);
+
     bool SupportsDecodingOnDevice(AVPixelFormat* out_pix_fmt, AVHWDeviceType type) const;
 
     const AVCodec* GetCodec() const {
@@ -236,6 +238,7 @@ public:
     std::optional<DecodedFrame> ReceiveFrame();
 
 private:
+    Tegra::Host1x::NvdecCommon::VideoCodec m_codec{Tegra::Host1x::NvdecCommon::VideoCodec::None};
     std::optional<FFmpeg::Decoder> m_decoder;
     std::optional<FFmpeg::DecoderContext> m_decoder_context;
     std::optional<FFmpeg::HardwareContext> m_hardware_context;

@@ -22,9 +22,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.yuzu.yuzu_emu.databinding.DialogProgressBinding
 import android.view.LayoutInflater
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CoroutineScope
 
 object CustomSettingsHandler {
     const val CUSTOM_CONFIG_ACTION = "dev.eden.eden_emulator.LAUNCH_WITH_CUSTOM_CONFIG"
@@ -180,9 +180,11 @@ object CustomSettingsHandler {
                     try {
                         // Set up progress channel for thread-safe UI updates
                         val progressChannel = Channel<Int>(Channel.CONFLATED)
-                        val progressJob = CoroutineScope(Dispatchers.Main).launch {
+                        val progressJob = activity.lifecycleScope.launch(Dispatchers.Main) {
                             for (progress in progressChannel) {
-                                dialogBinding.progressBar.progress = progress
+                                if (!activity.isFinishing && !activity.isDestroyed) {
+                                    dialogBinding.progressBar.progress = progress
+                                }
                             }
                         }
 
@@ -195,7 +197,11 @@ object CustomSettingsHandler {
                         progressJob.cancel()
 
                         withContext(Dispatchers.Main) {
-                            progressDialog.dismiss()
+                            runCatching {
+                                if (progressDialog.isShowing) {
+                                    progressDialog.dismiss()
+                                }
+                            }
                         }
 
                         if (driverUri == null) {

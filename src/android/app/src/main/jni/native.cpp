@@ -32,7 +32,10 @@
 
 #include <iostream>
 #ifdef ARCHITECTURE_arm64
+#include <EGL/egl.h>
+#include <GLES2/gl2.h>
 #include <adrenotools/driver.h>
+#include <sys/system_properties.h>
 #endif
 
 #include <android/api-level.h>
@@ -1740,29 +1743,154 @@ jobjectArray Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getSystemDriverInfo(
 
 jstring Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getGpuModel(JNIEnv *env, jobject j_obj, jobject j_surf, jstring j_hook_lib_dir) {
 #ifdef ARCHITECTURE_arm64
-    // Read sysfs kgsl gpu_model directly when available so worker threads never call adrenotools_open_libvulkan.
-    if (std::ifstream kgsl_file{"/sys/class/kgsl/kgsl-3d0/gpu_model"}; kgsl_file.is_open()) {
-        std::string kgsl_model;
-        if (std::getline(kgsl_file, kgsl_model)) {
-            while (!kgsl_model.empty() &&
-                   (kgsl_model.back() == '\r' || kgsl_model.back() == '\n' ||
-                    kgsl_model.back() == '\0' || kgsl_model.back() == ' ' ||
-                    kgsl_model.back() == '\t')) {
-                kgsl_model.pop_back();
-            }
-            size_t start = 0;
-            while (start < kgsl_model.size() &&
-                   (kgsl_model[start] == ' ' || kgsl_model[start] == '\t')) {
-                ++start;
-            }
-            if (start > 0) {
-                kgsl_model.erase(0, start);
-            }
-            if (!kgsl_model.empty()) {
-                return Common::Android::ToJString(env, kgsl_model);
-            }
+    static std::mutex s_gpu_model_mutex;
+    static std::string s_cached_gpu_model;
+    {
+        std::scoped_lock lock(s_gpu_model_mutex);
+        if (!s_cached_gpu_model.empty()) {
+            return Common::Android::ToJString(env, s_cached_gpu_model);
         }
     }
+
+    auto trim_ascii = [](std::string& s) {
+        while (!s.empty() && (s.back() == '\r' || s.back() == '\n' || s.back() == '\0' ||
+                              s.back() == ' ' || s.back() == '\t')) {
+            s.pop_back();
+        }
+        size_t start = 0;
+        while (start < s.size() && (s[start] == ' ' || s[start] == '\t')) {
+            ++start;
+        }
+        if (start > 0) {
+            s.erase(0, start);
+        }
+    };
+
+    auto read_sysfs_line = [&](const char* path) -> std::string {
+        std::ifstream f{path};
+        if (!f.is_open()) {
+            return {};
+        }
+        std::string line;
+        if (std::getline(f, line)) {
+            trim_ascii(line);
+            return line;
+        }
+        return {};
+    };
+
+    auto get_sys_prop = [&](const char* name) -> std::string {
+        char val[PROP_VALUE_MAX]{};
+        const int len = __system_property_get(name, val);
+        if (len > 0) {
+            std::string out(val, static_cast<size_t>(len));
+            trim_ascii(out);
+            return out;
+        }
+        return {};
+    };
+
+    auto query_egl_renderer = [&]() -> std::string {
+        try {
+            if (eglGetCurrentContext() != EGL_NO_CONTEXT) {
+                const auto* renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+                if (renderer != nullptr && renderer[0] != '\0') {
+                    std::string out(renderer);
+                    trim_ascii(out);
+                    return out;
+                }
+            }
+            EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+            if (display == EGL_NO_DISPLAY) {
+                return {};
+            }
+            EGLint major = 0;
+            EGLint minor = 0;
+            if (!eglInitialize(display, &major, &minor)) {
+                return {};
+            }
+            static constexpr EGLint config_attribs[] = {
+                EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+                EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+                EGL_NONE,
+            };
+            EGLConfig config = nullptr;
+            EGLint num_configs = 0;
+            if (!eglChooseConfig(display, config_attribs, &config, 1, &num_configs) || num_configs < 1) {
+                return {};
+            }
+            static constexpr EGLint pbuffer_attribs[] = {
+                EGL_WIDTH, 1,
+                EGL_HEIGHT, 1,
+                EGL_NONE,
+            };
+            EGLSurface surface = eglCreatePbufferSurface(display, config, pbuffer_attribs);
+            if (surface == EGL_NO_SURFACE) {
+                return {};
+            }
+            static constexpr EGLint ctx_attribs[] = {
+                EGL_CONTEXT_CLIENT_VERSION, 2,
+                EGL_NONE,
+            };
+            EGLContext context = eglCreateContext(display, config, EGL_NO_CONTEXT, ctx_attribs);
+            if (context == EGL_NO_CONTEXT) {
+                eglDestroySurface(display, surface);
+                return {};
+            }
+            std::string out;
+            if (eglMakeCurrent(display, surface, surface, context)) {
+                const auto* renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+                if (renderer != nullptr && renderer[0] != '\0') {
+                    out.assign(renderer);
+                    trim_ascii(out);
+                }
+                eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+            }
+            eglDestroyContext(display, context);
+            eglDestroySurface(display, surface);
+            return out;
+        } catch (...) {
+            return {};
+        }
+    };
+
+    auto cache_and_return = [&](std::string resolved) -> jstring {
+        {
+            std::scoped_lock lock(s_gpu_model_mutex);
+            if (s_cached_gpu_model.empty() && !resolved.empty()) {
+                s_cached_gpu_model = resolved;
+            }
+        }
+        return Common::Android::ToJString(env, resolved);
+    };
+
+    // 1. Read sysfs kgsl gpu_model directly when available (Adreno).
+    if (std::string kgsl_model = read_sysfs_line("/sys/class/kgsl/kgsl-3d0/gpu_model");
+        !kgsl_model.empty()) {
+        return cache_and_return(std::move(kgsl_model));
+    }
+
+    // 2. Safely query EGL GL_RENDERER (avoids creating an unsafe VkInstance on Mali-G77 / Android 13).
+    if (std::string egl_renderer = query_egl_renderer(); !egl_renderer.empty()) {
+        return cache_and_return(std::move(egl_renderer));
+    }
+
+    // 3. Check Mali sysfs / Android system properties before falling back to Vulkan probing.
+    if (std::string mali_info = read_sysfs_line("/sys/class/misc/mali0/device/gpuinfo");
+        !mali_info.empty()) {
+        return cache_and_return(std::move(mali_info));
+    }
+    const std::string ro_vulkan = Common::ToLower(get_sys_prop("ro.hardware.vulkan"));
+    const std::string ro_egl = Common::ToLower(get_sys_prop("ro.hardware.egl"));
+    const bool has_mali_node = (access("/dev/mali0", F_OK) == 0) ||
+                               (access("/dev/panfrost", F_OK) == 0) ||
+                               (access("/dev/panthor", F_OK) == 0) ||
+                               ro_vulkan.find("mali") != std::string::npos ||
+                               ro_egl.find("mali") != std::string::npos;
+    if (has_mali_node) {
+        return cache_and_return("Mali");
+    }
+
     std::string model_name = "Adreno";
     try {
         const char* file_redirect_dir_{};
@@ -1805,7 +1933,7 @@ jstring Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getGpuModel(JNIEnv *env, j
         LOG_WARNING(Frontend, "Failed to query GPU model with unknown exception");
     }
 
-    return Common::Android::ToJString(env, model_name);
+    return cache_and_return(std::move(model_name));
 #else
     return Common::Android::ToJString(env, "no-info");
 #endif

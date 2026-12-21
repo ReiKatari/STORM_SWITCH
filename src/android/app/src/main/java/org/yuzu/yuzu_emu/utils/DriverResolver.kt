@@ -4,64 +4,31 @@
 package org.yuzu.yuzu_emu.utils
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.yuzu.yuzu_emu.fragments.DriverFetcherFragment
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.ConcurrentHashMap
-import okhttp3.ConnectionPool
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import kotlinx.coroutines.delay
 import kotlin.math.pow
 
 /**
  * Resolves driver download URLs from filenames by searching GitHub repositories
  */
 object DriverResolver {
-    private const val CONNECTION_TIMEOUT_SECONDS = 30L
     private const val CACHE_DURATION_MS = 3600000L // 1 hour
     private const val BUFFER_SIZE = 8192
     private const val MIN_API_CALL_INTERVAL = 2000L // 2 seconds between API calls
     private const val MAX_RETRY_COUNT = 3
 
-    @Volatile
-    private var client: OkHttpClient? = null
-
-    private fun getClient(): OkHttpClient {
-        return client ?: synchronized(this) {
-            client ?: OkHttpClient.Builder()
-                .connectTimeout(CONNECTION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .readTimeout(CONNECTION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .writeTimeout(CONNECTION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .followRedirects(true)
-                .followSslRedirects(true)
-                .connectionPool(ConnectionPool(5, 1, TimeUnit.MINUTES))
-                .build().also { client = it }
-        }
-    }
-
-    // Driver repository paths - (from DriverFetcherFragment) might extract these to a config file later
-    private val repositories = listOf(
-        "ReiKatari/STORM_DRIVER",
-        "bmdhacks/malisx2",
-        "Balemuni/Balemunis-Aurora",
-        "K11MCH1/AdrenoToolsDrivers",
-        "MrPurple666/purple-turnip",
-        "Weab-chan/freedreno_turnip-CI",
-        "whitebelyash/freedreno_turnip-CI",
-        "crueter/GameHub-8Elite-Drivers"
-    )
-
     private val urlCache = ConcurrentHashMap<String, ResolvedDriver>()
-    private val releaseCache = ConcurrentHashMap<String, List<DriverFetcherFragment.Release>>()
+    private val releaseCache = ConcurrentHashMap<String, List<DriverRepositoryCatalog.Release>>()
     private var lastCacheTime = 0L
     private var lastApiCallTime = 0L
 
@@ -139,10 +106,10 @@ object DriverResolver {
         }
 
         return coroutineScope {
-            // Search all repositories in parallel
-            repositories.map { repoPath ->
+            // Search all repositories from the shared catalog in parallel
+            DriverRepositoryCatalog.repositories.map { repo ->
                 async {
-                    searchRepository(repoPath, filename)
+                    searchRepository(repo, filename)
                 }
             }.firstNotNullOfOrNull { it.await() }.also { resolved ->
                 // Cache the result if found
@@ -157,11 +124,15 @@ object DriverResolver {
     /**
      * Search a specific repository for a driver file
      */
-    private suspend fun searchRepository(repoPath: String, filename: String): ResolvedDriver? {
+    private suspend fun searchRepository(
+        repo: DriverRepositoryCatalog.RepoEntry,
+        filename: String
+    ): ResolvedDriver? {
+        val repoPath = repo.path
         return withContext(Dispatchers.IO) {
             try {
                 // Get releases from cache or fetch
-                val releases = releaseCache[repoPath] ?: fetchReleases(repoPath).also {
+                val releases = releaseCache[repoPath] ?: fetchReleases(repo).also {
                     releaseCache[repoPath] = it
                 }
 
@@ -226,9 +197,12 @@ object DriverResolver {
     /**
      * Fetch releases from a GitHub repository
      */
-    private suspend fun fetchReleases(repoPath: String): List<DriverFetcherFragment.Release> = withContext(
+    private suspend fun fetchReleases(
+        repo: DriverRepositoryCatalog.RepoEntry
+    ): List<DriverRepositoryCatalog.Release> = withContext(
         Dispatchers.IO
     ) {
+        val repoPath = repo.path
         // Rate limiting
         val timeSinceLastCall = System.currentTimeMillis() - lastApiCallTime
         if (timeSinceLastCall < MIN_API_CALL_INTERVAL) {
@@ -243,12 +217,12 @@ object DriverResolver {
         while (retryCount < MAX_RETRY_COUNT) {
             try {
                 val request = Request.Builder()
-                    .url("https://api.github.com/repos/$repoPath/releases")
-                    .header("User-Agent", "Mozilla/5.0 (Linux; Android) StormSwitch/4.8.8")
+                    .url(DriverRepositoryCatalog.releasesApiUrl(repoPath))
+                    .header("User-Agent", StormNetwork.USER_AGENT)
                     .header("Accept", "application/vnd.github.v3+json")
                     .build()
 
-                return@withContext getClient().newCall(request).execute().use { response ->
+                return@withContext StormNetwork.sharedClient.newCall(request).execute().use { response ->
                     when {
                         response.code == 404 -> throw IOException("Repository not found: $repoPath")
                         response.code == 403 -> {
@@ -267,15 +241,12 @@ object DriverResolver {
                     val body = response.body?.string()
                         ?: throw IOException("Empty response from $repoPath")
 
-                    // Determine if this repo uses tag names (from DriverFetcherFragment logic)
-                    val useTagName = repoPath.contains("K11MCH1")
-                    val sortMode = if (useTagName) {
-                        DriverFetcherFragment.SortMode.PublishTime
-                    } else {
-                        DriverFetcherFragment.SortMode.Default
-                    }
-
-                    DriverFetcherFragment.Release.fromJsonArray(body, useTagName, sortMode)
+                    DriverRepositoryCatalog.parseReleasesJson(
+                        jsonString = body,
+                        useTagName = repo.useTagName,
+                        sortMode = repo.sortMode,
+                        repoPath = repoPath
+                    )
                 }
             } catch (e: IOException) {
                 lastException = e
@@ -319,10 +290,11 @@ object DriverResolver {
 
                 val request = Request.Builder()
                     .url(resolvedDriver.downloadUrl)
+                    .header("User-Agent", StormNetwork.USER_AGENT)
                     .header("Accept", "application/octet-stream")
                     .build()
 
-                getClient().newCall(request).execute().use { response ->
+                StormNetwork.downloadClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         throw IOException("Download failed: ${response.code}")
                     }
@@ -444,9 +416,6 @@ object DriverResolver {
      * Clean up resources
      */
     fun cleanup() {
-        client?.dispatcher?.executorService?.shutdown()
-        client?.connectionPool?.evictAll()
-        client = null
         clearCache()
     }
 }

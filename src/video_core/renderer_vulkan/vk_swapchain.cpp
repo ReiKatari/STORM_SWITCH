@@ -383,8 +383,11 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
         break;
     }
 
-    if (may_flush) {
-        scheduler.Wait(resource_ticks[image_index], 0.0, true);
+    if (may_flush && image_index < resource_ticks.size()) {
+        const u64 wait_tick = resource_ticks[image_index];
+        if (wait_tick > 0 && wait_tick < scheduler.CurrentTick()) {
+            scheduler.Wait(wait_tick, 0.0, true);
+        }
         resource_ticks[image_index] = scheduler.CurrentTick();
     }
 

@@ -778,7 +778,7 @@
     <string name="memory_12gb">12GB (極度)</string>
     <!-- 100% Full Localization -->
     <string name="copy_to_clipboard">情報をコピー</string>
-    <string name="view_logs">ログファイル (Logs)</string>
+    <string name="view_logs">ログファイル</string>
     <string name="pipeline_worker_cores">パイプラインワーカースレッド数</string>
     <string name="frame_gen">フレーム生成</string>
     <string name="frame_gen_per_game_description">このゲームのフレーム生成を設定</string>
@@ -1283,7 +1283,7 @@
     <string name="auto_correction_reset_toast">設定をデフォルトプロファイルに戻しました</string>
     <string name="auto_correction_no_profile">汎用高パフォーマンスプロファイルが有効です</string>
     <string name="auto_correction_issues_content">• 高いGPU熱負荷: 高解像度レンダリングによりSoCが40°C以上に発熱します\n• サーマルスロットリング: デバイス温度が40°Cを超えるとSoCのクロック制御が働き、FPSが30未満に低下します\n• メモリバスの飽和: 非圧縮ASTCテクスチャによりDRAM帯域幅と発熱が増加します\n• パイプラインの停滞: リアクティブフラッシュと厳格な同期処理によりレンダースレッドが停止します</string>
-    <string name="auto_correction_recommendations_content">解像度: 0.75X (540p / 810p)（SoC温度を4-6°C下げてFPSを向上）\n ASTC再圧縮: 非圧縮（テクスチャ欠損なしで最高画質を維持）\n GPUタイミング: ブースト（GPUコマンドの遅延を解消し安定した30+ FPSを維持）\n リアクティブフラッシュ: 無効（GPU負荷とマイクロスタッターを軽減）\n Host MMUエミュレーション (Fastmem): 有効（発熱を抑えつつCPU性能を最大化）\n エコサーマルモードとペーシング: 有効（SoCの急激なサーマルスロットリングを防止）\n 異方性フィルタリング: デフォルト（不要なテクスチャサンプリング負荷を排除）</string>
+    <string name="auto_correction_recommendations_content">解像度: 0.75X (540p / 810p)（SoC温度を4-6°C下げてFPSを向上）\n ASTC再圧縮: 非圧縮（テクスチャ欠損なしで最高画質を維持）\n GPUタイミング: ブースト（GPUコマンドの遅延を解消し安定した30+ FPSを維持）\n リアクティブフラッシュ: 無効（GPU負荷とマイクロスタッターを軽減）\n Host MMUエミュレーション: 有効（発熱を抑えつつCPU性能を最大化）\n エコサーマルモードとペーシング: 有効（SoCの急激なサーマルスロットリングを防止）\n 異方性フィルタリング: デフォルト（不要なテクスチャサンプリング負荷を排除）</string>
     <string name="clear">全て消去</string>
     <string name="firmware_description">下のボタンから &lt;b&gt;firmware.zip&lt;/b&gt; ファイルを選択してください。</string>
     <string name="done_description">すべての準備が整いました。\nゲームをお楽しみください！</string>
@@ -1536,7 +1536,7 @@
     <string name="overlay_ctrl_button_capture">キャプチャーボタン</string>
     <string name="overlay_ctrl_button_capture_desc">スクリーンショットを撮影</string>
     <string name="apply_driver_current_game">現在のゲームに適用</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT コンパイラ</string>
+    <string name="storm_tier2_compiler">STORM COMPILER コンパイラ</string>
     <string name="storm_tier2_compiler_description">オーバーヘッドのない命令事前最適化とスーパーブロックJITチューナー（ARMv8.3 PAC/BTIヒントを正規化し、CNTVCT_EL0カウンター読み取りを高速化）</string>
     <string name="storm_notif_channel_name">STORM SWITCH ゲームダウンロード</string>
     <string name="storm_notif_channel_desc">STORM GAMES WORLD カタログからのバックグラウンドダウンロード</string>
@@ -1748,10 +1748,10 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="cheat_desc_mem_reg">メモリレジスタパッチ</string>
     <string name="cheat_desc_mem_ptr">メモリポインタ / オフセットパッチ</string>
     <string name="cheat_desc_custom">カスタム Atmosphere チートコード</string>
-    <string name="log_viewer_title">イベントログ (LOG)</string>
+    <string name="log_viewer_title">イベントログ</string>
     <string name="log_viewer_save_file">ファイルに保存</string>
     <string name="log_viewer_share">共有</string>
-    <string name="log_viewer_search_hint">ログを検索 (Error, Warning, Vulkan, NSO...)</string>
+    <string name="log_viewer_search_hint">ログを検索 (エラー、警告、Vulkan、NSO...)</string>
     <string name="log_viewer_chip_all">すべて</string>
     <string name="log_viewer_chip_errors">エラー</string>
     <string name="log_viewer_chip_warnings">警告</string>
@@ -2531,7 +2531,7 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="game_fix_key_memory_layout">メモリレイアウト（DRAM）</string>
     <string name="game_fix_key_airplane_mode">機内モード</string>
     <string name="game_fix_key_cpu_backend">CPU バックエンド</string>
-    <string name="game_fix_key_fastmem">高速メモリ（Fastmem）</string>
+    <string name="game_fix_key_fastmem">高速メモリ</string>
     <string name="game_fix_key_ignore_mem_aborts">メモリアボートを無視</string>
     <string name="game_fix_key_dyna_state">動的ステート（EDS）</string>
     <string name="game_fix_key_accelerate_astc">ASTC デコード方式</string>
@@ -2551,7 +2551,7 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="game_fix_key_smart_shader_throttle">スマートシェーダースロットル</string>
     <string name="game_fix_key_sync_core_speed">コア速度を同期</string>
     <string name="game_fix_key_auto_stub">自動サービススタブ</string>
-    <string name="game_fix_key_storm_tier2">STORM Tier-2 JIT コンパイラ</string>
+    <string name="game_fix_key_storm_tier2">STORM COMPILER コンパイラ</string>
     <string name="game_fix_key_video_framerate">動画フレームレート同期</string>
     <string name="game_fix_key_recompile_exclusives">排他命令を再コンパイル</string>
     <string name="game_fix_key_unsafe_host_mmu">直接ホスト MMU アクセス</string>
@@ -2572,7 +2572,7 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="game_fix_val_enabled">有効</string>
     <string name="game_fix_val_cpu_ffmpeg">CPU（FFmpeg ソフトウェア）</string>
     <string name="game_fix_val_gpu_hw">GPU（ハードウェア）</string>
-    <string name="game_fix_val_hybrid3">ハイブリッド（Hybrid 3）</string>
+    <string name="game_fix_val_hybrid3">ハイブリッド 3</string>
     <string name="game_fix_val_uncompressed">非圧縮</string>
     <string name="game_fix_val_bc1">BC1（低品質 / 最大 RAM 節約）</string>
     <string name="game_fix_val_bc3">BC3（中品質 / RAM 50% 節約）</string>
@@ -2607,17 +2607,14 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="memory_10gb">10 GB（不安定）</string>
     <string name="memory_10gb_not_enough_ram">10 GB DRAM モードには 12 GB 以上の物理 RAM を搭載した端末が必要です。</string>
     <string name="console_hardware_mode">本体ハードウェアモード</string>
-    <string name="console_hardware_mode_description">エミュレートするハードウェアプロファイルを選択します（自動はタイトルから判別、Nintendo Switch は初代固定、Nintendo Switch 2 は Ounce 固定）。</string>
+    <string name="console_hardware_mode_description">エミュレートするハードウェアプロファイルを選択します（自動はタイトルから判別、Nintendo Switch は初代固定、Nintendo Switch 2 は次世代機プロファイル固定）。</string>
     <string name="console_hardware_mode_auto">自動（タイトルから判別）</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Nintendo Switch 2 DLSS 置換</string>
     <string name="nx2_dlss_mode_description">Nintendo Switch 2 の DLSS アップスケール呼び出しをホスト GPU でどう処理するか選択します（自動は最適なバックエンドを選択）。</string>
     <string name="nx2_dlss_mode_auto">自動（推奨）</string>
     <string name="nx2_dlss_mode_off">オフ</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">ホスト DLSS</string>
     <string name="nx2_refresh_rate">Nintendo Switch 2 リフレッシュレート</string>
     <string name="nx2_refresh_rate_description">Nintendo Switch 2 ゲームに通知する目標リフレッシュレートを制御します（自動は画面仕様に合わせます）。</string>
     <string name="nx2_refresh_rate_auto">自動（推奨）</string>
@@ -2627,7 +2624,7 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="enable_vrr_description">対応する 120 Hz ディスプレイで滑らかなフレーム出力を行う VRR 信号を有効にします。</string>
     <string name="enable_hdr10">HDR10 を有効化</string>
     <string name="enable_hdr10_description">対応する HDR および OLED ディスプレイ向けに HDR10 (BT.2020 PQ / ST2084) 色空間を有効化します。</string>
-    <string name="mic_enabled">マイクを有効化 (GameChat)</string>
+    <string name="mic_enabled">マイクを有効化</string>
     <string name="mic_enabled_description">ボイスチャットおよび対応ゲーム向けに Nintendo Switch 2 内蔵マイクのエミュレーションを有効にします。</string>
     <string name="mic_gain">マイクゲイン</string>
     <string name="mic_gain_description">エミュレートされたマイクの入力音量増幅を調整します。</string>
@@ -2655,4 +2652,21 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="platform_nintendo_switch">Nintendo Switch</string>
     <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
     <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
+    <string name="nx2_dlss_mode_quality">品質（テンポラル）</string>
+    <string name="nx2_dlss_mode_balanced">バランス（テンポラル）</string>
+    <string name="nx2_dlss_mode_performance">パフォーマンス（空間）</string>
+    <string name="nx2_cpu_topology">Nintendo Switch 2 CPU トポロジ</string>
+    <string name="nx2_cpu_topology_description">Switch 1 と Switch 2 のエミュレート CPU コア数を選択します（自動は適切な構成を選択）。</string>
+    <string name="nx2_cpu_topology_auto">自動</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1（4 コア）</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2（6 コア）</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2（8 コア）</string>
+    <string name="button_layout">物理コントローラーのボタン配置</string>
+    <string name="button_layout_description">メニュー操作を変えずにゲーム内の A、B、X、Y ボタンの自動判定を上書きします。</string>
+    <string name="button_layout_auto">自動（コントローラー ID 基準）</string>
+    <string name="button_layout_standard">標準（表記通り）</string>
+    <string name="button_layout_nintendo">Nintendo（上 X、右 A、下 B、左 Y）</string>
+    <string name="button_layout_xbox">Xbox（上 Y、右 B、下 A、左 X）</string>
+    <string name="serialize_adreno8xx_pso">Adreno 8xx システムドライバーで PSO を直列化</string>
+    <string name="serialize_adreno8xx_pso_description">Adreno 8xx 標準ドライバーでのクラッシュを防ぐため Vulkan パイプラインを順次コンパイルします。</string>
 </resources>

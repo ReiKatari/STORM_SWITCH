@@ -267,8 +267,8 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
         pbtn->setChecked(cname == cat_names[0]);
         pbtn->setStyleSheet(QStringLiteral(
             "QPushButton { background: %1; color: %2; border: none; border-radius: 12px; padding: 4px 12px; font-size: 8.5pt; font-weight: 600; min-height: 20px; }"
-            "QPushButton:checked { background: %4; color: #FFFFFF; border: none; }"
-            "QPushButton:hover { border: none; }").arg(pal.surface, pal.textSecondary, pal.border, pal.accent));
+            "QPushButton:checked { background: %3; color: #FFFFFF; border: none; }"
+            "QPushButton:hover { border: none; }").arg(pal.surface, pal.textSecondary, pal.accent));
         category_pill_buttons.push_back(pbtn);
         connect(pbtn, &QPushButton::clicked, this, [this, cname]() {
             OnCategoryPillClicked(cname);
@@ -944,8 +944,8 @@ void ConfigureGameBananaMods::LoadModDetails(int mod_id) {
             mod_category_pill->setText(obj.value(QStringLiteral("_sModelName")).toString());
         }
 
-        QString html = QStringLiteral("<div style='color:%1; line-height:1.4;'><p><i>%2</i></p><hr style='border: none;'/><div>%4</div></div>")
-                           .arg(pal.textPrimary, desc, pal.border, text.isEmpty() ? desc : text);
+        QString html = QStringLiteral("<div style='color:%1; line-height:1.4;'><p><i>%2</i></p><hr style='border: none;'/><div>%3</div></div>")
+                           .arg(pal.textPrimary, desc, text.isEmpty() ? desc : text);
         detail_browser->setHtml(html);
 
         // Parse Files
@@ -1319,7 +1319,7 @@ void ConfigureGameBananaMods::RefreshInstalledMods() {
     if (total_count == 0) {
         installed_status_label->setText(tr("Установленные моды для этой игры не найдены. Выберите нужные моды во вкладке «Каталог GameBanana»."));
     } else {
-        installed_status_label->setText(tr("Всего модов: <b>%1</b> &nbsp;|&nbsp; Включено: <b style='color:#00f2fe;'>%2</b> &nbsp;|&nbsp; Отключено: <b style='color:#ff5252;'>%3</b>")
+        installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:#00f2fe;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>")
             .arg(total_count).arg(enabled_count).arg(total_count - enabled_count));
     }
 
@@ -1356,7 +1356,7 @@ void ConfigureGameBananaMods::OnInstalledItemChanged(QTreeWidgetItem* item, int 
             enabled_count++;
         }
     }
-    installed_status_label->setText(tr("Всего модов: <b>%1</b> &nbsp;|&nbsp; Включено: <b style='color:#00f2fe;'>%2</b> &nbsp;|&nbsp; Отключено: <b style='color:#ff5252;'>%3</b>")
+    installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:#00f2fe;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>")
         .arg(total_count).arg(enabled_count).arg(total_count - enabled_count));
 
     UISettings::values.is_game_list_reload_pending.exchange(true);

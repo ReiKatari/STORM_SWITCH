@@ -371,7 +371,7 @@
     <string name="network">Jaringan</string>
 
     <!-- Graphics settings strings -->
-    <string name="renderer_resolution">Resolusi (Handheld/Docked)</string>
+    <string name="renderer_resolution">Resolusi (Genggam/Dok)</string>
     <string name="renderer_vsync">Mode Sinkronisasi Vertikal</string>
     <string name="renderer_scaling_filter">Filter penyesuaian jendela</string>
     <string name="renderer_anti_aliasing">Metode anti-aliasing</string>
@@ -1523,7 +1523,7 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT Compiler</string>
+    <string name="storm_tier2_compiler">Kompiler STORM COMPILER</string>
     <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
@@ -2419,17 +2419,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="impact_memory_layout">Mengatur ukuran pool DRAM fisik tamu (4 GB, 6 GB, 8 GB, 10 GB, 12 GB).</string>
     <string name="game_fix_key_memory_layout">Tata letak memori (DRAM)</string>
     <string name="console_hardware_mode">Mode perangkat keras konsol</string>
-    <string name="console_hardware_mode_description">Memilih profil perangkat keras emulasi (Otomatis deteksi dari game, Nintendo Switch memaksa konsol asli, Nintendo Switch 2 memaksa profil Ounce).</string>
+    <string name="console_hardware_mode_description">Memilih profil perangkat keras emulasi (Otomatis deteksi dari game, Nintendo Switch memaksa konsol asli, Nintendo Switch 2 memaksa profil generasi baru).</string>
     <string name="console_hardware_mode_auto">Otomatis (deteksi per game)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Pengganti DLSS Nintendo Switch 2</string>
     <string name="nx2_dlss_mode_description">Memilih cara panggilan upscaling DLSS Nintendo Switch 2 ditangani di GPU perangkat (Otomatis memilih backend terbaik).</string>
     <string name="nx2_dlss_mode_auto">Otomatis (disarankan)</string>
     <string name="nx2_dlss_mode_off">Nonaktif</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">DLSS host</string>
     <string name="nx2_refresh_rate">Kecepatan refresh Nintendo Switch 2</string>
     <string name="nx2_refresh_rate_description">Mengontrol refresh rate target yang dilaporkan ke game Nintendo Switch 2 (Otomatis mengikuti layar).</string>
     <string name="nx2_refresh_rate_auto">Otomatis (disarankan)</string>
@@ -2439,7 +2436,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">Mengaktifkan sinyal VRR untuk ritme frame lebih mulus pada layar 120 Hz yang kompatibel.</string>
     <string name="enable_hdr10">Aktifkan HDR10</string>
     <string name="enable_hdr10_description">Mengaktifkan ruang warna HDR10 (BT.2020 PQ / ST2084) untuk layar HDR dan OLED yang kompatibel.</string>
-    <string name="mic_enabled">Aktifkan mikrofon (GameChat)</string>
+    <string name="mic_enabled">Aktifkan mikrofon</string>
     <string name="mic_enabled_description">Mengaktifkan mikrofon bawaan emulasi Nintendo Switch 2 untuk obrolan suara dan game yang mendukung.</string>
     <string name="mic_gain">Penguatan mikrofon</string>
     <string name="mic_gain_description">Mengatur penguatan volume input mikrofon emulasi.</string>
@@ -2473,4 +2470,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nx2_online_redirect_enabled_description">Hanya izinkan pengalihan domain tervalidasi dari daftar putih ke server IPv4.</string>
     <string name="nx2_online_server_error">Masukkan alamat IPv4 unicast yang valid (misalnya 127.0.0.1 atau 192.168.1.10, opsional :port).</string>
     <string name="nx2_online_hosts_error">Daftar putih domain tidak valid: gunakan domain tepat atau *.domain.tld (* dan *.tld dilarang).</string>
+    <string name="nx2_dlss_mode_quality">Kualitas (temporal)</string>
+    <string name="nx2_dlss_mode_balanced">Seimbang (temporal)</string>
+    <string name="nx2_dlss_mode_performance">Performa (spasial)</string>
+    <string name="nx2_cpu_topology">Topologi CPU Nintendo Switch 2</string>
+    <string name="nx2_cpu_topology_description">Memilih jumlah inti CPU emulasi untuk Switch 1 dan Switch 2 (Otomatis memilih profil konsol).</string>
+    <string name="nx2_cpu_topology_auto">Otomatis</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 inti)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 inti)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 inti)</string>
+    <string name="button_layout">Tata letak tombol pengontrol fisik</string>
+    <string name="button_layout_description">Mengganti deteksi otomatis tombol A, B, X, dan Y di game tanpa mengubah navigasi menu.</string>
+    <string name="button_layout_auto">Otomatis (berdasarkan ID pengontrol)</string>
+    <string name="button_layout_standard">Standar (sesuai label)</string>
+    <string name="button_layout_nintendo">Nintendo (X atas, A kanan, B bawah, Y kiri)</string>
+    <string name="button_layout_xbox">Xbox (Y atas, B kanan, A bawah, X kiri)</string>
+    <string name="serialize_adreno8xx_pso">Serialisasi PSO pada driver sistem Adreno 8xx</string>
+    <string name="serialize_adreno8xx_pso_description">Mengompilasi pipeline Vulkan secara berurutan pada driver sistem Adreno 8xx untuk mencegah crash.</string>
 </resources>

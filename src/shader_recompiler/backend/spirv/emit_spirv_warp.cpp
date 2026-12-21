@@ -234,6 +234,23 @@ Id EmitSubgroupGeMask(EmitContext& ctx) {
 
 Id EmitShuffleIndex(EmitContext& ctx, IR::Inst* inst, Id value, Id index, Id clamp,
                     Id segmentation_mask) {
+    const IR::Value lane{inst->Arg(1).Resolve()};
+    const IR::Value clamp_val{inst->Arg(2).Resolve()};
+    const IR::Value segment{inst->Arg(3).Resolve()};
+    // Fast-path: full-warp unsegmented shuffle (clamp == 31, seg_mask == 0), emitted by every
+    // Ampere HMMA/IMMA/BMMA/LDSM warp shuffle. GuestLane(index) = index & 31 is always in [0, 31],
+    // so in_range is unconditionally true and 7-8 SPIR-V bit-math/compare/select ops can be elided.
+    if (clamp_val.IsImmediate() && segment.IsImmediate() && segment.U32() == 0 &&
+        clamp_val.U32() == 31U) {
+        SetInBoundsFlag(inst, ctx.true_value);
+        if (!StageSupportsSubgroups(ctx)) {
+            return value;
+        }
+        if (lane.IsImmediate()) {
+            return BroadcastLane(ctx, value, lane.U32() & 31);
+        }
+        return ShuffleAbsolute(ctx, value, HostThreadId(ctx, GuestLane(ctx, index)));
+    }
     const Id not_seg_mask{ctx.OpNot(ctx.U32[1], segmentation_mask)};
     const Id thread_id{EmitLaneId(ctx)};
     const Id min_thread_id{ComputeMinThreadId(ctx, thread_id, segmentation_mask)};
@@ -247,8 +264,6 @@ Id EmitShuffleIndex(EmitContext& ctx, IR::Inst* inst, Id value, Id index, Id cla
     if (!StageSupportsSubgroups(ctx)) {
         return value;
     }
-    const IR::Value lane{inst->Arg(1).Resolve()};
-    const IR::Value segment{inst->Arg(3).Resolve()};
     if (lane.IsImmediate() && segment.IsImmediate() && segment.U32() == 0) {
         return ctx.OpSelect(ctx.U32[1], in_range, BroadcastLane(ctx, value, lane.U32() & 31),
                             value);

@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">高頻度連射ホールドのオン/オフを切り替え</string>
     <string name="storm_ov20_ctrl_pause_cooling">一時停止と冷却</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">デバイスの温度を安全に下げる</string>
-    <string name="storm_ov20_ctrl_game_chat">Cボタン (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">Cボタン</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Nintendo Switch 2 専用 GameChat ボタン</string>
     <string name="storm_ov20_ctrl_gyro_toggle">ジャイロ切り替え</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">モーションセンサー照準の有効化と無効化</string>

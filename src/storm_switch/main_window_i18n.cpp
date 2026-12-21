@@ -755,12 +755,12 @@ void MainWindow::OnLanguageChanged(const QString& locale) {
     }
     if (log_viewer_action) {
         log_viewer_action->setText(StormLang(
-            QStringLiteral("Журнал работы (Логи)..."),
-            QStringLiteral("Log Viewer (Logs)..."),
-            QStringLiteral("Ereignisprotokoll (Logs)..."),
-            QStringLiteral("Journal des opérations (Logs)..."),
-            QStringLiteral("运行日志 (Logs)..."),
-            QStringLiteral("動作ログ (Logs)...")
+            QStringLiteral("Журнал работы..."),
+            QStringLiteral("Log Viewer..."),
+            QStringLiteral("Ereignisprotokoll..."),
+            QStringLiteral("Journal des opérations..."),
+            QStringLiteral("运行日志..."),
+            QStringLiteral("動作ログ...")
         ));
     }
     if (reset_gamefix_action) {

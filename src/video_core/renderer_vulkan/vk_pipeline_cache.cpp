@@ -794,6 +794,20 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
     if (has_graphics_pipeline_library) {
         LOG_INFO(Render_Vulkan, "VK_EXT_graphics_pipeline_library fast-path enabled");
     }
+    compile_gate.SetGameplayLimit(static_cast<u32>(base_worker_count));
+    compile_gate.SetGameplayActive(true);
+}
+
+PipelineCache::RuntimeComputePipelineKey PipelineCache::MakeRuntimeComputeKey(
+    const ComputePipelineCacheKey& key, u32 fix_bloom_effects,
+    u32 nx2_abi_compat) const noexcept {
+    return RuntimeComputePipelineKey{
+        .key = key,
+        .fix_bloom_effects = fix_bloom_effects,
+        .nx2_abi_compat = nx2_abi_compat,
+        .driver_id = static_cast<u32>(device.GetDriverID()),
+        .driver_version = device.GetDriverVersion(),
+    };
 }
 
 PipelineCache::~PipelineCache() {
@@ -810,7 +824,7 @@ PipelineCache::~PipelineCache() {
     }
 }
 
-GraphicsPipeline* PipelineCache::CurrentGraphicsPipeline() {
+GraphicsPipeline* PipelineCache::CurrentGraphicsPipeline(bool is_indexed) {
 
     if (!RefreshStages(graphics_key.unique_hashes)) {
         current_pipeline = nullptr;
@@ -837,10 +851,13 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipeline() {
         GraphicsPipeline* const next{current_pipeline->Next(graphics_key)};
         if (next) {
             current_pipeline = next;
-            return BuiltPipeline(current_pipeline);
+            const auto& draw_state = maxwell3d->draw_manager.draw_state;
+            const u32 draw_size =
+                is_indexed ? draw_state.index_buffer.count : draw_state.vertex_buffer.count;
+            return BuiltPipeline(current_pipeline, draw_size);
         }
     }
-    return CurrentGraphicsPipelineSlowPath();
+    return CurrentGraphicsPipelineSlowPath(is_indexed);
 }
 
 ComputePipeline* PipelineCache::CurrentComputePipeline() {
@@ -858,11 +875,8 @@ ComputePipeline* PipelineCache::CurrentComputePipeline() {
     const u32 nx2_compat = (Settings::IsCurrentProgramSwitch2() || VideoCore::Nx2IsActive())
         ? (VideoCommon::NX2_SHADER_ABI_VERSION | (static_cast<u32>(shader_compat.reject_native_tensor_ops) << 16))
         : 0U;
-    const RuntimeComputePipelineKey runtime_key{
-        .key = key,
-        .fix_bloom_effects = Settings::values.fix_bloom_effects.GetValue() ? 1U : 0U,
-        .nx2_abi_compat = nx2_compat,
-    };
+    const RuntimeComputePipelineKey runtime_key = MakeRuntimeComputeKey(
+        key, Settings::values.fix_bloom_effects.GetValue() ? 1U : 0U, nx2_compat);
     if (has_last_compute_pipeline && last_compute_key == runtime_key && last_compute_pipeline != nullptr) {
         return last_compute_pipeline;
     }
@@ -906,25 +920,77 @@ bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
     if (!use_asynchronous_shaders || !outputs_hold_gpu_data || !has_presented_native_frame) {
         return false;
     }
-    if (native_wait_budget_us <= 0) {
+    if (native_wait_budget_us <= 0 || frame_mandatory_wait_budget_us <= 0) {
         return true;
     }
     const bool burst = shader_notify.InFlightCount() > 4;
 #ifdef __ANDROID__
-    const s64 slice_cap = burst ? 1000 : native_wait_budget_us;
+    const s64 slice_cap =
+        burst ? (has_graphics_pipeline_library ? 1800 : 2500) : native_wait_budget_us;
 #else
     const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
 #endif
-    s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
+    s64 step_budget =
+        (std::min)({native_wait_budget_us, frame_mandatory_wait_budget_us, slice_cap});
     const s64 prev_step = step_budget;
+    const CompileGate::WaitScope wait_scope{&compile_gate};
     scheduler.DispatchWork();
     const bool built = WaitWithinBudget(
         step_budget, native_wait_used_us,
         [&pipeline](std::chrono::microseconds timeout) {
             return pipeline.WaitBuilt(timeout);
         });
-    native_wait_budget_us -= (prev_step - step_budget);
+    const s64 spent_us = prev_step - step_budget;
+    native_wait_budget_us -= spent_us;
+    frame_mandatory_wait_budget_us -= spent_us;
     return !built;
+}
+
+bool PipelineCache::WaitComputePipelineBuilt(ComputePipeline& pipeline) const noexcept {
+    if (pipeline.IsBuilt()) {
+        return pipeline.IsBound();
+    }
+    if (!use_asynchronous_shaders || !has_presented_native_frame ||
+        shader_compat.forbid_async_compute_skip) {
+        const CompileGate::WaitScope wait_scope{&compile_gate};
+        return pipeline.WaitBuiltOnEmulationThread(scheduler);
+    }
+    if (frame_mandatory_wait_budget_us <= 0) {
+        return false;
+    }
+    const auto timeout_ms = std::chrono::milliseconds{(std::min<s64>)(
+        2000, (std::max<s64>)(1, (frame_mandatory_wait_budget_us + 999) / 1000))};
+    const CompileGate::WaitScope wait_scope{&compile_gate};
+    const auto begin = std::chrono::steady_clock::now();
+    const bool built = pipeline.WaitBuiltOnEmulationThread(scheduler, timeout_ms);
+    const s64 spent_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                             std::chrono::steady_clock::now() - begin)
+                             .count();
+    frame_mandatory_wait_budget_us -= spent_us;
+    return built;
+}
+
+bool PipelineCache::WaitGraphicsPipelineBuilt(GraphicsPipeline* pipeline) const noexcept {
+    if (pipeline->IsBuilt()) {
+        return pipeline->HasPipeline();
+    }
+    if (!use_asynchronous_shaders || !has_presented_native_frame) {
+        const CompileGate::WaitScope wait_scope{&compile_gate};
+        return pipeline->WaitBuiltOnEmulationThread();
+    }
+    if (frame_mandatory_wait_budget_us <= 0) {
+        return false;
+    }
+    const auto timeout_ms = std::chrono::milliseconds{(std::min<s64>)(
+        2000, (std::max<s64>)(1, (frame_mandatory_wait_budget_us + 999) / 1000))};
+    const CompileGate::WaitScope wait_scope{&compile_gate};
+    const auto begin = std::chrono::steady_clock::now();
+    const bool built = pipeline->WaitBuiltOnEmulationThread(timeout_ms);
+    const s64 spent_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                             std::chrono::steady_clock::now() - begin)
+                             .count();
+    frame_mandatory_wait_budget_us -= spent_us;
+    return built;
 }
 
 void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
@@ -936,6 +1002,7 @@ void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
         Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4;
     if (!Settings::values.adaptive_pipeline_workers.GetValue()) {
         if (workers.MaxActiveWorkers() != base_worker_count) workers.SetMaxActiveWorkers(base_worker_count);
+        compile_gate.SetGameplayLimit(static_cast<u32>(base_worker_count));
         auto& texture_workers = Tegra::Texture::GetThreadWorkers();
         if (texture_workers.MaxActiveWorkers() != texture_workers.TotalWorkers())
             texture_workers.SetMaxActiveWorkers(texture_workers.TotalWorkers());
@@ -964,14 +1031,26 @@ void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
     if (cur != target) {
         workers.SetMaxActiveWorkers(target);
     }
+    const bool clamp_gate = (cpu.has_value() && *cpu >= 80.0) || ema_frame_time_ms > 24.0;
+    const u32 gate_limit = clamp_gate
+                               ? (std::max<u32>)(1U, static_cast<u32>(base_worker_count / 2))
+                               : static_cast<u32>(target);
+    compile_gate.SetGameplayLimit(gate_limit);
     // Coordinate unified texture workers with D-10 pipeline scheduler: clamp background texture
     // decode concurrency when host CPU is saturated, frame times spike, or shader compilation bursts.
+    // Never clamp below max(2, total_workers / 2) and never throttle Switch 2 ASTC/BCN transcode
+    // on frame-time spikes alone so UploadLargeImage cannot stall the frame.
     auto& texture_workers = Tegra::Texture::GetThreadWorkers();
+    const size_t total_texture_workers = texture_workers.TotalWorkers();
+    const size_t min_texture_workers =
+        (std::min)(total_texture_workers, (std::max<size_t>)(size_t{2}, total_texture_workers / 2));
+    const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
     const bool throttle_texture_workers =
-        (cpu.has_value() && *cpu >= 82.0) || ema_frame_time_ms > 22.0 ||
-        (has_backlog && target > base_worker_count);
+        is_switch2 ? (cpu.has_value() && *cpu >= 92.0 && has_backlog)
+                   : ((cpu.has_value() && *cpu >= 82.0) || ema_frame_time_ms > 22.0 ||
+                      (has_backlog && target > base_worker_count));
     const size_t desired_texture_workers =
-        throttle_texture_workers ? size_t{1} : texture_workers.TotalWorkers();
+        throttle_texture_workers ? min_texture_workers : total_texture_workers;
     if (texture_workers.MaxActiveWorkers() != desired_texture_workers) {
         texture_workers.SetMaxActiveWorkers(desired_texture_workers);
     }
@@ -1131,7 +1210,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         tag.write(reinterpret_cast<const char*>(current_uuid.data()), current_uuid.size());
         tag.write(reinterpret_cast<const char*>(&current_compiler_byte), sizeof(current_compiler_byte));
     }
-    constexpr u32 CURRENT_NX2_CACHE_VER = 10;
+    constexpr u32 CURRENT_NX2_CACHE_VER = 11;
     static_assert(CURRENT_NX2_CACHE_VER == VideoCommon::NX2_SHADER_ABI_VERSION);
     bool nx2_abi_migrated = false;
     if ((title_id >> 52) == 0x040ULL) {
@@ -1195,6 +1274,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         : std::clamp<size_t>(hardware_threads > 2 ? hardware_threads - 2 : 2, 4ULL, 12ULL);
 #endif
     workers.SetMaxActiveWorkers((std::min)(preload_threads, workers.TotalWorkers()));
+    compile_gate.SetGameplayActive(false);
     auto& texture_workers = Tegra::Texture::GetThreadWorkers();
     const size_t safe_texture_workers = device.HasBrokenParallelShaderCompiling()
         ? size_t{1}
@@ -1203,6 +1283,8 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     SCOPE_EXIT {
         texture_workers.SetMaxActiveWorkers(texture_workers.TotalWorkers());
         workers.SetMaxActiveWorkers(base_worker_count);
+        compile_gate.SetGameplayLimit(static_cast<u32>(base_worker_count));
+        compile_gate.SetGameplayActive(true);
     };
     const u32 nx2_compat = is_switch2_title
         ? (VideoCommon::NX2_SHADER_ABI_VERSION | (static_cast<u32>(shader_compat.reject_native_tensor_ops) << 16))
@@ -1258,8 +1340,19 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     const auto load_compute{[&](std::istream& file, FileEnvironment env) {
         ComputePipelineCacheKey key;
         file.read(reinterpret_cast<char*>(&key), sizeof(key));
+        const bool is_force_emulated_tensor = (env.NativeLoweringFlags() & 64U) != 0U;
+        if (is_force_emulated_tensor && shader_compat.reject_native_tensor_ops) {
+            state->nx2_skipped_legacy.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
         bool is_sync_task = false;
-        if (!claim_slot(queued_compute_keys, key, is_sync_task)) {
+        if (is_force_emulated_tensor && async_shaders) {
+            std::scoped_lock lock{state->mutex};
+            if (!queued_compute_keys.insert(key).second) {
+                return;
+            }
+            ++state->total;
+        } else if (!claim_slot(queued_compute_keys, key, is_sync_task)) {
             return;
         }
         workers.QueueWork([this, key, bloom_key_flag, nx2_compat, is_sync_task, nx2_abi_migrated,
@@ -1280,8 +1373,8 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
                     key.unique_hash = *updated_hash;
                     state->nx2_relowered.fetch_add(1, std::memory_order_relaxed);
                 }
-                const RuntimeComputePipelineKey runtime_key{
-                    .key = key, .fix_bloom_effects = bloom_key_flag, .nx2_abi_compat = nx2_compat};
+                const RuntimeComputePipelineKey runtime_key =
+                    MakeRuntimeComputeKey(key, bloom_key_flag, nx2_compat);
                 if (updated_hash.has_value()) {
                     std::scoped_lock lock{compute_cache_mutex};
                     if (compute_cache.contains(runtime_key)) {
@@ -1446,6 +1539,19 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
 
     const auto wait_sync_batch = [&] {
         std::unique_lock lock{state->mutex};
+        if (async_shaders && is_switch2_title) {
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{15};
+            const bool done = state->cv.wait_until(lock, stop_loading, deadline, [&] {
+                return state->sync_done >= state->sync_target;
+            });
+            if (!done && !stop_loading.stop_requested()) {
+                LOG_WARNING(Render_Vulkan,
+                            "LoadDiskResources sync batch timed out after 15s ({}/{} ready); "
+                            "continuing boot with remaining pipelines compiling in background",
+                            state->sync_done, state->sync_target);
+            }
+            return;
+        }
         state->cv.wait(lock, stop_loading, [&] {
             return state->sync_done >= state->sync_target;
         });
@@ -1540,7 +1646,10 @@ void PipelineCache::QueueVulkanPipelineCacheFlush() {
     });
 }
 
-GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath() {
+GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath(bool is_indexed) {
+    const auto& draw_state = maxwell3d->draw_manager.draw_state;
+    const u32 draw_size =
+        is_indexed ? draw_state.index_buffer.count : draw_state.vertex_buffer.count;
     {
         std::scoped_lock lock{cache_mutex};
         if (failed_graphics_keys.contains(graphics_key)) {
@@ -1552,7 +1661,7 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath() {
                 current_pipeline->AddTransition(it->second.get());
             }
             current_pipeline = it->second.get();
-            return BuiltPipeline(current_pipeline);
+            return BuiltPipeline(current_pipeline, draw_size);
         }
     }
 
@@ -1577,15 +1686,16 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath() {
         current_pipeline->AddTransition(raw_pipeline);
     }
     current_pipeline = raw_pipeline;
-    return BuiltPipeline(current_pipeline);
+    return BuiltPipeline(current_pipeline, draw_size);
 }
 
-GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const noexcept {
+GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline,
+                                               u32 draw_size) const noexcept {
     if (pipeline->IsBuilt()) {
         return pipeline->HasPipeline() ? pipeline : nullptr;
     }
-    const auto wait_mandatory = [pipeline]() noexcept -> GraphicsPipeline* {
-        return pipeline->WaitBuiltOnEmulationThread() ? pipeline : nullptr;
+    const auto wait_mandatory = [this, pipeline]() noexcept -> GraphicsPipeline* {
+        return WaitGraphicsPipelineBuilt(pipeline) ? pipeline : nullptr;
     };
     if (!use_asynchronous_shaders) {
         return wait_mandatory();
@@ -1606,8 +1716,7 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
     }
     const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
     if (native) {
-        // S2-GPU-24/25: never drop first native frame or mesh pipelines; do NOT stall synchronously
-        // on has_graphics_pipeline_library because GraphicsPipeline::MakePipeline builds monolithic pipelines.
+        // S2-GPU-24/25: never drop first native frame or mesh pipelines.
         if (!has_presented_native_frame || pipeline->IsMeshPipeline()) {
             return wait_mandatory();
         }
@@ -1624,8 +1733,7 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         const bool depth_tested =
             regs.zeta_enable != 0 && regs.depth_test_enable != 0 && color_history;
         const auto& rt0 = regs.rt[0];
-        const bool is_fullscreen_quad =
-            draw_state.index_buffer.count <= 6 && draw_state.vertex_buffer.count <= 6;
+        const bool is_fullscreen_quad = draw_size <= 6;
         const bool screen_sized_overlay =
             color_history && !is_fullscreen_quad && rt0.width >= 640 && rt0.height >= 360 &&
             rt0.depth <= 1 && rt0.width != rt0.height;
@@ -1640,18 +1748,26 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
         case NativeDrawAction::Skip:
             return nullptr;
         case NativeDrawAction::WaitTimed: {
+            if (frame_mandatory_wait_budget_us <= 0) {
+                return nullptr;
+            }
             const bool burst = shader_notify.InFlightCount() > 4;
 #ifdef __ANDROID__
-            const s64 slice_cap = burst ? 1000 : native_wait_budget_us;
+            const s64 slice_cap =
+                burst ? (has_graphics_pipeline_library ? 1800 : 2500) : native_wait_budget_us;
 #else
             const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
 #endif
-            s64 step_budget = (std::min)(native_wait_budget_us, slice_cap);
+            s64 step_budget =
+                (std::min)({native_wait_budget_us, frame_mandatory_wait_budget_us, slice_cap});
             const s64 prev_step = step_budget;
+            const CompileGate::WaitScope wait_scope{&compile_gate};
             scheduler.DispatchWork();
             const bool built = WaitWithinBudget(step_budget, native_wait_used_us,
                 [pipeline](std::chrono::microseconds timeout) { return pipeline->WaitBuilt(timeout); });
-            native_wait_budget_us -= (prev_step - step_budget);
+            const s64 spent_us = prev_step - step_budget;
+            native_wait_budget_us -= spent_us;
+            frame_mandatory_wait_budget_us -= spent_us;
             return (built && pipeline->HasPipeline()) ? pipeline : nullptr;
         }
         }
@@ -1663,10 +1779,10 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline) const
             return wait_mandatory();
         }
     }
-    // If games are using a small index count AND small vertex count, we can assume these are full screen quads.
+    // If games are using a small draw count, we can assume these are full screen quads.
     // Usually these shaders are only used once for building textures so we can assume they
     // can't be built async
-    if (draw_state.index_buffer.count <= 6 && draw_state.vertex_buffer.count <= 6) {
+    if (draw_size <= 6) {
         return wait_mandatory();
     }
     // 2D UI & Font Atlas pass: do not skip draw calls when rendering into a 2D color target without depth
@@ -1702,6 +1818,8 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
     const bool allow_geometry_shaders = device.UseGeometryShaders();
     const bool can_cache_spirv =
         !key.state.xfb_enabled && !Settings::values.dump_guest_shaders && !device.IsMoltenVK();
+    const bool any_native_env = std::ranges::any_of(
+        envs, [](const Shader::Environment* e) { return e != nullptr && e->IsNativeProgram(); });
     const auto make_spirv_key = [&]() {
         CompiledGraphicsSpirvKey sk{};
         sk.unique_hashes = key.unique_hashes;
@@ -1725,16 +1843,20 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
             (u32{key.state.early_z != 0} << 11) |
             (u32{key.state.y_negate != 0} << 12) |
             (u32{allow_geometry_shaders} << 13) |
-            (u32{key.state.fix_bloom_effects != 0} << 14);
+            (u32{key.state.fix_bloom_effects != 0} << 14) |
+            (u32{any_native_env} << 15);
         sk.res_flags =
             (Settings::values.resolution_info.up_scale & 0xFFU) |
             ((Settings::values.resolution_info.down_shift & 0xFFU) << 8) |
             (u32{Settings::values.resolution_info.active} << 16) |
             (u32{Settings::values.rescale_hack.GetValue()} << 17);
-        const bool is_nx2 = Settings::IsCurrentProgramSwitch2() || VideoCore::Nx2IsActive();
+        const bool is_nx2 =
+            Settings::IsCurrentProgramSwitch2() || VideoCore::Nx2IsActive() || any_native_env;
         sk.nx2_abi_compat = is_nx2 ? (VideoCommon::NX2_SHADER_ABI_VERSION |
             (static_cast<u32>(shader_compat.disable_native_geometry_stage) << 16) |
             (static_cast<u32>(shader_compat.reject_native_tensor_ops) << 17)) : 0U;
+        sk.driver_id = static_cast<u32>(device.GetDriverID());
+        sk.driver_version = device.GetDriverVersion();
         return sk;
     };
     CompiledGraphicsSpirvKey spirv_key{};
@@ -1788,7 +1910,8 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
                 return std::make_unique<GraphicsPipeline>(
                     scheduler, buffer_cache, texture_cache, vulkan_pipeline_cache, notify_ptr, device,
                     descriptor_pool, guest_descriptor_queue, descriptor_buffer_ring, thread_worker,
-                    statistics, render_pass_cache, key, std::move(modules), infos);
+                    statistics, render_pass_cache, key, std::move(modules), infos,
+                    &gpl_library_cache, &compile_gate);
             }
         }
     }
@@ -1825,6 +1948,15 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
             return nullptr;
         }
         Shader::Environment& env{*envs[env_index]};
+        if ((env.ShaderStage() == Shader::Stage::Task || env.ShaderStage() == Shader::Stage::Mesh) &&
+            !device.IsExtMeshShaderSupported()) {
+            static std::atomic<bool> logged_mesh{};
+            if (!logged_mesh.exchange(true, std::memory_order_relaxed)) {
+                LOG_WARNING(Render_Vulkan,
+                            "Skipping task/mesh shader pipeline: device lacks VK_EXT_mesh_shader");
+            }
+            return nullptr;
+        }
         has_native_program |= env.IsNativeProgram();
         ++env_index;
 
@@ -1862,7 +1994,7 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
     std::array<const Shader::Info*, Maxwell::MaxShaderStage> infos{};
     std::array<vk::ShaderModule, Maxwell::MaxShaderStage> modules;
     std::shared_ptr<CompiledGraphicsSpirvEntry> cached_entry =
-        (can_store_spirv && !has_native_program) ? std::make_shared<CompiledGraphicsSpirvEntry>() : nullptr;
+        can_store_spirv ? std::make_shared<CompiledGraphicsSpirvEntry>() : nullptr;
 
     const Shader::IR::Program* previous_stage{};
     Shader::Backend::Bindings binding;
@@ -1953,7 +2085,7 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
     return std::make_unique<GraphicsPipeline>(
         scheduler, buffer_cache, texture_cache, vulkan_pipeline_cache, notify_ptr, device,
         descriptor_pool, guest_descriptor_queue, descriptor_buffer_ring, thread_worker, statistics,
-        render_pass_cache, key, std::move(modules), infos);
+        render_pass_cache, key, std::move(modules), infos, &gpl_library_cache, &compile_gate);
 
 } catch (const Shader::Exception& exception) {
     auto hash = key.Hash();
@@ -2042,7 +2174,8 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
         const GPUVAddr program_base{kepler_compute->regs.code_loc.Address()};
         const auto& qmd{kepler_compute->launch_description};
         try {
-            env = ComputeEnvironment{*kepler_compute, *gpu_memory, program_base, qmd.program_start};
+            env = ComputeEnvironment{*kepler_compute, *gpu_memory, program_base, qmd.program_start,
+                                     {}, kepler_compute->AllowEmulatedTensorOps()};
             env.SetCachedSize(shader->size_bytes);
         } catch (const Shader::Exception& error) {
             LOG_WARNING(Render_Vulkan, "Compute environment capture skipped: {}", error.what());
@@ -2094,11 +2227,8 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
     const u32 nx2_compat = (Settings::IsCurrentProgramSwitch2() || VideoCore::Nx2IsActive() || env.IsNativeProgram())
         ? (VideoCommon::NX2_SHADER_ABI_VERSION | (static_cast<u32>(shader_compat.reject_native_tensor_ops) << 16))
         : 0U;
-    const RuntimeComputePipelineKey compute_spirv_key{
-        .key = key,
-        .fix_bloom_effects = Settings::values.fix_bloom_effects.GetValue() ? 1U : 0U,
-        .nx2_abi_compat = nx2_compat,
-    };
+    const RuntimeComputePipelineKey compute_spirv_key = MakeRuntimeComputeKey(
+        key, Settings::values.fix_bloom_effects.GetValue() ? 1U : 0U, nx2_compat);
     if (can_cache_compute_spirv) {
         std::shared_ptr<const CompiledComputeSpirvEntry> cached;
         {
@@ -2119,7 +2249,7 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
             return std::make_unique<ComputePipeline>(
                 device, scheduler, vulkan_pipeline_cache, descriptor_pool, guest_descriptor_queue,
                 descriptor_buffer_ring, thread_worker, statistics, notify_ptr, cached->info,
-                std::move(spv_module), key.unique_hash);
+                std::move(spv_module), key.unique_hash, &compile_gate);
         }
     }
 
@@ -2146,7 +2276,7 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
     }
     const std::vector<u32> code{EmitSPIRV(profile, program)};
     device.SaveShader(code);
-    if (can_cache_compute_spirv && !env.IsNativeProgram()) {
+    if (can_cache_compute_spirv) {
         auto env_snapshot = env.CaptureEnvSnapshot();
         if (env_snapshot.cacheable) {
             auto native_extra = env.IsNativeProgram()
@@ -2198,7 +2328,7 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
                                              guest_descriptor_queue, descriptor_buffer_ring,
                                              thread_worker, statistics,
                                              notify_ptr, program.info, std::move(spv_module),
-                                             key.unique_hash);
+                                             key.unique_hash, &compile_gate);
 
 } catch (const Shader::Exception& exception) {
     LOG_ERROR(Render_Vulkan, "{}", exception.what());

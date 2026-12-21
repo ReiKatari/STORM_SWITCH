@@ -34,6 +34,14 @@ object GpuDriverHelper {
     internal var lastNativeDriverInitSignature: String? = null
     private var fileRedirectionPath: String? = null
 
+    @Volatile
+    private var cachedGpuModel: String? = null
+
+    @Volatile
+    private var cachedSystemDriverInfo: Array<String>? = null
+
+    private val gpuProbeLock = Any()
+
     var driverInstallationPath: String? = null
         get() {
             if (field == null) {
@@ -87,15 +95,7 @@ object GpuDriverHelper {
     }
 
     private fun safeGetGpuModel(): String {
-        return try {
-            hookLibPath?.let { getGpuModel(hookLibPath = it) } ?: ""
-        } catch (e: UnsatisfiedLinkError) {
-            Log.warning("[GpuDriverHelper] Native getGpuModel unavailable: ${e.message}")
-            ""
-        } catch (e: Exception) {
-            Log.warning("[GpuDriverHelper] getGpuModel failed: ${e.message}")
-            ""
-        }
+        return getGpuModel(hookLibPath = hookLibPath) ?: ""
     }
 
     private fun writeDrircFiles(dir: File, configBytes: ByteArray) {
@@ -125,7 +125,12 @@ object GpuDriverHelper {
 
     fun isXclipseGpu(): Boolean {
         val model = safeGetGpuModel().lowercase()
-        return model.contains("xclipse")
+        if (model.contains("xclipse")) {
+            return true
+        }
+        val hw = (Build.HARDWARE + " " + Build.BOARD + " " + (if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else "")).lowercase()
+        return hw.contains("s5e9955") || hw.contains("s5e9945") || hw.contains("s5e9925") ||
+            hw.contains("s5e8855") || hw.contains("s5e8845") || hw.contains("xclipse")
     }
 
     private fun isStormDriverVersionAtLeast(minMajor: Int): Boolean {
@@ -204,23 +209,28 @@ object GpuDriverHelper {
         return false
     }
 
-    fun isTurnipDriverActive(): Boolean {
-        val metadata = installedCustomDriverData
+    fun isTurnipMetadata(metadata: GpuDriverMetadata): Boolean {
         val libName = metadata.libraryName ?: ""
         val vendor = metadata.vendor ?: ""
         val name = metadata.name ?: ""
         val driverVersion = metadata.version ?: ""
-        if (libName.isEmpty()) {
-            return false
-        }
         return vendor.contains("Freedreno", ignoreCase = true) ||
             vendor.contains("Mesa", ignoreCase = true) ||
             name.contains("Turnip", ignoreCase = true) ||
             name.contains("STORM", ignoreCase = true) ||
+            name.contains("MrPurple", ignoreCase = true) ||
             driverVersion.contains("Turnip", ignoreCase = true) ||
             libName.contains("freedreno", ignoreCase = true) ||
             libName.contains("adreno", ignoreCase = true) ||
             libName.contains("purple", ignoreCase = true)
+    }
+
+    fun isTurnipDriverActive(): Boolean {
+        val metadata = installedCustomDriverData
+        if (metadata.libraryName.isNullOrEmpty()) {
+            return false
+        }
+        return isTurnipMetadata(metadata)
     }
 
     fun isMalisx2Metadata(metadata: GpuDriverMetadata): Boolean {
@@ -284,10 +294,14 @@ object GpuDriverHelper {
         val combinedMeta = "$name $desc $version $drvVer"
 
         if (isAdreno840OrNewer()) {
-            return combinedMeta.contains("840", ignoreCase = true) ||
+            if (combinedMeta.contains("840", ignoreCase = true) ||
                 combinedMeta.contains("8850", ignoreCase = true) ||
                 combinedMeta.contains("Gen 5", ignoreCase = true) ||
-                combinedMeta.contains("A840", ignoreCase = true)
+                combinedMeta.contains("A840", ignoreCase = true) ||
+                isTurnipMetadata(metadata)
+            ) {
+                return true
+            }
         }
 
         if (name.contains("STORM", ignoreCase = true)) {
@@ -300,12 +314,28 @@ object GpuDriverHelper {
             }
         }
 
-        if (desc.contains("Adreno 8", ignoreCase = true) ||
-            desc.contains("830", ignoreCase = true) ||
-            desc.contains("825", ignoreCase = true) ||
-            desc.contains("Snapdragon 8 Elite", ignoreCase = true)
+        if (combinedMeta.contains("Adreno 8", ignoreCase = true) ||
+            combinedMeta.contains("830", ignoreCase = true) ||
+            combinedMeta.contains("825", ignoreCase = true) ||
+            combinedMeta.contains("842", ignoreCase = true) ||
+            combinedMeta.contains("A8xx", ignoreCase = true) ||
+            combinedMeta.contains("Gen8", ignoreCase = true) ||
+            combinedMeta.contains("Gen 8", ignoreCase = true) ||
+            combinedMeta.contains("8Elite", ignoreCase = true) ||
+            combinedMeta.contains("8 Elite", ignoreCase = true) ||
+            combinedMeta.contains("Unified", ignoreCase = true)
         ) {
             return true
+        }
+
+        if (isTurnipMetadata(metadata)) {
+            val modernMesaRegex = Regex("(?:^|[^0-9])(2[6-9]|[3-9][0-9])\\.\\d+")
+            val modernMrPurpleRegex = Regex("(?i)(?:^|[^a-z0-9])T(?:2[0-9]|[3-9][0-9])")
+            if (modernMesaRegex.containsMatchIn(combinedMeta) ||
+                modernMrPurpleRegex.containsMatchIn(combinedMeta)
+            ) {
+                return true
+            }
         }
 
         return false
@@ -394,9 +424,10 @@ object GpuDriverHelper {
 
             if (needsSync && activeDriverFile.exists()) {
                 val metadata = getMetadataFromZip(activeDriverFile)
-                if (metadata.name != null && metadata.minApi <= Build.VERSION.SDK_INT &&
-                    (!isAdreno8xx() || isDriverCompatibleWithAdreno8xx(metadata))
-                ) {
+                if (metadata.name != null && metadata.minApi <= Build.VERSION.SDK_INT) {
+                    if (isAdreno8xx() && !isDriverCompatibleWithAdreno8xx(metadata)) {
+                        Log.warning("[GpuDriverHelper] Driver '${metadata.name}' has no explicit Adreno 8xx tag in meta.json; keeping user selection.")
+                    }
                     try {
                         installDir.deleteRecursively()
                         installDir.mkdirs()
@@ -425,9 +456,10 @@ object GpuDriverHelper {
             wipeDriverInstallDir()
         }
 
-        if (isAdreno8xx() && !isDriverCompatibleWithAdreno8xx(installedCustomDriverData)) {
-            Log.warning("[GpuDriverHelper] Auto-fallback: Installed custom driver '${installedCustomDriverData.name}' is incompatible with Adreno 8xx; reverting to compatible driver.")
-            wipeDriverInstallDir()
+        if (isAdreno8xx() && !installedCustomDriverData.libraryName.isNullOrEmpty() &&
+            !isDriverCompatibleWithAdreno8xx(installedCustomDriverData)
+        ) {
+            Log.warning("[GpuDriverHelper] Custom driver '${installedCustomDriverData.name}' is not explicitly tagged for Adreno 8xx; keeping installed driver.")
         }
 
         val customLib = installedCustomDriverData.libraryName
@@ -447,7 +479,13 @@ object GpuDriverHelper {
             val panVkActive = isPanVkDriverActive()
             val turnipActive = isTurnipDriverActive()
 
-            if (isStorm8 || panVkActive) {
+            if (panVkActive && !turnipActive) {
+                // PanVK is not Mesa Turnip: never generate Turnip driconf for PanVK
+                NativeFreedrenoConfig.clearFreedrenoEnv("DRIRC_CONFIGDIR")
+                NativeFreedrenoConfig.clearFreedrenoEnv("MESA_DRIRC_DIR")
+                NativeFreedrenoConfig.clearFreedrenoEnv("MESA_DRIRC_FILE")
+                NativeFreedrenoConfig.clearFreedrenoEnv("TU_DEBUG")
+            } else if (turnipActive && isStorm8) {
                 val generatedFile = PerGameDrircGenerator.generateForGame(activeGameProgramId, activeGameTitle)
                 val configBytes = generatedFile.readBytes()
                 try {
@@ -561,7 +599,12 @@ object GpuDriverHelper {
             val installDir = File(driverInstallationPath!!)
             val isStorm8 = isStormDriver8OrNewer()
 
-            if (isStorm8 || panVkActive) {
+            if (panVkActive && !turnipActive) {
+                NativeFreedrenoConfig.clearFreedrenoEnv("DRIRC_CONFIGDIR")
+                NativeFreedrenoConfig.clearFreedrenoEnv("MESA_DRIRC_DIR")
+                NativeFreedrenoConfig.clearFreedrenoEnv("MESA_DRIRC_FILE")
+                NativeFreedrenoConfig.clearFreedrenoEnv("TU_DEBUG")
+            } else if (turnipActive && isStorm8) {
                 val profileType = PerGameDrircGenerator.detectProfileType(programIdHex, gameTitle)
                 val isMarioRabbids = profileType == PerGameDrircGenerator.GameProfileType.MARIO_RABBIDS ||
                     CompatRegistry.hasQuirk(programIdHex, "AndroidMrStormConfFlag") ||
@@ -610,8 +653,13 @@ object GpuDriverHelper {
                 Log.info("[GpuDriverHelper] Preserved third-party Turnip driver native config for $gameTitle ($programIdHex) in ${installDir.absolutePath}")
             }
 
-            val isMaliOrPanVk = panVkActive || isMaliGpu()
-            org.yuzu.yuzu_emu.model.GameFixDatabase.setDetectedGpuVendor(if (isMaliOrPanVk) "mali" else "adreno")
+            val detectedVendor = when {
+                panVkActive || isMaliGpu() -> "mali"
+                isXclipseGpu() -> "xclipse"
+                isAdrenoGpu() -> "adreno"
+                else -> safeGetGpuModel().ifBlank { "other" }
+            }
+            org.yuzu.yuzu_emu.model.GameFixDatabase.setDetectedGpuVendor(detectedVendor)
             if (!turnipActive) {
                 return@synchronized
             }
@@ -687,13 +735,75 @@ object GpuDriverHelper {
 
     external fun supportsCustomDriverLoading(): Boolean
 
+    @JvmName("getSystemDriverInfoCached")
+    fun getSystemDriverInfo(
+        hookLibPath: String? = GpuDriverHelper.hookLibPath
+    ): Array<String>? {
+        cachedSystemDriverInfo?.let { return it }
+        val resolvedHook = hookLibPath
+            ?: runCatching { YuzuApplication.appContext.applicationInfo.nativeLibraryDir + "/" }
+                .getOrNull()
+            ?: return null
+        return synchronized(gpuProbeLock) {
+            cachedSystemDriverInfo?.let { return@synchronized it }
+            val surfaceTexture = SurfaceTexture(true)
+            val surface = Surface(surfaceTexture)
+            try {
+                getSystemDriverInfo(surface, resolvedHook)?.also { info ->
+                    if (info.isNotEmpty()) {
+                        cachedSystemDriverInfo = info
+                    }
+                }
+            } catch (e: UnsatisfiedLinkError) {
+                Log.warning("[GpuDriverHelper] Native getSystemDriverInfo unavailable: ${e.message}")
+                null
+            } catch (e: Exception) {
+                Log.warning("[GpuDriverHelper] getSystemDriverInfo failed: ${e.message}")
+                null
+            } finally {
+                runCatching { surface.release() }
+                runCatching { surfaceTexture.release() }
+            }
+        }
+    }
+
+    @JvmName("getGpuModelCached")
+    fun getGpuModel(
+        hookLibPath: String? = GpuDriverHelper.hookLibPath
+    ): String? {
+        cachedGpuModel?.let { return it }
+        val resolvedHook = hookLibPath
+            ?: runCatching { YuzuApplication.appContext.applicationInfo.nativeLibraryDir + "/" }
+                .getOrNull()
+            ?: return null
+        return synchronized(gpuProbeLock) {
+            cachedGpuModel?.let { return@synchronized it }
+            val surfaceTexture = SurfaceTexture(true)
+            val surface = Surface(surfaceTexture)
+            try {
+                getGpuModel(surface, resolvedHook)?.takeIf { it.isNotBlank() }?.also { model ->
+                    cachedGpuModel = model
+                }
+            } catch (e: UnsatisfiedLinkError) {
+                Log.warning("[GpuDriverHelper] Native getGpuModel unavailable: ${e.message}")
+                null
+            } catch (e: Exception) {
+                Log.warning("[GpuDriverHelper] getGpuModel failed: ${e.message}")
+                null
+            } finally {
+                runCatching { surface.release() }
+                runCatching { surfaceTexture.release() }
+            }
+        }
+    }
+
     external fun getSystemDriverInfo(
-        surface: Surface = Surface(SurfaceTexture(true)),
-        hookLibPath: String = GpuDriverHelper.hookLibPath ?: (YuzuApplication.appContext.applicationInfo.nativeLibraryDir + "/")
+        surface: Surface,
+        hookLibPath: String
     ): Array<String>?
 
     external fun getGpuModel(
-        surface: Surface = Surface(SurfaceTexture(true)),
+        surface: Surface,
         hookLibPath: String
     ): String?
 

@@ -442,7 +442,7 @@ private:
     void DefineGlobalAtomicFunctions(const IR::Program& program);
     void DefineGlobalMemoryFunctions(const IR::Program& program);
     void DefineRescalingInput(const Info& info);
-    void DefineRescalingInputPushConstant();
+    void DefineRescalingInputPushConstant(const Info& info);
     void DefineRescalingInputUniformConstant();
     void DefineRenderArea(const Info& info);
     void DefineGsGeneration();

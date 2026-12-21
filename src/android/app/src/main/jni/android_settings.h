@@ -71,6 +71,10 @@ namespace AndroidSettings {
                                                   Settings::Category::Android};
         Settings::Setting<bool> invert_confirm_back_controller_buttons{
             linkage, false, "invert_confirm_back_controller_buttons", Settings::Category::Android};
+        Settings::Setting<s32> button_layout{
+            linkage, 0, "button_layout", Settings::Category::Android};
+        Settings::Setting<bool> serialize_adreno8xx_pso{
+            linkage, false, "serialize_adreno8xx_pso", Settings::Category::Android};
 
         // Optimization and Thermal Features
         Settings::SwitchableSetting<bool, false> thermal_emergency_protection{linkage, false, "thermal_emergency_protection", Settings::Category::Android};

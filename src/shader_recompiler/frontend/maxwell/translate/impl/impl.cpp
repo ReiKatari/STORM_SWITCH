@@ -77,12 +77,39 @@ IR::U32 TranslatorVisitor::GetReg8(u64 insn) {
     return X(reg.index);
 }
 
+IR::Reg TranslatorVisitor::ResolveBankedReg(u32 bank, u32 reg) const noexcept {
+    if (reg >= static_cast<u32>(IR::Reg::RZ)) {
+        return IR::Reg::RZ;
+    }
+    if (bank == 1U) {
+        return static_cast<IR::Reg>(IR::SHADOW_HIGH_REG_BASE + reg);
+    }
+    if (bank == 2U) {
+        return static_cast<IR::Reg>(IR::SHADOW_SAVE_REG_BASE + reg);
+    }
+    return static_cast<IR::Reg>(reg);
+}
+
 IR::U32 TranslatorVisitor::GetReg20(u64 insn) {
     union {
         u64 raw;
         BitField<20, 8, IR::Reg> index;
     } const reg{insn};
     return X(reg.index);
+}
+
+IR::U32 TranslatorVisitor::GetBankedReg20(u64 insn) {
+    union {
+        u64 raw;
+        BitField<8, 2, u64> dest_bank;
+        BitField<10, 2, u64> src_bank;
+        BitField<12, 4, u64> unused_high;
+        BitField<20, 8, u64> index;
+    } const reg{insn};
+    const u32 bank = (reg.unused_high == 0 && reg.dest_bank < 3 && reg.src_bank < 3)
+                         ? static_cast<u32>(reg.src_bank)
+                         : 0U;
+    return X(ResolveBankedReg(bank, static_cast<u32>(reg.index)));
 }
 
 IR::U32 TranslatorVisitor::GetReg39(u64 insn) {

@@ -462,6 +462,9 @@ int main(int argc, char* argv[]) {
         CloseHandle(hSingleInstanceMutex);
         hSingleInstanceMutex = nullptr;
     }
+    // Disarm the closeEvent watchdog cleanly now that Qt teardown and flushing succeeded,
+    // then arm the final 5-second DLL_PROCESS_DETACH watchdog below.
+    StormWin::CancelExitWatchdog();
     // Last-resort safety watchdog AFTER all destructors, shader caches, playtime, save states,
     // config, and logs are already flushed and closed: prevents a stuck GPU driver DLL_PROCESS_DETACH
     // from leaving a zombie process while normal exits return cleanly in milliseconds.

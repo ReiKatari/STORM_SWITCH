@@ -106,15 +106,18 @@
             <widget class="QPushButton" name="buttonRingAnalogPull">
              <property name="minimumSize">
               <size>
-               <width>70</width>
+               <width>96</width>
                <height>0</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
-               <width>68</width>
+               <width>16777215</width>
                <height>16777215</height>
               </size>
+             </property>
+             <property name="stormButtonRole" stdset="0">
+              <string>mapping</string>
              </property>
              <property name="stormButtonRole" stdset="0">
               <string>mapping</string>
@@ -155,15 +158,18 @@
             <widget class="QPushButton" name="buttonRingAnalogPush">
              <property name="minimumSize">
               <size>
-               <width>70</width>
+               <width>96</width>
                <height>0</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
-               <width>68</width>
+               <width>16777215</width>
                <height>16777215</height>
               </size>
+             </property>
+             <property name="stormButtonRole" stdset="0">
+              <string>mapping</string>
              </property>
              <property name="stormButtonRole" stdset="0">
               <string>mapping</string>

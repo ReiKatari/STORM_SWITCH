@@ -7,6 +7,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <deque>
 #include <memory>
 #include <mutex>
@@ -235,6 +236,9 @@ void QueryCacheBase<Traits>::BindToChannel(s32 id) {
 template <typename Traits>
 void QueryCacheBase<Traits>::CounterReport(GPUVAddr addr, QueryType counter_type,
                                            QueryPropertiesFlags flags, u32 payload, u32 subreport) {
+    if (addr == 0) [[unlikely]] {
+        return;
+    }
     const bool has_timestamp = True(flags & QueryPropertiesFlags::HasTimeout);
     const bool is_fence = True(flags & QueryPropertiesFlags::IsAFence);
     size_t streamer_id = static_cast<size_t>(counter_type);
@@ -247,6 +251,15 @@ void QueryCacheBase<Traits>::CounterReport(GPUVAddr addr, QueryType counter_type
     }
     auto cpu_addr_opt = gpu_memory->GpuToCpuAddress(addr);
     if (!cpu_addr_opt) [[unlikely]] {
+        static std::atomic<u32> unmapped_report_count{0};
+        const u32 count = unmapped_report_count.fetch_add(1, std::memory_order_relaxed) + 1;
+        if (count <= 16 || (count % 1024) == 0) {
+            LOG_WARNING(HW_GPU,
+                        "QueryCache::CounterReport unmapped GPU address={:#x} type={} payload={} "
+                        "flags={:#x} (#{})",
+                        addr, static_cast<u32>(counter_type), payload, static_cast<u32>(flags),
+                        count);
+        }
         return;
     }
     DAddr cpu_addr = *cpu_addr_opt;

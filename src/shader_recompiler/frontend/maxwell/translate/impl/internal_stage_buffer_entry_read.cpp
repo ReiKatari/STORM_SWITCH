@@ -76,22 +76,29 @@ void TranslatorVisitor::ISBERD(u64 insn) {
         index = ir.IAdd(scaledIndex, ir.Imm32(isberd.imm.Value()));
     }
 
-    if (isberd.o.Value()) {
+    if (isberd.o.Value() &&
+        (env.ShaderStage() == Stage::Task || env.ShaderStage() == Stage::Mesh)) {
         if (isberd.skew.Value()) {
             index = ir.IAdd(index, skewBytes(ir, isberd.sz.Value()));
         }
-
-        const IR::U64 index64 = ir.UConvert(64, index);
-        IR::U32 globalLoaded{};
+        IR::U32 value{ir.IsbeReadOutput(index)};
         switch (isberd.sz.Value()) {
-        case SZ::U8:  globalLoaded = ir.LoadGlobalU8 (index64); break;
-        case SZ::U16: globalLoaded = ir.LoadGlobalU16(index64); break;
-        case SZ::U32:
-        case SZ::F32: globalLoaded = ir.LoadGlobal32(index64);  break;
-        default: globalLoaded = ir.Imm32(0); break;
+        case SZ::U8: {
+            const IR::U32 bit_offset{
+                ir.ShiftLeftLogical(ir.BitwiseAnd(index, ir.Imm32(3)), ir.Imm32(3))};
+            value = ir.BitFieldExtract(value, bit_offset, ir.Imm32(8), false);
+            break;
         }
-        X(isberd.dest_reg.Value(), globalLoaded);
-
+        case SZ::U16: {
+            const IR::U32 bit_offset{
+                ir.ShiftLeftLogical(ir.BitwiseAnd(index, ir.Imm32(2)), ir.Imm32(3))};
+            value = ir.BitFieldExtract(value, bit_offset, ir.Imm32(16), false);
+            break;
+        }
+        default:
+            break;
+        }
+        X(isberd.dest_reg.Value(), value);
         return;
     }
 
@@ -112,6 +119,14 @@ void TranslatorVisitor::ISBERD(u64 insn) {
         }
         X(isberd.dest_reg.Value(), ir.BitCast<IR::U32>(float_index));
 
+        return;
+    }
+
+    if (isberd.o.Value()) {
+        if (isberd.skew.Value()) {
+            index = ir.IAdd(index, skewBytes(ir, isberd.sz.Value()));
+        }
+        X(isberd.dest_reg.Value(), ir.BitCast<IR::U32>(ir.GetAttributeIndexed(index)));
         return;
     }
 

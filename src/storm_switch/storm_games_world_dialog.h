@@ -145,11 +145,15 @@ private:
     void ParseCatalogData(const QByteArray bitand raw_data);
     void ParseCatalogArray(const QJsonArray bitand arr);
     void PopulateGameList(const QString bitand filter = QString());
+    void StartAsyncRowIconsLoad(int generation);
+    void DispatchNextRowIconFetch();
+    void UpdateTreeIconForKey(const QString& icon_key, const QPixmap& pix);
     void DisplayGameDetails(const StormWorldGame bitand game);
     void FetchGameDetails(int game_id);
     void FetchRealExtension(int game_id);
     void LoadCover(const StormWorldGame bitand game);
     void TryNextCoverCandidate();
+    void TryFinishParallelCatalogFetch();
     void CancelAllNetworkRequests();
     void AbortMissingGameProbes();
     void StartMissingGameProbes();
@@ -182,12 +186,19 @@ private:
     mutable std::vector<DownloadedFileInfo> cached_dir_files;
     mutable QString cached_dir_path;
     mutable qint64 cached_dir_scan_time{0};
+    mutable u64 cached_dir_version_{0};
     mutable std::map<u64, std::set<QString>> installed_title_id_formats_;
     mutable std::map<QString, std::set<QString>> installed_title_formats_;
 
     QNetworkAccessManager* network_mgr{nullptr};
     QNetworkReply* formats_reply{nullptr};
     QNetworkReply* catalog_reply{nullptr};
+    bool formats_fetch_done{false};
+    bool catalog_fetch_done{false};
+    bool catalog_not_modified{false};
+    QByteArray pending_catalog_raw_data;
+    QByteArray pending_catalog_etag;
+    QString pending_catalog_error;
     QHash<int, QJsonArray> cloud_formats_map;
     bool manual_refresh_requested{false};
     bool probe_bypass_cache{false};
@@ -200,10 +211,24 @@ private:
     QSet<QNetworkReply*> active_probe_replies;
     int probe_generation{0};
     int probe_newly_verified{0};
+    int catalog_parse_generation{0};
+    int row_icon_generation{0};
+    QHash<QString, QIcon> row_icon_cache;
+    QSet<QString> row_icon_failed;
+    QHash<QString, QVector<QTreeWidgetItem*>> row_items_by_icon_key;
+    struct PendingRowIconFetch {
+        QString key;
+        QString url;
+        QString cache_file;
+    };
+    std::deque<PendingRowIconFetch> pending_row_icon_fetches;
+    QSet<QString> queued_row_icon_keys;
+    QSet<QNetworkReply*> active_row_icon_replies;
     QNetworkReply* details_reply{nullptr};
     QNetworkReply* head_reply{nullptr};
     QNetworkReply* download_reply{nullptr};
     QNetworkReply* cover_reply{nullptr};
+    QString current_cover_icon_key;
 
     std::vector<StormWorldGame> all_games;
     std::vector<StormWorldGame> filtered_games;

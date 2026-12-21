@@ -1184,7 +1184,7 @@
     <string name="amiibo">Amiibo</string>
     <string name="optimization_features">性能优化与温控降温</string>
     <string name="cpu_affinity_pinning">CPU 核心绑定</string>
-    <string name="eco_frame_pacing">节能帧同步 (Eco Frame Pacing)</string>
+    <string name="eco_frame_pacing">节能帧同步</string>
     <string name="smart_shader_throttle_description">动态将后台着色器编译调度至能效核，防止游戏主线程掉帧与发热。</string>
     <string name="vram_garbage_collection_description">定期清理未引用的纹理缓存，防止微卡顿及 Android 系统内存杀手（LMK）闪退。</string>
     <string name="translator_enable_floating_button">显示悬浮翻译按钮</string>
@@ -1250,7 +1250,7 @@
     <string name="memory_12gb">12GB (极高风险)</string>
     <!-- 100% Full Localization -->
     <string name="copy_to_clipboard">复制信息</string>
-    <string name="view_logs">运行日志 (Logs)</string>
+    <string name="view_logs">运行日志</string>
     <string name="frame_gen">帧生成</string>
     <string name="frame_gen_per_game_description">为此游戏配置帧生成</string>
     <string name="frame_gen_description">在渲染的帧之间插入插值帧。启用时强制使用 FIFO 呈现。</string>
@@ -1528,7 +1528,7 @@
     <string name="auto_correction_reset_toast">设置已恢复为默认配置</string>
     <string name="auto_correction_no_profile">当前已启用通用高性能配置</string>
     <string name="auto_correction_issues_content">• 高 GPU 发热负载: 高分辨率渲染会使 SoC 升温至 40°C 以上\n• 过热降频: 当设备温度超过 40°C 时将触发 SoC 降频，导致 FPS 跌破 30\n• 内存总线饱和: 未压缩的 ASTC 纹理会增加 DRAM 带宽占用与发热量\n• 管线停顿: 响应式刷新与严格同步会阻塞渲染线程</string>
-    <string name="auto_correction_recommendations_content">分辨率: 0.75X (540p / 810p) (可降低 SoC 温度 4-6°C 并提升 FPS)\n ASTC 重压缩: 未压缩 (提供最高纹理质量且无纹理缺失)\n GPU 时序: 加速 (消除 GPU 命令延迟并保持稳定 30+ FPS)\n 响应式刷新: 禁用 (降低 GPU 负载并减少微卡顿)\n Host MMU 模拟 (Fastmem): 启用 (以更低发热实现最高 CPU 性能)\n 节能温控与帧率调节模式: 启用 (防止 SoC 过热降频波动)\n 各向异性过滤: 默认 (消除多余的纹理采样开销)</string>
+    <string name="auto_correction_recommendations_content">分辨率: 0.75X (540p / 810p) (可降低 SoC 温度 4-6°C 并提升 FPS)\n ASTC 重压缩: 未压缩 (提供最高纹理质量且无纹理缺失)\n GPU 时序: 加速 (消除 GPU 命令延迟并保持稳定 30+ FPS)\n 响应式刷新: 禁用 (降低 GPU 负载并减少微卡顿)\n Host MMU 模拟: 启用 (以更低发热实现最高 CPU 性能)\n 节能温控与帧率调节模式: 启用 (防止 SoC 过热降频波动)\n 各向异性过滤: 默认 (消除多余的纹理采样开销)</string>
     <string name="online_install_firmware">在线安装固件</string>
     <string name="online_install_firmware_description">直接下载并安装 Nintendo Switch 固件，无需将压缩包保存到存储空间</string>
     <string name="online_install_keys">在线安装密钥</string>
@@ -1588,7 +1588,7 @@
     <string name="anisotropic_filtering_automatic">自动</string>
     <string name="oboe">Oboe</string>
     <string name="apply_driver_current_game">仅用于当前游戏</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT 编译器</string>
+    <string name="storm_tier2_compiler">STORM COMPILER 编译器</string>
     <string name="storm_tier2_compiler_description">零开销指令预优化器与超级块 JIT 调优器 (规范化 ARMv8.3 PAC/BTI 提示并加速 CNTVCT_EL0 计数器读取)</string>
     <string name="storm_notif_channel_name">STORM SWITCH 游戏下载</string>
     <string name="storm_notif_channel_desc">从 STORM GAMES WORLD 目录后台下载游戏</string>
@@ -1795,16 +1795,16 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_drop_rate" formatted="false">100% 稀有物品掉落率</string>
     <string name="cheat_desc_unlock_all">解锁全部内容</string>
     <string name="cheat_desc_freeze_timer">冻结计时器 (无限时间)</string>
-    <string name="cheat_desc_master_code">主码 (Master Code)</string>
+    <string name="cheat_desc_master_code">主码</string>
     <string name="cheat_desc_mem_32">内存补丁: 32 位直接写入</string>
     <string name="cheat_desc_mem_64">内存补丁: 64 位直接写入</string>
     <string name="cheat_desc_mem_reg">内存寄存器补丁</string>
     <string name="cheat_desc_mem_ptr">内存指针 / 偏移量补丁</string>
     <string name="cheat_desc_custom">自定义 Atmosphere 金手指代码</string>
-    <string name="log_viewer_title">事件日志 (LOG)</string>
+    <string name="log_viewer_title">事件日志</string>
     <string name="log_viewer_save_file">保存到文件</string>
     <string name="log_viewer_share">分享</string>
-    <string name="log_viewer_search_hint">搜索日志 (Error, Warning, Vulkan, NSO...)</string>
+    <string name="log_viewer_search_hint">搜索日志 (错误、警告、Vulkan、NSO...)</string>
     <string name="log_viewer_chip_all">全部</string>
     <string name="log_viewer_chip_errors">错误</string>
     <string name="log_viewer_chip_warnings">警告</string>
@@ -1953,7 +1953,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="sysinfo_lbl_abi">• ABI 架构: </string>
     <string name="sysinfo_lbl_android_ver">• Android 版本: </string>
     <string name="sysinfo_lbl_sec_patch">• 安全补丁级别: </string>
-    <string name="sysinfo_lbl_build_id">• 版本号 (Build ID): </string>
+    <string name="sysinfo_lbl_build_id">• 版本号: </string>
     <string name="sysinfo_lbl_soc_platform">• SoC 平台: </string>
     <string name="sysinfo_lbl_processor">• 处理器: </string>
     <string name="sysinfo_lbl_arch_arm64">• 架构: ARM64-v8a / 64 位核心</string>
@@ -2244,7 +2244,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="allow_install_unknown_apps_title">允许安装更新</string>
     <string name="auto_opt_hw_summary">动态状态 • NCE • 反应性刷新 • CPU 核心绑定 • 快速 GPU 时间</string>
     <string name="barrier_feedback_loops">屏障反馈循环</string>
-    <string name="barrier_feedback_loops_description">改善《毛线小精灵2》(Unravel Two) 等游戏中透明度与深度反馈效果的渲染</string>
+    <string name="barrier_feedback_loops_description">改善《毛线小精灵2》 等游戏中透明度与深度反馈效果的渲染</string>
     <string name="cheat_submenu_collapsed">已折叠</string>
     <string name="cheat_submenu_expanded">已展开</string>
     <string name="emulation_button_slide">按键滑动</string>
@@ -2396,7 +2396,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_sbs_full">全宽并排 3D (SBS Full 3D)</string>
     <string name="depth_3d_interlaced">隔行扫描 3D</string>
     <string name="depth_3d_reverse_interlaced">反向隔行扫描 3D</string>
-    <string name="depth_3d_wiggle">摇摆立体 3D (Wiggle 3D)</string>
+    <string name="depth_3d_wiggle">摇摆立体 3D</string>
     <string name="filter_platform_all">全部</string>
     <string name="adaptive_pipeline_workers">自适应管线编译线程</string>
     <string name="adaptive_pipeline_workers_description">根据实时帧率自动缩放后台 Vulkan 管线编译线程数，减少微卡顿。</string>
@@ -2583,7 +2583,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_memory_layout">内存布局（DRAM）</string>
     <string name="game_fix_key_airplane_mode">飞行模式</string>
     <string name="game_fix_key_cpu_backend">CPU 后端</string>
-    <string name="game_fix_key_fastmem">快速内存（Fastmem）</string>
+    <string name="game_fix_key_fastmem">快速内存</string>
     <string name="game_fix_key_ignore_mem_aborts">忽略内存异常中止</string>
     <string name="game_fix_key_dyna_state">动态状态（EDS）</string>
     <string name="game_fix_key_accelerate_astc">ASTC 解码方式</string>
@@ -2603,7 +2603,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">智能着色器限流</string>
     <string name="game_fix_key_sync_core_speed">同步核心速度</string>
     <string name="game_fix_key_auto_stub">自动服务存根</string>
-    <string name="game_fix_key_storm_tier2">STORM Tier-2 JIT 编译器</string>
+    <string name="game_fix_key_storm_tier2">STORM COMPILER 编译器</string>
     <string name="game_fix_key_video_framerate">视频帧率同步</string>
     <string name="game_fix_key_recompile_exclusives">重编译独占指令</string>
     <string name="game_fix_key_unsafe_host_mmu">直接宿主机 MMU 访问</string>
@@ -2624,7 +2624,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="game_fix_val_enabled">已启用</string>
     <string name="game_fix_val_cpu_ffmpeg">CPU（FFmpeg 软解）</string>
     <string name="game_fix_val_gpu_hw">GPU（硬件）</string>
-    <string name="game_fix_val_hybrid3">混合模式（Hybrid 3）</string>
+    <string name="game_fix_val_hybrid3">混合 3</string>
     <string name="game_fix_val_uncompressed">未压缩</string>
     <string name="game_fix_val_bc1">BC1（低画质 / 最大节省内存）</string>
     <string name="game_fix_val_bc3">BC3（中等画质 / 节省 50% 内存）</string>
@@ -2659,17 +2659,14 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="memory_10gb">10 GB（不稳定）</string>
     <string name="memory_10gb_not_enough_ram">10 GB DRAM 模式需要设备至少具备 12 GB 物理运行内存。</string>
     <string name="console_hardware_mode">主机硬件模式</string>
-    <string name="console_hardware_mode_description">选择模拟主机硬件配置（自动按游戏元数据识别，Nintendo Switch 强制初代硬件，Nintendo Switch 2 强制 Ounce 硬件配置）。</string>
+    <string name="console_hardware_mode_description">选择模拟主机硬件配置（自动按游戏元数据识别，Nintendo Switch 强制初代硬件，Nintendo Switch 2 强制次世代硬件配置）。</string>
     <string name="console_hardware_mode_auto">自动（按游戏识别）</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Nintendo Switch 2 DLSS 替换</string>
     <string name="nx2_dlss_mode_description">选择在宿主机 GPU 上处理 Nintendo Switch 2 DLSS 超分辨率调用的方式（自动选择最佳受支持后端）。</string>
     <string name="nx2_dlss_mode_auto">自动（推荐）</string>
     <string name="nx2_dlss_mode_off">关闭</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">宿主机 DLSS</string>
     <string name="nx2_refresh_rate">Nintendo Switch 2 刷新率</string>
     <string name="nx2_refresh_rate_description">控制向 Nintendo Switch 2 游戏报告的目标屏幕刷新率（自动匹配显示设备能力）。</string>
     <string name="nx2_refresh_rate_auto">自动（推荐）</string>
@@ -2679,11 +2676,11 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">在兼容的 120 Hz 屏幕上启用可变刷新率信号，获得更平滑的帧节奏。</string>
     <string name="enable_hdr10">启用 HDR10</string>
     <string name="enable_hdr10_description">为兼容的 HDR 和 OLED 显示屏启用 HDR10 (BT.2020 PQ / ST2084) 色彩空间。</string>
-    <string name="mic_enabled">启用麦克风 (GameChat)</string>
+    <string name="mic_enabled">启用麦克风</string>
     <string name="mic_enabled_description">启用模拟的 Nintendo Switch 2 内置麦克风，用于语音聊天和支持的游戏。</string>
     <string name="mic_gain">麦克风增益</string>
     <string name="mic_gain_description">调节模拟麦克风的输入音量增益。</string>
-    <string name="mic_push_to_talk">按键通话 (Push-to-Talk)</string>
+    <string name="mic_push_to_talk">按键通话</string>
     <string name="mic_push_to_talk_description">仅在按住通话键时采集麦克风音频。</string>
     <string name="mouse_mode">鼠标模式</string>
     <string name="mouse_mode_description">选择指针或触控输入如何映射到模拟主机鼠标和 Joy-Con 2 光学传感器。</string>
@@ -2707,4 +2704,21 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="platform_nintendo_switch">Nintendo Switch</string>
     <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
     <string name="storm_world_status_platforms_fmt">%1$s (Nintendo Switch: %2$d | Nintendo Switch 2: %3$d)</string>
+    <string name="nx2_dlss_mode_quality">质量（时间域）</string>
+    <string name="nx2_dlss_mode_balanced">平衡（时间域）</string>
+    <string name="nx2_dlss_mode_performance">性能（空间域）</string>
+    <string name="nx2_cpu_topology">Nintendo Switch 2 CPU 拓扑</string>
+    <string name="nx2_cpu_topology_description">选择 Switch 1 和 Switch 2 模拟 CPU 核心数（自动将匹配对应主机配置）。</string>
+    <string name="nx2_cpu_topology_auto">自动</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1（4 核）</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2（6 核）</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2（8 核）</string>
+    <string name="button_layout">实体手柄按键布局</string>
+    <string name="button_layout_description">在不影响菜单导航的情况下，覆盖游戏中 A、B、X 和 Y 键的自动厂商检测。</string>
+    <string name="button_layout_auto">自动（按手柄 ID）</string>
+    <string name="button_layout_standard">标准（按标识）</string>
+    <string name="button_layout_nintendo">Nintendo（上 X、右 A、下 B、左 Y）</string>
+    <string name="button_layout_xbox">Xbox（上 Y、右 B、下 A、左 X）</string>
+    <string name="serialize_adreno8xx_pso">在 Adreno 8xx 系统驱动上串行化 PSO</string>
+    <string name="serialize_adreno8xx_pso_description">在 Adreno 8xx 系统驱动上顺序编译 Vulkan 管线，防止驱动编译器崩溃。</string>
 </resources>

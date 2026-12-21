@@ -1593,7 +1593,7 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">مترجم STORM Tier-2 JIT</string>
+    <string name="storm_tier2_compiler">مترجم STORM COMPILER</string>
     <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
     <string name="storm_notif_channel_name">STORM GAMES WORLD Downloads</string>
     <string name="storm_notif_channel_desc">Notifications for game and update downloads</string>
@@ -1805,7 +1805,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_mem_reg">Memory Register Patch</string>
     <string name="cheat_desc_mem_ptr">Memory Pointer / Offset Patch</string>
     <string name="cheat_desc_custom">Custom Atmosphere Cheat Code</string>
-    <string name="log_viewer_title">سجل الأحداث (LOG)</string>
+    <string name="log_viewer_title">سجل الأحداث</string>
     <string name="log_viewer_save_file">Save to file</string>
     <string name="log_viewer_share">Share</string>
     <string name="log_viewer_search_hint">Search logs (Error, Warning, Vulkan, NSO...)</string>
@@ -2020,7 +2020,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_inf_health">Infinite Health (HP)</string>
     <string name="cheat_desc_armor">Maximum Defense / Infinite Armor و Shield</string>
     <string name="cheat_desc_items">Infinite Items / Resources / Materials (x99)</string>
-    <string name="cheat_desc_durability">Unbreakable Weapons و Equipment (Infinite Durability)</string>
+    <string name="cheat_desc_durability">أسلحة ومعدات غير قابلة للكسر</string>
     <string name="cheat_desc_jump">Moon Jump / Infinite High Jump</string>
     <string name="cheat_desc_attack">Increased Attack Power / Damage Multiplier</string>
     <string name="cheat_desc_cooldown">No Skill Cooldowns (Instant Recharge)</string>
@@ -2371,7 +2371,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="depth_3d_sbs_full">جنبا إلى جنب كامل (SBS Full 3D)</string>
     <string name="depth_3d_interlaced">متداخل 3D</string>
     <string name="depth_3d_reverse_interlaced">متداخل معكوس 3D</string>
-    <string name="depth_3d_wiggle">اهتزاز 3D (Wiggle 3D)</string>
+    <string name="depth_3d_wiggle">اهتزاز 3D</string>
     <string name="filter_platform_all">الكل</string>
     <string name="adaptive_pipeline_workers">خيوط تجميع المسارات التكيفية</string>
     <string name="adaptive_pipeline_workers_description">يضبط خيوط تجميع مسارات Vulkan في الخلفية تلقائياً حسب معدل الإطارات الفعلي لتقليل التقطيع.</string>
@@ -2477,17 +2477,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="impact_memory_layout">يضبط حجم ذاكرة DRAM الفعلية المحاكاة (4، 6، 8، 10، 12 غيغابايت).</string>
     <string name="game_fix_key_memory_layout">تخطيط الذاكرة (DRAM)</string>
     <string name="console_hardware_mode">وضع عتاد الجهاز</string>
-    <string name="console_hardware_mode_description">يحدد ملف تعريف العتاد المحاكى (تلقائي يكتشف من بيانات اللعبة، Nintendo Switch يفرض العتاد الأصلي، Nintendo Switch 2 يفرض ملف Ounce).</string>
+    <string name="console_hardware_mode_description">يحدد ملف تعريف العتاد المحاكى (تلقائي يكتشف من بيانات اللعبة، Nintendo Switch يفرض العتاد الأصلي، Nintendo Switch 2 يفرض ملف الجيل الجديد).</string>
     <string name="console_hardware_mode_auto">تلقائي (اكتشاف حسب اللعبة)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">بديل DLSS لجهاز Nintendo Switch 2</string>
     <string name="nx2_dlss_mode_description">يحدد كيفية معالجة استدعاءات ترقية الدقة DLSS لجهاز Nintendo Switch 2 على معالج الرسوميات (تلقائي يختار أفضل محرك مدعوم).</string>
     <string name="nx2_dlss_mode_auto">تلقائي (موصى به)</string>
     <string name="nx2_dlss_mode_off">إيقاف</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">DLSS المضيف</string>
     <string name="nx2_refresh_rate">معدل تحديث Nintendo Switch 2</string>
     <string name="nx2_refresh_rate_description">يتحكم في معدل التحديث المستهدف المبلّغ لألعاب Nintendo Switch 2 (تلقائي يطابق قدرات الشاشة).</string>
     <string name="nx2_refresh_rate_auto">تلقائي (موصى به)</string>
@@ -2497,7 +2494,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">يفعّل إشارة VRR لتنظيم أكثر سلاسة للإطارات على شاشات 120 هرتز المتوافقة.</string>
     <string name="enable_hdr10">تفعيل HDR10</string>
     <string name="enable_hdr10_description">يفعّل مساحة الألوان HDR10 (BT.2020 PQ / ST2084) لشاشات HDR وOLED المتوافقة.</string>
-    <string name="mic_enabled">تفعيل الميكروفون (GameChat)</string>
+    <string name="mic_enabled">تفعيل الميكروفون</string>
     <string name="mic_enabled_description">يفعّل الميكروفون المدمج المحاكى لجهاز Nintendo Switch 2 للدردشة الصوتية والألعاب المدعومة.</string>
     <string name="mic_gain">كسب الميكروفون</string>
     <string name="mic_gain_description">يضبط تضخيم مستوى صوت الإدخال للميكروفون المحاكى.</string>
@@ -2531,4 +2528,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nx2_online_redirect_enabled_description">السماح بإعادة توجيه النطاقات المتحقق منها في القائمة البيضاء فقط إلى خادم IPv4 المحدد.</string>
     <string name="nx2_online_server_error">أدخل عنوان IPv4 أحادي البث صالحاً (مثل 127.0.0.1 أو 192.168.1.10، :المنفذ اختياري).</string>
     <string name="nx2_online_hosts_error">قائمة نطاقات بيضاء غير صالحة: استخدم نطاقات دقيقة أو *.domain.tld (يُمنع * و*.tld).</string>
+    <string name="nx2_dlss_mode_quality">الجودة (زمني)</string>
+    <string name="nx2_dlss_mode_balanced">متوازن (زمني)</string>
+    <string name="nx2_dlss_mode_performance">الأداء (مكاني)</string>
+    <string name="nx2_cpu_topology">طوبولوجيا معالج Nintendo Switch 2</string>
+    <string name="nx2_cpu_topology_description">يحدد عدد أنوية المعالج المحاكاة لألعاب Switch 1 وSwitch 2.</string>
+    <string name="nx2_cpu_topology_auto">تلقائي</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 أنوية)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 أنوية)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 أنوية)</string>
+    <string name="button_layout">تخطيط أزرار وحدة التحكم الفعلية</string>
+    <string name="button_layout_description">يتجاوز الاكتشاف التلقائي لأزرار A وB وX وY في الألعاب دون التأثير على التنقل في القوائم.</string>
+    <string name="button_layout_auto">تلقائي (حسب معرف وحدة التحكم)</string>
+    <string name="button_layout_standard">قياسي (كما هو موسوم)</string>
+    <string name="button_layout_nintendo">Nintendo (X أعلى، A يمين، B أسفل، Y يسار)</string>
+    <string name="button_layout_xbox">Xbox (Y أعلى، B يمين، A أسفل، X يسار)</string>
+    <string name="serialize_adreno8xx_pso">تسلسل PSO على برنامج تشغيل النظام Adreno 8xx</string>
+    <string name="serialize_adreno8xx_pso_description">يقوم بترجمة مسارات Vulkan بالتسلسل على برامج تشغيل النظام Adreno 8xx لمنع الأعطال.</string>
 </resources>

@@ -447,6 +447,11 @@ public:
     static constexpr u32 AcquireGequal = 0x4;
     static constexpr u32 AcquireMask = 0x8;
 
+    // Synthetic waiter key for virtual Switch 2 syncpoint shims (high bit never collides with DAddr).
+    static constexpr u64 SyncpointKey(u32 syncpoint_id) noexcept {
+        return (u64{1} << 63) | static_cast<u64>(syncpoint_id);
+    }
+
     static Nx2SemaphoreWaiters& Get() {
         static Nx2SemaphoreWaiters waiters;
         return waiters;

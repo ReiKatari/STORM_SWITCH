@@ -572,6 +572,22 @@ abstract class SettingsItem(
                 )
             )
             put(
+                SingleChoiceSetting(
+                    IntSetting.BUTTON_LAYOUT,
+                    titleId = R.string.button_layout,
+                    descriptionId = R.string.button_layout_description,
+                    choicesId = R.array.buttonLayoutNames,
+                    valuesId = R.array.buttonLayoutValues
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.SERIALIZE_ADRENO8XX_PSO,
+                    titleId = R.string.serialize_adreno8xx_pso,
+                    descriptionId = R.string.serialize_adreno8xx_pso_description
+                )
+            )
+            put(
                 SwitchSetting(
                     BooleanSetting.SHOW_INPUT_OVERLAY,
                     titleId = R.string.show_input_overlay,
@@ -812,7 +828,7 @@ abstract class SettingsItem(
                     IntSetting.ANDROID_PIPELINE_WORKERS,
                     titleId = R.string.pipeline_worker_cores,
                     descriptionId = R.string.pipeline_worker_cores_description,
-                    min = 2,
+                    min = 1,
                     max = 8,
                     units = "cores"
                 )

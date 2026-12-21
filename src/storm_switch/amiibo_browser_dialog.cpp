@@ -530,7 +530,7 @@ void AmiiboBrowserDialog::SetupUi() {
     m_load_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Controller, QColor(abd_pal.textPrimary)));
     m_load_btn->setCursor(Qt::PointingHandCursor);
     m_load_btn->setEnabled(false);
-    m_load_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %3;").arg(abd_pal.card, abd_pal.accent, abd_pal.textPrimary));
+    m_load_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %2;").arg(abd_pal.card, abd_pal.textPrimary));
     connect(m_load_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnLoadAmiiboClicked);
     act_btn_layout->addWidget(m_load_btn);
 

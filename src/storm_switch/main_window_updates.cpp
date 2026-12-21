@@ -128,7 +128,7 @@ void MainWindow::OnCheckUpdates(bool manual_check) {
                     err += ctx->sgw_error;
                 }
                 ctx->dialog->SetError(
-                    tr("Не удалось проверить обновления на GitHub и stormgamesworld.ru: %1").arg(err),
+                    tr("Failed to check for updates on GitHub and stormgamesworld.ru: %1").arg(err),
                     QStringLiteral("https://github.com/ReiKatari/STORM_SWITCH/releases/latest"));
             }
             return;

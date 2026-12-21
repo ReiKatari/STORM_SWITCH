@@ -157,6 +157,30 @@ class TextureCache : public VideoCommon::ChannelSetupCaches<TextureCacheChannelI
         bool initialized = false;
     };
 
+    struct PendingSparseSliceDecode {
+        std::vector<u8> unswizzled;
+        Common::ScratchBuffer<u8> decoded_data;
+        BufferImageCopy copy{};
+        size_t out_bytes = 0;
+        std::atomic_bool complete{false};
+        std::atomic_bool cancelled{false};
+    };
+
+    struct PendingSparseUpload {
+        ImageId image_id;
+        GPUVAddr gpu_addr = 0;
+        u64 allocation_tick = 0;
+        VideoCommon::ImageInfo info;
+        std::array<u32, MAX_MIP_LEVELS> level_offsets{};
+        std::array<u32, MAX_MIP_LEVELS> level_sizes{};
+        u32 layer_stride = 0;
+        s32 next_level = 0;
+        s32 next_layer = 0;
+        bool is_converted = false;
+        bool is_astc = false;
+        std::shared_ptr<PendingSparseSliceDecode> inflight_slice;
+    };
+
     struct BlitImages {
         ImageId dst_id;
         ImageId src_id;
@@ -483,6 +507,9 @@ private:
     void QueueAsyncUnswizzle(Image& image, ImageId image_id);
     void TickAsyncUnswizzle();
 
+    void QueueAsyncSparseUpload(Image& image, ImageId image_id);
+    void TickAsyncSparseUpload();
+
     void UploadLargeImage(Image& image);
     bool UploadInChunks(Image& image);
 
@@ -589,6 +616,7 @@ private:
 
     std::deque<PendingUnswizzle> unswizzle_queue;
     u8 current_unswizzle_frame{};
+    std::deque<PendingSparseUpload> sparse_upload_queue;
 
     // Join caching
     boost::container::small_vector<ImageId, 4> join_overlap_ids;

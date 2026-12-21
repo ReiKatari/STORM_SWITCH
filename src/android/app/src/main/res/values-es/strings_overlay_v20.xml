@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">Alternar disparo rápido continuo de alta frecuencia</string>
     <string name="storm_ov20_ctrl_pause_cooling">Pausa y refrigeración</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Reducir la temperatura del dispositivo de forma segura</string>
-    <string name="storm_ov20_ctrl_game_chat">Botón C (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">Botón C</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Botón dedicado GameChat de Nintendo Switch 2</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Alternar giroscopio</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Activar o desactivar el apuntado por sensor de movimiento</string>

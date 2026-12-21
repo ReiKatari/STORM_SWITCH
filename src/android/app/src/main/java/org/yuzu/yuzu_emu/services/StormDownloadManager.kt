@@ -496,7 +496,7 @@ object StormDownloadManager {
                 }
                 val reqBuilder = Request.Builder()
                     .url(downloadUrl)
-                    .header("User-Agent", "STORM_SWITCH/9.1.0 (Android)")
+                    .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
 
                 if (existingBytes > 0L) {
                     reqBuilder.header("Range", "bytes=$existingBytes-")

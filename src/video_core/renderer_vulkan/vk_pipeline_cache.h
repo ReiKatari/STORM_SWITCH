@@ -117,12 +117,14 @@ public:
                            TextureCache& texture_cache, VideoCore::ShaderNotify& shader_notify_);
     ~PipelineCache();
 
-    [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipeline();
+    [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipeline(bool is_indexed = false);
 
     [[nodiscard]] ComputePipeline* CurrentComputePipeline();
 
     [[nodiscard]] bool SkipUnbuiltDispatch(ComputePipeline& pipeline,
                                            bool outputs_hold_gpu_data) noexcept;
+
+    [[nodiscard]] bool WaitComputePipelineBuilt(ComputePipeline& pipeline) const noexcept;
 
     void LoadDiskResources(u64 title_id, std::stop_token stop_loading,
                            const VideoCore::DiskResourceLoadCallback& callback);
@@ -133,18 +135,21 @@ public:
 
     void ResetNativeWaitBudget() noexcept {
 #ifdef __ANDROID__
-        native_wait_budget_us = 4000;
+        native_wait_budget_us = has_graphics_pipeline_library ? 5000 : 6000;
 #else
         native_wait_budget_us = 8000;
 #endif
         native_wait_used_us = 0;
+        frame_mandatory_wait_budget_us = 2'000'000;
         has_presented_native_frame = true;
     }
 
 private:
-    [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipelineSlowPath();
+    [[nodiscard]] bool WaitGraphicsPipelineBuilt(GraphicsPipeline* pipeline) const noexcept;
+    [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipelineSlowPath(bool is_indexed = false);
 
-    [[nodiscard]] GraphicsPipeline* BuiltPipeline(GraphicsPipeline* pipeline) const noexcept;
+    [[nodiscard]] GraphicsPipeline* BuiltPipeline(GraphicsPipeline* pipeline,
+                                                  u32 draw_size) const noexcept;
 
     std::unique_ptr<GraphicsPipeline> CreateGraphicsPipeline(bool* shader_failed = nullptr);
 
@@ -200,9 +205,12 @@ private:
         u32 flags{};
         u32 res_flags{};
         u32 nx2_abi_compat{};
+        u32 driver_id{};
+        u32 driver_version{};
 
         bool operator==(const CompiledGraphicsSpirvKey&) const noexcept = default;
     };
+    static_assert(std::has_unique_object_representations_v<CompiledGraphicsSpirvKey>);
     struct CompiledGraphicsSpirvKeyHash {
         size_t operator()(const CompiledGraphicsSpirvKey& k) const noexcept {
             return static_cast<size_t>(
@@ -231,10 +239,15 @@ private:
         ComputePipelineCacheKey key{};
         u32 fix_bloom_effects{};
         u32 nx2_abi_compat{};
+        u32 driver_id{};
+        u32 driver_version{};
 
         bool operator==(const RuntimeComputePipelineKey&) const noexcept = default;
     };
     static_assert(std::has_unique_object_representations_v<RuntimeComputePipelineKey>);
+    [[nodiscard]] RuntimeComputePipelineKey MakeRuntimeComputeKey(
+        const ComputePipelineCacheKey& key, u32 fix_bloom_effects,
+        u32 nx2_abi_compat) const noexcept;
     struct RuntimeComputePipelineKeyHash {
         size_t operator()(const RuntimeComputePipelineKey& k) const noexcept {
             return static_cast<size_t>(
@@ -252,6 +265,8 @@ private:
     ankerl::unordered_dense::map<RuntimeComputePipelineKey, std::unique_ptr<ComputePipeline>,
                                  RuntimeComputePipelineKeyHash>
         compute_cache;
+    mutable CompileGate compile_gate;
+    GplLibraryCache gpl_library_cache;
     ankerl::unordered_dense::map<GraphicsPipelineCacheKey, std::unique_ptr<GraphicsPipeline>> graphics_cache;
     ankerl::unordered_dense::set<GraphicsPipelineCacheKey> failed_graphics_keys;
     ankerl::unordered_dense::set<GraphicsPipelineCacheKey> serialized_graphics_keys;
@@ -287,6 +302,7 @@ private:
     u32 last_res_down_shift{Settings::values.resolution_info.down_shift};
     mutable s64 native_wait_budget_us{8000};
     mutable s64 native_wait_used_us{0};
+    mutable s64 frame_mandatory_wait_budget_us{2'000'000};
     bool has_presented_native_frame{false};
 };
 

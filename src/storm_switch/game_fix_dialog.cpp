@@ -378,7 +378,7 @@ QString GameFixDialog::GetLocalizedSettingLabel(const std::string& raw_key) cons
     if (k.find("cpuopt_unsafe_unfuse_fma") != std::string::npos)
         return StormLang(QStringLiteral("Разделение операций умножения-сложения (FMA)"), QStringLiteral("Unfuse FMA Operations"));
     if (k.find("use_storm_tier2_compiler") != std::string::npos)
-        return StormLang(QStringLiteral("JIT-компилятор STORM Tier-2"), QStringLiteral("STORM Tier-2 JIT Compiler"));
+        return StormLang(QStringLiteral("Компилятор STORM COMPILER"), QStringLiteral("STORM COMPILER"));
     if (k.find("use_multi_core") != std::string::npos)
         return StormLang(QStringLiteral("Многопоточная эмуляция ЦП"), QStringLiteral("Multicore CPU Emulation"));
     if (k.find("memory_layout_mode") != std::string::npos)

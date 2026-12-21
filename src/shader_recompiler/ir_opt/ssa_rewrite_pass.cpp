@@ -69,11 +69,17 @@ struct DefTable {
         }
     }
 
+    static constexpr size_t PRIMARY_REG_COUNT = 256;
+    static_assert(IR::NUM_REGS >= PRIMARY_REG_COUNT);
+
     u32 EnsureBlock(const IR::Block* block) {
         const auto [it, inserted] = block_indices.try_emplace(block, static_cast<u32>(num_blocks));
         if (inserted) {
             ++num_blocks;
             reg_values.emplace_back();
+            if (!shadow_reg_values.empty()) {
+                shadow_reg_values.emplace_back();
+            }
             for (auto& pred_vec : preds) {
                 pred_vec.emplace_back();
             }
@@ -97,10 +103,26 @@ struct DefTable {
     }
 
     IR::Value Def(IR::Block* block, IR::Reg variable) {
-        return reg_values[BlockId(block)][IR::RegIndex(variable)];
+        const size_t idx = IR::RegIndex(variable);
+        if (idx < PRIMARY_REG_COUNT) [[likely]] {
+            return reg_values[BlockId(block)][idx];
+        }
+        if (shadow_reg_values.empty()) [[likely]] {
+            return {};
+        }
+        return shadow_reg_values[BlockId(block)][idx - PRIMARY_REG_COUNT];
     }
     void SetDef(IR::Block* block, IR::Reg variable, const IR::Value& value) {
-        reg_values[BlockId(block)][IR::RegIndex(variable)] = value;
+        const size_t idx = IR::RegIndex(variable);
+        const u32 block_id = BlockId(block);
+        if (idx < PRIMARY_REG_COUNT) [[likely]] {
+            reg_values[block_id][idx] = value;
+            return;
+        }
+        if (shadow_reg_values.empty()) [[unlikely]] {
+            shadow_reg_values.resize(num_blocks);
+        }
+        shadow_reg_values[block_id][idx - PRIMARY_REG_COUNT] = value;
     }
 
     IR::Value Def(IR::Block* block, IR::Pred variable) {
@@ -162,7 +184,8 @@ struct DefTable {
 
     ankerl::unordered_dense::map<const IR::Block*, u32> block_indices;
     size_t num_blocks{};
-    std::vector<std::array<IR::Value, IR::NUM_REGS>> reg_values;
+    std::vector<std::array<IR::Value, PRIMARY_REG_COUNT>> reg_values;
+    std::vector<std::array<IR::Value, IR::NUM_REGS - PRIMARY_REG_COUNT>> shadow_reg_values;
     std::array<std::vector<IR::Value>, IR::NUM_USER_PREDS> preds;
     ankerl::unordered_dense::map<u32, std::vector<IR::Value>> goto_vars;
     std::vector<IR::Value> indirect_branch_var;
@@ -195,7 +218,6 @@ enum class Status {
     PushPhiArgument,
 };
 
-template <typename Type>
 struct ReadState {
     ReadState(IR::Block* block_) : block{block_} {}
     ReadState() = default;
@@ -211,7 +233,9 @@ struct ReadState {
 class Pass {
 public:
     explicit Pass(const IR::Program& program)
-        : current_def{program}, incomplete_phis(current_def.num_blocks) {}
+        : current_def{program}, incomplete_phis(current_def.num_blocks) {
+        read_stack.reserve(16);
+    }
 
     template <typename Type>
     void WriteVariable(Type variable, IR::Block* block, const IR::Value& value) {
@@ -220,11 +244,15 @@ public:
 
     template <typename Type>
     IR::Value ReadVariable(Type variable, IR::Block* root_block) {
-        // TODO: Windows commits sodoku if you use small_vector
-        std::vector<ReadState<Type>> stack{
-            ReadState<Type>(nullptr),
-            ReadState<Type>(root_block),
-        };
+        // Block-local fast path: avoids stack manipulation/allocation for ~90% of SSA reads.
+        if (const IR::Value local_def = current_def.Def(root_block, variable);
+            !local_def.IsEmpty()) [[likely]] {
+            return local_def;
+        }
+        auto& stack = read_stack;
+        stack.clear();
+        stack.emplace_back(nullptr);
+        stack.emplace_back(root_block);
         const auto prepare_phi_operand{[&] {
             if (stack.back().pred_it == stack.back().pred_end) {
                 IR::Inst* const phi{stack.back().phi};
@@ -442,6 +470,7 @@ private:
     }
 
     DefTable current_def;
+    std::vector<ReadState> read_stack;
     std::vector<boost::container::small_vector<std::pair<Variant, IR::Inst*>, 4>> incomplete_phis;
     ankerl::unordered_dense::map<const IR::Inst*, PhiMeta> phi_metadata;
     ankerl::unordered_dense::map<const IR::Inst*, boost::container::small_vector<IR::Inst*, 4>>

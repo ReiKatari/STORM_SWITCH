@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">Toggle high-frequency rapid fire hold</string>
     <string name="storm_ov20_ctrl_pause_cooling">Pause and cooling</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Cool device temperature safely</string>
-    <string name="storm_ov20_ctrl_game_chat">Button C (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">Button C</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Nintendo Switch 2 dedicated GameChat button</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Gyroscope toggle</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Enable or disable motion sensor aiming</string>

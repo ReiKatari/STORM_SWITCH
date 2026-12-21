@@ -969,14 +969,45 @@ void BufferCache<P>::PopAsyncBuffers() {
     }
     auto& downloads = pending_downloads.front();
     auto& async_buffer = async_buffers.front();
+    const auto subtract_gpu_modified = [&](DAddr start, DAddr end) {
+        if (start >= end) {
+            return;
+        }
+        boost::container::small_vector<std::pair<DAddr, DAddr>, 4> pending_writes;
+        auto collect_pending = [&](const Common::RangeSet<DAddr>& ranges) {
+            ranges.ForEachInRange(start, end - start, [&](DAddr ps, DAddr pe) {
+                pending_writes.emplace_back((std::max)(start, ps), (std::min)(end, pe));
+            });
+        };
+        collect_pending(uncommitted_gpu_modified_ranges);
+        for (const auto& committed : committed_gpu_modified_ranges) {
+            collect_pending(committed);
+        }
+        if (pending_writes.empty()) {
+            gpu_modified_ranges.Subtract(start, end - start);
+            return;
+        }
+        std::sort(pending_writes.begin(), pending_writes.end(),
+                  [](const auto& a, const auto& b) { return a.first < b.first; });
+        DAddr cursor = start;
+        for (const auto& [ps, pe] : pending_writes) {
+            if (ps > cursor) {
+                gpu_modified_ranges.Subtract(cursor, ps - cursor);
+            }
+            if (pe > cursor) {
+                cursor = pe;
+            }
+        }
+        if (cursor < end) {
+            gpu_modified_ranges.Subtract(cursor, end - cursor);
+        }
+    };
     u8* base = async_buffer->mapped_span.data();
     if (base == nullptr || async_buffer->mapped_span.empty()) {
         LOG_WARNING(HW_GPU, "Skipping async download pop with empty staging buffer");
         for (const auto& copy : downloads) {
             const DAddr device_addr = static_cast<DAddr>(copy.src_offset);
-            async_downloads.Subtract(device_addr, copy.size, [&](DAddr start, DAddr end) {
-                gpu_modified_ranges.Subtract(start, end - start);
-            });
+            async_downloads.Subtract(device_addr, copy.size, subtract_gpu_modified);
         }
         async_buffers.pop_front();
         pending_downloads.pop_front();
@@ -991,9 +1022,7 @@ void BufferCache<P>::PopAsyncBuffers() {
             device_memory.WriteBlockUnsafe(start, &read_mapped_memory[start - device_addr],
                                            end - start);
         });
-        async_downloads.Subtract(device_addr, copy.size, [&](DAddr start, DAddr end) {
-            gpu_modified_ranges.Subtract(start, end - start);
-        });
+        async_downloads.Subtract(device_addr, copy.size, subtract_gpu_modified);
     }
     async_buffers_death_ring.emplace_back(*async_buffer);
     async_buffers.pop_front();
@@ -1849,9 +1878,13 @@ template <class P>
 void BufferCache<P>::UpdateTransformFeedbackBuffer(u32 index) {
     const auto& binding = maxwell3d->regs.transform_feedback.buffers[index];
     const GPUVAddr gpu_addr = binding.Address() + binding.start_offset;
-    const u32 size = binding.size;
     const std::optional<DAddr> device_addr = gpu_memory->GpuToCpuAddress(gpu_addr);
-    if (binding.enable == 0 || size == 0 || !device_addr) {
+    if (binding.enable == 0 || binding.size == 0 || !device_addr) {
+        channel_state->transform_feedback_buffers[index] = NULL_BINDING;
+        return;
+    }
+    const u32 size = static_cast<u32>(gpu_memory->MaxContinuousRange(gpu_addr, binding.size));
+    if (size == 0) {
         channel_state->transform_feedback_buffers[index] = NULL_BINDING;
         return;
     }
@@ -1911,6 +1944,7 @@ void BufferCache<P>::MarkWrittenBuffer(BufferId buffer_id, DAddr device_addr, u3
     gpu_modified_ranges.Add(device_addr, size);
     if (AsyncBufferDownloads()) {
         uncommitted_gpu_modified_ranges.Add(device_addr, size);
+        async_downloads.DeleteAll(device_addr, size);
     }
     if (VideoCore::Nx2IsActive()) {
         Tegra::Nx2MarkGpuWritten(device_addr, size);
@@ -2143,6 +2177,13 @@ void BufferCache<P>::TouchBufferOnce(TouchMemo& memo, Buffer& buffer, BufferId b
 
 template <class P>
 bool BufferCache<P>::SynchronizeBuffer(Buffer& buffer, DAddr device_addr, u32 size) {
+    if (size == 0) {
+        return true;
+    }
+    const DAddr range_end = device_addr + size;
+    if (buffer.IsRangeClean(memory_tracker.CpuModifiedEpoch(), device_addr, range_end)) {
+        return true;
+    }
     upload_copies.clear();
     u64 total_size_bytes = 0;
     u64 largest_copy = 0;
@@ -2167,11 +2208,13 @@ bool BufferCache<P>::SynchronizeBuffer(Buffer& buffer, DAddr device_addr, u32 si
         add_upload(upload_start, device_addr_out + range_size);
     });
     if (total_size_bytes == 0) {
+        buffer.MarkRangeClean(memory_tracker.CpuModifiedEpoch(), device_addr, range_end);
         return true;
     }
     const std::span<BufferCopy> copies_span(upload_copies.data(), upload_copies.size());
     UploadMemory(buffer, total_size_bytes, largest_copy, copies_span);
     any_buffer_uploaded = true;
+    buffer.MarkRangeClean(memory_tracker.CpuModifiedEpoch(), device_addr, range_end);
     return false;
 }
 

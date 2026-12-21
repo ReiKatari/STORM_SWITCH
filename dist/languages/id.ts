@@ -550,7 +550,7 @@ Vulkan is recommended.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="145" />
       <source>This setting selects the GPU to use (Vulkan only).</source>
-      <translation>This setting selects the GPU to use (Vulkan only).</translation>
+      <translation>This setting selects the GPU to use (hanya Vulkan).</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="146" />
@@ -696,7 +696,7 @@ BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="186" />
       <source>Frame Pacing Mode (Vulkan only)</source>
-      <translation>Frame Pacing Mode (Vulkan only)</translation>
+      <translation>Frame Pacing Mode (hanya Vulkan)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="187" />
@@ -739,7 +739,7 @@ Immediate (no synchronization) presents whatever is available and can exhibit te
       <translation>FIFO (VSync) does not drop frames or exhibit tearing but is limited by the screen refresh rate.
 FIFO Relaxed allows tearing as it recovers from a slow down.
 Mailbox can have lower latency than FIFO and does not tear but may drop frames.
-Immediate (no synchronization) presents whatever is available and can exhibit tearing.</translation>
+Immediate presents whatever is available and can exhibit tearing.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="209" />
@@ -768,7 +768,7 @@ Unreal Engine 4 games often see the most significant changes thereof.</translati
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="216" />
       <source>Force maximum clocks (Vulkan only)</source>
-      <translation>Paksa jam maximum (Vulkan only)</translation>
+      <translation>Paksa jam maximum (hanya Vulkan)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="217" />
@@ -1643,8 +1643,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Jepang (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Jepang</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1653,23 +1653,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Prancis (français)</translation>
+      <source>French</source>
+      <translation>Prancis</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>Jerman (Deutsch)</translation>
+      <source>German</source>
+      <translation>Jerman</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Italia (italiano)</translation>
+      <source>Italian</source>
+      <translation>Italia</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Spanyol (español)</translation>
+      <source>Spanish</source>
+      <translation>Spanyol</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1678,23 +1678,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Korea (한국어)</translation>
+      <source>Korean</source>
+      <translation>Korea</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>Belanda (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>Belanda</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Portugis (português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugis</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Rusia (Русский)</translation>
+      <source>Russian</source>
+      <translation>Rusia</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1723,23 +1723,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Cina Tradisional (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Cina Tradisional</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Portugis Brazil (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Portugis Brazil</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polish (polska)</translation>
+      <translation>Polish</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Thai (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2386,9 +2386,9 @@ Pengaturan ini, ketika dinonaktifkan, hanya berlaku saat Debugging CPU diaktifka
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-             &lt;div style="white-space: nowrap"&gt;Optimasi ini mempercepat akses memori oleh program tamu.&lt;/div&gt;
-             &lt;div style="white-space: nowrap"&gt;Mengaktifkannya memasukkan akses ke PageTable::pointers ke dalam kode yang dihasilkan.&lt;/div&gt;
-             &lt;div style="white-space: nowrap"&gt;Menonaktifkannya memaksa semua akses memori melalui fungsi Memory::Read/Memory::Write.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Optimasi ini mempercepat akses memori oleh program tamu.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Mengaktifkannya memasukkan akses ke PageTable::pointers ke dalam kode yang dihasilkan.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Menonaktifkannya memaksa semua akses memori melalui fungsi Memory::Read/Memory::Write.&lt;/div&gt;
 &lt;/p&gt;</translation>
     </message>
     <message>
@@ -2402,7 +2402,7 @@ Pengaturan ini, ketika dinonaktifkan, hanya berlaku saat Debugging CPU diaktifka
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-             &lt;div&gt;Optimasi ini menghindari pencarian dispatcher dengan memungkinkan blok dasar yang dihasilkan untuk melompat langsung ke blok dasar lain jika PC tujuan statis.&lt;/div&gt;
+ &lt;div&gt;Optimasi ini menghindari pencarian dispatcher dengan memungkinkan blok dasar yang dihasilkan untuk melompat langsung ke blok dasar lain jika PC tujuan statis.&lt;/div&gt;
 &lt;/p&gt;</translation>
     </message>
     <message>
@@ -2416,7 +2416,7 @@ Pengaturan ini, ketika dinonaktifkan, hanya berlaku saat Debugging CPU diaktifka
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Optimasi ini menghindari pencarian dispatcher dengan melacak alamat pengembalian potensial dari instruksi BL. Ini mendekati apa yang terjadi dengan buffer tumpukan pengembalian pada CPU nyata.&lt;/div&gt;
+ &lt;div&gt;Optimasi ini menghindari pencarian dispatcher dengan melacak alamat pengembalian potensial dari instruksi BL. Ini mendekati apa yang terjadi dengan buffer tumpukan pengembalian pada CPU nyata.&lt;/div&gt;
 &lt;/p&gt;</translation>
     </message>
     <message>
@@ -2430,7 +2430,7 @@ Pengaturan ini, ketika dinonaktifkan, hanya berlaku saat Debugging CPU diaktifka
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-             &lt;div&gt;Aktifkan sistem pengiriman dua tingkat. Sebuah dispatcher yang lebih cepat yang ditulis dalam bahasa assembly memiliki cache MRU kecil dari tujuan lompatan yang digunakan pertama. Jika itu gagal, pengiriman akan kembali ke dispatcher C++ yang lebih lambat.&lt;/div&gt;
+ &lt;div&gt;Aktifkan sistem pengiriman dua tingkat. Sebuah dispatcher yang lebih cepat yang ditulis dalam bahasa assembly memiliki cache MRU kecil dari tujuan lompatan yang digunakan pertama. Jika itu gagal, pengiriman akan kembali ke dispatcher C++ yang lebih lambat.&lt;/div&gt;
 &lt;/p&gt;</translation>
     </message>
     <message>
@@ -2484,8 +2484,8 @@ Memungkinkan berbagai macam optimasi IR.</translation>
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-              &lt;div style="white-space: nowrap"&gt;Ketika diaktifkan, ketidaksesuaian hanya dipicu ketika akses melintasi batas halaman.&lt;/div&gt;
-              &lt;div style="white-space: nowrap"&gt;Ketika dinonaktifkan, ketidaksesuaian dipicu pada semua akses yang tidak sejajar.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Ketika diaktifkan, ketidaksesuaian hanya dipicu ketika akses melintasi batas halaman.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Ketika dinonaktifkan, ketidaksesuaian dipicu pada semua akses yang tidak sejajar.&lt;/div&gt;
 &lt;/p&gt;</translation>
     </message>
     <message>
@@ -2552,9 +2552,9 @@ Memungkinkan berbagai macam optimasi IR.</translation>
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Optimasi ini mempercepat akses memori dengan memungkinkan akses memori yang tidak valid berhasil.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Mengaktifkannya mengurangi overhead dari semua akses memori dan tidak berdampak pada program yang tidak mengakses memori yang tidak valid.&lt;/div&gt;
-           &lt;/text_to_translate&gt;</translation>
+ &lt;div style="white-space: nowrap"&gt;Optimasi ini mempercepat akses memori dengan memungkinkan akses memori yang tidak valid berhasil.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Mengaktifkannya mengurangi overhead dari semua akses memori dan tidak berdampak pada program yang tidak mengakses memori yang tidak valid.&lt;/div&gt;
+ &lt;/text_to_translate&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -2697,7 +2697,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3421,7 +3421,7 @@ Would you like to delete the old save data?</translation>
     </message>
     <message>
         <source>Force maximum clocks (Vulkan only)</source>
-        <translation>Paksa jam maximum (Vulkan only)</translation>
+        <translation>Paksa jam maximum (hanya Vulkan)</translation>
     </message>
     <message>
         <source>Fix bloom effects</source>
@@ -6465,8 +6465,8 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 / %n</numerusform>
-      </translation>
+ <numerusform>%1 / %n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -7715,8 +7715,8 @@ Debug Message:</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -7741,24 +7741,24 @@ Please, only use this feature to install updates and DLC.</translation>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -8009,8 +8009,8 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Building: %n shader(s)</numerusform>
-      </translation>
+ <numerusform>Building: %n shader(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -10070,7 +10070,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Pastikan file kunci Anda memiliki ekstensi .keys dan coba lagi.</translation>
+      <translation>Pastikan file kunci Anda memiliki ekstensi.keys dan coba lagi.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

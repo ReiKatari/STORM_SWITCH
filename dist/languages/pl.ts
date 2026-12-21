@@ -453,7 +453,7 @@ Użyj opcji Boost (1700 MHz), aby uruchomić urządzenie z najwyższą natywną 
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Włącz emulację MMU hosta (fastmem)</translation>
+      <translation>Włącz emulację MMU hosta</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -472,7 +472,7 @@ Wyłączenie wymusza użycie emulacji programowej MMU dla wszystkich dostępów 
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="119" />
       <source>This option improves speed by reducing accuracy of fused-multiply-add instructions on CPUs without native FMA support.</source>
-      <translation>Ta opcja zwiększa szybkość kosztem dokładności instrukcji FMA (fused-multiply-add) na procesorach bez natywnego wsparcia FMA.</translation>
+      <translation>Ta opcja zwiększa szybkość kosztem dokładności instrukcji FMA na procesorach bez natywnego wsparcia FMA.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="122" />
@@ -626,7 +626,7 @@ Kontroluje także proporcje przechwytywanych zrzutów ekranu.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="165" />
       <source>Use persistent pipeline cache</source>
-      <translation>Używaj trwałej pamięci podręcznej (cache)  potoków</translation>
+      <translation>Używaj trwałej pamięci podręcznej (cache) potoków</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="166" />
@@ -1134,7 +1134,7 @@ Może służyć do manipulowania czasem w grach.</translation>
       <source>Selects if the console is in Docked or Handheld mode.
 Games will change their resolution, details and supported controllers and depending on this setting.
 Setting to Handheld can help improve performance for low end systems.</source>
-      <translation>Wybiera tryb konsoli: stacjonarny (Docked) lub przenośny (Handheld).
+      <translation>Wybiera tryb konsoli: stacjonarny lub przenośny.
 W zależności od tego ustawienia gry zmienią swoją rozdzielczość, szczegóły i obsługiwane kontrolery.
 Ustawienie na Handheld może poprawić wydajność na słabszych komputerach.</translation>
     </message>
@@ -1640,8 +1640,8 @@ Jeśli emulowane oprogramowanie próbuje otworzyć aplet kontrolera, jest on nat
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Japoński (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Japoński</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1650,23 +1650,23 @@ Jeśli emulowane oprogramowanie próbuje otworzyć aplet kontrolera, jest on nat
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Francuski (français)</translation>
+      <source>French</source>
+      <translation>Francuski</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
+      <source>German</source>
       <translation>Niemiecki (Niemcy)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Włoski (italiano)</translation>
+      <source>Italian</source>
+      <translation>Włoski</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Hiszpański (español)</translation>
+      <source>Spanish</source>
+      <translation>Hiszpański</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1675,23 +1675,23 @@ Jeśli emulowane oprogramowanie próbuje otworzyć aplet kontrolera, jest on nat
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Koreański (한국어)</translation>
+      <source>Korean</source>
+      <translation>Koreański</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
+      <source>Dutch</source>
       <translation>Duński (Holandia)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Portugalski (português)</translation>
+      <source>Portuguese</source>
+      <translation>Portugalski</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Rosyjski (Русский)</translation>
+      <source>Russian</source>
+      <translation>Rosyjski</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1720,23 +1720,23 @@ Jeśli emulowane oprogramowanie próbuje otworzyć aplet kontrolera, jest on nat
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Chiński tradycyjny (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Chiński tradycyjny</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Portugalski (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Portugalski</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polish (polska)</translation>
+      <translation>Polish</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Thai (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2411,10 +2411,10 @@ Będąc nieaktywne, zadziałają tylko gdy debugowanie CPU jest włączone.&lt;/
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Ta optymalizacja przyspiesza dostęp do pamięci przez program gościa.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Enabling it inlines accesses to PageTable::pointers into emitted code.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Wyłączenie tej opcji wymusza, aby wszystkie dostępy do pamięci przechodziły przez funkcje Memory::Read/Memory::Write.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Ta optymalizacja przyspiesza dostęp do pamięci przez program gościa.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Enabling it inlines accesses to PageTable::pointers into emitted code.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Wyłączenie tej opcji wymusza, aby wszystkie dostępy do pamięci przechodziły przez funkcje Memory::Read/Memory::Write.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -2427,8 +2427,8 @@ Będąc nieaktywne, zadziałają tylko gdy debugowanie CPU jest włączone.&lt;/
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Ta optymalizacja pozwala uniknąć wyszukiwań dyspozytorów, pozwalając emitowanym podstawowym blokom na przeskakiwanie bezpośrednio do innych podstawowych bloków, jeśli docelowy komputer jest statyczny.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Ta optymalizacja pozwala uniknąć wyszukiwań dyspozytorów, pozwalając emitowanym podstawowym blokom na przeskakiwanie bezpośrednio do innych podstawowych bloków, jeśli docelowy komputer jest statyczny.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -2441,8 +2441,8 @@ Będąc nieaktywne, zadziałają tylko gdy debugowanie CPU jest włączone.&lt;/
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Ta optymalizacja pozwala uniknąć wyszukiwań dyspozytorów poprzez śledzenie potencjalnych adresów zwrotnych instrukcji BL. To przybliża to, co dzieje się z buforem stosu powrotnego na rzeczywistym procesorze.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Ta optymalizacja pozwala uniknąć wyszukiwań dyspozytorów poprzez śledzenie potencjalnych adresów zwrotnych instrukcji BL. To przybliża to, co dzieje się z buforem stosu powrotnego na rzeczywistym procesorze.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -2455,8 +2455,8 @@ Będąc nieaktywne, zadziałają tylko gdy debugowanie CPU jest włączone.&lt;/
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Włącz dwupoziomowy system dyspozytorski. Szybszy dyspozytor napisany w asemblerze ma małą pamięć podręczną MRU miejsc docelowych skoku, która jest używana jako pierwsza. Jeśli to się nie powiedzie, wysyłanie wraca do wolniejszego dyspozytora C++.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Włącz dwupoziomowy system dyspozytorski. Szybszy dyspozytor napisany w asemblerze ma małą pamięć podręczną MRU miejsc docelowych skoku, która jest używana jako pierwsza. Jeśli to się nie powiedzie, wysyłanie wraca do wolniejszego dyspozytora C++.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -2469,8 +2469,8 @@ Będąc nieaktywne, zadziałają tylko gdy debugowanie CPU jest włączone.&lt;/
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Włącza optymalizację IR, która ogranicza niepotrzebne dostępy do struktury kontekstu procesora.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Włącza optymalizację IR, która ogranicza niepotrzebne dostępy do struktury kontekstu procesora.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -2483,8 +2483,8 @@ Będąc nieaktywne, zadziałają tylko gdy debugowanie CPU jest włączone.&lt;/
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Umożliwia optymalizacje IR, które wymagają stałej propagacji.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Umożliwia optymalizacje IR, które wymagają stałej propagacji.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -2497,8 +2497,8 @@ Będąc nieaktywne, zadziałają tylko gdy debugowanie CPU jest włączone.&lt;/
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Umożliwia różne optymalizacje IR.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Umożliwia różne optymalizacje IR.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -2544,9 +2544,9 @@ Gdy ta opcja jest włączona, niedopasowanie jest uruchamiane tylko wtedy, gdy d
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-        &lt;div style="white-space: nowrap"&gt;Ta optymalizacja przyspiesza wyłączny dostęp do pamięci przez program gościa.
-         &lt;div style="white-space: nowrap"&gt;  Włączenie tej opcji powoduje, że wyłączne odczyty/zapisy pamięci gościa są wykonywane bezpośrednio w pamięci i korzystają z MMU hosta .&lt;/div&gt;
-          &lt;div style="white-space: nowrap"&gt;Wyłączenie tej opcji wymusza, aby wszystkie wyłączne dostępy do pamięci korzystały z programowej emulacji MMU.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Ta optymalizacja przyspiesza wyłączny dostęp do pamięci przez program gościa.
+ &lt;div style="white-space: nowrap"&gt; Włączenie tej opcji powoduje, że wyłączne odczyty/zapisy pamięci gościa są wykonywane bezpośrednio w pamięci i korzystają z MMU hosta.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Wyłączenie tej opcji wymusza, aby wszystkie wyłączne dostępy do pamięci korzystały z programowej emulacji MMU.&lt;/div&gt;
 </translation>
     </message>
     <message>
@@ -2561,8 +2561,8 @@ Gdy ta opcja jest włączona, niedopasowanie jest uruchamiane tylko wtedy, gdy d
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-         &lt;div style="white-space: nowrap"&gt;Ta optymalizacja przyspiesza wyłączny dostęp do pamięci przez program gościa.&lt;/div&gt;
-         &lt;div style="white-space: nowrap"&gt;Włączenie go zmniejsza narzut związany z awarią fastmem w przypadku wyłącznego dostępu do pamięci.&lt;/div&gt;</translation>
+ &lt;div style="white-space: nowrap"&gt;Ta optymalizacja przyspiesza wyłączny dostęp do pamięci przez program gościa.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Włączenie go zmniejsza narzut związany z awarią fastmem w przypadku wyłącznego dostępu do pamięci.&lt;/div&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -2576,9 +2576,9 @@ Gdy ta opcja jest włączona, niedopasowanie jest uruchamiane tylko wtedy, gdy d
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Ta optymalizacja przyspiesza dostęp do pamięci, umożliwiając pomyślne uzyskanie nieprawidłowego dostępu do pamięci.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Włączenie zmniejsza narzut wszystkich dostępów do pamięci i nie ma wpływu na programy, które nie uzyskują dostępu do nieprawidłowej pamięci.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Ta optymalizacja przyspiesza dostęp do pamięci, umożliwiając pomyślne uzyskanie nieprawidłowego dostępu do pamięci.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Włączenie zmniejsza narzut wszystkich dostępów do pamięci i nie ma wpływu na programy, które nie uzyskują dostępu do nieprawidłowej pamięci.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -2721,7 +2721,7 @@ Gdy ta opcja jest włączona, niedopasowanie jest uruchamiane tylko wtedy, gdy d
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -2746,7 +2746,7 @@ Gdy ta opcja jest włączona, niedopasowanie jest uruchamiane tylko wtedy, gdy d
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="410" />
       <source>When checked, it disables the macro HLE functions. Enabling this makes games run slower</source>
-      <translation>Kiedy jest zaznaczone, wyłączane są funkcje makra HLE.  Włączenie tego powoduje spadek wydajności w grach.</translation>
+      <translation>Kiedy jest zaznaczone, wyłączane są funkcje makra HLE. Włączenie tego powoduje spadek wydajności w grach.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="413" />
@@ -2826,7 +2826,7 @@ Gdy ta opcja jest włączona, niedopasowanie jest uruchamiane tylko wtedy, gdy d
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Tryb Kiosk (Quest)</translation>
+      <translation>Tryb Kiosk</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -6509,11 +6509,11 @@ Przejdź do sekcji Konfiguracja -&gt; System -&gt; Sieć i dokonaj wyboru.</tran
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 z %n wyniku</numerusform>
-        <numerusform>%1 z %n wyników</numerusform>
-        <numerusform>%1 z %n wyników</numerusform>
-        <numerusform>%1 z %n wyników</numerusform>
-      </translation>
+ <numerusform>%1 z %n wyniku</numerusform>
+ <numerusform>%1 z %n wyników</numerusform>
+ <numerusform>%1 z %n wyników</numerusform>
+ <numerusform>%1 z %n wyników</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -7763,11 +7763,11 @@ Zwolnij trochę miejsca, albo zmień ścieżkę zrzutu RomFs w Emulacja &gt; Kon
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>Pozostał %n plik</numerusform>
-        <numerusform>Pozostały %n pliki</numerusform>
-        <numerusform>Pozostało %n plików</numerusform>
-        <numerusform>Pozostało %n plików</numerusform>
-      </translation>
+ <numerusform>Pozostał %n plik</numerusform>
+ <numerusform>Pozostały %n pliki</numerusform>
+ <numerusform>Pozostało %n plików</numerusform>
+ <numerusform>Pozostało %n plików</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -7792,45 +7792,45 @@ Proszę, używaj tej funkcji tylko do instalowania łatek i DLC.</translation>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n plik został nowo zainstalowany
+ <numerusform>%n plik został nowo zainstalowany
 </numerusform>
-        <numerusform>%n pliki zostały nowo zainstalowane
+ <numerusform>%n pliki zostały nowo zainstalowane
 </numerusform>
-        <numerusform>%n plików zostało nowo zainstalowanych
+ <numerusform>%n plików zostało nowo zainstalowanych
 </numerusform>
-        <numerusform>%n plików zostało nowo zainstalowanych
+ <numerusform>%n plików zostało nowo zainstalowanych
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n plik został nadpisany
+ <numerusform>%n plik został nadpisany
 </numerusform>
-        <numerusform>%n pliki zostały nadpisane
+ <numerusform>%n pliki zostały nadpisane
 </numerusform>
-        <numerusform>%n plików zostało nadpisanych
+ <numerusform>%n plików zostało nadpisanych
 </numerusform>
-        <numerusform>%n plików zostało nadpisanych
+ <numerusform>%n plików zostało nadpisanych
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>Nie udało się zainstalować %n pliku
+ <numerusform>Nie udało się zainstalować %n pliku
 </numerusform>
-        <numerusform>Nie udało się zainstalować %n plików
+ <numerusform>Nie udało się zainstalować %n plików
 </numerusform>
-        <numerusform>Nie udało się zainstalować %n plików
+ <numerusform>Nie udało się zainstalować %n plików
 </numerusform>
-        <numerusform>Nie udało się zainstalować %n plików
+ <numerusform>Nie udało się zainstalować %n plików
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -8081,11 +8081,11 @@ Proszę, używaj tej funkcji tylko do instalowania łatek i DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Budowanie: %n shader</numerusform>
-        <numerusform>Budowanie: %n shadery</numerusform>
-        <numerusform>Budowanie: %n shaderów</numerusform>
-        <numerusform>Budowanie: %n shaderów</numerusform>
-      </translation>
+ <numerusform>Budowanie: %n shader</numerusform>
+ <numerusform>Budowanie: %n shadery</numerusform>
+ <numerusform>Budowanie: %n shaderów</numerusform>
+ <numerusform>Budowanie: %n shaderów</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -10146,7 +10146,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Upewnij się, że plik kluczy ma rozszerzenie .keys i spróbuj ponownie.</translation>
+      <translation>Upewnij się, że plik kluczy ma rozszerzenie.keys i spróbuj ponownie.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

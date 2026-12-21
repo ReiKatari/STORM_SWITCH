@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">Hochfrequentes Dauerfeuer durch Halten umschalten</string>
     <string name="storm_ov20_ctrl_pause_cooling">Pause und Kühlung</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Gerätetemperatur sicher senken</string>
-    <string name="storm_ov20_ctrl_game_chat">Taste C (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">Taste C</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Dedizierte Nintendo Switch 2 GameChat-Taste</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Gyroskop umschalten</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Zielen per Bewegungssensor aktivieren oder deaktivieren</string>

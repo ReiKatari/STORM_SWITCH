@@ -890,11 +890,11 @@ void MainWindow::InitializeStatusBarModeButtons() {
 
         AddToggleQuickFixAction(
             context_menu,
-            StormLang(QStringLiteral("Реактивная очистка буферов (Reactive Flushing)"),
+            StormLang(QStringLiteral("Реактивная очистка буферов"),
                       QStringLiteral("Reactive Buffer Flushing"),
                       QStringLiteral("Reaktives Puffer-Flushing"),
                       QStringLiteral("Vidage réactif des tampons"),
-                      QStringLiteral("响应式缓冲刷新 (Reactive Flushing)"),
+                      QStringLiteral("响应式缓冲刷新"),
                       QStringLiteral("リアクティブフラッシング")),
             StormIcons::IconId::Refresh, Settings::values.use_reactive_flushing.GetValue(),
             [this]() {

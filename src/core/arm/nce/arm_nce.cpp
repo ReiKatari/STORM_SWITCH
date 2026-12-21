@@ -19,9 +19,18 @@
 
 #include "core/hle/kernel/k_process.h"
 
+#include <asm/hwcap.h>
 #include <signal.h>
+#include <sys/auxv.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+
+#ifndef HWCAP_PACA
+#define HWCAP_PACA (1UL << 30)
+#endif
+#ifndef HWCAP_PACG
+#define HWCAP_PACG (1UL << 31)
+#endif
 
 namespace Core {
 
@@ -391,9 +400,18 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
         case 0x4030: // ID_AA64ISAR0_EL1 (AES, SHA1/2/3, CRC32, LSE, RDM, DotProd, FHM, TS)
             val = Settings::IsCurrentProgramSwitch2() ? 0x0001101010211120ULL : 0x0000000000011120ULL;
             break;
-        case 0x4031: // ID_AA64ISAR1_EL1 (DPB, PAuth, JSCVT, FCMA, LRCPC, FRINTTS)
-            val = Settings::IsCurrentProgramSwitch2() ? 0x0000000000111051ULL : 0x0000000000000000ULL;
+        case 0x4031: { // ID_AA64ISAR1_EL1 (DPB, PAuth, JSCVT, FCMA, LRCPC, FRINTTS)
+            if (!Settings::IsCurrentProgramSwitch2()) {
+                val = 0x0000000000000000ULL;
+                break;
+            }
+            static const bool host_has_pauth = []() {
+                const unsigned long hwcap = getauxval(AT_HWCAP);
+                return (hwcap & HWCAP_PACA) != 0;
+            }();
+            val = host_has_pauth ? 0x0000000000111051ULL : 0x0000000000111001ULL;
             break;
+        }
         case 0x4038: // ID_AA64MMFR0_EL1
             val = Settings::IsCurrentProgramSwitch2() ? 0x0000000000101122ULL : 0x0000000000001122ULL;
             break;
@@ -432,6 +450,45 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
         }
         host_ctx.pc += 4;
         return true;
+    }
+
+    // 2b. Safely handle non-HINT PAuth instructions on ARMv8.2 SoCs/kernels without FEAT_PAuth.
+    // Data-processing 1-source PAuth: PACIA..AUTDZB (0xDAC10000..0xDAC13FFF) and XPACI/XPACD (0xDAC14000..0xDAC147FF).
+    if ((inst & 0xFFFFC000U) == 0xDAC10000U || (inst & 0xFFFFF800U) == 0xDAC14000U) {
+        host_ctx.pc += 4;
+        return true;
+    }
+    // Data-processing 2-source PACGA: Rd = 0 (or zeroed top PAC) and advance PC.
+    if ((inst & 0xFFE0FC00U) == 0x9AC03000U) {
+        const u32 rd = inst & 0x1FU;
+        if (rd < 31) {
+            host_ctx.regs[rd] = 0;
+        }
+        host_ctx.pc += 4;
+        return true;
+    }
+    // Authenticated branch/return instructions (BRAAZ, BRABZ, BLRAAZ, BLRABZ, RETAA, RETAB, BRAA, BRAB, BLRAA, BLRAB).
+    if (inst == 0xD65F0BFFU || inst == 0xD65F0FFFU) { // RETAA / RETAB
+        host_ctx.pc = host_ctx.regs[30];
+        return true;
+    }
+    if ((inst & 0xFFFFFC1FU) == 0xD61F081FU || (inst & 0xFFFFFC1FU) == 0xD61F0C1FU || // BRAAZ / BRABZ
+        (inst & 0xFFFFF800U) == 0xD71F0800U) {                                      // BRAA / BRAB
+        const u32 rn = (inst >> 5) & 0x1FU;
+        if (rn < 31) {
+            host_ctx.pc = host_ctx.regs[rn];
+            return true;
+        }
+    }
+    if ((inst & 0xFFFFFC1FU) == 0xD63F081FU || (inst & 0xFFFFFC1FU) == 0xD63F0C1FU || // BLRAAZ / BLRABZ
+        (inst & 0xFFFFF800U) == 0xD73F0800U) {                                      // BLRAA / BLRAB
+        const u32 rn = (inst >> 5) & 0x1FU;
+        if (rn < 31) {
+            const u64 target = host_ctx.regs[rn];
+            host_ctx.regs[30] = host_ctx.pc + 4;
+            host_ctx.pc = target;
+            return true;
+        }
     }
 
     // 3. Handle UDF/BRK speculative unwind only when enabled (disabled by default on Switch 2 per S2-CORE-11).

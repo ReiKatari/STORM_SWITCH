@@ -282,6 +282,8 @@ object SettingImpactTable {
         "enable_qlaunch_button" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_overlay),
         "show_filename_as_title" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_hud_flag_fmt, "show_filename_as_title"),
         "invert_confirm_back_controller_buttons" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_overlay),
+        "button_layout" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_overlay),
+        "serialize_adreno8xx_pso" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, ImpactLevel.Low, R.string.impact_general_config),
         "thermal_emergency_protection" to SettingImpact(ImpactLevel.Med, ImpactLevel.High, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_thermal_protection),
         "thermal_emergency_limit" to SettingImpact(ImpactLevel.Low, ImpactLevel.High, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_thermal_limit),
         "control_scale" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_hud_flag_fmt, "overlay_scale"),
@@ -321,7 +323,16 @@ object SettingImpactTable {
         "soc_overlay_position" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_hud_flag_fmt, "soc_overlay_position"),
         "show_device_load_overlay" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_hud_flag_fmt, "show_device_load_overlay"),
         "dont_show_driver_shader_warning" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Med, R.string.impact_android_hud_flag_fmt, "dont_show_driver_shader_warning"),
-        "enable_quick_settings" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_overlay)
+        "enable_quick_settings" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_overlay),
+        "console_hardware_mode" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, ImpactLevel.Low, R.string.impact_general_config),
+        "nx2_dlss_mode" to SettingImpact(ImpactLevel.Med, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "nx2_refresh_rate" to SettingImpact(ImpactLevel.Med, ImpactLevel.Med, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_general_config),
+        "nx2_sparse_texture_mode" to SettingImpact(ImpactLevel.Med, ImpactLevel.Low, ImpactLevel.High, ImpactLevel.Low, R.string.impact_general_config),
+        "nx2_cpu_topology" to SettingImpact(ImpactLevel.Med, ImpactLevel.Low, ImpactLevel.High, ImpactLevel.Low, R.string.impact_general_config),
+        "mouse_mode" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_overlay),
+        "enable_vrr" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_general_config),
+        "enable_hdr10" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Med, R.string.impact_general_config),
+        "mic_enabled" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_general_config)
     )
 
     fun getImpact(key: String): SettingImpact? = map[key]

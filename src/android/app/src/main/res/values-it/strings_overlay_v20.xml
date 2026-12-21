@@ -46,7 +46,7 @@
     <string name="storm_ov20_ctrl_turbo_hold_desc">Attiva o disattiva pressione rapida ad alta frequenza</string>
     <string name="storm_ov20_ctrl_pause_cooling">Pausa e raffreddamento</string>
     <string name="storm_ov20_ctrl_pause_cooling_desc">Raffredda in sicurezza la temperatura del dispositivo</string>
-    <string name="storm_ov20_ctrl_game_chat">Pulsante C (GameChat)</string>
+    <string name="storm_ov20_ctrl_game_chat">Pulsante C</string>
     <string name="storm_ov20_ctrl_game_chat_desc">Pulsante GameChat dedicato Nintendo Switch 2</string>
     <string name="storm_ov20_ctrl_gyro_toggle">Attiva giroscopio</string>
     <string name="storm_ov20_ctrl_gyro_toggle_desc">Attiva o disattiva la mira tramite sensore di movimento</string>

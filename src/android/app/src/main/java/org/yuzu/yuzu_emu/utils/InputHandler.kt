@@ -31,6 +31,28 @@ object InputHandler {
     var isStickDpadSwapped: Boolean = false
         private set
 
+    @Volatile
+    private var cachedButtonLayout: Int = 0
+
+    fun refreshButtonLayout() {
+        cachedButtonLayout = try {
+            org.yuzu.yuzu_emu.features.settings.model.IntSetting.BUTTON_LAYOUT.getInt()
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    private fun withButtonLayout(buttonId: Int): Int {
+        if (cachedButtonLayout != 2) return buttonId // 2 = Nintendo (swap A/B and X/Y)
+        return when (buttonId) {
+            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
+            KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
+            KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_BUTTON_Y
+            KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_X
+            else -> buttonId
+        }
+    }
+
     private data class DpadKeyState(
         var up: Boolean = false,
         var down: Boolean = false,
@@ -364,7 +386,7 @@ object InputHandler {
             controllerData = getControllerForDevice(event.device) ?: return false
         }
 
-        val buttonId = getButtonIdFromEvent(event)
+        val buttonId = withButtonLayout(getButtonIdFromEvent(event))
         synchronized(swapLock) {
             if (isStickDpadSwapped && isDpadKeyCode(buttonId)) {
                 handleSwappedDpadKeyLocked(
@@ -647,6 +669,7 @@ object InputHandler {
     }
 
     fun updateControllerData() {
+        refreshButtonLayout()
         androidControllers = getDevices()
 
         // Register distinct physical devices by assigned port
@@ -668,11 +691,65 @@ object InputHandler {
         ensureControllersConnectedAndMapped(uniqueControllers)
     }
 
+    private fun extractMappedAndroidGuids(
+        playerInput: org.yuzu.yuzu_emu.features.input.model.PlayerInput
+    ): Set<String> {
+        val guids = HashSet<String>()
+        val collectFrom = { entries: Array<String> ->
+            for (raw in entries) {
+                if (raw.isEmpty() || raw == "[empty]") continue
+                val pkg = ParamPackage(raw)
+                if (pkg.get("engine", "") == "android") {
+                    val guid = pkg.get("guid", "")
+                    if (guid.isNotEmpty() && guid != "00000000000000000000000000000000") {
+                        guids.add(guid)
+                    }
+                }
+            }
+        }
+        collectFrom(playerInput.buttons)
+        collectFrom(playerInput.analogs)
+        collectFrom(playerInput.motions)
+        return guids
+    }
+
+    private fun rebindStalePlayerGuids(
+        playerInput: org.yuzu.yuzu_emu.features.input.model.PlayerInput,
+        newGuid: String,
+        newPort: Int,
+        displayName: String
+    ): Boolean {
+        var modified = false
+        val rewriteArray = { entries: Array<String> ->
+            for (i in entries.indices) {
+                val raw = entries[i]
+                if (raw.isEmpty() || raw == "[empty]") continue
+                val pkg = ParamPackage(raw)
+                if (pkg.get("engine", "") == "android") {
+                    val oldGuid = pkg.get("guid", "")
+                    if (oldGuid.isNotEmpty() && oldGuid != "00000000000000000000000000000000" && oldGuid != newGuid) {
+                        pkg.set("guid", newGuid)
+                        pkg.set("port", newPort)
+                        pkg.set("display", displayName)
+                        entries[i] = pkg.serialize()
+                        modified = true
+                    }
+                }
+            }
+        }
+        rewriteArray(playerInput.buttons)
+        rewriteArray(playerInput.analogs)
+        rewriteArray(playerInput.motions)
+        return modified
+    }
+
     private fun ensureControllersConnectedAndMapped(activeControllers: List<YuzuPhysicalDevice>) {
         if (activeControllers.isEmpty()) return
 
         var needSave = false
+        var needInputSettingsSave = false
         val inputSettings = NativeConfig.getInputSettings(true)
+        val activeGuids = activeControllers.map { it.getGUID() }.toSet()
 
         for (controller in activeControllers) {
             val port = controller.getPort()
@@ -680,19 +757,38 @@ object InputHandler {
                 // Ensure the slot is marked as connected in the emulator
                 NativeInput.connectControllers(port, true)
 
-                // If this player slot has no button mappings configured, auto-map with defaults
-                val hasMapping = if (port < inputSettings.size) inputSettings[port].hasMapping() else false
+                val playerInput = if (port < inputSettings.size) inputSettings[port] else null
+                val hasMapping = playerInput?.hasMapping() == true
+                val matchingParam = registeredControllers.firstOrNull { it.get("port", -1) == port }
+                val displayName = matchingParam?.get("display", controller.getName()) ?: controller.getName()
+
                 if (!hasMapping) {
-                    val matchingParam = registeredControllers.firstOrNull { it.get("port", -1) == port }
                     if (matchingParam != null) {
-                        val displayName = matchingParam.get("display", controller.getName())
                         NativeInput.updateMappingsWithDefault(port, matchingParam, displayName)
                         needSave = true
+                    }
+                } else if (playerInput != null) {
+                    val controllerGuid = controller.getGUID()
+                    val mappedGuids = extractMappedAndroidGuids(playerInput)
+                    if (mappedGuids.isNotEmpty() &&
+                        controllerGuid !in mappedGuids &&
+                        mappedGuids.none { it in activeGuids }
+                    ) {
+                        if (playerInput.profileName.isBlank() && matchingParam != null) {
+                            NativeInput.updateMappingsWithDefault(port, matchingParam, displayName)
+                            needSave = true
+                        } else if (rebindStalePlayerGuids(playerInput, controllerGuid, port, displayName)) {
+                            needInputSettingsSave = true
+                            needSave = true
+                        }
                     }
                 }
             }
         }
 
+        if (needInputSettingsSave) {
+            NativeConfig.setInputSettings(inputSettings, true)
+        }
         if (needSave) {
             NativeConfig.saveGlobalConfig()
         }

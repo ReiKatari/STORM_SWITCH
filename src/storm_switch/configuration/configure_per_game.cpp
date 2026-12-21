@@ -232,7 +232,6 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
 
     PopulateSelectionList();
     connect(m_selector_list, &QListWidget::currentRowChanged, this, &ConfigurePerGame::UpdateVisibleTabs);
-    connect(m_selector_list, &QListWidget::itemSelectionChanged, this, &ConfigurePerGame::UpdateVisibleTabs);
     m_selector_list->setCurrentRow(0);
     UpdateVisibleTabs();
 

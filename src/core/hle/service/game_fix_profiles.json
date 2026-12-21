@@ -498,16 +498,17 @@
       "game_name": "Unravel Two",
       "issues_ru": "• Зависание на вступительных видеороликах и чёрный экран при переходе к геймплею\n• Потеря рендер-пасса PhyreEngine при принудительных обратных барьерах",
       "issues_en": "• Freeze during intro cutscenes and black screen on cutscene-to-gameplay transition\n• PhyreEngine render-pass drop when forcing barrier feedback loops",
-      "fixes_ru": "✓ Аппаратный декодер видео NVDEC (GPU / MediaCodec)\n✓ Точность ГПУ: Обычная (Normal)\n✓ Обратные циклы барьеров: Отключено (сохранение 3D-рендера PhyreEngine)\n✓ Ранний сброс заборов: Отключено\n✓ Игнорирование сбоев памяти: Включено",
-      "fixes_en": "✓ Hardware GPU/MediaCodec NVDEC Video Decoding\n✓ GPU Accuracy: Normal\n✓ Barrier Feedback Loops: Disabled (Preserves PhyreEngine 3D render pass)\n✓ Early Release Fences: Disabled\n✓ Ignore Memory Aborts: Enabled",
+      "fixes_ru": "✓ Программный декодер видео NVDEC (CPU: устранение зависаний и пустого экрана после роликов)\n✓ Реактивная очистка памяти (use_reactive_flushing): Включено\n✓ Точность ГПУ: Обычная (Normal)\n✓ Обратные циклы барьеров: Отключено (сохранение 3D-рендера PhyreEngine)\n✓ Ранний сброс заборов: Отключено\n✓ Игнорирование сбоев памяти: Включено",
+      "fixes_en": "✓ CPU NVDEC Video Decoding (Fixes cutscene freezes and blank screen after intro)\n✓ Reactive Flushing: Enabled\n✓ GPU Accuracy: Normal\n✓ Barrier Feedback Loops: Disabled (Preserves PhyreEngine 3D render pass)\n✓ Early Release Fences: Disabled\n✓ Ignore Memory Aborts: Enabled",
       "ini_settings": {
-        "Renderer\\nvdec_emulation": "2",
+        "Renderer\\nvdec_emulation": "1",
         "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_fast_gpu_time": "false",
         "Renderer\\barrier_feedback_loops": "false",
         "Renderer\\early_release_fences": "false",
         "Cpu\\cpuopt_fastmem": "true",
-        "Cpu\\cpuopt_ignore_memory_aborts": "true"
+        "Cpu\\cpuopt_ignore_memory_aborts": "true",
+        "Renderer\\use_reactive_flushing": "true"
       },
       "alt_title_ids": [
         "0x0100E5D00CC0C000",
@@ -515,13 +516,13 @@
         "0x010099900B224000"
       ],
       "issues_de": "• Einfrieren bei Intro-Zwischensequenzen und schwarzer Bildschirm beim Übergang ins Gameplay\n• Verlust von PhyreEngine-Render-Passes beim Erzwingen von Feedback-Loop-Barrieren",
-      "fixes_de": "✓ Hardware GPU/MediaCodec NVDEC-Videodekodierung\n✓ GPU-Genauigkeit: Normal\n✓ Barrier-Feedback-Schleifen: Deaktiviert (Erhält PhyreEngine 3D-Render-Pass)\n✓ Frühe Fence-Freigabe: Deaktiviert\n✓ Speicherabbrüche ignorieren: Aktiviert",
+      "fixes_de": "✓ CPU NVDEC-Videodekodierung (Behebt Einfrieren und leeren Bildschirm nach Zwischensequenzen)\n✓ Reaktives Flushing: Aktiviert\n✓ GPU-Genauigkeit: Normal\n✓ Barrier-Feedback-Schleifen: Deaktiviert (Erhält PhyreEngine 3D-Render-Pass)\n✓ Frühe Fence-Freigabe: Deaktiviert\n✓ Speicherabbrüche ignorieren: Aktiviert",
       "issues_fr": "• Gel durant les cinématiques d'introduction et écran noir lors de la transition vers le gameplay\n• Perte de passe de rendu PhyreEngine lors du forçage des boucles de rétroaction de barrières",
-      "fixes_fr": "✓ Décodage vidéo matériel GPU/MediaCodec NVDEC\n✓ Précision GPU: Normale\n✓ Boucles de rétroaction de barrière: Désactivées (préserve la passe de rendu 3D PhyreEngine)\n✓ Libération anticipée des barrières: Désactivée\n✓ Ignorer les abandons mémoire: Activé",
+      "fixes_fr": "✓ Décodage vidéo NVDEC sur CPU (corrige les gels et l écran noir après les cinématiques)\n✓ Vidage réactif: Activé\n✓ Précision GPU: Normale\n✓ Boucles de rétroaction de barrière: Désactivées (préserve la passe de rendu 3D PhyreEngine)\n✓ Libération anticipée des barrières: Désactivée\n✓ Ignorer les abandons mémoire: Activé",
       "issues_ja": "• オープニングムービー中のフリーズとゲームプレイへの移行時のブラックスクリーン\n• 強制バリアフィードバックループ設定時のPhyreEngineレンダーパス欠落",
-      "fixes_ja": "✓ ハードウェア GPU/MediaCodec NVDEC ビデオデコード\n✓ GPU 精度: 標準\n✓ バリアフィードバックループ: 無効 (PhyreEngine 3D レンダーパスを保持)\n✓ フェンスの早期解放: 無効\n✓ メモリアボートを無視: 有効",
+      "fixes_ja": "✓ CPU NVDEC ビデオデコード (ムービー後のフリーズと空白画面を修正)\n✓ リアクティブフラッシュ: 有効\n✓ GPU 精度: 標準\n✓ バリアフィードバックループ: 無効 (PhyreEngine 3D レンダーパスを保持)\n✓ フェンスの早期解放: 無効\n✓ メモリアボートを無視: 有効",
       "issues_zh": "• 开场过场动画期间卡死以及过场切换至实机画面时黑屏\n• 强制启用屏障反馈环路时 PhyreEngine 渲染通道丢失",
-      "fixes_zh": "✓ 硬件 GPU/MediaCodec NVDEC 视频解码\n✓ GPU 精度: 标准\n✓ 屏障反馈循环: 禁用 (保留 PhyreEngine 3D 渲染通道)\n✓ 提前释放同步栅栏: 禁用\n✓ 忽略内存异常中止: 开启"
+      "fixes_zh": "✓ CPU 软件 NVDEC 视频解码 (修复过场动画后卡死与空白画面)\n✓ 反应式刷新: 开启\n✓ GPU 精度: 标准\n✓ 屏障反馈循环: 禁用 (保留 PhyreEngine 3D 渲染通道)\n✓ 提前释放同步栅栏: 禁用\n✓ 忽略内存异常中止: 开启"
     },
     {
       "title_id": "0x0100EC9010258000",
@@ -4573,7 +4574,8 @@
         "Renderer\\use_asynchronous_shaders": "true"
       },
       "alt_title_ids": [
-        "0x0100D560130C6000"
+        "0x0100D560130C6000",
+        "0x0100C56010FD8000"
       ],
       "issues_de": "• Deadlock auf dem Titelbildschirm durch erforderliche Online-Anmeldung bei Frostbite EA\n• Speicherlecks im Hub von Giddy Park",
       "fixes_de": "✓ Flugmodus: Aktiviert (Umgeht erforderliche EA-Online-Anmeldung)\n✓ Speicherlayout: 8GB DRAM\n✓ Fastmem: Aktiviert\n✓ Asynchrone Shader: Aktiviert",
@@ -8364,7 +8366,8 @@
         "0x010067B01CD68000",
         "0x0100826003994000",
         "0x01001B301CD6A000",
-        "0x010045801CD6C000"
+        "0x010045801CD6C000",
+        "0x010057D01A8C2000"
       ],
       "issues_de": "• Einfrieren der Videowiedergabe bei Hardware-NVDEC-Dekodierung\n• Texturkompressions-Artefakte in Menüs und UI unter ASTC-Neukompression",
       "fixes_de": "✓ CPU NVDEC-Videodekodierung (Behebt Einfrieren von Zwischensequenzen)\n✓ ASTC-Neukomprimierung: Unkomprimiert (Maximale UI-Schärfe)\n✓ GPU-Genauigkeit: Normal\n✓ Reaktives Flushing: Aktiviert",
@@ -8773,8 +8776,8 @@
       "game_name": "Fire Emblem: Fortune's Weave",
       "issues_ru": "• Черный экран и падение до 0-2 FPS при появлении PLAYER PHASE / ENEMY PHASE (Switch 2)\n• Треск звука в ресемплере и вытеснение GPU-текстур меню без обратной записи",
       "issues_en": "• Black screen and 0-2 FPS collapse on PLAYER PHASE / ENEMY PHASE overlays (Switch 2)\n• Audio crackle in resampler and dropped GPU-written textures during menu transitions",
-      "fixes_ru": "✓ Точность ГПУ: Обычная (Normal) для максимального FPS и стабильности Switch 2\n✓ Пространственная компенсация дрожания DLSS (поддержка 1X/2X/3X)\n✓ Асинхронные шейдеры и динамическое состояние вершин: Включено\n✓ Очистка и лимит VRAM: Включено\n✓ Декодирование ASTC: ГПУ",
-      "fixes_en": "✓ GPU Accuracy: Normal for maximum FPS and Switch 2 stability\n✓ Spatial DLSS de-jitter compensation (1X/2X/3X scaling support)\n✓ Asynchronous Shaders & Dynamic Vertex Input: Enabled\n✓ VRAM Garbage Collection & Budget Governor: Enabled\n✓ ASTC Decode: GPU",
+      "fixes_ru": "✓ Точность ГПУ: Обычная (Normal) для максимального FPS и стабильности Switch 2\n✓ Нативная эмуляция Tensor Core (HMMA) без артефактов на геометрии\n✓ Асинхронные шейдеры и динамическое состояние вершин: Включено\n✓ Очистка и лимит VRAM: Включено\n✓ Декодирование ASTC: ГПУ",
+      "fixes_en": "✓ GPU Accuracy: Normal for maximum FPS and Switch 2 stability\n✓ Native Tensor Core (HMMA) emulation enabled without geometry line artifacts\n✓ Asynchronous Shaders & Dynamic Vertex Input: Enabled\n✓ VRAM Garbage Collection & Budget Governor: Enabled\n✓ ASTC Decode: GPU",
       "ini_settings": {
         "System\\eco_thermal_mode": "false",
         "Renderer\\gpu_accuracy": "1",
@@ -8793,23 +8796,22 @@
         "Renderer\\enable_gpu_buffer_readback": "false",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\nvdec_emulation": "2",
-        "Cpu\\cpu_accuracy": "1",
+        "Cpu\\cpu_accuracy": "0",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
-        "Renderer\\shader_allow_async_screen_overlay_skip": "true",
-        "Renderer\\shader_reject_native_tensor_ops": "true"
+        "Renderer\\shader_allow_async_screen_overlay_skip": "true"
       },
       "alt_title_ids": [
         "0x04007EF01F8AE800"
       ],
       "issues_de": "• Schwarzer Bildschirm und Einbruch auf 0-2 FPS bei PLAYER PHASE / ENEMY PHASE-Einblendungen (Switch 2)\n• Audioknistern im Resampler und verworfene GPU-geschriebene Texturen bei Menüübergängen",
-      "fixes_de": "✓ GPU-Genauigkeit: Normal für maximale FPS und Switch 2-Stabilität\n✓ Räumliche DLSS-De-Jitter-Kompensation (1X/2X/3X-Skalierungsunterstützung)\n✓ Asynchrone Shader und Dynamische Vertex-Eingabe: Aktiviert\n✓ VRAM-Speicherbereinigung und Budget-Regler: Aktiviert\n✓ ASTC-Dekodierung: GPU",
+      "fixes_de": "✓ GPU-Genauigkeit: Normal für maximale FPS und Switch 2-Stabilität\n✓ Native Tensor Core (HMMA)-Emulation aktiviert ohne Geometrie-Linienartefakte\n✓ Asynchrone Shader und Dynamische Vertex-Eingabe: Aktiviert\n✓ VRAM-Speicherbereinigung und Budget-Regler: Aktiviert\n✓ ASTC-Dekodierung: GPU",
       "issues_fr": "• Écran noir et chute à 0-2 FPS lors des superpositions PLAYER PHASE / ENEMY PHASE (Switch 2)\n• Grésillements audio dans le rééchantillonneur et perte de textures écrites par le GPU lors des transitions de menu",
-      "fixes_fr": "✓ Précision GPU: Normale pour un FPS maximal et la stabilité Switch 2\n✓ Compensation spatiale anti-jitter DLSS (prise en charge de l'échelle 1X/2X/3X)\n✓ Shaders asynchrones et entrée de sommets dynamique: Activés\n✓ Ramasse-miettes VRAM et régulateur de budget: Activés\n✓ Décodage ASTC: GPU",
+      "fixes_fr": "✓ Précision GPU: Normale pour un FPS maximal et la stabilité Switch 2\n✓ Émulation native Tensor Core (HMMA) activée sans artefacts de lignes\n✓ Shaders asynchrones et entrée de sommets dynamique: Activés\n✓ Ramasse-miettes VRAM et régulateur de budget: Activés\n✓ Décodage ASTC: GPU",
       "issues_ja": "• PLAYER PHASE / ENEMY PHASEオーバーレイ表示時のブラックスクリーンと0-2 FPSへの低下 (Switch 2)\n• リサンプラーでの音割れとメニュー遷移時のGPU書き込みテクスチャ欠落",
-      "fixes_ja": "✓ GPU 精度: 標準 (最大 FPS と Switch 2 の安定性向け)\n✓ 空間 DLSS ジッター除去補正 (1X/2X/3X スケーリング対応)\n✓ 非同期シェーダーと頂点入力ダイナミックステート: 有効\n✓ VRAM ガベージコレクションと予算ガバナー: 有効\n✓ ASTC デコード: GPU",
+      "fixes_ja": "✓ GPU 精度: 標準 (最大 FPS と Switch 2 の安定性向け)\n✓ ネイティブ Tensor Core (HMMA) エミュレーション有効 (ラインアーティファクト解消)\n✓ 非同期シェーダーと頂点入力ダイナミックステート: 有効\n✓ VRAM ガベージコレクションと予算ガバナー: 有効\n✓ ASTC デコード: GPU",
       "issues_zh": "• 出现 PLAYER PHASE / ENEMY PHASE 覆盖层时黑屏及帧率暴跌至 0-2 FPS (Switch 2)\n• 菜单切换时重采样器音频爆音及 GPU 写入纹理丢失",
-      "fixes_zh": "✓ GPU 精度: 标准，实现最高 FPS 和 Switch 2 稳定性\n✓ 空间 DLSS 去抖动补偿 (支持 1X/2X/3X 缩放)\n✓ 异步着色器和动态顶点输入: 开启\n✓ VRAM 垃圾回收和预算调度器: 开启\n✓ ASTC 解码: GPU",
+      "fixes_zh": "✓ GPU 精度: 标准，实现最高 FPS 和 Switch 2 稳定性\n✓ 默认启用原生 Tensor Core (HMMA) 模拟并消除几何白线伪影\n✓ 异步着色器和动态顶点输入: 开启\n✓ VRAM 垃圾回收和预算调度器: 开启\n✓ ASTC 解码: GPU",
       "vendor_overrides": {
         "adreno": {
           "Renderer\\nx2_sparse_texture_mode": "2",
@@ -8957,7 +8959,8 @@
         "Core\\cpu_clock": "0",
         "Core\\gpu_clock": "0",
         "Renderer\\optimize_spirv_output": "0",
-        "Renderer\\enable_oot_network_bypass": "true"
+        "Renderer\\enable_oot_network_bypass": "true",
+        "Renderer\\fix_bloom_effects": "true"
       },
       "issues_de": "• Startabbruch 2001-0120 (64-Bit-Adressarbitrierung WaitIfEqual64)\n• Übersprungene Task/Mesh-Shader und fehlerhafte Sonnenschatten in Hyrule-Stadt (Switch 2)",
       "fixes_de": "✓ GPU-Genauigkeit: Normal für hohe Geschwindigkeit und Switch 2-Stabilität\n✓ Native Task/Mesh-Shader-Pipeline (VK_EXT_mesh_shader) und Root-Tabellen 1-7\n✓ Reaktives Flushing und Asynchrone Shader: Aktiviert\n✓ Festplatten-Shader-Cache und Fastmem: Aktiviert",
@@ -9335,6 +9338,7 @@
         "Renderer\\enable_frame_skipping": "false",
         "Renderer\\smart_shader_throttle": "false",
         "Renderer\\sync_memory_operations": "false",
+        "Renderer\\use_reactive_flushing": "true",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_disk_shader_cache": "true",
         "Renderer\\enable_gpu_buffer_readback": "false",
@@ -9404,6 +9408,78 @@
           "Renderer\\vram_garbage_collection": "true"
         }
       }
+    },
+    {
+      "title_id": "0x010026501B4C6000",
+      "game_name": "Cricket 24",
+      "issues_ru": "• Черные модели игроков без DLC и пропадание поля/персонажей с зависанием меню после обновления DLC на Adreno",
+      "issues_en": "• Black player models without DLC and disappearing characters/ground with menu freeze after DLC update on Adreno",
+      "issues_de": "• Schwarze Spielermodelle ohne DLC sowie verschwindende Charaktere/Spielfeld und Menü-Freeze nach DLC-Update auf Adreno",
+      "issues_fr": "• Modèles de joueurs noirs sans DLC et disparition des personnages/du terrain avec blocage du menu après mise à jour DLC sur Adreno",
+      "issues_ja": "• DLC なし時の選手モデルの黒化および DLC 更新後の Adreno での描画消失とメニュー停止",
+      "issues_zh": "• 无 DLC 时角色模型发黑，以及在 Adreno 上安装 DLC 更新后角色和场地消失且菜单卡死",
+      "fixes_ru": "✓ Точность ГПУ: Высокая (High)\n✓ Реактивная очистка и обратное чтение GPU-буферов: Включено\n✓ Обратные циклы барьеров: Отключено (стабильность Adreno System Driver)",
+      "fixes_en": "✓ GPU Accuracy: High\n✓ Reactive Flushing & GPU Buffer Readback: Enabled\n✓ Barrier Feedback Loops: Disabled (Adreno System Driver stability)",
+      "fixes_de": "✓ GPU-Genauigkeit: Hoch (High)\n✓ Reaktives Flushing & GPU-Puffer-Readback: Aktiviert\n✓ Barrier-Feedback-Schleifen: Deaktiviert (Adreno System Driver-Stabilität)",
+      "fixes_fr": "✓ Précision GPU: Élevée (High)\n✓ Vidage réactif et lecture des tampons GPU: Activés\n✓ Boucles de rétroaction de barrière: Désactivées (stabilité Adreno System Driver)",
+      "fixes_ja": "✓ GPU 精度: 高 (High)\n✓ リアクティブフラッシュと GPU バッファリードバック: 有効\n✓ バリアフィードバックループ: 無効 (Adreno システムドライバ安定化)",
+      "fixes_zh": "✓ GPU 精度: 高 (High)\n✓ 反应式刷新与 GPU 缓冲区回读: 开启\n✓ 屏障反馈循环: 禁用 (提升 Adreno 系统驱动稳定性)",
+      "ini_settings": {
+        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\barrier_feedback_loops": "false",
+        "Renderer\\enable_gpu_buffer_readback": "true"
+      },
+      "alt_title_ids": [
+        "0x010026501B4C6800"
+      ]
+    },
+    {
+      "title_id": "0x01009FB016286000",
+      "game_name": "Sonic Origins Plus",
+      "issues_ru": "• Черный экран после запуска из-за аппаратного декодирования NVDEC и отсутствия реактивной очистки на Adreno 6xx",
+      "issues_en": "• Black screen on boot caused by hardware NVDEC decoding and missing reactive flushing on Adreno 6xx",
+      "issues_de": "• Schwarzer Bildschirm beim Start durch Hardware-NVDEC-Dekodierung und fehlendes reaktives Flushing auf Adreno 6xx",
+      "issues_fr": "• Écran noir au démarrage dû au décodage matériel NVDEC et à l absence de vidage réactif sur Adreno 6xx",
+      "issues_ja": "• Adreno 6xx 環境でハードウェア NVDEC デコードとリアクティブフラッシュ未設定により起動後ブラックスクリーンになる問題",
+      "issues_zh": "• 在 Adreno 6xx 设备上因硬件 NVDEC 解码与缺少反应式刷新导致启动后黑屏",
+      "fixes_ru": "✓ Программный декодер видео NVDEC (CPU)\n✓ Реактивная очистка памяти: Включено\n✓ Рекомпрессия ASTC: BC3 (оптимизация памяти)",
+      "fixes_en": "✓ CPU NVDEC Video Decoding\n✓ Reactive Flushing: Enabled\n✓ ASTC Recompression: BC3 (Memory optimization)",
+      "fixes_de": "✓ CPU NVDEC-Videodekodierung\n✓ Reaktives Flushing: Aktiviert\n✓ ASTC-Neukompression: BC3 (Speicheroptimierung)",
+      "fixes_fr": "✓ Décodage vidéo NVDEC sur CPU\n✓ Vidage réactif: Activé\n✓ Recompression ASTC: BC3 (optimisation mémoire)",
+      "fixes_ja": "✓ CPU NVDEC ビデオデコード\n✓ リアクティブフラッシュ: 有効\n✓ ASTC 再圧縮: BC3 (メモリ最適化)",
+      "fixes_zh": "✓ CPU 软件 NVDEC 视频解码\n✓ 反应式刷新: 开启\n✓ ASTC 重压缩: BC3 (优化显存占用)",
+      "ini_settings": {
+        "Renderer\\nvdec_emulation": "1",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\astc_recompression": "2"
+      },
+      "alt_title_ids": [
+        "0x0100757014E58000",
+        "0x01009FB016286800"
+      ]
+    },
+    {
+      "title_id": "0x0100B6800B5C8000",
+      "game_name": "Graveyard Keeper",
+      "issues_ru": "• Шлейф и размазывание фона сцены за персонажем на Adreno 8xx из-за отсутствия реактивной очистки буферов",
+      "issues_en": "• Background smearing / hall-of-mirrors trail behind character on Adreno 8xx without reactive flushing",
+      "issues_de": "• Hintergrund-Schlierenbildung hinter der Spielfigur auf Adreno 8xx ohne reaktives Flushing",
+      "issues_fr": "• Traînées et flou d arrière-plan derrière le personnage sur Adreno 8xx sans vidage réactif",
+      "issues_ja": "• Adreno 8xx 環境でリアクティブフラッシュ無効時に背景が尾を引いて滲む問題",
+      "issues_zh": "• 在 Adreno 8xx 上未启用反应式刷新导致角色背后场景拖影和重影",
+      "fixes_ru": "✓ Реактивная очистка памяти (use_reactive_flushing): Включено",
+      "fixes_en": "✓ Reactive Flushing: Enabled",
+      "fixes_de": "✓ Reaktives Flushing: Aktiviert",
+      "fixes_fr": "✓ Vidage réactif: Activé",
+      "fixes_ja": "✓ リアクティブフラッシュ: 有効",
+      "fixes_zh": "✓ 反应式刷新: 开启",
+      "ini_settings": {
+        "Renderer\\use_reactive_flushing": "true"
+      },
+      "alt_title_ids": [
+        "0x0100B6800B5C8800"
+      ]
     }
   ]
 }

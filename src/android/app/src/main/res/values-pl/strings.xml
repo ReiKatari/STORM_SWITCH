@@ -429,7 +429,7 @@
     <string name="network">Sieć</string>
 
     <!-- Graphics settings strings -->
-    <string name="renderer_resolution">Rozdzielczość (Handheld/Zadokowany)</string>
+    <string name="renderer_resolution">Rozdzielczość (Przenośny/Zadokowany)</string>
     <string name="renderer_vsync">Synchronizacja pionowa VSync</string>
     <string name="renderer_scaling_filter">Filtr adaptacji rozdzielczości</string>
     <string name="renderer_anti_aliasing">Metoda wygładzania krawędzi</string>
@@ -1555,7 +1555,7 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">STORM Tier-2 JIT Compiler</string>
+    <string name="storm_tier2_compiler">Kompilator STORM COMPILER</string>
     <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
@@ -1779,7 +1779,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="cheat_desc_mem_reg">Memory Register Patch</string>
     <string name="cheat_desc_mem_ptr">Memory Pointer / Offset Patch</string>
     <string name="cheat_desc_custom">Custom Atmosphere Cheat Code</string>
-    <string name="log_viewer_title">DZIENNIK ZDARZEŃ (LOG)</string>
+    <string name="log_viewer_title">DZIENNIK ZDARZEŃ</string>
     <string name="log_viewer_save_file">Save to file</string>
     <string name="log_viewer_share">Udostępnij</string>
     <string name="log_viewer_search_hint">Search logs (Error, Warning, Vulkan, NSO...)</string>
@@ -2372,17 +2372,14 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="impact_memory_layout">Konfiguruje rozmiar fizycznej pamięci DRAM gościa (4, 6, 8, 10, 12 GB).</string>
     <string name="game_fix_key_memory_layout">Układ pamięci (DRAM)</string>
     <string name="console_hardware_mode">Tryb sprzętowy konsoli</string>
-    <string name="console_hardware_mode_description">Wybiera emulowany profil sprzętowy (Auto wykrywa po tytule, Nintendo Switch wymusza oryginalny sprzęt, Nintendo Switch 2 wymusza profil Ounce).</string>
+    <string name="console_hardware_mode_description">Wybiera emulowany profil sprzętowy (Auto wykrywa po tytule, Nintendo Switch wymusza oryginalny sprzęt, Nintendo Switch 2 wymusza profil nowej generacji).</string>
     <string name="console_hardware_mode_auto">Automatycznie (wykryj z gry)</string>
     <string name="console_hardware_mode_switch1">Nintendo Switch</string>
-    <string name="console_hardware_mode_switch2">Nintendo Switch 2 (Ounce)</string>
+    <string name="console_hardware_mode_switch2">Nintendo Switch 2</string>
     <string name="nx2_dlss_mode">Zamiennik DLSS dla Nintendo Switch 2</string>
     <string name="nx2_dlss_mode_description">Wybiera sposób obsługi skalowania DLSS Nintendo Switch 2 na GPU hosta (Auto wybiera najlepszy obsługiwany backend).</string>
     <string name="nx2_dlss_mode_auto">Automatycznie (zalecane)</string>
     <string name="nx2_dlss_mode_off">Wyłączone</string>
-    <string name="nx2_dlss_mode_fsr3">AMD FSR 3</string>
-    <string name="nx2_dlss_mode_xess">Intel XeSS</string>
-    <string name="nx2_dlss_mode_host_dlss">Host DLSS</string>
     <string name="nx2_refresh_rate">Częstotliwość odświeżania Nintendo Switch 2</string>
     <string name="nx2_refresh_rate_description">Steruje docelowym odświeżaniem zgłaszanym grom Nintendo Switch 2 (Auto dopasowuje do ekranu).</string>
     <string name="nx2_refresh_rate_auto">Automatycznie (zalecane)</string>
@@ -2392,7 +2389,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_vrr_description">Włącza sygnalizację VRR dla płynniejszego wyświetlania klatek na zgodnych ekranach 120 Hz.</string>
     <string name="enable_hdr10">Włącz HDR10</string>
     <string name="enable_hdr10_description">Włącza przestrzeń kolorów HDR10 (BT.2020 PQ / ST2084) dla zgodnych ekranów HDR i OLED.</string>
-    <string name="mic_enabled">Włącz mikrofon (GameChat)</string>
+    <string name="mic_enabled">Włącz mikrofon</string>
     <string name="mic_enabled_description">Włącza emulowany wbudowany mikrofon Nintendo Switch 2 dla czatu głosowego i zgodnych gier.</string>
     <string name="mic_gain">Wzmocnienie mikrofonu</string>
     <string name="mic_gain_description">Reguluje wzmocnienie głośności wejściowej emulowanego mikrofonu.</string>
@@ -2436,4 +2433,21 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nx2_online_redirect_enabled_description">Zezwala na przekierowanie tylko zweryfikowanych domen z białej listy do serwera IPv4.</string>
     <string name="nx2_online_server_error">Podaj prawidłowy adres IPv4 unicast (np. 127.0.0.1 lub 192.168.1.10, opcjonalnie :port).</string>
     <string name="nx2_online_hosts_error">Nieprawidłowa biała lista domen: użyj dokładnych domen lub *.domena.tld (* i *.tld są zabronione).</string>
+    <string name="nx2_dlss_mode_quality">Jakość (temporalna)</string>
+    <string name="nx2_dlss_mode_balanced">Zrównoważony (temporalny)</string>
+    <string name="nx2_dlss_mode_performance">Wydajność (przestrzenna)</string>
+    <string name="nx2_cpu_topology">Topologia CPU Nintendo Switch 2</string>
+    <string name="nx2_cpu_topology_description">Wybiera liczbę emulowanych rdzeni CPU dla Switch 1 i Switch 2 (Auto dobiera profil konsoli).</string>
+    <string name="nx2_cpu_topology_auto">Automatycznie</string>
+    <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 rdzenie)</string>
+    <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 rdzeni)</string>
+    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 rdzeni)</string>
+    <string name="button_layout">Układ przycisków kontrolera fizycznego</string>
+    <string name="button_layout_description">Nadpisuje automatyczne wykrywanie przycisków A, B, X i Y w grach bez zmiany nawigacji w menu.</string>
+    <string name="button_layout_auto">Automatyczny (według ID kontrolera)</string>
+    <string name="button_layout_standard">Standardowy (zgodnie z opisem)</string>
+    <string name="button_layout_nintendo">Nintendo (X góra, A prawo, B dół, Y lewo)</string>
+    <string name="button_layout_xbox">Xbox (Y góra, B prawo, A dół, X lewo)</string>
+    <string name="serialize_adreno8xx_pso">Serializuj PSO dla sterownika systemowego Adreno 8xx</string>
+    <string name="serialize_adreno8xx_pso_description">Kompiluje potoki Vulkan sekwencyjnie na sterowniku systemowym Adreno 8xx, aby zapobiegać awariom.</string>
 </resources>

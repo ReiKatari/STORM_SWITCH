@@ -467,7 +467,9 @@ FN_MAX_LIMIT_LIST
                features.mesh_shader.meshShader;
     }
     bool IsExtGraphicsPipelineLibrarySupported() const noexcept {
-        return extensions.graphics_pipeline_library && features.graphics_pipeline_library.graphicsPipelineLibrary;
+        return extensions.graphics_pipeline_library &&
+               features.graphics_pipeline_library.graphicsPipelineLibrary != VK_FALSE &&
+               properties.graphics_pipeline_library.graphicsPipelineLibraryFastLinking != VK_FALSE;
     }
     bool IsKhrFragmentShadingRateSupported() const noexcept { return extensions.fragment_shading_rate; }
     bool SupportsPipelineFragmentShadingRate() const noexcept {
@@ -1328,6 +1330,7 @@ private:
         VkPhysicalDeviceTexelBufferAlignmentProperties texel_buffer_alignment{};
         VkPhysicalDeviceConservativeRasterizationPropertiesEXT conservative_rasterization{};
         VkPhysicalDeviceFragmentShadingRatePropertiesKHR fragment_shading_rate{};
+        VkPhysicalDeviceGraphicsPipelineLibraryPropertiesEXT graphics_pipeline_library{};
 
         VkPhysicalDeviceProperties properties{};
     };

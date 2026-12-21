@@ -131,6 +131,10 @@ void StructureEngine::StyleAsVolumetricCard(QGroupBox* box, const CardStyleOptio
     f.setBold(true);
     box->setFont(f);
 
+    if (box->property("stormCompactGroup").toBool()) {
+        return;
+    }
+
     if (auto* lay = box->layout()) {
         lay->setContentsMargins(options.inner_padding, options.top_margin, options.inner_padding, options.inner_padding);
         lay->setSpacing(options.row_spacing);

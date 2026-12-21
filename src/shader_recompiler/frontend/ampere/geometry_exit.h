@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <array>
+#include <bit>
 #include <string_view>
 #include <vector>
 #include "common/common_types.h"
@@ -201,6 +203,72 @@ GeometryExitEnvelope AnalyzeGeometryExit(const Code& code) {
             if (value != 255)
                 for (u32 i = 0; i < components; ++i) read_register(value + i);
             read_register(bits(index, 64, 8));
+        } else if (opcode == 0xb60 || opcode == 0xf60 || opcode == 0x361 || opcode == 0xb66 ||
+                   opcode == 0xb6d) {
+            constexpr std::array<u32, 8> coordinate_count{1, 2, 3, 3, 2, 3, 0, 4};
+            const u32 dimension = bits(index, 61, 3);
+            const u32 source_a = bits(index, 24, 8), source_b = bits(index, 32, 8);
+            const u32 dest = bits(index, 16, 8), second_dest = bits(index, 64, 8);
+            const u32 mask = bits(index, 72, 4);
+            const u32 components = static_cast<u32>(std::popcount(mask));
+            const bool half = bits(index, 79, 1) != 0;
+            const bool split = second_dest != 255;
+            read_predicate(bits(index, 81, 3));
+            if (opcode == 0xb66) {
+                const bool array = dimension == 5, volume = dimension == 2;
+                const bool level = bits(index, 87, 3) == 3, offsets = bits(index, 76, 1) != 0;
+                const u32 in_a = (array || volume || (level && dimension == 1)) ? 2U : 1U;
+                const u32 in_b = dimension == 0 ? (level ? 1U : 0U)
+                                                : ((level && (array || offsets)) ? 2U : 1U);
+                if (source_a != 255) {
+                    for (u32 i = 0; i < in_a; ++i) read_register(source_a + i);
+                }
+                if (source_b != 255) {
+                    for (u32 i = 0; i < in_b; ++i) read_register(source_b + i);
+                }
+            } else if (opcode == 0xb6d) {
+                const u32 coordinates = coordinate_count[dimension];
+                const u32 grad_regs = (dimension == 1 || dimension == 5) ? 4U : 2U;
+                if (source_a != 255) {
+                    for (u32 i = 0; i < coordinates; ++i) read_register(source_a + i);
+                }
+                if (source_b != 255) {
+                    for (u32 i = 0; i < grad_regs; ++i) read_register(source_b + i);
+                }
+            } else {
+                const u32 coordinates = coordinate_count[dimension];
+                const u32 lod = bits(index, 87, 3);
+                const bool has_lod = lod == 2 || lod == 3 || lod == 6 || lod == 7;
+                const bool offsets = bits(index, 76, 1) != 0;
+                const bool depth_compare = bits(index, 78, 1) != 0;
+                const u32 handle_slot = opcode == 0x361 ? 1U : 0U;
+                const u32 tex_count = coordinates + handle_slot + (has_lod ? 1U : 0U) +
+                                      (offsets ? 1U : 0U) + (depth_compare ? 1U : 0U);
+                const u32 in_a = (opcode == 0x361 && !bits(index, 60, 1)) ? coordinates
+                                 : tex_count <= 4 ? (tex_count + 1U) / 2U
+                                                  : (opcode == 0x361 ? coordinates : 4U);
+                const u32 in_b = tex_count > in_a ? tex_count - in_a : 0U;
+                if (source_a != 255) {
+                    for (u32 i = 0; i < in_a; ++i) read_register(source_a + i);
+                }
+                if (source_b != 255) {
+                    for (u32 i = 0; i < in_b; ++i) read_register(source_b + i);
+                }
+            }
+            if (half) {
+                if (dest != 255) write_register(dest);
+                if (components > 2) {
+                    const u32 second = split ? second_dest : (dest == 255 ? 255U : dest + 1U);
+                    if (second != 255) write_register(second);
+                }
+            } else {
+                for (u32 i = 0; i < components; ++i) {
+                    const u32 out_reg = (!split || i < 2)
+                                            ? (dest == 255 ? 255U : dest + i)
+                                            : (second_dest + (i - 2U));
+                    if (out_reg != 255) write_register(out_reg);
+                }
+            }
         } else if (family == 0x00c && form != 0 && !bits(index, 72, 1)) {
             read_sources(false);
             read_predicate(bits(index, 87, 3));

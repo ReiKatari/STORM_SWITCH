@@ -17,12 +17,12 @@
         android:textSize="15sp"
         android:textStyle="bold"
         android:breakStrategy="simple"
+        android:hyphenationFrequency="none"
         android:textColor="?attr/colorOnSurface"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintEnd_toStartOf="@id/badge_latest"
-        tools:text="Turnip-25.2.0-devel"
-    android:hyphenationFrequency="none"/>
+        tools:text="Turnip-27.0.0-devel" />
 
     <TextView
         android:id="@+id/badge_latest"
@@ -38,8 +38,22 @@
         app:layout_constraintTop_toTopOf="@id/text_release_name"
         app:layout_constraintBottom_toBottomOf="@id/text_release_name"
         android:layout_marginStart="8dp"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none" />
+
+    <TextView
+        android:id="@+id/text_release_date"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textSize="11.5sp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/text_release_name"
+        tools:text="20.12.2026" />
 
     <TextView
         android:id="@+id/text_body"
@@ -51,10 +65,10 @@
         android:textSize="13sp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:breakStrategy="simple"
+        android:hyphenationFrequency="none"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/text_release_name"
-    android:hyphenationFrequency="none"/>
+        app:layout_constraintTop_toBottomOf="@id/text_release_date" />
 
     <TextView
         android:id="@+id/button_toggle_downloads"
@@ -67,8 +81,8 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/text_body"
         android:layout_marginTop="8dp"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none" />
 
     <ImageView
         android:id="@+id/image_downloads_arrow"

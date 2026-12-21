@@ -46,6 +46,7 @@ enum class ImageFlagBits : u32 {
     RenderTarget = 1 << 19, ///< Active 2D Color or DepthStencil render target.
     Unbacked = 1 << 20, ///< Sparse image with no backing allocation yet.
     UnwrittenSparse = 1 << 21, ///< Unwritten Switch 2 sparse pool until first write.
+    ComputeStorageWritten = 1 << 22, ///< Written by a compute storage image (ImageWrite).
 };
 DECLARE_ENUM_FLAG_OPERATORS(ImageFlagBits)
 

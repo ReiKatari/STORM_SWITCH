@@ -449,7 +449,7 @@ Use 'Boost' (1700MHz) para rodar no clock nativo mais alto do Switch, ou 'Rápid
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Ativar Emulação de MMU do Anfitrião (fastmem)</translation>
+      <translation>Ativar Emulação de MMU do Anfitrião</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -810,7 +810,7 @@ Padrão segue a precisão da GPU.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="227" />
       <source>GPU Fence Behavior:</source>
-      <translation>Comportamento de cercas (fences) da GPU:</translation>
+      <translation>Comportamento de barreiras da GPU:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="228" />
@@ -820,7 +820,7 @@ Balanced offers better compatibility and may fix issues in some games.
 Accurate further improves compatibility at the cost of some performance.
 Strict is the slowest option, but can fix issues that require stricter synchronization.
 Default follows the GPU Accuracy setting.</source>
-      <translation>Controla a sincronização de cercas (fences) da GPU.
+      <translation>Controla a sincronização de barreiras da GPU.
 Imediato é o mais rápido; Equilibrado e Preciso aumentam a compatibilidade; Estrito resolve falhas severas de sincronização.</translation>
     </message>
     <message>
@@ -860,7 +860,7 @@ Use 256 para desempenho máximo e 512 para fidelidade gráfica máxima.</transla
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="236" />
       <source>GPU Unswizzle</source>
-      <translation>Desembaralhamento GPU (Unswizzle)</translation>
+      <translation>Desembaralhamento GPU</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="237" />
@@ -1641,8 +1641,8 @@ Quando um programa tenta abrir o applet, ele é imediatamente fechado.</translat
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Japonês (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Japonês</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1651,23 +1651,23 @@ Quando um programa tenta abrir o applet, ele é imediatamente fechado.</translat
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Francês (français)</translation>
+      <source>French</source>
+      <translation>Francês</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>Alemão (Deutsch)</translation>
+      <source>German</source>
+      <translation>Alemão</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Italiano (italiano)</translation>
+      <source>Italian</source>
+      <translation>Italiano</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Espanhol (español)</translation>
+      <source>Spanish</source>
+      <translation>Espanhol</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1676,23 +1676,23 @@ Quando um programa tenta abrir o applet, ele é imediatamente fechado.</translat
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Coreano (한국어)</translation>
+      <source>Korean</source>
+      <translation>Coreano</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>Holandês (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>Holandês</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Português (português)</translation>
+      <source>Portuguese</source>
+      <translation>Português</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>Russo (Русский)</translation>
+      <source>Russian</source>
+      <translation>Russo</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1721,23 +1721,23 @@ Quando um programa tenta abrir o applet, ele é imediatamente fechado.</translat
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Chinês Tradicional (正 體 中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Chinês Tradicional</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Português do Brasil (Brazilian Portuguese)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Português do Brasil</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Polonês (polska)</translation>
+      <translation>Polonês</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Tailandês (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Tailandês</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2556,7 +2556,7 @@ Quando um programa tenta abrir o applet, ele é imediatamente fechado.</translat
     </message>
     <message>
       <source>Eco Frame Pacing</source>
-      <translation>Compensación de fotogramas ecológica</translation>
+      <translation>Ritmo de quadros Eco</translation>
     </message>
     <message>
       <source>Выравнивание кадров</source>
@@ -2656,11 +2656,11 @@ Quando um programa tenta abrir o applet, ele é imediatamente fechado.</translat
     </message>
     <message>
       <source>FP16 Frame Generation</source>
-      <translation>Generación de fotogramas FP16</translation>
+      <translation>Geração de quadros FP16</translation>
     </message>
     <message>
       <source>Auto Optical Flow Scale</source>
-      <translation>Escala de flujo óptico automático</translation>
+      <translation>Escala de fluxo óptico automática</translation>
     </message>
     <message>
       <source>Emulate BGR565</source>
@@ -2682,19 +2682,19 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source>
-      <translation>Hace que el juego crea que el trabajo de la GPU termina más rápido, evitando que baje la resolución dinámica y la distancia de dibujado.</translation>
+      <translation>Faz o jogo acreditar que a GPU termina mais rápido, evitando quedas na resolução dinâmica e distância de renderização.</translation>
     </message>
     <message>
       <source>Pins emulation threads to physical performance cores.</source>
-      <translation>Fija los hilos de emulación a núcleos de rendimiento físicos.</translation>
+      <translation>Fixa as threads de emulação nos núcleos físicos de alto desempenho.</translation>
     </message>
     <message>
       <source>Reduces power draw and frame stuttering with adaptive delivery.</source>
-      <translation>Reduce el consumo de energía y los tirones con entrega adaptativa de fotogramas.</translation>
+      <translation>Reduz o consumo de energia e engasgos com entrega adaptativa de quadros.</translation>
     </message>
     <message>
       <source>Locks dynamic resolution scale to prevent resolution drops.</source>
-      <translation>Bloquea la escala de resolución dinámica para evitar caídas de resolución.</translation>
+      <translation>Trava a escala de resolução dinâmica para evitar quedas de nitidez.</translation>
     </message>
     <message>
       <source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source>
@@ -2702,7 +2702,7 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source>
-      <translation>Limpieza periódica en segundo plano de búferes de textura no utilizados y caché ASTC para evitar fugas de VRAM.</translation>
+      <translation>Limpeza periódica em segundo plano de buffers de textura não utilizados e cache ASTC para evitar vazamentos de VRAM.</translation>
     </message>
     <message>
       <source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source>
@@ -2718,19 +2718,19 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source>
-      <translation>Fija el rendimiento máximo para CPU y GPU, deshabilitando el ahorro de energía agresivo.</translation>
+      <translation>Trava CPU e GPU no desempenho máximo, desativando economia de energia e limitação térmica agressiva.</translation>
     </message>
     <message>
       <source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source>
-      <translation>Habilita el espacio de color HDR10 (BT.2020 PQ / ST2084) para pantallas compatibles.</translation>
+      <translation>Ativa o espaço de cores HDR10 (BT.2020 PQ / ST2084) para telas HDR e OLED compatíveis.</translation>
     </message>
     <message>
       <source>Uses 16-bit half precision floating point for frame generation.</source>
-      <translation>Utiliza coma flotante de media precisión de 16 bits para la generación de fotogramas.</translation>
+      <translation>Utiliza ponto flutuante de meia precisão de 16 bits (FP16) para a geração de quadros.</translation>
     </message>
     <message>
       <source>Automatically calculates optical flow grid scale for frame generation.</source>
-      <translation>Calcula automáticamente la escala de cuadrícula de flujo óptico para la generación de fotogramas.</translation>
+      <translation>Calcula automaticamente a escala da grade de fluxo óptico para geração de quadros.</translation>
     </message>
     <message>
       <source>Emulates BGR565 color format by software swapping red and blue channels.</source>
@@ -2738,7 +2738,7 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Releases synchronization fences earlier to reduce frame presentation latency.</source>
-      <translation>Libera las barreras de sincronización antes para reducir la latencia de presentación de fotogramas.</translation>
+      <translation>Libera as barreiras de sincronização mais cedo para reduzir a latência de exibição de quadros.</translation>
     </message>
     <message>
       <source>Runs optimization passes on compiled SPIR-V shaders.</source>
@@ -2746,11 +2746,11 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Uses fast monotonic GPU timer queries for frame pacing.</source>
-      <translation>Utiliza consultas de temporizador GPU monótonas y rápidas para el ritmo de fotogramas.</translation>
+      <translation>Usa consultas rápidas de temporizador monotônico da GPU para ritmo de quadros.</translation>
     </message>
     <message>
       <source>Skips rendering non-critical frames when emulation falls behind target rate.</source>
-      <translation>Omite el renderizado de fotogramas no críticos cuando la emulación se retrasa respecto a la velocidad objetivo.</translation>
+      <translation>Pula a renderização de quadros não críticos quando a emulação fica abaixo da taxa alvo.</translation>
     </message>
     <message>
       <source>Reduces power consumption and fan noise on portable devices.</source>
@@ -2774,11 +2774,11 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Custom RTC Offset:</source>
-      <translation>Compensación RTC:</translation>
+      <translation>Deslocamento RTC personalizado:</translation>
     </message>
     <message>
       <source>Custom RTC Offset</source>
-      <translation>Compensación RTC</translation>
+      <translation>Deslocamento RTC personalizado</translation>
     </message>
     <message>
       <source>Custom RTC</source>
@@ -2789,64 +2789,64 @@ CPUs mais fracas podem perder desempenho.</translation>
       <translation>Semilla RNG personalizada</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>Compilador JIT STORM Tier-2</translation>
+      <source>STORM COMPILER</source>
+      <translation>Compilador STORM COMPILER</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>Habilita el preoptimizador de instrucciones STORM Tier-2 sin sobrecarga y el ajustador JIT de superbloques.</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>Ativa o pré-otimizador de instruções STORM COMPILER sem sobrecarga e o sintonizador JIT superbloco (acelera ARMv8.3 PAC/BTI e leituras CNTVCT_EL0).</translation>
     </message>
     <message>
       <source>Enable Frame Generation (LSFG)</source>
-      <translation>Habilitar generación de fotogramas (LSFG)</translation>
+      <translation>Ativar geração de quadros (LSFG)</translation>
     </message>
     <message>
       <source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source>
-      <translation>Genera fotogramas intermedios mediante flujo óptico Lossless Scaling para duplicar o cuadruplicar los FPS.</translation>
+      <translation>Gera quadros intermediários usando fluxo óptico Lossless Scaling para dobrar ou quadruplicar o FPS.</translation>
     </message>
     <message>
       <source>Frame Generation Multiplier:</source>
-      <translation>Multiplicador de generación de fotogramas:</translation>
+      <translation>Multiplicador de geração de quadros:</translation>
     </message>
     <message>
       <source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source>
-      <translation>Multiplicador de fotogramas generados (2x = doble FPS, 3x = triple FPS, 4x = cuádruple FPS).</translation>
+      <translation>Multiplicador de quadros gerados (2x = dobro de FPS, 3x = triplo de FPS, 4x = quádruplo de FPS).</translation>
     </message>
     <message>
       <source>Target Frame Rate (Hz):</source>
-      <translation>Tasa de fotogramas objetivo (Hz):</translation>
+      <translation>Taxa de quadros alvo (Hz):</translation>
     </message>
     <message>
       <source>Target output frame rate in Hz for Frame Generation.</source>
-      <translation>Tasa de fotogramas de salida objetivo en Hz para la generación de fotogramas.</translation>
+      <translation>Taxa de atualização de saída alvo em Hz para geração de quadros.</translation>
     </message>
     <message>
       <source>Optical Flow Scale (%):</source>
-      <translation>Escala de flujo óptico (%):</translation>
+      <translation>Escala de fluxo óptico (%):</translation>
     </message>
     <message>
       <source>Manual resolution scale percentage for optical flow estimation.</source>
-      <translation>Porcentaje de escala de resolución manual para la estimación de flujo óptico.</translation>
+      <translation>Porcentagem manual da escala de resolução para estimativa de fluxo óptico.</translation>
     </message>
     <message>
       <source>Frame Queue Depth:</source>
-      <translation>Profundidad de cola de fotogramas:</translation>
+      <translation>Profundidade da fila de quadros:</translation>
     </message>
     <message>
       <source>Number of frames queued for optical flow interpolation.</source>
-      <translation>Número de fotogramas en cola para la interpolación de flujo óptico.</translation>
+      <translation>Número de quadros enfileirados para interpolação de fluxo óptico.</translation>
     </message>
     <message>
       <source>Debug Optical Flow Vectors</source>
-      <translation>Depurar vectores de flujo óptico</translation>
+      <translation>Depurar vetores de fluxo óptico</translation>
     </message>
     <message>
       <source>Visualizes optical flow motion vectors on screen for debugging.</source>
-      <translation>Visualiza los vectores de movimiento de flujo óptico en pantalla para depuración.</translation>
+      <translation>Visualiza os vetores de movimento do fluxo óptico na tela para depuração.</translation>
     </message>
     <message>
       <source>Lock Dynamic Resolution</source>
-      <translation>Bloquear resolución dinámica</translation>
+      <translation>Travar resolução dinâmica</translation>
     </message>
     <message>
       <source>Force Maximum Clocks (PC and Mobile)</source>
@@ -2854,7 +2854,7 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Early Release Fences</source>
-      <translation>Liberación temprana de barreras</translation>
+      <translation>Liberação antecipada de barreiras</translation>
     </message>
     <message>
       <source>Optimize SPIR-V Output</source>
@@ -2862,11 +2862,11 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Enable Frame Skipping</source>
-      <translation>Habilitar salto de fotogramas</translation>
+      <translation>Ativar pulo de quadros</translation>
     </message>
     <message>
       <source>Enable HDR10</source>
-      <translation>Habilitar HDR10</translation>
+      <translation>Ativar HDR10</translation>
     </message>
     <message>
       <source>VRAM Budget Governor</source>
@@ -2961,8 +2961,8 @@ CPUs mais fracas podem perder desempenho.</translation>
       <translation>Desbloqueo automático de 60/120 FPS</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>Португальский (Português)</translation>
+      <source>Portuguese</source>
+      <translation>Португальский</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -2974,11 +2974,11 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Dynamic performance scaler</source>
-      <translation>Escalador dinámico de rendimiento</translation>
+      <translation>Escalador dinâmico de desempenho</translation>
     </message>
     <message>
       <source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source>
-      <translation>Ajusta automáticamente la resolución de renderizado para mantener los FPS objetivo. Cuando los fotogramas tardan más, la resolución se reduce; cuando van rápido, se restablece.</translation>
+      <translation>Ajusta automaticamente a resolução de renderização para manter a taxa de quadros alvo, reduzindo sob carga e recuperando quando estável.</translation>
     </message>
     <message>
       <source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source>
@@ -2986,7 +2986,7 @@ CPUs mais fracas podem perder desempenho.</translation>
     </message>
     <message>
       <source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source>
-      <translation>Desbloquea automáticamente el límite VSync de 30 FPS para permitir el renderizado a 60/120 FPS.</translation>
+      <translation>Desbloqueia automaticamente os limites de 30 FPS do VSync para permitir renderização a 60/120 FPS.</translation>
     </message>
     <message>
       <source>Selects the scaling filter used when adapting the rendered image to the window size.
@@ -3032,8 +3032,8 @@ Required by some games for proper physics or rendering effects, but significantl
 Required by some games for proper physics or rendering effects, but significantly reduces performance.</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>Polaco (polski)</translation>
+      <source>Polish</source>
+      <translation>Polaco</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
@@ -3254,10 +3254,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta otimização acelera os acessos à memória pelo programa convidado.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Ao ativá-la, os acessos a PageTable::pointers são inseridos diretamente no código emitido.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Desativar esta opção força todos os acessos à memória a passarem pelas funções Memory::Read/Memory::Write&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta otimização acelera os acessos à memória pelo programa convidado.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Ao ativá-la, os acessos a PageTable::pointers são inseridos diretamente no código emitido.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Desativar esta opção força todos os acessos à memória a passarem pelas funções Memory::Read/Memory::Write&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -3365,10 +3365,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta otimização acelera o acesso à memória pelo programa do hóspede.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;A ativação faz com que as leituras/escritas na memória do hóspede sejam feitas diretamente na memória e façam uso da MMU do anfitrião.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Desativar isso força todos os acessos de memória a usar a emulação por software da MMU.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta otimização acelera o acesso à memória pelo programa do hóspede.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;A ativação faz com que as leituras/escritas na memória do hóspede sejam feitas diretamente na memória e façam uso da MMU do anfitrião.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Desativar isso força todos os acessos de memória a usar a emulação por software da MMU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -3383,10 +3383,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta otimização acelera os acessos de memória exclusiva pelo programa hóspede.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Ativar esta opção faz com que as leituras/escritas da memória exclusiva do hóspede sejam feitas diretamente na memória principal e façam uso do MMU do anfitrião.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Desativar isso força todos os acessos à memória exclusiva a usar a emulação de MMU via software.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta otimização acelera os acessos de memória exclusiva pelo programa hóspede.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Ativar esta opção faz com que as leituras/escritas da memória exclusiva do hóspede sejam feitas diretamente na memória principal e façam uso do MMU do anfitrião.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Desativar isso força todos os acessos à memória exclusiva a usar a emulação de MMU via software.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -3400,9 +3400,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta otimização acelera os acessos de memória exclusiva pelo programa hóspede.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Ativá-la reduz a sobrecarga de falhas de fastmem dos acessos de memória exclusiva.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta otimização acelera os acessos de memória exclusiva pelo programa hóspede.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Ativá-la reduz a sobrecarga de falhas de fastmem dos acessos de memória exclusiva.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -3416,9 +3416,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Esta otimização acelera os acessos à memória ao permitir que acessos inválidos à memória sejam bem-sucedidos.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Ativá-la reduz a sobrecarga de todos os acessos à memória e não tem impacto em programas que não tem acessos inválidos à memória&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Esta otimização acelera os acessos à memória ao permitir que acessos inválidos à memória sejam bem-sucedidos.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Ativá-la reduz a sobrecarga de todos os acessos à memória e não tem impacto em programas que não tem acessos inválidos à memória&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -3569,7 +3569,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
+      <translation>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as.ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3674,7 +3674,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Modo Quiosque (Quest)</translation>
+      <translation>Modo Quiosque</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -3709,7 +3709,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="648" />
       <source>Set debug knobs (bitmask)</source>
-      <translation>Definir knobs de depuração (bitmask)</translation>
+      <translation>Definir knobs de depuração (máscara de bits)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="651" />
@@ -3719,7 +3719,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
       <source> (bitmask)</source>
-      <translation>(bitmask)</translation>
+      <translation>(máscara de bits)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
@@ -4056,7 +4056,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="120" />
       <source>Select Mod Load Directory...</source>
-      <translation>Selecionar o Diretório do Mod Load ...</translation>
+      <translation>Selecionar o Diretório do Mod Load...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="148" />
@@ -4392,7 +4392,7 @@ Gostaria de deletar o salvamento antigo?</translation>
     </message>
     <message>
       <source>Eco Frame Pacing</source>
-      <translation>Compensación de fotogramas ecológica</translation>
+      <translation>Ritmo de quadros Eco</translation>
     </message>
     <message>
       <source>Выравнивание кадров</source>
@@ -4422,7 +4422,7 @@ Gostaria de deletar o salvamento antigo?</translation>
     </message>
     <message>
       <source>GPU Fence Behavior:</source>
-      <translation>Comportamento de cercas (fences) da GPU:</translation>
+      <translation>Comportamento de barreiras da GPU:</translation>
     </message>
     <message>
       <source>GPU Fence Behavior</source>
@@ -7777,9 +7777,9 @@ Por favor vá para Configuração -&gt; Sistema -&gt; Rede e selecione.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 / %n</numerusform>
-        <numerusform>%1 / %n</numerusform>
-      </translation>
+ <numerusform>%1 / %n</numerusform>
+ <numerusform>%1 / %n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -9039,9 +9039,9 @@ Mensagem de Depuração: </translation>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -9065,27 +9065,27 @@ Please, only use this feature to install updates and DLC.</translation>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n</numerusform>
-        <numerusform>%n</numerusform>
-      </translation>
+ <numerusform>%n</numerusform>
+ <numerusform>%n</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -9333,9 +9333,9 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Building: %n shader(s)</numerusform>
-        <numerusform>Building: %n shader(s)</numerusform>
-      </translation>
+ <numerusform>Building: %n shader(s)</numerusform>
+ <numerusform>Building: %n shader(s)</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9610,8 +9610,8 @@ Would you like to bypass this and exit anyway?</translation>
       <translation>Nenhum</translation>
     </message>
     <message>
-      <source>F&amp;amp;ullscreen</source>
-      <translation>F&amp;amp;ullscreen</translation>
+      <source>F&amp;ullscreen</source>
+      <translation>F&amp;ullscreen</translation>
     </message>
     <message>
       <source>Fullscreen</source>
@@ -9638,7 +9638,7 @@ Would you like to bypass this and exit anyway?</translation>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
-      <source>Проверка &amp;amp;обновлений...</source>
+      <source>Проверка &amp;обновлений...</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
@@ -9694,8 +9694,8 @@ Would you like to bypass this and exit anyway?</translation>
       <translation>Editar Mii</translation>
     </message>
     <message>
-      <source>Am&amp;amp;iibo</source>
-      <translation>Am&amp;amp;iibo</translation>
+      <source>Am&amp;iibo</source>
+      <translation>Am&amp;iibo</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -11409,7 +11409,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Verifique se seu arquivo de chaves tem extensão .keys e tente novamente.</translation>
+      <translation>Verifique se seu arquivo de chaves tem extensão.keys e tente novamente.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />

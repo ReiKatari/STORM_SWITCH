@@ -354,120 +354,23 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         ui->buttonSLRight,  ui->buttonSRRight, nullptr,           nullptr,
         nullptr,
     };
-    StormSwitch2InputUI::AttachSwitch2ExtraButtons(this, ui->main, button_map);
+    const auto s2_widgets =
+        StormSwitch2InputUI::AttachSwitch2ExtraButtons(this, ui->bottomMiddleLayout, button_map);
+    switch2_row_container = s2_widgets.row_container;
+    switch2_gl_group = s2_widgets.gl_group;
+    switch2_c_group = s2_widgets.c_group;
+    switch2_gr_group = s2_widgets.gr_group;
 
-    // Ultra-compact, non-overlapping QGroupBox margins for button cells so label -> button -> next label gaps are minimal!
-    this->setStyleSheet(this->styleSheet() + QStringLiteral(
-        "ConfigureInputPlayer QGroupBox { margin-top: 7px; padding: 10px 4px 4px 4px; border-radius: 6px; }"
-        "ConfigureInputPlayer QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; top: 0px; left: 6px; padding: 0px 5px; font-size: 7.8pt; font-weight: 700; }"
-        "ConfigureInputPlayer QGroupBox QGroupBox { margin-top: 5px; padding: 8px 2px 2px 2px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.08); }"
-        "ConfigureInputPlayer QGroupBox QGroupBox::title { font-size: 7.4pt; padding: 0px 4px; left: 4px; }"
-        "ConfigureInputPlayer QPushButton[stormInputBtn=\"true\"] { text-align: center; padding: 1px 6px; min-height: 22px; max-height: 25px; min-width: 78px; max-width: 104px; font-weight: 600; font-size: 8pt; border-radius: 5px; }"
-        "ConfigureInputPlayer QPushButton[stormShoulderBtn=\"true\"] { text-align: center; padding: 1px 4px; min-height: 22px; max-height: 25px; min-width: 68px; max-width: 90px; font-weight: 600; font-size: 7.8pt; border-radius: 5px; }"
-        "ConfigureInputPlayer QSpinBox[stormInputSpin=\"true\"] { padding: 2px 18px 2px 6px; font-weight: 600; font-size: 9pt; }"));
-
-    // Tighten every inner grid/box layout in Controls so nothing is bloated or overlapping
-    for (auto* lay : findChildren<QLayout*>()) {
-        lay->setSpacing(3);
-        lay->setContentsMargins(3, 2, 3, 2);
-    }
-    if (ui->main) {
-        ui->main->setSpacing(5);
-        ui->main->setContentsMargins(4, 3, 4, 3);
-    }
-
-    for (auto* btn : button_map) {
-        if (btn) {
-            btn->setProperty("stormInputBtn", true);
-            btn->setMinimumSize(78, 22);
-            btn->setMaximumSize(104, 25);
-            btn->setCursor(Qt::PointingHandCursor);
-        }
-    }
     ui->buttonDpadLeftGroup->setAlignment(Qt::AlignHCenter);
     ui->buttonDpadRightGroup->setAlignment(Qt::AlignHCenter);
     ui->buttonDpadUpGroup->setAlignment(Qt::AlignHCenter);
     ui->buttonDpadDownGroup->setAlignment(Qt::AlignHCenter);
 
-    // Clean, perfectly-proportioned top shoulder/misc row (ZL, L, Minus, Plus, ZR, R) with ZERO clipping or overflow!
-    for (auto* grp : {ui->buttonShoulderButtonsButtonZLGroup, ui->buttonShoulderButtonsButtonLGroup,
-                      ui->buttonMiscButtonsMinusGroup, ui->buttonMiscButtonsPlusGroup,
-                      ui->buttonShoulderButtonsZRGroup, ui->buttonShoulderButtonsRGroup}) {
-        if (grp) {
-            grp->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-            grp->setMinimumWidth(82);
-            grp->setMaximumWidth(112);
-            grp->setAlignment(Qt::AlignHCenter);
-        }
-    }
-    for (auto* btn : {ui->buttonZL, ui->buttonL, ui->buttonMinus, ui->buttonPlus, ui->buttonZR, ui->buttonR}) {
-        if (btn) {
-            btn->setProperty("stormShoulderBtn", true);
-            btn->setMinimumSize(68, 22);
-            btn->setMaximumSize(92, 25);
-            btn->setCursor(Qt::PointingHandCursor);
-        }
-    }
-    if (ui->controllerFrame) {
-        ui->controllerFrame->setMinimumSize(360, 240);
-        ui->controllerFrame->setMaximumHeight(320);
-    }
-
-    // Compact, narrow, centered Motion 1/2, Capture, and Home boxes
-    for (auto* grp : {ui->buttonMotionLeftGroup, ui->buttonMotionRightGroup,
-                      ui->buttonMiscButtonsScreenshotGroup, ui->buttonMiscButtonsHomeGroup}) {
-        if (grp) {
-            grp->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-            grp->setMinimumWidth(92);
-            grp->setMaximumWidth(112);
-            grp->setAlignment(Qt::AlignHCenter);
-        }
-    }
-    for (auto* btn : {ui->buttonMotionLeft, ui->buttonMotionRight, ui->buttonScreenshot, ui->buttonHome}) {
-        if (btn) {
-            btn->setProperty("stormInputBtn", true);
-            btn->setMinimumSize(78, 22);
-            btn->setMaximumSize(98, 25);
-            btn->setCursor(Qt::PointingHandCursor);
-        }
-    }
-    if (ui->miscButtons) {
-        ui->miscButtons->setAlignment(Qt::AlignHCenter);
-        ui->miscButtons->setSpacing(8);
-        ui->miscButtons->setContentsMargins(0, 2, 0, 2);
-    }
-
     analog_map_buttons = {{
-        {
-            ui->buttonLStickUp,
-            ui->buttonLStickDown,
-            ui->buttonLStickLeft,
-            ui->buttonLStickRight,
-        },
-        {
-            ui->buttonRStickUp,
-            ui->buttonRStickDown,
-            ui->buttonRStickLeft,
-            ui->buttonRStickRight,
-        },
+        {ui->buttonLStickUp, ui->buttonLStickDown, ui->buttonLStickLeft, ui->buttonLStickRight},
+        {ui->buttonRStickUp, ui->buttonRStickDown, ui->buttonRStickLeft, ui->buttonRStickRight},
     }};
-
-    for (const auto& stick_group : analog_map_buttons) {
-        for (auto* btn : stick_group) {
-            if (btn) {
-                btn->setProperty("stormInputBtn", true);
-                btn->setMinimumSize(78, 22);
-                btn->setMaximumSize(104, 25);
-                btn->setCursor(Qt::PointingHandCursor);
-            }
-        }
-    }
-
-    motion_map = {
-        ui->buttonMotionLeft,
-        ui->buttonMotionRight,
-    };
-
+    motion_map = {ui->buttonMotionLeft, ui->buttonMotionRight};
     analog_map_deadzone_label = {ui->labelLStickDeadzone, ui->labelRStickDeadzone};
     analog_map_deadzone_slider = {ui->sliderLStickDeadzone, ui->sliderRStickDeadzone};
     analog_map_modifier_groupbox = {ui->buttonLStickModGroup, ui->buttonRStickModGroup};
@@ -476,6 +379,17 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
     analog_map_modifier_slider = {ui->sliderLStickModifierRange, ui->sliderRStickModifierRange};
     analog_map_range_groupbox = {ui->buttonLStickRangeGroup, ui->buttonRStickRangeGroup};
     analog_map_range_spinbox = {ui->spinboxLStickRange, ui->spinboxRStickRange};
+
+    StormSwitch2InputUI::ApplyCompactInputLayout(
+        this, ui->main, ui->miscButtons, ui->controllerFrame, button_map, analog_map_buttons,
+        analog_map_modifier_button,
+        {ui->buttonShoulderButtonsButtonZLGroup, ui->buttonShoulderButtonsButtonLGroup,
+         ui->buttonMiscButtonsMinusGroup, ui->buttonMiscButtonsPlusGroup,
+         ui->buttonShoulderButtonsZRGroup, ui->buttonShoulderButtonsRGroup},
+        {ui->buttonZL, ui->buttonL, ui->buttonMinus, ui->buttonPlus, ui->buttonZR, ui->buttonR},
+        {ui->buttonMotionLeftGroup, ui->buttonMotionRightGroup,
+         ui->buttonMiscButtonsScreenshotGroup, ui->buttonMiscButtonsHomeGroup},
+        {ui->buttonMotionLeft, ui->buttonMotionRight, ui->buttonScreenshot, ui->buttonHome});
     for (auto* sb : analog_map_range_spinbox) {
         sb->setMinimumSize(88, 26);
         sb->setMaximumWidth(120);
@@ -1636,6 +1550,9 @@ void ConfigureInputPlayer::UpdateControllerAvailableButtons() {
     for (auto* widget : layout_hidden) {
         widget->hide();
     }
+    StormSwitch2InputUI::UpdateSwitch2Visibility(
+        {switch2_row_container, nullptr, switch2_gl_group, switch2_c_group, switch2_gr_group},
+        layout);
 }
 
 void ConfigureInputPlayer::UpdateControllerEnabledButtons() {

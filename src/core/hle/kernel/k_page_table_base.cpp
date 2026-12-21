@@ -327,8 +327,15 @@ Result KPageTableBase::InitializeForProcess(Svc::CreateProcessFlag as_type, bool
 
     size_t effective_remaining = remaining_size;
 #ifdef HAS_NCE
-    if (constexpr u64 FastmemEnd = 1ULL << 38; GetInteger(alloc_start) + needed_size <= FastmemEnd) {
-        effective_remaining = (std::min)(effective_remaining, static_cast<size_t>(FastmemEnd - (GetInteger(alloc_start) + needed_size)));
+    if (Settings::IsNceEnabled() || GetInteger(aslr_space_start) != 0) {
+        const u64 fastmem_end = GetInteger(aslr_space_start) + (1ULL << 38);
+        if (GetInteger(alloc_start) + needed_size <= fastmem_end) {
+            effective_remaining = (std::min<size_t>)(
+                effective_remaining,
+                static_cast<size_t>(fastmem_end - (GetInteger(alloc_start) + needed_size)));
+        } else {
+            effective_remaining = 0;
+        }
     }
 #endif
     size_t alias_rnd = 0, heap_rnd = 0, stack_rnd = 0, kmap_rnd = 0;

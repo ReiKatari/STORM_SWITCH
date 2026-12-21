@@ -94,6 +94,7 @@ private:
     void EnsureAllCategoriesConstructed();
     void FinalizeLazyTab(QWidget* tab);
     QList<QWidget*> GetTabsForCategory(int category_index) const;
+    void RebuildSearchIndex();
     void RunSearchFilter();
 
     std::unique_ptr<Ui::ConfigureDialog> ui;
@@ -125,6 +126,22 @@ private:
     bool m_enable_web_config{true};
     bool m_is_changing_language{false};
     bool m_theme_update_pending{false};
+    struct SearchEntry {
+        int cat_row{-1};
+        int tab_idx{-1};
+        bool is_shared{false};
+        QString cat_name;
+        QString tab_name;
+        QString title;
+        QString value;
+        QString tooltip;
+        QString full_blob;
+        QWidget* widget{nullptr};
+    };
+    std::vector<SearchEntry> m_search_index;
+    bool m_search_index_dirty{true};
+    QPushButton* m_open_profiles_btn{nullptr};
+    QPushButton* m_open_autoconfig_btn{nullptr};
     QPushButton* m_restore_defaults_btn{nullptr};
     QTimer* m_search_debounce_timer{nullptr};
     class QLineEdit* m_search_edit{nullptr};

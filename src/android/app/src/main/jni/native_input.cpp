@@ -12,6 +12,7 @@
 #include <jni.h>
 
 #include "android_config.h"
+#include "android_settings.h"
 #include "common/android/android_common.h"
 #include "common/android/id_cache.h"
 #include "hid_core/frontend/emulated_controller.h"
@@ -577,6 +578,7 @@ void Java_org_yuzu_yuzu_1emu_features_input_NativeInput_updateMappingsWithDefaul
 
     // Apply new mappings
     auto device = Common::ParamPackage(Common::Android::GetJString(env, j_device_params));
+    device.Set("button_layout", AndroidSettings::values.button_layout.GetValue());
     auto button_mappings = input_subsystem.GetButtonMappingForDevice(device);
     auto analog_mappings = input_subsystem.GetAnalogMappingForDevice(device);
     auto display_name = Common::Android::GetJString(env, j_display_name);

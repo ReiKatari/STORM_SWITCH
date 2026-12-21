@@ -453,7 +453,7 @@ Use Boost (1700MHz) to run at the Switch's highest native clock, or Fast (2000MH
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
       <source>Enable Host MMU Emulation (fastmem)</source>
-      <translation>Включить эмуляцию MMU хоста (fastmem)</translation>
+      <translation>Включить эмуляцию MMU хоста</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="113" />
@@ -823,7 +823,7 @@ Balanced offers better compatibility and may fix issues in some games.
 Accurate further improves compatibility at the cost of some performance.
 Strict is the slowest option, but can fix issues that require stricter synchronization.
 Default follows the GPU Accuracy setting.</source>
-      <translation>Управляет поведением синхронизации барьеров ГПУ (Fence).
+      <translation>Управляет поведением синхронизации барьеров ГПУ.
 «Немедленно» - самый быстрый вариант, но может вызывать артефакты.
 «Сбалансированно» - улучшенная совместимость.
 «Точно» - повышает стабильность ценой небольшой производительности.
@@ -948,7 +948,7 @@ Compute pipelines are always enabled on all other drivers.</source>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="263" />
       <source>Uses reactive flushing instead of predictive flushing, allowing more accurate memory syncing.</source>
-      <translation>Использует реактивный сброс (Reactive Flushing) вместо прогнозирующего, обеспечивая более точную синхронизацию памяти.</translation>
+      <translation>Использует реактивный сброс вместо прогнозирующего, обеспечивая более точную синхронизацию памяти.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="265" />
@@ -1488,7 +1488,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="490" />
       <source>Nearest Neighbor</source>
-      <translation>Ближайший сосед (Nearest Neighbor)</translation>
+      <translation>Ближайший сосед</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="491" />
@@ -1539,7 +1539,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="497" />
       <source>Area</source>
-      <translation>Область (Area)</translation>
+      <translation>Область</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="498" />
@@ -1654,8 +1654,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>Японский (日本語)</translation>
+      <source>Japanese</source>
+      <translation>Японский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1664,23 +1664,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>Французский (français)</translation>
+      <source>French</source>
+      <translation>Французский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>Немецкий (Deutsch)</translation>
+      <source>German</source>
+      <translation>Немецкий</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>Итальянский (italiano)</translation>
+      <source>Italian</source>
+      <translation>Итальянский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>Испанский (español)</translation>
+      <source>Spanish</source>
+      <translation>Испанский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1689,22 +1689,22 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>Корейский (한국어)</translation>
+      <source>Korean</source>
+      <translation>Корейский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>Голландский (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>Голландский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>Португальский (português)</translation>
+      <source>Portuguese</source>
+      <translation>Португальский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
+      <source>Russian</source>
       <translation>Русский</translation>
     </message>
     <message>
@@ -1734,23 +1734,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>Традиционный китайский (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>Традиционный китайский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>Бразильский португальский (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>Бразильский португальский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
       <source>Polish (polska)</source>
-      <translation>Польский (polska)</translation>
+      <translation>Польский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
-      <translation>Тайский (แบบไทย)</translation>
+      <source>Thai</source>
+      <translation>Тайский</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -2806,12 +2806,12 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
       <translation>Пользовательский сид RNG</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>Компилятор STORM Tier-2 (Суперблок JIT)</translation>
+      <source>STORM COMPILER</source>
+      <translation>Компилятор STORM COMPILER</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>Включает оптимизирующий компилятор STORM Tier-2 без накладных расходов (преобразует инструкции ARMv8.3 PAC/BTI в суперблоки и ускоряет чтение таймеров CNTVCT_EL0).</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>Включает оптимизирующий компилятор STORM COMPILER без накладных расходов (преобразует инструкции ARMv8.3 PAC/BTI в суперблоки и ускоряет чтение таймеров CNTVCT_EL0).</translation>
     </message>
     <message>
       <source>Enable Frame Generation (LSFG)</source>
@@ -2923,7 +2923,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Force 32:9 (Super UltraWide)</source>
-      <translation>Принудительно 32:9 (Super UltraWide)</translation>
+      <translation>Принудительно 32:9</translation>
     </message>
     <message>
       <source>Force 1:1 (Square)</source>
@@ -2939,7 +2939,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Force 18:9 (2:1 Univisium)</source>
-      <translation>Принудительно 18:9 (2:1 Univisium)</translation>
+      <translation>Принудительно 18:9</translation>
     </message>
     <message>
       <source>Force 19.5:9 (Modern Mobile)</source>
@@ -2955,11 +2955,11 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Force 24:10 (3840x1600 UltraWide+)</source>
-      <translation>Принудительно 24:10 (3840x1600 UltraWide+)</translation>
+      <translation>Принудительно 24:10 (3840x1600)</translation>
     </message>
     <message>
       <source>Force 32:10 (Super UltraWide 16:10)</source>
-      <translation>Принудительно 32:10 (Super UltraWide 16:10)</translation>
+      <translation>Принудительно 32:10</translation>
     </message>
     <message>
       <source>Force 48:9 (Triple Monitor 3x16:9)</source>
@@ -2978,8 +2978,8 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
       <translation>Авто-разблокировка 60/120 FPS</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>Португальский (Português)</translation>
+      <source>Portuguese</source>
+      <translation>Португальский</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -3037,7 +3037,7 @@ Default follows the GPU accuracy setting.
 Immediate signals fences right away (fastest, least accurate).
 Balanced waits only when required.
 Accurate always waits for the GPU to finish (slowest, most accurate).</source>
-      <translation>Управляет синхронизацией барьеров (fences) ГП.
+      <translation>Управляет синхронизацией барьеров ГП.
 «По умолчанию» следует настройке точности ГП.
 «Мгновенно» сигнализирует барьеры сразу (быстрее всего).
 «Сбалансированно» ждёт только при необходимости.
@@ -3050,8 +3050,8 @@ Required by some games for proper physics or rendering effects, but significantl
 Требуется некоторым играм для корректной физики или эффектов рендеринга, но заметно снижает производительность.</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>Польский (polski)</translation>
+      <source>Polish</source>
+      <translation>Польский</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
@@ -3273,10 +3273,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет доступ гостевой программы к памяти.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt; Включение этой оптимизации встраивает доступ к указателям PageTable::pointers в эмулируемый код.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Отключение этой функции заставляет все обращения к памяти проходить через функции Memory::Read/Memory::Write.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет доступ гостевой программы к памяти.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt; Включение этой оптимизации встраивает доступ к указателям PageTable::pointers в эмулируемый код.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Отключение этой функции заставляет все обращения к памяти проходить через функции Memory::Read/Memory::Write.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -3289,8 +3289,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Эта оптимизация позволяет избежать поиска диспетчера, позволяя эмитированным базовым блокам переходить непосредственно к другим базовым блокам, если конечный ПК статичен.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Эта оптимизация позволяет избежать поиска диспетчера, позволяя эмитированным базовым блокам переходить непосредственно к другим базовым блокам, если конечный ПК статичен.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -3303,8 +3303,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Эта оптимизация позволяет избежать поиска диспетчера, отслеживая потенциальные адреса возврата инструкций BL. Это приближено к тому, что происходит с буфером стека возврата на реальном ЦП.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Эта оптимизация позволяет избежать поиска диспетчера, отслеживая потенциальные адреса возврата инструкций BL. Это приближено к тому, что происходит с буфером стека возврата на реальном ЦП.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -3317,8 +3317,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Включите двухуровневую систему диспетчеризации. Сначала используется более быстрый диспетчер, написанный на ассемблере и имеющий небольшой кэш MRU для мест назначения переходов. Если он не справляется, диспетчеризация возвращается к более медленному диспетчеру на C++.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Включите двухуровневую систему диспетчеризации. Сначала используется более быстрый диспетчер, написанный на ассемблере и имеющий небольшой кэш MRU для мест назначения переходов. Если он не справляется, диспетчеризация возвращается к более медленному диспетчеру на C++.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -3331,8 +3331,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Включает IR-оптимизацию, которая уменьшает ненужные обращения к структуре контекста ЦП.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Включает IR-оптимизацию, которая уменьшает ненужные обращения к структуре контекста ЦП.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -3345,8 +3345,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Включает IR-оптимизацию, которая включает распространение констант.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Включает IR-оптимизацию, которая включает распространение констант.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -3359,8 +3359,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;Включает различные IR-оптимизации.&lt;/div&gt;
-           </translation>
+ &lt;div&gt;Включает различные IR-оптимизации.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -3374,9 +3374,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Если функция включена, смещение срабатывает только тогда, когда доступ пересекает границу страницы.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Если отключено, смещение срабатывает при всех смещенных доступах.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Если функция включена, смещение срабатывает только тогда, когда доступ пересекает границу страницы.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Если отключено, смещение срабатывает при всех смещенных доступах.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -3391,10 +3391,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет доступ гостевой программы к памяти.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt; Включение этой оптимизации приводит к тому, что чтение/запись гостевой памяти производится непосредственно в память и использует MMU хоста.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Отключение этой функции заставляет все обращения к памяти использовать программную эмуляцию MMU.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет доступ гостевой программы к памяти.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt; Включение этой оптимизации приводит к тому, что чтение/запись гостевой памяти производится непосредственно в память и использует MMU хоста.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Отключение этой функции заставляет все обращения к памяти использовать программную эмуляцию MMU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -3409,10 +3409,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет доступ гостевой программы к общей памяти.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Включение позволяет выполнять чтение/запись в общую память напрямую с использованием MMU хоста.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Отключение заставляет все такие обращения использовать программную эмуляцию MMU.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет доступ гостевой программы к общей памяти.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Включение позволяет выполнять чтение/запись в общую память напрямую с использованием MMU хоста.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Отключение заставляет все такие обращения использовать программную эмуляцию MMU.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -3426,9 +3426,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет исключительные обращения гостевой программы к памяти.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Включение снижает накладные расходы при сбоях fastmem во время таких обращений.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет исключительные обращения гостевой программы к памяти.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Включение снижает накладные расходы при сбоях fastmem во время таких обращений.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -3442,9 +3442,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет обращение к памяти, позволяя успешное обращение к недопустимой памяти.&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;Включение этой оптимизации снижает накладные расходы на все обращения к памяти и не влияет на программы, которые не обращаются к недопустимой памяти.&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;Эта оптимизация ускоряет обращение к памяти, позволяя успешное обращение к недопустимой памяти.&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;Включение этой оптимизации снижает накладные расходы на все обращения к памяти и не влияет на программы, которые не обращаются к недопустимой памяти.&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -3595,7 +3595,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>При включении сохраняет оригинальный байткод гостевых шейдеров Maxwell в виде файлов .ash в папке DumpDir/shaders/. Полезно для анализа через nvdisasm.</translation>
+      <translation>При включении сохраняет оригинальный байткод гостевых шейдеров Maxwell в виде файлов.ash в папке DumpDir/shaders/. Полезно для анализа через nvdisasm.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -7049,7 +7049,7 @@ Drag points to change position, or double-click table cells to edit values.</sou
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.cpp" line="228" />
       <source>English</source>
-      <translation>Английский (English)</translation>
+      <translation>Английский</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.cpp" line="311" />
@@ -7976,10 +7976,10 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%1 из %n результата</numerusform>
-        <numerusform>%1 из %n результатов</numerusform>
-        <numerusform>%1 из %n результатов</numerusform>
-      </translation>
+ <numerusform>%1 из %n результата</numerusform>
+ <numerusform>%1 из %n результатов</numerusform>
+ <numerusform>%1 из %n результатов</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -9283,10 +9283,10 @@ Debug Message: </source>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>Остался %n файл</numerusform>
-        <numerusform>Осталось %n файла</numerusform>
-        <numerusform>Осталось %n файлов</numerusform>
-      </translation>
+ <numerusform>Остался %n файл</numerusform>
+ <numerusform>Осталось %n файла</numerusform>
+ <numerusform>Осталось %n файлов</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -9311,30 +9311,30 @@ Please, only use this feature to install updates and DLC.</source>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>Установлен %n новый файл</numerusform>
-        <numerusform>Установлено %n новых файла</numerusform>
-        <numerusform>Установлено %n новых файлов</numerusform>
-      </translation>
+ <numerusform>Установлен %n новый файл</numerusform>
+ <numerusform>Установлено %n новых файла</numerusform>
+ <numerusform>Установлено %n новых файлов</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>Перезаписан %n файл</numerusform>
-        <numerusform>Перезаписано %n файла</numerusform>
-        <numerusform>Перезаписано %n файлов</numerusform>
-      </translation>
+ <numerusform>Перезаписан %n файл</numerusform>
+ <numerusform>Перезаписано %n файла</numerusform>
+ <numerusform>Перезаписано %n файлов</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>Не удалось установить %n файл</numerusform>
-        <numerusform>Не удалось установить %n файла</numerusform>
-        <numerusform>Не удалось установить %n файлов</numerusform>
-      </translation>
+ <numerusform>Не удалось установить %n файл</numerusform>
+ <numerusform>Не удалось установить %n файла</numerusform>
+ <numerusform>Не удалось установить %n файлов</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -9585,10 +9585,10 @@ Please, only use this feature to install updates and DLC.</source>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>Компиляция: %n шейдер</numerusform>
-        <numerusform>Компиляция: %n шейдера</numerusform>
-        <numerusform>Компиляция: %n шейдеров</numerusform>
-      </translation>
+ <numerusform>Компиляция: %n шейдер</numerusform>
+ <numerusform>Компиляция: %n шейдера</numerusform>
+ <numerusform>Компиляция: %n шейдеров</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9802,7 +9802,7 @@ Would you like to bypass this and exit anyway?</source>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="54" />
       <source>Area</source>
-      <translation>Область (Area)</translation>
+      <translation>Область</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="55" />
@@ -9865,7 +9865,7 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Нет</translation>
     </message>
     <message>
-      <source>F&amp;amp;ullscreen</source>
+      <source>F&amp;ullscreen</source>
       <translation>Полноэкранный режим</translation>
     </message>
     <message>
@@ -9893,7 +9893,7 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
-      <source>Проверка &amp;amp;обновлений...</source>
+      <source>Проверка &amp;обновлений...</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
@@ -9949,7 +9949,7 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Запуск апплета Mii</translation>
     </message>
     <message>
-      <source>Am&amp;amp;iibo</source>
+      <source>Am&amp;iibo</source>
       <translation>Кабинет Amiibo</translation>
     </message>
     <message>
@@ -9999,6 +9999,50 @@ Would you like to bypass this and exit anyway?</source>
     <message>
       <source>Установить файлы в NAND</source>
       <translation>Установить файлы в NAND</translation>
+    </message>
+    <message>
+      <source>System firmware not installed</source>
+      <translation>Системная прошивка не установлена</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
+
+Nintendo Switch 2 titles (.nup / 0400...) require system firmware (system fonts, Mii archives, and OS modules) and usually stall on a black screen during kernel and GPU startup without it.
+
+Install firmware now or continue at your own risk?</source>
+      <translation>Системная прошивка не установлена (FW: Нет).
+
+Игры Nintendo Switch 2 (.nup / 0400...) требуют системную прошивку (системные шрифты, архивы Mii и модули ОС) и без неё обычно зависают на чёрном экране при запуске ядра и GPU.
+
+Установить прошивку сейчас или продолжить на свой страх и риск?</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
+
+Many Nintendo Switch games require system firmware (system fonts, Mii applets, and OS modules) and may stall on a black screen or fail to boot without it.
+
+Install firmware now or continue at your own risk?</source>
+      <translation>Системная прошивка не установлена (FW: Нет).
+
+Многим играм Nintendo Switch требуется системная прошивка (системные шрифты, апплеты Mii и модули ОС), и без неё они могут зависать на чёрном экране или не запускаться.
+
+Установить прошивку сейчас или продолжить на свой страх и риск?</translation>
+    </message>
+    <message>
+      <source>Install firmware</source>
+      <translation>Установить прошивку</translation>
+    </message>
+    <message>
+      <source>Continue anyway</source>
+      <translation>Продолжить</translation>
+    </message>
+    <message>
+      <source>System firmware is missing (Tools -&gt; Install firmware).</source>
+      <translation>Системная прошивка отсутствует (Инструменты -&gt; Установить прошивку).</translation>
+    </message>
+    <message>
+      <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
+      <translation>Не удалось проверить обновления на GitHub и stormgamesworld.ru: %1</translation>
     </message>
   </context>
   <context>
@@ -10415,6 +10459,78 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/render/performance_overlay.cpp" line="151" />
       <source>%1 ms</source>
       <translation>%1 ms</translation>
+    </message>
+    <message>
+      <source>Minimize to HUD</source>
+      <translation>Свернуть в HUD</translation>
+    </message>
+    <message>
+      <source>Monitoring</source>
+      <translation>Мониторинг</translation>
+    </message>
+    <message>
+      <source>Save states</source>
+      <translation>Сохранения</translation>
+    </message>
+    <message>
+      <source>CFW tweaks</source>
+      <translation>CFW твики</translation>
+    </message>
+    <message>
+      <source>Reload cheats</source>
+      <translation>Перезагрузить читы</translation>
+    </message>
+    <message>
+      <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
+      <translation>Быстрые сохранения работают мгновенно без выхода из игры (F5 - сохранить, F7 - загрузить):</translation>
+    </message>
+    <message>
+      <source>Save</source>
+      <translation>Сохранить</translation>
+    </message>
+    <message>
+      <source>Load</source>
+      <translation>Загрузить</translation>
+    </message>
+    <message>
+      <source>Inject Amiibo</source>
+      <translation>Инжектировать Amiibo</translation>
+    </message>
+    <message>
+      <source>Eject Amiibo</source>
+      <translation>Извлечь Amiibo</translation>
+    </message>
+    <message>
+      <source>Toggle (ReverseNX)</source>
+      <translation>Переключить (ReverseNX)</translation>
+    </message>
+    <message>
+      <source>Auto-heal artifacts</source>
+      <translation>Автолечение артефактов</translation>
+    </message>
+    <message>
+      <source>Game state saved to Slot %1!</source>
+      <translation>Состояние игры успешно сохранено в Слот %1!</translation>
+    </message>
+    <message>
+      <source>Failed to save to Slot %1.</source>
+      <translation>Ошибка при сохранении в Слот %1.</translation>
+    </message>
+    <message>
+      <source>Game state loaded from Slot %1!</source>
+      <translation>Состояние игры успешно загружено из Слота %1!</translation>
+    </message>
+    <message>
+      <source>Failed to load Slot %1.</source>
+      <translation>Ошибка при загрузке Слота %1.</translation>
+    </message>
+    <message>
+      <source>Virtual Amiibo active in game</source>
+      <translation>Виртуальный Amiibo активен в игре</translation>
+    </message>
+    <message>
+      <source>Artifacts fixed!</source>
+      <translation>Артефакты устранены!</translation>
     </message>
   </context>
   <context>
@@ -11772,7 +11888,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>Убедитесь, что файл ключей имеет расширение .keys, и попробуйте снова.</translation>
+      <translation>Убедитесь, что файл ключей имеет расширение.keys, и попробуйте снова.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />
@@ -13680,6 +13796,22 @@ Error code: %3</source>
       <source>STORM SWITCH - Translate</source>
       <translation>STORM SWITCH - Перевод</translation>
     </message>
+    <message>
+      <source>Translate screen now</source>
+      <translation>Перевести экран сейчас</translation>
+    </message>
+    <message>
+      <source>Translator settings...</source>
+      <translation>Настройки переводчика...</translation>
+    </message>
+    <message>
+      <source>Show or hide HUD subtitles</source>
+      <translation>Показать или скрыть HUD субтитры</translation>
+    </message>
+    <message>
+      <source>Hide floating button</source>
+      <translation>Скрыть плавающую кнопку</translation>
+    </message>
   </context>
   <context>
     <name>StormGamesWorldDialog</name>
@@ -13946,6 +14078,13 @@ Error code: %3</source>
     <message>
       <source>Select Game Download Folder</source>
       <translation>Выберите папку для сохранения игр</translation>
+    </message>
+  </context>
+  <context>
+    <name>ConfigureGameBananaMods</name>
+    <message>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
+      <translation>Всего модов: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Включено: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Отключено: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
     </message>
   </context>
 </TS>

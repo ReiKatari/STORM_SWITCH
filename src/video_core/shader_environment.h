@@ -33,7 +33,7 @@ class Memorymanager;
 namespace VideoCommon {
 
 // Current Switch 2 (Ampere -> Maxwell) lowering ABI version stored in versioned cache records.
-inline constexpr u32 NX2_SHADER_ABI_VERSION = 10;
+inline constexpr u32 NX2_SHADER_ABI_VERSION = 11;
 
 // Sentinel prefix for length+CRC32 framed records in vulkan.bin / vulkan_mesh.bin / opengl.bin.
 // Cannot collide with legacy record headers whose leading u32 is num_envs (1..MaxShaderProgram).
@@ -159,7 +159,7 @@ protected:
     void InitializeNativeCode(u32 source_header_size = 128,
                               const std::function<bool(u64)>& on_native_key = {},
                               bool geometry_stage = false, u8 tessellation_stage = 0,
-                              bool is_compute = false);
+                              bool is_compute = false, bool allow_emulated_tensor = false);
     size_t native_source_size{};
     u64 native_program_key{};
     std::vector<std::array<u32, 4>> native_source_instructions;
@@ -233,7 +233,8 @@ public:
     explicit ComputeEnvironment(Tegra::Engines::KeplerCompute& kepler_compute_,
                                 Tegra::MemoryManager& gpu_memory_, GPUVAddr program_base_,
                                 u32 start_address_,
-                                const std::function<bool(u64)>& on_native_key = {});
+                                const std::function<bool(u64)>& on_native_key = {},
+                                bool allow_emulated_tensor = false);
 
     ~ComputeEnvironment() override = default;
 
@@ -308,6 +309,10 @@ public:
 
     [[nodiscard]] u32 NativeAbiVersion() const noexcept {
         return native_abi_version;
+    }
+
+    [[nodiscard]] u8 NativeLoweringFlags() const noexcept {
+        return native_lowering_flags;
     }
 
     /// Validates or re-lowers a cached Switch 2 native shader record against `expected_abi`.

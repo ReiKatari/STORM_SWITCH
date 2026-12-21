@@ -829,7 +829,7 @@ Balanced offers better compatibility and may fix issues in some games.
 Accurate further improves compatibility at the cost of some performance.
 Strict is the slowest option, but can fix issues that require stricter synchronization.
 Default follows the GPU Accuracy setting.</source>
-      <translation>控制 GPU 栅栏（Fence）的同步方式。
+      <translation>控制 GPU 栅栏的同步方式。
 默认遵循 GPU 精度设置。
 立即会马上发出信号（最快）。
 平衡仅在需要时等待。
@@ -914,7 +914,7 @@ Higher values can reduce stutter during texture loading but may impact frame con
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="249" />
       <source>Determines the number of depth slices processed in a single dispatch.
 Increasing this can improve throughput on high-end GPUs but may cause TDR or driver timeouts on weaker hardware.</source>
-      <translation>确定在单次调度（Dispatch）中处理的深度切片（Depth Slices）数量。
+      <translation>确定在单次调度中处理的深度切片数量。
 增加此数值可以提高高端 GPU 的吞吐量（处理效率），但在性能较弱的硬件上可能会引发 TDR（驱动程序重置）或驱动超时。</translation>
     </message>
     <message>
@@ -1650,8 +1650,8 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="535" />
-      <source>Japanese (日本語)</source>
-      <translation>日语 (日本語)</translation>
+      <source>Japanese</source>
+      <translation>日语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="536" />
@@ -1660,23 +1660,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="537" />
-      <source>French (français)</source>
-      <translation>法语 (français)</translation>
+      <source>French</source>
+      <translation>法语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="538" />
-      <source>German (Deutsch)</source>
-      <translation>德语 (Deutsch)</translation>
+      <source>German</source>
+      <translation>德语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="539" />
-      <source>Italian (italiano)</source>
-      <translation>意大利语 (italiano)</translation>
+      <source>Italian</source>
+      <translation>意大利语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="540" />
-      <source>Spanish (español)</source>
-      <translation>西班牙语 (español)</translation>
+      <source>Spanish</source>
+      <translation>西班牙语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="541" />
@@ -1685,23 +1685,23 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="542" />
-      <source>Korean (한국어)</source>
-      <translation>韩语 (한국어)</translation>
+      <source>Korean</source>
+      <translation>韩语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="543" />
-      <source>Dutch (Nederlands)</source>
-      <translation>荷兰语 (Nederlands)</translation>
+      <source>Dutch</source>
+      <translation>荷兰语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="544" />
-      <source>Portuguese (português)</source>
-      <translation>葡萄牙语 (português)</translation>
+      <source>Portuguese</source>
+      <translation>葡萄牙语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="545" />
-      <source>Russian (Русский)</source>
-      <translation>俄语 (Русский)</translation>
+      <source>Russian</source>
+      <translation>俄语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="546" />
@@ -1730,13 +1730,13 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="551" />
-      <source>Traditional Chinese (正體中文)</source>
-      <translation>繁体中文 (正體中文)</translation>
+      <source>Traditional Chinese</source>
+      <translation>繁体中文</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="552" />
-      <source>Brazilian Portuguese (português do Brasil)</source>
-      <translation>巴西-葡萄牙语 (português do Brasil)</translation>
+      <source>Brazilian Portuguese</source>
+      <translation>巴西-葡萄牙语</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="553" />
@@ -1745,7 +1745,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
-      <source>Thai (แบบไทย)</source>
+      <source>Thai</source>
       <translation>泰语</translation>
     </message>
     <message>
@@ -2533,7 +2533,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Texture Unswizzle</source>
-      <translation>纹理重排解码 (Unswizzle)</translation>
+      <translation>纹理重排解码</translation>
     </message>
     <message>
       <source>GPU Texture Unswizzle</source>
@@ -2549,7 +2549,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Fix Bloom</source>
-      <translation>修复泛光 (Bloom)</translation>
+      <translation>修复泛光</translation>
     </message>
     <message>
       <source>Исправление Bloom</source>
@@ -2695,7 +2695,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Pins emulation threads to physical performance cores.</source>
-      <translation>将模拟线程绑定到物理性能核心 (P-Cores)。</translation>
+      <translation>将模拟线程绑定到物理性能核心。</translation>
     </message>
     <message>
       <source>Reduces power draw and frame stuttering with adaptive delivery.</source>
@@ -2747,7 +2747,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Releases synchronization fences earlier to reduce frame presentation latency.</source>
-      <translation>更早释放同步栅栏 (Fences)，以降低画面呈现的输入延迟。</translation>
+      <translation>更早释放同步栅栏，以降低画面呈现的输入延迟。</translation>
     </message>
     <message>
       <source>Runs optimization passes on compiled SPIR-V shaders.</source>
@@ -2798,12 +2798,12 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
       <translation>自定义随机数种子</translation>
     </message>
     <message>
-      <source>STORM Tier-2 JIT Compiler</source>
-      <translation>STORM Tier-2 JIT 编译器</translation>
+      <source>STORM COMPILER</source>
+      <translation>STORM COMPILER 编译器</translation>
     </message>
     <message>
-      <source>Enables the zero-overhead STORM Tier-2 instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
-      <translation>启用零开销 STORM Tier-2 指令预优化器与超块 JIT 调优器。</translation>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>启用零开销 STORM COMPILER 指令预优化器与超块 JIT 调优器。</translation>
     </message>
     <message>
       <source>Enable Frame Generation (LSFG)</source>
@@ -2863,7 +2863,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Early Release Fences</source>
-      <translation>提前释放同步栅栏 (Fences)</translation>
+      <translation>提前释放同步栅栏</translation>
     </message>
     <message>
       <source>Optimize SPIR-V Output</source>
@@ -2970,8 +2970,8 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
       <translation>自动解锁 60/120 FPS</translation>
     </message>
     <message>
-      <source>Portuguese (Português)</source>
-      <translation>葡萄牙语 (Português)</translation>
+      <source>Portuguese</source>
+      <translation>葡萄牙语</translation>
     </message>
     <message>
       <source>Traditional Chinese</source>
@@ -3028,7 +3028,7 @@ Default follows the GPU accuracy setting.
 Immediate signals fences right away (fastest, least accurate).
 Balanced waits only when required.
 Accurate always waits for the GPU to finish (slowest, most accurate).</source>
-      <translation>控制 GPU 栅栏（Fence）的同步方式。
+      <translation>控制 GPU 栅栏的同步方式。
 默认遵循 GPU 精度设置。
 立即会马上发出信号（最快）。
 平衡仅在需要时等待。
@@ -3041,8 +3041,8 @@ Required by some games for proper physics or rendering effects, but significantl
 某些游戏需要此功能才能实现正常的物理或渲染效果，但会显著降低性能。</translation>
     </message>
     <message>
-      <source>Polish (polski)</source>
-      <translation>波兰语 (polski)</translation>
+      <source>Polish</source>
+      <translation>波兰语</translation>
     </message>
     <message>
       <source>Celsius (°C)</source>
@@ -3070,11 +3070,11 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>Turbo</source>
-      <translation>加速 (Turbo)</translation>
+      <translation>加速</translation>
     </message>
     <message>
       <source>Slow</source>
-      <translation>减速 (Slow)</translation>
+      <translation>减速</translation>
     </message>
   </context>
   <context>
@@ -3263,10 +3263,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to go through the Memory::Read/Memory::Write functions.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;这个选项提升了来宾程序的内存访问速度。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;这个选项提升了来宾程序的内存访问速度。&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;启用内嵌到 PageTable::pointers 指向已发射代码的指针。&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;禁用此选项将强制通过 Memory::Read/Memory::Write 函数进行内存访问。&lt;/div&gt;
-           </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="48" />
@@ -3279,8 +3279,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by allowing emitted basic blocks to jump directly to other basic blocks if the destination PC is static.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;该选项通过允许发出的基本块直接跳转到其他基本块(如果目标 PC 是静态的)来避免调度器的查找。&lt;/div&gt;
-           </translation>
+ &lt;div&gt;该选项通过允许发出的基本块直接跳转到其他基本块(如果目标 PC 是静态的)来避免调度器的查找。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="60" />
@@ -3293,8 +3293,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;This optimization avoids dispatcher lookups by keeping track potential return addresses of BL instructions. This approximates what happens with a return stack buffer on a real CPU.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;该选项通过跟踪 BL 指令的潜在返回地址来避免调度器查找。这近似于 CPU 返回堆栈缓冲区的情况。&lt;/div&gt;
-           </translation>
+ &lt;div&gt;该选项通过跟踪 BL 指令的潜在返回地址来避免调度器查找。这近似于 CPU 返回堆栈缓冲区的情况。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="72" />
@@ -3307,8 +3307,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enable a two-tiered dispatch system. A faster dispatcher written in assembly has a small MRU cache of jump destinations is used first. If that fails, dispatch falls back to the slower C++ dispatcher.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;启用两层调度系统。首先使用一个更快的调度程序跳转至目标 MRU 缓存。如果失败，调度返回到较慢的 C++ 调度程序。&lt;/div&gt;
-           </translation>
+ &lt;div&gt;启用两层调度系统。首先使用一个更快的调度程序跳转至目标 MRU 缓存。如果失败，调度返回到较慢的 C++ 调度程序。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="84" />
@@ -3321,8 +3321,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables an IR optimization that reduces unnecessary accesses to the CPU context structure.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;启用 IR 优化，以减少 CPU 对上下文结构的不必要访问。&lt;/div&gt;
-           </translation>
+ &lt;div&gt;启用 IR 优化，以减少 CPU 对上下文结构的不必要访问。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="96" />
@@ -3335,8 +3335,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables IR optimizations that involve constant propagation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;启用涉及恒定传播的 IR 优化。&lt;/div&gt;
-           </translation>
+ &lt;div&gt;启用涉及恒定传播的 IR 优化。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="108" />
@@ -3349,8 +3349,8 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div&gt;Enables miscellaneous IR optimizations.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div&gt;启用其他的 IR 优化。&lt;/div&gt;
-           </translation>
+ &lt;div&gt;启用其他的 IR 优化。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="120" />
@@ -3364,9 +3364,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;When disabled, a misalignment is triggered on all misaligned accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;启用时，只有当访问越过页面边界时才会触发偏移。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;启用时，只有当访问越过页面边界时才会触发偏移。&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;禁用时，所有未对齐的访问都会触发偏移。&lt;/div&gt;
-           </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="133" />
@@ -3381,10 +3381,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;此优化能加快正在运行的游戏对内存的访问速度。&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;启用此选项可以使模拟内存的读/写直接在内存中进行，并利用主机的 MMU 机制。&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;禁用这个功能会迫使所有的内存访问都使用软件 MMU 进行模拟。&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;此优化能加快正在运行的游戏对内存的访问速度。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;启用此选项可以使模拟内存的读/写直接在内存中进行，并利用主机的 MMU 机制。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;禁用这个功能会迫使所有的内存访问都使用软件 MMU 进行模拟。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="147" />
@@ -3399,10 +3399,10 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Disabling this forces all exclusive memory accesses to use Software MMU Emulation.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;此优化能提高正在运行的游戏对独占内存的访问速度。&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;启用此选项可使模拟独占内存的读/写直接在内存中进行，并利用主机的 MMU 机制。&lt;/div&gt;
-            &lt;div style="white-space: nowrap"&gt;禁用此功能将迫使所有的独占内存访问都通过软件 MMU 进行模拟。&lt;/div&gt;
-           </translation>
+ &lt;div style="white-space: nowrap"&gt;此优化能提高正在运行的游戏对独占内存的访问速度。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;启用此选项可使模拟独占内存的读/写直接在内存中进行，并利用主机的 MMU 机制。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;禁用此功能将迫使所有的独占内存访问都通过软件 MMU 进行模拟。&lt;/div&gt;
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="161" />
@@ -3416,9 +3416,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of fastmem failure of exclusive memory accesses.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;此优化能提高正在运行的游戏对独占内存的访问速度。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;此优化能提高正在运行的游戏对独占内存的访问速度。&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;启用此功能将减少独占内存访问条件下 fastmem 机制失败带来的性能开销。&lt;/div&gt;
-           </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="174" />
@@ -3432,9 +3432,9 @@ Required by some games for proper physics or rendering effects, but significantl
             &lt;div style="white-space: nowrap"&gt;Enabling it reduces the overhead of all memory accesses and has no impact on programs that don't access invalid memory.&lt;/div&gt;
            </source>
       <translation>
-            &lt;div style="white-space: nowrap"&gt;此选项允许无效内存的访问从而提高内存访问速度。&lt;/div&gt;
+ &lt;div style="white-space: nowrap"&gt;此选项允许无效内存的访问从而提高内存访问速度。&lt;/div&gt;
 &lt;div style="white-space: nowrap"&gt;启用此选项将减少内存访问的开销，并且对不访问无效内存的程序没有影响。&lt;/div&gt;
-           </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_cpu_debug.ui" line="187" />
@@ -3585,7 +3585,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="377" />
       <source>When checked, it will dump original Maxwell guest shader bytecode (the input to the recompiler) as .ash files under DumpDir/shaders/. Useful for inspection with nvdisasm.</source>
-      <translation>选中后,它会将原始的 Maxwell 客户端着色器字节码 (重编译器的输入) 以 .ash 文件形式转储到 DumpDir/shaders/ 下。对于使用 nvdisasm 检查很有用。</translation>
+      <translation>选中后,它会将原始的 Maxwell 客户端着色器字节码 (重编译器的输入) 以.ash 文件形式转储到 DumpDir/shaders/ 下。对于使用 nvdisasm 检查很有用。</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
@@ -3690,7 +3690,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
       <source>Kiosk (Quest) Mode</source>
-      <translation>Kiosk (Quest) 模式</translation>
+      <translation>展台模式</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
@@ -4538,7 +4538,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Texture Unswizzle</source>
-      <translation>纹理重排解码 (Unswizzle)</translation>
+      <translation>纹理重排解码</translation>
     </message>
     <message>
       <source>GPU Texture Unswizzle</source>
@@ -4554,7 +4554,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Fix Bloom</source>
-      <translation>修复泛光 (Bloom)</translation>
+      <translation>修复泛光</translation>
     </message>
     <message>
       <source>Fix bloom effects</source>
@@ -7779,8 +7779,8 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
-        <numerusform>%n个结果中的第%1个</numerusform>
-      </translation>
+ <numerusform>%n个结果中的第%1个</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -9040,8 +9040,8 @@ Debug Message: </source>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
-        <numerusform>剩余 %n 个文件</numerusform>
-      </translation>
+ <numerusform>剩余 %n 个文件</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -9065,26 +9065,26 @@ Please, only use this feature to install updates and DLC.</source>
       <source>%n file(s) were newly installed
 </source>
       <translation>
-        <numerusform>已新安装 %n 个文件
+ <numerusform>已新安装 %n 个文件
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
-        <numerusform>已覆盖了 %n 个文件</numerusform>
-      </translation>
+ <numerusform>已覆盖了 %n 个文件</numerusform>
+ </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
-        <numerusform>%n 个文件安装失败
+ <numerusform>%n 个文件安装失败
 </numerusform>
-      </translation>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -9332,8 +9332,8 @@ Please, only use this feature to install updates and DLC.</source>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
-        <numerusform>正在编译：%n 个着色器</numerusform>
-      </translation>
+ <numerusform>正在编译：%n 个着色器</numerusform>
+ </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9608,8 +9608,8 @@ Would you like to bypass this and exit anyway?</source>
       <translation>空</translation>
     </message>
     <message>
-      <source>F&amp;amp;ullscreen</source>
-      <translation>全屏(&amp;amp;F)</translation>
+      <source>F&amp;ullscreen</source>
+      <translation>全屏(&amp;F)</translation>
     </message>
     <message>
       <source>Fullscreen</source>
@@ -9636,7 +9636,7 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
-      <source>Проверка &amp;amp;обновлений...</source>
+      <source>Проверка &amp;обновлений...</source>
       <translation>Проверка обновлений</translation>
     </message>
     <message>
@@ -9692,8 +9692,8 @@ Would you like to bypass this and exit anyway?</source>
       <translation>Mii 编辑</translation>
     </message>
     <message>
-      <source>Am&amp;amp;iibo</source>
-      <translation>Am&amp;amp;iibo</translation>
+      <source>Am&amp;iibo</source>
+      <translation>Am&amp;iibo</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -9742,6 +9742,50 @@ Would you like to bypass this and exit anyway?</source>
     <message>
       <source>Установить файлы в NAND</source>
       <translation>Установить файлы в NAND</translation>
+    </message>
+    <message>
+      <source>System firmware not installed</source>
+      <translation>未安装系统固件</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
+
+Nintendo Switch 2 titles (.nup / 0400...) require system firmware (system fonts, Mii archives, and OS modules) and usually stall on a black screen during kernel and GPU startup without it.
+
+Install firmware now or continue at your own risk?</source>
+      <translation>未安装系统固件（固件: 无）。
+
+Nintendo Switch 2 游戏（.nup / 0400...）需要系统固件（系统字体、Mii 存档与系统模块），缺少固件通常会在内核与 GPU 启动时停留在黑屏状态。
+
+立即安装固件，还是自行承担风险继续启动？</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
+
+Many Nintendo Switch games require system firmware (system fonts, Mii applets, and OS modules) and may stall on a black screen or fail to boot without it.
+
+Install firmware now or continue at your own risk?</source>
+      <translation>未安装系统固件（固件: 无）。
+
+许多 Nintendo Switch 游戏需要系统固件（系统字体、Mii 小程序与系统模块），缺少固件可能会导致黑屏卡死或无法启动。
+
+立即安装固件，还是自行承担风险继续启动？</translation>
+    </message>
+    <message>
+      <source>Install firmware</source>
+      <translation>安装固件</translation>
+    </message>
+    <message>
+      <source>Continue anyway</source>
+      <translation>仍然继续</translation>
+    </message>
+    <message>
+      <source>System firmware is missing (Tools -&gt; Install firmware).</source>
+      <translation>缺少系统固件（工具 -&gt; 安装固件）。</translation>
+    </message>
+    <message>
+      <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
+      <translation>无法在 GitHub 和 stormgamesworld.ru 上检查更新：%1</translation>
     </message>
   </context>
   <context>
@@ -10146,6 +10190,78 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/render/performance_overlay.cpp" line="151" />
       <source>%1 ms</source>
       <translation>%1 ms</translation>
+    </message>
+    <message>
+      <source>Minimize to HUD</source>
+      <translation>最小化到 HUD</translation>
+    </message>
+    <message>
+      <source>Monitoring</source>
+      <translation>监控</translation>
+    </message>
+    <message>
+      <source>Save states</source>
+      <translation>即时存档</translation>
+    </message>
+    <message>
+      <source>CFW tweaks</source>
+      <translation>CFW 调优</translation>
+    </message>
+    <message>
+      <source>Reload cheats</source>
+      <translation>重新加载金手指</translation>
+    </message>
+    <message>
+      <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
+      <translation>快速存档无需退出游戏即可即时生效（F5 保存，F7 读取）：</translation>
+    </message>
+    <message>
+      <source>Save</source>
+      <translation>保存</translation>
+    </message>
+    <message>
+      <source>Load</source>
+      <translation>加载</translation>
+    </message>
+    <message>
+      <source>Inject Amiibo</source>
+      <translation>注入 Amiibo</translation>
+    </message>
+    <message>
+      <source>Eject Amiibo</source>
+      <translation>弹出 Amiibo</translation>
+    </message>
+    <message>
+      <source>Toggle (ReverseNX)</source>
+      <translation>切换 (ReverseNX)</translation>
+    </message>
+    <message>
+      <source>Auto-heal artifacts</source>
+      <translation>自动修复画面异常</translation>
+    </message>
+    <message>
+      <source>Game state saved to Slot %1!</source>
+      <translation>游戏状态已保存至槽位 %1！</translation>
+    </message>
+    <message>
+      <source>Failed to save to Slot %1.</source>
+      <translation>保存至槽位 %1 失败。</translation>
+    </message>
+    <message>
+      <source>Game state loaded from Slot %1!</source>
+      <translation>已从槽位 %1 加载游戏状态！</translation>
+    </message>
+    <message>
+      <source>Failed to load Slot %1.</source>
+      <translation>从槽位 %1 加载失败。</translation>
+    </message>
+    <message>
+      <source>Virtual Amiibo active in game</source>
+      <translation>虚拟 Amiibo 已在游戏中激活</translation>
+    </message>
+    <message>
+      <source>Artifacts fixed!</source>
+      <translation>画面异常已修复！</translation>
     </message>
   </context>
   <context>
@@ -11409,7 +11525,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="83" />
       <source>Verify your keys file has a .keys extension and try again.</source>
-      <translation>请确保密钥文件具有 .keys 的扩展名后重试。</translation>
+      <translation>请确保密钥文件具有.keys 的扩展名后重试。</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />
@@ -13267,6 +13383,22 @@ Error code: %3</source>
       <source>STORM SWITCH - Translate</source>
       <translation>STORM SWITCH - 翻译</translation>
     </message>
+    <message>
+      <source>Translate screen now</source>
+      <translation>立即翻译屏幕</translation>
+    </message>
+    <message>
+      <source>Translator settings...</source>
+      <translation>翻译器设置...</translation>
+    </message>
+    <message>
+      <source>Show or hide HUD subtitles</source>
+      <translation>显示或隐藏 HUD 字幕</translation>
+    </message>
+    <message>
+      <source>Hide floating button</source>
+      <translation>隐藏浮动按钮</translation>
+    </message>
   </context>
   <context>
     <name>StormGamesWorldDialog</name>
@@ -13533,6 +13665,13 @@ Error code: %3</source>
     <message>
       <source>Select Game Download Folder</source>
       <translation>选择游戏下载文件夹</translation>
+    </message>
+  </context>
+  <context>
+    <name>ConfigureGameBananaMods</name>
+    <message>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
+      <translation>模组总计：&lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 已启用：&lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 已禁用：&lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
     </message>
   </context>
 </TS>
