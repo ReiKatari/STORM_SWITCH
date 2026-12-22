@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <numeric>
 #include <optional>
 #include <span>
@@ -20,6 +21,7 @@
 #include "common/assert.h"
 #include "common/bit_util.h"
 #include "common/common_types.h"
+#include "common/compat_registry.h"
 #include "common/div_ceil.h"
 #include "common/logging.h"
 #include "common/scratch_buffer.h"
@@ -615,12 +617,47 @@ bool AstcDataLooksOpaque(std::span<const u8> data) noexcept {
     return Tegra::Texture::ASTC::IsOpaque(data);
 }
 
+namespace {
+
+std::atomic<bool> g_selective_astc_bc3_enabled{false};
+
+} // namespace
+
+void SetSelectiveAstcBc3Enabled(bool enabled) noexcept {
+    g_selective_astc_bc3_enabled.store(enabled, std::memory_order_relaxed);
+}
+
+bool IsSelectiveAstcBc3Enabled() noexcept {
+    return g_selective_astc_bc3_enabled.load(std::memory_order_relaxed);
+}
+
+Settings::AstcRecompression EffectiveAstcRecompression(const ImageInfo& info) noexcept {
+    const auto global = Settings::values.astc_recompression.GetValue();
+    if (global != Settings::AstcRecompression::Uncompressed) {
+        return global;
+    }
+    if (!g_selective_astc_bc3_enabled.load(std::memory_order_relaxed) ||
+        !IsPixelFormatASTC(info.format) || !Settings::IsCurrentProgramSwitch2() ||
+        !Common::Compat::HasQuirk(Settings::GetCurrentProgramID(),
+                                  Common::Compat::Quirk::ForceAstcBc3Recompression)) {
+        return Settings::AstcRecompression::Uncompressed;
+    }
+    u64 rgba8_bytes = u64{info.size.width} * u64{info.size.height} * u64{info.size.depth} *
+                      static_cast<u64>((std::max)(info.resources.layers, 1)) * 4ULL;
+    if (info.resources.levels > 1) {
+        rgba8_bytes += rgba8_bytes / 3ULL;
+    }
+    constexpr u64 GIANT_ATLAS_THRESHOLD_BYTES = 64ULL * 1024ULL * 1024ULL;
+    return rgba8_bytes >= GIANT_ATLAS_THRESHOLD_BYTES ? Settings::AstcRecompression::Bc3
+                                                      : Settings::AstcRecompression::Uncompressed;
+}
+
 u64 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
     if (info.type == ImageType::Buffer) {
         return u64{info.size.width} * BytesPerBlock(info.format);
     }
     static constexpr Extent2D TILE_SIZE{1, 1};
-    const auto recompression_setting = Settings::values.astc_recompression.GetValue();
+    const auto recompression_setting = EffectiveAstcRecompression(info);
     if (IsPixelFormatASTC(info.format) &&
         recompression_setting != Settings::AstcRecompression::Uncompressed) {
         const u64 bpp_div =
@@ -655,7 +692,7 @@ u64 CalculateSliceConvertedSizeBytes(const ImageInfo& info, s32 level) noexcept 
     if (info.type == ImageType::Buffer) {
         return u64{info.size.width} * BytesPerBlock(info.format);
     }
-    const auto recompression_setting = Settings::values.astc_recompression.GetValue();
+    const auto recompression_setting = EffectiveAstcRecompression(info);
     const Extent3D mip_size = AdjustMipSize(info.size, level);
     if (IsPixelFormatASTC(info.format) &&
         recompression_setting != Settings::AstcRecompression::Uncompressed) {
@@ -1023,7 +1060,7 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
         const auto input_offset = input.subspan(copy.buffer_offset);
         copy.buffer_offset = output_offset;
 
-        const auto recompression_setting = Settings::values.astc_recompression.GetValue();
+        const auto recompression_setting = EffectiveAstcRecompression(info);
         const bool astc = IsPixelFormatASTC(info.format);
 
         if (astc && recompression_setting == Settings::AstcRecompression::Uncompressed) {
@@ -1108,8 +1145,13 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
                              ConvertedBytesPerBlock(info.format);
         }
 
-        copy.buffer_row_length = mip_size.width;
-        copy.buffer_image_height = mip_size.height;
+        if (astc && recompression_setting != Settings::AstcRecompression::Uncompressed) {
+            copy.buffer_row_length = Common::AlignUp(mip_size.width, 4U);
+            copy.buffer_image_height = Common::AlignUp(mip_size.height, 4U);
+        } else {
+            copy.buffer_row_length = mip_size.width;
+            copy.buffer_image_height = mip_size.height;
+        }
     }
 }
 

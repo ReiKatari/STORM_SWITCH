@@ -256,7 +256,23 @@ void TextureCache<P>::RunGarbageCollector() {
         }
         --num_iterations;
         auto& image = slot_images[image_id];
-        const u64 min_active_age = (is_s2 && !aggressive_mode) ? 180ULL : 4ULL;
+        bool is_bound_rt = (image_id == rt_depth_image_id);
+        if (!is_bound_rt) {
+            for (const ImageId bound_rt : rt_image_id) {
+                if (bound_rt == image_id) {
+                    is_bound_rt = true;
+                    break;
+                }
+            }
+        }
+        if (is_bound_rt) {
+            lru_cache.Touch(image.lru_index, frame_tick);
+            return false;
+        }
+        const bool is_live_rt_or_gpu =
+            True(image.flags & (ImageFlagBits::RenderTarget | ImageFlagBits::GpuModified));
+        const u64 min_active_age =
+            is_s2 ? (aggressive_mode ? (is_live_rt_or_gpu ? 30ULL : 8ULL) : 180ULL) : 4ULL;
         if (True(image.flags & ImageFlagBits::IsDecoding) ||
             frame_tick < image.last_frame_tick + min_active_age) {
             lru_cache.Touch(image.lru_index, frame_tick);
@@ -387,13 +403,61 @@ void TextureCache<P>::RunGarbageCollector() {
             DeleteImage(id, img.scale_tick > frame_tick + 5);
         }
     }
-    if (is_s2 && EffectiveUsedMemory() < expected_memory) {
+    bool pressure_triggered = false;
+    if constexpr (requires { runtime.MemoryPressureEvents(); }) {
+        const u32 pressure_events = runtime.MemoryPressureEvents();
+        if (pressure_events != last_memory_pressure_events) {
+            last_memory_pressure_events = pressure_events;
+            pressure_triggered = true;
+        }
+    }
+    if (is_s2 && !pressure_triggered && EffectiveUsedMemory() < expected_memory) {
+#ifdef __ANDROID__
+        constexpr u64 PERIODIC_SWEEP_THRESHOLD = 1536_MiB;
+#else
+        constexpr u64 PERIODIC_SWEEP_THRESHOLD = 4_GiB;
+#endif
+        if ((frame_tick % 60ULL) == 0 && frame_tick > 600ULL &&
+            EffectiveUsedMemory() > PERIODIC_SWEEP_THRESHOLD) {
+            size_t cold_budget = 8;
+            const auto ColdSweep = [this, &cold_budget](ImageId image_id) {
+                if (cold_budget == 0) {
+                    return true;
+                }
+                --cold_budget;
+                auto& img = slot_images[image_id];
+                if (True(img.flags & (ImageFlagBits::IsDecoding | ImageFlagBits::RenderTarget |
+                                      ImageFlagBits::GpuModified)) ||
+                    frame_tick < img.last_frame_tick + 600ULL) {
+                    return false;
+                }
+                bool is_bound_rt = (image_id == rt_depth_image_id);
+                if (!is_bound_rt) {
+                    for (const ImageId rt_id : rt_image_id) {
+                        if (rt_id == image_id) {
+                            is_bound_rt = true;
+                            break;
+                        }
+                    }
+                }
+                if (is_bound_rt) {
+                    return false;
+                }
+                if (True(img.flags & ImageFlagBits::Tracked)) {
+                    UntrackImage(img, image_id);
+                }
+                UnregisterImage(image_id);
+                DeleteImage(image_id, img.scale_tick > frame_tick + 5);
+                return false;
+            };
+            lru_cache.ForEachItemBelow(frame_tick - 600ULL, ColdSweep);
+        }
         return;
     }
     if (frame_tick > ticks_to_destroy) {
         lru_cache.ForEachItemBelow(frame_tick - ticks_to_destroy, Cleanup);
     }
-    if (EffectiveUsedMemory() >= critical_memory) {
+    if (pressure_triggered || EffectiveUsedMemory() >= critical_memory) {
         Configure(true);
         if (frame_tick > ticks_to_destroy) {
             lru_cache.ForEachItemBelow(frame_tick - ticks_to_destroy, Cleanup);
@@ -412,7 +476,7 @@ void TextureCache<P>::HandleLiveResolutionChange() {
              last_res_up_scale, 1U << last_res_down_shift, new_up, 1U << new_down);
     for (auto it = slot_images.begin(); it != slot_images.end(); ++it) {
         Image& image = *(*it).second;
-        image.flags &= ~ImageFlagBits::IsRescalable;
+        image.flags &= ~(ImageFlagBits::IsRescalable | ImageFlagBits::RescaleFailed);
         if (True(image.flags & ImageFlagBits::Rescaled)) {
             ScaleDown(image);
         }
@@ -787,10 +851,15 @@ bool TextureCache<P>::RescaleRenderTargets() {
             const auto scale_up = [this, &all_scaled](ImageId image_id) {
                 if (image_id != CORRUPT_ID && slot_images.contains(image_id)) {
                     Image& image = slot_images[image_id];
+                    if (True(image.flags & ImageFlagBits::RescaleFailed)) {
+                        all_scaled = false;
+                        return;
+                    }
                     if (False(image.flags & ImageFlagBits::Rescaled)) {
                         ScaleUp(image);
                     }
                     if (False(image.flags & ImageFlagBits::Rescaled)) {
+                        image.flags |= ImageFlagBits::RescaleFailed;
                         all_scaled = false;
                     }
                 }
@@ -3287,11 +3356,20 @@ void TextureCache<P>::TickAsyncSparseUpload() {
             BufferImageCopy copy{};
             if (all_zero) {
                 std::memset(dst_span.data(), 0, dst_span.size());
+                const bool align_bcn_row =
+                    task.is_astc &&
+                    EffectiveAstcRecompression(info) != Settings::AstcRecompression::Uncompressed;
                 copy = task.is_converted ? BufferImageCopy{
                                                .buffer_offset = 0,
                                                .buffer_size = out_bytes_per_layer,
-                                               .buffer_row_length = level_size.width,
-                                               .buffer_image_height = level_size.height,
+                                               .buffer_row_length =
+                                                   align_bcn_row
+                                                       ? Common::AlignUp(level_size.width, 4U)
+                                                       : level_size.width,
+                                               .buffer_image_height =
+                                                   align_bcn_row
+                                                       ? Common::AlignUp(level_size.height, 4U)
+                                                       : level_size.height,
                                                .image_subresource =
                                                    {
                                                        .base_level = level,
@@ -3555,9 +3633,14 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
 
     if constexpr (requires { runtime.UseOpaqueAstcFormat(); }) {
         constexpr size_t MaxScanBytes = 64_MiB;
-        if (IsPixelFormatASTC(new_info.format) && runtime.UseOpaqueAstcFormat()) {
+        if (IsPixelFormatASTC(new_info.format) && runtime.UseOpaqueAstcFormat() &&
+            EffectiveAstcRecompression(new_info) == Settings::AstcRecompression::Bc3) {
             const size_t scan_bytes = CalculateGuestSizeInBytes(new_info);
-            if (scan_bytes <= MaxScanBytes) {
+            const bool is_large_non_hud =
+                scan_bytes >= 2_MiB &&
+                (new_info.resources.layers >= 2 ||
+                 (new_info.size.width >= 1024 && new_info.size.height >= 1024));
+            if (is_large_non_hud && scan_bytes <= MaxScanBytes) {
                 // Scanned where it is when it is in one piece; only copied (into the scratch
                 // buffer) when the range is split.
                 Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead>

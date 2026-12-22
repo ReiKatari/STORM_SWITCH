@@ -606,6 +606,7 @@ private:
     Common::ScratchBuffer<u8> unswizzle_data_buffer;
     u64 host_oom_retry_frame{};
     u64 host_oom_failures{};
+    u32 last_memory_pressure_events{};
     std::chrono::steady_clock::time_point host_oom_log_time{};
     Common::ScratchBuffer<u8> astc_scan_buffer;
     u64 astc_opaque_images{};

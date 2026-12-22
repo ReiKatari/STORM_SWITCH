@@ -12,6 +12,7 @@
 
 #include "common/common_types.h"
 #include "common/scratch_buffer.h"
+#include "common/settings_enums.h"
 
 #include "video_core/surface.h"
 #include "video_core/texture_cache/image_base.h"
@@ -116,6 +117,12 @@ void ExecuteUnswizzlePlan(Tegra::MemoryManager& gpu_memory, const UnswizzlePlan&
 
 void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
                   std::span<BufferImageCopy> copies);
+
+void SetSelectiveAstcBc3Enabled(bool enabled) noexcept;
+
+[[nodiscard]] bool IsSelectiveAstcBc3Enabled() noexcept;
+
+[[nodiscard]] Settings::AstcRecompression EffectiveAstcRecompression(const ImageInfo& info) noexcept;
 
 [[nodiscard]] boost::container::small_vector<BufferImageCopy, 16> FullDownloadCopies(
     const ImageInfo& info);

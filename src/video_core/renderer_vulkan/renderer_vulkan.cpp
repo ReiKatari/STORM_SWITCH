@@ -193,15 +193,21 @@ try
         LOG_INFO(Render_Vulkan, "Device does not support optimal BCn textures; safely defaulting ASTC recompression to Uncompressed");
         Settings::values.astc_recompression.SetValue(Settings::AstcRecompression::Uncompressed);
     }
-    if (!device.IsOptimalAstcSupported() && device.IsOptimalBcnSupported() &&
-        (device.IsXclipse() ||
-         (Settings::IsCurrentProgramSwitch2() &&
-          Common::Compat::HasQuirk(Settings::GetCurrentProgramID(),
-                                   Common::Compat::Quirk::ForceAstcBc3Recompression))) &&
+    const bool selective_s2_bc3 =
+        !device.IsOptimalAstcSupported() && device.IsOptimalBcnSupported() &&
+        Settings::IsCurrentProgramSwitch2() &&
+        Common::Compat::HasQuirk(Settings::GetCurrentProgramID(),
+                                 Common::Compat::Quirk::ForceAstcBc3Recompression);
+    VideoCommon::SetSelectiveAstcBc3Enabled(selective_s2_bc3);
+    if (!device.IsOptimalAstcSupported() && device.IsOptimalBcnSupported() && device.IsXclipse() &&
         Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Uncompressed) {
         LOG_INFO(Render_Vulkan,
-                 "Switch 2 on non-ASTC GPU: enabling BC3/BC1 ASTC recompression to prevent giant terrain atlas VRAM exhaustion");
+                 "Xclipse GPU: enabling BC3/BC1 ASTC recompression to avoid uncompressed ASTC overhead");
         Settings::values.astc_recompression.SetValue(Settings::AstcRecompression::Bc3);
+    } else if (selective_s2_bc3 &&
+               Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Uncompressed) {
+        LOG_INFO(Render_Vulkan,
+                 "Switch 2 on non-ASTC GPU: enabling selective giant-atlas (>=64 MiB) BC3 ASTC recompression; smaller/HUD textures keep GPU compute ASTC decode");
     }
 
     if (Settings::values.renderer_force_max_clock.GetValue() && device.ShouldBoostClocks()) {
@@ -256,7 +262,9 @@ try
 RendererVulkan::~RendererVulkan() {
     scheduler.RegisterOnSubmit([] {});
     present_manager.WaitPresent();
+    scheduler.Finish();
     void(device.GetLogical().WaitIdle());
+    VideoCommon::SetSelectiveAstcBc3Enabled(false);
     performance_scaler.reset();
 }
 

@@ -60,7 +60,7 @@ using VideoCore::Surface::SurfaceType;
 
 namespace {
 constexpr bool ENABLE_MSAA_RESOLVE_CONSUME = true;
-constexpr bool ENABLE_MSAA_COLOR_DISCARD = false;
+constexpr bool ENABLE_MSAA_COLOR_DISCARD = true;
 
 [[nodiscard]] constexpr bool NeedsExplicitBorderColorFormat(VkFormat format) {
     switch (format) {
@@ -159,7 +159,8 @@ constexpr VkBorderColor ConvertBorderColor(const std::array<float, 4>& color) {
     if (mode != Settings::AstcDecodeMode::Gpu && mode != Settings::AstcDecodeMode::Hybrid) {
         return false;
     }
-    return Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Uncompressed &&
+    return VideoCommon::EffectiveAstcRecompression(info) ==
+               Settings::AstcRecompression::Uncompressed &&
            info.size.depth == 1 && info.type != ImageType::Linear && info.type != ImageType::Buffer;
 }
 
@@ -2715,17 +2716,44 @@ constexpr std::array<VkFormat, 2> OPAQUE_ASTC_VIEW_FORMATS{
     VK_FORMAT_BC1_RGBA_SRGB_BLOCK,
 };
 
+constexpr std::array<VkFormat, 2> BC3_ASTC_VIEW_FORMATS{
+    VK_FORMAT_BC3_UNORM_BLOCK,
+    VK_FORMAT_BC3_SRGB_BLOCK,
+};
+
 [[nodiscard]] bool IsOpaqueBc1Astc(const TextureCacheRuntime& runtime, const ImageInfo& info) {
-    return info.astc_opaque && IsPixelFormatASTC(info.format) && runtime.UseOpaqueAstcFormat();
+    return info.astc_opaque && IsPixelFormatASTC(info.format) && runtime.UseOpaqueAstcFormat() &&
+           VideoCommon::EffectiveAstcRecompression(info) == Settings::AstcRecompression::Bc3;
+}
+
+[[nodiscard]] bool IsSelectiveBc3Astc(const TextureCacheRuntime& runtime, const ImageInfo& info) {
+    return !IsOpaqueBc1Astc(runtime, info) && IsPixelFormatASTC(info.format) &&
+           !runtime.device.IsOptimalAstcSupported() && runtime.device.IsOptimalBcnSupported() &&
+           VideoCommon::EffectiveAstcRecompression(info) == Settings::AstcRecompression::Bc3;
+}
+
+[[nodiscard]] std::span<const VkFormat> AstcViewFormats(TextureCacheRuntime& runtime,
+                                                        const ImageInfo& info) {
+    if (IsOpaqueBc1Astc(runtime, info)) {
+        return OPAQUE_ASTC_VIEW_FORMATS;
+    }
+    if (IsSelectiveBc3Astc(runtime, info)) {
+        return BC3_ASTC_VIEW_FORMATS;
+    }
+    return runtime.ViewFormats(info.format);
 }
 
 [[nodiscard]] std::optional<VkFormat> AstcHostFormat(const TextureCacheRuntime& runtime,
                                                      const ImageInfo& info) {
-    if (!IsOpaqueBc1Astc(runtime, info)) {
-        return std::nullopt;
+    if (IsOpaqueBc1Astc(runtime, info)) {
+        return VideoCore::Surface::IsPixelFormatSRGB(info.format) ? VK_FORMAT_BC1_RGBA_SRGB_BLOCK
+                                                                  : VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
     }
-    return VideoCore::Surface::IsPixelFormatSRGB(info.format) ? VK_FORMAT_BC1_RGBA_SRGB_BLOCK
-                                                              : VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+    if (IsSelectiveBc3Astc(runtime, info)) {
+        return VideoCore::Surface::IsPixelFormatSRGB(info.format) ? VK_FORMAT_BC3_SRGB_BLOCK
+                                                                  : VK_FORMAT_BC3_UNORM_BLOCK;
+    }
+    return std::nullopt;
 }
 
 bool TextureCacheRuntime::UseOpaqueAstcFormat() const {
@@ -2735,7 +2763,8 @@ bool TextureCacheRuntime::UseOpaqueAstcFormat() const {
         return value == nullptr || value[0] != '0';
     }();
     return enabled && !device.IsOptimalAstcSupported() && device.IsOptimalBcnSupported() &&
-           Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Bc3;
+           (Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Bc3 ||
+            VideoCommon::IsSelectiveAstcBc3Enabled());
 }
 
 
@@ -2758,9 +2787,7 @@ Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu
     : VideoCommon::ImageBase(info_, gpu_addr_, cpu_addr_), scheduler{&runtime_.scheduler},
       runtime{&runtime_},
       original_image(MakeImage(runtime_.device, runtime_.memory_allocator, info,
-                               IsOpaqueBc1Astc(runtime_, info)
-                                   ? std::span<const VkFormat>{OPAQUE_ASTC_VIEW_FORMATS}
-                                   : runtime->ViewFormats(info.format),
+                               AstcViewFormats(runtime_, info),
                                AstcHostFormat(runtime_, info),
                                IsUnwrittenSparse(info, gpu_addr_))),
       aspect_mask(ImageAspectMask(info.format)) {
@@ -3403,6 +3430,7 @@ bool Image::ScaleUp(bool ignore) {
     const u32 scaled_width = resolution.ScaleUp(info.size.width);
     const u32 scaled_height = is_2d ? resolution.ScaleUp(info.size.height) : info.size.height;
     if (!runtime->CanScaleExtent(info.size.width, info.size.height, is_2d)) {
+        flags |= ImageFlagBits::RescaleFailed;
         return false;
     }
     if (scaled_image && (scaled_extent.width != scaled_width || scaled_extent.height != scaled_height)) {
@@ -3415,9 +3443,7 @@ bool Image::ScaleUp(bool ignore) {
         scaled_info.size.height = scaled_height;
         try {
             scaled_image = MakeImage(runtime->device, runtime->memory_allocator, scaled_info,
-                                     IsOpaqueBc1Astc(*runtime, scaled_info)
-                                         ? std::span<const VkFormat>{OPAQUE_ASTC_VIEW_FORMATS}
-                                         : runtime->ViewFormats(info.format),
+                                     AstcViewFormats(*runtime, scaled_info),
                                      AstcHostFormat(*runtime, scaled_info));
             scaled_extent = {scaled_width, scaled_height};
             ignore = false;
@@ -3428,6 +3454,7 @@ bool Image::ScaleUp(bool ignore) {
             scaled_image.reset();
             scaled_extent = {};
             has_scaled = false;
+            flags |= ImageFlagBits::RescaleFailed;
             return false;
         }
     }
@@ -3617,6 +3644,10 @@ ImageView::ImageView(TextureCacheRuntime& runtime, const VideoCommon::ImageViewI
         format_info.format = VideoCore::Surface::IsPixelFormatSRGB(format)
                                  ? VK_FORMAT_BC1_RGBA_SRGB_BLOCK
                                  : VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+    } else if (IsSelectiveBc3Astc(runtime, image.info) && IsPixelFormatASTC(format)) {
+        format_info.format = VideoCore::Surface::IsPixelFormatSRGB(format)
+                                 ? VK_FORMAT_BC3_SRGB_BLOCK
+                                 : VK_FORMAT_BC3_UNORM_BLOCK;
     }
     if (device->ApiVersion() >= VK_API_VERSION_1_3) {
         const VkFormatProperties3 properties3 =

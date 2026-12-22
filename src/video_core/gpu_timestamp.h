@@ -24,7 +24,8 @@ namespace Tegra {
 /// changes every few frames, and each change recreates and re-uploads its render targets.
 [[nodiscard]] constexpr bool UsesLegacyAmpereTimestamps(u64 program_id) noexcept {
     constexpr u64 MarioKartWorldProgramId = 0x0400C3F00006E000ULL;
-    return program_id == MarioKartWorldProgramId;
+    constexpr u64 MarioKartWorldAltProgramId = 0x0400C3F00895E000ULL;
+    return program_id == MarioKartWorldProgramId || program_id == MarioKartWorldAltProgramId;
 }
 
 /// The last present's CoreTiming time and the GPU clock latched with it, packed into one word so
