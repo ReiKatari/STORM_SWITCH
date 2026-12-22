@@ -47,6 +47,7 @@ enum class ImageFlagBits : u32 {
     Unbacked = 1 << 20, ///< Sparse image with no backing allocation yet.
     UnwrittenSparse = 1 << 21, ///< Unwritten Switch 2 sparse pool until first write.
     ComputeStorageWritten = 1 << 22, ///< Written by a compute storage image (ImageWrite).
+    RescaleFailed = 1 << 23, ///< ScaleUp rejected (e.g. dim_cap / VRAM) for current scale factor.
 };
 DECLARE_ENUM_FLAG_OPERATORS(ImageFlagBits)
 

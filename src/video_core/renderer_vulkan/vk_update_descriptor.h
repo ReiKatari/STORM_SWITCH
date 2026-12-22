@@ -6,8 +6,10 @@
 
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstring>
+#include <memory>
 #include <variant>
 #include <vector>
 #include "video_core/vulkan_common/vulkan_wrapper.h"
@@ -70,7 +72,13 @@ class UpdateDescriptorQueue final {
     static constexpr size_t FRAMES_IN_FLIGHT = 8;
 
 public:
+#ifdef __ANDROID__
+    static constexpr size_t GUEST_FRAME_PAYLOAD_SIZE = 0x40000;
+    static constexpr size_t MAX_CHUNKS_PER_FRAME = 8;
+#else
     static constexpr size_t GUEST_FRAME_PAYLOAD_SIZE = 0x80000;
+    static constexpr size_t MAX_CHUNKS_PER_FRAME = 16;
+#endif
     static constexpr size_t COMPUTE_FRAME_PAYLOAD_SIZE = 0x20000;
 
     explicit UpdateDescriptorQueue(const Device& device_, size_t frame_payload_size_,
@@ -172,6 +180,12 @@ private:
             z + 0x9E3779B97F4A7C15ULL + (resource_signature << 6) + (resource_signature >> 2);
     }
 
+    struct FrameSlot {
+        std::vector<std::unique_ptr<DescriptorUpdateEntry[]>> chunks;
+        size_t chunk_index{0};
+        u32 quiet_frames{0};
+    };
+
     const Device& device;
     const size_t frame_payload_size;
     const bool supports_descriptor_buffer;
@@ -181,7 +195,7 @@ private:
     DescriptorUpdateEntry* payload_cursor = nullptr;
     DescriptorUpdateEntry* payload_start = nullptr;
     const DescriptorUpdateEntry* upload_start = nullptr;
-    std::vector<DescriptorUpdateEntry> payload;
+    std::array<FrameSlot, FRAMES_IN_FLIGHT> frame_slots{};
 };
 
 // TODO: should these be separate classes instead?

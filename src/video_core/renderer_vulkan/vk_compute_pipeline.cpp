@@ -202,8 +202,8 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
         {
             std::scoped_lock lock{build_mutex};
             active_tasks.fetch_sub(1U, std::memory_order_acq_rel);
+            build_condvar.notify_all();
         }
-        build_condvar.notify_all();
     }};
     if (thread_worker) {
         const auto priority = active_notify ? Common::ThreadWorker::Priority::High
@@ -216,9 +216,9 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                 std::scoped_lock lock{build_mutex};
                 is_built.store(true, std::memory_order_release);
                 active_tasks.fetch_sub(1U, std::memory_order_acq_rel);
+                build_condvar.notify_all();
             }
             ClearTimedOutComputePipeline(this);
-            build_condvar.notify_all();
             if (active_notify) {
                 active_notify->MarkShaderComplete();
             }
@@ -257,7 +257,7 @@ bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
 
     if (IsComputePipelineTimedOut(this)) {
         std::unique_lock lock{build_mutex};
-        const bool built = build_condvar.wait_for(lock, std::chrono::milliseconds{1}, [this] {
+        const bool built = build_condvar.wait_for(lock, std::chrono::milliseconds{15}, [this] {
             return is_built.load(std::memory_order_acquire);
         });
         if (!built) {
@@ -268,9 +268,14 @@ bool ComputePipeline::WaitBuiltOnEmulationThreadSlow(Scheduler& scheduler,
         return static_cast<bool>(pipeline);
     }
 
+#ifdef __ANDROID__
+    constexpr auto MAX_ASYNC_WAIT = std::chrono::milliseconds{2000};
+#else
+    constexpr auto MAX_ASYNC_WAIT = std::chrono::milliseconds{4000};
+#endif
     const auto effective_timeout =
         Settings::values.use_asynchronous_shaders.GetValue()
-            ? (std::min)(timeout, std::chrono::milliseconds{2000})
+            ? (std::min)(timeout, MAX_ASYNC_WAIT)
             : timeout;
     static constexpr auto SLICE = std::chrono::milliseconds{25};
     const auto deadline = std::chrono::steady_clock::now() + effective_timeout;

@@ -925,11 +925,12 @@ bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
         return true;
     }
     const bool burst = shader_notify.InFlightCount() > 4;
+    const bool small_burst = shader_notify.InFlightCount() > 0 && shader_notify.InFlightCount() <= 8;
 #ifdef __ANDROID__
     const s64 slice_cap =
         burst ? (has_graphics_pipeline_library ? 1800 : 2500) : native_wait_budget_us;
 #else
-    const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
+    const s64 slice_cap = burst ? (small_burst ? 4000 : 1500) : native_wait_budget_us;
 #endif
     s64 step_budget =
         (std::min)({native_wait_budget_us, frame_mandatory_wait_budget_us, slice_cap});
@@ -1728,9 +1729,10 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline,
             regs.zeta_enable != 0 && regs.depth_test_enable != 0 && color_history;
         const auto& rt0 = regs.rt[0];
         const bool is_fullscreen_quad = draw_size <= 6;
+        const bool rt0_blended = regs.blend.enable[0] != 0;
         const bool screen_sized_overlay =
-            color_history && !is_fullscreen_quad && rt0.width >= 640 && rt0.height >= 360 &&
-            rt0.depth <= 1 && rt0.width != rt0.height;
+            rt0_blended && color_history && !is_fullscreen_quad && rt0.width >= 640 &&
+            rt0.height >= 360 && rt0.depth <= 1 && rt0.width != rt0.height;
         const bool optional_overlay_skip = shader_compat.allow_async_screen_overlay_skip && screen_sized_overlay;
         const bool can_discard = CanDiscardPendingDraw(
             true, depth_tested || optional_overlay_skip,
@@ -1746,11 +1748,13 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline,
                 return nullptr;
             }
             const bool burst = shader_notify.InFlightCount() > 4;
+            const bool small_burst =
+                shader_notify.InFlightCount() > 0 && shader_notify.InFlightCount() <= 8;
 #ifdef __ANDROID__
             const s64 slice_cap =
                 burst ? (has_graphics_pipeline_library ? 1800 : 2500) : native_wait_budget_us;
 #else
-            const s64 slice_cap = burst ? 1500 : native_wait_budget_us;
+            const s64 slice_cap = burst ? (small_burst ? 4000 : 1500) : native_wait_budget_us;
 #endif
             s64 step_budget =
                 (std::min)({native_wait_budget_us, frame_mandatory_wait_budget_us, slice_cap});
@@ -2060,12 +2064,19 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
         cached_entry->env_snapshots = std::move(env_snapshots);
         cached_entry->native_extras = std::move(native_extras);
         std::scoped_lock lock{spirv_cache_mutex};
-        if (compiled_spirv_cache.size() >= 4096) {
-            for (size_t i = 0; i < 1024 && !compiled_spirv_order.empty(); ++i) {
+#ifdef __ANDROID__
+        constexpr size_t MAX_GRAPHICS_SPIRV_CACHE = 256;
+        constexpr size_t EVICT_GRAPHICS_SPIRV_BATCH = 64;
+#else
+        constexpr size_t MAX_GRAPHICS_SPIRV_CACHE = 1024;
+        constexpr size_t EVICT_GRAPHICS_SPIRV_BATCH = 256;
+#endif
+        if (compiled_spirv_cache.size() >= MAX_GRAPHICS_SPIRV_CACHE) {
+            for (size_t i = 0; i < EVICT_GRAPHICS_SPIRV_BATCH && !compiled_spirv_order.empty(); ++i) {
                 compiled_spirv_cache.erase(compiled_spirv_order.front());
                 compiled_spirv_order.pop_front();
             }
-            if (compiled_spirv_cache.size() >= 4096) {
+            if (compiled_spirv_cache.size() >= MAX_GRAPHICS_SPIRV_CACHE) {
                 compiled_spirv_cache.clear();
                 compiled_spirv_order.clear();
             }
@@ -2279,12 +2290,19 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
             auto entry = std::make_shared<CompiledComputeSpirvEntry>(
                 CompiledComputeSpirvEntry{code, program.info, std::move(env_snapshot), std::move(native_extra)});
             std::scoped_lock lock{spirv_cache_mutex};
-            if (compiled_compute_spirv_cache.size() >= 8192) {
-                for (size_t i = 0; i < 1024 && !compiled_compute_spirv_order.empty(); ++i) {
+#ifdef __ANDROID__
+            constexpr size_t MAX_COMPUTE_SPIRV_CACHE = 256;
+            constexpr size_t EVICT_COMPUTE_SPIRV_BATCH = 64;
+#else
+            constexpr size_t MAX_COMPUTE_SPIRV_CACHE = 1024;
+            constexpr size_t EVICT_COMPUTE_SPIRV_BATCH = 256;
+#endif
+            if (compiled_compute_spirv_cache.size() >= MAX_COMPUTE_SPIRV_CACHE) {
+                for (size_t i = 0; i < EVICT_COMPUTE_SPIRV_BATCH && !compiled_compute_spirv_order.empty(); ++i) {
                     compiled_compute_spirv_cache.erase(compiled_compute_spirv_order.front());
                     compiled_compute_spirv_order.pop_front();
                 }
-                if (compiled_compute_spirv_cache.size() >= 8192) {
+                if (compiled_compute_spirv_cache.size() >= MAX_COMPUTE_SPIRV_CACHE) {
                     compiled_compute_spirv_cache.clear();
                     compiled_compute_spirv_order.clear();
                 }
