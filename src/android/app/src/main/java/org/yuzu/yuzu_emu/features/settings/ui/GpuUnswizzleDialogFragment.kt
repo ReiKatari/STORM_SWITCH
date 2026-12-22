@@ -14,6 +14,7 @@ import android.widget.ArrayAdapter
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogGpuUnswizzleBinding
 import org.yuzu.yuzu_emu.features.settings.model.view.GpuUnswizzleSetting
@@ -103,7 +104,7 @@ class GpuUnswizzleDialogFragment : DialogFragment() {
             updateDropdownsState(checked)
         }
 
-        val dialog = MaterialAlertDialogBuilder(themedContext, R.style.EdenMaterialDialog)
+        val dialog = EdenMaterialDialog.builder(themedContext)
             .setTitle(item.title)
             .setView(binding.root)
             .create()

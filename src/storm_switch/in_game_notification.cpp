@@ -15,6 +15,7 @@
 #include "qt_common/config/uisettings.h"
 #include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/common/storm_theme.h"
 #include "storm_switch/in_game_notification.h"
 
 namespace {
@@ -32,97 +33,26 @@ struct NotificationThemePalette {
 };
 
 NotificationThemePalette ResolveActiveThemePalette(const QColor& requested_accent) {
-    const QString theme = QString::fromStdString(UISettings::values.theme).toLower();
+    const auto theme_pal = StormTheme::GetThemePalette();
     NotificationThemePalette pal;
-
-    if (theme == QStringLiteral("storm_day") || theme.startsWith(QStringLiteral("light"))) {
-        pal.is_light = true;
-        pal.bg_top = QColor(248, 250, 255, 248);
-        pal.bg_bottom = QColor(235, 241, 251, 252);
-        pal.card_inner_border = QColor(15, 23, 42, 28);
-        pal.title_color = QColor(15, 23, 42);
-        pal.subtitle_color = QColor(51, 65, 85);
-        pal.theme_accent = QColor(2, 132, 199);
-    } else if (theme.startsWith(QStringLiteral("solarized"))) {
-        pal.is_light = false;
-        pal.bg_top = QColor(0, 43, 54, 246);
-        pal.bg_bottom = QColor(7, 54, 66, 252);
-        pal.card_inner_border = QColor(147, 161, 161, 42);
-        pal.title_color = QColor(253, 246, 227);
-        pal.subtitle_color = QColor(147, 161, 161);
-        pal.theme_accent = QColor(42, 161, 152);
-    } else if (theme == QStringLiteral("storm_cyberpunk") ||
-               theme.startsWith(QStringLiteral("cyberpunk"))) {
-        pal.bg_top = QColor(22, 9, 41, 246);
-        pal.bg_bottom = QColor(11, 4, 24, 252);
-        pal.card_inner_border = QColor(255, 0, 127, 55);
-        pal.title_color = QColor(253, 242, 248);
-        pal.subtitle_color = QColor(244, 114, 182);
-        pal.theme_accent = QColor(0, 240, 255);
-    } else if (theme == QStringLiteral("storm_matrix") ||
-               theme.startsWith(QStringLiteral("emerald"))) {
-        pal.bg_top = QColor(6, 32, 24, 246);
-        pal.bg_bottom = QColor(3, 18, 14, 252);
-        pal.card_inner_border = QColor(16, 185, 129, 50);
-        pal.title_color = QColor(236, 253, 245);
-        pal.subtitle_color = QColor(167, 243, 208);
-        pal.theme_accent = QColor(16, 185, 129);
-    } else if (theme == QStringLiteral("storm_warhammer40k") ||
-               theme == QStringLiteral("storm_gothic") ||
-               theme.startsWith(QStringLiteral("blood_moon"))) {
-        pal.bg_top = QColor(36, 8, 14, 246);
-        pal.bg_bottom = QColor(20, 4, 8, 252);
-        pal.card_inner_border = QColor(244, 63, 94, 52);
-        pal.title_color = QColor(255, 241, 242);
-        pal.subtitle_color = QColor(254, 205, 211);
-        pal.theme_accent = QColor(239, 68, 68);
-    } else if (theme == QStringLiteral("storm_elemental") ||
-               theme.startsWith(QStringLiteral("nord"))) {
-        pal.bg_top = QColor(16, 28, 40, 246);
-        pal.bg_bottom = QColor(10, 19, 26, 252);
-        pal.card_inner_border = QColor(56, 189, 248, 48);
-        pal.title_color = QColor(236, 239, 244);
-        pal.subtitle_color = QColor(216, 222, 233);
-        pal.theme_accent = QColor(56, 189, 248);
-    } else if (theme == QStringLiteral("storm_fantasy") ||
-               theme.startsWith(QStringLiteral("sakura"))) {
-        pal.bg_top = QColor(34, 22, 12, 246);
-        pal.bg_bottom = QColor(21, 14, 8, 252);
-        pal.card_inner_border = QColor(245, 158, 11, 52);
-        pal.title_color = QColor(254, 249, 235);
-        pal.subtitle_color = QColor(253, 230, 138);
-        pal.theme_accent = QColor(245, 158, 11);
-    } else if (theme == QStringLiteral("storm_dark") ||
-               theme == QStringLiteral("storm_night") ||
-               theme.startsWith(QStringLiteral("obsidian")) ||
-               theme.startsWith(QStringLiteral("dark"))) {
-        pal.bg_top = QColor(18, 18, 24, 248);
-        pal.bg_bottom = QColor(9, 9, 13, 252);
-        pal.card_inner_border = QColor(148, 163, 184, 38);
-        pal.title_color = QColor(248, 250, 252);
-        pal.subtitle_color = QColor(203, 213, 225);
-        pal.theme_accent = QColor(99, 102, 241);
-    } else {
-        // Default / storm_midnight / storm_flagship
-        pal.bg_top = QColor(13, 22, 40, 246);
-        pal.bg_bottom = QColor(7, 12, 24, 252);
-        pal.card_inner_border = QColor(139, 92, 246, 48);
-        pal.title_color = QColor(241, 245, 249);
-        pal.subtitle_color = QColor(203, 213, 225);
-        pal.theme_accent = QColor(139, 92, 246);
-    }
+    pal.is_light = theme_pal.is_light;
+    const QColor surface_c(theme_pal.surface);
+    const QColor bg_c(theme_pal.bg);
+    const QColor accent_c(theme_pal.accent);
+    pal.bg_top = QColor(surface_c.red(), surface_c.green(), surface_c.blue(), pal.is_light ? 248 : 246);
+    pal.bg_bottom = QColor(bg_c.red(), bg_c.green(), bg_c.blue(), 252);
+    pal.card_inner_border = QColor(accent_c.red(), accent_c.green(), accent_c.blue(), pal.is_light ? 36 : 52);
+    pal.title_color = QColor(theme_pal.textPrimary);
+    pal.subtitle_color = QColor(theme_pal.textSecondary);
+    pal.theme_accent = accent_c;
 
     // Blend requested semantic accent with theme accent so status colors (e.g. warning/error/save)
     // stay distinct while harmonizing with the active STORM theme.
-    if (requested_accent.isValid()) {
-        if (requested_accent == QColor(0, 229, 255)) {
-            pal.theme_accent = pal.theme_accent;
-        } else {
-            pal.theme_accent = QColor(
-                (requested_accent.red() * 3 + pal.theme_accent.red()) / 4,
-                (requested_accent.green() * 3 + pal.theme_accent.green()) / 4,
-                (requested_accent.blue() * 3 + pal.theme_accent.blue()) / 4);
-        }
+    if (requested_accent.isValid() && requested_accent != QColor(0, 229, 255)) {
+        pal.theme_accent = QColor(
+            (requested_accent.red() * 3 + pal.theme_accent.red()) / 4,
+            (requested_accent.green() * 3 + pal.theme_accent.green()) / 4,
+            (requested_accent.blue() * 3 + pal.theme_accent.blue()) / 4);
     }
 
     if (pal.is_light) {
@@ -148,7 +78,8 @@ QString DefaultLocalizedBadgeText() {
         QStringLiteral("STORM SWITCH • 系统通知"),
         QStringLiteral("STORM SWITCH • 通知"),
         QStringLiteral("STORM SWITCH • 알림"),
-        QStringLiteral("STORM SWITCH • إشعار"));
+        QStringLiteral("STORM SWITCH • إشعار"),
+        QStringLiteral("STORM SWITCH • सूचना"));
 }
 
 static std::optional<StormIcons::IconId> MapNotificationEmojiToIcon(const QString& icon_text) {

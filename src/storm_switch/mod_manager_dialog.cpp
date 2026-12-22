@@ -180,7 +180,6 @@ ModManagerDialog::ModManagerDialog(QWidget* parent, Core::System& system_, u64 t
         : game_name;
     setWindowTitle(tr("STORM SWITCH - Менеджер модов: %1").arg(display_title));
     resize(980, 640);
-    setMinimumSize(820, 520);
     setMinimumSize(680, 460);
     setAcceptDrops(true);
 

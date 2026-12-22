@@ -10,6 +10,7 @@ import android.widget.ArrayAdapter
 import androidx.fragment.app.DialogFragment
 import androidx.preference.PreferenceManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogTranslationSettingsBinding
 import org.yuzu.yuzu_emu.translator.model.TranslatorEngineType
@@ -42,7 +43,7 @@ class TranslationSettingsDialogFragment : DialogFragment() {
             dismiss()
         }
 
-        return MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        return EdenMaterialDialog.builder(requireContext())
             .setView(binding.root)
             .create()
     }
@@ -172,7 +173,19 @@ class TranslationSettingsDialogFragment : DialogFragment() {
         binding.buttonTestTts.setOnClickListener {
             savePreferences()
             val target = prefs.getString("translator_target_lang", "ru") ?: "ru"
-            val phrase = if (target == "ru") "Голосовая озвучка STORM SWITCH успешно активирована." else "STORM SWITCH text-to-speech is ready."
+            val phrase = when {
+                target.startsWith("ru") -> "Голосовая озвучка STORM SWITCH успешно активирована."
+                target.startsWith("de") -> "Die Sprachausgabe von STORM SWITCH ist bereit."
+                target.startsWith("fr") -> "La synthèse vocale de STORM SWITCH est prête."
+                target.startsWith("es") -> "La síntesis de voz de STORM SWITCH está lista."
+                target.startsWith("it") -> "La sintesi vocale di STORM SWITCH è pronta."
+                target.startsWith("pt") -> "A síntese de voz do STORM SWITCH está pronta."
+                target.startsWith("ja") -> "STORM SWITCH の音声読み上げの準備ができました。"
+                target.startsWith("ko") -> "STORM SWITCH 음성 안내가 준비되었습니다."
+                target.startsWith("zh") -> "STORM SWITCH 语音朗读已准备就绪。"
+                target.startsWith("hi") -> "STORM SWITCH टेक्स्ट-टू-स्पीच तैयार है।"
+                else -> "STORM SWITCH text-to-speech is ready."
+            }
             ttsManager?.speak(phrase, "Zelda")
         }
 

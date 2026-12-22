@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogProgressBarBinding
 import org.yuzu.yuzu_emu.model.DriverViewModel
@@ -29,7 +30,7 @@ class DriversLoadingDialogFragment : DialogFragment() {
 
         isCancelable = false
 
-        return MaterialAlertDialogBuilder(requireContext())
+        return EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.loading)
             .setView(binding.root)
             .create()

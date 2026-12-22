@@ -32,6 +32,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import com.google.android.material.materialswitch.MaterialSwitch
 import org.yuzu.yuzu_emu.R
 import java.io.File
@@ -580,7 +581,7 @@ class StormFolderPickerDialog : DialogFragment() {
 
         refreshDirectory()
 
-        val dlg = MaterialAlertDialogBuilder(ctx, R.style.EdenMaterialDialog)
+        val dlg = EdenMaterialDialog.builder(ctx)
             .setView(rootLayout)
             .create()
         dlg.window?.setBackgroundDrawable(GradientDrawable().apply {

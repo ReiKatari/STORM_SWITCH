@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.adapters.CabinetLauncherDialogAdapter
 import org.yuzu.yuzu_emu.databinding.DialogListBinding
@@ -27,7 +28,7 @@ class CabinetLauncherDialogFragment : DialogFragment() {
             adapter = CabinetLauncherDialogAdapter(this@CabinetLauncherDialogFragment)
         }
 
-        return MaterialAlertDialogBuilder(requireContext())
+        return EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.cabinet_launcher)
             .setView(binding.root)
             .create()

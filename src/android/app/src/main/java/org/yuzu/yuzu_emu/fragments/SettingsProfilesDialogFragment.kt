@@ -30,6 +30,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogSaveProfileBinding
 import org.yuzu.yuzu_emu.databinding.DialogSettingsProfilesBinding
@@ -282,7 +283,7 @@ class SettingsProfilesDialogFragment : DialogFragment() {
         dialogBinding.textSaveProfileTitle.text = getString(R.string.storm_prof_save_title)
         dialogBinding.textSaveProfileMsg.text = getString(R.string.storm_prof_save_subtitle)
 
-        val dialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setView(dialogBinding.root)
             .create()
 
@@ -319,7 +320,7 @@ class SettingsProfilesDialogFragment : DialogFragment() {
         dialogBinding.textSaveProfileMsg.text = ""
         dialogBinding.editProfileName.setText(profile.name)
 
-        val dialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setView(dialogBinding.root)
             .create()
 
@@ -343,7 +344,7 @@ class SettingsProfilesDialogFragment : DialogFragment() {
     }
 
     private fun showDeleteProfileDialog(profile: SettingsProfile) {
-        val alert = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        val alert = EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.storm_prof_delete_title)
             .setMessage(getString(R.string.storm_prof_delete_msg_fmt, profile.name))
             .setPositiveButton(R.string.storm_prof_btn_delete) { _, _ ->

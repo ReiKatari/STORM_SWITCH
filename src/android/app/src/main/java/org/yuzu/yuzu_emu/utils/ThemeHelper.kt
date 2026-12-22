@@ -104,6 +104,7 @@ object ThemeHelper {
             7 -> R.style.Theme_Storm_Warhammer40k
             8 -> R.style.Theme_Storm_Elemental
             9 -> R.style.Theme_Storm_Flagship
+            10 -> R.style.Theme_Storm_Gothic
             else -> R.style.Theme_Storm_Midnight
         }
     }

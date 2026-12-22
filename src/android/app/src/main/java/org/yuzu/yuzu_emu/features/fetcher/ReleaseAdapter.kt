@@ -24,6 +24,7 @@ import androidx.transition.TransitionSet
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -246,7 +247,7 @@ class ReleaseAdapter(
                         }
 
                         if (alreadyInstalled && installedPath != null) {
-                            MaterialAlertDialogBuilder(activity)
+                            EdenMaterialDialog.builder(activity)
                                 .setTitle(context.getString(R.string.active_driver))
                                 .setMessage(context.getString(R.string.apply_driver_confirm, artifact.name))
                                 .setPositiveButton(R.string.apply_driver_now) { _, _ ->
@@ -327,20 +328,20 @@ class ReleaseAdapter(
                             )
 
                         if (isMalisx2Pkg && android.os.Build.VERSION.SDK_INT < 29) {
-                            MaterialAlertDialogBuilder(activity)
+                            EdenMaterialDialog.builder(activity)
                                 .setTitle(R.string.warning)
                                 .setMessage(R.string.malisx2_min_api_warning)
                                 .setPositiveButton(R.string.ok, null)
                                 .show()
                         } else if (isAdrenoGpu && isMaliOnlyPkg) {
-                            MaterialAlertDialogBuilder(activity)
+                            EdenMaterialDialog.builder(activity)
                                 .setTitle(R.string.warning)
                                 .setMessage(R.string.adreno_mali_incompatible_warning)
                                 .setPositiveButton(android.R.string.ok) { _, _ -> triggerDownload() }
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .show()
                         } else if (isMaliGpu && isTurnipPkg) {
-                            MaterialAlertDialogBuilder(activity)
+                            EdenMaterialDialog.builder(activity)
                                 .setTitle(R.string.warning)
                                 .setMessage(R.string.mali_turnip_incompatible_warning)
                                 .setPositiveButton(android.R.string.ok) { _, _ -> triggerDownload() }
@@ -364,7 +365,7 @@ class ReleaseAdapter(
             dialogBinding.title.text = activity.getString(R.string.installing_driver)
             dialogBinding.status.text = activity.getString(R.string.downloading)
 
-            val progressDialog = MaterialAlertDialogBuilder(activity)
+            val progressDialog = EdenMaterialDialog.builder(activity)
                 .setView(dialogBinding.root)
                 .setCancelable(false)
                 .create()
@@ -501,7 +502,7 @@ class ReleaseAdapter(
                     if (!isActivityAlive()) return@launch
 
                     val (driverPath, driverData) = installResult
-                    MaterialAlertDialogBuilder(activity)
+                    EdenMaterialDialog.builder(activity)
                         .setTitle(R.string.apply_driver_title)
                         .setMessage(R.string.apply_driver_message)
                         .setPositiveButton(R.string.apply_driver_globally) { _, _ ->
@@ -520,7 +521,7 @@ class ReleaseAdapter(
                     runCatching { if (progressDialog.isShowing) progressDialog.dismiss() }
                     if (!isActivityAlive()) return@launch
 
-                    MaterialAlertDialogBuilder(activity)
+                    EdenMaterialDialog.builder(activity)
                         .setTitle(activity.getString(R.string.driver_failed_title))
                         .setMessage(e.message)
                         .setPositiveButton(R.string.ok) { dialog, _ -> dialog.cancel() }

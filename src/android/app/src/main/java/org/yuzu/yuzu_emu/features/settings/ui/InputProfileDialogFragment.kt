@@ -15,6 +15,7 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogInputProfilesBinding
 import org.yuzu.yuzu_emu.features.settings.model.view.InputProfileSetting
@@ -93,7 +94,7 @@ class InputProfileDialogFragment : DialogFragment() {
             adapter = InputProfileAdapter(options)
         }
 
-        return MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        return EdenMaterialDialog.builder(requireContext())
             .setView(binding.root)
             .create()
     }

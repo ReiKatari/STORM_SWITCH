@@ -24,6 +24,7 @@ import androidx.drawerlayout.widget.DrawerLayout
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowLayoutInfo
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.activities.EmulationActivity
 import org.yuzu.yuzu_emu.databinding.DialogOverlayAdjustBinding
@@ -431,7 +432,7 @@ internal class EmulationOverlayController(
             inputOpacityValue.text = "${inputOpacitySlider.value.toInt()}%"
         }
 
-        MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.emulation_control_adjust)
             .setView(adjustBinding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface?, _: Int ->

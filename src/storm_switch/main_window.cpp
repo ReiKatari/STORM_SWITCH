@@ -62,16 +62,18 @@ static inline void EnsureModalDialogScalableAndStyled(QWidget* w) {
         const auto pal = StormTheme::GetThemePalette();
         const QString accent_color = pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent;
         const QString accent_dark = QColor(accent_color).darker(130).name();
+        const QString indicator_bg = pal.inputBg.isEmpty() ? pal.surface : pal.inputBg;
+        const QString indicator_border = pal.border.isEmpty() ? QStringLiteral("#475569") : pal.border;
         dlg->setStyleSheet(cur_qss + QStringLiteral(
             "\nQGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; top: 0px; left: 12px; padding: 0 6px; }"
             "\nQCheckBox::indicator, QGroupBox::indicator, QRadioButton::indicator, QTreeView::indicator, QListView::indicator, QTableView::indicator {"
-            " width: 16px; height: 16px; border: 1px solid #475569; border-radius: 4px; background: #121826; image: none; }"
+            " width: 16px; height: 16px; border: 1px solid %4; border-radius: 4px; background: %3; image: none; }"
             "\nQCheckBox::indicator:hover, QGroupBox::indicator:hover, QRadioButton::indicator:hover, QTreeView::indicator:hover, QListView::indicator:hover, QTableView::indicator:hover {"
             " border: 1px solid %1; }"
             "\nQCheckBox::indicator:checked, QGroupBox::indicator:checked, QRadioButton::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked, QTableView::indicator:checked {"
             " background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %1, stop:1 %2); border: 1px solid %1; image: none; }"
             "\nQCheckBox::indicator:unchecked, QGroupBox::indicator:unchecked, QRadioButton::indicator:unchecked, QTreeView::indicator:unchecked, QListView::indicator:unchecked, QTableView::indicator:unchecked {"
-            " background: #121826; border: 1px solid #475569; image: none; }").arg(accent_color, accent_dark) + StormCancelButtonQssRule());
+            " background: %3; border: 1px solid %4; image: none; }").arg(accent_color, accent_dark, indicator_bg, indicator_border) + StormCancelButtonQssRule());
     }
 
     // 2. Localize and style all Cancel buttons across all dialogs, message boxes, and progress dialogs

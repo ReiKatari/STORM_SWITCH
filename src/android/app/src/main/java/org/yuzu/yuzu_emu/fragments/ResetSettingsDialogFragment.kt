@@ -9,6 +9,7 @@ import android.app.Dialog
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogResetSettingsBinding
 import org.yuzu.yuzu_emu.features.settings.ui.SettingsActivity
@@ -18,7 +19,7 @@ class ResetSettingsDialogFragment : DialogFragment() {
         val settingsActivity = requireActivity() as SettingsActivity
         val binding = DialogResetSettingsBinding.inflate(layoutInflater)
 
-        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setView(binding.root)
             .create()
 

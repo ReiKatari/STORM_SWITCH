@@ -21,6 +21,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogProgressBarBinding
 import org.yuzu.yuzu_emu.model.TaskViewModel
@@ -46,7 +47,7 @@ class ProgressDialogFragment : DialogFragment() {
             requireContext(),
             org.yuzu.yuzu_emu.utils.ThemeHelper.getSelectedStaticThemeColor()
         )
-        val dialog = MaterialAlertDialogBuilder(themeContext)
+        val dialog = EdenMaterialDialog.builder(themeContext)
             .setTitle(titleId)
             .setView(binding.root)
 

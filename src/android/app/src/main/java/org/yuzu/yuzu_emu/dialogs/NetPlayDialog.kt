@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import com.google.android.material.textfield.TextInputLayout
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.YuzuApplication
@@ -610,7 +611,7 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
 
     private fun showModerationDialog() {
         val activity = CompatUtils.findActivity(context)
-        val dialog = MaterialAlertDialogBuilder(activity)
+        val dialog = EdenMaterialDialog.builder(activity)
         dialog.setTitle(R.string.multiplayer_moderation_title)
 
         val banList = NetPlayManager.getBanList()
@@ -628,7 +629,7 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
         lateinit var adapter: BanListAdapter
 
         val onUnban: (String) -> Unit = { bannedItem ->
-            MaterialAlertDialogBuilder(activity)
+            EdenMaterialDialog.builder(activity)
                 .setTitle(R.string.multiplayer_unban_title)
                 .setMessage(activity.getString(R.string.multiplayer_unban_message, bannedItem))
                 .setPositiveButton(R.string.multiplayer_unban) { _, _ ->

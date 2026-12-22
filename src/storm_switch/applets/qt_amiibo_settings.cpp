@@ -32,6 +32,7 @@
 #include "web_service/web_backend.h"
 #endif
 #include "storm_switch/applets/qt_amiibo_settings.h"
+#include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/main_window.h"
 
@@ -172,11 +173,11 @@ QString AmiiboSeriesDisplayName(Service::NFP::AmiiboSeries series) {
 QString AmiiboTypeDisplayName(Service::NFP::AmiiboType type) {
     switch (type) {
     case Service::NFP::AmiiboType::Figure:
-        return QStringLiteral("Figure");
+        return StormLang(QStringLiteral("Фигурка"), QStringLiteral("Figure"));
     case Service::NFP::AmiiboType::Card:
-        return QStringLiteral("Card");
+        return StormLang(QStringLiteral("Карточка"), QStringLiteral("Card"));
     case Service::NFP::AmiiboType::Yarn:
-        return QStringLiteral("Yarn");
+        return StormLang(QStringLiteral("Вязаный"), QStringLiteral("Yarn"));
     default:
         return QStringLiteral("Amiibo");
     }

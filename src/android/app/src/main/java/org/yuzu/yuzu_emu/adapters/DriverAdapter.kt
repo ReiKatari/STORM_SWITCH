@@ -3,6 +3,8 @@
 
 package org.yuzu.yuzu_emu.adapters
 
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
+
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import org.yuzu.yuzu_emu.R
@@ -82,7 +84,7 @@ class DriverAdapter(
                         if (currentPos > 0 && currentPos - 1 in driverViewModel.driverData.indices) {
                             val driverEntry = driverViewModel.driverData[currentPos - 1]
                             val driverTitle = model.title
-                            com.google.android.material.dialog.MaterialAlertDialogBuilder(root.context)
+                            EdenMaterialDialog.builder(root.context)
                                 .setTitle(R.string.delete)
                                 .setMessage(root.context.getString(R.string.driver_delete_confirm, driverTitle))
                                 .setPositiveButton(R.string.delete) { _, _ ->

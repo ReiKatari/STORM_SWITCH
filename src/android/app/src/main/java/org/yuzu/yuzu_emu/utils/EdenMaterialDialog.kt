@@ -21,6 +21,7 @@ object EdenMaterialDialog {
             override fun create(): AlertDialog {
                 val dialog = super.create()
                 dialog.setOnShowListener {
+                    StormDesignEngine.applyToDialog(dialog, themedContext)
                     StormWordIntegrity.enforce(dialog.window?.decorView)
                 }
                 return dialog

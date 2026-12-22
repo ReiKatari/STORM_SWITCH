@@ -28,6 +28,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -985,7 +986,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
 
     private fun showConflictDialog(item: AndroidSaveItem) {
         val conflictBinding = DialogStormSaveConflictBinding.inflate(layoutInflater)
-        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setView(conflictBinding.root)
             .create()
 

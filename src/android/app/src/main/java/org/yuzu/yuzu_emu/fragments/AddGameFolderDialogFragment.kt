@@ -16,6 +16,7 @@ import android.view.LayoutInflater
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogAddFolderBinding
 import org.yuzu.yuzu_emu.model.GameDir
@@ -69,7 +70,7 @@ class AddGameFolderDialogFragment : DialogFragment() {
         binding.path.text = displayPath
         binding.deepScanSwitch.isChecked = true
 
-        return MaterialAlertDialogBuilder(themedContext)
+        return EdenMaterialDialog.builder(themedContext)
             .setTitle(R.string.add_game_folder)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                 if (folderUriString.isNotBlank()) {

@@ -19,6 +19,7 @@
 #include <QFontMetrics>
 #include <QGraphicsDropShadowEffect>
 #include <QGraphicsOpacityEffect>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QPointer>
 #include <QPropertyAnimation>
@@ -35,10 +36,14 @@
 #include <QVariantAnimation>
 #include <QWidget>
 
+#include "core/core.h"
+#include "hid_core/hid_core.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/qt_common.h"
 #include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
+#include "storm_switch/util/controller_navigation.h"
 
 namespace StormDesign {
 
@@ -759,7 +764,12 @@ protected:
                             const QString new_base = BuildDialogStylesheet(StormTheme::GetThemePalette());
                             const QString last_base = safe_w->property("_stormLastBaseQss").toString();
                             const QString cur_qss = safe_w->styleSheet();
-                            const QString suffix = (!last_base.isEmpty() && cur_qss.startsWith(last_base)) ? cur_qss.mid(last_base.size()) : QString();
+                            const QString extra_prop = safe_w->property("stormExtraQss").toString();
+                            const QString suffix = !extra_prop.isEmpty()
+                                                       ? (QStringLiteral("\n") + extra_prop)
+                                                       : ((!last_base.isEmpty() && cur_qss.startsWith(last_base))
+                                                              ? cur_qss.mid(last_base.size())
+                                                              : QString());
                             const QString next_qss = new_base + suffix;
                             safe_w->setProperty("_stormLastBaseQss", new_base);
                             if (cur_qss != next_qss) { safe_w->setStyleSheet(next_qss); }
@@ -942,8 +952,8 @@ QString GetLocalizedDesignName(const std::string& design_id) {
         return StormLangStorm11(
             QStringLiteral("STORM AURORA QUANTUM - Жидкий металл и Аврора"), QStringLiteral("STORM AURORA QUANTUM - Liquid Metal and Aurora"),
             QStringLiteral("STORM AURORA QUANTUM - Flüssigmetall und Aurora"), QStringLiteral("STORM AURORA QUANTUM - Métal liquide et Aurore"),
-            QStringLiteral("STORM AURORA QUANTUM - 液态金属与极光"), QStringLiteral("STORM AURORA QUANTUM - 리퀴드 메탈 & 오로라"),
-            QStringLiteral("STORM AURORA QUANTUM - リキッドメタル＆オーロラ"), QStringLiteral("STORM AURORA QUANTUM - Metal líquido y Aurora"),
+            QStringLiteral("STORM AURORA QUANTUM - 液态金属与极光"), QStringLiteral("STORM AURORA QUANTUM - 리퀴드 메탈 및 오로라"),
+            QStringLiteral("STORM AURORA QUANTUM - リキッドメタルとオーロラ"), QStringLiteral("STORM AURORA QUANTUM - Metal líquido y Aurora"),
             QStringLiteral("STORM AURORA QUANTUM - Metallo liquido e Aurora"), QStringLiteral("STORM AURORA QUANTUM - Metal líquido e Aurora"),
             QStringLiteral("STORM AURORA QUANTUM - लिक्विड मेटल और ऑरोरा"));
     }
@@ -1325,16 +1335,38 @@ void PrepareDialog(QDialog* dialog) {
     const QString base_qss = BuildDialogStylesheet(pal);
     const QString sig = ComputeThemeSignature(pal);
     const QString cur_qss = dialog->styleSheet();
+    const QString extra_qss = dialog->property("stormExtraQss").toString();
     if (cur_qss.isEmpty()) {
-        SetStyleSheetIfChanged(dialog, base_qss);
+        const QString full_qss = extra_qss.isEmpty() ? base_qss : (base_qss + QStringLiteral("\n") + extra_qss);
+        SetStyleSheetIfChanged(dialog, full_qss);
         dialog->setProperty("_stormLastBaseQss", base_qss);
         dialog->setProperty("_stormThemeSig", sig);
         PropagateFontToWidgetTree(dialog, ResolveActiveUiFontFamily());
-    } else if (cur_qss.startsWith(base_qss)) {
+    } else if (cur_qss.startsWith(base_qss) || !extra_qss.isEmpty()) {
+        if (!extra_qss.isEmpty() && !cur_qss.startsWith(base_qss)) {
+            SetStyleSheetIfChanged(dialog, base_qss + QStringLiteral("\n") + extra_qss);
+        }
         dialog->setProperty("_stormLastBaseQss", base_qss);
         dialog->setProperty("_stormThemeSig", sig);
     } else {
         dialog->setProperty("_stormCustomConfigDialog", true);
+    }
+    if (QtCommon::system && !dialog->property("_stormNoControllerNav").toBool() &&
+        !dialog->findChild<ControllerNavigation*>()) {
+        auto* nav = new ControllerNavigation(QtCommon::system->HIDCore(), dialog);
+        QPointer<QDialog> safe_dlg(dialog);
+        QObject::connect(nav, &ControllerNavigation::TriggerKeyboardEvent, dialog,
+                         [safe_dlg](Qt::Key key) {
+                             if (!safe_dlg || !safe_dlg->isActiveWindow()) {
+                                 return;
+                             }
+                             QWidget* target = safe_dlg->focusWidget();
+                             if (!target) {
+                                 target = safe_dlg.data();
+                             }
+                             QCoreApplication::postEvent(
+                                 target, new QKeyEvent(QEvent::KeyPress, key, Qt::NoModifier));
+                         });
     }
     dialog->setProperty("_stormDialogThemed", true);
 }

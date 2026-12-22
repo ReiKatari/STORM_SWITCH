@@ -3,6 +3,8 @@
 
 package org.yuzu.yuzu_emu.fragments
 
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
+
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
@@ -310,7 +312,7 @@ class GamePropertiesFragment : Fragment() {
         minutesInput.setText(minutes.toString())
         secondsInput.setText(seconds.toString())
 
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.edit_playtime)
             .setView(dialogView)
             .setPositiveButton(android.R.string.ok, null)
@@ -677,7 +679,7 @@ class GamePropertiesFragment : Fragment() {
                                 getString(R.string.game_engine_standard),
                                 getString(R.string.game_engine_banana_native)
                             )
-                            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                            EdenMaterialDialog.builder(requireContext())
                                 .setTitle(R.string.game_engine_mode)
                                 .setSingleChoiceItems(options, currentMode) { dlg, which ->
                                     org.yuzu.yuzu_emu.utils.GameEngine.setGameEngine(
@@ -703,7 +705,7 @@ class GamePropertiesFragment : Fragment() {
                                 getString(R.string.nxspack_import_replace),
                                 getString(R.string.nxspack_import_merge)
                             )
-                            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                            EdenMaterialDialog.builder(requireContext())
                                 .setTitle(R.string.nxspack_shader_pack)
                                 .setItems(actions) { _, which ->
                                     when (which) {

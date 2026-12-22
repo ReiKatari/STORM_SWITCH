@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.databinding.DialogEditTextBinding
 import org.yuzu.yuzu_emu.features.settings.model.view.InputProfileSetting
 import org.yuzu.yuzu_emu.R
@@ -31,7 +32,7 @@ class NewInputProfileDialogFragment : DialogFragment() {
         binding = DialogEditTextBinding.inflate(layoutInflater)
 
         val setting = settingsViewModel.clickedItem as InputProfileSetting
-        return MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        return EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.enter_profile_name)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val profileName = binding.editText.text.toString()

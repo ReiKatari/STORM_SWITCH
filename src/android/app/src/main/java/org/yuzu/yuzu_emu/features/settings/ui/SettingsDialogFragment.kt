@@ -30,6 +30,7 @@ import android.util.TypedValue
 import com.google.android.material.color.MaterialColors
 import org.yuzu.yuzu_emu.features.settings.model.StringSetting
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import com.google.android.material.slider.Slider
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.YuzuApplication
@@ -117,7 +118,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
         )
         return when (type) {
             TYPE_RESET_SETTING -> {
-                MaterialAlertDialogBuilder(themedContext)
+                EdenMaterialDialog.builder(themedContext)
                     .setMessage(R.string.reset_setting_confirmation)
                     .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                         val item = settingsViewModel.clickedItem ?: return@setPositiveButton
@@ -219,7 +220,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                     sliderBinding.slider.value = it.toFloat()
                 }
 
-                MaterialAlertDialogBuilder(themedContext)
+                EdenMaterialDialog.builder(themedContext)
                     .setTitle(item.title)
                     .setView(sliderBinding.root)
                     .setPositiveButton(android.R.string.ok, this)
@@ -235,7 +236,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                 spinboxBinding.editValue.setText(currentValue.toString())
                 spinboxBinding.textInputLayout.hint = getString(item.valueHint)
 
-                val dialog = MaterialAlertDialogBuilder(themedContext)
+                val dialog = EdenMaterialDialog.builder(themedContext)
                     .setTitle(item.title)
                     .setView(spinboxBinding.root)
                     .setPositiveButton(android.R.string.ok, this)
@@ -433,7 +434,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                     watcher.afterTextChanged(stringInputBinding.editText.text)
                 }
 
-                MaterialAlertDialogBuilder(themedContext)
+                EdenMaterialDialog.builder(themedContext)
                     .setTitle(item.title)
                     .setView(stringInputBinding.root)
                     .setPositiveButton(android.R.string.ok, this)
@@ -475,7 +476,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                     val minRamGb = if (value == 4) 11.0 else 9.0
                     val msgRes = if (value == 4) R.string.memory_12gb_not_enough_ram else R.string.memory_10gb_not_enough_ram
                     if (totalRamGb < minRamGb) {
-                        MaterialAlertDialogBuilder(requireContext())
+                        EdenMaterialDialog.builder(requireContext())
                             .setTitle(R.string.warning)
                             .setMessage(msgRes)
                             .setPositiveButton(android.R.string.ok, null)
@@ -487,7 +488,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                 }
 
                 if (value in scSetting.warnChoices) {
-                    MaterialAlertDialogBuilder(requireContext())
+                    EdenMaterialDialog.builder(requireContext())
                         .setTitle(R.string.warning)
                         .setMessage(scSetting.warningMessage)
                         .setPositiveButton(R.string.ok, null)
@@ -575,7 +576,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
         selectedIndex: Int
     ): AlertDialog {
         val listBinding = DialogListBinding.inflate(LayoutInflater.from(themedContext))
-        val dialog = MaterialAlertDialogBuilder(themedContext)
+        val dialog = EdenMaterialDialog.builder(themedContext)
             .setTitle(title)
             .setView(listBinding.root)
             .setNegativeButton(android.R.string.cancel, defaultCancelListener)

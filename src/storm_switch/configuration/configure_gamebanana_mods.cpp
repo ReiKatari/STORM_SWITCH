@@ -191,18 +191,19 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
     tab_online_btn = new QPushButton(StormLang(QStringLiteral("Онлайн-каталог"), QStringLiteral("Online Catalog")), this);
     tab_online_btn->setCheckable(true);
     tab_online_btn->setChecked(true);
+    const QString tab_fg = StormTheme::ContrastTextForHex(pal.accent);
     tab_online_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #00f2fe; color: #000000; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
-        "QPushButton:hover { background-color: #38bdf8; }"
-    ));
+        "QPushButton { background-color: %1; color: %2; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
+        "QPushButton:hover { background-color: %3; }"
+    ).arg(pal.accent, tab_fg, pal.accentHover));
 
     tab_installed_btn = new QPushButton(StormLang(QStringLiteral("Установленные"), QStringLiteral("Installed")), this);
     tab_installed_btn->setCheckable(true);
     tab_installed_btn->setChecked(false);
     tab_installed_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #1e293b; color: #FFFFFF; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
-        "QPushButton:hover { background-color: #334155; }"
-    ));
+        "QPushButton { background-color: %1; color: %2; border: 1px solid %3; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
+        "QPushButton:hover { background-color: %4; }"
+    ).arg(pal.buttonBg, pal.textPrimary, pal.border, pal.surface));
 
     switcher_layout->addWidget(tab_online_btn);
     switcher_layout->addWidget(tab_installed_btn);
@@ -474,7 +475,7 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
     bottom_bar->setContentsMargins(4, 2, 4, 2);
 
     page_label = new QLabel(tr("Страница 1"), this);
-    page_label->setStyleSheet(QStringLiteral("font-weight: bold; padding: 0 4px; color: #38bdf8; font-size: 11.5px;"));
+    page_label->setStyleSheet(QStringLiteral("font-weight: bold; padding: 0 4px; color: %1; font-size: 11.5px;").arg(pal.accentHover));
     bottom_bar->addWidget(page_label);
     bottom_bar->addStretch(1);
 
@@ -510,7 +511,7 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
 
     auto* installed_top_bar = new QHBoxLayout;
     installed_status_label = new QLabel(this);
-    installed_status_label->setStyleSheet(QStringLiteral("color: #38bdf8; font-weight: bold; font-size: 12px;"));
+    installed_status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; font-size: 12px;").arg(pal.accentHover));
     installed_top_bar->addWidget(installed_status_label, 1);
 
     auto* inst_search = new QLineEdit(this);
@@ -1221,7 +1222,7 @@ void ConfigureGameBananaMods::OnSwitchView(int view_index) {
     const QString active_style = QStringLiteral(
         "QPushButton { background-color: %1; color: %2; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
         "QPushButton:hover { background-color: %3; }"
-    ).arg(pal.accent, pal.is_light ? QStringLiteral("#FFFFFF") : QStringLiteral("#000000"), pal.accentHover);
+    ).arg(pal.accent, StormTheme::ContrastTextForHex(pal.accent), pal.accentHover);
     const QString inactive_style = QStringLiteral(
         "QPushButton { background-color: %1; color: %2; border: 1px solid %3; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
         "QPushButton:hover { background-color: %4; }"
@@ -1297,21 +1298,22 @@ void ConfigureGameBananaMods::RefreshInstalledMods() {
             tree_item->setCheckState(0, is_enabled ? Qt::Checked : Qt::Unchecked);
             tree_item->setData(0, Qt::UserRole, mod_name);
 
+            const auto pal = StormTheme::GetThemePalette();
             if (is_enabled) {
                 tree_item->setText(1, StormLang(QStringLiteral("ВКЛЮЧЕН"), QStringLiteral("ENABLED")));
-                tree_item->setForeground(1, QColor(QStringLiteral("#00f2fe")));
+                tree_item->setForeground(1, QColor(pal.accent));
             } else {
                 tree_item->setText(1, StormLang(QStringLiteral("ОТКЛЮЧЕН"), QStringLiteral("DISABLED")));
-                tree_item->setForeground(1, QColor(QStringLiteral("#718096")));
+                tree_item->setForeground(1, QColor(pal.textSecondary));
             }
             tree_item->setTextAlignment(1, Qt::AlignCenter);
 
             tree_item->setText(2, size_str);
-            tree_item->setForeground(2, QColor(QStringLiteral("#38bdf8")));
+            tree_item->setForeground(2, QColor(pal.accentHover));
             tree_item->setTextAlignment(2, Qt::AlignCenter);
 
             tree_item->setText(3, QString::fromStdString(Common::FS::PathToUTF8String(entry.path())));
-            tree_item->setForeground(3, QColor(QStringLiteral("#a0aec0")));
+            tree_item->setForeground(3, QColor(pal.textSecondary));
             tree_item->setTextAlignment(3, Qt::AlignLeft | Qt::AlignVCenter);
         }
     }
@@ -1319,8 +1321,9 @@ void ConfigureGameBananaMods::RefreshInstalledMods() {
     if (total_count == 0) {
         installed_status_label->setText(tr("Установленные моды для этой игры не найдены. Выберите нужные моды во вкладке «Каталог GameBanana»."));
     } else {
-        installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:#00f2fe;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>")
-            .arg(total_count).arg(enabled_count).arg(total_count - enabled_count));
+        const auto pal = StormTheme::GetThemePalette();
+        installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:%4;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>")
+            .arg(total_count).arg(enabled_count).arg(total_count - enabled_count).arg(pal.accent));
     }
 
     installed_tree->blockSignals(false);
@@ -1337,16 +1340,17 @@ void ConfigureGameBananaMods::OnInstalledItemChanged(QTreeWidgetItem* item, int 
     std::scoped_lock disabled_lock{Settings::disabled_addons_mutex};
     auto& disabled_entries = Settings::values.disabled_addons[title_id];
 
+    const auto pal = StormTheme::GetThemePalette();
     if (is_checked) {
         std::erase(disabled_entries, mod_str);
         item->setText(1, StormLang(QStringLiteral("ВКЛЮЧЕН"), QStringLiteral("ENABLED")));
-        item->setForeground(1, QColor(QStringLiteral("#00f2fe")));
+        item->setForeground(1, QColor(pal.accent));
     } else {
         if (std::ranges::find(disabled_entries, mod_str) == disabled_entries.end()) {
             disabled_entries.push_back(mod_str);
         }
         item->setText(1, StormLang(QStringLiteral("ОТКЛЮЧЕН"), QStringLiteral("DISABLED")));
-        item->setForeground(1, QColor(QStringLiteral("#718096")));
+        item->setForeground(1, QColor(pal.textSecondary));
     }
 
     int total_count = installed_tree->topLevelItemCount();
@@ -1356,8 +1360,8 @@ void ConfigureGameBananaMods::OnInstalledItemChanged(QTreeWidgetItem* item, int 
             enabled_count++;
         }
     }
-    installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:#00f2fe;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>")
-        .arg(total_count).arg(enabled_count).arg(total_count - enabled_count));
+    installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:%4;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>")
+        .arg(total_count).arg(enabled_count).arg(total_count - enabled_count).arg(pal.accent));
 
     UISettings::values.is_game_list_reload_pending.exchange(true);
 }

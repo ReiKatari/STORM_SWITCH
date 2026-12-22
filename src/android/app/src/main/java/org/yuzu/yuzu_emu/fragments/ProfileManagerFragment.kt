@@ -15,6 +15,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import com.google.android.material.transition.MaterialSharedAxis
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.R
@@ -63,7 +64,7 @@ class ProfileManagerFragment : Fragment() {
             if (NativeLibrary.canCreateUser()) {
                 findNavController().navigate(R.id.action_profileManagerFragment_to_newUserDialog)
             } else {
-                MaterialAlertDialogBuilder(requireContext())
+                EdenMaterialDialog.builder(requireContext())
                     .setTitle(R.string.profile_max_users_title)
                     .setMessage(R.string.profile_max_users_message)
                     .setPositiveButton(android.R.string.ok, null)
@@ -131,7 +132,7 @@ class ProfileManagerFragment : Fragment() {
         val currentUser = NativeLibrary.getCurrentUser()
         val isCurrentUser = profile.uuid == currentUser
 
-        MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.profile_delete_confirm_title)
             .setMessage(
                 if (isCurrentUser) {

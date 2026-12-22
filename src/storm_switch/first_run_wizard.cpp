@@ -98,7 +98,8 @@ void FirstRunWizard::SetupPages() {
     m_lang_combo->addItem(QStringLiteral("日本語"), QStringLiteral("ja_JP"));
     m_lang_combo->addItem(QStringLiteral("한국어"), QStringLiteral("ko_KR"));
     m_lang_combo->addItem(QStringLiteral("Italiano"), QStringLiteral("it"));
-    m_lang_combo->addItem(QStringLiteral("Português"), QStringLiteral("pt_BR"));
+    m_lang_combo->addItem(QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR"));
+    m_lang_combo->addItem(QStringLiteral("Português (Portugal)"), QStringLiteral("pt_PT"));
     m_lang_combo->addItem(QStringLiteral("हिन्दी"), QStringLiteral("hi_IN"));
 
     const QString cur_lang_q = QString::fromStdString(UISettings::values.language.GetValue());
@@ -132,6 +133,10 @@ void FirstRunWizard::SetupPages() {
                   QStringLiteral("STORM Dark (Cyber slate and neon)")),
         QStringLiteral("storm_dark"));
     m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Night (Глубокая ночная)"),
+                  QStringLiteral("STORM Night (Deep night)")),
+        QStringLiteral("storm_night"));
+    m_theme_combo->addItem(
         StormLang(QStringLiteral("STORM Midnight (Глубокая полуночная)"),
                   QStringLiteral("STORM Midnight (Deep midnight)")),
         QStringLiteral("storm_midnight"));
@@ -147,6 +152,18 @@ void FirstRunWizard::SetupPages() {
         StormLang(QStringLiteral("STORM Matrix (Цифровая матрица)"),
                   QStringLiteral("STORM Matrix (Digital matrix)")),
         QStringLiteral("storm_matrix"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Fantasy (Фэнтези золото)"),
+                  QStringLiteral("STORM Fantasy (Royal gold)")),
+        QStringLiteral("storm_fantasy"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Gothic (Тёмная готика)"),
+                  QStringLiteral("STORM Gothic (Dark gothic)")),
+        QStringLiteral("storm_gothic"));
+    m_theme_combo->addItem(
+        StormLang(QStringLiteral("STORM Warhammer 40K (Имперская готика)"),
+                  QStringLiteral("STORM Warhammer 40K (Imperial gothic)")),
+        QStringLiteral("storm_warhammer40k"));
     m_theme_combo->addItem(
         StormLang(QStringLiteral("STORM Elemental (Стихийная)"),
                   QStringLiteral("STORM Elemental (Elemental)")),

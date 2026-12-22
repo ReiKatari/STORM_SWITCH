@@ -22,6 +22,7 @@ import androidx.preference.PreferenceManager
 import androidx.window.layout.WindowInfoTracker
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlin.math.hypot
@@ -237,7 +238,7 @@ private suspend fun EmulationFragment.showLaunchConfirmationDialog(
                 getString(R.string.custom_intent_launch_message, gameTitle)
             }
 
-            MaterialAlertDialogBuilder(requireContext())
+            EdenMaterialDialog.builder(requireContext())
                 .setTitle(getString(R.string.custom_intent_launch_title))
                 .setMessage(message)
                 .setPositiveButton(getString(R.string.launch)) { _, _ ->
@@ -258,7 +259,7 @@ private suspend fun EmulationFragment.askUserToLaunchWithDefaultSettings(
 ): Boolean {
     return suspendCoroutine { continuation ->
         requireActivity().runOnUiThread {
-            MaterialAlertDialogBuilder(requireContext())
+            EdenMaterialDialog.builder(requireContext())
                 .setTitle(getString(R.string.custom_settings_failed_title))
                 .setMessage(
                     getString(R.string.custom_settings_failed_message, gameTitle, errorMessage)

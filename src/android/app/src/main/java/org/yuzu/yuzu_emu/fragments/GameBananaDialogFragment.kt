@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,7 +61,7 @@ class GameBananaDialogFragment : DialogFragment() {
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@registerForActivityResult
             val g = game ?: return@registerForActivityResult
-            val progressDialog = MaterialAlertDialogBuilder(requireContext())
+            val progressDialog = EdenMaterialDialog.builder(requireContext())
                 .setTitle(getString(R.string.gamebanana_install_manual))
                 .setMessage(getString(R.string.gamebanana_installing_manual))
                 .setCancelable(false)
@@ -91,7 +92,7 @@ class GameBananaDialogFragment : DialogFragment() {
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             if (uri == null) return@registerForActivityResult
             val g = game ?: return@registerForActivityResult
-            val progressDialog = MaterialAlertDialogBuilder(requireContext())
+            val progressDialog = EdenMaterialDialog.builder(requireContext())
                 .setTitle(getString(R.string.gamebanana_install_manual))
                 .setMessage(getString(R.string.gamebanana_installing_manual))
                 .setCancelable(false)
@@ -340,7 +341,7 @@ class GameBananaDialogFragment : DialogFragment() {
                 getString(R.string.gamebanana_manual_source_zip),
                 getString(R.string.gamebanana_manual_source_folder)
             )
-            MaterialAlertDialogBuilder(requireContext())
+            EdenMaterialDialog.builder(requireContext())
                 .setTitle(getString(R.string.gamebanana_install_manual))
                 .setItems(options) { _, which ->
                     when (which) {
@@ -400,7 +401,7 @@ class GameBananaDialogFragment : DialogFragment() {
 
     private fun showModDetailsDialog(mod: GameBananaMod) {
         val g = game ?: return
-        val loadingDialog = MaterialAlertDialogBuilder(requireContext())
+        val loadingDialog = EdenMaterialDialog.builder(requireContext())
             .setTitle(mod.name)
             .setMessage(getString(R.string.loading_mod_details))
             .setCancelable(true)
@@ -509,7 +510,7 @@ class GameBananaDialogFragment : DialogFragment() {
             }
             outerScrollView.addView(layout)
 
-            MaterialAlertDialogBuilder(context)
+            EdenMaterialDialog.builder(context)
                 .setTitle(mod.name)
                 .setView(outerScrollView)
                 .setPositiveButton(R.string.gamebanana_download_button) { _, _ ->
@@ -525,7 +526,7 @@ class GameBananaDialogFragment : DialogFragment() {
 
     private fun startDownloadFile(mod: GameBananaMod, file: GameBananaFile) {
         val g = game ?: return
-        val progressDialog = MaterialAlertDialogBuilder(requireContext())
+        val progressDialog = EdenMaterialDialog.builder(requireContext())
             .setTitle(getString(R.string.installing_mod_title, mod.name))
             .setMessage(file.filename)
             .setCancelable(false)
@@ -724,7 +725,7 @@ class GameBananaDialogFragment : DialogFragment() {
 
             holder.itemBinding.deleteCard.isVisible = patch.isRemovable
             holder.itemBinding.buttonDelete.setOnClickListener {
-                MaterialAlertDialogBuilder(requireContext())
+                EdenMaterialDialog.builder(requireContext())
                     .setTitle(R.string.delete)
                     .setMessage(getString(R.string.gamebanana_delete_mod_confirm, patch.name))
                     .setPositiveButton(R.string.delete) { _, _ ->

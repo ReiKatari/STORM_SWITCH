@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 package org.yuzu.yuzu_emu.fragments
+
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.YuzuApplication
 
 import android.app.Dialog
@@ -403,7 +405,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 requireContext(),
                 ThemeHelper.getSelectedStaticThemeColor()
             )
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(themeContext)
+            EdenMaterialDialog.builder(themeContext)
                 .setTitle(R.string.sort_games_title)
                 .setSingleChoiceItems(sortOptions, selectedIndex) { dialog: android.content.DialogInterface, which: Int ->
                     currentSortMode = when (which) {
@@ -1011,7 +1013,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             Toast.makeText(ctx, ctx.getString(R.string.storm_world_toast_folder_reset), Toast.LENGTH_SHORT).show()
         }
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+        EdenMaterialDialog.builder(ctx)
             .setTitle(ctx.getString(R.string.storm_world_dialog_folder_title))
             .setItems(options.toTypedArray()) { _, which ->
                 if (which in actions.indices) {

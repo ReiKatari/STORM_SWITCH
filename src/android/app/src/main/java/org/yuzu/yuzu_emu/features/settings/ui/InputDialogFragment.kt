@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.DialogMappingBinding
 import org.yuzu.yuzu_emu.features.input.NativeInput
@@ -57,7 +58,7 @@ class InputDialogFragment : DialogFragment() {
         inputSetting = settingsViewModel.clickedItem as InputSetting
         binding = DialogMappingBinding.inflate(layoutInflater)
 
-        val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        val builder = EdenMaterialDialog.builder(requireContext())
             .setPositiveButton(android.R.string.cancel) { _, _ ->
                 NativeInput.stopMapping()
                 dismiss()

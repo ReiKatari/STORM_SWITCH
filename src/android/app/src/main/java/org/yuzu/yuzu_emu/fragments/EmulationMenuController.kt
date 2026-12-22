@@ -15,6 +15,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import com.google.android.material.materialswitch.MaterialSwitch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -98,7 +99,7 @@ internal class EmulationMenuController(
             layoutManager = androidx.recyclerview.widget.LinearLayoutManager(requireContext())
             this.adapter = adapter
         }
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.cheats)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.disable_all_cheats, null)
@@ -628,7 +629,7 @@ internal class EmulationMenuController(
         menuBinding.switchTts.isChecked = autoSpeak
         menuBinding.textTtsStatus.text = if (autoSpeak) getString(R.string.translator_quick_tts_on) else getString(R.string.translator_quick_tts_off)
 
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setView(menuBinding.root)
             .create()
 
@@ -718,7 +719,7 @@ internal class EmulationMenuController(
         val curEngine = prefs.getString("translator_engine", "google") ?: "google"
         val selectedIdx = engines.indexOfFirst { it.first == curEngine }.coerceAtLeast(0)
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(getString(R.string.translator_dialog_select_model))
             .setSingleChoiceItems(engines.map { it.second }.toTypedArray(), selectedIdx) { dialog, which ->
                 val chosen = engines[which].first
@@ -769,7 +770,7 @@ internal class EmulationMenuController(
         binding.drawerLayout.close()
 
         val dialogBinding = org.yuzu.yuzu_emu.databinding.DialogAmiiboSelectionBinding.inflate(fragment.layoutInflater)
-        val dialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setView(dialogBinding.root)
             .create()
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
@@ -822,7 +823,7 @@ internal class EmulationMenuController(
             return
         }
 
-        MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.amiibo_title)
             .setMessage(messageRes)
             .setPositiveButton(R.string.ok, null)
@@ -865,7 +866,7 @@ internal class EmulationMenuController(
         val currentVal = IntSetting.RENDERER_RESOLUTION.getInt(needsGlobal = false)
         val currentIndex = values.indexOf(currentVal).coerceAtLeast(0)
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.renderer_resolution)
             .setSingleChoiceItems(names, currentIndex) { dialog, which ->
                 IntSetting.RENDERER_RESOLUTION.setInt(values[which])
@@ -889,7 +890,7 @@ internal class EmulationMenuController(
         val currentVal = IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false)
         val currentIndex = values.indexOf(currentVal).coerceAtLeast(0)
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.renderer_scaling_filter)
             .setSingleChoiceItems(names, currentIndex) { dialog, which ->
                 IntSetting.RENDERER_SCALING_FILTER.setInt(values[which])

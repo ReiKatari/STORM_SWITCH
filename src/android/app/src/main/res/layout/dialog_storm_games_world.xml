@@ -699,7 +699,7 @@
                             android:background="@drawable/badge_mod_catalog"
                             android:paddingHorizontal="6dp"
                             android:paddingVertical="2dp"
-                            android:textColor="#F5F3FF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="10sp"
                             android:textStyle="bold"
                             android:maxLines="3"

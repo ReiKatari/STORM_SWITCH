@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import com.google.android.material.textfield.TextInputEditText
 import info.debatty.java.stringsimilarity.Jaccard
 import info.debatty.java.stringsimilarity.JaroWinkler
@@ -170,7 +171,7 @@ class LobbyBrowser(context: Context) : BottomSheetDialog(context) {
         val dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_password_input, null)
         val passwordInput = dialogView.findViewById<TextInputEditText>(R.id.password_input)
 
-        MaterialAlertDialogBuilder(context)
+        EdenMaterialDialog.builder(context)
             .setTitle(context.getString(R.string.multiplayer_password_required))
             .setView(dialogView)
             .setPositiveButton(R.string.multiplayer_join_room) { _, _ ->

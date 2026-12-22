@@ -18,6 +18,7 @@ import android.widget.TextView
 import androidx.annotation.Keep
 import androidx.core.net.toUri
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import java.lang.ref.WeakReference
 import org.yuzu.yuzu_emu.activities.EmulationActivity
 import org.yuzu.yuzu_emu.fragments.CoreErrorDialogFragment
@@ -631,7 +632,7 @@ object NativeLibrary {
             baseDescription
         }
 
-        val builder = MaterialAlertDialogBuilder(emulationActivity)
+        val builder = EdenMaterialDialog.builder(emulationActivity)
             .setTitle(captionId)
             .setMessage(
                 Html.fromHtml(

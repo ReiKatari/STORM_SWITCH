@@ -10,6 +10,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.model.DriverViewModel
 import org.yuzu.yuzu_emu.model.Game
@@ -168,7 +169,7 @@ object CustomSettingsHandler {
                     dialogBinding.title.text = activity.getString(R.string.installing_driver)
                     dialogBinding.status.text = activity.getString(R.string.downloading)
 
-                    val progressDialog = MaterialAlertDialogBuilder(activity)
+                    val progressDialog = EdenMaterialDialog.builder(activity)
                         .setView(dialogBinding.root)
                         .setCancelable(false)
                         .create()
@@ -411,7 +412,7 @@ object CustomSettingsHandler {
     private suspend fun askUserToOverwriteConfig(activity: FragmentActivity, gameTitle: String): Boolean {
         return suspendCoroutine { continuation ->
             activity.runOnUiThread {
-                MaterialAlertDialogBuilder(activity)
+                EdenMaterialDialog.builder(activity)
                     .setTitle(activity.getString(R.string.config_already_exists_title))
                     .setMessage(
                         activity.getString(R.string.config_already_exists_message, gameTitle)
@@ -434,7 +435,7 @@ object CustomSettingsHandler {
     private suspend fun askUserToDownloadDriver(activity: FragmentActivity, driverName: String): Boolean {
         return suspendCoroutine { continuation ->
             activity.runOnUiThread {
-                MaterialAlertDialogBuilder(activity)
+                EdenMaterialDialog.builder(activity)
                     .setTitle(activity.getString(R.string.driver_missing_title))
                     .setMessage(
                         activity.getString(R.string.driver_missing_message, driverName)

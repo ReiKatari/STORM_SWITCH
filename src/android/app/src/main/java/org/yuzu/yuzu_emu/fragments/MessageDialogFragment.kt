@@ -15,6 +15,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.model.MessageDialogViewModel
 import org.yuzu.yuzu_emu.utils.Log
@@ -67,7 +68,7 @@ class MessageDialogFragment : DialogFragment() {
             requireContext(),
             org.yuzu.yuzu_emu.utils.ThemeHelper.getSelectedStaticThemeColor()
         )
-        val builder = MaterialAlertDialogBuilder(themeContext, R.style.EdenMaterialDialog)
+        val builder = EdenMaterialDialog.builder(themeContext)
 
         if (clearPositiveAction) {
             messageDialogViewModel.positiveAction = null

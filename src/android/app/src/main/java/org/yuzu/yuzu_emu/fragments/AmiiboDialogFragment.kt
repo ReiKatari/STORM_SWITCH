@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -459,7 +460,7 @@ class AmiiboDialogFragment : DialogFragment() {
 
             holder.itemView.setOnClickListener {
                 if (entry.switchGames.isNotEmpty()) {
-                    MaterialAlertDialogBuilder(requireContext())
+                    EdenMaterialDialog.builder(requireContext())
                         .setTitle(entry.name)
                         .setMessage(entry.switchGames.joinToString("\n\n"))
                         .setPositiveButton(android.R.string.ok, null)
@@ -599,7 +600,7 @@ class AmiiboDialogFragment : DialogFragment() {
             }
 
             b.buttonDeleteInstalled.setOnClickListener {
-                MaterialAlertDialogBuilder(requireContext())
+                EdenMaterialDialog.builder(requireContext())
                     .setTitle(R.string.delete)
                     .setMessage(item.file.name)
                     .setPositiveButton(R.string.delete) { _, _ ->

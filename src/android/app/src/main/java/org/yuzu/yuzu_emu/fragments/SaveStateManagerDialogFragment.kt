@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -261,7 +262,7 @@ class SaveStateManagerDialogFragment : DialogFragment() {
         slotBinding.root.setOnLongClickListener {
             val backup = lastUndoBackup
             if (backup != null && backup.slot == slot && backup.stateBackupFile.exists()) {
-                MaterialAlertDialogBuilder(requireContext())
+                EdenMaterialDialog.builder(requireContext())
                     .setTitle(getString(R.string.save_state_restore_slot_title, slot))
                     .setMessage(getString(R.string.save_state_restore_slot_message, slot))
                     .setPositiveButton(getString(R.string.save_state_restore_button)) { _, _ ->
@@ -342,7 +343,7 @@ class SaveStateManagerDialogFragment : DialogFragment() {
         }
 
         slotBinding.btnDelete.setOnClickListener {
-            val confirmDialog = MaterialAlertDialogBuilder(requireContext())
+            val confirmDialog = EdenMaterialDialog.builder(requireContext())
                 .setTitle(getString(R.string.save_state_slot_fmt, slot))
                 .setMessage(getString(R.string.save_state_confirm_delete, slot))
                 .setPositiveButton(R.string.delete) { _, _ ->

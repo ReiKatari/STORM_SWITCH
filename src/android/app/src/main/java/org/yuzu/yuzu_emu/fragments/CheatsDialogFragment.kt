@@ -22,6 +22,7 @@ import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -719,7 +720,7 @@ private fun showAddCustomCheatDialog() {
         layout.addView(nameEdit)
         layout.addView(codeEdit)
 
-        MaterialAlertDialogBuilder(context, R.style.EdenMaterialDialog)
+        EdenMaterialDialog.builder(context)
             .setTitle(R.string.add_cheat)
             .setView(layout)
             .setPositiveButton(R.string.ok) { _, _ ->
@@ -813,7 +814,7 @@ private fun showAddCustomCheatDialog() {
         }
         layout.addView(presetsLayout)
 
-        MaterialAlertDialogBuilder(context, R.style.EdenMaterialDialog)
+        EdenMaterialDialog.builder(context)
             .setTitle(getString(R.string.cheat_edit_val_title_fmt, item.name))
             .setView(layout)
             .setPositiveButton(R.string.apply_driver_now) { _, _ ->
@@ -882,7 +883,7 @@ private fun showAddCustomCheatDialog() {
             getString(R.string.cheat_action_copy_code),
             getString(R.string.cheat_action_delete)
         )
-        MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(item.name)
             .setItems(options) { _, which ->
                 when (which) {

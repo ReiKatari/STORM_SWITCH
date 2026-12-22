@@ -7,6 +7,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlinx.coroutines.launch
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -147,7 +148,7 @@ class AddonsFragment : Fragment() {
             getString(R.string.install_mod_from_archive),
             getString(R.string.install_mod_from_folder)
         )
-        MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.install_mod_title)
             .setItems(options) { _, which ->
                 when (which) {
@@ -162,7 +163,7 @@ class AddonsFragment : Fragment() {
     private val installAddonArchive =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@registerForActivityResult
-            val progressDialog = MaterialAlertDialogBuilder(requireContext())
+            val progressDialog = EdenMaterialDialog.builder(requireContext())
                 .setTitle(getString(R.string.install_mod_title))
                 .setMessage(getString(R.string.gamebanana_installing_manual))
                 .setCancelable(false)

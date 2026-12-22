@@ -13,11 +13,12 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 
 class PermissionDeniedDialogFragment : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return MaterialAlertDialogBuilder(requireContext())
+        return EdenMaterialDialog.builder(requireContext())
             .setPositiveButton(R.string.home_settings) { _: DialogInterface?, _: Int ->
                 openSettings()
             }

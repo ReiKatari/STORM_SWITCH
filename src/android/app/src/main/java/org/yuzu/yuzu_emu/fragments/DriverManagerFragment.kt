@@ -3,6 +3,8 @@
 
 package org.yuzu.yuzu_emu.fragments
 
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
+
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -299,7 +301,7 @@ class DriverManagerFragment : Fragment() {
             return
         }
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.apply_driver_title)
             .setMessage(R.string.apply_driver_message)
             .setPositiveButton(R.string.apply_driver_globally) { _, _ ->
@@ -423,7 +425,7 @@ class DriverManagerFragment : Fragment() {
     }
 
     private fun showDriverShaderWipeDialog() {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.driver_shader_wipe_dialog_title)
             .setMessage(R.string.driver_shader_wipe_dialog_message)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -522,7 +524,7 @@ class DriverManagerFragment : Fragment() {
         dialogBinding.title.text = getString(R.string.installing_driver)
         dialogBinding.status.text = getString(R.string.downloading)
 
-        val progressDialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        val progressDialog = EdenMaterialDialog.builder(requireContext())
             .setView(dialogBinding.root)
             .setCancelable(false)
             .create()
@@ -682,7 +684,7 @@ class DriverManagerFragment : Fragment() {
         dialogBinding.title.text = getString(R.string.installing_driver)
         dialogBinding.status.text = getString(R.string.storm_driver_downloading)
 
-        val progressDialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        val progressDialog = EdenMaterialDialog.builder(requireContext())
             .setView(dialogBinding.root)
             .setCancelable(false)
             .create()

@@ -15,6 +15,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import androidx.core.net.toUri
 
@@ -41,7 +42,7 @@ class SetupWarningDialogFragment : DialogFragment() {
             requireContext(),
             org.yuzu.yuzu_emu.utils.ThemeHelper.getSelectedStaticThemeColor()
         )
-        val builder = MaterialAlertDialogBuilder(themeContext, R.style.EdenMaterialDialog)
+        val builder = EdenMaterialDialog.builder(themeContext)
             .setPositiveButton(R.string.warning_skip) { _: DialogInterface?, _: Int ->
                 setupFragment.pageForward()
                 setupFragment.setPageWarned(page)

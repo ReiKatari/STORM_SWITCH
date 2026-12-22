@@ -3,6 +3,8 @@
 
 package org.yuzu.yuzu_emu.fragments
 
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
+
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -790,7 +792,7 @@ class SetupFragment : Fragment() {
             setPadding(padH, padV, padH, padV)
         }
 
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+        val dialog = EdenMaterialDialog.builder(context)
             .setTitle(R.string.keys)
             .setView(linearLayout)
             .setNegativeButton(R.string.close, null)
@@ -882,7 +884,7 @@ class SetupFragment : Fragment() {
             setPadding(padH, padV, padH, padV)
         }
 
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+        val dialog = EdenMaterialDialog.builder(context)
             .setTitle(R.string.firmware)
             .setView(linearLayout)
             .setNegativeButton(R.string.close, null)

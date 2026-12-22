@@ -11,6 +11,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.utils.Log
 import java.io.File
@@ -64,7 +65,7 @@ class APKInstaller(private val context: Context) {
                     pendingApkFile = apkFile
                     val activity = (context as? Activity) ?: currentActivityRef?.get()
                     if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
-                        MaterialAlertDialogBuilder(activity)
+                        EdenMaterialDialog.builder(activity)
                             .setTitle(R.string.allow_install_unknown_apps_title)
                             .setMessage(R.string.allow_install_unknown_apps_desc)
                             .setPositiveButton(R.string.open_settings) { _, _ ->

@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -174,19 +175,11 @@ class AutoOptimizationDialogFragment : DialogFragment() {
         binding.textHwSoc.text = getString(R.string.auto_opt_soc_fmt, profile.socName, profile.cpuCores, formFactor)
         binding.textHwGpu.text = getString(R.string.auto_opt_gpu_fmt, profile.gpuName)
 
-        // Localized Russian decimal separator ',' for RAM capacity
-        val ruLocale = Locale.forLanguageTag("ru")
-        val isRussian = runCatching { resources.configuration.locales[0].language.startsWith("ru") }.getOrDefault(true)
-        val ramTotalStr = if (isRussian) {
-            String.format(ruLocale, "%.1f ГБ", profile.totalRamGb)
-        } else {
-            String.format(Locale.US, "%.1f GB", profile.totalRamGb)
-        }
-        val ramAvailStr = if (isRussian) {
-            String.format(ruLocale, "%.1f ГБ", profile.availRamGb)
-        } else {
-            String.format(Locale.US, "%.1f GB", profile.availRamGb)
-        }
+        // Localized decimal separator and unit for RAM capacity
+        val activeLocale = resources.configuration.locales[0]
+        val gbUnit = getString(R.string.memory_gigabyte)
+        val ramTotalStr = String.format(activeLocale, "%.1f %s", profile.totalRamGb, gbUnit)
+        val ramAvailStr = String.format(activeLocale, "%.1f %s", profile.availRamGb, gbUnit)
         binding.textHwRam.text = getString(R.string.storm_auto_hw_ram_fmt, ramTotalStr, ramAvailStr)
 
         val tierName = when (profile.tier) {
@@ -282,7 +275,7 @@ class AutoOptimizationDialogFragment : DialogFragment() {
         val defaultName = getString(R.string.storm_auto_save_default_name_fmt, modeName)
         dialogBinding.editProfileName.setText(defaultName)
 
-        val dialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = EdenMaterialDialog.builder(requireContext())
             .setView(dialogBinding.root)
             .create()
 

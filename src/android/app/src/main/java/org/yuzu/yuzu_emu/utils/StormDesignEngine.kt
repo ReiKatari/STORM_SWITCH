@@ -21,20 +21,27 @@ import android.view.Window
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
+import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.RadioButton
 import android.widget.Switch
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
+import androidx.appcompat.widget.SwitchCompat
 import androidx.appcompat.widget.Toolbar
+import androidx.preference.PreferenceManager
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import org.yuzu.yuzu_emu.R
+import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.features.settings.model.IntSetting
+import org.yuzu.yuzu_emu.features.settings.model.Settings
 import java.util.Collections
 import java.util.WeakHashMap
 import kotlin.math.roundToInt
@@ -145,7 +152,11 @@ object StormDesignEngine {
     private fun cleanup(activity: Activity) {}
 
     private fun getDesignStyle(): Int {
-        return DESIGN_HYPERION_GLASS_3D
+        return runCatching {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
+            val saved = prefs.getInt(Settings.PREF_UI_DESIGN_STYLE, DESIGN_HYPERION_GLASS_3D)
+            saved.coerceIn(DESIGN_HYPERION_GLASS_3D, DESIGN_CHRONO_NEXUS_COMMANDER)
+        }.getOrDefault(DESIGN_HYPERION_GLASS_3D)
     }
 
     private fun clearStyleTags(view: View) {
@@ -186,11 +197,60 @@ object StormDesignEngine {
 
         when (view) {
             is MaterialCardView -> styleCard(view, design, idName)
+            is MaterialSwitch -> styleSwitch(view)
+            is SwitchCompat -> styleSwitchCompat(view)
+            is CheckBox -> styleCompoundTint(view)
+            is RadioButton -> styleCompoundTint(view)
+            is Slider -> styleSlider(view)
             is MaterialButton -> styleButton(view, design)
             is TextInputLayout -> styleTextInputLayout(view, design)
             is Chip -> styleChip(view, design)
             is EditText -> styleEditText(view, design)
         }
+    }
+
+    private fun buildAccentStateList(context: Context): android.content.res.ColorStateList {
+        val primary = resolveColor(context, com.google.android.material.R.attr.colorPrimary, 0xFF8B5CF6.toInt())
+        val outline = resolveColor(context, com.google.android.material.R.attr.colorOutline, 0xFF64748B.toInt())
+        return android.content.res.ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_checked)),
+            intArrayOf(primary, outline)
+        )
+    }
+
+    private fun styleSwitch(sw: MaterialSwitch) {
+        val ctx = sw.context
+        val primary = resolveColor(ctx, com.google.android.material.R.attr.colorPrimary, 0xFF8B5CF6.toInt())
+        val surfaceVar = resolveColor(ctx, com.google.android.material.R.attr.colorSurfaceVariant, 0xFF1E293B.toInt())
+        val onPrimary = resolveColor(ctx, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
+        val outline = resolveColor(ctx, com.google.android.material.R.attr.colorOutline, 0xFF64748B.toInt())
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_checked))
+        sw.trackTintList = android.content.res.ColorStateList(states, intArrayOf(setAlpha(primary, 0xCC), surfaceVar))
+        sw.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(onPrimary, outline))
+    }
+
+    private fun styleSwitchCompat(sw: SwitchCompat) {
+        val ctx = sw.context
+        val primary = resolveColor(ctx, com.google.android.material.R.attr.colorPrimary, 0xFF8B5CF6.toInt())
+        val surfaceVar = resolveColor(ctx, com.google.android.material.R.attr.colorSurfaceVariant, 0xFF1E293B.toInt())
+        val outline = resolveColor(ctx, com.google.android.material.R.attr.colorOutline, 0xFF64748B.toInt())
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_checked))
+        sw.trackTintList = android.content.res.ColorStateList(states, intArrayOf(setAlpha(primary, 0xBB), surfaceVar))
+        sw.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(primary, outline))
+    }
+
+    private fun styleCompoundTint(btn: android.widget.CompoundButton) {
+        btn.buttonTintList = buildAccentStateList(btn.context)
+    }
+
+    private fun styleSlider(slider: Slider) {
+        val ctx = slider.context
+        val primary = resolveColor(ctx, com.google.android.material.R.attr.colorPrimary, 0xFF8B5CF6.toInt())
+        val surfaceVar = resolveColor(ctx, com.google.android.material.R.attr.colorSurfaceVariant, 0xFF334155.toInt())
+        val cslPrimary = android.content.res.ColorStateList.valueOf(primary)
+        slider.trackActiveTintList = cslPrimary
+        slider.thumbTintList = cslPrimary
+        slider.trackInactiveTintList = android.content.res.ColorStateList.valueOf(surfaceVar)
     }
 
     private fun styleCard(card: MaterialCardView, design: Int, idName: String) {

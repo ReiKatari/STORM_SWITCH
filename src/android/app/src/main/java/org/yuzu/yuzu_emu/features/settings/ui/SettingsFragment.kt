@@ -26,6 +26,7 @@ import androidx.navigation.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import com.google.android.material.transition.MaterialSharedAxis
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.FragmentSettingsBinding
@@ -279,7 +280,7 @@ class SettingsFragment : Fragment() {
 
     private fun handlePathPickerRequest() {
         if (!hasAllFilesPermission()) {
-            val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+            val builder = EdenMaterialDialog.builder(requireContext())
                 .setTitle(R.string.all_files_permission_required)
                 .setMessage(R.string.all_files_permission_required)
                 .setPositiveButton(R.string.grant_permission) { _, _ ->
@@ -380,7 +381,7 @@ class SettingsFragment : Fragment() {
 
         val destinationHasContent =
             PathUtil.NAND_CONTENT_FOLDERS.any { PathUtil.hasContent("$toPath/$it") }
-        val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        val builder = EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.nand_migration)
             .setMessage(
                 if (destinationHasContent) {
@@ -458,7 +459,7 @@ class SettingsFragment : Fragment() {
                 }
             }
             val freedStr = android.text.format.Formatter.formatFileSize(activity, needed)
-            val cleanupBuilder = MaterialAlertDialogBuilder(activity, R.style.EdenMaterialDialog)
+            val cleanupBuilder = EdenMaterialDialog.builder(activity)
                 .setTitle(R.string.nand_migration_free_space)
                 .setMessage(activity.getString(R.string.nand_migration_free_space_question, freedStr))
                 .setPositiveButton(R.string.delete) { _, _ ->
@@ -489,7 +490,7 @@ class SettingsFragment : Fragment() {
         }
 
         if (destHasSaves) {
-            val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+            val builder = EdenMaterialDialog.builder(requireContext())
                 .setTitle(R.string.migrate_save_data)
                 .setMessage(R.string.destination_has_saves)
                 .setPositiveButton(R.string.confirm) { _, _ ->
@@ -501,7 +502,7 @@ class SettingsFragment : Fragment() {
                 .setNeutralButton(R.string.cancel, null)
             showMaterialDialog(builder)
         } else {
-            val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+            val builder = EdenMaterialDialog.builder(requireContext())
                 .setTitle(R.string.migrate_save_data)
                 .setMessage(R.string.migrate_save_data_question)
                 .setPositiveButton(R.string.confirm) { _, _ ->
@@ -588,7 +589,7 @@ class SettingsFragment : Fragment() {
         val defaultPath = pathSetting.getDefaultPath()
 
         if (pathSetting.pathType == PathSetting.PathType.NAND) {
-            val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+            val builder = EdenMaterialDialog.builder(requireContext())
                 .setTitle(R.string.reset_to_default)
                 .setMessage(defaultPath)
                 .setPositiveButton(R.string.confirm) { _, _ ->
@@ -600,7 +601,7 @@ class SettingsFragment : Fragment() {
         }
 
         if (pathSetting.pathType == PathSetting.PathType.SDMC) {
-            val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+            val builder = EdenMaterialDialog.builder(requireContext())
                 .setTitle(R.string.reset_to_default)
                 .setMessage(defaultPath)
                 .setPositiveButton(R.string.confirm) { _, _ ->
@@ -620,7 +621,7 @@ class SettingsFragment : Fragment() {
         }
 
         if (isSameDir || !sourceSaveDir.exists() || sourceSaveDir.listFiles()?.isNotEmpty() != true) {
-            val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+            val builder = EdenMaterialDialog.builder(requireContext())
                 .setTitle(R.string.reset_to_default)
                 .setMessage(defaultPath)
                 .setPositiveButton(R.string.confirm) { _, _ ->
@@ -631,7 +632,7 @@ class SettingsFragment : Fragment() {
             return
         }
 
-        val builder = MaterialAlertDialogBuilder(requireContext(), R.style.EdenMaterialDialog)
+        val builder = EdenMaterialDialog.builder(requireContext())
             .setTitle(R.string.reset_to_default)
             .setMessage(R.string.migrate_save_data_question)
             .setPositiveButton(R.string.confirm) { _, _ ->

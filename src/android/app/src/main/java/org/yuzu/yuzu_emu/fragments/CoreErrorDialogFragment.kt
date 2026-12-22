@@ -10,12 +10,13 @@ import android.content.DialogInterface
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.R
 
 class CoreErrorDialogFragment : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
-        MaterialAlertDialogBuilder(requireActivity())
+        EdenMaterialDialog.builder(requireActivity())
             .setTitle(requireArguments().getString(TITLE))
             .setMessage(requireArguments().getString(MESSAGE))
             .setPositiveButton(R.string.continue_button, null)
