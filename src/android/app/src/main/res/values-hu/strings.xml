@@ -1518,8 +1518,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">STORM COMPILER fordító</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Fordító</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - többletterhelés nélküli ARM64 optimalizáló fordító: a gyakori kódrészeket JIT szuperblokkokká egyesíti, optimalizálja az ARMv8.3 PAC/BTI utasításokat és gyorsítja a CNTVCT_EL0 időzítő olvasását Nintendo Switch és Nintendo Switch 2 esetén.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2413,4 +2413,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y fent, B jobb, A lent, X bal)</string>
     <string name="serialize_adreno8xx_pso">PSO sorosítása Adreno 8xx rendszer-illesztőprogramon</string>
     <string name="serialize_adreno8xx_pso_description">Egymás után fordítja a Vulkan folyamatokat az Adreno 8xx rendszer-illesztőprogramon az összeomlások elkerüléséhez.</string>
+    <string name="supported_game_formats_hint">Támogatott formátumok: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Az Android 11 és újabb verziók korlátozzák a közvetlen fájlhozzáférést az összes fájlhoz való engedély nélkül. Engedélyezze lent vagy használja a rendszerválasztót, hogy a játékok ne legyenek rejtve.</string>
+    <string name="gamelist_diag_unreadable_saf">%1$d kijelölt játékmappa nem olvasható. Az engedély megszűnhetett; adja hozzá újra a rendszerválasztóval.</string>
+    <string name="gamelist_diag_missing_keys">%1$d Switch játékfájl található, de hiányzik a prod.keys. Telepítse a prod.keys fájlt a beállításokban a visszafejtéshez és megjelenítéshez.</string>
+    <string name="gamelist_diag_invalid_switch_files">%1$d Switch fájl található, de egyik sem ellenőrizhető indítható alapjátékként. Ellenőrizze a dumpok épségét és a kulcsok frissességét.</string>
+    <string name="gamelist_diag_archives_found">%1$d tömörített archívum található (.zip, .rar, .7z, .tar, .gz). Előbb csomagolja ki őket a betöltéshez.</string>
+    <string name="gamelist_diag_updates_dlc_only">%1$d frissítés vagy DLC fájl található alapjáték nélkül. Adja hozzá a megfelelő alapjátékot a megjelenítéshez.</string>
+    <string name="gamelist_diag_unsupported_ext">%1$d nem támogatott fájl található: %2$s. Válasszon kicsomagolt Switch játékokat tartalmazó mappát.</string>
+    <string name="gamelist_diag_folder_empty">A kiválasztott mappa üres vagy nem tartalmaz játékfájlokat.</string>
+    <string name="frame_skip">Képkocka-kihagyás</string>
+    <string name="frame_skip_description">A 0 minden képkockát megjelenít. Az 1 és 3 közötti értékek köztes képkockákat hagynak ki a gyorsabb működésért, megőrizve a memóriába író műveleteket.</string>
+    <string name="fast_forward_toggle">Gyorsítás</string>
 </resources>

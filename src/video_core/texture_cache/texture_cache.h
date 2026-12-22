@@ -13,6 +13,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <optional>
 #include <ankerl/unordered_dense.h>
 #include <boost/container/small_vector.hpp>
@@ -206,6 +207,7 @@ TextureCache<P>::~TextureCache() {
 
 template <class P>
 void TextureCache<P>::RunGarbageCollector() {
+    host_oom_retry_frame = 0;
     const bool is_s2 = Settings::IsCurrentProgramSwitch2();
     if (is_s2) {
 #ifdef __ANDROID__
@@ -326,7 +328,13 @@ void TextureCache<P>::RunGarbageCollector() {
             const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
             image.DownloadMemory(map, copies);
             runtime.Finish();
-            SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, map.mapped_span, swizzle_data_buffer);
+            try {
+                SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, map.mapped_span, swizzle_data_buffer);
+            } catch (const std::bad_alloc&) {
+                // The image is gone already; SwizzleImage reserves its scratch before writing, so
+                // the guest keeps its older bytes.
+                NoteHostOutOfMemory("write back", image.gpu_addr, image.guest_size_bytes);
+            }
         }
         if (True(image.flags & ImageFlagBits::Tracked)) {
             UntrackImage(image, image_id);
@@ -522,6 +530,29 @@ typename P::ImageView& TextureCache<P>::GetImageView(u32 index) noexcept {
 template <class P>
 void TextureCache<P>::MarkModification(ImageId id) noexcept {
     MarkModification(slot_images[id]);
+}
+
+template <class P>
+bool TextureCache<P>::PublishComputeCollisionImage(u32 index) {
+    const auto view_id = VisitImageView(index, true);
+    if (!view_id || !slot_image_views[view_id].image_id) {
+        return false;
+    }
+    const ImageId image_id = slot_image_views[view_id].image_id;
+    Image& image = slot_images[image_id];
+    const auto& info = image.info;
+    // The title writes a CPU-readable 256x256 pitch-linear SNORM height map.
+    if (info.type != ImageType::Linear || info.format != PixelFormat::R16G16B16A16_SNORM ||
+        info.size.width != 256 || info.size.height != 256 || info.size.depth != 1 ||
+        info.pitch != 2048 || info.resources.layers != 1 || info.resources.levels != 1 ||
+        !image.IsSafeDownload() ||
+        !gpu_memory->IsFullyMappedRange(image.gpu_addr, image.guest_size_bytes)) {
+        return false;
+    }
+    // Downloaded with the next fence's flushes and written back once the GPU reaches that fence,
+    // as a preemptively downloaded render target is, instead of waiting for the GPU here.
+    uncommitted_downloads.emplace_back(PendingDownload{true, 0, image_id});
+    return true;
 }
 
 template <class P>
@@ -2032,9 +2063,32 @@ void TextureCache<P>::DownloadImageIntoBuffer(typename TextureCache<P>::Image* i
 }
 
 template <class P>
+void TextureCache<P>::NoteHostOutOfMemory(std::string_view operation, GPUVAddr gpu_addr,
+                                          u64 size_bytes) {
+    swizzle_data_buffer.release();
+    unswizzle_data_buffer.release();
+    host_oom_retry_frame = frame_tick + 60;
+    ++host_oom_failures;
+    const auto now = std::chrono::steady_clock::now();
+    if (host_oom_log_time == std::chrono::steady_clock::time_point{} ||
+        now - host_oom_log_time >= std::chrono::seconds{10}) {
+        LOG_ERROR(HW_GPU,
+                  "No host memory to {} image {:#x} ({} MiB); kept for a later try ({} failures "
+                  "since the last log)",
+                  operation, gpu_addr, size_bytes >> 20, host_oom_failures);
+        host_oom_failures = 0;
+        host_oom_log_time = now;
+    }
+}
+
+template <class P>
 void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
     if (False(image.flags & ImageFlagBits::CpuModified)) {
         // Only upload modified images
+        return;
+    }
+    if (frame_tick < host_oom_retry_frame && image.guest_size_bytes >= 64_MiB) {
+        runtime.TransitionImageLayout(image);
         return;
     }
 
@@ -2102,21 +2156,32 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
         QueueAsyncUnswizzle(image, image_id);
         return;
     }
-    if (!UploadInChunks(image)) {
-        const size_t map_bytes = MapSizeBytes(image);
-        auto staging = runtime.UploadStagingBuffer(map_bytes);
-        if (staging.mapped_span.empty() || staging.mapped_span.size() < map_bytes) {
-            if (image.info.type != ImageType::Buffer && image.info.type != ImageType::Linear) {
-                UploadLargeImage(image);
-            } else {
-                LOG_WARNING(HW_GPU, "UploadImageContents skipped: staging allocation failed for {} bytes",
-                            map_bytes);
-                runtime.TransitionImageLayout(image);
+    try {
+        if (!UploadInChunks(image)) {
+            const size_t map_bytes = MapSizeBytes(image);
+            auto staging = runtime.UploadStagingBuffer(map_bytes);
+            if (staging.mapped_span.empty() || staging.mapped_span.size() < map_bytes) {
+                if (image.info.type != ImageType::Buffer && image.info.type != ImageType::Linear) {
+                    UploadLargeImage(image);
+                } else {
+                    LOG_WARNING(HW_GPU, "UploadImageContents skipped: staging allocation failed for {} bytes",
+                                map_bytes);
+                    runtime.TransitionImageLayout(image);
+                }
+                return;
             }
-            return;
+            UploadImageContents(image, staging);
+            runtime.InsertUploadMemoryBarrier();
         }
-        UploadImageContents(image, staging);
-        runtime.InsertUploadMemoryBarrier();
+    } catch (const std::bad_alloc&) {
+        // Uploaded again once there is memory: CPU-modified images are untracked.
+        image.flags |= ImageFlagBits::CpuModified;
+        if (True(image.flags & ImageFlagBits::Tracked)) {
+            UntrackImage(image, image_id);
+        }
+        NoteHostOutOfMemory("upload", image.gpu_addr, image.guest_size_bytes);
+        runtime.TransitionImageLayout(image);
+        return;
     }
 }
 
@@ -2174,8 +2239,14 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         return;
     }
 
-    Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead> swizzle_data(
-        *gpu_memory, gpu_addr, image.guest_size_bytes, &swizzle_data_buffer);
+    std::span<const u8> swizzle_data;
+    if (const u8* direct = gpu_memory->GetSpan(gpu_addr, image.guest_size_bytes)) {
+        swizzle_data = {direct, image.guest_size_bytes};
+    } else {
+        swizzle_data_buffer.resize_destructive(image.guest_size_bytes);
+        gpu_memory->ReadBlockUnsafe(gpu_addr, swizzle_data_buffer.data(), image.guest_size_bytes);
+        swizzle_data = {swizzle_data_buffer.data(), swizzle_data_buffer.size()};
+    }
     if (True(image.flags & ImageFlagBits::Converted)) {
         unswizzle_data_buffer.resize_destructive(image.unswizzled_size_bytes);
         auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, unswizzle_data_buffer));

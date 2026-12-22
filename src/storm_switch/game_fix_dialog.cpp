@@ -378,7 +378,7 @@ QString GameFixDialog::GetLocalizedSettingLabel(const std::string& raw_key) cons
     if (k.find("cpuopt_unsafe_unfuse_fma") != std::string::npos)
         return StormLang(QStringLiteral("Разделение операций умножения-сложения (FMA)"), QStringLiteral("Unfuse FMA Operations"));
     if (k.find("use_storm_tier2_compiler") != std::string::npos)
-        return StormLang(QStringLiteral("Компилятор STORM COMPILER"), QStringLiteral("STORM COMPILER"));
+        return StormLang(QStringLiteral("Компилятор"), QStringLiteral("Compiler"));
     if (k.find("use_multi_core") != std::string::npos)
         return StormLang(QStringLiteral("Многопоточная эмуляция ЦП"), QStringLiteral("Multicore CPU Emulation"));
     if (k.find("memory_layout_mode") != std::string::npos)
@@ -449,6 +449,9 @@ QString GameFixDialog::FormatSettingValue(const std::string& raw_key, const std:
     if (k.find("cpu_backend") != std::string::npos) {
         if (val == "0") return QStringLiteral("Dynarmic (JIT)");
         if (val == "1") return QStringLiteral("NCE (Native Code)");
+    }
+    if (k.find("use_storm_tier2_compiler") != std::string::npos) {
+        if (val == "true" || val == "1") return QStringLiteral("STORM COMPILER");
     }
     if (k.find("resolution_setup") != std::string::npos) {
         if (val == "0") return QStringLiteral("0.5x (360p/540p)");

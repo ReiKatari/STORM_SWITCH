@@ -1555,8 +1555,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">Kompilator STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Kompilator</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - optymalizujący kompilator ARM64 bez narzutu: łączy gorące ścieżki kodu w superbloki JIT, optymalizuje instrukcje ARMv8.3 PAC/BTI i przyspiesza odczyt licznika CNTVCT_EL0 dla Nintendo Switch i Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2450,4 +2450,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y góra, B prawo, A dół, X lewo)</string>
     <string name="serialize_adreno8xx_pso">Serializuj PSO dla sterownika systemowego Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Kompiluje potoki Vulkan sekwencyjnie na sterowniku systemowym Adreno 8xx, aby zapobiegać awariom.</string>
+    <string name="supported_game_formats_hint">Obsługiwane formaty: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 i nowsze ograniczają bezpośredni dostęp bez uprawnienia do wszystkich plików. Przyznaj dostęp poniżej lub użyj wyboru systemowego, aby pliki gier nie były ukrywane.</string>
+    <string name="gamelist_diag_unreadable_saf">Nie można odczytać %1$d wybranych folderów gier. Uprawnienie mogło zostać cofnięte; dodaj folder ponownie przez wybór systemowy.</string>
+    <string name="gamelist_diag_missing_keys">Znaleziono %1$d plików gier Switch, ale brakuje prod.keys. Zainstaluj prod.keys w ustawieniach, aby odszyfrować i wyświetlić gry.</string>
+    <string name="gamelist_diag_invalid_switch_files">Znaleziono %1$d plików Switch, ale żaden nie został rozpoznany jako uruchamialna gra podstawowa. Sprawdź kompletność plików i aktualność kluczy.</string>
+    <string name="gamelist_diag_archives_found">Znaleziono %1$d archiwów (.zip, .rar, .7z, .tar, .gz). Rozpakuj je najpierw, aby emulator mógł załadować gry.</string>
+    <string name="gamelist_diag_updates_dlc_only">Znaleziono %1$d plików aktualizacji lub DLC bez gry podstawowej. Dodaj pasującą grę podstawową, aby wyświetlić ją w bibliotece.</string>
+    <string name="gamelist_diag_unsupported_ext">Znaleziono %1$d nieobsługiwanych plików: %2$s. Wybierz folder z rozpakowanymi plikami gier Switch.</string>
+    <string name="gamelist_diag_folder_empty">Wybrany folder jest pusty lub nie zawiera plików gier.</string>
+    <string name="frame_skip">Pomijanie klatek</string>
+    <string name="frame_skip_description">0 renderuje każdą klatkę. Wartości od 1 do 3 pomijają pośrednie klatki dla większej prędkości przy zachowaniu operacji zapisujących do pamięci.</string>
+    <string name="fast_forward_toggle">Przyspieszenie</string>
 </resources>

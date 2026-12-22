@@ -1576,8 +1576,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">Компілятор STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Компілятор</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - оптимізуючий компілятор ARM64 без накладних витрат: об\'єднує гарячі ділянки коду в суперблоки JIT, оптимізує інструкції ARMv8.3 PAC/BTI і прискорює читання системних таймерів CNTVCT_EL0 для Nintendo Switch та Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2472,4 +2472,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y верх, B право, A низ, X ліво)</string>
     <string name="serialize_adreno8xx_pso">Серіалізація PSO для системного драйвера Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Послідовна компіляція конвеєрів Vulkan на системному драйвері Adreno 8xx для захисту від збоїв.</string>
+    <string name="supported_game_formats_hint">Підтримувані формати: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 і вище обмежує прямий доступ без дозволу на всі файли. Надайте доступ нижче або скористайтеся системним вибором, щоб файли ігор не приховувалися.</string>
+    <string name="gamelist_diag_unreadable_saf">Не вдалося прочитати вибрані теки з іграми (%1$d). Можливо, дозвіл відкликано; додайте теку повторно через системний вибір.</string>
+    <string name="gamelist_diag_missing_keys">Знайдено файлів ігор Switch: %1$d, але відсутній prod.keys. Установіть prod.keys у налаштуваннях для розшифрування та показу ігор.</string>
+    <string name="gamelist_diag_invalid_switch_files">Знайдено файлів Switch: %1$d, але жоден не розпізнано як базову гру. Перевірте цілісність дампів і актуальність ключів.</string>
+    <string name="gamelist_diag_archives_found">Знайдено архівів: %1$d (.zip, .rar, .7z, .tar, .gz). Розпакуйте їх заздалегідь, щоб емулятор завантажив ігри.</string>
+    <string name="gamelist_diag_updates_dlc_only">Знайдено файлів оновлень або доповнень: %1$d, але базової гри немає. Додайте основну гру для показу в бібліотеці.</string>
+    <string name="gamelist_diag_unsupported_ext">Знайдено непідтримуваних файлів: %1$d (%2$s). Виберіть теку з розпакованими дампами ігор Switch.</string>
+    <string name="gamelist_diag_folder_empty">Вибрана тека порожня або не містить файлів ігор.</string>
+    <string name="frame_skip">Пропуск кадрів</string>
+    <string name="frame_skip_description">0 відображає кожен кадр. Значення від 1 до 3 пропускають проміжні кадри для прискорення, зберігаючи малювання із записом у пам\'ять.</string>
+    <string name="fast_forward_toggle">Прискорення</string>
 </resources>

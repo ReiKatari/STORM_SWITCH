@@ -1531,8 +1531,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">کامپایلر STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">کامپایلر</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - کامپایلر بهینه‌ساز ARM64 بدون سربار: مسیرهای داغ کد را در سوپربلوک‌های JIT ادغام می‌کند، دستورهای ARMv8.3 PAC/BTI را بهینه می‌سازد و خواندن تایمر CNTVCT_EL0 را برای Nintendo Switch و Nintendo Switch 2 سریع‌تر می‌کند.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2426,4 +2426,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y بالا، B راست، A پایین، X چپ)</string>
     <string name="serialize_adreno8xx_pso">سریال‌سازی PSO در درایور سیستم Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">پایپ‌لاین‌های Vulkan را به صورت متوالی روی درایور سیستم Adreno 8xx کامپایل می‌کند تا از کرش جلوگیری شود.</string>
+    <string name="supported_game_formats_hint">قالب‌های پشتیبانی‌شده: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 و بالاتر دسترسی مستقیم را بدون مجوز همه فایل‌ها محدود می‌کند. مجوز را در پایین بدهید یا از انتخابگر سیستم استفاده کنید تا فایل‌های بازی پنهان نشوند.</string>
+    <string name="gamelist_diag_unreadable_saf">خواندن %1$d پوشه بازی انتخاب‌شده ممکن نیست. ممکن است مجوز لغو شده باشد؛ پوشه را دوباره با انتخابگر سیستم اضافه کنید.</string>
+    <string name="gamelist_diag_missing_keys">%1$d فایل بازی Switch پیدا شد، اما prod.keys موجود نیست. prod.keys را در تنظیمات نصب کنید تا بازی‌ها رمزگشایی شوند.</string>
+    <string name="gamelist_diag_invalid_switch_files">%1$d فایل Switch پیدا شد، اما هیچ‌کدام به‌عنوان بازی اصلی قابل اجرا تایید نشد. کامل بودن فایل‌ها و به‌روز بودن کلیدها را بررسی کنید.</string>
+    <string name="gamelist_diag_archives_found">%1$d فایل فشرده پیدا شد (.zip, .rar, .7z, .tar, .gz). ابتدا آن‌ها را از حالت فشرده خارج کنید.</string>
+    <string name="gamelist_diag_updates_dlc_only">%1$d فایل به‌روزرسانی یا افزونه پیدا شد، اما بازی اصلی وجود ندارد. بازی اصلی مرتبط را اضافه کنید.</string>
+    <string name="gamelist_diag_unsupported_ext">%1$d فایل پشتیبانی‌نشده پیدا شد: %2$s. پوشه‌ای شامل فایل‌های خارج‌شده از فشرده بازی Switch انتخاب کنید.</string>
+    <string name="gamelist_diag_folder_empty">پوشه انتخاب‌شده خالی است یا هیچ فایل بازی در آن نیست.</string>
+    <string name="frame_skip">رد کردن فریم</string>
+    <string name="frame_skip_description">مقدار 0 همه فریم‌ها را ترسیم می‌کند. مقادیر 1 تا 3 فریم‌های میانی را برای سرعت بیشتر رد می‌کنند و ترسیم‌های نویسنده در حافظه را حفظ می‌کنند.</string>
+    <string name="fast_forward_toggle">حرکت سریع</string>
 </resources>

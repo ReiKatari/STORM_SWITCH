@@ -8,6 +8,8 @@ package org.yuzu.yuzu_emu.utils
 
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
@@ -80,6 +82,9 @@ object FileUtil {
     const val TEXT_PLAIN = "text/plain"
 
     private val context get() = YuzuApplication.appContext
+
+    private fun canUseDirectFileAccess(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
 
     /**
      * Create a file from directory with filename.
@@ -294,11 +299,13 @@ object FileUtil {
         if (uri.scheme != "content") {
             return true
         }
-        val realPath = PathUtil.getPathFromUri(uri)
-        if (!realPath.isNullOrEmpty()) {
-            val f = File(realPath)
-            if (f.exists() && f.canRead()) {
-                return true
+        if (canUseDirectFileAccess()) {
+            val realPath = PathUtil.getPathFromUri(uri)
+            if (!realPath.isNullOrEmpty()) {
+                val f = File(realPath)
+                if (f.exists() && f.canRead()) {
+                    return true
+                }
             }
         }
         return try {
@@ -353,56 +360,58 @@ object FileUtil {
             return results.toTypedArray()
         }
 
-        val realPath = PathUtil.getPathFromUri(uri)
-        if (realPath != null) {
-            val file = File(realPath)
-            if (file.exists() && file.isDirectory && file.canRead()) {
-                val directEntries = runCatching { file.listFiles() }.getOrNull()
-                if (directEntries != null) {
-                    val results = ArrayList<MinimalDocumentFile>(directEntries.size)
-                    var cachedRootTree: Uri? = null
-                    var rootTreeResolved = false
-                    for (f in directEntries) {
-                        val isDir = f.isDirectory
-                        val mime = if (isDir) DocumentsContract.Document.MIME_TYPE_DIR else APPLICATION_OCTET_STREAM
-                        // Prefer direct POSIX file:// URIs when readable for native full-speed kernel I/O on MicroSD/USB
-                        val childUri = if (f.canRead()) {
-                            Uri.fromFile(f)
-                        } else {
-                            val docId = rawPathToSafDocId(f.absolutePath)
-                            if (uri.scheme == "content" && docId != null) {
-                                if (!rootTreeResolved) {
-                                    rootTreeResolved = true
-                                    cachedRootTree = runCatching {
-                                        DocumentsContract.buildTreeDocumentUri(
-                                            uri.authority,
-                                            DocumentsContract.getTreeDocumentId(uri)
-                                        )
-                                    }.getOrNull()
-                                }
-                                val rootTree = cachedRootTree
-                                if (rootTree != null) {
-                                    runCatching {
-                                        DocumentsContract.buildDocumentUriUsingTree(rootTree, docId)
-                                    }.getOrDefault(Uri.fromFile(f))
+        if (canUseDirectFileAccess()) {
+            val realPath = PathUtil.getPathFromUri(uri)
+            if (realPath != null) {
+                val file = File(realPath)
+                if (file.exists() && file.isDirectory && file.canRead()) {
+                    val directEntries = runCatching { file.listFiles() }.getOrNull()
+                    if (directEntries != null) {
+                        val results = ArrayList<MinimalDocumentFile>(directEntries.size)
+                        var cachedRootTree: Uri? = null
+                        var rootTreeResolved = false
+                        for (f in directEntries) {
+                            val isDir = f.isDirectory
+                            val mime = if (isDir) DocumentsContract.Document.MIME_TYPE_DIR else APPLICATION_OCTET_STREAM
+                            // Prefer direct POSIX file:// URIs when readable for native full-speed kernel I/O on MicroSD/USB
+                            val childUri = if (f.canRead()) {
+                                Uri.fromFile(f)
+                            } else {
+                                val docId = rawPathToSafDocId(f.absolutePath)
+                                if (uri.scheme == "content" && docId != null) {
+                                    if (!rootTreeResolved) {
+                                        rootTreeResolved = true
+                                        cachedRootTree = runCatching {
+                                            DocumentsContract.buildTreeDocumentUri(
+                                                uri.authority,
+                                                DocumentsContract.getTreeDocumentId(uri)
+                                            )
+                                        }.getOrNull()
+                                    }
+                                    val rootTree = cachedRootTree
+                                    if (rootTree != null) {
+                                        runCatching {
+                                            DocumentsContract.buildDocumentUriUsingTree(rootTree, docId)
+                                        }.getOrDefault(Uri.fromFile(f))
+                                    } else {
+                                        Uri.fromFile(f)
+                                    }
                                 } else {
                                     Uri.fromFile(f)
                                 }
-                            } else {
-                                Uri.fromFile(f)
                             }
-                        }
-                        results.add(
-                            MinimalDocumentFile(
-                                filename = f.name,
-                                mimeType = mime,
-                                uri = childUri,
-                                lastModified = f.lastModified(),
-                                fileSize = if (isDir) 0L else f.length()
+                            results.add(
+                                MinimalDocumentFile(
+                                    filename = f.name,
+                                    mimeType = mime,
+                                    uri = childUri,
+                                    lastModified = f.lastModified(),
+                                    fileSize = if (isDir) 0L else f.length()
+                                )
                             )
-                        )
+                        }
+                        return results.toTypedArray()
                     }
-                    return results.toTypedArray()
                 }
             }
         }
@@ -605,7 +614,7 @@ object FileUtil {
         } finally {
             closeQuietly(c)
         }
-        if (filename.isEmpty()) {
+        if (filename.isEmpty() && canUseDirectFileAccess()) {
             val real = PathUtil.getPathFromUri(uri)
             if (real != null) {
                 filename = File(real).name
@@ -933,11 +942,13 @@ object FileUtil {
             }
             return f.exists() && f.canRead()
         }
-        val realPath = PathUtil.getPathFromUri(uri)
-        if (realPath != null) {
-            val f = File(realPath)
-            if (f.exists() && f.canRead()) {
-                return true
+        if (canUseDirectFileAccess()) {
+            val realPath = PathUtil.getPathFromUri(uri)
+            if (realPath != null) {
+                val f = File(realPath)
+                if (f.exists() && f.canRead()) {
+                    return true
+                }
             }
         }
         if (!isSafUriReadable(uri)) {

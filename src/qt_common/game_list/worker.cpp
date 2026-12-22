@@ -49,7 +49,7 @@
 #include "qt_common/qt_common.h"
 
 #include "qt_common/game_list/game_list_p.h"
-
+#include "qt_common/game_list/game_dir_diagnostics.h"
 #include "qt_common/game_list/model.h"
 #include "qt_common/game_list/worker.h"
 #include "qt_common/titledb.h"
@@ -1315,11 +1315,10 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
 
     auto try_collect_file = [&](const std::filesystem::directory_entry& de) {
         std::error_code type_ec;
-        if (!de.is_regular_file(type_ec) || type_ec || !GameListDirUtil::IsSupportedRomFileFast(de.path())) return;
+        if (!de.is_regular_file(type_ec) || type_ec) return;
         const auto physical_name = GameListDirUtil::CleanUtf8Path(de.path());
-        if (GameListDirUtil::IsIncompleteDownloadFilename(physical_name)) {
-            return;
-        }
+        diagnostics.ObservePath(physical_name);
+        if (!GameListDirUtil::IsSupportedRomFileFast(de.path()) || GameListDirUtil::IsIncompleteDownloadFilename(physical_name)) return;
         std::error_code last_ec, sz_ec;
         const auto last_write = de.last_write_time(last_ec);
         const u64 mtime_val = last_ec ? 0 : static_cast<u64>(last_write.time_since_epoch().count());
@@ -1399,6 +1398,7 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                 if (m.file_size == file_info.file_sz && m.mtime == file_info.mtime_val) {
                     handled_by_mem = true;
                     if (!m.is_bootable) {
+                        diagnostics.RecordNonBootablePath(file_info.physical_name);
                         if (Settings::values.ext_content_from_game_dirs.GetValue()) {
                             deferred_provider_files.push_back(file_info.physical_name);
                         }
@@ -1435,6 +1435,7 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
             cache_it->second.mtime == file_info.mtime_val) {
             const auto& cached = cache_it->second;
             if (!cached.is_bootable) {
+                diagnostics.RecordNonBootablePath(file_info.physical_name);
                 if (Settings::values.ext_content_from_game_dirs.GetValue()) {
                     deferred_provider_files.push_back(file_info.physical_name);
                 }
@@ -1631,14 +1632,10 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
             std::unique_ptr<Loader::AppLoader> loader =
                 use_preparsed ? std::make_unique<ContainerMetaLoader>(system, pc, 0)
                               : Loader::GetLoader(system, file);
-            if (!loader) {
-                return;
-            }
+            if (!loader) { diagnostics.RecordScanFailurePath(file_info.physical_name); return; }
 
             const auto file_type = loader->GetFileType();
-            if (file_type == Loader::FileType::Unknown || file_type == Loader::FileType::Error) {
-                return;
-            }
+            if (file_type == Loader::FileType::Unknown || file_type == Loader::FileType::Error) { diagnostics.RecordScanFailurePath(file_info.physical_name); return; }
 
             u64 program_id = 0;
             loader->ReadProgramId(program_id);
@@ -1700,6 +1697,7 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
             }
 
             if (!has_base_game) {
+                diagnostics.RecordNonBootablePath(file_info.physical_name);
                 PendingUncachedEntry non_bootable;
                 non_bootable.physical_name = file_info.physical_name;
                 non_bootable.meta.file_size = file_info.file_sz;
@@ -1837,7 +1835,7 @@ void GameListWorker::run() {
     const auto start_time = std::chrono::steady_clock::now();
     try {
         watch_list.clear();
-        rom_snapshot.clear();
+        rom_snapshot.clear(); diagnostics.Reset(GameDirDiagnosticsCollector::CountConfiguredDirs(game_dirs), GameDirDiagnosticsCollector::DetectProdKeys());
         static std::mutex s_factories_mutex;
         if (vfs && !system.IsPoweredOn()) {
             std::scoped_lock lk(s_factories_mutex);
@@ -1925,8 +1923,8 @@ void GameListWorker::run() {
     }
 
     const bool completed = !stop_requested.load();
-    RecordEvent([this, snap = std::move(rom_snapshot), completed](GameListModel* model) mutable {
-        model->DonePopulating(watch_list, std::move(snap), completed);
+    RecordEvent([this, snap = std::move(rom_snapshot), diag = diagnostics.Snapshot(), completed](GameListModel* model) mutable {
+        model->DonePopulating(watch_list, std::move(snap), completed, std::move(diag));
     });
     processing_completed.Set();
 }

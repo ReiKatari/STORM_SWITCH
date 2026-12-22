@@ -393,6 +393,7 @@ class SettingsFragmentPresenter(
         sl.apply {
             add(IntSetting.PERFORMANCE_PRESET.key)
             add(IntSetting.RENDERER_RESOLUTION.key)
+            add(IntSetting.RENDERER_FRAME_SKIP.key)
             add(IntSetting.RENDERER_VSYNC.key)
             add(IntSetting.RENDERER_SCALING_FILTER.key)
             if (isSharpnessScalingFilterSelected()) {

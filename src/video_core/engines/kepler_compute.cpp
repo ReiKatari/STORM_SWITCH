@@ -591,32 +591,85 @@ std::pair<std::vector<u32>, std::vector<u32>> KeplerCompute::NativeImageHandles(
         }
     };
     std::array<u32, 0x400> block{};
-    bool exited = false;
-    for (u64 offset = 0; offset < 0x40000 && !exited; offset += sizeof(block)) {
+    // Track uniform-register loads from cbuf0 (direct ULDC 0xab9) so uniform-handle
+    // texture instructions (0xf60, 0xf63, 0xf66) resolve to real cbuf0 offsets.
+    std::array<std::optional<u32>, 64> ur_cbuf0_offset{};
+    bool hit_zero_terminator = false;
+    // ComputeEnvironment lowers native compute shaders with header size 0, so `program`
+    // starts directly at the first instruction. Do not stop on EXIT (0x94d), as helper
+    // blocks can follow; cap conservatively at 0x8000 bytes or a 16-byte all-zero word.
+    for (u64 offset = 0; offset < 0x8000 && !hit_zero_terminator; offset += sizeof(block)) {
         if (!memory_manager.IsFullyMappedRange(program + offset, sizeof(block))) {
             break;
         }
         memory_manager.ReadBlock(program + offset, block.data(), sizeof(block));
-        for (size_t word = 0; word < block.size() && !exited; word += 4) {
-            const u32 opcode = block[word] & 0xfff;
-            const u32 binding = (block[word + 1] >> 22) & 0x1f;
-            const u32 handle = ((block[word + 1] >> 8) & 0x3fff) * 4;
+        for (size_t word = 0; word < block.size(); word += 4) {
+            if (block[word] == 0U && block[word + 1] == 0U && block[word + 2] == 0U &&
+                block[word + 3] == 0U) {
+                hit_zero_terminator = true;
+                break;
+            }
+            const u32 opcode = block[word] & 0xfffU;
+            const u32 binding = (block[word + 1] >> 22) & 0x1fU;
+            const u32 handle = ((block[word + 1] >> 8) & 0x3fffU) * 4U;
             switch (opcode) {
-            case 0xb60:
-            case 0xb63:
-            case 0xb66:
-            case 0xb6d:
-                if (binding == 0) {
+            case 0xab9: { // ULDC direct: track 32-bit cbuf0 offsets loaded into URn.
+                const u32 ur_dst = (block[word] >> 16) & 0xffU;
+                const u32 byte_off = (block[word + 1] >> 6) & 0xffffU;
+                const u32 width = (block[word + 2] >> 9) & 0x7U;
+                if (ur_dst < ur_cbuf0_offset.size()) {
+                    if (width == 4U && binding == 0U && (byte_off & 3U) == 0U) {
+                        ur_cbuf0_offset[ur_dst] = byte_off;
+                    } else {
+                        ur_cbuf0_offset[ur_dst].reset();
+                        if (width == 5U && ur_dst + 1U < ur_cbuf0_offset.size()) {
+                            ur_cbuf0_offset[ur_dst + 1U].reset();
+                        }
+                    }
+                }
+                break;
+            }
+            case 0xabb: // ULDC indexed
+            case 0x3c2: // R2UR
+            case 0x886: // VOTEU
+            case 0x299:
+            case 0x499:
+            case 0x899: // USHF
+            case 0x882:
+            case 0xc82: { // uniform ALU/MOV overwrite
+                const u32 ur_dst = (block[word] >> 16) & 0xffU;
+                if (ur_dst < ur_cbuf0_offset.size()) {
+                    ur_cbuf0_offset[ur_dst].reset();
+                }
+                break;
+            }
+            case 0xb60: // TEX (direct descriptor)
+            case 0xb63: // TLD4 (direct descriptor)
+            case 0xb66: // TLD.SCR (direct descriptor)
+            case 0xb6d: // TXD (direct descriptor)
+            case 0xb97: // SULD.P (direct descriptor)
+                if (binding == 0U) {
                     add(handles.first, handle);
                 }
                 break;
-            case 0xb9b:
-                if (binding == 0) {
+            case 0xf60: // TEX (uniform register handle)
+            case 0xf63: // TLD4 (uniform register handle)
+            case 0xf66: { // TLD.SCR.LZ (uniform register handle)
+                const u32 ur = (block[word + 1] >> 8) & 0x3fU;
+                if (ur < ur_cbuf0_offset.size() && ur_cbuf0_offset[ur]) {
+                    add(handles.first, *ur_cbuf0_offset[ur]);
+                }
+                break;
+            }
+            case 0xb9b: // SUST.P (direct descriptor)
+                if (binding == 0U) {
                     add(handles.second, handle);
                 }
                 break;
-            case 0x94d:
-                exited = ((block[word] >> 12) & 0xf) == 7;
+            case 0x361: // TEX.B (register handle; not a direct cbuf0 offset)
+            case 0x367: // TLD.B (register handle)
+            case 0x998: // SULD.B (register handle)
+            case 0x99c: // SUST.B (register handle)
                 break;
             default:
                 break;
@@ -806,70 +859,137 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
     const GPUVAddr cbuf_address = ConstBufferAddress(0);
     std::optional<Texture::TICEntry> input, output;
 
+    const auto read_raw = [&](u32 off) -> u32 {
+        if ((cbuf_enable_mask & 1U) == 0U || cbuf_address == 0 ||
+            off + sizeof(u32) > cbuf.size.Value() ||
+            !memory_manager.IsFullyMappedRange(cbuf_address + off, sizeof(u32))) {
+            return 0U;
+        }
+        return memory_manager.Read<u32>(cbuf_address + off);
+    };
+    const auto describe_tic = [](const std::optional<Texture::TICEntry>& tic) -> std::string {
+        if (!tic) {
+            return "none";
+        }
+        return fmt::format(
+            "fmt={:#x} types=({},{},{},{}) swz=({},{},{},{}) {}x{}x{} bl={} base_layer={} "
+            "addr={:#x}",
+            static_cast<u32>(tic->format.Value()), static_cast<u32>(tic->r_type.Value()),
+            static_cast<u32>(tic->g_type.Value()), static_cast<u32>(tic->b_type.Value()),
+            static_cast<u32>(tic->a_type.Value()), static_cast<u32>(tic->x_source.Value()),
+            static_cast<u32>(tic->y_source.Value()), static_cast<u32>(tic->z_source.Value()),
+            static_cast<u32>(tic->w_source.Value()), tic->Width(), tic->Height(), tic->Depth(),
+            tic->IsBlockLinear() ? 1 : (tic->IsPitchLinear() ? 2 : 0), tic->BaseLayer(),
+            tic->Address());
+    };
+    const auto collect_candidate_diag = [&](bool include_cbuf_scan) -> std::string {
+        std::string extra_tics;
+        if ((cbuf_enable_mask & 1U) == 0U || cbuf_address == 0) {
+            return extra_tics;
+        }
+        const auto [r_offs, s_offs] = NativeImageHandles(program);
+        u32 ur_tex_ops = 0;
+        u32 gpr_read_ops = 0;
+        u32 gpr_store_ops = 0;
+        std::array<u32, 0x400> block{};
+        bool hit_zero = false;
+        for (u64 offset = 0; offset < 0x8000 && !hit_zero; offset += sizeof(block)) {
+            if (!memory_manager.IsFullyMappedRange(program + offset, sizeof(block))) {
+                break;
+            }
+            memory_manager.ReadBlock(program + offset, block.data(), sizeof(block));
+            for (size_t word = 0; word < block.size(); word += 4) {
+                if (block[word] == 0U && block[word + 1] == 0U && block[word + 2] == 0U &&
+                    block[word + 3] == 0U) {
+                    hit_zero = true;
+                    break;
+                }
+                const u32 opcode = block[word] & 0xfffU;
+                if (opcode == 0xf60U || opcode == 0xf63U || opcode == 0xf66U) {
+                    ++ur_tex_ops;
+                } else if (opcode == 0x361U || opcode == 0x367U || opcode == 0x998U) {
+                    ++gpr_read_ops;
+                } else if (opcode == 0x99cU) {
+                    ++gpr_store_ops;
+                }
+            }
+        }
+        extra_tics = fmt::format(" reads={} stores={} ur_tex={} gpr_r={} gpr_s={}", r_offs.size(),
+                                 s_offs.size(), ur_tex_ops, gpr_read_ops, gpr_store_ops);
+        const auto append_list = [&](const char* tag, const std::vector<u32>& offs) {
+            if (offs.empty()) {
+                return;
+            }
+            extra_tics += fmt::format(" {}=[", tag);
+            for (size_t i = 0; i < offs.size() && i < 32; ++i) {
+                const u32 off = offs[i];
+                const auto tic = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
+                    memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
+                    regs.tic.limit, off);
+                if (i > 0) {
+                    extra_tics += ", ";
+                }
+                extra_tics +=
+                    fmt::format("{:#x}({:#x}):{}", off, read_raw(off), describe_tic(tic));
+            }
+            extra_tics += "]";
+        };
+        append_list("r", r_offs);
+        append_list("s", s_offs);
+        if (include_cbuf_scan && (r_offs.empty() || s_offs.empty())) {
+            const u32 scan_end = (std::min<u32>)(cbuf.size.Value(), 0x400U);
+            u32 shown = 0;
+            for (u32 off = 0; off + sizeof(u32) <= scan_end && shown < 32; off += sizeof(u32)) {
+                const u32 raw = read_raw(off);
+                if (raw == 0U || (raw & 0xfffffU) == 0U) {
+                    continue;
+                }
+                const auto tic = VideoCore::Nx2Upscaler::ReadTicFromRaw(
+                    memory_manager, regs.tic.Address(), regs.tic.limit, raw);
+                if (tic && tic->Address() != 0 && tic->Width() >= 32U && tic->Height() >= 32U) {
+                    extra_tics += fmt::format(" c[{:#x}]({:#x})={}", off, raw, describe_tic(tic));
+                    ++shown;
+                }
+            }
+        }
+        return extra_tics;
+    };
+    const auto log_fallback_diag = [&](std::string_view mode_name, bool is_warning,
+                                       bool include_cbuf_scan) {
+        if (fire_emblem_only || logged_fallback_diag_programs.size() >= 16 ||
+            !logged_fallback_diag_programs.insert(program).second) {
+            return;
+        }
+        const auto cand_in = input ? input : ConstBuffer0Image(0x60U);
+        const auto cand_out = output ? output : ConstBuffer0Image(0x70U);
+        const std::string extra_tics = collect_candidate_diag(include_cbuf_scan);
+        if (is_warning) {
+            LOG_WARNING(HW_GPU,
+                        "UpscaleInsteadOfNativeProgram diag at {:#x}: mode={} cbuf0_size={:#x} "
+                        "raw60={:#x} raw70={:#x} raw90={:#x} rawa0={:#x} in=[{}] out=[{}]{}",
+                        program, mode_name, cbuf.size.Value(), read_raw(0x60U), read_raw(0x70U),
+                        read_raw(0x90U), read_raw(0xa0U), describe_tic(cand_in),
+                        describe_tic(cand_out), extra_tics);
+        } else {
+            LOG_INFO(HW_GPU,
+                     "UpscaleInsteadOfNativeProgram diag at {:#x}: mode={} cbuf0_size={:#x} "
+                     "raw60={:#x} raw70={:#x} raw90={:#x} rawa0={:#x} in=[{}] out=[{}]{}",
+                     program, mode_name, cbuf.size.Value(), read_raw(0x60U), read_raw(0x70U),
+                     read_raw(0x90U), read_raw(0xa0U), describe_tic(cand_in),
+                     describe_tic(cand_out), extra_tics);
+        }
+    };
     const auto log_fail = [&](std::string_view reason) {
         if (fire_emblem_only || failed_upscale_programs.size() >= 16 ||
             !failed_upscale_programs.insert(program).second) {
             return;
         }
-        const auto read_raw = [&](u32 off) -> u32 {
-            if ((cbuf_enable_mask & 1U) == 0U || cbuf_address == 0 ||
-                off + sizeof(u32) > cbuf.size.Value() ||
-                !memory_manager.IsFullyMappedRange(cbuf_address + off, sizeof(u32))) {
-                return 0U;
-            }
-            return memory_manager.Read<u32>(cbuf_address + off);
-        };
-        const auto describe_tic = [](const std::optional<Texture::TICEntry>& tic) -> std::string {
-            if (!tic) {
-                return "none";
-            }
-            return fmt::format("fmt={:#x} type={} {}x{}x{} bl={} base_layer={} addr={:#x}",
-                               static_cast<u32>(tic->format.Value()),
-                               static_cast<u32>(tic->texture_type.Value()), tic->Width(),
-                               tic->Height(), tic->Depth(),
-                               tic->IsBlockLinear() ? 1 : (tic->IsPitchLinear() ? 2 : 0),
-                               tic->BaseLayer(), tic->Address());
-        };
         const auto cand_in = input ? input : ConstBuffer0Image(0x60U);
         const auto cand_out = output ? output : ConstBuffer0Image(0x70U);
-        std::string extra_tics;
-        if (reason == "discover_pair_failed" && (cbuf_enable_mask & 1U) != 0U && cbuf_address != 0) {
-            const auto [r_offs, s_offs] = NativeImageHandles(program);
-            extra_tics = fmt::format(" reads={} stores={}", r_offs.size(), s_offs.size());
-            const auto append_list = [&](const char* tag, const std::vector<u32>& offs) {
-                if (offs.empty()) {
-                    return;
-                }
-                extra_tics += fmt::format(" {}=[", tag);
-                for (size_t i = 0; i < offs.size() && i < 8; ++i) {
-                    const u32 off = offs[i];
-                    const auto tic = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
-                        memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
-                        regs.tic.limit, off);
-                    if (i > 0) {
-                        extra_tics += ", ";
-                    }
-                    extra_tics += fmt::format("{:#x}({:#x}):{}", off, read_raw(off),
-                                              describe_tic(tic));
-                }
-                extra_tics += "]";
-            };
-            append_list("r", r_offs);
-            append_list("s", s_offs);
-            if (r_offs.empty() && s_offs.empty()) {
-                const u32 scan_end = (std::min)(cbuf.size.Value(), 0x120U);
-                u32 shown = 0;
-                for (u32 off = 0; off + sizeof(u32) <= scan_end && shown < 8; off += sizeof(u32)) {
-                    const auto tic = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
-                        memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
-                        regs.tic.limit, off);
-                    if (tic && tic->Address() != 0 && tic->Width() >= 32 && tic->Height() >= 32) {
-                        extra_tics += fmt::format(" c[{:#x}]={}", off, describe_tic(tic));
-                        ++shown;
-                    }
-                }
-            }
-        }
+        const std::string extra_tics =
+            (reason == "discover_pair_failed" || reason == "unsupported_blit_format")
+                ? collect_candidate_diag(true)
+                : std::string{};
         LOG_WARNING(HW_GPU,
                     "UpscaleInsteadOfNativeProgram failed at {:#x}: reason={} cbuf0_size={:#x} "
                     "raw60={:#x} raw70={:#x} raw90={:#x} rawa0={:#x} in=[{}] out=[{}]{}",
@@ -882,7 +1002,7 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
         log_fail("no_cbuf0");
         return false;
     }
-    const u32 min_cbuf_size = fire_emblem_only ? 0x34cU : 0x74U;
+    const u32 min_cbuf_size = fire_emblem_only ? 0x34cU : 0x8U;
     if (cbuf_address == 0 || cbuf.size.Value() < min_cbuf_size ||
         !memory_manager.IsFullyMappedRange(cbuf_address, min_cbuf_size)) {
         log_fail("cbuf0_unmapped_or_small");
@@ -894,6 +1014,8 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
         return false;
     }
     bool temporal_slot = false;
+    bool used_known_slot = false;
+    std::string_view pair_source = "known_slot";
     if (fire_emblem_only) {
         input = ConstBuffer0Image(0x328);
         output = ConstBuffer0Image(0x348);
@@ -903,51 +1025,118 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
             return false;
         }
         temporal_slot = true;
-    } else if (!VideoCore::Nx2Upscaler::DiscoverPair(
-                   memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
-                   regs.tic.limit, false, input, output, temporal_slot)) {
-        // Fallback: inspect exact TEX/TLD reads and SUST stores from the native shader binary
-        // for narrow/portrait upscale pairs below the 320x180 full-frame heuristic threshold.
-        const auto [reads, stores] = NativeImageHandles(program);
-        u64 best_out_area = 0;
-        u64 best_in_area = 0;
-        for (const u32 r_off : reads) {
-            const auto cand_in = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
-                memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
-                regs.tic.limit, r_off);
-            if (!cand_in || !VideoCore::Nx2Upscaler::IsPlain2DBlockLinear(*cand_in) ||
-                !IsNativeUpscaleFormat(cand_in->format)) {
-                continue;
-            }
-            for (const u32 s_off : stores) {
-                const auto cand_out = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
+        used_known_slot = true;
+    } else {
+        std::optional<Texture::TICEntry> scan_in;
+        std::optional<Texture::TICEntry> scan_out;
+        static_cast<void>(VideoCore::Nx2Upscaler::DiscoverPair(
+            memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(), regs.tic.limit,
+            false, scan_in, scan_out, temporal_slot, &used_known_slot, false));
+        if (used_known_slot) {
+            input = scan_in;
+            output = scan_out;
+        } else {
+            // Prefer exact shader read/store TIC pairs from NativeImageHandles over a blind
+            // cbuf0 heuristic scan so portrait/narrow pairs (e.g. 230x653 -> 460x1305) are not
+            // shadowed by unrelated >= 320x180 buffers; allow 1:1 pass-through dimensions.
+            const auto [reads, stores] = NativeImageHandles(program);
+            bool best_valid = false;
+            bool best_strict_upscale = false;
+            bool best_same_fmt_type = false;
+            u64 best_out_area = 0;
+            u64 best_in_area = 0;
+            for (const u32 r_off : reads) {
+                const auto cand_in = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
                     memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
-                    regs.tic.limit, s_off);
-                if (!cand_out || cand_out->Address() == cand_in->Address() ||
-                    !VideoCore::Nx2Upscaler::IsPlain2DBlockLinear(*cand_out) ||
-                    !IsNativeUpscaleFormat(cand_out->format)) {
+                    regs.tic.limit, r_off);
+                if (!cand_in || !VideoCore::Nx2Upscaler::IsPlain2DBlockLinear(*cand_in) ||
+                    !VideoCore::Nx2Upscaler::BlitFormatForTic(*cand_in) ||
+                    !VideoCore::Nx2Upscaler::HasColorRgbSwizzle(*cand_in)) {
                     continue;
                 }
-                if ((cand_out->Width() <= cand_in->Width() &&
-                     cand_out->Height() <= cand_in->Height()) ||
-                    !VideoCore::Nx2Upscaler::HasCompatibleAspectAndScale(*cand_in, *cand_out, 64U,
-                                                                         64U)) {
-                    continue;
-                }
-                const u64 out_area = u64{cand_out->Width()} * cand_out->Height();
-                const u64 in_area = u64{cand_in->Width()} * cand_in->Height();
-                if (out_area > best_out_area ||
-                    (out_area == best_out_area && in_area > best_in_area)) {
-                    best_out_area = out_area;
-                    best_in_area = in_area;
-                    input = cand_in;
-                    output = cand_out;
+                for (const u32 s_off : stores) {
+                    const auto cand_out = VideoCore::Nx2Upscaler::ReadTicFromCbuf(
+                        memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
+                        regs.tic.limit, s_off);
+                    if (!cand_out || cand_out->Address() == cand_in->Address() ||
+                        !VideoCore::Nx2Upscaler::IsPlain2DBlockLinear(*cand_out) ||
+                        !VideoCore::Nx2Upscaler::BlitFormatForTic(*cand_out)) {
+                        continue;
+                    }
+                    if (!VideoCore::Nx2Upscaler::HasCompatibleAspectAndScale(*cand_in, *cand_out,
+                                                                             64U, 64U)) {
+                        continue;
+                    }
+                    const u64 out_area = u64{cand_out->Width()} * cand_out->Height();
+                    const u64 in_area = u64{cand_in->Width()} * cand_in->Height();
+                    const bool strict_upscale = out_area > in_area;
+                    const bool same_fmt_type =
+                        cand_in->format == cand_out->format && cand_in->r_type == cand_out->r_type;
+                    const bool better =
+                        !best_valid ||
+                        (strict_upscale != best_strict_upscale
+                             ? strict_upscale
+                             : (same_fmt_type != best_same_fmt_type
+                                    ? same_fmt_type
+                                    : (out_area != best_out_area ? out_area > best_out_area
+                                                                 : in_area > best_in_area)));
+                    if (better) {
+                        best_valid = true;
+                        best_strict_upscale = strict_upscale;
+                        best_same_fmt_type = same_fmt_type;
+                        best_out_area = out_area;
+                        best_in_area = in_area;
+                        input = cand_in;
+                        output = cand_out;
+                    }
                 }
             }
-        }
-        if (!input || !output) {
-            log_fail("discover_pair_failed");
-            return false;
+            if (input && output) {
+                pair_source = "handle_fallback";
+                log_fallback_diag(pair_source, false, false);
+            } else {
+                // Only permit blind cbuf0 scan when the program actually issues texture/image ops,
+                // preventing hidden-layer DLSS tensor passes (reads=0, stores=0, tex=0) from
+                // aliasing and overwriting the scene render target.
+                bool has_tex_ops = !reads.empty() || !stores.empty();
+                if (!has_tex_ops) {
+                    std::array<u32, 0x400> block{};
+                    bool hit_zero = false;
+                    for (u64 offset = 0; offset < 0x8000 && !hit_zero && !has_tex_ops;
+                         offset += sizeof(block)) {
+                        if (!memory_manager.IsFullyMappedRange(program + offset, sizeof(block))) {
+                            break;
+                        }
+                        memory_manager.ReadBlock(program + offset, block.data(), sizeof(block));
+                        for (size_t word = 0; word < block.size(); word += 4) {
+                            if (block[word] == 0U && block[word + 1] == 0U &&
+                                block[word + 2] == 0U && block[word + 3] == 0U) {
+                                hit_zero = true;
+                                break;
+                            }
+                            const u32 op = block[word] & 0xfffU;
+                            if (op == 0xf60U || op == 0xf63U || op == 0xf66U || op == 0x361U ||
+                                op == 0x367U || op == 0x998U || op == 0x99cU) {
+                                has_tex_ops = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (has_tex_ops &&
+                    VideoCore::Nx2Upscaler::DiscoverPair(
+                        memory_manager, cbuf_address, cbuf.size.Value(), regs.tic.Address(),
+                        regs.tic.limit, false, scan_in, scan_out, temporal_slot, &used_known_slot,
+                        true)) {
+                    input = scan_in;
+                    output = scan_out;
+                    pair_source = "scan_fallback";
+                    log_fallback_diag(pair_source, false, true);
+                } else {
+                    log_fail("discover_pair_failed");
+                    return false;
+                }
+            }
         }
     }
     if (!VideoCore::Nx2Upscaler::BlitFormatForTic(*input) ||
@@ -1005,11 +1194,12 @@ bool KeplerCompute::UpscaleInsteadOfNativeProgram(bool fire_emblem_only) {
         const u32 dst_h =
             regions ? (regions->destination[3] - regions->destination[1]) : output->Height();
         LOG_INFO(HW_GPU,
-                 "Upscale stand-in for native compute {:#x}: {}x{} -> {}x{} (temporal={}, srgb={}, "
-                 "has_regions={}, blit=({},{} {}x{} -> {},{} {}x{}), src.layer={}, dst.layer={})",
+                 "Upscale stand-in for native compute {:#x}: {}x{} -> {}x{} (source={}, "
+                 "temporal={}, srgb={}, has_regions={}, blit=({},{} {}x{} -> {},{} {}x{}), "
+                 "src.layer={}, dst.layer={})",
                  program, input->Width(), input->Height(), output->Width(), output->Height(),
-                 res.used_temporal, known->second, regions.has_value(), src_x, src_y, src_w, src_h,
-                 dst_x, dst_y, dst_w, dst_h, src_surf ? src_surf->layer : 0U,
+                 pair_source, res.used_temporal, known->second, regions.has_value(), src_x, src_y,
+                 src_w, src_h, dst_x, dst_y, dst_w, dst_h, src_surf ? src_surf->layer : 0U,
                  dst_surf ? dst_surf->layer : 0U);
     } else if (!res.succeeded) {
         log_fail("dispatch_upscale_failed");

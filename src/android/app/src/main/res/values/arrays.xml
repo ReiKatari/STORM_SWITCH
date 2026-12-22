@@ -591,6 +591,14 @@
         <item>0</item>
     </integer-array>
 
+    <string-array name="stormCompilerNames">
+        <item>STORM COMPILER</item>
+    </string-array>
+
+    <integer-array name="stormCompilerValues">
+        <item>0</item>
+    </integer-array>
+
     <string-array name="cpuAccuracyNames">
         <item>@string/auto</item>
         <item>@string/cpu_accuracy_accurate</item>

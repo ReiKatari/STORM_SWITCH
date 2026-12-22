@@ -411,6 +411,9 @@ void Maxwell3D::ProcessDirtyRegisters(u32 method, u32 argument) {
     if (method >= Regs::NUM_REGS) {
         return;
     }
+    if (draw_manager.HasDeferredDraw() && !DrawManager::IsInstanceLoopMethod(method)) [[unlikely]] {
+        draw_manager.DrawDeferred(*this);
+    }
     regs.reg_array[method] = argument;
     for (auto const& table : dirty.tables)
         dirty.flags[table[method]] = true;
@@ -607,6 +610,9 @@ void Maxwell3D::CallMultiMethod(Core::System& system, u32 method, const u32* bas
         ProcessMacro(system, method, base_start, amount, amount == methods_pending);
         return;
     }
+    if (draw_manager.HasDeferredDraw() && !DrawManager::IsInstanceLoopMethod(method)) [[unlikely]] {
+        draw_manager.DrawDeferred(*this);
+    }
     switch (method) {
     case MAXWELL3D_REG_INDEX(const_buffer.buffer):
     case MAXWELL3D_REG_INDEX(const_buffer.buffer) + 1:
@@ -780,7 +786,7 @@ bool Maxwell3D::EvaluateCondition() const {
         case Regs::RenderEnable::Mode::Conditional: {
             Regs::ReportSemaphore::Compare cmp;
             memory_manager.ReadBlock(condition_address, &cmp, sizeof(cmp));
-            return cmp.initial_sequence != 0U && cmp.initial_mode != 0U;
+            return cmp.initial_sequence != 0U || cmp.initial_mode != 0U;
         }
         case Regs::RenderEnable::Mode::IfEqual: {
             Regs::ReportSemaphore::Compare cmp;
@@ -804,7 +810,9 @@ bool Maxwell3D::EvaluateCondition() const {
 }
 
 void Maxwell3D::ProcessQueryCondition() {
-    if (rasterizer->AccelerateConditionalRendering()) {
+    const bool accelerated = rasterizer->AccelerateConditionalRendering();
+    static const bool fe_cull_diag = Settings::GetDebugOverride("EDEN_FE_CULL_DIAG") != nullptr;
+    if (accelerated) {
         execute_on = true;
         return;
     }
@@ -829,7 +837,7 @@ void Maxwell3D::ProcessQueryCondition() {
         case Regs::RenderEnable::Mode::Conditional: {
             Regs::ReportSemaphore::Compare cmp;
             memory_manager.ReadBlock(condition_address, &cmp, sizeof(cmp));
-            execute_on = cmp.initial_sequence != 0U && cmp.initial_mode != 0U;
+            execute_on = cmp.initial_sequence != 0U || cmp.initial_mode != 0U;
             break;
         }
         case Regs::RenderEnable::Mode::IfEqual: {
@@ -854,6 +862,16 @@ void Maxwell3D::ProcessQueryCondition() {
         }
         break;
     }
+    }
+    if (fe_cull_diag) [[unlikely]] {
+        static u32 diag_hits = 0;
+        if (diag_hits < 32) {
+            ++diag_hits;
+            LOG_WARNING(HW_GPU,
+                        "FE_CULL_DIAG[sw] #{}: execute_on={} mode={} override={} addr={:#x}",
+                        diag_hits, execute_on, static_cast<u32>(regs.render_enable.mode),
+                        static_cast<u32>(regs.render_enable_override), condition_address);
+        }
     }
 }
 

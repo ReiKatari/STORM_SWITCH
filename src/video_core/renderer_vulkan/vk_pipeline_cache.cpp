@@ -860,12 +860,13 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipeline(bool is_indexed) {
     return CurrentGraphicsPipelineSlowPath(is_indexed);
 }
 
-ComputePipeline* PipelineCache::CurrentComputePipeline() {
+ComputePipeline* PipelineCache::CurrentComputePipeline(u64& native_key) {
 
     const ShaderInfo* const shader{ComputeShader()};
     if (!shader) {
         return nullptr;
     }
+    native_key = shader->native_program_key;
     const auto& qmd{kepler_compute->launch_description};
     const ComputePipelineCacheKey key{
         .unique_hash = shader->unique_hash,
@@ -1210,7 +1211,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         tag.write(reinterpret_cast<const char*>(current_uuid.data()), current_uuid.size());
         tag.write(reinterpret_cast<const char*>(&current_compiler_byte), sizeof(current_compiler_byte));
     }
-    constexpr u32 CURRENT_NX2_CACHE_VER = 11;
+    constexpr u32 CURRENT_NX2_CACHE_VER = 13;
     static_assert(CURRENT_NX2_CACHE_VER == VideoCommon::NX2_SHADER_ABI_VERSION);
     bool nx2_abi_migrated = false;
     if ((title_id >> 52) == 0x040ULL) {
@@ -1342,17 +1343,10 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         file.read(reinterpret_cast<char*>(&key), sizeof(key));
         const bool is_force_emulated_tensor = (env.NativeLoweringFlags() & 64U) != 0U;
         if (is_force_emulated_tensor && shader_compat.reject_native_tensor_ops) {
-            state->nx2_skipped_legacy.fetch_add(1, std::memory_order_relaxed);
             return;
         }
         bool is_sync_task = false;
-        if (is_force_emulated_tensor && async_shaders) {
-            std::scoped_lock lock{state->mutex};
-            if (!queued_compute_keys.insert(key).second) {
-                return;
-            }
-            ++state->total;
-        } else if (!claim_slot(queued_compute_keys, key, is_sync_task)) {
+        if (!claim_slot(queued_compute_keys, key, is_sync_task)) {
             return;
         }
         workers.QueueWork([this, key, bloom_key_flag, nx2_compat, is_sync_task, nx2_abi_migrated,

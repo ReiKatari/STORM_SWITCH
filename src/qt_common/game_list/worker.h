@@ -24,6 +24,7 @@
 #include "core/file_sys/registered_cache.h"
 #include "frontend_common/play_time_manager.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/game_list/game_dir_diagnostics.h"
 #include "qt_common/game_list/game_list_p.h"
 
 namespace Core {
@@ -138,6 +139,7 @@ private:
     std::unordered_map<std::string, CachedGameMetadata> metadata_cache;
     std::unordered_set<std::string> emitted_entries;
     std::vector<GameListDirUtil::RomSnapshotEntry> rom_snapshot;
+    GameDirDiagnosticsCollector diagnostics;
     bool metadata_cache_dirty = false;
     bool refresh_factories = false;
 

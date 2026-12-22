@@ -1527,8 +1527,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">Kompilátor STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Kompilátor</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - optimalizující kompilátor ARM64 bez režie: spojuje horké cesty kódu do superbloků JIT, optimalizuje instrukce ARMv8.3 PAC/BTI a zrychluje čtení časovače CNTVCT_EL0 pro Nintendo Switch a Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2422,4 +2422,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y nahoře, B vpravo, A dole, X vlevo)</string>
     <string name="serialize_adreno8xx_pso">Serializovat PSO na systémovém ovladači Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Kompiluje Vulkan pipeline sekvenčně na systémovém ovladači Adreno 8xx proti pádům.</string>
+    <string name="supported_game_formats_hint">Podporované formáty: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 a novější omezuje přímý přístup k souborům bez oprávnění ke všem souborům. Udělte oprávnění níže nebo použijte systémový výběr, aby se soubory her neskrývaly.</string>
+    <string name="gamelist_diag_unreadable_saf">Nelze přečíst %1$d vybraných herních složek. Oprávnění mohlo být odvoláno; přidejte složku znovu přes systémový výběr.</string>
+    <string name="gamelist_diag_missing_keys">Nalezeno %1$d souborů her Switch, ale chybí prod.keys. Nainstalujte prod.keys v nastavení pro dešifrování a zobrazení her.</string>
+    <string name="gamelist_diag_invalid_switch_files">Nalezeno %1$d souborů Switch, ale žádný nebyl ověřen jako spustitelná základní hra. Zkontrolujte úplnost dumpů a aktuálnost klíčů.</string>
+    <string name="gamelist_diag_archives_found">Nalezeno %1$d archivů (.zip, .rar, .7z, .tar, .gz). Nejprve je rozbalte, aby je emulátor mohl načíst.</string>
+    <string name="gamelist_diag_updates_dlc_only">Nalezeno %1$d souborů aktualizací nebo DLC bez základní hry. Přidejte základní hru pro zobrazení v knihovně.</string>
+    <string name="gamelist_diag_unsupported_ext">Nalezeno %1$d nepodporovaných souborů: %2$s. Vyberte složku s rozbalenými dumpy her Switch.</string>
+    <string name="gamelist_diag_folder_empty">Vybraná složka je prázdná nebo neobsahuje žádné herní soubory.</string>
+    <string name="frame_skip">Přeskakování snímků</string>
+    <string name="frame_skip_description">0 vykreslí každý snímek. Hodnoty 1 až 3 přeskakují mezisnímky pro vyšší rychlost při zachování vykreslování zapisujícího do paměti.</string>
+    <string name="fast_forward_toggle">Rychlé přehrávání</string>
 </resources>

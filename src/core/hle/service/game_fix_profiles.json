@@ -8844,7 +8844,7 @@
         "Renderer\\sync_memory_operations": "false",
         "Renderer\\vram_garbage_collection": "true",
         "Renderer\\vram_budget_governor": "true",
-        "Renderer\\use_reactive_flushing": "false",
+        "Renderer\\use_reactive_flushing": "true",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_disk_shader_cache": "true",
         "Renderer\\enable_gpu_buffer_readback": "false",

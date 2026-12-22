@@ -302,6 +302,9 @@ void Swapchain::Create(
     refresh_duration_ns = 0;
     next_present_time_ns = 0;
     google_present_id = 0;
+    consecutive_late_presents = 0;
+    display_timing_bypass_frames = 0;
+    last_checked_actual_present_ns = 0;
 #endif
     images.clear();
     resource_ticks.clear();
@@ -431,6 +434,9 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
             present_info.pNext = &present_times_info;
         }
     } else {
+        if (display_timing_bypass_frames > 0) {
+            --display_timing_bypass_frames;
+        }
         next_present_time_ns = 0;
     }
 #endif
@@ -459,6 +465,9 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
         is_outdated = true;
 #ifdef VK_GOOGLE_display_timing
         next_present_time_ns = 0;
+        consecutive_late_presents = 0;
+        display_timing_bypass_frames = 0;
+        last_checked_actual_present_ns = 0;
 #endif
         break;
     case VK_ERROR_SURFACE_LOST_KHR:
@@ -466,6 +475,9 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
         is_outdated = true;
 #ifdef VK_GOOGLE_display_timing
         next_present_time_ns = 0;
+        consecutive_late_presents = 0;
+        display_timing_bypass_frames = 0;
+        last_checked_actual_present_ns = 0;
 #endif
         break;
     default:
@@ -682,6 +694,9 @@ void Swapchain::Destroy() {
     refresh_duration_ns = 0;
     next_present_time_ns = 0;
     google_present_id = 0;
+    consecutive_late_presents = 0;
+    display_timing_bypass_frames = 0;
+    last_checked_actual_present_ns = 0;
 #endif
     images.clear();
     resource_ticks.clear();
@@ -699,6 +714,9 @@ bool Swapchain::NeedsPresentModeUpdate() const {
 void Swapchain::QueryDisplayTiming() {
     refresh_duration_ns = 0;
     next_present_time_ns = 0;
+    consecutive_late_presents = 0;
+    display_timing_bypass_frames = 0;
+    last_checked_actual_present_ns = 0;
     if (!swapchain || !device.IsGoogleDisplayTimingSupported() || !get_refresh_cycle_duration) {
         return;
     }
@@ -733,16 +751,40 @@ bool Swapchain::ShouldPacePresent() const {
     if (Settings::values.current_speed_mode.GetValue() == Settings::SpeedMode::Turbo) {
         return false;
     }
+    if (Settings::SpeedLimit() != 100) {
+        return false;
+    }
+    if (display_timing_bypass_frames > 0) {
+        return false;
+    }
     return true;
 }
 
 u64 Swapchain::ComputeDesiredPresentTimeNs() {
+    if (display_timing_bypass_frames > 0) {
+        --display_timing_bypass_frames;
+        next_present_time_ns = 0;
+        return 0ULL;
+    }
+
     const u64 now_ns = GetMonotonicTimeNs();
     const u64 period_ns = refresh_duration_ns;
     const u64 max_drift_ns = 4ULL * period_ns;
 
+    if (next_present_time_ns != 0 && now_ns >= next_present_time_ns) {
+        next_present_time_ns = 0;
+        if (++consecutive_late_presents >= 3) {
+            display_timing_bypass_frames = 60;
+            consecutive_late_presents = 0;
+            LOG_WARNING(Render_Vulkan,
+                        "VK_GOOGLE_display_timing bypassed for 60 frames after repeated missed present deadlines");
+        }
+        return 0ULL;
+    }
+
     u64 latest_actual_present_ns = 0;
     if (get_past_presentation_timing) {
+        u64 batch_max_actual_ns = last_checked_actual_present_ns;
         std::array<VkPastPresentationTimingGOOGLE, 16> timings{};
         for (u32 iter = 0; iter < 4; ++iter) {
             u32 count = static_cast<u32>(timings.size());
@@ -751,16 +793,38 @@ u64 Swapchain::ComputeDesiredPresentTimeNs() {
             if (res != VK_SUCCESS && res != VK_INCOMPLETE) {
                 break;
             }
-            const u32 valid_count = (std::min)(count, static_cast<u32>(timings.size()));
+            const u32 valid_count = (std::min<u32>)(count, static_cast<u32>(timings.size()));
             for (u32 i = 0; i < valid_count; ++i) {
-                if (timings[i].actualPresentTime > latest_actual_present_ns) {
-                    latest_actual_present_ns = timings[i].actualPresentTime;
+                const auto& t = timings[i];
+                if (t.actualPresentTime > latest_actual_present_ns) {
+                    latest_actual_present_ns = t.actualPresentTime;
+                }
+                if (t.actualPresentTime > last_checked_actual_present_ns && t.desiredPresentTime > 0) {
+                    if (t.actualPresentTime > batch_max_actual_ns) {
+                        batch_max_actual_ns = t.actualPresentTime;
+                    }
+                    const u64 late_threshold_ns = period_ns + (period_ns / 2ULL);
+                    if (t.actualPresentTime > t.desiredPresentTime &&
+                        (t.actualPresentTime - t.desiredPresentTime) > late_threshold_ns) {
+                        if (++consecutive_late_presents >= 3) {
+                            display_timing_bypass_frames = 60;
+                            consecutive_late_presents = 0;
+                            next_present_time_ns = 0;
+                            last_checked_actual_present_ns = batch_max_actual_ns;
+                            LOG_WARNING(Render_Vulkan,
+                                        "VK_GOOGLE_display_timing bypassed for 60 frames after repeated SurfaceFlinger present delays");
+                            return 0ULL;
+                        }
+                    } else {
+                        consecutive_late_presents = 0;
+                    }
                 }
             }
             if (res != VK_INCOMPLETE || count == 0) {
                 break;
             }
         }
+        last_checked_actual_present_ns = batch_max_actual_ns;
     }
 
     const bool has_valid_actual = latest_actual_present_ns > 0 &&

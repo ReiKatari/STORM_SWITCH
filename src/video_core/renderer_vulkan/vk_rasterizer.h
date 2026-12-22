@@ -7,6 +7,8 @@
 #pragma once
 
 #include <array>
+#include <chrono>
+#include <unordered_map>
 
 #include <boost/container/static_vector.hpp>
 
@@ -134,6 +136,10 @@ public:
     void TiledCacheBarrier() override;
     void FlushCommands() override;
     void TickFrame() override;
+    /// True while frame skipping drops the current frame's present.
+    [[nodiscard]] bool FramePresentSkipped() const noexcept {
+        return frame_present_skipped;
+    }
     bool ApplyPendingResolutionChange();
     bool AccelerateConditionalRendering() override;
     VideoCommon::OotNetwork::BypassState* OotNetworkBypass() override;
@@ -325,9 +331,29 @@ private:
     void UpdateBlending(Tegra::Engines::Maxwell3D::Regs& regs);
     void UpdateColorWriteEnable(Tegra::Engines::Maxwell3D::Regs& regs, GraphicsPipeline* pipeline);
 
-    void UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs);
+    void UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs, const GraphicsPipeline* gp = nullptr);
     std::array<u32, Tegra::Engines::Maxwell3D::Regs::NumVertexArrays> input_strides{};
     u32 input_stride_streams{};
+    u32 input_loads_mask{~0U};
+
+    /// Frame skip state (Settings::values.frame_skip or EDEN_NX2_FRAMESKIP / EDEN_NX2_FRAMESKIP_AUTO).
+    u64 frameskip_frame_counter = 0;
+    bool frame_draws_skipped{};
+    bool frame_clears_skipped{};
+    bool frame_present_skipped{};
+    u64 frameskip_dropped_draws = 0;
+    u32 frameskip_logged_interval = 1;
+    std::chrono::steady_clock::time_point frameskip_last_tick{};
+    bool frameskip_previous_dropped{};
+    bool frameskip_timed_from_dropped{};
+    u64 frameskip_dropped_frames = 0;
+    struct FrameskipTarget {
+        u64 frame;
+        bool drawn_frame_before;
+    };
+    std::unordered_map<u64, FrameskipTarget> frameskip_targets;
+    bool frameskip_active{};
+    bool FrameskipTargetsRepeat();
 
     Tegra::GPU& gpu;
     Tegra::MaxwellDeviceMemoryManager& device_memory;

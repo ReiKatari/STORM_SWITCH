@@ -1509,8 +1509,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">کۆمپایلەری STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">کۆمپایلەر</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - کۆمپایلەری چاککەری ARM64 بەبێ باری زیادە: ڕێڕەوە گەرمەکانی کۆد دەکاتە سوپەربلۆکی JIT، فەرمانەکانی ARMv8.3 PAC/BTI باشتر دەکات و خوێندنەوەی CNTVCT_EL0 خێراتر دەکات بۆ Nintendo Switch و Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2404,4 +2404,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y سەرەوە، B ڕاست، A خوارەوە، X چەپ)</string>
     <string name="serialize_adreno8xx_pso">ڕیزکردنی PSO لەسەر درایڤەری سیستەمی Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">پایپلاینەکانی Vulkan بە یەک لە دوای یەک لەسەر درایڤەری سیستەمی Adreno 8xx کۆمپایل دەکات بۆ ڕێگری لە تێکچوون.</string>
+    <string name="supported_game_formats_hint">فۆرماتە پشتگیریکراوەکان: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 و دواتر دەستگەیشتنی ڕاستەوخۆ سنووردار دەکات بێ مۆڵەتی هەموو فایلەکان. مۆڵەت بدە یان هەڵبژێرەری سیستەم بەکاربهێنە تا فایلەکان نەشاردرێنەوە.</string>
+    <string name="gamelist_diag_unreadable_saf">نەتوانرا %1$d بوخچەی یاری هەڵبژێردراو بخوێندرێتەوە. تکایە بوخچەکە لە ڕێگەی هەڵبژێرەری سیستەم دووبارە زیاد بکە.</string>
+    <string name="gamelist_diag_missing_keys">%1$d فایلی Switch دۆزرایەوە، بەڵام prod.keys نییە. لە ڕێکخستنەکاندا دایبمەزرێنە بۆ کردنەوەی یارییەکان.</string>
+    <string name="gamelist_diag_invalid_switch_files">%1$d فایلی Switch دۆزرایەوە، بەڵام هیچیان وەک یاری بنەڕەتی پشتڕاست نەکرانەوە. دڵنیابەرەوە لە تەواوی فایل و کلیلەکان.</string>
+    <string name="gamelist_diag_archives_found">%1$d فایلی ئەرشیف دۆزرایەوە (.zip, .rar, .7z, .tar, .gz). سەرەتا دەریانبهێنە تا ئیمولەیتەرەکە بیخوێنێتەوە.</string>
+    <string name="gamelist_diag_updates_dlc_only">%1$d فایلی نوێکردنەوە یان زیادە دۆزرایەوە بێ یاری بنەڕەتی. یاری بنەڕەتی هاوتاش زیاد بکە.</string>
+    <string name="gamelist_diag_unsupported_ext">%1$d فایلی پشتگیرینەکراو دۆزرایەوە: %2$s. بوخچەیەکی فایلە دەرهێنراوەکانی Switch هەڵبژێرە.</string>
+    <string name="gamelist_diag_folder_empty">بوخچە هەڵبژێردراوەکە بەتاڵە یان فایلی یاری تێدا نییە.</string>
+    <string name="frame_skip">تێپەڕاندنی فرەیم</string>
+    <string name="frame_skip_description">0 هەموو فرەیمەکان دەکێشێت. بەهاکانی 1 تا 3 فرەیمە نێوانییەکان تێدەپەڕێنن بۆ خێرایی زیاتر لەگەڵ پاراستنی کێشانە نووسەرەکانی بیرگە.</string>
+    <string name="fast_forward_toggle">خێراکردن</string>
 </resources>

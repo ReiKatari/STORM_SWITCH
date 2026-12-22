@@ -511,8 +511,10 @@ void GameListModel::AddEntry(const QList<QStandardItem*>& entry_items, GameListD
 
 void GameListModel::DonePopulating(const QStringList& watch_list,
                                    std::vector<GameListDirUtil::RomSnapshotEntry> rom_snapshot,
-                                   bool completed) {
+                                   bool completed,
+                                   GameDirDiagnostics diagnostics) {
     m_worker_running = false;
+    m_last_diagnostics = std::move(diagnostics);
     if (completed) {
         m_last_rom_snapshot = std::move(rom_snapshot);
         m_last_ext_snapshot =

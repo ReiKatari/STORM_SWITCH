@@ -160,9 +160,15 @@ class GamesFragment : Fragment() {
 
         gamesViewModel.isReloading.collect(viewLifecycleOwner) {
             (binding.swipeRefresh as? SwipeRefreshLayout)?.isRefreshing = it
-            binding.noticeText.setVisible(
-                visible = gamesViewModel.games.value.isEmpty() && !it,
-                gone = false
+            updateEmptyState(
+                isListEmpty = gamesViewModel.games.value.isEmpty(),
+                isReloading = it
+            )
+        }
+        gamesViewModel.scanDiagnostics.collect(viewLifecycleOwner) {
+            updateEmptyState(
+                isListEmpty = gamesViewModel.games.value.isEmpty(),
+                isReloading = gamesViewModel.isReloading.value
             )
         }
         gamesViewModel.refreshFinished.collect(viewLifecycleOwner) {
@@ -341,9 +347,9 @@ class GamesFragment : Fragment() {
             val adapter = ((binding.gridGames as? RecyclerView)?.adapter as? GameAdapter) ?: gameAdapter
             adapter.submitList(ArrayList(games)) {
                 if (_binding != null) {
-                    binding.noticeText.setVisible(
-                        visible = games.isEmpty() && !gamesViewModel.isReloading.value,
-                        gone = false
+                    updateEmptyState(
+                        isListEmpty = games.isEmpty(),
+                        isReloading = gamesViewModel.isReloading.value
                     )
                 }
             }
@@ -553,13 +559,48 @@ class GamesFragment : Fragment() {
 
         ((binding.gridGames as? RecyclerView)?.adapter as? GameAdapter)?.submitList(finalList) {
             if (_binding != null) {
-                binding.noticeText.setVisible(
-                    visible = finalList.isEmpty() && !gamesViewModel.isReloading.value,
-                    gone = false
+                updateEmptyState(
+                    isListEmpty = finalList.isEmpty(),
+                    isReloading = gamesViewModel.isReloading.value
                 )
             }
         }
         gamesViewModel.setFilteredGames(finalList)
+    }
+
+    private fun updateEmptyState(isListEmpty: Boolean, isReloading: Boolean) {
+        val b = _binding ?: return
+        val shouldShow = isListEmpty && !isReloading
+        if (shouldShow) {
+            b.supportedFormatsHint.text = getString(R.string.supported_game_formats_hint)
+            val diag = gamesViewModel.scanDiagnostics.value
+            val showDiagnostics = gamesViewModel.games.value.isEmpty() && diag.configuredDirs > 0
+            b.noticeText.text = if (!showDiagnostics) {
+                getString(R.string.empty_gamelist)
+            } else {
+                when {
+                    diag.unreadableSafDirs > 0 ->
+                        getString(R.string.gamelist_diag_unreadable_saf, diag.unreadableSafDirs)
+                    diag.missingKeysFilesCount > 0 && !diag.hasProdKeys ->
+                        getString(R.string.gamelist_diag_missing_keys, diag.missingKeysFilesCount)
+                    diag.missingKeysFilesCount > 0 ->
+                        getString(R.string.gamelist_diag_invalid_switch_files, diag.missingKeysFilesCount)
+                    diag.archiveFilesCount > 0 ->
+                        getString(R.string.gamelist_diag_archives_found, diag.archiveFilesCount)
+                    diag.updateDlcOnlyCount > 0 ->
+                        getString(R.string.gamelist_diag_updates_dlc_only, diag.updateDlcOnlyCount)
+                    diag.unsupportedFilesCount > 0 && diag.unsupportedExtensions.isNotEmpty() ->
+                        getString(
+                            R.string.gamelist_diag_unsupported_ext,
+                            diag.unsupportedFilesCount,
+                            diag.unsupportedExtensions.joinToString(", ")
+                        )
+                    else ->
+                        getString(R.string.gamelist_diag_folder_empty)
+                }
+            }
+        }
+        b.emptyStateContainer.setVisible(visible = shouldShow, gone = true)
     }
 
     private inner class ScoredGame(val score: Double, val item: Game)

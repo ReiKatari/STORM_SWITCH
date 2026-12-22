@@ -100,6 +100,8 @@ add_library(video_core STATIC
     gpu.h
     gpu_split.cpp
     gpu_split.h
+    gpu_timestamp.h
+    mkw_wave_workaround.h
     native_query_trace.h
     native_semaphore.h
     gpu_thread.cpp

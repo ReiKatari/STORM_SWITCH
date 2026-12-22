@@ -1588,8 +1588,8 @@
     <string name="anisotropic_filtering_automatic">自动</string>
     <string name="oboe">Oboe</string>
     <string name="apply_driver_current_game">仅用于当前游戏</string>
-    <string name="storm_tier2_compiler">STORM COMPILER 编译器</string>
-    <string name="storm_tier2_compiler_description">零开销指令预优化器与超级块 JIT 调优器 (规范化 ARMv8.3 PAC/BTI 提示并加速 CNTVCT_EL0 计数器读取)</string>
+    <string name="storm_tier2_compiler">编译器</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - 零开销 ARM64 优化编译器：将热点代码合并为 JIT 超块，优化 ARMv8.3 PAC/BTI 指令并加速 Nintendo Switch 与 Nintendo Switch 2 的 CNTVCT_EL0 计时器读取。</string>
     <string name="storm_notif_channel_name">STORM SWITCH 游戏下载</string>
     <string name="storm_notif_channel_desc">从 STORM GAMES WORLD 目录后台下载游戏</string>
     <string name="storm_sync_subtitle">通过密钥在电脑与手机之间同步游戏存档</string>
@@ -2603,7 +2603,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">智能着色器限流</string>
     <string name="game_fix_key_sync_core_speed">同步核心速度</string>
     <string name="game_fix_key_auto_stub">自动服务存根</string>
-    <string name="game_fix_key_storm_tier2">STORM COMPILER 编译器</string>
+    <string name="game_fix_key_storm_tier2">编译器</string>
     <string name="game_fix_key_video_framerate">视频帧率同步</string>
     <string name="game_fix_key_recompile_exclusives">重编译独占指令</string>
     <string name="game_fix_key_unsafe_host_mmu">直接宿主机 MMU 访问</string>
@@ -2721,4 +2721,16 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox（上 Y、右 B、下 A、左 X）</string>
     <string name="serialize_adreno8xx_pso">在 Adreno 8xx 系统驱动上串行化 PSO</string>
     <string name="serialize_adreno8xx_pso_description">在 Adreno 8xx 系统驱动上顺序编译 Vulkan 管线，防止驱动编译器崩溃。</string>
+    <string name="supported_game_formats_hint">支持的格式: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 及更高版本在没有所有文件访问权限时会限制直接浏览。请在下方授予权限或使用系统选择器，以免游戏文件被隐藏。</string>
+    <string name="gamelist_diag_unreadable_saf">无法读取 %1$d 个已选游戏文件夹。权限可能已被撤销，请使用系统选择器重新添加。</string>
+    <string name="gamelist_diag_missing_keys">找到 %1$d 个 Switch 游戏文件，但缺少 prod.keys。请在设置中安装 prod.keys 以解密并显示游戏。</string>
+    <string name="gamelist_diag_invalid_switch_files">找到 %1$d 个 Switch 文件，但均未能验证为可启动的基础游戏。请检查转储是否完整以及密钥是否最新。</string>
+    <string name="gamelist_diag_archives_found">找到 %1$d 个压缩包 (.zip, .rar, .7z, .tar, .gz)。请先解压后再让模拟器加载游戏文件。</string>
+    <string name="gamelist_diag_updates_dlc_only">找到 %1$d 个更新或扩展内容文件，但缺少基础游戏。请添加对应的基础游戏转储以在库中显示。</string>
+    <string name="gamelist_diag_unsupported_ext">找到 %1$d 个不支持的文件: %2$s。请选择包含已解压 Switch 游戏转储的文件夹。</string>
+    <string name="gamelist_diag_folder_empty">所选文件夹为空或不包含游戏文件。</string>
+    <string name="frame_skip">跳帧</string>
+    <string name="frame_skip_description">0 会渲染每一帧。设为 1 至 3 可在保留写入内存绘制的前提下跳过中间帧以提升速度。</string>
+    <string name="fast_forward_toggle">快进</string>
 </resources>

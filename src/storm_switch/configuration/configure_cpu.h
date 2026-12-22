@@ -41,6 +41,7 @@ public:
 private:
     void changeEvent(QEvent* event) override;
     void RetranslateUI();
+    void UpdateCompilerLabels();
 
     void UpdateGroup();
 
@@ -55,5 +56,8 @@ private:
 
     QComboBox* accuracy_combobox;
     QComboBox* backend_combobox;
+    QWidget* m_compiler_row{nullptr};
+    class QLabel* m_compiler_label{nullptr};
+    QComboBox* m_compiler_combobox{nullptr};
     class QLabel* m_unsafe_explanation_label{nullptr};
 };

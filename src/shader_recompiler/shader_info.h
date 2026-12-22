@@ -301,6 +301,7 @@ struct Info {
     std::array<Interpolation, 32> interpolation{};
     VaryingState loads;
     VaryingState stores;
+    VaryingState indexed_stores;
     VaryingState passthrough;
 
     std::map<IR::Attribute, IR::Attribute> legacy_stores_mapping;

@@ -1505,8 +1505,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">Trình biên dịch STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Trình biên dịch</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - trình biên dịch tối ưu ARM64 không tốn tài nguyên: gộp các nhánh mã nóng thành siêu khối JIT, tối ưu lệnh ARMv8.3 PAC/BTI và tăng tốc đọc bộ đếm CNTVCT_EL0 cho Nintendo Switch và Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2400,4 +2400,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y trên, B phải, A dưới, X trái)</string>
     <string name="serialize_adreno8xx_pso">Tuần tự hóa PSO trên trình điều khiển hệ thống Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Biên dịch pipeline Vulkan tuần tự trên trình điều khiển hệ thống Adreno 8xx để tránh văng ứng dụng.</string>
+    <string name="supported_game_formats_hint">Định dạng được hỗ trợ: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 trở lên hạn chế truy cập tệp trực tiếp khi chưa có quyền mọi tệp. Cấp quyền bên dưới hoặc dùng bộ chọn hệ thống để tệp trò chơi không bị ẩn.</string>
+    <string name="gamelist_diag_unreadable_saf">Không thể đọc %1$d thư mục trò chơi đã chọn. Quyền có thể đã bị thu hồi; vui lòng thêm lại qua bộ chọn hệ thống.</string>
+    <string name="gamelist_diag_missing_keys">Tìm thấy %1$d tệp trò chơi Switch nhưng thiếu prod.keys. Cài đặt prod.keys trong cài đặt để giải mã và hiển thị trò chơi.</string>
+    <string name="gamelist_diag_invalid_switch_files">Tìm thấy %1$d tệp Switch nhưng không tệp nào hợp lệ làm trò chơi gốc. Kiểm tra tính toàn vẹn của tệp và khóa.</string>
+    <string name="gamelist_diag_archives_found">Tìm thấy %1$d tệp nén (.zip, .rar, .7z, .tar, .gz). Hãy giải nén trước để trình giả lập tải trò chơi.</string>
+    <string name="gamelist_diag_updates_dlc_only">Tìm thấy %1$d tệp cập nhật hoặc DLC nhưng thiếu trò chơi gốc. Thêm bản trò chơi gốc để hiển thị trong thư viện.</string>
+    <string name="gamelist_diag_unsupported_ext">Tìm thấy %1$d tệp không được hỗ trợ: %2$s. Chọn thư mục chứa tệp trò chơi Switch đã giải nén.</string>
+    <string name="gamelist_diag_folder_empty">Thư mục đã chọn trống hoặc không có tệp trò chơi.</string>
+    <string name="frame_skip">Bỏ qua khung hình</string>
+    <string name="frame_skip_description">0 hiển thị mọi khung hình. Giá trị 1 đến 3 bỏ qua khung trung gian để tăng tốc nhưng vẫn giữ các lệnh vẽ ghi vào bộ nhớ.</string>
+    <string name="fast_forward_toggle">Tua nhanh</string>
 </resources>

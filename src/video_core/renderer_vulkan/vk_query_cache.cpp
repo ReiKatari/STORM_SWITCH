@@ -1501,9 +1501,12 @@ void QueryCacheRuntime::HostConditionalRenderingCompareValueImpl(VideoCommon::Lo
         EndHostConditionalRendering();
         return;
     }
+    const VkConditionalRenderingFlagsEXT expected_flags =
+        is_equal ? VK_CONDITIONAL_RENDERING_INVERTED_BIT_EXT : 0;
     if (impl->hcr_is_set) {
         if (impl->hcr_setup.buffer == impl->hcr_buffer &&
-            impl->hcr_setup.offset == impl->hcr_offset) {
+            impl->hcr_setup.offset == impl->hcr_offset &&
+            impl->hcr_setup.flags == expected_flags) {
             return;
         }
     }
@@ -1513,7 +1516,7 @@ void QueryCacheRuntime::HostConditionalRenderingCompareValueImpl(VideoCommon::Lo
     }
     impl->hcr_setup.buffer = impl->hcr_buffer;
     impl->hcr_setup.offset = impl->hcr_offset;
-    impl->hcr_setup.flags = is_equal ? VK_CONDITIONAL_RENDERING_INVERTED_BIT_EXT : 0;
+    impl->hcr_setup.flags = expected_flags;
     impl->hcr_is_set = true;
     impl->is_hcr_running = false;
     if (was_running) {

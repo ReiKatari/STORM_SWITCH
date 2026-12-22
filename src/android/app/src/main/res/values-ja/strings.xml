@@ -1536,8 +1536,8 @@
     <string name="overlay_ctrl_button_capture">キャプチャーボタン</string>
     <string name="overlay_ctrl_button_capture_desc">スクリーンショットを撮影</string>
     <string name="apply_driver_current_game">現在のゲームに適用</string>
-    <string name="storm_tier2_compiler">STORM COMPILER コンパイラ</string>
-    <string name="storm_tier2_compiler_description">オーバーヘッドのない命令事前最適化とスーパーブロックJITチューナー（ARMv8.3 PAC/BTIヒントを正規化し、CNTVCT_EL0カウンター読み取りを高速化）</string>
+    <string name="storm_tier2_compiler">コンパイラ</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - ゼロオーバーヘッド ARM64 最適化コンパイラ: ホットコードパスを JIT スーパーブロックに統合し、ARMv8.3 PAC/BTI 命令を最適化して Nintendo Switch および Nintendo Switch 2 の CNTVCT_EL0 タイマー読み取りを高速化します。</string>
     <string name="storm_notif_channel_name">STORM SWITCH ゲームダウンロード</string>
     <string name="storm_notif_channel_desc">STORM GAMES WORLD カタログからのバックグラウンドダウンロード</string>
     <string name="storm_sync_subtitle">キーを使用してPCとスマートフォン間でセーブデータを同期</string>
@@ -2551,7 +2551,7 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="game_fix_key_smart_shader_throttle">スマートシェーダースロットル</string>
     <string name="game_fix_key_sync_core_speed">コア速度を同期</string>
     <string name="game_fix_key_auto_stub">自動サービススタブ</string>
-    <string name="game_fix_key_storm_tier2">STORM COMPILER コンパイラ</string>
+    <string name="game_fix_key_storm_tier2">コンパイラ</string>
     <string name="game_fix_key_video_framerate">動画フレームレート同期</string>
     <string name="game_fix_key_recompile_exclusives">排他命令を再コンパイル</string>
     <string name="game_fix_key_unsafe_host_mmu">直接ホスト MMU アクセス</string>
@@ -2669,4 +2669,16 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="button_layout_xbox">Xbox（上 Y、右 B、下 A、左 X）</string>
     <string name="serialize_adreno8xx_pso">Adreno 8xx システムドライバーで PSO を直列化</string>
     <string name="serialize_adreno8xx_pso_description">Adreno 8xx 標準ドライバーでのクラッシュを防ぐため Vulkan パイプラインを順次コンパイルします。</string>
+    <string name="supported_game_formats_hint">対応形式: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 以降では全ファイルアクセス権限がないと直接参照が制限されます。ゲームファイルが隠れないよう、下で権限を付与するかシステムピッカーを使用してください。</string>
+    <string name="gamelist_diag_unreadable_saf">選択した %1$d 個のゲームフォルダを読み取れません。権限が取り消された可能性があるため、システムピッカーでフォルダを追加し直してください。</string>
+    <string name="gamelist_diag_missing_keys">Switch のゲームファイルが %1$d 個見つかりましたが、prod.keys がありません。設定から prod.keys をインストールしてゲームを復号してください。</string>
+    <string name="gamelist_diag_invalid_switch_files">Switch ファイルが %1$d 個見つかりましたが、起動可能なゲーム本体として検証できませんでした。ダンプとキーが最新か確認してください。</string>
+    <string name="gamelist_diag_archives_found">圧縮アーカイブファイルが %1$d 個見つかりました (.zip, .rar, .7z, .tar, .gz)。先に展開してから読み込みを行ってください。</string>
+    <string name="gamelist_diag_updates_dlc_only">更新または追加コンテンツが %1$d 個見つかりましたが、ゲーム本体がありません。対応する本体ダンプを追加してください。</string>
+    <string name="gamelist_diag_unsupported_ext">未対応のファイルが %1$d 個見つかりました: %2$s。展開済みの Switch ゲームダンプがあるフォルダを選択してください。</string>
+    <string name="gamelist_diag_folder_empty">選択したフォルダは空であるか、ゲームファイルが含まれていません。</string>
+    <string name="frame_skip">フレームスキップ</string>
+    <string name="frame_skip_description">0 は全フレームを描画します。1 から 3 はメモリ書き込み描画を保ちつつ中間フレームを省略して高速化します。</string>
+    <string name="fast_forward_toggle">早送り</string>
 </resources>

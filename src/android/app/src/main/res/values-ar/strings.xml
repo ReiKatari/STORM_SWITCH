@@ -1593,8 +1593,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">مترجم STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">المترجم</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - مترجم ARM64 محسن بدون حمل إضافي: يدمج المسارات الساخنة في كتل JIT فائقة، ويحسن تعليمات ARMv8.3 PAC/BTI ويسرع قراءة مؤقت CNTVCT_EL0 لجهازي Nintendo Switch وNintendo Switch 2.</string>
     <string name="storm_notif_channel_name">STORM GAMES WORLD Downloads</string>
     <string name="storm_notif_channel_desc">Notifications for game and update downloads</string>
     <string name="storm_sync_subtitle">مزامنة ملفات الحفظ بين الكمبيوتر والهاتف باستخدام المفتاح</string>
@@ -2545,4 +2545,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y أعلى، B يمين، A أسفل، X يسار)</string>
     <string name="serialize_adreno8xx_pso">تسلسل PSO على برنامج تشغيل النظام Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">يقوم بترجمة مسارات Vulkan بالتسلسل على برامج تشغيل النظام Adreno 8xx لمنع الأعطال.</string>
+    <string name="supported_game_formats_hint">التنسيقات المدعومة: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">يقيد Android 11 والإصدارات الأحدث التصفح المباشر بدون إذن الوصول إلى جميع الملفات. امنح الإذن أدناه أو استخدم أداة النظام حتى لا تختفي ملفات الألعاب.</string>
+    <string name="gamelist_diag_unreadable_saf">تعذرت قراءة %1$d من مجلدات الألعاب المحددة. قد يكون الإذن قد أُلغي؛ أعد إضافة المجلد عبر منتقي النظام.</string>
+    <string name="gamelist_diag_missing_keys">تم العثور على %1$d من ملفات Switch، لكن prod.keys مفقود. ثبّت prod.keys من الإعدادات لفك التشفير وعرض الألعاب.</string>
+    <string name="gamelist_diag_invalid_switch_files">تم العثور على %1$d من ملفات Switch، لكن لم يُتحقق من أي منها كلعبة أساسية قابلة للتشغيل. تأكد من اكتمال الملفات وتحديث المفاتيح.</string>
+    <string name="gamelist_diag_archives_found">تم العثور على %1$d من الأرشيفات المضغوطة (.zip, .rar, .7z, .tar, .gz). يرجى فك ضغطها أولا ليتمكن المحاكي من تحميل الألعاب.</string>
+    <string name="gamelist_diag_updates_dlc_only">تم العثور على %1$d من ملفات التحديث أو الإضافات بدون اللعبة الأساسية. أضف اللعبة الأساسية لعرضها في المكتبة.</string>
+    <string name="gamelist_diag_unsupported_ext">تم العثور على %1$d من الملفات غير المدعومة: %2$s. اختر مجلدا يحتوي على ملفات ألعاب Switch مفكوكة.</string>
+    <string name="gamelist_diag_folder_empty">المجلد المحدد فارغ أو لا يحتوي على ملفات ألعاب.</string>
+    <string name="frame_skip">تخطي الإطارات</string>
+    <string name="frame_skip_description">القيمة 0 ترسم كل إطار. القيم من 1 إلى 3 تتخطى الإطارات الوسيطة لتسريع الأداء مع الحفاظ على عمليات الرسم الكاتبة للذاكرة.</string>
+    <string name="fast_forward_toggle">تقديم سريع</string>
 </resources>

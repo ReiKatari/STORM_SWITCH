@@ -1523,8 +1523,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">Kompiler STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Kompiler</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - kompiler pengoptimal ARM64 tanpa beban tambahan: menggabungkan jalur kode panas ke superblok JIT, mengoptimalkan instruksi ARMv8.3 PAC/BTI, dan mempercepat pembacaan timer CNTVCT_EL0 untuk Nintendo Switch dan Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2487,4 +2487,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y atas, B kanan, A bawah, X kiri)</string>
     <string name="serialize_adreno8xx_pso">Serialisasi PSO pada driver sistem Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Mengompilasi pipeline Vulkan secara berurutan pada driver sistem Adreno 8xx untuk mencegah crash.</string>
+    <string name="supported_game_formats_hint">Format yang didukung: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 ke atas membatasi akses file langsung tanpa izin semua file. Berikan izin di bawah atau gunakan pemilih sistem agar file game tidak tersembunyi.</string>
+    <string name="gamelist_diag_unreadable_saf">Tidak dapat membaca %1$d folder game yang dipilih. Izin mungkin dicabut; tambahkan ulang folder melalui pemilih sistem.</string>
+    <string name="gamelist_diag_missing_keys">Ditemukan %1$d file game Switch, tetapi prod.keys tidak ada. Pasang prod.keys di pengaturan untuk mendekripsi dan menampilkan game.</string>
+    <string name="gamelist_diag_invalid_switch_files">Ditemukan %1$d file Switch, tetapi tidak ada yang tervalidasi sebagai game dasar. Periksa kelengkapan dump dan pembaruan kunci.</string>
+    <string name="gamelist_diag_archives_found">Ditemukan %1$d arsip terkompresi (.zip, .rar, .7z, .tar, .gz). Ekstrak terlebih dahulu agar emulator dapat memuat game.</string>
+    <string name="gamelist_diag_updates_dlc_only">Ditemukan %1$d file pembaruan atau DLC tanpa game dasar. Tambahkan dump game dasar agar tampil di pustaka.</string>
+    <string name="gamelist_diag_unsupported_ext">Ditemukan %1$d file tidak didukung: %2$s. Pilih folder berisi dump game Switch yang sudah diekstrak.</string>
+    <string name="gamelist_diag_folder_empty">Folder yang dipilih kosong atau tidak berisi file game.</string>
+    <string name="frame_skip">Lewati bingkai</string>
+    <string name="frame_skip_description">0 merender setiap bingkai. Nilai 1 hingga 3 melewati bingkai perantara untuk meningkatkan kecepatan sambil mempertahankan gambar yang menulis ke memori.</string>
+    <string name="fast_forward_toggle">Percepat</string>
 </resources>

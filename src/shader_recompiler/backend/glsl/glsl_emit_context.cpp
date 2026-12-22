@@ -219,7 +219,31 @@ std::string_view OutputPrimitive(OutputTopology topology) {
     throw InvalidArgument("Invalid output topology {}", topology);
 }
 
+void SetupTessellationControlOutPerVertex(EmitContext& ctx, std::string& header) {
+    const bool stores_position{ctx.info.stores.AnyComponent(IR::Attribute::PositionX)};
+    const bool stores_point_size{ctx.info.stores[IR::Attribute::PointSize]};
+    const bool stores_clip_distance{ctx.info.stores.ClipDistances()};
+    if (!stores_position && !stores_point_size && !stores_clip_distance) {
+        return;
+    }
+    header += "out gl_PerVertex{";
+    if (stores_position) {
+        header += "vec4 gl_Position;";
+    }
+    if (stores_point_size) {
+        header += "float gl_PointSize;";
+    }
+    if (stores_clip_distance) {
+        header += "float gl_ClipDistance[];";
+    }
+    header += "}gl_out[];";
+}
+
 void SetupOutPerVertex(EmitContext& ctx, std::string& header) {
+    if (ctx.stage == Stage::TessellationControl) {
+        SetupTessellationControlOutPerVertex(ctx, header);
+        return;
+    }
     if (!StoresPerVertexAttributes(ctx.stage)) {
         return;
     }
@@ -244,14 +268,17 @@ void SetupOutPerVertex(EmitContext& ctx, std::string& header) {
 }
 
 void SetupInPerVertex(EmitContext& ctx, std::string& header) {
-    // Currently only required for TessellationControl to adhere to
-    // ARB_separate_shader_objects requirements
-    if (ctx.stage != Stage::TessellationControl) {
+    if (ctx.stage != Stage::TessellationControl && ctx.stage != Stage::TessellationEval) {
         return;
     }
-    const bool loads_position{ctx.info.loads.AnyComponent(IR::Attribute::PositionX)};
-    const bool loads_point_size{ctx.info.loads[IR::Attribute::PointSize]};
-    const bool loads_clip_distance{ctx.info.loads.ClipDistances()};
+    const bool mirror{ctx.stage == Stage::TessellationEval};
+    const VaryingState& previous{ctx.runtime_info.previous_stage_stores};
+    const bool loads_position{ctx.info.loads.AnyComponent(IR::Attribute::PositionX) ||
+                              (mirror && previous.AnyComponent(IR::Attribute::PositionX))};
+    const bool loads_point_size{ctx.info.loads[IR::Attribute::PointSize] ||
+                                (mirror && previous[IR::Attribute::PointSize])};
+    const bool loads_clip_distance{ctx.info.loads.ClipDistances() ||
+                                   (mirror && previous.ClipDistances())};
     const bool loads_per_vertex{loads_position || loads_point_size || loads_clip_distance};
     if (!loads_per_vertex) {
         return;
@@ -569,7 +596,8 @@ void EmitContext::DefineHelperFunctions() {
         header += DefineGlobalMemoryFunctions();
     }
     if (info.loads_indexed_attributes) {
-        const bool is_array{stage == Stage::Geometry};
+        // The inputs are arrays of vertices where InputArrayDecorator declares them so.
+        const bool is_array{!InputArrayDecorator(stage).empty()};
         const auto vertex_arg{is_array ? ",uint vertex" : ""};
         std::string func{
             fmt::format("float IndexedAttrLoad(int offset{}){{int base_index=offset>>2;uint "

@@ -1542,8 +1542,8 @@
     <string name="thermal_emergency_limit">高溫暫停閾值</string>
     <string name="thermal_emergency_limit_description">觸發緊急暫停的臨界溫度</string>
     <string name="thermal_emergency_pause_toast">緊急暫停：晶片組溫度達 %1$s°C。正在為裝置降溫...</string>
-    <string name="storm_tier2_compiler">STORM COMPILER 編譯器</string>
-    <string name="storm_tier2_compiler_description">零額外負擔指令預先最佳化器與超級區塊 JIT 調校器 (標準化 ARMv8.3 PAC/BTI 提示並加速 CNTVCT_EL0 計數器讀取)</string>
+    <string name="storm_tier2_compiler">編譯器</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - 零開銷 ARM64 最佳化編譯器：將熱點程式碼合併為 JIT 超區塊，最佳化 ARMv8.3 PAC/BTI 指令並加速 Nintendo Switch 與 Nintendo Switch 2 的 CNTVCT_EL0 計時器讀取。</string>
     <string name="ratio_32_9">32:9 (超寬螢幕)</string>
     <string name="ratio_1_1">1:1 (正方形)</string>
     <string name="ratio_3_2">3:2 (Surface / 平板電腦)</string>
@@ -2569,7 +2569,7 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">智慧著色器限流</string>
     <string name="game_fix_key_sync_core_speed">同步核心速度</string>
     <string name="game_fix_key_auto_stub">自動服務存根</string>
-    <string name="game_fix_key_storm_tier2">STORM COMPILER 編譯器</string>
+    <string name="game_fix_key_storm_tier2">編譯器</string>
     <string name="game_fix_key_video_framerate">視訊幀率同步</string>
     <string name="game_fix_key_recompile_exclusives">重編譯獨佔指令</string>
     <string name="game_fix_key_unsafe_host_mmu">直接主機 MMU 存取</string>
@@ -2687,4 +2687,16 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox（上 Y、右 B、下 A、左 X）</string>
     <string name="serialize_adreno8xx_pso">在 Adreno 8xx 系統驅動程式上序列化 PSO</string>
     <string name="serialize_adreno8xx_pso_description">在 Adreno 8xx 系統驅動程式上依序編譯 Vulkan 管線，避免驅動程式崩潰。</string>
+    <string name="supported_game_formats_hint">支援的格式: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 及以上版本在沒有所有檔案存取權限時會限制直接瀏覽。請在下方授予權限或使用系統選擇器，以免遊戲檔案被隱藏。</string>
+    <string name="gamelist_diag_unreadable_saf">無法讀取 %1$d 個已選遊戲資料夾。權限可能已被撤銷，請使用系統選擇器重新加入。</string>
+    <string name="gamelist_diag_missing_keys">找到 %1$d 個 Switch 遊戲檔案，但缺少 prod.keys。請在設定中安裝 prod.keys 以解密並顯示遊戲。</string>
+    <string name="gamelist_diag_invalid_switch_files">找到 %1$d 個 Switch 檔案，但均未能驗證為可啟動的基礎遊戲。請檢查傾印是否完整以及金鑰是否最新。</string>
+    <string name="gamelist_diag_archives_found">找到 %1$d 個壓縮檔 (.zip, .rar, .7z, .tar, .gz)。請先解壓縮再讓模擬器載入遊戲檔案。</string>
+    <string name="gamelist_diag_updates_dlc_only">找到 %1$d 個更新或擴充內容檔案，但缺少基礎遊戲。請加入對應的基礎遊戲傾印以在遊戲庫顯示。</string>
+    <string name="gamelist_diag_unsupported_ext">找到 %1$d 個不支援的檔案: %2$s。請選擇包含已解壓縮 Switch 遊戲傾印的資料夾。</string>
+    <string name="gamelist_diag_folder_empty">所選資料夾為空或不包含遊戲檔案。</string>
+    <string name="frame_skip">跳幀</string>
+    <string name="frame_skip_description">0 會繪製每一幀。設為 1 至 3 可在保留寫入記憶體繪製的前提下跳過中間幀以提升速度。</string>
+    <string name="fast_forward_toggle">快轉</string>
 </resources>

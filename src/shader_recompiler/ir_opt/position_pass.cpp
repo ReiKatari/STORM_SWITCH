@@ -99,10 +99,68 @@ void BlitConstantsPass(Environment& env, IR::Program& program) {
     const auto is_nonzero_word = [](u32 offset) {
         return offset < 0x20 || offset == 0x38 || offset == 0x3c || offset == 0x58 || offset == 0x5c;
     };
+    // Switch 2 game push-constant tables (e.g. Xenoblade Chronicles: Definitive Edition SMAA
+    // Pass 3 using IADD3 on c[24][0x10..0x18]) can hold integer fields in 0x00..0x3c, whereas
+    // console fullscreen blit slots < 0x40 are strictly floating-point.
+    const auto is_integer_arith_op = [](IR::Opcode op) {
+        switch (op) {
+        case IR::Opcode::IAdd32:
+        case IR::Opcode::ISub32:
+        case IR::Opcode::IMul32:
+        case IR::Opcode::ShiftLeftLogical32:
+        case IR::Opcode::ShiftRightLogical32:
+        case IR::Opcode::ShiftRightArithmetic32:
+        case IR::Opcode::BitFieldUExtract:
+        case IR::Opcode::BitFieldSExtract:
+        case IR::Opcode::BitFieldInsert:
+        case IR::Opcode::ConvertF32S32:
+        case IR::Opcode::ConvertF32U32:
+        case IR::Opcode::SLessThan:
+        case IR::Opcode::ULessThan:
+        case IR::Opcode::SLessThanEqual:
+        case IR::Opcode::ULessThanEqual:
+        case IR::Opcode::SGreaterThan:
+        case IR::Opcode::UGreaterThan:
+        case IR::Opcode::SGreaterThanEqual:
+        case IR::Opcode::UGreaterThanEqual:
+            return true;
+        default:
+            return false;
+        }
+    };
+    const auto reads_bank17_float_slot = [](const IR::Value& value) {
+        if (value.IsImmediate()) {
+            return false;
+        }
+        const IR::Inst* const src{value.InstRecursive()};
+        if (!src) {
+            return false;
+        }
+        if (src->GetOpcode() == IR::Opcode::GetCbufU32) {
+            return src->Arg(0).IsImmediate() && src->Arg(0).U32() == 17 &&
+                   src->Arg(1).IsImmediate() && src->Arg(1).U32() < 0x40;
+        }
+        if (src->GetOpcode() == IR::Opcode::CompositeExtractU32x2 && src->Arg(1).IsImmediate() &&
+            !src->Arg(0).IsImmediate()) {
+            const IR::Inst* const vec_inst{src->Arg(0).InstRecursive()};
+            return vec_inst && vec_inst->GetOpcode() == IR::Opcode::GetCbufU32x2 &&
+                   vec_inst->Arg(0).IsImmediate() && vec_inst->Arg(0).U32() == 17 &&
+                   vec_inst->Arg(1).IsImmediate() &&
+                   vec_inst->Arg(1).U32() + src->Arg(1).U32() * 4 < 0x40;
+        }
+        return false;
+    };
     bool reads_nonzero_word{};
     for (IR::Block* const block : program.post_order_blocks) {
         for (IR::Inst& inst : block->Instructions()) {
             const IR::Opcode opcode{inst.GetOpcode()};
+            if (is_integer_arith_op(opcode)) {
+                for (size_t i = 0; i < inst.NumArgs(); ++i) {
+                    if (reads_bank17_float_slot(inst.Arg(i))) {
+                        return;
+                    }
+                }
+            }
             if (opcode != IR::Opcode::GetCbufU32 && opcode != IR::Opcode::GetCbufF32 &&
                 opcode != IR::Opcode::GetCbufU32x2) {
                 continue;

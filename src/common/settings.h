@@ -400,6 +400,18 @@ struct Values {
                                                   true,
                                                   true};
 
+    // Frames left undrawn after each drawn one (0 to 3). A game whose logic advances once
+    // per presented frame keeps its speed when the GPU cannot keep up, and shows fewer frames.
+    SwitchableSetting<int, true> frame_skip{linkage,
+                                            0,
+                                            0,
+                                            3,
+                                            "frame_skip",
+                                            Category::Renderer,
+                                            Specialization::Scalar,
+                                            true,
+                                            true};
+
     // F-09: Default to Bilinear across Desktop and Android for clean non-integer 3D scaling
     // (720p/1080p -> display); NearestNeighbor (pixel-sharp) and AMD FSR 1/3/3.1 remain optional.
     SwitchableSetting<ScalingFilter> scaling_filter{linkage,
@@ -1354,6 +1366,11 @@ bool IsNceEnabled();
 
 void SetCurrentProgramID(u64 program_id);
 u64 GetCurrentProgramID();
+
+// Value of a numeric EDEN_NX2_* environment switch for the running program. The variable holds a
+// plain number for every game, or a comma separated list of <title id>:<number> entries, where a
+// plain number in the list applies to the titles not named. 0 when unset or not matched.
+u32 PerTitleEnv(const char* name);
 
 bool IsOpenGL();
 

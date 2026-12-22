@@ -1520,8 +1520,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">STORM COMPILER компајлер</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Компајлер</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - оптимизујући ARM64 компајлер без додатног оптерећења: спаја вруће путање кода у JIT суперблокове, оптимизује ARMv8.3 PAC/BTI инструкције и убрзава читање CNTVCT_EL0 тајмера за Nintendo Switch и Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2415,4 +2415,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y горе, B десно, A доле, X лево)</string>
     <string name="serialize_adreno8xx_pso">Серијализација PSO на системском драјверу Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Компајлира Vulkan цевоводе редом на системском драјверу Adreno 8xx ради спречавања падова.</string>
+    <string name="supported_game_formats_hint">Подржани формати: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 и новији ограничавају директан приступ без дозволе за све датотеке. Доделите дозволу испод или користите системски бирач да игре не буду скривене.</string>
+    <string name="gamelist_diag_unreadable_saf">Није могуће прочитати %1$d изабраних фасцикли игара. Дозвола је можда опозвана; поново додајте фасциклу преко системског бирача.</string>
+    <string name="gamelist_diag_missing_keys">Пронађено је %1$d Switch датотека, али недостаје prod.keys. Инсталирајте prod.keys у подешавањима за дешифровање и приказ игара.</string>
+    <string name="gamelist_diag_invalid_switch_files">Пронађено је %1$d Switch датотека, али ниједна није валидна основна игра. Проверите да ли су дампови потпуни и кључеви ажурни.</string>
+    <string name="gamelist_diag_archives_found">Пронађено је %1$d архива (.zip, .rar, .7z, .tar, .gz). Прво их распакујте да би емулатор могао да учита игре.</string>
+    <string name="gamelist_diag_updates_dlc_only">Пронађено је %1$d датотека ажурирања или додатака без основне игре. Додајте основну игру за приказ у библиотеци.</string>
+    <string name="gamelist_diag_unsupported_ext">Пронађено је %1$d неподржаних датотека: %2$s. Изаберите фасциклу са распакованим Switch играма.</string>
+    <string name="gamelist_diag_folder_empty">Изабрана фасцикла је празна или не садржи датотеке игара.</string>
+    <string name="frame_skip">Прескакање кадрова</string>
+    <string name="frame_skip_description">0 приказује сваки кадар. Вредности од 1 до 3 прескачу међукадрове ради веће брзине уз очување цртања која уписују у меморију.</string>
+    <string name="fast_forward_toggle">Убрзање</string>
 </resources>

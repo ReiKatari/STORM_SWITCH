@@ -59,10 +59,11 @@ class StormFolderPickerDialog : DialogFragment() {
     private lateinit var selectBtn: MaterialButton
     private lateinit var emptyTextView: TextView
     private lateinit var permissionBanner: LinearLayout
+    private lateinit var permissionMessageView: TextView
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: FolderEntryAdapter
 
-    private val romExtensions = setOf("nsp", "nsz", "xci", "xcz", "nro", "nca", "kip", "nup", "nx")
+    private val romExtensions = org.yuzu.yuzu_emu.model.Game.extensions
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -174,9 +175,17 @@ class StormFolderPickerDialog : DialogFragment() {
             setTextColor(onSurfaceColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f)
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, 0, 0, dp(8f))
+            setPadding(0, 0, 0, dp(2f))
         }
         rootLayout.addView(titleView)
+
+        val formatsHintView = TextView(ctx).apply {
+            text = getString(R.string.supported_game_formats_hint)
+            setTextColor(onSurfaceVarColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setPadding(0, 0, 0, dp(8f))
+        }
+        rootLayout.addView(formatsHintView)
 
         // Storage roots switcher row (Internal Storage + MicroSD + USB OTG)
         val roots = org.yuzu.yuzu_emu.utils.PathUtil.getAllMountedStorageRoots(ctx)
@@ -358,13 +367,20 @@ class StormFolderPickerDialog : DialogFragment() {
             visibility = View.GONE
 
             val msg = TextView(ctx).apply {
-                text = getString(R.string.storm_folder_picker_grant_permission)
+                text = getString(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        R.string.storm_folder_picker_scoped_storage_hint
+                    } else {
+                        R.string.storm_folder_picker_grant_permission
+                    }
+                )
                 setTextColor(onSurfaceColor)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(8f)
                 }
             }
+            permissionMessageView = msg
             val grantBtn = MaterialButton(ctx).apply {
                 text = getString(R.string.storm_folder_picker_grant_btn)
                 isAllCaps = false
@@ -712,6 +728,15 @@ class StormFolderPickerDialog : DialogFragment() {
     private fun refreshDirectory() {
         val permOk = hasAllFilesAccess()
         permissionBanner.visibility = if (permOk) View.GONE else View.VISIBLE
+        if (!permOk && ::permissionMessageView.isInitialized) {
+            permissionMessageView.text = getString(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    R.string.storm_folder_picker_scoped_storage_hint
+                } else {
+                    R.string.storm_folder_picker_grant_permission
+                }
+            )
+        }
 
         pathTextView.text = currentDir.absolutePath
         val entries = mutableListOf<FolderRow>()

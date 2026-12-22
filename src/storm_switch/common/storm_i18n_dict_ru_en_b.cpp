@@ -1262,6 +1262,11 @@ std::span<const StrPair> GetRuToEnTablePartB() {
         {"Экспорт «%1»", "Export \"%1\""},
         {"Экспорт в файл...", "Export to File..."},
         {"Экспорт копии...", "Export Copy..."},
+        {"Каталог загружен из кэша. Всего игр: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)", "Catalog loaded from cache. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"},
+        {"Пропуск кадров:", "Frame skip:"},
+        {"0 рисует каждый кадр. Значения 1-3 пропускают промежуточные кадры, сохраняя отрисовки с записью в память.", "0 draws every frame. Values 1-3 skip intermediate frames while keeping memory-writing draws intact."},
+        {"Дважды щёлкните, чтобы добавить папку с играми", "Double-click to add a folder with games"},
+        {"Поддерживаемые форматы: %1", "Supported formats: %1"},
     };
     return kTable;
 }

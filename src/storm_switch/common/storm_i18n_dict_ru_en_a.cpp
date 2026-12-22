@@ -588,7 +588,7 @@ std::span<const StrPair> GetRuToEnTablePartA() {
         {"Код ошибки: %1", "Error code: %1"},
         {"Количество буферизуемых кадров в очереди интерполяции оптического потока.", "Number of frames queued for optical flow interpolation."},
         {"Компаньон", "Companion"},
-        {"Компилятор STORM COMPILER", "STORM COMPILER"},
+        {"Компилятор", "Compiler"},
         {"Консервативный", "Conservative"},
         {"Конструктор CNX", "CNX Mod Packager"},
         {"Контроллер бюджета видеопамяти", "VRAM Budget Governor"},

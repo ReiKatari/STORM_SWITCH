@@ -11,6 +11,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <mutex>
+#include <string_view>
+#include <utility>
 
 #include <fmt/format.h>
 
@@ -49,6 +51,7 @@
 #include "video_core/renderer_vulkan/vk_update_descriptor.h"
 #include "video_core/shader_cache.h"
 #include "video_core/texture_cache/texture_cache_base.h"
+#include "video_core/textures/texture.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
@@ -290,6 +293,14 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
     if (!pipeline) {
         return;
     }
+    // A skipped frame still runs draws whose shaders store to memory or that capture transform
+    // feedback: the game reads what they write (Mario Tennis Fever panicked in its menu).
+    const bool targets_repeat = frameskip_active && FrameskipTargetsRepeat();
+    if (frame_draws_skipped && targets_repeat && !pipeline->WritesMemory() &&
+        maxwell3d->regs.transform_feedback_enabled == 0) {
+        ++frameskip_dropped_draws;
+        return;
+    }
     if (oot_network_bypass_active && pipeline->IsOotTonemapShader()) [[unlikely]] {
         TrackOotTonemappedImage(*pipeline);
     }
@@ -465,9 +476,14 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
             if (!device.IsExtMeshShaderSupported()) {
                 return;
             }
-            scheduler.Record([current_pipeline, groups = draw_params.num_vertices](vk::CommandBuffer cmdbuf) {
+            const u32 groups_y =
+                (std::max<u32>)(1u, maxwell3d->ampere_ext_state.mesh_dispatch.group_count_y);
+            const u32 groups_z =
+                (std::max<u32>)(1u, maxwell3d->ampere_ext_state.mesh_dispatch.group_count_z);
+            scheduler.Record([current_pipeline, groups = draw_params.num_vertices, groups_y,
+                              groups_z](vk::CommandBuffer cmdbuf) {
                 if (current_pipeline && current_pipeline->IsBound()) {
-                    cmdbuf.DrawMeshTasksEXT(groups, 1, 1);
+                    cmdbuf.DrawMeshTasksEXT(groups, groups_y, groups_z);
                 }
             });
             return;
@@ -696,6 +712,10 @@ void RasterizerVulkan::TrackOotTonemappedImage(const GraphicsPipeline& pipeline)
 }
 
 void RasterizerVulkan::DrawTexture() {
+    if (frameskip_active && FrameskipTargetsRepeat() && frame_draws_skipped) {
+        ++frameskip_dropped_draws;
+        return;
+    }
 
     SCOPE_EXIT {
         gpu.TickWork();
@@ -788,6 +808,9 @@ void RasterizerVulkan::DrawTexture() {
 
 void RasterizerVulkan::Clear(u32 layer_count) {
     VideoCommon::Nx2Profile::Scope clear_scope{VideoCommon::Nx2Profile::Zone::Clear};
+    if (frameskip_active && FrameskipTargetsRepeat() && frame_clears_skipped) {
+        return;
+    }
     if (!maxwell3d->ShouldExecute()) {
         return;
     }
@@ -1025,7 +1048,8 @@ void RasterizerVulkan::DispatchCompute() {
         gpu_memory->FlushCaching();
     }
 
-    ComputePipeline* const pipeline{pipeline_cache.CurrentComputePipeline()};
+    u64 native_key{};
+    ComputePipeline* const pipeline{pipeline_cache.CurrentComputePipeline(native_key)};
     if (!pipeline) {
         if (kepler_compute->IsNativeMode()) throw Shader::RuntimeError("Native compute pipeline unavailable");
         return;
@@ -1056,6 +1080,20 @@ void RasterizerVulkan::DispatchCompute() {
     }
 
     const auto& qmd{kepler_compute->launch_description};
+    const auto publish_collision_map = [&] {
+        if (native_key != 0x6e0ae200ee9aa220ULL ||
+            (qmd.const_buffer_enable_mask & 1) == 0) {
+            return;
+        }
+        const auto& constants = qmd.const_buffer_config[0];
+        if (constants.size < 0x3c) {
+            return;
+        }
+        // WaterSurfaceCollisionHeightMap exposes its output handle in CB0.
+        const u32 handle = gpu_memory->Read<u32>(constants.Address() + 0x38);
+        const u32 index = Tegra::Texture::TexturePair(handle, qmd.linked_tsc != 0).first;
+        texture_cache.PublishComputeCollisionImage(index);
+    };
     auto indirect_address = kepler_compute->GetIndirectComputeAddress();
     if (indirect_address) {
         // DispatchIndirect with memory synchronization for Zelda TotK grass and shadows
@@ -1088,6 +1126,7 @@ void RasterizerVulkan::DispatchCompute() {
         if (nx2_active) {
             SubmitNx2ListCopies();
         }
+        publish_collision_map();
         static constexpr VkMemoryBarrier POST_COMPUTE_BARRIER{
             .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
             .pNext = nullptr,
@@ -1128,6 +1167,7 @@ void RasterizerVulkan::DispatchCompute() {
     if (nx2_active) {
         SubmitNx2ListCopies();
     }
+    publish_collision_map();
     static constexpr VkMemoryBarrier DIRECT_POST_COMPUTE_BARRIER{
         .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
         .pNext = nullptr,
@@ -1545,6 +1585,55 @@ void RasterizerVulkan::TickFrame() {
     RefreshGpuCallLoggingFlag();
 #endif
     pipeline_cache.ResetNativeWaitBudget();
+    ++frameskip_frame_counter;
+    u32 frameskip_interval = (std::min<u32>)(Settings::PerTitleEnv("EDEN_NX2_FRAMESKIP"), 4U);
+    if (frameskip_interval == 0) {
+        frameskip_interval =
+            static_cast<u32>(std::clamp(Settings::values.frame_skip.GetValue(), 0, 3)) + 1U;
+    }
+    if (frameskip_interval != std::exchange(frameskip_logged_interval, frameskip_interval)) {
+        LOG_WARNING(Render_Vulkan, "Frameskip: drawing one frame in {}",
+                    (std::max<u32>)(frameskip_interval, 1U));
+    }
+    static const auto frameskip_parts = [] {
+        const char* value = std::getenv("EDEN_NX2_FRAMESKIP_PARTS");
+        const std::string_view parts = value != nullptr ? value : "draws,clears,present";
+        const std::array<bool, 3> skipped{parts.find("draws") != std::string_view::npos,
+                                          parts.find("clears") != std::string_view::npos,
+                                          parts.find("present") != std::string_view::npos};
+        if (value != nullptr) {
+            LOG_WARNING(Render_Vulkan, "Frameskip parts: draws {} clears {} present {}", skipped[0],
+                        skipped[1], skipped[2]);
+        }
+        return skipped;
+    }();
+    const u32 frameskip_auto_fps = Settings::PerTitleEnv("EDEN_NX2_FRAMESKIP_AUTO");
+    const auto frame_time = tick_now - std::exchange(frameskip_last_tick, tick_now);
+    bool dropped = false;
+    if (frameskip_interval > 1) {
+        dropped = (frameskip_frame_counter % frameskip_interval) != 0;
+    } else if (frameskip_auto_fps != 0) {
+        const std::chrono::nanoseconds late{1'200'000'000LL / frameskip_auto_fps};
+        dropped = !frameskip_previous_dropped && !frameskip_timed_from_dropped &&
+                  frame_time > late;
+    }
+    frameskip_timed_from_dropped = frameskip_previous_dropped;
+    frameskip_previous_dropped = dropped;
+    frameskip_active = frameskip_interval > 1 || frameskip_auto_fps != 0;
+    if (frameskip_active && (frameskip_frame_counter % 600 == 0)) {
+        std::erase_if(frameskip_targets, [this](const auto& target) {
+            return target.second.frame + 600 < frameskip_frame_counter;
+        });
+    }
+    frameskip_dropped_frames += dropped ? 1 : 0;
+    frame_draws_skipped = dropped && frameskip_parts[0];
+    frame_clears_skipped = dropped && frameskip_parts[1];
+    frame_present_skipped = dropped && frameskip_parts[2];
+    if (frameskip_active && (frameskip_frame_counter % 600 == 0)) {
+        LOG_INFO(Render_Vulkan, "Frameskip: {} frames and {} draws dropped over the last 600",
+                 std::exchange(frameskip_dropped_frames, 0),
+                 std::exchange(frameskip_dropped_draws, 0));
+    }
     draw_counter = 0;
     guest_descriptor_queue.TickFrame();
     compute_pass_descriptor_queue.TickFrame();
@@ -1561,9 +1650,57 @@ void RasterizerVulkan::TickFrame() {
     }
 }
 
+bool RasterizerVulkan::FrameskipTargetsRepeat() {
+    const auto& regs = maxwell3d->regs;
+    const auto key = [](u64 address, u32 width, u32 height, u32 format) {
+        return address ^ (u64{width} << 40) ^ (u64{height} << 52) ^ (u64{format} << 32);
+    };
+    bool repeat = true;
+    const auto note = [&](u64 target) {
+        const auto [it, inserted] = frameskip_targets.try_emplace(
+            target, FrameskipTarget{frameskip_frame_counter, false});
+        if (!inserted && it->second.frame != frameskip_frame_counter) {
+            it->second.drawn_frame_before = it->second.frame + 1 == frameskip_frame_counter;
+            it->second.frame = frameskip_frame_counter;
+        }
+        repeat = repeat && it->second.drawn_frame_before;
+    };
+    bool any = false;
+    for (u32 index = 0; index < regs.rt_control.count && index < Maxwell::NumRenderTargets;
+         ++index) {
+        const auto& rt = regs.rt[regs.rt_control.Map(index)];
+        if (rt.Address() == 0 || rt.format == Tegra::RenderTargetFormat::NONE) {
+            continue;
+        }
+        any = true;
+        note(key(rt.Address(), rt.width, rt.height, static_cast<u32>(rt.format)));
+    }
+    if (regs.zeta_enable && regs.zeta.Address() != 0) {
+        any = true;
+        note(key(regs.zeta.Address(), regs.zeta_size.width, regs.zeta_size.height,
+                 0x8000'0000U | static_cast<u32>(regs.zeta.format)));
+    }
+    return any && repeat;
+}
+
 bool RasterizerVulkan::AccelerateConditionalRendering() {
     gpu_memory->FlushCaching();
-    return query_cache.AccelerateHostConditionalRendering();
+    const bool accelerated = query_cache.AccelerateHostConditionalRendering();
+    static const bool fe_cull_diag = Settings::GetDebugOverride("EDEN_FE_CULL_DIAG") != nullptr;
+    if (fe_cull_diag) [[unlikely]] {
+        static u32 diag_hits = 0;
+        if (diag_hits < 32) {
+            ++diag_hits;
+            const auto& regs = maxwell3d->regs;
+            LOG_WARNING(HW_GPU,
+                        "FE_CULL_DIAG[vk] #{}: accel={} ext_cond={} mode={} override={} addr={:#x}",
+                        diag_hits, accelerated, device.IsExtConditionalRendering(),
+                        static_cast<u32>(regs.render_enable.mode),
+                        static_cast<u32>(regs.render_enable_override),
+                        regs.render_enable.Address());
+        }
+    }
+    return accelerated;
 }
 
 bool RasterizerVulkan::HasDrawTransformFeedback() {
@@ -1870,8 +2007,8 @@ void RasterizerVulkan::UpdateDynamicStates(GraphicsPipeline* pipeline) {
 
     if (device.IsExtVertexInputDynamicStateSupported()) {
         auto* gp = pipeline ? pipeline : pipeline_cache.CurrentGraphicsPipeline();
-        if (gp && gp->HasDynamicVertexInput()) {
-            UpdateVertexInput(regs);
+        if (gp && gp->HasDynamicVertexInput() && !gp->IsMeshPipeline()) {
+            UpdateVertexInput(regs, gp);
         }
     }
 }
@@ -2582,11 +2719,27 @@ void RasterizerVulkan::UpdateStencilTestEnable(Tegra::Engines::Maxwell3D::Regs& 
     });
 }
 
-void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) {
+void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs,
+                                         const GraphicsPipeline* gp) {
     auto& dirty{maxwell3d->dirty.flags};
     const bool vertex_input_dirty = dirty[Dirty::VertexInput];
     const bool vertex_buffers_dirty = dirty[VideoCommon::Dirty::VertexBuffers];
-    bool record = vertex_input_dirty || vertex_buffers_dirty;
+    const u32 max_attributes =
+        static_cast<u32>(std::min<size_t>(Maxwell::NumVertexAttributes,
+                                          device.GetMaxVertexInputAttributes()));
+    const u32 max_bindings =
+        static_cast<u32>(std::min<size_t>(Maxwell::NumVertexArrays,
+                                          device.GetMaxVertexInputBindings()));
+    u32 gp_loads_mask = ~0U;
+    if (gp != nullptr && !gp->LoadsIndexedAttributes()) {
+        gp_loads_mask = 0;
+        for (u32 index = 0; index < max_attributes; ++index) {
+            if (gp->VertexLoadsGeneric(index)) {
+                gp_loads_mask |= (1u << index);
+            }
+        }
+    }
+    bool record = vertex_input_dirty || vertex_buffers_dirty || (gp_loads_mask != input_loads_mask);
     if (!record) {
         for (size_t index = 0; index < Maxwell::NumVertexAttributes; ++index) {
             if (dirty[Dirty::VertexAttribute0 + index]) {
@@ -2620,16 +2773,11 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
     boost::container::static_vector<VkVertexInputBindingDescription2EXT, 32> bindings;
     boost::container::static_vector<VkVertexInputAttributeDescription2EXT, 32> attributes;
 
-    const u32 max_attributes =
-        static_cast<u32>(std::min<size_t>(Maxwell::NumVertexAttributes,
-                                          device.GetMaxVertexInputAttributes()));
-    const u32 max_bindings =
-        static_cast<u32>(std::min<size_t>(Maxwell::NumVertexArrays,
-                                          device.GetMaxVertexInputBindings()));
-
-
     u32 used_bindings_mask = 0;
     for (u32 index = 0; index < max_attributes; ++index) {
+        if (gp != nullptr && !gp->LoadsIndexedAttributes() && (gp_loads_mask & (1u << index)) == 0) {
+            continue;
+        }
         const Maxwell::VertexAttribute attribute{regs.vertex_attrib_format[index]};
         const u32 binding{attribute.buffer};
         if (attribute.constant || binding >= max_bindings) {
@@ -2656,13 +2804,14 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
         }
         const auto& input_binding{regs.vertex_streams[binding]};
         const bool is_instanced{regs.vertex_stream_instances.IsInstancingEnabled(binding)};
+        const bool instanced_rate{is_instanced && input_binding.frequency != 0};
         bindings.push_back({
             .sType = VK_STRUCTURE_TYPE_VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT,
             .pNext = nullptr,
             .binding = binding,
             .stride = input_binding.stride,
-            .inputRate = is_instanced ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX,
-            .divisor = is_instanced ? (std::max<u32>)(1u, input_binding.frequency) : 1u,
+            .inputRate = instanced_rate ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX,
+            .divisor = instanced_rate ? input_binding.frequency : 1u,
         });
     }
 
@@ -2673,6 +2822,7 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs) 
         dirty[Dirty::VertexBinding0 + index] = false;
     }
 
+    input_loads_mask = gp_loads_mask;
     input_stride_streams = used_bindings_mask;
     for (u32 streams = used_bindings_mask; streams != 0; streams &= streams - 1) {
         const u32 stream = static_cast<u32>(std::countr_zero(streams));

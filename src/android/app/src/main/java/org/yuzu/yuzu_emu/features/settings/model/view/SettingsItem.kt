@@ -565,6 +565,15 @@ abstract class SettingsItem(
                 )
             )
             put(
+                SliderSetting(
+                    IntSetting.RENDERER_FRAME_SKIP,
+                    titleId = R.string.frame_skip,
+                    descriptionId = R.string.frame_skip_description,
+                    min = 0,
+                    max = 3
+                )
+            )
+            put(
                 SwitchSetting(
                     BooleanSetting.INVERT_CONFIRM_BACK_CONTROLLER_BUTTONS,
                     titleId = R.string.invert_confirm_back_controller_buttons,
@@ -1503,10 +1512,12 @@ abstract class SettingsItem(
                 )
             )
             put(
-                SwitchSetting(
+                SingleChoiceSetting(
                     BooleanSetting.STORM_TIER2_COMPILER,
                     titleId = R.string.storm_tier2_compiler,
-                    descriptionId = R.string.storm_tier2_compiler_description
+                    descriptionId = R.string.storm_tier2_compiler_description,
+                    choicesId = R.array.stormCompilerNames,
+                    valuesId = R.array.stormCompilerValues
                 )
             )
             put(

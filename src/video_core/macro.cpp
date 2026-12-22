@@ -1531,7 +1531,6 @@ bool MacroEngine::HandleNativeDmaMethod(MemoryManager& memory_manager,
 void MacroEngine::Execute(Core::System& system, Engines::Maxwell3D& maxwell3d, u32 method,
                           std::span<const u32> parameters) {
     if (native_turing) {
-        maxwell3d.RefreshParameters();
         static const bool capture_frame = Settings::GetDebugOverride("EDEN_NATIVE_FRAME_CAPTURE") != nullptr;
         static const bool draw_diag = Settings::GetDebugOverride("EDEN_NATIVE_DRAW_DIAGNOSTICS") != nullptr;
         if (capture_frame) [[unlikely]] {

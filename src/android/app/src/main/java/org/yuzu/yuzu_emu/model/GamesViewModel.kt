@@ -36,6 +36,9 @@ class GamesViewModel : ViewModel() {
     val games: StateFlow<List<Game>> get() = _games
     private val _games = MutableStateFlow(emptyList<Game>())
 
+    val scanDiagnostics: StateFlow<GameHelper.DirectoryScanDiagnostics> get() = _scanDiagnostics
+    private val _scanDiagnostics = MutableStateFlow(GameHelper.DirectoryScanDiagnostics())
+
     val isReloading: StateFlow<Boolean> get() = _isReloading
     private val _isReloading = MutableStateFlow(false)
 
@@ -140,6 +143,7 @@ class GamesViewModel : ViewModel() {
                         NativeLibrary.reloadKeys()
                         getGameDirsAndExternalContent()
                         val newGames = GameHelper.getGames()
+                        _scanDiagnostics.value = GameHelper.lastScanDiagnostics
                         val changed = setGames(newGames)
                         if (changed) {
                             _shouldScrollAfterReload.value = true
@@ -248,6 +252,7 @@ class GamesViewModel : ViewModel() {
                         if (remainingGameDirs.isEmpty()) {
                             prefs.edit().remove("game_directories_backup").apply()
                             GameHelper.clearCachedGamesOnDisk(YuzuApplication.appContext)
+                            _scanDiagnostics.value = GameHelper.DirectoryScanDiagnostics()
                             withContext(Dispatchers.Main) {
                                 setGames(emptyList())
                             }

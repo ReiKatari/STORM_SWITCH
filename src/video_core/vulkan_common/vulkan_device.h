@@ -870,7 +870,8 @@ FN_MAX_LIMIT_LIST
     }
 
     bool IsExtConditionalRendering() const {
-        return extensions.conditional_rendering;
+        return extensions.conditional_rendering &&
+               features.conditional_rendering.conditionalRendering;
     }
 
     bool IsExtAstcDecodeModeSupported() const {

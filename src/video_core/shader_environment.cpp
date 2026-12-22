@@ -44,6 +44,7 @@
 #include "video_core/fire_emblem_upscale.h"
 #include "video_core/engines/kepler_compute.h"
 #include "video_core/memory_manager.h"
+#include "video_core/mkw_wave_workaround.h"
 #include "video_core/shader_environment.h"
 #include "video_core/texture_cache/format_lookup_table.h"
 #include "video_core/textures/texture.h"
@@ -67,6 +68,10 @@ static u64 MakeIndirectCbufKey(u32 index, u32 offset, u32 indirect) {
 }
 
 static Shader::TextureType ConvertTextureType(const Tegra::Texture::TICEntry& entry) {
+    // Lichii PR #2220: zero-format + zero-address TIC entries represent null textures, not 1D.
+    if (static_cast<u32>(entry.format.Value()) == 0U && entry.Address() == 0ULL) {
+        return Shader::TextureType::Color2D;
+    }
     switch (entry.texture_type) {
     case Tegra::Texture::TextureType::Texture1D:
         return Shader::TextureType::Color1D;
@@ -628,6 +633,7 @@ void GenericEnvironment::InitializeNativeCode(
         throw Shader::RuntimeError("Native shader at {:#x}, instruction {:#x}: {}",
                                    program_base, lowered.error_offset, lowered.error);
     }
+    VideoCommon::ApplyMkwZeroDepthFallback(native, lowered);
     if (lowered.required_texture_buffer != ~0U) {
         // Native TEX carries its cbuf index explicitly; TEXS obtains it from the environment.
         texture_bound = lowered.required_texture_buffer;

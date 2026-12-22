@@ -143,10 +143,70 @@ object GameHelper {
         val gameDepth: Int
     )
 
+    data class DirectoryScanDiagnostics(
+        val configuredDirs: Int = 0,
+        val unreadableSafDirs: Int = 0,
+        val totalFilesFound: Int = 0,
+        val archiveFilesCount: Int = 0,
+        val unsupportedFilesCount: Int = 0,
+        val unsupportedExtensions: List<String> = emptyList(),
+        val missingKeysFilesCount: Int = 0,
+        val updateDlcOnlyCount: Int = 0,
+        val hasProdKeys: Boolean = false
+    )
+
+    @Volatile
+    var lastScanDiagnostics: DirectoryScanDiagnostics = DirectoryScanDiagnostics()
+
+    private val archiveExtensions = setOf("zip", "rar", "7z", "tar", "gz")
+    private val switchEncryptedExtensions = setOf("nsp", "nsz", "xci", "xcz")
+
+    private enum class SkipReason {
+        MISSING_KEYS_OR_INVALID,
+        UPDATE_OR_DLC_ONLY
+    }
+
+    private class ScanStats(
+        var unreadableRoots: Int = 0,
+        var totalFilesFound: Int = 0,
+        var archiveFilesCount: Int = 0,
+        var unsupportedFilesCount: Int = 0,
+        val unsupportedExtCounts: HashMap<String, Int> = HashMap()
+    ) {
+        fun mergeFrom(other: ScanStats) {
+            unreadableRoots += other.unreadableRoots
+            totalFilesFound += other.totalFilesFound
+            archiveFilesCount += other.archiveFilesCount
+            unsupportedFilesCount += other.unsupportedFilesCount
+            for ((ext, cnt) in other.unsupportedExtCounts) {
+                unsupportedExtCounts[ext] = (unsupportedExtCounts[ext] ?: 0) + cnt
+            }
+        }
+    }
+
+    private fun checkProdKeysPresent(context: Context): Boolean {
+        val fileExists = listOfNotNull(
+            DirectoryInitialization.rawUserPath?.let { File(it, "keys/prod.keys") },
+            DirectoryInitialization.userDirectory?.let { File(it, "keys/prod.keys") },
+            File(android.os.Environment.getExternalStorageDirectory(), "STORM SWITCH/keys/prod.keys"),
+            context.getExternalFilesDir(null)?.let { File(it, "keys/prod.keys") },
+            File(context.filesDir, "keys/prod.keys")
+        ).any { it.isFile && it.length() > 0L }
+        if (!fileExists) {
+            return runCatching { NativeLibrary.isNativeLoaded && NativeLibrary.areKeysPresent() }.getOrDefault(false)
+        }
+        return if (NativeLibrary.isNativeLoaded) {
+            runCatching { NativeLibrary.areKeysPresent() }.getOrDefault(true)
+        } else {
+            true
+        }
+    }
+
     private data class SinglePassScanResult(
         val externalContainers: List<MinimalDocumentFile>,
         val gameDirContainers: List<MinimalDocumentFile>,
-        val gameCandidates: List<Pair<MinimalDocumentFile, String>>
+        val gameCandidates: List<Pair<MinimalDocumentFile, String>>,
+        val stats: ScanStats = ScanStats()
     )
 
     private val scanExecutor: ThreadPoolExecutor by lazy {
@@ -355,10 +415,12 @@ object GameHelper {
             seenDirUris.add(oldGamesDir)
             preferences.edit() { remove(KEY_OLD_GAME_PATH) }
         }
+        var unreadableSafDirs = 0
         NativeConfig.getGameDirs().forEach { dir ->
             if (dir.uriString.isNotBlank() && seenDirUris.add(dir.uriString)) {
                 val parsedUri = runCatching { Uri.parse(dir.uriString) }.getOrNull()
                 if (parsedUri != null && parsedUri.scheme == "content" && !FileUtil.isSafUriReadable(parsedUri)) {
+                    unreadableSafDirs++
                     Log.warning("[GameHelper] Filtering stale/unpermitted SAF game directory: ${dir.uriString}")
                 } else {
                     gameDirs.add(dir)
@@ -374,6 +436,8 @@ object GameHelper {
                     val parsedUri = runCatching { Uri.parse(uriStr) }.getOrNull()
                     if (parsedUri == null || parsedUri.scheme != "content" || FileUtil.isSafUriReadable(parsedUri)) {
                         gameDirs.add(GameDir(uriStr, true))
+                    } else if (parsedUri.scheme == "content") {
+                        unreadableSafDirs++
                     }
                 }
             }
@@ -384,6 +448,11 @@ object GameHelper {
         }
 
         if (gameDirs.isEmpty()) {
+            lastScanDiagnostics = DirectoryScanDiagnostics(
+                configuredDirs = unreadableSafDirs,
+                unreadableSafDirs = unreadableSafDirs,
+                hasProdKeys = checkProdKeysPresent(context)
+            )
             // NEVER clear persistent cache or cachedGameList when directories are temporarily empty
             if (cachedGameList.isEmpty()) {
                 cachedGameList.addAll(loadCachedGamesFromDisk(context))
@@ -400,6 +469,7 @@ object GameHelper {
 
         // Ensure keys are loaded so that ROM metadata can be decrypted.
         NativeLibrary.reloadKeys()
+        val hasProdKeys = checkProdKeysPresent(context)
 
         // Reset metadata so we don't use stale information only when cache is empty
         if (cachedGameList.isEmpty()) {
@@ -511,15 +581,39 @@ object GameHelper {
         // Resolve bootable base games sequentially on the caller's Dispatchers.IO thread
         // from the already-collected single-pass file list (zero extra SAF queries).
         val reusedFromCachePaths = mutableSetOf<String>()
+        val missingKeysFilesCounter = AtomicInteger(0)
+        val updateDlcOnlyCounter = AtomicInteger(0)
         resolveScannedGames(
             games = games,
             gameCandidates = scanResult.gameCandidates,
             cachedMapByPath = cachedMapByPath,
             cachedMapByName = cachedMapByName,
-            reusedFromCachePaths = reusedFromCachePaths
+            reusedFromCachePaths = reusedFromCachePaths,
+            missingKeysFilesCounter = missingKeysFilesCounter,
+            updateDlcOnlyCounter = updateDlcOnlyCounter
         )
 
         val finalGames = deduplicateGames(games)
+        val dedupFilteredOut = if (finalGames.isEmpty() && games.isNotEmpty()) {
+            (games.size - finalGames.size).coerceAtLeast(0)
+        } else {
+            0
+        }
+        val topUnsupportedExts = scanResult.stats.unsupportedExtCounts.entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .take(5)
+            .map { ".${it.key}" }
+        lastScanDiagnostics = DirectoryScanDiagnostics(
+            configuredDirs = gameDirs.size + unreadableSafDirs,
+            unreadableSafDirs = unreadableSafDirs + scanResult.stats.unreadableRoots,
+            totalFilesFound = scanResult.stats.totalFilesFound,
+            archiveFilesCount = scanResult.stats.archiveFilesCount,
+            unsupportedFilesCount = scanResult.stats.unsupportedFilesCount,
+            unsupportedExtensions = topUnsupportedExts,
+            missingKeysFilesCount = missingKeysFilesCounter.get(),
+            updateDlcOnlyCount = updateDlcOnlyCounter.get() + dedupFilteredOut,
+            hasProdKeys = hasProdKeys
+        )
         val contentEnvStamp = computeContentEnvStamp(containerStamps)
         val extDirsKey = NativeConfig.getExternalContentDirs().joinToString("|")
         val extFromGameDirs = BooleanSetting.EXT_CONTENT_FROM_GAME_DIRS.getBoolean()
@@ -849,6 +943,7 @@ object GameHelper {
         outExternalContainers: MutableList<MinimalDocumentFile>,
         outGameDirContainers: MutableList<MinimalDocumentFile>,
         outGameCandidates: MutableList<Pair<MinimalDocumentFile, String>>,
+        stats: ScanStats,
         collectSubdirsInto: MutableList<ScanRoot>? = null
     ) {
         val emitExtFiles = extDepth > 0 && emittedExtDirs.add(dirKey)
@@ -890,6 +985,7 @@ object GameHelper {
                             outExternalContainers = outExternalContainers,
                             outGameDirContainers = outGameDirContainers,
                             outGameCandidates = outGameCandidates,
+                            stats = stats,
                             collectSubdirsInto = null
                         )
                     }
@@ -902,6 +998,7 @@ object GameHelper {
                         outExternalContainers.add(item)
                     }
                     if (emitGameFiles) {
+                        stats.totalFilesFound++
                         if (externalContentExtensions.contains(extension)) {
                             outGameDirContainers.add(item)
                         }
@@ -910,6 +1007,12 @@ object GameHelper {
                                 return@runCatching
                             }
                             outGameCandidates.add(Pair(item, extension))
+                        } else if (archiveExtensions.contains(extension)) {
+                            stats.archiveFilesCount++
+                        } else if (extension.isNotEmpty() && !item.filename.startsWith(".")) {
+                            stats.unsupportedFilesCount++
+                            stats.unsupportedExtCounts[extension] =
+                                (stats.unsupportedExtCounts[extension] ?: 0) + 1
                         }
                     }
                 }
@@ -937,6 +1040,7 @@ object GameHelper {
         val externalContainers = ArrayList<MinimalDocumentFile>()
         val gameDirContainers = ArrayList<MinimalDocumentFile>()
         val gameCandidates = ArrayList<Pair<MinimalDocumentFile, String>>()
+        val totalStats = ScanStats()
 
         // Step 1: List top-level roots once (in parallel if multiple roots) - no separate isTreeUriValid call.
         val rootListings: List<Pair<ScanRoot, Array<MinimalDocumentFile>?>> = if (roots.size >= 2) {
@@ -958,7 +1062,12 @@ object GameHelper {
         // Step 2: Inspect root-level entries and queue top-level subdirectories for parallel traversal.
         val queuedTopSubdirs = ArrayList<ScanRoot>()
         for ((root, topEntries) in rootListings) {
-            if (topEntries == null) continue
+            if (topEntries == null) {
+                if (root.gameDepth > 0) {
+                    totalStats.unreadableRoots++
+                }
+                continue
+            }
             val rootKey = getDirectoryKey(root.uri)
             val needExt = claimDepth(visitedExtDepth, rootKey, root.externalDepth)
             val needGame = claimDepth(visitedGameDepth, rootKey, root.gameDepth)
@@ -979,12 +1088,13 @@ object GameHelper {
                 outExternalContainers = externalContainers,
                 outGameDirContainers = gameDirContainers,
                 outGameCandidates = gameCandidates,
+                stats = totalStats,
                 collectSubdirsInto = queuedTopSubdirs
             )
         }
 
         if (queuedTopSubdirs.isEmpty()) {
-            return SinglePassScanResult(externalContainers, gameDirContainers, gameCandidates)
+            return SinglePassScanResult(externalContainers, gameDirContainers, gameCandidates, totalStats)
         }
 
         // Merge overlapping top-level subdirectories that share the same canonical directory key
@@ -1021,6 +1131,7 @@ object GameHelper {
                         outExternalContainers = externalContainers,
                         outGameDirContainers = gameDirContainers,
                         outGameCandidates = gameCandidates,
+                        stats = totalStats,
                         collectSubdirsInto = null
                     )
                 }
@@ -1035,6 +1146,7 @@ object GameHelper {
                     val localExt = ArrayList<MinimalDocumentFile>()
                     val localGameContainers = ArrayList<MinimalDocumentFile>()
                     val localGameCandidates = ArrayList<Pair<MinimalDocumentFile, String>>()
+                    val localStats = ScanStats()
                     runCatching {
                         val subEntries = listDirectoryCached(sub.uri, dirCache)
                         if (subEntries != null) {
@@ -1051,13 +1163,14 @@ object GameHelper {
                                 outExternalContainers = localExt,
                                 outGameDirContainers = localGameContainers,
                                 outGameCandidates = localGameCandidates,
+                                stats = localStats,
                                 collectSubdirsInto = null
                             )
                         }
                     }.onFailure { e ->
                         Log.error("[GameHelper] Error scanning directory ${sub.uri}: ${e.message}")
                     }
-                    SinglePassScanResult(localExt, localGameContainers, localGameCandidates)
+                    SinglePassScanResult(localExt, localGameContainers, localGameCandidates, localStats)
                 })
             }
 
@@ -1066,13 +1179,14 @@ object GameHelper {
                     externalContainers.addAll(partial.externalContainers)
                     gameDirContainers.addAll(partial.gameDirContainers)
                     gameCandidates.addAll(partial.gameCandidates)
+                    totalStats.mergeFrom(partial.stats)
                 }.onFailure { e ->
                     Log.error("[GameHelper] Error collecting parallel directory scan result: ${e.message}")
                 }
             }
         }
 
-        return SinglePassScanResult(externalContainers, gameDirContainers, gameCandidates)
+        return SinglePassScanResult(externalContainers, gameDirContainers, gameCandidates, totalStats)
     }
 
     private fun resolveScannedGames(
@@ -1080,7 +1194,9 @@ object GameHelper {
         gameCandidates: List<Pair<MinimalDocumentFile, String>>,
         cachedMapByPath: Map<String, Game>,
         cachedMapByName: Map<String, Game>,
-        reusedFromCachePaths: MutableSet<String>
+        reusedFromCachePaths: MutableSet<String>,
+        missingKeysFilesCounter: AtomicInteger,
+        updateDlcOnlyCounter: AtomicInteger
     ) {
         val uncached = ArrayList<Pair<MinimalDocumentFile, String>>()
         for (candidate in gameCandidates) {
@@ -1110,6 +1226,8 @@ object GameHelper {
                     if (isCartridge || (!isUpdateOrDlcPath(filePath) && !isUpdateOrDlcPath(it.filename))) {
                         reusedFromCachePaths.add(filePath)
                         games.add(cached)
+                    } else {
+                        updateDlcOnlyCounter.incrementAndGet()
                     }
                     Unit
                 } else {
@@ -1123,9 +1241,15 @@ object GameHelper {
         if (uncached.isNotEmpty()) {
             games.addAll(
                 Switch2GameHelper.resolveUncachedCandidatesParallel(uncached) { doc ->
-                    getGame(
+                    getGameInternal(
                         uri = doc.uri, addedToLibrary = true, registerFilesystemProvider = false,
-                        lastModified = doc.lastModified, fileSize = doc.fileSize, knownFilename = doc.filename
+                        lastModified = doc.lastModified, fileSize = doc.fileSize, knownFilename = doc.filename,
+                        onSkipReason = { reason ->
+                            when (reason) {
+                                SkipReason.MISSING_KEYS_OR_INVALID -> missingKeysFilesCounter.incrementAndGet()
+                                SkipReason.UPDATE_OR_DLC_ONLY -> updateDlcOnlyCounter.incrementAndGet()
+                            }
+                        }
                     )
                 }
             )
@@ -1247,6 +1371,24 @@ object GameHelper {
         lastModified: Long = 0L,
         fileSize: Long = 0L,
         knownFilename: String? = null
+    ): Game? = getGameInternal(
+        uri = uri,
+        addedToLibrary = addedToLibrary,
+        registerFilesystemProvider = registerFilesystemProvider,
+        lastModified = lastModified,
+        fileSize = fileSize,
+        knownFilename = knownFilename,
+        onSkipReason = null
+    )
+
+    private fun getGameInternal(
+        uri: Uri,
+        addedToLibrary: Boolean = false,
+        registerFilesystemProvider: Boolean = true,
+        lastModified: Long = 0L,
+        fileSize: Long = 0L,
+        knownFilename: String? = null,
+        onSkipReason: ((SkipReason) -> Unit)? = null
     ): Game? {
         val filePath = if (uri.scheme == "file") (android.net.Uri.decode(uri.path ?: uri.toString())) else uri.toString()
         val filename = if (!knownFilename.isNullOrEmpty()) knownFilename else FileUtil.getFilename(uri)
@@ -1255,10 +1397,15 @@ object GameHelper {
         if (addedToLibrary && isUpdateOrDlcPath(filename)) {
             // If the filename clearly designates an update/DLC, double-check if it has base content
             if (!isCartridge && !GameMetadata.isBaseGame(filePath)) {
+                onSkipReason?.invoke(SkipReason.UPDATE_OR_DLC_ONLY)
                 return null
             }
         }
         if (!GameMetadata.getIsValid(filePath)) {
+            val ext = filename.substringAfterLast('.', "").lowercase(Locale.ROOT)
+            if (switchEncryptedExtensions.contains(ext)) {
+                onSkipReason?.invoke(SkipReason.MISSING_KEYS_OR_INVALID)
+            }
             return null
         }
 
@@ -1284,6 +1431,7 @@ object GameHelper {
 
         val pIdLong = programId.toULongOrNull(16)
         if (!isCartridge && pIdLong != null && pIdLong != 0uL && (pIdLong and 0xFFFuL) != 0uL) {
+            onSkipReason?.invoke(SkipReason.UPDATE_OR_DLC_ONLY)
             return null // Exclude standalone Updates and DLCs from game list
         }
 

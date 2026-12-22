@@ -2295,8 +2295,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Compiler</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - zero-overhead ARM64 optimizing compiler: merges hot code paths into JIT superblocks, canonicalizes ARMv8.3 PAC/BTI instructions, and accelerates CNTVCT_EL0 timer reads for Nintendo Switch and Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (super ultrawide)</string>
     <string name="ratio_1_1">1:1 (square)</string>
     <string name="ratio_3_2">3:2 (Surface / tablets)</string>
@@ -3332,7 +3332,7 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="game_fix_key_smart_shader_throttle">Smart shader throttling</string>
     <string name="game_fix_key_sync_core_speed">Synchronize core speed</string>
     <string name="game_fix_key_auto_stub">Automatic service stubs</string>
-    <string name="game_fix_key_storm_tier2">STORM COMPILER</string>
+    <string name="game_fix_key_storm_tier2">Compiler</string>
     <string name="game_fix_key_video_framerate">Video framerate sync</string>
     <string name="game_fix_key_recompile_exclusives">Recompile exclusive instructions</string>
     <string name="game_fix_key_unsafe_host_mmu">Direct Host MMU access</string>
@@ -3445,4 +3445,16 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="button_layout_xbox">Xbox (Y top, B right, A bottom, X left)</string>
     <string name="serialize_adreno8xx_pso">Serialize PSO on Adreno 8xx system driver</string>
     <string name="serialize_adreno8xx_pso_description">Compiles Vulkan graphics pipelines sequentially on Adreno 8xx stock drivers to prevent driver compiler crashes.</string>
+    <string name="supported_game_formats_hint">Supported formats: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11+ restricts direct file browsing without all files access. Grant access below or use the system picker so game files are not hidden.</string>
+    <string name="gamelist_diag_unreadable_saf">Cannot read %1$d selected game folder(s). Permission may have been revoked; please re-add the folder using the system picker.</string>
+    <string name="gamelist_diag_missing_keys">Found %1$d Switch game file(s), but prod.keys is missing. Install prod.keys in settings to decrypt and list your games.</string>
+    <string name="gamelist_diag_invalid_switch_files">Found %1$d Switch file(s), but none could be validated as bootable base games. Check that dumps are complete and keys are up to date.</string>
+    <string name="gamelist_diag_archives_found">Found %1$d compressed archive file(s) (.zip, .rar, .7z, .tar, .gz). Extract them first so the emulator can load the game files.</string>
+    <string name="gamelist_diag_updates_dlc_only">Found %1$d update or DLC file(s), but no base game was found. Add the matching base game dump to show it in the library.</string>
+    <string name="gamelist_diag_unsupported_ext">Found %1$d unsupported file(s): %2$s. Select a folder containing unpacked Switch game dumps.</string>
+    <string name="gamelist_diag_folder_empty">The selected folder appears to be empty or contains no game files.</string>
+    <string name="frame_skip">Frame skip</string>
+    <string name="frame_skip_description">0 renders every frame. Values 1 to 3 skip intermediate frames to improve speed while keeping memory-writing draws intact.</string>
+    <string name="fast_forward_toggle">Fast forward</string>
 </resources>

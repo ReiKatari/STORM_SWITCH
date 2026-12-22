@@ -2959,7 +2959,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             if (insn.words[1] != 0x5410 && insn.words[1] != 0x5432 && insn.words[1] != 0x7610 && insn.words[1] != 0x7632) {
                 // Byte i of the result is byte (s & 7) of c:a, or its sign bit repeated when s & 8.
                 const u32 a = insn.Bits(24, 8), c = insn.Bits(64, 8);
-                if (a >= 250 && a != 255) return fail(index, "native permutation source");
+                if ((a >= 250 && a != 255) || (c >= 250 && c != 255)) return fail(index, "native permutation source");
                 mov_imm(250, 0);
                 for (u32 i = 0; i < 4; ++i) {
                     const u32 select = (insn.words[1] >> (i * 4)) & 0xf;

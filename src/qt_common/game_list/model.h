@@ -15,6 +15,7 @@
 #include "common/common_types.h"
 #include "frontend_common/play_time_manager.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/game_list/game_dir_diagnostics.h"
 #include "qt_common/game_list/game_list_p.h"
 
 namespace Core {
@@ -53,7 +54,11 @@ public:
     void AddEntry(const QList<QStandardItem*>& entry_items, GameListDir* parent);
     void DonePopulating(const QStringList& watch_list,
                         std::vector<GameListDirUtil::RomSnapshotEntry> rom_snapshot = {},
-                        bool completed = true);
+                        bool completed = true,
+                        GameDirDiagnostics diagnostics = {});
+    const GameDirDiagnostics& GetLastDiagnostics() const {
+        return m_last_diagnostics;
+    }
 
     void PopulateAsync(QVector<UISettings::GameDir>& game_dirs);
     void CancelPopulate();
@@ -106,6 +111,7 @@ private:
     std::unordered_set<std::string> m_confirmed_canonical_paths;
     std::vector<GameListDirUtil::RomSnapshotEntry> m_last_rom_snapshot;
     std::vector<GameListDirUtil::RomSnapshotEntry> m_last_ext_snapshot;
+    GameDirDiagnostics m_last_diagnostics;
     std::vector<std::string> m_watched_external_dirs;
     std::unordered_map<GameListDir*, GameListDir*> m_dir_redirects;
 

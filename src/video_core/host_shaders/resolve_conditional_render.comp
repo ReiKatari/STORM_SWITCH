@@ -22,7 +22,7 @@ layout(push_constant) uniform PushConstants {
 
 void main() {
     if (compare_to_zero != 0u) {
-        result = (data[0] != 0u && data[1] != 0u) ? 1u : 0u;
+        result = (data[0] != 0u || data[1] != 0u) ? 1u : 0u;
     } else {
         result = (data[0] == data[4] && data[1] == data[5]) ? 1u : 0u;
     }

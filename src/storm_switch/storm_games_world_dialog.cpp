@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_lang.h"
 #include "storm_switch/storm_games_world_internal.h"
 
 StormGamesWorldDialog::StormGamesWorldDialog(QWidget* parent)
@@ -163,7 +164,19 @@ void StormGamesWorldDialog::LoadCachedCatalog() {
             if (g.is_switch2) ++sw2_cnt;
             else ++sw1_cnt;
         }
-        status_label->setText(tr("Catalog loaded from cache. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)")
+        status_label->setText(StormLang11(
+            QStringLiteral("Каталог загружен из кэша. Всего игр: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("Catalog loaded from cache. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("Katalog aus Cache geladen. Spiele gesamt: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("Catalogue chargé depuis le cache. Total des jeux : %1 (Nintendo Switch : %2, Nintendo Switch 2 : %3)"),
+            QStringLiteral("Catálogo cargado desde la caché. Total de juegos: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("Catalogo caricato dalla cache. Giochi totali: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("Catálogo carregado do cache. Total de jogos: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("目录已从缓存加载。游戏总数: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("キャッシュからカタログを読み込みました。合計ゲーム数: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("캐시에서 카탈로그를 불러왔습니다. 전체 게임: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"),
+            QStringLiteral("تم تحميل الكتالوج من الذاكرة المؤقتة. إجمالي الألعاب: %1 (Nintendo Switch: %2، Nintendo Switch 2: %3)"),
+            QStringLiteral("कैटलॉग कैश से लोड किया गया। कुल गेम: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"))
             .arg(all_games.size()).arg(sw1_cnt).arg(sw2_cnt));
     }
 }

@@ -1516,8 +1516,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">מהדר STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">מהדר</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - מהדר מיטוב ARM64 ללא תקורה: מאחד נתיבי קוד חמים לסופר-בלוקים של JIT, ממטב הוראות ARMv8.3 PAC/BTI ומאיץ קריאת טיימר CNTVCT_EL0 עבור Nintendo Switch ו-Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2411,4 +2411,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y למעלה, B ימין, A למטה, X שמאל)</string>
     <string name="serialize_adreno8xx_pso">סידור סדרתי של PSO במנהל המערכת Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">מהדר צינורות Vulkan ברצף במנהלי מערכת Adreno 8xx למניעת קריסות.</string>
+    <string name="supported_game_formats_hint">פורמטים נתמכים: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 ומעלה מגביל גישה ישירה לקבצים ללא הרשאה לכל הקבצים. אשר גישה למטה או השתמש בבורר המערכת כדי שקבצי משחקים לא יוסתרו.</string>
+    <string name="gamelist_diag_unreadable_saf">לא ניתן לקרוא %1$d תיקיות משחקים שנבחרו. ייתכן שההרשאה בוטלה; הוסף את התיקייה מחדש דרך בורר המערכת.</string>
+    <string name="gamelist_diag_missing_keys">נמצאו %1$d קבצי Switch, אך prod.keys חסר. התקן את prod.keys בהגדרות כדי לפענח ולהציג משחקים.</string>
+    <string name="gamelist_diag_invalid_switch_files">נמצאו %1$d קבצי Switch, אך אף אחד לא אומת כמשחק בסיס תקין. בדוק שהקבצים שלמים ושהמפתחות עדכניים.</string>
+    <string name="gamelist_diag_archives_found">נמצאו %1$d קבצי ארכיון דחוסים (.zip, .rar, .7z, .tar, .gz). חלץ אותם תחילה כדי שהאמולטור יוכל לטעון אותם.</string>
+    <string name="gamelist_diag_updates_dlc_only">נמצאו %1$d קבצי עדכון או DLC ללא משחק בסיס. הוסף את משחק הבסיס המתאים כדי להציגו בספרייה.</string>
+    <string name="gamelist_diag_unsupported_ext">נמצאו %1$d קבצים לא נתמכים: %2$s. בחר תיקייה עם קבצי Switch מחולצים.</string>
+    <string name="gamelist_diag_folder_empty">התיקייה שנבחרה ריקה או אינה מכילה קבצי משחקים.</string>
+    <string name="frame_skip">דילוג פריימים</string>
+    <string name="frame_skip_description">0 מציג כל פריים. ערכים 1 עד 3 מדלגים על פריימים ביניים לשיפור מהירות תוך שמירה על פעולות כתיבה לזיכרון.</string>
+    <string name="fast_forward_toggle">הרצה קדימה</string>
 </resources>

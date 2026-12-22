@@ -1627,8 +1627,8 @@
     <string name="thermal_emergency_limit">Порог термической паузы</string>
     <string name="thermal_emergency_limit_description">Пороговая температура для срабатывания экстренной паузы</string>
     <string name="thermal_emergency_pause_toast">Экстренная пауза: нагрев чипсета %1$s°C. Охлаждение устройства...</string>
-    <string name="storm_tier2_compiler">Компилятор STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Оптимизирующий компилятор STORM COMPILER без накладных расходов (преобразует инструкции ARMv8.3 PAC/BTI в суперблоки и ускоряет чтение таймеров CNTVCT_EL0)</string>
+    <string name="storm_tier2_compiler">Компилятор</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - оптимизирующий компилятор ARM64 без накладных расходов: объединяет горячие участки кода в суперблоки JIT, оптимизирует инструкции ARMv8.3 PAC/BTI и ускоряет чтение системных таймеров CNTVCT_EL0 для Nintendo Switch и Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Супер-ультраширокий)</string>
     <string name="ratio_1_1">1:1 (Квадратный)</string>
     <string name="ratio_3_2">3:2 (Surface / Планшеты)</string>
@@ -2640,7 +2640,7 @@
     <string name="game_fix_key_smart_shader_throttle">Умное дросселирование шейдеров</string>
     <string name="game_fix_key_sync_core_speed">Синхронизация скорости ядер</string>
     <string name="game_fix_key_auto_stub">Автоматические заглушки сервисов</string>
-    <string name="game_fix_key_storm_tier2">Компилятор STORM COMPILER</string>
+    <string name="game_fix_key_storm_tier2">Компилятор</string>
     <string name="game_fix_key_video_framerate">Синхронизация частоты видео</string>
     <string name="game_fix_key_recompile_exclusives">Перекомпиляция эксклюзивных инструкций</string>
     <string name="game_fix_key_unsafe_host_mmu">Прямой доступ Host MMU</string>
@@ -2758,4 +2758,16 @@
     <string name="button_layout_xbox">Xbox (Y верх, B право, A низ, X лево)</string>
     <string name="serialize_adreno8xx_pso">Сериализация PSO для системного драйвера Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Последовательная компиляция конвейеров Vulkan на стоковом драйвере Adreno 8xx для защиты от вылетов.</string>
+    <string name="supported_game_formats_hint">Поддерживаемые форматы: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 и выше ограничивает прямой доступ к файлам без разрешения на все файлы. Выдайте доступ ниже или нажмите системный выбор, чтобы файлы игр не скрывались.</string>
+    <string name="gamelist_diag_unreadable_saf">Не удалось прочитать выбранные папки с играми (%1$d). Возможно, разрешение было отозвано - добавьте папку заново через системный выбор.</string>
+    <string name="gamelist_diag_missing_keys">Найдено файлов игр Switch: %1$d, но отсутствует файл prod.keys. Установите prod.keys в настройках, чтобы расшифровать и показать игры.</string>
+    <string name="gamelist_diag_invalid_switch_files">Найдено файлов Switch: %1$d, но ни один не распознан как запускаемая базовая игра. Проверьте целостность дампов и актуальность ключей.</string>
+    <string name="gamelist_diag_archives_found">Найдено архивов: %1$d (.zip, .rar, .7z, .tar, .gz). Распакуйте их заранее, чтобы эмулятор увидел файлы игр.</string>
+    <string name="gamelist_diag_updates_dlc_only">Найдено файлов обновлений или дополнений: %1$d, но базовые игры не найдены. Добавьте дамп основной игры для отображения в библиотеке.</string>
+    <string name="gamelist_diag_unsupported_ext">Найдено неподдерживаемых файлов: %1$d (%2$s). Выберите папку с распакованными дампами игр Switch.</string>
+    <string name="gamelist_diag_folder_empty">Выбранная папка пуста или не содержит файлов игр.</string>
+    <string name="frame_skip">Пропуск кадров</string>
+    <string name="frame_skip_description">0 отображает каждый кадр. Значения от 1 до 3 пропускают промежуточные кадры для ускорения, сохраняя проходы с записью в память.</string>
+    <string name="fast_forward_toggle">Ускорение</string>
 </resources>

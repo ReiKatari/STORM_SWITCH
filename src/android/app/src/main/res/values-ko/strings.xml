@@ -1516,8 +1516,8 @@
     <string name="thermal_emergency_limit">발열 일시 중지 한계</string>
     <string name="thermal_emergency_limit_description">긴급 일시 중지를 위한 임계 온도</string>
     <string name="thermal_emergency_pause_toast">긴급 일시 중지: 칩셋 온도 %1$s°C. 기기를 식히는 중...</string>
-    <string name="storm_tier2_compiler">STORM COMPILER 컴파일러</string>
-    <string name="storm_tier2_compiler_description">오버헤드 없는 명령어 사전 최적화 도구 및 슈퍼블록 JIT 튜너 (ARMv8.3 PAC/BTI 힌트를 정규화하고 CNTVCT_EL0 카운터 읽기를 가속화)</string>
+    <string name="storm_tier2_compiler">컴파일러</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - 오버헤드 없는 ARM64 최적화 컴파일러: 핫 코드 경로를 JIT 슈퍼블록으로 병합하고 ARMv8.3 PAC/BTI 명령을 최적화하며 Nintendo Switch 및 Nintendo Switch 2의 CNTVCT_EL0 타이머 읽기를 가속합니다.</string>
     <string name="ratio_32_9">32:9 (슈퍼 울트라와이드)</string>
     <string name="ratio_1_1">1:1 (정사각형)</string>
     <string name="ratio_3_2">3:2 (Surface / 태블릿)</string>
@@ -2543,7 +2543,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="game_fix_key_smart_shader_throttle">스마트 셰이더 스로틀링</string>
     <string name="game_fix_key_sync_core_speed">코어 속도 동기화</string>
     <string name="game_fix_key_auto_stub">자동 서비스 스텁</string>
-    <string name="game_fix_key_storm_tier2">STORM COMPILER 컴파일러</string>
+    <string name="game_fix_key_storm_tier2">컴파일러</string>
     <string name="game_fix_key_video_framerate">비디오 프레임 속도 동기화</string>
     <string name="game_fix_key_recompile_exclusives">배타적 명령어 재컴파일</string>
     <string name="game_fix_key_unsafe_host_mmu">직접 호스트 MMU 액세스</string>
@@ -2661,4 +2661,16 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="button_layout_xbox">Xbox(위 Y, 오른쪽 B, 아래 A, 왼쪽 X)</string>
     <string name="serialize_adreno8xx_pso">Adreno 8xx 시스템 드라이버에서 PSO 직렬화</string>
     <string name="serialize_adreno8xx_pso_description">드라이버 충돌을 방지하기 위해 Adreno 8xx 기본 드라이버에서 Vulkan 파이프라인을 순차 컴파일합니다.</string>
+    <string name="supported_game_formats_hint">지원 형식: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 이상에서는 모든 파일 접근 권한이 없으면 직접 탐색이 제한됩니다. 게임 파일이 숨겨지지 않도록 아래에서 권한을 허용하거나 시스템 선택기를 사용하세요.</string>
+    <string name="gamelist_diag_unreadable_saf">선택한 게임 폴더 %1$d개를 읽을 수 없습니다. 권한이 해제되었을 수 있으니 시스템 선택기로 폴더를 다시 추가하세요.</string>
+    <string name="gamelist_diag_missing_keys">Switch 게임 파일 %1$d개를 찾았지만 prod.keys가 없습니다. 게임을 복호화해 표시하려면 설정에서 prod.keys를 설치하세요.</string>
+    <string name="gamelist_diag_invalid_switch_files">Switch 파일 %1$d개를 찾았지만 실행 가능한 기본 게임으로 확인되지 않았습니다. 덤프가 완전하고 키가 최신인지 확인하세요.</string>
+    <string name="gamelist_diag_archives_found">압축 파일 %1$d개를 찾았습니다 (.zip, .rar, .7z, .tar, .gz). 에뮬레이터가 인식할 수 있도록 먼저 압축을 푸세요.</string>
+    <string name="gamelist_diag_updates_dlc_only">업데이트 또는 DLC 파일 %1$d개를 찾았지만 기본 게임이 없습니다. 라이브러리에 표시하려면 해당 기본 게임 덤프를 추가하세요.</string>
+    <string name="gamelist_diag_unsupported_ext">지원하지 않는 파일 %1$d개를 찾았습니다: %2$s. 압축이 풀린 Switch 게임 덤프가 있는 폴더를 선택하세요.</string>
+    <string name="gamelist_diag_folder_empty">선택한 폴더가 비어 있거나 게임 파일이 없습니다.</string>
+    <string name="frame_skip">프레임 건너뛰기</string>
+    <string name="frame_skip_description">0은 모든 프레임을 렌더링합니다. 1~3은 메모리에 쓰는 그리기를 유지하면서 중간 프레임을 건너뛰어 속도를 높입니다.</string>
+    <string name="fast_forward_toggle">빨리 감기</string>
 </resources>

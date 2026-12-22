@@ -294,18 +294,40 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/notice_text"
-                style="@style/TextAppearance.Material3.BodyLarge"
+            <LinearLayout
+                android:id="@+id/empty_state_container"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center"
+                android:orientation="vertical"
                 android:padding="@dimen/spacing_large"
-                android:text="@string/empty_gamelist"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                android:visibility="gone">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/notice_text"
+                    style="@style/TextAppearance.Material3.BodyLarge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/empty_gamelist"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/supported_formats_hint"
+                    style="@style/TextAppearance.Material3.BodySmall"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:alpha="0.85"
+                    android:gravity="center"
+                    android:text="@string/supported_game_formats_hint"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
+
+            </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/grid_games"

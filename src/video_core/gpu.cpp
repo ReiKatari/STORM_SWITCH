@@ -42,6 +42,7 @@
 #include "video_core/gpu.h"
 #include "video_core/gpu_split.h"
 #include "video_core/gpu_thread.h"
+#include "video_core/gpu_timestamp.h"
 #include "video_core/host1x/host1x.h"
 #include "video_core/host1x/syncpoint_manager.h"
 #include "video_core/memory_manager.h"
@@ -264,16 +265,21 @@ struct GPU::Impl {
     }
 
     [[nodiscard]] u64 GetTicks() const {
-        const u64 gpu_tick = system.CoreTiming().GetGPUTicks();
         if (VideoCore::Nx2IsActive() || Settings::IsCurrentProgramSwitch2()) {
-            return gpu_tick;
+            if (LegacyTimestamps()) {
+                return ReadGpuTimestamp(system.CoreTiming(), false,
+                                        Settings::values.gpu_clock.GetValue(),
+                                        ampere_anchor.load(std::memory_order_relaxed));
+            }
+            return system.CoreTiming().GetGPUTicks();
         }
+        const u64 gpu_tick = system.CoreTiming().GetGPUTicks();
         const auto clock = Settings::values.gpu_clock.GetValue();
         const u64 mult = GpuClockMultiplier(clock);
         if (Settings::values.use_fast_gpu_time.GetValue() ||
             Settings::values.storm_lowend_turbo.GetValue()) {
             const u64 divisor = Settings::values.drs_resolution_lock.GetValue()
-                                    ? (std::min)(u64{512}, u64{256} * mult)
+                                    ? (std::min<u64>)(u64{512}, u64{256} * mult)
                                     : (256ULL * mult);
             const u64 scaled = gpu_tick / divisor;
             return (gpu_tick > 0 && scaled == 0) ? u64{1} : scaled;
@@ -281,7 +287,26 @@ struct GPU::Impl {
         return gpu_tick / mult;
     }
 
+    /// Whether the running Switch 2 title keeps GPU tick timestamps (UsesLegacyAmpereTimestamps).
+    /// Known once the application process exists; until then (program id 0) defaults to false.
+    [[nodiscard]] bool LegacyTimestamps() const {
+        s8 known = legacy_timestamps.load(std::memory_order_relaxed);
+        if (known < 0) {
+            const u64 program_id = system.GetApplicationProcessProgramID();
+            if (program_id == 0) {
+                return false;
+            }
+            known = UsesLegacyAmpereTimestamps(program_id) ? 1 : 0;
+            legacy_timestamps.store(known, std::memory_order_relaxed);
+        }
+        return known != 0;
+    }
+
     void RendererFrameEndNotify() {
+        ampere_anchor.store(
+            AmpereAnchor::At(static_cast<u64>(system.CoreTiming().GetGlobalTimeNs().count()),
+                             Settings::values.gpu_clock.GetValue()),
+            std::memory_order_relaxed);
         system.GetPerfStats().EndGameFrame();
     }
 
@@ -522,6 +547,8 @@ struct GPU::Impl {
     /// is almost always empty.
     std::atomic<u32> pending_sync_requests{};
     std::atomic<u64> current_sync_fence{};
+    std::atomic<AmpereAnchor> ampere_anchor{};
+    mutable std::atomic<s8> legacy_timestamps{-1};
     u64 last_sync_fence{};
     std::recursive_mutex sync_exec_mutex;
     bool in_tick_work{false};

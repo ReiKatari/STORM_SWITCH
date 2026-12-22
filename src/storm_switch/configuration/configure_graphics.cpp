@@ -30,11 +30,8 @@
 #include <QStringLiteral>
 #include <QtCore/qobjectdefs.h>
 #include <qabstractbutton.h>
-#include <qboxlayout.h>
-#include <qcombobox.h>
 #include <qcoreevent.h>
 #include <qglobal.h>
-#include <qgridlayout.h>
 #include <vulkan/vulkan_core.h>
 
 #include "common/common_types.h"
@@ -50,7 +47,6 @@
 #include <filesystem>
 #include "common/fs/fs_paths.h"
 #include "common/fs/path_util.h"
-#include "common/fs/path_util.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/configure_graphics.h"
 #include "storm_switch/settings_profiles_dialog.h"
@@ -61,14 +57,6 @@
 
 
 namespace {
-
-[[maybe_unused]] bool IsStormRussianLang() {
-    std::string lang = UISettings::values.language.GetValue();
-    if (lang.empty()) {
-        lang = QLocale::system().name().toStdString();
-    }
-    return lang.rfind("ru", 0) == 0;
-}
 
 class SearchableRetroArchCombo : public QComboBox {
 public:
@@ -640,6 +628,8 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                 return builder.BuildWidget(
                     setting, apply_funcs, ConfigurationShared::RequestType::Slider, true,
                     1.0f, nullptr, QStringLiteral("%"));
+            } else if (setting->Id() == Settings::values.frame_skip.Id()) {
+                return builder.BuildWidget(setting, apply_funcs, ConfigurationShared::RequestType::SpinBox);
             } else {
                 return builder.BuildWidget(setting, apply_funcs);
             }
@@ -661,6 +651,8 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
             widget->setToolTip(StormLang(
                 QStringLiteral("Асинхронная эмуляция GPU (в Ryujinx: Multi-Thread Rendering).\nВыносит команды рендеринга видеоядра в отдельный поток процессора, кардинально повышая производительность на многоядерных ЦП."),
                 QStringLiteral("Asynchronous GPU Emulation (Ryujinx equivalent: Multi-Thread Rendering).\nOffloads GPU command processing to a dedicated CPU thread, dramatically improving framerate on multi-core processors.")));
+        } else if (setting->Id() == Settings::values.frame_skip.Id()) {
+            widget->setObjectName(QStringLiteral("frameSkipSettingWidget"));
         }
 
         if (setting->Id() == Settings::values.renderer_backend.Id()) {
@@ -1495,6 +1487,12 @@ void ConfigureGraphics::RetranslateUI() {
                 sh_combo->setItemText(i, StormShaders::GetLocalizedName(catalog[static_cast<std::size_t>(i)]));
             }
         }
+    }
+    if (auto* fs_w = findChild<QWidget*>(QStringLiteral("frameSkipSettingWidget"))) {
+        const QString fs_lbl = StormLang11(QStringLiteral("Пропуск кадров:"), QStringLiteral("Frame skip:"), QStringLiteral("Bildübersprung:"), QStringLiteral("Saut d'images :"), QStringLiteral("Salto de fotogramas:"), QStringLiteral("Salto fotogrammi:"), QStringLiteral("Pulo de quadros:"), QStringLiteral("跳帧:"), QStringLiteral("フレームスキップ:"), QStringLiteral("프레임 건너뛰기:"), QStringLiteral("تخطي الإطارات:"), QStringLiteral("फ्रेम स्किप:"));
+        const QString fs_tip = StormLang11(QStringLiteral("0 рисует каждый кадр. Значения 1-3 пропускают промежуточные кадры, сохраняя отрисовки с записью в память."), QStringLiteral("0 draws every frame. Values 1-3 skip intermediate frames while keeping memory-writing draws intact."), QStringLiteral("0 zeichnet jedes Bild. Werte 1-3 überspringen Zwischenbilder und erhalten speicherschreibende Zeichenvorgänge."), QStringLiteral("0 affiche chaque image. Les valeurs 1-3 ignorent les images intermédiaires tout en conservant les rendus écrivant en mémoire."), QStringLiteral("0 dibuja cada fotograma. Los valores 1-3 omiten fotogramas intermedios manteniendo los dibujados que escriben en memoria."), QStringLiteral("0 disegna ogni fotogramma. I valori 1-3 saltano i fotogrammi intermedi mantenendo i disegni che scrivono in memoria."), QStringLiteral("0 desenha cada quadro. Os valores 1-3 ignoram quadros intermediários mantendo os desenhos que gravam na memória."), QStringLiteral("0 绘制每一帧。1-3 会跳过中间帧，同时保留写入内存的绘制操作。"), QStringLiteral("0 は全フレームを描画します。1-3 はメモリ書き込みを伴う描画を維持したまま中間フレームをスキップします。"), QStringLiteral("0은 모든 프레임을 그립니다. 1-3은 메모리 기록 그리기를 유지하면서 중간 프레임을 건너뜁니다."), QStringLiteral("0 يرسم كل إطار. القيم 1-3 تتخطى الإطارات الوسيطة مع الحفاظ على عمليات الرسم التي تكتب في الذاكرة."), QStringLiteral("0 हर फ्रेम रेंडर करता है। मान 1-3 मेमोरी में लिखने वाले ड्रॉ को सुरक्षित रखते हुए बीच के फ्रेम छोड़ते हैं।"));
+        if (auto* lbl = fs_w->findChild<QLabel*>()) lbl->setText(fs_lbl);
+        fs_w->setToolTip(fs_tip);
     }
     PopulateVSyncModeSelection(false);
     UpdateResolutionItems();

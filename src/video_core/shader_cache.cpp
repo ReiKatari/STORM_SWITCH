@@ -254,7 +254,8 @@ const ShaderInfo* ShaderCache::ComputeShader() {
     if (const ShaderInfo* const shader = TryGet(*cpu_shader_addr)) {
         return shader;
     }
-    if (native && has_failed_native_shaders.load(std::memory_order_relaxed)) {
+    if (native && !kepler_compute->AllowEmulatedTensorOps() &&
+        has_failed_native_shaders.load(std::memory_order_relaxed)) {
         std::scoped_lock lock{lookup_mutex};
         if (failed_native_shaders.contains(*cpu_shader_addr)) {
             return nullptr;
@@ -295,6 +296,18 @@ const ShaderInfo* ShaderCache::ComputeShader() {
         }
         const ShaderInfo* const info = MakeShaderInfo(env, *cpu_shader_addr);
         if (info) {
+            if (native && kepler_compute->AllowEmulatedTensorOps()) {
+                std::scoped_lock lock{lookup_mutex};
+                if (failed_native_shaders.erase(*cpu_shader_addr) > 0) {
+                    const u64 page = (*cpu_shader_addr) >> YUZU_PAGEBITS;
+                    if (const auto pit = failed_native_page_refs.find(page);
+                        pit != failed_native_page_refs.end() && --pit->second == 0) {
+                        device_memory.UpdatePagesCachedCount(page << YUZU_PAGEBITS, YUZU_PAGESIZE,
+                                                             -1);
+                        failed_native_page_refs.erase(pit);
+                    }
+                }
+            }
             staged_compute_env = std::move(env);
             staged_compute_hash = info->unique_hash;
         }
@@ -317,6 +330,13 @@ const ShaderInfo* ShaderCache::ComputeShader() {
                     }
                 }
                 has_failed_native_shaders.store(true, std::memory_order_relaxed);
+            }
+        }
+        if (native && !kepler_compute->AllowEmulatedTensorOps()) {
+            const std::string_view err_msg{error.what()};
+            if (err_msg.find("matrix multiply") != std::string_view::npos ||
+                err_msg.find("tensor") != std::string_view::npos) {
+                kepler_compute->MarkLastComputeTensorRejected();
             }
         }
         static std::atomic<u32> rejected_comp_shaders{0};

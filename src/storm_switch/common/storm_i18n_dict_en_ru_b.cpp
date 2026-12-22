@@ -248,7 +248,8 @@ std::span<const StrPair> GetEnToRuTablePartB() {
         {"STORM SWITCH - Online Firmware Installer", "STORM SWITCH - Онлайн-установка прошивки"},
         {"STORM SWITCH - Online Key Installer", "STORM SWITCH - Онлайн-установка ключей"},
         {"STORM SWITCH - Updates", "STORM SWITCH - Обновления"},
-        {"STORM COMPILER", "Компилятор STORM COMPILER"},
+        {"Compiler", "Компилятор"},
+        {"STORM COMPILER", "STORM COMPILER"},
         {"STRETCH", "РАСТЯНУТЬ"},
         {"STRICT", "СТРОГО"},
         {"SYSTEM", "СИСТЕМА"},
@@ -1157,6 +1158,11 @@ std::span<const StrPair> GetEnToRuTablePartB() {
         {"Failed to load Slot %1.", "Ошибка при загрузке Слота %1."},
         {"Virtual Amiibo active in game", "Виртуальный Amiibo активен в игре"},
         {"Artifacts fixed!", "Артефакты устранены!"},
+        {"Catalog loaded from cache. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)", "Каталог загружен из кэша. Всего игр: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)"},
+        {"Frame skip:", "Пропуск кадров:"},
+        {"0 draws every frame. Values 1-3 skip intermediate frames while keeping memory-writing draws intact.", "0 рисует каждый кадр. Значения 1-3 пропускают промежуточные кадры, сохраняя отрисовки с записью в память."},
+        {"Double-click to add a folder with games", "Дважды щёлкните, чтобы добавить папку с играми"},
+        {"Supported formats: %1", "Поддерживаемые форматы: %1"},
     };
     return kTable;
 }

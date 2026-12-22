@@ -1532,8 +1532,8 @@
     <string name="thermal_emergency_limit">Soglia pausa termica</string>
     <string name="thermal_emergency_limit_description">Temperatura soglia per la pausa di emergenza</string>
     <string name="thermal_emergency_pause_toast">Pausa di emergenza: temperatura chipset %1$s°C. Raffreddamento dispositivo...</string>
-    <string name="storm_tier2_compiler">Compilatore STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Pre-ottimizzatore di istruzioni a sovraccarico zero e ottimizzatore JIT a superblocchi (canonicalizza i suggerimenti ARMv8.3 PAC/BTI e accelera la lettura dei contatori CNTVCT_EL0)</string>
+    <string name="storm_tier2_compiler">Compilatore</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - compilatore ottimizzatore ARM64 a zero overhead: unisce i percorsi critici in superblocchi JIT, ottimizza le istruzioni ARMv8.3 PAC/BTI e accelera la lettura del timer CNTVCT_EL0 per Nintendo Switch e Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super ultra-ampio)</string>
     <string name="ratio_1_1">1:1 (Quadrato)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablet)</string>
@@ -2559,7 +2559,7 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">Limitazione intelligente shader</string>
     <string name="game_fix_key_sync_core_speed">Sincronizza velocità core</string>
     <string name="game_fix_key_auto_stub">Stub automatici dei servizi</string>
-    <string name="game_fix_key_storm_tier2">Compilatore STORM COMPILER</string>
+    <string name="game_fix_key_storm_tier2">Compilatore</string>
     <string name="game_fix_key_video_framerate">Sincronizzazione FPS video</string>
     <string name="game_fix_key_recompile_exclusives">Ricompila istruzioni esclusive</string>
     <string name="game_fix_key_unsafe_host_mmu">Accesso diretto MMU host</string>
@@ -2677,4 +2677,16 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y alto, B destra, A basso, X sinistra)</string>
     <string name="serialize_adreno8xx_pso">Serializza PSO su driver di sistema Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Compila le pipeline Vulkan in sequenza sui driver di sistema Adreno 8xx per evitare arresti anomali.</string>
+    <string name="supported_game_formats_hint">Formati supportati: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 e versioni successive limitano l\'accesso diretto ai file senza accesso completo. Concedi l\'autorizzazione qui sotto o usa il selettore di sistema per non nascondere i giochi.</string>
+    <string name="gamelist_diag_unreadable_saf">Impossibile leggere %1$d cartella(e) di giochi selezionata(e). Il permesso potrebbe essere stato revocato; aggiungi di nuovo la cartella con il selettore di sistema.</string>
+    <string name="gamelist_diag_missing_keys">Trovati %1$d file di Switch, ma manca prod.keys. Installa prod.keys nelle impostazioni per decrittare ed elencare i giochi.</string>
+    <string name="gamelist_diag_invalid_switch_files">Trovati %1$d file di Switch, ma nessuno è un gioco base avviabile valido. Verifica che i dump siano completi e che le chiavi siano aggiornate.</string>
+    <string name="gamelist_diag_archives_found">Trovati %1$d archivio(i) compresso(i) (.zip, .rar, .7z, .tar, .gz). Estraili prima affinché l\'emulatore possa caricare i file di gioco.</string>
+    <string name="gamelist_diag_updates_dlc_only">Trovati %1$d file di aggiornamento o DLC senza gioco base. Aggiungi il gioco principale corrispondente per mostrarlo nella libreria.</string>
+    <string name="gamelist_diag_unsupported_ext">Trovati %1$d file non supportati: %2$s. Seleziona una cartella contenente dump di giochi Switch estratti.</string>
+    <string name="gamelist_diag_folder_empty">La cartella selezionata sembra vuota o non contiene file di gioco.</string>
+    <string name="frame_skip">Salto fotogrammi</string>
+    <string name="frame_skip_description">0 disegna ogni fotogramma. I valori da 1 a 3 saltano i fotogrammi intermedi per aumentare la velocità mantenendo i passaggi che scrivono in memoria.</string>
+    <string name="fast_forward_toggle">Avanti veloce</string>
 </resources>

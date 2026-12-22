@@ -1633,8 +1633,8 @@
     <string name="thermal_emergency_limit">थर्मल पॉज़ सीमा</string>
     <string name="thermal_emergency_limit_description">आपातकालीन पॉज़ के लिए सीमा तापमान</string>
     <string name="thermal_emergency_pause_toast">आपातकालीन पॉज़: चिपसेट तापमान %1$s°C। डिवाइस ठंडा हो रहा है...</string>
-    <string name="storm_tier2_compiler">STORM COMPILER कंपाइलर</string>
-    <string name="storm_tier2_compiler_description">ज़ीरो-ओवरहेड निर्देश प्री-ऑप्टिमाइज़र और सुपरब्लॉक JIT ट्यूनर (ARMv8.3 PAC/BTI संकेतों को मानकीकृत करता है और CNTVCT_EL0 काउंटर रीड को तेज़ करता है)</string>
+    <string name="storm_tier2_compiler">कंपाइलर</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - शून्य-ओवरहेड ARM64 ऑप्टिमाइजिंग कंपाइलर: हॉट कोड पथों को JIT सुपरब्लॉक में मर्ज करता है, ARMv8.3 PAC/BTI निर्देशों को अनुकूलित करता है और Nintendo Switch तथा Nintendo Switch 2 के लिए CNTVCT_EL0 टाइमर पठन को तेज़ करता है।</string>
     <string name="ratio_32_9">32:9 (सुपर अल्ट्रावाइड)</string>
     <string name="ratio_1_1">1:1 (वर्गाकार)</string>
     <string name="ratio_3_2">3:2 (Surface / टैबलेट)</string>
@@ -2658,7 +2658,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="game_fix_key_smart_shader_throttle">स्मार्ट शेडर थ्रॉटलिंग</string>
     <string name="game_fix_key_sync_core_speed">कोर गति सिंक करें</string>
     <string name="game_fix_key_auto_stub">स्वचालित सेवा स्टब</string>
-    <string name="game_fix_key_storm_tier2">STORM COMPILER कंपाइलर</string>
+    <string name="game_fix_key_storm_tier2">कंपाइलर</string>
     <string name="game_fix_key_video_framerate">वीडियो फ़्रेमरेट सिंक</string>
     <string name="game_fix_key_recompile_exclusives">एक्सक्लूसिव निर्देश रीकंपाइल करें</string>
     <string name="game_fix_key_unsafe_host_mmu">डायरेक्ट होस्ट MMU एक्सेस</string>
@@ -2776,4 +2776,16 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="button_layout_xbox">Xbox (Y ऊपर, B दाएं, A नीचे, X बाएं)</string>
     <string name="serialize_adreno8xx_pso">Adreno 8xx सिस्टम ड्राइवर पर PSO क्रमबद्ध करें</string>
     <string name="serialize_adreno8xx_pso_description">ड्राइवर क्रैश रोकने के लिए Adreno 8xx सिस्टम ड्राइवर पर Vulkan पाइपलाइन क्रमिक रूप से संकलित करता है।</string>
+    <string name="supported_game_formats_hint">समर्थित प्रारूप: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 और ऊपर सभी फ़ाइलों की अनुमति के बिना सीधी फ़ाइल ब्राउज़िंग सीमित करते हैं। नीचे अनुमति दें या सिस्टम चयनकर्ता का उपयोग करें ताकि गेम फ़ाइलें न छिपें।</string>
+    <string name="gamelist_diag_unreadable_saf">%1$d चयनित गेम फ़ोल्डर पढ़े नहीं जा सके। अनुमति रद्द हो सकती है; कृपया सिस्टम चयनकर्ता से फ़ोल्डर फिर से जोड़ें।</string>
+    <string name="gamelist_diag_missing_keys">%1$d Switch गेम फ़ाइलें मिलीं, लेकिन prod.keys अनुपलब्ध है। गेम डिक्रिप्ट और दिखाने के लिए सेटिंग्स में prod.keys इंस्टॉल करें।</string>
+    <string name="gamelist_diag_invalid_switch_files">%1$d Switch फ़ाइलें मिलीं, लेकिन कोई भी चलने योग्य बेस गेम मान्य नहीं हुआ। जाँचें कि डंप पूरे हैं और कुंजियाँ नई हैं।</string>
+    <string name="gamelist_diag_archives_found">%1$d संपीड़ित आर्काइव फ़ाइलें मिलीं (.zip, .rar, .7z, .tar, .gz)। एमुलेटर से लोड करने से पहले उन्हें निकालें।</string>
+    <string name="gamelist_diag_updates_dlc_only">%1$d अपडेट या DLC फ़ाइलें मिलीं, लेकिन कोई बेस गेम नहीं मिला। लाइब्रेरी में दिखाने के लिए संबंधित बेस गेम जोड़ें।</string>
+    <string name="gamelist_diag_unsupported_ext">%1$d असमर्थित फ़ाइलें मिलीं: %2$s। निकाले गए Switch गेम डंप वाला फ़ोल्डर चुनें।</string>
+    <string name="gamelist_diag_folder_empty">चयनित फ़ोल्डर खाली है या इसमें कोई गेम फ़ाइल नहीं है।</string>
+    <string name="frame_skip">फ़्रेम स्किप</string>
+    <string name="frame_skip_description">0 हर फ़्रेम रेंडर करता है। 1 से 3 मान मेमोरी में लिखने वाले ड्रॉ सुरक्षित रखते हुए गति बढ़ाने के लिए बीच के फ़्रेम छोड़ते हैं।</string>
+    <string name="fast_forward_toggle">तेज़ आगे बढ़ाएँ</string>
 </resources>

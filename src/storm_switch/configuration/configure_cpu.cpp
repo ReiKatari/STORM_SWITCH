@@ -10,6 +10,8 @@
 #include <typeinfo>
 #include <vector>
 #include <QComboBox>
+#include <QHBoxLayout>
+#include <QSizePolicy>
 #include "common/common_types.h"
 #include "common/settings.h"
 #include "common/settings_enums.h"
@@ -84,6 +86,28 @@ void ConfigureCpu::Setup(const ConfigurationShared::Builder& builder) {
     push(Settings::Category::CpuUnsafe);
 
     for (const auto setting : settings) {
+        if (setting->Id() == Settings::values.use_storm_tier2_compiler.Id()) {
+            m_compiler_row = new QWidget(this);
+            auto* row_layout = new QHBoxLayout(m_compiler_row);
+            row_layout->setContentsMargins(0, 0, 0, 0);
+            m_compiler_label = new QLabel(m_compiler_row);
+            m_compiler_label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            m_compiler_combobox = new QComboBox(m_compiler_row);
+            m_compiler_combobox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            m_compiler_combobox->addItem(QStringLiteral("STORM COMPILER"));
+            m_compiler_combobox->setCurrentIndex(0);
+            row_layout->addWidget(m_compiler_label);
+            row_layout->addWidget(m_compiler_combobox);
+            UpdateCompilerLabels();
+            general_inputs.push_back(m_compiler_row);
+            apply_funcs.push_back([](bool) {
+                if (Settings::IsConfiguringGlobal()) {
+                    Settings::values.use_storm_tier2_compiler.SetGlobal(true);
+                }
+                Settings::values.use_storm_tier2_compiler.SetValue(true);
+            });
+            continue;
+        }
         auto* widget = builder.BuildWidget(setting, apply_funcs);
 
         if (widget == nullptr) {
@@ -202,6 +226,43 @@ void ConfigureCpu::changeEvent(QEvent* event) {
     QWidget::changeEvent(event);
 }
 
+void ConfigureCpu::UpdateCompilerLabels() {
+    if (!m_compiler_label || !m_compiler_combobox) {
+        return;
+    }
+    m_compiler_label->setText(StormLangStorm11(
+        QStringLiteral("Компилятор"),
+        QStringLiteral("Compiler"),
+        QStringLiteral("Compiler"),
+        QStringLiteral("Compilateur"),
+        QStringLiteral("编译器"),
+        QStringLiteral("컴파일러"),
+        QStringLiteral("コンパイラ"),
+        QStringLiteral("Compilador"),
+        QStringLiteral("Compilatore"),
+        QStringLiteral("Compilador"),
+        QStringLiteral("कंपाइलर")));
+    const QString tip = StormLangStorm11(
+        QStringLiteral("STORM COMPILER - оптимизирующий компилятор ARM64 без накладных расходов: объединяет горячие участки кода в суперблоки JIT, оптимизирует инструкции ARMv8.3 PAC/BTI и ускоряет чтение системных таймеров CNTVCT_EL0 для Nintendo Switch и Nintendo Switch 2."),
+        QStringLiteral("STORM COMPILER - zero-overhead ARM64 optimizing compiler: merges hot code paths into JIT superblocks, canonicalizes ARMv8.3 PAC/BTI instructions, and accelerates CNTVCT_EL0 timer reads for Nintendo Switch and Nintendo Switch 2."),
+        QStringLiteral("STORM COMPILER - verlustfreier ARM64-Optimierungscompiler: fasst heisse Codepfade in JIT-Superbloecke zusammen, optimiert ARMv8.3-PAC/BTI-Befehle und beschleunigt CNTVCT_EL0-Timerabfragen fuer Nintendo Switch und Nintendo Switch 2."),
+        QStringLiteral("STORM COMPILER - compilateur optimiseur ARM64 sans surcout : fusionne les chemins chauds en superblocs JIT, optimise les instructions ARMv8.3 PAC/BTI et accelere les lectures du compteur CNTVCT_EL0 pour Nintendo Switch et Nintendo Switch 2."),
+        QStringLiteral("STORM COMPILER - 零开销 ARM64 优化编译器：将热点代码合并为 JIT 超块，优化 ARMv8.3 PAC/BTI 指令并加速 Nintendo Switch 与 Nintendo Switch 2 的 CNTVCT_EL0 计时器读取。"),
+        QStringLiteral("STORM COMPILER - 오버헤드 없는 ARM64 최적화 컴파일러: 핫 코드 경로를 JIT 슈퍼블록으로 병합하고 ARMv8.3 PAC/BTI 명령을 최적화하며 Nintendo Switch 및 Nintendo Switch 2의 CNTVCT_EL0 타이머 읽기를 가속합니다."),
+        QStringLiteral("STORM COMPILER - ゼロオーバーヘッド ARM64 最適化コンパイラ: ホットコードパスを JIT スーパーブロックに統合し、ARMv8.3 PAC/BTI 命令を最適化して Nintendo Switch および Nintendo Switch 2 の CNTVCT_EL0 タイマー読み取りを高速化します。"),
+        QStringLiteral("STORM COMPILER - compilador optimizador ARM64 sin sobrecarga: fusiona rutas activas en superbloques JIT, optimiza instrucciones ARMv8.3 PAC/BTI y acelera la lectura del temporizador CNTVCT_EL0 para Nintendo Switch y Nintendo Switch 2."),
+        QStringLiteral("STORM COMPILER - compilatore ottimizzatore ARM64 a zero overhead: unisce i percorsi critici in superblocchi JIT, ottimizza le istruzioni ARMv8.3 PAC/BTI e accelera la lettura del timer CNTVCT_EL0 per Nintendo Switch e Nintendo Switch 2."),
+        QStringLiteral("STORM COMPILER - compilador otimizador ARM64 sem sobrecarga: agrupa caminhos quentes em superblocos JIT, otimiza instrucoes ARMv8.3 PAC/BTI e acelera leituras do temporizador CNTVCT_EL0 para Nintendo Switch e Nintendo Switch 2."),
+        QStringLiteral("STORM COMPILER - शून्य-ओवरहेड ARM64 ऑप्टिमाइजिंग कंपाइलर: हॉट कोड पथों को JIT सुपरब्लॉक में मर्ज करता है, ARMv8.3 PAC/BTI निर्देशों को अनुकूलित करता है और Nintendo Switch तथा Nintendo Switch 2 के लिए CNTVCT_EL0 टाइमर पठन को तेज़ करता है।"));
+    if (m_compiler_row) {
+        m_compiler_row->setToolTip(tip);
+    }
+    m_compiler_label->setToolTip(tip);
+    m_compiler_combobox->setToolTip(tip);
+    m_compiler_combobox->setItemData(0, tip, Qt::ToolTipRole);
+}
+
 void ConfigureCpu::RetranslateUI() {
     ui->retranslateUi(this);
+    UpdateCompilerLabels();
 }

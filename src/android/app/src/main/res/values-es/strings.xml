@@ -1593,8 +1593,8 @@
     <string name="thermal_emergency_limit">Límite de pausa térmica</string>
     <string name="thermal_emergency_limit_description">Temperatura límite para activar la pausa de emergencia</string>
     <string name="thermal_emergency_pause_toast">Pausa de emergencia: temperatura del chipset %1$s °C. Enfriando dispositivo...</string>
-    <string name="storm_tier2_compiler">Compilador STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Preoptimizador de instrucciones sin sobrecarga y ajustador JIT de superbloques (canoniza las sugerencias ARMv8.3 PAC/BTI y acelera las lecturas del contador CNTVCT_EL0)</string>
+    <string name="storm_tier2_compiler">Compilador</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - compilador optimizador ARM64 sin sobrecarga: fusiona rutas activas en superbloques JIT, optimiza instrucciones ARMv8.3 PAC/BTI y acelera la lectura del temporizador CNTVCT_EL0 para Nintendo Switch y Nintendo Switch 2.</string>
     <string name="storm_notif_channel_name">Descargas de juegos STORM SWITCH</string>
     <string name="storm_notif_channel_desc">Descargas en segundo plano desde STORM GAMES WORLD</string>
     <string name="storm_sync_subtitle">Sincroniza partidas guardadas entre PC y smartphone mediante clave</string>
@@ -2606,7 +2606,7 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">Limitación inteligente de shaders</string>
     <string name="game_fix_key_sync_core_speed">Sincronizar velocidad de núcleos</string>
     <string name="game_fix_key_auto_stub">Stubs automáticos de servicios</string>
-    <string name="game_fix_key_storm_tier2">Compilador STORM COMPILER</string>
+    <string name="game_fix_key_storm_tier2">Compilador</string>
     <string name="game_fix_key_video_framerate">Sincronización de FPS de vídeo</string>
     <string name="game_fix_key_recompile_exclusives">Recompilar instrucciones exclusivas</string>
     <string name="game_fix_key_unsafe_host_mmu">Acceso directo MMU del anfitrión</string>
@@ -2724,4 +2724,16 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y arriba, B derecha, A abajo, X izquierda)</string>
     <string name="serialize_adreno8xx_pso">Serializar PSO en controlador del sistema Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Compila pipelines de Vulkan secuencialmente en controladores del sistema Adreno 8xx para evitar cierres.</string>
+    <string name="supported_game_formats_hint">Formatos compatibles: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 y superior restringen el acceso directo a archivos sin permiso para todos los archivos. Concede el acceso abajo o usa el selector del sistema para evitar que se oculten los juegos.</string>
+    <string name="gamelist_diag_unreadable_saf">No se pudieron leer %1$d carpeta(s) de juegos seleccionada(s). Es posible que se revocara el permiso; añade la carpeta de nuevo desde el selector del sistema.</string>
+    <string name="gamelist_diag_missing_keys">Se encontraron %1$d archivo(s) de Switch, pero falta prod.keys. Instala prod.keys en los ajustes para descifrar y mostrar tus juegos.</string>
+    <string name="gamelist_diag_invalid_switch_files">Se encontraron %1$d archivo(s) de Switch, pero ninguno es un juego base válido. Comprueba que las copias estén completas y las claves actualizadas.</string>
+    <string name="gamelist_diag_archives_found">Se encontraron %1$d archivo(s) comprimido(s) (.zip, .rar, .7z, .tar, .gz). Descomprímelos primero para que el emulador pueda cargar los juegos.</string>
+    <string name="gamelist_diag_updates_dlc_only">Se encontraron %1$d archivo(s) de actualización o contenido adicional, sin juego base. Añade el juego principal para mostrarlo en la biblioteca.</string>
+    <string name="gamelist_diag_unsupported_ext">Se encontraron %1$d archivo(s) no compatible(s): %2$s. Selecciona una carpeta con copias de juegos de Switch descomprimidas.</string>
+    <string name="gamelist_diag_folder_empty">La carpeta seleccionada parece estar vacía o no contiene archivos de juego.</string>
+    <string name="frame_skip">Salto de fotogramas</string>
+    <string name="frame_skip_description">0 muestra todos los fotogramas. Los valores de 1 a 3 omiten fotogramas intermedios para mejorar la velocidad conservando los trazados que escriben en memoria.</string>
+    <string name="fast_forward_toggle">Avance rápido</string>
 </resources>

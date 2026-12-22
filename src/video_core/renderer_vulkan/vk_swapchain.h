@@ -188,6 +188,9 @@ private:
     u64 refresh_duration_ns{0};
     u64 next_present_time_ns{0};
     u32 google_present_id{0};
+    u32 consecutive_late_presents{0};
+    u32 display_timing_bypass_frames{0};
+    u64 last_checked_actual_present_ns{0};
 #endif
 };
 

@@ -8,6 +8,7 @@
 #include <array>
 #include <bit>
 #include <climits>
+#include <vector>
 
 #include <boost/container/static_vector.hpp>
 
@@ -152,6 +153,10 @@ Id DefineOutput(EmitContext& ctx, Id type, std::optional<u32> invocations,
                 std::optional<Id> initializer = std::nullopt) {
     if (invocations && ctx.stage == Stage::TessellationControl) {
         type = ctx.TypeArray(type, ctx.Const(*invocations));
+        if (initializer) {
+            const std::vector<Id> copies(*invocations, *initializer);
+            initializer = ctx.ConstantComposite(type, copies);
+        }
     }
     return DefineVariable(ctx, type, builtin, spv::StorageClass::Output, initializer);
 }
@@ -719,7 +724,10 @@ void EmitContext::DefineSharedMemoryFunctions(const IR::Program& program) {
 
 void EmitContext::DefineAttributeMemAccess(const Info& info) {
     const auto make_load{[&] {
-        const bool is_array{stage == Stage::Geometry};
+        // Inputs are arrays of vertices in these stages (DefineInput), and EmitGetAttributeIndexed
+        // passes the vertex.
+        const bool is_array{stage == Stage::TessellationControl ||
+                            stage == Stage::TessellationEval || stage == Stage::Geometry};
         const Id end_block{OpLabel()};
         const Id default_label{OpLabel()};
 
@@ -821,21 +829,30 @@ void EmitContext::DefineAttributeMemAccess(const Info& info) {
         const Id base_index{OpShiftRightArithmetic(U32[1], offset, Const(2U))};
         const Id masked_index{OpBitwiseAnd(U32[1], base_index, Const(3U))};
         const Id compare_index{OpShiftRightArithmetic(U32[1], base_index, Const(2U))};
+        // An indexed store addresses only the outputs the header lists, and only those still
+        // declared. Outputs stored directly are declared and stored as such.
+        const bool indexed_position{info.indexed_stores.AnyComponent(IR::Attribute::PositionX) &&
+                                    info.stores.AnyComponent(IR::Attribute::PositionX)};
+        const auto indexed_generic{[&](size_t index) {
+            return info.indexed_stores.Generic(index) && info.stores.Generic(index);
+        }};
+        const bool indexed_clip_distances{info.indexed_stores.ClipDistances() &&
+                                          info.stores.ClipDistances()};
         std::vector<Sirit::Literal> literals;
         std::vector<Id> labels;
-        if (info.stores.AnyComponent(IR::Attribute::PositionX)) {
+        if (indexed_position) {
             literals.push_back(static_cast<u32>(IR::Attribute::PositionX) >> 2);
             labels.push_back(OpLabel());
         }
         const u32 base_attribute_value = static_cast<u32>(IR::Attribute::Generic0X) >> 2;
         for (size_t index = 0; index < IR::NUM_GENERICS; ++index) {
-            if (!info.stores.Generic(index)) {
+            if (!indexed_generic(index)) {
                 continue;
             }
             literals.push_back(base_attribute_value + static_cast<u32>(index));
             labels.push_back(OpLabel());
         }
-        if (info.stores.ClipDistances()) {
+        if (indexed_clip_distances) {
             if (profile.max_user_clip_distances >= 4) {
                 literals.push_back(static_cast<u32>(IR::Attribute::ClipDistance0) >> 2);
                 labels.push_back(OpLabel());
@@ -850,7 +867,7 @@ void EmitContext::DefineAttributeMemAccess(const Info& info) {
         AddLabel(default_label);
         OpReturn();
         size_t label_index{0};
-        if (info.stores.AnyComponent(IR::Attribute::PositionX)) {
+        if (indexed_position) {
             AddLabel(labels[label_index]);
             const Id pointer{OpAccessChain(output_f32, output_position, masked_index)};
             OpStore(pointer, store_value);
@@ -858,7 +875,7 @@ void EmitContext::DefineAttributeMemAccess(const Info& info) {
             ++label_index;
         }
         for (size_t index = 0; index < IR::NUM_GENERICS; ++index) {
-            if (!info.stores.Generic(index)) {
+            if (!indexed_generic(index)) {
                 continue;
             }
             if (output_generics[index][0].num_components != 4) {
@@ -871,7 +888,7 @@ void EmitContext::DefineAttributeMemAccess(const Info& info) {
             OpReturn();
             ++label_index;
         }
-        if (info.stores.ClipDistances()) {
+        if (indexed_clip_distances) {
             if (profile.max_user_clip_distances >= 4) {
                 AddLabel(labels[label_index]);
                 const Id pointer{OpAccessChain(output_f32, clip_distances, masked_index)};
@@ -1762,7 +1779,9 @@ void EmitContext::DefineInputs(const IR::Program& program) {
     if (info.uses_local_invocation_id) {
         local_invocation_id = DefineInput(*this, U32[3], false, spv::BuiltIn::LocalInvocationId);
     }
-    if (info.uses_invocation_id) {
+    // A tessellation control program indexes its outputs by the invocation ID, also when it
+    // never reads the ID itself.
+    if (info.uses_invocation_id || stage == Stage::TessellationControl) {
         invocation_id = DefineInput(*this, U32[1], false, spv::BuiltIn::InvocationId);
     }
     if (info.uses_invocation_info &&

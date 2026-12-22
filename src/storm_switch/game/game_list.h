@@ -22,6 +22,7 @@
 #include "core/core.h"
 #include "frontend_common/play_time_manager.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/game_list/game_dir_diagnostics.h"
 #include "qt_common/game_list/model.h"
 #include "qt_common/util/game.h"
 
@@ -193,6 +194,8 @@ private:
     QMetaObject::Connection m_selection_connection;
     QTimer* m_filter_update_timer = nullptr;
     QTimer* m_populate_debounce_timer = nullptr;
+    QLabel* m_empty_diag_banner = nullptr;
+    GameDirDiagnostics m_last_diagnostics;
 };
 
 class GameListPlaceholder : public QWidget {
@@ -200,6 +203,7 @@ class GameListPlaceholder : public QWidget {
 public:
     explicit GameListPlaceholder(MainWindow* parent = nullptr);
     ~GameListPlaceholder();
+    void SetDiagnostics(const GameDirDiagnostics& diagnostics);
 
 signals:
     void AddDirectory();
@@ -214,4 +218,5 @@ private:
     QVBoxLayout* layout = nullptr;
     QLabel* image = nullptr;
     QLabel* text = nullptr;
+    GameDirDiagnostics m_diagnostics;
 };

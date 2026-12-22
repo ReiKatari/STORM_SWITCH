@@ -5,12 +5,19 @@
 #include "shader_recompiler/backend/glsl/glsl_emit_context.h"
 
 namespace Shader::Backend::GLSL {
+namespace {
+const char* WorkgroupMemoryBarrier(const EmitContext& ctx) {
+    return ctx.stage == Stage::Compute ? "groupMemoryBarrier();" : "memoryBarrier();";
+}
+} // Anonymous namespace
+
 void EmitBarrier(EmitContext& ctx) {
+    ctx.Add(WorkgroupMemoryBarrier(ctx));
     ctx.Add("barrier();");
 }
 
 void EmitWorkgroupMemoryBarrier(EmitContext& ctx) {
-    ctx.Add("groupMemoryBarrier();");
+    ctx.Add(WorkgroupMemoryBarrier(ctx));
 }
 
 void EmitDeviceMemoryBarrier(EmitContext& ctx) {

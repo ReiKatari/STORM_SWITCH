@@ -1163,7 +1163,35 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         overlayController.onPhysicalControllerStateChanged(hasConnectedControllers)
 
     internal fun showRuntimeCheatDialog() = menuController.showRuntimeCheatDialog()
-    internal fun addQuickSettings() = menuController.addQuickSettings()
+    internal fun addQuickSettings() {
+        menuController.addQuickSettings()
+        val container = bindingOrNull?.quickSettingsSheet
+            ?.findViewById<ViewGroup>(R.id.quick_settings_container) ?: return
+        val qs = QuickSettings(this)
+        val startCount = container.childCount
+        qs.addButton(
+            R.string.fast_forward_toggle,
+            R.drawable.ic_arrow_forward,
+            container
+        ) {
+            toggleFastForward()
+        }
+        qs.addSliderSetting(
+            R.string.frame_skip,
+            container,
+            IntSetting.RENDERER_FRAME_SKIP,
+            minValue = 0,
+            maxValue = 3,
+            units = ""
+        )
+        val addedCount = container.childCount - startCount
+        if (addedCount > 0) {
+            val insertAt = (if (shouldUseCustom) 2 else 1).coerceIn(0, startCount)
+            val viewsToMove = (0 until addedCount).map { container.getChildAt(startCount + it) }
+            viewsToMove.forEach { container.removeView(it) }
+            viewsToMove.forEachIndexed { idx, v -> container.addView(v, insertAt + idx) }
+        }
+    }
     fun isQuickSettingsOpen(): Boolean = menuController.isQuickSettingsOpen()
     fun openQuickSettingsMenu() = menuController.openQuickSettingsMenu()
     fun closeDrawers() = menuController.closeDrawers()

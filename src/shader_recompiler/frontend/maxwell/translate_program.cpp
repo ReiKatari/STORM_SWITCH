@@ -322,6 +322,28 @@ void AddMeshLines(const ProgramHeader& sph, boost::container::static_vector<u32,
     }
 }
 
+void RemoveTessellationControlRasterOutputs(IR::Program& program) {
+    if (program.stage != Stage::TessellationControl) {
+        return;
+    }
+    for (IR::Block* const block : program.blocks) {
+        for (IR::Inst& inst : block->Instructions()) {
+            if (inst.GetOpcode() != IR::Opcode::SetAttribute) {
+                continue;
+            }
+            switch (inst.Arg(0).Attribute()) {
+            case IR::Attribute::Layer:
+            case IR::Attribute::ViewportIndex:
+            case IR::Attribute::ViewportMask:
+                inst.Invalidate();
+                break;
+            default:
+                break;
+            }
+        }
+    }
+}
+
 void TightenOutputVertices([[maybe_unused]] IR::Program& program) {
     return;
 }
@@ -528,6 +550,7 @@ IR::Program TranslateProgram(ObjectPool<IR::Inst>& inst_pool, ObjectPool<IR::Blo
     Optimization::SsaRewritePass(program);
 
     Optimization::ConstantPropagationPass(env, program);
+    RemoveTessellationControlRasterOutputs(program);
     Optimization::DeadCodeEliminationPass(program);
 
     Optimization::PositionPass(env, program);

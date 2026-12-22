@@ -708,7 +708,10 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
         m_currentView->verticalScrollBar()->setValue(target_scroll);
     }
     m_initial_selection_done = true;
-
+    m_last_diagnostics = item_model->GetLastDiagnostics();
+    UpdateGameListDiagBanner(this, layout, m_empty_diag_banner, m_last_diagnostics, children_total);
+    if (auto* ph = main_window ? main_window->findChild<GameListPlaceholder*>() : nullptr) ph->SetDiagnostics(m_last_diagnostics);
+    if (children_total == 0 && m_last_diagnostics.configured_dirs > 0) emit StatusMessage(FormatDirDiagnosticMessage(m_last_diagnostics));
     emit PopulatingCompleted();
 }
 
@@ -1383,6 +1386,7 @@ void GameList::RetranslateUI() {
     if (tree_view && tree_view->header()) {
         tree_view->header()->update();
     }
+    if (m_empty_diag_banner && m_empty_diag_banner->isVisible()) UpdateGameListDiagBanner(this, layout, m_empty_diag_banner, m_last_diagnostics, 0);
 }
 
 void GameList::SetupScrollAnimation() {
@@ -1479,7 +1483,7 @@ GameListPlaceholder::GameListPlaceholder(MainWindow* parent) : QWidget{parent} {
     font.setPointSize(18);
     font.setBold(true);
     text->setFont(font);
-    text->setAlignment(Qt::AlignHCenter);
+    text->setAlignment(Qt::AlignHCenter); text->setTextFormat(Qt::RichText); text->setWordWrap(true);
     image->setAlignment(Qt::AlignHCenter);
 
     RetranslateUI();
@@ -1504,8 +1508,9 @@ void GameListPlaceholder::changeEvent(QEvent* event) {
 }
 
 void GameListPlaceholder::RetranslateUI() {
-    text->setText(tr("Double-click to add a new folder to the game list"));
+    text->setText(FormatGameListEmptyHtml(m_diagnostics));
 }
+void GameListPlaceholder::SetDiagnostics(const GameDirDiagnostics& diagnostics) { m_diagnostics = diagnostics; RetranslateUI(); }
 
 std::pair<u64, QString> GameList::GetSelectedGameInfo() const {
     if (!m_currentView) {

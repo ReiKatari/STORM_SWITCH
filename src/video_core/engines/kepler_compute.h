@@ -64,6 +64,7 @@ public:
         if (native_context != context) {
             native_compute_uploaded = false;
             rejected_native_compute.clear();
+            allow_emulated_tensor_programs.clear();
         }
         native_context = context;
         native_mode = shared_macro != nullptr;
@@ -328,6 +329,7 @@ private:
     std::unordered_map<GPUVAddr, std::pair<std::vector<u32>, std::vector<u32>>>
         native_image_handles_cache;
     std::unordered_set<GPUVAddr> logged_upscale_programs;
+    std::unordered_set<GPUVAddr> logged_fallback_diag_programs;
     std::unordered_set<GPUVAddr> failed_upscale_programs;
     std::optional<GPUVAddr> indirect_compute{};
 };

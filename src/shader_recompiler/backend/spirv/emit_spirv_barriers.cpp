@@ -13,20 +13,33 @@ void MemoryBarrier(EmitContext& ctx, spv::Scope scope) {
         spv::MemorySemanticsMask::ImageMemory};
     ctx.OpMemoryBarrier(ctx.Const(static_cast<u32>(scope)), ctx.Const(static_cast<u32>(semantics)));
 }
+spv::Scope WorkgroupMemoryScope(const EmitContext& ctx) {
+    switch (ctx.stage) {
+    case Stage::Compute:
+    case Stage::Task:
+    case Stage::Mesh:
+        return spv::Scope::Workgroup;
+    default:
+        return spv::Scope::Device;
+    }
+}
 } // Anonymous namespace
 
 void EmitBarrier(EmitContext& ctx) {
-    const auto execution{spv::Scope::Workgroup};
-    const auto memory{spv::Scope::Workgroup};
+    const Id workgroup{ctx.Const(static_cast<u32>(spv::Scope::Workgroup))};
+    if (ctx.stage == Stage::TessellationControl) {
+        const Id invocation{ctx.Const(static_cast<u32>(spv::Scope::Invocation))};
+        ctx.OpControlBarrier(workgroup, invocation, ctx.u32_zero_value);
+        return;
+    }
     const auto memory_semantics{spv::MemorySemanticsMask::AcquireRelease |
                                 spv::MemorySemanticsMask::WorkgroupMemory};
-    ctx.OpControlBarrier(ctx.Const(static_cast<u32>(execution)),
-                         ctx.Const(static_cast<u32>(memory)),
+    ctx.OpControlBarrier(workgroup, ctx.Const(static_cast<u32>(WorkgroupMemoryScope(ctx))),
                          ctx.Const(static_cast<u32>(memory_semantics)));
 }
 
 void EmitWorkgroupMemoryBarrier(EmitContext& ctx) {
-    MemoryBarrier(ctx, spv::Scope::Workgroup);
+    MemoryBarrier(ctx, WorkgroupMemoryScope(ctx));
 }
 
 void EmitDeviceMemoryBarrier(EmitContext& ctx) {

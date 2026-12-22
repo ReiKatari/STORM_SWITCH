@@ -33,7 +33,7 @@ class Memorymanager;
 namespace VideoCommon {
 
 // Current Switch 2 (Ampere -> Maxwell) lowering ABI version stored in versioned cache records.
-inline constexpr u32 NX2_SHADER_ABI_VERSION = 11;
+inline constexpr u32 NX2_SHADER_ABI_VERSION = 13;
 
 // Sentinel prefix for length+CRC32 framed records in vulkan.bin / vulkan_mesh.bin / opengl.bin.
 // Cannot collide with legacy record headers whose leading u32 is num_envs (1..MaxShaderProgram).

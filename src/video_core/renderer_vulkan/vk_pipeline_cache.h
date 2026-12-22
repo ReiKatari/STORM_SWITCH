@@ -119,7 +119,7 @@ public:
 
     [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipeline(bool is_indexed = false);
 
-    [[nodiscard]] ComputePipeline* CurrentComputePipeline();
+    [[nodiscard]] ComputePipeline* CurrentComputePipeline(u64& native_key);
 
     [[nodiscard]] bool SkipUnbuiltDispatch(ComputePipeline& pipeline,
                                            bool outputs_hold_gpu_data) noexcept;

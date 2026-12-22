@@ -1585,8 +1585,8 @@
     <string name="anisotropic_filtering_automatic">Automatique</string>
     <string name="oboe">Oboe</string>
     <string name="apply_driver_current_game">Pour le jeu actuel</string>
-    <string name="storm_tier2_compiler">Compilateur STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Pré-optimiseur d\'instructions sans surcharge et optimiseur JIT de superblocs (canonicalise les indications ARMv8.3 PAC/BTI et accélère la lecture du compteur CNTVCT_EL0)</string>
+    <string name="storm_tier2_compiler">Compilateur</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - compilateur optimiseur ARM64 sans surcout : fusionne les chemins chauds en superblocs JIT, optimise les instructions ARMv8.3 PAC/BTI et accelere les lectures du compteur CNTVCT_EL0 pour Nintendo Switch et Nintendo Switch 2.</string>
     <string name="storm_notif_channel_name">Téléchargements STORM SWITCH</string>
     <string name="storm_notif_channel_desc">Téléchargement de jeux en arrière-plan depuis STORM GAMES WORLD</string>
     <string name="storm_sync_subtitle">Synchronisez vos sauvegardes entre PC et smartphone par clé</string>
@@ -2601,7 +2601,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">Régulation intelligente des shaders</string>
     <string name="game_fix_key_sync_core_speed">Synchroniser la vitesse des cœurs</string>
     <string name="game_fix_key_auto_stub">Bouchons de services automatiques</string>
-    <string name="game_fix_key_storm_tier2">Compilateur STORM COMPILER</string>
+    <string name="game_fix_key_storm_tier2">Compilateur</string>
     <string name="game_fix_key_video_framerate">Synchronisation vidéo FPS</string>
     <string name="game_fix_key_recompile_exclusives">Recompiler les instructions exclusives</string>
     <string name="game_fix_key_unsafe_host_mmu">Accès direct MMU hôte</string>
@@ -2719,4 +2719,16 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y haut, B droite, A bas, X gauche)</string>
     <string name="serialize_adreno8xx_pso">Sérialiser les PSO sur pilote système Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">Compile les pipelines Vulkan séquentiellement sur les pilotes système Adreno 8xx pour éviter les plantages.</string>
+    <string name="supported_game_formats_hint">Formats pris en charge : .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 et versions suivantes limitent l\'accès direct aux fichiers sans l\'autorisation d\'accès complet. Accordez l\'accès ci-dessous ou utilisez le sélecteur système pour afficher tous les jeux.</string>
+    <string name="gamelist_diag_unreadable_saf">Impossible de lire %1$d dossier(s) de jeux sélectionné(s). L\'autorisation a peut-être été révoquée ; ajoutez de nouveau le dossier via le sélecteur système.</string>
+    <string name="gamelist_diag_missing_keys">%1$d fichier(s) de jeu Switch détecté(s), mais prod.keys est absent. Installez prod.keys dans les paramètres pour déchiffrer et afficher vos jeux.</string>
+    <string name="gamelist_diag_invalid_switch_files">%1$d fichier(s) Switch détecté(s), mais aucun jeu de base lançable n\'a été validé. Vérifiez que vos copies sont complètes et que les clés sont à jour.</string>
+    <string name="gamelist_diag_archives_found">%1$d archive(s) compressée(s) détectée(s) (.zip, .rar, .7z, .tar, .gz). Décompressez-les d\'abord pour que l\'émulateur puisse charger les jeux.</string>
+    <string name="gamelist_diag_updates_dlc_only">%1$d fichier(s) de mise à jour ou contenu additionnel détecté(s), sans jeu de base. Ajoutez le jeu principal correspondant pour l\'afficher.</string>
+    <string name="gamelist_diag_unsupported_ext">%1$d fichier(s) non pris en charge détecté(s) : %2$s. Sélectionnez un dossier contenant des fichiers de jeux Switch décompressés.</string>
+    <string name="gamelist_diag_folder_empty">Le dossier sélectionné semble vide ou ne contient aucun fichier de jeu.</string>
+    <string name="frame_skip">Saut d\'images</string>
+    <string name="frame_skip_description">0 affiche chaque image. Les valeurs de 1 à 3 ignorent des images intermédiaires pour accélérer l\'émulation tout en conservant les rendus écrivant en mémoire.</string>
+    <string name="fast_forward_toggle">Avance rapide</string>
 </resources>

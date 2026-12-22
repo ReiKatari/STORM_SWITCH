@@ -274,6 +274,12 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
     if (!render_window.IsShown()) {
         return;
     }
+    if (rasterizer.FramePresentSkipped()) {
+        // The screen keeps the last frame shown.
+        gpu.RendererFrameEndNotify();
+        rasterizer.TickFrame();
+        return;
+    }
 
     const auto current_extent = swapchain.GetExtent();
     Layout::FramebufferLayout effective_layout = render_window.GetFramebufferLayout();

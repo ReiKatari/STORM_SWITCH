@@ -8,10 +8,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <deque>
 #include <limits>
 #include <mutex>
 #include <span>
+#include <string_view>
 #include <thread>
 #include <type_traits>
 // TODO: find out which don't require stable iters
@@ -207,6 +209,9 @@ public:
     /// Get the imageview from the graphics descriptor table in the specified index
     [[nodiscard]] ImageView& GetImageView(u32 index) noexcept;
 
+    /// Publish the CPU-readable collision image. Caller holds the cache mutex.
+    bool PublishComputeCollisionImage(u32 index);
+
     /// Mark an image as modified from the GPU
     void MarkModification(ImageId id) noexcept;
 
@@ -382,6 +387,7 @@ private:
 
     /// Refresh the contents (pixel data) of an image
     void RefreshContents(Image& image, ImageId image_id);
+    void NoteHostOutOfMemory(std::string_view operation, GPUVAddr gpu_addr, u64 size_bytes);
 
     /// Upload data from guest to an image
     template <typename StagingBuffer>
@@ -598,6 +604,9 @@ private:
 
     Common::ScratchBuffer<u8> swizzle_data_buffer;
     Common::ScratchBuffer<u8> unswizzle_data_buffer;
+    u64 host_oom_retry_frame{};
+    u64 host_oom_failures{};
+    std::chrono::steady_clock::time_point host_oom_log_time{};
     Common::ScratchBuffer<u8> astc_scan_buffer;
     u64 astc_opaque_images{};
     u64 astc_alpha_images{};

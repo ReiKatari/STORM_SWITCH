@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <vector>
 
 #include "common/common_types.h"
 #include "common/compat_registry.h"
@@ -75,23 +76,46 @@ struct DispatchResult {
 
 [[nodiscard]] inline std::optional<Tegra::RenderTargetFormat> BlitFormatForTic(
     const Tegra::Texture::TICEntry& tic) noexcept {
+    using ComponentType = Tegra::Texture::ComponentType;
     using RTFormat = Tegra::RenderTargetFormat;
+    const bool rgb_unorm = tic.r_type == ComponentType::UNORM &&
+                           tic.g_type == ComponentType::UNORM &&
+                           tic.b_type == ComponentType::UNORM;
+    const bool rgb_float = tic.r_type == ComponentType::FLOAT &&
+                           tic.g_type == ComponentType::FLOAT &&
+                           tic.b_type == ComponentType::FLOAT;
     switch (tic.format) {
     case Tegra::Texture::TextureFormat::A2B10G10R10:
-        return RTFormat::A2B10G10R10_UNORM;
+        return rgb_unorm ? std::optional{RTFormat::A2B10G10R10_UNORM} : std::nullopt;
     case Tegra::Texture::TextureFormat::A8B8G8R8:
-        return (tic.r_type == Tegra::Texture::ComponentType::UNORM && tic.srgb_conversion)
-                   ? RTFormat::A8B8G8R8_SRGB
-                   : RTFormat::A8B8G8R8_UNORM;
+        if (!rgb_unorm) {
+            return std::nullopt;
+        }
+        return tic.srgb_conversion ? RTFormat::A8B8G8R8_SRGB : RTFormat::A8B8G8R8_UNORM;
     case Tegra::Texture::TextureFormat::X8B8G8R8:
-        return RTFormat::A8B8G8R8_UNORM;
+        return rgb_unorm ? std::optional{RTFormat::A8B8G8R8_UNORM} : std::nullopt;
     case Tegra::Texture::TextureFormat::B10G11R11:
-        return RTFormat::B10G11R11_FLOAT;
+        return rgb_float ? std::optional{RTFormat::B10G11R11_FLOAT} : std::nullopt;
     case Tegra::Texture::TextureFormat::R16G16B16A16:
-        return RTFormat::R16G16B16A16_FLOAT;
+        return rgb_float ? std::optional{RTFormat::R16G16B16A16_FLOAT} : std::nullopt;
     default:
         return std::nullopt;
     }
+}
+
+[[nodiscard]] inline bool HasColorRgbSwizzle(const Tegra::Texture::TICEntry& tic) noexcept {
+    using Tegra::Texture::SwizzleSource;
+    const auto is_channel = [](SwizzleSource s) noexcept {
+        return s == SwizzleSource::R || s == SwizzleSource::G || s == SwizzleSource::B ||
+               s == SwizzleSource::A;
+    };
+    const SwizzleSource x = tic.x_source;
+    const SwizzleSource y = tic.y_source;
+    const SwizzleSource z = tic.z_source;
+    if (!is_channel(x) || !is_channel(y) || !is_channel(z)) {
+        return false;
+    }
+    return !(x == y && y == z);
 }
 
 [[nodiscard]] inline std::optional<Tegra::Engines::Fermi2D::Surface> ToFermiSurface(
@@ -146,14 +170,8 @@ struct DispatchResult {
     return std::abs(lhs - rhs) <= 0.05 * rhs;
 }
 
-[[nodiscard]] inline std::optional<Tegra::Texture::TICEntry> ReadTicFromCbuf(
-    Tegra::MemoryManager& memory_manager, GPUVAddr cbuf_address, u32 cbuf_size, GPUVAddr tic_base,
-    u32 tic_limit, u32 offset) {
-    if (cbuf_address == 0 || offset + sizeof(u32) > cbuf_size ||
-        !memory_manager.IsFullyMappedRange(cbuf_address + offset, sizeof(u32))) {
-        return std::nullopt;
-    }
-    const u32 raw = memory_manager.Read<u32>(cbuf_address + offset);
+[[nodiscard]] inline std::optional<Tegra::Texture::TICEntry> ReadTicFromRaw(
+    Tegra::MemoryManager& memory_manager, GPUVAddr tic_base, u32 tic_limit, u32 raw) {
     if (raw == 0) {
         return std::nullopt;
     }
@@ -183,35 +201,51 @@ struct DispatchResult {
     return entry;
 }
 
+[[nodiscard]] inline std::optional<Tegra::Texture::TICEntry> ReadTicFromCbuf(
+    Tegra::MemoryManager& memory_manager, GPUVAddr cbuf_address, u32 cbuf_size, GPUVAddr tic_base,
+    u32 tic_limit, u32 offset) {
+    if (cbuf_address == 0 || offset + sizeof(u32) > cbuf_size ||
+        !memory_manager.IsFullyMappedRange(cbuf_address + offset, sizeof(u32))) {
+        return std::nullopt;
+    }
+    const u32 raw = memory_manager.Read<u32>(cbuf_address + offset);
+    return ReadTicFromRaw(memory_manager, tic_base, tic_limit, raw);
+}
+
 [[nodiscard]] inline bool DetectSrgbDecodePass(Tegra::MemoryManager& memory_manager,
                                                GPUVAddr program) {
     if (program == 0) {
         return false;
     }
-    bool threshold = false;
-    bool exponent = false;
+    bool threshold_fp16 = false;
+    bool exponent_fp16 = false;
     std::array<u32, 0x400> block{};
-    for (u64 offset = 0; offset < 0x20000 && !(threshold && exponent); offset += sizeof(block)) {
+    for (u64 offset = 0; offset < 0x20000 && !(threshold_fp16 && exponent_fp16);
+         offset += sizeof(block)) {
         if (!memory_manager.IsFullyMappedRange(program + offset, sizeof(block))) {
             break;
         }
         memory_manager.ReadBlock(program + offset, block.data(), sizeof(block));
         for (size_t word = 0; word < block.size(); word += 4) {
             const u32 opcode = block[word] & 0xfffU;
-            threshold |= opcode == 0x434U && block[word + 1] == 0x292d292dU;
-            exponent |= opcode == 0x832U && block[word + 1] == 0x40cc40ccU;
+            threshold_fp16 |= opcode == 0x434U && block[word + 1] == 0x292d292dU;
+            exponent_fp16 |= opcode == 0x832U && block[word + 1] == 0x40cc40ccU;
         }
     }
-    return threshold && exponent;
+    return threshold_fp16 && exponent_fp16;
 }
 
 [[nodiscard]] inline bool DiscoverPair(
     Tegra::MemoryManager& memory_manager, GPUVAddr cbuf_address, u32 cbuf_size, GPUVAddr tic_base,
     u32 tic_limit, bool require_same_format, std::optional<Tegra::Texture::TICEntry>& out_in,
-    std::optional<Tegra::Texture::TICEntry>& out_out, bool& out_temporal_slot) {
+    std::optional<Tegra::Texture::TICEntry>& out_out, bool& out_temporal_slot,
+    bool* out_used_known_slot = nullptr, bool allow_blind_scan = true) {
     out_in.reset();
     out_out.reset();
     out_temporal_slot = false;
+    if (out_used_known_slot) {
+        *out_used_known_slot = false;
+    }
 
     const auto read_img = [&](u32 offset) {
         return ReadTicFromCbuf(memory_manager, cbuf_address, cbuf_size, tic_base, tic_limit, offset);
@@ -221,12 +255,12 @@ struct DispatchResult {
         if (!in || !out || in->Address() == out->Address()) {
             return false;
         }
-        if (require_same_format && in->format != out->format) {
+        if (require_same_format && (in->format != out->format || in->r_type != out->r_type)) {
             return false;
         }
-        return Tegra::Engines::IsNativeUpscaleFormat(in->format) &&
-               Tegra::Engines::IsNativeUpscaleFormat(out->format) && IsPlain2DBlockLinear(*in) &&
-               IsPlain2DBlockLinear(*out) && HasCompatibleAspectAndScale(*in, *out);
+        return BlitFormatForTic(*in).has_value() && BlitFormatForTic(*out).has_value() &&
+               HasColorRgbSwizzle(*in) && IsPlain2DBlockLinear(*in) && IsPlain2DBlockLinear(*out) &&
+               HasCompatibleAspectAndScale(*in, *out);
     };
 
     static constexpr std::array<std::pair<u32, u32>, 3> kKnownSlots{{
@@ -241,34 +275,120 @@ struct DispatchResult {
             out_in = cand_in;
             out_out = cand_out;
             out_temporal_slot = (i == 2);
+            if (out_used_known_slot) {
+                *out_used_known_slot = true;
+            }
             return true;
         }
     }
 
-    const u32 scan_limit = (std::min)(cbuf_size, 0x120U);
-    u64 best_out_area = 0;
-    u64 best_in_area = 0;
-    for (u32 src_off = 0x80U; src_off + sizeof(u32) <= scan_limit; src_off += sizeof(u32)) {
-        const auto cand_in = read_img(src_off);
-        if (!cand_in || !IsPlain2DBlockLinear(*cand_in) ||
-            !Tegra::Engines::IsNativeUpscaleFormat(cand_in->format)) {
+    if (!allow_blind_scan) {
+        return false;
+    }
+
+    // Pre-collect unique valid 2D color TICs across cbuf0 [0x80, min(cbuf_size, 0x120)) once
+    // so blind fallback cannot alias unrelated hidden-layer pointers outside known slots.
+    const u32 scan_start = 0x80U;
+    const u32 scan_end = (std::min<u32>)(cbuf_size, 0x120U) & ~3U;
+    if (cbuf_address == 0 || scan_end <= scan_start) {
+        return false;
+    }
+    const u32 scan_limit = scan_end - scan_start;
+    std::vector<u32> cbuf_words(scan_limit / sizeof(u32), 0U);
+    if (memory_manager.IsFullyMappedRange(cbuf_address + scan_start, scan_limit)) {
+        memory_manager.ReadBlockUnsafe(cbuf_address + scan_start, cbuf_words.data(), scan_limit);
+    } else {
+        for (u32 off = 0; off + sizeof(u32) <= scan_limit; off += sizeof(u32)) {
+            if (memory_manager.IsFullyMappedRange(cbuf_address + scan_start + off, sizeof(u32))) {
+                cbuf_words[off / sizeof(u32)] =
+                    memory_manager.Read<u32>(cbuf_address + scan_start + off);
+            }
+        }
+    }
+
+    struct Candidate {
+        u32 offset;
+        Tegra::Texture::TICEntry tic;
+        bool has_rgb_swizzle;
+    };
+    std::vector<Candidate> candidates;
+    candidates.reserve(16);
+    std::vector<u32> seen_raws;
+    seen_raws.reserve(32);
+    for (size_t i = 0; i < cbuf_words.size(); ++i) {
+        const u32 raw = cbuf_words[i];
+        // Skip zero entries and constants whose low 20-bit TIC id is zero (e.g. floats like 1.0f)
+        // during the heuristic scan so unrelated constants do not alias TIC slot 0.
+        if (raw == 0 || (raw & 0xfffffU) == 0) {
             continue;
         }
-        for (u32 dst_off = 0x80U; dst_off + sizeof(u32) <= scan_limit; dst_off += sizeof(u32)) {
-            if (dst_off == src_off) {
+        if (std::find(seen_raws.begin(), seen_raws.end(), raw) != seen_raws.end()) {
+            continue;
+        }
+        seen_raws.push_back(raw);
+        const auto tic = ReadTicFromRaw(memory_manager, tic_base, tic_limit, raw);
+        if (!tic || !IsPlain2DBlockLinear(*tic) || !BlitFormatForTic(*tic) ||
+            tic->Width() < 320U || tic->Height() < 180U) {
+            continue;
+        }
+        candidates.push_back(
+            {static_cast<u32>(scan_start + i * sizeof(u32)), *tic, HasColorRgbSwizzle(*tic)});
+    }
+
+    bool best_valid = false;
+    bool best_strict_upscale = false;
+    bool best_same_fmt_type = false;
+    bool best_both_rgb_swizzle = false;
+    u64 best_out_area = 0;
+    u64 best_in_area = 0;
+    for (size_t src_i = 0; src_i < candidates.size(); ++src_i) {
+        const auto& cand_in = candidates[src_i];
+        if (!cand_in.has_rgb_swizzle) {
+            continue;
+        }
+        for (size_t dst_i = 0; dst_i < candidates.size(); ++dst_i) {
+            if (dst_i == src_i) {
                 continue;
             }
-            const auto cand_out = read_img(dst_off);
-            if (!is_valid_pair(cand_in, cand_out)) {
+            const auto& cand_out = candidates[dst_i];
+            if (cand_in.tic.Address() == cand_out.tic.Address()) {
                 continue;
             }
-            const u64 out_area = u64{cand_out->Width()} * cand_out->Height();
-            const u64 in_area = u64{cand_in->Width()} * cand_in->Height();
-            if (out_area > best_out_area || (out_area == best_out_area && in_area > best_in_area)) {
+            if (require_same_format && (cand_in.tic.format != cand_out.tic.format ||
+                                        cand_in.tic.r_type != cand_out.tic.r_type)) {
+                continue;
+            }
+            if (!HasCompatibleAspectAndScale(cand_in.tic, cand_out.tic)) {
+                continue;
+            }
+            const u64 out_area = u64{cand_out.tic.Width()} * cand_out.tic.Height();
+            const u64 in_area = u64{cand_in.tic.Width()} * cand_in.tic.Height();
+            if (out_area <= in_area) {
+                continue;
+            }
+            const bool strict_upscale = true;
+            const bool same_fmt_type = cand_in.tic.format == cand_out.tic.format &&
+                                       cand_in.tic.r_type == cand_out.tic.r_type;
+            const bool both_rgb_swizzle = cand_in.has_rgb_swizzle && cand_out.has_rgb_swizzle;
+            const bool better =
+                !best_valid ||
+                (strict_upscale != best_strict_upscale
+                     ? strict_upscale
+                     : (same_fmt_type != best_same_fmt_type
+                            ? same_fmt_type
+                            : (both_rgb_swizzle != best_both_rgb_swizzle
+                                   ? both_rgb_swizzle
+                                   : (out_area != best_out_area ? out_area > best_out_area
+                                                                : in_area > best_in_area))));
+            if (better) {
+                best_valid = true;
+                best_strict_upscale = strict_upscale;
+                best_same_fmt_type = same_fmt_type;
+                best_both_rgb_swizzle = both_rgb_swizzle;
                 best_out_area = out_area;
                 best_in_area = in_area;
-                out_in = cand_in;
-                out_out = cand_out;
+                out_in = cand_in.tic;
+                out_out = cand_out.tic;
             }
         }
     }

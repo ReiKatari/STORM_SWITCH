@@ -1511,8 +1511,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">STORM COMPILER-kompilator</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">Kompilator</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - optimaliserende ARM64-kompilator uten ekstra belastning: slår sammen varme kodestier i JIT-superblokker, optimaliserer ARMv8.3 PAC/BTI-instruksjoner og akselererer CNTVCT_EL0-tidtakerlesing for Nintendo Switch og Nintendo Switch 2.</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2406,4 +2406,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y topp, B høyre, A bunn, X venstre)</string>
     <string name="serialize_adreno8xx_pso">Serialiser PSO på Adreno 8xx systemdriver</string>
     <string name="serialize_adreno8xx_pso_description">Kompilerer Vulkan-pipelines sekvensielt på Adreno 8xx systemdrivere for å hindre krasj.</string>
+    <string name="supported_game_formats_hint">Støttede formater: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 og nyere begrenser direkte filtilgang uten tilgang til alle filer. Gi tilgang nedenfor eller bruk systemvelgeren slik at spillfiler ikke skjules.</string>
+    <string name="gamelist_diag_unreadable_saf">Kan ikke lese %1$d valgte spillmapper. Tillatelsen kan være tilbakekalt; legg til mappen på nytt via systemvelgeren.</string>
+    <string name="gamelist_diag_missing_keys">Fant %1$d Switch-spillfiler, men prod.keys mangler. Installer prod.keys i innstillingene for å dekryptere og vise spill.</string>
+    <string name="gamelist_diag_invalid_switch_files">Fant %1$d Switch-filer, men ingen kunne bekreftes som spillbart hovedspill. Sjekk at dumpene er fullstendige og at nøklene er oppdaterte.</string>
+    <string name="gamelist_diag_archives_found">Fant %1$d komprimerte arkivfiler (.zip, .rar, .7z, .tar, .gz). Pakk dem ut først så emulatoren kan laste spillene.</string>
+    <string name="gamelist_diag_updates_dlc_only">Fant %1$d oppdaterings- eller DLC-filer uten hovedspill. Legg til tilhørende hovedspill for å vise det i biblioteket.</string>
+    <string name="gamelist_diag_unsupported_ext">Fant %1$d ikke-støttede filer: %2$s. Velg en mappe med utpakkede Switch-spill.</string>
+    <string name="gamelist_diag_folder_empty">Den valgte mappen er tom eller inneholder ingen spillfiler.</string>
+    <string name="frame_skip">Hopp over bilder</string>
+    <string name="frame_skip_description">0 tegner hvert bilde. Verdier fra 1 til 3 hopper over mellomliggende bilder for høyere hastighet mens minneskrivende tegninger beholdes.</string>
+    <string name="fast_forward_toggle">Spol frem</string>
 </resources>

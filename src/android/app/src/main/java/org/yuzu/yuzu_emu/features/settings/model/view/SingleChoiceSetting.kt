@@ -8,6 +8,7 @@ package org.yuzu.yuzu_emu.features.settings.model.view
 
 import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
+import org.yuzu.yuzu_emu.features.settings.model.AbstractBooleanSetting
 import org.yuzu.yuzu_emu.features.settings.model.AbstractByteSetting
 import org.yuzu.yuzu_emu.features.settings.model.AbstractIntSetting
 import org.yuzu.yuzu_emu.features.settings.model.AbstractSetting
@@ -29,6 +30,7 @@ class SingleChoiceSetting(
         when (setting) {
             is AbstractIntSetting -> setting.getInt(needsGlobal)
             is AbstractByteSetting -> setting.getByte(needsGlobal).toInt()
+            is AbstractBooleanSetting -> 0
             else -> -1
         }
 
@@ -39,6 +41,7 @@ class SingleChoiceSetting(
         when (setting) {
             is AbstractIntSetting -> setting.setInt(value)
             is AbstractByteSetting -> setting.setByte(value.toByte())
+            is AbstractBooleanSetting -> setting.setBoolean(true)
             else -> -1
         }
     }

@@ -1400,8 +1400,8 @@
     <string name="thermal_emergency_limit">Thermal pause limit</string>
     <string name="thermal_emergency_limit_description">Threshold temperature for emergency pause</string>
     <string name="thermal_emergency_pause_toast">Emergency pause: chipset temperature %1$s°C. Cooling device down...</string>
-    <string name="storm_tier2_compiler">คอมไพเลอร์ STORM COMPILER</string>
-    <string name="storm_tier2_compiler_description">Zero-overhead instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads)</string>
+    <string name="storm_tier2_compiler">คอมไพเลอร์</string>
+    <string name="storm_tier2_compiler_description">STORM COMPILER - คอมไพเลอร์ปรับแต่ง ARM64 แบบไม่เพิ่มภาระ: รวมเส้นทางโค้ดที่ทำงานบ่อยเป็นซูเปอร์บล็อก JIT ปรับแต่งคำสั่ง ARMv8.3 PAC/BTI และเร่งการอ่านตัวจับเวลา CNTVCT_EL0 สำหรับ Nintendo Switch และ Nintendo Switch 2</string>
     <string name="ratio_32_9">32:9 (Super Ultrawide)</string>
     <string name="ratio_1_1">1:1 (Square)</string>
     <string name="ratio_3_2">3:2 (Surface / Tablets)</string>
@@ -2295,4 +2295,16 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="button_layout_xbox">Xbox (Y บน, B ขวา, A ล่าง, X ซ้าย)</string>
     <string name="serialize_adreno8xx_pso">จัดลำดับ PSO บนไดรเวอร์ระบบ Adreno 8xx</string>
     <string name="serialize_adreno8xx_pso_description">คอมไพล์ไปป์ไลน์ Vulkan ตามลำดับบนไดรเวอร์ระบบ Adreno 8xx เพื่อป้องกันอาการแครช</string>
+    <string name="supported_game_formats_hint">รูปแบบที่รองรับ: .nsp, .nsz, .xci, .xcz, .nup, .nca, .nro</string>
+    <string name="storm_folder_picker_scoped_storage_hint">Android 11 ขึ้นไปจำกัดการเข้าถึงไฟล์โดยตรงหากไม่มีสิทธิ์เข้าถึงไฟล์ทั้งหมด กรุณาอนุญาตด้านล่างหรือใช้ตัวเลือกระบบเพื่อไม่ให้ไฟล์เกมถูกซ่อน</string>
+    <string name="gamelist_diag_unreadable_saf">ไม่สามารถอ่านโฟลเดอร์เกมที่เลือก %1$d โฟลเดอร์ สิทธิ์อาจถูกเพิกถอน กรุณาเพิ่มโฟลเดอร์ใหม่อีกครั้งผ่านตัวเลือกระบบ</string>
+    <string name="gamelist_diag_missing_keys">พบไฟล์เกม Switch จำนวน %1$d ไฟล์ แต่ไม่มี prod.keys กรุณาติดตั้ง prod.keys ในการตั้งค่าเพื่อถอดรหัสและแสดงรายการเกม</string>
+    <string name="gamelist_diag_invalid_switch_files">พบไฟล์ Switch จำนวน %1$d ไฟล์ แต่ไม่พบเกมหลักที่สามารถเปิดใช้งานได้ ตรวจสอบความสมบูรณ์ของไฟล์และคีย์ให้เป็นปัจจุบัน</string>
+    <string name="gamelist_diag_archives_found">พบไฟล์บีบอัด %1$d ไฟล์ (.zip, .rar, .7z, .tar, .gz) กรุณาแตกไฟล์ก่อนเพื่อให้โปรแกรมจำลองโหลดเกมได้</string>
+    <string name="gamelist_diag_updates_dlc_only">พบไฟล์อัปเดตหรือ DLC จำนวน %1$d ไฟล์ แต่ไม่พบเกมหลัก กรุณาเพิ่มไฟล์เกมหลักเพื่อแสดงในคลัง</string>
+    <string name="gamelist_diag_unsupported_ext">พบไฟล์ที่ไม่รองรับ %1$d ไฟล์: %2$s กรุณาเลือกโฟลเดอร์ที่มีไฟล์เกม Switch ที่แตกแล้ว</string>
+    <string name="gamelist_diag_folder_empty">โฟลเดอร์ที่เลือกว่างเปล่าหรือไม่มีไฟล์เกม</string>
+    <string name="frame_skip">ข้ามเฟรม</string>
+    <string name="frame_skip_description">0 แสดงผลทุกเฟรม ค่า 1 ถึง 3 จะข้ามเฟรมคั่นกลางเพื่อเพิ่มความเร็วโดยคงการวาดที่เขียนลงหน่วยความจำไว้</string>
+    <string name="fast_forward_toggle">เร่งความเร็ว</string>
 </resources>
