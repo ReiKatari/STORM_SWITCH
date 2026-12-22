@@ -2499,4 +2499,5 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">Lewati bingkai</string>
     <string name="frame_skip_description">0 merender setiap bingkai. Nilai 1 hingga 3 melewati bingkai perantara untuk meningkatkan kecepatan sambil mempertahankan gambar yang menulis ke memori.</string>
     <string name="fast_forward_toggle">Percepat</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (Gotik Gelap)</string>
 </resources>

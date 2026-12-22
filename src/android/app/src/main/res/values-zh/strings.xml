@@ -2733,4 +2733,5 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">跳帧</string>
     <string name="frame_skip_description">0 会渲染每一帧。设为 1 至 3 可在保留写入内存绘制的前提下跳过中间帧以提升速度。</string>
     <string name="fast_forward_toggle">快进</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (暗黑哥特)</string>
 </resources>

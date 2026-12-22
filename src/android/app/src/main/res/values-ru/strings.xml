@@ -2770,4 +2770,5 @@
     <string name="frame_skip">Пропуск кадров</string>
     <string name="frame_skip_description">0 отображает каждый кадр. Значения от 1 до 3 пропускают промежуточные кадры для ускорения, сохраняя проходы с записью в память.</string>
     <string name="fast_forward_toggle">Ускорение</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (Тёмная готика)</string>
 </resources>

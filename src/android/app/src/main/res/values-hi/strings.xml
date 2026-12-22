@@ -2788,4 +2788,5 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="frame_skip">फ़्रेम स्किप</string>
     <string name="frame_skip_description">0 हर फ़्रेम रेंडर करता है। 1 से 3 मान मेमोरी में लिखने वाले ड्रॉ सुरक्षित रखते हुए गति बढ़ाने के लिए बीच के फ़्रेम छोड़ते हैं।</string>
     <string name="fast_forward_toggle">तेज़ आगे बढ़ाएँ</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (डार्क गोथिक)</string>
 </resources>

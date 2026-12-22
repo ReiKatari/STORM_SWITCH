@@ -9761,7 +9761,51 @@ Would you like to bypass this and exit anyway?</translation>
       <source>Установить файлы в NAND</source>
       <translation>NAND में फ़ाइलें इंस्टॉल करें</translation>
     </message>
-  </context>
+      <message>
+        <source>Continue anyway</source>
+        <translation>फिर भी जारी रखें</translation>
+    </message>
+    <message>
+        <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
+        <translation>GitHub और stormgamesworld.ru पर अपडेट जांचने में विफल: %1</translation>
+    </message>
+    <message>
+        <source>Install firmware</source>
+        <translation>फ़र्मवेयर इंस्टॉल करें</translation>
+    </message>
+    <message>
+        <source>No system firmware is installed (FW: None).
+
+Many Nintendo Switch games require system firmware (system fonts, Mii applets, and OS modules) and may stall on a black screen or fail to boot without it.
+
+Install firmware now or continue at your own risk?</source>
+        <translation>कोई सिस्टम फ़र्मवेयर इंस्टॉल नहीं है (FW: कोई नहीं)।
+
+कई Nintendo Switch गेम्स को सिस्टम फ़र्मवेयर (सिस्टम फ़ॉन्ट, Mii एप्लेट और OS मॉड्यूल) की आवश्यकता होती है और इसके बिना वे काली स्क्रीन पर रुक सकते हैं या शुरू नहीं हो सकते।
+
+क्या आप अभी फ़र्मवेयर इंस्टॉल करना चाहते हैं या अपने जोखिम पर जारी रखना चाहते हैं?</translation>
+    </message>
+    <message>
+        <source>No system firmware is installed (FW: None).
+
+Nintendo Switch 2 titles (.nup / 0400...) require system firmware (system fonts, Mii archives, and OS modules) and usually stall on a black screen during kernel and GPU startup without it.
+
+Install firmware now or continue at your own risk?</source>
+        <translation>कोई सिस्टम फ़र्मवेयर इंस्टॉल नहीं है (FW: कोई नहीं)।
+
+Nintendo Switch 2 गेम (.nup / 0400...) को सिस्टम फ़र्मवेयर (सिस्टम फ़ॉन्ट, Mii आर्काइव और OS मॉड्यूल) की आवश्यकता होती है और इसके बिना वे कर्नल और GPU स्टार्टअप के दौरान काली स्क्रीन पर रुक जाते हैं।
+
+क्या आप अभी फ़र्मवेयर इंस्टॉल करना चाहते हैं या अपने जोखिम पर जारी रखना चाहते हैं?</translation>
+    </message>
+    <message>
+        <source>System firmware is missing (Tools -&gt; Install firmware).</source>
+        <translation>सिस्टम फ़र्मवेयर अनुपस्थित है (टूल्स -&gt; फ़र्मवेयर इंस्टॉल करें)।</translation>
+    </message>
+    <message>
+        <source>System firmware not installed</source>
+        <translation>सिस्टम फ़र्मवेयर इंस्टॉल नहीं है</translation>
+    </message>
+</context>
   <context>
     <name>MigrationWorker</name>
     <message>
@@ -10165,7 +10209,79 @@ p, li { white-space: pre-wrap; }
       <source>%1 ms</source>
       <translation>%1 ms</translation>
     </message>
-  </context>
+      <message>
+        <source>Artifacts fixed!</source>
+        <translation>आर्टिफैक्ट्स ठीक किए गए!</translation>
+    </message>
+    <message>
+        <source>Auto-heal artifacts</source>
+        <translation>आर्टिफैक्ट्स स्वतः ठीक करें</translation>
+    </message>
+    <message>
+        <source>CFW tweaks</source>
+        <translation>CFW ट्वीक्स</translation>
+    </message>
+    <message>
+        <source>Eject Amiibo</source>
+        <translation>Amiibo निकालें</translation>
+    </message>
+    <message>
+        <source>Failed to load Slot %1.</source>
+        <translation>स्लॉट %1 लोड करने में विफल।</translation>
+    </message>
+    <message>
+        <source>Failed to save to Slot %1.</source>
+        <translation>स्लॉट %1 में सहेजने में विफल।</translation>
+    </message>
+    <message>
+        <source>Game state loaded from Slot %1!</source>
+        <translation>स्लॉट %1 से गेम स्थिति लोड की गई!</translation>
+    </message>
+    <message>
+        <source>Game state saved to Slot %1!</source>
+        <translation>स्लॉट %1 में गेम स्थिति सहेजी गई!</translation>
+    </message>
+    <message>
+        <source>Inject Amiibo</source>
+        <translation>Amiibo जोड़ें</translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation>लोड करें</translation>
+    </message>
+    <message>
+        <source>Minimize to HUD</source>
+        <translation>HUD में छोटा करें</translation>
+    </message>
+    <message>
+        <source>Monitoring</source>
+        <translation>मॉनिटरिंग</translation>
+    </message>
+    <message>
+        <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
+        <translation>त्वरित सेव गेम से बाहर निकले बिना तुरंत काम करता है (सेव: F5, लोड: F7):</translation>
+    </message>
+    <message>
+        <source>Reload cheats</source>
+        <translation>चीट्स पुनः लोड करें</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>सहेजें</translation>
+    </message>
+    <message>
+        <source>Save states</source>
+        <translation>सेव स्टेट्स</translation>
+    </message>
+    <message>
+        <source>Toggle (ReverseNX)</source>
+        <translation>टॉगल (ReverseNX)</translation>
+    </message>
+    <message>
+        <source>Virtual Amiibo active in game</source>
+        <translation>गेम में वर्चुअल Amiibo सक्रिय</translation>
+    </message>
+</context>
   <context>
     <name>PlayerControlPreview</name>
     <message>
@@ -13287,7 +13403,23 @@ Error code: %3</translation>
       <source>STORM SWITCH - Translate</source>
       <translation>STORM SWITCH - अनुवाद</translation>
     </message>
-  </context>
+      <message>
+        <source>Hide floating button</source>
+        <translation>फ़्लोटिंग बटन छिपाएं</translation>
+    </message>
+    <message>
+        <source>Show or hide HUD subtitles</source>
+        <translation>HUD उपशीर्षक दिखाएं या छिपाएं</translation>
+    </message>
+    <message>
+        <source>Translate screen now</source>
+        <translation>स्क्रीन का अभी अनुवाद करें</translation>
+    </message>
+    <message>
+        <source>Translator settings...</source>
+        <translation>अनुवादक सेटिंग्स...</translation>
+    </message>
+</context>
   <context>
     <name>StormGamesWorldDialog</name>
     <message>
@@ -13555,4 +13687,11 @@ Error code: %3</translation>
       <translation>गेम डाउनलोड फ़ोल्डर चुनें</translation>
     </message>
   </context>
+<context>
+    <name>ConfigureGameBananaMods</name>
+    <message>
+        <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
+        <translation>कुल मॉड: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; सक्षम: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; अक्षम: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+    </message>
+</context>
 </TS>

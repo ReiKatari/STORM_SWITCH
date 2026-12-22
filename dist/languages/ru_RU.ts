@@ -14083,7 +14083,7 @@ Error code: %3</source>
   <context>
     <name>ConfigureGameBananaMods</name>
     <message>
-      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
       <translation>Всего модов: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Включено: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Отключено: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
     </message>
   </context>

@@ -2681,4 +2681,5 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="frame_skip">フレームスキップ</string>
     <string name="frame_skip_description">0 は全フレームを描画します。1 から 3 はメモリ書き込み描画を保ちつつ中間フレームを省略して高速化します。</string>
     <string name="fast_forward_toggle">早送り</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (ダークゴシック)</string>
 </resources>

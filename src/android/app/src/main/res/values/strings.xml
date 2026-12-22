@@ -3457,4 +3457,5 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="frame_skip">Frame skip</string>
     <string name="frame_skip_description">0 renders every frame. Values 1 to 3 skip intermediate frames to improve speed while keeping memory-writing draws intact.</string>
     <string name="fast_forward_toggle">Fast forward</string>
+    <string name="theme_storm_gothic">STORM GOTHIC</string>
 </resources>

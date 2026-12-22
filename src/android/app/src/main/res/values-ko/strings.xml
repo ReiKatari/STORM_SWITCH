@@ -2673,4 +2673,5 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="frame_skip">프레임 건너뛰기</string>
     <string name="frame_skip_description">0은 모든 프레임을 렌더링합니다. 1~3은 메모리에 쓰는 그리기를 유지하면서 중간 프레임을 건너뛰어 속도를 높입니다.</string>
     <string name="fast_forward_toggle">빨리 감기</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (다크 고딕)</string>
 </resources>

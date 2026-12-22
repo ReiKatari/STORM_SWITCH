@@ -2700,4 +2700,5 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">Salto de fotogramas</string>
     <string name="frame_skip_description">0 renderiza todos os fotogramas. Os valores de 1 a 3 saltam fotogramas intermédios para melhorar a velocidade preservando operações que escrevem em memória.</string>
     <string name="fast_forward_toggle">Avanço rápido</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (Gótico escuro)</string>
 </resources>

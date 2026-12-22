@@ -2731,4 +2731,5 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">Saut d\'images</string>
     <string name="frame_skip_description">0 affiche chaque image. Les valeurs de 1 à 3 ignorent des images intermédiaires pour accélérer l\'émulation tout en conservant les rendus écrivant en mémoire.</string>
     <string name="fast_forward_toggle">Avance rapide</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (Gothique sombre)</string>
 </resources>

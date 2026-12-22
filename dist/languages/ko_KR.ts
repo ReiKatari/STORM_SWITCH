@@ -9757,7 +9757,51 @@ Would you like to bypass this and exit anyway?</source>
       <source>Установить файлы в NAND</source>
       <translation>Установить файлы в NAND</translation>
     </message>
-  </context>
+      <message>
+        <source>Continue anyway</source>
+        <translation>계속 진행</translation>
+    </message>
+    <message>
+        <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
+        <translation>GitHub 및 stormgamesworld.ru에서 업데이트를 확인하지 못했습니다: %1</translation>
+    </message>
+    <message>
+        <source>Install firmware</source>
+        <translation>펌웨어 설치</translation>
+    </message>
+    <message>
+        <source>No system firmware is installed (FW: None).
+
+Many Nintendo Switch games require system firmware (system fonts, Mii applets, and OS modules) and may stall on a black screen or fail to boot without it.
+
+Install firmware now or continue at your own risk?</source>
+        <translation>시스템 펌웨어가 설치되어 있지 않습니다 (FW: 없음).
+
+많은 Nintendo Switch 게임은 시스템 펌웨어(시스템 글꼴, Mii 애플릿 및 OS 모듈)가 필요하며 없으면 검은 화면에서 멈추거나 실행되지 않을 수 있습니다.
+
+지금 펌웨어를 설치하시겠습니까, 아니면 계속 진행하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>No system firmware is installed (FW: None).
+
+Nintendo Switch 2 titles (.nup / 0400...) require system firmware (system fonts, Mii archives, and OS modules) and usually stall on a black screen during kernel and GPU startup without it.
+
+Install firmware now or continue at your own risk?</source>
+        <translation>시스템 펌웨어가 설치되어 있지 않습니다 (FW: 없음).
+
+Nintendo Switch 2 타이틀(.nup / 0400...)은 시스템 펌웨어(시스템 글꼴, Mii 아카이브 및 OS 모듈)가 필요하며 없으면 커널 및 GPU 시작 중 검은 화면에서 멈춥니다.
+
+지금 펌웨어를 설치하시겠습니까, 아니면 계속 진행하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>System firmware is missing (Tools -&gt; Install firmware).</source>
+        <translation>시스템 펌웨어가 없습니다 (도구 -&gt; 펌웨어 설치).</translation>
+    </message>
+    <message>
+        <source>System firmware not installed</source>
+        <translation>시스템 펌웨어 미설치</translation>
+    </message>
+</context>
   <context>
     <name>MigrationWorker</name>
     <message>
@@ -10161,7 +10205,79 @@ p, li { white-space: pre-wrap; }
       <source>%1 ms</source>
       <translation>%1 밀리초</translation>
     </message>
-  </context>
+      <message>
+        <source>Artifacts fixed!</source>
+        <translation>아티팩트 수정 완료!</translation>
+    </message>
+    <message>
+        <source>Auto-heal artifacts</source>
+        <translation>아티팩트 자동 복구</translation>
+    </message>
+    <message>
+        <source>CFW tweaks</source>
+        <translation>CFW 설정</translation>
+    </message>
+    <message>
+        <source>Eject Amiibo</source>
+        <translation>Amiibo 꺼내기</translation>
+    </message>
+    <message>
+        <source>Failed to load Slot %1.</source>
+        <translation>슬롯 %1 불러오기 실패.</translation>
+    </message>
+    <message>
+        <source>Failed to save to Slot %1.</source>
+        <translation>슬롯 %1 저장 실패.</translation>
+    </message>
+    <message>
+        <source>Game state loaded from Slot %1!</source>
+        <translation>슬롯 %1에서 게임 상태를 불러왔습니다!</translation>
+    </message>
+    <message>
+        <source>Game state saved to Slot %1!</source>
+        <translation>슬롯 %1에 게임 상태를 저장했습니다!</translation>
+    </message>
+    <message>
+        <source>Inject Amiibo</source>
+        <translation>Amiibo 주입</translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation>불러오기</translation>
+    </message>
+    <message>
+        <source>Minimize to HUD</source>
+        <translation>HUD로 최소화</translation>
+    </message>
+    <message>
+        <source>Monitoring</source>
+        <translation>모니터링</translation>
+    </message>
+    <message>
+        <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
+        <translation>빠른 저장은 게임을 종료하지 않고 즉시 작동합니다 (F5 저장, F7 불러오기):</translation>
+    </message>
+    <message>
+        <source>Reload cheats</source>
+        <translation>치트 다시 불러오기</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <source>Save states</source>
+        <translation>저장 상태</translation>
+    </message>
+    <message>
+        <source>Toggle (ReverseNX)</source>
+        <translation>전환 (ReverseNX)</translation>
+    </message>
+    <message>
+        <source>Virtual Amiibo active in game</source>
+        <translation>게임에서 가상 Amiibo 활성</translation>
+    </message>
+</context>
   <context>
     <name>PlayerControlPreview</name>
     <message>
@@ -13282,7 +13398,23 @@ Error code: %3</source>
       <source>STORM SWITCH - Translate</source>
       <translation>STORM SWITCH - 번역</translation>
     </message>
-  </context>
+      <message>
+        <source>Hide floating button</source>
+        <translation>플로팅 버튼 숨기기</translation>
+    </message>
+    <message>
+        <source>Show or hide HUD subtitles</source>
+        <translation>HUD 자막 표시 또는 숨기기</translation>
+    </message>
+    <message>
+        <source>Translate screen now</source>
+        <translation>지금 화면 번역</translation>
+    </message>
+    <message>
+        <source>Translator settings...</source>
+        <translation>번역기 설정...</translation>
+    </message>
+</context>
   <context>
     <name>StormGamesWorldDialog</name>
     <message>
@@ -13550,4 +13682,11 @@ Error code: %3</source>
       <translation>게임 다운로드 폴더 선택</translation>
     </message>
   </context>
+<context>
+    <name>ConfigureGameBananaMods</name>
+    <message>
+        <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
+        <translation>전체 모드: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 활성화: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 비활성화: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+    </message>
+</context>
 </TS>

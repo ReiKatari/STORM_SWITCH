@@ -2689,4 +2689,5 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">Salto fotogrammi</string>
     <string name="frame_skip_description">0 disegna ogni fotogramma. I valori da 1 a 3 saltano i fotogrammi intermedi per aumentare la velocità mantenendo i passaggi che scrivono in memoria.</string>
     <string name="fast_forward_toggle">Avanti veloce</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (Gotico scuro)</string>
 </resources>

@@ -1580,7 +1580,7 @@ Wirklich fortfahren?</string>
     <string name="anisotropic_filtering_automatic">Automatisch</string>
     <string name="oboe">Oboe</string>
     <string name="apply_driver_current_game">Für das aktuelle Spiel</string>
-    <string name="storm_tier2_compiler">Compiler</string>
+    <string name="storm_tier2_compiler">Kompilierer</string>
     <string name="storm_tier2_compiler_description">STORM COMPILER - verlustfreier ARM64-Optimierungscompiler: fasst heisse Codepfade in JIT-Superbloecke zusammen, optimiert ARMv8.3-PAC/BTI-Befehle und beschleunigt CNTVCT_EL0-Timerabfragen fuer Nintendo Switch und Nintendo Switch 2.</string>
     <string name="storm_notif_channel_name">STORM SWITCH Spiele-Downloads</string>
     <string name="storm_notif_channel_desc">Hintergrund-Downloads aus dem STORM GAMES WORLD Katalog</string>
@@ -2434,7 +2434,7 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="network_mode_offline">Offline (Flugmodus)</string>
     <string name="network_mode_lan">Lokales Netzwerk (LAN / LDN)</string>
     <string name="network_mode_relay">Mehrspieler-Raum-Relay</string>
-    <string name="network_mode_nx2">Nintendo Switch 2 Online / NPLN</string>
+    <string name="network_mode_nx2">Nintendo Switch 2 Online (NPLN)</string>
     <string name="dns_preset">DNS-Profil</string>
     <string name="dns_preset_description">Wählt aus, welches DNS-Resolver-Profil Spielen über NIFM bereitgestellt wird.</string>
     <string name="dns_preset_auto">Automatisch (System / Smart)</string>
@@ -2596,7 +2596,7 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="game_fix_key_smart_shader_throttle">Intelligente Shader-Drosselung</string>
     <string name="game_fix_key_sync_core_speed">Kerngeschwindigkeit synchronisieren</string>
     <string name="game_fix_key_auto_stub">Automatische Dienst-Stubs</string>
-    <string name="game_fix_key_storm_tier2">Compiler</string>
+    <string name="game_fix_key_storm_tier2">Kompilierer</string>
     <string name="game_fix_key_video_framerate">Video-Bildratensynchronisation</string>
     <string name="game_fix_key_recompile_exclusives">Exklusive Instruktionen neu kompilieren</string>
     <string name="game_fix_key_unsafe_host_mmu">Direkter Host-MMU-Zugriff</string>
@@ -2726,4 +2726,5 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="frame_skip">Bildübersprung</string>
     <string name="frame_skip_description">0 zeichnet jedes Bild. Werte von 1 bis 3 überspringen Zwischenbilder für mehr Tempo und behalten speicherschreibende Zeichnungen bei.</string>
     <string name="fast_forward_toggle">Schnellvorlauf</string>
+    <string name="theme_storm_gothic">STORM GOTHIC (Dunkle Gotik)</string>
 </resources>

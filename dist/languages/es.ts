@@ -9769,7 +9769,51 @@ Would you like to bypass this and exit anyway?</source>
       <source>Установить файлы в NAND</source>
       <translation>Установить файлы в NAND</translation>
     </message>
-  </context>
+      <message>
+        <source>Continue anyway</source>
+        <translation>Continuar de todos modos</translation>
+    </message>
+    <message>
+        <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
+        <translation>No se pudieron buscar actualizaciones en GitHub y stormgamesworld.ru: %1</translation>
+    </message>
+    <message>
+        <source>Install firmware</source>
+        <translation>Instalar firmware</translation>
+    </message>
+    <message>
+        <source>No system firmware is installed (FW: None).
+
+Many Nintendo Switch games require system firmware (system fonts, Mii applets, and OS modules) and may stall on a black screen or fail to boot without it.
+
+Install firmware now or continue at your own risk?</source>
+        <translation>No hay firmware del sistema instalado (FW: Ninguno).
+
+Muchos juegos de Nintendo Switch requieren firmware del sistema (fuentes, applets Mii y módulos del SO) y pueden quedarse en pantalla negra o no iniciar sin él.
+
+¿Instalar el firmware ahora o continuar bajo tu responsabilidad?</translation>
+    </message>
+    <message>
+        <source>No system firmware is installed (FW: None).
+
+Nintendo Switch 2 titles (.nup / 0400...) require system firmware (system fonts, Mii archives, and OS modules) and usually stall on a black screen during kernel and GPU startup without it.
+
+Install firmware now or continue at your own risk?</source>
+        <translation>No hay firmware del sistema instalado (FW: Ninguno).
+
+Los títulos de Nintendo Switch 2 (.nup / 0400...) requieren firmware del sistema (fuentes, archivos Mii y módulos del SO) y normalmente se quedan en pantalla negra durante el arranque del kernel y la GPU sin él.
+
+¿Instalar el firmware ahora o continuar bajo tu responsabilidad?</translation>
+    </message>
+    <message>
+        <source>System firmware is missing (Tools -&gt; Install firmware).</source>
+        <translation>Falta el firmware del sistema (Herramientas -&gt; Instalar firmware).</translation>
+    </message>
+    <message>
+        <source>System firmware not installed</source>
+        <translation>Firmware del sistema no instalado</translation>
+    </message>
+</context>
   <context>
     <name>MigrationWorker</name>
     <message>
@@ -10173,7 +10217,79 @@ p, li { white-space: pre-wrap; }
       <source>%1 ms</source>
       <translation>%1 ms</translation>
     </message>
-  </context>
+      <message>
+        <source>Artifacts fixed!</source>
+        <translation>¡Artefactos corregidos!</translation>
+    </message>
+    <message>
+        <source>Auto-heal artifacts</source>
+        <translation>Autoreparar artefactos</translation>
+    </message>
+    <message>
+        <source>CFW tweaks</source>
+        <translation>Ajustes CFW</translation>
+    </message>
+    <message>
+        <source>Eject Amiibo</source>
+        <translation>Expulsar Amiibo</translation>
+    </message>
+    <message>
+        <source>Failed to load Slot %1.</source>
+        <translation>Error al cargar la ranura %1.</translation>
+    </message>
+    <message>
+        <source>Failed to save to Slot %1.</source>
+        <translation>Error al guardar en la ranura %1.</translation>
+    </message>
+    <message>
+        <source>Game state loaded from Slot %1!</source>
+        <translation>¡Estado cargado desde la ranura %1!</translation>
+    </message>
+    <message>
+        <source>Game state saved to Slot %1!</source>
+        <translation>¡Estado guardado en la ranura %1!</translation>
+    </message>
+    <message>
+        <source>Inject Amiibo</source>
+        <translation>Inyectar Amiibo</translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation>Cargar</translation>
+    </message>
+    <message>
+        <source>Minimize to HUD</source>
+        <translation>Minimizar al HUD</translation>
+    </message>
+    <message>
+        <source>Monitoring</source>
+        <translation>Monitorización</translation>
+    </message>
+    <message>
+        <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
+        <translation>El guardado rápido funciona al instante sin salir del juego (F5 guardar, F7 cargar):</translation>
+    </message>
+    <message>
+        <source>Reload cheats</source>
+        <translation>Recargar trucos</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Guardar</translation>
+    </message>
+    <message>
+        <source>Save states</source>
+        <translation>Estados guardados</translation>
+    </message>
+    <message>
+        <source>Toggle (ReverseNX)</source>
+        <translation>Alternar (ReverseNX)</translation>
+    </message>
+    <message>
+        <source>Virtual Amiibo active in game</source>
+        <translation>Amiibo virtual activo en el juego</translation>
+    </message>
+</context>
   <context>
     <name>PlayerControlPreview</name>
     <message>
@@ -13301,7 +13417,23 @@ Código de error: %3</translation>
       <source>STORM SWITCH - Translate</source>
       <translation>STORM SWITCH - Traducir</translation>
     </message>
-  </context>
+      <message>
+        <source>Hide floating button</source>
+        <translation>Ocultar botón flotante</translation>
+    </message>
+    <message>
+        <source>Show or hide HUD subtitles</source>
+        <translation>Mostrar u ocultar subtítulos HUD</translation>
+    </message>
+    <message>
+        <source>Translate screen now</source>
+        <translation>Traducir pantalla ahora</translation>
+    </message>
+    <message>
+        <source>Translator settings...</source>
+        <translation>Ajustes del traductor...</translation>
+    </message>
+</context>
   <context>
     <name>StormGamesWorldDialog</name>
     <message>
@@ -13569,4 +13701,11 @@ Código de error: %3</translation>
       <translation>Seleccionar carpeta de descarga de juegos</translation>
     </message>
   </context>
+<context>
+    <name>ConfigureGameBananaMods</name>
+    <message>
+        <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
+        <translation>Mods totales: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Activados: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Desactivados: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+    </message>
+</context>
 </TS>
