@@ -339,7 +339,11 @@ void StagingBufferPool::ReleaseCache(MemoryUsage usage) {
 
 void StagingBufferPool::TrimUnusedBuffers() {
     for (size_t i = 0; i < NUM_LEVELS; ++i) {
+#ifdef __ANDROID__
+        const bool keep_one_warm = (i <= 20);
+#else
         const bool keep_one_warm = (i <= 22);
+#endif
         ReleaseLevel(device_local_cache, i, true, keep_one_warm);
         ReleaseLevel(upload_cache, i, true, keep_one_warm);
         ReleaseLevel(download_cache, i, true, keep_one_warm);

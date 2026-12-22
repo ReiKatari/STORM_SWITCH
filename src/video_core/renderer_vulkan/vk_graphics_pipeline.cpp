@@ -11,6 +11,7 @@
 #include <iostream>
 #include <mutex>
 #include <span>
+#include <thread>
 #include <unordered_set>
 
 #include <boost/container/small_vector.hpp>
@@ -67,6 +68,15 @@ std::atomic<const void*> g_lto_session_cache{nullptr};
 std::mutex timed_out_pipelines_mutex;
 std::unordered_set<const void*> timed_out_pipelines;
 
+[[nodiscard]] u32 GetMaxConcurrentLtoJobs() noexcept {
+#ifdef __ANDROID__
+    return 1U;
+#else
+    static const u32 max_jobs = std::thread::hardware_concurrency() >= 8U ? 2U : 1U;
+    return max_jobs;
+#endif
+}
+
 bool CanScheduleBackgroundLto(const GplLibraryCache* cache_id, size_t pending_workers,
                               bool is_switch2, int in_flight_count) noexcept {
     if (g_lto_session_cache.load(std::memory_order_acquire) != cache_id) {
@@ -74,7 +84,7 @@ bool CanScheduleBackgroundLto(const GplLibraryCache* cache_id, size_t pending_wo
         g_lto_session_count.store(0U, std::memory_order_release);
     }
     if (pending_workers > 1 || in_flight_count > 4 ||
-        g_active_lto_jobs.load(std::memory_order_acquire) >= 1U ||
+        g_active_lto_jobs.load(std::memory_order_acquire) >= GetMaxConcurrentLtoJobs() ||
         Tegra::Texture::GetThreadWorkers().PendingCount() > 0) {
         return false;
     }
@@ -510,8 +520,8 @@ GraphicsPipeline::GraphicsPipeline(
         {
             std::scoped_lock lock{build_mutex};
             active_tasks.fetch_sub(1U, std::memory_order_acq_rel);
+            build_condvar.notify_all();
         }
-        build_condvar.notify_all();
     }};
     if (active_notify) {
         active_notify->MarkShaderBuilding();
@@ -525,9 +535,9 @@ GraphicsPipeline::GraphicsPipeline(
                 std::scoped_lock lock{build_mutex};
                 is_built.store(true, std::memory_order_release);
                 active_tasks.fetch_sub(1U, std::memory_order_acq_rel);
+                build_condvar.notify_all();
             }
             ClearTimedOutPipeline(this);
-            build_condvar.notify_all();
             if (active_notify) {
                 active_notify->MarkShaderComplete();
             }
@@ -1876,8 +1886,8 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                             {
                                                 std::scoped_lock lock{build_mutex};
                                                 active_tasks.fetch_sub(1U, std::memory_order_acq_rel);
+                                                build_condvar.notify_all();
                                             }
-                                            build_condvar.notify_all();
                                         };
                                         if (cancel_build.load(std::memory_order_acquire) ||
                                             !gpl_pre_rast || !gpl_frag) {
@@ -1892,10 +1902,20 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                                     0) {
                                                 return;
                                             }
-                                            u32 expected_active = 0U;
-                                            if (!g_active_lto_jobs.compare_exchange_strong(
-                                                    expected_active, 1U,
-                                                    std::memory_order_acq_rel)) {
+                                            const u32 max_lto_jobs = GetMaxConcurrentLtoJobs();
+                                            u32 expected_active =
+                                                g_active_lto_jobs.load(std::memory_order_acquire);
+                                            bool acquired_lto_slot = false;
+                                            while (expected_active < max_lto_jobs) {
+                                                if (g_active_lto_jobs.compare_exchange_weak(
+                                                        expected_active, expected_active + 1U,
+                                                        std::memory_order_acq_rel,
+                                                        std::memory_order_acquire)) {
+                                                    acquired_lto_slot = true;
+                                                    break;
+                                                }
+                                            }
+                                            if (!acquired_lto_slot) {
                                                 return;
                                             }
                                             SCOPE_EXIT {
@@ -1959,8 +1979,8 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                 {
                                     std::scoped_lock lock{build_mutex};
                                     active_tasks.fetch_sub(1U, std::memory_order_acq_rel);
+                                    build_condvar.notify_all();
                                 }
-                                build_condvar.notify_all();
                             }
                         }
                     } else {

@@ -555,7 +555,7 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
 #else
     if (is_switch2 && host_ram >= 24_GiB) {
         config.code_cache_size = std::uint32_t(768_MiB);
-    } else if (host_ram >= 16_GiB) {
+    } else if (is_switch2 && host_ram >= 16_GiB) {
         config.code_cache_size = std::uint32_t(512_MiB);
     } else if (host_ram >= 12_GiB) {
         config.code_cache_size = std::uint32_t(is_switch2 ? 384_MiB : 256_MiB);

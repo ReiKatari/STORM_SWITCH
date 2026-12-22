@@ -30,6 +30,16 @@ FSR::FSR(const Device& device, MemoryAllocator& memory_allocator, size_t image_c
     , m_image_count{image_count}
     , m_extent{extent}
 {
+    if (device.IsTiler()) {
+        const VkFormatProperties props =
+            device.GetPhysical().GetFormatProperties(VK_FORMAT_A2B10G10R10_UNORM_PACK32);
+        constexpr VkFormatFeatureFlags required = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT |
+                                                  VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
+                                                  VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT;
+        if ((props.optimalTilingFeatures & required) == required) {
+            m_intermediate_format = VK_FORMAT_A2B10G10R10_UNORM_PACK32;
+        }
+    }
     CreateImages(device);
     CreateRenderPasses(device);
     CreateSampler(device);
@@ -44,15 +54,15 @@ FSR::FSR(const Device& device, MemoryAllocator& memory_allocator, size_t image_c
 void FSR::CreateImages(const Device& device) {
     m_dynamic_images.resize(m_image_count);
     for (auto& images : m_dynamic_images) {
-        images.images[Easu] = CreateWrappedImage(m_memory_allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
-        images.images[Rcas] = CreateWrappedImage(m_memory_allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
-        images.image_views[Easu] = CreateWrappedImageView(device, images.images[Easu], VK_FORMAT_R16G16B16A16_SFLOAT);
-        images.image_views[Rcas] = CreateWrappedImageView(device, images.images[Rcas], VK_FORMAT_R16G16B16A16_SFLOAT);
+        images.images[Easu] = CreateWrappedImage(m_memory_allocator, m_extent, m_intermediate_format);
+        images.images[Rcas] = CreateWrappedImage(m_memory_allocator, m_extent, m_intermediate_format);
+        images.image_views[Easu] = CreateWrappedImageView(device, images.images[Easu], m_intermediate_format);
+        images.image_views[Rcas] = CreateWrappedImageView(device, images.images[Rcas], m_intermediate_format);
     }
 }
 
 void FSR::CreateRenderPasses(const Device& device) {
-    m_renderpass = CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT);
+    m_renderpass = CreateWrappedRenderPass(device, m_intermediate_format);
     for (auto& images : m_dynamic_images) {
         images.framebuffers[Easu] = CreateWrappedFramebuffer(device, m_renderpass, images.image_views[Easu], m_extent);
         images.framebuffers[Rcas] = CreateWrappedFramebuffer(device, m_renderpass, images.image_views[Rcas], m_extent);

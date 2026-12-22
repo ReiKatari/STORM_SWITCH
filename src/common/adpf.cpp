@@ -104,6 +104,7 @@ std::array<SessionState, 2> g_sessions;
 constexpr s64 MAX_REPORTED_TARGETS = 4;
 
 std::atomic<s64> g_target_ns{DEFAULT_TARGET.count()};
+std::atomic<bool> g_render_session_active{false};
 thread_local std::chrono::steady_clock::time_point t_last_frame{};
 
 SessionState& StateOf(Session session) {
@@ -114,10 +115,13 @@ bool IsBackgroundUsable(const Api& api) {
     return api.set_power_efficiency != nullptr;
 }
 
-void CloseLocked(SessionState& state) {
+void CloseLocked(Session session, SessionState& state) {
     if (state.handle != nullptr) {
         Resolve().close_session(state.handle);
         state.handle = nullptr;
+    }
+    if (session == Session::Render) {
+        g_render_session_active.store(false, std::memory_order_release);
     }
 }
 
@@ -146,7 +150,7 @@ AHintSession* CreateSessionFor(Session session, const std::vector<pid_t>& thread
 
 bool SyncLocked(Session session, SessionState& state) {
     if (state.threads.empty()) {
-        CloseLocked(state);
+        CloseLocked(session, state);
         return false;
     }
 
@@ -154,6 +158,9 @@ bool SyncLocked(Session session, SessionState& state) {
     if (state.handle != nullptr && api.set_threads != nullptr) {
         std::vector<pid_t> ids = state.threads;
         if (api.set_threads(state.handle, ids.data(), ids.size()) == 0) {
+            if (session == Session::Render) {
+                g_render_session_active.store(true, std::memory_order_release);
+            }
             return true;
         }
     }
@@ -167,8 +174,11 @@ bool SyncLocked(Session session, SessionState& state) {
                     state.threads.size());
         return false;
     }
-    CloseLocked(state);
+    CloseLocked(session, state);
     state.handle = replacement;
+    if (session == Session::Render) {
+        g_render_session_active.store(true, std::memory_order_release);
+    }
     return true;
 }
 
@@ -236,11 +246,17 @@ void RemoveCurrentThread() {
 }
 
 void SetTargetWorkDuration(std::chrono::nanoseconds target) {
-    const Api& api = Resolve();
-    if (!api.usable || target.count() <= 0) {
+    if (target.count() <= 0) {
         return;
     }
     if (g_target_ns.exchange(target.count(), std::memory_order_relaxed) == target.count()) {
+        return;
+    }
+    if (!g_render_session_active.load(std::memory_order_acquire)) {
+        return;
+    }
+    const Api& api = Resolve();
+    if (!api.usable) {
         return;
     }
     std::scoped_lock lock{g_mutex};
@@ -251,6 +267,9 @@ void SetTargetWorkDuration(std::chrono::nanoseconds target) {
 }
 
 void ReportFrameInterval() {
+    if (!g_render_session_active.load(std::memory_order_acquire)) {
+        return;
+    }
     const Api& api = Resolve();
     if (!api.usable) {
         return;
@@ -283,8 +302,9 @@ void Shutdown() {
         return;
     }
     std::scoped_lock lock{g_mutex};
-    for (SessionState& state : g_sessions) {
-        CloseLocked(state);
+    for (size_t i = 0; i < g_sessions.size(); ++i) {
+        SessionState& state = g_sessions[i];
+        CloseLocked(static_cast<Session>(i), state);
         state.threads.clear();
         state.unsupported = false;
     }

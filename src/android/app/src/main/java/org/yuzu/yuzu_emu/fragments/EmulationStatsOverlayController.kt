@@ -34,6 +34,10 @@ import org.yuzu.yuzu_emu.utils.LosslessScalingHelper
 import org.yuzu.yuzu_emu.utils.NativeConfig
 import org.yuzu.yuzu_emu.utils.ViewUtils.setVisible
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import kotlin.or
 
 /**
@@ -80,6 +84,155 @@ internal class EmulationStatsOverlayController(
     @Volatile private var cachedBatteryStatus: Int = -1
     @Volatile private var batteryReceiverRegistered: Boolean = false
     private var registeredBatteryContext: Context? = null
+
+    @Volatile private var cachedAppRamMb: Long = 0L
+    @Volatile private var cachedSysUsedRamMb: Long = 0L
+    @Volatile private var cachedCpuUsagePercent: Int = 0
+    @Volatile private var cachedGpuUsagePercent: Int = -1
+    @Volatile private var cachedRamText: String = ""
+    private var metricsExecutor: ScheduledExecutorService? = null
+    private var metricsFuture: ScheduledFuture<*>? = null
+
+    private fun startMetricsPolling() {
+        val appCtx = context?.applicationContext ?: return
+        if (metricsExecutor == null || metricsExecutor?.isShutdown == true) {
+            metricsExecutor = Executors.newSingleThreadScheduledExecutor { r ->
+                Thread(r, "StormOverlayMetrics").apply { isDaemon = true }
+            }
+        }
+        if (metricsFuture?.isCancelled == false && metricsFuture?.isDone == false) return
+        metricsFuture = metricsExecutor?.scheduleWithFixedDelay({
+            sampleMetricsBackground(appCtx)
+        }, 0L, 1000L, TimeUnit.MILLISECONDS)
+    }
+
+    private fun stopMetricsPolling() {
+        metricsFuture?.cancel(false)
+        metricsFuture = null
+    }
+
+    private fun sampleMetricsBackground(appCtx: Context) {
+        val needPerfAppRam = BooleanSetting.SHOW_APP_RAM_USAGE.getBoolean(true)
+        val needPerfSysRam = BooleanSetting.SHOW_SYSTEM_RAM_USAGE.getBoolean(true)
+        val needLoad = BooleanSetting.SHOW_DEVICE_LOAD_OVERLAY.getBoolean()
+        if (!needPerfAppRam && !needPerfSysRam && !needLoad) return
+
+        if (needPerfAppRam) {
+            cachedAppRamMb = try {
+                File("/proc/self/statm").bufferedReader().use { it.readLine() }
+                    ?.split(' ')?.getOrNull(1)?.toLongOrNull()
+                    ?.let { it * pageSizeBytes / 1000000L } ?: 0L
+            } catch (e: Exception) {
+                Log.warning("[EmulationStatsOverlay] Failed to read /proc/self/statm: ${e.message}")
+                0L
+            }
+        }
+
+        val memInfo = if (needPerfSysRam || needLoad) {
+            try {
+                val am = appCtx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+            } catch (e: Exception) {
+                Log.warning("[EmulationStatsOverlay] MemoryInfo failed: ${e.message}")
+                null
+            }
+        } else null
+
+        if (needPerfSysRam && memInfo != null) {
+            cachedSysUsedRamMb = (memInfo.totalMem - memInfo.availMem) / 1048576L
+        }
+
+        if (needLoad) {
+            var cpuUsagePercent = 0
+            val curProcessCpuTime = android.os.Process.getElapsedCpuTime()
+            val curWallTime = SystemClock.elapsedRealtime()
+            val numCores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+            if (prevCpuWallTime > 0L && curWallTime > prevCpuWallTime) {
+                val deltaCpu = curProcessCpuTime - prevCpuProcessTime
+                val deltaWall = curWallTime - prevCpuWallTime
+                val maxCpu = deltaWall * numCores
+                if (maxCpu > 0) {
+                    cpuUsagePercent = ((deltaCpu * 100.0) / maxCpu).toInt().coerceIn(0, 100)
+                }
+            }
+            prevCpuProcessTime = curProcessCpuTime
+            prevCpuWallTime = curWallTime
+
+            try {
+                val statFile = File("/proc/stat")
+                if (statFile.exists() && statFile.canRead()) {
+                    val statLine = statFile.bufferedReader().use { it.readLine() }
+                    if (statLine != null && statLine.startsWith("cpu ")) {
+                        val parts = statLine.split("\\s+".toRegex()).drop(1).mapNotNull { it.toLongOrNull() }
+                        if (parts.size >= 4) {
+                            val currentIdle = parts[3] + if (parts.size > 4) parts[4] else 0L
+                            val irq = if (parts.size > 5) parts[5] else 0L
+                            val softirq = if (parts.size > 6) parts[6] else 0L
+                            val steal = if (parts.size > 7) parts[7] else 0L
+                            val currentTotal = parts[0] + parts[1] + parts[2] + currentIdle + irq + softirq + steal
+                            val deltaTotal = currentTotal - prevCpuTotal
+                            val deltaIdle = currentIdle - prevCpuIdle
+                            if (prevCpuTotal > 0 && deltaTotal > 0) {
+                                cpuUsagePercent = (((deltaTotal - deltaIdle) * 100.0) / deltaTotal).toInt().coerceIn(0, 100)
+                            }
+                            prevCpuTotal = currentTotal
+                            prevCpuIdle = currentIdle
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.warning("[EmulationStatsOverlay] /proc/stat read failed: ${e.message}")
+            }
+            cachedCpuUsagePercent = cpuUsagePercent
+
+            var gpuUsagePercent = -1
+            try {
+                val kgslBusy = File("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage")
+                if (kgslBusy.exists() && kgslBusy.canRead()) {
+                    gpuUsagePercent = kgslBusy.readText().trim().replace("%", "").trim().toIntOrNull() ?: -1
+                }
+                if (gpuUsagePercent < 0) {
+                    val maliBusy = File("/sys/class/misc/mali0/device/utilization")
+                    if (maliBusy.exists() && maliBusy.canRead()) {
+                        gpuUsagePercent = (maliBusy.readText().trim().toIntOrNull() ?: -1).coerceIn(0, 100)
+                    }
+                }
+            } catch (_: Exception) {
+                gpuUsagePercent = -1
+            }
+            cachedGpuUsagePercent = gpuUsagePercent
+
+            var appRssGb = -1.0
+            try {
+                val statusFile = File("/proc/self/status")
+                if (statusFile.exists() && statusFile.canRead()) {
+                    statusFile.bufferedReader().use { reader ->
+                        var line = reader.readLine()
+                        while (line != null) {
+                            if (line.startsWith("VmRSS:")) {
+                                val kb = line.replace(Regex("[^0-9]"), "").toLongOrNull()
+                                if (kb != null && kb > 0L) appRssGb = kb / (1024.0 * 1024.0)
+                                break
+                            }
+                            line = reader.readLine()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.warning("[EmulationStatsOverlay] /proc/self/status read failed: ${e.message}")
+            }
+            if (memInfo != null) {
+                val sysUsedGb = (memInfo.totalMem - memInfo.availMem) / (1024.0 * 1024.0 * 1024.0)
+                val sysTotalGb = memInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
+                val gbUnit = appCtx.getString(R.string.memory_gigabyte)
+                cachedRamText = if (appRssGb >= 0.0) {
+                    String.format(java.util.Locale.US, "%.2f %s (%.1f/%.1f)", appRssGb, gbUnit, sysUsedGb, sysTotalGb)
+                } else {
+                    String.format(java.util.Locale.US, "%.1f/%.1f %s", sysUsedGb, sysTotalGb, gbUnit)
+                }
+            }
+        }
+    }
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
@@ -153,6 +306,7 @@ internal class EmulationStatsOverlayController(
         perfStatsRunnable?.let { perfStatsUpdateHandler.removeCallbacks(it) }
         socRunnable?.let { socUpdateHandler.removeCallbacks(it) }
         loadStatsRunnable?.let { loadStatsUpdateHandler.removeCallbacks(it) }
+        stopMetricsPolling()
         unregisterBatteryReceiver()
     }
 
@@ -161,6 +315,7 @@ internal class EmulationStatsOverlayController(
             return
         }
         ensureBatteryReceiverRegistered()
+        startMetricsPolling()
         if (BooleanSetting.SHOW_PERFORMANCE_OVERLAY.getBoolean()) {
             perfStatsRunnable?.let {
                 perfStatsUpdateHandler.removeCallbacks(it)
@@ -189,6 +344,9 @@ internal class EmulationStatsOverlayController(
         perfStatsUpdateHandler.removeCallbacksAndMessages(null)
         socUpdateHandler.removeCallbacksAndMessages(null)
         loadStatsUpdateHandler.removeCallbacksAndMessages(null)
+        stopMetricsPolling()
+        metricsExecutor?.shutdownNow()
+        metricsExecutor = null
         stopCoolingTimer()
         unregisterBatteryReceiver()
         perfStatsRunnable = null
@@ -316,28 +474,17 @@ internal class EmulationStatsOverlayController(
 
                     if (BooleanSetting.SHOW_APP_RAM_USAGE.getBoolean(needsGlobal)) {
                         if (sb.isNotEmpty()) sb.append(" | ")
-                        val appRamUsage = try {
-                            File("/proc/self/statm").bufferedReader().use { it.readLine() }
-                                ?.split(' ')?.getOrNull(1)?.toLongOrNull()
-                                ?.let { it * pageSizeBytes / 1000000L } ?: 0L
-                        } catch (e: Exception) {
-                            Log.warning("[EmulationStatsOverlay] Failed to read /proc/self/statm: ${e.message}")
-                            0L
-                        }
-                        sb.append(getString(R.string.process_ram, appRamUsage))
+                        startMetricsPolling()
+                        sb.append(getString(R.string.process_ram, cachedAppRamMb))
                     }
 
                     if (BooleanSetting.SHOW_SYSTEM_RAM_USAGE.getBoolean(needsGlobal)) {
                         if (sb.isNotEmpty()) sb.append(" | ")
+                        startMetricsPolling()
                         context?.let { ctx ->
-                            val activityManager =
-                                ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                            val memInfo = ActivityManager.MemoryInfo()
-                            activityManager.getMemoryInfo(memInfo)
-                            val usedRamMB = (memInfo.totalMem - memInfo.availMem) / 1048576L
                             val ramLabel = ctx.getString(R.string.overlay_ram_label)
                             val mbUnit = ctx.getString(R.string.memory_megabyte)
-                            sb.append("$ramLabel: $usedRamMB $mbUnit")
+                            sb.append("$ramLabel: $cachedSysUsedRamMb $mbUnit")
                         }
                     }
 
@@ -643,6 +790,7 @@ internal class EmulationStatsOverlayController(
         binding.showLoadOverlayText.setVisible(showLoadOverlay)
 
         if (showLoadOverlay) {
+            startMetricsPolling()
             val sb = StringBuilder()
             loadStatsUpdater = {
                 if (emulationViewModel.emulationStarted.value &&
@@ -650,113 +798,9 @@ internal class EmulationStatsOverlayController(
                 ) {
                     sb.setLength(0)
 
-                    // 1. CPU Usage Calculation (Android SELinux Safe: Process.getElapsedCpuTime() + /proc/stat fallback)
-                    var cpuUsagePercent = 0
-                    val curProcessCpuTime = android.os.Process.getElapsedCpuTime()
-                    val curWallTime = android.os.SystemClock.elapsedRealtime()
-                    val numCores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-
-                    if (prevCpuWallTime > 0L && curWallTime > prevCpuWallTime) {
-                        val deltaCpu = curProcessCpuTime - prevCpuProcessTime
-                        val deltaWall = curWallTime - prevCpuWallTime
-                        val maxCpu = deltaWall * numCores
-                        if (maxCpu > 0) {
-                            // Process CPU usage scaled across all cores (0-100%)
-                            cpuUsagePercent = ((deltaCpu * 100.0) / maxCpu).toInt().coerceIn(0, 100)
-                        }
-                    }
-                    prevCpuProcessTime = curProcessCpuTime
-                    prevCpuWallTime = curWallTime
-
-                    // Optional fallback: check /proc/stat if accessible for whole-system CPU load
-                    try {
-                        val statFile = File("/proc/stat")
-                        if (statFile.exists() && statFile.canRead()) {
-                            val statLine = statFile.bufferedReader().use { it.readLine() }
-                            if (statLine != null && statLine.startsWith("cpu ")) {
-                                val parts = statLine.split("\\s+".toRegex()).drop(1).mapNotNull { it.toLongOrNull() }
-                                if (parts.size >= 4) {
-                                    val user = parts[0]
-                                    val nice = parts[1]
-                                    val system = parts[2]
-                                    val idle = parts[3]
-                                    val iowait = if (parts.size > 4) parts[4] else 0L
-                                    val irq = if (parts.size > 5) parts[5] else 0L
-                                    val softirq = if (parts.size > 6) parts[6] else 0L
-                                    val steal = if (parts.size > 7) parts[7] else 0L
-
-                                    val currentIdle = idle + iowait
-                                    val currentTotal = user + nice + system + currentIdle + irq + softirq + steal
-
-                                    val deltaTotal = currentTotal - prevCpuTotal
-                                    val deltaIdle = currentIdle - prevCpuIdle
-
-                                    if (prevCpuTotal > 0 && deltaTotal > 0) {
-                                        val deltaActive = deltaTotal - deltaIdle
-                                        cpuUsagePercent = ((deltaActive * 100.0) / deltaTotal).toInt().coerceIn(0, 100)
-                                    }
-
-                                    prevCpuTotal = currentTotal
-                                    prevCpuIdle = currentIdle
-                                }
-                            }
-                        }
-                    } catch (e: Exception) { Log.warning("[EmulationStatsOverlay] /proc/stat read failed: ${e.message}") }
-
-                    // 2. GPU Usage Calculation
-                    var gpuUsagePercent = -1
-                    try {
-                        val kgslBusy = File("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage")
-                        if (kgslBusy.exists() && kgslBusy.canRead()) {
-                            val line = kgslBusy.readText().trim().replace("%", "").trim()
-                            gpuUsagePercent = line.toIntOrNull() ?: -1
-                        }
-                        if (gpuUsagePercent < 0) {
-                            val maliBusy = File("/sys/class/misc/mali0/device/utilization")
-                            if (maliBusy.exists() && maliBusy.canRead()) {
-                                gpuUsagePercent = (maliBusy.readText().trim().toIntOrNull() ?: -1).coerceIn(0, 100)
-                            }
-                        }
-                    } catch (e: Exception) {
-                        gpuUsagePercent = -1
-                    }
-
-                    // 3. RAM Usage (Process VmRSS + System Total/Used)
-                    var ramText = ""
-                    context?.let { ctx ->
-                        try {
-                            var appRssGb = -1.0
-                            try {
-                                val statusFile = File("/proc/self/status")
-                                if (statusFile.exists() && statusFile.canRead()) {
-                                    statusFile.bufferedReader().use { reader ->
-                                        var line = reader.readLine()
-                                        while (line != null) {
-                                            if (line.startsWith("VmRSS:")) {
-                                                val kb = line.replace(Regex("[^0-9]"), "").toLongOrNull()
-                                                if (kb != null && kb > 0L) {
-                                                    appRssGb = kb / (1024.0 * 1024.0)
-                                                }
-                                                break
-                                            }
-                                            line = reader.readLine()
-                                        }
-                                    }
-                                }
-                            } catch (e: Exception) { Log.warning("[EmulationStatsOverlay] /proc/self/status read failed: ${e.message}") }
-                            val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                            val memInfo = ActivityManager.MemoryInfo()
-                            am.getMemoryInfo(memInfo)
-                            val sysUsedGb = (memInfo.totalMem - memInfo.availMem) / (1024.0 * 1024.0 * 1024.0)
-                            val sysTotalGb = memInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
-                            val gbUnit = ctx.getString(R.string.memory_gigabyte)
-                            ramText = if (appRssGb >= 0.0) {
-                                String.format(java.util.Locale.US, "%.2f %s (%.1f/%.1f)", appRssGb, gbUnit, sysUsedGb, sysTotalGb)
-                            } else {
-                                String.format(java.util.Locale.US, "%.1f/%.1f %s", sysUsedGb, sysTotalGb, gbUnit)
-                            }
-                        } catch (e: Exception) { Log.warning("[EmulationStatsOverlay] MemoryInfo failed: ${e.message}") }
-                    }
+                    val cpuUsagePercent = cachedCpuUsagePercent
+                    val gpuUsagePercent = cachedGpuUsagePercent
+                    val ramText = cachedRamText
 
                     // 4. Device Temperature
                     val temp = getBatteryTemperature()

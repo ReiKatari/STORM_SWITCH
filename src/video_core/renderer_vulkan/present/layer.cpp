@@ -16,6 +16,7 @@
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
 
 #include "common/settings.h"
+#include "core/dynamic_performance_scaler.h"
 #include "video_core/framebuffer_config.h"
 #include "video_core/renderer_vulkan/present/fsr.h"
 #include "video_core/renderer_vulkan/present/sgsr.h"
@@ -118,11 +119,27 @@ void Layer::ConfigureDraw(const Device& device, PresentPushConstants* out_push_c
 
     SetAntiAliasPass(device, current_render_extent);
 
-    const VkExtent2D window_size{
+    const VkExtent2D raw_window_size{
         .width = (std::max)(1u, layout.screen.GetWidth()),
         .height = (std::max)(1u, layout.screen.GetHeight()),
     };
-    UpdateScalingFilter(device, window_size);
+    VkExtent2D scaler_output_size = raw_window_size;
+    if (Settings::values.dynamic_performance_scaler.GetValue()) {
+        const auto& ri = Settings::values.resolution_info;
+        const float user_scale =
+            (std::max)(0.25f, static_cast<float>(ri.up_scale) / static_cast<float>(1U << ri.down_shift));
+        const float effective_scale = Core::DynamicPerformanceScaler::GetEffectiveScaleFactor();
+        if (effective_scale < user_scale - 0.01f) {
+            const float ratio = std::clamp(effective_scale / user_scale, 0.5f, 1.0f);
+            const u32 scaled_w = (std::max)(320u, (static_cast<u32>(raw_window_size.width * ratio) + 1u) & ~1u);
+            const u32 scaled_h = (std::max)(180u, (static_cast<u32>(raw_window_size.height * ratio) + 1u) & ~1u);
+            scaler_output_size = {
+                .width = (std::min)(raw_window_size.width, scaled_w),
+                .height = (std::min)(raw_window_size.height, scaled_h),
+            };
+        }
+    }
+    UpdateScalingFilter(device, scaler_output_size);
 
     // Finish any pending renderpass
     scheduler.RequestOutsideRenderPassOperationContext();

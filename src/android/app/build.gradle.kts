@@ -345,6 +345,12 @@ android {
             manifestPlaceholders += mapOf("appNameBase" to "STORM SWITCH")
             resValue("string", "app_name_suffixed", "STORM SWITCH")
 
+            externalNativeBuild {
+                cmake {
+                    arguments.add("-DYUZU_BUILD_PRESET=optimized")
+                }
+            }
+
             ndk {
                 abiFilters += listOf("arm64-v8a")
             }
