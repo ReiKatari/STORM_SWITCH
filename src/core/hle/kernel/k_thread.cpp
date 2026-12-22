@@ -122,7 +122,10 @@ namespace Kernel {
         ASSERT(0 <= virt_core && virt_core < static_cast<s32>(Common::BitSize<u64>()));
 
         // Convert the virtual core to a physical core (Switch 1 vs Switch 2 6+2 core map).
-        const bool is_s2 = (owner != nullptr) ? owner->IsSwitch2() : kernel.IsSwitch2();
+        const bool is_s2 = (owner != nullptr)
+                               ? owner->IsSwitch2()
+                               : (kernel.IsSwitch2() ||
+                                  kernel.ActiveCoreCount() > Core::Hardware::SWITCH1_CPU_CORES);
         const s32 phys_core = Core::Hardware::VirtualToPhysicalCore(virt_core, is_s2);
         ASSERT(0 <= phys_core && phys_core < static_cast<s32>(kernel.ActiveCoreCount()));
 
@@ -631,7 +634,10 @@ namespace Kernel {
             // Set our affinity mask.
             m_virtual_affinity_mask = v_affinity_mask;
 
-            const bool is_s2 = (m_parent != nullptr) ? m_parent->IsSwitch2() : kernel.IsSwitch2();
+            const bool is_s2 = (m_parent != nullptr)
+                                   ? m_parent->IsSwitch2()
+                                   : (kernel.IsSwitch2() ||
+                                      kernel.ActiveCoreCount() > Core::Hardware::SWITCH1_CPU_CORES);
             // Translate the virtual core to a physical core.
             if (core_id >= 0) {
                 core_id = Core::Hardware::VirtualToPhysicalCore(core_id, is_s2);

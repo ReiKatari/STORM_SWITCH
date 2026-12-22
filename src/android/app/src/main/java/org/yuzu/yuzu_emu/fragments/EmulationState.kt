@@ -52,6 +52,18 @@ internal class EmulationState(
         }
     }
 
+    fun awaitStopBriefly(timeoutMs: Long = 1500L) {
+        if (!::emulationThread.isInitialized) return
+        if (Thread.currentThread() === emulationThread) return
+        try {
+            if (emulationThread.isAlive) {
+                emulationThread.join(timeoutMs)
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
     @Synchronized
     fun pause() {
         if (state != State.PAUSED) {

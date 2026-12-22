@@ -99,6 +99,7 @@ private:
 #ifdef _WIN32
     /// Cubeb required COM to be initialized multi-threaded on Windows
     u32 com_init_result = 0;
+    unsigned long com_init_thread_id = 0;
 #endif
 };
 

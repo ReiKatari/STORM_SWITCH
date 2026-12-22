@@ -78,8 +78,11 @@ OpusDecoder::OpusDecoder(Core::System& system_) : system{system_} {
 }
 
 OpusDecoder::~OpusDecoder() {
-    if (!running) {
-        init_thread.request_stop();
+    init_thread.request_stop();
+    if (init_thread.joinable()) {
+        init_thread.join();
+    }
+    if (!running.exchange(false, std::memory_order_acq_rel)) {
         return;
     }
 
@@ -89,14 +92,15 @@ OpusDecoder::~OpusDecoder() {
     ASSERT_MSG(msg == Message::ShutdownOK, "Expected Opus shutdown code {}, got {}",
                Message::ShutdownOK, msg);
     main_thread.request_stop();
-    main_thread.join();
+    if (main_thread.joinable()) {
+        main_thread.join();
+    }
     for (auto& [_, entry] : multistream_fallbacks) {
         if (entry.decoder) {
             opus_multistream_decoder_destroy(entry.decoder);
         }
     }
     multistream_fallbacks.clear();
-    running = false;
 }
 
 void OpusDecoder::Send(Direction dir, u32 message) {

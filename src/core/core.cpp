@@ -91,6 +91,10 @@
 #include "video_core/vulkan_common/vulkan_library.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
+namespace Vulkan {
+std::string GetCustomDriverDisplayName();
+}
+
 // This is defined by synchapi.h and conflicts with Timing::CreateEvent
 #undef CreateEvent
 
@@ -691,29 +695,68 @@ struct System::Impl {
 
         // Probe Vulkan physical device vendor before SetupForApplicationProcess so per-game
         // GPU/Vulkan overrides apply BEFORE RendererVulkan, PipelineCache, and TextureCache init.
+        // Cache the probed vendor per (vulkan_device, window_type, custom_driver_name) so
+        // subsequent game launches skip OpenLibrary + CreateInstance + EnumeratePhysicalDevices.
         if (Settings::values.renderer_backend.GetValue() == Settings::RendererBackend::Vulkan) {
             try {
-                auto probe_ctx = emu_window.CreateSharedContext();
-                if (auto lib = Vulkan::OpenLibrary(probe_ctx.get()); lib && lib->IsOpen()) {
-                    Vulkan::vk::InstanceDispatch dld{};
-                    auto instance = Vulkan::CreateInstance(
-                        *lib, dld, VK_API_VERSION_1_1, emu_window.GetWindowInfo().type, false, {});
-                    const auto physical_devices = instance.EnumeratePhysicalDevices();
-                    if (!physical_devices.empty()) {
-                        const s32 dev_idx = Settings::values.vulkan_device.GetValue();
-                        const size_t safe_idx =
-                            (dev_idx >= 0 && static_cast<size_t>(dev_idx) < physical_devices.size())
-                                ? static_cast<size_t>(dev_idx)
-                                : 0;
-                        const Vulkan::vk::PhysicalDevice phys_dev{physical_devices[safe_idx], dld};
-                        const auto props = phys_dev.GetProperties();
-                        std::string_view dev_name{props.deviceName};
-                        if (dev_name.find("Xclipse") != std::string_view::npos ||
-                            dev_name.find("xclipse") != std::string_view::npos) {
-                            Core::GameFixDatabase::SetDetectedGpuVendor("Xclipse");
-                        } else {
-                            Core::GameFixDatabase::SetDetectedGpuVendorFromDriver(
-                                props.vendorID, std::string{dev_name});
+                struct CachedVulkanProbe {
+                    u32 vendor_id{};
+                    std::string device_name;
+                    bool is_xclipse{};
+                };
+                static std::mutex s_probe_cache_mutex;
+                static std::unordered_map<std::string, CachedVulkanProbe> s_probe_cache;
+                const s32 dev_idx = Settings::values.vulkan_device.GetValue();
+                const std::string probe_key = fmt::format(
+                    "{}|{}|{}", dev_idx, static_cast<u32>(emu_window.GetWindowInfo().type),
+                    Vulkan::GetCustomDriverDisplayName());
+
+                bool cache_hit = false;
+                CachedVulkanProbe cached{};
+                {
+                    std::scoped_lock lock{s_probe_cache_mutex};
+                    if (const auto it = s_probe_cache.find(probe_key); it != s_probe_cache.end()) {
+                        cached = it->second;
+                        cache_hit = true;
+                    }
+                }
+
+                if (cache_hit) {
+                    if (cached.is_xclipse) {
+                        Core::GameFixDatabase::SetDetectedGpuVendor("Xclipse");
+                    } else {
+                        Core::GameFixDatabase::SetDetectedGpuVendorFromDriver(
+                            cached.vendor_id, cached.device_name);
+                    }
+                } else {
+                    auto probe_ctx = emu_window.CreateSharedContext();
+                    if (auto lib = Vulkan::OpenLibrary(probe_ctx.get()); lib && lib->IsOpen()) {
+                        Vulkan::vk::InstanceDispatch dld{};
+                        auto instance = Vulkan::CreateInstance(
+                            *lib, dld, VK_API_VERSION_1_1, emu_window.GetWindowInfo().type, false, {});
+                        const auto physical_devices = instance.EnumeratePhysicalDevices();
+                        if (!physical_devices.empty()) {
+                            const size_t safe_idx =
+                                (dev_idx >= 0 && static_cast<size_t>(dev_idx) < physical_devices.size())
+                                    ? static_cast<size_t>(dev_idx)
+                                    : 0;
+                            const Vulkan::vk::PhysicalDevice phys_dev{physical_devices[safe_idx], dld};
+                            const auto props = phys_dev.GetProperties();
+                            std::string dev_name{props.deviceName};
+                            const bool is_xclipse =
+                                dev_name.find("Xclipse") != std::string::npos ||
+                                dev_name.find("xclipse") != std::string::npos;
+                            {
+                                std::scoped_lock lock{s_probe_cache_mutex};
+                                s_probe_cache.emplace(
+                                    probe_key, CachedVulkanProbe{props.vendorID, dev_name, is_xclipse});
+                            }
+                            if (is_xclipse) {
+                                Core::GameFixDatabase::SetDetectedGpuVendor("Xclipse");
+                            } else {
+                                Core::GameFixDatabase::SetDetectedGpuVendorFromDriver(
+                                    props.vendorID, std::move(dev_name));
+                            }
                         }
                     }
                 }
@@ -830,8 +873,11 @@ struct System::Impl {
         exit_locked = false;
         exit_requested = false;
         if (gpu_core) {
-            LOG_INFO(Core, "ShutdownMainProcess: [0/10] gpu_core.NotifyShutdown (+{} ms)", elapsed_ms());
-            gpu_core->NotifyShutdown();
+            LOG_INFO(Core, "ShutdownMainProcess: [0/10] gpu_core.SignalShutdown (+{} ms)", elapsed_ms());
+            gpu_core->SignalShutdown();
+        }
+        if (host1x_core) {
+            host1x_core->GetSyncpointManager().NotifyShutdown();
         }
         stop_event.request_stop();
         core_timing.SyncPause(false);
@@ -841,7 +887,6 @@ struct System::Impl {
         if (!all_suspended) {
             LOG_WARNING(Core, "ShutdownMainProcess: guest cores remained active during suspend wait; closing services and joining CPU threads before teardown");
         }
-        core_timing.SyncPause(true);
         LOG_INFO(Core, "ShutdownMainProcess: [2/10] kernel.CloseServices (+{} ms)", elapsed_ms());
         kernel.CloseServices();
         if (was_powered_on || !all_suspended) {
@@ -850,6 +895,10 @@ struct System::Impl {
         }
         LOG_INFO(Core, "ShutdownMainProcess: [4/10] cpu_manager.Shutdown (+{} ms)", elapsed_ms());
         cpu_manager.Shutdown();
+        core_timing.SyncPause(true);
+        if (gpu_core) {
+            gpu_core->NotifyShutdown();
+        }
 
         // Stop and clear cheat engines first so a running cheat tick cannot access freed mutexes.
         core_timing.UnscheduleEvent(cheat_engines_event, Timing::UnscheduleEventType::NoWait);
@@ -866,6 +915,7 @@ struct System::Impl {
         LOG_INFO(Core, "ShutdownMainProcess: [7/10] audio_core.reset (+{} ms)", elapsed_ms());
         audio_core.reset();
         if (host1x_core) {
+            host1x_core->Shutdown();
             host1x_core->MemoryManager().BindInterface(nullptr);
         }
         LOG_INFO(Core, "ShutdownMainProcess: [8/10] gpu_core.reset (+{} ms)", elapsed_ms());

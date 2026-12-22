@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <atomic>
 #include <chrono>
 #include <thread>
 
@@ -17,6 +18,30 @@
 namespace Kernel {
 
 namespace {
+
+std::atomic<u32> g_shutdown_lock_timeouts{0};
+std::atomic<s64> g_last_shutdown_timeout_ns{0};
+
+std::chrono::milliseconds ShutdownLockDeadline(std::chrono::milliseconds normal_budget) {
+    const s64 now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                           std::chrono::steady_clock::now().time_since_epoch())
+                           .count();
+    const s64 last_ns = g_last_shutdown_timeout_ns.load(std::memory_order_relaxed);
+    if (last_ns != 0 && (now_ns - last_ns) > 5'000'000'000LL) {
+        g_shutdown_lock_timeouts.store(0, std::memory_order_relaxed);
+    }
+    return g_shutdown_lock_timeouts.load(std::memory_order_relaxed) >= 5U
+               ? std::chrono::milliseconds{1}
+               : normal_budget;
+}
+
+void RecordShutdownLockTimeout() {
+    const s64 now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                           std::chrono::steady_clock::now().time_since_epoch())
+                           .count();
+    g_last_shutdown_timeout_ns.store(now_ns, std::memory_order_relaxed);
+    g_shutdown_lock_timeouts.fetch_add(1, std::memory_order_relaxed);
+}
 
 class ThreadQueueImplForKLightLock final : public KThreadQueue {
 public:
@@ -38,7 +63,9 @@ public:
 void KLightLock::Lock() {
     const uintptr_t cur_thread = uintptr_t(GetCurrentThreadPointer(m_kernel));
     KThread* cur_thread_ptr = reinterpret_cast<KThread*>(cur_thread);
-    int shutdown_retries = 0;
+    std::chrono::steady_clock::time_point shutdown_deadline{};
+    bool shutdown_timer_started = false;
+    int shutdown_yields = 0;
 
     while (true) {
         uintptr_t old_tag = m_tag.load(std::memory_order_relaxed);
@@ -51,7 +78,13 @@ void KLightLock::Lock() {
                 }
                 continue;
             }
-            if (shutdown_retries >= 250) {
+            const auto now = std::chrono::steady_clock::now();
+            if (!shutdown_timer_started) {
+                shutdown_deadline = now + ShutdownLockDeadline(std::chrono::milliseconds{10});
+                shutdown_timer_started = true;
+            }
+            if (now >= shutdown_deadline) {
+                RecordShutdownLockTimeout();
                 LOG_WARNING(Kernel,
                             "KLightLock::Lock: timed out during shutdown while lock is still "
                             "owned by another thread; skipping without corrupting wait state");
@@ -69,8 +102,12 @@ void KLightLock::Lock() {
                     owner_thread->ContinueIfHasKernelWaiters(m_kernel);
                 }
             }
-            ++shutdown_retries;
-            std::this_thread::sleep_for(std::chrono::microseconds(200));
+            if (shutdown_yields < 4) {
+                ++shutdown_yields;
+                std::this_thread::yield();
+            } else {
+                std::this_thread::sleep_for(std::chrono::microseconds(500));
+            }
             continue;
         }
 
@@ -86,7 +123,9 @@ void KLightLock::Lock() {
 bool KLightLock::TryLockInterruptible() {
     const uintptr_t cur_thread = uintptr_t(GetCurrentThreadPointer(m_kernel));
     KThread* cur_thread_ptr = reinterpret_cast<KThread*>(cur_thread);
-    int shutdown_retries = 0;
+    std::chrono::steady_clock::time_point shutdown_deadline{};
+    bool shutdown_timer_started = false;
+    int shutdown_yields = 0;
 
     while (true) {
         uintptr_t old_tag = m_tag.load(std::memory_order_relaxed);
@@ -99,7 +138,13 @@ bool KLightLock::TryLockInterruptible() {
                 }
                 continue;
             }
-            if (shutdown_retries >= 100) {
+            const auto now = std::chrono::steady_clock::now();
+            if (!shutdown_timer_started) {
+                shutdown_deadline = now + ShutdownLockDeadline(std::chrono::milliseconds{5});
+                shutdown_timer_started = true;
+            }
+            if (now >= shutdown_deadline) {
+                RecordShutdownLockTimeout();
                 LOG_WARNING(Kernel,
                             "KLightLock::TryLockInterruptible: cancelled during shutdown while "
                             "lock is still owned by another thread");
@@ -117,8 +162,12 @@ bool KLightLock::TryLockInterruptible() {
                     owner_thread->ContinueIfHasKernelWaiters(m_kernel);
                 }
             }
-            ++shutdown_retries;
-            std::this_thread::sleep_for(std::chrono::microseconds(200));
+            if (shutdown_yields < 4) {
+                ++shutdown_yields;
+                std::this_thread::yield();
+            } else {
+                std::this_thread::sleep_for(std::chrono::microseconds(500));
+            }
             continue;
         }
 

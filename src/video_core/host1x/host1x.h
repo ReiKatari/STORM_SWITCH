@@ -181,6 +181,7 @@ public:
 
     void StartDevice(s32 fd, ChannelType type, u32 syncpt);
     void StopDevice(s32 fd, ChannelType type);
+    void Shutdown();
 
     [[nodiscard]] bool ValidFd(s32 fd) const {
         return fd >= 0 && static_cast<size_t>(fd) < devices.size();

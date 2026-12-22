@@ -30,12 +30,16 @@ public:
     ~CrashReportDialog() override;
 
     static void CheckAndShowPendingCrashReport(QWidget* parent);
+    static void MarkSessionActive(u64 title_id);
+    static void ClearSessionActive();
+    static QString PerformSafeRecoveryIfNeeded(u64* out_title_id = nullptr);
 
     bool ShouldRestart() const { return m_restart_requested; }
 
 private slots:
     void OnCopyReport();
     void OnOpenDumpFolder();
+    void OnClearShaderCache();
     void OnRestart();
 
 private:
@@ -47,6 +51,7 @@ private:
     QTextEdit* m_register_view{nullptr};
     QPushButton* m_btn_copy{nullptr};
     QPushButton* m_btn_open_folder{nullptr};
+    QPushButton* m_btn_clear_cache{nullptr};
     QPushButton* m_btn_restart{nullptr};
     QPushButton* m_btn_close{nullptr};
 };

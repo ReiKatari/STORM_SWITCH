@@ -1691,6 +1691,10 @@ private:
     Common::FramePacer m_vblank_pacer{};
 
     void PaceToVblank() {
+        if (!system.IsPoweredOn() || system.IsShuttingDown()) {
+            m_vblank_pacer.Reset();
+            return;
+        }
         if (!Settings::values.use_speed_limit.GetValue() || Settings::SpeedLimit() == 0) {
             m_vblank_pacer.Reset();
             return;
@@ -1721,8 +1725,9 @@ private:
             });
             SCOPE_EXIT { syncpoints.DeregisterGuestAction(fence_id, action_handle); };
             std::unique_lock lk{wake->mutex};
-            while (!wake->done && system.IsPoweredOn() && std::chrono::steady_clock::now() < deadline) {
-                wake->cv.wait_for(lk, std::chrono::milliseconds{50});
+            while (!wake->done && system.IsPoweredOn() && !system.IsShuttingDown() &&
+                   std::chrono::steady_clock::now() < deadline) {
+                wake->cv.wait_for(lk, std::chrono::milliseconds{10});
             }
         }
         if (!syncpoints.IsReadyGuest(fence_id, fence_value) && m_wait_timeouts++ < 64) {

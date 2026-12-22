@@ -202,6 +202,33 @@ void SyncpointManager::FastForwardSyncpoint(u32 syncpoint_id, u32 target_value) 
     advance(syncpoints_host[syncpoint_id], wait_host_cv, host_action_storage[syncpoint_id]);
 }
 
+void SyncpointManager::NotifyShutdown() {
+    shutting_down.store(true, std::memory_order_release);
+    std::vector<std::function<void()>> actions;
+    {
+        std::scoped_lock lk(guard);
+        for (auto& list : guest_action_storage) {
+            for (auto& entry : list) {
+                actions.push_back(std::move(entry.action));
+            }
+            list.clear();
+        }
+        for (auto& list : host_action_storage) {
+            for (auto& entry : list) {
+                actions.push_back(std::move(entry.action));
+            }
+            list.clear();
+        }
+        wait_guest_cv.notify_all();
+        wait_host_cv.notify_all();
+    }
+    for (auto& act : actions) {
+        if (act) {
+            act();
+        }
+    }
+}
+
 void SyncpointManager::Increment(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
                                  std::list<RegisteredAction>& action_storage,
                                  std::optional<u32> mirrored_id) {
@@ -242,7 +269,8 @@ void SyncpointManager::Increment(std::atomic<u32>& syncpoint, std::condition_var
 bool SyncpointManager::WaitFor(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
                                u32 expected_value, std::chrono::milliseconds timeout) {
     const auto reached = [&]() {
-        return static_cast<s32>(syncpoint.load(std::memory_order_acquire) - expected_value) >= 0;
+        return shutting_down.load(std::memory_order_acquire) ||
+               static_cast<s32>(syncpoint.load(std::memory_order_acquire) - expected_value) >= 0;
     };
     if (reached()) {
         return true;
@@ -253,7 +281,10 @@ bool SyncpointManager::WaitFor(std::atomic<u32>& syncpoint, std::condition_varia
 
 void SyncpointManager::Wait(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
                             u32 expected_value) {
-    const auto pred = [&]() { return syncpoint.load(std::memory_order_acquire) >= expected_value; };
+    const auto pred = [&]() {
+        return shutting_down.load(std::memory_order_acquire) ||
+               syncpoint.load(std::memory_order_acquire) >= expected_value;
+    };
     if (pred()) {
         return;
     }

@@ -129,14 +129,20 @@ void GpuSplit::MaybeStart(Core::System& system_) {
              front_macros ? ", macros on the first" : "");
 }
 
-void GpuSplit::Stop() {
+void GpuSplit::SignalStop() {
     active.store(false, std::memory_order_seq_cst);
     if (back_thread.joinable()) {
         back_thread.request_stop();
-        wake.fetch_add(1, std::memory_order_seq_cst);
-        wake.notify_all();
-        front_wake.fetch_add(1, std::memory_order_seq_cst);
-        front_wake.notify_all();
+    }
+    wake.fetch_add(1, std::memory_order_seq_cst);
+    wake.notify_all();
+    front_wake.fetch_add(1, std::memory_order_seq_cst);
+    front_wake.notify_all();
+}
+
+void GpuSplit::Stop() {
+    SignalStop();
+    if (back_thread.joinable()) {
         back_thread.join();
     }
     // The split is static and outlives the emulation session. The next session's back thread

@@ -125,6 +125,7 @@ public:
 
     void TickGPU(bool is_async);
 
+    void SignalShutdown();
     void NotifyShutdown();
 
 private:

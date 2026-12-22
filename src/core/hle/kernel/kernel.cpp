@@ -91,6 +91,7 @@ struct KernelCore::Impl {
     }
 
     void Initialize(KernelCore& kernel) {
+        worker_task_manager.Restart();
         hardware_timer.emplace(kernel);
         hardware_timer->Initialize();
 
@@ -138,6 +139,7 @@ struct KernelCore::Impl {
         };
 
         CloseServices();
+        worker_task_manager.StopAndDrain();
 
         if (application_process) {
             application_process->Close(system.Kernel());

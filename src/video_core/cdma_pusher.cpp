@@ -91,7 +91,21 @@ CDmaPusher::CDmaPusher(Host1x::Host1x& host1x_, s32 id)
     });
 }
 
-CDmaPusher::~CDmaPusher() = default;
+void CDmaPusher::StopThread() {
+    if (thread.joinable()) {
+        thread.request_stop();
+        {
+            std::scoped_lock l{command_mutex};
+            command_lists.clear();
+            command_cv.notify_all();
+        }
+        thread.join();
+    }
+}
+
+CDmaPusher::~CDmaPusher() {
+    StopThread();
+}
 
 void CDmaPusher::ExecuteCommand(u32 method, u32 arg) {
     switch (current_class) {

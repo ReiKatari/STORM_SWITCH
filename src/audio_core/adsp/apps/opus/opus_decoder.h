@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <thread>
 #include <unordered_map>
@@ -88,7 +89,7 @@ private:
     /// Main thread
     std::jthread main_thread{};
     /// The current state
-    bool running{};
+    std::atomic<bool> running{false};
     /// Structure shared with the host, input data set by the host before sending a mailbox message,
     /// and the responses are written back by the OpusDecoder.
     struct MultiStreamFallback {

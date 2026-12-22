@@ -961,6 +961,7 @@ void MainWindow::PrepareForProcessExit() {
         QtCommon::system->HIDCore().UnloadInputDevices();
     }
     Network::Shutdown();
+    CrashReportDialog::ClearSessionActive();
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {

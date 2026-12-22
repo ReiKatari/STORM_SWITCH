@@ -88,7 +88,8 @@ public:
         : SinkStream(system_, type_), ctx{ctx_}, output_device_id{output_device},
           input_device_id{input_device}, sink_adaptive_latency{sink_adaptive_latency_} {
 #ifdef _WIN32
-        CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        com_init_result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        com_init_thread_id = GetCurrentThreadId();
 #endif
         name = name_;
         device_channels = device_channels_;
@@ -196,7 +197,9 @@ public:
         Finalize();
 
 #ifdef _WIN32
-        CoUninitialize();
+        if (SUCCEEDED(com_init_result) && GetCurrentThreadId() == com_init_thread_id) {
+            CoUninitialize();
+        }
 #endif
     }
 
@@ -333,12 +336,17 @@ private:
     cubeb_devid input_device_id{};
     std::atomic<u32>* sink_adaptive_latency{nullptr};
     u32 current_latency_frames{0};
+#ifdef _WIN32
+    u32 com_init_result = 0x80004005u; // E_FAIL
+    unsigned long com_init_thread_id = 0;
+#endif
 };
 
 CubebSink::CubebSink(std::string_view target_device_name) {
     // Cubeb requires COM to be initialized on the thread calling cubeb_init on Windows
 #ifdef _WIN32
     com_init_result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    com_init_thread_id = GetCurrentThreadId();
 #endif
 
 #if defined(__ANDROID__)
@@ -397,7 +405,7 @@ CubebSink::~CubebSink() {
     cubeb_destroy(ctx);
 
 #ifdef _WIN32
-    if (SUCCEEDED(com_init_result)) {
+    if (SUCCEEDED(com_init_result) && GetCurrentThreadId() == com_init_thread_id) {
         CoUninitialize();
     }
 #endif

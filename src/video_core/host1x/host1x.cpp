@@ -55,4 +55,17 @@ void Host1x::StopDevice(s32 fd, ChannelType type) {
     frame_queue.Close(fd);
 }
 
+void Host1x::Shutdown() {
+    syncpoint_manager.NotifyShutdown();
+    for (auto& device : devices) {
+        if (auto* const nvdec = std::get_if<Tegra::Host1x::Nvdec>(&device)) {
+            nvdec->StopThread();
+        } else if (auto* const vic = std::get_if<Tegra::Host1x::Vic>(&device)) {
+            vic->StopThread();
+        }
+        device.emplace<std::monostate>();
+    }
+    frame_queue.Clear();
+}
+
 } // namespace Tegra::Host1x

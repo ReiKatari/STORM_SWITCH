@@ -755,6 +755,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
         return;
     }
 
+    CrashReportDialog::MarkSessionActive(title_id);
     QtCommon::system->SetShuttingDown(false);
     game_list->setDisabled(true);
 
@@ -1106,7 +1107,7 @@ void MainWindow::OnEmulationStopTimeExpired() {
     }
     QtCommon::emu_thread->ForceStop();
 
-    // Second-stage watchdog: guarantee UI recovery even if EmuThread stalls during teardown.
+    // Second-stage watchdog: give Switch 2 teardown up to 8s before forcing UI recovery wait.
     shutdown_timer.stop();
     shutdown_timer.disconnect();
     shutdown_timer.setSingleShot(true);
@@ -1115,13 +1116,13 @@ void MainWindow::OnEmulationStopTimeExpired() {
             return;
         }
         LOG_CRITICAL(Frontend,
-                     "Shutdown watchdog expired (3500ms after ForceStop): emu_running={}, "
-                     "system_shutting_down={}; forcing UI recovery",
+                     "Shutdown watchdog expired (8000ms after ForceStop): emu_running={}, "
+                     "system_shutting_down={}; entering safe async wait",
                      QtCommon::emu_thread ? QtCommon::emu_thread->isRunning() : false,
                      QtCommon::system ? QtCommon::system->IsShuttingDown() : false);
         OnEmulationStopped();
     });
-    shutdown_timer.start(3500);
+    shutdown_timer.start(8000);
 }
 
 void MainWindow::OnEmulationStopped() {
@@ -1163,12 +1164,19 @@ void MainWindow::OnEmulationStopped() {
                 }
                 return !QtCommon::emu_thread->isRunning();
             };
-            if (!wait_with_wsi_pump(5000)) {
-                LOG_WARNING(Frontend, "EmuThread did not exit within 5s; waiting an additional 5s");
-                if (!wait_with_wsi_pump(5000)) {
-                    LOG_CRITICAL(Frontend, "EmuThread hung during shutdown, forcefully terminating before context cleanup");
-                    QtCommon::emu_thread->terminate();
-                    QtCommon::emu_thread->wait(2000);
+            if (!wait_with_wsi_pump(10000)) {
+                LOG_WARNING(Frontend, "EmuThread did not exit within 10s; waiting an additional 10s");
+                if (!wait_with_wsi_pump(10000)) {
+                    LOG_CRITICAL(Frontend,
+                                 "EmuThread still shutting down after 20s; deferring teardown "
+                                 "without TerminateThread to prevent heap/SRWLOCK corruption");
+                    shutdown_timer.stop();
+                    shutdown_timer.disconnect();
+                    shutdown_timer.setSingleShot(true);
+                    connect(&shutdown_timer, &QTimer::timeout, this,
+                            &MainWindow::OnEmulationStopped);
+                    shutdown_timer.start(2000);
+                    return;
                 }
             }
         }
@@ -1259,7 +1267,10 @@ void MainWindow::OnEmulationStopped() {
     current_game_path.clear();
 
     // When closing the game, destroy the GLWindow to clear the context after the game is closed
-    render_window->ReleaseRenderTarget();
+    if (!QtCommon::emu_thread) {
+        render_window->ReleaseRenderTarget();
+    }
+    CrashReportDialog::ClearSessionActive();
 
     // Enable game list
     game_list->setEnabled(true);

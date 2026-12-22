@@ -115,6 +115,8 @@ public:
         command_cv.notify_one();
     }
 
+    void StopThread();
+
 protected:
     explicit CDmaPusher(Host1x::Host1x& host1x, s32 id);
 

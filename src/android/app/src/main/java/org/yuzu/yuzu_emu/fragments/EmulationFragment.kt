@@ -893,6 +893,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         clearPausedFrame()
         _binding = null
         if (!hasNewerEmulationFragment()) {
+            emulationState.awaitStopBriefly(1500L)
             GameFixDatabase.cleanupSession(game)
             try {
                 NativeConfig.unloadPerGameConfig()

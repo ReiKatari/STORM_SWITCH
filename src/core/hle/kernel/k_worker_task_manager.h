@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <memory>
+
 #include "common/common_types.h"
 #include "common/thread_worker.h"
 
@@ -21,12 +23,14 @@ public:
     KWorkerTaskManager();
 
     static void AddTask(KernelCore& kernel, WorkerType type, KWorkerTask* task);
+    void StopAndDrain();
+    void Restart();
 
 private:
     void AddTask(KernelCore& kernel, KWorkerTask* task);
 
 private:
-    Common::ThreadWorker m_waiting_thread;
+    std::unique_ptr<Common::ThreadWorker> m_waiting_thread;
 };
 
 } // namespace Kernel

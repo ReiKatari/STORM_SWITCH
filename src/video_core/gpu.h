@@ -237,6 +237,9 @@ public:
     /// core timing events.
     void Start();
 
+    /// Signals GPU threads and waiters to stop without joining yet.
+    void SignalShutdown();
+
     /// Performs any additional necessary steps to shutdown GPU emulation.
     void NotifyShutdown();
 

@@ -117,6 +117,9 @@ public:
     /// mirroring guest updates, firing registered actions, and notifying all cv waiters.
     void AdvanceTo(u32 syncpoint_id, u32 target_value);
 
+    /// Wakes all waiting guest/host syncpoint waiters and registered actions during shutdown.
+    void NotifyShutdown();
+
 private:
     void Increment(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
                    std::list<RegisteredAction>& action_storage,
@@ -142,6 +145,7 @@ private:
     std::array<std::list<RegisteredAction>, NUM_MAX_SYNCPOINTS> host_action_storage;
 
     std::mutex guard;
+    std::atomic_bool shutting_down{false};
     u64 last_action_id{};
     GuestMirror guest_mirror; ///< Guarded by `guard`.
     std::array<std::atomic<u64>, (NUM_MAX_SYNCPOINTS + 63) / 64> guest_moved{};

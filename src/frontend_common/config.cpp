@@ -180,6 +180,17 @@ void Config::WriteToIni() const {
     }
 
 #ifdef _WIN32
+    const auto w_bak = Common::UTF8ToUTF16W(config_loc + ".bak");
+    if (type == ConfigType::GlobalConfig) {
+        WIN32_FILE_ATTRIBUTE_DATA fad{};
+        if (GetFileAttributesExW(w_dst.data(), GetFileExInfoStandard, &fad)) {
+            const ULONGLONG existing_size =
+                (static_cast<ULONGLONG>(fad.nFileSizeHigh) << 32) | fad.nFileSizeLow;
+            if (existing_size >= 64) {
+                CopyFileW(w_dst.data(), w_bak.data(), FALSE);
+            }
+        }
+    }
     if (!MoveFileExW(w_tmp.data(), w_dst.data(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         if (CopyFileW(w_tmp.data(), w_dst.data(), FALSE)) {
             DeleteFileW(w_tmp.data());
@@ -189,6 +200,13 @@ void Config::WriteToIni() const {
     }
 #else
     std::error_code ec;
+    if (type == ConfigType::GlobalConfig) {
+        const auto u8_dst = FS::ToU8String(config_loc);
+        if (std::filesystem::exists(u8_dst, ec) && std::filesystem::file_size(u8_dst, ec) >= 64) {
+            std::filesystem::copy_file(u8_dst, FS::ToU8String(config_loc + ".bak"),
+                                       std::filesystem::copy_options::overwrite_existing, ec);
+        }
+    }
     std::filesystem::rename(FS::ToU8String(tmp_loc), FS::ToU8String(config_loc), ec);
 #endif
 }

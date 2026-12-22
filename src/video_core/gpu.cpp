@@ -319,7 +319,7 @@ struct GPU::Impl {
         gpu_thread.StartThread(*renderer, renderer->Context(), scheduler);
     }
 
-    void NotifyShutdown() {
+    void SignalShutdown() {
         shutting_down.store(true, std::memory_order_release);
         gpu_started.store(false, std::memory_order_release);
         {
@@ -330,6 +330,12 @@ struct GPU::Impl {
             std::scoped_lock lk{sync_request_mutex};
             sync_request_cv.notify_all();
         }
+        gpu_thread.SignalShutdown();
+        VideoCommon::GpuSplit::Get().SignalStop();
+    }
+
+    void NotifyShutdown() {
+        SignalShutdown();
         gpu_thread.NotifyShutdown();
         VideoCommon::GpuSplit::Get().Stop();
         {
@@ -721,6 +727,10 @@ void GPU::RendererFrameEndNotify() {
 
 void GPU::Start() {
     impl->Start();
+}
+
+void GPU::SignalShutdown() {
+    impl->SignalShutdown();
 }
 
 void GPU::NotifyShutdown() {

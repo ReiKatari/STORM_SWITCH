@@ -608,19 +608,21 @@ int EmulationSession::ShadersBuilding() {
 }
 
 void EmulationSession::OnSurfaceChanged(ANativeWindow* surface, u32 width, u32 height) {
+    std::scoped_lock lock{m_mutex};
     SetNativeWindow(surface);
     if (width > 0 && height > 0) {
         m_surface_width = width;
         m_surface_height = height;
     }
-    if (!IsRunning()) {
+    if (!IsRunning() || !m_window) {
         return;
     }
     m_window->OnSurfaceChanged(m_native_window, m_surface_width, m_surface_height);
 }
 
 void EmulationSession::SurfaceChanged() {
-    if (!IsRunning()) {
+    std::scoped_lock lock{m_mutex};
+    if (!IsRunning() || !m_window) {
         return;
     }
     m_window->OnSurfaceChanged(m_native_window, m_surface_width, m_surface_height);

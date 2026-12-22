@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -17,12 +19,53 @@
 #include <QVBoxLayout>
 #include <vector>
 
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <csignal>
+#endif
+
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "storm_switch/crash_report_dialog.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
+
+namespace {
+
+bool IsProcessAliveByPid(qint64 pid) {
+    if (pid <= 0) {
+        return false;
+    }
+    if (pid == QCoreApplication::applicationPid()) {
+        return true;
+    }
+#ifdef _WIN32
+    HANDLE handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(pid));
+    if (!handle) {
+        return GetLastError() == ERROR_ACCESS_DENIED;
+    }
+    DWORD exit_code = 0;
+    const BOOL ok = GetExitCodeProcess(handle, &exit_code);
+    CloseHandle(handle);
+    return ok && exit_code == STILL_ACTIVE;
+#else
+    return kill(static_cast<pid_t>(pid), 0) == 0;
+#endif
+}
+
+QString SessionSentinelPath() {
+    const auto dir = Common::FS::GetStormPath(Common::FS::StormPath::CrashDumpsDir);
+    if (dir.empty()) {
+        return {};
+    }
+    const QString qdir = QString::fromStdString(Common::FS::PathToUTF8String(dir));
+    QDir().mkpath(qdir);
+    return QDir(qdir).filePath(QStringLiteral(".session_active"));
+}
+
+} // namespace
 
 CrashReportDialog::CrashReportDialog(QWidget* parent, const CrashReportInfo& info)
     : QDialog(parent), m_info{info} {
@@ -125,6 +168,12 @@ void CrashReportDialog::SetupUI(const CrashReportInfo& info) {
     connect(m_btn_open_folder, &QPushButton::clicked, this, &CrashReportDialog::OnOpenDumpFolder);
     btn_layout->addWidget(m_btn_open_folder);
 
+    m_btn_clear_cache = new QPushButton(tr("Очистить кэш шейдеров"), this);
+    m_btn_clear_cache->setCursor(Qt::PointingHandCursor);
+    connect(m_btn_clear_cache, &QPushButton::clicked, this, &CrashReportDialog::OnClearShaderCache);
+    m_btn_clear_cache->setVisible(info.title_id != 0);
+    btn_layout->addWidget(m_btn_clear_cache);
+
     btn_layout->addStretch(1);
 
     m_btn_restart = new QPushButton(tr("Перезапустить игру"), this);
@@ -177,12 +226,130 @@ void CrashReportDialog::OnOpenDumpFolder() {
     QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
 }
 
+void CrashReportDialog::OnClearShaderCache() {
+    if (m_info.title_id == 0) {
+        return;
+    }
+    const QString shader_root = QString::fromStdString(
+        Common::FS::PathToUTF8String(Common::FS::GetStormPath(Common::FS::StormPath::ShaderDir)));
+    const QString tid_lower =
+        QStringLiteral("%1").arg(m_info.title_id, 16, 16, QLatin1Char('0')).toLower();
+    const QString target_dir = QDir(shader_root).filePath(tid_lower);
+    if (QDir(target_dir).exists()) {
+        QDir(target_dir).removeRecursively();
+    }
+    if (m_btn_clear_cache) {
+        m_btn_clear_cache->setEnabled(false);
+        m_btn_clear_cache->setText(tr("Кэш шейдеров очищен"));
+        StormDesign::EnsureButtonTextFit(m_btn_clear_cache);
+    }
+}
+
 void CrashReportDialog::OnRestart() {
     m_restart_requested = true;
     accept();
 }
 
+void CrashReportDialog::MarkSessionActive(u64 title_id) {
+    const QString path = SessionSentinelPath();
+    if (path.isEmpty()) {
+        return;
+    }
+    QFile file(path);
+    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        const QString content =
+            QStringLiteral("%1\n%2\n%3\n")
+                .arg(QCoreApplication::applicationPid())
+                .arg(title_id, 16, 16, QLatin1Char('0'))
+                .arg(QDateTime::currentMSecsSinceEpoch());
+        file.write(content.toUtf8());
+        file.flush();
+        file.close();
+    }
+}
+
+void CrashReportDialog::ClearSessionActive() {
+    const QString path = SessionSentinelPath();
+    if (!path.isEmpty() && QFile::exists(path)) {
+        QFile::remove(path);
+    }
+}
+
+QString CrashReportDialog::PerformSafeRecoveryIfNeeded(u64* out_title_id) {
+    const QString path = SessionSentinelPath();
+    if (path.isEmpty() || !QFile::exists(path)) {
+        return {};
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return {};
+    }
+    const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+    file.close();
+
+    bool pid_ok = false;
+    const qint64 pid = lines.isEmpty() ? 0 : lines.first().trimmed().toLongLong(&pid_ok);
+    if (pid_ok && IsProcessAliveByPid(pid)) {
+        return {};
+    }
+
+    u64 title_id = 0;
+    if (lines.size() > 1) {
+        bool tid_ok = false;
+        const u64 parsed = lines.at(1).trimmed().toULongLong(&tid_ok, 16);
+        if (tid_ok) {
+            title_id = parsed;
+        }
+    }
+    if (out_title_id) {
+        *out_title_id = title_id;
+    }
+
+    int removed_tmp = 0;
+    const auto shader_path = Common::FS::GetStormPath(Common::FS::StormPath::ShaderDir);
+    if (!shader_path.empty()) {
+        const QString shader_root = QString::fromStdString(Common::FS::PathToUTF8String(shader_path));
+        QDirIterator it(shader_root,
+                        QStringList{QStringLiteral("*.tmp"), QStringLiteral("*.lock"),
+                                    QStringLiteral("*.bin.tmp")},
+                        QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            if (QFile::remove(it.next())) {
+                ++removed_tmp;
+            }
+        }
+    }
+
+    bool restored_config = false;
+    const auto config_dir = Common::FS::GetStormPath(Common::FS::StormPath::ConfigDir);
+    if (!config_dir.empty()) {
+        const QString qcfg = QDir(QString::fromStdString(Common::FS::PathToUTF8String(config_dir)))
+                                 .filePath(QStringLiteral("qt-config.ini"));
+        const QString qbak = qcfg + QStringLiteral(".bak");
+        const QFileInfo cfg_fi(qcfg);
+        const QFileInfo bak_fi(qbak);
+        if ((!cfg_fi.exists() || cfg_fi.size() < 64) && bak_fi.exists() && bak_fi.size() >= 64) {
+            QFile::remove(qcfg);
+            restored_config = QFile::copy(qbak, qcfg);
+        }
+    }
+
+    QFile::remove(path);
+
+    QStringList actions;
+    if (removed_tmp > 0) {
+        actions.append(tr("Удалено поврежденных временных файлов кэша: %1").arg(removed_tmp));
+    }
+    if (restored_config) {
+        actions.append(tr("Конфигурация qt-config.ini восстановлена из резервной копии"));
+    }
+    return actions.join(QStringLiteral("\n"));
+}
+
 void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
+    u64 recovered_title_id = 0;
+    const QString recovery_summary = PerformSafeRecoveryIfNeeded(&recovered_title_id);
+
     std::vector<QString> candidate_dirs;
     auto add_dir = [&candidate_dirs](const std::filesystem::path& p) {
         if (p.empty()) {
@@ -281,10 +448,13 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
     }
 
     CrashReportInfo info{};
-    info.title_id = 0;
+    info.title_id = recovered_title_id;
     info.game_name = tr("STORM SWITCH - Предыдущий запуск (%1)")
                          .arg(QDateTime::fromMSecsSinceEpoch(best_mtime_ms)
                                   .toString(QStringLiteral("dd.MM.yyyy HH:mm:ss")));
+    if (!recovery_summary.isEmpty()) {
+        info.error_description = recovery_summary;
+    }
 
     QString report_text;
     if (best_report_fi.exists() && best_report_fi.isFile() && best_report_fi.size() > 0) {

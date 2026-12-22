@@ -73,7 +73,7 @@ object CrashHandler {
         sb.append("STORM SWITCH Android - Emergency Crash Report\n")
         sb.append("=======================================================\n")
         sb.append("Timestamp: ").append(dateStr).append("\n")
-        sb.append("Package: ").append(context?.packageName ?: "dev.eden.eden_emulator").append("\n\n")
+        sb.append("Package: ").append(context?.packageName ?: "dev.storm_switch").append("\n\n")
 
         if (!extraNotes.isNullOrEmpty()) {
             sb.append("--- CONTEXT NOTES ---\n")

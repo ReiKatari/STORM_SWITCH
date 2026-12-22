@@ -468,11 +468,9 @@ public:
             bool acquired{false};
             ~ActiveGuard() {
                 if (acquired) {
-                    {
-                        std::scoped_lock lock{gate.mutex};
-                        if (gate.active_compiles > 0) {
-                            --gate.active_compiles;
-                        }
+                    std::scoped_lock lock{gate.mutex};
+                    if (gate.active_compiles > 0) {
+                        --gate.active_compiles;
                     }
                     gate.cv.notify_all();
                 }

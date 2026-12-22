@@ -26,7 +26,21 @@ void KWorkerTask::DoWorkerTask(KernelCore& kernel) {
     }
 }
 
-KWorkerTaskManager::KWorkerTaskManager() : m_waiting_thread(1, "KWorkerTaskManager") {}
+KWorkerTaskManager::KWorkerTaskManager()
+    : m_waiting_thread{std::make_unique<Common::ThreadWorker>(1, "KWorkerTaskManager")} {}
+
+void KWorkerTaskManager::StopAndDrain() {
+    if (m_waiting_thread) {
+        m_waiting_thread->WaitForRequests();
+        m_waiting_thread.reset();
+    }
+}
+
+void KWorkerTaskManager::Restart() {
+    if (!m_waiting_thread) {
+        m_waiting_thread = std::make_unique<Common::ThreadWorker>(1, "KWorkerTaskManager");
+    }
+}
 
 void KWorkerTaskManager::AddTask(KernelCore& kernel, WorkerType type, KWorkerTask* task) {
     ASSERT(type <= WorkerType::Count);
@@ -35,7 +49,10 @@ void KWorkerTaskManager::AddTask(KernelCore& kernel, WorkerType type, KWorkerTas
 
 void KWorkerTaskManager::AddTask(KernelCore& kernel, KWorkerTask* task) {
     KScopedSchedulerLock sl(kernel);
-    m_waiting_thread.QueueWork([&kernel, task]() {
+    if (!m_waiting_thread || kernel.IsShuttingDown()) {
+        return;
+    }
+    m_waiting_thread->QueueWork([&kernel, task]() {
         // Do the task.
         task->DoWorkerTask(kernel);
     });

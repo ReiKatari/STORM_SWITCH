@@ -49,9 +49,10 @@ void GlobalSchedulerContext::PreemptThreads(KernelCore& kernel) noexcept {
     ASSERT(KScheduler::IsSchedulerLockedByCurrentThread(kernel));
 
     const u32 active_cores = kernel.ActiveCoreCount();
-    const bool is_s2 = kernel.IsSwitch2();
+    const bool use_s2_table =
+        kernel.IsSwitch2() || active_cores > Core::Hardware::SWITCH1_CPU_CORES;
     for (u32 core_id = 0; core_id < active_cores; core_id++) {
-        const u32 prio = is_s2 ? per_core_s2[core_id] : per_core_s1[core_id];
+        const u32 prio = use_s2_table ? per_core_s2[core_id] : per_core_s1[core_id];
         KScheduler::RotateScheduledQueue(kernel, core_id, prio);
     }
 }

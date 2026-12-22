@@ -176,29 +176,46 @@ void ThreadManager::FlushAndInvalidateRegion(DAddr addr, u64 size, bool is_async
 }
 
 u64 ThreadManager::PushCommand(CommandData&& command_data, bool block, bool is_async) {
+    if (shutting_down.load(std::memory_order_acquire)) {
+        return 0;
+    }
     if (!is_async) {
         // In synchronous GPU mode, block the caller until the command has executed
         block = true;
     }
 
     std::unique_lock lk(state.write_lock);
+    if (shutting_down.load(std::memory_order_acquire)) {
+        return 0;
+    }
     const u64 fence{++state.last_fence};
     state.queue.EmplaceWait(std::move(command_data), fence, block);
 
     if (block) {
         state.cv.wait(lk, thread.get_stop_token(), [this, fence] {
-            return fence <= state.signaled_fence.load(std::memory_order_relaxed);
+            return shutting_down.load(std::memory_order_acquire) ||
+                   fence <= state.signaled_fence.load(std::memory_order_relaxed);
         });
     }
 
     return fence;
 }
 
-void ThreadManager::NotifyShutdown() {
+void ThreadManager::SignalShutdown() {
     shutting_down.store(true, std::memory_order_release);
     rasterizer.store(nullptr, std::memory_order_release);
     if (thread.joinable()) {
         thread.request_stop();
+    }
+    {
+        std::scoped_lock lk(state.write_lock);
+        state.cv.notify_all();
+    }
+}
+
+void ThreadManager::NotifyShutdown() {
+    SignalShutdown();
+    if (thread.joinable()) {
         thread.join();
     }
 }
