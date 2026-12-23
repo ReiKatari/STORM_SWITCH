@@ -701,7 +701,13 @@ internal object GpuDriverInstallHelper {
                     Log.warning("[GpuDriverHelper] Skipping auto-upgrade to STORM DRIVER 13.0.0 because it previously crashed and is blacklisted")
                     return@synchronized
                 }
-                val shouldActivate = hadOlderStormSelected || isSystemDefault || !is13Installed
+                val isCustomThirdPartySelected = !isSystemDefault &&
+                    !hadOlderStormSelected &&
+                    !currentSelectedPath.contains("STORM_DRIVER", ignoreCase = true) &&
+                    installedMeta.name?.contains("STORM", ignoreCase = true) != true &&
+                    installedMeta.version?.contains("STORM", ignoreCase = true) != true
+                val shouldActivate = hadOlderStormSelected || isSystemDefault ||
+                    (!is13Installed && !isCustomThirdPartySelected)
                 if (shouldActivate) {
                     val finalDriverFile = if (foundDriver13.canonicalPath == targetDriver13.canonicalPath) {
                         foundDriver13

@@ -1189,7 +1189,7 @@ object GameFixDatabase {
         val defaultDynaState = if (canUseEds1) "1" else "0"
 
         val fullMap = mutableMapOf(
-            "Renderer\\gpu_accuracy" to "2",
+            "Renderer\\gpu_accuracy" to "1",
             "Renderer\\vram_garbage_collection" to "false",
             "Renderer\\gpu_fence_behavior" to "0",
             "Renderer\\dma_accuracy" to "0",

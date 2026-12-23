@@ -457,6 +457,7 @@ object PerGameDrircGenerator {
 
         // 23. Sonic Origins / Origins Plus (RetroEngine + HE2, disable concurrent binning)
         if (cleanId.startsWith("0100757014E58") ||
+            cleanId.startsWith("01009FB016286") ||
             cleanTitle.contains("sonic origins")
         ) {
             return GameProfileType.SONIC_ORIGINS

@@ -9432,7 +9432,9 @@
         "Renderer\\gpu_accuracy": "2",
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\barrier_feedback_loops": "false",
-        "Renderer\\enable_gpu_buffer_readback": "true"
+        "Renderer\\enable_gpu_buffer_readback": "true",
+        "Renderer\\\\sync_memory_operations": "true",
+        "Renderer\\\\nvdec_emulation": "1"
       },
       "alt_title_ids": [
         "0x010026501B4C6800"
@@ -9456,7 +9458,8 @@
       "ini_settings": {
         "Renderer\\nvdec_emulation": "1",
         "Renderer\\use_reactive_flushing": "true",
-        "Renderer\\astc_recompression": "2"
+        "Renderer\\astc_recompression": "2",
+        "Renderer\\\\gpu_accuracy": "1"
       },
       "alt_title_ids": [
         "0x0100757014E58000",
@@ -9483,6 +9486,56 @@
       },
       "alt_title_ids": [
         "0x0100B6800B5C8800"
+      ]
+    },
+    {
+      "title_id": "0x01008E9003B72000",
+      "game_name": "Super Meat Boy",
+      "issues_ru": "• Замедление (slow-motion) при повышенной точности GPU на бюджетных Adreno 61x / 4 ГБ ОЗУ",
+      "issues_en": "• Slow-motion regression under High GPU accuracy on budget Adreno 61x / 4 GB RAM devices",
+      "issues_de": "• Zeitlupe (Slow-Motion) unter hoher GPU-Genauigkeit auf Budget-Adreno 61x / 4 GB RAM",
+      "issues_fr": "• Ralentissement (slow-motion) avec précision GPU élevée sur Adreno 61x / 4 Go RAM",
+      "issues_ja": "• Adreno 61x / 4 GB RAM 環境で GPU 精度 High 時にスローモーションになる問題",
+      "issues_zh": "• 在 Adreno 61x / 4 GB 内存设备上高 GPU 精度导致慢动作掉速",
+      "fixes_ru": "✓ Точность ГПУ: Обычная (Normal)\n✓ Быстрое время ГПУ: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено",
+      "fixes_en": "✓ GPU Accuracy: Normal\n✓ Fast GPU Time: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled",
+      "fixes_de": "✓ GPU-Genauigkeit: Normal\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Reaktives Flushing: Deaktiviert\n✓ Asynchrone Shader: Aktiviert",
+      "fixes_fr": "✓ Précision GPU: Normale\n✓ Temps GPU rapide: Activé\n✓ Vidage réactif: Désactivé\n✓ Shaders asynchrones: Activés",
+      "fixes_ja": "✓ GPU 精度: 標準\n✓ 高速 GPU 時間: 有効\n✓ リアクティブフラッシュ: 無効\n✓ 非同期シェーダー: 有効",
+      "fixes_zh": "✓ GPU 精度: 标准\n✓ 快速 GPU 时间: 开启\n✓ 反应式刷新: 禁用\n✓ 异步着色器: 开启",
+      "ini_settings": {
+        "Renderer\\\\gpu_accuracy": "1",
+        "Renderer\\\\use_fast_gpu_time": "true",
+        "Renderer\\\\use_reactive_flushing": "false",
+        "Renderer\\\\use_asynchronous_shaders": "true"
+      },
+      "alt_title_ids": [
+        "0x01008E9003B72800"
+      ]
+    },
+    {
+      "title_id": "0x010035300AD04000",
+      "game_name": "Super Meat Boy Forever",
+      "issues_ru": "• Просадки FPS и замедление на бюджетных Adreno 61x / 4 ГБ ОЗУ при высокой точности GPU",
+      "issues_en": "• FPS drops and slow-motion on budget Adreno 61x / 4 GB RAM devices under High GPU accuracy",
+      "issues_de": "• FPS-Einbrüche und Slow-Motion auf Budget-Adreno 61x / 4 GB RAM bei hoher GPU-Genauigkeit",
+      "issues_fr": "• Chutes de FPS et ralentissements sur Adreno 61x / 4 Go RAM avec précision GPU élevée",
+      "issues_ja": "• Adreno 61x / 4 GB RAM 環境で GPU 精度 High 時にフレーム低下とスローモーションが発生",
+      "issues_zh": "• 在 Adreno 61x / 4 GB 内存设备上高 GPU 精度导致掉帧和慢动作",
+      "fixes_ru": "✓ Точность ГПУ: Обычная (Normal)\n✓ Быстрое время ГПУ: Включено\n✓ Реактивная очистка: Отключено\n✓ Асинхронные шейдеры: Включено",
+      "fixes_en": "✓ GPU Accuracy: Normal\n✓ Fast GPU Time: Enabled\n✓ Reactive Flushing: Disabled\n✓ Asynchronous Shaders: Enabled",
+      "fixes_de": "✓ GPU-Genauigkeit: Normal\n✓ Schnelle GPU-Zeit: Aktiviert\n✓ Reaktives Flushing: Deaktiviert\n✓ Asynchrone Shader: Aktiviert",
+      "fixes_fr": "✓ Précision GPU: Normale\n✓ Temps GPU rapide: Activé\n✓ Vidage réactif: Désactivé\n✓ Shaders asynchrones: Activés",
+      "fixes_ja": "✓ GPU 精度: 標準\n✓ 高速 GPU 時間: 有効\n✓ リアクティブフラッシュ: 無効\n✓ 非同期シェーダー: 有効",
+      "fixes_zh": "✓ GPU 精度: 标准\n✓ 快速 GPU 时间: 开启\n✓ 反应式刷新: 禁用\n✓ 异步着色器: 开启",
+      "ini_settings": {
+        "Renderer\\\\gpu_accuracy": "1",
+        "Renderer\\\\use_fast_gpu_time": "true",
+        "Renderer\\\\use_reactive_flushing": "false",
+        "Renderer\\\\use_asynchronous_shaders": "true"
+      },
+      "alt_title_ids": [
+        "0x010035300AD04800"
       ]
     }
   ]

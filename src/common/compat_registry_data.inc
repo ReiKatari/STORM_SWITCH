@@ -43,7 +43,7 @@ enum class Quirk : u64 {
     MaxwellGobLayoutForLoadStoreHint = 1ULL << 35,
 };
 
-inline constexpr std::array<ProfileEntry, 83> kCompatRegistryEntries = {{
+inline constexpr std::array<ProfileEntry, 84> kCompatRegistryEntries = {{
     {0x0100000000010000ULL, 0x0000000000000020ULL, "Super Mario Odyssey"},
     {0x010003000E146000ULL, 0x0000000000100000ULL, "Olympic Games Tokyo 2020"},
     {0x01000B900D8B0000ULL, 0x0000000000000020ULL, "Cadence of Hyrule"},
@@ -86,6 +86,7 @@ inline constexpr std::array<ProfileEntry, 83> kCompatRegistryEntries = {{
     {0x010093801237C000ULL, 0x0000000000000020ULL, "Metroid Dread"},
     {0x010094D023A28000ULL, 0x0000000000000020ULL, "Drill Core"},
     {0x010097100EDD6000ULL, 0x0000000000000020ULL, "Little Nightmares II"},
+    {0x010099900B224000ULL, 0x0000000004000000ULL, "Unravel Two"},
     {0x010099900B22E000ULL, 0x0000000004000000ULL, "Unravel Two"},
     {0x0100A4601ECA8000ULL, 0x0000000000800000ULL, "Unflagged Russian Language Title"},
     {0x0100A6301214E000ULL, 0x0000000000000020ULL, "Fire Emblem Engage"},

@@ -1474,6 +1474,7 @@ bool System::GetExitRequested() const {
 
 void System::SetApplicationProcessBuildID(const CurrentBuildProcessID& id) {
     impl->build_id = id;
+    Settings::SetCurrentProgramBuildID(id);
 }
 
 const System::CurrentBuildProcessID& System::GetApplicationProcessBuildID() const {

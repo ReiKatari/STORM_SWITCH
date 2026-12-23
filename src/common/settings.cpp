@@ -842,11 +842,15 @@ bool IsNceEnabled() {
 }
 
 static std::atomic<u64> current_program_id{0};
+static std::mutex current_program_build_id_mutex;
+static std::array<u8, 32> current_program_build_id{};
 
 void SetCurrentProgramID(u64 program_id) {
     current_program_id.store(program_id, std::memory_order_relaxed);
     values.current_program_id.SetValue(program_id);
     if (program_id == 0) {
+        std::scoped_lock lock{current_program_build_id_mutex};
+        current_program_build_id.fill(0);
         values.shader_disable_native_geometry_stage = false;
         values.shader_forbid_async_compute_skip = false;
         values.shader_allow_async_screen_overlay_skip = false;
@@ -859,6 +863,16 @@ void SetCurrentProgramID(u64 program_id) {
 
 u64 GetCurrentProgramID() {
     return current_program_id.load(std::memory_order_relaxed);
+}
+
+void SetCurrentProgramBuildID(const std::array<u8, 32>& build_id) {
+    std::scoped_lock lock{current_program_build_id_mutex};
+    current_program_build_id = build_id;
+}
+
+std::array<u8, 32> GetCurrentProgramBuildID() {
+    std::scoped_lock lock{current_program_build_id_mutex};
+    return current_program_build_id;
 }
 
 u32 PerTitleEnv(const char* name) {

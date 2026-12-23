@@ -1674,8 +1674,11 @@ bool Device::GetSuitability(bool requires_swapchain) {
     if (extensions.vertex_input_dynamic_state) {
         bool is_broken = false;
         if (driver_id == VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS) {
-            const u32 version = (properties.properties.driverVersion << 3) >> 3;
-            is_broken = version < VK_MAKE_API_VERSION(0, 27, 20, 100);
+            const u32 raw_version = properties.properties.driverVersion;
+            const u32 intel_major = raw_version >> 14;
+            const u32 intel_minor = raw_version & 0x3FFFU;
+            // Intel Windows encodes Vulkan driverVersion as (major << 14) | minor, e.g. 100.xxxx or 101.xxxx.
+            is_broken = (intel_major < 100U) || (intel_major == 100U && intel_minor == 0U);
         } else if (driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY) {
             const u32 major_ver = properties.properties.driverVersion >> 22;
             is_broken = major_ver < 550;
@@ -1748,8 +1751,10 @@ void Device::RemoveUnsuitableExtensions() {
     RemoveExtensionFeatureIfUnsuitable(extensions.depth_clip_enable, features.depth_clip_enable,
                                        VK_EXT_DEPTH_CLIP_ENABLE_EXTENSION_NAME);
 
-    // VK_EXT_descriptor_buffer
-    extensions.descriptor_buffer = features.descriptor_buffer.descriptorBuffer;
+    // VK_EXT_descriptor_buffer (unstable on Intel Arc proprietary Windows drivers -> black screen)
+    extensions.descriptor_buffer =
+        features.descriptor_buffer.descriptorBuffer &&
+        GetDriverID() != VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS;
     RemoveExtensionFeatureIfUnsuitable(extensions.descriptor_buffer, features.descriptor_buffer,
                                        VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME);
 

@@ -517,7 +517,7 @@ object GpuDriverHelper {
                 NativeFreedrenoConfig.setFreedrenoEnv("HOME", YuzuApplication.appContext.filesDir.absolutePath)
 
                 val staleDrirc = File(YuzuApplication.appContext.filesDir, ".drirc")
-                if (staleDrirc.exists()) {
+                if (staleDrirc.exists() && isStormDriver8OrNewer()) {
                     try {
                         staleDrirc.delete()
                     } catch (e: SecurityException) {
@@ -640,7 +640,7 @@ object GpuDriverHelper {
                 NativeFreedrenoConfig.setFreedrenoEnv("HOME", YuzuApplication.appContext.filesDir.absolutePath)
 
                 val staleDrirc = File(YuzuApplication.appContext.filesDir, ".drirc")
-                if (staleDrirc.exists()) {
+                if (staleDrirc.exists() && isStormDriver8OrNewer()) {
                     try {
                         staleDrirc.delete()
                     } catch (e: SecurityException) {
@@ -667,16 +667,26 @@ object GpuDriverHelper {
             val normalizedTid = programIdHex.uppercase()
             val perTidHints = resolvePerTidTurnipHints(normalizedTid, isStorm8)
             val flags = linkedSetOf<String>()
+            val existingTuDebug = if (NativeFreedrenoConfig.isFreedrenoEnvSet("TU_DEBUG")) {
+                NativeFreedrenoConfig.getFreedrenoEnv("TU_DEBUG")
+            } else {
+                ""
+            }
+            val userTokens = existingTuDebug
+                .split(',')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
             if (isAdreno840OrNewer()) {
                 flags.add("noubwc")
             }
             flags.addAll(perTidHints)
+            flags.addAll(userTokens)
 
             if (flags.isNotEmpty()) {
                 val tuDebugStr = flags.joinToString(",")
                 NativeFreedrenoConfig.setFreedrenoEnv("TU_DEBUG", tuDebugStr)
-                Log.info("[GpuDriverHelper] Applied clean per-TID Turnip TU_DEBUG for $normalizedTid ($gameTitle): TU_DEBUG=$tuDebugStr")
-            } else {
+                Log.info("[GpuDriverHelper] Applied merged per-TID Turnip TU_DEBUG for $normalizedTid ($gameTitle): TU_DEBUG=$tuDebugStr")
+            } else if (userTokens.isEmpty()) {
                 NativeFreedrenoConfig.clearFreedrenoEnv("TU_DEBUG")
                 Log.info("[GpuDriverHelper] Cleared TU_DEBUG for $normalizedTid ($gameTitle)")
             }

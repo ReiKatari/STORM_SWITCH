@@ -1213,6 +1213,33 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         tag.write(reinterpret_cast<const char*>(current_uuid.data()), current_uuid.size());
         tag.write(reinterpret_cast<const char*>(&current_compiler_byte), sizeof(current_compiler_byte));
     }
+    // Invalidate stale shader/pipeline caches when game update or DLC changes the main build ID.
+    const auto current_build_id = Settings::GetCurrentProgramBuildID();
+    const bool has_build_id =
+        std::ranges::any_of(current_build_id, [](u8 b) { return b != 0; });
+    if (has_build_id) {
+        const auto content_ver_file = base_dir / "content_build.ver";
+        std::array<u8, 32> saved_build_id{};
+        bool had_saved_build = false;
+        if (std::ifstream bf{content_ver_file, std::ios::binary}) {
+            bf.read(reinterpret_cast<char*>(saved_build_id.data()), saved_build_id.size());
+            had_saved_build = bf.good() || static_cast<size_t>(bf.gcount()) == saved_build_id.size();
+        }
+        if (had_saved_build && !std::ranges::equal(saved_build_id, current_build_id)) {
+            LOG_INFO(Render_Vulkan,
+                     "Invalidated stale shader cache after game update/DLC change for title {:016x}",
+                     title_id);
+            Common::FS::RemoveFile(pipeline_cache_filename);
+            Common::FS::RemoveFile(mesh_pipeline_cache_filename);
+            Common::FS::RemoveFile(vulkan_pipeline_cache_filename);
+            Common::FS::RemoveFile(base_dir / "vulkan_driver.bin");
+        }
+        if (!had_saved_build || !std::ranges::equal(saved_build_id, current_build_id)) {
+            std::ofstream bf{content_ver_file, std::ios::binary | std::ios::trunc};
+            bf.write(reinterpret_cast<const char*>(current_build_id.data()), current_build_id.size());
+        }
+    }
+
     constexpr u32 CURRENT_NX2_CACHE_VER = 13;
     static_assert(CURRENT_NX2_CACHE_VER == VideoCommon::NX2_SHADER_ABI_VERSION);
     bool nx2_abi_migrated = false;

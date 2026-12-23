@@ -1366,6 +1366,8 @@ bool IsNceEnabled();
 
 void SetCurrentProgramID(u64 program_id);
 u64 GetCurrentProgramID();
+void SetCurrentProgramBuildID(const std::array<u8, 32>& build_id);
+std::array<u8, 32> GetCurrentProgramBuildID();
 
 // Value of a numeric EDEN_NX2_* environment switch for the running program. The variable holds a
 // plain number for every game, or a comma separated list of <title id>:<number> entries, where a

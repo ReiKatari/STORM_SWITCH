@@ -544,6 +544,14 @@ object StormHardwareCalibrator {
             if (profile.totalRamGb < 5.5 && settings["Renderer\\astc_recompression"] == "0") {
                 settings["Renderer\\astc_recompression"] = "2" // BC3 prevents OOM on 4GB RAM devices
             }
+            val gpuLower = profile.gpuName.lowercase()
+            val isAdreno61x = gpuLower.contains("adreno (tm) 61") || gpuLower.contains("adreno 61")
+            if (isAdreno61x || profile.totalRamGb < 5.2) {
+                val curGpuAcc = settings["Renderer\\gpu_accuracy"]?.toIntOrNull()
+                if (curGpuAcc == null || curGpuAcc > 1) {
+                    settings["Renderer\\gpu_accuracy"] = "1"
+                }
+            }
         } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormHardwareCalibrator] ${err.message ?: "error"}")
         }
     }

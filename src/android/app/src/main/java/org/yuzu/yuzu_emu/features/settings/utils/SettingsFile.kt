@@ -211,17 +211,19 @@ object SettingsFile {
                 val prefs = PreferenceManager.getDefaultSharedPreferences(
                     YuzuApplication.appContext
                 )
-                val healKey = "storm_unravel2_1635_healed_$cleanProg"
-                if (!prefs.getBoolean(healKey, false) && !text.contains("storm_unravel2_1635_healed=1")) {
+                val healKey = "storm_unravel2_2070_healed_$cleanProg"
+                if (!prefs.getBoolean(healKey, false) && !text.contains("storm_unravel2_2070_healed=1")) {
                     val rCpu = text.replace(Regex("cpu_backend\\s*=\\s*0"), "cpu_backend = 1")
                     if (rCpu != text) { text = rCpu; modified = true }
-                    val rNvdec = text.replace(Regex("nvdec_emulation\\s*=\\s*1"), "nvdec_emulation = 2")
+                    val rNvdec = text.replace(Regex("nvdec_emulation\\s*=\\s*[23]"), "nvdec_emulation = 1")
                     if (rNvdec != text) { text = rNvdec; modified = true }
+                    val rRf = text.replace(Regex("use_reactive_flushing\\s*=\\s*false", RegexOption.IGNORE_CASE), "use_reactive_flushing = true")
+                    if (rRf != text) { text = rRf; modified = true }
                     val rBfl = text.replace(Regex("barrier_feedback_loops\\s*=\\s*true", RegexOption.IGNORE_CASE), "barrier_feedback_loops = false")
                     if (rBfl != text) { text = rBfl; modified = true }
                     val rGpu = text.replace(Regex("gpu_accuracy\\s*=\\s*2"), "gpu_accuracy = 1")
                     if (rGpu != text) { text = rGpu; modified = true }
-                    text = text.trimEnd() + "\n# storm_unravel2_1635_healed=1\n"
+                    text = text.trimEnd() + "\n# storm_unravel2_2070_healed=1\n"
                     modified = true
                     prefs.edit().putBoolean(healKey, true).apply()
                 }

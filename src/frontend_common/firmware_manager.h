@@ -48,6 +48,9 @@ KeyInstallResult InstallKeys(std::string location, std::string expected_extensio
  */
 inline constexpr bool GameRequiresFirmware(u64 program_id)
 {
+    if ((program_id >> 48) == 0x0400ULL) {
+        return true;
+    }
     return std::find(FIRMWARE_REQUIRED_GAMES.begin(), FIRMWARE_REQUIRED_GAMES.end(), program_id)
            != FIRMWARE_REQUIRED_GAMES.end();
 }
