@@ -3470,4 +3470,98 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="frame_skip_description">0 renders every frame. Values 1 to 3 skip intermediate frames to improve speed while keeping memory-writing draws intact.</string>
     <string name="fast_forward_toggle">Fast forward</string>
     <string name="theme_storm_gothic">STORM GOTHIC</string>
+
+    <!-- STORM SWITCH 20.8.0 -->
+    <string name="frame_pacing_30" translatable="false">30 FPS</string>
+    <string name="frame_pacing_60" translatable="false">60 FPS</string>
+    <string name="frame_pacing_90" translatable="false">90 FPS</string>
+    <string name="frame_pacing_120" translatable="false">120 FPS</string>
+    <string name="frame_pacing_144" translatable="false">144 FPS</string>
+    <string name="frame_pacing_165" translatable="false">165 FPS</string>
+    <string name="frame_pacing_240" translatable="false">240 FPS</string>
+    <string name="frame_pacing_300" translatable="false">300 FPS</string>
+    <string name="menu_section_game_saves">Game and saves</string>
+    <string name="menu_section_tools_content">Tools and content</string>
+    <string name="menu_section_controls_interface">Controls and interface</string>
+    <string name="menu_section_system_settings">System and settings</string>
+    <string name="menu_post_processing">Post-processing effects</string>
+    <string name="qs_section_performance_graphics">Performance and graphics</string>
+    <string name="qs_section_controls_input">Controls and input</string>
+    <string name="qs_section_utilities">Utilities</string>
+    <string name="qs_advanced_graphics_toggle">More graphics and system options</string>
+    <string name="qs_post_processing_effects">Post-processing effects</string>
+    <string name="qs_flush_memory">Flush memory</string>
+    <string name="qs_flush_memory_unavailable">Memory flush is not active in this build</string>
+    <string name="qs_console_mode">Console mode</string>
+    <string name="qs_console_mode_docked">Docked</string>
+    <string name="qs_console_mode_handheld">Handheld</string>
+    <string name="qs_fps_speed_controls">Speed mode</string>
+    <string name="qs_speed_limit_short">Limit</string>
+    <string name="qs_speed_turbo_short">Turbo</string>
+    <string name="qs_speed_slow_short">Slow</string>
+    <string name="qs_overlay_scale">Overlay scale</string>
+    <string name="qs_overlay_opacity">Overlay opacity</string>
+    <string name="qs_action_translate">Translate</string>
+    <string name="qs_action_screenshot">Screenshot</string>
+    <string name="qs_action_quick_save">Quick save</string>
+    <string name="qs_action_quick_load">Quick load</string>
+    <string name="qs_action_amiibo">Amiibo</string>
+    <string name="qs_perf_overlay_short">Performance overlay</string>
+    <string name="qs_floating_translate_short">Floating translate button</string>
+    <string name="qs_floating_save_load_short">Floating save and load buttons</string>
+    <string name="qs_gpu_accuracy">GPU accuracy</string>
+    <string name="qs_close_sheet">Close</string>
+    <string name="storm_update_skipped_badge">Skipped</string>
+    <string name="storm_update_unskip_version">Reset skip</string>
+    <string name="storm_update_unskipped_toast">Skip cleared for version %1$s</string>
+    <string name="frame_pacing_mode">Frame pacing mode (Vulkan only)</string>
+    <string name="frame_pacing_mode_description">Controls how the emulator paces frames from 30 to 300 FPS to reduce stuttering and improve smoothness.</string>
+    <string name="frame_pacing_auto">Auto</string>
+    <string name="frame_pacing_custom">Custom</string>
+    <string name="custom_fps_limit">Custom FPS limit</string>
+    <string name="custom_fps_limit_description">Target frame rate between 30 and 300 FPS when Frame pacing mode is set to Custom.</string>
+    <string name="use_lru_cache">Enable LRU cache</string>
+    <string name="use_lru_cache_description">Enables least-recently-used texture and buffer cache eviction tracking to save memory. Disable only for sensitive games with missing assets.</string>
+    <string name="enable_flush_memory">Enable flush memory button</string>
+    <string name="enable_flush_memory_description">Shows a quick in-game Flush memory button to trim VRAM, texture, and buffer caches manually.</string>
+    <string name="flush_memory_now">Flush memory caches now</string>
+    <string name="flush_memory_now_description">Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</string>
+    <string name="flush_memory_done">Memory flush requested.</string>
+    <string name="post_proc_dialog_title">Post-processing effects manager</string>
+    <string name="post_proc_dialog_subtitle">Combine up to 12 real-time single-pass Vulkan effects with zero pipeline rebuilds. All sliders update live during gameplay.</string>
+    <string name="post_proc_open_description">Configure 5 presets and 12 stackable real-time post-processing effects.</string>
+    <string name="post_proc_enabled_title">Enable post-processing pipeline</string>
+    <string name="post_proc_presets_label">Quick presets</string>
+    <string name="post_proc_reset_all">Reset all</string>
+    <string name="post_proc_status_disabled">Disabled</string>
+    <string name="post_proc_status_active_fmt">Active (%1$d/12)</string>
+    <string name="post_proc_preset_default">Default</string>
+    <string name="post_proc_preset_vivid">Vivid</string>
+    <string name="post_proc_preset_crisp_hd">Crisp HD</string>
+    <string name="post_proc_preset_cinematic_hdr">Cinematic HDR</string>
+    <string name="post_proc_preset_retro_crt">Retro CRT</string>
+    <string name="post_proc_sharpening">Sharpening (CAS)</string>
+    <string name="post_proc_sharpening_description">Enhances fine texture and edge detail using contrast-adaptive sharpening.</string>
+    <string name="post_proc_vibrance">Vibrance</string>
+    <string name="post_proc_vibrance_description">Boosts muted colors naturally without oversaturating already vivid tones.</string>
+    <string name="post_proc_saturation">Saturation</string>
+    <string name="post_proc_saturation_description">Controls overall color intensity from grayscale (0%) to rich vividness (200%).</string>
+    <string name="post_proc_contrast">Contrast</string>
+    <string name="post_proc_contrast_description">Separates shadows and highlights for deeper image punch.</string>
+    <string name="post_proc_brightness">Brightness</string>
+    <string name="post_proc_brightness_description">Shifts overall luminance brighter or darker uniformly.</string>
+    <string name="post_proc_gamma">Gamma</string>
+    <string name="post_proc_gamma_description">Adjusts midtone response curve without clipping pure black or white.</string>
+    <string name="post_proc_bloom">Bloom and glow</string>
+    <string name="post_proc_bloom_description">Adds soft atmospheric halation around bright highlights and light sources.</string>
+    <string name="post_proc_hdr_tonemap">HDR tone mapping</string>
+    <string name="post_proc_hdr_tonemap_description">Expands perceived dynamic range and compresses harsh highlight blowouts.</string>
+    <string name="post_proc_temperature">Color temperature</string>
+    <string name="post_proc_temperature_description">Shifts white balance cooler (negative) or warmer (positive).</string>
+    <string name="post_proc_vignette">Vignette</string>
+    <string name="post_proc_vignette_description">Gently darkens screen corners to emphasize focal framing.</string>
+    <string name="post_proc_deband">Debanding</string>
+    <string name="post_proc_deband_description">Smooths visible color banding artifacts in skies, fog, and dark gradients.</string>
+    <string name="post_proc_scanlines">Scanlines</string>
+    <string name="post_proc_scanlines_description">Applies subtle horizontal CRT scanlines for a classic retro display look.</string>
 </resources>

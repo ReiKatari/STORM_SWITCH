@@ -3076,6 +3076,50 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>Slow</source>
       <translation>减速</translation>
     </message>
+    <message>
+      <source>Custom FPS Limit:</source>
+      <translation>自定义 FPS 上限：</translation>
+    </message>
+    <message>
+      <source>Sets the target frame rate limit between 30 and 300 FPS when Frame Pacing Mode is set to Custom.</source>
+      <translation>当帧节奏模式设为自定义时的目标帧率（30 至 300 FPS）。</translation>
+    </message>
+    <message>
+      <source>Enable LRU Cache</source>
+      <translation>启用 LRU 缓存</translation>
+    </message>
+    <message>
+      <source>Enables least-recently-used texture and buffer cache eviction tracking for lower memory usage. Disable only for sensitive games with missing assets.</source>
+      <translation>启用纹理和缓冲区缓存的 LRU 淘汰追踪以节省内存。仅在出现贴图缺失的敏感游戏中禁用。</translation>
+    </message>
+    <message>
+      <source>Enable Flush Memory Button</source>
+      <translation>显示清理内存按钮</translation>
+    </message>
+    <message>
+      <source>Shows a quick in-game Flush Memory action to manually trim VRAM, texture, and buffer caches.</source>
+      <translation>在游戏内快捷菜单中显示手动清理 VRAM、纹理和缓冲区缓存的按钮。</translation>
+    </message>
+    <message>
+      <source>144 FPS</source>
+      <translation>144 FPS</translation>
+    </message>
+    <message>
+      <source>165 FPS</source>
+      <translation>165 FPS</translation>
+    </message>
+    <message>
+      <source>240 FPS</source>
+      <translation>240 FPS</translation>
+    </message>
+    <message>
+      <source>300 FPS</source>
+      <translation>300 FPS</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>自定义</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureApplets</name>
@@ -4406,6 +4450,26 @@ Would you like to delete the old save data?</source>
       <source>Эко-выравнивание кадров</source>
       <translation>Эко-выравнивание кадров</translation>
     </message>
+    <message>
+      <source>Post-Processing Effects:</source>
+      <translation>后处理效果：</translation>
+    </message>
+    <message>
+      <source>Manage Effects...</source>
+      <translation>管理效果...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>打开包含 5 组预设和 12 种可叠加效果的实时单通道后处理管理器。</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>已禁用</translation>
+    </message>
+    <message>
+      <source>Active (%1/12)</source>
+      <translation>已启用 (%1/12)</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureGraphicsAdvanced</name>
@@ -4615,6 +4679,22 @@ Would you like to delete the old save data?</source>
     <message>
       <source>Очистка виртуальной памяти</source>
       <translation>Очистка виртуальной памяти</translation>
+    </message>
+    <message>
+      <source> FPS</source>
+      <translation> FPS</translation>
+    </message>
+    <message>
+      <source>Flush Memory Now</source>
+      <translation>立即清理内存</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>请求在当前帧结束时立即清理 VRAM、纹理缓存和缓冲区缓存。</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>已请求清理内存。</translation>
     </message>
   </context>
   <context>
@@ -9787,6 +9867,26 @@ Install firmware now or continue at your own risk?</source>
       <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
       <translation>无法在 GitHub 和 stormgamesworld.ru 上检查更新：%1</translation>
     </message>
+    <message>
+      <source>Post-Processing Effects...</source>
+      <translation>后处理效果...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>打开包含 5 组预设和 12 种可叠加效果的实时单通道后处理管理器。</translation>
+    </message>
+    <message>
+      <source>Flush Memory Caches</source>
+      <translation>清理内存缓存</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>请求在当前帧结束时立即清理 VRAM、纹理缓存和缓冲区缓存。</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>已请求清理内存。</translation>
+    </message>
   </context>
   <context>
     <name>MigrationWorker</name>
@@ -13670,8 +13770,163 @@ Error code: %3</source>
   <context>
     <name>ConfigureGameBananaMods</name>
     <message>
-      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
-      <translation>模组总计：&lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 已启用：&lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 已禁用：&lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</source>
+      <translation>模组总计：&lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 已启用：&lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 已禁用：&lt;b style='color:%5;'&gt;%3&lt;/b&gt;</translation>
+    </message>
+  </context>
+  <context>
+    <name>PostProcessingDialog</name>
+    <message>
+      <source>Post-Processing Effects Manager</source>
+      <translation>后处理效果管理器</translation>
+    </message>
+    <message>
+      <source>Combine up to 12 real-time single-pass Vulkan effects with zero pipeline rebuilds. All sliders update live during gameplay.</source>
+      <translation>无需重建管线即可组合最多 12 种实时单通道 Vulkan 效果。所有滑块在游戏过程中实时生效。</translation>
+    </message>
+    <message>
+      <source>Enable Post-Processing Pipeline</source>
+      <translation>启用后处理管线</translation>
+    </message>
+    <message>
+      <source>Quick Presets</source>
+      <translation>快捷预设</translation>
+    </message>
+    <message>
+      <source>Reset All</source>
+      <translation>全部重置</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>关闭</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>已禁用</translation>
+    </message>
+    <message>
+      <source>Active (0 of 12 effects)</source>
+      <translation>已启用 (0/12 项效果)</translation>
+    </message>
+    <message>
+      <source>Active (%1 of 12 effects)</source>
+      <translation>已启用 (%1/12 项效果)</translation>
+    </message>
+    <message>
+      <source>Default</source>
+      <translation>默认</translation>
+    </message>
+    <message>
+      <source>Vivid</source>
+      <translation>鲜艳</translation>
+    </message>
+    <message>
+      <source>Crisp HD</source>
+      <translation>锐利 HD</translation>
+    </message>
+    <message>
+      <source>Cinematic HDR</source>
+      <translation>电影感 HDR</translation>
+    </message>
+    <message>
+      <source>Retro CRT</source>
+      <translation>复古 CRT</translation>
+    </message>
+    <message>
+      <source>Sharpening (CAS)</source>
+      <translation>锐化 (CAS)</translation>
+    </message>
+    <message>
+      <source>Enhances fine texture and edge detail using contrast-adaptive sharpening.</source>
+      <translation>使用对比度自适应锐化增强纹理与边缘细节。</translation>
+    </message>
+    <message>
+      <source>Vibrance</source>
+      <translation>自然饱和度</translation>
+    </message>
+    <message>
+      <source>Boosts muted colors naturally without oversaturating already vivid tones.</source>
+      <translation>自然提升柔和色彩，不会让原本鲜艳的色调过饱和。</translation>
+    </message>
+    <message>
+      <source>Saturation</source>
+      <translation>饱和度</translation>
+    </message>
+    <message>
+      <source>Controls overall color intensity from grayscale (0%) to rich vividness (200%).</source>
+      <translation>从灰度 (0%) 到浓郁鲜艳 (200%) 调节整体色彩强度。</translation>
+    </message>
+    <message>
+      <source>Contrast</source>
+      <translation>对比度</translation>
+    </message>
+    <message>
+      <source>Separates shadows and highlights for deeper image punch.</source>
+      <translation>拉开阴影与高光层次，让画面更具冲击力。</translation>
+    </message>
+    <message>
+      <source>Brightness</source>
+      <translation>亮度</translation>
+    </message>
+    <message>
+      <source>Shifts overall luminance brighter or darker uniformly.</source>
+      <translation>均匀地整体提亮或压暗画面亮度。</translation>
+    </message>
+    <message>
+      <source>Gamma</source>
+      <translation>伽马</translation>
+    </message>
+    <message>
+      <source>Adjusts midtone response curve without clipping pure black or white.</source>
+      <translation>在不截断纯黑与纯白的前提下调节中间调曲线。</translation>
+    </message>
+    <message>
+      <source>Bloom and Glow</source>
+      <translation>泛光与辉光</translation>
+    </message>
+    <message>
+      <source>Adds soft atmospheric halation around bright highlights and light sources.</source>
+      <translation>在明亮高光与光源周围添加柔和的大气光晕。</translation>
+    </message>
+    <message>
+      <source>HDR Tone Mapping</source>
+      <translation>HDR 色调映射</translation>
+    </message>
+    <message>
+      <source>Expands perceived dynamic range and compresses harsh highlight blowouts.</source>
+      <translation>扩展感知动态范围并柔和压缩过曝高光。</translation>
+    </message>
+    <message>
+      <source>Color Temperature</source>
+      <translation>色温</translation>
+    </message>
+    <message>
+      <source>Shifts white balance cooler (negative) or warmer (positive).</source>
+      <translation>将白平衡向冷色调（负值）或暖色调（正值）偏移。</translation>
+    </message>
+    <message>
+      <source>Vignette</source>
+      <translation>暗角</translation>
+    </message>
+    <message>
+      <source>Gently darkens screen corners to emphasize focal framing.</source>
+      <translation>轻柔压暗屏幕四角以突出画面中心。</translation>
+    </message>
+    <message>
+      <source>Debanding</source>
+      <translation>去色带</translation>
+    </message>
+    <message>
+      <source>Smooths visible color banding artifacts in skies, fog, and dark gradients.</source>
+      <translation>平滑天空、雾气与暗部渐变中的色带断层。</translation>
+    </message>
+    <message>
+      <source>Scanlines</source>
+      <translation>扫描线</translation>
+    </message>
+    <message>
+      <source>Applies subtle horizontal CRT scanlines for a classic retro display look.</source>
+      <translation>叠加细腻的水平 CRT 扫描线，呈现经典复古显示效果。</translation>
     </message>
   </context>
 </TS>

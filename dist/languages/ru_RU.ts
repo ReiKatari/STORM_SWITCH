@@ -3085,6 +3085,50 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>Slow</source>
       <translation>Замедление</translation>
     </message>
+    <message>
+      <source>Custom FPS Limit:</source>
+      <translation>Пользовательский лимит FPS:</translation>
+    </message>
+    <message>
+      <source>Sets the target frame rate limit between 30 and 300 FPS when Frame Pacing Mode is set to Custom.</source>
+      <translation>Целевая частота кадров от 30 до 300 FPS при выборе пользовательского режима синхронизации кадров.</translation>
+    </message>
+    <message>
+      <source>Enable LRU Cache</source>
+      <translation>Включить кэш LRU</translation>
+    </message>
+    <message>
+      <source>Enables least-recently-used texture and buffer cache eviction tracking for lower memory usage. Disable only for sensitive games with missing assets.</source>
+      <translation>Включает отслеживание вытеснения кэша текстур и буферов по алгоритму LRU для экономии памяти. Отключайте только для чувствительных игр с пропажей объектов.</translation>
+    </message>
+    <message>
+      <source>Enable Flush Memory Button</source>
+      <translation>Показать кнопку очистки памяти</translation>
+    </message>
+    <message>
+      <source>Shows a quick in-game Flush Memory action to manually trim VRAM, texture, and buffer caches.</source>
+      <translation>Показывает в быстром игровом меню кнопку очистки памяти для ручного освобождения VRAM, кэша текстур и буферов.</translation>
+    </message>
+    <message>
+      <source>144 FPS</source>
+      <translation>144 FPS</translation>
+    </message>
+    <message>
+      <source>165 FPS</source>
+      <translation>165 FPS</translation>
+    </message>
+    <message>
+      <source>240 FPS</source>
+      <translation>240 FPS</translation>
+    </message>
+    <message>
+      <source>300 FPS</source>
+      <translation>300 FPS</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Пользовательский</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureApplets</name>
@@ -4443,6 +4487,26 @@ Would you like to delete the old save data?</source>
       <source>Эко-выравнивание кадров</source>
       <translation>Эко-выравнивание кадров</translation>
     </message>
+    <message>
+      <source>Post-Processing Effects:</source>
+      <translation>Эффекты постобработки:</translation>
+    </message>
+    <message>
+      <source>Manage Effects...</source>
+      <translation>Настроить эффекты...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>Открыть менеджер однопроходной постобработки в реальном времени с 5 пресетами и 12 комбинируемыми эффектами.</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>Отключено</translation>
+    </message>
+    <message>
+      <source>Active (%1/12)</source>
+      <translation>Активно (%1/12)</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureGraphicsAdvanced</name>
@@ -4652,6 +4716,22 @@ Would you like to delete the old save data?</source>
     <message>
       <source>Очистка виртуальной памяти</source>
       <translation>Очистка виртуальной памяти</translation>
+    </message>
+    <message>
+      <source> FPS</source>
+      <translation> FPS</translation>
+    </message>
+    <message>
+      <source>Flush Memory Now</source>
+      <translation>Очистить память сейчас</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>Запрашивает немедленную очистку VRAM, кэша текстур и буферов в конце текущего кадра.</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>Запрос на очистку памяти отправлен.</translation>
     </message>
   </context>
   <context>
@@ -10044,6 +10124,26 @@ Install firmware now or continue at your own risk?</source>
       <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
       <translation>Не удалось проверить обновления на GitHub и stormgamesworld.ru: %1</translation>
     </message>
+    <message>
+      <source>Post-Processing Effects...</source>
+      <translation>Эффекты постобработки...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>Открыть менеджер однопроходной постобработки в реальном времени с 5 пресетами и 12 комбинируемыми эффектами.</translation>
+    </message>
+    <message>
+      <source>Flush Memory Caches</source>
+      <translation>Очистить кэши памяти</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>Запрашивает немедленную очистку VRAM, кэша текстур и буферов в конце текущего кадра.</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>Запрос на очистку памяти отправлен.</translation>
+    </message>
   </context>
   <context>
     <name>MigrationWorker</name>
@@ -14083,8 +14183,163 @@ Error code: %3</source>
   <context>
     <name>ConfigureGameBananaMods</name>
     <message>
-      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
-      <translation>Всего модов: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Включено: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Отключено: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</source>
+      <translation>Всего модов: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Включено: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Отключено: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</translation>
+    </message>
+  </context>
+  <context>
+    <name>PostProcessingDialog</name>
+    <message>
+      <source>Post-Processing Effects Manager</source>
+      <translation>Менеджер эффектов постобработки</translation>
+    </message>
+    <message>
+      <source>Combine up to 12 real-time single-pass Vulkan effects with zero pipeline rebuilds. All sliders update live during gameplay.</source>
+      <translation>Комбинируйте до 12 однопроходных эффектов Vulkan без пересборки конвейеров. Все ползунки обновляются в реальном времени прямо в игре.</translation>
+    </message>
+    <message>
+      <source>Enable Post-Processing Pipeline</source>
+      <translation>Включить конвейер постобработки</translation>
+    </message>
+    <message>
+      <source>Quick Presets</source>
+      <translation>Быстрые пресеты</translation>
+    </message>
+    <message>
+      <source>Reset All</source>
+      <translation>Сбросить все</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Закрыть</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>Отключено</translation>
+    </message>
+    <message>
+      <source>Active (0 of 12 effects)</source>
+      <translation>Активно (0 из 12 эффектов)</translation>
+    </message>
+    <message>
+      <source>Active (%1 of 12 effects)</source>
+      <translation>Активно (%1 из 12 эффектов)</translation>
+    </message>
+    <message>
+      <source>Default</source>
+      <translation>По умолчанию</translation>
+    </message>
+    <message>
+      <source>Vivid</source>
+      <translation>Насыщенный</translation>
+    </message>
+    <message>
+      <source>Crisp HD</source>
+      <translation>Четкий HD</translation>
+    </message>
+    <message>
+      <source>Cinematic HDR</source>
+      <translation>Кинематографичный HDR</translation>
+    </message>
+    <message>
+      <source>Retro CRT</source>
+      <translation>Ретро ЭЛТ</translation>
+    </message>
+    <message>
+      <source>Sharpening (CAS)</source>
+      <translation>Резкость (CAS)</translation>
+    </message>
+    <message>
+      <source>Enhances fine texture and edge detail using contrast-adaptive sharpening.</source>
+      <translation>Усиливает мелкие детали текстур и краев с помощью контрастно-адаптивной резкости.</translation>
+    </message>
+    <message>
+      <source>Vibrance</source>
+      <translation>Красочность</translation>
+    </message>
+    <message>
+      <source>Boosts muted colors naturally without oversaturating already vivid tones.</source>
+      <translation>Естественно усиливает приглушенные цвета без перенасыщения ярких оттенков.</translation>
+    </message>
+    <message>
+      <source>Saturation</source>
+      <translation>Насыщенность</translation>
+    </message>
+    <message>
+      <source>Controls overall color intensity from grayscale (0%) to rich vividness (200%).</source>
+      <translation>Регулирует общую интенсивность цвета от черно-белого (0%) до яркого (200%).</translation>
+    </message>
+    <message>
+      <source>Contrast</source>
+      <translation>Контрастность</translation>
+    </message>
+    <message>
+      <source>Separates shadows and highlights for deeper image punch.</source>
+      <translation>Усиливает разделение теней и светов для большей глубины изображения.</translation>
+    </message>
+    <message>
+      <source>Brightness</source>
+      <translation>Яркость</translation>
+    </message>
+    <message>
+      <source>Shifts overall luminance brighter or darker uniformly.</source>
+      <translation>Равномерно сдвигает общую яркость кадра выше или ниже.</translation>
+    </message>
+    <message>
+      <source>Gamma</source>
+      <translation>Гамма</translation>
+    </message>
+    <message>
+      <source>Adjusts midtone response curve without clipping pure black or white.</source>
+      <translation>Настраивает кривую полутонов без срезания чистого черного и белого цветов.</translation>
+    </message>
+    <message>
+      <source>Bloom and Glow</source>
+      <translation>Свечение (Bloom)</translation>
+    </message>
+    <message>
+      <source>Adds soft atmospheric halation around bright highlights and light sources.</source>
+      <translation>Добавляет мягкое атмосферное свечение вокруг ярких бликов и источников света.</translation>
+    </message>
+    <message>
+      <source>HDR Tone Mapping</source>
+      <translation>Тональная компрессия HDR</translation>
+    </message>
+    <message>
+      <source>Expands perceived dynamic range and compresses harsh highlight blowouts.</source>
+      <translation>Расширяет воспринимаемый динамический диапазон и смягчает резкие засветы.</translation>
+    </message>
+    <message>
+      <source>Color Temperature</source>
+      <translation>Цветовая температура</translation>
+    </message>
+    <message>
+      <source>Shifts white balance cooler (negative) or warmer (positive).</source>
+      <translation>Смещает баланс белого в холодный (минус) или теплый (плюс) оттенок.</translation>
+    </message>
+    <message>
+      <source>Vignette</source>
+      <translation>Виньетка</translation>
+    </message>
+    <message>
+      <source>Gently darkens screen corners to emphasize focal framing.</source>
+      <translation>Плавно затемняет углы экрана, подчеркивая центр кадра.</translation>
+    </message>
+    <message>
+      <source>Debanding</source>
+      <translation>Устранение бандинга</translation>
+    </message>
+    <message>
+      <source>Smooths visible color banding artifacts in skies, fog, and dark gradients.</source>
+      <translation>Сглаживает ступенчатые цветовые переходы на небе, в тумане и темных градиентах.</translation>
+    </message>
+    <message>
+      <source>Scanlines</source>
+      <translation>Линии развертки (CRT)</translation>
+    </message>
+    <message>
+      <source>Applies subtle horizontal CRT scanlines for a classic retro display look.</source>
+      <translation>Накладывает мягкие горизонтальные линии развертки для классического вида ЭЛТ-экрана.</translation>
     </message>
   </context>
 </TS>

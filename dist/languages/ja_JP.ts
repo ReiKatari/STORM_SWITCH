@@ -3071,6 +3071,50 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>Slow</source>
       <translation>スロー</translation>
     </message>
+    <message>
+      <source>Custom FPS Limit:</source>
+      <translation>カスタム FPS 上限:</translation>
+    </message>
+    <message>
+      <source>Sets the target frame rate limit between 30 and 300 FPS when Frame Pacing Mode is set to Custom.</source>
+      <translation>フレームペーシングモードがカスタム時の目標フレームレート (30 から 300 FPS)。</translation>
+    </message>
+    <message>
+      <source>Enable LRU Cache</source>
+      <translation>LRU キャッシュを有効化</translation>
+    </message>
+    <message>
+      <source>Enables least-recently-used texture and buffer cache eviction tracking for lower memory usage. Disable only for sensitive games with missing assets.</source>
+      <translation>メモリ節約のためテクスチャとバッファキャッシュの LRU 追い出しを有効にします。描画欠けが起きるゲームのみ無効化してください。</translation>
+    </message>
+    <message>
+      <source>Enable Flush Memory Button</source>
+      <translation>メモリ解放ボタンを表示</translation>
+    </message>
+    <message>
+      <source>Shows a quick in-game Flush Memory action to manually trim VRAM, texture, and buffer caches.</source>
+      <translation>ゲーム内のクイック設定に VRAM・テクスチャ・バッファキャッシュを手動解放するボタンを表示します。</translation>
+    </message>
+    <message>
+      <source>144 FPS</source>
+      <translation>144 FPS</translation>
+    </message>
+    <message>
+      <source>165 FPS</source>
+      <translation>165 FPS</translation>
+    </message>
+    <message>
+      <source>240 FPS</source>
+      <translation>240 FPS</translation>
+    </message>
+    <message>
+      <source>300 FPS</source>
+      <translation>300 FPS</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>カスタム</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureApplets</name>
@@ -4413,6 +4457,26 @@ Would you like to delete the old save data?</source>
       <source>Эко-выравнивание кадров</source>
       <translation>Эко-выравнивание кадров</translation>
     </message>
+    <message>
+      <source>Post-Processing Effects:</source>
+      <translation>ポストプロセス効果:</translation>
+    </message>
+    <message>
+      <source>Manage Effects...</source>
+      <translation>効果を管理...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>5 つのプリセットと 12 種類の重ねがけ可能な効果を備えたリアルタイム管理画面を開きます。</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>無効</translation>
+    </message>
+    <message>
+      <source>Active (%1/12)</source>
+      <translation>有効 (%1/12)</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureGraphicsAdvanced</name>
@@ -4622,6 +4686,22 @@ Would you like to delete the old save data?</source>
     <message>
       <source>Очистка виртуальной памяти</source>
       <translation>Очистка виртуальной памяти</translation>
+    </message>
+    <message>
+      <source> FPS</source>
+      <translation> FPS</translation>
+    </message>
+    <message>
+      <source>Flush Memory Now</source>
+      <translation>今すぐメモリを解放</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>現在のフレーム終了時に VRAM・テクスチャ・バッファキャッシュの即時解放を要求します。</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>メモリ解放を要求しました。</translation>
     </message>
   </context>
   <context>
@@ -9791,6 +9871,26 @@ Install firmware now or continue at your own risk?</source>
       <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
       <translation>GitHub および stormgamesworld.ru でアップデートを確認できませんでした: %1</translation>
     </message>
+    <message>
+      <source>Post-Processing Effects...</source>
+      <translation>ポストプロセス効果...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>5 つのプリセットと 12 種類の重ねがけ可能な効果を備えたリアルタイム管理画面を開きます。</translation>
+    </message>
+    <message>
+      <source>Flush Memory Caches</source>
+      <translation>メモリキャッシュを解放</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>現在のフレーム終了時に VRAM・テクスチャ・バッファキャッシュの即時解放を要求します。</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>メモリ解放を要求しました。</translation>
+    </message>
   </context>
   <context>
     <name>MigrationWorker</name>
@@ -13672,8 +13772,163 @@ Error code: %3</source>
   <context>
     <name>ConfigureGameBananaMods</name>
     <message>
-      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
-      <translation>MOD 合計: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 有効: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 無効: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</source>
+      <translation>MOD 合計: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 有効: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 無効: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</translation>
+    </message>
+  </context>
+  <context>
+    <name>PostProcessingDialog</name>
+    <message>
+      <source>Post-Processing Effects Manager</source>
+      <translation>ポストプロセス効果マネージャー</translation>
+    </message>
+    <message>
+      <source>Combine up to 12 real-time single-pass Vulkan effects with zero pipeline rebuilds. All sliders update live during gameplay.</source>
+      <translation>パイプライン再構築なしで最大 12 種類のリアルタイム Vulkan 効果を組み合わせます。全スライダーがプレイ中に即時反映されます。</translation>
+    </message>
+    <message>
+      <source>Enable Post-Processing Pipeline</source>
+      <translation>ポストプロセスパイプラインを有効化</translation>
+    </message>
+    <message>
+      <source>Quick Presets</source>
+      <translation>クイックプリセット</translation>
+    </message>
+    <message>
+      <source>Reset All</source>
+      <translation>すべてリセット</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>閉じる</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>無効</translation>
+    </message>
+    <message>
+      <source>Active (0 of 12 effects)</source>
+      <translation>有効 (0/12 効果)</translation>
+    </message>
+    <message>
+      <source>Active (%1 of 12 effects)</source>
+      <translation>有効 (%1/12 効果)</translation>
+    </message>
+    <message>
+      <source>Default</source>
+      <translation>デフォルト</translation>
+    </message>
+    <message>
+      <source>Vivid</source>
+      <translation>鮮やか</translation>
+    </message>
+    <message>
+      <source>Crisp HD</source>
+      <translation>クッキリ HD</translation>
+    </message>
+    <message>
+      <source>Cinematic HDR</source>
+      <translation>シネマ HDR</translation>
+    </message>
+    <message>
+      <source>Retro CRT</source>
+      <translation>レトロ CRT</translation>
+    </message>
+    <message>
+      <source>Sharpening (CAS)</source>
+      <translation>シャープネス (CAS)</translation>
+    </message>
+    <message>
+      <source>Enhances fine texture and edge detail using contrast-adaptive sharpening.</source>
+      <translation>コントラスト適応型シャープニングで細かいテクスチャと輪郭を鮮明にします。</translation>
+    </message>
+    <message>
+      <source>Vibrance</source>
+      <translation>自然な彩度</translation>
+    </message>
+    <message>
+      <source>Boosts muted colors naturally without oversaturating already vivid tones.</source>
+      <translation>すでに鮮やかな色を破綻させずに、控えめな色を自然に引き上げます。</translation>
+    </message>
+    <message>
+      <source>Saturation</source>
+      <translation>彩度</translation>
+    </message>
+    <message>
+      <source>Controls overall color intensity from grayscale (0%) to rich vividness (200%).</source>
+      <translation>モノクロ (0%) から鮮やかな色彩 (200%) まで全体の色の強さを調整します。</translation>
+    </message>
+    <message>
+      <source>Contrast</source>
+      <translation>コントラスト</translation>
+    </message>
+    <message>
+      <source>Separates shadows and highlights for deeper image punch.</source>
+      <translation>暗部と明部をくっきり分けて映像に立体感を与えます。</translation>
+    </message>
+    <message>
+      <source>Brightness</source>
+      <translation>明るさ</translation>
+    </message>
+    <message>
+      <source>Shifts overall luminance brighter or darker uniformly.</source>
+      <translation>全体の輝度を一律に明るくまたは暗く調整します。</translation>
+    </message>
+    <message>
+      <source>Gamma</source>
+      <translation>ガンマ</translation>
+    </message>
+    <message>
+      <source>Adjusts midtone response curve without clipping pure black or white.</source>
+      <translation>黒つぶれや白飛びを抑えながら中間調のカーブを調整します。</translation>
+    </message>
+    <message>
+      <source>Bloom and Glow</source>
+      <translation>ブルームと発光</translation>
+    </message>
+    <message>
+      <source>Adds soft atmospheric halation around bright highlights and light sources.</source>
+      <translation>明るいハイライトや光源の周囲に柔らかな光の滲みを加えます。</translation>
+    </message>
+    <message>
+      <source>HDR Tone Mapping</source>
+      <translation>HDR トーンマッピング</translation>
+    </message>
+    <message>
+      <source>Expands perceived dynamic range and compresses harsh highlight blowouts.</source>
+      <translation>知覚されるダイナミックレンジを広げ、強い白飛びを抑えます。</translation>
+    </message>
+    <message>
+      <source>Color Temperature</source>
+      <translation>色温度</translation>
+    </message>
+    <message>
+      <source>Shifts white balance cooler (negative) or warmer (positive).</source>
+      <translation>ホワイトバランスを寒色 (負) または暖色 (正) へ調整します。</translation>
+    </message>
+    <message>
+      <source>Vignette</source>
+      <translation>ビネット</translation>
+    </message>
+    <message>
+      <source>Gently darkens screen corners to emphasize focal framing.</source>
+      <translation>画面の四隅を柔らかく暗くし、中央を引き立たせます。</translation>
+    </message>
+    <message>
+      <source>Debanding</source>
+      <translation>バンディング軽減</translation>
+    </message>
+    <message>
+      <source>Smooths visible color banding artifacts in skies, fog, and dark gradients.</source>
+      <translation>空や霧、暗いグラデーションに現れる色の段差を滑らかにします。</translation>
+    </message>
+    <message>
+      <source>Scanlines</source>
+      <translation>スキャンライン</translation>
+    </message>
+    <message>
+      <source>Applies subtle horizontal CRT scanlines for a classic retro display look.</source>
+      <translation>クラシックなレトロ画面風の控えめな水平 CRT 走査線を表示します。</translation>
     </message>
   </context>
 </TS>

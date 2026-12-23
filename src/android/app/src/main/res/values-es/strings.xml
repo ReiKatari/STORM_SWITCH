@@ -575,7 +575,7 @@
     <string name="gpu_log_ring_buffer_size_description">Número de llamadas recientes de Vulkan para rastrear (por defecto: 512)</string>
     <string name="gpu_log_ring_buffer_size_hint">64 a 4096 entradas</string>
 
-    <string name="general">General</string>
+    <string name="general">Ajustes generales</string>
 
     <!-- Audio settings strings -->
     <string name="audio_output_engine">Motor de salida</string>
@@ -731,7 +731,7 @@
     <string name="quick_settings">Ajustes rápidos</string>
     <string name="enable_quick_settings">Activar ajustes rápidos</string>
     <string name="enable_quick_settings_description">Permite el acceso al menú de los ajustes rápidos mediante deslizamiento y el botón de menú</string>
-    <string name="preferences_audio">Audio</string>
+    <string name="preferences_audio">Audio y sonido</string>
     <string name="preferences_audio_description">Motor de salida, volumen</string>
     <string name="preferences_controls">Controles</string>
     <string name="preferences_controls_description">Asignar entradas del mando</string>
@@ -916,7 +916,7 @@
     <string name="abort_button">Abortar</string>
     <string name="continue_button">Continuar</string>
     <string name="system_archive_not_found">Archivo del sistema no encontrado</string>
-    <string name="system_archive_not_found_message">%sestá ausente. Por favor vacíe los archivos del sistema.\nContinuar con la emulación podría provocar fallos.</string>
+    <string name="system_archive_not_found_message">%s está ausente. Por favor vacíe los archivos del sistema.\nContinuar con la emulación podría provocar fallos.</string>
     <string name="system_archive_general">Un archivo del sistema</string>
     <string name="save_load_error">Error de guardado/carga</string>
     <string name="fatal_error">Error fatal</string>
@@ -1004,7 +1004,7 @@
 
     <!-- Renderer VSync -->
     <string name="renderer_vsync_immediate">Inmediata (Desactivado)</string>
-    <string name="renderer_vsync_mailbox">Mailbox</string>
+    <string name="renderer_vsync_mailbox">Buzón</string>
     <string name="renderer_vsync_fifo">FIFO (Activado)</string>
     <string name="renderer_vsync_fifo_relaxed">FIFO Relajado</string>
 
@@ -1156,7 +1156,7 @@
     <string name="profile_update_failed">Fallo al actualizar el perfil del usuario</string>
     <string name="profile_image_load_error">Fallo al cargar la imagen: %1$s</string>
     <string name="profile_image_save_error">Fallo al guardar la imagen: %1$s</string>
-    <string name="error">Error</string>
+    <string name="error">Error inesperado</string>
 
     <!-- Licenses screen strings -->
     <string name="licenses">Licencias</string>
@@ -2409,7 +2409,7 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="game_engine_mode">Motor de ejecución</string>
     <string name="game_engine_mode_description">Elige entre la emulación estándar de STORM SWITCH o Banana Native (nxnative) para este juego.</string>
     <string name="game_engine_standard">Emulación estándar STORM SWITCH</string>
-    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
+    <string name="game_engine_banana_native">Banana Nativo (nxnative)</string>
     <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) no está instalado; iniciando con emulación estándar.</string>
     <string name="nxspack_shader_pack">Paquete portátil de sombreadores (.nxspack)</string>
     <string name="nxspack_shader_pack_description">Exporta, importa o combina cachés portátiles de sombreadores Vulkan (.nxspack) entre dispositivos.</string>
@@ -2445,7 +2445,7 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="dns_preset_description">Selecciona qué perfil de resolución DNS se anuncia a los juegos mediante NIFM.</string>
     <string name="dns_preset_auto">Automático (Sistema / Inteligente)</string>
     <string name="dns_preset_cloudflare">Cloudflare (1.1.1.1)</string>
-    <string name="dns_preset_google">Google Public DNS (8.8.8.8)</string>
+    <string name="dns_preset_google">DNS público de Google (8.8.8.8)</string>
     <string name="dns_preset_quad9">Quad9 Seguridad (9.9.9.9)</string>
     <string name="dns_preset_adguard">AdGuard DNS (94.140.14.14)</string>
     <string name="dns_preset_storm">STORM SmartDNS (87.255.6.63)</string>
@@ -2737,4 +2737,90 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="frame_skip_description">0 muestra todos los fotogramas. Los valores de 1 a 3 omiten fotogramas intermedios para mejorar la velocidad conservando los trazados que escriben en memoria.</string>
     <string name="fast_forward_toggle">Avance rápido</string>
     <string name="theme_storm_gothic">STORM GOTHIC (Gótico oscuro)</string>
+
+    <!-- STORM SWITCH 20.8.0 -->
+    <string name="menu_section_game_saves">Juego y partidas</string>
+    <string name="menu_section_tools_content">Herramientas y contenido</string>
+    <string name="menu_section_controls_interface">Controles e interfaz</string>
+    <string name="menu_section_system_settings">Sistema y ajustes</string>
+    <string name="menu_post_processing">Efectos de posprocesado</string>
+    <string name="qs_section_performance_graphics">Rendimiento y gráficos</string>
+    <string name="qs_section_controls_input">Controles y entrada</string>
+    <string name="qs_section_utilities">Utilidades</string>
+    <string name="qs_advanced_graphics_toggle">Más opciones de gráficos y sistema</string>
+    <string name="qs_post_processing_effects">Efectos de posprocesado</string>
+    <string name="qs_flush_memory">Vaciar memoria</string>
+    <string name="qs_flush_memory_unavailable">El vaciado de memoria no está activo en esta compilación</string>
+    <string name="qs_console_mode">Modo de consola</string>
+    <string name="qs_console_mode_docked">Acoplado</string>
+    <string name="qs_console_mode_handheld">Portátil</string>
+    <string name="qs_fps_speed_controls">Modo de velocidad</string>
+    <string name="qs_speed_limit_short">Límite</string>
+    <string name="qs_speed_turbo_short">Modo turbo</string>
+    <string name="qs_speed_slow_short">Lento</string>
+    <string name="qs_overlay_scale">Escala del overlay</string>
+    <string name="qs_overlay_opacity">Opacidad del overlay</string>
+    <string name="qs_action_translate">Traducir</string>
+    <string name="qs_action_screenshot">Captura</string>
+    <string name="qs_action_quick_save">Guardado rápido</string>
+    <string name="qs_action_quick_load">Carga rápida</string>
+    <string name="qs_action_amiibo">Amiibo</string>
+    <string name="qs_perf_overlay_short">Overlay de rendimiento</string>
+    <string name="qs_floating_translate_short">Botón flotante de traducción</string>
+    <string name="qs_floating_save_load_short">Botones flotantes de guardado y carga</string>
+    <string name="qs_gpu_accuracy">Precisión de GPU</string>
+    <string name="qs_close_sheet">Cerrar</string>
+    <string name="storm_update_skipped_badge">Omitida</string>
+    <string name="storm_update_unskip_version">Restablecer omisión</string>
+    <string name="storm_update_unskipped_toast">Omisión borrada para la versión %1$s</string>
+    <string name="frame_pacing_mode">Modo de cadencia de fotogramas (solo Vulkan)</string>
+    <string name="frame_pacing_mode_description">Controla cómo el emulador distribuye los fotogramas de 30 a 300 FPS para reducir tirones y mejorar la fluidez.</string>
+    <string name="frame_pacing_auto">Automático</string>
+    <string name="frame_pacing_custom">Personalizado</string>
+    <string name="custom_fps_limit">Límite de FPS personalizado</string>
+    <string name="custom_fps_limit_description">Tasa de fotogramas objetivo entre 30 y 300 FPS cuando el modo de cadencia está en Personalizado.</string>
+    <string name="use_lru_cache">Activar caché LRU</string>
+    <string name="use_lru_cache_description">Activa el seguimiento de expulsión LRU para cachés de texturas y búferes para ahorrar memoria. Desactívelo solo en juegos sensibles con elementos faltantes.</string>
+    <string name="enable_flush_memory">Mostrar botón de vaciar memoria</string>
+    <string name="enable_flush_memory_description">Muestra un botón rápido en juego para limpiar manualmente la VRAM y las cachés de texturas y búferes.</string>
+    <string name="flush_memory_now">Vaciar cachés de memoria ahora</string>
+    <string name="flush_memory_now_description">Solicita la limpieza inmediata de VRAM, caché de texturas y caché de búferes al final del fotograma actual.</string>
+    <string name="flush_memory_done">Limpieza de memoria solicitada.</string>
+    <string name="post_proc_dialog_title">Gestor de efectos de posprocesado</string>
+    <string name="post_proc_dialog_subtitle">Combina hasta 12 efectos Vulkan de una pasada en tiempo real sin reconstruir pipelines. Todos los controles se actualizan al instante.</string>
+    <string name="post_proc_open_description">Configura 5 ajustes predefinidos y 12 efectos de posprocesado combinables en tiempo real.</string>
+    <string name="post_proc_enabled_title">Activar pipeline de posprocesado</string>
+    <string name="post_proc_presets_label">Ajustes rápidos</string>
+    <string name="post_proc_reset_all">Restablecer todo</string>
+    <string name="post_proc_status_disabled">Desactivado</string>
+    <string name="post_proc_status_active_fmt">Activo (%1$d/12)</string>
+    <string name="post_proc_preset_default">Predeterminado</string>
+    <string name="post_proc_preset_vivid">Vívido</string>
+    <string name="post_proc_preset_crisp_hd">HD nítido</string>
+    <string name="post_proc_preset_cinematic_hdr">HDR cinematográfico</string>
+    <string name="post_proc_preset_retro_crt">CRT retro</string>
+    <string name="post_proc_sharpening">Nitidez (CAS)</string>
+    <string name="post_proc_sharpening_description">Realza el detalle fino de texturas y bordes con nitidez adaptativa al contraste.</string>
+    <string name="post_proc_vibrance">Intensidad</string>
+    <string name="post_proc_vibrance_description">Realza los colores apagados de forma natural sin sobresaturar los tonos ya vivos.</string>
+    <string name="post_proc_saturation">Saturación</string>
+    <string name="post_proc_saturation_description">Controla la intensidad global del color desde escala de grises (0%) hasta muy vivo (200%).</string>
+    <string name="post_proc_contrast">Contraste</string>
+    <string name="post_proc_contrast_description">Separa sombras y luces para dar mayor profundidad a la imagen.</string>
+    <string name="post_proc_brightness">Brillo</string>
+    <string name="post_proc_brightness_description">Desplaza de manera uniforme la luminancia general más clara o más oscura.</string>
+    <string name="post_proc_gamma">Gama</string>
+    <string name="post_proc_gamma_description">Ajusta la curva de tonos medios sin recortar el negro ni el blanco puros.</string>
+    <string name="post_proc_bloom">Bloom y resplandor</string>
+    <string name="post_proc_bloom_description">Añade un suave halo atmosférico alrededor de los reflejos brillantes y fuentes de luz.</string>
+    <string name="post_proc_hdr_tonemap">Mapeo de tonos HDR</string>
+    <string name="post_proc_hdr_tonemap_description">Amplía el rango dinámico percibido y comprime las altas luces quemadas.</string>
+    <string name="post_proc_temperature">Temperatura de color</string>
+    <string name="post_proc_temperature_description">Desplaza el balance de blancos hacia tonos fríos (negativo) o cálidos (positivo).</string>
+    <string name="post_proc_vignette">Viñeta</string>
+    <string name="post_proc_vignette_description">Oscurece suavemente las esquinas de la pantalla para resaltar el centro.</string>
+    <string name="post_proc_deband">Eliminación de bandas</string>
+    <string name="post_proc_deband_description">Suaviza las bandas de color visibles en cielos, niebla y degradados oscuros.</string>
+    <string name="post_proc_scanlines">Líneas de escaneo</string>
+    <string name="post_proc_scanlines_description">Aplica sutiles líneas horizontales CRT para un aspecto retro clásico.</string>
 </resources>

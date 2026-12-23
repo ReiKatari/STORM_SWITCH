@@ -6,12 +6,12 @@
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="14" />
       <source>About Eden</source>
-      <translation>Eden에 대해</translation>
+      <translation>STORM SWITCH 정보</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="72" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;STORM SWITCH&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="85" />
@@ -35,7 +35,7 @@ hr { height: 1px; border-width: 0; }
 li.unchecked::marker { content: "\2610"; }
 li.checked::marker { content: "\2612"; }
 &lt;/style&gt;&lt;/head&gt;&lt;body style=" font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;"&gt;
-&lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;Eden은 GPLv3.0+ 라이선스를 받은 실험적인 오픈 소스 닌텐도 스위치 에뮬레이터로, 2024년 3월에 개발이 종료된 yuzu 에뮬레이터를 기반으로 합니다. &lt;br /&gt;&lt;br /&gt;이 소프트웨어는 법적으로 획득하지 않은 게임을 플레이하는 데 사용되어서는 안 됩니다.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+&lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;STORM SWITCH은 GPLv3.0+ 라이선스를 받은 실험적인 오픈 소스 닌텐도 스위치 에뮬레이터로, 2024년 3월에 개발이 종료된 yuzu 에뮬레이터를 기반으로 합니다. &lt;br /&gt;&lt;br /&gt;이 소프트웨어는 법적으로 획득하지 않은 게임을 플레이하는 데 사용되어서는 안 됩니다.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="131" />
@@ -45,7 +45,7 @@ li.checked::marker { content: "\2612"; }
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="147" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;Nintendo Switch&amp;quot; is a trademark of Nintendo. Eden is not affiliated with Nintendo in any way.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;닌텐도 스위치&amp;quot;는 닌텐도의 상표이며, Eden은 닌텐도와 어떤 방식으로도 제휴되어 있지 않습니다.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;닌텐도 스위치&amp;quot;는 닌텐도의 상표이며, STORM SWITCH은 닌텐도와 어떤 방식으로도 제휴되어 있지 않습니다.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
   </context>
   <context>
@@ -1325,7 +1325,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="426" />
       <source>Null</source>
-      <translation>Null</translation>
+      <translation>없음</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="429" />
@@ -1526,7 +1526,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="495" />
       <source>ScaleForce</source>
-      <translation>ScaleForce</translation>
+      <translation>스케일포스</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="496" />
@@ -2265,11 +2265,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Speed Limit</source>
-      <translation>Speed Limit</translation>
+      <translation>속도 제한</translation>
     </message>
     <message>
       <source>Speed Limit:</source>
-      <translation>Speed Limit:</translation>
+      <translation>속도 제한:</translation>
     </message>
     <message>
       <source>Предел скорости</source>
@@ -2281,11 +2281,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Fast-forward Speed</source>
-      <translation>Fast-forward Speed</translation>
+      <translation>빨리 감기 속도</translation>
     </message>
     <message>
       <source>Fast-forward Speed:</source>
-      <translation>Fast-forward Speed:</translation>
+      <translation>빨리 감기 속도:</translation>
     </message>
     <message>
       <source>Предел турбо-скорости</source>
@@ -2297,11 +2297,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Slow-motion Speed</source>
-      <translation>Slow-motion Speed</translation>
+      <translation>슬로우 모션 속도</translation>
     </message>
     <message>
       <source>Slow-motion Speed:</source>
-      <translation>Slow-motion Speed:</translation>
+      <translation>슬로우 모션 속도:</translation>
     </message>
     <message>
       <source>Предел замедленной скорости</source>
@@ -2313,11 +2313,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Language</source>
-      <translation>Language</translation>
+      <translation>언어</translation>
     </message>
     <message>
       <source>System Language</source>
-      <translation>System Language</translation>
+      <translation>시스템 언어</translation>
     </message>
     <message>
       <source>Язык:</source>
@@ -2333,7 +2333,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Sync Core Speeds</source>
-      <translation>Sync Core Speeds</translation>
+      <translation>코어 속도 동기화</translation>
     </message>
     <message>
       <source>Синхронизировать скорость ядер</source>
@@ -2369,7 +2369,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Graphics API</source>
-      <translation>Graphics API</translation>
+      <translation>그래픽 API</translation>
     </message>
     <message>
       <source>Графический API:</source>
@@ -2377,11 +2377,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Графический API</source>
-      <translation>Графический API</translation>
+      <translation>그래픽 API</translation>
     </message>
     <message>
       <source>VSync Mode</source>
-      <translation>VSync Mode</translation>
+      <translation>VSync 모드</translation>
     </message>
     <message>
       <source>Режим VSync:</source>
@@ -2401,7 +2401,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Frame Gen FP16</source>
-      <translation>Frame Gen FP16</translation>
+      <translation>프레임 생성 FP16</translation>
     </message>
     <message>
       <source>Вычисления FP16</source>
@@ -2409,11 +2409,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Flow Scale Auto / Manual</source>
-      <translation>Flow Scale Auto / Manual</translation>
+      <translation>플로우 스케일 자동 / 수동</translation>
     </message>
     <message>
       <source>Flow Scale</source>
-      <translation>Flow Scale</translation>
+      <translation>플로우 스케일</translation>
     </message>
     <message>
       <source>Авто-масштаб потока</source>
@@ -2481,11 +2481,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Disk Shader Cache</source>
-      <translation>Disk Shader Cache</translation>
+      <translation>디스크 셰이더 캐시</translation>
     </message>
     <message>
       <source>Use disk shader cache</source>
-      <translation>Use disk shader cache</translation>
+      <translation>디스크 셰이더 캐시 사용</translation>
     </message>
     <message>
       <source>Кэш шейдеров</source>
@@ -2497,7 +2497,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Force Maximum Clocks</source>
-      <translation>Force Maximum Clocks</translation>
+      <translation>최대 클럭 강제</translation>
     </message>
     <message>
       <source>Максимальная частота</source>
@@ -2509,7 +2509,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>GPU Buffer Readback</source>
-      <translation>GPU Buffer Readback</translation>
+      <translation>GPU 버퍼 리드백</translation>
     </message>
     <message>
       <source>Обратное чтение GPU</source>
@@ -2521,7 +2521,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Asynchronous GPU Emulation</source>
-      <translation>Asynchronous GPU Emulation</translation>
+      <translation>비동기 GPU 에뮬레이션</translation>
     </message>
     <message>
       <source>Асинхронный ГПУ</source>
@@ -2533,11 +2533,11 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Texture Unswizzle</source>
-      <translation>Texture Unswizzle</translation>
+      <translation>텍스처 언스위즐</translation>
     </message>
     <message>
       <source>GPU Texture Unswizzle</source>
-      <translation>GPU Texture Unswizzle</translation>
+      <translation>GPU 텍스처 언스위즐</translation>
     </message>
     <message>
       <source>Ансвиззлинг текстур</source>
@@ -2549,7 +2549,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Fix Bloom</source>
-      <translation>Fix Bloom</translation>
+      <translation>블룸 수정</translation>
     </message>
     <message>
       <source>Исправление Bloom</source>
@@ -2561,7 +2561,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Frame Pacing</source>
-      <translation>Frame Pacing</translation>
+      <translation>프레임 페이싱</translation>
     </message>
     <message>
       <source>Eco Frame Pacing</source>
@@ -2577,7 +2577,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Shader Throttling</source>
-      <translation>Shader Throttling</translation>
+      <translation>셰이더 스로틀링</translation>
     </message>
     <message>
       <source>Smart Shader Throttle</source>
@@ -2629,7 +2629,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Web Applet</source>
-      <translation>Web Applet</translation>
+      <translation>웹 애플릿</translation>
     </message>
     <message>
       <source>Веб-апплет</source>
@@ -2645,7 +2645,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     </message>
     <message>
       <source>Кабинет Amiibo</source>
-      <translation>Кабинет Amiibo</translation>
+      <translation>Amiibo 캐비닛</translation>
     </message>
     <message>
       <source>Проверять наличие обновлений</source>
@@ -2975,7 +2975,7 @@ Weaker CPUs may see reduced performance, and certain games may behave improperly
     </message>
     <message>
       <source>Traditional Chinese</source>
-      <translation>Traditional Chinese</translation>
+      <translation>중국어 번체</translation>
     </message>
     <message>
       <source>Brazilian Portuguese</source>
@@ -3009,18 +3009,18 @@ AMD FidelityFX Super Resolution (FSR) and Qualcomm SGSR provide sharp upscaling.
 Normal is faster, but may cause graphical issues in some games.
 High is slower, but fixes graphical issues in some games.
 Update frequency controls how often GPU state is synchronized when using Normal accuracy.</source>
-      <translation>The GPU Accuracy Level to use.
-Normal is faster, but may cause graphical issues in some games.
-High is slower, but fixes graphical issues in some games.
-Update frequency controls how often GPU state is synchronized when using Normal accuracy.</translation>
+      <translation>사용할 GPU 정확도 수준입니다.
+보통은 더 빠르지만 일부 게임에서 그래픽 문제가 발생할 수 있습니다.
+높음은 더 느리지만 일부 게임의 그래픽 문제를 해결합니다.
+업데이트 빈도는 보통 정확도 사용 시 GPU 상태 동기화 주기를 제어합니다.</translation>
     </message>
     <message>
       <source>The DMA accuracy level to use.
 Normal is faster, but may cause graphical issues in some games.
 Safe is slower, but fixes graphical issues in some games.</source>
-      <translation>The DMA accuracy level to use.
-Normal is faster, but may cause graphical issues in some games.
-Safe is slower, but fixes graphical issues in some games.</translation>
+      <translation>사용할 DMA 정확도 수준입니다.
+보통은 더 빠르지만 일부 게임에서 그래픽 문제가 발생할 수 있습니다.
+안전은 더 느리지만 일부 게임의 그래픽 문제를 해결합니다.</translation>
     </message>
     <message>
       <source>Controls how GPU fences are synchronized.
@@ -3028,17 +3028,17 @@ Default follows the GPU accuracy setting.
 Immediate signals fences right away (fastest, least accurate).
 Balanced waits only when required.
 Accurate always waits for the GPU to finish (slowest, most accurate).</source>
-      <translation>Controls how GPU fences are synchronized.
-Default follows the GPU accuracy setting.
-Immediate signals fences right away (fastest, least accurate).
-Balanced waits only when required.
-Accurate always waits for the GPU to finish (slowest, most accurate).</translation>
+      <translation>GPU 펜스 동기화 방식을 제어합니다.
+기본값은 GPU 정확도 설정을 따릅니다.
+즉시 모드는 펜스를 바로 신호합니다(가장 빠르지만 정확도 가장 낮음).
+균형 모드는 필요한 경우에만 대기합니다.
+정확 모드는 항상 GPU 작업 완료를 대기합니다(가장 느리지만 정확도 가장 높음).</translation>
     </message>
     <message>
       <source>Enables reading modified GPU buffers back to CPU memory.
 Required by some games for proper physics or rendering effects, but significantly reduces performance.</source>
-      <translation>Enables reading modified GPU buffers back to CPU memory.
-Required by some games for proper physics or rendering effects, but significantly reduces performance.</translation>
+      <translation>수정된 GPU 버퍼를 CPU 메모리로 다시 읽어올 수 있도록 합니다.
+일부 게임의 올바른 물리 연산이나 렌더링 효과에 필요하지만 성능이 크게 저하됩니다.</translation>
     </message>
     <message>
       <source>Polish</source>
@@ -3076,6 +3076,50 @@ Required by some games for proper physics or rendering effects, but significantl
       <source>Slow</source>
       <translation>저속</translation>
     </message>
+    <message>
+      <source>Custom FPS Limit:</source>
+      <translation>사용자 지정 FPS 제한:</translation>
+    </message>
+    <message>
+      <source>Sets the target frame rate limit between 30 and 300 FPS when Frame Pacing Mode is set to Custom.</source>
+      <translation>프레임 페이싱 모드가 사용자 지정일 때 목표 프레임 속도(30~300 FPS)입니다.</translation>
+    </message>
+    <message>
+      <source>Enable LRU Cache</source>
+      <translation>LRU 캐시 활성화</translation>
+    </message>
+    <message>
+      <source>Enables least-recently-used texture and buffer cache eviction tracking for lower memory usage. Disable only for sensitive games with missing assets.</source>
+      <translation>메모리 절약을 위해 텍스처 및 버퍼 캐시의 LRU 제거 추적을 활성화합니다. 리소스가 누락되는 민감한 게임에서만 끄세요.</translation>
+    </message>
+    <message>
+      <source>Enable Flush Memory Button</source>
+      <translation>메모리 비우기 버튼 표시</translation>
+    </message>
+    <message>
+      <source>Shows a quick in-game Flush Memory action to manually trim VRAM, texture, and buffer caches.</source>
+      <translation>게임 내 빠른 설정에 VRAM, 텍스처 및 버퍼 캐시를 수동 정리하는 버튼을 표시합니다.</translation>
+    </message>
+    <message>
+      <source>144 FPS</source>
+      <translation>144 FPS</translation>
+    </message>
+    <message>
+      <source>165 FPS</source>
+      <translation>165 FPS</translation>
+    </message>
+    <message>
+      <source>240 FPS</source>
+      <translation>240 FPS</translation>
+    </message>
+    <message>
+      <source>300 FPS</source>
+      <translation>300 FPS</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>사용자 지정</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureApplets</name>
@@ -3104,7 +3148,7 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>Web Applet</source>
-      <translation>Web Applet</translation>
+      <translation>웹 애플릿</translation>
     </message>
     <message>
       <source>Веб-апплет</source>
@@ -3226,11 +3270,11 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>Backend</source>
-      <translation>Backend</translation>
+      <translation>백엔드</translation>
     </message>
     <message>
       <source>Unsafe CPU Optimization</source>
-      <translation>Unsafe CPU Optimization</translation>
+      <translation>안전하지 않은 CPU 최적화</translation>
     </message>
   </context>
   <context>
@@ -3530,7 +3574,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="279" />
       <source>Enable Extended Logging</source>
-      <translation>Enable Extended Logging</translation>
+      <translation>확장 로깅 활성화</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="298" />
@@ -3750,7 +3794,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="723" />
       <source>Dump Audio Commands To Console</source>
-      <translation>Dump Audio Commands To Console</translation>
+      <translation>콘솔에 오디오 명령 덤프</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="730" />
@@ -3765,7 +3809,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="744" />
       <source>Enable Verbose Reporting Services</source>
-      <translation>Enable Verbose Reporting Services</translation>
+      <translation>상세 보고 서비스 활성화</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="751" />
@@ -3775,11 +3819,11 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="787" />
       <source>**This will be reset automatically when Eden closes.</source>
-      <translation>**이 설정은 Eden이 닫히면 자동으로 재설정됩니다.</translation>
+      <translation>**이 설정은 STORM SWITCH이 닫히면 자동으로 재설정됩니다.</translation>
     </message>
     <message>
       <source>Flush by line</source>
-      <translation>Flush by line</translation>
+      <translation>라인별 플러시</translation>
     </message>
     <message>
       <source>Сброс по строкам</source>
@@ -3791,7 +3835,7 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>GPU Log Level</source>
-      <translation>GPU Log Level</translation>
+      <translation>GPU 로그 수준</translation>
     </message>
     <message>
       <source>(bitmask)</source>
@@ -3843,7 +3887,7 @@ Required by some games for proper physics or rendering effects, but significantl
     <message>
       <location filename="../../src/yuzu/configuration/configure.ui" line="20" />
       <source>STORM SWITCH Configuration</source>
-      <translation>Eden 구성</translation>
+      <translation>STORM SWITCH 구성</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure.ui" line="67" />
@@ -3940,11 +3984,11 @@ Required by some games for proper physics or rendering effects, but significantl
     </message>
     <message>
       <source>&lt;b&gt;Auto-configuration successfully applied&lt;/b&gt;</source>
-      <translation>&lt;b&gt;Auto-configuration successfully applied&lt;/b&gt;</translation>
+      <translation>&lt;b&gt;자동 설정이 성공적으로 적용되었습니다&lt;/b&gt;</translation>
     </message>
     <message>
       <source>Profile: &lt;b style='color: #00D2FF;'&gt;%1&lt;/b&gt;</source>
-      <translation>Profile: &lt;b style='color: #00D2FF;'&gt;%1&lt;/b&gt;</translation>
+      <translation>프로필: &lt;b style='color: #00D2FF;'&gt;%1&lt;/b&gt;</translation>
     </message>
   </context>
   <context>
@@ -4170,11 +4214,11 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Select SDMC Directory...</source>
-      <translation>Select SDMC Directory...</translation>
+      <translation>SDMC 디렉터리 선택...</translation>
     </message>
     <message>
       <source>Gamecard Inserted / Current Game</source>
-      <translation>Gamecard Inserted / Current Game</translation>
+      <translation>삽입된 게임 카드 / 현재 게임</translation>
     </message>
   </context>
   <context>
@@ -4217,7 +4261,7 @@ Would you like to delete the old save data?</source>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.cpp" line="101" />
       <source>Eden</source>
-      <translation>Eden</translation>
+      <translation>STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.cpp" line="102" />
@@ -4336,7 +4380,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Graphics API</source>
-      <translation>Graphics API</translation>
+      <translation>그래픽 API</translation>
     </message>
     <message>
       <source>Графический API:</source>
@@ -4344,7 +4388,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Графический API</source>
-      <translation>Графический API</translation>
+      <translation>그래픽 API</translation>
     </message>
     <message>
       <source>VSync Mode:</source>
@@ -4352,7 +4396,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>VSync Mode</source>
-      <translation>VSync Mode</translation>
+      <translation>VSync 모드</translation>
     </message>
     <message>
       <source>Режим VSync</source>
@@ -4368,7 +4412,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Frame Gen FP16</source>
-      <translation>Frame Gen FP16</translation>
+      <translation>프레임 생성 FP16</translation>
     </message>
     <message>
       <source>Вычисления FP16</source>
@@ -4376,11 +4420,11 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Flow Scale Auto / Manual</source>
-      <translation>Flow Scale Auto / Manual</translation>
+      <translation>플로우 스케일 자동 / 수동</translation>
     </message>
     <message>
       <source>Flow Scale</source>
-      <translation>Flow Scale</translation>
+      <translation>플로우 스케일</translation>
     </message>
     <message>
       <source>Авто-масштаб потока</source>
@@ -4388,7 +4432,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Asynchronous GPU Emulation</source>
-      <translation>Asynchronous GPU Emulation</translation>
+      <translation>비동기 GPU 에뮬레이션</translation>
     </message>
     <message>
       <source>Use asynchronous GPU emulation</source>
@@ -4404,7 +4448,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Frame Pacing</source>
-      <translation>Frame Pacing</translation>
+      <translation>프레임 페이싱</translation>
     </message>
     <message>
       <source>Eco Frame Pacing</source>
@@ -4417,6 +4461,26 @@ Would you like to delete the old save data?</source>
     <message>
       <source>Эко-выравнивание кадров</source>
       <translation>Эко-выравнивание кадров</translation>
+    </message>
+    <message>
+      <source>Post-Processing Effects:</source>
+      <translation>후처리 효과:</translation>
+    </message>
+    <message>
+      <source>Manage Effects...</source>
+      <translation>효과 관리...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>5가지 프리셋과 12가지 조합 효과를 지원하는 실시간 후처리 관리자를 엽니다.</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>비활성화됨</translation>
+    </message>
+    <message>
+      <source>Active (%1/12)</source>
+      <translation>활성 (%1/12)</translation>
     </message>
   </context>
   <context>
@@ -4502,11 +4566,11 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Disk Shader Cache</source>
-      <translation>Disk Shader Cache</translation>
+      <translation>디스크 셰이더 캐시</translation>
     </message>
     <message>
       <source>Use disk shader cache</source>
-      <translation>Use disk shader cache</translation>
+      <translation>디스크 셰이더 캐시 사용</translation>
     </message>
     <message>
       <source>Кэш шейдеров</source>
@@ -4518,7 +4582,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Force Maximum Clocks</source>
-      <translation>Force Maximum Clocks</translation>
+      <translation>최대 클럭 강제</translation>
     </message>
     <message>
       <source>Force maximum clocks (Vulkan only)</source>
@@ -4534,7 +4598,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>GPU Buffer Readback</source>
-      <translation>GPU Buffer Readback</translation>
+      <translation>GPU 버퍼 리드백</translation>
     </message>
     <message>
       <source>Enable GPU buffer readback</source>
@@ -4550,11 +4614,11 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Texture Unswizzle</source>
-      <translation>Texture Unswizzle</translation>
+      <translation>텍스처 언스위즐</translation>
     </message>
     <message>
       <source>GPU Texture Unswizzle</source>
-      <translation>GPU Texture Unswizzle</translation>
+      <translation>GPU 텍스처 언스위즐</translation>
     </message>
     <message>
       <source>Ансвиззлинг текстур</source>
@@ -4566,7 +4630,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Fix Bloom</source>
-      <translation>Fix Bloom</translation>
+      <translation>블룸 수정</translation>
     </message>
     <message>
       <source>Fix bloom effects</source>
@@ -4582,7 +4646,7 @@ Would you like to delete the old save data?</source>
     </message>
     <message>
       <source>Shader Throttling</source>
-      <translation>Shader Throttling</translation>
+      <translation>셰이더 스로틀링</translation>
     </message>
     <message>
       <source>Smart Shader Throttle</source>
@@ -4627,6 +4691,22 @@ Would you like to delete the old save data?</source>
     <message>
       <source>Очистка виртуальной памяти</source>
       <translation>Очистка виртуальной памяти</translation>
+    </message>
+    <message>
+      <source> FPS</source>
+      <translation> FPS</translation>
+    </message>
+    <message>
+      <source>Flush Memory Now</source>
+      <translation>지금 메모리 비우기</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>현재 프레임 종료 시 VRAM, 텍스처 캐시 및 버퍼 캐시의 즉시 정리를 요청합니다.</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>메모리 비우기를 요청했습니다.</translation>
     </message>
   </context>
   <context>
@@ -5051,7 +5131,7 @@ Would you like to delete the old save data?</source>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2659" />
       <source>Requires restarting Eden</source>
-      <translation>Eden 재시작 필요</translation>
+      <translation>STORM SWITCH 재시작 필요</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2668" />
@@ -5703,7 +5783,7 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.cpp" line="166" />
       <source>Eden</source>
-      <translation>Eden</translation>
+      <translation>STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.cpp" line="166" />
@@ -6428,7 +6508,7 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Limit Speed</source>
-      <translation>Limit Speed</translation>
+      <translation>속도 제한</translation>
     </message>
     <message>
       <source>Ограничивать скорость</source>
@@ -6440,11 +6520,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Speed Limit</source>
-      <translation>Speed Limit</translation>
+      <translation>속도 제한</translation>
     </message>
     <message>
       <source>Speed Limit:</source>
-      <translation>Speed Limit:</translation>
+      <translation>속도 제한:</translation>
     </message>
     <message>
       <source>Предел скорости</source>
@@ -6456,11 +6536,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Fast-forward Speed</source>
-      <translation>Fast-forward Speed</translation>
+      <translation>빨리 감기 속도</translation>
     </message>
     <message>
       <source>Fast-forward Speed:</source>
-      <translation>Fast-forward Speed:</translation>
+      <translation>빨리 감기 속도:</translation>
     </message>
     <message>
       <source>Предел турбо-скорости</source>
@@ -6472,11 +6552,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Slow-motion Speed</source>
-      <translation>Slow-motion Speed</translation>
+      <translation>슬로우 모션 속도</translation>
     </message>
     <message>
       <source>Slow-motion Speed:</source>
-      <translation>Slow-motion Speed:</translation>
+      <translation>슬로우 모션 속도:</translation>
     </message>
     <message>
       <source>Предел замедленной скорости</source>
@@ -6492,11 +6572,11 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Language</source>
-      <translation>Language</translation>
+      <translation>언어</translation>
     </message>
     <message>
       <source>System Language</source>
-      <translation>System Language</translation>
+      <translation>시스템 언어</translation>
     </message>
     <message>
       <source>Язык:</source>
@@ -6512,7 +6592,7 @@ UUID: %2</translation>
     </message>
     <message>
       <source>Sync Core Speeds</source>
-      <translation>Sync Core Speeds</translation>
+      <translation>코어 속도 동기화</translation>
     </message>
     <message>
       <source>Синхронизировать скорость ядер</source>
@@ -6695,7 +6775,7 @@ Drag points to change position, or double-click table cells to edit values.</sou
     <message>
       <location filename="../../src/yuzu/configuration/configure_touchscreen_advanced.ui" line="26" />
       <source>Warning: The settings in this page affect the inner workings of Eden's emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</source>
-      <translation>경고: 이 페이지의 설정은 Eden의 에뮬레이트된 터치스크린의 내부 작동 방식에 영향을 미칩니다. 설정을 변경하면 터치스크린이 부분적으로 또는 전혀 작동하지 않는 등 원치 않는 동작이 발생할 수 있습니다. 이 페이지는 자신이 무엇을 하고 있는지 정확히 알고 있는 경우에만 사용하세요.</translation>
+      <translation>경고: 이 페이지의 설정은 STORM SWITCH의 에뮬레이트된 터치스크린의 내부 작동 방식에 영향을 미칩니다. 설정을 변경하면 터치스크린이 부분적으로 또는 전혀 작동하지 않는 등 원치 않는 동작이 발생할 수 있습니다. 이 페이지는 자신이 무엇을 하고 있는지 정확히 알고 있는 경우에만 사용하세요.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touchscreen_advanced.ui" line="52" />
@@ -6911,7 +6991,7 @@ Drag points to change position, or double-click table cells to edit values.</sou
     </message>
     <message>
       <source>Language</source>
-      <translation>Language</translation>
+      <translation>언어</translation>
     </message>
     <message>
       <source>Язык интерфейса:</source>
@@ -7010,7 +7090,7 @@ Drag points to change position, or double-click table cells to edit values.</sou
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="25" />
       <source>Eden Web Service</source>
-      <translation>Eden 웹 서비스</translation>
+      <translation>STORM SWITCH 웹 서비스</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="33" />
@@ -7191,17 +7271,17 @@ Drag points to change position, or double-click table cells to edit values.</sou
     <message>
       <location filename="../../src/yuzu/deps_dialog.ui" line="14" />
       <source>Eden Dependencies</source>
-      <translation>Eden 의존물</translation>
+      <translation>STORM SWITCH 의존물</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/deps_dialog.ui" line="72" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden 의존물&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;STORM SWITCH 의존물&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/deps_dialog.ui" line="85" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The projects that make Eden possible&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Eden을 실행할 수 있게 하는 프로젝트들&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;STORM SWITCH을 실행할 수 있게 하는 프로젝트들&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/deps_dialog.cpp" line="22" />
@@ -7404,7 +7484,7 @@ Drag points to change position, or double-click table cells to edit values.</sou
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="32" />
       <source>Creating a room failed. Please retry. Restarting Eden might be necessary.</source>
-      <translation>방 생성에 실패했습니다. 다시 시도해 주세요. Eden을 재시작해야 할 수도 있습니다.</translation>
+      <translation>방 생성에 실패했습니다. 다시 시도해 주세요. STORM SWITCH을 재시작해야 할 수도 있습니다.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="34" />
@@ -7414,7 +7494,7 @@ Drag points to change position, or double-click table cells to edit values.</sou
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="37" />
       <source>Version mismatch! Please update to the latest version of Eden. If the problem persists, contact the room host and ask them to update the server.</source>
-      <translation>버전이 일치하지 않습니다! Eden을 최신 버전으로 업데이트해 주세요. 문제가 지속되면 방 관리자에게 문의하여 서버 업데이트를 요청하세요.</translation>
+      <translation>버전이 일치하지 않습니다! STORM SWITCH을 최신 버전으로 업데이트해 주세요. 문제가 지속되면 방 관리자에게 문의하여 서버 업데이트를 요청하세요.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="39" />
@@ -7481,7 +7561,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="868" />
       <source>Eden has not been compiled with OpenGL support.</source>
-      <translation>Eden은 OpenGL 지원 기능을 포함하여 컴파일되지 않았습니다.</translation>
+      <translation>STORM SWITCH은 OpenGL 지원 기능을 포함하여 컴파일되지 않았습니다.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="892" />
@@ -7792,8 +7872,8 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
- <numerusform>%n개 결과 중 %1개</numerusform>
- </translation>
+        <numerusform>%n개 결과 중 %1개</numerusform>
+      </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -7901,7 +7981,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
       <location filename="../../src/yuzu/multiplayer/host_room.cpp" line="187" />
       <source>Failed to announce the room to the public lobby. In order to host a room publicly, you must have a valid Eden account configured in Emulation -&gt; Configure -&gt; Web. If you do not want to publish a room in the public lobby, then select Unlisted instead.
 Debug Message: </source>
-      <translation>공개 로비에 방을 알리는 데 실패했습니다. 방을 공개적으로 호스팅하려면 에뮬레이션 -&gt; 구성 -&gt; 웹에서 유효한 Eden 계정이 구성되어 있어야 합니다. 공개 로비에 방을 게시하지 않으려면 대신 '비공개'를 선택하세요.
+      <translation>공개 로비에 방을 알리는 데 실패했습니다. 방을 공개적으로 호스팅하려면 에뮬레이션 -&gt; 구성 -&gt; 웹에서 유효한 STORM SWITCH 계정이 구성되어 있어야 합니다. 공개 로비에 방을 게시하지 않으려면 대신 '비공개'를 선택하세요.
 디버그 메시지: </translation>
     </message>
   </context>
@@ -7970,7 +8050,7 @@ Debug Message: </source>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="45" />
       <source>Exit Eden</source>
-      <translation>Eden 종료</translation>
+      <translation>STORM SWITCH 종료</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="46" />
@@ -8291,7 +8371,7 @@ Debug Message: </source>
     <message>
       <location filename="../../src/yuzu/main.ui" line="62" />
       <source>Open &amp;Eden Folders</source>
-      <translation>Eden 폴더 열기(&amp;E)</translation>
+      <translation>STORM SWITCH 폴더 열기(&amp;E)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="85" />
@@ -8431,7 +8511,7 @@ Debug Message: </source>
     <message>
       <location filename="../../src/yuzu/main.ui" line="295" />
       <source>&amp;About Eden</source>
-      <translation>Eden에 대해(&amp;A)</translation>
+      <translation>STORM SWITCH 정보(&amp;A)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="303" />
@@ -8646,7 +8726,7 @@ Debug Message: </source>
     <message>
       <location filename="../../src/yuzu/main.ui" line="563" />
       <source>&amp;Eden Dependencies</source>
-      <translation>Eden 의존물(&amp;E)</translation>
+      <translation>STORM SWITCH 의존물(&amp;E)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="568" />
@@ -8798,7 +8878,7 @@ Debug Message: </source>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1823" />
       <source>You are using the deconstructed ROM directory format for this game, which is an outdated format that has been superseded by others such as NCA, NAX, XCI, or NSP. Deconstructed ROM directories lack icons, metadata, and update support.&lt;br&gt;For an explanation of the various Switch formats Eden supports, out our user handbook. This message will not be shown again.</source>
-      <translation>현재 이 게임에 대해 구형 형식인 분해된 ROM 디렉터리 형식을 사용하고 있습니다. 이 형식은 NCA, NAX, XCI 또는 NSP와 같은 다른 형식으로 대체되었습니다. 분해된 ROM 디렉터리에는 아이콘, 메타데이터 및 업데이트 지원 기능이 없습니다.&lt;br&gt;Eden에서 지원하는 다양한 스위치 형식에 대한 자세한 내용은 사용자 설명서를 참조해 주세요. 이 메시지는 다시 표시되지 않습니다.</translation>
+      <translation>현재 이 게임에 대해 구형 형식인 분해된 ROM 디렉터리 형식을 사용하고 있습니다. 이 형식은 NCA, NAX, XCI 또는 NSP와 같은 다른 형식으로 대체되었습니다. 분해된 ROM 디렉터리에는 아이콘, 메타데이터 및 업데이트 지원 기능이 없습니다.&lt;br&gt;STORM SWITCH에서 지원하는 다양한 스위치 형식에 대한 자세한 내용은 사용자 설명서를 참조해 주세요. 이 메시지는 다시 표시되지 않습니다.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1834" />
@@ -8818,7 +8898,7 @@ Debug Message: </source>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1840" />
       <source>Eden has encountered an error while running the video core. This is usually caused by outdated GPU drivers, including integrated ones. Please see the log for more details. For more information on accessing the log, please see the following page: &lt;a href='https://yuzu-mirror.github.io/help/reference/log-files/'&gt;How to Upload the Log File&lt;/a&gt;. </source>
-      <translation>Eden에서 비디오 코어 실행 중 오류가 발생했습니다. 이는 일반적으로 내장 그래픽 드라이버를 포함한 GPU 드라이버가 최신 버전이 아니기 때문에 발생합니다. 자세한 내용은 로그 파일을 참조해 주세요. 로그 파일 접근 방법에 대한 자세한 내용은 &lt;a href='https://yuzu-mirror.github.io/help/reference/log-files/'&gt;로그 파일 업로드 방법&lt;/a&gt; 페이지를 참조해 주세요.</translation>
+      <translation>STORM SWITCH에서 비디오 코어 실행 중 오류가 발생했습니다. 이는 일반적으로 내장 그래픽 드라이버를 포함한 GPU 드라이버가 최신 버전이 아니기 때문에 발생합니다. 자세한 내용은 로그 파일을 참조해 주세요. 로그 파일 접근 방법에 대한 자세한 내용은 &lt;a href='https://yuzu-mirror.github.io/help/reference/log-files/'&gt;로그 파일 업로드 방법&lt;/a&gt; 페이지를 참조해 주세요.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1855" />
@@ -9053,8 +9133,8 @@ Debug Message: </source>
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
- <numerusform>%n개 파일 남음</numerusform>
- </translation>
+        <numerusform>%n개 파일 남음</numerusform>
+      </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
@@ -9078,27 +9158,27 @@ Please, only use this feature to install updates and DLC.</source>
       <source>%n file(s) were newly installed
 </source>
       <translation>
- <numerusform>%n개 파일이 새로 설치됨
+        <numerusform>%n개 파일이 새로 설치됨
 </numerusform>
- </translation>
+      </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
- <numerusform>%n개 파일이 덮어쓰기됨
+        <numerusform>%n개 파일이 덮어쓰기됨
 </numerusform>
- </translation>
+      </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
- <numerusform>%n개 파일 설치 실패
+        <numerusform>%n개 파일 설치 실패
 </numerusform>
- </translation>
+      </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
@@ -9346,8 +9426,8 @@ Please, only use this feature to install updates and DLC.</source>
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
- <numerusform>구축 중: %n개 셰이더</numerusform>
- </translation>
+        <numerusform>구축 중: %n개 셰이더</numerusform>
+      </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
@@ -9440,7 +9520,7 @@ Would you like to force it for future launches?</source>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4291" />
       <source>Restart Eden to apply the X11 backend.</source>
-      <translation>X11 백엔드를 적용하려면 Eden을 다시 시작하세요.</translation>
+      <translation>X11 백엔드를 적용하려면 STORM SWITCH을 다시 시작하세요.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4329" />
@@ -9470,12 +9550,12 @@ Would you like to force it for future launches?</source>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4410" />
       <source>Are you sure you want to close Eden?</source>
-      <translation>정말 Eden을 닫겠습니까?</translation>
+      <translation>정말 STORM SWITCH을 닫겠습니까?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4411" />
       <source>Eden</source>
-      <translation>Eden</translation>
+      <translation>STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4500" />
@@ -9487,7 +9567,7 @@ Would you like to force it for future launches?</source>
       <source>The currently running application has requested Eden to not exit.
 
 Would you like to bypass this and exit anyway?</source>
-      <translation>현재 실행 중인 애플리케이션이 Eden에게 종료하지 말라고 요청했습니다.
+      <translation>현재 실행 중인 애플리케이션이 STORM SWITCH에게 종료하지 말라고 요청했습니다.
 
 이 요청을 무시하고 종료하겠습니까?</translation>
     </message>
@@ -9549,7 +9629,7 @@ Would you like to bypass this and exit anyway?</source>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="52" />
       <source>ScaleForce</source>
-      <translation>ScaleForce</translation>
+      <translation>스케일포스</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="53" />
@@ -9619,11 +9699,11 @@ Would you like to bypass this and exit anyway?</source>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="78" />
       <source>Null</source>
-      <translation>Null</translation>
+      <translation>없음</translation>
     </message>
     <message>
       <source>F&amp;ullscreen</source>
-      <translation>F&amp;ullscreen</translation>
+      <translation>전체 화면(&amp;u)</translation>
     </message>
     <message>
       <source>Fullscreen</source>
@@ -9663,15 +9743,15 @@ Would you like to bypass this and exit anyway?</source>
     </message>
     <message>
       <source>Check for Updates</source>
-      <translation>Check for Updates</translation>
+      <translation>업데이트 확인</translation>
     </message>
     <message>
       <source>&amp;Check for Updates</source>
-      <translation>&amp;Check for Updates</translation>
+      <translation>업데이트 확인(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Check for updates...</source>
-      <translation>&amp;Check for updates...</translation>
+      <translation>업데이트 확인(&amp;C)...</translation>
     </message>
     <message>
       <source>Check for Updates...</source>
@@ -9699,7 +9779,7 @@ Would you like to bypass this and exit anyway?</source>
     </message>
     <message>
       <source>Mii Editor</source>
-      <translation>Mii Editor</translation>
+      <translation>Mii 에디터</translation>
     </message>
     <message>
       <source>Mii Edit</source>
@@ -9707,7 +9787,7 @@ Would you like to bypass this and exit anyway?</source>
     </message>
     <message>
       <source>Am&amp;iibo</source>
-      <translation>Am&amp;iibo</translation>
+      <translation>Amiibo(&amp;i)</translation>
     </message>
     <message>
       <source>Cabinet</source>
@@ -9727,7 +9807,7 @@ Would you like to bypass this and exit anyway?</source>
     </message>
     <message>
       <source>Create Home Menu Shortcut</source>
-      <translation>Create Home Menu Shortcut</translation>
+      <translation>홈 메뉴 바로가기 만들기</translation>
     </message>
     <message>
       <source>Create Shortcut</source>
@@ -9739,7 +9819,7 @@ Would you like to bypass this and exit anyway?</source>
     </message>
     <message>
       <source>&amp;Install Files to NAND</source>
-      <translation>&amp;Install Files to NAND</translation>
+      <translation>NAND에 파일 설치(&amp;I)</translation>
     </message>
     <message>
       <source>Install Files to NAND</source>
@@ -9755,53 +9835,73 @@ Would you like to bypass this and exit anyway?</source>
     </message>
     <message>
       <source>Установить файлы в NAND</source>
-      <translation>Установить файлы в NAND</translation>
-    </message>
-      <message>
-        <source>Continue anyway</source>
-        <translation>계속 진행</translation>
+      <translation>NAND에 파일 설치</translation>
     </message>
     <message>
-        <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
-        <translation>GitHub 및 stormgamesworld.ru에서 업데이트를 확인하지 못했습니다: %1</translation>
+      <source>Continue anyway</source>
+      <translation>계속 진행</translation>
     </message>
     <message>
-        <source>Install firmware</source>
-        <translation>펌웨어 설치</translation>
+      <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
+      <translation>GitHub 및 stormgamesworld.ru에서 업데이트를 확인하지 못했습니다: %1</translation>
     </message>
     <message>
-        <source>No system firmware is installed (FW: None).
+      <source>Install firmware</source>
+      <translation>펌웨어 설치</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
 
 Many Nintendo Switch games require system firmware (system fonts, Mii applets, and OS modules) and may stall on a black screen or fail to boot without it.
 
 Install firmware now or continue at your own risk?</source>
-        <translation>시스템 펌웨어가 설치되어 있지 않습니다 (FW: 없음).
+      <translation>시스템 펌웨어가 설치되어 있지 않습니다 (FW: 없음).
 
 많은 Nintendo Switch 게임은 시스템 펌웨어(시스템 글꼴, Mii 애플릿 및 OS 모듈)가 필요하며 없으면 검은 화면에서 멈추거나 실행되지 않을 수 있습니다.
 
 지금 펌웨어를 설치하시겠습니까, 아니면 계속 진행하시겠습니까?</translation>
     </message>
     <message>
-        <source>No system firmware is installed (FW: None).
+      <source>No system firmware is installed (FW: None).
 
 Nintendo Switch 2 titles (.nup / 0400...) require system firmware (system fonts, Mii archives, and OS modules) and usually stall on a black screen during kernel and GPU startup without it.
 
 Install firmware now or continue at your own risk?</source>
-        <translation>시스템 펌웨어가 설치되어 있지 않습니다 (FW: 없음).
+      <translation>시스템 펌웨어가 설치되어 있지 않습니다 (FW: 없음).
 
 Nintendo Switch 2 타이틀(.nup / 0400...)은 시스템 펌웨어(시스템 글꼴, Mii 아카이브 및 OS 모듈)가 필요하며 없으면 커널 및 GPU 시작 중 검은 화면에서 멈춥니다.
 
 지금 펌웨어를 설치하시겠습니까, 아니면 계속 진행하시겠습니까?</translation>
     </message>
     <message>
-        <source>System firmware is missing (Tools -&gt; Install firmware).</source>
-        <translation>시스템 펌웨어가 없습니다 (도구 -&gt; 펌웨어 설치).</translation>
+      <source>System firmware is missing (Tools -&gt; Install firmware).</source>
+      <translation>시스템 펌웨어가 없습니다 (도구 -&gt; 펌웨어 설치).</translation>
     </message>
     <message>
-        <source>System firmware not installed</source>
-        <translation>시스템 펌웨어 미설치</translation>
+      <source>System firmware not installed</source>
+      <translation>시스템 펌웨어 미설치</translation>
     </message>
-</context>
+    <message>
+      <source>Post-Processing Effects...</source>
+      <translation>후처리 효과...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>5가지 프리셋과 12가지 조합 효과를 지원하는 실시간 후처리 관리자를 엽니다.</translation>
+    </message>
+    <message>
+      <source>Flush Memory Caches</source>
+      <translation>메모리 캐시 비우기</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>현재 프레임 종료 시 VRAM, 텍스처 캐시 및 버퍼 캐시의 즉시 정리를 요청합니다.</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>메모리 비우기를 요청했습니다.</translation>
+    </message>
+  </context>
   <context>
     <name>MigrationWorker</name>
     <message>
@@ -10006,7 +10106,7 @@ Proceed anyway?</source>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="60" />
       <source>Eden</source>
-      <translation>Eden</translation>
+      <translation>STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="70" />
@@ -10205,79 +10305,79 @@ p, li { white-space: pre-wrap; }
       <source>%1 ms</source>
       <translation>%1 밀리초</translation>
     </message>
-      <message>
-        <source>Artifacts fixed!</source>
-        <translation>아티팩트 수정 완료!</translation>
+    <message>
+      <source>Artifacts fixed!</source>
+      <translation>아티팩트 수정 완료!</translation>
     </message>
     <message>
-        <source>Auto-heal artifacts</source>
-        <translation>아티팩트 자동 복구</translation>
+      <source>Auto-heal artifacts</source>
+      <translation>아티팩트 자동 복구</translation>
     </message>
     <message>
-        <source>CFW tweaks</source>
-        <translation>CFW 설정</translation>
+      <source>CFW tweaks</source>
+      <translation>CFW 설정</translation>
     </message>
     <message>
-        <source>Eject Amiibo</source>
-        <translation>Amiibo 꺼내기</translation>
+      <source>Eject Amiibo</source>
+      <translation>Amiibo 꺼내기</translation>
     </message>
     <message>
-        <source>Failed to load Slot %1.</source>
-        <translation>슬롯 %1 불러오기 실패.</translation>
+      <source>Failed to load Slot %1.</source>
+      <translation>슬롯 %1 불러오기 실패.</translation>
     </message>
     <message>
-        <source>Failed to save to Slot %1.</source>
-        <translation>슬롯 %1 저장 실패.</translation>
+      <source>Failed to save to Slot %1.</source>
+      <translation>슬롯 %1 저장 실패.</translation>
     </message>
     <message>
-        <source>Game state loaded from Slot %1!</source>
-        <translation>슬롯 %1에서 게임 상태를 불러왔습니다!</translation>
+      <source>Game state loaded from Slot %1!</source>
+      <translation>슬롯 %1에서 게임 상태를 불러왔습니다!</translation>
     </message>
     <message>
-        <source>Game state saved to Slot %1!</source>
-        <translation>슬롯 %1에 게임 상태를 저장했습니다!</translation>
+      <source>Game state saved to Slot %1!</source>
+      <translation>슬롯 %1에 게임 상태를 저장했습니다!</translation>
     </message>
     <message>
-        <source>Inject Amiibo</source>
-        <translation>Amiibo 주입</translation>
+      <source>Inject Amiibo</source>
+      <translation>Amiibo 주입</translation>
     </message>
     <message>
-        <source>Load</source>
-        <translation>불러오기</translation>
+      <source>Load</source>
+      <translation>불러오기</translation>
     </message>
     <message>
-        <source>Minimize to HUD</source>
-        <translation>HUD로 최소화</translation>
+      <source>Minimize to HUD</source>
+      <translation>HUD로 최소화</translation>
     </message>
     <message>
-        <source>Monitoring</source>
-        <translation>모니터링</translation>
+      <source>Monitoring</source>
+      <translation>모니터링</translation>
     </message>
     <message>
-        <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
-        <translation>빠른 저장은 게임을 종료하지 않고 즉시 작동합니다 (F5 저장, F7 불러오기):</translation>
+      <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
+      <translation>빠른 저장은 게임을 종료하지 않고 즉시 작동합니다 (F5 저장, F7 불러오기):</translation>
     </message>
     <message>
-        <source>Reload cheats</source>
-        <translation>치트 다시 불러오기</translation>
+      <source>Reload cheats</source>
+      <translation>치트 다시 불러오기</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>저장</translation>
+      <source>Save</source>
+      <translation>저장</translation>
     </message>
     <message>
-        <source>Save states</source>
-        <translation>저장 상태</translation>
+      <source>Save states</source>
+      <translation>저장 상태</translation>
     </message>
     <message>
-        <source>Toggle (ReverseNX)</source>
-        <translation>전환 (ReverseNX)</translation>
+      <source>Toggle (ReverseNX)</source>
+      <translation>전환 (ReverseNX)</translation>
     </message>
     <message>
-        <source>Virtual Amiibo active in game</source>
-        <translation>게임에서 가상 Amiibo 활성</translation>
+      <source>Virtual Amiibo active in game</source>
+      <translation>게임에서 가상 Amiibo 활성</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>PlayerControlPreview</name>
     <message>
@@ -11239,7 +11339,7 @@ Would you like to manually select a portable folder to use?</source>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="208" />
       <source>Successfully removed the installed base game.</source>
-      <translation>설치된 기본 게임 %1이(가) 성공적으로 제거됐습니다.</translation>
+      <translation>설치된 기본 게임이 성공적으로 제거됐습니다.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="213" />
@@ -11571,7 +11671,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="96" />
       <source>Firmware installation cancelled, firmware may be in a bad state or corrupted. Restart Eden or re-install firmware.</source>
-      <translation>펌웨어 설치가 취소되었습니다. 펌웨어 상태가 좋지 않거나 손상되었을 수 있습니다. Eden을 재시작하거나 펌웨어를 재설치하세요.</translation>
+      <translation>펌웨어 설치가 취소되었습니다. 펌웨어 상태가 좋지 않거나 손상되었을 수 있습니다. STORM SWITCH을 재시작하거나 펌웨어를 재설치하세요.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="101" />
@@ -11586,14 +11686,14 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="110" />
       <source>Eden has detected user data for the following emulators:</source>
-      <translation>Eden은 다음 에뮬레이터에 대한 유저 데이터를 발견했습니다:</translation>
+      <translation>STORM SWITCH은 다음 에뮬레이터에 대한 유저 데이터를 발견했습니다:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="112" />
       <source>Would you like to migrate your data for use in Eden?
 Select the corresponding button to migrate data from that emulator.
 This may take a while.</source>
-      <translation>Eden에서 사용하기 위해 데이터를 마이그레이션하겠습니까?
+      <translation>STORM SWITCH에서 사용하기 위해 데이터를 마이그레이션하겠습니까?
 해당 에뮬레이터에서 데이터를 마이그레이션하려면 해당 버튼을 선택하세요.
 이 작업은 다소 시간이 걸릴 수 있습니다.</translation>
     </message>
@@ -11621,7 +11721,7 @@ This is recommended on devices with space constraints.</source>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="124" />
       <source>Creates a filesystem link between the old directory and Eden directory.
 This is recommended if you want to share data between emulators.</source>
-      <translation>이전 디렉터리와 Eden 디렉터리 사이를 연결할 파일 시스템을 생성합니다.
+      <translation>이전 디렉터리와 STORM SWITCH 디렉터리 사이를 연결할 파일 시스템을 생성합니다.
 에뮬레이터 간에 데이터를 공유하려는 경우 이 방법을 권장합니다.</translation>
     </message>
     <message>
@@ -12045,14 +12145,14 @@ p, li { white-space: pre-wrap; }
       <source>Linking save data to Ryujinx lets both Ryujinx and Eden reference the same save files for your games.
 
 By selecting "From Eden", previous save data stored in Ryujinx will be deleted, and vice versa for "From Ryujinx".</source>
-      <translation>Ryujinx와 Eden에 저장 데이터를 연동하면 Ryujinx와 Eden 모두 동일한 게임 저장 파일을 참조할 수 있습니다.
+      <translation>Ryujinx와 STORM SWITCH에 저장 데이터를 연동하면 Ryujinx와 STORM SWITCH 모두 동일한 게임 저장 파일을 참조할 수 있습니다.
 
-"Eden에서 가져오기"를 선택하면 Ryujinx에 저장된 이전 저장 데이터가 삭제되고, "Ryujinx에서 가져오기"를 선택하면 그 반대로 Ryujinx에 저장된 이전 저장 데이터가 삭제됩니다.</translation>
+"STORM SWITCH에서 가져오기"를 선택하면 Ryujinx에 저장된 이전 저장 데이터가 삭제되고, "Ryujinx에서 가져오기"를 선택하면 그 반대로 Ryujinx에 저장된 이전 저장 데이터가 삭제됩니다.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.ui" line="40" />
       <source>From Eden</source>
-      <translation>Eden에서</translation>
+      <translation>STORM SWITCH에서</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.ui" line="47" />
@@ -12253,7 +12353,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Discard</source>
-      <translation>&amp;Discard</translation>
+      <translation>버리기(&amp;D)</translation>
     </message>
     <message>
       <source>Restore Defaults</source>
@@ -12261,7 +12361,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Retry</source>
-      <translation>&amp;Retry</translation>
+      <translation>다시 시도(&amp;R)</translation>
     </message>
     <message>
       <source>Help</source>
@@ -12269,19 +12369,19 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Restore Defaults</source>
-      <translation>&amp;Restore Defaults</translation>
+      <translation>기본값 복원(&amp;R)</translation>
     </message>
     <message>
       <source>&amp;Apply</source>
-      <translation>&amp;Apply</translation>
+      <translation>적용(&amp;A)</translation>
     </message>
     <message>
       <source>&amp;Open</source>
-      <translation>&amp;Open</translation>
+      <translation>열기(&amp;O)</translation>
     </message>
     <message>
       <source>Reset Defaults</source>
-      <translation>Reset Defaults</translation>
+      <translation>기본값 재설정</translation>
     </message>
     <message>
       <source>&amp;Reset</source>
@@ -12289,15 +12389,15 @@ Error code: %3</source>
     </message>
     <message>
       <source>Yes</source>
-      <translation>Yes</translation>
+      <translation>예</translation>
     </message>
     <message>
       <source>&amp;Cancel</source>
-      <translation>&amp;Cancel</translation>
+      <translation>취소(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Save</source>
-      <translation>&amp;Save</translation>
+      <translation>저장(&amp;S)</translation>
     </message>
     <message>
       <source>Save All</source>
@@ -12305,7 +12405,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>Don't Save</source>
-      <translation>Don't Save</translation>
+      <translation>저장 안 함</translation>
     </message>
     <message>
       <source>&amp;OK</source>
@@ -12317,7 +12417,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>N&amp;o to All</source>
-      <translation>N&amp;o to All</translation>
+      <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
       <source>&amp;Yes</source>
@@ -12333,11 +12433,11 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Ignore</source>
-      <translation>&amp;Ignore</translation>
+      <translation>무시(&amp;I)</translation>
     </message>
     <message>
       <source>&amp;Abort</source>
-      <translation>&amp;Abort</translation>
+      <translation>중단(&amp;A)</translation>
     </message>
     <message>
       <source>Ignore</source>
@@ -12400,7 +12500,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Discard</source>
-      <translation>&amp;Discard</translation>
+      <translation>버리기(&amp;D)</translation>
     </message>
     <message>
       <source>Restore Defaults</source>
@@ -12408,7 +12508,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Retry</source>
-      <translation>&amp;Retry</translation>
+      <translation>다시 시도(&amp;R)</translation>
     </message>
     <message>
       <source>Help</source>
@@ -12416,19 +12516,19 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Restore Defaults</source>
-      <translation>&amp;Restore Defaults</translation>
+      <translation>기본값 복원(&amp;R)</translation>
     </message>
     <message>
       <source>&amp;Apply</source>
-      <translation>&amp;Apply</translation>
+      <translation>적용(&amp;A)</translation>
     </message>
     <message>
       <source>&amp;Open</source>
-      <translation>&amp;Open</translation>
+      <translation>열기(&amp;O)</translation>
     </message>
     <message>
       <source>Reset Defaults</source>
-      <translation>Reset Defaults</translation>
+      <translation>기본값 재설정</translation>
     </message>
     <message>
       <source>&amp;Reset</source>
@@ -12436,15 +12536,15 @@ Error code: %3</source>
     </message>
     <message>
       <source>Yes</source>
-      <translation>Yes</translation>
+      <translation>예</translation>
     </message>
     <message>
       <source>&amp;Cancel</source>
-      <translation>&amp;Cancel</translation>
+      <translation>취소(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Save</source>
-      <translation>&amp;Save</translation>
+      <translation>저장(&amp;S)</translation>
     </message>
     <message>
       <source>Save All</source>
@@ -12452,7 +12552,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>Don't Save</source>
-      <translation>Don't Save</translation>
+      <translation>저장 안 함</translation>
     </message>
     <message>
       <source>&amp;OK</source>
@@ -12464,7 +12564,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>N&amp;o to All</source>
-      <translation>N&amp;o to All</translation>
+      <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
       <source>&amp;Yes</source>
@@ -12480,11 +12580,11 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Ignore</source>
-      <translation>&amp;Ignore</translation>
+      <translation>무시(&amp;I)</translation>
     </message>
     <message>
       <source>&amp;Abort</source>
-      <translation>&amp;Abort</translation>
+      <translation>중단(&amp;A)</translation>
     </message>
     <message>
       <source>Ignore</source>
@@ -12547,7 +12647,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Discard</source>
-      <translation>&amp;Discard</translation>
+      <translation>버리기(&amp;D)</translation>
     </message>
     <message>
       <source>Restore Defaults</source>
@@ -12555,7 +12655,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Retry</source>
-      <translation>&amp;Retry</translation>
+      <translation>다시 시도(&amp;R)</translation>
     </message>
     <message>
       <source>Help</source>
@@ -12563,19 +12663,19 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Restore Defaults</source>
-      <translation>&amp;Restore Defaults</translation>
+      <translation>기본값 복원(&amp;R)</translation>
     </message>
     <message>
       <source>&amp;Apply</source>
-      <translation>&amp;Apply</translation>
+      <translation>적용(&amp;A)</translation>
     </message>
     <message>
       <source>&amp;Open</source>
-      <translation>&amp;Open</translation>
+      <translation>열기(&amp;O)</translation>
     </message>
     <message>
       <source>Reset Defaults</source>
-      <translation>Reset Defaults</translation>
+      <translation>기본값 재설정</translation>
     </message>
     <message>
       <source>&amp;Reset</source>
@@ -12583,15 +12683,15 @@ Error code: %3</source>
     </message>
     <message>
       <source>Yes</source>
-      <translation>Yes</translation>
+      <translation>예</translation>
     </message>
     <message>
       <source>&amp;Cancel</source>
-      <translation>&amp;Cancel</translation>
+      <translation>취소(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Save</source>
-      <translation>&amp;Save</translation>
+      <translation>저장(&amp;S)</translation>
     </message>
     <message>
       <source>Save All</source>
@@ -12599,7 +12699,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>Don't Save</source>
-      <translation>Don't Save</translation>
+      <translation>저장 안 함</translation>
     </message>
     <message>
       <source>&amp;OK</source>
@@ -12611,7 +12711,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>N&amp;o to All</source>
-      <translation>N&amp;o to All</translation>
+      <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
       <source>&amp;Yes</source>
@@ -12627,11 +12727,11 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Ignore</source>
-      <translation>&amp;Ignore</translation>
+      <translation>무시(&amp;I)</translation>
     </message>
     <message>
       <source>&amp;Abort</source>
-      <translation>&amp;Abort</translation>
+      <translation>중단(&amp;A)</translation>
     </message>
     <message>
       <source>Ignore</source>
@@ -12694,7 +12794,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Discard</source>
-      <translation>&amp;Discard</translation>
+      <translation>버리기(&amp;D)</translation>
     </message>
     <message>
       <source>Restore Defaults</source>
@@ -12702,7 +12802,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Retry</source>
-      <translation>&amp;Retry</translation>
+      <translation>다시 시도(&amp;R)</translation>
     </message>
     <message>
       <source>Help</source>
@@ -12710,19 +12810,19 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Restore Defaults</source>
-      <translation>&amp;Restore Defaults</translation>
+      <translation>기본값 복원(&amp;R)</translation>
     </message>
     <message>
       <source>&amp;Apply</source>
-      <translation>&amp;Apply</translation>
+      <translation>적용(&amp;A)</translation>
     </message>
     <message>
       <source>&amp;Open</source>
-      <translation>&amp;Open</translation>
+      <translation>열기(&amp;O)</translation>
     </message>
     <message>
       <source>Reset Defaults</source>
-      <translation>Reset Defaults</translation>
+      <translation>기본값 재설정</translation>
     </message>
     <message>
       <source>&amp;Reset</source>
@@ -12730,15 +12830,15 @@ Error code: %3</source>
     </message>
     <message>
       <source>Yes</source>
-      <translation>Yes</translation>
+      <translation>예</translation>
     </message>
     <message>
       <source>&amp;Cancel</source>
-      <translation>&amp;Cancel</translation>
+      <translation>취소(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Save</source>
-      <translation>&amp;Save</translation>
+      <translation>저장(&amp;S)</translation>
     </message>
     <message>
       <source>Save All</source>
@@ -12746,7 +12846,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>Don't Save</source>
-      <translation>Don't Save</translation>
+      <translation>저장 안 함</translation>
     </message>
     <message>
       <source>&amp;OK</source>
@@ -12758,7 +12858,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>N&amp;o to All</source>
-      <translation>N&amp;o to All</translation>
+      <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
       <source>&amp;Yes</source>
@@ -12774,11 +12874,11 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Ignore</source>
-      <translation>&amp;Ignore</translation>
+      <translation>무시(&amp;I)</translation>
     </message>
     <message>
       <source>&amp;Abort</source>
-      <translation>&amp;Abort</translation>
+      <translation>중단(&amp;A)</translation>
     </message>
     <message>
       <source>Ignore</source>
@@ -12841,7 +12941,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Discard</source>
-      <translation>&amp;Discard</translation>
+      <translation>버리기(&amp;D)</translation>
     </message>
     <message>
       <source>Restore Defaults</source>
@@ -12849,7 +12949,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Retry</source>
-      <translation>&amp;Retry</translation>
+      <translation>다시 시도(&amp;R)</translation>
     </message>
     <message>
       <source>Help</source>
@@ -12857,19 +12957,19 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Restore Defaults</source>
-      <translation>&amp;Restore Defaults</translation>
+      <translation>기본값 복원(&amp;R)</translation>
     </message>
     <message>
       <source>&amp;Apply</source>
-      <translation>&amp;Apply</translation>
+      <translation>적용(&amp;A)</translation>
     </message>
     <message>
       <source>&amp;Open</source>
-      <translation>&amp;Open</translation>
+      <translation>열기(&amp;O)</translation>
     </message>
     <message>
       <source>Reset Defaults</source>
-      <translation>Reset Defaults</translation>
+      <translation>기본값 재설정</translation>
     </message>
     <message>
       <source>&amp;Reset</source>
@@ -12877,15 +12977,15 @@ Error code: %3</source>
     </message>
     <message>
       <source>Yes</source>
-      <translation>Yes</translation>
+      <translation>예</translation>
     </message>
     <message>
       <source>&amp;Cancel</source>
-      <translation>&amp;Cancel</translation>
+      <translation>취소(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Save</source>
-      <translation>&amp;Save</translation>
+      <translation>저장(&amp;S)</translation>
     </message>
     <message>
       <source>Save All</source>
@@ -12893,7 +12993,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>Don't Save</source>
-      <translation>Don't Save</translation>
+      <translation>저장 안 함</translation>
     </message>
     <message>
       <source>&amp;OK</source>
@@ -12905,7 +13005,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>N&amp;o to All</source>
-      <translation>N&amp;o to All</translation>
+      <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
       <source>&amp;Yes</source>
@@ -12921,11 +13021,11 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Ignore</source>
-      <translation>&amp;Ignore</translation>
+      <translation>무시(&amp;I)</translation>
     </message>
     <message>
       <source>&amp;Abort</source>
-      <translation>&amp;Abort</translation>
+      <translation>중단(&amp;A)</translation>
     </message>
     <message>
       <source>Ignore</source>
@@ -12988,7 +13088,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Discard</source>
-      <translation>&amp;Discard</translation>
+      <translation>버리기(&amp;D)</translation>
     </message>
     <message>
       <source>Restore Defaults</source>
@@ -12996,7 +13096,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Retry</source>
-      <translation>&amp;Retry</translation>
+      <translation>다시 시도(&amp;R)</translation>
     </message>
     <message>
       <source>Help</source>
@@ -13004,19 +13104,19 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Restore Defaults</source>
-      <translation>&amp;Restore Defaults</translation>
+      <translation>기본값 복원(&amp;R)</translation>
     </message>
     <message>
       <source>&amp;Apply</source>
-      <translation>&amp;Apply</translation>
+      <translation>적용(&amp;A)</translation>
     </message>
     <message>
       <source>&amp;Open</source>
-      <translation>&amp;Open</translation>
+      <translation>열기(&amp;O)</translation>
     </message>
     <message>
       <source>Reset Defaults</source>
-      <translation>Reset Defaults</translation>
+      <translation>기본값 재설정</translation>
     </message>
     <message>
       <source>&amp;Reset</source>
@@ -13024,15 +13124,15 @@ Error code: %3</source>
     </message>
     <message>
       <source>Yes</source>
-      <translation>Yes</translation>
+      <translation>예</translation>
     </message>
     <message>
       <source>&amp;Cancel</source>
-      <translation>&amp;Cancel</translation>
+      <translation>취소(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Save</source>
-      <translation>&amp;Save</translation>
+      <translation>저장(&amp;S)</translation>
     </message>
     <message>
       <source>Save All</source>
@@ -13040,7 +13140,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>Don't Save</source>
-      <translation>Don't Save</translation>
+      <translation>저장 안 함</translation>
     </message>
     <message>
       <source>&amp;OK</source>
@@ -13052,7 +13152,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>N&amp;o to All</source>
-      <translation>N&amp;o to All</translation>
+      <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
       <source>&amp;Yes</source>
@@ -13068,11 +13168,11 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Ignore</source>
-      <translation>&amp;Ignore</translation>
+      <translation>무시(&amp;I)</translation>
     </message>
     <message>
       <source>&amp;Abort</source>
-      <translation>&amp;Abort</translation>
+      <translation>중단(&amp;A)</translation>
     </message>
     <message>
       <source>Ignore</source>
@@ -13135,7 +13235,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Discard</source>
-      <translation>&amp;Discard</translation>
+      <translation>버리기(&amp;D)</translation>
     </message>
     <message>
       <source>Restore Defaults</source>
@@ -13143,7 +13243,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Retry</source>
-      <translation>&amp;Retry</translation>
+      <translation>다시 시도(&amp;R)</translation>
     </message>
     <message>
       <source>Help</source>
@@ -13151,19 +13251,19 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Restore Defaults</source>
-      <translation>&amp;Restore Defaults</translation>
+      <translation>기본값 복원(&amp;R)</translation>
     </message>
     <message>
       <source>&amp;Apply</source>
-      <translation>&amp;Apply</translation>
+      <translation>적용(&amp;A)</translation>
     </message>
     <message>
       <source>&amp;Open</source>
-      <translation>&amp;Open</translation>
+      <translation>열기(&amp;O)</translation>
     </message>
     <message>
       <source>Reset Defaults</source>
-      <translation>Reset Defaults</translation>
+      <translation>기본값 재설정</translation>
     </message>
     <message>
       <source>&amp;Reset</source>
@@ -13171,15 +13271,15 @@ Error code: %3</source>
     </message>
     <message>
       <source>Yes</source>
-      <translation>Yes</translation>
+      <translation>예</translation>
     </message>
     <message>
       <source>&amp;Cancel</source>
-      <translation>&amp;Cancel</translation>
+      <translation>취소(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Save</source>
-      <translation>&amp;Save</translation>
+      <translation>저장(&amp;S)</translation>
     </message>
     <message>
       <source>Save All</source>
@@ -13187,7 +13287,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>Don't Save</source>
-      <translation>Don't Save</translation>
+      <translation>저장 안 함</translation>
     </message>
     <message>
       <source>&amp;OK</source>
@@ -13199,7 +13299,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>N&amp;o to All</source>
-      <translation>N&amp;o to All</translation>
+      <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
       <source>&amp;Yes</source>
@@ -13215,11 +13315,11 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Ignore</source>
-      <translation>&amp;Ignore</translation>
+      <translation>무시(&amp;I)</translation>
     </message>
     <message>
       <source>&amp;Abort</source>
-      <translation>&amp;Abort</translation>
+      <translation>중단(&amp;A)</translation>
     </message>
     <message>
       <source>Ignore</source>
@@ -13282,7 +13382,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Discard</source>
-      <translation>&amp;Discard</translation>
+      <translation>버리기(&amp;D)</translation>
     </message>
     <message>
       <source>Restore Defaults</source>
@@ -13290,7 +13390,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Retry</source>
-      <translation>&amp;Retry</translation>
+      <translation>다시 시도(&amp;R)</translation>
     </message>
     <message>
       <source>Help</source>
@@ -13298,19 +13398,19 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Restore Defaults</source>
-      <translation>&amp;Restore Defaults</translation>
+      <translation>기본값 복원(&amp;R)</translation>
     </message>
     <message>
       <source>&amp;Apply</source>
-      <translation>&amp;Apply</translation>
+      <translation>적용(&amp;A)</translation>
     </message>
     <message>
       <source>&amp;Open</source>
-      <translation>&amp;Open</translation>
+      <translation>열기(&amp;O)</translation>
     </message>
     <message>
       <source>Reset Defaults</source>
-      <translation>Reset Defaults</translation>
+      <translation>기본값 재설정</translation>
     </message>
     <message>
       <source>&amp;Reset</source>
@@ -13318,15 +13418,15 @@ Error code: %3</source>
     </message>
     <message>
       <source>Yes</source>
-      <translation>Yes</translation>
+      <translation>예</translation>
     </message>
     <message>
       <source>&amp;Cancel</source>
-      <translation>&amp;Cancel</translation>
+      <translation>취소(&amp;C)</translation>
     </message>
     <message>
       <source>&amp;Save</source>
-      <translation>&amp;Save</translation>
+      <translation>저장(&amp;S)</translation>
     </message>
     <message>
       <source>Save All</source>
@@ -13334,7 +13434,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>Don't Save</source>
-      <translation>Don't Save</translation>
+      <translation>저장 안 함</translation>
     </message>
     <message>
       <source>&amp;OK</source>
@@ -13346,7 +13446,7 @@ Error code: %3</source>
     </message>
     <message>
       <source>N&amp;o to All</source>
-      <translation>N&amp;o to All</translation>
+      <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
       <source>&amp;Yes</source>
@@ -13362,11 +13462,11 @@ Error code: %3</source>
     </message>
     <message>
       <source>&amp;Ignore</source>
-      <translation>&amp;Ignore</translation>
+      <translation>무시(&amp;I)</translation>
     </message>
     <message>
       <source>&amp;Abort</source>
-      <translation>&amp;Abort</translation>
+      <translation>중단(&amp;A)</translation>
     </message>
     <message>
       <source>Ignore</source>
@@ -13398,23 +13498,23 @@ Error code: %3</source>
       <source>STORM SWITCH - Translate</source>
       <translation>STORM SWITCH - 번역</translation>
     </message>
-      <message>
-        <source>Hide floating button</source>
-        <translation>플로팅 버튼 숨기기</translation>
+    <message>
+      <source>Hide floating button</source>
+      <translation>플로팅 버튼 숨기기</translation>
     </message>
     <message>
-        <source>Show or hide HUD subtitles</source>
-        <translation>HUD 자막 표시 또는 숨기기</translation>
+      <source>Show or hide HUD subtitles</source>
+      <translation>HUD 자막 표시 또는 숨기기</translation>
     </message>
     <message>
-        <source>Translate screen now</source>
-        <translation>지금 화면 번역</translation>
+      <source>Translate screen now</source>
+      <translation>지금 화면 번역</translation>
     </message>
     <message>
-        <source>Translator settings...</source>
-        <translation>번역기 설정...</translation>
+      <source>Translator settings...</source>
+      <translation>번역기 설정...</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>StormGamesWorldDialog</name>
     <message>
@@ -13682,11 +13782,166 @@ Error code: %3</source>
       <translation>게임 다운로드 폴더 선택</translation>
     </message>
   </context>
-<context>
+  <context>
     <name>ConfigureGameBananaMods</name>
     <message>
-        <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
-        <translation>전체 모드: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 활성화: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 비활성화: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</source>
+      <translation>전체 모드: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 활성화: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; 비활성화: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</translation>
     </message>
-</context>
+  </context>
+  <context>
+    <name>PostProcessingDialog</name>
+    <message>
+      <source>Post-Processing Effects Manager</source>
+      <translation>후처리 효과 관리자</translation>
+    </message>
+    <message>
+      <source>Combine up to 12 real-time single-pass Vulkan effects with zero pipeline rebuilds. All sliders update live during gameplay.</source>
+      <translation>파이프라인 재빌드 없이 최대 12개의 실시간 단일 패스 Vulkan 효과를 조합하세요. 모든 슬라이더가 게임 중 즉시 반영됩니다.</translation>
+    </message>
+    <message>
+      <source>Enable Post-Processing Pipeline</source>
+      <translation>후처리 파이프라인 활성화</translation>
+    </message>
+    <message>
+      <source>Quick Presets</source>
+      <translation>빠른 프리셋</translation>
+    </message>
+    <message>
+      <source>Reset All</source>
+      <translation>모두 초기화</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>닫기</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>비활성화됨</translation>
+    </message>
+    <message>
+      <source>Active (0 of 12 effects)</source>
+      <translation>활성 (0/12 효과)</translation>
+    </message>
+    <message>
+      <source>Active (%1 of 12 effects)</source>
+      <translation>활성 (%1/12 효과)</translation>
+    </message>
+    <message>
+      <source>Default</source>
+      <translation>기본값</translation>
+    </message>
+    <message>
+      <source>Vivid</source>
+      <translation>선명함</translation>
+    </message>
+    <message>
+      <source>Crisp HD</source>
+      <translation>선명한 HD</translation>
+    </message>
+    <message>
+      <source>Cinematic HDR</source>
+      <translation>시네마틱 HDR</translation>
+    </message>
+    <message>
+      <source>Retro CRT</source>
+      <translation>레트로 CRT</translation>
+    </message>
+    <message>
+      <source>Sharpening (CAS)</source>
+      <translation>선명도 (CAS)</translation>
+    </message>
+    <message>
+      <source>Enhances fine texture and edge detail using contrast-adaptive sharpening.</source>
+      <translation>대비 적응형 선명화를 사용하여 미세한 텍스처와 경계 디테일을 강화합니다.</translation>
+    </message>
+    <message>
+      <source>Vibrance</source>
+      <translation>생동감</translation>
+    </message>
+    <message>
+      <source>Boosts muted colors naturally without oversaturating already vivid tones.</source>
+      <translation>이미 선명한 색조는 과포화시키지 않고 차분한 색상을 자연스럽게 강조합니다.</translation>
+    </message>
+    <message>
+      <source>Saturation</source>
+      <translation>채도</translation>
+    </message>
+    <message>
+      <source>Controls overall color intensity from grayscale (0%) to rich vividness (200%).</source>
+      <translation>흑백(0%)부터 풍부한 색감(200%)까지 전체 색상 강도를 조절합니다.</translation>
+    </message>
+    <message>
+      <source>Contrast</source>
+      <translation>대비</translation>
+    </message>
+    <message>
+      <source>Separates shadows and highlights for deeper image punch.</source>
+      <translation>어두운 영역과 밝은 영역을 뚜렷하게 구분해 입체감을 높입니다.</translation>
+    </message>
+    <message>
+      <source>Brightness</source>
+      <translation>밝기</translation>
+    </message>
+    <message>
+      <source>Shifts overall luminance brighter or darker uniformly.</source>
+      <translation>전체 휘도를 균일하게 밝거나 어둡게 이동합니다.</translation>
+    </message>
+    <message>
+      <source>Gamma</source>
+      <translation>감마</translation>
+    </message>
+    <message>
+      <source>Adjusts midtone response curve without clipping pure black or white.</source>
+      <translation>순수한 검정이나 흰색을 손실시키지 않고 중간 톤 곡선을 조절합니다.</translation>
+    </message>
+    <message>
+      <source>Bloom and Glow</source>
+      <translation>블룸 및 글로우</translation>
+    </message>
+    <message>
+      <source>Adds soft atmospheric halation around bright highlights and light sources.</source>
+      <translation>밝은 하이라이트와 광원 주변에 부드러운 빛 번짐을 추가합니다.</translation>
+    </message>
+    <message>
+      <source>HDR Tone Mapping</source>
+      <translation>HDR 톤 매핑</translation>
+    </message>
+    <message>
+      <source>Expands perceived dynamic range and compresses harsh highlight blowouts.</source>
+      <translation>체감 다이내믹 레인지를 확장하고 과도한 밝은 영역 날림을 완화합니다.</translation>
+    </message>
+    <message>
+      <source>Color Temperature</source>
+      <translation>색온도</translation>
+    </message>
+    <message>
+      <source>Shifts white balance cooler (negative) or warmer (positive).</source>
+      <translation>화이트 밸런스를 차갑게(음수) 또는 따뜻하게(양수) 이동합니다.</translation>
+    </message>
+    <message>
+      <source>Vignette</source>
+      <translation>비네팅</translation>
+    </message>
+    <message>
+      <source>Gently darkens screen corners to emphasize focal framing.</source>
+      <translation>화면 모서리를 부드럽게 어둡게 해 중앙 구도를 강조합니다.</translation>
+    </message>
+    <message>
+      <source>Debanding</source>
+      <translation>밴딩 제거</translation>
+    </message>
+    <message>
+      <source>Smooths visible color banding artifacts in skies, fog, and dark gradients.</source>
+      <translation>하늘, 안개 및 어두운 그라데이션의 색 띠 현상을 부드럽게 보정합니다.</translation>
+    </message>
+    <message>
+      <source>Scanlines</source>
+      <translation>스캔라인</translation>
+    </message>
+    <message>
+      <source>Applies subtle horizontal CRT scanlines for a classic retro display look.</source>
+      <translation>클래식 레트로 화면 느낌을 위한 은은한 가로 CRT 스캔라인을 적용합니다.</translation>
+    </message>
+  </context>
 </TS>

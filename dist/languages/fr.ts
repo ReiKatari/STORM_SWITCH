@@ -3075,6 +3075,50 @@ Requis par certains jeux pour la physique ou les effets, mais réduit les perfor
       <source>Slow</source>
       <translation>Lent</translation>
     </message>
+    <message>
+      <source>Custom FPS Limit:</source>
+      <translation>Limite FPS personnalisée :</translation>
+    </message>
+    <message>
+      <source>Sets the target frame rate limit between 30 and 300 FPS when Frame Pacing Mode is set to Custom.</source>
+      <translation>Fréquence d'images cible entre 30 et 300 FPS lorsque le mode de cadence est défini sur Personnalisé.</translation>
+    </message>
+    <message>
+      <source>Enable LRU Cache</source>
+      <translation>Activer le cache LRU</translation>
+    </message>
+    <message>
+      <source>Enables least-recently-used texture and buffer cache eviction tracking for lower memory usage. Disable only for sensitive games with missing assets.</source>
+      <translation>Active le suivi d'éviction LRU des caches de textures et de tampons pour économiser la mémoire. À désactiver uniquement pour les jeux sensibles.</translation>
+    </message>
+    <message>
+      <source>Enable Flush Memory Button</source>
+      <translation>Afficher le bouton Vider la mémoire</translation>
+    </message>
+    <message>
+      <source>Shows a quick in-game Flush Memory action to manually trim VRAM, texture, and buffer caches.</source>
+      <translation>Affiche un bouton rapide en jeu pour libérer manuellement la VRAM et les caches de textures et de tampons.</translation>
+    </message>
+    <message>
+      <source>144 FPS</source>
+      <translation>144 FPS</translation>
+    </message>
+    <message>
+      <source>165 FPS</source>
+      <translation>165 FPS</translation>
+    </message>
+    <message>
+      <source>240 FPS</source>
+      <translation>240 FPS</translation>
+    </message>
+    <message>
+      <source>300 FPS</source>
+      <translation>300 FPS</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Personnalisé</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureApplets</name>
@@ -4417,6 +4461,26 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
       <source>Эко-выравнивание кадров</source>
       <translation>Эко-выравнивание кадров</translation>
     </message>
+    <message>
+      <source>Post-Processing Effects:</source>
+      <translation>Effets de post-traitement :</translation>
+    </message>
+    <message>
+      <source>Manage Effects...</source>
+      <translation>Gérer les effets...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>Ouvrir le gestionnaire de post-traitement en temps réel avec 5 préréglages et 12 effets cumulables.</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>Désactivé</translation>
+    </message>
+    <message>
+      <source>Active (%1/12)</source>
+      <translation>Actif (%1/12)</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureGraphicsAdvanced</name>
@@ -4626,6 +4690,22 @@ Voulez-vous supprimer les anciennes données de sauvegarde ?</translation>
     <message>
       <source>Очистка виртуальной памяти</source>
       <translation>Очистка виртуальной памяти</translation>
+    </message>
+    <message>
+      <source> FPS</source>
+      <translation> FPS</translation>
+    </message>
+    <message>
+      <source>Flush Memory Now</source>
+      <translation>Vider la mémoire maintenant</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>Demande le nettoyage immédiat de la VRAM et des caches de textures et de tampons à la fin de l'image en cours.</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>Purge mémoire demandée.</translation>
     </message>
   </context>
   <context>
@@ -9803,6 +9883,26 @@ Installer le firmware maintenant ou continuer à vos risques et périls ?</trans
       <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
       <translation>Impossible de vérifier les mises à jour sur GitHub et stormgamesworld.ru: %1</translation>
     </message>
+    <message>
+      <source>Post-Processing Effects...</source>
+      <translation>Effets de post-traitement...</translation>
+    </message>
+    <message>
+      <source>Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.</source>
+      <translation>Ouvrir le gestionnaire de post-traitement en temps réel avec 5 préréglages et 12 effets cumulables.</translation>
+    </message>
+    <message>
+      <source>Flush Memory Caches</source>
+      <translation>Vider les caches mémoire</translation>
+    </message>
+    <message>
+      <source>Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame.</source>
+      <translation>Demande le nettoyage immédiat de la VRAM et des caches de textures et de tampons à la fin de l'image en cours.</translation>
+    </message>
+    <message>
+      <source>Memory flush requested.</source>
+      <translation>Purge mémoire demandée.</translation>
+    </message>
   </context>
   <context>
     <name>MigrationWorker</name>
@@ -13687,8 +13787,163 @@ Code d'erreur: %3</translation>
   <context>
     <name>ConfigureGameBananaMods</name>
     <message>
-      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
-      <translation>Total des mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Activés: &lt;b style='color:#00f2fe;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Désactivés: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</source>
+      <translation>Total des mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Activés: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Désactivés: &lt;b style='color:%5;'&gt;%3&lt;/b&gt;</translation>
+    </message>
+  </context>
+  <context>
+    <name>PostProcessingDialog</name>
+    <message>
+      <source>Post-Processing Effects Manager</source>
+      <translation>Gestionnaire d'effets de post-traitement</translation>
+    </message>
+    <message>
+      <source>Combine up to 12 real-time single-pass Vulkan effects with zero pipeline rebuilds. All sliders update live during gameplay.</source>
+      <translation>Combinez jusqu'à 12 effets Vulkan en une passe sans reconstruction de pipeline. Tous les curseurs se mettent à jour en direct.</translation>
+    </message>
+    <message>
+      <source>Enable Post-Processing Pipeline</source>
+      <translation>Activer le pipeline de post-traitement</translation>
+    </message>
+    <message>
+      <source>Quick Presets</source>
+      <translation>Préréglages rapides</translation>
+    </message>
+    <message>
+      <source>Reset All</source>
+      <translation>Tout réinitialiser</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Fermer</translation>
+    </message>
+    <message>
+      <source>Disabled</source>
+      <translation>Désactivé</translation>
+    </message>
+    <message>
+      <source>Active (0 of 12 effects)</source>
+      <translation>Actif (0 sur 12 effets)</translation>
+    </message>
+    <message>
+      <source>Active (%1 of 12 effects)</source>
+      <translation>Actif (%1 sur 12 effets)</translation>
+    </message>
+    <message>
+      <source>Default</source>
+      <translation>Par défaut</translation>
+    </message>
+    <message>
+      <source>Vivid</source>
+      <translation>Éclatant</translation>
+    </message>
+    <message>
+      <source>Crisp HD</source>
+      <translation>HD net</translation>
+    </message>
+    <message>
+      <source>Cinematic HDR</source>
+      <translation>HDR cinématique</translation>
+    </message>
+    <message>
+      <source>Retro CRT</source>
+      <translation>CRT rétro</translation>
+    </message>
+    <message>
+      <source>Sharpening (CAS)</source>
+      <translation>Netteté (CAS)</translation>
+    </message>
+    <message>
+      <source>Enhances fine texture and edge detail using contrast-adaptive sharpening.</source>
+      <translation>Améliore les détails fins des textures et contours grâce à une netteté adaptative.</translation>
+    </message>
+    <message>
+      <source>Vibrance</source>
+      <translation>Vibrance</translation>
+    </message>
+    <message>
+      <source>Boosts muted colors naturally without oversaturating already vivid tones.</source>
+      <translation>Rehausse naturellement les couleurs ternes sans sursaturer les tons déjà vifs.</translation>
+    </message>
+    <message>
+      <source>Saturation</source>
+      <translation>Saturation</translation>
+    </message>
+    <message>
+      <source>Controls overall color intensity from grayscale (0%) to rich vividness (200%).</source>
+      <translation>Contrôle l'intensité globale des couleurs du noir et blanc (0%) à très vif (200%).</translation>
+    </message>
+    <message>
+      <source>Contrast</source>
+      <translation>Contraste</translation>
+    </message>
+    <message>
+      <source>Separates shadows and highlights for deeper image punch.</source>
+      <translation>Accentue la séparation entre ombres et hautes lumières pour plus de relief.</translation>
+    </message>
+    <message>
+      <source>Brightness</source>
+      <translation>Luminosité</translation>
+    </message>
+    <message>
+      <source>Shifts overall luminance brighter or darker uniformly.</source>
+      <translation>Décale uniformément la luminance globale vers le clair ou le sombre.</translation>
+    </message>
+    <message>
+      <source>Gamma</source>
+      <translation>Gamma</translation>
+    </message>
+    <message>
+      <source>Adjusts midtone response curve without clipping pure black or white.</source>
+      <translation>Ajuste la courbe des tons moyens sans écrêter le noir ou le blanc purs.</translation>
+    </message>
+    <message>
+      <source>Bloom and Glow</source>
+      <translation>Bloom et halo</translation>
+    </message>
+    <message>
+      <source>Adds soft atmospheric halation around bright highlights and light sources.</source>
+      <translation>Ajoute un halo atmosphérique doux autour des reflets intenses et sources lumineuses.</translation>
+    </message>
+    <message>
+      <source>HDR Tone Mapping</source>
+      <translation>Mappage de tons HDR</translation>
+    </message>
+    <message>
+      <source>Expands perceived dynamic range and compresses harsh highlight blowouts.</source>
+      <translation>Étend la plage dynamique perçue et compresse les hautes lumières brûlées.</translation>
+    </message>
+    <message>
+      <source>Color Temperature</source>
+      <translation>Température de couleur</translation>
+    </message>
+    <message>
+      <source>Shifts white balance cooler (negative) or warmer (positive).</source>
+      <translation>Décale la balance des blancs vers le froid (négatif) ou le chaud (positif).</translation>
+    </message>
+    <message>
+      <source>Vignette</source>
+      <translation>Vignette</translation>
+    </message>
+    <message>
+      <source>Gently darkens screen corners to emphasize focal framing.</source>
+      <translation>Assombrit doucement les coins de l'écran pour mettre en valeur le centre.</translation>
+    </message>
+    <message>
+      <source>Debanding</source>
+      <translation>Anti-banding</translation>
+    </message>
+    <message>
+      <source>Smooths visible color banding artifacts in skies, fog, and dark gradients.</source>
+      <translation>Lisse les bandes de couleur visibles dans le ciel, le brouillard et les dégradés sombres.</translation>
+    </message>
+    <message>
+      <source>Scanlines</source>
+      <translation>Lignes de balayage</translation>
+    </message>
+    <message>
+      <source>Applies subtle horizontal CRT scanlines for a classic retro display look.</source>
+      <translation>Applique de fines lignes horizontales CRT pour un rendu rétro classique.</translation>
     </message>
   </context>
 </TS>

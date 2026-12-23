@@ -1236,4 +1236,30 @@
         <item>1</item>
         <item>2</item>
     </integer-array>
+
+    <!-- STORM SWITCH 20.8.0 -->
+    <string-array name="framePacingModeEntries">
+        <item>@string/frame_pacing_auto</item>
+        <item>@string/frame_pacing_30</item>
+        <item>@string/frame_pacing_60</item>
+        <item>@string/frame_pacing_90</item>
+        <item>@string/frame_pacing_120</item>
+        <item>@string/frame_pacing_144</item>
+        <item>@string/frame_pacing_165</item>
+        <item>@string/frame_pacing_240</item>
+        <item>@string/frame_pacing_300</item>
+        <item>@string/frame_pacing_custom</item>
+    </string-array>
+    <integer-array name="framePacingModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+    </integer-array>
 </resources>

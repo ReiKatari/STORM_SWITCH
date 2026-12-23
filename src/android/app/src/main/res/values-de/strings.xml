@@ -120,7 +120,7 @@
     <string name="multiplayer_public_room">Öffentliche Räume durchsuchen</string>
     <string name="multiplayer_username">Benutzername</string>
     <string name="multiplayer_ip_address">IP-Adresse</string>
-    <string name="multiplayer_ip_port">Port</string>
+    <string name="multiplayer_ip_port">Anschluss</string>
     <string name="multiplayer_create_room_success">Raum erfolgreich erstellt</string>
     <string name="multiplayer_join_room_success">Erfolgreich beigetreten</string>
     <string name="multiplayer_exit_room">Raum verlassen</string>
@@ -662,11 +662,11 @@ Wird der Handheld-Modus verwendet, verringert es die Auflösung und erhöht die 
 
     <!-- Preferences Screen -->
     <string name="preferences_settings">Einstellungen</string>
-    <string name="preferences_system">System</string>
+    <string name="preferences_system">System und Kern</string>
     <string name="preferences_system_description">Gedockter Modus, Region, Sprache</string>
     <string name="preferences_graphics">Grafik</string>
     <string name="preferences_graphics_description">Genauigkeitsstufe, Auflösung, Shader-Cache</string>
-    <string name="preferences_audio">Audio</string>
+    <string name="preferences_audio">Audio und Ton</string>
     <string name="preferences_audio_description">Ausgabe-Engine, Lautstärke</string>
     <string name="preferences_controls">Steuerung</string>
     <string name="preferences_controls_description">Belege die Kontrollertasten</string>
@@ -704,7 +704,7 @@ Wird der Handheld-Modus verwendet, verringert es die Auflösung und erhöht die 
     <string name="path">Pfad</string>
     <string name="program_id">Programm-ID</string>
     <string name="developer">Entwickler</string>
-    <string name="version">Version</string>
+    <string name="version">Spielversion</string>
     <string name="copy_details">Details kopieren</string>
     <string name="add_ons">Erweiterungen</string>
     <string name="add_ons_description">Mods, Updates und DLCs aktivieren oder deaktivieren</string>
@@ -850,7 +850,7 @@ Wirklich fortfahren?</string>
     <string name="abort_button">Abbrechen</string>
     <string name="continue_button">Fortsetzen</string>
     <string name="system_archive_not_found">Systemarchiv nicht gefunden</string>
-    <string name="system_archive_not_found_message">%sfehlt. Führe einen Dum deiner Systemarchieve durch.\nDas Fortsetzen der Emulation kann zu Abstürzen führen.</string>
+    <string name="system_archive_not_found_message">%s fehlt. Führe einen Dum deiner Systemarchieve durch.\nDas Fortsetzen der Emulation kann zu Abstürzen führen.</string>
     <string name="system_archive_general">Ein System-Archiv</string>
     <string name="save_load_error">Speicher-/Ladefehler</string>
     <string name="fatal_error">Schwerwiegender Fehler</string>
@@ -931,7 +931,7 @@ Wirklich fortfahren?</string>
 
     <!-- Renderer VSync -->
     <string name="renderer_vsync_immediate">Direkt (Aus)</string>
-    <string name="renderer_vsync_mailbox">Mailbox</string>
+    <string name="renderer_vsync_mailbox">Postfach</string>
     <string name="renderer_vsync_fifo">FIFO (An)</string>
     <string name="renderer_vsync_fifo_relaxed">FIFO Relaxed (Adaptives VSync)</string>
 
@@ -951,7 +951,7 @@ Wirklich fortfahren?</string>
     <!-- CPU Accuracy -->
     <string name="cpu_accuracy_accurate">Akkurat</string>
     <string name="cpu_accuracy_unsafe">Unsicher</string>
-    <string name="cpu_accuracy_paranoid">Paranoid</string>
+    <string name="cpu_accuracy_paranoid">Sehr genau</string>
     <string name="cpu_accuracy_debugging">Fehlerbehebung</string>
 
     <!-- Freedreno Settings -->
@@ -1020,7 +1020,7 @@ Wirklich fortfahren?</string>
     <string name="gray">Grau</string>
 
     <!-- Picture-In-Picture -->
-    <string name="pause">Pause</string>
+    <string name="pause">Menü öffnen</string>
     <string name="play">Spielen</string>
     <string name="mute">Stummschalten</string>
     <string name="unmute">Ton aktivieren</string>
@@ -1249,7 +1249,7 @@ Wirklich fortfahren?</string>
     <string name="gpu_log_level_description">Detailstufe für GPU-Protokolle.</string>
     <string name="gpu_log_level_off">Aus</string>
     <string name="gpu_log_level_errors_only">Nur Fehler</string>
-    <string name="gpu_log_level_standard">Standard</string>
+    <string name="gpu_log_level_standard">Standardmodus</string>
     <string name="gpu_log_level_verbose">Ausführlich</string>
     <string name="gpu_log_level_all">Alle</string>
     <string name="gpu_log_vulkan_calls">Vulkan-API-Aufrufe protokollieren</string>
@@ -1658,7 +1658,7 @@ Starte ein Spiel oder verbinde dich mit einem anderen Gerät.</string>
     <string name="storm_world_filter_dlc_mods">DLC und Mods</string>
     <string name="storm_world_filter_all_formats">Alle Formate</string>
     <string name="storm_world_btn_download_game">Spiel herunterladen</string>
-    <string name="storm_world_btn_pause">Pause</string>
+    <string name="storm_world_btn_pause">Menü öffnen</string>
     <string name="storm_world_btn_resume">Fortsetzen</string>
     <string name="storm_world_btn_unpause">Fortsetzen</string>
     <string name="storm_world_btn_retry">Wiederholen</string>
@@ -1802,7 +1802,7 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="log_viewer_chip_warnings">Warnungen</string>
     <string name="log_viewer_chip_info">Info</string>
     <string name="log_viewer_status_ingame">Im Spiel</string>
-    <string name="log_viewer_status_offline">Offline</string>
+    <string name="log_viewer_status_offline">Offline-Modus</string>
     <string name="log_viewer_toast_refreshing">Protokoll wird aktualisiert...</string>
     <string name="log_viewer_stats_total_fmt">Zeilen gesamt: %1$d | Größe: %2$d KB</string>
     <string name="log_viewer_filter_errors">Fehler</string>
@@ -1834,7 +1834,7 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="online_tools_btn_reinstall">Neu installieren</string>
     <string name="online_tools_btn_update">Aktualisieren</string>
     <string name="online_tools_badge_installed">INSTALLIERT</string>
-    <string name="online_tools_badge_top">TOP</string>
+    <string name="online_tools_badge_top">OBEN</string>
     <string name="online_tools_badge_selected">AUSGEWÄHLT</string>
     <string name="online_tools_status_unknown">Unbekannt</string>
     <string name="online_tools_installed_ver_fmt">Installierte Version: %1$s</string>
@@ -2727,4 +2727,90 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="frame_skip_description">0 zeichnet jedes Bild. Werte von 1 bis 3 überspringen Zwischenbilder für mehr Tempo und behalten speicherschreibende Zeichnungen bei.</string>
     <string name="fast_forward_toggle">Schnellvorlauf</string>
     <string name="theme_storm_gothic">STORM GOTHIC (Dunkle Gotik)</string>
+
+    <!-- STORM SWITCH 20.8.0 -->
+    <string name="menu_section_game_saves">Spiel und Spielstände</string>
+    <string name="menu_section_tools_content">Werkzeuge und Inhalte</string>
+    <string name="menu_section_controls_interface">Steuerung und Oberfläche</string>
+    <string name="menu_section_system_settings">System und Einstellungen</string>
+    <string name="menu_post_processing">Nachbearbeitungseffekte</string>
+    <string name="qs_section_performance_graphics">Leistung und Grafik</string>
+    <string name="qs_section_controls_input">Steuerung und Eingabe</string>
+    <string name="qs_section_utilities">Dienstprogramme</string>
+    <string name="qs_advanced_graphics_toggle">Weitere Grafik- und Systemoptionen</string>
+    <string name="qs_post_processing_effects">Nachbearbeitungseffekte</string>
+    <string name="qs_flush_memory">Speicher leeren</string>
+    <string name="qs_flush_memory_unavailable">Speicherbereinigung ist in diesem Build nicht aktiv</string>
+    <string name="qs_console_mode">Konsolenmodus</string>
+    <string name="qs_console_mode_docked">Dock</string>
+    <string name="qs_console_mode_handheld">Handheld-Modus</string>
+    <string name="qs_fps_speed_controls">Geschwindigkeitsmodus</string>
+    <string name="qs_speed_limit_short">Begrenzt</string>
+    <string name="qs_speed_turbo_short">Turbo-Modus</string>
+    <string name="qs_speed_slow_short">Langsam</string>
+    <string name="qs_overlay_scale">Overlay-Skalierung</string>
+    <string name="qs_overlay_opacity">Overlay-Deckkraft</string>
+    <string name="qs_action_translate">Übersetzen</string>
+    <string name="qs_action_screenshot">Bildschirmfoto</string>
+    <string name="qs_action_quick_save">Schnellspeichern</string>
+    <string name="qs_action_quick_load">Schnellladen</string>
+    <string name="qs_action_amiibo">Amiibo</string>
+    <string name="qs_perf_overlay_short">Leistungs-Overlay</string>
+    <string name="qs_floating_translate_short">Schwebende Übersetzen-Taste</string>
+    <string name="qs_floating_save_load_short">Schwebende Speichern- und Laden-Tasten</string>
+    <string name="qs_gpu_accuracy">GPU-Genauigkeit</string>
+    <string name="qs_close_sheet">Schließen</string>
+    <string name="storm_update_skipped_badge">Übersprungen</string>
+    <string name="storm_update_unskip_version">Überspringen zurücksetzen</string>
+    <string name="storm_update_unskipped_toast">Überspringen für Version %1$s aufgehoben</string>
+    <string name="frame_pacing_mode">Frame-Pacing-Modus (nur Vulkan)</string>
+    <string name="frame_pacing_mode_description">Steuert die Bildtaktung von 30 bis 300 FPS, um Ruckler zu reduzieren und die Flüssigkeit zu verbessern.</string>
+    <string name="frame_pacing_auto">Automatisch</string>
+    <string name="frame_pacing_custom">Benutzerdefiniert</string>
+    <string name="custom_fps_limit">Benutzerdefiniertes FPS-Limit</string>
+    <string name="custom_fps_limit_description">Zielbildrate zwischen 30 und 300 FPS, wenn der Frame-Pacing-Modus auf Benutzerdefiniert steht.</string>
+    <string name="use_lru_cache">LRU-Cache aktivieren</string>
+    <string name="use_lru_cache_description">Aktiviert die LRU-Verdrängung für Textur- und Puffer-Caches zum Speichersparen. Nur bei empfindlichen Spielen mit fehlenden Objekten deaktivieren.</string>
+    <string name="enable_flush_memory">Schaltfläche Speicher leeren anzeigen</string>
+    <string name="enable_flush_memory_description">Zeigt im Schnellmenü im Spiel eine Schaltfläche zum manuellen Bereinigen von VRAM-, Textur- und Puffer-Caches.</string>
+    <string name="flush_memory_now">Speichercaches jetzt leeren</string>
+    <string name="flush_memory_now_description">Fordert am Ende des aktuellen Frames eine sofortige Bereinigung von VRAM-, Textur- und Puffer-Cache an.</string>
+    <string name="flush_memory_done">Speicherbereinigung angefordert.</string>
+    <string name="post_proc_dialog_title">Nachbearbeitungseffekte-Manager</string>
+    <string name="post_proc_dialog_subtitle">Kombinieren Sie bis zu 12 Echtzeit-Vulkan-Effekte in einem Durchgang ohne Pipeline-Neuerstellung. Alle Regler wirken sofort im Spiel.</string>
+    <string name="post_proc_open_description">Konfigurieren Sie 5 Voreinstellungen und 12 kombinierbare Echtzeit-Nachbearbeitungseffekte.</string>
+    <string name="post_proc_enabled_title">Nachbearbeitungs-Pipeline aktivieren</string>
+    <string name="post_proc_presets_label">Schnellvoreinstellungen</string>
+    <string name="post_proc_reset_all">Alle zurücksetzen</string>
+    <string name="post_proc_status_disabled">Deaktiviert</string>
+    <string name="post_proc_status_active_fmt">Aktiv (%1$d/12)</string>
+    <string name="post_proc_preset_default">Vorgabe</string>
+    <string name="post_proc_preset_vivid">Lebhaft</string>
+    <string name="post_proc_preset_crisp_hd">Scharfes HD</string>
+    <string name="post_proc_preset_cinematic_hdr">Kino-HDR</string>
+    <string name="post_proc_preset_retro_crt">Retro-Röhre</string>
+    <string name="post_proc_sharpening">Schärfung (CAS)</string>
+    <string name="post_proc_sharpening_description">Verbessert feine Textur- und Kantendetails durch kontrastadaptive Schärfung.</string>
+    <string name="post_proc_vibrance">Lebendigkeit</string>
+    <string name="post_proc_vibrance_description">Verstärkt gedämpfte Farben natürlich, ohne kräftige Töne zu übersättigen.</string>
+    <string name="post_proc_saturation">Sättigung</string>
+    <string name="post_proc_saturation_description">Steuert die gesamte Farbintensität von Graustufen (0%) bis sehr kräftig (200%).</string>
+    <string name="post_proc_contrast">Kontrast</string>
+    <string name="post_proc_contrast_description">Trennt Tiefen und Lichter stärker für mehr Bildtiefe.</string>
+    <string name="post_proc_brightness">Helligkeit</string>
+    <string name="post_proc_brightness_description">Verschiebt die Gesamthelligkeit gleichmäßig nach oben oder unten.</string>
+    <string name="post_proc_gamma">Gammawert</string>
+    <string name="post_proc_gamma_description">Passt die Mitteltöne an, ohne reines Schwarz oder Weiß abzuschneiden.</string>
+    <string name="post_proc_bloom">Bloom und Leuchten</string>
+    <string name="post_proc_bloom_description">Fügt hellen Lichtquellen und Glanzlichtern einen weichen Lichtschein hinzu.</string>
+    <string name="post_proc_hdr_tonemap">HDR-Tonemapping</string>
+    <string name="post_proc_hdr_tonemap_description">Erweitert den wahrgenommenen Dynamikumfang und dämpft überstrahlte Lichter.</string>
+    <string name="post_proc_temperature">Farbtemperatur</string>
+    <string name="post_proc_temperature_description">Verschiebt den Weißabgleich kühler (negativ) oder wärmer (positiv).</string>
+    <string name="post_proc_vignette">Vignettierung</string>
+    <string name="post_proc_vignette_description">Dunkelt die Bildschirmecken sanft ab, um die Bildmitte zu betonen.</string>
+    <string name="post_proc_deband">Farbband-Glättung</string>
+    <string name="post_proc_deband_description">Glättet sichtbare Farbabstufungen in Himmel, Nebel und dunklen Verläufen.</string>
+    <string name="post_proc_scanlines">Bildzeilen (CRT)</string>
+    <string name="post_proc_scanlines_description">Fügt dezente horizontale CRT-Bildzeilen für einen klassischen Retro-Look hinzu.</string>
 </resources>
