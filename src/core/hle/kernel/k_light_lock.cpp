@@ -99,7 +99,7 @@ void KLightLock::Lock() {
                 if (KThread* owner_thread = reinterpret_cast<KThread*>(locked_tag & ~1ULL);
                     owner_thread != nullptr && owner_thread != cur_thread_ptr &&
                     owner_thread->IsSuspended()) {
-                    owner_thread->ContinueIfHasKernelWaiters(m_kernel);
+                    owner_thread->Continue(m_kernel);
                 }
             }
             if (shutdown_yields < 4) {
@@ -140,7 +140,7 @@ bool KLightLock::TryLockInterruptible() {
             }
             const auto now = std::chrono::steady_clock::now();
             if (!shutdown_timer_started) {
-                shutdown_deadline = now + ShutdownLockDeadline(std::chrono::milliseconds{5});
+                shutdown_deadline = now + ShutdownLockDeadline(std::chrono::milliseconds{50});
                 shutdown_timer_started = true;
             }
             if (now >= shutdown_deadline) {
@@ -159,7 +159,7 @@ bool KLightLock::TryLockInterruptible() {
                 if (KThread* owner_thread = reinterpret_cast<KThread*>(locked_tag & ~1ULL);
                     owner_thread != nullptr && owner_thread != cur_thread_ptr &&
                     owner_thread->IsSuspended()) {
-                    owner_thread->ContinueIfHasKernelWaiters(m_kernel);
+                    owner_thread->Continue(m_kernel);
                 }
             }
             if (shutdown_yields < 4) {
@@ -205,7 +205,7 @@ bool KLightLock::LockSlowPath(uintptr_t _owner, uintptr_t _cur_thread) {
             KThread* owner_thread = reinterpret_cast<KThread*>(_owner & ~1ULL);
             if (owner_thread != nullptr && owner_thread != cur_thread &&
                 owner_thread->IsSuspended()) {
-                owner_thread->ContinueIfHasKernelWaiters(m_kernel);
+                owner_thread->Continue(m_kernel);
             }
             return false;
         }

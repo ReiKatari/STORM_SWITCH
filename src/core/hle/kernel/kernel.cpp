@@ -1242,14 +1242,39 @@ const Kernel::KSharedMemory& KernelCore::GetHidBusSharedMem() const {
 
 void KernelCore::RequestSuspendEmulation() {
     for (auto& process : GetProcessList()) {
-        KScopedCancelableLightLock ll{process->GetListLock()};
-        if (!ll.IsAcquired()) {
-            LOG_WARNING(Kernel, "RequestSuspendEmulation: lock acquisition cancelled during shutdown");
-            continue;
+        bool suspended = false;
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            KScopedCancelableLightLock ll{process->GetListLock()};
+            if (ll.IsAcquired()) {
+                for (auto& thread : process->GetThreadList()) {
+                    thread.RequestSuspend(*this, SuspendType::System);
+                }
+                suspended = true;
+                break;
+            }
+            if (!IsShuttingDown() || attempt == 1) {
+                break;
+            }
+            for (u32 i = 0; i < ActiveCoreCount(); ++i) {
+                if (impl->cores[i]) {
+                    impl->cores[i]->Interrupt();
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds{5});
         }
-
-        for (auto& thread : process->GetThreadList()) {
-            thread.RequestSuspend(*this, SuspendType::System);
+        if (!suspended) {
+            LOG_WARNING(Kernel, "RequestSuspendEmulation: lock acquisition cancelled during shutdown");
+            if (IsShuttingDown()) {
+                // Fallback under scheduler lock so unsuspended app threads cannot starve
+                // ServiceThreadCore=3 (HLE ServerManager exit path) during CloseServices().
+                KScopedSchedulerLock sl{*this};
+                for (u32 i = 0; i < ActiveCoreCount(); ++i) {
+                    if (auto* cur = Scheduler(i).GetSchedulerCurrentThread();
+                        cur != nullptr && cur->GetOwnerProcess() == process.GetPointerUnsafe()) {
+                        cur->RequestSuspend(*this, SuspendType::System);
+                    }
+                }
+            }
         }
     }
 }

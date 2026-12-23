@@ -4,6 +4,8 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <chrono>
+
 #include "common/scope_exit.h"
 
 #include "core/core.h"
@@ -107,7 +109,15 @@ ServerManager::~ServerManager() {
 
     // Wait for processing to stop only if LoopProcess was scheduled/started.
     if (m_will_loop.load(std::memory_order_acquire)) {
-        m_stopped.Wait();
+        s64 waited_ms = 0;
+        while (!m_stopped.WaitFor(std::chrono::milliseconds{250})) {
+            waited_ms += 250;
+            RequestStop();
+            if (waited_ms == 1000 || waited_ms == 3000) {
+                LOG_WARNING(Service, "ServerManager '{}' still stopping after {} ms",
+                            m_debug_name, waited_ms);
+            }
+        }
     }
     m_threads.clear();
 
