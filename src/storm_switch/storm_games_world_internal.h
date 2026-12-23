@@ -16,6 +16,7 @@
 #include <unordered_map>
 
 #include "storm_switch/storm_catalog_cache.h"
+#include "storm_switch/storm_sgw_catalog_utils.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "common/logging.h"

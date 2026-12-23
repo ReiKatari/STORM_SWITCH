@@ -81,50 +81,6 @@ void StormGamesWorldDialog::OnGameSelectionChanged() {
     }
 }
 
-static QString ExtractInternalVersion(const QString& title, const QString& version_str) {
-    // 1. Look for explicit [v655360] or (655360) or [655360] in title
-    static const QRegularExpression re_title(QStringLiteral(R"([\[\(vV]?(\d{5,8})[\]\)]?)"));
-    QRegularExpressionMatchIterator it = re_title.globalMatch(title);
-    while (it.hasNext()) {
-        const QRegularExpressionMatch match = it.next();
-        const QString num = match.captured(1);
-        if (num.length() >= 5 && num.length() <= 8) {
-            return num;
-        }
-    }
-
-    // 2. Compute from version_str e.g. "1.0.10" or "v1.2.3"
-    QString clean_v = version_str;
-    if (clean_v.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
-        clean_v.remove(0, 1);
-    }
-    const QStringList parts = clean_v.trimmed().split(QLatin1Char('.'));
-    if (parts.size() >= 3) {
-        bool ok1 = false, ok2 = false, ok3 = false;
-        const int major = parts[0].toInt(&ok1);
-        const int minor = parts[1].toInt(&ok2);
-        const int patch = parts[2].toInt(&ok3);
-        if (ok1 && ok2 && ok3) {
-            quint32 internal_ver = ((quint32)std::max(0, major - 1) * 655360) +
-                                   ((quint32)minor * 655360) +
-                                   ((quint32)patch * 65536);
-            if (internal_ver == 0 && (major > 1 || minor > 0 || patch > 0)) {
-                internal_ver = static_cast<quint32>(patch) * 65536;
-            }
-            return QString::number(internal_ver);
-        }
-    } else if (parts.size() == 2) {
-        bool ok1 = false, ok2 = false;
-        const int major = parts[0].toInt(&ok1);
-        const int minor = parts[1].toInt(&ok2);
-        if (ok1 && ok2) {
-            const quint32 internal_ver = ((quint32)std::max(0, major - 1) * 655360) + ((quint32)minor * 65536);
-            return QString::number(internal_ver);
-        }
-    }
-    return QStringLiteral("0");
-}
-
 void StormGamesWorldDialog::DisplayGameDetails(const StormWorldGame& game) {
     const auto pal = StormTheme::GetThemePalette();
     title_label->setText(game.final_title.isEmpty() ? game.title : game.final_title);
@@ -159,7 +115,8 @@ void StormGamesWorldDialog::DisplayGameDetails(const StormWorldGame& game) {
         version_badge->setText(tr("Версия: %1").arg(clean_gv));
         version_badge->setStyleSheet(QStringLiteral("background: %1; border: none; border-radius: 4px; padding: 2px 8px; color: %2; font-size: 11px; font-weight: bold;").arg(acc_15, pal.accent));
     }
-    const QString int_ver = ExtractInternalVersion(game.title, game.version);
+    const QString int_ver = StormSgw::ExtractInternalBuildNumber(
+        game.code_name, game.file_name, game.final_title, game.title, game.version);
     internal_version_badge->setText(tr("Сборка: %1").arg(int_ver));
     internal_version_badge->setStyleSheet(QStringLiteral("background: rgba(168, 85, 247, 0.15); border: none; border-radius: 4px; padding: 2px 8px; color: #C084FC; font-size: 11px; font-weight: bold; font-family: monospace;"));
 

@@ -1031,12 +1031,26 @@ object StormWorldCatalogRepository {
                 val t = "${item.finalTitle} ${item.title} ${item.version}".lowercase(Locale.ROOT)
                 t.contains("копия") || t.contains("рљропрёсџ") || t.contains("(copy)")
             }.distinctBy { item ->
-                val k = (item.serialId.ifEmpty { item.title }).uppercase(Locale.ROOT)
-                val cleanVer = item.version.split(" ").firstOrNull().orEmpty()
-                val langs = item.textLangs.sorted().joinToString(",")
                 val ext = item.extensionClean
-                val rawId = item.rawGameId
-                "$k|$cleanVer|${item.internalVersion}|$langs|${item.dlcCount}|${item.modCount}|$ext|$rawId"
+                val normFt = item.finalTitle.trim()
+                    .replace(':', '-')
+                    .replace('/', '-')
+                    .replace('\\', '-')
+                    .replace('\u2013', '-')
+                    .replace('\u2014', '-')
+                    .replace('\uA789', '-')
+                    .replace(Regex("""\s*-\s*"""), " - ")
+                    .replace(Regex("""\s+"""), " ")
+                    .lowercase(Locale.ROOT)
+                val k = (item.serialId.ifEmpty { item.title }).uppercase(Locale.ROOT)
+                val cleanVer = item.version.split(" ").firstOrNull().orEmpty().removePrefix("v").removePrefix("V")
+                val regs = item.regions.map { it.trim().uppercase(Locale.ROOT) }.sorted().joinToString(",")
+                val langs = item.textLangs.map { it.trim().uppercase(Locale.ROOT) }.sorted().joinToString(",")
+                if (normFt.isNotEmpty()) {
+                    "ft:$normFt|$ext"
+                } else {
+                    "meta:$k|$cleanVer|${item.internalVersion}|$regs|$langs|${item.dlcCount}|${item.modCount}|$ext"
+                }
             }
             memoryCachedCatalog = result
             catalogIndexBySerial = buildCatalogSerialIndex(result)
@@ -1362,22 +1376,67 @@ object StormWorldCatalogRepository {
                     val resolvedServerFmt = serverFormat.ifEmpty { serverExtField }
                     val knownVariants = KNOWN_CLOUD_FORMAT_VARIANTS[cleanSerial]
 
+                    val primaryFileName = obj.optString("fileName", "").trim()
+                    val codeName = obj.optString("codeName", "").trim()
+                    if (codeName.isNotEmpty() && codeName.all { it.isDigit() }) {
+                        internalVer = codeName
+                    }
+
+                    fun normalizeStem(fn: String): String {
+                        val base = fn.trim().substringAfterLast('/').substringAfterLast('\\')
+                            .replace(Regex("""\.(nsz|nsp|xci|xcz)$""", RegexOption.IGNORE_CASE), "")
+                            .replace(':', '-')
+                            .replace('/', '-')
+                            .replace('\\', '-')
+                            .replace('\u2013', '-')
+                            .replace('\u2014', '-')
+                            .replace('\uA789', '-')
+                            .replace(Regex("""\s*-\s*"""), " - ")
+                            .replace(Regex("""\s+"""), " ")
+                        return base.trim().lowercase(Locale.ROOT)
+                    }
+
                     if (serverVariants != null && serverVariants.length() > 0) {
-                        val vCount = serverVariants.length()
-                        for (vi in 0 until vCount) {
+                        val primaryStem = normalizeStem(primaryFileName)
+                        val bestByFmt = LinkedHashMap<String, JSONObject>()
+                        for (vi in 0 until serverVariants.length()) {
                             val vObj = serverVariants.optJSONObject(vi) ?: continue
                             val vFmt = vObj.optString("format", "").trim().removePrefix(".").lowercase(Locale.ROOT)
                             if (vFmt.isEmpty()) continue
+                            val existing = bestByFmt[vFmt]
+                            if (existing == null) {
+                                bestByFmt[vFmt] = vObj
+                            } else {
+                                val curStem = normalizeStem(existing.optString("fileName", ""))
+                                val newStem = normalizeStem(vObj.optString("fileName", ""))
+                                val curPrimary = primaryStem.isNotEmpty() && curStem == primaryStem
+                                val newPrimary = primaryStem.isNotEmpty() && newStem == primaryStem
+                                val curBytes = existing.optLong("sizeBytes", 0L)
+                                val newBytes = vObj.optLong("sizeBytes", 0L)
+                                if ((newPrimary && !curPrimary) || (newPrimary == curPrimary && newBytes > curBytes)) {
+                                    bestByFmt[vFmt] = vObj
+                                }
+                            }
+                        }
+                        val vCount = bestByFmt.size
+                        for ((vFmt, vObj) in bestByFmt) {
                             val vExt = ".$vFmt"
                             val vBytes = vObj.optLong("sizeBytes", 0L)
                             val vSize = localizeSizeString(vObj.optString("size", "").ifEmpty { effectiveSizeStr })
                             val isNsz = vFmt == "nsz"
                             val effectiveId = if (isNsz && vCount > 1) 10000000 + gameId else gameId
+                            val vFileName = vObj.optString("fileName", "").trim().ifEmpty { primaryFileName }
+                            val vFinalTitle = if (vFileName.isNotEmpty()) {
+                                val stem = vFileName.replace(Regex("""\.(nsz|nsp|xci|xcz)$""", RegexOption.IGNORE_CASE), "")
+                                if (rawFinalTitle.isEmpty() || (rawVersion.isNotEmpty() && !rawFinalTitle.contains(rawVersion))) stem else rawFinalTitle
+                            } else {
+                                rawFinalTitle
+                            }
                             candidateList.add(
                                 StormWorldGameItem(
                                     id = effectiveId,
                                     title = rawTitle,
-                                    finalTitle = rawFinalTitle,
+                                    finalTitle = vFinalTitle,
                                     version = if (rawVersion.isNotEmpty()) rawVersion else "1.0.0",
                                     internalVersion = internalVer,
                                     serialId = serialId,
@@ -1504,12 +1563,26 @@ object StormWorldCatalogRepository {
                     t.contains("копия") || t.contains("рљропрёсџ") || t.contains("(copy)")
                 }
                 .distinctBy { item ->
-                    val k = (item.serialId.ifEmpty { item.title }).uppercase(Locale.ROOT)
-                    val cleanVer = item.version.split(" ").firstOrNull().orEmpty()
-                    val langs = item.textLangs.sorted().joinToString(",")
                     val ext = item.extensionClean
-                    val rawId = item.rawGameId
-                    "$k|$cleanVer|${item.internalVersion}|$langs|${item.dlcCount}|${item.modCount}|$ext|$rawId"
+                    val normFt = item.finalTitle.trim()
+                        .replace(':', '-')
+                        .replace('/', '-')
+                        .replace('\\', '-')
+                        .replace('\u2013', '-')
+                        .replace('\u2014', '-')
+                        .replace('\uA789', '-')
+                        .replace(Regex("""\s*-\s*"""), " - ")
+                        .replace(Regex("""\s+"""), " ")
+                        .lowercase(Locale.ROOT)
+                    val k = (item.serialId.ifEmpty { item.title }).uppercase(Locale.ROOT)
+                    val cleanVer = item.version.split(" ").firstOrNull().orEmpty().removePrefix("v").removePrefix("V")
+                    val regs = item.regions.map { it.trim().uppercase(Locale.ROOT) }.sorted().joinToString(",")
+                    val langs = item.textLangs.map { it.trim().uppercase(Locale.ROOT) }.sorted().joinToString(",")
+                    if (normFt.isNotEmpty()) {
+                        "ft:$normFt|$ext"
+                    } else {
+                        "meta:$k|$cleanVer|${item.internalVersion}|$regs|$langs|${item.dlcCount}|${item.modCount}|$ext"
+                    }
                 }
 
             fun compareVers(v1: String, v2: String): Int {

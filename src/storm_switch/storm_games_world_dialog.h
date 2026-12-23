@@ -42,6 +42,8 @@ struct StormWorldGame {
     int id{0};
     QString title;
     QString final_title;
+    QString file_name;
+    QString code_name;
     QString version;
     QString internal_version;
     QString serial_id;

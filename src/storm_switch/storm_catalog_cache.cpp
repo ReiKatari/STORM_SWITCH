@@ -17,7 +17,22 @@
 #include "common/fs/path_util.h"
 
 namespace {
+constexpr int kCatalogCacheSchemaVersion = 2;
 std::atomic<StormCatalogCache*> s_catalog_cache_instance{nullptr};
+
+QString SchemaFilePathFor(const QString& cache_path) {
+    return cache_path + QStringLiteral(".schema");
+}
+
+bool IsCacheSchemaCurrent(const QString& cache_path) {
+    QFile sf(SchemaFilePathFor(cache_path));
+    if (!sf.exists() || !sf.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    bool ok = false;
+    const int ver = QString::fromUtf8(sf.readAll()).trimmed().toInt(&ok);
+    return ok && ver == kCatalogCacheSchemaVersion;
+}
 } // namespace
 
 StormCatalogCache& StormCatalogCache::Instance() {
@@ -70,13 +85,30 @@ void StormCatalogCache::LoadCacheWithStop(std::stop_token stoken) {
         return;
     }
     const QString path = GetCacheFilePath();
+    if (!QFile::exists(path)) {
+        m_loading = false;
+        return;
+    }
+    if (!IsCacheSchemaCurrent(path)) {
+        QFile::remove(path);
+        QFile::remove(SchemaFilePathFor(path));
+        m_loading = false;
+        return;
+    }
     QFile file(path);
-    if (!file.exists() || !file.open(QIODevice::ReadOnly)) {
+    if (!file.open(QIODevice::ReadOnly)) {
         m_loading = false;
         return;
     }
     const QByteArray data = file.readAll();
     file.close();
+    const QJsonDocument check_doc = QJsonDocument::fromJson(data);
+    if (!check_doc.isArray()) {
+        QFile::remove(path);
+        QFile::remove(SchemaFilePathFor(path));
+        m_loading = false;
+        return;
+    }
     if (stoken.stop_requested() || m_shutting_down.load(std::memory_order_acquire)) {
         m_loading = false;
         return;
@@ -102,7 +134,13 @@ void StormCatalogCache::SaveCache(const QByteArray& json_data) {
     QSaveFile file(path);
     if (file.open(QIODevice::WriteOnly)) {
         file.write(json_data);
-        file.commit();
+        if (file.commit()) {
+            QSaveFile sf(SchemaFilePathFor(path));
+            if (sf.open(QIODevice::WriteOnly)) {
+                sf.write(QByteArray::number(kCatalogCacheSchemaVersion));
+                sf.commit();
+            }
+        }
     }
     ParseCatalogJson(json_data);
     m_loaded = true;
@@ -121,16 +159,30 @@ void StormCatalogCache::ClearCache() {
     if (QFile::exists(path)) {
         QFile::remove(path);
     }
+    const QString schema_path = SchemaFilePathFor(path);
+    if (QFile::exists(schema_path)) {
+        QFile::remove(schema_path);
+    }
 }
 
 QByteArray StormCatalogCache::GetRawCacheData() const {
     const QString path = GetCacheFilePath();
+    if (!QFile::exists(path) || !IsCacheSchemaCurrent(path)) {
+        QFile::remove(path);
+        QFile::remove(SchemaFilePathFor(path));
+        return QByteArray();
+    }
     QFile file(path);
-    if (!file.exists() || !file.open(QIODevice::ReadOnly)) {
+    if (!file.open(QIODevice::ReadOnly)) {
         return QByteArray();
     }
     const QByteArray data = file.readAll();
     file.close();
+    if (!QJsonDocument::fromJson(data).isArray()) {
+        QFile::remove(path);
+        QFile::remove(SchemaFilePathFor(path));
+        return QByteArray();
+    }
     return data;
 }
 
@@ -325,13 +377,13 @@ int StormCatalogCache::CompareVersions(const QString& v1, const QString& v2) {
 
     if (!nums1.empty() && !nums2.empty()) {
         if (nums1.size() == 1 && nums1[0] > 1000 && nums2.size() > 1) {
-            const int b2 = (nums2.size() >= 3) ? (nums2[0] * 655360 + nums2[1] * 655360 + nums2[2] * 65536) : (nums2[0] * 655360);
+            const int b2 = (nums2.size() >= 3) ? ((std::max)(0, nums2[0] - 1) * 655360 + nums2[1] * 65536 + nums2[2] * 65536) : ((std::max)(0, nums2[0] - 1) * 655360 + nums2[1] * 65536);
             if (nums1[0] > b2) return 1;
             if (nums1[0] < b2) return -1;
             return 0;
         }
         if (nums2.size() == 1 && nums2[0] > 1000 && nums1.size() > 1) {
-            const int b1 = (nums1.size() >= 3) ? (nums1[0] * 655360 + nums1[1] * 655360 + nums1[2] * 65536) : (nums1[0] * 655360);
+            const int b1 = (nums1.size() >= 3) ? ((std::max)(0, nums1[0] - 1) * 655360 + nums1[1] * 65536 + nums1[2] * 65536) : ((std::max)(0, nums1[0] - 1) * 655360 + nums1[1] * 65536);
             if (b1 > nums2[0]) return 1;
             if (b1 < nums2[0]) return -1;
             return 0;

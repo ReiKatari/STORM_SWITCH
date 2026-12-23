@@ -645,6 +645,8 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
             }
             g.title = obj[QStringLiteral("title")].toString();
             g.final_title = obj[QStringLiteral("finalTitle")].toString();
+            g.file_name = obj[QStringLiteral("fileName")].toString().trimmed();
+            g.code_name = obj[QStringLiteral("codeName")].toString().trimmed();
             g.version = obj[QStringLiteral("version")].toString();
             g.serial_id = obj[QStringLiteral("serialId")].toString();
             g.size = LocalizeSizeString(obj[QStringLiteral("size")].toString());
@@ -690,23 +692,12 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
             }
             g.real_extension = detected_ext.isEmpty() ? QStringLiteral(".nsp") : (QLatin1Char('.') + detected_ext);
 
-            static const QRegularExpression ver_rx(QStringLiteral(R"(\(\s*([^-\)]+?)\s*-\s*(\d+)\s*-\s*([0-9A-Fa-f]{16})\s*\))"));
-            auto m = ver_rx.match(g.final_title);
-            if (!m.hasMatch()) {
-                m = ver_rx.match(g.title);
-            }
-            if (m.hasMatch()) {
-                QString v_str = m.captured(1).trimmed();
-                if (v_str.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
-                    v_str = v_str.mid(1).trimmed();
-                }
-                if (!v_str.isEmpty()) {
-                    g.version = v_str;
-                }
-                g.internal_version = m.captured(2).trimmed();
-                if (g.serial_id.isEmpty()) {
-                    g.serial_id = m.captured(3).trimmed();
-                }
+            StormSgw::ReconcileDisplayTitleWithFileName(
+                g.file_name, g.final_title, obj[QStringLiteral("version")].toString(),
+                g.version, g.internal_version, g.serial_id);
+            if (g.internal_version.isEmpty() || !g.code_name.isEmpty()) {
+                g.internal_version = StormSgw::ExtractInternalBuildNumber(
+                    g.code_name, g.file_name, g.final_title, g.title, g.version);
             }
 
             if (g.cover_url.isEmpty() && !g.serial_id.isEmpty()) {
@@ -734,7 +725,9 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
 
             g.mod_count = ExtractModCount(g.title, g.final_title, g.text_langs);
 
-            const QJsonArray server_variants = obj[QStringLiteral("variants")].toArray();
+            const QJsonArray server_variants =
+                StormSgw::DeduplicateServerVariantsByFormat(
+                    obj[QStringLiteral("variants")].toArray(), g.file_name);
             if (!server_variants.isEmpty()) {
                 const qsizetype v_count = server_variants.size();
                 for (const auto& sv_val : server_variants) {
@@ -744,6 +737,15 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
                     StormWorldGame vg = g;
                     vg.real_extension = QLatin1Char('.') + v_fmt;
                     vg.extension_verified = true;
+                    const QString sv_file = sv[QStringLiteral("fileName")].toString().trimmed();
+                    if (!sv_file.isEmpty()) {
+                        vg.file_name = sv_file;
+                        StormSgw::ReconcileDisplayTitleWithFileName(
+                            vg.file_name, vg.final_title, obj[QStringLiteral("version")].toString(),
+                            vg.version, vg.internal_version, vg.serial_id);
+                        vg.internal_version = StormSgw::ExtractInternalBuildNumber(
+                            vg.code_name, vg.file_name, vg.final_title, vg.title, vg.version);
+                    }
                     const qint64 v_bytes = sv[QStringLiteral("sizeBytes")].toVariant().toLongLong();
                     if (v_bytes > 0) {
                         vg.file_size_bytes = v_bytes;
@@ -778,6 +780,43 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
                 }
             }
         }
+    }
+
+    // Global deduplication across API IDs, variant clones, and separator variants
+    {
+        QHash<QString, int> best_idx_by_key;
+        std::vector<StormWorldGame> deduped;
+        deduped.reserve(all_games.size());
+        auto entry_quality = [](const StormWorldGame& g) -> int {
+            int score = 0;
+            const QString fn_stem = StormSgw::NormalizeCloudFileNameStem(g.file_name);
+            const QString ft_stem = StormSgw::NormalizeCloudFileNameStem(g.final_title);
+            if (!fn_stem.isEmpty() && fn_stem == ft_stem) score += 100;
+            if (!g.cover_url.trimmed().isEmpty()) score += 10;
+            if (g.extension_verified) score += 5;
+            if (!g.code_name.trimmed().isEmpty()) score += 2;
+            return score;
+        };
+        for (auto& g : all_games) {
+            const QString dkey = StormSgw::BuildCatalogDedupKey(
+                g.serial_id.trimmed().isEmpty() ? g.title : g.serial_id,
+                g.version, g.internal_version, g.regions, g.text_langs,
+                g.mod_count, g.dlc_count, g.real_extension, g.file_name, g.sha256);
+            auto it = best_idx_by_key.find(dkey);
+            if (it == best_idx_by_key.end()) {
+                best_idx_by_key.insert(dkey, static_cast<int>(deduped.size()));
+                deduped.push_back(std::move(g));
+            } else {
+                StormWorldGame& cur = deduped[static_cast<size_t>(it.value())];
+                const int cq = entry_quality(cur);
+                const int nq = entry_quality(g);
+                if (nq > cq || (nq == cq && (g.file_size_bytes > cur.file_size_bytes ||
+                                             (g.file_size_bytes == cur.file_size_bytes && g.id > cur.id)))) {
+                    cur = std::move(g);
+                }
+            }
+        }
+        all_games = std::move(deduped);
     }
 
     // Group games by key to determine recommendations
