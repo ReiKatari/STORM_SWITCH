@@ -89,6 +89,37 @@ object NativeLibrary {
             )
             error("[NativeLibrary] $ex")
         }
+        registerQuickSettingsHooks()
+    }
+
+    private fun registerQuickSettingsHooks() {
+        org.yuzu.yuzu_emu.dialogs.QuickSettingsHooks.onOpenPostProcessingDialog = { frag ->
+            org.yuzu.yuzu_emu.dialogs.PostProcessingDialogFragment.newInstance()
+                .show(
+                    frag.childFragmentManager,
+                    org.yuzu.yuzu_emu.dialogs.PostProcessingDialogFragment.TAG
+                )
+        }
+        org.yuzu.yuzu_emu.dialogs.QuickSettingsHooks.isFlushMemoryEnabled = {
+            runCatching {
+                org.yuzu.yuzu_emu.features.settings.model.BooleanSetting.ENABLE_FLUSH_MEMORY.getBoolean()
+            }.getOrDefault(false)
+        }
+        org.yuzu.yuzu_emu.dialogs.QuickSettingsHooks.onFlushMemory = { frag ->
+            if (isRunning()) {
+                runCatching { flushMemoryCaches() }
+                    .onSuccess {
+                        android.widget.Toast.makeText(
+                            frag.requireContext(),
+                            R.string.flush_memory_done,
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .onFailure { err ->
+                        Log.warning("[NativeLibrary] flushMemoryCaches failed: ${err.message}")
+                    }
+            }
+        }
     }
 
     @Keep
@@ -952,6 +983,8 @@ object NativeLibrary {
     external fun getSaveStateSlotInfo(slot: Int): Array<String>
 
     external fun setDepth3DTilt(tiltX: Float, tiltY: Float)
+
+    external fun flushMemoryCaches()
 
     external fun getBottleneckTelemetry(): LongArray
 }

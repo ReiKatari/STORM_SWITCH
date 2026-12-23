@@ -763,6 +763,16 @@ void MainWindow::OnLanguageChanged(const QString& locale) {
             QStringLiteral("動作ログ...")
         ));
     }
+    if (post_processing_action) {
+        post_processing_action->setText(tr("Post-Processing Effects..."));
+        post_processing_action->setToolTip(
+            tr("Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects."));
+    }
+    if (flush_memory_action) {
+        flush_memory_action->setText(tr("Flush Memory Caches"));
+        flush_memory_action->setToolTip(
+            tr("Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame."));
+    }
     if (reset_gamefix_action) {
         reset_gamefix_action->setText(StormLang(
             QStringLiteral("Сбросить скрытые диалоги авто-исправлений..."),

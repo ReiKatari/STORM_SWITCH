@@ -133,7 +133,10 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
     TCP_NODELAY("tcp_nodelay"),
     BLOCK_NINTENDO_TELEMETRY("block_nintendo_telemetry"),
     WEB_ENABLE_CACHE("web_enable_cache"),
-    NX2_ONLINE_REDIRECT_ENABLED("nx2_online_redirect_enabled");
+    NX2_ONLINE_REDIRECT_ENABLED("nx2_online_redirect_enabled"),
+    USE_LRU_CACHE("use_lru_cache"),
+    ENABLE_FLUSH_MEMORY("enable_flush_memory"),
+    POST_PROC_ENABLED("post_proc_enabled");
 
     override fun getBoolean(needsGlobal: Boolean): Boolean {
         if (this == SHOW_QUICK_SAVE_LOAD_OVERLAY || this == USE_DEVICE_SENSORS) {

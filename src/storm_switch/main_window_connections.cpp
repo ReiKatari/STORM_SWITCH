@@ -632,6 +632,12 @@ void MainWindow::ConnectMenuEvents() {
     if (log_viewer_action) {
         connect_menu(log_viewer_action, &MainWindow::OnOpenLogViewer);
     }
+    if (post_processing_action) {
+        connect_menu(post_processing_action, &MainWindow::OnOpenPostProcessingDialog);
+    }
+    if (flush_memory_action) {
+        connect_menu(flush_memory_action, &MainWindow::OnFlushMemoryCaches);
+    }
 }
 
 void MainWindow::UpdateMenuState() {
@@ -680,6 +686,7 @@ void MainWindow::UpdateMenuState() {
     if (ui->action_Data_Manager) ui->action_Data_Manager->setEnabled(!emulation_running);
     if (ui->action_Nand_Manager) ui->action_Nand_Manager->setEnabled(!emulation_running);
     if (clear_shader_cache_action) clear_shader_cache_action->setEnabled(!emulation_running);
+    if (flush_memory_action) flush_memory_action->setEnabled(emulation_running);
     if (user_profiles_action) user_profiles_action->setEnabled(!emulation_running);
     if (storm_save_sync_action) storm_save_sync_action->setEnabled(!emulation_running);
 

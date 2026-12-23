@@ -122,6 +122,10 @@ private:
     QComboBox* resolution_combobox;
     void UpdateFsrSliderState();
     void UpdateDepth3DState();
+    void UpdatePostProcessingStatus();
+    QLabel* post_proc_manager_label{nullptr};
+    QLabel* post_proc_status_label{nullptr};
+    QPushButton* post_proc_manager_btn{nullptr};
     QComboBox* scaling_filter_combobox{nullptr};
     QWidget* fsr_sharpening_widget{nullptr};
     QWidget* fsr2_quality_widget{nullptr};

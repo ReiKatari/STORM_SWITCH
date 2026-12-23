@@ -332,7 +332,24 @@ object SettingImpactTable {
         "mouse_mode" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_android_overlay),
         "enable_vrr" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_general_config),
         "enable_hdr10" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Med, R.string.impact_general_config),
-        "mic_enabled" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_general_config)
+        "mic_enabled" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_general_config),
+        "use_lru_cache" to SettingImpact(ImpactLevel.Med, ImpactLevel.Low, ImpactLevel.Med, ImpactLevel.Low, R.string.impact_general_config),
+        "enable_flush_memory" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_general_config),
+        "frame_pacing_mode" to SettingImpact(ImpactLevel.Med, ImpactLevel.Med, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_speed_limit),
+        "custom_fps_limit" to SettingImpact(ImpactLevel.Med, ImpactLevel.Med, ImpactLevel.Low, ImpactLevel.Low, R.string.impact_speed_limit),
+        "post_proc_enabled" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_sharpening" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_vibrance" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_saturation" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_contrast" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_brightness" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_gamma" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_bloom" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_hdr_tonemap" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_temperature" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_vignette" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_deband" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config),
+        "post_proc_scanlines" to SettingImpact(ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.Low, ImpactLevel.High, R.string.impact_general_config)
     )
 
     fun getImpact(key: String): SettingImpact? = map[key]

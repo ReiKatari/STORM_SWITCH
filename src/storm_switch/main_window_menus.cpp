@@ -7,6 +7,9 @@
 #include <QScreen>
 #include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_theme.h"
+#include "storm_switch/post_processing_dialog.h"
+#include "video_core/gpu.h"
+#include "video_core/renderer_base.h"
 
 void MainWindow::InitializeRecentFileMenuActions() {
     for (int i = 0; i < max_recent_files_item; ++i) {
@@ -1401,6 +1404,22 @@ void MainWindow::SetupMenuIcons() {
         log_viewer_action->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+L")));
     }
 
+    if (!post_processing_action) {
+        post_processing_action = new QAction(tr("Post-Processing Effects..."), this);
+        post_processing_action->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+E")));
+        post_processing_action->setShortcutContext(Qt::ApplicationShortcut);
+        post_processing_action->setToolTip(
+            tr("Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects."));
+    }
+
+    if (!flush_memory_action) {
+        flush_memory_action = new QAction(tr("Flush Memory Caches"), this);
+        flush_memory_action->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+M")));
+        flush_memory_action->setShortcutContext(Qt::ApplicationShortcut);
+        flush_memory_action->setToolTip(
+            tr("Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame."));
+    }
+
     // Apply icons
     apply_action(storm_games_world_action, QStringLiteral("store_download"), col_green);
     apply_action(ui->action_Install_File_NAND, QStringLiteral("nand_install"), col_blue);
@@ -1408,23 +1427,26 @@ void MainWindow::SetupMenuIcons() {
     apply_action(settings_profiles_action, QStringLiteral("sliders"), col_cyan);
     apply_action(auto_opt_action, QStringLiteral("shield_bolt"), col_cyan);
     apply_action(clear_shader_cache_action, QStringLiteral("clear_shaders"), col_red);
+    apply_action(flush_memory_action, QStringLiteral("clear_shaders"), col_amber);
+    apply_action(post_processing_action, QStringLiteral("sliders"), col_purple);
     apply_action(storm_save_sync_action, QStringLiteral("cloud_sync"), col_cyan);
     apply_action(log_viewer_action, QStringLiteral("terminal_log"), col_blue);
     apply_action(ui->action_Configure, QStringLiteral("gear"), col_yellow);
 
     // Re-populate menu_Tools in clean, non-duplicated logical groups with all restored tools
     ui->menu_Tools->clear();
-    // Group 1: Ecosystem & Sync
+    // Group 1: Ecosystem and Sync
     ui->menu_Tools->addAction(storm_games_world_action);
     ui->menu_Tools->addAction(storm_save_sync_action);
     ui->menu_Tools->addSeparator();
 
-    // Group 2: User Profiles & Cache
+    // Group 2: User Profiles and Cache
     ui->menu_Tools->addAction(user_profiles_action);
     ui->menu_Tools->addAction(clear_shader_cache_action);
+    ui->menu_Tools->addAction(flush_memory_action);
     ui->menu_Tools->addSeparator();
 
-    // Group 3: Firmware, Keys & NAND Storage
+    // Group 3: Firmware, Keys and NAND Storage
     ui->menu_Tools->addMenu(ui->menuInstall_Keys);
     ui->menu_Tools->addMenu(ui->menuInstall_Firmware);
     ui->menu_Tools->addAction(ui->action_Verify_installed_contents);
@@ -1432,9 +1454,10 @@ void MainWindow::SetupMenuIcons() {
     ui->menu_Tools->addAction(ui->action_Data_Manager);
     ui->menu_Tools->addSeparator();
 
-    // Group 4: Media, Mods, Cheats & Applets
+    // Group 4: Media, Mods, Cheats and Applets
     ui->menu_Tools->addAction(ui->action_Capture_Screenshot);
     ui->menu_Tools->addAction(ui->action_Translate_Screen);
+    ui->menu_Tools->addAction(post_processing_action);
     ui->menu_Tools->addAction(ui->action_Mod_Manager);
     ui->menu_Tools->addAction(ui->action_Cheats);
     ui->menu_Tools->addMenu(ui->menu_cabinet_applet);
@@ -1468,5 +1491,29 @@ void MainWindow::SetupMenuIcons() {
     apply_action(ui->action_Open_Mods_Page, QStringLiteral("mods_web"), col_purple);
     apply_action(ui->action_Eden_Dependencies, QStringLiteral("dependencies_cubes"), col_teal);
     apply_action(ui->action_About, QStringLiteral("about_info"), col_cyan);
+}
+
+void MainWindow::OnOpenPostProcessingDialog() {
+    if (m_post_processing_dialog) {
+        m_post_processing_dialog->show();
+        m_post_processing_dialog->raise();
+        m_post_processing_dialog->activateWindow();
+        return;
+    }
+    m_post_processing_dialog = new PostProcessingDialog(this, false);
+    m_post_processing_dialog->setAttribute(Qt::WA_DeleteOnClose, true);
+    connect(m_post_processing_dialog, &QObject::destroyed, this,
+            [this]() { m_post_processing_dialog = nullptr; });
+    m_post_processing_dialog->show();
+}
+
+void MainWindow::OnFlushMemoryCaches() {
+    if (!emulation_running || !QtCommon::system || !QtCommon::system->IsPoweredOn()) {
+        return;
+    }
+    QtCommon::system->GPU().Renderer().RequestMemoryFlush();
+    if (statusBar()) {
+        statusBar()->showMessage(tr("Memory flush requested."), 3000);
+    }
 }
 

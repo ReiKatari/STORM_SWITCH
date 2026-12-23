@@ -720,6 +720,13 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
     INSERT(Settings, frame_pacing_mode, tr("Frame Pacing Mode (Vulkan only)"),
            tr("Controls how the emulator manages frame pacing to reduce stuttering and make the "
               "frame rate smoother and more consistent."));
+    INSERT(Settings, custom_fps_limit, tr("Custom FPS Limit:"),
+           tr("Sets the target frame rate limit between 30 and 300 FPS when Frame Pacing Mode is set to Custom."));
+    INSERT(Settings, use_lru_cache, tr("Enable LRU Cache"),
+           tr("Enables least-recently-used texture and buffer cache eviction tracking for lower memory usage. "
+              "Disable only for sensitive games that show flickering or missing assets."));
+    INSERT(Settings, enable_flush_memory, tr("Enable Flush Memory Button"),
+           tr("Shows a quick in-game Flush Memory action to manually trim VRAM, texture, and buffer caches."));
     INSERT(Settings, vram_usage_mode, tr("VRAM Usage Mode:"),
            tr("Selects whether the emulator should prefer to conserve memory or make maximum usage "
               "of available video memory for performance.\nAggressive mode may impact performance "
@@ -1061,6 +1068,11 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(FramePacingMode, Target_60, tr("60 FPS")),
                               PAIR(FramePacingMode, Target_90, tr("90 FPS")),
                               PAIR(FramePacingMode, Target_120, tr("120 FPS")),
+                              PAIR(FramePacingMode, Target_144, tr("144 FPS")),
+                              PAIR(FramePacingMode, Target_165, tr("165 FPS")),
+                              PAIR(FramePacingMode, Target_240, tr("240 FPS")),
+                              PAIR(FramePacingMode, Target_300, tr("300 FPS")),
+                              PAIR(FramePacingMode, Target_Custom, tr("Custom")),
                           }});
     translations->insert({Settings::EnumMetadata<Settings::VramUsageMode>::Index(),
                           {

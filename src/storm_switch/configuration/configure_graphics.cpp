@@ -49,6 +49,7 @@
 #include "common/fs/path_util.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/configure_graphics.h"
+#include "storm_switch/post_processing_dialog.h"
 #include "storm_switch/settings_profiles_dialog.h"
 #include "storm_switch/game_fix_dialog.h"
 #include "storm_switch/configuration/retroarch_shader_catalog.h"
@@ -442,6 +443,7 @@ void ConfigureGraphics::SetConfiguration() {
     }
     UpdateAPILayout();
     PopulateVSyncModeSelection(true);
+    UpdatePostProcessingStatus();
 }
 
 void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
@@ -845,6 +847,49 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
             shader_row_layout->addWidget(shader_restore_btn);
         }
         graphics_layout.addWidget(shader_row);
+    }
+
+    // Unified Single-Pass Stackable Post-Processing Manager row (Issue #114)
+    {
+        auto* pp_row = new QWidget(ui->graphics_widget);
+        pp_row->setObjectName(QStringLiteral("StormSettingRow"));
+        pp_row->setMinimumHeight(38);
+        pp_row->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
+        auto* pp_layout = new QHBoxLayout(pp_row);
+        pp_layout->setContentsMargins(2, 3, 4, 3);
+        pp_layout->setSpacing(8);
+
+        post_proc_manager_label = new QLabel(tr("Post-Processing Effects:"), pp_row);
+        post_proc_manager_label->setObjectName(QStringLiteral("postProcManagerLabel"));
+        post_proc_manager_label->setMinimumHeight(24);
+        post_proc_manager_label->setAttribute(Qt::WA_TranslucentBackground, true);
+
+        post_proc_status_label = new QLabel(pp_row);
+        post_proc_status_label->setObjectName(QStringLiteral("postProcStatusBadge"));
+        post_proc_status_label->setMinimumHeight(24);
+
+        post_proc_manager_btn = new QPushButton(tr("Manage Effects..."), pp_row);
+        post_proc_manager_btn->setObjectName(QStringLiteral("postProcManagerBtn"));
+        post_proc_manager_btn->setCursor(Qt::PointingHandCursor);
+        StormDesign::ApplyDynamicProperty(post_proc_manager_btn, "stormVariant",
+                                          QStringLiteral("primary"));
+        connect(post_proc_manager_btn, &QPushButton::clicked, this, [this]() {
+            PostProcessingDialog dlg(this, !Settings::IsConfiguringGlobal());
+            connect(&dlg, &PostProcessingDialog::SettingsChanged, this, [this]() {
+                UpdatePostProcessingStatus();
+                if (Settings::IsConfiguringGlobal()) {
+                    ConfigurationShared::NotifyGlobalSettingChanged();
+                }
+            });
+            dlg.exec();
+            UpdatePostProcessingStatus();
+        });
+
+        pp_layout->addWidget(post_proc_manager_label, 1);
+        pp_layout->addWidget(post_proc_status_label);
+        pp_layout->addWidget(post_proc_manager_btn);
+        graphics_layout.addWidget(pp_row);
+        UpdatePostProcessingStatus();
     }
     for (const auto& [id, widget] : hold_graphics) {
         auto* w = qobject_cast<ConfigurationShared::Widget*>(widget);
@@ -1497,6 +1542,33 @@ void ConfigureGraphics::RetranslateUI() {
     PopulateVSyncModeSelection(false);
     UpdateResolutionItems();
     UpdateFsrSliderState();
+    UpdatePostProcessingStatus();
+    if (post_proc_manager_label) {
+        post_proc_manager_label->setText(tr("Post-Processing Effects:"));
+    }
+    if (post_proc_manager_btn) {
+        post_proc_manager_btn->setText(tr("Manage Effects..."));
+        post_proc_manager_btn->setToolTip(
+            tr("Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects."));
+    }
+}
+
+void ConfigureGraphics::UpdatePostProcessingStatus() {
+    if (!post_proc_status_label) {
+        return;
+    }
+    const bool enabled = Settings::values.post_proc_enabled.GetValue();
+    const int active = PostProcessingDialog::CountActiveEffects();
+    if (!enabled) {
+        post_proc_status_label->setText(tr("Disabled"));
+        StormDesign::ApplyDynamicProperty(post_proc_status_label, "stormTone",
+                                          QStringLiteral("warning"));
+    } else {
+        post_proc_status_label->setText(tr("Active (%1/12)").arg(active));
+        StormDesign::ApplyDynamicProperty(post_proc_status_label, "stormTone",
+                                          active > 0 ? QStringLiteral("success")
+                                                     : QStringLiteral("accent"));
+    }
 }
 
 void ConfigureGraphics::UpdateResolutionItems() {

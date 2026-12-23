@@ -16,7 +16,12 @@ namespace Ui {
 class ConfigureGraphicsAdvanced;
 }
 
+class QComboBox;
 class QGroupBox;
+class QLabel;
+class QPushButton;
+class QSlider;
+class QSpinBox;
 
 namespace ConfigurationShared {
 class Builder;
@@ -48,6 +53,13 @@ private:
     std::vector<std::function<void(bool)>> apply_funcs;
 
     QWidget* checkbox_enable_compute_pipelines{};
+    QComboBox* frame_pacing_combobox{};
+    QWidget* custom_fps_limit_widget{};
+    QSlider* custom_fps_slider{};
+    QSpinBox* custom_fps_spinbox{};
+    QPushButton* flush_memory_btn{};
+    QLabel* flush_memory_status_label{};
     QGroupBox* sync_card{};
     QGroupBox* memory_card{};
+    void UpdateCustomFpsLimitState();
 };

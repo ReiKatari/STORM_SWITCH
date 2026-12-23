@@ -7,16 +7,26 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <vector>
+#include <QComboBox>
+#include <QHBoxLayout>
 #include <QLabel>
+#include <QPushButton>
+#include <QSignalBlocker>
+#include <QSlider>
+#include <QSpinBox>
 #include <qnamespace.h>
 #include "common/settings.h"
+#include "common/settings_enums.h"
 #include "core/core.h"
 #include "qt_common/config/shared_translation.h"
 #include "ui_configure_graphics_advanced.h"
+#include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/configuration/configuration_shared.h"
 #include "storm_switch/configuration/configure_graphics_advanced.h"
 #include "storm_switch/configuration/shared_widget.h"
 #include "storm_switch/common/storm_lang.h"
+#include "video_core/gpu.h"
+#include "video_core/renderer_base.h"
 
 ConfigureGraphicsAdvanced::ConfigureGraphicsAdvanced(
     const Core::System& system_, std::shared_ptr<std::vector<ConfigurationShared::Tab*>> group_,
@@ -36,7 +46,34 @@ ConfigureGraphicsAdvanced::ConfigureGraphicsAdvanced(
 
 ConfigureGraphicsAdvanced::~ConfigureGraphicsAdvanced() = default;
 
-void ConfigureGraphicsAdvanced::SetConfiguration() {}
+void ConfigureGraphicsAdvanced::SetConfiguration() {
+    UpdateCustomFpsLimitState();
+    if (flush_memory_btn) {
+        flush_memory_btn->setEnabled(system.IsPoweredOn());
+    }
+}
+
+void ConfigureGraphicsAdvanced::UpdateCustomFpsLimitState() {
+    bool is_custom = Settings::values.frame_pacing_mode.GetValue() ==
+                     Settings::FramePacingMode::Target_Custom;
+    if (frame_pacing_combobox && frame_pacing_combobox->currentIndex() >= 0) {
+        const QVariant item_data = frame_pacing_combobox->currentData();
+        const u32 val = item_data.isValid()
+                            ? item_data.toUInt()
+                            : static_cast<u32>(frame_pacing_combobox->currentIndex());
+        is_custom = (static_cast<Settings::FramePacingMode>(val) ==
+                     Settings::FramePacingMode::Target_Custom);
+    }
+    if (custom_fps_limit_widget) {
+        custom_fps_limit_widget->setEnabled(is_custom);
+    }
+    if (custom_fps_slider) {
+        custom_fps_slider->setEnabled(is_custom);
+    }
+    if (custom_fps_spinbox) {
+        custom_fps_spinbox->setEnabled(is_custom);
+    }
+}
 
 void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builder) {
     auto& normal_layout = *ui->normal_target->layout();
@@ -51,7 +88,14 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
             continue;
         }
 
-        ConfigurationShared::Widget* widget = builder.BuildWidget(setting, apply_funcs);
+        ConfigurationShared::Widget* widget = [&]() {
+            if (setting->Id() == Settings::values.custom_fps_limit.Id()) {
+                return builder.BuildWidget(setting, apply_funcs,
+                                           ConfigurationShared::RequestType::SpinBox, false, 1.0f,
+                                           nullptr, tr(" FPS"));
+            }
+            return builder.BuildWidget(setting, apply_funcs);
+        }();
 
         if (widget == nullptr) {
             continue;
@@ -65,6 +109,44 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
             widget->setToolTip(StormLang(
                 QStringLiteral("Раннее освобождение барьеров GPU (в Ryujinx: Fast Draw Synchronization).\nДосрочно снимает блокировку кадра для снижения задержки ввода. Отключите при мерцании геометрии."),
                 QStringLiteral("Early Release Fences (Ryujinx equivalent: Fast Draw Synchronization).\nReleases command fences early to reduce input latency and frame pacing jitter. Disable if vertex/geometry flickering occurs.")));
+        } else if (setting->Id() == Settings::values.frame_pacing_mode.Id()) {
+            frame_pacing_combobox = widget->combobox;
+            if (frame_pacing_combobox) {
+                connect(frame_pacing_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                        this, [this](int) { UpdateCustomFpsLimitState(); });
+            }
+        } else if (setting->Id() == Settings::values.custom_fps_limit.Id()) {
+            custom_fps_limit_widget = widget;
+            custom_fps_spinbox = widget->spinbox;
+            if (custom_fps_spinbox) {
+                custom_fps_spinbox->setRange(30, 300);
+                custom_fps_slider = new QSlider(Qt::Horizontal, widget);
+                custom_fps_slider->setObjectName(QStringLiteral("customFpsLimitSlider"));
+                custom_fps_slider->setRange(30, 300);
+                custom_fps_slider->setSingleStep(1);
+                custom_fps_slider->setPageStep(10);
+                custom_fps_slider->setMinimumWidth(120);
+                custom_fps_slider->setValue(custom_fps_spinbox->value());
+                connect(custom_fps_slider, &QSlider::valueChanged, this, [this](int v) {
+                    if (custom_fps_spinbox && custom_fps_spinbox->value() != v) {
+                        const QSignalBlocker blocker(custom_fps_spinbox);
+                        custom_fps_spinbox->setValue(v);
+                    }
+                });
+                connect(custom_fps_spinbox, QOverload<int>::of(&QSpinBox::valueChanged), this,
+                        [this](int v) {
+                            if (custom_fps_slider && custom_fps_slider->value() != v) {
+                                const QSignalBlocker blocker(custom_fps_slider);
+                                custom_fps_slider->setValue(v);
+                            }
+                        });
+                if (auto* hbox = qobject_cast<QHBoxLayout*>(widget->layout())) {
+                    const int idx = hbox->indexOf(custom_fps_spinbox);
+                    hbox->insertWidget(idx >= 0 ? idx : hbox->count(), custom_fps_slider, 1);
+                } else if (widget->layout()) {
+                    widget->layout()->addWidget(custom_fps_slider);
+                }
+            }
         }
 
         const auto id = setting->Id();
@@ -93,12 +175,50 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
 
     for (const auto& [id, widget] : normal_hold) {
         if (id == Settings::values.vram_usage_mode.Id() ||
-            id == Settings::values.enable_compute_pipelines.Id()) {
+            id == Settings::values.enable_compute_pipelines.Id() ||
+            id == Settings::values.use_lru_cache.Id() ||
+            id == Settings::values.enable_flush_memory.Id()) {
             mem_lay->addWidget(widget);
         } else {
             sync_lay->addWidget(widget);
         }
     }
+
+    // Live Flush Memory action row (Issue #115)
+    auto* flush_row = new QWidget(memory_card);
+    auto* flush_row_layout = new QHBoxLayout(flush_row);
+    flush_row_layout->setContentsMargins(2, 4, 2, 2);
+    flush_row_layout->setSpacing(8);
+
+    flush_memory_btn = new QPushButton(tr("Flush Memory Now"), flush_row);
+    flush_memory_btn->setObjectName(QStringLiteral("flushMemoryNowBtn"));
+    flush_memory_btn->setCursor(Qt::PointingHandCursor);
+    flush_memory_btn->setEnabled(system.IsPoweredOn());
+    flush_memory_btn->setToolTip(
+        tr("Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame."));
+    StormDesign::ApplyDynamicProperty(flush_memory_btn, "stormVariant",
+                                      QStringLiteral("secondary"));
+
+    flush_memory_status_label = new QLabel(flush_row);
+    flush_memory_status_label->setObjectName(QStringLiteral("flushMemoryStatusLabel"));
+    StormDesign::ApplyDynamicProperty(flush_memory_status_label, "stormTone",
+                                      QStringLiteral("accent"));
+
+    connect(flush_memory_btn, &QPushButton::clicked, this, [this]() {
+        if (!system.IsPoweredOn()) {
+            return;
+        }
+        const_cast<VideoCore::RendererBase&>(system.GPU().Renderer()).RequestMemoryFlush();
+        if (flush_memory_status_label) {
+            flush_memory_status_label->setText(tr("Memory flush requested."));
+            StormDesign::ApplyDynamicProperty(flush_memory_status_label, "stormTone",
+                                              QStringLiteral("success"));
+        }
+    });
+
+    flush_row_layout->addWidget(flush_memory_btn);
+    flush_row_layout->addWidget(flush_memory_status_label, 1);
+    mem_lay->addWidget(flush_row);
 
     normal_layout.addWidget(sync_card);
     if (mem_lay->count() > 0) {
@@ -141,6 +261,11 @@ void ConfigureGraphicsAdvanced::RetranslateUI() {
         memory_card->setTitle(StormLang(
             QStringLiteral("Видеопамять и конвейеры"),
             QStringLiteral("VRAM and Pipeline Management")));
+    }
+    if (flush_memory_btn) {
+        flush_memory_btn->setText(tr("Flush Memory Now"));
+        flush_memory_btn->setToolTip(
+            tr("Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame."));
     }
 }
 

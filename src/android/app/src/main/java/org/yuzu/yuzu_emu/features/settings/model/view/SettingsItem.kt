@@ -1590,6 +1590,58 @@ abstract class SettingsItem(
                 )
             )
             put(SwitchSetting(BooleanSetting.ENABLE_FRAME_SKIPPING, titleId = R.string.enable_frame_skipping, descriptionId = R.string.enable_frame_skipping_description))
+            put(
+                SingleChoiceSetting(
+                    IntSetting.FRAME_PACING_MODE,
+                    titleId = R.string.frame_pacing_mode,
+                    descriptionId = R.string.frame_pacing_mode_description,
+                    choicesId = R.array.framePacingModeEntries,
+                    valuesId = R.array.framePacingModeValues
+                )
+            )
+            put(
+                SliderSetting(
+                    ShortSetting.CUSTOM_FPS_LIMIT,
+                    titleId = R.string.custom_fps_limit,
+                    descriptionId = R.string.custom_fps_limit_description,
+                    min = 30,
+                    max = 300,
+                    units = " FPS"
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.USE_LRU_CACHE,
+                    titleId = R.string.use_lru_cache,
+                    descriptionId = R.string.use_lru_cache_description
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.ENABLE_FLUSH_MEMORY,
+                    titleId = R.string.enable_flush_memory,
+                    descriptionId = R.string.enable_flush_memory_description
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.POST_PROC_ENABLED,
+                    titleId = R.string.post_proc_enabled_title,
+                    descriptionId = R.string.post_proc_dialog_subtitle
+                )
+            )
+            put(SliderSetting(IntSetting.POST_PROC_SHARPENING, titleId = R.string.post_proc_sharpening, descriptionId = R.string.post_proc_sharpening_description, min = 0, max = 100, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_VIBRANCE, titleId = R.string.post_proc_vibrance, descriptionId = R.string.post_proc_vibrance_description, min = -50, max = 100, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_SATURATION, titleId = R.string.post_proc_saturation, descriptionId = R.string.post_proc_saturation_description, min = 0, max = 200, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_CONTRAST, titleId = R.string.post_proc_contrast, descriptionId = R.string.post_proc_contrast_description, min = 50, max = 150, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_BRIGHTNESS, titleId = R.string.post_proc_brightness, descriptionId = R.string.post_proc_brightness_description, min = -50, max = 50, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_GAMMA, titleId = R.string.post_proc_gamma, descriptionId = R.string.post_proc_gamma_description, min = 50, max = 200, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_BLOOM, titleId = R.string.post_proc_bloom, descriptionId = R.string.post_proc_bloom_description, min = 0, max = 100, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_HDR_TONEMAP, titleId = R.string.post_proc_hdr_tonemap, descriptionId = R.string.post_proc_hdr_tonemap_description, min = 0, max = 100, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_TEMPERATURE, titleId = R.string.post_proc_temperature, descriptionId = R.string.post_proc_temperature_description, min = -50, max = 50, units = ""))
+            put(SliderSetting(IntSetting.POST_PROC_VIGNETTE, titleId = R.string.post_proc_vignette, descriptionId = R.string.post_proc_vignette_description, min = 0, max = 100, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_DEBAND, titleId = R.string.post_proc_deband, descriptionId = R.string.post_proc_deband_description, min = 0, max = 100, units = "%"))
+            put(SliderSetting(IntSetting.POST_PROC_SCANLINES, titleId = R.string.post_proc_scanlines, descriptionId = R.string.post_proc_scanlines_description, min = 0, max = 100, units = "%"))
             Switch2SettingsRegistry.registerAll { put(it) }
         }
     }

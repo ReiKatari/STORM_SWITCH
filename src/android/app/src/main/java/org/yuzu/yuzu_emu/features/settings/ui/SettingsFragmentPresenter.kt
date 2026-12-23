@@ -404,6 +404,19 @@ class SettingsFragmentPresenter(
             }
             add(IntSetting.RENDERER_ANTI_ALIASING.key)
             add(IntSetting.RENDERER_POST_PROCESSING_SHADER.key)
+            add(
+                RunnableSetting(
+                    titleId = R.string.post_proc_dialog_title,
+                    descriptionId = R.string.post_proc_open_description,
+                    isRunnable = true,
+                    iconId = R.drawable.ic_menu_post_fx
+                ) {
+                    activity?.supportFragmentManager?.let { fm ->
+                        org.yuzu.yuzu_emu.dialogs.PostProcessingDialogFragment.newInstance()
+                            .show(fm, org.yuzu.yuzu_emu.dialogs.PostProcessingDialogFragment.TAG)
+                    }
+                }
+            )
             add(IntSetting.RENDERER_NVDEC_EMULATION.key)
             add(
                 SubmenuSetting(
@@ -425,7 +438,24 @@ class SettingsFragmentPresenter(
             add(IntSetting.DMA_ACCURACY.key)
             add(IntSetting.GPU_FENCE_BEHAVIOR.key)
             add(IntSetting.MAX_ANISOTROPY.key)
+            add(IntSetting.FRAME_PACING_MODE.key)
+            add(ShortSetting.CUSTOM_FPS_LIMIT.key)
             add(IntSetting.RENDERER_VRAM_USAGE_MODE.key)
+            add(BooleanSetting.USE_LRU_CACHE.key)
+            add(BooleanSetting.ENABLE_FLUSH_MEMORY.key)
+            if (NativeLibrary.isRunning()) {
+                add(
+                    RunnableSetting(
+                        titleId = R.string.flush_memory_now,
+                        descriptionId = R.string.flush_memory_now_description,
+                        isRunnable = true,
+                        iconId = R.drawable.ic_storm_refresh
+                    ) {
+                        NativeLibrary.flushMemoryCaches()
+                        Toast.makeText(context, R.string.flush_memory_done, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
             add(IntSetting.RENDERER_ASTC_DECODE_METHOD.key)
             add(IntSetting.ASTC_RECOMPRESSION.key)
 

@@ -73,6 +73,7 @@ class QtControllerSelectorDialog;
 class QtProfileSelectionDialog;
 class QtSoftwareKeyboardDialog;
 class QtNXWebEngineView;
+class PostProcessingDialog;
 
 namespace VideoCore {
 class ShaderNotify;
@@ -326,6 +327,8 @@ private:
     void OnOpenStormGamesWorld();
     void OnOpenStormSaveSync(u64 target_program_id = 0);
     void OnOpenLogViewer();
+    void OnOpenPostProcessingDialog();
+    void OnFlushMemoryCaches();
     void RestoreSessionSettings();
     void ShutdownGame();
 
@@ -870,6 +873,9 @@ private:
     QAction* settings_profiles_action{nullptr};
     QAction* auto_opt_action{nullptr};
     QAction* clear_shader_cache_action{nullptr};
+    QAction* post_processing_action{nullptr};
+    QAction* flush_memory_action{nullptr};
+    PostProcessingDialog* m_post_processing_dialog{nullptr};
     QAction* quick_save_action{nullptr};
     QAction* quick_load_action{nullptr};
     QAction* save_state_manager_action{nullptr};

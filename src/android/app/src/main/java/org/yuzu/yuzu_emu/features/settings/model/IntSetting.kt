@@ -189,7 +189,19 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
     NX2_SPARSE_TEXTURE_MODE("nx2_sparse_texture_mode"),
     NX2_CPU_TOPOLOGY("nx2_cpu_topology"),
     MOUSE_MODE("mouse_mode"),
-    BUTTON_LAYOUT("button_layout")
+    BUTTON_LAYOUT("button_layout"),
+    POST_PROC_SHARPENING("post_proc_sharpening"),
+    POST_PROC_VIBRANCE("post_proc_vibrance"),
+    POST_PROC_SATURATION("post_proc_saturation"),
+    POST_PROC_CONTRAST("post_proc_contrast"),
+    POST_PROC_BRIGHTNESS("post_proc_brightness"),
+    POST_PROC_GAMMA("post_proc_gamma"),
+    POST_PROC_BLOOM("post_proc_bloom"),
+    POST_PROC_HDR_TONEMAP("post_proc_hdr_tonemap"),
+    POST_PROC_TEMPERATURE("post_proc_temperature"),
+    POST_PROC_VIGNETTE("post_proc_vignette"),
+    POST_PROC_DEBAND("post_proc_deband"),
+    POST_PROC_SCANLINES("post_proc_scanlines")
     ;
 
     val int: Int
