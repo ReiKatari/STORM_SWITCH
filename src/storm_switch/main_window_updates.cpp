@@ -81,7 +81,7 @@ void MainWindow::OnCheckUpdates(bool manual_check) {
         ctx->dialog = s_manual_update_dialog;
     }
 
-    auto evaluate_releases = [this, ctx, manual_check, parse_version_3, preferred_token, wire_install_quit]() {
+    auto evaluate_releases = [this, ctx, manual_check, preferred_token, wire_install_quit]() {
         if (!ctx->gh_done || !ctx->sgw_done || ctx->handled) {
             return;
         }
@@ -118,7 +118,6 @@ void MainWindow::OnCheckUpdates(bool manual_check) {
         }
 
         const QString current_ver_str = UpdateDialog::CleanVersion(QString::fromStdString(Common::g_build_version));
-        const auto current_tuple = parse_version_3(current_ver_str);
 
         if (!best.valid) {
             if (manual_check && ctx->dialog) {
@@ -134,7 +133,7 @@ void MainWindow::OnCheckUpdates(bool manual_check) {
             return;
         }
 
-        const bool is_newer = (best.version > current_tuple);
+        const bool is_newer = (UpdateDialog::CompareVersions(best.clean_tag, current_ver_str) > 0);
         if (!is_newer) {
             if (manual_check && ctx->dialog) {
                 ctx->dialog->SetUpToDate(current_ver_str, best.source_mirror);
@@ -143,10 +142,15 @@ void MainWindow::OnCheckUpdates(bool manual_check) {
         }
 
         if (!manual_check) {
-            const QString skipped = UpdateDialog::GetSkippedVersion();
-            if (s_auto_update_prompt_shown || s_manual_update_dialog ||
-                (!skipped.isEmpty() && skipped == best.clean_tag)) {
+            if (s_auto_update_prompt_shown || s_manual_update_dialog) {
                 return;
+            }
+            const QString skipped = UpdateDialog::GetSkippedVersion();
+            if (!skipped.isEmpty()) {
+                if (UpdateDialog::CompareVersions(best.clean_tag, skipped) <= 0) {
+                    return;
+                }
+                UpdateDialog::ClearSkippedVersion();
             }
         }
 
@@ -749,10 +753,15 @@ void MainWindow::OnEmulatorUpdateAvailable() {
         return;
 
     const QString clean_remote = UpdateDialog::CleanVersion(QString::fromStdString(version->tag));
-    const QString skipped = UpdateDialog::GetSkippedVersion();
-    if (s_auto_update_prompt_shown || s_manual_update_dialog ||
-        (!skipped.isEmpty() && skipped == clean_remote)) {
+    if (s_auto_update_prompt_shown || s_manual_update_dialog) {
         return;
+    }
+    const QString skipped = UpdateDialog::GetSkippedVersion();
+    if (!skipped.isEmpty()) {
+        if (UpdateDialog::CompareVersions(clean_remote, skipped) <= 0) {
+            return;
+        }
+        UpdateDialog::ClearSkippedVersion();
     }
 
     s_auto_update_prompt_shown = true;

@@ -46,7 +46,8 @@ data class StormUpdateDisplayInfo(
     val sourceMirror: String,
     val assetSizeBytes: Long = 0L,
     val publishedDateFormatted: String = "",
-    val releasePageUrl: String = ""
+    val releasePageUrl: String = "",
+    val isVersionSkipped: Boolean = false
 )
 
 class StormUpdateProgressController(
@@ -145,9 +146,9 @@ object StormUpdateDialogs {
             textPrimary = textPri,
             textSecondary = textSec,
             btnBg = surfaceVar,
-            btnBorder = withAlpha(textSec, 0.28f),
-            green = 0xFF10B981.toInt(),
-            red = 0xFFEF4444.toInt()
+            btnBorder = withAlpha(textSec, 0.35f),
+            green = if (isLight) 0xFF059669.toInt() else 0xFF10B981.toInt(),
+            red = if (isLight) 0xFFDC2626.toInt() else 0xFFEF4444.toInt()
         )
     }
 
@@ -311,6 +312,8 @@ object StormUpdateDialogs {
                 setTextColor(palette.textSecondary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setTypeface(Typeface.DEFAULT_BOLD)
+                isFocusable = true
+                isClickable = true
                 layoutParams = LinearLayout.LayoutParams(closeSize, closeSize)
                 background = makeRoundedBg(
                     fill = palette.surfaceSecondary,
@@ -358,15 +361,23 @@ object StormUpdateDialogs {
             if (primary) {
                 backgroundTintList = ColorStateList.valueOf(palette.accent)
                 setTextColor(palette.onAccent)
-                strokeWidth = 0
+                strokeColor = ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                    intArrayOf(palette.textPrimary, Color.TRANSPARENT)
+                )
+                strokeWidth = dp(context, 1.5f)
                 elevation = 0f
             } else {
                 backgroundTintList = ColorStateList.valueOf(palette.btnBg)
                 setTextColor(palette.textPrimary)
-                strokeColor = ColorStateList.valueOf(palette.btnBorder)
-                strokeWidth = maxOf(1, dp(context, 1f))
+                strokeColor = ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                    intArrayOf(palette.accent, palette.btnBorder)
+                )
+                strokeWidth = maxOf(1, dp(context, 1.2f))
                 elevation = 0f
             }
+            isFocusable = true
 
             setOnClickListener { onClick() }
         }
@@ -799,7 +810,8 @@ object StormUpdateDialogs {
         onUpdateNow: () -> Unit,
         onRemindLater: () -> Unit,
         onSkipVersion: () -> Unit,
-        onOpenReleasePage: () -> Unit
+        onOpenReleasePage: () -> Unit,
+        onUnskipVersion: (() -> Unit)? = null
     ): Dialog {
         val palette = resolvePalette(activity)
         val (dialog, root) = createCardShell(activity, palette, cancelable = true)
@@ -932,6 +944,28 @@ object StormUpdateDialogs {
                 ).apply { marginStart = dp(activity, 6f) }
             })
         }
+        if (info.isVersionSkipped) {
+            chipsRow.addView(
+                buildMetaChip(
+                    activity,
+                    palette,
+                    activity.getString(R.string.storm_update_skipped_badge),
+                    highlighted = false
+                ).apply {
+                    setTextColor(palette.red)
+                    background = makeRoundedBg(
+                        fill = withAlpha(palette.red, 0.14f),
+                        cornerPx = dp(activity, 9f).toFloat(),
+                        stroke = withAlpha(palette.red, 0.45f),
+                        strokeWidthPx = maxOf(1, dp(activity, 1f))
+                    )
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = dp(activity, 6f) }
+                }
+            )
+        }
         root.addView(chipsRow)
 
         // Notes section header
@@ -1025,15 +1059,24 @@ object StormUpdateDialogs {
                 }
             }
         )
+        val skipBtnLabel = if (info.isVersionSkipped) {
+            activity.getString(R.string.storm_update_unskip_version)
+        } else {
+            activity.getString(R.string.storm_update_skip_version)
+        }
         secRow.addView(
             buildStyledButton(
                 context = activity,
                 palette = palette,
-                label = activity.getString(R.string.storm_update_skip_version),
+                label = skipBtnLabel,
                 primary = false
             ) {
                 dialog.dismiss()
-                onSkipVersion()
+                if (info.isVersionSkipped) {
+                    onUnskipVersion?.invoke()
+                } else {
+                    onSkipVersion()
+                }
             }.apply {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(activity, 4f)

@@ -250,12 +250,23 @@ object StormUpdateManager {
                         return@runOnUiThread
                     }
 
+                    val skipped = getSkippedVersion(appContext)
                     if (!manual) {
-                        val skipped = getSkippedVersion(appContext)
-                        if (dismissedTagInSession == cleanRemote || (skipped.isNotEmpty() && skipped == cleanRemote)) {
+                        if (skipped.isNotEmpty()) {
+                            if (compareVersions(cleanRemote, skipped) <= 0) {
+                                return@runOnUiThread
+                            } else {
+                                clearSkippedVersion(appContext)
+                            }
+                        }
+                        if (dismissedTagInSession == cleanRemote) {
                             return@runOnUiThread
                         }
                     }
+
+                    val isCurrentlySkipped = manual &&
+                        skipped.isNotEmpty() &&
+                        compareVersions(cleanRemote, skipped) == 0
 
                     val displayInfo = StormUpdateDisplayInfo(
                         currentVersion = currentVersion,
@@ -264,7 +275,8 @@ object StormUpdateManager {
                         sourceMirror = bestCandidate.sourceMirror,
                         assetSizeBytes = bestCandidate.assetSizeBytes,
                         publishedDateFormatted = bestCandidate.publishedDateFormatted,
-                        releasePageUrl = bestRel.url.ifBlank { FALLBACK_RELEASE_URL }
+                        releasePageUrl = bestRel.url.ifBlank { FALLBACK_RELEASE_URL },
+                        isVersionSkipped = isCurrentlySkipped
                     )
 
                     StormUpdateDialogs.showUpdateAvailableDialog(
@@ -272,6 +284,7 @@ object StormUpdateManager {
                         info = displayInfo,
                         onUpdateNow = {
                             clearSkippedVersion(appContext)
+                            dismissedTagInSession = null
                             downloadAndInstallUpdate(activity, bestCandidate)
                         },
                         onRemindLater = {
@@ -283,6 +296,17 @@ object StormUpdateManager {
                         },
                         onOpenReleasePage = {
                             openUrlSafe(activity, displayInfo.releasePageUrl)
+                        },
+                        onUnskipVersion = {
+                            clearSkippedVersion(appContext)
+                            if (dismissedTagInSession == cleanRemote) {
+                                dismissedTagInSession = null
+                            }
+                            Toast.makeText(
+                                activity,
+                                activity.getString(R.string.storm_update_unskipped_toast, cleanRemote),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     )
                 }

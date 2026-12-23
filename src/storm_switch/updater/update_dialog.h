@@ -60,6 +60,7 @@ public:
     static QString GetSkippedVersion();
     static void SetSkippedVersion(const QString& version);
     static void ClearSkippedVersion();
+    static int CompareVersions(const QString& a, const QString& b);
 
     static QString CleanVersion(const QString& raw);
     static QString FormatIsoDateToRu(const QString& iso_date);
@@ -89,6 +90,7 @@ private:
     void CenterOverParent();
     void PopulateReleaseNotes(const QString& markdown);
     void SetDownloadUiActive(bool active);
+    void UpdateSkipButtonState();
     void UpdateHeaderAppearance(Mode mode);
     void DownloadFromMirrorIndex(int mirror_index);
     void FinalizeDownloadedPackage(const QString& temp_dir, const QString& package_path,
@@ -179,4 +181,5 @@ private:
     QPointer<QTimer> m_extract_timer;
     bool m_download_cancelled{false};
     bool m_installing{false};
+    bool m_is_skipped_version{false};
 };

@@ -332,8 +332,7 @@ QString ColorRgba(const QColor& c, int alpha) {
 }
 
 QString ContrastTextOnAccent(const QColor& accent) {
-    const double lum = 0.299 * accent.redF() + 0.587 * accent.greenF() + 0.114 * accent.blueF();
-    return lum > 0.62 ? QStringLiteral("#0B1120") : QStringLiteral("#FFFFFF");
+    return StormTheme::ContrastTextForHex(accent.name());
 }
 
 QString SanitizeText(QString text) {
@@ -719,6 +718,56 @@ void UpdateDialog::ClearSkippedVersion() {
     settings.remove(QString::fromLatin1(kSkippedVerKey));
 }
 
+int UpdateDialog::CompareVersions(const QString& a, const QString& b) {
+    const auto parse_parts = [](const QString& raw) -> QList<qint64> {
+        const QString clean = CleanVersion(raw);
+        if (clean.isEmpty()) {
+            return {};
+        }
+        QList<qint64> parts;
+        const QStringList segs = clean.split(QLatin1Char('.'), Qt::SkipEmptyParts);
+        for (const QString& seg : segs) {
+            qint64 val = 0;
+            bool has_digit = false;
+            for (const QChar ch : seg) {
+                if (ch.isDigit()) {
+                    if (val < 900000000000000000LL) {
+                        val = val * 10 + ch.digitValue();
+                    }
+                    has_digit = true;
+                } else {
+                    break;
+                }
+            }
+            parts.push_back(has_digit ? val : 0);
+        }
+        return parts;
+    };
+    const QList<qint64> pa = parse_parts(a);
+    const QList<qint64> pb = parse_parts(b);
+    if (pa.isEmpty() && pb.isEmpty()) {
+        return 0;
+    }
+    if (pa.isEmpty()) {
+        return -1;
+    }
+    if (pb.isEmpty()) {
+        return 1;
+    }
+    const qsizetype n = std::max(pa.size(), pb.size());
+    for (qsizetype i = 0; i < n; ++i) {
+        const qint64 va = (i < pa.size()) ? pa.at(i) : 0;
+        const qint64 vb = (i < pb.size()) ? pb.at(i) : 0;
+        if (va < vb) {
+            return -1;
+        }
+        if (va > vb) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void UpdateDialog::BuildUi() {
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
     setAttribute(Qt::WA_TranslucentBackground, true);
@@ -968,16 +1017,24 @@ void UpdateDialog::BuildUi() {
     m_later_btn->setCursor(Qt::PointingHandCursor);
     connect(m_later_btn, &QPushButton::clicked, this, &QDialog::reject);
 
-    m_skip_btn = new QPushButton(Tr12("Пропустить версию", "Skip version", "Version überspringen", "Omitir versión", "Ignorer la version", "Lewati versi ini", "Salta versione", "このバージョンをスキップ", "이 버전 건너뛰기", "Pular versão", "跳过此版本", "यह संस्करण छोड़ें"), m_actions_container);
+    m_skip_btn = new QPushButton(m_actions_container);
     m_skip_btn->setObjectName(QStringLiteral("stormSecondaryBtn"));
     m_skip_btn->setFixedHeight(38);
     m_skip_btn->setCursor(Qt::PointingHandCursor);
     connect(m_skip_btn, &QPushButton::clicked, this, [this]() {
+        if (m_is_skipped_version) {
+            ClearSkippedVersion();
+            m_is_skipped_version = false;
+            UpdateSkipButtonState();
+            return;
+        }
         if (!m_info.new_version.isEmpty()) {
             SetSkippedVersion(m_info.new_version);
+            m_is_skipped_version = true;
         }
         reject();
     });
+    UpdateSkipButtonState();
 
     sec_row->addWidget(m_later_btn, 1);
     sec_row->addWidget(m_skip_btn, 1);
@@ -1111,6 +1168,15 @@ void UpdateDialog::ApplyThemeAndFont() {
 
     const QString primary_fg = ContrastTextOnAccent(accent_c);
     const QString card_border = pal.is_light ? pal.border : ColorRgba(accent_c, 85);
+    const QString err_bg = pal.is_light ? QStringLiteral("rgba(220, 38, 38, 22)") : QStringLiteral("rgba(239, 68, 68, 30)");
+    const QString err_bd = pal.is_light ? QStringLiteral("rgba(220, 38, 38, 110)") : QStringLiteral("rgba(239, 68, 68, 120)");
+    const QString focus_bd = pal.is_light ? accent_c.darker(125).name() : accent_c.lighter(132).name();
+    const QString dis_btn_bg = ColorRgba(card_c, 150);
+    const QString dis_btn_bd = ColorRgba(border_c, 120);
+    const QString dis_btn_fg = ColorRgba(text_sec, 165);
+    const QString press_primary_bg = accent_c.darker(120).name();
+    const QString press_primary_fg = StormTheme::ContrastTextForHex(press_primary_bg);
+    const QString hover_primary_fg = StormTheme::ContrastTextForHex(pal.accentHover);
 
     const QString qss = QStringLiteral(
         "QDialog { background: transparent; font-family: \"%1\", \"Segoe UI\", sans-serif; }"
@@ -1167,8 +1233,8 @@ void UpdateDialog::ApplyThemeAndFont() {
         "  border-radius: 14px;"
         "}"
         "QFrame#stormErrorCard {"
-        "  background-color: rgba(239, 68, 68, 22);"
-        "  border: 1px solid rgba(239, 68, 68, 105);"
+        "  background-color: %18;"
+        "  border: 1px solid %19;"
         "  border-radius: 12px;"
         "}"
         "QProgressBar#stormUpdateProgressBar {"
@@ -1191,10 +1257,22 @@ void UpdateDialog::ApplyThemeAndFont() {
         "}"
         "QPushButton#stormPrimaryBtn:hover {"
         "  background-color: %14;"
-        "  border-color: %14;"
+        "  color: %26;"
+        "  border: 1px solid %20;"
+        "}"
+        "QPushButton#stormPrimaryBtn:pressed {"
+        "  background-color: %24;"
+        "  color: %25;"
+        "  border: 1px solid %20;"
+        "}"
+        "QPushButton#stormPrimaryBtn:focus {"
+        "  border: 1.5px solid %20;"
+        "  outline: none;"
         "}"
         "QPushButton#stormPrimaryBtn:disabled {"
-        "  opacity: 0.6;"
+        "  background-color: %21;"
+        "  color: %23;"
+        "  border: 1px solid %22;"
         "}"
         "QPushButton#stormSecondaryBtn {"
         "  background-color: %15;"
@@ -1208,6 +1286,32 @@ void UpdateDialog::ApplyThemeAndFont() {
         "QPushButton#stormSecondaryBtn:hover {"
         "  background-color: %17;"
         "  border-color: %8;"
+        "  color: %2;"
+        "}"
+        "QPushButton#stormSecondaryBtn:pressed {"
+        "  background-color: %11;"
+        "  border-color: %9;"
+        "  color: %2;"
+        "}"
+        "QPushButton#stormSecondaryBtn:focus {"
+        "  border: 1.5px solid %20;"
+        "  outline: none;"
+        "}"
+        "QPushButton#stormSecondaryBtn:disabled {"
+        "  background-color: %21;"
+        "  color: %23;"
+        "  border: 1px solid %22;"
+        "}"
+        "QPushButton#stormSecondaryBtn[stormSkipActive=\"true\"] {"
+        "  background-color: %7;"
+        "  border: 1px solid %8;"
+        "  color: %9;"
+        "  font-weight: 700;"
+        "}"
+        "QPushButton#stormSecondaryBtn[stormSkipActive=\"true\"]:hover {"
+        "  background-color: %9;"
+        "  color: %13;"
+        "  border-color: %20;"
         "}"
         "QPushButton#stormUpdateCloseBtn {"
         "  background-color: %5;"
@@ -1218,17 +1322,36 @@ void UpdateDialog::ApplyThemeAndFont() {
         "  background-color: %17;"
         "  border-color: %8;"
         "}"
+        "QPushButton#stormUpdateCloseBtn:pressed {"
+        "  background-color: %11;"
+        "  border-color: %9;"
+        "}"
+        "QPushButton#stormUpdateCloseBtn:focus {"
+        "  border: 1.5px solid %20;"
+        "  outline: none;"
+        "}"
         "QPushButton#stormLinkBtn {"
         "  background: transparent;"
-        "  border: none;"
+        "  border: 1px solid transparent;"
         "  color: %9;"
         "  font-size: 12px;"
         "  font-weight: 600;"
         "  padding: 4px 10px;"
+        "  border-radius: 6px;"
         "}"
         "QPushButton#stormLinkBtn:hover {"
         "  color: %14;"
         "  text-decoration: underline;"
+        "}"
+        "QPushButton#stormLinkBtn:pressed {"
+        "  color: %24;"
+        "}"
+        "QPushButton#stormLinkBtn:focus {"
+        "  border: 1.5px solid %20;"
+        "  outline: none;"
+        "}"
+        "QPushButton#stormLinkBtn:disabled {"
+        "  color: %23;"
         "}"
         "QScrollBar:vertical {"
         "  background: transparent;"
@@ -1240,12 +1363,15 @@ void UpdateDialog::ApplyThemeAndFont() {
         "  border-radius: 3px;"
         "  min-height: 24px;"
         "}"
+        "QScrollBar::handle:vertical:hover { background: %9; }"
         "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }"
     )
     .arg(active_font, pal.textPrimary, pal.bg, card_border, pal.card, pal.border,
          ColorRgba(accent_c, 36), ColorRgba(accent_c, 115), pal.accent)
     .arg(pal.textSecondary, pal.inputBg, ColorRgba(border_c, 150), primary_fg,
-         pal.accentHover, pal.buttonBg, pal.buttonBorder, pal.itemHover);
+         pal.accentHover, pal.buttonBg, pal.buttonBorder, pal.itemHover)
+    .arg(err_bg, err_bd, focus_bd, dis_btn_bg, dis_btn_bd, dis_btn_fg,
+         press_primary_bg, press_primary_fg, hover_primary_fg);
 
     setStyleSheet(qss);
 
@@ -1423,7 +1549,26 @@ void UpdateDialog::SetUpdateAvailable(const StormUpdateInfo& info) {
 
     PopulateReleaseNotes(m_info.release_notes);
 
+    const QString skipped = GetSkippedVersion();
+    m_is_skipped_version = !skipped.isEmpty() && !m_info.new_version.isEmpty() &&
+                           CompareVersions(m_info.new_version, skipped) == 0;
+    UpdateSkipButtonState();
+
     ActivatePage(1);
+}
+
+void UpdateDialog::UpdateSkipButtonState() {
+    if (!m_skip_btn) {
+        return;
+    }
+    if (m_is_skipped_version) {
+        m_skip_btn->setText(Tr12("Не пропускать версию", "Stop skipping version", "Version nicht mehr überspringen", "Dejar de omitir versión", "Ne plus ignorer", "Berhenti melewati versi", "Non saltare la versione", "スキップを解除", "건너뛰기 해제", "Não pular versão", "取消跳过此版本", "संस्करण छोड़ना बंद करें"));
+        m_skip_btn->setToolTip(Tr12("Эта версия была ранее пропущена. Нажмите, чтобы снова получать уведомления о ней.", "This version was previously skipped. Click to stop skipping it.", "Diese Version wurde zuvor übersprungen. Klicken Sie hier, um sie nicht mehr zu überspringen.", "Esta versión fue omitida anteriormente. Haz clic para dejar de omitirla.", "Cette version a été ignorée. Cliquez pour ne plus l'ignorer.", "Versi ini sebelumnya dilewati. Klik untuk berhenti melewatinya.", "Questa versione è stata saltata. Fai clic per non saltarla più.", "このバージョンは以前スキップされました。クリックして解除します。", "이 버전은 이전에 건너뛰었습니다. 클릭하여 해제합니다.", "Esta versão foi pulada anteriormente. Clique para parar de pulá-la.", "此版本之前已跳过。点击以取消跳过。", "यह संस्करण पहले छोड़ा गया था। इसे फिर से दिखाने के लिए क्लिक करें।"));
+    } else {
+        m_skip_btn->setText(Tr12("Пропустить версию", "Skip version", "Version überspringen", "Omitir versión", "Ignorer la version", "Lewati versi ini", "Salta versione", "このバージョンをスキップ", "이 버전 건너뛰기", "Pular versão", "跳过此版本", "यह संस्करण छोड़ें"));
+        m_skip_btn->setToolTip(Tr12("Скрывать автоматические уведомления об этой версии до выхода более новой.", "Suppress automatic prompts for this version until a newer release is available.", "Automatische Hinweise für diese Version ausblenden, bis eine neuere verfügbar ist.", "Ocultar avisos automáticos de esta versión hasta que salga una más reciente.", "Masquer les rappels automatiques pour cette version jusqu'à une nouvelle version.", "Sembunyikan pemberitahuan otomatis untuk versi ini hingga rilis baru tersedia.", "Nascondi gli avvisi automatici per questa versione finché non ne esce una nuova.", "新しいバージョンが出るまで、このバージョンの自動通知を非表示にします。", "새 버전이 나올 때까지 이 버전의 자동 알림을 숨깁니다.", "Ocultar avisos automáticos desta versão até que uma mais recente esteja disponível.", "在新版本发布前隐藏此版本的自动更新提示。", "नया रिलीज़ आने तक इस संस्करण की स्वचालित सूचना छिपाएं।"));
+    }
+    StormDesign::ApplyDynamicProperty(m_skip_btn, "stormSkipActive", m_is_skipped_version);
 }
 
 void UpdateDialog::SetUpToDate(const QString& current_version, const QString& source_mirror) {
@@ -1668,8 +1813,12 @@ void UpdateDialog::StartDownload() {
         return;
     }
 
-    if (!m_info.new_version.isEmpty() && GetSkippedVersion() == m_info.new_version) {
+    const QString skipped = GetSkippedVersion();
+    if (!m_info.new_version.isEmpty() && !skipped.isEmpty() &&
+        CompareVersions(m_info.new_version, skipped) >= 0) {
         ClearSkippedVersion();
+        m_is_skipped_version = false;
+        UpdateSkipButtonState();
     }
 
     m_download_cancelled = false;
