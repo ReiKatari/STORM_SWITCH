@@ -602,12 +602,22 @@ struct Values {
     SwitchableSetting<FramePacingMode, true> frame_pacing_mode{linkage,
                                                                FramePacingMode::Target_Auto,
                                                                FramePacingMode::Target_Auto,
-                                                               FramePacingMode::Target_120,
+                                                               FramePacingMode::Target_Custom,
                                                                "frame_pacing_mode",
                                                                Category::RendererAdvanced,
                                                                Specialization::Default,
                                                                true,
                                                                true};
+
+    SwitchableSetting<u16, true> custom_fps_limit{linkage,
+                                                  60,
+                                                  30,
+                                                  300,
+                                                  "custom_fps_limit",
+                                                  Category::RendererAdvanced,
+                                                  Specialization::Countable,
+                                                  true,
+                                                  true};
 
     SwitchableSetting<AstcRecompression, true> astc_recompression{linkage,
                                                                   AstcRecompression::Uncompressed,
@@ -735,6 +745,22 @@ struct Values {
                                                     Specialization::Default,
                                                     true,
                                                     true};
+    // Issue #116: Enable LRU Cache tracking and automatic eviction (Eden's Veil toggle)
+    SwitchableSetting<bool> use_lru_cache{linkage,
+                                          true,
+                                          "use_lru_cache",
+                                          Category::RendererAdvanced,
+                                          Specialization::Default,
+                                          true,
+                                          true};
+    // Issue #115: Show in-game Flush Memory button to manually reclaim cached VRAM
+    SwitchableSetting<bool> enable_flush_memory{linkage,
+                                                false,
+                                                "enable_flush_memory",
+                                                Category::RendererAdvanced,
+                                                Specialization::Default,
+                                                true,
+                                                true};
     SwitchableSetting<bool> enable_hdr10{linkage,
                                          false,
                                          "enable_hdr10",
@@ -1250,6 +1276,47 @@ struct Values {
                                                         Specialization::Default,
                                                         true,
                                                         true};
+
+    // Issue #114: Unified Single-Pass Stackable Post-Processing Pipeline (live, zero rebuilds)
+    SwitchableSetting<bool> post_proc_enabled{linkage, false, "post_proc_enabled",
+                                              Category::Renderer, Specialization::Default,
+                                              true, true};
+    SwitchableSetting<int, true> post_proc_sharpening{linkage, 0, 0, 100, "post_proc_sharpening",
+                                                      Category::Renderer, Specialization::Scalar,
+                                                      true, true};
+    SwitchableSetting<int, true> post_proc_vibrance{linkage, 0, -50, 100, "post_proc_vibrance",
+                                                    Category::Renderer, Specialization::Scalar,
+                                                    true, true};
+    SwitchableSetting<int, true> post_proc_saturation{linkage, 100, 0, 200, "post_proc_saturation",
+                                                      Category::Renderer, Specialization::Scalar,
+                                                      true, true};
+    SwitchableSetting<int, true> post_proc_contrast{linkage, 100, 50, 150, "post_proc_contrast",
+                                                    Category::Renderer, Specialization::Scalar,
+                                                    true, true};
+    SwitchableSetting<int, true> post_proc_brightness{linkage, 0, -50, 50, "post_proc_brightness",
+                                                      Category::Renderer, Specialization::Scalar,
+                                                      true, true};
+    SwitchableSetting<int, true> post_proc_gamma{linkage, 100, 50, 200, "post_proc_gamma",
+                                                 Category::Renderer, Specialization::Scalar,
+                                                 true, true};
+    SwitchableSetting<int, true> post_proc_bloom{linkage, 0, 0, 100, "post_proc_bloom",
+                                                 Category::Renderer, Specialization::Scalar,
+                                                 true, true};
+    SwitchableSetting<int, true> post_proc_hdr_tonemap{linkage, 0, 0, 100, "post_proc_hdr_tonemap",
+                                                       Category::Renderer, Specialization::Scalar,
+                                                       true, true};
+    SwitchableSetting<int, true> post_proc_temperature{linkage, 0, -50, 50, "post_proc_temperature",
+                                                       Category::Renderer, Specialization::Scalar,
+                                                       true, true};
+    SwitchableSetting<int, true> post_proc_vignette{linkage, 0, 0, 100, "post_proc_vignette",
+                                                    Category::Renderer, Specialization::Scalar,
+                                                    true, true};
+    SwitchableSetting<int, true> post_proc_deband{linkage, 0, 0, 100, "post_proc_deband",
+                                                  Category::Renderer, Specialization::Scalar,
+                                                  true, true};
+    SwitchableSetting<int, true> post_proc_scanlines{linkage, 0, 0, 100, "post_proc_scanlines",
+                                                     Category::Renderer, Specialization::Scalar,
+                                                     true, true};
 
     // 3D Depth Effect (Off by default)
     SwitchableSetting<Depth3DMode, true> depth_3d_mode{linkage,

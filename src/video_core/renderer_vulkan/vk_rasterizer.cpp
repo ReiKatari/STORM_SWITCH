@@ -14,6 +14,10 @@
 #include <string_view>
 #include <utility>
 
+#if defined(__GLIBC__) || defined(__ANDROID__)
+#include <malloc.h>
+#endif
+
 #include <fmt/format.h>
 
 #include "video_core/renderer_vulkan/renderer_vulkan.h"
@@ -1654,6 +1658,36 @@ void RasterizerVulkan::TickFrame() {
     }
 }
 
+void RasterizerVulkan::FlushMemoryCaches() {
+    const bool can_report = device.CanReportMemoryUsage();
+    const u64 before_bytes = can_report ? device.GetDeviceMemoryUsage() : 0ULL;
+    // Ensure all in-flight GPU ticks complete so deferred deletions and staging buffers can be freed safely.
+    scheduler.Finish();
+    {
+        std::scoped_lock lock{texture_cache.mutex};
+        texture_cache.ForceFlushMemory();
+    }
+    {
+        std::scoped_lock lock{buffer_cache.mutex};
+        buffer_cache.ForceFlushMemory();
+    }
+    staging_pool.TrimUnusedBuffers();
+#if defined(__GLIBC__)
+    malloc_trim(0);
+#elif defined(__ANDROID__) && defined(M_PURGE)
+    (void)mallopt(M_PURGE, 0);
+#endif
+    if (can_report) {
+        const u64 after_bytes = device.GetDeviceMemoryUsage();
+        const u64 freed_bytes = before_bytes > after_bytes ? (before_bytes - after_bytes) : 0ULL;
+        LOG_INFO(Render_Vulkan,
+                 "FlushMemoryCaches: freed {} MiB VRAM ({} MiB -> {} MiB)",
+                 freed_bytes >> 20, before_bytes >> 20, after_bytes >> 20);
+    } else {
+        LOG_INFO(Render_Vulkan, "FlushMemoryCaches: trimmed texture/buffer caches and staging buffers");
+    }
+}
+
 bool RasterizerVulkan::FrameskipTargetsRepeat() {
     const auto& regs = maxwell3d->regs;
     const auto key = [](u64 address, u32 width, u32 height, u32 format) {
@@ -2083,9 +2117,12 @@ void RasterizerVulkan::UpdateViewportsState(Tegra::Engines::Maxwell3D::Regs& reg
             .minDepth = 0.0f,
             .maxDepth = 1.0f,
         };
-        scheduler.Record([this, viewport, has_gs = regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)](vk::CommandBuffer cmdbuf) {
+        scheduler.Record([this, viewport](vk::CommandBuffer cmdbuf) {
+            // Issue #113: Pipelines are created with static viewportCount = num_viewports
+            // (not VK_DYNAMIC_STATE_VIEWPORT_WITH_COUNT); always bind the full array so
+            // VUID-vkCmdDraw-None-07831 is never violated on strict drivers (e.g. Mali-G77).
             const u32 num_viewports =
-                has_gs ? std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports) : 1U;
+                std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
             if (num_viewports == 1U) {
                 cmdbuf.SetViewport(0, vk::Span<VkViewport>(&viewport, 1));
                 return;
@@ -2102,19 +2139,9 @@ void RasterizerVulkan::UpdateViewportsState(Tegra::Engines::Maxwell3D::Regs& reg
     for (size_t i = 0; i < max_vp; ++i) {
         viewport_list[i] = GetViewportState(device, regs, i, scale, fb_height);
     }
-    u32 active_vp = max_vp;
-    if (!regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)) {
-        active_vp = 1U;
-        for (u32 i = max_vp; i > 1U; --i) {
-            if (regs.viewport_transform[i - 1].scale_x != 0.0f ||
-                regs.viewport_transform[i - 1].scale_y != 0.0f) {
-                active_vp = i;
-                break;
-            }
-        }
-    }
-    scheduler.Record([viewport_list, active_vp](vk::CommandBuffer cmdbuf) {
-        const vk::Span<VkViewport> viewports(viewport_list.data(), active_vp);
+    scheduler.Record([viewport_list, max_vp](vk::CommandBuffer cmdbuf) {
+        // Issue #113: Match pipeline viewportCount exactly (no WITH_COUNT dynamic state).
+        const vk::Span<VkViewport> viewports(viewport_list.data(), max_vp);
         cmdbuf.SetViewport(0, viewports);
     });
 }
@@ -2159,9 +2186,12 @@ void RasterizerVulkan::UpdateScissorsState(Tegra::Engines::Maxwell3D::Regs& regs
         scissor.offset.y = static_cast<int32_t>(y);
         scissor.extent.width  = width;
         scissor.extent.height = height;
-        scheduler.Record([this, scissor, has_gs = regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)](vk::CommandBuffer cmdbuf) {
+        scheduler.Record([this, scissor](vk::CommandBuffer cmdbuf) {
+            // Issue #113: Pipelines are created with static scissorCount = num_viewports
+            // (not VK_DYNAMIC_STATE_SCISSOR_WITH_COUNT); always bind the full array so
+            // VUID-vkCmdDraw-None-07832 is never violated on strict drivers (e.g. Mali-G77).
             const u32 num_scissors =
-                has_gs ? std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports) : 1U;
+                std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
             if (num_scissors == 1U) {
                 cmdbuf.SetScissor(0, vk::Span<VkRect2D>(&scissor, 1));
                 return;
@@ -2184,20 +2214,9 @@ void RasterizerVulkan::UpdateScissorsState(Tegra::Engines::Maxwell3D::Regs& regs
     for (size_t i = 0; i < max_sc; ++i) {
         scissor_list[i] = GetScissorState(regs, i, up_scale, down_shift, fb_height);
     }
-    u32 active_sc = max_sc;
-    if (!regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)) {
-        active_sc = 1U;
-        for (u32 i = max_sc; i > 1U; --i) {
-            if (regs.scissor_test[i - 1].enable != 0 ||
-                regs.viewport_transform[i - 1].scale_x != 0.0f ||
-                regs.viewport_transform[i - 1].scale_y != 0.0f) {
-                active_sc = i;
-                break;
-            }
-        }
-    }
-    scheduler.Record([scissor_list, active_sc](vk::CommandBuffer cmdbuf) {
-        const vk::Span<VkRect2D> scissors(scissor_list.data(), active_sc);
+    scheduler.Record([scissor_list, max_sc](vk::CommandBuffer cmdbuf) {
+        // Issue #113: Match pipeline scissorCount exactly (no WITH_COUNT dynamic state).
+        const vk::Span<VkRect2D> scissors(scissor_list.data(), max_sc);
         cmdbuf.SetScissor(0, scissors);
     });
 }

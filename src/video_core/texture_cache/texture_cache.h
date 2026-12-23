@@ -217,7 +217,10 @@ TextureCache<P>::~TextureCache() {
 }
 
 template <class P>
-void TextureCache<P>::RunGarbageCollector() {
+void TextureCache<P>::RunGarbageCollector(bool force_flush) {
+    if (!force_flush && !Settings::values.use_lru_cache.GetValue()) {
+        return;
+    }
     host_oom_retry_frame = 0;
     const bool is_s2 = Settings::IsCurrentProgramSwitch2();
     if (is_s2) {
@@ -256,10 +259,10 @@ void TextureCache<P>::RunGarbageCollector() {
         const size_t target_critical =
             (!is_s2 && budget_gov) ? (critical_memory * 90 / 100) : critical_memory;
         const u64 used_memory = EffectiveUsedMemory();
-        high_priority_mode = used_memory >= target_expected;
-        aggressive_mode = allow_aggressive && (used_memory >= target_critical || lowend_turbo);
-        ticks_to_destroy = aggressive_mode ? 60ULL : (high_priority_mode ? 180ULL : 300ULL);
-        num_iterations = aggressive_mode ? 30 : (high_priority_mode ? 15 : 10);
+        high_priority_mode = force_flush || used_memory >= target_expected;
+        aggressive_mode = force_flush || (allow_aggressive && (used_memory >= target_critical || lowend_turbo));
+        ticks_to_destroy = force_flush ? 4ULL : (aggressive_mode ? 60ULL : (high_priority_mode ? 180ULL : 300ULL));
+        num_iterations = force_flush ? 256 : (aggressive_mode ? 30 : (high_priority_mode ? 15 : 10));
     };
     const auto Cleanup = [this, &num_iterations, &high_priority_mode, &aggressive_mode, &sync_downloads, vram_gc, is_s2, &EffectiveUsedMemory](ImageId image_id) {
         if (num_iterations == 0) {
@@ -552,19 +555,22 @@ void TextureCache<P>::TickFrame() {
 #else
     const u64 used_memory = total_used_memory;
 #endif
+    const bool use_lru = Settings::values.use_lru_cache.GetValue();
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
     const bool budget_gov = Settings::values.vram_budget_governor.GetValue();
     const u64 gc_cadence = Settings::IsCurrentProgramSwitch2() ? 60ULL : 60ULL;
     const auto& fake_tracker = detail::GetFakeTracker(this);
-    if (used_memory > critical_memory) {
-        RunGarbageCollector();
-    } else if (!fake_tracker.images.empty() &&
-               (fake_tracker.images.size() > 32 || fake_tracker.total_bytes > 64_MiB ||
-                (frame_tick % 10 == 0))) {
-        RunGarbageCollector();
-    } else if ((budget_gov || vram_gc) && used_memory > expected_memory &&
-               (frame_tick % gc_cadence == 0)) {
-        RunGarbageCollector();
+    if (use_lru) {
+        if (used_memory > critical_memory) {
+            RunGarbageCollector();
+        } else if (!fake_tracker.images.empty() &&
+                   (fake_tracker.images.size() > 32 || fake_tracker.total_bytes > 64_MiB ||
+                    (frame_tick % 10 == 0))) {
+            RunGarbageCollector();
+        } else if ((budget_gov || vram_gc) && used_memory > expected_memory &&
+                   (frame_tick % gc_cadence == 0)) {
+            RunGarbageCollector();
+        }
     }
     sentenced_images.Tick();
     sentenced_framebuffers.Tick();
@@ -576,6 +582,23 @@ void TextureCache<P>::TickFrame() {
     runtime.TickFrame();
     ++frame_tick;
 
+    if constexpr (IMPLEMENTS_ASYNC_DOWNLOADS) {
+        for (auto& buffer : async_buffers_death_ring) {
+            runtime.FreeDeferredStagingBuffer(buffer);
+        }
+        async_buffers_death_ring.clear();
+    }
+}
+
+template <class P>
+void TextureCache<P>::ForceFlushMemory() {
+    RunGarbageCollector(true);
+    sentenced_images.ClearAll();
+    sentenced_framebuffers.ClearAll();
+    sentenced_image_view.ClearAll();
+    if constexpr (requires { runtime.ClearResolveShadows(); }) {
+        runtime.ClearResolveShadows();
+    }
     if constexpr (IMPLEMENTS_ASYNC_DOWNLOADS) {
         for (auto& buffer : async_buffers_death_ring) {
             runtime.FreeDeferredStagingBuffer(buffer);
@@ -3973,7 +3996,9 @@ std::pair<u32, u32> TextureCache<P>::PrepareDmaImage(ImageId dst_id, GPUVAddr ba
     const auto base = image.TryFindBase(base_addr);
     PrepareImage(dst_id, mark_as_modified, false);
     const auto& new_image = slot_images[dst_id];
-    lru_cache.Touch(new_image.lru_index, frame_tick);
+    if (Settings::values.use_lru_cache.GetValue()) {
+        lru_cache.Touch(new_image.lru_index, frame_tick);
+    }
     return std::make_pair(base->level, base->layer);
 }
 
@@ -4731,7 +4756,9 @@ void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool 
         MarkModification(image);
     }
     if (image.last_frame_tick != frame_tick) [[unlikely]] {
-        lru_cache.Touch(image.lru_index, frame_tick);
+        if (Settings::values.use_lru_cache.GetValue()) {
+            lru_cache.Touch(image.lru_index, frame_tick);
+        }
         image.generation = 0; // Promoted to Generation 0 (Active)
         image.last_frame_tick = frame_tick;
     }

@@ -38,6 +38,7 @@ BlitScreen::BlitScreen(Tegra::MaxwellDeviceMemoryManager& device_memory_, const 
 
 BlitScreen::~BlitScreen() {
     WaitForResources();
+    post_process_pass.Release();
 }
 
 void BlitScreen::WaitForResources() {
@@ -195,6 +196,7 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
         current_up_factor != up_factor ||
         current_anti_aliasing != active_aa) {
         WaitForResources();
+        post_process_pass.Release();
         layers.clear();
         current_window_size = window_size;
         current_up_factor = up_factor;
@@ -203,6 +205,7 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
 
     if (resource_update_required) {
         WaitForResources();
+        post_process_pass.Release();
         const bool hdr_changed = IsHdr10SwapchainFormat(swapchain_view_format) !=
                                  IsHdr10SwapchainFormat(current_swapchain_view_format);
         image_count = current_swapchain_image_count;
@@ -249,7 +252,23 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
         }
     }
 
-    window_adapt->Draw(device, rasterizer, scheduler, image_index, layers, framebuffers, layout, frame);
+    if (PostProcessPass::IsActive()) {
+        const auto src_target = post_process_pass.PrepareSourceTarget(
+            device, memory_allocator, image_index, image_count,
+            VkExtent2D{.width = frame->width, .height = frame->height}, swapchain_view_format,
+            window_adapt->GetRenderPass());
+        if (src_target.framebuffer != VK_NULL_HANDLE) {
+            window_adapt->Draw(device, rasterizer, scheduler, image_index, layers, framebuffers,
+                               layout, src_target.framebuffer, src_target.extent);
+            post_process_pass.Apply(device, scheduler, image_index, frame);
+        } else {
+            window_adapt->Draw(device, rasterizer, scheduler, image_index, layers, framebuffers,
+                               layout, frame);
+        }
+    } else {
+        window_adapt->Draw(device, rasterizer, scheduler, image_index, layers, framebuffers, layout,
+                           frame);
+    }
     const u64 draw_tick = scheduler.CurrentTick();
     last_draw_tick = draw_tick;
     frame->blit_tick = draw_tick;

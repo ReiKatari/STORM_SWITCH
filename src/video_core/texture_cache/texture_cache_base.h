@@ -200,6 +200,10 @@ public:
     /// Notify the cache that a new frame has been queued
     void TickFrame();
 
+    /// Forces an aggressive VRAM cache trim and drains deferred deletions (Issue #115).
+    /// Caller must ensure the GPU queue has finished prior work first.
+    void ForceFlushMemory();
+
     /// Return a constant reference to the given image view id
     [[nodiscard]] const ImageView& GetImageView(ImageViewId id) const noexcept;
 
@@ -377,7 +381,7 @@ private:
     void OnGPUASRegister(size_t map_id) final override;
 
     /// Runs the Garbage Collector.
-    void RunGarbageCollector();
+    void RunGarbageCollector(bool force_flush = false);
 
     /// Find or create an image view in the guest descriptor table
     ImageViewId VisitImageView(u32 index, bool compute);

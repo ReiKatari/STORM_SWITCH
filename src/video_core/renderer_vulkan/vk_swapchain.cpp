@@ -108,18 +108,28 @@ static const char* VSyncModeName(Settings::VSyncMode mode) noexcept {
 static VkPresentModeKHR ChooseSwapPresentMode(bool has_imm, bool has_mailbox,
                                               bool has_fifo_relaxed,
                                               bool has_fifo_latest_ready) {
+    const auto pacing = Settings::values.frame_pacing_mode.GetValue();
+    const bool high_refresh_vrr =
+        Settings::values.enable_vrr.GetValue() &&
+        (Settings::IsCurrentProgramSwitch2() ||
+         pacing == Settings::FramePacingMode::Target_90 ||
+         pacing == Settings::FramePacingMode::Target_120 ||
+         pacing == Settings::FramePacingMode::Target_144 ||
+         pacing == Settings::FramePacingMode::Target_165 ||
+         pacing == Settings::FramePacingMode::Target_240 ||
+         pacing == Settings::FramePacingMode::Target_300 ||
+         (pacing == Settings::FramePacingMode::Target_Custom &&
+          Settings::values.custom_fps_limit.GetValue() > 60U));
     const auto fifo_mode = [&]() noexcept -> VkPresentModeKHR {
 #ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
         if (has_fifo_latest_ready &&
-            ((Settings::IsCurrentProgramSwitch2() && Settings::values.enable_vrr.GetValue()) ||
-             Settings::values.low_latency_display.GetValue())) {
+            (high_refresh_vrr || Settings::values.low_latency_display.GetValue())) {
             return VK_PRESENT_MODE_FIFO_LATEST_READY_EXT;
         }
 #else
         (void)has_fifo_latest_ready;
 #endif
-        if (Settings::values.enable_vrr.GetValue() && Settings::IsCurrentProgramSwitch2() &&
-            has_fifo_relaxed) {
+        if (high_refresh_vrr && has_fifo_relaxed) {
             return VK_PRESENT_MODE_FIFO_RELAXED_KHR;
         }
         return VK_PRESENT_MODE_FIFO_KHR;

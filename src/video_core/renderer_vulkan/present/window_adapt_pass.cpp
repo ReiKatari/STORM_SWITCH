@@ -41,14 +41,21 @@ void WindowAdaptPass::Draw(const Device& device, RasterizerVulkan& rasterizer, S
                            std::list<Layer>& layers,
                            std::span<const Tegra::FramebufferConfig> configs,
                            const Layout::FramebufferLayout& layout, Frame* dst) {
-
-    const VkFramebuffer host_framebuffer{*dst->framebuffer};
-    const VkRenderPass renderpass{*render_pass};
-    const VkPipelineLayout graphics_pipeline_layout{*pipeline_layout};
     const VkExtent2D render_area{
         .width = dst->width,
         .height = dst->height,
     };
+    Draw(device, rasterizer, scheduler, image_index, layers, configs, layout,
+         *dst->framebuffer, render_area);
+}
+
+void WindowAdaptPass::Draw(const Device& device, RasterizerVulkan& rasterizer, Scheduler& scheduler, size_t image_index,
+                           std::list<Layer>& layers,
+                           std::span<const Tegra::FramebufferConfig> configs,
+                           const Layout::FramebufferLayout& layout,
+                           VkFramebuffer host_framebuffer, VkExtent2D render_area) {
+    const VkRenderPass renderpass{*render_pass};
+    const VkPipelineLayout graphics_pipeline_layout{*pipeline_layout};
 
     const size_t layer_count = configs.size();
     boost::container::small_vector<PresentPushConstants, 4> push_constants(layer_count);

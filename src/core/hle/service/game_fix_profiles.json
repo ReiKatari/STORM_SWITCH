@@ -431,6 +431,9 @@
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Cpu\\cpuopt_recompile_exclusives": "true",
+        "System\\eco_thermal_mode": "false",
+        "Renderer\\dynamic_performance_scaler": "false",
+        "Renderer\\vram_garbage_collection": "true",
         "Renderer\\eco_frame_pacing": "false",
         "Renderer\\use_video_framerate": "false"
       },
@@ -4574,6 +4577,16 @@
         "System\\memory_layout_mode": "2",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true"
+      },
+      "vendor_overrides": {
+        "mali": {
+          "Renderer\\dyna_state": "0",
+          "Renderer\\gpu_accuracy": "1",
+          "Renderer\\astc_recompression": "2",
+          "Renderer\\vram_garbage_collection": "true",
+          "Renderer\\vram_budget_governor": "true",
+          "Renderer\\resolution_setup": "2"
+        }
       },
       "alt_title_ids": [
         "0x0100D560130C6000",

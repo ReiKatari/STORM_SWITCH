@@ -38,6 +38,11 @@ public:
               std::list<Layer>& layers, std::span<const Tegra::FramebufferConfig> configs,
               const Layout::FramebufferLayout& layout, Frame* dst);
 
+    void Draw(const Device& device, RasterizerVulkan& rasterizer, Scheduler& scheduler, size_t image_index,
+              std::list<Layer>& layers, std::span<const Tegra::FramebufferConfig> configs,
+              const Layout::FramebufferLayout& layout, VkFramebuffer host_framebuffer,
+              VkExtent2D render_area);
+
     VkDescriptorSetLayout GetDescriptorSetLayout();
     VkRenderPass GetRenderPass();
     bool HasDepthTexture() const noexcept {

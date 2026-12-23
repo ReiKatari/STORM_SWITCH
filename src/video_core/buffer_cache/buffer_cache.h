@@ -126,49 +126,62 @@ void BufferCache<P>::TickFrame() {
     if (runtime.CanReportMemoryUsage()) {
         total_used_memory = runtime.GetDeviceMemoryUsage();
     }
+    const bool use_lru = Settings::values.use_lru_cache.GetValue();
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
-    if (gpu_memory != nullptr && gpu_memory->UsesNativeTiling()) {
+    if (use_lru) {
+        if (gpu_memory != nullptr && gpu_memory->UsesNativeTiling()) {
 #ifdef __ANDROID__
-        const auto s2 = ComputeSwitch2BufferThresholds(runtime.GetDeviceLocalMemory(), true);
-        const u64 gc_threshold = vram_gc ? s2.expected : s2.critical;
-        if (buffer_bytes >= gc_threshold) {
-            RunGarbageCollector(buffer_bytes >= s2.critical);
-        } else if (vram_gc && (frame_tick % 30) == 0) {
-            RunGarbageCollector(false, 1200);
-        }
+            const auto s2 = ComputeSwitch2BufferThresholds(runtime.GetDeviceLocalMemory(), true);
+            const u64 gc_threshold = vram_gc ? s2.expected : s2.critical;
+            if (buffer_bytes >= gc_threshold) {
+                RunGarbageCollector(buffer_bytes >= s2.critical);
+            } else if (vram_gc && (frame_tick % 30) == 0) {
+                RunGarbageCollector(false, 1200);
+            }
 #else
-        const u64 dev_mem = runtime.GetDeviceLocalMemory();
-        const u64 phys = dev_mem > 0 ? dev_mem : 8_GiB;
-        const auto s2 = ComputeSwitch2BufferThresholds(phys, false);
-        const u64 gc_threshold = vram_gc ? s2.expected : s2.critical;
-        const bool vram_pressure = total_used_memory >= (phys * 90ULL) / 100ULL && buffer_bytes >= s2.expected / 2;
-        if (buffer_bytes >= gc_threshold || vram_pressure) {
-            RunGarbageCollector(buffer_bytes >= s2.critical || vram_pressure);
-        } else if ((frame_tick % (vram_gc ? 60 : 120)) == 0) {
-            RunGarbageCollector(false, vram_gc ? 3600 : 7200);
-        }
+            const u64 dev_mem = runtime.GetDeviceLocalMemory();
+            const u64 phys = dev_mem > 0 ? dev_mem : 8_GiB;
+            const auto s2 = ComputeSwitch2BufferThresholds(phys, false);
+            const u64 gc_threshold = vram_gc ? s2.expected : s2.critical;
+            const bool vram_pressure = total_used_memory >= (phys * 90ULL) / 100ULL && buffer_bytes >= s2.expected / 2;
+            if (buffer_bytes >= gc_threshold || vram_pressure) {
+                RunGarbageCollector(buffer_bytes >= s2.critical || vram_pressure);
+            } else if ((frame_tick % (vram_gc ? 60 : 120)) == 0) {
+                RunGarbageCollector(false, vram_gc ? 3600 : 7200);
+            }
 #endif
-    } else {
+        } else {
 #ifdef __ANDROID__
-        const u64 gc_threshold = vram_gc ? minimum_memory : critical_memory;
-        if (buffer_bytes >= gc_threshold) {
-            RunGarbageCollector(buffer_bytes >= critical_memory);
-        } else if (vram_gc && (frame_tick % 60) == 0) {
-            RunGarbageCollector(false, 3600);
-        }
+            const u64 gc_threshold = vram_gc ? minimum_memory : critical_memory;
+            if (buffer_bytes >= gc_threshold) {
+                RunGarbageCollector(buffer_bytes >= critical_memory);
+            } else if (vram_gc && (frame_tick % 60) == 0) {
+                RunGarbageCollector(false, 3600);
+            }
 #else
-        const u64 gc_threshold = vram_gc ? minimum_memory : critical_memory;
-        if (buffer_bytes >= gc_threshold ||
-            (total_used_memory >= critical_memory && buffer_bytes >= minimum_memory)) {
-            RunGarbageCollector(total_used_memory >= critical_memory);
-        } else if ((frame_tick % 60) == 0) {
-            RunGarbageCollector(false, 3600);
-        }
+            const u64 gc_threshold = vram_gc ? minimum_memory : critical_memory;
+            if (buffer_bytes >= gc_threshold ||
+                (total_used_memory >= critical_memory && buffer_bytes >= minimum_memory)) {
+                RunGarbageCollector(total_used_memory >= critical_memory);
+            } else if ((frame_tick % 60) == 0) {
+                RunGarbageCollector(false, 3600);
+            }
 #endif
+        }
     }
     ++frame_tick;
     delayed_destruction_ring.Tick();
 
+    for (auto& buffer : async_buffers_death_ring) {
+        runtime.FreeDeferredStagingBuffer(buffer);
+    }
+    async_buffers_death_ring.clear();
+}
+
+template <class P>
+void BufferCache<P>::ForceFlushMemory() {
+    RunGarbageCollector(true, 1);
+    delayed_destruction_ring.ClearAll();
     for (auto& buffer : async_buffers_death_ring) {
         runtime.FreeDeferredStagingBuffer(buffer);
     }
@@ -2170,14 +2183,14 @@ void BufferCache<P>::ChangeRegister(BufferId buffer_id) {
 
 template <class P>
 void BufferCache<P>::TouchBuffer(Buffer& buffer, BufferId buffer_id) noexcept {
-    if (buffer_id != NULL_BUFFER_ID) {
+    if (buffer_id != NULL_BUFFER_ID && Settings::values.use_lru_cache.GetValue()) {
         lru_cache.Touch(buffer.getLRUID(), frame_tick);
     }
 }
 
 template <class P>
 void BufferCache<P>::TouchBufferOnce(TouchMemo& memo, Buffer& buffer, BufferId buffer_id) noexcept {
-    if (buffer_id == NULL_BUFFER_ID) {
+    if (buffer_id == NULL_BUFFER_ID || !Settings::values.use_lru_cache.GetValue()) {
         return;
     }
     if (memo.frame == frame_tick && memo.buffer_id == buffer_id &&

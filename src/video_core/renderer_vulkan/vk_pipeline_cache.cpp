@@ -1349,22 +1349,54 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
                                          : Common::ThreadWorker::Priority::Preload)
                        : Common::ThreadWorker::Priority::Background;
     };
-    const auto finish_worker_item = [](const std::shared_ptr<LoadingState>& st, bool is_sync) {
+    const auto finish_worker_item = [this](const std::shared_ptr<LoadingState>& st, bool is_sync) {
         if (!st) {
             return;
         }
-        std::scoped_lock lock{st->mutex};
-        if (is_sync) {
-            ++st->sync_done;
-        }
-        if (!st->stop_loading.stop_requested()) {
-            ++st->built;
-            if (st->has_loaded.load(std::memory_order_acquire) &&
-                !st->is_background.load(std::memory_order_acquire)) {
-                st->callback(VideoCore::LoadCallbackStage::Build, st->built, st->total);
+        bool trigger_bg_flush = false;
+        {
+            std::scoped_lock lock{st->mutex};
+            if (is_sync) {
+                ++st->sync_done;
             }
+            if (!st->stop_loading.stop_requested()) {
+                ++st->built;
+                if (st->has_loaded.load(std::memory_order_acquire) &&
+                    !st->is_background.load(std::memory_order_acquire)) {
+                    st->callback(VideoCore::LoadCallbackStage::Build, st->built, st->total);
+                }
+                if (st->is_background.load(std::memory_order_acquire) &&
+                    st->built >= st->total && st->total > 0) {
+                    trigger_bg_flush = true;
+                }
+            }
+            st->cv.notify_all();
         }
-        st->cv.notify_all();
+        if (trigger_bg_flush && use_vulkan_pipeline_cache &&
+            pipeline_cache_dirty.load(std::memory_order_acquire) &&
+            !vulkan_pipeline_cache_filename.empty() &&
+            !flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
+            const s64 now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                   std::chrono::steady_clock::now().time_since_epoch())
+                                   .count();
+            last_flush_ns.store(now_ns, std::memory_order_release);
+            serialization_thread.QueueWork([this]() {
+                SCOPE_EXIT { flush_in_flight.store(false, std::memory_order_release); };
+                try {
+                    if (!SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename,
+                                                      vulkan_pipeline_cache, CACHE_VERSION)) {
+                        last_flush_ns.store(0, std::memory_order_release);
+                    }
+                } catch (const std::exception& e) {
+                    last_flush_ns.store(0, std::memory_order_release);
+                    LOG_CRITICAL(Render_Vulkan, "PipelineCache worker caught exception: {}",
+                                 e.what());
+                } catch (...) {
+                    last_flush_ns.store(0, std::memory_order_release);
+                    LOG_CRITICAL(Render_Vulkan, "PipelineCache worker caught unknown exception");
+                }
+            });
+        }
     };
 
     const auto load_compute{[&](std::istream& file, FileEnvironment env) {

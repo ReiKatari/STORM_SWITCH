@@ -2373,6 +2373,14 @@ void Java_org_yuzu_yuzu_1emu_NativeLibrary_refreshThreadPolicies(JNIEnv* env, jo
     Common::RefreshThreadPolicies();
 }
 
+void Java_org_yuzu_yuzu_1emu_NativeLibrary_flushMemoryCaches(JNIEnv* env, jobject jobj) {
+    auto& system = EmulationSession::GetInstance().System();
+    if (!system.IsPoweredOn()) {
+        return;
+    }
+    system.GPU().Renderer().RequestMemoryFlush();
+}
+
 jboolean Java_org_yuzu_yuzu_1emu_NativeLibrary_getDebugKnobAt(JNIEnv* env, jobject jobj, jint index) {
     return static_cast<jboolean>(Settings::getDebugKnobAt(static_cast<u8>(index)));
 }

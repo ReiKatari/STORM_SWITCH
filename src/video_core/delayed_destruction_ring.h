@@ -26,6 +26,13 @@ public:
         elements[index].push_back(std::move(object));
     }
 
+    /// Immediately clears all delayed destruction buckets. Caller must guarantee GPU idle first.
+    void ClearAll() {
+        for (auto& bucket : elements) {
+            bucket.clear();
+        }
+    }
+
 private:
     size_t index = 0;
     std::array<std::vector<T>, TICKS_TO_DESTROY> elements;

@@ -221,6 +221,10 @@ public:
 
     void TickFrame();
 
+    /// Forces an aggressive buffer cache trim and drains deferred deletions (Issue #115).
+    /// Caller must ensure the GPU queue has finished prior work first.
+    void ForceFlushMemory();
+
     void WriteMemory(DAddr device_addr, u64 size);
 
     void CachedWriteMemory(DAddr device_addr, u64 size);

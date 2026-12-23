@@ -240,6 +240,22 @@ try
         case Settings::FramePacingMode::Target_120:
             target_fps = 120.0f;
             break;
+        case Settings::FramePacingMode::Target_144:
+            target_fps = 144.0f;
+            break;
+        case Settings::FramePacingMode::Target_165:
+            target_fps = 165.0f;
+            break;
+        case Settings::FramePacingMode::Target_240:
+            target_fps = 240.0f;
+            break;
+        case Settings::FramePacingMode::Target_300:
+            target_fps = 300.0f;
+            break;
+        case Settings::FramePacingMode::Target_Custom:
+            target_fps = static_cast<float>(
+                std::clamp<u16>(Settings::values.custom_fps_limit.GetValue(), 30U, 300U));
+            break;
         default:
             target_fps = 60.0f;
             break;
@@ -294,12 +310,18 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
     rasterizer.ApplyPendingResolutionChange();
 
     if (!render_window.IsShown()) {
+        if (ConsumeMemoryFlushRequest()) {
+            rasterizer.FlushMemoryCaches();
+        }
         return;
     }
     if (rasterizer.FramePresentSkipped()) {
         // The screen keeps the last frame shown.
         gpu.RendererFrameEndNotify();
         rasterizer.TickFrame();
+        if (ConsumeMemoryFlushRequest()) {
+            rasterizer.FlushMemoryCaches();
+        }
         return;
     }
 
@@ -354,6 +376,11 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
 
     gpu.RendererFrameEndNotify();
     rasterizer.TickFrame();
+
+    // Issue #115: Execute user-requested VRAM/cache trim cleanly on the GPU thread at frame end.
+    if (ConsumeMemoryFlushRequest()) {
+        rasterizer.FlushMemoryCaches();
+    }
 
     // Dynamic Performance Scaler - feed frame time only when feature is enabled
     if (Settings::values.dynamic_performance_scaler.GetValue() && performance_scaler) {

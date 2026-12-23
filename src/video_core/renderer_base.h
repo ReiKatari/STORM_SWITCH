@@ -97,7 +97,17 @@ public:
     void RequestScreenshot(void* data, std::function<void(bool)> callback,
                            const Layout::FramebufferLayout& layout);
 
+    /// Thread-safe request to trim GPU caches and deferred deletions at the end of the frame.
+    void RequestMemoryFlush() noexcept {
+        memory_flush_requested.store(true, std::memory_order_release);
+    }
+
 protected:
+    /// Atomically consumes a pending memory flush request on the GPU/present thread.
+    [[nodiscard]] bool ConsumeMemoryFlushRequest() noexcept {
+        return memory_flush_requested.exchange(false, std::memory_order_acq_rel);
+    }
+
     Core::Frontend::EmuWindow& render_window; ///< Reference to the render window handle.
     std::unique_ptr<Core::Frontend::GraphicsContext> context;
     f32 m_current_fps = 0.0f; ///< Current framerate, should be set by the renderer
@@ -110,6 +120,7 @@ private:
     /// Updates the framebuffer layout of the contained render window handle.
     void UpdateCurrentFramebufferLayout();
 
+    std::atomic<bool> memory_flush_requested{false};
     std::shared_ptr<Common::ThreadWorker> screenshot_worker;
 };
 

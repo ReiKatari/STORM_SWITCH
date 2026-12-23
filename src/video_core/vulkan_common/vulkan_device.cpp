@@ -2050,7 +2050,14 @@ void Device::RemoveUnsuitableExtensions() {
     RemoveExtensionIfUnsuitable(extensions.swapchain_maintenance_1, VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME);
 
     // VK_KHR_synchronization2
-    extensions.synchronization2 = features.synchronization2.synchronization2;
+    // Issue #113: Disable synchronization2 on legacy Arm Mali proprietary drivers (e.g. Mali-G77)
+    // to prevent driver regressions; malisx2 keeps it enabled.
+    const bool is_legacy_mali_sync2 = is_mali && !IsMalisx2();
+    extensions.synchronization2 = features.synchronization2.synchronization2 && !is_legacy_mali_sync2;
+    if (is_legacy_mali_sync2 && features.synchronization2.synchronization2) {
+        LOG_INFO(Render_Vulkan,
+                 "Legacy Mali driver detected: disabling VK_KHR_synchronization2 for stability");
+    }
     RemoveExtensionFeatureIfUnsuitable(extensions.synchronization2, features.synchronization2,
                                        VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
 }

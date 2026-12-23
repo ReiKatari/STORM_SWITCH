@@ -39,7 +39,8 @@ SGSR::SGSR(const Device& device, MemoryAllocator& memory_allocator, size_t image
             const auto props = device.GetPhysical().GetFormatProperties(fmt);
             return (props.optimalTilingFeatures & req) == req;
         };
-        if (supports(VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
+        const bool legacy_mali = device.IsMali() && !device.IsMalisx2();
+        if (!legacy_mali && supports(VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
             intermediate_format = VK_FORMAT_A2B10G10R10_UNORM_PACK32;
         } else if (supports(VK_FORMAT_R8G8B8A8_UNORM)) {
             intermediate_format = VK_FORMAT_R8G8B8A8_UNORM;

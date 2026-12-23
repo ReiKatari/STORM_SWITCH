@@ -27,7 +27,7 @@ std::atomic<f32> g_active_display_refresh_hz{60.f};
 } // namespace
 
 void Conductor::SetActiveRefreshRateHz(f32 refresh_rate_hz) {
-    if (refresh_rate_hz >= 30.f && refresh_rate_hz <= 240.f) {
+    if (refresh_rate_hz >= 30.f && refresh_rate_hz <= 300.f) {
         g_active_display_refresh_hz.store(refresh_rate_hz, std::memory_order_relaxed);
     }
 }
@@ -46,18 +46,26 @@ f32 Conductor::GetActiveRefreshRateHz() {
     if (is_switch2) {
         if (const char* text = Settings::GetDebugOverride("EDEN_NX2_VSYNC_HZ")) {
             const long long hz = std::strtoll(text, nullptr, 10);
-            if (hz >= 30 && hz <= 240) {
+            if (hz >= 30 && hz <= 300) {
                 return static_cast<f32>(hz);
             }
         }
 
         const u32 cfg_hz = Settings::values.nx2_vsync_hz.GetValue();
-        if (cfg_hz >= 30 && cfg_hz <= 240) {
+        if (cfg_hz >= 30 && cfg_hz <= 300) {
             return static_cast<f32>(cfg_hz);
         }
     }
 
     switch (pacing_mode) {
+    case Settings::FramePacingMode::Target_300:
+        return 300.f;
+    case Settings::FramePacingMode::Target_240:
+        return 240.f;
+    case Settings::FramePacingMode::Target_165:
+        return 165.f;
+    case Settings::FramePacingMode::Target_144:
+        return 144.f;
     case Settings::FramePacingMode::Target_120:
         return 120.f;
     case Settings::FramePacingMode::Target_90:
@@ -66,10 +74,13 @@ f32 Conductor::GetActiveRefreshRateHz() {
         return 60.f;
     case Settings::FramePacingMode::Target_30:
         return is_switch2 ? 30.f : 60.f;
+    case Settings::FramePacingMode::Target_Custom:
+        return static_cast<f32>(
+            std::clamp<u16>(Settings::values.custom_fps_limit.GetValue(), 30U, 300U));
     case Settings::FramePacingMode::Target_Auto:
     default: {
         const f32 mode_hz = g_active_display_refresh_hz.load(std::memory_order_relaxed);
-        return (mode_hz >= 30.f && mode_hz <= 240.f) ? mode_hz : 60.f;
+        return (mode_hz >= 30.f && mode_hz <= 300.f) ? mode_hz : 60.f;
     }
     }
 }
@@ -184,9 +195,9 @@ s64 Conductor::GetNextTicks() const {
     const s64 ticks = static_cast<s64>(speed_scale * (1000000000.f / effective_fps));
 
     // Hard-clamp tick interval: never allow VSync composition to exceed 33.3ms (minimum 30 FPS compositing).
-    // When speed limit is unlocked, cap at ~240Hz (4.17ms) to eliminate 1000Hz timer wake-up spam.
+    // When speed limit is unlocked, cap at ~300Hz (3.33ms) to eliminate timer wake-up spam while supporting 300 Hz VRR.
     const s64 min_ticks =
-        (settings.use_multi_core.GetValue() && !settings.use_speed_limit.GetValue()) ? 4'166'667
+        (settings.use_multi_core.GetValue() && !settings.use_speed_limit.GetValue()) ? 3'333'333
                                                                                      : 1'000'000;
     return std::clamp<s64>(ticks, min_ticks, 33'333'333);
 }

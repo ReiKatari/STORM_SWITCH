@@ -52,6 +52,12 @@ public:
 
     void TickFrame();
 
+    /// Trims excess idle staging buffers while preserving one warm buffer for common sizes.
+    void TrimUnusedBuffers();
+
+    /// Drops all idle staging buffers immediately (caller must ensure GPU idle first).
+    void PurgeAllUnusedBuffers();
+
 private:
     struct StreamBufferCommit {
         size_t upper_bound;
@@ -109,8 +115,6 @@ private:
 
     void ReleaseLevel(StagingBuffersCache& cache, size_t log2, bool force_all = false,
                       bool keep_one_warm = false);
-    void TrimUnusedBuffers();
-    void PurgeAllUnusedBuffers();
 
     const Device& device;
     MemoryAllocator& memory_allocator;
