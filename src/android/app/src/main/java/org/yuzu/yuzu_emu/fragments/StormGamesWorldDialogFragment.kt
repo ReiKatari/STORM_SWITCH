@@ -793,7 +793,8 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             binding.detailInternalVersion.isVisible = false
         }
         binding.detailGameSize.text = localizeSizeString(game.size)
-        val langsStr = if (game.textLangs.isNotEmpty()) game.textLangs.joinToString(", ") else "Multi"
+        val normalizedLangs = StormWorldGameItem.normalizeTextLangs(game.textLangs, game.title, game.finalTitle)
+        val langsStr = if (normalizedLangs.isNotEmpty()) normalizedLangs.joinToString(", ") else getString(R.string.lang_multi_short)
         binding.detailGameLangs.text = langsStr
         binding.detailGameId.text = if (game.serialId.isNotEmpty()) getString(R.string.id_value_fmt, game.serialId) else ""
         binding.detailBadgePlatform?.let { badge ->
@@ -1309,20 +1310,17 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 holder.b.textInternalVersion.isVisible = false
             }
             holder.b.textGameSize.text = localizeSizeString(item.size)
-            val catalogModLabel = item.textLangs
-                .firstOrNull { it.contains("MOD", ignoreCase = true) }
-                ?.let { org.yuzu.yuzu_emu.model.Game.extractModTag(it).ifBlank { org.yuzu.yuzu_emu.model.Game.normalizeDashAscii(it) } }
-                ?.ifBlank { org.yuzu.yuzu_emu.model.Game.extractModTag(item.finalTitle) }
-                ?: org.yuzu.yuzu_emu.model.Game.extractModTag(item.finalTitle)
-            val nonModLangs = item.textLangs.filterNot { it.contains("MOD", ignoreCase = true) }
-            if (nonModLangs.isNotEmpty()) {
-                holder.b.textGameLangs.isVisible = true
-                holder.b.textGameLangs.text = nonModLangs.joinToString(", ")
-            } else if (catalogModLabel.isEmpty()) {
-                holder.b.textGameLangs.isVisible = true
-                holder.b.textGameLangs.setText(R.string.lang_multi_short)
+            val dispLangs = StormWorldGameItem.normalizeTextLangs(item.textLangs, item.title, item.finalTitle)
+            val catalogModLabel = dispLangs
+                .firstOrNull { StormWorldGameItem.isModLanguageTag(it) }
+                ?: StormWorldGameItem.cleanModLangTag(
+                    org.yuzu.yuzu_emu.model.Game.extractModTag(item.finalTitle)
+                )
+            holder.b.textGameLangs.isVisible = true
+            if (dispLangs.isNotEmpty()) {
+                holder.b.textGameLangs.text = dispLangs.joinToString(", ")
             } else {
-                holder.b.textGameLangs.isVisible = false
+                holder.b.textGameLangs.setText(R.string.lang_multi_short)
             }
             holder.b.textGameSerial.text = item.serialId
 

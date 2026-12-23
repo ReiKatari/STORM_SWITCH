@@ -30,24 +30,10 @@ class StormGamesWorldViewModel : ViewModel() {
         return when (filter) {
             StormGamesWorldDialogFragment.LanguageFilter.ALL -> true
             StormGamesWorldDialogFragment.LanguageFilter.RUS -> {
-                val full = "${g.title} ${g.finalTitle} ${g.description}".lowercase(Locale.ROOT)
-                val hasTextLang = g.textLangs.any {
-                    val l = it.lowercase(Locale.ROOT).trim()
-                    l == "ru" || l == "rus" || l == "russian" || l.startsWith("ru-")
-                }
-                hasTextLang || full.contains("rus") || full.contains("рус") ||
-                    full.contains("русификатор") || full.contains("озвучка")
+                StormWorldGameItem.matchesRusFilter(g.textLangs, g.title, g.finalTitle, g.description)
             }
             StormGamesWorldDialogFragment.LanguageFilter.ENG -> {
-                val full = "${g.title} ${g.finalTitle}".lowercase(Locale.ROOT)
-                val hasTextLang = g.textLangs.any {
-                    val l = it.lowercase(Locale.ROOT).trim()
-                    l == "en" || l == "eng" || l == "english" || l.startsWith("en-")
-                }
-                hasTextLang || full.contains("eng") || full.contains("english") || g.regions.any { r ->
-                    val reg = r.uppercase(Locale.ROOT)
-                    reg == "US" || reg == "USA" || reg == "EUR"
-                }
+                StormWorldGameItem.matchesEngFilter(g.textLangs, g.title, g.finalTitle, g.regions)
             }
             StormGamesWorldDialogFragment.LanguageFilter.MULTI -> {
                 g.textLangs.size >= 2 || g.textLangs.any {
@@ -60,9 +46,10 @@ class StormGamesWorldViewModel : ViewModel() {
             }
             StormGamesWorldDialogFragment.LanguageFilter.DLC_OR_MODS -> {
                 val full = "${g.title} ${g.finalTitle}".lowercase(Locale.ROOT)
-                g.dlcCount > 0 || g.modCount > 0 || g.dlcs.isNotEmpty() ||
-                    full.contains("dlc") || full.contains("mod") || full.contains("мод") ||
-                    full.contains("дополнение") || full.contains("update") || full.contains("обновление")
+                g.dlcCount > 0 || g.dlcs.isNotEmpty() ||
+                    StormWorldGameItem.matchesModFilter(g.textLangs, g.title, g.finalTitle, g.modCount) ||
+                    full.contains("dlc") || full.contains("дополнение") ||
+                    full.contains("update") || full.contains("обновление")
             }
         }
     }
@@ -101,9 +88,10 @@ class StormGamesWorldViewModel : ViewModel() {
                 val matchFinal = g.finalTitle.lowercase(Locale.ROOT).contains(q)
                 val matchTid = g.serialId.lowercase(Locale.ROOT).contains(q)
                 val matchPlat = g.platformName.lowercase(Locale.ROOT).contains(q)
+                val matchLang = StormWorldGameItem.matchesLanguageSearch(g.textLangs, q)
                 val matchExt = g.extensionClean.lowercase(Locale.ROOT) == q ||
                     g.realExtension.lowercase(Locale.ROOT) == q
-                if (!matchTitle && !matchFinal && !matchTid && !matchExt && !matchPlat) continue
+                if (!matchTitle && !matchFinal && !matchTid && !matchExt && !matchPlat && !matchLang) continue
             }
             filteredAndSortedGames.add(g)
         }

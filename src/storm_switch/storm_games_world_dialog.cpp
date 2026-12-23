@@ -147,13 +147,45 @@ void StormGamesWorldDialog::LoadCachedCatalog() {
     }
     bool loaded = false;
     if (!cached_arr.isEmpty()) {
+        if (StormSgw::NormalizeCatalogJsonArray(cached_arr)) {
+            const QByteArray healed_bytes = QJsonDocument(cached_arr).toJson(QJsonDocument::Compact);
+            const QByteArray healed_hash = QCryptographicHash::hash(healed_bytes, QCryptographicHash::Sha256);
+            {
+                std::lock_guard<std::mutex> lock(s_global_cache_mutex);
+                s_cached_catalog_games = cached_arr;
+                s_cached_catalog_hash = healed_hash;
+            }
+            std::ignore = QtConcurrent::run([healed_bytes]() {
+                StormCatalogCache::Instance().SaveCache(healed_bytes);
+            });
+        }
         ParseCatalogArray(cached_arr);
         loaded = true;
     }
     if (!loaded) {
         const QByteArray cached_data = StormCatalogCache::Instance().GetRawCacheData();
         if (!cached_data.isEmpty()) {
-            ParseCatalogData(cached_data);
+            const QJsonDocument doc = QJsonDocument::fromJson(cached_data);
+            if (doc.isArray()) {
+                QJsonArray arr = doc.array();
+                if (StormSgw::NormalizeCatalogJsonArray(arr)) {
+                    const QByteArray healed_bytes = QJsonDocument(arr).toJson(QJsonDocument::Compact);
+                    const QByteArray healed_hash = QCryptographicHash::hash(healed_bytes, QCryptographicHash::Sha256);
+                    {
+                        std::lock_guard<std::mutex> lock(s_global_cache_mutex);
+                        s_cached_catalog_games = arr;
+                        s_cached_catalog_hash = healed_hash;
+                    }
+                    std::ignore = QtConcurrent::run([healed_bytes]() {
+                        StormCatalogCache::Instance().SaveCache(healed_bytes);
+                    });
+                    ParseCatalogArray(arr);
+                } else {
+                    ParseCatalogData(cached_data);
+                }
+            } else {
+                ParseCatalogData(cached_data);
+            }
             loaded = true;
         }
     }
@@ -425,7 +457,7 @@ void StormGamesWorldDialog::SetupUI() {
     games_tree->setColumnWidth(2, 118);
     games_tree->setColumnWidth(3, 96);
     games_tree->setColumnWidth(4, 145);
-    games_tree->setColumnWidth(5, 92);
+    games_tree->setColumnWidth(5, 118);
     games_tree->setColumnWidth(6, 118);
 
     connect(games_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item, int column) {

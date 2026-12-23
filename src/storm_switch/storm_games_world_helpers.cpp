@@ -408,20 +408,8 @@ int ExtractModCount(const QString& title, const QString& final_title, const QStr
         if (ok && count > 0) return count;
     }
 
-    const QString combined = (title + QLatin1Char(' ') + final_title).toLower();
-    if (combined.contains(QStringLiteral("mod")) ||
-        combined.contains(QStringLiteral("русификатор")) ||
-        combined.contains(QStringLiteral("озвучка"))) {
+    if (StormSgw::MatchesModFilter(text_langs, title, final_title, 0)) {
         return 1;
-    }
-
-    for (const auto& l : text_langs) {
-        const QString lower_l = l.toLower();
-        if (lower_l.contains(QStringLiteral("mod")) ||
-            lower_l.contains(QStringLiteral("русификатор")) ||
-            lower_l.contains(QStringLiteral("озвучка"))) {
-            return 1;
-        }
     }
 
     return 0;

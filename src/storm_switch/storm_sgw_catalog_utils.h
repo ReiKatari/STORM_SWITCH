@@ -13,6 +13,388 @@
 
 namespace StormSgw {
 
+inline QString NormalizeUnicodeDashesAscii(QString value) {
+    value.replace(QChar(0x2012), QLatin1Char('-'));
+    value.replace(QChar(0x2013), QLatin1Char('-'));
+    value.replace(QChar(0x2014), QLatin1Char('-'));
+    value.replace(QChar(0x2015), QLatin1Char('-'));
+    value.replace(QChar(0xA789), QLatin1Char('-'));
+    return value;
+}
+
+inline QString NormalizeRuTagInTitle(const QString& input) {
+    if (input.isEmpty()) {
+        return input;
+    }
+    static const QRegularExpression bracket_rx(QStringLiteral(R"(\[([^\]\r\n]+)\])"));
+    static const QRegularExpression mod_word_rx(QStringLiteral(R"(\bmod\b)"),
+                                                QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression ru_word_rx(QStringLiteral(R"(\bru\b)"),
+                                               QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression mod_dash_rx(QStringLiteral(R"(\s*-\s*)"));
+    static const QRegularExpression ws_rx(QStringLiteral(R"(\s+)"));
+
+    QString out;
+    out.reserve(input.size() + 8);
+    qsizetype last_pos = 0;
+    auto it = bracket_rx.globalMatch(input);
+    while (it.hasNext()) {
+        const auto m = it.next();
+        out.append(input.mid(last_pos, m.capturedStart() - last_pos));
+        const QString inner_raw = m.captured(1);
+        const QString inner_trim = inner_raw.trimmed();
+        if (inner_trim.compare(QStringLiteral("RU"), Qt::CaseInsensitive) == 0) {
+            out.append(QStringLiteral("[RUS]"));
+        } else if (mod_word_rx.match(inner_trim).hasMatch()) {
+            QString inner = NormalizeUnicodeDashesAscii(inner_trim);
+            inner.replace(mod_dash_rx, QStringLiteral(" - "));
+            inner.replace(ws_rx, QStringLiteral(" "));
+            inner.replace(ru_word_rx, QStringLiteral("RUS"));
+            out.append(QLatin1Char('['));
+            out.append(inner.trimmed());
+            out.append(QLatin1Char(']'));
+        } else {
+            out.append(m.captured(0));
+        }
+        last_pos = m.capturedEnd();
+    }
+    out.append(input.mid(last_pos));
+    return out;
+}
+
+inline QString CleanModLangTag(const QString& raw) {
+    QString s = NormalizeUnicodeDashesAscii(raw).trimmed();
+    while (s.startsWith(QLatin1Char('[')) && s.endsWith(QLatin1Char(']')) && s.size() >= 2) {
+        s = s.mid(1, s.size() - 2).trimmed();
+    }
+    s.remove(QLatin1Char('['));
+    s.remove(QLatin1Char(']'));
+    static const QRegularExpression ws_rx(QStringLiteral(R"(\s+)"));
+    s.replace(ws_rx, QStringLiteral(" "));
+    s = s.trimmed();
+    if (s.isEmpty()) {
+        return {};
+    }
+
+    static const QRegularExpression mod_exact_rx(
+        QStringLiteral(R"(^mod$)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression mod_prefix_rx(
+        QStringLiteral(R"(^mod(?:\s*-\s*|\s+)(.+)$)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression mod_word_rx(
+        QStringLiteral(R"(\bmod\b)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression dash_rx(QStringLiteral(R"(\s*-\s*)"));
+    static const QRegularExpression ru_rx(
+        QStringLiteral(R"(\b(?:ru|rus)\b)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression eng_rx(
+        QStringLiteral(R"(\beng\b)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression m_prefix_rx(
+        QStringLiteral(R"(\bm\.\s*(?=(?:RUS|ENG)\b))"), QRegularExpression::CaseInsensitiveOption);
+
+    if (mod_exact_rx.match(s).hasMatch()) {
+        return QStringLiteral("MOD");
+    }
+    const auto m = mod_prefix_rx.match(s);
+    if (m.hasMatch()) {
+        QString body = m.captured(1).trimmed();
+        body.replace(dash_rx, QStringLiteral(" - "));
+        body.replace(ru_rx, QStringLiteral("RUS"));
+        body.replace(eng_rx, QStringLiteral("ENG"));
+        body.replace(m_prefix_rx, QStringLiteral("M. "));
+        body.replace(ws_rx, QStringLiteral(" "));
+        body = body.trimmed();
+        if (body.isEmpty()) {
+            return QStringLiteral("MOD");
+        }
+        return QStringLiteral("MOD - %1").arg(body);
+    }
+    if (mod_word_rx.match(s).hasMatch() && s.contains(QLatin1Char('-'))) {
+        s.replace(mod_word_rx, QStringLiteral("MOD"));
+        s.replace(dash_rx, QStringLiteral(" - "));
+        s.replace(ru_rx, QStringLiteral("RUS"));
+        s.replace(eng_rx, QStringLiteral("ENG"));
+        s.replace(m_prefix_rx, QStringLiteral("M. "));
+        s.replace(ws_rx, QStringLiteral(" "));
+        return s.trimmed();
+    }
+    return {};
+}
+
+inline bool IsModLanguageTag(const QString& raw) {
+    return !CleanModLangTag(raw).isEmpty();
+}
+
+inline QString NormalizeLanguageToken(const QString& raw) {
+    QString s = NormalizeUnicodeDashesAscii(raw).trimmed();
+    while (s.startsWith(QLatin1Char('[')) && s.endsWith(QLatin1Char(']')) && s.size() >= 2) {
+        s = s.mid(1, s.size() - 2).trimmed();
+    }
+    s.remove(QLatin1Char('['));
+    s.remove(QLatin1Char(']'));
+    static const QRegularExpression ws_rx(QStringLiteral(R"(\s+)"));
+    s.replace(ws_rx, QStringLiteral(" "));
+    s = s.trimmed();
+    if (s.isEmpty()) {
+        return {};
+    }
+
+    const QString mod_clean = CleanModLangTag(s);
+    if (!mod_clean.isEmpty()) {
+        return mod_clean;
+    }
+    const QString upper = s.toUpper();
+    if (upper == QStringLiteral("RU") || upper == QStringLiteral("RUS")) {
+        return QStringLiteral("RUS");
+    }
+    if (upper == QStringLiteral("EN") || upper == QStringLiteral("ENG")) {
+        return QStringLiteral("ENG");
+    }
+    if (upper == QStringLiteral("MULTI")) {
+        return QStringLiteral("Multi");
+    }
+    if (s.size() >= 2 && s.size() <= 3 && s.toLower() != upper) {
+        bool all_ascii_alpha = true;
+        for (const QChar ch : s) {
+            if (!((ch >= QLatin1Char('a') && ch <= QLatin1Char('z')) ||
+                  (ch >= QLatin1Char('A') && ch <= QLatin1Char('Z')))) {
+                all_ascii_alpha = false;
+                break;
+            }
+        }
+        if (all_ascii_alpha) {
+            return upper;
+        }
+    }
+    return s;
+}
+
+inline QStringList NormalizeTextLangs(const QStringList& raw_langs, const QString& title = {},
+                                      const QString& final_title = {}, const QString& file_name = {}) {
+    QStringList official_langs;
+    QStringList mod_langs;
+    bool has_official_rus = false;
+    bool has_eng = false;
+
+    auto add_token = [&](const QString& candidate) {
+        const QString norm = NormalizeLanguageToken(candidate);
+        if (norm.isEmpty()) {
+            return;
+        }
+        if (IsModLanguageTag(norm)) {
+            if (!mod_langs.contains(norm, Qt::CaseInsensitive)) {
+                mod_langs.append(norm);
+            }
+            return;
+        }
+        if (norm.compare(QStringLiteral("RUS"), Qt::CaseInsensitive) == 0) {
+            has_official_rus = true;
+        } else if (norm.compare(QStringLiteral("ENG"), Qt::CaseInsensitive) == 0) {
+            has_eng = true;
+        }
+        if (!official_langs.contains(norm, Qt::CaseInsensitive)) {
+            official_langs.append(norm);
+        }
+    };
+
+    static const QRegularExpression mod_start_rx(
+        QStringLiteral(R"(^mod\b)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression lang_tag_rx(
+        QStringLiteral(R"(^(?:ru|rus|en|eng)$)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression bracket_rx(QStringLiteral(R"(\[([^\]\r\n]+)\])"));
+
+    auto add_structured_segment = [&](const QString& seg, bool strict_official_only) {
+        const QString trimmed = NormalizeUnicodeDashesAscii(seg).trimmed();
+        if (trimmed.isEmpty()) {
+            return;
+        }
+        if (mod_start_rx.match(trimmed).hasMatch()) {
+            add_token(trimmed);
+            return;
+        }
+        if (trimmed.contains(QLatin1Char('+'))) {
+            const QStringList parts = trimmed.split(QLatin1Char('+'));
+            for (int i = 0; i < parts.size(); ++i) {
+                const QString p = parts[i].trimmed();
+                if (p.isEmpty()) {
+                    continue;
+                }
+                if (mod_start_rx.match(p).hasMatch()) {
+                    add_token(parts.mid(i).join(QStringLiteral(" + ")));
+                    break;
+                }
+                if (!strict_official_only || lang_tag_rx.match(p).hasMatch()) {
+                    add_token(p);
+                }
+            }
+            return;
+        }
+        if (!strict_official_only || lang_tag_rx.match(trimmed).hasMatch()) {
+            add_token(trimmed);
+        }
+    };
+
+    for (const QString& raw : raw_langs) {
+        const QString entry = raw.trimmed();
+        if (entry.isEmpty()) {
+            continue;
+        }
+        if (entry.contains(QLatin1Char('[')) && entry.contains(QLatin1Char(']'))) {
+            qsizetype last_pos = 0;
+            auto it = bracket_rx.globalMatch(entry);
+            while (it.hasNext()) {
+                const auto m = it.next();
+                const QString outside = entry.mid(last_pos, m.capturedStart() - last_pos);
+                for (const QString& piece : outside.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                    add_structured_segment(piece, false);
+                }
+                add_structured_segment(m.captured(1), false);
+                last_pos = m.capturedEnd();
+            }
+            const QString tail = entry.mid(last_pos);
+            for (const QString& piece : tail.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                add_structured_segment(piece, false);
+            }
+        } else if (entry.contains(QLatin1Char(',')) && !mod_start_rx.match(entry).hasMatch()) {
+            for (const QString& piece : entry.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                add_structured_segment(piece, false);
+            }
+        } else {
+            add_structured_segment(entry, false);
+        }
+    }
+
+    for (const QString* src : {&final_title, &title, &file_name}) {
+        if (src->isEmpty()) {
+            continue;
+        }
+        auto it = bracket_rx.globalMatch(*src);
+        while (it.hasNext()) {
+            add_structured_segment(it.next().captured(1), true);
+        }
+    }
+
+    QStringList out;
+    if (has_official_rus) {
+        out.append(QStringLiteral("RUS"));
+        out.append(QStringLiteral("ENG"));
+        for (const QString& l : official_langs) {
+            if (l.compare(QStringLiteral("RUS"), Qt::CaseInsensitive) != 0 &&
+                l.compare(QStringLiteral("ENG"), Qt::CaseInsensitive) != 0) {
+                out.append(l);
+            }
+        }
+    } else {
+        out = official_langs;
+    }
+    for (const QString& m : mod_langs) {
+        if (!out.contains(m, Qt::CaseInsensitive)) {
+            out.append(m);
+        }
+    }
+    return out;
+}
+
+inline bool MatchesRusFilter(const QStringList& text_langs, const QString& title,
+                             const QString& final_title) {
+    static const QRegularExpression lang_ru_rx(
+        QStringLiteral(R"(\b(?:ru|rus|russian)\b)"), QRegularExpression::CaseInsensitiveOption);
+    for (const QString& l : text_langs) {
+        if (lang_ru_rx.match(l).hasMatch() || l.contains(QStringLiteral("рус"), Qt::CaseInsensitive)) {
+            return true;
+        }
+    }
+    static const QRegularExpression title_ru_rx(
+        QStringLiteral(R"(\[\s*ru(?:s)?\s*\]|\(\s*ru(?:s)?\s*\)|\bmod\s*-\s*(?:m\.\s*)?ru(?:s)?\b|рус|русификатор|озвучка)"),
+        QRegularExpression::CaseInsensitiveOption);
+    return title_ru_rx.match(title).hasMatch() || title_ru_rx.match(final_title).hasMatch();
+}
+
+inline bool MatchesModFilter(const QStringList& text_langs, const QString& title,
+                             const QString& final_title, int mod_count = 0) {
+    if (mod_count > 0) {
+        return true;
+    }
+    static const QRegularExpression mod_rx(
+        QStringLiteral(R"(\bmod\b|русификатор|озвучка)"), QRegularExpression::CaseInsensitiveOption);
+    for (const QString& l : text_langs) {
+        if (mod_rx.match(l).hasMatch()) {
+            return true;
+        }
+    }
+    return mod_rx.match(title).hasMatch() || mod_rx.match(final_title).hasMatch();
+}
+
+inline bool MatchesLanguageSearch(const QStringList& text_langs, const QString& query) {
+    QString q = NormalizeUnicodeDashesAscii(query).trimmed().toLower();
+    if (q.isEmpty()) {
+        return false;
+    }
+    while (q.startsWith(QLatin1Char('[')) && q.endsWith(QLatin1Char(']')) && q.size() >= 2) {
+        q = q.mid(1, q.size() - 2).trimmed();
+    }
+    if (q == QStringLiteral("ru")) {
+        q = QStringLiteral("rus");
+    } else if (q == QStringLiteral("en")) {
+        q = QStringLiteral("eng");
+    }
+    for (const QString& l : text_langs) {
+        const QString ll = NormalizeUnicodeDashesAscii(l).toLower();
+        if (ll.contains(q)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+inline bool NormalizeCatalogJsonObject(QJsonObject& obj) {
+    bool changed = false;
+    const QString raw_title = obj[QStringLiteral("title")].toString();
+    const QString norm_title = NormalizeRuTagInTitle(raw_title);
+    if (norm_title != raw_title) {
+        obj[QStringLiteral("title")] = norm_title;
+        changed = true;
+    }
+
+    const QString raw_final = obj[QStringLiteral("finalTitle")].toString();
+    const QString norm_final = NormalizeRuTagInTitle(raw_final);
+    if (norm_final != raw_final) {
+        obj[QStringLiteral("finalTitle")] = norm_final;
+        changed = true;
+    }
+
+    const QString file_name = obj[QStringLiteral("fileName")].toString().trimmed();
+    QStringList raw_langs;
+    const QJsonArray lang_arr = obj[QStringLiteral("textLangs")].toArray();
+    raw_langs.reserve(lang_arr.size());
+    for (const auto& lv : lang_arr) {
+        raw_langs.append(lv.toString());
+    }
+    const QStringList norm_langs = NormalizeTextLangs(raw_langs, norm_title, norm_final, file_name);
+    if (norm_langs != raw_langs) {
+        QJsonArray out_arr;
+        for (const QString& l : norm_langs) {
+            out_arr.append(l);
+        }
+        obj[QStringLiteral("textLangs")] = out_arr;
+        changed = true;
+    }
+    return changed;
+}
+
+inline bool NormalizeCatalogJsonArray(QJsonArray& arr) {
+    bool changed = false;
+    for (int i = 0; i < arr.size(); ++i) {
+        if (!arr[i].isObject()) {
+            continue;
+        }
+        QJsonObject obj = arr[i].toObject();
+        if (NormalizeCatalogJsonObject(obj)) {
+            arr[i] = obj;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 inline QString NormalizeCloudFileNameStem(const QString& file_name) {
     QString s = file_name.trimmed();
     if (s.isEmpty()) {
@@ -28,9 +410,8 @@ inline QString NormalizeCloudFileNameStem(const QString& file_name) {
     s.replace(QLatin1Char(':'), QLatin1Char('-'));
     s.replace(QLatin1Char('/'), QLatin1Char('-'));
     s.replace(QLatin1Char('\\'), QLatin1Char('-'));
-    s.replace(QChar(0x2013), QLatin1Char('-'));
-    s.replace(QChar(0x2014), QLatin1Char('-'));
-    s.replace(QChar(0xA789), QLatin1Char('-'));
+    s = NormalizeUnicodeDashesAscii(s);
+    s = NormalizeRuTagInTitle(s);
     static const QRegularExpression dash_rx(QStringLiteral(R"(\s*-\s*)"));
     s.replace(dash_rx, QStringLiteral(" - "));
     static const QRegularExpression ws_rx(QStringLiteral(R"(\s+)"));
@@ -184,7 +565,7 @@ inline QString BuildCatalogDedupKey(const QString& serial_id, const QString& ver
     }
     reg_sorted.sort();
     QStringList lang_sorted;
-    for (const QString& l : text_langs) {
+    for (const QString& l : NormalizeTextLangs(text_langs)) {
         lang_sorted.append(l.trimmed().toUpper());
     }
     lang_sorted.sort();
@@ -221,11 +602,12 @@ inline bool ReconcileDisplayTitleWithFileName(const QString& file_name, QString&
         if (from_file) {
             const auto m_ft = ver_rx.match(final_title);
             if (!m_ft.hasMatch() || CleanVersionToken(m_ft.captured(1)) != v_str) {
-                final_title = file_stem;
+                final_title = NormalizeRuTagInTitle(file_stem);
                 return true;
             }
         }
     }
+    final_title = NormalizeRuTagInTitle(final_title);
     const QString clean_obj_v = CleanVersionToken(obj_version);
     if (!clean_obj_v.isEmpty() && out_version.trimmed().isEmpty()) {
         out_version = clean_obj_v;

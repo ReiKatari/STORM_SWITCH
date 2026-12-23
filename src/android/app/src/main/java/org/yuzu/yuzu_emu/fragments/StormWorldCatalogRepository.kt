@@ -234,7 +234,8 @@ object StormWorldCatalogRepository {
             val fullCandidateStr = "$fileName ${gm.title.lowercase(Locale.ROOT)}"
             val modCount = StormWorldGameItem.extractModCount(fullCandidateStr)
             val dlcCount = StormWorldGameItem.extractDlcCount(fullCandidateStr)
-            val hasRus = fullCandidateStr.contains("rus") || fullCandidateStr.contains("рус")
+            val hasRus = fullCandidateStr.contains("rus") || fullCandidateStr.contains("рус") ||
+                Regex("""\[\s*ru\s*\]""").containsMatchIn(fullCandidateStr)
             val gmVerClean = gm.version.trim().lowercase(Locale.ROOT).removePrefix("v").trim()
             val gmIntVer = gm.internalVersion.trim().removePrefix("v").trim()
             val finalIntVer = if (gmIntVer.isNotEmpty() && gmIntVer != "0") {
@@ -285,7 +286,8 @@ object StormWorldCatalogRepository {
                         val stem = lower.substringBeforeLast('.')
                         val modCount = StormWorldGameItem.extractModCount(lower)
                         val dlcCount = StormWorldGameItem.extractDlcCount(lower)
-                        val hasRus = lower.contains("rus") || lower.contains("рус")
+                        val hasRus = lower.contains("rus") || lower.contains("рус") ||
+                            Regex("""\[\s*ru\s*\]""").containsMatchIn(lower)
                         val tidMatch = Regex("""\b(01[0-9a-f]{14})\b""").find(lower) ?: Regex("""\[([0-9a-f]{16})\]""").find(lower)
                         val rawTid = tidMatch?.groupValues?.get(1)?.lowercase(Locale.ROOT) ?: ""
                         val num = rawTid.toULongOrNull(16) ?: 0uL
@@ -356,7 +358,8 @@ object StormWorldCatalogRepository {
                         val stem = lower.substringBeforeLast('.')
                         val modCount = StormWorldGameItem.extractModCount(lower)
                         val dlcCount = StormWorldGameItem.extractDlcCount(lower)
-                        val hasRus = lower.contains("rus") || lower.contains("рус")
+                        val hasRus = lower.contains("rus") || lower.contains("рус") ||
+                            Regex("""\[\s*ru\s*\]""").containsMatchIn(lower)
                         val tidMatch = Regex("""\b(01[0-9a-f]{14})\b""").find(lower) ?: Regex("""\[([0-9a-f]{16})\]""").find(lower)
                         val rawTid = tidMatch?.groupValues?.get(1)?.lowercase(Locale.ROOT) ?: ""
                         val num = rawTid.toULongOrNull(16) ?: 0uL
@@ -961,11 +964,22 @@ object StormWorldCatalogRepository {
             }
 
             val list = mutableListOf<StormWorldGameItem>()
+            var cacheNeedsHeal = false
             if (jsonStr.isNotBlank()) {
                 val jsonArr = JSONArray(jsonStr)
                 for (i in 0 until jsonArr.length()) {
                     val obj = jsonArr.optJSONObject(i) ?: continue
+                    val rawTitleBefore = obj.optString("title")
+                    val rawFinalBefore = obj.optString("finalTitle")
+                    val rawLangsArr = obj.optJSONArray("textLangs")
+                    val rawLangsBefore = mutableListOf<String>()
+                    if (rawLangsArr != null) {
+                        for (li in 0 until rawLangsArr.length()) rawLangsBefore.add(rawLangsArr.optString(li))
+                    }
                     val item = StormWorldGameItem.fromJson(obj)
+                    if (item.title != rawTitleBefore || item.finalTitle != rawFinalBefore || item.textLangs != rawLangsBefore) {
+                        cacheNeedsHeal = true
+                    }
                     val resolvedCover = if (item.cover.isNotBlank() && item.cover.startsWith("http")) {
                         item.cover
                     } else {
@@ -1032,12 +1046,14 @@ object StormWorldCatalogRepository {
                 t.contains("копия") || t.contains("рљропрёсџ") || t.contains("(copy)")
             }.distinctBy { item ->
                 val ext = item.extensionClean
-                val normFt = item.finalTitle.trim()
+                val normFt = StormWorldGameItem.normalizeRuTagInTitle(item.finalTitle.trim())
                     .replace(':', '-')
                     .replace('/', '-')
                     .replace('\\', '-')
+                    .replace('\u2012', '-')
                     .replace('\u2013', '-')
                     .replace('\u2014', '-')
+                    .replace('\u2015', '-')
                     .replace('\uA789', '-')
                     .replace(Regex("""\s*-\s*"""), " - ")
                     .replace(Regex("""\s+"""), " ")
@@ -1045,15 +1061,19 @@ object StormWorldCatalogRepository {
                 val k = (item.serialId.ifEmpty { item.title }).uppercase(Locale.ROOT)
                 val cleanVer = item.version.split(" ").firstOrNull().orEmpty().removePrefix("v").removePrefix("V")
                 val regs = item.regions.map { it.trim().uppercase(Locale.ROOT) }.sorted().joinToString(",")
-                val langs = item.textLangs.map { it.trim().uppercase(Locale.ROOT) }.sorted().joinToString(",")
+                val langs = item.textLangs.map { StormWorldGameItem.normalizeLanguageToken(it).uppercase(Locale.ROOT) }.sorted().joinToString(",")
                 if (normFt.isNotEmpty()) {
                     "ft:$normFt|$ext"
                 } else {
                     "meta:$k|$cleanVer|${item.internalVersion}|$regs|$langs|${item.dlcCount}|${item.modCount}|$ext"
                 }
             }
-            memoryCachedCatalog = result
-            catalogIndexBySerial = buildCatalogSerialIndex(result)
+            if (cacheNeedsHeal && result.isNotEmpty()) {
+                saveCatalogCache(context, result)
+            } else {
+                memoryCachedCatalog = result
+                catalogIndexBySerial = buildCatalogSerialIndex(result)
+            }
             result
         } catch (e: Exception) {
             Log.error("[StormGamesWorld] Failed to read cached catalog: ${e.message}")
@@ -1326,14 +1346,16 @@ object StormWorldCatalogRepository {
                         for (r in 0 until regArr.length()) regList.add(regArr.optString(r))
                     }
 
-                    val langList = mutableListOf<String>()
+                    val rawLangList = mutableListOf<String>()
                     val langArr = obj.optJSONArray("textLangs")
                     if (langArr != null) {
-                        for (l in 0 until langArr.length()) langList.add(langArr.optString(l))
+                        for (l in 0 until langArr.length()) rawLangList.add(langArr.optString(l))
                     }
 
-                    val rawTitle = obj.optString("title")
-                    val rawFinalTitle = obj.optString("finalTitle")
+                    val rawTitle = StormWorldGameItem.normalizeRuTagInTitle(obj.optString("title"))
+                    val rawFinalTitle = StormWorldGameItem.normalizeRuTagInTitle(obj.optString("finalTitle"))
+                    val primaryFileNamePre = obj.optString("fileName", "").trim()
+                    val langList = StormWorldGameItem.normalizeTextLangs(rawLangList, rawTitle, rawFinalTitle, primaryFileNamePre)
                     var rawVersion = obj.optString("version", "1.0.0").removePrefix("v").removePrefix("V").trim()
                     var internalVer = ""
                     var serialId = obj.optString("serialId").trim()
@@ -1351,12 +1373,10 @@ object StormWorldCatalogRepository {
                     val dlcNum = dlcMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0
 
                     val modMatch = Regex("""(?:\+|[\(\[])(\d+)M(?:\)|\]|\+)""", RegexOption.IGNORE_CASE).find(rawFinalTitle)
-                    var modNum = modMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                    val modNumFromTitle = modMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                    var modNum = modNumFromTitle
                     if (modNum == 0) {
-                        if (rawFinalTitle.contains("MOD", ignoreCase = true) || rawTitle.contains("MOD", ignoreCase = true) ||
-                            langList.any { it.contains("MOD", ignoreCase = true) || it.contains("русификатор", ignoreCase = true) || it.contains("озвучка", ignoreCase = true) } ||
-                            rawFinalTitle.contains("русификатор", ignoreCase = true) || rawTitle.contains("русификатор", ignoreCase = true) ||
-                            rawFinalTitle.contains("озвучка", ignoreCase = true) || rawTitle.contains("озвучка", ignoreCase = true)) {
+                        if (StormWorldGameItem.matchesModFilter(langList, rawTitle, rawFinalTitle, 0)) {
                             modNum = 1
                         }
                     }
@@ -1383,14 +1403,18 @@ object StormWorldCatalogRepository {
                     }
 
                     fun normalizeStem(fn: String): String {
-                        val base = fn.trim().substringAfterLast('/').substringAfterLast('\\')
-                            .replace(Regex("""\.(nsz|nsp|xci|xcz)$""", RegexOption.IGNORE_CASE), "")
-                            .replace(':', '-')
-                            .replace('/', '-')
-                            .replace('\\', '-')
-                            .replace('\u2013', '-')
-                            .replace('\u2014', '-')
-                            .replace('\uA789', '-')
+                        val base = StormWorldGameItem.normalizeRuTagInTitle(
+                            fn.trim().substringAfterLast('/').substringAfterLast('\\')
+                                .replace(Regex("""\.(nsz|nsp|xci|xcz)$""", RegexOption.IGNORE_CASE), "")
+                                .replace(':', '-')
+                                .replace('/', '-')
+                                .replace('\\', '-')
+                                .replace('\u2012', '-')
+                                .replace('\u2013', '-')
+                                .replace('\u2014', '-')
+                                .replace('\u2015', '-')
+                                .replace('\uA789', '-')
+                        )
                             .replace(Regex("""\s*-\s*"""), " - ")
                             .replace(Regex("""\s+"""), " ")
                         return base.trim().lowercase(Locale.ROOT)
@@ -1426,12 +1450,16 @@ object StormWorldCatalogRepository {
                             val isNsz = vFmt == "nsz"
                             val effectiveId = if (isNsz && vCount > 1) 10000000 + gameId else gameId
                             val vFileName = vObj.optString("fileName", "").trim().ifEmpty { primaryFileName }
-                            val vFinalTitle = if (vFileName.isNotEmpty()) {
-                                val stem = vFileName.replace(Regex("""\.(nsz|nsp|xci|xcz)$""", RegexOption.IGNORE_CASE), "")
-                                if (rawFinalTitle.isEmpty() || (rawVersion.isNotEmpty() && !rawFinalTitle.contains(rawVersion))) stem else rawFinalTitle
-                            } else {
-                                rawFinalTitle
-                            }
+                            val vFinalTitle = StormWorldGameItem.normalizeRuTagInTitle(
+                                if (vFileName.isNotEmpty()) {
+                                    val stem = vFileName.replace(Regex("""\.(nsz|nsp|xci|xcz)$""", RegexOption.IGNORE_CASE), "")
+                                    if (rawFinalTitle.isEmpty() || (rawVersion.isNotEmpty() && !rawFinalTitle.contains(rawVersion))) stem else rawFinalTitle
+                                } else {
+                                    rawFinalTitle
+                                }
+                            )
+                            val vTextLangs = StormWorldGameItem.normalizeTextLangs(rawLangList, rawTitle, vFinalTitle, vFileName)
+                            val vModNum = if (modNumFromTitle > 0) modNumFromTitle else if (StormWorldGameItem.matchesModFilter(vTextLangs, rawTitle, vFinalTitle, 0)) 1 else 0
                             candidateList.add(
                                 StormWorldGameItem(
                                     id = effectiveId,
@@ -1448,11 +1476,11 @@ object StormWorldCatalogRepository {
                                     fileExists = effectiveFileExists,
                                     hasFile = effectiveHasFile,
                                     regions = regList,
-                                    textLangs = langList,
+                                    textLangs = vTextLangs,
                                     realExtension = vExt,
                                     extensionVerified = true,
                                     dlcCount = dlcNum,
-                                    modCount = modNum,
+                                    modCount = vModNum,
                                     platformName = platform
                                 )
                             )
@@ -1564,12 +1592,14 @@ object StormWorldCatalogRepository {
                 }
                 .distinctBy { item ->
                     val ext = item.extensionClean
-                    val normFt = item.finalTitle.trim()
+                    val normFt = StormWorldGameItem.normalizeRuTagInTitle(item.finalTitle.trim())
                         .replace(':', '-')
                         .replace('/', '-')
                         .replace('\\', '-')
+                        .replace('\u2012', '-')
                         .replace('\u2013', '-')
                         .replace('\u2014', '-')
+                        .replace('\u2015', '-')
                         .replace('\uA789', '-')
                         .replace(Regex("""\s*-\s*"""), " - ")
                         .replace(Regex("""\s+"""), " ")
@@ -1577,7 +1607,7 @@ object StormWorldCatalogRepository {
                     val k = (item.serialId.ifEmpty { item.title }).uppercase(Locale.ROOT)
                     val cleanVer = item.version.split(" ").firstOrNull().orEmpty().removePrefix("v").removePrefix("V")
                     val regs = item.regions.map { it.trim().uppercase(Locale.ROOT) }.sorted().joinToString(",")
-                    val langs = item.textLangs.map { it.trim().uppercase(Locale.ROOT) }.sorted().joinToString(",")
+                    val langs = item.textLangs.map { StormWorldGameItem.normalizeLanguageToken(it).uppercase(Locale.ROOT) }.sorted().joinToString(",")
                     if (normFt.isNotEmpty()) {
                         "ft:$normFt|$ext"
                     } else {
@@ -1598,18 +1628,25 @@ object StormWorldCatalogRepository {
             }
 
             fun calcPriority(g: StormWorldGameItem): Int {
-                val t = "${g.finalTitle} ${g.title}".uppercase(Locale.ROOT)
+                val t = StormWorldGameItem.normalizeDashesAscii("${g.finalTitle} ${g.title}").uppercase(Locale.ROOT)
                 if (t.contains("MOD - RUS") || t.contains("MOD - M. RUS") ||
                     t.contains("MOD-RUS") || t.contains("MOD - M.RUS")) {
                     return 300
                 }
+                for (l in g.textLangs) {
+                    val lu = StormWorldGameItem.normalizeDashesAscii(l).uppercase(Locale.ROOT)
+                    if (lu.contains("MOD - RUS") || lu.contains("MOD - M. RUS")) {
+                        return 300
+                    }
+                }
                 if (t.contains("[RUS]") || t.contains("(RUS)") ||
+                    t.contains("[RU]") || t.contains("(RU)") ||
                     t.contains(" RUS ") || t.endsWith(" RUS")) {
                     return 200
                 }
                 for (l in g.textLangs) {
                     val lu = l.uppercase(Locale.ROOT)
-                    if (lu == "RUS" || lu.contains("RUSSIAN") || lu.contains("РУССКИЙ")) {
+                    if (lu == "RUS" || lu == "RU" || lu.contains("RUSSIAN") || lu.contains("РУССКИЙ")) {
                         return 200
                     }
                 }

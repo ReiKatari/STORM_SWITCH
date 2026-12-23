@@ -346,6 +346,7 @@ void StormGamesWorldDialog::TryFinishParallelCatalogFetch() {
                        (formats_snapshot.isEmpty() || !check_variants.isEmpty() || formats_snapshot.contains(gid)));
 
                 if (is_valid) {
+                    StormSgw::NormalizeCatalogJsonObject(merged_obj);
                     filtered_arr.append(merged_obj);
                 } else if (!is_sw2 && fe && hf && sz_ok && pos_bytes && gid > 0 &&
                            !IsExcludedHomebrewCatalogId(gid)) {
@@ -365,6 +366,7 @@ void StormGamesWorldDialog::TryFinishParallelCatalogFetch() {
                                 cached[QStringLiteral("format")].toString(),
                                 cached[QStringLiteral("fileName")].toString(),
                                 cached[QStringLiteral("sizeBytes")].toVariant().toLongLong());
+                            StormSgw::NormalizeCatalogJsonObject(merged_obj);
                             filtered_arr.append(merged_obj);
                             handled_by_cache = true;
                         } else if (same_meta && st == 404 && (now_ms - ts_cached) < PROBE_404_TTL_MS) {
@@ -508,6 +510,7 @@ void StormGamesWorldDialog::OnMissingProbeFinished(QNetworkReply* reply, int gid
 
         QJsonObject verified_obj = base_obj;
         ApplyProbedVariantToObj(verified_obj, fmt, file_name, size_bytes);
+        StormSgw::NormalizeCatalogJsonObject(verified_obj);
         active_filtered_arr.append(verified_obj);
         ++probe_newly_verified;
 
@@ -643,8 +646,8 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
                 g.id == 1344 || g.id == 1345 || g.id == 1349) {
                 continue;
             }
-            g.title = obj[QStringLiteral("title")].toString();
-            g.final_title = obj[QStringLiteral("finalTitle")].toString();
+            g.title = StormSgw::NormalizeRuTagInTitle(obj[QStringLiteral("title")].toString());
+            g.final_title = StormSgw::NormalizeRuTagInTitle(obj[QStringLiteral("finalTitle")].toString());
             g.file_name = obj[QStringLiteral("fileName")].toString().trimmed();
             g.code_name = obj[QStringLiteral("codeName")].toString().trimmed();
             g.version = obj[QStringLiteral("version")].toString();
@@ -720,8 +723,11 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
             const QJsonArray reg_arr = obj[QStringLiteral("regions")].toArray();
             for (const auto& r : reg_arr) g.regions.append(r.toString());
 
+            QStringList raw_langs;
             const QJsonArray lang_arr = obj[QStringLiteral("textLangs")].toArray();
-            for (const auto& l : lang_arr) g.text_langs.append(l.toString());
+            raw_langs.reserve(lang_arr.size());
+            for (const auto& l : lang_arr) raw_langs.append(l.toString());
+            g.text_langs = StormSgw::NormalizeTextLangs(raw_langs, g.title, g.final_title, g.file_name);
 
             g.mod_count = ExtractModCount(g.title, g.final_title, g.text_langs);
 
@@ -745,6 +751,8 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
                             vg.version, vg.internal_version, vg.serial_id);
                         vg.internal_version = StormSgw::ExtractInternalBuildNumber(
                             vg.code_name, vg.file_name, vg.final_title, vg.title, vg.version);
+                        vg.text_langs = StormSgw::NormalizeTextLangs(raw_langs, vg.title, vg.final_title, vg.file_name);
+                        vg.mod_count = ExtractModCount(vg.title, vg.final_title, vg.text_langs);
                     }
                     const qint64 v_bytes = sv[QStringLiteral("sizeBytes")].toVariant().toLongLong();
                     if (v_bytes > 0) {
@@ -829,18 +837,26 @@ void StormGamesWorldDialog::ParseCatalogArray(const QJsonArray bitand arr) {
     }
 
     auto calc_priority = [](const StormWorldGame& g) -> int {
-        const QString t = (g.final_title + QLatin1Char(' ') + g.title).toUpper();
+        const QString t = StormSgw::NormalizeUnicodeDashesAscii(g.final_title + QLatin1Char(' ') + g.title).toUpper();
         if (t.contains(QStringLiteral("MOD - RUS")) || t.contains(QStringLiteral("MOD - M. RUS")) ||
             t.contains(QStringLiteral("MOD-RUS")) || t.contains(QStringLiteral("MOD - M.RUS"))) {
             return 300;
         }
+        for (const auto& l : g.text_langs) {
+            const QString lu = StormSgw::NormalizeUnicodeDashesAscii(l).toUpper();
+            if (lu.contains(QStringLiteral("MOD - RUS")) || lu.contains(QStringLiteral("MOD - M. RUS"))) {
+                return 300;
+            }
+        }
         if (t.contains(QStringLiteral("[RUS]")) || t.contains(QStringLiteral("(RUS)")) ||
+            t.contains(QStringLiteral("[RU]")) || t.contains(QStringLiteral("(RU)")) ||
             t.contains(QStringLiteral(" RUS ")) || t.endsWith(QStringLiteral(" RUS"))) {
             return 200;
         }
         for (const auto& l : g.text_langs) {
             const QString lu = l.toUpper();
-            if (lu == QStringLiteral("RUS") || lu.contains(QStringLiteral("RUSSIAN")) || lu.contains(QStringLiteral("РУССКИЙ"))) {
+            if (lu == QStringLiteral("RUS") || lu == QStringLiteral("RU") ||
+                lu.contains(QStringLiteral("RUSSIAN")) || lu.contains(QStringLiteral("РУССКИЙ"))) {
                 return 200;
             }
         }
@@ -935,6 +951,15 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
 
     MergeLocalGamesIntoCatalog(current_dir);
 
+    for (auto& g : all_games) {
+        g.title = StormSgw::NormalizeRuTagInTitle(g.title);
+        g.final_title = StormSgw::NormalizeRuTagInTitle(g.final_title);
+        g.text_langs = StormSgw::NormalizeTextLangs(g.text_langs, g.title, g.final_title, g.file_name);
+        if (g.mod_count == 0 && StormSgw::MatchesModFilter(g.text_langs, g.title, g.final_title, 0)) {
+            g.mod_count = 1;
+        }
+    }
+
     UpdatePlatformTabs();
     UpdateFilterPillsState();
     UpdateQueueStatusLabel();
@@ -975,14 +1000,8 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
 
         if (filter_installed_only && !downloaded_by_id.value(g.id, false)) continue;
         if (filter_dlc_only && g.dlc_count <= 0) continue;
-        if (filter_mod_only && g.mod_count <= 0) continue;
-        if (filter_rus_only) {
-            const bool has_ru = g.text_langs.contains(QStringLiteral("RU"), Qt::CaseInsensitive) ||
-                                g.text_langs.contains(QStringLiteral("RUS"), Qt::CaseInsensitive) ||
-                                g.title.contains(QStringLiteral("рус"), Qt::CaseInsensitive) ||
-                                g.final_title.contains(QStringLiteral("рус"), Qt::CaseInsensitive);
-            if (!has_ru) continue;
-        }
+        if (filter_mod_only && !StormSgw::MatchesModFilter(g.text_langs, g.title, g.final_title, g.mod_count)) continue;
+        if (filter_rus_only && !StormSgw::MatchesRusFilter(g.text_langs, g.title, g.final_title)) continue;
         if (!filter_format.isEmpty()) {
             const QString ext_clean = g.real_extension.trimmed().remove(QLatin1Char('.')).toLower();
             if (ext_clean != filter_format) continue;
@@ -993,11 +1012,12 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
             const bool match_final = g.final_title.toLower().contains(lower_filter);
             const bool match_tid = g.serial_id.toLower().contains(lower_filter);
             const bool match_plat = g.platform_name.toLower().contains(lower_filter);
+            const bool match_lang = StormSgw::MatchesLanguageSearch(g.text_langs, lower_filter);
             QString ext_clean = g.real_extension;
             ext_clean.remove(QLatin1Char('.'));
             ext_clean = ext_clean.toLower();
             const bool match_ext = ext_clean.contains(lower_filter) || g.real_extension.toLower().contains(lower_filter);
-            if (!match_title and !match_final and !match_tid and !match_ext and !match_plat) {
+            if (!match_title and !match_final and !match_tid and !match_ext and !match_plat and !match_lang) {
                 continue;
             }
         }
@@ -1142,6 +1162,7 @@ void StormGamesWorldDialog::PopulateGameList(const QString bitand filter) {
 
         // Column 5: Languages
         item->setText(5, langs);
+        item->setToolTip(5, langs);
         item->setForeground(5, QBrush(QColor(pal.textPrimary)));
 
         for (int col = 1; col <= 6; ++col) {
