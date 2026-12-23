@@ -1437,7 +1437,7 @@ void MainWindow::UpdateSpeedLimitText() {
             QStringLiteral("无限制"), QStringLiteral("제한 없음"), QStringLiteral("無制限"), QStringLiteral("Sin límite"),
             QStringLiteral("Illimitata"), QStringLiteral("Ilimitada"), QStringLiteral("असीमित")));
     } else {
-        speed_limit_button->setText(QStringLiteral("%1%").arg(Settings::values.speed_limit.GetValue()));
+        speed_limit_button->setText(QStringLiteral("%1%").arg(Settings::SpeedLimit()));
     }
     ScheduleStatusBarResponsiveUpdate();
 }

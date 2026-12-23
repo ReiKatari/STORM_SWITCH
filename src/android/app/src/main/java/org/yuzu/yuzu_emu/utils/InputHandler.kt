@@ -155,7 +155,6 @@ object InputHandler {
         device ?: return null
         return androidControllers[device.id]
             ?: androidControllers[device.controllerNumber]
-            ?: androidControllers.values.firstOrNull()
     }
 
     fun toggleStickDpadSwap(): Boolean = synchronized(swapLock) {

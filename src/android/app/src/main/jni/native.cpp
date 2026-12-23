@@ -2377,25 +2377,45 @@ jboolean Java_org_yuzu_yuzu_1emu_NativeLibrary_getDebugKnobAt(JNIEnv* env, jobje
     return static_cast<jboolean>(Settings::getDebugKnobAt(static_cast<u8>(index)));
 }
 
+static bool g_turbo_saved_limit_valid = false;
+static bool g_turbo_saved_use_speed_limit = true;
+
 void Java_org_yuzu_yuzu_1emu_NativeLibrary_setTurboSpeedLimit(JNIEnv *env, jobject jobj, jboolean enabled) {
     if (enabled) {
+        if (!g_turbo_saved_limit_valid) {
+            g_turbo_saved_use_speed_limit = Settings::values.use_speed_limit.GetValue();
+            g_turbo_saved_limit_valid = true;
+        }
         Settings::values.use_speed_limit.SetValue(true);
         Settings::SetSpeedMode(Settings::SpeedMode::Turbo);
     } else {
         Settings::SetSpeedMode(Settings::SpeedMode::Standard);
+        if (g_turbo_saved_limit_valid) {
+            Settings::values.use_speed_limit.SetValue(g_turbo_saved_use_speed_limit);
+            g_turbo_saved_limit_valid = false;
+        }
     }
 }
 
 void Java_org_yuzu_yuzu_1emu_NativeLibrary_setSlowSpeedLimit(JNIEnv *env, jobject jobj, jboolean enabled) {
     if (enabled) {
+        if (!g_turbo_saved_limit_valid) {
+            g_turbo_saved_use_speed_limit = Settings::values.use_speed_limit.GetValue();
+            g_turbo_saved_limit_valid = true;
+        }
         Settings::values.use_speed_limit.SetValue(true);
         Settings::SetSpeedMode(Settings::SpeedMode::Slow);
     } else {
         Settings::SetSpeedMode(Settings::SpeedMode::Standard);
+        if (g_turbo_saved_limit_valid) {
+            Settings::values.use_speed_limit.SetValue(g_turbo_saved_use_speed_limit);
+            g_turbo_saved_limit_valid = false;
+        }
     }
 }
 
 void Java_org_yuzu_yuzu_1emu_NativeLibrary_setStandardSpeedLimit(JNIEnv *env, jobject jobj, jboolean enabled) {
+    g_turbo_saved_limit_valid = false;
     Settings::values.use_speed_limit.SetValue(enabled);
     if (enabled) {
         Settings::SetSpeedMode(Settings::SpeedMode::Standard);

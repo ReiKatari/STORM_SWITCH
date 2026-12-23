@@ -259,6 +259,9 @@ ButtonMapping Android::GetButtonMappingForDevice(const Common::ParamPackage& par
     if (axes.find(AXIS_LTRIGGER) != axes.end()) {
         mapping.insert_or_assign(Settings::NativeButton::ZL, BuildAnalogParamPackageForButton(
                                                                  identifier, AXIS_LTRIGGER, false));
+    } else if (axes.find(AXIS_BRAKE) != axes.end()) {
+        mapping.insert_or_assign(Settings::NativeButton::ZL, BuildAnalogParamPackageForButton(
+                                                                 identifier, AXIS_BRAKE, false));
     } else if (available_keys.find(KEYCODE_BUTTON_L2) != available_keys.end()) {
         mapping.insert_or_assign(Settings::NativeButton::ZL,
                                  BuildButtonParamPackageForButton(identifier, KEYCODE_BUTTON_L2));
@@ -267,6 +270,9 @@ ButtonMapping Android::GetButtonMappingForDevice(const Common::ParamPackage& par
     if (axes.find(AXIS_RTRIGGER) != axes.end()) {
         mapping.insert_or_assign(Settings::NativeButton::ZR, BuildAnalogParamPackageForButton(
                                                                  identifier, AXIS_RTRIGGER, false));
+    } else if (axes.find(AXIS_GAS) != axes.end()) {
+        mapping.insert_or_assign(Settings::NativeButton::ZR, BuildAnalogParamPackageForButton(
+                                                                 identifier, AXIS_GAS, false));
     } else if (available_keys.find(KEYCODE_BUTTON_R2) != available_keys.end()) {
         mapping.insert_or_assign(Settings::NativeButton::ZR,
                                  BuildButtonParamPackageForButton(identifier, KEYCODE_BUTTON_R2));

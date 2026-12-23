@@ -354,14 +354,35 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
     }
     const u64 guest_pc = (host_ctx.pc >= fastmem_base) ? (host_ctx.pc - fastmem_base) : host_ctx.pc;
 
-    // Try the NCE instruction interpreter first.
+    u32 inst = 0;
+    std::memcpy(&inst, reinterpret_cast<const void*>(host_ctx.pc), sizeof(u32));
+
+    // Fast-path hottest unpatched MRS reads before invoking the full instruction matcher.
+    if ((inst & 0xFFF00000U) == 0xD5300000U) {
+        const u32 rt = inst & 0x1FU;
+        const u32 sysreg = (inst >> 5) & 0x7FFFU;
+        if (sysreg == 0x5F02 || sysreg == 0x5E83 || sysreg == 0x5801) {
+            u64 fast_val = 0;
+            if (sysreg == 0x5F02) { // CNTVCT_EL0
+                fast_val = guest_ctx->system->CoreTiming().GetClockTicks();
+            } else if (sysreg == 0x5E83) { // TPIDRRO_EL0
+                fast_val = thread_params.tpidrro_el0;
+            } else { // CTR_EL0
+                fast_val = Settings::IsCurrentProgramSwitch2() ? 0x84448004ULL : 0x8444C004ULL;
+            }
+            if (rt < 31) {
+                host_ctx.regs[rt] = fast_val;
+            }
+            host_ctx.pc += 4;
+            return true;
+        }
+    }
+
+    // Try the NCE instruction interpreter next.
     if (auto next_pc = MatchAndExecuteOneInstruction(memory, &host_ctx, fpctx)) {
         host_ctx.pc = *next_pc;
         return true;
     }
-
-    u32 inst = 0;
-    std::memcpy(&inst, reinterpret_cast<const void*>(host_ctx.pc), sizeof(u32));
 
     // 1. Emulate unpatched MRS Xt, <sysreg> (encoding: 0xD5300000 | (sysreg << 5) | rt)
     if ((inst & 0xFFF00000U) == 0xD5300000U) {
@@ -853,12 +874,20 @@ void ArmNce::ClearInstructionCache() {
 
 void ArmNce::InvalidateCacheRange(u64 addr, std::size_t size) {
 #ifdef __aarch64__
-    auto* base_ptr = reinterpret_cast<char*>(m_system.DeviceMemory().buffer.VirtualBasePointer());
-    if (base_ptr != nullptr && size > 0) {
-        char* start = (addr >= reinterpret_cast<u64>(base_ptr)) ? reinterpret_cast<char*>(addr)
-                                                                : (base_ptr + addr);
-        __builtin___clear_cache(start, start + size);
-        return;
+    if (size > 0) {
+        auto& memory = m_system.ApplicationMemory();
+        u64 cur_addr = addr;
+        std::size_t remaining = size;
+        while (remaining > 0) {
+            const std::size_t page_offset = static_cast<std::size_t>(cur_addr & (CACHE_PAGE_SIZE - 1));
+            const std::size_t chunk = (std::min)(remaining, CACHE_PAGE_SIZE - page_offset);
+            if (u8* ptr = memory.GetPointerSilent(cur_addr); ptr != nullptr) {
+                char* start = reinterpret_cast<char*>(ptr);
+                __builtin___clear_cache(start, start + chunk);
+            }
+            cur_addr += chunk;
+            remaining -= chunk;
+        }
     }
 #endif
     this->ClearInstructionCache();

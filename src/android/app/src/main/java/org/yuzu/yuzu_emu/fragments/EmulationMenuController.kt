@@ -154,7 +154,7 @@ internal class EmulationMenuController(
             turboSpeed = quickSettings.addCustomToggle(
                 R.string.turbo_speed_limit,
                 NativeLibrary.isTurboMode(),
-                BooleanSetting.RENDERER_USE_SPEED_LIMIT.getBoolean(false),
+                true,
                 container
             ) { enabled ->
                 if (enabled)
@@ -165,7 +165,7 @@ internal class EmulationMenuController(
             slowSpeed = quickSettings.addCustomToggle(
                 R.string.slow_speed_limit,
                 NativeLibrary.isSlowMode(),
-                BooleanSetting.RENDERER_USE_SPEED_LIMIT.getBoolean(false),
+                true,
                 container
             ) { enabled ->
                 if (enabled)

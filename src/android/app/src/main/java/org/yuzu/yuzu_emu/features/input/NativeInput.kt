@@ -392,18 +392,15 @@ object NativeInput {
      * @param connected Whether to connect or disconnect this controller.
      */
     fun connectControllers(playerIndex: Int, connected: Boolean = true) {
-        val connectedControllers = mutableListOf<Boolean>().apply {
-            if (connected) {
-                for (i in 0 until 8) {
-                    add(i <= playerIndex)
-                }
-            } else {
-                for (i in 0 until 8) {
-                    add(i < playerIndex)
-                }
+        if (playerIndex !in 0 until 8) return
+        val connectedControllers = BooleanArray(8) { i ->
+            when {
+                i == playerIndex -> connected
+                connected && i < playerIndex -> true
+                else -> getIsConnected(i)
             }
         }
-        connectControllersImpl(connectedControllers.toBooleanArray())
+        connectControllersImpl(connectedControllers)
     }
 
     private external fun connectControllersImpl(connected: BooleanArray)

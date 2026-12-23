@@ -108,6 +108,8 @@ private:
     static constexpr s32 AXIS_HAT_Y = 16;
     static constexpr s32 AXIS_LTRIGGER = 17;
     static constexpr s32 AXIS_RTRIGGER = 18;
+    static constexpr s32 AXIS_GAS = 22;
+    static constexpr s32 AXIS_BRAKE = 23;
 
     static constexpr s32 KEYCODE_DPAD_UP = 19;
     static constexpr s32 KEYCODE_DPAD_DOWN = 20;

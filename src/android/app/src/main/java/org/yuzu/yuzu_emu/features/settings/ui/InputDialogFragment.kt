@@ -36,6 +36,7 @@ import org.yuzu.yuzu_emu.utils.ParamPackage
 
 class InputDialogFragment : DialogFragment() {
     private var inputAccepted = false
+    private val axisBaseline = mutableMapOf<Int, Float>()
 
     private var position: Int = 0
 
@@ -151,8 +152,12 @@ class InputDialogFragment : DialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        axisBaseline.clear()
+        view.isFocusableInTouchMode = true
         view.requestFocus()
         view.setOnFocusChangeListener { v, hasFocus -> if (!hasFocus) v.requestFocus() }
+        binding.root.isFocusableInTouchMode = true
+        binding.root.requestFocus()
         binding.root.setOnGenericMotionListener { _, motionEvent -> onMotionEvent(motionEvent) }
         NativeInput.beginMapping(inputSetting.inputType.int)
     }
@@ -197,14 +202,21 @@ class InputDialogFragment : DialogFragment() {
 
         val controllerData =
             InputHandler.getControllerForDevice(event.device) ?: return false
+        var accepted = false
         event.device.motionRanges.forEach {
-            NativeInput.onGamePadAxisEvent(
-                controllerData.getGUID(),
-                controllerData.getPort(),
-                it.axis,
-                event.getAxisValue(it.axis)
-            )
-            onInputReceived(event.device)
+            if (accepted || inputAccepted) return@forEach
+            val value = event.getAxisValue(it.axis)
+            val baseline = axisBaseline.getOrPut(it.axis) { value }
+            if (kotlin.math.abs(value - baseline) > 0.45f) {
+                NativeInput.onGamePadAxisEvent(
+                    controllerData.getGUID(),
+                    controllerData.getPort(),
+                    it.axis,
+                    value
+                )
+                onInputReceived(event.device)
+                accepted = inputAccepted
+            }
         }
         return true
     }
@@ -300,6 +312,11 @@ class InputDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        (dialog as? androidx.appcompat.app.AlertDialog)?.getButton(Dialog.BUTTON_POSITIVE)?.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
+        }
+        binding.root.requestFocus()
         dialog?.setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
                 if (event.action == KeyEvent.ACTION_UP) {

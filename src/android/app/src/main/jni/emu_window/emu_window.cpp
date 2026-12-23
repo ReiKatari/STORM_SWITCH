@@ -217,7 +217,7 @@ float EmuWindow_Android::GetFrameRateHint() const {
     }
 
     const float speed_limited_rate =
-        nominal_rate * (static_cast<float>(std::min<u16>(speed_limit, 100)) / 100.0f);
+        nominal_rate * (static_cast<float>(speed_limit) / 100.0f);
     return QuantizeFrameRateHint(speed_limited_rate);
 }
 
