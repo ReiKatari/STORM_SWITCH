@@ -245,9 +245,11 @@ template <u32 GOB_EXTENT>
 [[nodiscard]] constexpr u32 CalculateLevelSize(const LevelInfo& info, u32 level) {
     const Extent3D tile_shift = TileShift(info, level);
     const Extent3D tiles = LevelTiles(info, level);
-    const u32 num_tiles = tiles.width * tiles.height * tiles.depth;
+    const u64 num_tiles = u64{tiles.width} * u64{tiles.height} * u64{tiles.depth};
     const u32 shift = GOB_SIZE_SHIFT + tile_shift.width + tile_shift.height + tile_shift.depth;
-    return num_tiles << shift;
+    const u64 size = num_tiles << shift;
+    return size > std::numeric_limits<u32>::max() ? std::numeric_limits<u32>::max()
+                                                  : static_cast<u32>(size);
 }
 
 [[nodiscard]] constexpr LevelArray CalculateLevelSizes(const LevelInfo& info, u32 num_levels) {
@@ -516,16 +518,16 @@ void SwizzlePitchLinearImage(Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr
     ASSERT(copy.image_subresource.base_layer == 0);
     ASSERT(copy.image_subresource.num_layers == 1);
 
-    const u32 bytes_per_block = BytesPerBlock(info.format);
-    const u32 row_length = copy.image_extent.width * bytes_per_block;
-    const u32 guest_offset_x = copy.image_offset.x * bytes_per_block;
+    const u64 bytes_per_block = BytesPerBlock(info.format);
+    const u64 row_length = static_cast<u64>(copy.image_extent.width) * bytes_per_block;
+    const u64 guest_offset_x = static_cast<u64>(copy.image_offset.x) * bytes_per_block;
 
     for (u32 line = 0; line < copy.image_extent.height; ++line) {
-        const u32 host_offset_y = line * info.pitch;
-        const u32 guest_offset_y = (copy.image_offset.y + line) * info.pitch;
-        const u32 guest_offset = guest_offset_x + guest_offset_y;
+        const u64 host_offset_y = static_cast<u64>(line) * info.pitch;
+        const u64 guest_offset_y = static_cast<u64>(copy.image_offset.y + line) * info.pitch;
+        const u64 guest_offset = guest_offset_x + guest_offset_y;
         gpu_memory.WriteBlockUnsafe(gpu_addr + guest_offset, memory.data() + host_offset_y,
-                                    row_length);
+                                    static_cast<size_t>(row_length));
     }
 }
 
@@ -540,8 +542,8 @@ void SwizzleBlockLinearImage(Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr
 
     const s32 level = copy.image_subresource.base_level;
     const Extent3D level_size = AdjustMipSize(size, level);
-    const u32 num_blocks_per_layer = NumBlocks(level_size, tile_size);
-    const u32 host_bytes_per_layer = num_blocks_per_layer * bytes_per_block;
+    const u64 num_blocks_per_layer = NumBlocks(level_size, tile_size);
+    const size_t host_bytes_per_layer = static_cast<size_t>(num_blocks_per_layer) * bytes_per_block;
 
     if (copy.image_offset.x != 0 || copy.image_offset.y != 0 || copy.image_offset.z != 0) {
         LOG_WARNING(HW_GPU, "Non-zero copy offset: ({}, {}, {})", copy.image_offset.x, copy.image_offset.y, copy.image_offset.z);
@@ -914,7 +916,7 @@ bool IsValidEntry(const Tegra::MemoryManager& gpu_memory, const TICEntry& config
     if (address == 0) {
         return false;
     }
-    if (address >= (1ULL << 40)) {
+    if (address >= (1ULL << 42)) {
         return false;
     }
     if (gpu_memory.GpuToCpuAddress(address).has_value()) {
@@ -1183,13 +1185,14 @@ boost::container::small_vector<BufferImageCopy, 16> FullDownloadCopies(const Ima
     const s32 num_levels = info.resources.levels;
     const Extent2D tile_size = DefaultBlockSize(info.format);
 
-    u32 host_offset = 0;
+    size_t host_offset = 0;
 
     boost::container::small_vector<BufferImageCopy, 16> copies(num_levels);
     for (s32 level = 0; level < num_levels; ++level) {
         const Extent3D level_size = AdjustMipSize(size, level);
-        const u32 num_blocks_per_layer = NumBlocks(level_size, tile_size);
-        const u32 host_bytes_per_level = num_blocks_per_layer * bytes_per_block * num_layers;
+        const u64 num_blocks_per_layer = NumBlocks(level_size, tile_size);
+        const size_t host_bytes_per_level =
+            static_cast<size_t>(num_blocks_per_layer) * bytes_per_block * static_cast<size_t>(num_layers);
         copies[level] = BufferImageCopy{
             .buffer_offset = host_offset,
             .buffer_size = host_bytes_per_level,

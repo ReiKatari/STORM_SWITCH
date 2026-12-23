@@ -29,13 +29,29 @@ SGSR::SGSR(const Device& device, MemoryAllocator& memory_allocator, size_t image
     , m_edge_dir{edge_dir}
 {
     // Not finished yet initializing at ctor time?
+    // Use 32-bpp intermediate on TBDR/mobile GPUs to halve memory bandwidth vs RGBA16F.
+    VkFormat intermediate_format = VK_FORMAT_R16G16B16A16_SFLOAT;
+    if (device.IsTileBasedGpu() || device.IsIntegrated()) {
+        const VkFormatFeatureFlags req =
+            VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
+            VK_FORMAT_FEATURE_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
+        const auto supports = [&](VkFormat fmt) {
+            const auto props = device.GetPhysical().GetFormatProperties(fmt);
+            return (props.optimalTilingFeatures & req) == req;
+        };
+        if (supports(VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
+            intermediate_format = VK_FORMAT_A2B10G10R10_UNORM_PACK32;
+        } else if (supports(VK_FORMAT_R8G8B8A8_UNORM)) {
+            intermediate_format = VK_FORMAT_R8G8B8A8_UNORM;
+        }
+    }
     m_dynamic_images.resize(m_image_count);
     for (auto& images : m_dynamic_images) {
-        images.image = CreateWrappedImage(m_memory_allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
-        images.image_view = CreateWrappedImageView(device, images.image, VK_FORMAT_R16G16B16A16_SFLOAT);
+        images.image = CreateWrappedImage(m_memory_allocator, m_extent, intermediate_format);
+        images.image_view = CreateWrappedImageView(device, images.image, intermediate_format);
     }
 
-    m_renderpass = CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT);
+    m_renderpass = CreateWrappedRenderPass(device, intermediate_format);
     for (auto& images : m_dynamic_images)
         images.framebuffer = CreateWrappedFramebuffer(device, m_renderpass, images.image_view, m_extent);
 

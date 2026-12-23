@@ -302,6 +302,10 @@
         <item>@string/resolution_two</item>
         <item>@string/resolution_three</item>
         <item>@string/resolution_four</item>
+        <item>@string/resolution_five</item>
+        <item>@string/resolution_six</item>
+        <item>@string/resolution_seven</item>
+        <item>@string/resolution_eight</item>
     </string-array>
 
     <string-array name="rendererResolutionNamesDocked">
@@ -314,6 +318,10 @@
         <item>@string/resolution_two_docked</item>
         <item>@string/resolution_three_docked</item>
         <item>@string/resolution_four_docked</item>
+        <item>@string/resolution_five_docked</item>
+        <item>@string/resolution_six_docked</item>
+        <item>@string/resolution_seven_docked</item>
+        <item>@string/resolution_eight_docked</item>
     </string-array>
 
     <string-array name="rendererResolutionNamesHandheld">
@@ -326,6 +334,10 @@
         <item>@string/resolution_two_handheld</item>
         <item>@string/resolution_three_handheld</item>
         <item>@string/resolution_four_handheld</item>
+        <item>@string/resolution_five_handheld</item>
+        <item>@string/resolution_six_handheld</item>
+        <item>@string/resolution_seven_handheld</item>
+        <item>@string/resolution_eight_handheld</item>
     </string-array>
 
     <string-array name="frameGenMultiplierNames">
@@ -387,6 +399,10 @@
         <item>6</item>
         <item>7</item>
         <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
     </integer-array>
 
     <integer-array name="rendererVSyncValues">

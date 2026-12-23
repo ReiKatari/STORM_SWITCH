@@ -125,9 +125,12 @@ std::vector<SettingConflict> SettingConflicts::DetectConflicts(bool is_per_game,
         });
     }
 
-    // Rule 5: Extreme resolution scale (>= 3x)
-    if (static_cast<int>(Settings::values.resolution_setup.GetValue()) >=
-        static_cast<int>(Settings::ResolutionSetup::Res3X)) {
+    // Rule 5: Extreme resolution scale (>= 3x warning only when host VRAM is insufficient)
+    const int res_idx = static_cast<int>(Settings::values.resolution_setup.GetValue());
+    if (res_idx >= static_cast<int>(Settings::ResolutionSetup::Res3X)) {
+        const bool is_ultra = res_idx >= static_cast<int>(Settings::ResolutionSetup::Res5X);
+        const Settings::ResolutionSetup fallback_res =
+            is_ultra ? Settings::ResolutionSetup::Res4X : Settings::ResolutionSetup::Res2X;
         conflicts.push_back({
             "extreme_resolution_scale",
             StormLang11(
@@ -144,20 +147,20 @@ std::vector<SettingConflict> SettingConflicts::DetectConflicts(bool is_per_game,
                 QStringLiteral("حمولة ذاكرة VRAM شديدة"),
                 QStringLiteral("अत्यधिक VRAM कार्यभार")),
             StormLang11(
-                QStringLiteral("Масштаб разрешения 3x и выше требует от 8 ГБ видеопамяти и может приводить к сбросу видеодрайвера на слабых графических процессорах."),
-                QStringLiteral("Resolution scale 3x or higher requires >=8GB VRAM and may cause GPU driver resets on modest hardware."),
-                QStringLiteral("Auflösungsskalierung 3x oder höher erfordert >=8 GB VRAM und kann zu Treiberabstürzen auf schwächeren GPUs führen."),
-                QStringLiteral("Une échelle de résolution de 3x ou plus nécessite >=8 Go de VRAM et peut causer un plantage du pilote graphique."),
-                QStringLiteral("Una escala de resolución de 3x o superior requiere >=8GB de VRAM y puede causar reinicios del controlador de GPU."),
-                QStringLiteral("Una scala di risoluzione 3x o superiore richiede >=8GB di VRAM e può causare il ripristino dei driver GPU."),
-                QStringLiteral("A escala de resolução 3x ou superior requer >=8GB de VRAM e pode causar reinicialização do driver da GPU."),
-                QStringLiteral("3x 或更高的分辨率缩放需要至少 8GB 显存，在性能较弱的 GPU 上可能导致显卡驱动重置或崩溃。"),
-                QStringLiteral("3x 以上の解像度スケールは 8GB 以上の VRAM を必要とし、低スペック GPU でドライバーのリセットを引き起こす可能性があります。"),
-                QStringLiteral("3x 이상의 해상도 스케일링은 8GB 이상의 VRAM을 요구하며 보급형 GPU에서 드라이버 응답 없음을 유발할 수 있습니다."),
-                QStringLiteral("يتطلب مقياس الدقة 3x أو أعلى 8 جيجابايت على الأقل من VRAM وقد يتسبب في إعادة ضبط برنامج تشغيل وحدة الرسوم."),
-                QStringLiteral("3x या उच्च रिज़ॉल्यूशन स्केल के लिए >=8GB VRAM की आवश्यकता होती है और कमजोर GPU पर ड्राइवर रीसेट का कारण बन सकता है।")),
-            []() {
-                Settings::values.resolution_setup.SetValue(Settings::ResolutionSetup::Res2X);
+                QStringLiteral("Масштаб разрешения 3x и выше требует от 8 ГБ видеопамяти (12+ ГБ для 5x-8x) и может приводить к сбросу видеодрайвера на слабых графических процессорах."),
+                QStringLiteral("Resolution scale 3x or higher requires >=8GB VRAM (12GB+ for 5x-8x) and may cause GPU driver resets on modest hardware."),
+                QStringLiteral("Auflösungsskalierung 3x oder höher erfordert >=8 GB VRAM (12+ GB für 5x-8x) und kann zu Treiberabstürzen auf schwächeren GPUs führen."),
+                QStringLiteral("Une échelle de résolution de 3x ou plus nécessite >=8 Go de VRAM (12+ Go pour 5x-8x) et peut causer un plantage du pilote graphique."),
+                QStringLiteral("Una escala de resolución de 3x o superior requiere >=8GB de VRAM (12+ GB para 5x-8x) y puede causar reinicios del controlador de GPU."),
+                QStringLiteral("Una scala di risoluzione 3x o superiore richiede >=8GB di VRAM (12+ GB per 5x-8x) e può causare il ripristino dei driver GPU."),
+                QStringLiteral("A escala de resolução 3x ou superior requer >=8GB de VRAM (12+ GB para 5x-8x) e pode causar reinicialização do driver da GPU."),
+                QStringLiteral("3x 或更高的分辨率缩放需要至少 8GB 显存（5x-8x 建议 12GB+），在性能较弱的 GPU 上可能导致显卡驱动重置或崩溃。"),
+                QStringLiteral("3x 以上の解像度スケールは 8GB 以上（5x-8x は 12GB 以上）の VRAM を必要とし、低スペック GPU でドライバーのリセットを引き起こす可能性があります。"),
+                QStringLiteral("3x 이상의 해상도 스케일링은 8GB 이상(5x-8x는 12GB 이상)의 VRAM을 요구하며 보급형 GPU에서 드라이버 응답 없음을 유발할 수 있습니다."),
+                QStringLiteral("يتطلب مقياس الدقة 3x أو أعلى 8 جيجابايت على الأقل من VRAM (12+ جيجابايت لـ 5x-8x) وقد يتسبب في إعادة ضبط برنامج تشغيل وحدة الرسوم."),
+                QStringLiteral("3x या उच्च रिज़ॉल्यूशन स्केल के लिए >=8GB VRAM (5x-8x के लिए 12GB+) की आवश्यकता होती है और कमजोर GPU पर ड्राइवर रीसेट का कारण बन सकता है।")),
+            [fallback_res]() {
+                Settings::values.resolution_setup.SetValue(fallback_res);
             }
         });
     }
