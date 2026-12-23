@@ -14,6 +14,7 @@
 #include <random>
 #include <QBoxLayout>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -29,11 +30,13 @@
 #include <QMessageBox>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QSettings>
 #include <QSplitter>
 #include <QTextEdit>
+#include <QTimer>
 #include <QUrl>
 
 #include "common/fs/file.h"
@@ -215,9 +218,21 @@ AmiiboBrowserDialog::AmiiboBrowserDialog(QWidget* parent, Core::System& system, 
     : QDialog(parent), m_system(system), m_network_mgr(StormNetwork::SharedManager()), m_initial_game_hint(initial_game_hint) {
     SetupUi();
     StormUI::StructureEngine::InstallEscDismiss(this);
-    FetchAmiiboDatabase();
+    FetchAmiiboDatabase(false);
 }
-AmiiboBrowserDialog::~AmiiboBrowserDialog() = default;
+AmiiboBrowserDialog::~AmiiboBrowserDialog() {
+    m_is_closing = true;
+    ++m_db_request_gen;
+    if (m_db_watchdog) {
+        m_db_watchdog->stop();
+    }
+    if (m_active_db_reply) {
+        m_active_db_reply->disconnect(this);
+        m_active_db_reply->abort();
+        m_active_db_reply->deleteLater();
+        m_active_db_reply.clear();
+    }
+}
 void AmiiboBrowserDialog::SetupUi() {
     setWindowTitle(tr("Онлайн-база и менеджер Amiibo - STORM SWITCH"));
     resize(940, 620);
@@ -566,6 +581,10 @@ void AmiiboBrowserDialog::SetupUi() {
     m_progress_bar->setMinimumWidth(140);
     bottom_bar->addWidget(m_progress_bar);
 
+    m_refresh_btn = new QPushButton(tr("Обновить"), this);
+    connect(m_refresh_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnRefreshClicked);
+    bottom_bar->addWidget(m_refresh_btn);
+
     m_open_folder_btn = new QPushButton(tr("Открыть папку"), this);
     m_open_folder_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Folder, QColor(abd_pal.textSecondary)));
     connect(m_open_folder_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnOpenAmiiboFolderClicked);
@@ -578,36 +597,96 @@ void AmiiboBrowserDialog::SetupUi() {
     main_layout->addLayout(bottom_bar);
 }
 
-void AmiiboBrowserDialog::FetchAmiiboDatabase() {
-    m_status_label->setText(tr("Загрузка каталога Amiibo из сети..."));
-    m_progress_bar->setVisible(true);
-    m_progress_bar->setRange(0, 0);
-
+void AmiiboBrowserDialog::FetchAmiiboDatabase(bool force_refresh) {
     const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
+    std::ignore = Common::FS::CreateDirs(cache_dir);
     const auto cache_file = cache_dir / "amiibo_cache.json";
+    const auto legacy_cache_file = cache_dir / "amiibo_database.json";
 
-    // Try reading cache if available first to show immediately
-    if (std::filesystem::exists(cache_file)) {
-        QFile file(QString::fromStdString(cache_file.string()));
-        if (file.open(QIODevice::ReadOnly)) {
-            ParseDatabaseJson(file.readAll());
-            file.close();
-            if (!m_all_amiibos.empty()) {
-                PopulateSeriesFilter();
-                ApplyFilters();
-                m_status_label->setText(tr("Загружено из кэша: %1 Amiibo. Обновление из сети...").arg(m_all_amiibos.size()));
+    const int req_gen = ++m_db_request_gen;
+    if (m_active_db_reply) {
+        m_active_db_reply->disconnect(this);
+        m_active_db_reply->abort();
+        m_active_db_reply->deleteLater();
+        m_active_db_reply.clear();
+    }
+    if (!m_db_watchdog) {
+        m_db_watchdog = new QTimer(this);
+        m_db_watchdog->setSingleShot(true);
+    }
+    m_db_watchdog->stop();
+
+    bool loaded_local_cache = false;
+    bool cache_is_fresh = false;
+    if (m_all_amiibos.empty()) {
+        const auto try_load_file = [this](const QString& path) -> bool {
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly)) {
+                return false;
             }
+            const QByteArray bytes = file.readAll();
+            file.close();
+            if (bytes.isEmpty()) {
+                return false;
+            }
+            ParseDatabaseJson(bytes);
+            return !m_all_amiibos.empty();
+        };
+
+        const QString cache_qpath = QString::fromStdString(cache_file.string());
+        const QString legacy_qpath = QString::fromStdString(legacy_cache_file.string());
+        if (QFileInfo::exists(cache_qpath) && try_load_file(cache_qpath)) {
+            loaded_local_cache = true;
+            const QFileInfo fi(cache_qpath);
+            cache_is_fresh = fi.lastModified().secsTo(QDateTime::currentDateTime()) < 86400;
+        } else if (QFileInfo::exists(legacy_qpath) && try_load_file(legacy_qpath)) {
+            loaded_local_cache = true;
+            const QFileInfo fi(legacy_qpath);
+            cache_is_fresh = fi.lastModified().secsTo(QDateTime::currentDateTime()) < 86400;
+        } else if (try_load_file(QStringLiteral(":/amiibo/amiibo_database.json"))) {
+            loaded_local_cache = true;
+            cache_is_fresh = false;
+        }
+
+        if (loaded_local_cache) {
+            PopulateSeriesFilter();
+            ApplyFilters();
+        }
+    } else {
+        loaded_local_cache = true;
+        const QString cache_qpath = QString::fromStdString(cache_file.string());
+        if (QFileInfo::exists(cache_qpath)) {
+            const QFileInfo fi(cache_qpath);
+            cache_is_fresh = fi.lastModified().secsTo(QDateTime::currentDateTime()) < 86400;
         }
     }
 
+    // Instant Cache-First (SWR): hide spinner immediately whenever local/bundled data is ready.
+    if (loaded_local_cache) {
+        m_progress_bar->setVisible(false);
+        if (!force_refresh && cache_is_fresh) {
+            m_status_label->setText(tr("Доступно из кэша: %1 Amiibo").arg(m_all_amiibos.size()));
+            return;
+        }
+        m_status_label->setText(tr("Загружено из кэша: %1 Amiibo. Фоновое обновление...").arg(m_all_amiibos.size()));
+    } else {
+        m_status_label->setText(tr("Загрузка каталога Amiibo из сети..."));
+        m_progress_bar->setVisible(true);
+        m_progress_bar->setRange(0, 0);
+    }
+
     const QStringList urls = {
-        QStringLiteral("https://www.amiiboapi.org/api/amiibo/"),
         QStringLiteral("https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/database/amiibo.json"),
-        QStringLiteral("https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json")
+        QStringLiteral("https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json"),
+        QStringLiteral("https://www.amiiboapi.org/api/amiibo/")
     };
 
-    auto tryFetchUrl = [this, urls, cache_file](auto self, int url_index) -> void {
+    auto tryFetchUrl = [this, urls, cache_file, cache_dir, req_gen](auto self, int url_index) -> void {
+        if (m_is_closing || req_gen != m_db_request_gen) {
+            return;
+        }
         if (url_index >= urls.size()) {
+            m_db_watchdog->stop();
             m_progress_bar->setVisible(false);
             if (m_all_amiibos.empty()) {
                 m_status_label->setText(tr("Не удалось загрузить каталог Amiibo из всех источников"));
@@ -619,22 +698,55 @@ void AmiiboBrowserDialog::FetchAmiiboDatabase() {
 
         QUrl url(urls[url_index]);
         QNetworkRequest request(url);
+        request.setTransferTimeout(6000);
+        request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-        request.setRawHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 STORM-SWITCH/20.2.0");
+        request.setRawHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 STORM-SWITCH/20.7.0");
         request.setRawHeader("Accept", "application/json, text/plain, */*");
 
-        auto* reply = m_network_mgr->get(request);
-        connect(reply, &QNetworkReply::finished, this, [this, reply, self, url_index, urls, cache_file]() {
-            if (reply->error() == QNetworkReply::NoError) {
-                QByteArray data = reply->readAll();
-                m_progress_bar->setVisible(false);
+        QPointer<QNetworkReply> reply = m_network_mgr->get(request);
+        m_active_db_reply = reply;
+
+        m_db_watchdog->disconnect(this);
+        connect(m_db_watchdog, &QTimer::timeout, this, [this, reply, req_gen]() {
+            if (m_is_closing || req_gen != m_db_request_gen) {
+                return;
+            }
+            if (reply) {
+                reply->abort();
+            }
+        });
+        m_db_watchdog->start(8000);
+
+        connect(reply, &QNetworkReply::finished, this, [this, reply, self, url_index, urls, cache_file, cache_dir, req_gen]() {
+            m_db_watchdog->stop();
+            if (m_is_closing || req_gen != m_db_request_gen) {
+                if (reply) reply->deleteLater();
+                return;
+            }
+            if (m_active_db_reply == reply) {
+                m_active_db_reply.clear();
+            }
+            if (reply && reply->error() == QNetworkReply::NoError) {
+                const QByteArray data = reply->readAll();
+                const size_t prev_count = m_all_amiibos.size();
                 ParseDatabaseJson(data);
-                if (!m_all_amiibos.empty()) {
-                    QFile file(QString::fromStdString(cache_file.string()));
-                    if (file.open(QIODevice::WriteOnly)) {
+                if (!m_all_amiibos.empty() && m_all_amiibos.size() >= (prev_count > 0 ? prev_count / 2 : 1)) {
+                    std::ignore = Common::FS::CreateDirs(cache_dir);
+                    const auto tmp_file = cache_dir / "amiibo_cache.json.tmp";
+                    QFile file(QString::fromStdString(tmp_file.string()));
+                    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
                         file.write(data);
                         file.close();
+                        std::error_code ec;
+                        std::filesystem::rename(tmp_file, cache_file, ec);
+                        if (ec) {
+                            std::filesystem::remove(cache_file, ec);
+                            ec.clear();
+                            std::filesystem::rename(tmp_file, cache_file, ec);
+                        }
                     }
+                    m_progress_bar->setVisible(false);
                     PopulateSeriesFilter();
                     ApplyFilters();
                     m_status_label->setText(tr("Каталог успешно обновлен. Всего доступно: %1 Amiibo").arg(m_all_amiibos.size()));
@@ -642,7 +754,7 @@ void AmiiboBrowserDialog::FetchAmiiboDatabase() {
                     return;
                 }
             }
-            reply->deleteLater();
+            if (reply) reply->deleteLater();
             self(self, url_index + 1);
         });
     };
@@ -1365,6 +1477,10 @@ AmiiboRewardInfo AmiiboBrowserDialog::GetRewardForGame(const AmiiboEntry& entry,
 }
 
 void AmiiboBrowserDialog::FetchImage(const QString& image_url, QLabel* target_label) {
+    if (!target_label) {
+        return;
+    }
+    target_label->setProperty("expected_image_url", image_url);
     if (image_url.isEmpty()) {
         target_label->setText(tr("Изображение отсутствует"));
         return;
@@ -1393,38 +1509,45 @@ void AmiiboBrowserDialog::FetchImage(const QString& image_url, QLabel* target_la
 
     target_label->setText(tr("Загрузка артворка..."));
 
+    QString normalized = image_url;
+    normalized.replace(QStringLiteral("raw.githubusercontent.com/8bitDream/AmiiboAPI/master"),
+                       QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"));
+    normalized.replace(QStringLiteral("www.amiiboapi.org"),
+                       QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"));
+
     QStringList mirror_urls;
-    mirror_urls << image_url;
-    QString fastly_url = image_url;
+    mirror_urls << normalized;
+    QString fastly_url = normalized;
     fastly_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master"));
     fastly_url.replace(QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"), QStringLiteral("fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master"));
     mirror_urls << fastly_url;
 
-    QString gh_url = image_url;
+    QString gh_url = normalized;
     gh_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"));
     mirror_urls << gh_url;
-
-    QString org_url = image_url;
-    org_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("www.amiiboapi.org"));
-    org_url.replace(QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"), QStringLiteral("www.amiiboapi.org"));
-    mirror_urls << org_url;
     mirror_urls.removeDuplicates();
 
-    auto downloadWithFallback = [this, target_label, local_img_path, image_url, mirror_urls](int mirror_index, auto&& self) -> void {
+    QPointer<QLabel> safe_label(target_label);
+    auto downloadWithFallback = [this, safe_label, local_img_path, image_url, mirror_urls](int mirror_index, auto&& self) -> void {
+        if (m_is_closing || !safe_label || safe_label->property("expected_image_url").toString() != image_url) {
+            return;
+        }
         if (mirror_index >= mirror_urls.size()) {
-            target_label->setText(tr("Изображение отсутствует"));
+            safe_label->setText(tr("Изображение отсутствует"));
             return;
         }
 
         QUrl url(mirror_urls[mirror_index]);
         QNetworkRequest req(url);
-        req.setTransferTimeout(2500);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.2.0"));
+        req.setTransferTimeout(4000);
+        req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
+        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.7.0"));
         req.setRawHeader("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8");
 
         auto* reply = m_network_mgr->get(req);
-        connect(reply, &QNetworkReply::finished, this, [this, reply, image_url, local_img_path, target_label, mirror_index, mirror_urls, self]() {
-            if (reply->error() == QNetworkReply::NoError) {
+        connect(reply, &QNetworkReply::finished, this, [this, reply, image_url, local_img_path, safe_label, mirror_index, mirror_urls, self]() {
+            if (reply->error() == QNetworkReply::NoError && !m_is_closing) {
                 QByteArray img_data = reply->readAll();
                 QPixmap pixmap;
                 if (pixmap.loadFromData(img_data)) {
@@ -1434,7 +1557,9 @@ void AmiiboBrowserDialog::FetchImage(const QString& image_url, QLabel* target_la
                         file.close();
                     }
                     m_image_cache[image_url] = pixmap;
-                    target_label->setPixmap(pixmap.scaled(target_label->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                    if (safe_label && safe_label->property("expected_image_url").toString() == image_url) {
+                        safe_label->setPixmap(pixmap.scaled(safe_label->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                    }
                     reply->deleteLater();
                     return;
                 }
@@ -1589,7 +1714,7 @@ void AmiiboBrowserDialog::OnOpenAmiiboFolderClicked() {
 }
 
 void AmiiboBrowserDialog::OnRefreshClicked() {
-    FetchAmiiboDatabase();
+    FetchAmiiboDatabase(true);
 }
 
 void AmiiboBrowserDialog::OnListLoaded() {}

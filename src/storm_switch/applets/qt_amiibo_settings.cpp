@@ -12,6 +12,10 @@
 #include <nlohmann/json.hpp>
 
 #include <QCoreApplication>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMetaObject>
 #include <QPainter>
 #include <QPainterPath>
@@ -299,44 +303,157 @@ void QtAmiiboSettingsDialog::LoadAmiiboApiInfo(std::string_view amiibo_id) {
     const std::string id_copy(amiibo_id);
 
     QThreadPool::globalInstance()->start([self, id_copy]() {
-        WebService::Client client{"https://amiiboapi.com", {}, {}};
-        WebService::Client image_client{"https://raw.githubusercontent.com", {}, {}};
-        const auto url_path = fmt::format("/api/amiibo/?id={}", id_copy);
-
-        const auto amiibo_json = client.GetJson(url_path, true).returned_data;
-        if (amiibo_json.empty()) {
-            return;
-        }
+        const auto normalize_image_url = [](std::string url) -> std::string {
+            const std::string old_8bit = "raw.githubusercontent.com/8bitDream/AmiiboAPI/master";
+            const std::string old_org = "www.amiiboapi.org";
+            const std::string replacement = "cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master";
+            if (const auto pos = url.find(old_8bit); pos != std::string::npos) {
+                url.replace(pos, old_8bit.size(), replacement);
+            }
+            if (const auto pos = url.find(old_org); pos != std::string::npos) {
+                url.replace(pos, old_org.size(), replacement);
+            }
+            return url;
+        };
 
         std::string amiibo_series{};
         std::string amiibo_name{};
         std::string amiibo_image_url{};
         std::string amiibo_type{};
-        try {
-            const auto parsed_amiibo_json = nlohmann::json::parse(amiibo_json).at("amiibo");
-            parsed_amiibo_json.at("amiiboSeries").get_to(amiibo_series);
-            parsed_amiibo_json.at("name").get_to(amiibo_name);
-            parsed_amiibo_json.at("image").get_to(amiibo_image_url);
-            parsed_amiibo_json.at("type").get_to(amiibo_type);
-        } catch (const std::exception& e) {
-            LOG_DEBUG(Frontend, "Failed to parse AmiiboAPI metadata for {}: {}", id_copy, e.what());
-            return;
+        bool found_local = false;
+
+        // Instant Cache-First lookup: CacheDir/amiibo_cache.json -> amiibo_database.json -> bundled Qt resource.
+        const auto cache_dir = Common::FS::GetStormPath(Common::FS::StormPath::CacheDir);
+        const QStringList local_sources = {
+            QString::fromStdString((cache_dir / "amiibo_cache.json").string()),
+            QString::fromStdString((cache_dir / "amiibo_database.json").string()),
+            QStringLiteral(":/amiibo/amiibo_database.json"),
+        };
+        const QString target_id = QString::fromStdString(id_copy).toLower();
+        for (const auto& src : local_sources) {
+            QFile file(src);
+            if (!file.open(QIODevice::ReadOnly)) {
+                continue;
+            }
+            const QByteArray bytes = file.readAll();
+            file.close();
+            if (bytes.isEmpty()) {
+                continue;
+            }
+            QJsonParseError err{};
+            const QJsonDocument doc = QJsonDocument::fromJson(bytes, &err);
+            if (err.error != QJsonParseError::NoError || !doc.isObject()) {
+                continue;
+            }
+            const QJsonObject root = doc.object();
+            if (root.contains(QStringLiteral("amiibos")) && root.value(QStringLiteral("amiibos")).isObject()) {
+                const QJsonObject dict = root.value(QStringLiteral("amiibos")).toObject();
+                const QJsonObject amiibo_series_map = root.value(QStringLiteral("amiibo_series")).toObject();
+                const QJsonObject types_map = root.value(QStringLiteral("types")).toObject();
+                const QString key_prefixed = QStringLiteral("0x") + target_id;
+                QJsonValue match_val = dict.value(key_prefixed);
+                if (!match_val.isObject()) {
+                    for (auto it = dict.begin(); it != dict.end(); ++it) {
+                        QString k = it.key().toLower();
+                        if (k.startsWith(QStringLiteral("0x"))) {
+                            k = k.mid(2);
+                        }
+                        if (k == target_id && it.value().isObject()) {
+                            match_val = it.value();
+                            break;
+                        }
+                    }
+                }
+                if (match_val.isObject()) {
+                    const QJsonObject obj = match_val.toObject();
+                    amiibo_name = obj.value(QStringLiteral("name")).toString().toStdString();
+                    amiibo_series = obj.value(QStringLiteral("amiiboSeries")).toString().toStdString();
+                    if (amiibo_series.empty() && target_id.size() >= 12) {
+                        const QString sid = QStringLiteral("0x") + target_id.mid(10, 2);
+                        amiibo_series = amiibo_series_map.value(sid).toString().toStdString();
+                    }
+                    amiibo_type = obj.value(QStringLiteral("type")).toString().toStdString();
+                    if (amiibo_type.empty() && target_id.size() >= 16) {
+                        const QString tid = QStringLiteral("0x") + target_id.mid(14, 2);
+                        amiibo_type = types_map.value(tid).toString().toStdString();
+                    }
+                    amiibo_image_url = normalize_image_url(obj.value(QStringLiteral("image")).toString().toStdString());
+                    if (amiibo_image_url.empty() && target_id.size() == 16) {
+                        amiibo_image_url = fmt::format(
+                            "https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/images/icon_{}-{}.png",
+                            target_id.left(8).toStdString(), target_id.mid(8, 8).toStdString());
+                    }
+                    found_local = !amiibo_name.empty();
+                    break;
+                }
+            } else if (root.contains(QStringLiteral("amiibo")) && root.value(QStringLiteral("amiibo")).isArray()) {
+                const QJsonArray arr = root.value(QStringLiteral("amiibo")).toArray();
+                for (const auto& val : arr) {
+                    if (!val.isObject()) continue;
+                    const QJsonObject obj = val.toObject();
+                    const QString cur_id =
+                        (obj.value(QStringLiteral("head")).toString() + obj.value(QStringLiteral("tail")).toString()).toLower();
+                    if (cur_id == target_id) {
+                        amiibo_name = obj.value(QStringLiteral("name")).toString().toStdString();
+                        amiibo_series = obj.value(QStringLiteral("amiiboSeries")).toString().toStdString();
+                        amiibo_type = obj.value(QStringLiteral("type")).toString().toStdString();
+                        amiibo_image_url = normalize_image_url(obj.value(QStringLiteral("image")).toString().toStdString());
+                        found_local = !amiibo_name.empty();
+                        break;
+                    }
+                }
+                if (found_local) break;
+            }
+        }
+
+        if (!found_local) {
+            WebService::Client client{"https://www.amiiboapi.org", {}, {}};
+            const auto url_path = fmt::format("/api/amiibo/?id={}", id_copy);
+            const auto amiibo_json = client.GetJson(url_path, true).returned_data;
+            if (amiibo_json.empty()) {
+                return;
+            }
+            try {
+                const auto parsed_amiibo_json = nlohmann::json::parse(amiibo_json).at("amiibo");
+                parsed_amiibo_json.at("amiiboSeries").get_to(amiibo_series);
+                parsed_amiibo_json.at("name").get_to(amiibo_name);
+                parsed_amiibo_json.at("image").get_to(amiibo_image_url);
+                parsed_amiibo_json.at("type").get_to(amiibo_type);
+                amiibo_image_url = normalize_image_url(std::move(amiibo_image_url));
+            } catch (const std::exception& e) {
+                LOG_DEBUG(Frontend, "Failed to parse AmiiboAPI metadata for {}: {}", id_copy, e.what());
+                return;
+            }
         }
 
         QImage fetched_img;
-        if (amiibo_image_url.size() > 34) {
-            const auto image_url_path = amiibo_image_url.substr(34, amiibo_image_url.size() - 34);
-            const auto image_data = image_client.GetImage(image_url_path, true).returned_data;
-            if (!image_data.empty()) {
-                fetched_img.loadFromData(reinterpret_cast<const u8*>(image_data.data()),
-                                         static_cast<int>(image_data.size()));
-                if (!fetched_img.isNull() && id_copy.size() == 16) {
-                    const auto cache_dir =
-                        Common::FS::GetStormPath(Common::FS::StormPath::CacheDir) / "amiibo_images";
-                    std::ignore = Common::FS::CreateDirs(cache_dir);
-                    const auto cache_file = cache_dir /
-                        fmt::format("icon_{}-{}.png", id_copy.substr(0, 8), id_copy.substr(8, 8));
-                    fetched_img.save(QString::fromStdU16String(cache_file.u16string()), "PNG");
+        if (id_copy.size() == 16) {
+            const auto cache_img_dir = cache_dir / "amiibo_images";
+            const auto cache_file = cache_img_dir /
+                fmt::format("icon_{}-{}.png", id_copy.substr(0, 8), id_copy.substr(8, 8));
+            if (std::filesystem::exists(cache_file)) {
+                fetched_img.load(QString::fromStdU16String(cache_file.u16string()));
+            }
+            if (fetched_img.isNull()) {
+                WebService::Client image_client{"https://cdn.jsdelivr.net", {}, {}};
+                const auto cdn_path = fmt::format("/gh/N3evin/AmiiboAPI@master/images/icon_{}-{}.png",
+                                                  target_id.left(8).toStdString(),
+                                                  target_id.mid(8, 8).toStdString());
+                auto image_data = image_client.GetImage(cdn_path, true).returned_data;
+                if (image_data.empty()) {
+                    WebService::Client gh_client{"https://raw.githubusercontent.com", {}, {}};
+                    const auto gh_path = fmt::format("/N3evin/AmiiboAPI/master/images/icon_{}-{}.png",
+                                                     target_id.left(8).toStdString(),
+                                                     target_id.mid(8, 8).toStdString());
+                    image_data = gh_client.GetImage(gh_path, true).returned_data;
+                }
+                if (!image_data.empty()) {
+                    fetched_img.loadFromData(reinterpret_cast<const u8*>(image_data.data()),
+                                             static_cast<int>(image_data.size()));
+                    if (!fetched_img.isNull()) {
+                        std::ignore = Common::FS::CreateDirs(cache_img_dir);
+                        fetched_img.save(QString::fromStdU16String(cache_file.u16string()), "PNG");
+                    }
                 }
             }
         }

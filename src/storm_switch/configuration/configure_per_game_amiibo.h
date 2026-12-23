@@ -8,8 +8,11 @@
 #include <QList>
 #include <QMap>
 #include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QPixmap>
+#include <QPointer>
 #include <QString>
+#include <QTimer>
 #include <QWidget>
 #include "common/common_types.h"
 #include "storm_switch/amiibo_browser_dialog.h"
@@ -62,6 +65,10 @@ private:
     QString m_file_name;
     QString m_game_name;
     QNetworkAccessManager* m_network_mgr{nullptr};
+    QPointer<QNetworkReply> m_active_db_reply;
+    QTimer* m_db_watchdog{nullptr};
+    int m_db_request_gen{0};
+    bool m_is_closing{false};
     std::vector<AmiiboEntry> m_all_amiibos;
     std::vector<int> m_filtered_indices;
     QMap<QString, QPixmap> m_image_cache;

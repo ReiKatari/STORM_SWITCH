@@ -35,44 +35,91 @@ object AmiiboHelper {
     private val USER_AGENT: String
         get() = StormNetwork.BROWSER_USER_AGENT
 
+    private const val DATABASE_CACHE_FILE = "amiibo_cache.json"
+    private const val LEGACY_CACHE_FILE = "amiibo_database.json"
+    private const val BUNDLED_ASSET_FILE = "amiibo_database.json"
+    private const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
+
     private val httpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+        StormNetwork.sharedClient.newBuilder()
+            .connectTimeout(4, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .callTimeout(8, TimeUnit.SECONDS)
             .build()
     }
 
+    @Volatile
     private var cachedAmiibos: List<AmiiboEntry> = emptyList()
     var activeAmiiboName: String? = null
 
-    suspend fun getAmiiboDatabase(forceRefresh: Boolean = false): List<AmiiboEntry> =
+    private fun writeCacheAtomically(cacheFile: File, content: String) {
+        try {
+            cacheFile.parentFile?.mkdirs()
+            val tmpFile = File(cacheFile.parentFile, "${cacheFile.name}.tmp")
+            tmpFile.writeText(content)
+            if (!tmpFile.renameTo(cacheFile)) {
+                cacheFile.delete()
+                tmpFile.renameTo(cacheFile)
+            }
+        } catch (err: Exception) {
+            org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] Atomic cache write failed: ${err.message ?: "error"}")
+        }
+    }
+
+    fun isDatabaseCacheStale(): Boolean {
+        val cacheFile = File(YuzuApplication.appContext.cacheDir, DATABASE_CACHE_FILE)
+        if (!cacheFile.exists() || cacheFile.length() == 0L) return true
+        return (System.currentTimeMillis() - cacheFile.lastModified()) > CACHE_TTL_MS
+    }
+
+    suspend fun getCachedOrBundledAmiiboDatabase(): List<AmiiboEntry> =
         withContext(Dispatchers.IO) {
-            if (cachedAmiibos.isNotEmpty() && !forceRefresh) {
+            if (cachedAmiibos.isNotEmpty()) {
                 return@withContext cachedAmiibos
             }
-
-            val cacheFile = File(YuzuApplication.appContext.cacheDir, "amiibo_cache.json")
-            if (cacheFile.exists() && !forceRefresh) {
-                try {
-                    val jsonText = cacheFile.readText()
-                    val parsed = parseAmiiboJson(jsonText)
-                    if (parsed.isNotEmpty()) {
-                        cachedAmiibos = parsed
-                        return@withContext parsed
+            val ctx = YuzuApplication.appContext
+            val candidates = listOf(
+                File(ctx.cacheDir, DATABASE_CACHE_FILE),
+                File(ctx.cacheDir, LEGACY_CACHE_FILE)
+            )
+            for (file in candidates) {
+                if (file.exists() && file.length() > 0L) {
+                    try {
+                        val parsed = parseAmiiboJson(file.readText())
+                        if (parsed.isNotEmpty()) {
+                            cachedAmiibos = parsed
+                            return@withContext parsed
+                        }
+                    } catch (err: Exception) {
+                        org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] Cache parse failed for ${file.name}: ${err.message ?: "error"}")
                     }
-                } catch (e: Exception) {
-                    e.printStackTrace()
                 }
             }
+            try {
+                val assetJson = ctx.assets.open(BUNDLED_ASSET_FILE).bufferedReader().use { it.readText() }
+                val parsed = parseAmiiboJson(assetJson)
+                if (parsed.isNotEmpty()) {
+                    cachedAmiibos = parsed
+                    return@withContext parsed
+                }
+            } catch (err: Exception) {
+                org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] Bundled asset parse failed: ${err.message ?: "error"}")
+            }
+            emptyList()
+        }
 
-        val urls = listOf(
-            "https://www.amiiboapi.org/api/amiibo/",
-            "https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/database/amiibo.json",
-            "https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json"
-        )
-
+    suspend fun revalidateAmiiboDatabase(forceRefresh: Boolean = false): Result<List<AmiiboEntry>> =
+        withContext(Dispatchers.IO) {
+            if (!forceRefresh && cachedAmiibos.isNotEmpty() && !isDatabaseCacheStale()) {
+                return@withContext Result.success(cachedAmiibos)
+            }
+            val cacheFile = File(YuzuApplication.appContext.cacheDir, DATABASE_CACHE_FILE)
+            val urls = listOf(
+                "https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/database/amiibo.json",
+                "https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json",
+                "https://www.amiiboapi.org/api/amiibo/"
+            )
+            var lastError: Exception? = null
             for (url in urls) {
                 try {
                     val request = Request.Builder()
@@ -81,32 +128,37 @@ object AmiiboHelper {
                         .header("Accept", "application/json, text/plain, */*")
                         .build()
 
-                    val response = httpClient.newCall(request).execute()
-                    if (response.isSuccessful) {
-                        val bodyString = response.body?.string()
-                        if (!bodyString.isNullOrEmpty()) {
-                            val parsed = parseAmiiboJson(bodyString)
-                            if (parsed.isNotEmpty()) {
-                                try {
-                                    cacheFile.writeText(bodyString)
-                                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
-                                cachedAmiibos = parsed
-                                return@withContext parsed
+                    httpClient.newCall(request).execute().use { response ->
+                        if (response.isSuccessful) {
+                            val bodyString = response.body?.string()
+                            if (!bodyString.isNullOrEmpty()) {
+                                val parsed = parseAmiiboJson(bodyString)
+                                if (parsed.isNotEmpty()) {
+                                    writeCacheAtomically(cacheFile, bodyString)
+                                    cachedAmiibos = parsed
+                                    return@withContext Result.success(parsed)
+                                }
                             }
+                        } else {
+                            lastError = java.io.IOException("HTTP ${response.code} from $url")
                         }
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    lastError = e
+                    org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] Mirror failed ($url): ${e.message ?: "error"}")
                 }
             }
+            Result.failure(lastError ?: java.io.IOException("All Amiibo mirrors failed"))
+        }
 
-            if (cacheFile.exists()) {
-                try {
-                    cachedAmiibos = parseAmiiboJson(cacheFile.readText())
-                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
+    suspend fun getAmiiboDatabase(forceRefresh: Boolean = false): List<AmiiboEntry> =
+        withContext(Dispatchers.IO) {
+            val local = getCachedOrBundledAmiiboDatabase()
+            if (local.isNotEmpty() && !forceRefresh && !isDatabaseCacheStale()) {
+                return@withContext local
             }
-
-            return@withContext cachedAmiibos
+            val refreshed = revalidateAmiiboDatabase(forceRefresh)
+            refreshed.getOrNull()?.takeIf { it.isNotEmpty() } ?: local
         }
 
     private fun parseAmiiboJson(jsonText: String): List<AmiiboEntry> {
@@ -926,10 +978,13 @@ object AmiiboHelper {
     }
 
     val imageMemoryCache = androidx.collection.LruCache<String, android.graphics.Bitmap>(300)
-    private val fastImageClient = OkHttpClient.Builder()
-        .connectTimeout(2, java.util.concurrent.TimeUnit.SECONDS)
-        .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-        .build()
+    private val fastImageClient by lazy {
+        StormNetwork.sharedClient.newBuilder()
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(4, TimeUnit.SECONDS)
+            .callTimeout(5, TimeUnit.SECONDS)
+            .build()
+    }
 
     suspend fun getAmiiboImage(url: String): android.graphics.Bitmap? = withContext(Dispatchers.IO) {
         if (url.isEmpty()) return@withContext null
@@ -951,13 +1006,15 @@ object AmiiboHelper {
             } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
         }
 
+        val normalized = url
+            .replace("raw.githubusercontent.com/8bitDream/AmiiboAPI/master", "cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master")
+            .replace("www.amiiboapi.org", "cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master")
+
         val mirrorUrls = listOf(
-            url,
-            url.replace("www.amiiboapi.org", "cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"),
-            url.replace("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master", "www.amiiboapi.org"),
-            url.replace("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master", "fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master"),
-            url.replace("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master", "raw.githubusercontent.com/N3evin/AmiiboAPI/master"),
-            url.replace("raw.githubusercontent.com/N3evin/AmiiboAPI/master", "fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master")
+            normalized,
+            normalized.replace("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master", "fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master"),
+            normalized.replace("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master", "raw.githubusercontent.com/N3evin/AmiiboAPI/master"),
+            normalized.replace("raw.githubusercontent.com/N3evin/AmiiboAPI/master", "fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master")
         ).distinct()
 
         for (mirror in mirrorUrls) {
@@ -966,15 +1023,16 @@ object AmiiboHelper {
                     .url(mirror)
                     .header("User-Agent", USER_AGENT)
                     .build()
-                val resp = fastImageClient.newCall(req).execute()
-                if (resp.isSuccessful) {
-                    val bytes = resp.body?.bytes()
-                    if (bytes != null && bytes.isNotEmpty()) {
-                        try { localFile.writeBytes(bytes) } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
-                        val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                        if (bmp != null) {
-                            imageMemoryCache.put(url, bmp)
-                            return@withContext bmp
+                fastImageClient.newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val bytes = resp.body?.bytes()
+                        if (bytes != null && bytes.isNotEmpty()) {
+                            try { localFile.writeBytes(bytes) } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[AmiiboHelper] ${err.message ?: "error"}") }
+                            val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            if (bmp != null) {
+                                imageMemoryCache.put(url, bmp)
+                                return@withContext bmp
+                            }
                         }
                     }
                 }

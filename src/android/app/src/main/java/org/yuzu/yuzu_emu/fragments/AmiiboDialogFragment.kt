@@ -24,7 +24,10 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -273,21 +276,54 @@ class AmiiboDialogFragment : DialogFragment() {
     }
 
     private fun loadDatabase(forceRefresh: Boolean) {
-        binding.progressLoading.isVisible = true
         binding.textEmptyAmiibo.isVisible = false
+        binding.progressLoading.isVisible = allAmiibos.isEmpty()
 
         lifecycleScope.launch {
-            val list = AmiiboHelper.getAmiiboDatabase(forceRefresh)
+            val localList = AmiiboHelper.getCachedOrBundledAmiiboDatabase()
             if (!isAdded || _binding == null) return@launch
-            allAmiibos = if (gameTitle.isNotBlank()) {
-                AmiiboHelper.getAmiibosForGame(list, titleId, gameTitle)
-            } else {
-                list
-            }
-            binding.progressLoading.isVisible = false
 
-            populateSeriesChips()
-            applyFilters()
+            if (localList.isNotEmpty()) {
+                allAmiibos = if (gameTitle.isNotBlank()) {
+                    AmiiboHelper.getAmiibosForGame(localList, titleId, gameTitle)
+                } else {
+                    localList
+                }
+                binding.progressLoading.isVisible = false
+                populateSeriesChips()
+                applyFilters()
+            }
+
+            if (!forceRefresh && localList.isNotEmpty() && !AmiiboHelper.isDatabaseCacheStale()) {
+                return@launch
+            }
+
+            val result = AmiiboHelper.revalidateAmiiboDatabase(forceRefresh)
+            if (!isAdded || _binding == null) return@launch
+
+            binding.progressLoading.isVisible = false
+            result.onSuccess { freshList ->
+                if (freshList.isNotEmpty()) {
+                    allAmiibos = if (gameTitle.isNotBlank()) {
+                        AmiiboHelper.getAmiibosForGame(freshList, titleId, gameTitle)
+                    } else {
+                        freshList
+                    }
+                    populateSeriesChips()
+                    applyFilters()
+                }
+            }.onFailure {
+                if (allAmiibos.isEmpty()) {
+                    binding.textEmptyAmiibo.isVisible = true
+                }
+                if (forceRefresh) {
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.error),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         }
     }
 
@@ -371,9 +407,19 @@ class AmiiboDialogFragment : DialogFragment() {
     }
 
     private inner class AmiiboAdapter : RecyclerView.Adapter<AmiiboAdapter.ViewHolder>() {
+        private val imageSemaphore = Semaphore(4)
 
         inner class ViewHolder(val itemBinding: ListItemAmiiboBinding) :
-            RecyclerView.ViewHolder(itemBinding.root)
+            RecyclerView.ViewHolder(itemBinding.root) {
+            var imageJob: Job? = null
+        }
+
+        override fun onViewRecycled(holder: ViewHolder) {
+            super.onViewRecycled(holder)
+            holder.imageJob?.cancel()
+            holder.imageJob = null
+            holder.itemBinding.imageAmiibo.tag = null
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val itemBinding = ListItemAmiiboBinding.inflate(
@@ -399,15 +445,22 @@ class AmiiboDialogFragment : DialogFragment() {
             b.textAmiiboReward.text = if (cleanCategory.isNotEmpty()) "[$cleanCategory] $cleanTitle" else cleanTitle
             b.textAmiiboReward.isVisible = true
 
+            holder.imageJob?.cancel()
+            holder.imageJob = null
             b.imageAmiibo.setImageResource(R.drawable.ic_amiibo)
             if (entry.imageUrl.isNotEmpty()) {
                 val imgUrl = entry.imageUrl
-                lifecycleScope.launch {
-                    val bitmap = AmiiboHelper.getAmiiboImage(imgUrl)
-                    if (bitmap != null && holder.bindingAdapterPosition == position) {
+                b.imageAmiibo.tag = imgUrl
+                holder.imageJob = lifecycleScope.launch {
+                    val bitmap = imageSemaphore.withPermit {
+                        AmiiboHelper.getAmiiboImage(imgUrl)
+                    }
+                    if (bitmap != null && b.imageAmiibo.tag == imgUrl) {
                         b.imageAmiibo.setImageBitmap(bitmap)
                     }
                 }
+            } else {
+                b.imageAmiibo.tag = null
             }
 
             b.buttonSaveBin.setOnClickListener {

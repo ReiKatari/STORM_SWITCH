@@ -24,6 +24,12 @@ SPDX-License-Identifier: GPL-2.0-or-later
 
     </qresource>
 
+    <qresource prefix="/amiibo">
+
+        <file alias="amiibo_database.json">../../dist/amiibo/amiibo_database.json</file>
+
+    </qresource>
+
     <!-- Combo/spinbox arrows use vector StormIcons::GetThemedArrowPath(...) via storm_icons.qrc.
          All 11 Qt themes (:/storm_*/style.qss) are embedded via dist/qt_themes/<theme>/style.qrc. -->
 

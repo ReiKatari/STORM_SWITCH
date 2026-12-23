@@ -13,6 +13,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QFile>
 #include <QFileInfo>
@@ -30,11 +31,13 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSplitter>
 #include <QTextEdit>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -237,7 +240,19 @@ ConfigurePerGameAmiibo::ConfigurePerGameAmiibo(Core::System& system, u64 title_i
     LoadAmiiboDatabase();
 }
 
-ConfigurePerGameAmiibo::~ConfigurePerGameAmiibo() = default;
+ConfigurePerGameAmiibo::~ConfigurePerGameAmiibo() {
+    m_is_closing = true;
+    ++m_db_request_gen;
+    if (m_db_watchdog) {
+        m_db_watchdog->stop();
+    }
+    if (m_active_db_reply) {
+        m_active_db_reply->disconnect(this);
+        m_active_db_reply->abort();
+        m_active_db_reply->deleteLater();
+        m_active_db_reply.clear();
+    }
+}
 
 void ConfigurePerGameAmiibo::SetupUi() {
     auto* main_layout = new QVBoxLayout(this);
@@ -447,19 +462,41 @@ bool ConfigurePerGameAmiibo::IsAmiiboInstalled(const AmiiboEntry& entry) const {
 
 void ConfigurePerGameAmiibo::LoadAmiiboDatabase() {
     const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
-    auto cache_file = cache_dir / "amiibo_database.json";
+    std::ignore = Common::FS::CreateDirs(cache_dir);
+    const auto cache_file = cache_dir / "amiibo_cache.json";
+    const auto legacy_cache_file = cache_dir / "amiibo_database.json";
 
-    if (std::filesystem::exists(cache_file)) {
-        QFile file(QString::fromStdString(cache_file.string()));
-        if (file.open(QIODevice::ReadOnly)) {
-            QByteArray file_bytes = file.readAll();
-            file.close();
-            ParseDatabaseJson(file_bytes);
-            if (!m_all_amiibos.empty()) {
-                PopulateSeriesFilter();
-                ApplyFilters();
-                return;
-            }
+    const auto try_load = [this](const QString& path) -> bool {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) return false;
+        const QByteArray bytes = file.readAll();
+        file.close();
+        if (bytes.isEmpty()) return false;
+        ParseDatabaseJson(bytes);
+        return !m_all_amiibos.empty();
+    };
+
+    bool loaded = false;
+    bool fresh = false;
+    const QString cache_qpath = QString::fromStdString(cache_file.string());
+    const QString legacy_qpath = QString::fromStdString(legacy_cache_file.string());
+    if (QFileInfo::exists(cache_qpath) && try_load(cache_qpath)) {
+        loaded = true;
+        fresh = QFileInfo(cache_qpath).lastModified().secsTo(QDateTime::currentDateTime()) < 86400;
+    } else if (QFileInfo::exists(legacy_qpath) && try_load(legacy_qpath)) {
+        loaded = true;
+        fresh = QFileInfo(legacy_qpath).lastModified().secsTo(QDateTime::currentDateTime()) < 86400;
+    } else if (try_load(QStringLiteral(":/amiibo/amiibo_database.json"))) {
+        loaded = true;
+        fresh = false;
+    }
+
+    if (loaded) {
+        PopulateSeriesFilter();
+        ApplyFilters();
+        m_progress_bar->setVisible(false);
+        if (fresh) {
+            return;
         }
     }
 
@@ -467,45 +504,98 @@ void ConfigurePerGameAmiibo::LoadAmiiboDatabase() {
 }
 
 void ConfigurePerGameAmiibo::OnRefreshClicked() {
-    m_progress_bar->setVisible(true);
+    const int req_gen = ++m_db_request_gen;
+    if (m_active_db_reply) {
+        m_active_db_reply->disconnect(this);
+        m_active_db_reply->abort();
+        m_active_db_reply->deleteLater();
+        m_active_db_reply.clear();
+    }
+    if (!m_db_watchdog) {
+        m_db_watchdog = new QTimer(this);
+        m_db_watchdog->setSingleShot(true);
+    }
+    m_db_watchdog->stop();
+
+    if (m_all_amiibos.empty()) {
+        m_progress_bar->setVisible(true);
+    } else {
+        m_progress_bar->setVisible(false);
+    }
 
     const QStringList urls = {
-        QStringLiteral("https://www.amiiboapi.org/api/amiibo/"),
         QStringLiteral("https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/database/amiibo.json"),
         QStringLiteral("https://raw.githubusercontent.com/N3evin/AmiiboAPI/master/database/amiibo.json"),
+        QStringLiteral("https://www.amiiboapi.org/api/amiibo/"),
     };
 
-    auto tryFetchUrl = [this, urls](auto&& self, int index) -> void {
+    auto tryFetchUrl = [this, urls, req_gen](auto&& self, int index) -> void {
+        if (m_is_closing || req_gen != m_db_request_gen) {
+            return;
+        }
         if (index >= urls.size()) {
+            m_db_watchdog->stop();
             m_progress_bar->setVisible(false);
             return;
         }
 
         QUrl url(urls[index]);
         QNetworkRequest req(url);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.2.0"));
+        req.setTransferTimeout(6000);
+        req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
+        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.7.0"));
         req.setRawHeader("Accept", "application/json, text/plain, */*");
 
-        auto* reply = m_network_mgr->get(req);
-        connect(reply, &QNetworkReply::finished, this, [this, reply, index, self]() {
-            if (reply->error() == QNetworkReply::NoError) {
-                QByteArray db_raw_data = reply->readAll();
-                const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
-                Common::FS::CreateDirs(cache_dir);
-                auto cache_file = cache_dir / "amiibo_database.json";
-                QFile file(QString::fromStdString(cache_file.string()));
-                if (file.open(QIODevice::WriteOnly)) {
-                    file.write(db_raw_data);
-                    file.close();
-                }
-                ParseDatabaseJson(db_raw_data);
-                PopulateSeriesFilter();
-                ApplyFilters();
-                m_progress_bar->setVisible(false);
-            } else {
-                self(self, index + 1);
+        QPointer<QNetworkReply> reply = m_network_mgr->get(req);
+        m_active_db_reply = reply;
+
+        m_db_watchdog->disconnect(this);
+        connect(m_db_watchdog, &QTimer::timeout, this, [this, reply, req_gen]() {
+            if (m_is_closing || req_gen != m_db_request_gen) return;
+            if (reply) reply->abort();
+        });
+        m_db_watchdog->start(8000);
+
+        connect(reply, &QNetworkReply::finished, this, [this, reply, index, self, req_gen]() {
+            m_db_watchdog->stop();
+            if (m_is_closing || req_gen != m_db_request_gen) {
+                if (reply) reply->deleteLater();
+                return;
             }
-            reply->deleteLater();
+            if (m_active_db_reply == reply) {
+                m_active_db_reply.clear();
+            }
+            if (reply && reply->error() == QNetworkReply::NoError) {
+                const QByteArray db_raw_data = reply->readAll();
+                const size_t prev_count = m_all_amiibos.size();
+                ParseDatabaseJson(db_raw_data);
+                if (!m_all_amiibos.empty() && m_all_amiibos.size() >= (prev_count > 0 ? prev_count / 2 : 1)) {
+                    const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
+                    std::ignore = Common::FS::CreateDirs(cache_dir);
+                    const auto tmp_file = cache_dir / "amiibo_cache.json.tmp";
+                    const auto cache_file = cache_dir / "amiibo_cache.json";
+                    QFile file(QString::fromStdString(tmp_file.string()));
+                    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+                        file.write(db_raw_data);
+                        file.close();
+                        std::error_code ec;
+                        std::filesystem::rename(tmp_file, cache_file, ec);
+                        if (ec) {
+                            std::filesystem::remove(cache_file, ec);
+                            ec.clear();
+                            std::filesystem::rename(tmp_file, cache_file, ec);
+                        }
+                    }
+                    PopulateSeriesFilter();
+                    ApplyFilters();
+                    m_progress_bar->setVisible(false);
+                    reply->deleteLater();
+                    return;
+                }
+            }
+            if (reply) reply->deleteLater();
+            self(self, index + 1);
         });
     };
 
@@ -901,40 +991,48 @@ void ConfigurePerGameAmiibo::FetchImage(const QString& image_url, QLabel* target
         }
     }
 
+    target_label->setProperty("expected_image_url", image_url);
     target_label->setText(tr("Загрузка артворка..."));
 
+    QString normalized = image_url;
+    normalized.replace(QStringLiteral("raw.githubusercontent.com/8bitDream/AmiiboAPI/master"),
+                       QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"));
+    normalized.replace(QStringLiteral("www.amiiboapi.org"),
+                       QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"));
+
     QStringList mirror_urls;
-    mirror_urls << image_url;
-    QString fastly_url = image_url;
+    mirror_urls << normalized;
+    QString fastly_url = normalized;
     fastly_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master"));
     fastly_url.replace(QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"), QStringLiteral("fastly.jsdelivr.net/gh/N3evin/AmiiboAPI@master"));
     mirror_urls << fastly_url;
 
-    QString gh_url = image_url;
+    QString gh_url = normalized;
     gh_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"));
     mirror_urls << gh_url;
-
-    QString org_url = image_url;
-    org_url.replace(QStringLiteral("cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master"), QStringLiteral("www.amiiboapi.org"));
-    org_url.replace(QStringLiteral("raw.githubusercontent.com/N3evin/AmiiboAPI/master"), QStringLiteral("www.amiiboapi.org"));
-    mirror_urls << org_url;
     mirror_urls.removeDuplicates();
 
-    auto downloadWithFallback = [this, target_label, local_img_path, image_url, mirror_urls](int mirror_index, auto&& self) -> void {
+    QPointer<QLabel> safe_label(target_label);
+    auto downloadWithFallback = [this, safe_label, local_img_path, image_url, mirror_urls](int mirror_index, auto&& self) -> void {
+        if (m_is_closing || !safe_label || safe_label->property("expected_image_url").toString() != image_url) {
+            return;
+        }
         if (mirror_index >= mirror_urls.size()) {
-            target_label->setText(tr("Изображение отсутствует"));
+            safe_label->setText(tr("Изображение отсутствует"));
             return;
         }
 
         QUrl url(mirror_urls[mirror_index]);
         QNetworkRequest req(url);
-        req.setTransferTimeout(2500);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.2.0"));
+        req.setTransferTimeout(4000);
+        req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
+        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 STORM-SWITCH/20.7.0"));
         req.setRawHeader("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8");
 
         auto* reply = m_network_mgr->get(req);
-        connect(reply, &QNetworkReply::finished, this, [this, reply, image_url, local_img_path, target_label, mirror_index, mirror_urls, self]() {
-            if (reply->error() == QNetworkReply::NoError) {
+        connect(reply, &QNetworkReply::finished, this, [this, reply, image_url, local_img_path, safe_label, mirror_index, mirror_urls, self]() {
+            if (reply->error() == QNetworkReply::NoError && !m_is_closing) {
                 QByteArray img_data = reply->readAll();
                 QPixmap pixmap;
                 if (pixmap.loadFromData(img_data)) {
@@ -944,7 +1042,9 @@ void ConfigurePerGameAmiibo::FetchImage(const QString& image_url, QLabel* target
                         file.close();
                     }
                     m_image_cache[image_url] = pixmap;
-                    target_label->setPixmap(pixmap.scaled(target_label->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                    if (safe_label && safe_label->property("expected_image_url").toString() == image_url) {
+                        safe_label->setPixmap(pixmap.scaled(safe_label->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                    }
                     reply->deleteLater();
                     return;
                 }

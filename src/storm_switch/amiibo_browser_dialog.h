@@ -13,7 +13,9 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QPixmap>
+#include <QPointer>
 #include <QString>
+#include <QTimer>
 
 namespace Core {
 class System;
@@ -76,7 +78,7 @@ private slots:
 
 private:
     void SetupUi();
-    void FetchAmiiboDatabase();
+    void FetchAmiiboDatabase(bool force_refresh = false);
     void ParseDatabaseJson(const QByteArray& json_data);
     void PopulateSeriesFilter();
     void ApplyFilters();
@@ -87,6 +89,10 @@ private:
 
     Core::System& m_system;
     QNetworkAccessManager* m_network_mgr{nullptr};
+    QPointer<QNetworkReply> m_active_db_reply;
+    QTimer* m_db_watchdog{nullptr};
+    int m_db_request_gen{0};
+    bool m_is_closing{false};
     std::vector<AmiiboEntry> m_all_amiibos;
     std::vector<int> m_filtered_indices;
     QMap<QString, QPixmap> m_image_cache;
