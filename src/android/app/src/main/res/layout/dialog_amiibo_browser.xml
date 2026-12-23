@@ -76,7 +76,8 @@
                 android:padding="8dp"
                 android:scaleType="fitCenter"
                 android:contentDescription="@string/close"
-                android:src="@drawable/ic_storm_close" />
+                android:src="@drawable/ic_clear"
+                app:tint="?attr/colorOnSurface" />
 
         </LinearLayout>
 
@@ -143,7 +144,7 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
             </LinearLayout>
 
@@ -171,6 +172,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_tab_catalog"
                     style="@style/StormButton.Faceted.Primary"
+                    android:textColor="?attr/colorOnPrimary"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -188,11 +190,12 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_tab_installed"
                     style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -211,7 +214,7 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
             </LinearLayout>
 
@@ -249,8 +252,8 @@
                     app:boxCornerRadiusTopEnd="8dp"
                     app:boxCornerRadiusTopStart="8dp"
                     app:boxStrokeColor="?attr/colorPrimary"
-                    app:boxStrokeWidth="0dp"
-                    app:boxStrokeWidthFocused="0dp"
+                    app:boxStrokeWidth="1dp"
+                    app:boxStrokeWidthFocused="2dp"
                     app:hintTextColor="?attr/colorPrimary">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -271,6 +274,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_refresh"
                     style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="38dp"
@@ -290,7 +294,7 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
             </LinearLayout>
 
@@ -376,6 +380,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/button_first_page"
                         style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                         android:layout_width="36dp"
                         android:layout_height="wrap_content"
                         android:minWidth="36dp"
@@ -393,11 +398,12 @@
                         android:breakStrategy="simple"
                         android:hyphenationFrequency="none"
                         android:maxLines="1"
-                        android:ellipsize="none" />
+                        android:ellipsize="end" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/button_prev_page"
                         style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                         android:layout_width="36dp"
                         android:layout_height="wrap_content"
                         android:minWidth="36dp"
@@ -416,7 +422,7 @@
                         android:breakStrategy="simple"
                         android:hyphenationFrequency="none"
                         android:maxLines="1"
-                        android:ellipsize="none" />
+                        android:ellipsize="end" />
 
                     <com.google.android.material.textview.MaterialTextView
                         android:id="@+id/text_page_indicator"
@@ -434,6 +440,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/button_next_page"
                         style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                         android:layout_width="36dp"
                         android:layout_height="wrap_content"
                         android:minWidth="36dp"
@@ -450,7 +457,7 @@
                         android:breakStrategy="simple"
                         android:hyphenationFrequency="none"
                         android:maxLines="1"
-                        android:ellipsize="none" />
+                        android:ellipsize="end" />
 
                 </LinearLayout>
 
@@ -464,6 +471,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/button_close"
                         style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:minHeight="36dp"
@@ -481,7 +489,7 @@
                         android:breakStrategy="simple"
                         android:hyphenationFrequency="none"
                         android:maxLines="1"
-                        android:ellipsize="none" />
+                        android:ellipsize="end" />
 
                 </LinearLayout>
 
@@ -548,6 +556,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_refresh_installed"
                     style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="36dp"
@@ -568,11 +577,12 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_close_installed"
                     style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="36dp"
@@ -589,7 +599,7 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
             </LinearLayout>
 

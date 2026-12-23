@@ -2,11 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="45"
-                android:startColor="@color/eden_border_gradient_start"
-                android:endColor="@color/eden_border_gradient_end"
-                android:type="linear" />
+            <solid android:color="?attr/colorOutline" />
             <corners
                 android:topLeftRadius="0dp"
                 android:topRightRadius="20dp"
@@ -20,7 +16,7 @@
         android:right="1dp"
         android:top="1dp">
         <shape android:shape="rectangle">
-            <solid android:color="@color/eden_card_background" />
+            <solid android:color="?attr/colorSurface" />
             <corners
                 android:topLeftRadius="0dp"
                 android:topRightRadius="19dp"

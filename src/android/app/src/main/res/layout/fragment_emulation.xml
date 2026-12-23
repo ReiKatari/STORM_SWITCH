@@ -159,7 +159,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
         </FrameLayout>
 
@@ -249,7 +249,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:ellipsize="none"
+                android:ellipsize="end"
                 android:clickable="false"
                 android:focusable="false"
                 android:textColor="@android:color/white"
@@ -265,7 +265,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:ellipsize="none"
+                android:ellipsize="end"
                 android:clickable="false"
                 android:focusable="false"
                 android:textColor="@android:color/white"
@@ -368,8 +368,9 @@
             android:id="@+id/quick_settings_sheet"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
+            android:layout_gravity="bottom|center_horizontal"
             android:background="@drawable/eden_bottom_sheet_background"
+            android:elevation="12dp"
             app:behavior_hideable="true"
             app:behavior_peekHeight="0dp"
             app:behavior_skipCollapsed="true"

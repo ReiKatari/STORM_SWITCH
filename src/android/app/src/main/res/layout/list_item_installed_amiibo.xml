@@ -66,6 +66,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_inject_installed"
             style="@style/StormButton.Faceted.Primary"
+                    android:textColor="?attr/colorOnPrimary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minWidth="76dp"
@@ -84,7 +85,7 @@
             android:breakStrategy="simple"
             android:hyphenationFrequency="none"
             android:maxLines="1"
-            android:ellipsize="none" />
+            android:ellipsize="end" />
 
         <ImageButton
             android:id="@+id/button_delete_installed"

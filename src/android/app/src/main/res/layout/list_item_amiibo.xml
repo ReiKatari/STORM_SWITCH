@@ -25,7 +25,7 @@
             android:layout_height="64dp"
             app:cardCornerRadius="8dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/eden_card_stroke"
+            app:cardBackgroundColor="?attr/colorSurface"
             app:strokeWidth="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -125,6 +125,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_inject_amiibo"
                 style="@style/StormButton.Faceted.Primary"
+                    android:textColor="?attr/colorOnPrimary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="76dp"
@@ -142,11 +143,12 @@
                 android:breakStrategy="simple"
                 android:hyphenationFrequency="none"
                 android:maxLines="1"
-                android:ellipsize="none" />
+                android:ellipsize="end" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_save_bin"
                 style="@style/StormButton.Faceted.Secondary"
+                    android:textColor="?attr/colorOnSurface"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="76dp"
@@ -165,7 +167,7 @@
                 android:breakStrategy="simple"
                 android:hyphenationFrequency="none"
                 android:maxLines="1"
-                android:ellipsize="none" />
+                android:ellipsize="end" />
 
         </LinearLayout>
 

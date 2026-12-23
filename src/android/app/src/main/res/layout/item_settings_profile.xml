@@ -214,11 +214,11 @@
                 android:textStyle="bold"
                 app:icon="@drawable/ic_check"
                 app:iconSize="16dp"
-                app:iconTint="#FFFFFF"
+                app:iconTint="?attr/colorOnPrimary"
                 android:breakStrategy="simple"
                 android:hyphenationFrequency="none"
                 android:maxLines="1"
-                android:ellipsize="none" />
+                android:ellipsize="end" />
 
             <!-- Preset Action: Duplicate Button -->
             <LinearLayout
@@ -248,7 +248,7 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
             </LinearLayout>
 
@@ -281,7 +281,7 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_profile_rename"
@@ -304,7 +304,7 @@
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_profile_delete"
@@ -322,11 +322,11 @@
                     android:textSize="11.5sp"
                     app:icon="@drawable/ic_delete"
                     app:iconSize="15dp"
-                    app:iconTint="#EF4444"
+                    app:iconTint="?attr/colorError"
                     android:breakStrategy="simple"
                     android:hyphenationFrequency="none"
                     android:maxLines="1"
-                    android:ellipsize="none" />
+                    android:ellipsize="end" />
 
             </LinearLayout>
 

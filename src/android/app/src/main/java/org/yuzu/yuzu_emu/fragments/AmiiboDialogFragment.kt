@@ -530,18 +530,16 @@ class AmiiboDialogFragment : DialogFragment() {
         binding.layoutCatalogContainer.isVisible = true
         binding.layoutInstalledContainer.isVisible = false
 
-        val primaryColor = MaterialColors.getColor(binding.buttonTabCatalog, com.google.android.material.R.attr.colorPrimary)
         val onPrimaryColor = MaterialColors.getColor(binding.buttonTabCatalog, com.google.android.material.R.attr.colorOnPrimary)
         val onSurfaceVariant = MaterialColors.getColor(binding.buttonTabCatalog, com.google.android.material.R.attr.colorOnSurfaceVariant)
-        val outlineColor = MaterialColors.getColor(binding.buttonTabCatalog, com.google.android.material.R.attr.colorOutline)
 
-        binding.buttonTabCatalog.setBackgroundColor(primaryColor)
+        binding.buttonTabCatalog.setBackgroundResource(R.drawable.storm_btn_3d_primary)
+        binding.buttonTabCatalog.backgroundTintList = null
         binding.buttonTabCatalog.setTextColor(onPrimaryColor)
-        binding.buttonTabCatalog.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
 
-        binding.buttonTabInstalled.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        binding.buttonTabInstalled.setBackgroundResource(R.drawable.storm_btn_3d_secondary)
+        binding.buttonTabInstalled.backgroundTintList = null
         binding.buttonTabInstalled.setTextColor(onSurfaceVariant)
-        binding.buttonTabInstalled.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
     }
 
     private fun switchToInstalledTab() {
@@ -549,18 +547,16 @@ class AmiiboDialogFragment : DialogFragment() {
         binding.layoutCatalogContainer.isVisible = false
         binding.layoutInstalledContainer.isVisible = true
 
-        val primaryColor = MaterialColors.getColor(binding.buttonTabInstalled, com.google.android.material.R.attr.colorPrimary)
         val onPrimaryColor = MaterialColors.getColor(binding.buttonTabInstalled, com.google.android.material.R.attr.colorOnPrimary)
         val onSurfaceVariant = MaterialColors.getColor(binding.buttonTabInstalled, com.google.android.material.R.attr.colorOnSurfaceVariant)
-        val outlineColor = MaterialColors.getColor(binding.buttonTabInstalled, com.google.android.material.R.attr.colorOutline)
 
-        binding.buttonTabInstalled.setBackgroundColor(primaryColor)
+        binding.buttonTabInstalled.setBackgroundResource(R.drawable.storm_btn_3d_primary)
+        binding.buttonTabInstalled.backgroundTintList = null
         binding.buttonTabInstalled.setTextColor(onPrimaryColor)
-        binding.buttonTabInstalled.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
 
-        binding.buttonTabCatalog.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        binding.buttonTabCatalog.setBackgroundResource(R.drawable.storm_btn_3d_secondary)
+        binding.buttonTabCatalog.backgroundTintList = null
         binding.buttonTabCatalog.setTextColor(onSurfaceVariant)
-        binding.buttonTabCatalog.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
 
         loadInstalledAmiibos()
     }

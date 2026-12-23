@@ -112,7 +112,7 @@
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:src="@drawable/ic_info_outline"
-                            app:tint="#EF4444"
+                            app:tint="?attr/colorError"
                             android:layout_marginEnd="6dp" />
 
                         <com.google.android.material.textview.MaterialTextView
@@ -224,7 +224,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_reset_auto_correction"
@@ -241,7 +241,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_close_auto_correction"
@@ -249,14 +249,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="40dp"
                     android:text="@string/close"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="12.5sp"
                     app:cornerRadius="10dp"
-        app:strokeWidth="0dp"
+                    app:strokeWidth="0dp"
         app:strokeColor="?attr/colorOutline"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
             </LinearLayout>
 

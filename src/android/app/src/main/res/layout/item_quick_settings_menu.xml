@@ -1,185 +1,203 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/StormCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="12dp"
-    android:layout_marginVertical="4dp"
+    android:layout_marginVertical="3dp"
+    android:background="@drawable/eden_card_background"
     android:clickable="false"
     android:focusable="false"
-    app:cardCornerRadius="16dp"
-    app:cardBackgroundColor="?attr/colorSurfaceVariant"
-    app:cardElevation="2dp"
-    app:strokeColor="?attr/colorOutline"
-    app:strokeWidth="0dp">
+    android:orientation="vertical">
 
+    <!-- Header / Expandable Click Area -->
     <LinearLayout
+        android:id="@+id/setting_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:background="@drawable/qs_focusable_row_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="46dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone"
+        tools:visibility="visible">
 
-        <!-- Header / Expandable Click Area -->
-        <LinearLayout
-            android:id="@+id/setting_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
-            android:gravity="center_vertical"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
+        <ImageView
+            android:id="@+id/setting_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="10dp"
+            android:contentDescription="@null"
             android:visibility="gone"
-            tools:visibility="visible">
+            app:tint="?attr/colorPrimary"
+            tools:src="@drawable/ic_graphics"
+            tools:visibility="visible" />
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/setting_title"
-                    style="@style/SynthwaveText.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    tools:text="Setting Title"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/setting_value"
-                    style="@style/SynthwaveText.Secondary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="?attr/colorPrimary"
-                    android:textStyle="bold"
-                    android:textSize="12sp"
-                    tools:text="Current Value"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
-
-            </LinearLayout>
-
-            <ImageView
-                android:id="@+id/expand_icon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center_vertical"
-                android:layout_marginStart="12dp"
-                android:src="@drawable/ic_dropdown_arrow"
-                android:contentDescription=""
-                app:tint="?attr/colorPrimary" />
-
-        </LinearLayout>
-
-        <!-- Dropdown Radio Group -->
-        <RadioGroup
-            android:id="@+id/radio_group"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="10dp"
-            android:visibility="gone" />
-
-        <!-- Slider Container -->
         <LinearLayout
-            android:id="@+id/slider_container"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/slider_title"
-                    style="@style/SynthwaveText.Body"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    tools:text="Slider Title"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/slider_value_display"
-                    style="@style/SynthwaveText.Secondary"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="?attr/colorPrimary"
-                    android:textStyle="bold"
-                    android:textSize="13sp"
-                    tools:text="100%"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
-
-            </LinearLayout>
-
-            <com.google.android.material.slider.Slider
-                android:id="@+id/setting_slider"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:valueFrom="0"
-                android:valueTo="100"
-                android:stepSize="1" />
-
-        </LinearLayout>
-
-        <!-- Switch Container -->
-        <LinearLayout
-            android:id="@+id/switch_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="10dp"
-            android:gravity="center_vertical"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/switch_title"
-                style="@style/SynthwaveText.Body"
-                android:layout_width="0dp"
+                android:id="@+id/setting_title"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textSize="14sp"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"
+                android:maxLines="2"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                tools:text="Switch Title"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                tools:text="Setting title" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/setting_switch"
-                android:layout_width="wrap_content"
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/setting_value"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:minHeight="40dp"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                android:layout_marginTop="1dp"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                tools:text="Current value" />
 
         </LinearLayout>
+
+        <ImageView
+            android:id="@+id/expand_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="8dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_dropdown_arrow"
+            app:tint="?attr/colorPrimary" />
 
     </LinearLayout>
 
-</com.google.android.material.card.MaterialCardView>
+    <!-- Dropdown Radio Group -->
+    <RadioGroup
+        android:id="@+id/radio_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone" />
+
+    <!-- Slider Container -->
+    <LinearLayout
+        android:id="@+id/slider_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/slider_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="Slider title" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/slider_value_display"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"
+                android:fontFamily="monospace"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="100%" />
+
+        </LinearLayout>
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/setting_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:focusable="true"
+            android:stepSize="1"
+            android:valueFrom="0"
+            android:valueTo="100" />
+
+    </LinearLayout>
+
+    <!-- Switch Container -->
+    <LinearLayout
+        android:id="@+id/switch_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/qs_focusable_row_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:id="@+id/switch_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="10dp"
+            android:contentDescription="@null"
+            android:visibility="gone"
+            app:tint="?attr/colorPrimary"
+            tools:src="@drawable/ic_overlay"
+            tools:visibility="visible" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/switch_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:maxLines="2"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            tools:text="Switch title" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/setting_switch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:clickable="false"
+            android:focusable="false"
+            android:minHeight="36dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

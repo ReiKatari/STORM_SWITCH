@@ -84,8 +84,8 @@ class HomeSettingsFragment : Fragment() {
 
         val itemsList = mutableListOf<HomeSettingListItem>()
 
-        // 1. Быстрая настройка и профили (Quick Setup & Profiles)
-        itemsList.add(HomeSettingListItem.CategoryHeader(1, R.string.home_cat_quick_setup, R.drawable.ic_storm_folder))
+        // 1. Быстрая настройка и профили (Quick setup and profiles)
+        itemsList.add(HomeSettingListItem.CategoryHeader(1, R.string.home_cat_quick_setup, R.drawable.ic_tune))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.settings_profiles_title,
@@ -101,7 +101,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.auto_optimization_wizard_title,
                 R.string.auto_optimization_wizard_description,
-                R.drawable.ic_storm_gear,
+                R.drawable.ic_build,
                 {
                     AutoOptimizationDialogFragment.newInstance()
                         .show(parentFragmentManager, AutoOptimizationDialogFragment.TAG)
@@ -124,8 +124,8 @@ class HomeSettingsFragment : Fragment() {
             )
         ))
 
-        // 2. Производительность, графика и драйверы (Performance, Graphics & Drivers)
-        itemsList.add(HomeSettingListItem.CategoryHeader(2, R.string.home_cat_performance_graphics, R.drawable.ic_storm_graphics))
+        // 2. Производительность, графика и драйверы (Performance, graphics and drivers)
+        itemsList.add(HomeSettingListItem.CategoryHeader(2, R.string.home_cat_performance_graphics, R.drawable.ic_graphics))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.advanced_settings,
@@ -194,8 +194,22 @@ class HomeSettingsFragment : Fragment() {
             ))
         }
 
-        // 3. Система, управление и звук (System, Input & Audio)
-        itemsList.add(HomeSettingListItem.CategoryHeader(3, R.string.home_cat_system_input, R.drawable.ic_storm_controls))
+        // 3. Система, управление и звук (System, input and audio)
+        itemsList.add(HomeSettingListItem.CategoryHeader(3, R.string.home_cat_system_input, R.drawable.ic_controller))
+        itemsList.add(HomeSettingListItem.OptionItem(
+            HomeSetting(
+                R.string.app_settings,
+                R.string.app_settings_description,
+                R.drawable.ic_settings_outline,
+                {
+                    val action = HomeNavigationDirections.actionGlobalSettingsActivity(
+                        null,
+                        Settings.MenuTag.SECTION_APP_SETTINGS
+                    )
+                    binding.root.findNavController().navigate(action)
+                }
+            )
+        ))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.preferences_controls,
@@ -214,7 +228,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.profile_manager,
                 R.string.profile_manager_description,
-                R.drawable.ic_storm_profiles,
+                R.drawable.ic_two_users,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.PROFILE_MANAGER,
@@ -228,7 +242,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.multiplayer,
                 R.string.multiplayer_description,
-                R.drawable.ic_storm_network,
+                R.drawable.ic_multiplayer,
                 {
                     mainActivity.displayMultiplayerDialog()
                 }
@@ -238,7 +252,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.applets,
                 R.string.applets_description,
-                R.drawable.ic_storm_system,
+                R.drawable.ic_applet,
                 {
                     val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
                         SettingsSubscreen.APPLET_LAUNCHER,
@@ -263,8 +277,8 @@ class HomeSettingsFragment : Fragment() {
             )
         ))
 
-        // 4. Каталог, папки и хранилище (Catalog, Folders & Storage)
-        itemsList.add(HomeSettingListItem.CategoryHeader(4, R.string.home_cat_catalog_storage, R.drawable.ic_storm_folder))
+        // 4. Каталог, папки и хранилище (Catalog, folders and storage)
+        itemsList.add(HomeSettingListItem.CategoryHeader(4, R.string.home_cat_catalog_storage, R.drawable.ic_folder_open))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.manage_game_folders,
@@ -283,7 +297,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.open_user_folder,
                 R.string.open_user_folder_description,
-                R.drawable.ic_storm_folder,
+                R.drawable.ic_folder_open,
                 { openFileManager() }
             )
         ))
@@ -339,8 +353,8 @@ class HomeSettingsFragment : Fragment() {
             )
         ))
 
-        // 5. Данные, диагностика и информация (Diagnostics, Logs & About)
-        itemsList.add(HomeSettingListItem.CategoryHeader(5, R.string.home_cat_diagnostics_about, R.drawable.ic_storm_system))
+        // 5. Данные, диагностика и информация (Diagnostics, logs and about)
+        itemsList.add(HomeSettingListItem.CategoryHeader(5, R.string.home_cat_diagnostics_about, R.drawable.ic_menu_logs))
         itemsList.add(HomeSettingListItem.OptionItem(
             HomeSetting(
                 R.string.system_information,
@@ -356,7 +370,7 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.share_log,
                 R.string.share_log_description,
-                R.drawable.ic_storm_info,
+                R.drawable.ic_menu_logs,
                 { shareLog() }
             )
         ))
@@ -364,22 +378,8 @@ class HomeSettingsFragment : Fragment() {
             HomeSetting(
                 R.string.share_gpu_log,
                 R.string.share_gpu_log_description,
-                R.drawable.ic_storm_graphics,
+                R.drawable.ic_qs_gpu_accuracy,
                 { shareGpuLog() }
-            )
-        ))
-        itemsList.add(HomeSettingListItem.OptionItem(
-            HomeSetting(
-                R.string.app_settings,
-                R.string.app_settings_description,
-                R.drawable.ic_storm_settings,
-                {
-                    val action = HomeNavigationDirections.actionGlobalSettingsActivity(
-                        null,
-                        Settings.MenuTag.SECTION_APP_SETTINGS
-                    )
-                    binding.root.findNavController().navigate(action)
-                }
             )
         ))
         itemsList.add(HomeSettingListItem.OptionItem(

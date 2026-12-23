@@ -23,8 +23,8 @@
             android:layout_height="72dp"
             app:cardCornerRadius="8dp"
             app:cardElevation="0dp"
-            app:strokeColor="#4000D2FF"
-            app:strokeWidth="0dp">
+            app:strokeColor="?attr/colorOutline"
+            app:strokeWidth="1dp">
 
             <ImageView
                 android:id="@+id/preview_image"
@@ -59,11 +59,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="#94A3B8"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp"
-                tools:text="28.10.2026 23:45 • 39.5 МБ"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                tools:text="28.10.2026 23:45 - 39.5 MB"
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"/>
 
             <!-- Action Buttons Row -->
             <LinearLayout
@@ -84,16 +84,16 @@
                     android:insetBottom="0dp"
                     android:paddingHorizontal="10dp"
                     android:text="@string/save_state_save"
-                    android:textColor="#00F0FF"
+                    android:textColor="?attr/colorOnPrimaryContainer"
                     android:textSize="11sp"
-                    app:backgroundTint="#2000D2FF"
+                    app:backgroundTint="?attr/colorPrimaryContainer"
                     app:cornerRadius="8dp"
-                    app:strokeColor="#6000D2FF"
-                    app:strokeWidth="0dp"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="none"/>
+                    app:strokeColor="?attr/colorPrimary"
+                    app:strokeWidth="1dp"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none"
+                    android:maxLines="1"
+                    android:ellipsize="end"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_load"
@@ -107,16 +107,16 @@
                     android:insetBottom="0dp"
                     android:paddingHorizontal="10dp"
                     android:text="@string/save_state_load"
-                    android:textColor="#38BDF8"
+                    android:textColor="?attr/colorOnSecondaryContainer"
                     android:textSize="11sp"
-                    app:backgroundTint="#201E293B"
+                    app:backgroundTint="?attr/colorSecondaryContainer"
                     app:cornerRadius="8dp"
-                    app:strokeColor="#4038BDF8"
-                    app:strokeWidth="0dp"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="none"/>
+                    app:strokeColor="?attr/colorOutline"
+                    app:strokeWidth="1dp"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none"
+                    android:maxLines="1"
+                    android:ellipsize="end"/>
 
                 <View
                     android:layout_width="0dp"
@@ -130,7 +130,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/save_state_delete"
                     android:src="@drawable/ic_delete"
-                    app:tint="#F87171" />
+                    app:tint="?attr/colorError" />
             </LinearLayout>
 
         </LinearLayout>

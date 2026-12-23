@@ -299,12 +299,6 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
             binding.drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
             binding.inGameMenu.requestFocus()
             emulationViewModel.setDrawerOpen(true)
-            updateQuickOverlayMenuEntry(BooleanSetting.SHOW_INPUT_OVERLAY.getBoolean())
-            val qsEnabled = BooleanSetting.ENABLE_QUICK_SETTINGS.getBoolean()
-            binding.inGameMenu.menu.findItem(R.id.menu_toggle_quick_settings)?.isChecked = qsEnabled
-            binding.inGameMenu.menu.findItem(R.id.menu_quick_settings)?.isVisible = qsEnabled
-            binding.inGameMenu.menu.findItem(R.id.menu_swap_stick_dpad)?.isChecked =
-                InputHandler.isStickDpadSwapped
             val behavior = BottomSheetBehavior.from(binding.quickSettingsSheet)
             if (behavior.state != BottomSheetBehavior.STATE_HIDDEN) {
                 behavior.state = BottomSheetBehavior.STATE_HIDDEN
@@ -324,14 +318,7 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
 
     updateGameTitle()
 
-    val isQuickSettingsEnabled = BooleanSetting.ENABLE_QUICK_SETTINGS.getBoolean()
-    binding.inGameMenu.menu.findItem(R.id.menu_toggle_quick_settings)?.isChecked = isQuickSettingsEnabled
-    binding.inGameMenu.menu.findItem(R.id.menu_quick_settings)?.isVisible = isQuickSettingsEnabled
-    binding.inGameMenu.menu.findItem(R.id.menu_swap_stick_dpad)?.isChecked =
-        InputHandler.isStickDpadSwapped
-
     val showSaveLoadOverlay = BooleanSetting.SHOW_QUICK_SAVE_LOAD_OVERLAY.getBoolean()
-    binding.inGameMenu.menu.findItem(R.id.menu_toggle_quick_save_load_overlay)?.isChecked = showSaveLoadOverlay
     binding.layoutFloatingSaveLoad.visibility = if (showSaveLoadOverlay) View.VISIBLE else View.GONE
     binding.btnFloatingQuickSave.setOnClickListener { quickSaveSlot(1) }
     binding.btnFloatingQuickLoad.setOnClickListener { quickLoadSlot(1) }
@@ -456,15 +443,6 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
                 true
             }
 
-            R.id.menu_toggle_quick_save_load_overlay -> {
-                val newState = !BooleanSetting.SHOW_QUICK_SAVE_LOAD_OVERLAY.getBoolean()
-                BooleanSetting.SHOW_QUICK_SAVE_LOAD_OVERLAY.setBoolean(newState)
-                NativeConfig.saveGlobalConfig()
-                it.isChecked = newState
-                binding.layoutFloatingSaveLoad.visibility = if (newState) View.VISIBLE else View.GONE
-                true
-            }
-
             R.id.menu_pause_emulation -> {
                 if (emulationState.isPaused) {
                     resumeEmulationFromUi()
@@ -475,28 +453,8 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
                 true
             }
 
-            R.id.menu_quick_overlay -> {
-                val newState = !BooleanSetting.SHOW_INPUT_OVERLAY.getBoolean()
-                toggleOverlay(newState)
-                updateQuickOverlayMenuEntry(BooleanSetting.SHOW_INPUT_OVERLAY.getBoolean())
-                NativeConfig.saveGlobalConfig()
-                true
-            }
-
-            R.id.menu_swap_stick_dpad -> {
-                val swapped = InputHandler.toggleStickDpadSwap()
-                it.isChecked = swapped
-                Toast.makeText(
-                    requireContext(),
-                    getString(
-                        if (swapped) {
-                            R.string.emulation_swap_stick_dpad_enabled
-                        } else {
-                            R.string.emulation_swap_stick_dpad_disabled
-                        }
-                    ),
-                    Toast.LENGTH_SHORT
-                ).show()
+            R.id.menu_post_processing -> {
+                openPostProcessingDialog()
                 true
             }
 
@@ -522,32 +480,6 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
                     AutoCorrectionDialogFragment.newInstance(currentGame)
                         .show(childFragmentManager, AutoCorrectionDialogFragment.TAG)
                 }
-                true
-            }
-
-            R.id.menu_quick_resolution -> {
-                binding.drawerLayout.close()
-                showQuickResolutionDialog()
-                true
-            }
-
-            R.id.menu_quick_scaling_filter -> {
-                binding.drawerLayout.close()
-                showQuickScalingFilterDialog()
-                true
-            }
-
-            R.id.menu_quick_speed_limit -> {
-                toggleQuickSpeedLimit()
-                true
-            }
-
-            R.id.menu_toggle_quick_settings -> {
-                val newState = !BooleanSetting.ENABLE_QUICK_SETTINGS.getBoolean()
-                BooleanSetting.ENABLE_QUICK_SETTINGS.setBoolean(newState)
-                NativeConfig.saveGlobalConfig()
-                it.isChecked = newState
-                binding.inGameMenu.menu.findItem(R.id.menu_quick_settings)?.isVisible = newState
                 true
             }
 
@@ -595,23 +527,6 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
             R.id.menu_translate_screen -> {
                 binding.drawerLayout.close()
                 gameTranslatorManager?.triggerTranslation(binding.surfaceEmulation)
-                true
-            }
-
-            R.id.menu_toggle_translate_button -> {
-                val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
-                val currentVisible = binding.buttonFloatingTranslate.isVisible
-                val newVisible = !currentVisible
-                prefs.edit().putBoolean("translator_enable_floating_button", newVisible).apply()
-                binding.buttonFloatingTranslate.isVisible = newVisible
-                if (newVisible) {
-                    binding.buttonFloatingTranslate.invalidate()
-                }
-                it.title = if (newVisible) {
-                    getString(R.string.translator_disable_floating_button)
-                } else {
-                    getString(R.string.translator_enable_floating_button)
-                }
                 true
             }
 

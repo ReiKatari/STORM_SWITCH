@@ -84,12 +84,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:textColor="#00F0FF"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="11sp"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/quick_settings_gesture_hint"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                android:breakStrategy="simple"
+                android:hyphenationFrequency="none"/>
 
         </LinearLayout>
 

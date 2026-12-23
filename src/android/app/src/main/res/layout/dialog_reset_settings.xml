@@ -15,10 +15,10 @@
         android:layout_marginBottom="16dp">
 
         <ImageView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:src="@drawable/ic_restore"
-            app:tint="#00F0FF"
+            app:tint="?attr/colorPrimary"
             android:layout_marginEnd="12dp" />
 
         <TextView
@@ -37,12 +37,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/reset_all_settings_description"
-        android:textColor="?attr/colorOnPrimary"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="14sp"
         android:lineSpacingExtra="4dp"
         android:layout_marginBottom="24dp"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none"/>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -56,31 +56,27 @@
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:text="@android:string/cancel"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold"
             android:layout_marginEnd="8dp"
-        app:strokeWidth="0dp"
-        app:strokeColor="?attr/colorOutline"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="none"/>
+            app:strokeWidth="0dp"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:maxLines="1"
+            android:ellipsize="end"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_reset"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/StormButton.Faceted.Danger"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:text="@android:string/ok"
-            android:textColor="#00F0FF"
+            android:textColor="@android:color/white"
             android:textStyle="bold"
-            app:backgroundTint="#16263D"
-            app:strokeColor="#00D2FF"
             app:strokeWidth="0dp"
-            app:cornerRadius="8dp"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="none"/>
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:maxLines="1"
+            android:ellipsize="end"/>
     </LinearLayout>
 </LinearLayout>

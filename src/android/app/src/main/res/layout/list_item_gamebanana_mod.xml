@@ -57,6 +57,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_download_mod"
             style="@style/StormButton.Faceted.Primary"
+                    android:textColor="?attr/colorOnPrimary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minWidth="80dp"
@@ -77,7 +78,7 @@
             android:breakStrategy="simple"
             android:hyphenationFrequency="none"
             android:maxLines="1"
-            android:ellipsize="none" />
+            android:ellipsize="end" />
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress_mod_download"

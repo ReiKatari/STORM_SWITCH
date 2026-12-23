@@ -87,7 +87,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_copy_log"
@@ -99,13 +99,13 @@
                         android:layout_marginEnd="4dp"
                         android:tooltipText="@string/storm_sync_copy"
                         app:backgroundTint="?attr/colorSurfaceVariant"
-                        app:iconTint="#FEB2B2"
+                        app:iconTint="?attr/colorError"
                         app:strokeWidth="0dp"
                         app:strokeColor="?attr/colorOutline"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_save_log"
@@ -117,13 +117,13 @@
                         android:layout_marginEnd="4dp"
                         android:tooltipText="@string/log_viewer_save_file"
                         app:backgroundTint="?attr/colorSurfaceVariant"
-                        app:iconTint="#4FD1C5"
+                        app:iconTint="?attr/colorPrimary"
                         app:strokeWidth="0dp"
                         app:strokeColor="?attr/colorOutline"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_share_log"
@@ -135,13 +135,13 @@
                         android:layout_marginEnd="4dp"
                         android:tooltipText="@string/log_viewer_share"
                         app:backgroundTint="?attr/colorSurfaceVariant"
-                        app:iconTint="#F6E05E"
+                        app:iconTint="?attr/colorSecondary"
                         app:strokeWidth="0dp"
                         app:strokeColor="?attr/colorOutline"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_close"
@@ -152,13 +152,13 @@
                         app:iconSize="18dp"
                         android:tooltipText="@string/storm_sync_close"
                         app:backgroundTint="?attr/colorSurfaceVariant"
-                        app:iconTint="#FFFFFF"
+                        app:iconTint="?attr/colorOnSurface"
                         app:strokeWidth="0dp"
                         app:strokeColor="?attr/colorOutline"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                 </LinearLayout>
 
@@ -192,7 +192,7 @@
                 android:gravity="center_vertical"
                 android:background="@android:color/transparent"
                 android:hint="@string/log_viewer_search_hint"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp"
                 android:inputType="text"
@@ -238,7 +238,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/log_viewer_chip_errors"
-                    android:textColor="#FF6B6B"
+                    android:textColor="?attr/colorError"
                     android:textSize="11sp" />
 
                 <com.google.android.material.chip.Chip
@@ -247,7 +247,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/log_viewer_chip_warnings"
-                    android:textColor="#FFD166"
+                    android:textColor="@color/storm_semantic_warning"
                     android:textSize="11sp" />
 
                 <com.google.android.material.chip.Chip
@@ -256,7 +256,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/log_viewer_chip_info"
-                    android:textColor="#4FD1C5"
+                    android:textColor="@color/storm_semantic_info"
                     android:textSize="11sp" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
@@ -331,7 +331,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
         </LinearLayout>
 
     </LinearLayout>

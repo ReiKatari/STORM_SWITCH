@@ -29,7 +29,8 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                tools:src="@drawable/ic_storm_settings" />
+                app:tint="?attr/colorPrimary"
+                tools:src="@drawable/ic_tune" />
 
         </com.google.android.material.card.MaterialCardView>
 

@@ -23,6 +23,7 @@
             android:touchscreenBlocksFocus="false"
             app:title="@string/profile_manager"
             app:navigationIcon="@drawable/ic_back"
+            app:navigationIconTint="?attr/colorOnSurface"
             app:titleCentered="false" />
 
     </com.google.android.material.appbar.AppBarLayout>
@@ -47,6 +48,9 @@
         android:contentDescription="@string/profile_add_user"
         app:icon="@drawable/ic_add"
         app:iconGravity="start"
+        app:backgroundTint="?attr/colorPrimary"
+        app:iconTint="?attr/colorOnPrimary"
+        android:textColor="?attr/colorOnPrimary"
         app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

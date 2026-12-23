@@ -519,14 +519,18 @@ class SettingsProfilesDialogFragment : DialogFragment() {
                         layoutParams = lp
                     }
                     val btn = com.google.android.material.button.MaterialButton(context).apply {
+                        val onPrimary = ThemeHelper.getColorFromAttr(
+                            context,
+                            com.google.android.material.R.attr.colorOnPrimary
+                        )
                         text = context.getString(R.string.storm_prof_btn_save)
                         textSize = 12.5f
                         setBackgroundResource(R.drawable.storm_btn_3d_primary)
                         backgroundTintList = null
                         strokeWidth = 0
-                        setTextColor(Color.WHITE)
+                        setTextColor(onPrimary)
                         setIconResource(R.drawable.ic_add)
-                        iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                        iconTint = android.content.res.ColorStateList.valueOf(onPrimary)
                         iconSize = 36
                         setOnClickListener { onCreateCustomClicked() }
                         layoutParams = LinearLayout.LayoutParams(
