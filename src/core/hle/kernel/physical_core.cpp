@@ -78,9 +78,15 @@ void PhysicalCore::RunThread(KernelCore& kernel, Kernel::KThread* thread) {
     };
 
     while (true) {
+        if (kernel.IsShuttingDown()) {
+            return;
+        }
         // If the thread is scheduled for termination, exit.
         if (thread->HasDpc() && thread->IsTerminationRequested()) {
             thread->Exit(kernel);
+            if (kernel.IsShuttingDown()) {
+                return;
+            }
         }
 
         // Notify the debugger and go to sleep if a step was performed

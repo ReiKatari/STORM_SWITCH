@@ -53,9 +53,31 @@ Scheduler::Scheduler(const Device& device_, StateTracker& state_tracker_)
     worker_thread = std::jthread([this](std::stop_token token) { WorkerThread(token); });
 }
 
-Scheduler::~Scheduler() = default;
+Scheduler::~Scheduler() {
+    Shutdown();
+}
+
+void Scheduler::Shutdown() {
+    if (is_shutting_down.exchange(true, std::memory_order_acq_rel)) {
+        return;
+    }
+    WaitWorker();
+    if (worker_thread.joinable()) {
+        worker_thread.request_stop();
+        {
+            std::scoped_lock ql{queue_mutex};
+            event_cv.notify_all();
+        }
+        worker_thread.join();
+    }
+    worker_stopped.store(true, std::memory_order_release);
+    chunk.reset();
+}
 
 u64 Scheduler::Flush(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore) {
+    if (worker_stopped.load(std::memory_order_acquire)) {
+        return master_semaphore->CurrentTick();
+    }
     // When flushing, we only send data to the worker thread; no waiting is necessary.
     const u64 signal_value = SubmitExecution(signal_semaphore, wait_semaphore);
     AllocateNewContext();
@@ -63,6 +85,9 @@ u64 Scheduler::Flush(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore) {
 }
 
 void Scheduler::Finish(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore) {
+    if (worker_stopped.load(std::memory_order_acquire)) {
+        return;
+    }
     // When finishing, we need to wait for the submission to have executed on the device.
     const u64 presubmit_tick = CurrentTick();
     SubmitExecution(signal_semaphore, wait_semaphore);
@@ -71,7 +96,8 @@ void Scheduler::Finish(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore)
 }
 
 void Scheduler::WaitWorker() {
-    if (is_lost.load(std::memory_order_relaxed)) {
+    if (is_lost.load(std::memory_order_relaxed) ||
+        worker_stopped.load(std::memory_order_acquire)) {
         return;
     }
     DispatchWork();
@@ -91,7 +117,8 @@ void Scheduler::WaitWorker() {
 }
 
 void Scheduler::DispatchWork() {
-    if (is_lost.load(std::memory_order_relaxed)) {
+    if (is_lost.load(std::memory_order_relaxed) ||
+        worker_stopped.load(std::memory_order_acquire)) {
         return;
     }
     if (chunk && !chunk->Empty()) {

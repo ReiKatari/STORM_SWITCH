@@ -87,10 +87,29 @@ void CpuManager::MultiCoreRunGuestThread(Kernel::KernelCore& kernel) {
     kernel.CurrentScheduler()->OnThreadStart(kernel);
 
     while (true) {
+        if (kernel.IsShuttingDown()) {
+            const auto core = kernel.CurrentPhysicalCoreIndex();
+            if (core < core_data.size() &&
+                core_data[core].host_thread.get_stop_token().stop_requested()) {
+                ShutdownThread(kernel);
+                return;
+            }
+        }
         auto* physical_core = &kernel.CurrentPhysicalCore();
         while (!physical_core->IsInterrupted()) {
+            if (kernel.IsShuttingDown()) {
+                break;
+            }
             physical_core->RunThread(kernel, thread);
             physical_core = &kernel.CurrentPhysicalCore();
+        }
+        if (kernel.IsShuttingDown()) {
+            const auto core = kernel.CurrentPhysicalCoreIndex();
+            if (core < core_data.size() &&
+                core_data[core].host_thread.get_stop_token().stop_requested()) {
+                ShutdownThread(kernel);
+                return;
+            }
         }
         HandleInterrupt(kernel);
     }
@@ -102,9 +121,25 @@ void CpuManager::MultiCoreRunIdleThread(Kernel::KernelCore& kernel) {
     // is inaccurate.
     kernel.CurrentScheduler()->OnThreadStart(kernel);
     while (true) {
+        if (kernel.IsShuttingDown()) {
+            const auto core = kernel.CurrentPhysicalCoreIndex();
+            if (core < core_data.size() &&
+                core_data[core].host_thread.get_stop_token().stop_requested()) {
+                ShutdownThread(kernel);
+                return;
+            }
+        }
         auto& physical_core = kernel.CurrentPhysicalCore();
         if (!physical_core.IsInterrupted()) {
             physical_core.Idle(kernel);
+        }
+        if (kernel.IsShuttingDown()) {
+            const auto core = kernel.CurrentPhysicalCoreIndex();
+            if (core < core_data.size() &&
+                core_data[core].host_thread.get_stop_token().stop_requested()) {
+                ShutdownThread(kernel);
+                return;
+            }
         }
         HandleInterrupt(kernel);
     }
@@ -119,6 +154,11 @@ void CpuManager::SingleCoreRunGuestThread(Kernel::KernelCore& kernel) {
     kernel.CurrentScheduler()->OnThreadStart(kernel);
 
     while (true) {
+        if (kernel.IsShuttingDown() &&
+            core_data[0].host_thread.get_stop_token().stop_requested()) {
+            ShutdownThread(kernel);
+            return;
+        }
         auto* physical_core = &kernel.CurrentPhysicalCore();
         if (!physical_core->IsInterrupted()) {
             physical_core->RunThread(kernel, thread);
@@ -137,6 +177,11 @@ void CpuManager::SingleCoreRunGuestThread(Kernel::KernelCore& kernel) {
 void CpuManager::SingleCoreRunIdleThread(Kernel::KernelCore& kernel) {
     kernel.CurrentScheduler()->OnThreadStart(kernel);
     while (true) {
+        if (kernel.IsShuttingDown() &&
+            core_data[0].host_thread.get_stop_token().stop_requested()) {
+            ShutdownThread(kernel);
+            return;
+        }
         PreemptSingleCore(kernel, false);
         system.CoreTiming().AddTicks(1000U);
         idle_count++;

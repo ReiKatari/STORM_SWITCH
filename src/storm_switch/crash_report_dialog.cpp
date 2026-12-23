@@ -381,11 +381,25 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
     qint64 best_mtime_ms = 0;
     QString best_name;
 
+    struct DirStamp {
+        QString dir_path;
+        qint64 newest_ms{0};
+        QString newest_name;
+        QFileInfo report_fi;
+    };
+    std::vector<DirStamp> dirs_to_ack;
+
     for (const QString& dir_path : candidate_dirs) {
         const QDir dir(dir_path);
         const QFileInfo report_fi(dir.filePath(QStringLiteral("crash_report.txt")));
-        const QFileInfoList dmp_files = dir.entryInfoList(
+        const QFileInfoList raw_dmps = dir.entryInfoList(
             QStringList{QStringLiteral("*.dmp")}, QDir::Files | QDir::Readable, QDir::Time);
+        QFileInfoList dmp_files;
+        for (const QFileInfo& df : raw_dmps) {
+            if (df.size() > 0) {
+                dmp_files.append(df);
+            }
+        }
 
         qint64 dir_newest_ms = 0;
         QString dir_newest_name;
@@ -397,9 +411,7 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
             const qint64 dmp_ms = dmp_files.first().lastModified().toMSecsSinceEpoch();
             if (dmp_ms > dir_newest_ms) {
                 dir_newest_ms = dmp_ms;
-                if (dir_newest_name.isEmpty()) {
-                    dir_newest_name = dmp_files.first().fileName();
-                }
+                dir_newest_name = dmp_files.first().fileName();
             }
         }
         if (dir_newest_ms <= 0) {
@@ -422,6 +434,8 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
             }
         }
 
+        dirs_to_ack.push_back(DirStamp{dir_path, dir_newest_ms, dir_newest_name, report_fi});
+
         if (dir_newest_ms > best_mtime_ms) {
             best_mtime_ms = dir_newest_ms;
             best_dir = dir_path;
@@ -433,18 +447,6 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
 
     if (best_dir.isEmpty() || best_mtime_ms <= 0) {
         return;
-    }
-
-    // Write .last_shown before displaying so a repeated close/crash cannot loop
-    {
-        QFile stamp_file(QDir(best_dir).filePath(QStringLiteral(".last_shown")));
-        if (stamp_file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
-            const QByteArray stamp_data =
-                (QString::number(best_mtime_ms) + QLatin1Char('\n') + best_name + QLatin1Char('\n'))
-                    .toUtf8();
-            stamp_file.write(stamp_data);
-            stamp_file.close();
-        }
     }
 
     CrashReportInfo info{};
@@ -477,6 +479,41 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
                     info.error_description += QLatin1Char('\n');
                 }
                 info.error_description += line;
+            }
+        }
+    }
+
+    // Acknowledge all candidate dirs and archive live crash_report.txt so it never loops on restart.
+    const QString ack_ts = QDateTime::fromMSecsSinceEpoch(best_mtime_ms)
+                               .toString(QStringLiteral("yyyyMMdd_HHmmss"));
+    for (const auto& ds : dirs_to_ack) {
+        const QDir d(ds.dir_path);
+        QFile stamp_file(d.filePath(QStringLiteral(".last_shown")));
+        if (stamp_file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+            const QByteArray stamp_data =
+                (QString::number(ds.newest_ms) + QLatin1Char('\n') + ds.newest_name + QLatin1Char('\n'))
+                    .toUtf8();
+            stamp_file.write(stamp_data);
+            stamp_file.close();
+        }
+        if (ds.report_fi.exists() && ds.report_fi.isFile()) {
+            const QString ack_dir = d.filePath(QStringLiteral("acknowledged"));
+            QDir().mkpath(ack_dir);
+            const QString archived = QDir(ack_dir).filePath(
+                QStringLiteral("crash_report_%1.txt").arg(ack_ts));
+            if (QFile::exists(archived)) {
+                QFile::remove(archived);
+            }
+            if (QFile::rename(ds.report_fi.absoluteFilePath(), archived)) {
+                if (ds.dir_path == best_dir) {
+                    info.json_dump_path = archived;
+                }
+            } else {
+                QFile::copy(ds.report_fi.absoluteFilePath(), archived);
+                QFile::remove(ds.report_fi.absoluteFilePath());
+                if (ds.dir_path == best_dir) {
+                    info.json_dump_path = archived;
+                }
             }
         }
     }

@@ -60,6 +60,9 @@ public:
     /// safe to touch worker resources.
     void WaitWorker();
 
+    /// Stops and joins the background Vulkan worker thread before vkDeviceWaitIdle/destruction.
+    void Shutdown();
+
     /// Returns true if a fatal device loss occurred on the Vulkan device.
     bool IsLost() const {
         return is_lost.load(std::memory_order_relaxed);
@@ -143,6 +146,9 @@ public:
     template <typename T>
         requires std::is_invocable_v<T, vk::CommandBuffer, vk::CommandBuffer>
     void RecordWithUploadBuffer(T&& command) {
+        if (worker_stopped.load(std::memory_order_acquire)) {
+            return;
+        }
         if (!chunk) {
             AcquireNewChunk();
         }
@@ -202,6 +208,9 @@ public:
     /// wait for the recording thread to submit the tick instead, and give up after 20 ms (it may
     /// be waiting for them).
     void Wait(u64 tick, [[maybe_unused]] double target_fps = 0.0, bool may_flush = true) {
+        if (worker_stopped.load(std::memory_order_acquire)) {
+            return;
+        }
         if (tick > 0) {
             if (may_flush) {
                 if (tick >= master_semaphore->CurrentTick()) {
@@ -389,6 +398,8 @@ private:
     std::mutex queue_mutex;
     std::condition_variable_any event_cv;
     std::atomic<bool> is_lost{false};
+    std::atomic<bool> is_shutting_down{false};
+    std::atomic<bool> worker_stopped{false};
     std::jthread worker_thread;
 };
 

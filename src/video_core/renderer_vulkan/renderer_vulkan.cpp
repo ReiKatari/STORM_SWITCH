@@ -24,6 +24,7 @@
 #include <chrono>
 #include "core/core_timing.h"
 #include "core/frontend/graphics_context.h"
+#include "core/perf_bottleneck.h"
 #include "video_core/capture.h"
 #include "video_core/gpu.h"
 #include "video_core/present.h"
@@ -263,13 +264,26 @@ RendererVulkan::~RendererVulkan() {
     scheduler.RegisterOnSubmit([] {});
     present_manager.WaitPresent();
     scheduler.Finish();
+    scheduler.Shutdown();
     void(device.GetLogical().WaitIdle());
     VideoCommon::SetSelectiveAstcBc3Enabled(false);
     performance_scaler.reset();
 }
 
 void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebuffers) {
+    const auto composite_start = std::chrono::steady_clock::now();
     SCOPE_EXIT {
+        const auto elapsed_us = static_cast<u64>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - composite_start)
+                .count());
+        Core::PerfBottleneck::Instance().RecordCpuUs(elapsed_us);
+        const u64 local_mem = device.GetDeviceLocalMemory();
+        if (local_mem > 0 && device.CanReportMemoryUsage()) {
+            Core::PerfBottleneck::Instance().RecordVramMb(
+                static_cast<u32>(device.GetDeviceMemoryUsage() >> 20),
+                static_cast<u32>(local_mem >> 20));
+        }
         render_window.OnFrameDisplayed();
     };
 

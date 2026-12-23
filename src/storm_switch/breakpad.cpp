@@ -30,12 +30,18 @@ static void PruneDumpDirectory(const std::filesystem::path& dump_path) {
     std::error_code ec;
     std::filesystem::directory_iterator dir(dump_path, ec);
     for (auto& entry : dir) {
-        if (entry.is_regular_file()) {
-            existing_dumps.push_back(Entry{
-                .path = entry.path(),
-                .last_write_time = entry.last_write_time(ec),
-            });
+        if (!entry.is_regular_file()) {
+            continue;
         }
+        // Only prune minidump files; never remove .last_shown, .session_active, or reports.
+        const auto name = entry.path().filename().string();
+        if (name.empty() || name[0] == '.' || entry.path().extension() != ".dmp") {
+            continue;
+        }
+        existing_dumps.push_back(Entry{
+            .path = entry.path(),
+            .last_write_time = entry.last_write_time(ec),
+        });
     }
 
     // Sort descending by creation date.

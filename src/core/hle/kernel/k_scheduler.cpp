@@ -493,6 +493,14 @@ void KScheduler::ScheduleImplFiber(KernelCore& kernel) {
                 // If we do, another core is interfering, and we must start again.
                 goto retry;
             }
+            if (kernel.IsShuttingDown() && spin_count >= 1024U) {
+                if (highest_priority_thread != m_idle_thread) {
+                    highest_priority_thread = m_idle_thread;
+                    spin_count = 0;
+                    continue;
+                }
+                break;
+            }
         }
 
         // It's time to switch the thread.

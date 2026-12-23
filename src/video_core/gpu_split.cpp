@@ -456,6 +456,9 @@ void GpuSplit::BackLoop(std::stop_token stop_token) {
         u64 last_store = read_position;
         g_back_busy.store(true, std::memory_order_relaxed);
         while (read_position != available) {
+            if (stop_token.stop_requested()) {
+                break;
+            }
             const size_t index = read_position & RingMask;
             const size_t size = Execute(&ring[index]);
             read_position += size != 0 ? size : RingWords - index;

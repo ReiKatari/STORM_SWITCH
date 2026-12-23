@@ -38,7 +38,29 @@
 #include "common/logging.h"
 
 #include <atomic>
+#include <cwchar>
 #include "storm_switch/single_instance_win.h"
+
+static wchar_t g_crash_dumps_dir[MAX_PATH] = L"user\\crash_dumps";
+
+static void EnsureCrashDumpsDirW(const wchar_t* dir_path) {
+    if (!dir_path || !dir_path[0]) {
+        return;
+    }
+    wchar_t tmp[MAX_PATH] = {};
+    wcsncpy_s(tmp, dir_path, _TRUNCATE);
+    for (wchar_t* p = tmp; *p; ++p) {
+        if (*p == L'\\' || *p == L'/') {
+            if (p != tmp && *(p - 1) != L':') {
+                const wchar_t saved = *p;
+                *p = L'\0';
+                CreateDirectoryW(tmp, nullptr);
+                *p = saved;
+            }
+        }
+    }
+    CreateDirectoryW(tmp, nullptr);
+}
 
 static DWORD WINAPI StormExitWatchdogProc(LPVOID param) {
     ::Sleep(5000);
@@ -80,13 +102,13 @@ static LONG WINAPI StormCrashHandler(EXCEPTION_POINTERS* exception_info) {
         if (pfn) {
             SYSTEMTIME st;
             GetLocalTime(&st);
-            char dump_path[MAX_PATH];
-            snprintf(dump_path, sizeof(dump_path),
-                     "user\\crash_dumps\\crash_%04d%02d%02d_%02d%02d%02d.dmp",
-                     st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-            CreateDirectoryA("user", nullptr);
-            CreateDirectoryA("user\\crash_dumps", nullptr);
-            HANDLE file = CreateFileA(dump_path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+            EnsureCrashDumpsDirW(g_crash_dumps_dir);
+            wchar_t dump_path[MAX_PATH] = {};
+            swprintf_s(dump_path,
+                       L"%ls\\crash_%04d%02d%02d_%02d%02d%02d.dmp",
+                       g_crash_dumps_dir,
+                       st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+            HANDLE file = CreateFileW(dump_path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
             if (file != INVALID_HANDLE_VALUE) {
                 MINIDUMP_EXCEPTION_INFORMATION mei{};
                 mei.ThreadId = GetCurrentThreadId();
@@ -98,9 +120,10 @@ static LONG WINAPI StormCrashHandler(EXCEPTION_POINTERS* exception_info) {
         }
     }
 
-    CreateDirectoryA("user", nullptr);
-    CreateDirectoryA("user\\crash_dumps", nullptr);
-    FILE* f = fopen("user\\crash_dumps\\crash_report.txt", "w");
+    EnsureCrashDumpsDirW(g_crash_dumps_dir);
+    wchar_t report_path[MAX_PATH] = {};
+    swprintf_s(report_path, L"%ls\\crash_report.txt", g_crash_dumps_dir);
+    FILE* f = _wfopen(report_path, L"w");
     if (f) {
         if (exception_info && exception_info->ExceptionRecord) {
             fprintf(f, "Exception Code: 0x%08X\n", exception_info->ExceptionRecord->ExceptionCode);
@@ -202,6 +225,7 @@ int main(int argc, char* argv[]) {
                 exe_dir += L'\\';
             }
             SetCurrentDirectoryW(exe_dir.c_str());
+            swprintf_s(g_crash_dumps_dir, L"%ls\\user\\crash_dumps", exe_dir.c_str());
         }
     }
     SetUnhandledExceptionFilter(StormCrashHandler);
@@ -220,9 +244,14 @@ int main(int argc, char* argv[]) {
         LOG_CRITICAL(Frontend, "Fatal std::terminate called on thread {}: {}",
                      static_cast<unsigned long>(GetCurrentThreadId()), msg);
         Common::Log::Stop();
-        CreateDirectoryA("user", nullptr);
-        CreateDirectoryA("user\\crash_dumps", nullptr);
-        FILE* f = fopen("user\\crash_dumps\\crash_report.txt", "w");
+#ifdef _WIN32
+        EnsureCrashDumpsDirW(g_crash_dumps_dir);
+        wchar_t report_path[MAX_PATH] = {};
+        swprintf_s(report_path, L"%ls\\crash_report.txt", g_crash_dumps_dir);
+        FILE* f = _wfopen(report_path, L"w");
+#else
+        FILE* f = fopen("user/crash_dumps/crash_report.txt", "w");
+#endif
         if (f) {
             fprintf(f, "std::terminate called on thread %lu: %s\n", GetCurrentThreadId(), msg.c_str());
             fflush(f);
