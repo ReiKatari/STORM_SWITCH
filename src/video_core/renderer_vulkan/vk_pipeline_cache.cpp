@@ -26,6 +26,7 @@
 #include "common/settings.h"
 #include "common/thread_worker.h"
 #include "core/core.h"
+#include "core/perf_bottleneck.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
 #include "shader_recompiler/environment.h"
 #include "shader_recompiler/frontend/maxwell/control_flow.h"
@@ -2027,6 +2028,7 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
                 program, programs[static_cast<size_t>(Maxwell::ShaderType::Pixel)], key,
                 device.IsNvGeometryShaderPassthroughSupported());
         }
+        const auto compile_start = std::chrono::steady_clock::now();
         const std::vector<u32> code{EmitSPIRV(profile, runtime_info, program, binding)};
         device.SaveShader(code);
         if (cached_entry) {
@@ -2035,6 +2037,10 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
             cached_entry->active_stage_mask |= (1U << stage_index);
         }
         modules[stage_index] = BuildShader(device, code);
+        Core::PerfBottleneck::Instance().AddShaderCompileUs(static_cast<u64>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - compile_start)
+                .count()));
 
         // Text log + .spv dump. Text log is gated by gpu_log_level != Off; .spv dump
         // is independent and gated only by gpu_log_shader_dumps.

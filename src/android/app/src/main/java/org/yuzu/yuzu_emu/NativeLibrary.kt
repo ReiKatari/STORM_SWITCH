@@ -952,4 +952,6 @@ object NativeLibrary {
     external fun getSaveStateSlotInfo(slot: Int): Array<String>
 
     external fun setDepth3DTilt(tiltX: Float, tiltY: Float)
+
+    external fun getBottleneckTelemetry(): LongArray
 }

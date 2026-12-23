@@ -1382,7 +1382,7 @@ public:
                          VkDependencyFlags dependency_flags, Span<VkMemoryBarrier> memory_barriers,
                          Span<VkBufferMemoryBarrier> buffer_barriers,
                          Span<VkImageMemoryBarrier> image_barriers) const noexcept {
-        static constexpr u32 MaxBarriers = 16;
+        static constexpr u32 MaxBarriers = 32;
         if (dld->vkCmdPipelineBarrier2 && memory_barriers.size() <= MaxBarriers &&
             buffer_barriers.size() <= MaxBarriers && image_barriers.size() <= MaxBarriers) {
             const auto src_stage_mask2 = static_cast<VkPipelineStageFlags2>(src_stage_mask);

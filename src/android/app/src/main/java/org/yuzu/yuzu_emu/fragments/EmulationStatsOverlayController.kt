@@ -820,6 +820,10 @@ internal class EmulationStatsOverlayController(
                         6 -> 2.0f
                         7 -> 3.0f
                         8 -> 4.0f
+                        9 -> 5.0f
+                        10 -> 6.0f
+                        11 -> 7.0f
+                        12 -> 8.0f
                         else -> 1.0f
                     }
                     val actualW = (baseW * scale).toInt()
@@ -834,6 +838,21 @@ internal class EmulationStatsOverlayController(
                         sb.append("\u00A0|\u00A0${getString(R.string.emulation_hud_ram)}\u00A0${ramText.replace(' ', '\u00A0')}")
                     }
                     sb.append("\u00A0|\u00A0$tempStr")
+                    try {
+                        val bn = org.yuzu.yuzu_emu.NativeLibrary.getBottleneckTelemetry()
+                        if (bn.size >= 7) {
+                            val code = when (bn[6].toInt()) {
+                                1 -> "CPU"
+                                2 -> "GPU"
+                                3 -> "SHD"
+                                4 -> "RBK"
+                                5 -> "VRAM"
+                                else -> "OK"
+                            }
+                            sb.append("\u00A0|\u00A0$code")
+                        }
+                    } catch (_: Throwable) {
+                    }
 
                     // Position layout params: under SOC overlay if enabled, else Top-Right
                     val showSoc = BooleanSetting.SHOW_SOC_OVERLAY.getBoolean()

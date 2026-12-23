@@ -58,6 +58,7 @@ extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
 #include "common/android/multiplayer/multiplayer.h"
 #include "common/android/android_common.h"
 #include "common/compat_registry.h"
+#include "core/perf_bottleneck.h"
 #include "common/android/id_cache.h"
 #include "common/dynamic_library.h"
 #include "common/fs/fs_util.h"
@@ -3645,6 +3646,25 @@ JNIEXPORT void JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_setDepth3DTilt(
                                            std::memory_order_relaxed);
     Settings::values.depth_3d_tilt_y.store(std::clamp(static_cast<f32>(tilt_y), -1.0f, 1.0f),
                                            std::memory_order_relaxed);
+}
+
+JNIEXPORT jlongArray JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_getBottleneckTelemetry(
+    JNIEnv* env, jobject obj) {
+    const auto snap = Core::PerfBottleneck::Instance().TakeIntervalSnapshot();
+    const jlong vals[7] = {
+        static_cast<jlong>(snap.cpu_us),
+        static_cast<jlong>(snap.gpu_wait_us),
+        static_cast<jlong>(snap.shader_compile_us),
+        static_cast<jlong>(snap.readback_us),
+        static_cast<jlong>(snap.vram_used_mb),
+        static_cast<jlong>(snap.vram_budget_mb),
+        static_cast<jlong>(snap.kind),
+    };
+    jlongArray arr = env->NewLongArray(7);
+    if (arr != nullptr) {
+        env->SetLongArrayRegion(arr, 0, 7, vals);
+    }
+    return arr;
 }
 
 JNIEXPORT jstring JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_exportNxspack(

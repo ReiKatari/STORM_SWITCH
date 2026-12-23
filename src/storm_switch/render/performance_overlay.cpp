@@ -36,9 +36,12 @@
 #include "core/arm/dynarmic/storm_tier2_compiler.h"
 #include "core/core.h"
 #include "core/dynamic_performance_scaler.h"
+#include "core/hle/service/game_engine_detector.h"
 #include "core/memory/cheat_engine.h"
+#include "core/perf_bottleneck.h"
 #include "core/perf_stats.h"
 #include "core/save_state.h"
+#include "video_core/texture_cache/custom_texture_pack.h"
 #include "input_common/drivers/virtual_amiibo.h"
 #include "input_common/main.h"
 #include "qt_common/abstract/frontend.h"
@@ -483,6 +486,34 @@ void PerformanceOverlay::SetupMonitoringTab(QWidget* tab) {
     info_box->addStretch(1);
     layout->addLayout(info_box);
 
+    // Row 4: Live Bottleneck telemetry, detected engine & HD Texture Pack hot-reload
+    auto* tele_box = new QHBoxLayout();
+    m_lbl_bottleneck = new QLabel(
+        StormLang(QStringLiteral("Профиль: OK | CPU 0.0мс | RBK 0.0мс | SHD 0.0мс"),
+                  QStringLiteral("Profile: OK | CPU 0.0ms | RBK 0.0ms | SHD 0.0ms")),
+        tab);
+    m_lbl_bottleneck->setProperty("ovRole", QStringLiteral("infoSmall"));
+    tele_box->addWidget(m_lbl_bottleneck, 1);
+
+    m_btn_reload_hd_tex = new QPushButton(
+        StormLang(QStringLiteral("Обновить HD-текстуры"), QStringLiteral("Reload HD Textures")),
+        tab);
+    m_btn_reload_hd_tex->setProperty("ovRole", QStringLiteral("reloadBtn"));
+    m_btn_reload_hd_tex->setCursor(Qt::PointingHandCursor);
+    connect(m_btn_reload_hd_tex, &QPushButton::clicked, this, [this]() {
+        const u64 tid = (QtCommon::system && QtCommon::system->IsPoweredOn())
+                            ? QtCommon::system->GetApplicationProcessProgramID()
+                            : 0ULL;
+        const size_t count = VideoCommon::CustomTexturePackIndex::Instance().HotReload(tid);
+        if (m_btn_reload_hd_tex) {
+            m_btn_reload_hd_tex->setText(
+                StormLang(QStringLiteral("HD-текстуры: %1").arg(count),
+                          QStringLiteral("HD Textures: %1").arg(count)));
+        }
+    });
+    tele_box->addWidget(m_btn_reload_hd_tex);
+    layout->addLayout(tele_box);
+
     // FPS Graph
     m_fpsGraph = new FpsGraphWidget(tab, 160);
     layout->addWidget(m_fpsGraph, 1);
@@ -887,6 +918,31 @@ void PerformanceOverlay::updateStats(const Core::PerfStatsResults& results,
         } else {
             m_lbl_shaders->setText(tr("Шейдеры: OK | STORM COMPILER: %1").arg(jit_opt));
         }
+    }
+
+    if (m_lbl_bottleneck) {
+        const auto bn = Core::PerfBottleneck::Instance().TakeIntervalSnapshot();
+        const u64 tid = (QtCommon::system && QtCommon::system->IsPoweredOn())
+                            ? QtCommon::system->GetApplicationProcessProgramID()
+                            : 0ULL;
+        const auto engine = Core::DetectEngineForTitle(tid, {});
+        const QString engine_tag = QString::fromLatin1(Core::EngineLabel(engine));
+        const QString kind_tag = QString::fromLatin1(Core::PerfBottleneck::KindCode(bn.kind));
+        QString text = StormLang(
+            QStringLiteral("[%1] %2 | CPU %3мс | RBK %4мс | SHD %5мс")
+                .arg(kind_tag, engine_tag)
+                .arg(static_cast<double>(bn.cpu_us) / 1000.0, 0, 'f', 1)
+                .arg(static_cast<double>(bn.readback_us) / 1000.0, 0, 'f', 1)
+                .arg(static_cast<double>(bn.shader_compile_us) / 1000.0, 0, 'f', 1),
+            QStringLiteral("[%1] %2 | CPU %3ms | RBK %4ms | SHD %5ms")
+                .arg(kind_tag, engine_tag)
+                .arg(static_cast<double>(bn.cpu_us) / 1000.0, 0, 'f', 1)
+                .arg(static_cast<double>(bn.readback_us) / 1000.0, 0, 'f', 1)
+                .arg(static_cast<double>(bn.shader_compile_us) / 1000.0, 0, 'f', 1));
+        if (bn.vram_budget_mb > 0) {
+            text += QStringLiteral(" | VRAM %1/%2 MB").arg(bn.vram_used_mb).arg(bn.vram_budget_mb);
+        }
+        m_lbl_bottleneck->setText(text);
     }
 
 #ifdef _WIN32

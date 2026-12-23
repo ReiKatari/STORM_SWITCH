@@ -152,6 +152,8 @@ private:
     QLabel* m_lbl_lsfg = nullptr;
     QLabel* m_lbl_shaders = nullptr;
     QLabel* m_lbl_ram = nullptr;
+    QLabel* m_lbl_bottleneck = nullptr;
+    QPushButton* m_btn_reload_hd_tex = nullptr;
     FpsGraphWidget* m_fpsGraph = nullptr;
 
     // Cheats tab
