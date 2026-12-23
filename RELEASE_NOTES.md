@@ -1,60 +1,96 @@
-# STORM SWITCH 20.7.0
+# STORM SWITCH 20.8.0
 ## Русский (RU)
-- **Закрыты все 7 открытых задач GitHub (#111, #108, #105, #103, #100, #94, #87):** исправлена постраничная очистка I-cache в NCE при работе читов и ускорение/турбо/Dynarmic ARM64 (#111); автоинвалидация кэша шейдеров при смене `build_id` игры и профили Cricket 24 (#108); исправлен фокус и порог осей при маппинге геймпадов P1-P4, fallback триггеров `AXIS_BRAKE`/`AXIS_GAS` и отключение слотов (#105); корректный разбор `driverVersion` Intel Arc и отключение нестабильного `VK_EXT_descriptor_buffer` + проверка прошивки для Switch 2 (#103); профили Super Meat Boy/Forever, Sonic Origins Plus и обход `VK_GOOGLE_display_timing` на Adreno 61x (#100); сохранение пользовательского `TU_DEBUG` (`sysmem`), `.drirc` и кастомных драйверов Turnip от автоперезаписи (#94); профиль и одноразовый фикс Unravel Two `010099900B224000` с CPU NVDEC (#87).
-- **Устранена бесконечная загрузка Amiibo (ПК и Android):** добавлена встроенная офлайн-база `amiibo_database.json` (932 записи, парсинг `3.35 мс`), стратегия мгновенного показа из кэша (Instant Cache-First SWR), единый путь `amiibo_cache.json`, жесткие таймауты (`setTransferTimeout`/`callTimeout`), watchdog, отключение HTTP/2, закрытие сокетов `.use {}`, очистка битого зеркала `www.amiiboapi.org/images` и замена мёртвого `amiiboapi.com`, кнопка обновления на ПК, ограничение `Semaphore(4)` и авто-тест `verify_amiibo_offline_and_online.py`.
-- **Оптимизации Vulkan, фреймпейсинга, CPU/NCE и TBDR:** снят захват `submit_mutex` на время `wait_for_present` и включено ожидание для `FIFO_RELAXED`/`FIFO_LATEST_READY`; `Conductor` учитывает режимы `90/120/Auto` на Switch 1 и снижает холостой спам таймеров при разблокированном FPS; ограниченный spin tail `< 200 мкс` в `SpeedLimiter`; пул командных буферов расширен `4 -> 32`; тёплый staging-буфер на Switch 2; `condition_variable` вместо `sleep_for(200 мкс)` в `Scheduler::WaitForSubmission`; пропуск `GENERAL->GENERAL` барьеров для `STORE_OP_DONT_CARE` MSAA; динамический бюджет VRAM Switch 1 на Android (до 2048/3072 МиБ); быстрый путь `MRS` в NCE (`CNTVCT_EL0`/`TPIDRRO_EL0`/`CTR_EL0`); привязка потоков GPU и аудио к P-ядрам; порог `65%` для 1+X+Y big.LITTLE; термальный контроль Mali/Xclipse по `thermal_zone*/temp`.
+- **Производительность (Task 3, 30-300 FPS и VRR):** добавлены режимы синхронизации кадров 144, 165, 240, 300 FPS и пользовательский лимит `30-300 FPS` (`custom_fps_limit`); `Conductor` поддерживает частоты 30-300 Гц (порог разблокированного FPS снижен с 4.17 до 3.33 мс); выбор `FIFO_LATEST_READY_EXT` / `FIFO_RELAXED_KHR` при включенном VRR; автоматический сброс бинарного кэша драйверных пайплайнов Vulkan после фонового прогрева; обновлены профили Mortal Kombat 1 (`01006560184E6000`) и оптимизированы настройки на 3X.
+- **UI/UX (ПК и Android):** унифицированная система оформления `StormDesign` с семантическими вариантами кнопок `primary`/`secondary`/`success`/`danger`/`chip` и полными состояниями hover/pressed/focus/disabled во всех светлых и темных темах; исправлена невидимая кнопка «Приложить Amiibo» на ПК; проведен аудит более 20 вторичных диалогов на ПК и Android с устранением нечитаемых цветов и перезаписей стилей; полностью переработано боковое меню Android (убраны 8 дубликатов, 4 четкие категории, 18 уникальных векторных иконок) и быстрые настройки Quick Settings (3 секции, адаптивная сетка, полная навигация с геймпада/D-Pad).
+- **Новые функции (Issues #114, #115, #116):** единый однопроходный конвейер постобработки Vulkan на 12 комбинируемых эффектов (резкость CAS, красочность, насыщенность, контрастность, яркость, гамма, свечение Bloom, HDR tone mapping, цветовая температура, виньетка, устранение бандинга, CRT scanlines) с 5 пресетами и живым обновлением без пересборки пайплайнов (ПК `Ctrl+Shift+E` и Android); кнопка и горячая клавиша мгновенной очистки памяти/VRAM (`enable_flush_memory`, `Ctrl+Alt+M`, JNI `flushMemoryCaches()`); переключатель кэша LRU (`use_lru_cache`).
+- **Исправления ошибок (Issues #113 и Task 1/5):** исправлена регрессия Mali G77 MC9 (VUID-vkCmdDraw-None-07831/07832 для viewport/scissor, отключение `VK_KHR_synchronization2` на старых Mali, обход `A2B10G10R10` в SGSR, строгий allowlist чистых ALU-операций в `redundant_barrier_pass`, профиль PvZ BfN для Mali); нормализация тегов SGW `[RU]` -> `[RUS]`, автодобавление `ENG` для официального `RUS`, отображение `MOD - ...` без квадратных скобок в колонке языков на ПК и Android; исправлена логика «Пропустить версию» в обновлении (semver-сравнение `remote <= skipped`, автосброс при более новой версии, явный сброс пропуска при ручной проверке).
+- **Android:** обновлены боковое меню, быстрые настройки, диалоги Amiibo/читов/модов/профилей/логов/сброса и диалог обновлений; добавлен `PostProcessingDialogFragment`, `framePacingModeEntries` и JNI-привязка `flushMemoryCaches()`.
+- **Локализация:** добавлены и полностью переведены 84 новые строки Android (+8 единиц FPS) во всех 14 обязательных локалях и 63 новые строки Qt во всех 11 полных локалях (`100%` паритет, пройдены `verify_qt_l10n.py`, `verify_android_l10n.py` и `verifyAndroidLocalizationCompleteness`).
 
 ## English (EN)
-- **Resolved All 7 Open GitHub Issues (#111, #108, #105, #103, #100, #94, #87):** page-by-page NCE `InvalidateCacheRange` for cheats plus adaptive ARM64 Dynarmic cache and fast-forward/turbo fixes (#111); shader cache invalidation on game `build_id` change and Cricket 24 profile update (#108); Android physical controller mapping focus/baseline deadzone, `AXIS_BRAKE`/`AXIS_GAS` trigger fallback, and per-slot connect preservation (#105); Intel Arc Windows `driverVersion` decode, `VK_EXT_descriptor_buffer` workaround, and Switch 2 firmware check (#103); Super Meat Boy/Forever and Sonic Origins Plus profiles plus Adreno 61x `VK_GOOGLE_display_timing` bypass (#100); preserve user `TU_DEBUG` (`sysmem`), custom `.drirc`, and third-party Turnip drivers (#94); Unravel Two `010099900B224000` registry entry and CPU NVDEC self-heal (#87).
-- **Fixed Amiibo Infinite Loading Regression (Desktop and Android):** bundled offline `amiibo_database.json` (932 entries, `3.35 ms` parse) in Android assets and Qt `yuzu.qrc`, implemented Instant Cache-First SWR, unified `amiibo_cache.json`, hard timeouts (`setTransferTimeout`/`callTimeout`), watchdog timers, HTTP/2 disabled, OkHttp `.use {}`, removed dead `amiiboapi.com` and 404 `www.amiiboapi.org/images`, added Desktop refresh button, `Semaphore(4)` image throttling, and `verify_amiibo_offline_and_online.py`.
-- **Vulkan, Frame Pacing, CPU/NCE, and TBDR Upgrades:** unlocked `submit_mutex` before `wait_for_present` (also supporting `FIFO_RELAXED`/`FIFO_LATEST_READY`); `Conductor` honors `90/120/Auto` on Switch 1 and caps unlocked VSync ticks at ~240 Hz; bounded `< 200 us` spin tail in single-core `SpeedLimiter`; command pool raised `4 -> 32`; warm upload staging buffer on Switch 2; CV wakeup in `Scheduler::WaitForSubmission`; skipped `GENERAL->GENERAL` barriers on `STORE_OP_DONT_CARE` MSAA attachments; RAM-scaled Android S1 VRAM budget (up to 2048/3072 MiB); fast-path NCE `MRS` decode; P-core affinity for GPU and audio renderer threads; 65% threshold for 1+X+Y big.LITTLE; Mali/Xclipse `thermal_zone` throttling fallback.
+- **Performance (Task 3, 30-300 FPS and VRR):** extended `FramePacingMode` with 144, 165, 240, 300 FPS and Custom (`custom_fps_limit` 30-300 FPS); updated `Conductor` for 30-300 Hz pacing (unlocked minimum ticks lowered from 4.17 to 3.33 ms); VRR-aware `FIFO_LATEST_READY_EXT` / `FIFO_RELAXED_KHR` swapchain selection; thread-safe Vulkan binary pipeline cache flush after background preload; tuned Mortal Kombat 1 (`01006560184E6000`) profile for 3X performance.
+- **UI/UX (Desktop and Android):** unified `StormDesign` semantic button variants (`primary`/`secondary`/`success`/`danger`/`chip`) with full hover/pressed/focus/disabled states across light and dark themes; fixed invisible Apply Amiibo button on Desktop; audited 20+ secondary dialogs across Desktop and Android to eliminate broken hardcoded colors and borderless overrides; redesigned Android in-game drawer with zero duplication (8 duplicate quick items removed, 4 categorized sections, 18 unique 24dp icons) and compact 3-section Quick Settings with portrait/landscape grid and full D-pad/gamepad focus.
+- **Features (Issues #114, #115, #116):** unified single-pass stackable Vulkan post-processing pipeline with 12 live effects (CAS sharpening, vibrance, saturation, contrast, brightness, gamma, bloom, HDR tone mapping, color temperature, vignette, debanding, scanlines), 5 presets, and zero pipeline rebuilds (Desktop `Ctrl+Shift+E` and Android); opt-in Flush Memory quick button and hotkey (`enable_flush_memory`, `Ctrl+Alt+M`, JNI `flushMemoryCaches()`); configurable LRU cache toggle (`use_lru_cache`).
+- **Bug Fixes (Issues #113 and Tasks 1/5):** fixed Mali G77 MC9 regression (viewport/scissor count matching to eliminate VUID-vkCmdDraw-None-07831/07832, disabled `VK_KHR_synchronization2` on legacy Mali, SGSR format fallback, strict pure-ALU allowlist in `redundant_barrier_pass`, PvZ BfN Mali override); normalized SGW tags `[RU]` -> `[RUS]`, auto-added `ENG` for official `RUS`, stripped brackets from `MOD - ...` language tags on Desktop and Android; fixed Updater "Skip this version" semver logic (`remote <= skipped` suppresses auto-prompt, newer releases clear skip, manual check shows skipped version with reset control).
+- **Android:** refreshed secondary dialogs, updater UI, drawer, and Quick Settings with full Material attribute theming; added `PostProcessingDialogFragment`, `framePacingModeEntries`, and `NativeLibrary.flushMemoryCaches()`.
+- **Localization:** merged 84 new translatable Android strings (+8 FPS unit strings) across all mandatory locales and 63 new Qt strings across all 11 complete locales (`100%` parity, passing `verify_qt_l10n.py`, `verify_android_l10n.py`, and Gradle `verifyAndroidLocalizationCompleteness`).
 
 ## Español (ES)
-- **Resueltos 7 issues (#111, #108, #105, #103, #100, #94, #87):** NCE cheats/turbo, invalidación de caché por `build_id`, mapeo de mandos Android P1-P4, Intel Arc/Switch 2 firmware, perfiles SMB/Sonic/Adreno 61x, preservación de `TU_DEBUG` Turnip y corrección de Unravel Two.
-- **Amiibo instantáneo (PC y Android):** base offline integrada (932 entradas, `3.35 ms`), SWR cache-first, timeouts estrictos, mirrors corregidos y pruebas automáticas.
-- **Vulkan, pacing, CPU/NCE y TBDR:** `submit_mutex` liberado antes de `wait_for_present`, `Conductor` 90/120/Auto, pool de comandos 32, CV en scheduler, VRAM dinámica Android S1, ruta rápida `MRS` en NCE, afinidad P-core y guardia térmica Mali/Xclipse.
+- **Rendimiento:** modos de cadencia 144/165/240/300 FPS y límite personalizado 30-300 FPS, selección VRR, guardado de caché de pipelines Vulkan tras precarga y perfil ajustado de Mortal Kombat 1.
+- **UI/UX:** variantes semánticas unificadas `StormDesign` (corregido el botón invisible de Amiibo), más de 20 diálogos revisados, menú lateral Android sin duplicados (4 secciones, 18 iconos) y ajustes rápidos compactos con foco D-pad.
+- **Funciones (#114, #115, #116):** posprocesado Vulkan de una pasada con 12 efectos en tiempo real y 5 preajustes, botón/atajo de vaciado de memoria (`flushMemoryCaches`) y conmutador de caché LRU.
+- **Correcciones (#113, SGW, Updater):** corrección de regresión Mali G77 MC9 y barreras de shaders, normalización SGW `[RU]` -> `[RUS]` con `ENG` automático y etiquetas `MOD - ...` sin corchetes, y lógica semver de omisión en el actualizador.
+- **Android:** nuevos diálogos consistentes, `PostProcessingDialogFragment` y soporte completo de temas claro/oscuro.
+- **Localización:** 100% de paridad en las 14 locales obligatorias de Android y 11 locales de Qt.
 
 ## Français (FR)
-- **7 issues résolus (#111, #108, #105, #103, #100, #94, #87) :** NCE cheats/turbo, invalidation shader par `build_id`, mapping manettes Android P1-P4, Intel Arc/firmware Switch 2, profils SMB/Sonic/Adreno 61x, préservation `TU_DEBUG` Turnip et correctif Unravel Two.
-- **Amiibo instantané (PC et Android) :** base hors-ligne intégrée (932 entrées, `3.35 ms`), SWR cache-first, timeouts stricts, miroirs corrigés et tests automatisés.
-- **Vulkan, pacing, CPU/NCE et TBDR :** `submit_mutex` libéré avant `wait_for_present`, `Conductor` 90/120/Auto, pool de commandes 32, CV scheduler, VRAM dynamique Android S1, chemin rapide `MRS` NCE, affinité P-core et protection thermique Mali/Xclipse.
+- **Performances :** modes 144/165/240/300 FPS et limite personnalisée 30-300 FPS, swapchain VRR, vidage sécurisé du cache binaire Vulkan après préchargement et profil Mortal Kombat 1 optimisé.
+- **UI/UX :** variantes sémantiques `StormDesign` unifiées (bouton Amiibo corrigé), 20+ dialogues audités, menu latéral Android sans doublons (4 catégories, 18 icônes) et Quick Settings compacts avec navigation manette.
+- **Fonctionnalités (#114, #115, #116) :** post-traitement Vulkan en une passe à 12 effets cumulables et 5 préréglages, purge mémoire manuelle (`flushMemoryCaches`) et option cache LRU.
+- **Correctifs (#113, SGW, Updater) :** correctif Mali G77 MC9 et liste blanche ALU dans `redundant_barrier_pass`, normalisation SGW `[RU]` -> `[RUS]`, ajout auto `ENG`, tags `MOD - ...` sans crochets, et logique semver pour ignorer une version.
+- **Android :** dialogues cohérents clair/sombre, `PostProcessingDialogFragment` et `framePacingModeEntries`.
+- **Localisation :** parité 100% sur toutes les langues obligatoires Android et les 11 langues Qt.
 
 ## Deutsch (DE)
-- **Alle 7 Issues behoben (#111, #108, #105, #103, #100, #94, #87):** NCE-Cheats/Turbo, Shader-Cache-Invalidierung per `build_id`, Android-Controller-Mapping P1-P4, Intel Arc/Switch-2-Firmware, SMB/Sonic/Adreno-61x-Profile, Erhalt von Turnip-`TU_DEBUG` und Unravel-Two-Fix.
-- **Amiibo Sofortladung (PC und Android):** gebündelte Offline-DB (932 Einträge, `3.35 ms`), SWR-Cache-First, harte Timeouts, bereinigte Mirrors und Tests.
-- **Vulkan, Pacing, CPU/NCE und TBDR:** `submit_mutex` vor `wait_for_present` gelöst, `Conductor` 90/120/Auto, Command-Pool 32, Scheduler-CV, dynamisches Android-S1-VRAM, schneller NCE-`MRS`-Pfad, P-Core-Affinität und Mali/Xclipse-Thermalschutz.
+- **Leistung:** Frame-Pacing 144/165/240/300 FPS und benutzerdefiniertes 30-300-FPS-Limit, VRR-Swapchain, Vulkan-Pipeline-Cache-Flush nach Preload und abgestimmtes Mortal-Kombat-1-Profil.
+- **UI/UX:** einheitliche semantische `StormDesign`-Schaltflächen (unsichtbarer Amiibo-Button behoben), 20+ Dialoge geprüft, Android-Seitenmenü ohne Duplikate (4 Kategorien, 18 Symbole) und kompakte Quick Settings mit D-Pad-Fokus.
+- **Funktionen (#114, #115, #116):** einstufige Vulkan-Nachbearbeitung mit 12 Echtzeiteffekten und 5 Presets, Speicher-Leeren-Schaltfläche (`flushMemoryCaches`) und LRU-Cache-Schalter.
+- **Fehlerbehebungen (#113, SGW, Updater):** Mali-G77-MC9-Regression und strenge ALU-Allowlist behoben, SGW-Normalisierung `[RU]` -> `[RUS]` mit Auto-`ENG` und `MOD - ...` ohne Klammern, sowie Semver-Überspringlogik im Updater.
+- **Android:** einheitliche helle/dunkle Dialoge, `PostProcessingDialogFragment` und `framePacingModeEntries`.
+- **Lokalisierung:** 100% Abdeckung in allen Pflichtsprachen von Android und allen 11 Qt-Sprachen.
 
 ## Italiano (IT)
-- **Risolti 7 issue (#111, #108, #105, #103, #100, #94, #87):** cheat/turbo NCE, invalidazione shader per `build_id`, mappatura controller Android P1-P4, Intel Arc/firmware Switch 2, profili SMB/Sonic/Adreno 61x, preservazione `TU_DEBUG` Turnip e fix Unravel Two.
-- **Amiibo istantaneo (PC e Android):** database offline integrato (932 voci, `3.35 ms`), SWR cache-first, timeout rigorosi, mirror corretti e test automatici.
-- **Vulkan, pacing, CPU/NCE e TBDR:** `submit_mutex` rilasciato prima di `wait_for_present`, `Conductor` 90/120/Auto, command pool 32, CV scheduler, VRAM dinamica Android S1, percorso rapido `MRS` NCE, affinità P-core e guardia termica Mali/Xclipse.
+- **Prestazioni:** modalità 144/165/240/300 FPS e limite personalizzato 30-300 FPS, swapchain VRR, flush sicuro della cache pipeline Vulkan e profilo Mortal Kombat 1 ottimizzato.
+- **UI/UX:** varianti semantiche `StormDesign` unificate (pulsante Amiibo corretto), 20+ finestre riviste, menu laterale Android senza duplicati (4 sezioni, 18 icone) e Impostazioni rapide compatte con navigazione D-pad.
+- **Funzionalità (#114, #115, #116):** post-elaborazione Vulkan a singolo passaggio con 12 effetti in tempo reale e 5 preset, svuotamento memoria (`flushMemoryCaches`) e selettore cache LRU.
+- **Correzioni (#113, SGW, Updater):** fix Mali G77 MC9 e allowlist ALU rigorosa, normalizzazione SGW `[RU]` -> `[RUS]` con `ENG` automatico e tag `MOD - ...` senza parentesi quadre, più logica semver per saltare una versione.
+- **Android:** dialoghi coerenti chiaro/scuro, `PostProcessingDialogFragment` e `framePacingModeEntries`.
+- **Localizzazione:** parità 100% in tutte le lingue obbligatorie Android e 11 lingue Qt.
 
 ## Português (PT-BR)
-- **Resolvidas 7 issues (#111, #108, #105, #103, #100, #94, #87):** cheats/turbo NCE, invalidação de shader por `build_id`, mapeamento de controles Android P1-P4, Intel Arc/firmware Switch 2, perfis SMB/Sonic/Adreno 61x, preservação de `TU_DEBUG` Turnip e correção de Unravel Two.
-- **Amiibo instantâneo (PC e Android):** base offline embutida (932 itens, `3.35 ms`), SWR cache-first, timeouts rígidos, espelhos corrigidos e testes.
-- **Vulkan, pacing, CPU/NCE e TBDR:** `submit_mutex` liberado antes de `wait_for_present`, `Conductor` 90/120/Auto, command pool 32, CV no scheduler, VRAM dinâmica Android S1, caminho rápido `MRS` NCE, afinidade P-core e proteção térmica Mali/Xclipse.
+- **Desempenho:** modos 144/165/240/300 FPS e limite personalizado 30-300 FPS, swapchain VRR, flush seguro do cache binário Vulkan e perfil Mortal Kombat 1 ajustado.
+- **UI/UX:** variantes semânticas `StormDesign` unificadas (botão Amiibo corrigido), 20+ diálogos revisados, menu lateral Android sem duplicatas (4 seções, 18 ícones) e Configurações Rápidas compactas com foco D-pad.
+- **Recursos (#114, #115, #116):** pós-processamento Vulkan de passagem única com 12 efeitos ao vivo e 5 predefinições, limpeza manual de memória (`flushMemoryCaches`) e opção de cache LRU.
+- **Correções (#113, SGW, Updater):** correção Mali G77 MC9 e allowlist ALU estrita, normalização SGW `[RU]` -> `[RUS]` com `ENG` automático e tags `MOD - ...` sem colchetes, e lógica semver ao pular versão.
+- **Android:** diálogos consistentes claro/escuro, `PostProcessingDialogFragment` e `framePacingModeEntries`.
+- **Localização:** 100% de paridade em todos os idiomas obrigatórios do Android e nos 11 idiomas do Qt.
 
 ## Bahasa Indonesia (ID)
-- **7 issue selesai (#111, #108, #105, #103, #100, #94, #87):** cheat/turbo NCE, invalidasi shader `build_id`, pemetaan kontroler Android P1-P4, Intel Arc/firmware Switch 2, profil SMB/Sonic/Adreno 61x, proteksi `TU_DEBUG` Turnip, dan perbaikan Unravel Two.
-- **Amiibo instan (PC & Android):** DB offline bawaan (932 entri, `3.35 ms`), SWR cache-first, timeout ketat, mirror diperbaiki, dan uji otomatis.
-- **Vulkan, pacing, CPU/NCE & TBDR:** lepas `submit_mutex` sebelum `wait_for_present`, `Conductor` 90/120/Auto, command pool 32, CV scheduler, VRAM dinamis Android S1, jalur cepat `MRS` NCE, afinitas P-core, dan proteksi termal Mali/Xclipse.
+- **Performa:** mode 144/165/240/300 FPS dan batas kustom 30-300 FPS, swapchain VRR, flush cache pipeline Vulkan aman, serta profil Mortal Kombat 1 yang dioptimalkan.
+- **UI/UX:** varian tombol semantik `StormDesign` terpadu (tombol Amiibo diperbaiki), 20+ dialog diaudit, sidebar Android tanpa duplikat (4 bagian, 18 ikon), dan Quick Settings ringkas dengan fokus D-pad.
+- **Fitur (#114, #115, #116):** pascapemrosesan Vulkan satu lintasan dengan 12 efek langsung dan 5 preset, tombol pembersih memori (`flushMemoryCaches`), dan sakelar cache LRU.
+- **Perbaikan (#113, SGW, Updater):** perbaikan Mali G77 MC9 dan allowlist ALU ketat, normalisasi SGW `[RU]` -> `[RUS]` dengan `ENG` otomatis dan tag `MOD - ...` tanpa kurung siku, serta logika semver lewati versi.
+- **Android:** dialog tema terang/gelap konsisten, `PostProcessingDialogFragment`, dan `framePacingModeEntries`.
+- **Lokalisasi:** paritas 100% untuk semua bahasa wajib Android dan 11 bahasa Qt.
 
 ## 日本語 (JA)
-- **7件の Issue を修正 (#111, #108, #105, #103, #100, #94, #87):** NCE チート/ターボ、`build_id` 変更時のシェーダーキャッシュ無効化、Android コントローラー割当 P1-P4、Intel Arc/Switch 2 ファームウェア、SMB/Sonic/Adreno 61x プロファイル、Turnip `TU_DEBUG` 保持、Unravel Two 修正。
-- **Amiibo 即時読み込み (PC/Android):** 内蔵オフライン DB (932件、`3.35 ms`)、SWR キャッシュ優先、厳格タイムアウト、ミラー修正、検証テスト追加。
-- **Vulkan・pacing・CPU/NCE・TBDR:** `wait_for_present` 前の `submit_mutex` 解放、`Conductor` 90/120/Auto、コマンドプール 32、スケジューラ CV、Android S1 動的 VRAM、NCE `MRS` 高速パス、Pコア固定、Mali/Xclipse 温度制御。
+- **パフォーマンス:** 144/165/240/300 FPS およびカスタム 30-300 FPS 制限、VRR 対応スワップチェーン、バックグラウンド読込後の Vulkan パイプラインキャッシュ保存、Mortal Kombat 1 プロファイル調整を追加。
+- **UI/UX:** `StormDesign` の統一ボタンバリアント（Amiibo 適用ボタンの視認性修正）、20 以上のダイアログ監査、Android サイドバーの重複排除（4 セクション・18 アイコン）、D-Pad 対応のコンパクトなクイック設定を実装。
+- **新機能 (#114, #115, #116):** パイプライン再構築不要の 1 パス Vulkan ポストプロセス（12 効果・5 プリセット）、手動メモリ解放 (`flushMemoryCaches`)、LRU キャッシュ切替を追加。
+- **不具合修正 (#113, SGW, Updater):** Mali G77 MC9 回帰と厳格な ALU ホワイトリストを修正、SGW タグ `[RU]` -> `[RUS]` 正規化・公式 `RUS` への `ENG` 自動追加・`MOD - ...` 括弧除去、アップデータの semver スキップ判定を修正。
+- **Android:** ライト/ダーク統一ダイアログ、`PostProcessingDialogFragment`、`framePacingModeEntries` を追加。
+- **ローカライズ:** Android 全必須ロケールと Qt 11 ロケールで 100% 翻訳完了。
 
 ## 한국어 (KO)
-- **7개 이슈 해결 (#111, #108, #105, #103, #100, #94, #87):** NCE 치트/터보, `build_id` 변경 시 셰이더 캐시 무효화, Android 컨트롤러 매핑 P1-P4, Intel Arc/Switch 2 펌웨어, SMB/Sonic/Adreno 61x 프로필, Turnip `TU_DEBUG` 유지, Unravel Two 수정.
-- **Amiibo 즉시 로딩 (PC/Android):** 내장 오프라인 DB (932개, `3.35 ms`), SWR 캐시 우선, 엄격한 타임아웃, 미러 정리, 자동 테스트.
-- **Vulkan, 페이싱, CPU/NCE, TBDR:** `wait_for_present` 전 `submit_mutex` 해제, `Conductor` 90/120/Auto, 커맨드 풀 32, 스케줄러 CV, Android S1 동적 VRAM, NCE `MRS` 빠른 경로, P코어 할당, Mali/Xclipse 발열 보호.
+- **성능:** 144/165/240/300 FPS 및 사용자 지정 30-300 FPS 제한, VRR 스왑체인 선택, 사전 로드 후 Vulkan 파이프라인 캐시 저장, Mortal Kombat 1 프로필 최적화.
+- **UI/UX:** 통합 `StormDesign` 버튼 변형(Amiibo 적용 버튼 수정), 20개 이상 대화상자 점검, 중복 없는 Android 사이드바(4개 섹션, 18개 아이콘), D-Pad 포커스를 지원하는 빠른 설정 재설계.
+- **기능 (#114, #115, #116):** 파이프라인 재빌드 없는 단일 패스 Vulkan 후처리(12개 효과, 5개 프리셋), 메모리 비우기 버튼(`flushMemoryCaches`), LRU 캐시 토글 추가.
+- **버그 수정 (#113, SGW, Updater):** Mali G77 MC9 회귀 및 엄격한 ALU 허용 목록 수정, SGW `[RU]` -> `[RUS]` 정규화·공식 `RUS` 자동 `ENG` 추가·`MOD - ...` 괄호 제거, 업데이터 semver 건너뛰기 로직 개선.
+- **Android:** 라이트/다크 일관된 대화상자, `PostProcessingDialogFragment`, `framePacingModeEntries` 추가.
+- **현지화:** Android 필수 전체 로케일 및 Qt 11개 로케일 100% 동기화 완료.
 
 ## 简体中文 (ZH-Hans)
-- **修复全部 7 个 Issue (#111, #108, #105, #103, #100, #94, #87)：** NCE 金手指/加速、`build_id` 变更自动失效着色器缓存、Android 手柄 P1-P4 映射、Intel Arc/Switch 2 固件检测、SMB/Sonic/Adreno 61x 配置、保留 Turnip `TU_DEBUG` 与 Unravel Two 修复。
-- **修复 Amiibo 无限加载 (PC 与 Android)：** 内置离线数据库 (932 条，`3.35 ms`)、SWR 缓存优先、硬超时、修复镜像源并添加自动化验证脚本。
-- **Vulkan、帧节奏、CPU/NCE 与 TBDR 优化：** 在 `wait_for_present` 前释放 `submit_mutex`、`Conductor` 支持 90/120/Auto、命令池扩至 32、调度器改用 CV、Android S1 动态 VRAM、NCE `MRS` 快速路径、GPU/音频绑定 P 核及 Mali/Xclipse 温控保护。
+- **性能：** 新增 144/165/240/300 FPS 及 30-300 FPS 自定义帧率上限、VRR 交换链选择、预热后安全刷新 Vulkan 二进制管线缓存及 Mortal Kombat 1 3X 调优。
+- **UI/UX：** 统一 `StormDesign` 语义按钮样式（修复 Amiibo 应用按钮不可见问题），审计 20+ 个次级对话框，重构 Android 零重复侧边栏（4 大分类、18 枚独立图标）与支持手柄导航的紧凑快捷设置。
+- **新功能 (#114, #115, #116)：** 单通道 Vulkan 实时叠加后处理（12 项效果与 5 组预设，无需重建管线）、手动清理内存按钮与快捷键 (`flushMemoryCaches`) 及 LRU 缓存开关。
+- **问题修复 (#113, SGW, Updater)：** 修复 Mali G77 MC9 回归与严格 ALU 白名单，规范 SGW `[RU]` -> `[RUS]`、官方 `RUS` 自动补全 `ENG` 并去除 `MOD - ...` 方括号，修复更新器跳过版本的 semver 比较逻辑。
+- **Android：** 统一明暗主题对话框，新增 `PostProcessingDialogFragment` 与 `framePacingModeEntries`。
+- **本地化：** Android 全部必需语言与 Qt 11 种语言实现 100% 翻译一致。
 
 ## हिन्दी (HI)
-- **सभी 7 GitHub Issue ठीक (#111, #108, #105, #103, #100, #94, #87):** NCE चीट्स/टर्बो, `build_id` बदलने पर शेडर कैश इनवैलिडेशन, Android कंट्रोलर मैपिंग P1-P4, Intel Arc/Switch 2 फर्मवेयर, SMB/Sonic/Adreno 61x प्रोफाइल, Turnip `TU_DEBUG` सुरक्षा और Unravel Two सुधार।
-- **Amiibo त्वरित लोडिंग (PC और Android):** इनबिल्ट ऑफलाइन DB (932 प्रविष्टियाँ, `3.35 ms`), SWR कैश-फर्स्ट, सख्त टाइमआउट, सही मिरर और ऑटो-टेस्ट।
-- **Vulkan, पेसिंग, CPU/NCE और TBDR:** `wait_for_present` से पहले `submit_mutex` अनलॉक, `Conductor` 90/120/Auto, कमांड पूल 32, शेड्यूलर CV, Android S1 डायनामिक VRAM, NCE `MRS` फास्ट-पाथ, P-कोर एफिनिटी और Mali/Xclipse थर्मल गार्ड।
+- **प्रदर्शन:** 144/165/240/300 FPS और कस्टम 30-300 FPS सीमा, VRR स्वैपचेन चयन, प्रीलोड के बाद Vulkan पाइपलाइन कैश फ्लश और Mortal Kombat 1 प्रोफ़ाइल अनुकूलन।
+- **UI/UX:** एकीकृत `StormDesign` बटन वेरिएंट (अदृश्य Amiibo बटन ठीक), 20+ संवादों की जांच, बिना दोहराव वाला Android साइडबार (4 अनुभाग, 18 आइकन) और D-pad समर्थित क्विक सेटिंग्स।
+- **नई सुविधाएं (#114, #115, #116):** बिना पाइपलाइन रीबिल्ड 12 रीयल-टाइम प्रभावों और 5 प्रीसेट के साथ सिंगल-पास Vulkan पोस्ट-प्रोसेसिंग, मेमोरी फ्लश बटन (`flushMemoryCaches`) और LRU कैश टॉगल।
+- **बग फिक्स (#113, SGW, Updater):** Mali G77 MC9 रिग्रेशन और सख्त ALU अलाउलिस्ट ठीक, SGW `[RU]` -> `[RUS]` सामान्यीकरण व `ENG` ऑटो-जोड़ तथा बिना ब्रैकेट `MOD - ...` टैग, अपडेटर में semver स्किप लॉजिक सुधार।
+- **Android:** सुसंगत लाइट/डार्क डायलॉग, `PostProcessingDialogFragment` और `framePacingModeEntries`।
+- **स्थानीयकरण:** सभी अनिवार्य Android लोकेल और 11 Qt लोकेल में 100% अनुवाद समानता।
