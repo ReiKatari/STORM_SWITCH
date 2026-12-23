@@ -431,8 +431,8 @@ void SettingsProfilesDialog::ApplyTheme() {
         "  color: %6; font-weight: 800; font-size: 11px; letter-spacing: 0.8px;"
         "  margin-top: 10px; border: none; background: transparent;"
         "}"
-        "QWidget[stormProfileRole=\"card\"] { background-color: %1; border: none; border-radius: 10px; }"
-        "QWidget[stormProfileRole=\"emptyCard\"] { background-color: %1; border: none; border-radius: 10px; padding: 24px; }"
+        "QWidget[stormProfileRole=\"card\"] { background-color: %1; border: 1px solid %2; border-radius: 10px; }"
+        "QWidget[stormProfileRole=\"emptyCard\"] { background-color: %1; border: 1px solid %2; border-radius: 10px; padding: 24px; }"
         "QLabel[stormProfileRole=\"cardName\"] { color: %3; font-weight: bold; border: none; background: transparent; }"
         "QLabel[stormProfileRole=\"cardDesc\"] { color: %4; font-size: 11px; border: none; background: transparent; }"
         "QLabel[stormProfileRole=\"cardDate\"] { color: %4; font-size: 10.5px; border: none; background: transparent; }"
@@ -441,18 +441,22 @@ void SettingsProfilesDialog::ApplyTheme() {
         "QLabel[stormProfileRole=\"emptySub\"] { color: %4; font-size: 11.5px; border: none; background: transparent; }"
         "QPushButton[stormProfileRole=\"applyPreset\"] {"
         "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %6, stop:1 %7);"
-        "  color: #FFFFFF; font-weight: 700; font-size: 12px; border: none;"
+        "  color: %8; font-weight: 700; font-size: 12px; border: 1px solid %7;"
         "  border-radius: 8px; padding: 8px 18px; min-width: 80px;"
         "}"
-        "QPushButton[stormProfileRole=\"applyPreset\"]:hover { background: %6; }"
-        "QPushButton[stormProfileRole=\"applyPreset\"]:pressed { background: %7; }"
+        "QPushButton[stormProfileRole=\"applyPreset\"]:hover { background: %7; color: %9; border: 1px solid %6; }"
+        "QPushButton[stormProfileRole=\"applyPreset\"]:pressed { background: %6; color: %8; border: 1px solid %7; }"
+        "QPushButton[stormProfileRole=\"applyPreset\"]:focus { border: 1.5px solid %8; outline: none; }"
         "QPushButton[stormProfileRole=\"applyCustom\"] {"
         "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %6, stop:1 %7);"
-        "  color: #FFFFFF; font-weight: 700; font-size: 12px; border: none;"
+        "  color: %8; font-weight: 700; font-size: 12px; border: 1px solid %7;"
         "  border-radius: 7px; padding: 6px 14px;"
         "}"
-        "QPushButton[stormProfileRole=\"applyCustom\"]:hover { background: %6; }"
-    ).arg(pal.card, pal.border, pal.textPrimary, pal.textSecondary, pal.surface, pal.accent, pal.accentHover));
+        "QPushButton[stormProfileRole=\"applyCustom\"]:hover { background: %7; color: %9; border: 1px solid %6; }"
+        "QPushButton[stormProfileRole=\"applyCustom\"]:pressed { background: %6; color: %8; border: 1px solid %7; }"
+        "QPushButton[stormProfileRole=\"applyCustom\"]:focus { border: 1.5px solid %8; outline: none; }"
+    ).arg(pal.card, pal.border, pal.textPrimary, pal.textSecondary, pal.surface, pal.accent, pal.accentHover,
+          StormTheme::ContrastTextForHex(pal.accent), StormTheme::ContrastTextForHex(pal.accentHover)));
 }
 
 void SettingsProfilesDialog::LoadCustomProfiles() {

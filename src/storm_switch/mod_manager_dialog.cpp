@@ -224,10 +224,8 @@ ModManagerDialog::ModManagerDialog(QWidget* parent, Core::System& system_, u64 t
     bottom_layout->addWidget(open_folder_btn);
 
     auto* gen_patch_btn = new QPushButton(StormLang(QStringLiteral("Генератор патчей 60/120 FPS и формата экрана..."), QStringLiteral("60/120 FPS and Aspect Ratio Patch Generator...")), this);
-    gen_patch_btn->setIcon(MakeModIcon(ModIconType::Lightning, QColor(pal.accent)));
-    gen_patch_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0F766E, stop:1 #0284C7); "
-        "color: #FFFFFF; font-weight: bold; border: none; border-radius: 7px; padding: 6px 16px; }"));
+    gen_patch_btn->setIcon(MakeModIcon(ModIconType::Lightning, QColor(StormTheme::ContrastTextForHex(QStringLiteral("#047857")))));
+    StormDesign::ApplyDynamicProperty(gen_patch_btn, "stormVariant", QStringLiteral("success"));
     connect(gen_patch_btn, &QPushButton::clicked, this, &ModManagerDialog::OnGenerateAutoPatch);
     bottom_layout->addWidget(gen_patch_btn);
 
@@ -244,6 +242,7 @@ ModManagerDialog::ModManagerDialog(QWidget* parent, Core::System& system_, u64 t
     const QString apply_fg = StormTheme::ContrastTextForHex(pal.accent);
     apply_btn->setIcon(MakeModIcon(ModIconType::Check, QColor(apply_fg)));
     apply_btn->setProperty("primary", true);
+    StormDesign::ApplyDynamicProperty(apply_btn, "stormVariant", QStringLiteral("primary"));
     apply_btn->setCursor(Qt::PointingHandCursor);
     connect(apply_btn, &QPushButton::clicked, this, &ModManagerDialog::OnApplyAndClose);
     bottom_layout->addWidget(apply_btn);
@@ -273,7 +272,7 @@ void ModManagerDialog::SetupPriorityTab(QWidget* tab) {
         tr("<b>Совет:</b> Перетаскивайте папки или ZIP-архивы модов прямо в это окно для быстрой установки.<br>"
            "Используйте кнопки «▲ Выше» и «▼ Ниже» для настройки порядка загрузки LayeredFS (верхние моды перекрывают файлы нижних)."),
         tab);
-    banner->setStyleSheet(QStringLiteral("background: %1; border: none; border-radius: 6px; padding: 8px; color: %2;").arg(ModRgbaCss(pal.accent, 26), pal.textPrimary));
+    banner->setStyleSheet(QStringLiteral("background: %1; border: 1px solid %2; border-radius: 6px; padding: 8px; color: %3;").arg(ModRgbaCss(pal.accent, 26), pal.border, pal.textPrimary));
     layout->addWidget(banner);
 
     auto* content_layout = new QHBoxLayout();
@@ -341,8 +340,8 @@ void ModManagerDialog::SetupPriorityTab(QWidget* tab) {
     btn_layout->addWidget(btn_auto_patch);
 
     btn_delete = new QPushButton(StormLang(QStringLiteral("Удалить мод"), QStringLiteral("Delete Mod")), tab);
-    btn_delete->setIcon(MakeModIcon(ModIconType::Trash, QColor(QStringLiteral("#EF4444"))));
-    btn_delete->setStyleSheet(QStringLiteral("color: #EF4444;"));
+    btn_delete->setIcon(MakeModIcon(ModIconType::Trash, QColor(pal.is_light ? QStringLiteral("#991B1B") : QStringLiteral("#FCA5A5"))));
+    StormDesign::ApplyDynamicProperty(btn_delete, "stormVariant", QStringLiteral("danger"));
     connect(btn_delete, &QPushButton::clicked, this, &ModManagerDialog::OnDeleteMod);
     btn_layout->addWidget(btn_delete);
 
@@ -782,7 +781,7 @@ void ModManagerDialog::OnGenerateAutoPatch() {
             .arg(game_name.isEmpty() ? QStringLiteral("0x%1").arg(title_id, 16, 16, QLatin1Char('0')).toUpper() : game_name),
         &dlg);
     desc->setWordWrap(true);
-    desc->setStyleSheet(QStringLiteral("background: %1; border: none; border-radius: 6px; padding: 8px; color: %2;").arg(ModRgbaCss(pal.accent, 26), pal.textPrimary));
+    desc->setStyleSheet(QStringLiteral("background: %1; border: 1px solid %2; border-radius: 6px; padding: 8px; color: %3;").arg(ModRgbaCss(pal.accent, 26), pal.border, pal.textPrimary));
     vbox->addWidget(desc);
 
     // Aspect Ratio Group (All 17 variants)
@@ -855,7 +854,7 @@ void ModManagerDialog::OnGenerateAutoPatch() {
     btn_row->addWidget(cancel_b);
 
     auto* create_b = new QPushButton(StormLang(QStringLiteral("Сгенерировать и активировать патч"), QStringLiteral("Generate and Apply Patch")), &dlg);
-    create_b->setStyleSheet(QStringLiteral("background: %1; color: %2; font-weight: bold; border: none;").arg(pal.accent, StormTheme::ContrastTextForHex(pal.accent)));
+    StormDesign::ApplyDynamicProperty(create_b, "stormVariant", QStringLiteral("primary"));
     connect(create_b, &QPushButton::clicked, &dlg, &QDialog::accept);
     btn_row->addWidget(create_b);
     vbox->addLayout(btn_row);
@@ -1052,7 +1051,7 @@ void ModManagerDialog::SetupCnxBuilderTab(QWidget* tab) {
         tab);
     banner->setWordWrap(true);
     banner->setStyleSheet(QStringLiteral(
-        "background: %1; border: none; border-radius: 6px; padding: 10px; color: %2;").arg(ModRgbaCss(pal.accent, 26), pal.textPrimary));
+        "background: %1; border: 1px solid %2; border-radius: 6px; padding: 10px; color: %3;").arg(ModRgbaCss(pal.accent, 26), pal.border, pal.textPrimary));
     root_layout->addWidget(banner);
 
     auto* mid_layout = new QHBoxLayout();
@@ -1154,12 +1153,8 @@ void ModManagerDialog::SetupCnxBuilderTab(QWidget* tab) {
 
     btn_build = new QPushButton(StormLang(QStringLiteral("Собрать автоустановщик и установить мод"), QStringLiteral("Build Installer and Enable Mod")), tab);
     const QString build_fg = StormTheme::ContrastTextForHex(pal.accent);
-    const QString build_hover_fg = StormTheme::ContrastTextForHex(pal.accentHover);
     btn_build->setIcon(MakeModIcon(ModIconType::Zip, QColor(build_fg)));
-    btn_build->setStyleSheet(QStringLiteral(
-        "QPushButton { background: %1; "
-        "border: none; border-radius: 6px; color: %2; font-weight: bold; padding: 9px 22px; font-size: 13px; }"
-        "QPushButton:hover { background: %3; color: %4; }").arg(pal.accent, build_fg, pal.accentHover, build_hover_fg));
+    StormDesign::ApplyDynamicProperty(btn_build, "stormVariant", QStringLiteral("primary"));
     connect(btn_build, &QPushButton::clicked, this, &ModManagerDialog::OnCnxBuildInstaller);
     build_row->addWidget(btn_build);
 

@@ -298,19 +298,18 @@ StormSaveConflictDialog::StormSaveConflictDialog(QWidget* parent, const StormSav
     setMinimumSize(780, 440);
 
     const StormTheme::Palette pal = StormTheme::GetThemePalette();
-    setStyleSheet(QStringLiteral(
-        "QDialog { background-color: %1; color: %2; font-family: 'Segoe UI', sans-serif; }"
-        "QFrame#CardLocal, QFrame#CardRemote { background: %3; border: none; border-radius: 8px; padding: 12px; }"
-        "QLabel#CardTitle { color: %4; font-size: 13px; font-weight: bold; }"
-        "QLabel#CardDetail { color: %2; font-size: 12px; }"
-        "QPushButton, QDialogButtonBox QPushButton, QToolButton { background-color: %5; border: none; border-radius: 7px; color: %2; padding: 6px 16px; font-weight: 600; font-size: 12px; min-height: 22px; }"
-        "QPushButton:hover, QDialogButtonBox QPushButton:hover, QToolButton:hover { background-color: %6; border: none; color: %2; }"
-        "QPushButton:pressed, QDialogButtonBox QPushButton:pressed, QToolButton:pressed { background-color: %3; border: none; padding: 6px 16px; color: %2; }"
-        "QPushButton#HeroBtn { background-color: %4; border: none; border-radius: 7px; padding: 6px 16px; color: %7; font-weight: 700; }"
-        "QPushButton#HeroBtn:hover { background-color: %8; border: none; color: %7; }"
-        "QPushButton#HeroBtn:pressed { background-color: %4; border: none; padding: 6px 16px; color: %7; }"
-    ).arg(pal.bg, pal.textPrimary, pal.card, pal.accent, pal.buttonBg, pal.itemHover,
-          StormTheme::ContrastTextForHex(pal.accent), pal.accentHover));
+    setProperty("_stormDialogThemed", true);
+    setStyleSheet(StormDesign::BuildDialogStylesheet(pal) + QStringLiteral(
+        "QFrame#CardLocal, QFrame#CardRemote { background: %1; border: 1px solid %2; border-radius: 8px; padding: 12px; }"
+        "QLabel#CardTitle { color: %3; font-size: 13px; font-weight: bold; }"
+        "QLabel#CardDetail { color: %4; font-size: 12px; }"
+        "QPushButton#HeroBtn { background-color: %3; border: 1px solid %3; border-radius: 7px; padding: 6px 16px; color: %5; font-weight: 700; min-height: 24px; }"
+        "QPushButton#HeroBtn:hover { background-color: %6; border: 1px solid %6; color: %7; }"
+        "QPushButton#HeroBtn:pressed { background-color: %3; border: 1px solid %3; padding: 7px 16px 5px 16px; color: %5; }"
+        "QPushButton#HeroBtn:focus { border: 1.5px solid %5; outline: none; }"
+    ).arg(pal.card, pal.border, pal.accent, pal.textPrimary,
+          StormTheme::ContrastTextForHex(pal.accent), pal.accentHover,
+          StormTheme::ContrastTextForHex(pal.accentHover)));
 
     auto* main_layout = new QVBoxLayout(this);
     main_layout->setSpacing(14);
@@ -857,7 +856,7 @@ void StormSaveSyncDialog::SetupUI() {
     auto* key_row = new QHBoxLayout();
     key_row->setSpacing(8);
     m_local_key_label = new QLabel(tr("Ключ: инициализация..."), header_card);
-    m_local_key_label->setStyleSheet(QStringLiteral("font-family: monospace; font-size: 13px; font-weight: bold; color: %1; background: %2; border: none; border-radius: 6px; padding: 4px 10px;").arg(pal.accent, pal.inputBg, pal.border));
+    m_local_key_label->setStyleSheet(QStringLiteral("font-family: monospace; font-size: 13px; font-weight: bold; color: %1; background: %2; border: 1px solid %3; border-radius: 6px; padding: 4px 10px;").arg(pal.accent, pal.inputBg, pal.border));
     key_row->addWidget(m_local_key_label);
 
     auto* copy_key_btn = new QPushButton(tr("Скопировать"), header_card);
@@ -1093,7 +1092,7 @@ void StormSaveSyncDialog::SetupUI() {
     auto* time_machine_btn = new QPushButton(tr("Тайм-машина (Бэкапы)"), this);
     time_machine_btn->setIcon(MakeDialogVectorIcon(DialogIcon::TimeMachine, QColor(168, 85, 247), 16));
     time_machine_btn->setMinimumHeight(28);
-    time_machine_btn->setStyleSheet(QStringLiteral("border: none; color: %1; font-weight: bold;").arg(pal.textPrimary));
+    StormDesign::ApplyDynamicProperty(time_machine_btn, "stormVariant", QStringLiteral("secondary"));
     time_machine_btn->setToolTip(tr("Просмотр и восстановление автоматических и ручных резервных копий сохранений"));
     connect(time_machine_btn, &QPushButton::clicked, this, &StormSaveSyncDialog::OnTimeMachineClicked);
     bottom_layout->addWidget(time_machine_btn);
@@ -1102,7 +1101,7 @@ void StormSaveSyncDialog::SetupUI() {
     const QString sync_fg = StormTheme::ContrastTextForHex(pal.accent);
     m_sync_all_btn->setIcon(MakeDialogVectorIcon(DialogIcon::Sync, QColor(sync_fg), 16));
     m_sync_all_btn->setMinimumHeight(28);
-    m_sync_all_btn->setStyleSheet(QStringLiteral("QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %1, stop:1 %2); border: none; border-radius: 6px; padding: 6px 16px; color: %3; font-weight: bold; }").arg(pal.accent, pal.accentHover, sync_fg));
+    StormDesign::ApplyDynamicProperty(m_sync_all_btn, "stormVariant", QStringLiteral("primary"));
     connect(m_sync_all_btn, &QPushButton::clicked, this, &StormSaveSyncDialog::OnSyncAllClicked);
     bottom_layout->addWidget(m_sync_all_btn);
 
@@ -1117,186 +1116,69 @@ void StormSaveSyncDialog::ApplyStormStyles() {
     const auto pal = StormTheme::GetThemePalette();
     const QString base_style = StormDesign::BuildDialogStylesheet(pal);
 
-    const QColor acc(pal.accent);
-    const QString acc_15 = QStringLiteral("rgba(%1, %2, %3, 0.15)").arg(acc.red()).arg(acc.green()).arg(acc.blue());
-    const QString acc_25 = QStringLiteral("rgba(%1, %2, %3, 0.25)").arg(acc.red()).arg(acc.green()).arg(acc.blue());
-
     const QString custom_style = QStringLiteral(
-        "QDialog {"
-        "    background-color: %1;"
-        "    color: %2;"
-        "    font-family: 'Segoe UI', sans-serif;"
-        "}"
         "QFrame#HeaderCard, QFrame#ConnFrame {"
-        "    background: %3;"
-        "    border: none;"
+        "    background: %1;"
+        "    border: 1px solid %2;"
         "    border-radius: 8px;"
         "}"
         "QLabel#AppTitle {"
-        "    color: %5;"
+        "    color: %3;"
         "    font-size: 18px;"
         "    font-weight: bold;"
         "    letter-spacing: 1px;"
         "}"
         "QLabel#AppSubtitle {"
-        "    color: %6;"
+        "    color: %4;"
         "    font-size: 12px;"
-        "}"
-        "QLineEdit {"
-        "    background: %7;"
-        "    border: none;"
-        "    border-radius: 6px;"
-        "    padding: 6px 10px;"
-        "    color: %2;"
-        "    font-size: 12px;"
-        "}"
-        "QLineEdit:focus {"
-        "    border: none;"
-        "    background: %8;"
-        "}"
-        "QComboBox {"
-        "    background: %7;"
-        "    border: none;"
-        "    border-radius: 6px;"
-        "    color: %2;"
-        "    padding: 5px 10px;"
-        "    font-weight: bold;"
-        "}"
-        "QComboBox QAbstractItemView {"
-        "    background-color: %9;"
-        "    color: %2;"
-        "    selection-background-color: %5;"
-        "    selection-color: %10;"
-        "    border: none;"
-        "}"
-        "QTableWidget {"
-        "    background-color: %7;"
-        "    border: none;"
-        "    border-radius: 8px;"
-        "    color: %2;"
-        "    alternate-background-color: %11;"
-        "    selection-background-color: %12;"
-        "    selection-color: %2;"
-        "}"
-        "QTableWidget::item {"
-        "    padding: 4px;"
-        "    border-right: 1px solid %8;"
-        "}"
-        "QHeaderView::section {"
-        "    background-color: %9;"
-        "    color: %5;"
-        "    font-weight: bold;"
-        "    border: none;"
-        "    border-right: 1px solid %4;"
-        "    border-bottom: 1px solid %4;"
-        "    padding: 7px 8px;"
-        "}"
-        "QPushButton {"
-        "    background: %13;"
-        "    border: none;"
-        "    color: %2;"
-        "    padding: 6px 16px;"
-        "    border-radius: 6px;"
-        "    font-weight: 600;"
-        "    font-size: 12px;"
-        "    min-height: 24px;"
-        "}"
-        "QPushButton:hover {"
-        "    background: %14;"
-        "    border: none;"
-        "    color: %5;"
-        "}"
-        "QPushButton:pressed {"
-        "    background: %7;"
-        "    border: none;"
-        "    color: %2;"
-        "}"
-        "QPushButton:disabled {"
-        "    background: transparent;"
-        "    color: %6;"
-        "    border: none;"
-        "}"
-        "QCheckBox {"
-        "    color: %2;"
-        "    font-size: 12px;"
-        "    font-weight: 600;"
-        "    spacing: 6px;"
-        "}"
-        "QCheckBox::indicator {"
-        "    width: 16px;"
-        "    height: 16px;"
-        "    border: none;"
-        "    border-radius: 4px;"
-        "    background: %7;"
-        "}"
-        "QCheckBox::indicator:checked {"
-        "    background: %5;"
-        "    border: none;"
-        "}"
-        "QProgressBar {"
-        "    border: none;"
-        "    border-radius: 4px;"
-        "    text-align: center;"
-        "    background: %7;"
-        "    color: %2;"
-        "    font-weight: bold;"
-        "    font-size: 11px;"
-        "}"
-        "QProgressBar::chunk {"
-        "    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %5, stop:1 %15);"
-        "    border-radius: 3px;"
         "}"
         "QPushButton[syncActionState=\"synced\"] {"
-        "    background: rgba(16, 185, 129, 0.14); border: none; color: %16;"
+        "    background: rgba(16, 185, 129, 0.16); border: 1px solid %8; color: %8;"
         "    border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
         "}"
         "QPushButton[syncActionState=\"synced\"]:disabled {"
-        "    background: rgba(16, 185, 129, 0.10); border: none; color: %16;"
+        "    background: rgba(16, 185, 129, 0.10); border: 1px solid %8; color: %8;"
         "}"
         "QPushButton[syncActionState=\"conflict\"] {"
         "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #B45309, stop:1 #78350F);"
-        "    border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "    border: 1px solid #D97706; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
         "}"
         "QPushButton[syncActionState=\"conflict\"]:hover {"
-        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #D97706, stop:1 #92400E); border: none;"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #D97706, stop:1 #92400E); border: 1px solid #FBBF24; color: #FFFFFF;"
         "}"
-        "QPushButton[syncActionState=\"conflict\"]:pressed { background: #F59E0B; color: #000000; }"
+        "QPushButton[syncActionState=\"conflict\"]:pressed { background: #F59E0B; color: #0F172A; border: 1px solid #B45309; }"
+        "QPushButton[syncActionState=\"conflict\"]:focus { border: 1.5px solid #FBBF24; outline: none; }"
         "QPushButton[syncActionState=\"upload\"] {"
         "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1D4ED8, stop:1 #1E3A8A);"
-        "    border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "    border: 1px solid #3B82F6; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
         "}"
         "QPushButton[syncActionState=\"upload\"]:hover {"
-        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2563EB, stop:1 #1D4ED8); border: none;"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2563EB, stop:1 #1D4ED8); border: 1px solid #60A5FA; color: #FFFFFF;"
         "}"
-        "QPushButton[syncActionState=\"upload\"]:pressed { background: #3B82F6; color: #FFFFFF; }"
+        "QPushButton[syncActionState=\"upload\"]:pressed { background: #1E40AF; color: #FFFFFF; border: 1px solid #60A5FA; }"
+        "QPushButton[syncActionState=\"upload\"]:focus { border: 1.5px solid #93C5FD; outline: none; }"
         "QPushButton[syncActionState=\"download\"] {"
-        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0099CC, stop:1 #006699);"
-        "    border: none; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0369A1, stop:1 #075985);"
+        "    border: 1px solid #38BDF8; color: #FFFFFF; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
         "}"
         "QPushButton[syncActionState=\"download\"]:hover {"
-        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00BFFF, stop:1 #0088CC); border: none;"
+        "    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0284C7, stop:1 #0369A1); border: 1px solid #7DD3FC; color: #FFFFFF;"
         "}"
-        "QPushButton[syncActionState=\"download\"]:pressed { background: #00D2FF; color: #000000; }"
+        "QPushButton[syncActionState=\"download\"]:pressed { background: #0C4A6E; color: #FFFFFF; border: 1px solid #38BDF8; }"
+        "QPushButton[syncActionState=\"download\"]:focus { border: 1.5px solid #7DD3FC; outline: none; }"
         "QPushButton[syncActionState=\"default\"] {"
-        "    background: %13; border: none; color: %2; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
+        "    background: %5; border: 1px solid %2; color: %6; border-radius: 6px; font-weight: bold; font-size: 11px; padding: 2px 8px;"
         "}"
-        "QPushButton[syncActionState=\"default\"]:hover { border: none; }"
+        "QPushButton[syncActionState=\"default\"]:hover { background: %7; border: 1px solid %3; color: %6; }"
+        "QPushButton[syncActionState=\"default\"]:focus { border: 1.5px solid %3; outline: none; }"
     ).arg(
-        pal.bg,
-        pal.textPrimary,
         pal.card,
         pal.border,
         pal.accent,
         pal.textSecondary,
-        pal.inputBg,
-        acc_15,
-        pal.surface,
-        StormTheme::ContrastTextForHex(pal.accent),
-        pal.cardAlt,
-        acc_25,
         pal.buttonBg,
+        pal.textPrimary,
         pal.itemHover,
-        pal.accentHover,
         pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#10B981")
     );
 
@@ -2563,7 +2445,7 @@ void StormSaveSyncDialog::OnTimeMachineClicked() {
     const QString rst_fg = StormTheme::ContrastTextForHex(pal.accent);
     btn_restore->setIcon(MakeDialogVectorIcon(DialogIcon::Restore, QColor(rst_fg), 16));
     btn_restore->setMinimumHeight(30);
-    btn_restore->setStyleSheet(QStringLiteral("QPushButton { background: %1; color: %2; font-weight: bold; border-radius: 6px; padding: 6px 16px; }").arg(pal.accent, rst_fg));
+    StormDesign::ApplyDynamicProperty(btn_restore, "stormVariant", QStringLiteral("primary"));
     connect(btn_restore, &QPushButton::clicked, &dlg, [&]() {
         const int r = table->currentRow();
         if (r < 0) return;

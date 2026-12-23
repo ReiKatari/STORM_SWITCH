@@ -446,31 +446,37 @@ void FirstRunWizard::RetranslateUI() {
 
 void FirstRunWizard::UpdateKeysStatus() {
     if (!m_keys_status_label) return;
+    const auto pal = StormTheme::GetThemePalette();
+    const QString ok_fg = pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399");
+    const QString warn_fg = pal.is_light ? QStringLiteral("#B45309") : QStringLiteral("#FBBF24");
     const bool present = ContentManager::AreKeysPresent();
     if (present) {
         m_keys_status_label->setText(StormLang(
-            QStringLiteral("<b>Статус:</b> <span style='color: #10B981;'>Ключи дешифрования успешно обнаружены и готовы к работе!</span>"),
-            QStringLiteral("<b>Status:</b> <span style='color: #10B981;'>Decryption keys are present and ready!</span>")));
+            QStringLiteral("<b>Статус:</b> <span style='color: %1;'>Ключи дешифрования успешно обнаружены и готовы к работе!</span>").arg(ok_fg),
+            QStringLiteral("<b>Status:</b> <span style='color: %1;'>Decryption keys are present and ready!</span>").arg(ok_fg)));
     } else {
         m_keys_status_label->setText(StormLang(
-            QStringLiteral("<b>Статус:</b> <span style='color: #F59E0B;'>Файл prod.keys пока не найден. Нажмите кнопку ниже, чтобы указать его.</span>"),
-            QStringLiteral("<b>Status:</b> <span style='color: #F59E0B;'>Keys not found yet. Click the button below to browse.</span>")));
+            QStringLiteral("<b>Статус:</b> <span style='color: %1;'>Файл prod.keys пока не найден. Нажмите кнопку ниже, чтобы указать его.</span>").arg(warn_fg),
+            QStringLiteral("<b>Status:</b> <span style='color: %1;'>Keys not found yet. Click the button below to browse.</span>").arg(warn_fg)));
     }
 }
 
 void FirstRunWizard::UpdateFirmwareStatus() {
     if (!m_firmware_status_label) return;
+    const auto pal = StormTheme::GetThemePalette();
+    const QString ok_fg = pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399");
+    const QString warn_fg = pal.is_light ? QStringLiteral("#B45309") : QStringLiteral("#FBBF24");
     const bool present = FirmwareManager::CheckFirmwarePresence(system);
     if (present) {
         const auto [ver, res] = FirmwareManager::GetFirmwareVersion(system);
         const QString ver_str = QString::fromUtf8(ver.display_version.data());
         m_firmware_status_label->setText(StormLang(
-            QStringLiteral("<b>Статус:</b> <span style='color: #10B981;'>Прошивка установлена: %1</span>").arg(ver_str.isEmpty() ? QStringLiteral("OK") : ver_str),
-            QStringLiteral("<b>Status:</b> <span style='color: #10B981;'>Firmware installed: %1</span>").arg(ver_str.isEmpty() ? QStringLiteral("OK") : ver_str)));
+            QStringLiteral("<b>Статус:</b> <span style='color: %1;'>Прошивка установлена: %2</span>").arg(ok_fg, ver_str.isEmpty() ? QStringLiteral("OK") : ver_str),
+            QStringLiteral("<b>Status:</b> <span style='color: %1;'>Firmware installed: %2</span>").arg(ok_fg, ver_str.isEmpty() ? QStringLiteral("OK") : ver_str)));
     } else {
         m_firmware_status_label->setText(StormLang(
-            QStringLiteral("<b>Статус:</b> <span style='color: #F59E0B;'>Прошивка Switch не установлена.</span>"),
-            QStringLiteral("<b>Status:</b> <span style='color: #F59E0B;'>Switch firmware is not installed.</span>")));
+            QStringLiteral("<b>Статус:</b> <span style='color: %1;'>Прошивка Switch не установлена.</span>").arg(warn_fg),
+            QStringLiteral("<b>Status:</b> <span style='color: %1;'>Switch firmware is not installed.</span>").arg(warn_fg)));
     }
 }
 

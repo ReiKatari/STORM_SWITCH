@@ -605,13 +605,25 @@ GameTranslator::GameTranslator(Core::System& system, QWidget* parent)
     setProperty("_stormDialogThemed", true);
     const auto gt_pal = StormTheme::GetThemePalette();
     setStyleSheet(StormDesign::BuildDialogStylesheet(gt_pal) + QStringLiteral(
-        "QPushButton#actionBtn { background: #059669; color: #FFFFFF; font-weight: 600; border-radius: 6px; padding: 6px 14px; }"
-        "QPushButton#actionBtn:hover { background: #047857; }"
-        "QPushButton#dangerBtn { background: #7F1D1D; border: 1px solid #DC2626; color: #FCA5A5; font-weight: 600; border-radius: 6px; padding: 6px 14px; }"
-        "QPushButton#dangerBtn:hover { background: #DC2626; color: #FFFFFF; }"
-        "QPushButton#subtleBtn { background: %1; border: 1px solid %2; color: %3; border-radius: 6px; padding: 6px 14px; }"
+        "QPushButton#actionBtn { background: #047857; color: #FFFFFF; font-weight: 700; border: 1px solid %6; border-radius: 6px; padding: 6px 14px; }"
+        "QPushButton#actionBtn:hover { background: #059669; color: #FFFFFF; border-color: %6; }"
+        "QPushButton#actionBtn:pressed { background: #065F46; color: #FFFFFF; }"
+        "QPushButton#actionBtn:focus { border: 1.5px solid %6; outline: none; }"
+        "QPushButton#actionBtn:disabled { background: %1; color: %7; border-color: %2; }"
+        "QPushButton#dangerBtn { background: %8; border: 1px solid %9; color: %10; font-weight: 700; border-radius: 6px; padding: 6px 14px; }"
+        "QPushButton#dangerBtn:hover { background: %9; color: #FFFFFF; border-color: %9; }"
+        "QPushButton#dangerBtn:pressed { background: #B91C1C; color: #FFFFFF; }"
+        "QPushButton#dangerBtn:focus { border: 1.5px solid %9; outline: none; }"
+        "QPushButton#dangerBtn:disabled { background: %1; color: %7; border-color: %2; }"
+        "QPushButton#subtleBtn { background: %1; border: 1px solid %2; color: %3; border-radius: 6px; padding: 6px 14px; font-weight: 600; }"
         "QPushButton#subtleBtn:hover { background: %4; color: %3; border-color: %5; }"
-    ).arg(gt_pal.buttonBg, gt_pal.buttonBorder, gt_pal.textPrimary, gt_pal.itemHover, gt_pal.accent));
+        "QPushButton#subtleBtn:focus { border: 1.5px solid %5; outline: none; }"
+    ).arg(gt_pal.buttonBg, gt_pal.buttonBorder, gt_pal.textPrimary, gt_pal.itemHover, gt_pal.accent)
+     .arg(gt_pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399"),
+          gt_pal.textSecondary,
+          gt_pal.is_light ? QStringLiteral("#FEE2E2") : QStringLiteral("#3B1218"),
+          gt_pal.is_light ? QStringLiteral("#DC2626") : QStringLiteral("#EF4444"),
+          gt_pal.is_light ? QStringLiteral("#991B1B") : QStringLiteral("#FCA5A5")));
 
     m_network_mgr = StormNetwork::SharedManager();
     m_hud_overlay = new TranslatorHUDOverlay();
@@ -937,17 +949,11 @@ GameTranslator::GameTranslator(Core::System& system, QWidget* parent)
     t5_top_row->addStretch(1);
 
     m_copy_backlog_btn = new QPushButton(tr("Скопировать всю историю"), tab_backlog);
-    m_copy_backlog_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #1E293B; color: #38BDF8; border: 1px solid #38BDF8; border-radius: 6px; padding: 6px 14px; font-weight: bold; }"
-        "QPushButton:hover { background-color: #0284C7; color: #FFFFFF; }"
-    ));
+    StormDesign::ApplyDynamicProperty(m_copy_backlog_btn, "stormVariant", QStringLiteral("secondary"));
     t5_top_row->addWidget(m_copy_backlog_btn);
 
     m_clear_backlog_btn = new QPushButton(tr("Очистить"), tab_backlog);
-    m_clear_backlog_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #1E293B; color: #F87171; border: 1px solid #F87171; border-radius: 6px; padding: 6px 14px; font-weight: bold; }"
-        "QPushButton:hover { background-color: #EF4444; color: #FFFFFF; }"
-    ));
+    StormDesign::ApplyDynamicProperty(m_clear_backlog_btn, "stormVariant", QStringLiteral("danger"));
     t5_top_row->addWidget(m_clear_backlog_btn);
 
     t5_layout->addLayout(t5_top_row);
@@ -955,11 +961,11 @@ GameTranslator::GameTranslator(Core::System& system, QWidget* parent)
     m_backlog_list = new QListWidget(tab_backlog);
     m_backlog_list->setSelectionMode(QAbstractItemView::SingleSelection);
     m_backlog_list->setStyleSheet(QStringLiteral(
-        "QListWidget { background-color: #0B1325; border: 1px solid #1E293B; border-radius: 8px; color: #E2E8F0; padding: 6px; font-size: 13px; }"
-        "QListWidget::item { background: #131E35; border: 1px solid #1E2E4E; border-radius: 6px; margin-bottom: 6px; padding: 8px; }"
-        "QListWidget::item:hover { background: #1A2846; border-color: %1; }"
-        "QListWidget::item:selected { background: #20355A; border-color: %1; }"
-    ).arg(StormTheme::GetThemePalette().accent));
+        "QListWidget { background-color: %1; border: 1px solid %2; border-radius: 8px; color: %3; padding: 6px; font-size: 13px; }"
+        "QListWidget::item { background: %4; border: 1px solid %2; border-radius: 6px; margin-bottom: 6px; padding: 8px; color: %3; }"
+        "QListWidget::item:hover { background: %5; border-color: %6; }"
+        "QListWidget::item:selected { background: %7; border-color: %6; color: %3; }"
+    ).arg(gt_pal.inputBg, gt_pal.border, gt_pal.textPrimary, gt_pal.card, gt_pal.cardAlt, gt_pal.accent, gt_pal.itemSelected));
     t5_layout->addWidget(m_backlog_list, 1);
 
     auto* t5_hint = new QLabel(tr("Двойной клик по реплике копирует её перевод. Система автоматически объединяет повторные и мерцающие кадры OCR (фильтр Левенштейна и Жаккара)."), tab_backlog);

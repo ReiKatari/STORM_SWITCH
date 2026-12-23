@@ -250,11 +250,25 @@ inline QString ContrastTextForHex(const QString& bg_hex) {
 inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
     const QString accent_fg = ContrastTextForHex(pal.accent);
     const QString accent_hover_fg = ContrastTextForHex(pal.accentHover);
+    const QColor border_col(pal.border);
+    const QColor acc_col(pal.accent);
+    const QColor sec_col(pal.textSecondary);
+    const QString dis_border = QStringLiteral("rgba(%1, %2, %3, 120)")
+                                   .arg(border_col.red())
+                                   .arg(border_col.green())
+                                   .arg(border_col.blue());
+    const QString dis_fg = QStringLiteral("rgba(%1, %2, %3, 165)")
+                               .arg(sec_col.red())
+                               .arg(sec_col.green())
+                               .arg(sec_col.blue());
+    const QString focus_bd = acc_col.isValid()
+                                 ? acc_col.lighter(pal.is_light ? 105 : 130).name()
+                                 : pal.accent;
     return QStringLiteral(
         "QPushButton, QDialogButtonBox QPushButton, QToolButton, QCommandLinkButton, QWizard QPushButton, QMessageBox QPushButton, QPushButton[flat=\"true\"], QToolButton[flat=\"true\"] {"
         "    background-color: %1;"
         "    color: %2;"
-        "    border: none;"
+        "    border: 1px solid %10;"
         "    border-radius: 7px;"
         "    padding: 6px 16px;"
         "    font-weight: 600;"
@@ -263,50 +277,50 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         "}"
         "QPushButton:hover, QDialogButtonBox QPushButton:hover, QToolButton:hover, QCommandLinkButton:hover, QWizard QPushButton:hover, QMessageBox QPushButton:hover, QPushButton[flat=\"true\"]:hover, QToolButton[flat=\"true\"]:hover {"
         "    background-color: %3;"
-        "    border: none;"
+        "    border: 1px solid %4;"
         "    color: %2;"
         "}"
         "QPushButton:pressed, QDialogButtonBox QPushButton:pressed, QToolButton:pressed, QCommandLinkButton:pressed, QWizard QPushButton:pressed, QMessageBox QPushButton:pressed, QPushButton[flat=\"true\"]:pressed, QToolButton[flat=\"true\"]:pressed {"
         "    background-color: %5;"
-        "    border: none;"
-        "    padding: 6px 16px;"
+        "    border: 1px solid %4;"
+        "    padding: 7px 16px 5px 16px;"
         "    color: %2;"
         "}"
         "QPushButton:checked, QDialogButtonBox QPushButton:checked, QToolButton:checked, QCommandLinkButton:checked, QWizard QPushButton:checked, QMessageBox QPushButton:checked, QPushButton[flat=\"true\"]:checked, QToolButton[flat=\"true\"]:checked {"
         "    background-color: %4;"
-        "    border: none;"
-        "    color: %9;"
+        "    border: 1px solid %13;"
+        "    color: %8;"
         "}"
         "QPushButton:focus, QDialogButtonBox QPushButton:focus, QToolButton:focus, QCommandLinkButton:focus, QWizard QPushButton:focus, QMessageBox QPushButton:focus {"
-        "    border: none;"
+        "    border: 1.5px solid %13;"
         "    outline: none;"
         "}"
         "QPushButton:disabled, QDialogButtonBox QPushButton:disabled, QToolButton:disabled, QCommandLinkButton:disabled, QWizard QPushButton:disabled, QMessageBox QPushButton:disabled, QPushButton[flat=\"true\"]:disabled, QToolButton[flat=\"true\"]:disabled {"
         "    background-color: %6;"
-        "    color: %7;"
-        "    border: none;"
+        "    color: %12;"
+        "    border: 1px solid %11;"
         "    border-radius: 7px;"
         "    padding: 6px 16px;"
         "}"
         "QPushButton:default, QDialogButtonBox QPushButton:default, QToolButton:default, QCommandLinkButton:default, QWizard QPushButton:default, QMessageBox QPushButton:default, QPushButton[primary=\"true\"], QToolButton[primary=\"true\"] {"
         "    background-color: %4;"
-        "    color: %9;"
-        "    border: none;"
+        "    color: %8;"
+        "    border: 1px solid %13;"
         "    border-radius: 7px;"
         "    padding: 6px 16px;"
         "    font-weight: 700;"
         "    min-height: 24px;"
         "}"
         "QPushButton:default:hover, QDialogButtonBox QPushButton:default:hover, QToolButton:default:hover, QCommandLinkButton:default:hover, QWizard QPushButton:default:hover, QMessageBox QPushButton:default:hover, QPushButton[primary=\"true\"]:hover, QToolButton[primary=\"true\"]:hover {"
-        "    background-color: %8;"
-        "    border: none;"
-        "    color: %10;"
+        "    background-color: %7;"
+        "    border: 1px solid %13;"
+        "    color: %9;"
         "}"
         "QPushButton:default:pressed, QDialogButtonBox QPushButton:default:pressed, QToolButton:default:pressed, QCommandLinkButton:default:pressed, QWizard QPushButton:default:pressed, QMessageBox QPushButton:default:pressed, QPushButton[primary=\"true\"]:pressed, QToolButton[primary=\"true\"]:pressed {"
         "    background-color: %4;"
-        "    border: none;"
-        "    padding: 6px 16px;"
-        "    color: %9;"
+        "    border: 1px solid %13;"
+        "    padding: 7px 16px 5px 16px;"
+        "    color: %8;"
         "}"
         "QLineEdit QToolButton, QLineEdit QToolButton:hover, QLineEdit QToolButton:pressed, QLineEdit QToolButton:focus, QLineEdit QToolButton[flat=\"true\"] {"
         "    padding: 0px;"
@@ -323,10 +337,14 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         pal.accent,
         pal.surface,
         pal.inputBg,
-        pal.textSecondary,
         pal.accentHover,
         accent_fg,
         accent_hover_fg
+    ).arg(
+        pal.buttonBorder,
+        dis_border,
+        dis_fg,
+        focus_bd
     );
 }
 

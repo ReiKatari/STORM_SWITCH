@@ -77,7 +77,7 @@ CrashReportDialog::CrashReportDialog(QWidget* parent, const CrashReportInfo& inf
     const auto cr_pal = StormTheme::GetThemePalette();
     setStyleSheet(StormDesign::BuildDialogStylesheet(cr_pal) + QStringLiteral(
         "QTextEdit { background-color: %1; border: 1px solid %2; border-radius: 6px; color: %3; font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; padding: 8px; }"
-    ).arg(cr_pal.inputBg, cr_pal.border, (cr_pal.is_light ? cr_pal.accent : QStringLiteral("#38BDF8"))));
+    ).arg(cr_pal.inputBg, cr_pal.border, cr_pal.textPrimary));
 
     SetupUI(info);
     StormUI::StructureEngine::ModernizeForm(this);
@@ -98,7 +98,8 @@ void CrashReportDialog::SetupUI(const CrashReportInfo& info) {
     title_box->setSpacing(2);
     auto* title_lbl = new QLabel(
         QStringLiteral("<b>%1</b>").arg(tr("Критический сбой процесса эмуляции")), this);
-    title_lbl->setStyleSheet(QStringLiteral("font-size: 15px; color: #EF4444; font-weight: bold;"));
+    title_lbl->setStyleSheet(QStringLiteral("font-size: 15px; color: %1; font-weight: bold;")
+        .arg(cr_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#F87171")));
     title_box->addWidget(title_lbl);
 
     QString game_desc;
@@ -123,8 +124,9 @@ void CrashReportDialog::SetupUI(const CrashReportInfo& info) {
     }
     auto* err_box = new QLabel(err_str, this);
     err_box->setWordWrap(true);
-    err_box->setStyleSheet(QStringLiteral("background: rgba(239, 68, 68, 0.12); border: 1px solid #EF4444; border-radius: 6px; padding: 8px; color: %1; font-weight: 500;")
-        .arg(cr_pal.is_light ? QStringLiteral("#991B1B") : QStringLiteral("#FCA5A5")));
+    err_box->setStyleSheet(QStringLiteral("background: rgba(239, 68, 68, 0.12); border: 1px solid %2; border-radius: 6px; padding: 8px; color: %1; font-weight: 500;")
+        .arg(cr_pal.is_light ? QStringLiteral("#991B1B") : QStringLiteral("#FCA5A5"),
+             cr_pal.is_light ? QStringLiteral("#DC2626") : QStringLiteral("#EF4444")));
     main_layout->addWidget(err_box);
 
     // Recommendations banner

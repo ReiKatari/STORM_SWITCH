@@ -100,26 +100,8 @@ CheatsDialog::CheatsDialog(QWidget* parent, Core::System& system, u64 title_id, 
     bottom_layout->setContentsMargins(0, 4, 0, 0);
 
     auto* close_button = new QPushButton(StormLang(QStringLiteral("Закрыть"), QStringLiteral("Close")), this);
-    close_button->setIcon(MakeVectorIcon(VectorIcon::Check, QColor(QStringLiteral("#FFFFFF"))));
-    close_button->setStyleSheet(QStringLiteral(
-        "QPushButton {"
-        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-        "  color: #FFFFFF;"
-        "  border: none;"
-        "  border-radius: 6px;"
-        "  font-weight: 700;"
-        "  font-size: 10pt;"
-        "  padding: 7px 24px;"
-        "  min-height: 24px;"
-        "}"
-        "QPushButton:hover {"
-        "  background: %1;"
-        "  border: none;"
-        "}"
-        "QPushButton:pressed {"
-        "  background: %2;"
-        "}"
-    ).arg(pal.accent, pal.accentHover));
+    close_button->setIcon(MakeVectorIcon(VectorIcon::Check, QColor(StormTheme::ContrastTextForHex(pal.accent))));
+    StormDesign::ApplyDynamicProperty(close_button, "stormVariant", QStringLiteral("primary"));
 
     bottom_layout->addStretch(1);
     bottom_layout->addWidget(close_button);
@@ -148,12 +130,12 @@ void CheatsDialog::SetupGameHeader(QWidget* parent_widget) {
     header_card->setStyleSheet(QStringLiteral(
         "QGroupBox#cheatsHeaderCard {"
         "  background-color: %1;"
-        "  border: none;"
+        "  border: 1px solid %2;"
         "  border-radius: 8px;"
         "  padding: 10px 14px;"
         "  margin: 0px;"
         "}"
-    ).arg(pal.card));
+    ).arg(pal.card, pal.border));
 
     auto* header_layout = new QVBoxLayout(header_card);
     header_layout->setContentsMargins(10, 8, 10, 8);
@@ -171,15 +153,7 @@ void CheatsDialog::SetupGameHeader(QWidget* parent_widget) {
     top_row->addWidget(title_lbl, 1);
 
     m_counter_pill = new QLabel(header_card);
-    m_counter_pill->setStyleSheet(QStringLiteral(
-        "background-color: %1;"
-        "color: %2;"
-        "border: none;"
-        "border-radius: 12px;"
-        "padding: 4px 12px;"
-        "font-size: 9pt;"
-        "font-weight: 700;"
-    ).arg(pal.surface, pal.accent));
+    StormDesign::ApplyDynamicProperty(m_counter_pill, "stormBadge", QStringLiteral("accent"));
     top_row->addWidget(m_counter_pill, 0, Qt::AlignRight | Qt::AlignVCenter);
     header_layout->addLayout(top_row);
 
@@ -195,12 +169,12 @@ void CheatsDialog::SetupGameHeader(QWidget* parent_widget) {
     tid_lbl->setStyleSheet(QStringLiteral(
         "background-color: %1;"
         "color: %2;"
-        "border: none;"
+        "border: 1px solid %3;"
         "border-radius: 4px;"
         "padding: 3px 8px;"
         "font-family: monospace;"
         "font-size: 9pt;"
-    ).arg(pal.inputBg, pal.textSecondary));
+    ).arg(pal.inputBg, pal.textSecondary, pal.border));
     sub_row->addWidget(tid_lbl);
 
     const QString bid_display = m_build_id_str.isEmpty()
@@ -213,13 +187,13 @@ void CheatsDialog::SetupGameHeader(QWidget* parent_widget) {
     bid_lbl->setStyleSheet(QStringLiteral(
         "background-color: %1;"
         "color: %2;"
-        "border: none;"
+        "border: 1px solid %3;"
         "border-radius: 4px;"
         "padding: 3px 8px;"
         "font-family: monospace;"
         "font-size: 9pt;"
         "font-weight: 600;"
-    ).arg(pal.inputBg, m_build_id_str.isEmpty() ? pal.textSecondary : pal.accent));
+    ).arg(pal.inputBg, m_build_id_str.isEmpty() ? pal.textSecondary : pal.accent, pal.border));
     sub_row->addWidget(bid_lbl);
 
     m_copy_bid_btn = new QPushButton(StormLang(
@@ -228,23 +202,7 @@ void CheatsDialog::SetupGameHeader(QWidget* parent_widget) {
     ), header_card);
     m_copy_bid_btn->setEnabled(!m_build_id_str.isEmpty());
     m_copy_bid_btn->setIcon(MakeVectorIcon(VectorIcon::Copy, QColor(pal.accent)));
-    m_copy_bid_btn->setStyleSheet(QStringLiteral(
-        "QPushButton {"
-        "  background-color: %1;"
-        "  color: %2;"
-        "  border: none;"
-        "  border-radius: 4px;"
-        "  padding: 3px 10px;"
-        "  font-size: 8.5pt;"
-        "  font-weight: 600;"
-        "  min-height: 20px;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: %2;"
-        "  color: #FFFFFF;"
-        "  border: none;"
-        "}"
-    ).arg(pal.buttonBg, pal.accent, pal.border));
+    StormDesign::ApplyDynamicProperty(m_copy_bid_btn, "stormVariant", QStringLiteral("secondary"));
 
     connect(m_copy_bid_btn, &QPushButton::clicked, this, [this]() {
         QApplication::clipboard()->setText(m_build_id_str);

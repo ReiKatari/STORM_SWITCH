@@ -191,19 +191,12 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
     tab_online_btn = new QPushButton(StormLang(QStringLiteral("Онлайн-каталог"), QStringLiteral("Online Catalog")), this);
     tab_online_btn->setCheckable(true);
     tab_online_btn->setChecked(true);
-    const QString tab_fg = StormTheme::ContrastTextForHex(pal.accent);
-    tab_online_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: %1; color: %2; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
-        "QPushButton:hover { background-color: %3; }"
-    ).arg(pal.accent, tab_fg, pal.accentHover));
+    StormDesign::ApplyDynamicProperty(tab_online_btn, "stormVariant", QStringLiteral("chip"));
 
     tab_installed_btn = new QPushButton(StormLang(QStringLiteral("Установленные"), QStringLiteral("Installed")), this);
     tab_installed_btn->setCheckable(true);
     tab_installed_btn->setChecked(false);
-    tab_installed_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: %1; color: %2; border: 1px solid %3; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
-        "QPushButton:hover { background-color: %4; }"
-    ).arg(pal.buttonBg, pal.textPrimary, pal.border, pal.surface));
+    StormDesign::ApplyDynamicProperty(tab_installed_btn, "stormVariant", QStringLiteral("chip"));
 
     switcher_layout->addWidget(tab_online_btn);
     switcher_layout->addWidget(tab_installed_btn);
@@ -266,10 +259,7 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
         auto* pbtn = new QPushButton(cname, online_page);
         pbtn->setCheckable(true);
         pbtn->setChecked(cname == cat_names[0]);
-        pbtn->setStyleSheet(QStringLiteral(
-            "QPushButton { background: %1; color: %2; border: none; border-radius: 12px; padding: 4px 12px; font-size: 8.5pt; font-weight: 600; min-height: 20px; }"
-            "QPushButton:checked { background: %3; color: #FFFFFF; border: none; }"
-            "QPushButton:hover { border: none; }").arg(pal.surface, pal.textSecondary, pal.accent));
+        StormDesign::ApplyDynamicProperty(pbtn, "stormVariant", QStringLiteral("chip"));
         category_pill_buttons.push_back(pbtn);
         connect(pbtn, &QPushButton::clicked, this, [this, cname]() {
             OnCategoryPillClicked(cname);
@@ -315,7 +305,7 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
     details_header_label->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 10pt; color: %1;").arg(pal.accent));
     auto* close_details_btn = new QPushButton(StormLang(QStringLiteral("Скрыть"), QStringLiteral("Hide")), this);
     close_details_btn->setIcon(MakeGbIcon(GbIconType::Cross, QColor(pal.textSecondary)));
-    close_details_btn->setStyleSheet(QStringLiteral("padding: 4px 12px; font-weight: bold; background-color: %1; color: %2; border-radius: 4px;").arg(pal.buttonBg, pal.textPrimary));
+    StormDesign::ApplyDynamicProperty(close_details_btn, "stormVariant", QStringLiteral("secondary"));
     connect(close_details_btn, &QPushButton::clicked, [this]() {
         if (details_widget) {
             details_widget->setVisible(false);
@@ -338,9 +328,7 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
     meta_row->setSpacing(6);
     auto make_pill = [&](QLabel*& lbl) {
         lbl = new QLabel(details_widget);
-        lbl->setStyleSheet(QStringLiteral(
-            "background-color: %1; color: %2; border: none; border-radius: 4px; padding: 2px 8px; font-size: 8.5pt; font-weight: 600;"
-        ).arg(pal.cardAlt, pal.textSecondary, pal.border));
+        StormDesign::ApplyDynamicProperty(lbl, "stormBadge", QStringLiteral("neutral"));
         meta_row->addWidget(lbl);
     };
     make_pill(mod_author_pill);
@@ -455,8 +443,8 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
 
     auto* btn_layout = new QHBoxLayout;
     install_btn = new QPushButton(StormLang(QStringLiteral("Установить мод"), QStringLiteral("Install Mod")), this);
-    install_btn->setIcon(MakeGbIcon(GbIconType::Download, QColor(QStringLiteral("#FFFFFF"))));
-    install_btn->setStyleSheet(QStringLiteral("QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2); color: #FFFFFF; font-weight: bold; padding: 6px 18px; border: 1px solid %3; border-top: 1px solid rgba(255,255,255,0.35); border-radius: 6px; min-height: 32px; font-size: 9.5pt; } QPushButton:hover { background: %2; } QPushButton:pressed { background: %1; }").arg(pal.accent, pal.accentHover, pal.border));
+    install_btn->setIcon(MakeGbIcon(GbIconType::Download, QColor(StormTheme::ContrastTextForHex(pal.accent))));
+    StormDesign::ApplyDynamicProperty(install_btn, "stormVariant", QStringLiteral("primary"));
     install_btn->setEnabled(false);
     btn_layout->addWidget(install_btn, 1);
 
@@ -567,8 +555,8 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
     installed_top_bar->addWidget(open_installed_folder_btn);
 
     delete_mod_btn = new QPushButton(StormLang(QStringLiteral("Удалить выбранный"), QStringLiteral("Delete Selected")), this);
-    delete_mod_btn->setIcon(MakeGbIcon(GbIconType::Trash, QColor(QStringLiteral("#EF4444"))));
-    delete_mod_btn->setStyleSheet(QStringLiteral("QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ef4444, stop:1 #b91c1c); color: #FFFFFF; font-weight: bold; padding: 5px 14px; border: 1px solid #dc2626; border-top: 1px solid rgba(255,255,255,0.35); border-radius: 5px; } QPushButton:hover { background: #dc2626; } QPushButton:pressed { background: #991b1b; }"));
+    delete_mod_btn->setIcon(MakeGbIcon(GbIconType::Trash, QColor(pal.is_light ? QStringLiteral("#991B1B") : QStringLiteral("#FCA5A5"))));
+    StormDesign::ApplyDynamicProperty(delete_mod_btn, "stormVariant", QStringLiteral("danger"));
     installed_top_bar->addWidget(delete_mod_btn);
 
     installed_layout->addLayout(installed_top_bar);
@@ -1064,7 +1052,9 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
     install_btn->setEnabled(false);
     progress_bar->setVisible(true);
     progress_bar->setValue(0);
-    status_label->setStyleSheet(QStringLiteral("color: #38bdf8; font-weight: bold;"));
+    const auto err_color = StormTheme::GetThemePalette().is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5");
+    status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(StormTheme::GetThemePalette().accent));
+    (void)err_color;
     status_label->setText(tr("Скачивание мода '%1'...").arg(file_info.name));
 
     QNetworkRequest request(QUrl(file_info.url));
@@ -1103,7 +1093,8 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
             std::filesystem::remove(temp_file_path, ec);
             progress_bar->setVisible(false);
             install_btn->setEnabled(true);
-            status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+            const auto e_pal = StormTheme::GetThemePalette();
+            status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(e_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5")));
             status_label->setText(tr("Ошибка скачивания: %1").arg(err_str));
             return;
         }
@@ -1112,7 +1103,8 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
             std::filesystem::remove(temp_file_path, ec);
             progress_bar->setVisible(false);
             install_btn->setEnabled(true);
-            status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+            const auto e_pal = StormTheme::GetThemePalette();
+            status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(e_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5")));
             status_label->setText(StormLang(QStringLiteral("Архив содержит небезопасные пути!"), QStringLiteral("Archive contains unsafe traversal paths!")));
             return;
         }
@@ -1135,7 +1127,8 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
                 safe_this->install_btn->setEnabled(true);
 
                 if (extracted.isEmpty()) {
-                    safe_this->status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+                    const auto e_pal = StormTheme::GetThemePalette();
+                    safe_this->status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(e_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5")));
                     safe_this->status_label->setText(StormLang(QStringLiteral("Ошибка распаковки архива мода!"), QStringLiteral("Error extracting mod archive!")));
                     if (!error_msg.isEmpty()) {
                         QMessageBox::critical(safe_this, StormLang(QStringLiteral("Ошибка распаковки"), QStringLiteral("Mod Extract Failed")), error_msg);
@@ -1154,7 +1147,8 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
                 }
                 if (!tree_safe) {
                     std::filesystem::remove_all(extracted_root, ec);
-                    safe_this->status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+                    const auto e_pal = StormTheme::GetThemePalette();
+                    safe_this->status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(e_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5")));
                     safe_this->status_label->setText(StormLang(QStringLiteral("Отклонено: небезопасный путь в архиве!"), QStringLiteral("Rejected: unsafe path in archive!")));
                     return;
                 }
@@ -1173,7 +1167,8 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
                 std::filesystem::remove_all(extracted_root, ec);
 
                 if (!organized) {
-                    safe_this->status_label->setStyleSheet(QStringLiteral("color: #ff5252; font-weight: bold;"));
+                    const auto e_pal = StormTheme::GetThemePalette();
+                    safe_this->status_label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(e_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5")));
                     safe_this->status_label->setText(StormLang(QStringLiteral("Не удалось структурировать файлы мода!"), QStringLiteral("Could not structure mod files!")));
                     QMessageBox::warning(safe_this, tr("Ошибка установки"),
                                          tr("Не удалось распознать структуру файлов мода «%1».").arg(clean_mod_name));
@@ -1218,27 +1213,13 @@ void ConfigureGameBananaMods::DownloadAndInstallMod(const GameBananaFile& file_i
 }
 
 void ConfigureGameBananaMods::OnSwitchView(int view_index) {
-    const auto pal = StormTheme::GetThemePalette();
-    const QString active_style = QStringLiteral(
-        "QPushButton { background-color: %1; color: %2; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
-        "QPushButton:hover { background-color: %3; }"
-    ).arg(pal.accent, StormTheme::ContrastTextForHex(pal.accent), pal.accentHover);
-    const QString inactive_style = QStringLiteral(
-        "QPushButton { background-color: %1; color: %2; border: 1px solid %3; font-weight: bold; padding: 6px 18px; border-radius: 6px; font-size: 12px; }"
-        "QPushButton:hover { background-color: %4; }"
-    ).arg(pal.buttonBg, pal.textPrimary, pal.border, pal.surface);
-
     if (view_index == 0) {
         tab_online_btn->setChecked(true);
         tab_installed_btn->setChecked(false);
-        tab_online_btn->setStyleSheet(active_style);
-        tab_installed_btn->setStyleSheet(inactive_style);
         view_stack->setCurrentIndex(0);
     } else {
         tab_online_btn->setChecked(false);
         tab_installed_btn->setChecked(true);
-        tab_installed_btn->setStyleSheet(active_style);
-        tab_online_btn->setStyleSheet(inactive_style);
         view_stack->setCurrentIndex(1);
         RefreshInstalledMods();
     }
@@ -1322,8 +1303,9 @@ void ConfigureGameBananaMods::RefreshInstalledMods() {
         installed_status_label->setText(tr("Установленные моды для этой игры не найдены. Выберите нужные моды во вкладке «Каталог GameBanana»."));
     } else {
         const auto pal = StormTheme::GetThemePalette();
-        installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:%4;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>")
-            .arg(total_count).arg(enabled_count).arg(total_count - enabled_count).arg(pal.accent));
+        const QString dis_fg = pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5");
+        installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:%4;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:%5;'>%3</b>")
+            .arg(total_count).arg(enabled_count).arg(total_count - enabled_count).arg(pal.accent, dis_fg));
     }
 
     installed_tree->blockSignals(false);
@@ -1360,8 +1342,9 @@ void ConfigureGameBananaMods::OnInstalledItemChanged(QTreeWidgetItem* item, int 
             enabled_count++;
         }
     }
-    installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:%4;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>")
-        .arg(total_count).arg(enabled_count).arg(total_count - enabled_count).arg(pal.accent));
+    const QString dis_fg = pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FCA5A5");
+    installed_status_label->setText(tr("Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:%4;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:%5;'>%3</b>")
+        .arg(total_count).arg(enabled_count).arg(total_count - enabled_count).arg(pal.accent, dis_fg));
 
     UISettings::values.is_game_list_reload_pending.exchange(true);
 }

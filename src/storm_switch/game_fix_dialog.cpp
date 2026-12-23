@@ -1050,23 +1050,10 @@ void GameFixDialog::SetupUI() {
     auto* apply_btn = new QPushButton(StormLang(
         QStringLiteral("Применить"),
         QStringLiteral("Apply")), btn_row);
-    apply_btn->setIcon(DrawGameFixVectorIcon(GameFixVectorIcon::Apply, Qt::white, 14));
+    apply_btn->setIcon(DrawGameFixVectorIcon(GameFixVectorIcon::Apply, QColor(StormTheme::ContrastTextForHex(pal.accent)), 14));
     apply_btn->setCursor(Qt::PointingHandCursor);
     apply_btn->setDefault(true);
-    apply_btn->setStyleSheet(QStringLiteral(
-        "QPushButton {"
-        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-        "  color: #FFFFFF;"
-        "  font-weight: 700;"
-        "  font-size: 12px;"
-        "  border: none;"
-        "  border-radius: 8px;"
-        "  padding: 8px 24px;"
-        "  min-height: 28px;"
-        "}"
-        "QPushButton:hover { background: %1; }"
-        "QPushButton:pressed { background: %2; }"
-    ).arg(pal.accent, pal.accentHover));
+    StormDesign::ApplyDynamicProperty(apply_btn, "stormVariant", QStringLiteral("primary"));
     connect(apply_btn, &QPushButton::clicked, this, [this]() {
         m_apply_fixes = true;
         m_save_to_ini = true;

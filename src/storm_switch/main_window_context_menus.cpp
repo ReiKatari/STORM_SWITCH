@@ -954,9 +954,12 @@ void MainWindow::ShowDLCDialog(u64 title_id, const QString& game_name) {
     const StormTheme::Palette pal = StormTheme::GetThemePalette();
     dlg.setProperty("_stormDialogThemed", true);
     dlg.setStyleSheet(StormDesign::BuildDialogStylesheet(pal) + QStringLiteral(
-        "QPushButton#CopyBtn { background-color: %1; color: %2; border: 1px solid %2; }"
+        "QPushButton#CopyBtn { background-color: %1; color: %2; border: 1px solid %2; border-radius: 6px; padding: 5px 12px; font-weight: 600; }"
         "QPushButton#CopyBtn:hover { background-color: %2; color: %3; }"
-    ).arg(pal.card, pal.accent, StormTheme::ContrastTextForHex(pal.accent)));
+        "QPushButton#CopyBtn:pressed { background-color: %4; color: %5; border-color: %4; }"
+        "QPushButton#CopyBtn:focus { border: 1.5px solid %2; outline: none; }"
+    ).arg(pal.card, pal.accent, StormTheme::ContrastTextForHex(pal.accent),
+          pal.accentHover, StormTheme::ContrastTextForHex(pal.accentHover)));
 
     auto* main_layout = new QVBoxLayout(&dlg);
     main_layout->setContentsMargins(18, 18, 18, 18);

@@ -127,7 +127,7 @@ NandManagerDialog::NandManagerDialog(QWidget* parent, Core::System& system_)
     side_layout->addWidget(btn_clone);
 
     btn_delete = new QPushButton(tr("Удалить профиль"), this);
-    btn_delete->setStyleSheet(QStringLiteral("color: #EF4444;"));
+    StormDesign::ApplyDynamicProperty(btn_delete, "stormVariant", QStringLiteral("danger"));
     connect(btn_delete, &QPushButton::clicked, this, &NandManagerDialog::OnDeleteProfile);
     side_layout->addWidget(btn_delete);
 

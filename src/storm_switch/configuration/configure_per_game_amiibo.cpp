@@ -337,7 +337,7 @@ void ConfigurePerGameAmiibo::SetupUi() {
     m_image_label->setMinimumSize(160, 160);
     m_image_label->setMaximumHeight(200);
     m_image_label->setAlignment(Qt::AlignCenter);
-    m_image_label->setStyleSheet(QStringLiteral("background-color: %1; border: none; border-radius: 8px;").arg(pal.inputBg));
+    m_image_label->setStyleSheet(QStringLiteral("background-color: %1; border: 1px solid %2; border-radius: 8px;").arg(pal.inputBg, pal.border));
     m_image_label->setText(tr("Выберите фигурку"));
     details_layout->addWidget(m_image_label);
 
@@ -361,10 +361,10 @@ void ConfigurePerGameAmiibo::SetupUi() {
     m_reward_card->setStyleSheet(QStringLiteral(
         "QWidget#AmiiboRewardCard {"
         "  background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %1, stop:1 %2);"
-        "  border: none;"
+        "  border: 1px solid %3;"
         "  border-radius: 8px;"
         "}"
-    ).arg(amiibo_pal.surface, amiibo_pal.bg, amiibo_pal.accent));
+    ).arg(amiibo_pal.surface, amiibo_pal.bg, amiibo_pal.border));
     m_reward_card->setObjectName(QStringLiteral("AmiiboRewardCard"));
     auto* card_layout = new QVBoxLayout(m_reward_card);
     card_layout->setContentsMargins(10, 8, 10, 8);
@@ -376,9 +376,7 @@ void ConfigurePerGameAmiibo::SetupUi() {
     card_header->addWidget(card_title);
 
     m_reward_category_badge = new QLabel(tr("УНИВЕРСАЛЬНЫЙ БОНУС"), m_reward_card);
-    m_reward_category_badge->setStyleSheet(QStringLiteral(
-        "background-color: %1; color: %2; border: none; border-radius: 4px; padding: 2px 6px; font-weight: bold; font-size: 8pt;"
-    ).arg(amiibo_pal.card, amiibo_pal.accent));
+    StormDesign::ApplyDynamicProperty(m_reward_category_badge, "stormBadge", QStringLiteral("accent"));
     card_header->addWidget(m_reward_category_badge, 0, Qt::AlignRight);
     card_layout->addLayout(card_header);
 
@@ -407,7 +405,7 @@ void ConfigurePerGameAmiibo::SetupUi() {
     m_install_btn = new QPushButton(StormLang(QStringLiteral("Включить / Установить"), QStringLiteral("Enable / Install")), this);
     const QString inst_fg = StormTheme::ContrastTextForHex(amiibo_pal.accent);
     m_install_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Controller, QColor(inst_fg)));
-    m_install_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %2; padding: 6px 12px; font-weight: bold;").arg(amiibo_pal.accent, inst_fg));
+    StormDesign::ApplyDynamicProperty(m_install_btn, "stormVariant", QStringLiteral("primary"));
     m_install_btn->setEnabled(false);
     connect(m_install_btn, &QPushButton::clicked, this, [this]() {
         auto* cur = m_amiibo_list->currentItem();
@@ -933,17 +931,19 @@ void ConfigurePerGameAmiibo::DisplayAmiiboDetails(const AmiiboEntry& entry) {
     if (installed) {
         const auto amiibo_pal2 = StormTheme::GetThemePalette();
         m_status_badge->setText(StormLang(QStringLiteral("Статус: Включено и установлено для этой игры"), QStringLiteral("Status: Enabled and installed for this game")));
-        m_status_badge->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; padding: 3px 8px; background-color: %2; border-radius: 4px;")
-            .arg(amiibo_pal2.is_light ? QStringLiteral("#047857") : QStringLiteral("#00E676"),
-                 amiibo_pal2.is_light ? QStringLiteral("#DCFCE7") : QStringLiteral("#004D40")));
+        m_status_badge->setStyleSheet(QString());
+        StormDesign::ApplyDynamicProperty(m_status_badge, "stormBadge", QStringLiteral("success"));
         m_install_btn->setText(StormLang(QStringLiteral("Отключить для игры"), QStringLiteral("Disable for game")));
-        m_install_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Disconnect, QColor(amiibo_pal2.textSecondary)));
+        m_install_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Disconnect, QColor(amiibo_pal2.is_light ? QStringLiteral("#991B1B") : QStringLiteral("#FCA5A5"))));
+        StormDesign::ApplyDynamicProperty(m_install_btn, "stormVariant", QStringLiteral("danger"));
     } else {
         m_status_badge->setText(StormLang(QStringLiteral("Статус: Нажмите галочку для скачивания и включения"), QStringLiteral("Status: Check box to download and enable")));
         const auto amiibo_pal2 = StormTheme::GetThemePalette();
-        m_status_badge->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; padding: 3px 8px; background-color: %2; border-radius: 4px;").arg(amiibo_pal2.accent, amiibo_pal2.surface));
+        m_status_badge->setStyleSheet(QString());
+        StormDesign::ApplyDynamicProperty(m_status_badge, "stormBadge", QStringLiteral("accent"));
         m_install_btn->setText(StormLang(QStringLiteral("Скачать и включить"), QStringLiteral("Download and enable")));
         m_install_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Download, QColor(StormTheme::ContrastTextForHex(amiibo_pal2.accent))));
+        StormDesign::ApplyDynamicProperty(m_install_btn, "stormVariant", QStringLiteral("primary"));
     }
 
     const QString game = m_game_name.isEmpty() ? m_file_name : m_game_name;

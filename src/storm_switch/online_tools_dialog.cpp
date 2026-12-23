@@ -103,14 +103,14 @@ public:
 
         m_selected_badge = new QLabel(tr("[OK] ВЫБРАНО"), m_frame);
         const auto otd_pal = StormTheme::GetThemePalette();
+        const QString sel_fg = StormTheme::ContrastTextForHex(otd_pal.accent);
         m_selected_badge->setStyleSheet(QStringLiteral(
             "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %1, stop:1 %2); "
-            "color: #FFFFFF; "
-            ""
+            "color: %3; "
             "font-size: 11px; "
             "font-weight: bold; "
             "border-radius: 10px; "
-            "padding: 4px 10px;").arg(otd_pal.accent, QColor(otd_pal.accent).darker(120).name()));
+            "padding: 4px 10px;").arg(otd_pal.accent, QColor(otd_pal.accent).darker(120).name(), sel_fg));
         m_selected_badge->setVisible(false);
         card_layout->addWidget(m_selected_badge);
 
@@ -131,7 +131,7 @@ public:
             m_title_label->setStyleSheet(QStringLiteral(
                 "font-size: 14px; font-weight: bold; color: %1; background: transparent;").arg(otd_pal.textPrimary));
             m_sub_label->setStyleSheet(QStringLiteral(
-                "font-size: 11px; color: #38bdf8; background: transparent;"));
+                "font-size: 11px; color: %1; background: transparent;").arg(otd_pal.is_light ? otd_pal.accentHover : otd_pal.accent));
             m_selected_badge->setVisible(true);
         } else {
             const auto otd_pal = StormTheme::GetThemePalette();
@@ -200,14 +200,16 @@ void OnlineToolsDialog::SetupUI() {
         "QListWidget::item { background: transparent; border: none; margin: 2px 0px; }"
         "QProgressBar { background-color: %1; border: 1px solid %2; border-radius: 6px; height: 22px; text-align: center; color: %3; font-weight: bold; font-size: 11px; }"
         "QProgressBar::chunk { background-color: %4; border-radius: 5px; }"
-        "QPushButton#HeroButton { background-color: %4; border: 1px solid %4; border-radius: 7px; color: %5; font-weight: bold; font-size: 13px; padding: 6px 18px; min-height: 22px; }"
-        "QPushButton#HeroButton:hover { background-color: %6; border: 1px solid %6; color: %5; }"
-        "QPushButton#HeroButton:pressed { background-color: %4; border: 1px solid %4; padding: 6px 18px; color: %5; }"
+        "QPushButton#HeroButton { background-color: %4; border: 1px solid %4; border-radius: 7px; color: %5; font-weight: bold; font-size: 13px; padding: 6px 18px; min-height: 24px; }"
+        "QPushButton#HeroButton:hover { background-color: %6; border: 1px solid %6; color: %8; }"
+        "QPushButton#HeroButton:pressed { background-color: %4; border: 1px solid %4; padding: 7px 18px 5px 18px; color: %5; }"
+        "QPushButton#HeroButton:focus { border: 1.5px solid %5; outline: none; }"
         "QPushButton#HeroButton:disabled { background: %1; border: 1px solid %2; color: %7; }"
     ).arg(
         pal.card, pal.border, pal.textPrimary, pal.accent,
-        pal.is_light ? QStringLiteral("#FFFFFF") : QStringLiteral("#000000"),
-        pal.accentHover, pal.textSecondary
+        StormTheme::ContrastTextForHex(pal.accent),
+        pal.accentHover, pal.textSecondary,
+        StormTheme::ContrastTextForHex(pal.accentHover)
     ));
 
     auto* main_layout = new QVBoxLayout(this);
@@ -243,7 +245,7 @@ void OnlineToolsDialog::SetupUI() {
             : tr("Выберите версию ключей (prod.keys и title.keys) для загрузки и распаковки в каталог keys с мгновенной активацией."),
         header_frame);
     m_header_desc->setWordWrap(true);
-    m_header_desc->setStyleSheet(QStringLiteral("font-size: 11px; color: %1;"));
+    m_header_desc->setStyleSheet(QStringLiteral("font-size: 11px; color: %1;").arg(pal.textSecondary));
     header_text_layout->addWidget(m_header_desc);
 
     header_layout->addLayout(header_text_layout, 1);

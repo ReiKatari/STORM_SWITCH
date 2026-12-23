@@ -214,31 +214,12 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
     toolbar_layout->addWidget(search_field, 1);
 
     download_button = new QPushButton(StormLang(QStringLiteral("Скачать читы"), QStringLiteral("Download Cheats")), this);
-    download_button->setIcon(MakeCheatIcon(CheatIconType::Download, QColor(pal.accent)));
+    download_button->setIcon(MakeCheatIcon(CheatIconType::Download, QColor(StormTheme::ContrastTextForHex(pal.accent))));
     download_button->setToolTip(StormLang(
         QStringLiteral("Скачать проверенные чит-коды из онлайн-баз Atmosphere"),
         QStringLiteral("Download verified cheats from Atmosphere online databases")
     ));
-    download_button->setStyleSheet(QStringLiteral(
-        "QPushButton {"
-        "  background-color: %1;"
-        "  color: %2;"
-        "  border: none;"
-        "  border-radius: 6px;"
-        "  padding: 6px 14px;"
-        "  font-weight: 600;"
-        "  font-size: 9pt;"
-        "  min-height: 28px;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: %3;"
-        "  border: none;"
-        "  color: #FFFFFF;"
-        "}"
-        "QPushButton:pressed {"
-        "  background-color: %4;"
-        "}"
-    ).arg(pal.buttonBg, pal.accent, pal.accent, pal.surface));
+    StormDesign::ApplyDynamicProperty(download_button, "stormVariant", QStringLiteral("primary"));
     toolbar_layout->addWidget(download_button);
 
     add_button = new QPushButton(StormLang(QStringLiteral("Добавить чит"), QStringLiteral("Add Custom Cheat")), this);
@@ -247,22 +228,7 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
         QStringLiteral("Добавить собственный чит-код в формате Atmosphere"),
         QStringLiteral("Add custom Atmosphere cheat code")
     ));
-    add_button->setStyleSheet(QStringLiteral(
-        "QPushButton {"
-        "  background-color: %1;"
-        "  color: %2;"
-        "  border: none;"
-        "  border-radius: 6px;"
-        "  padding: 6px 14px;"
-        "  font-weight: 600;"
-        "  font-size: 9pt;"
-        "  min-height: 28px;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: %3;"
-        "  border: none;"
-        "}"
-    ).arg(pal.buttonBg, pal.textPrimary, pal.itemHover));
+    StormDesign::ApplyDynamicProperty(add_button, "stormVariant", QStringLiteral("secondary"));
     toolbar_layout->addWidget(add_button);
 
     open_folder_button = new QPushButton(StormLang(QStringLiteral("Открыть папку"), QStringLiteral("Open Folder")), this);
@@ -271,23 +237,7 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
         QStringLiteral("Открыть папку читов игры в проводнике"),
         QStringLiteral("Open cheats folder in file explorer")
     ));
-    open_folder_button->setStyleSheet(QStringLiteral(
-        "QPushButton {"
-        "  background-color: %1;"
-        "  color: %2;"
-        "  border: none;"
-        "  border-radius: 6px;"
-        "  padding: 6px 14px;"
-        "  font-weight: 600;"
-        "  font-size: 9pt;"
-        "  min-height: 28px;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: %3;"
-        "  border: none;"
-        "  color: %4;"
-        "}"
-    ).arg(pal.buttonBg, pal.textSecondary, pal.itemHover, pal.textPrimary));
+    StormDesign::ApplyDynamicProperty(open_folder_button, "stormVariant", QStringLiteral("secondary"));
     toolbar_layout->addWidget(open_folder_button);
 
     main_layout->addLayout(toolbar_layout);
@@ -310,64 +260,19 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
     tree_widget->setRootIsDecorated(false);
 
     tree_widget->setStyleSheet(QStringLiteral(
-        "QTreeWidget {"
-        "  background-color: %1;"
-        "  alternate-background-color: %2;"
-        "  border: none;"
-        "  border-radius: 6px;"
-        "  color: %4;"
-        "  outline: none;"
-        "}"
         "QTreeWidget::item {"
         "  height: 34px;"
         "  padding: 2px 8px;"
-        "  border-bottom: 1px solid %5;"
+        "  border-bottom: 1px solid %1;"
         "}"
         "QTreeWidget::item:hover {"
-        "  background-color: %6;"
+        "  background-color: %2;"
         "}"
         "QTreeWidget::item:selected {"
-        "  background-color: %7;"
-        "  color: #FFFFFF;"
+        "  background-color: %3;"
+        "  color: %4;"
         "}"
-        "QTreeWidget::indicator {"
-        "  width: 18px;"
-        "  height: 18px;"
-        "  border: none;"
-        "  border-radius: 4px;"
-        "  background-color: %8;"
-        "}"
-        "QTreeWidget::indicator:hover {"
-        "  border: none;"
-        "}"
-        "QTreeWidget::indicator:checked {"
-        "  background-color: %9;"
-        "  border: none;"
-        "  image: none;"
-        "}"
-        "QHeaderView::section {"
-        "  background-color: %10;"
-        "  color: %11;"
-        "  border: none;"
-        "  border-right: 1px solid %3;"
-        "  border-bottom: 1px solid %3;"
-        "  font-weight: 700;"
-        "  font-size: 8.5pt;"
-        "  padding: 6px 10px;"
-        "}"
-    ).arg(
-        pal.card,
-        pal.cardAlt,
-        pal.border,
-        pal.textPrimary,
-        pal.border,
-        pal.itemHover,
-        pal.itemSelected,
-        pal.inputBg,
-        pal.accent,
-        pal.surface,
-        pal.textSecondary
-    ));
+    ).arg(pal.border, pal.itemHover, pal.accent, StormTheme::ContrastTextForHex(pal.accent)));
     main_layout->addWidget(tree_widget, 1);
 
     // Empty state centered message overlay
@@ -390,31 +295,25 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
 
     select_all_button = new QPushButton(StormLang(QStringLiteral("Включить все"), QStringLiteral("Enable All")), this);
     select_all_button->setIcon(MakeCheatIcon(CheatIconType::Check, QColor(pal.accent)));
-    select_all_button->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: %1; color: %2; border: none; border-radius: 5px; padding: 5px 12px; font-weight: 600; font-size: 8.5pt; min-height: 24px; }"
-        "QPushButton:hover { background-color: %3; border: none; color: #FFFFFF; }"
-    ).arg(pal.buttonBg, pal.textPrimary, pal.itemHover));
+    StormDesign::ApplyDynamicProperty(select_all_button, "stormVariant", QStringLiteral("secondary"));
     bottom_layout->addWidget(select_all_button);
 
     deselect_all_button = new QPushButton(StormLang(QStringLiteral("Отключить все"), QStringLiteral("Disable All")), this);
     deselect_all_button->setIcon(MakeCheatIcon(CheatIconType::Cross, QColor(pal.textSecondary)));
-    deselect_all_button->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: %1; color: %2; border: none; border-radius: 5px; padding: 5px 12px; font-weight: 600; font-size: 8.5pt; min-height: 24px; }"
-        "QPushButton:hover { background-color: %3; border: none; color: #FFFFFF; }"
-    ).arg(pal.buttonBg, pal.textSecondary, pal.itemHover));
+    StormDesign::ApplyDynamicProperty(deselect_all_button, "stormVariant", QStringLiteral("secondary"));
     bottom_layout->addWidget(deselect_all_button);
 
     filter_enabled_btn = new QPushButton(StormLang(QStringLiteral("Только включённые"), QStringLiteral("Only Enabled")), this);
     filter_enabled_btn->setCheckable(true);
     filter_enabled_btn->setIcon(MakeCheatIcon(CheatIconType::Lightning, QColor(pal.accent)));
-    filter_enabled_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: %1; color: %2; border: none; border-radius: 5px; padding: 5px 12px; font-weight: 600; font-size: 8.5pt; min-height: 24px; }"
-        "QPushButton:checked { background-color: %3; color: #FFFFFF; border: none; }"
-        "QPushButton:hover { border: none; }"
-    ).arg(pal.buttonBg, pal.textPrimary, pal.accent));
+    StormDesign::ApplyDynamicProperty(filter_enabled_btn, "stormVariant", QStringLiteral("chip"));
     bottom_layout->addWidget(filter_enabled_btn);
 
     connect(filter_enabled_btn, &QPushButton::toggled, this, [this](bool only_enabled) {
+        const auto cur_pal = StormTheme::GetThemePalette();
+        filter_enabled_btn->setIcon(MakeCheatIcon(
+            CheatIconType::Lightning,
+            QColor(only_enabled ? StormTheme::ContrastTextForHex(cur_pal.accent) : cur_pal.accent)));
         if (!tree_widget) return;
         for (int i = 0; i < tree_widget->topLevelItemCount(); ++i) {
             if (auto* it = tree_widget->topLevelItem(i)) {
@@ -1222,11 +1121,9 @@ void ConfigurePerGameCheats::OnAddCustomCheat() {
     btn_box->setSpacing(8);
 
     auto* cancel_btn = new QPushButton(StormLang(QStringLiteral("Отмена"), QStringLiteral("Cancel")), &dialog);
+    StormDesign::ApplyDynamicProperty(cancel_btn, "stormVariant", QStringLiteral("secondary"));
     auto* ok_btn = new QPushButton(StormLang(QStringLiteral("Сохранить чит"), QStringLiteral("Save Cheat")), &dialog);
-    ok_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: %1; color: #FFFFFF; font-weight: bold; padding: 6px 18px; border-radius: 5px; min-height: 24px; }"
-        "QPushButton:hover { background-color: %2; }"
-    ).arg(pal.accent, pal.accentHover));
+    StormDesign::ApplyDynamicProperty(ok_btn, "stormVariant", QStringLiteral("primary"));
 
     btn_box->addStretch(1);
     btn_box->addWidget(cancel_btn);

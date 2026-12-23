@@ -281,8 +281,13 @@ void AmiiboBrowserDialog::SetupUi() {
     m_fav_filter_btn->setCheckable(true);
     m_fav_filter_btn->setCursor(Qt::PointingHandCursor);
     m_fav_filter_btn->setToolTip(tr("Показать только избранные фигурки Amiibo"));
+    StormDesign::ApplyDynamicProperty(m_fav_filter_btn, "stormVariant", QStringLiteral("chip"));
     connect(m_fav_filter_btn, &QPushButton::toggled, this, [this](bool checked) {
         if (checked && m_recent_filter_btn) m_recent_filter_btn->setChecked(false);
+        const auto cur_pal = StormTheme::GetThemePalette();
+        const QColor ic_col = checked ? QColor(StormTheme::ContrastTextForHex(cur_pal.accent))
+                                      : QColor(cur_pal.accent);
+        m_fav_filter_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Star, ic_col));
         ApplyFilters();
     });
     filter_layout->addWidget(m_fav_filter_btn, 0);
@@ -292,14 +297,20 @@ void AmiiboBrowserDialog::SetupUi() {
     m_recent_filter_btn->setCheckable(true);
     m_recent_filter_btn->setCursor(Qt::PointingHandCursor);
     m_recent_filter_btn->setToolTip(tr("Показать недавно использованные фигурки Amiibo"));
+    StormDesign::ApplyDynamicProperty(m_recent_filter_btn, "stormVariant", QStringLiteral("chip"));
     connect(m_recent_filter_btn, &QPushButton::toggled, this, [this](bool checked) {
         if (checked && m_fav_filter_btn) m_fav_filter_btn->setChecked(false);
+        const auto cur_pal = StormTheme::GetThemePalette();
+        const QColor ic_col = checked ? QColor(StormTheme::ContrastTextForHex(cur_pal.accent))
+                                      : QColor(cur_pal.textSecondary);
+        m_recent_filter_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Clock, ic_col));
         ApplyFilters();
     });
     filter_layout->addWidget(m_recent_filter_btn, 0);
 
     m_refresh_btn = new QPushButton(tr("Обновить базу"), this);
     m_refresh_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Refresh, QColor(abd_pal.textSecondary)));
+    StormDesign::ApplyDynamicProperty(m_refresh_btn, "stormVariant", QStringLiteral("secondary"));
     connect(m_refresh_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnRefreshClicked);
     filter_layout->addWidget(m_refresh_btn, 0);
 
@@ -478,9 +489,7 @@ void AmiiboBrowserDialog::SetupUi() {
     card_header->addWidget(card_title);
 
     m_reward_category_badge = new QLabel(tr("УНИВЕРСАЛЬНЫЙ БОНУС"), m_reward_card);
-    m_reward_category_badge->setStyleSheet(QStringLiteral(
-        "background-color: %1; color: %2; border: none; border-radius: 4px; padding: 2px 6px; font-weight: bold; font-size: 8pt;"
-    ).arg(abd_pal.card, abd_pal.accent));
+    StormDesign::ApplyDynamicProperty(m_reward_category_badge, "stormBadge", QStringLiteral("accent"));
     card_header->addWidget(m_reward_category_badge, 0, Qt::AlignRight);
     card_layout->addLayout(card_header);
 
@@ -514,6 +523,7 @@ void AmiiboBrowserDialog::SetupUi() {
     m_toggle_fav_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Star, QColor(abd_pal.accent)));
     m_toggle_fav_btn->setCursor(Qt::PointingHandCursor);
     m_toggle_fav_btn->setEnabled(false);
+    StormDesign::ApplyDynamicProperty(m_toggle_fav_btn, "stormVariant", QStringLiteral("secondary"));
     connect(m_toggle_fav_btn, &QPushButton::clicked, this, [this]() {
         auto* cur = m_amiibo_list->currentItem();
         if (!cur) return;
@@ -537,23 +547,23 @@ void AmiiboBrowserDialog::SetupUi() {
     m_save_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Download, QColor(StormTheme::ContrastTextForHex(abd_pal.accent))));
     m_save_btn->setCursor(Qt::PointingHandCursor);
     m_save_btn->setEnabled(false);
-    m_save_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %2;").arg(abd_pal.accent, StormTheme::ContrastTextForHex(abd_pal.accent)));
+    StormDesign::ApplyDynamicProperty(m_save_btn, "stormVariant", QStringLiteral("primary"));
     connect(m_save_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnSaveAmiiboClicked);
     act_btn_layout->addWidget(m_save_btn);
 
     m_load_btn = new QPushButton(tr("Приложить Amiibo"), this);
-    m_load_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Controller, QColor(abd_pal.textPrimary)));
+    m_load_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Controller, QColor(StormTheme::ContrastTextForHex(QStringLiteral("#047857")))));
     m_load_btn->setCursor(Qt::PointingHandCursor);
     m_load_btn->setEnabled(false);
-    m_load_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %2;").arg(abd_pal.card, abd_pal.textPrimary));
+    StormDesign::ApplyDynamicProperty(m_load_btn, "stormVariant", QStringLiteral("success"));
     connect(m_load_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnLoadAmiiboClicked);
     act_btn_layout->addWidget(m_load_btn);
 
-    const QString disc_fg = abd_pal.is_light ? QStringLiteral("#B91C1C") : QStringLiteral("#FF8A80");
+    const QString disc_fg = abd_pal.is_light ? QStringLiteral("#991B1B") : QStringLiteral("#FCA5A5");
     m_disconnect_btn = new QPushButton(tr("Отключить"), this);
     m_disconnect_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Disconnect, QColor(disc_fg)));
     m_disconnect_btn->setCursor(Qt::PointingHandCursor);
-    m_disconnect_btn->setStyleSheet(QStringLiteral("background-color: %1; border: none; color: %2;").arg(abd_pal.is_light ? QStringLiteral("#FEE2E2") : QStringLiteral("#3B1111"), disc_fg));
+    StormDesign::ApplyDynamicProperty(m_disconnect_btn, "stormVariant", QStringLiteral("danger"));
     connect(m_disconnect_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnDisconnectAmiiboClicked);
     act_btn_layout->addWidget(m_disconnect_btn);
 
@@ -582,15 +592,18 @@ void AmiiboBrowserDialog::SetupUi() {
     bottom_bar->addWidget(m_progress_bar);
 
     m_refresh_btn = new QPushButton(tr("Обновить"), this);
+    StormDesign::ApplyDynamicProperty(m_refresh_btn, "stormVariant", QStringLiteral("secondary"));
     connect(m_refresh_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnRefreshClicked);
     bottom_bar->addWidget(m_refresh_btn);
 
     m_open_folder_btn = new QPushButton(tr("Открыть папку"), this);
     m_open_folder_btn->setIcon(MakeAmiiboIcon(AmiiboIconType::Folder, QColor(abd_pal.textSecondary)));
+    StormDesign::ApplyDynamicProperty(m_open_folder_btn, "stormVariant", QStringLiteral("secondary"));
     connect(m_open_folder_btn, &QPushButton::clicked, this, &AmiiboBrowserDialog::OnOpenAmiiboFolderClicked);
     bottom_bar->addWidget(m_open_folder_btn);
 
     auto* close_btn = new QPushButton(tr("Закрыть"), this);
+    StormDesign::ApplyDynamicProperty(close_btn, "stormVariant", QStringLiteral("secondary"));
     connect(close_btn, &QPushButton::clicked, this, &QDialog::accept);
     bottom_bar->addWidget(close_btn);
 
@@ -1093,13 +1106,13 @@ void AmiiboBrowserDialog::DisplayAmiiboDetails(const AmiiboEntry& entry) {
     auto local_path = amiibo_dir / clean_series.toStdString() / (clean_name.toStdString() + ".bin");
 
     if (std::filesystem::exists(local_path)) {
-        const auto abd_pal2 = StormTheme::GetThemePalette();
         m_status_badge->setText(tr("Статус: [Установлено локально (%1)]").arg(clean_name + QStringLiteral(".bin")));
-        m_status_badge->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; padding: 2px 6px; background-color: %2; border-radius: 3px;").arg(abd_pal2.is_light ? QStringLiteral("#047857") : QStringLiteral("#00E676"), abd_pal2.is_light ? QStringLiteral("#DCFCE7") : QStringLiteral("#004D40")));
+        m_status_badge->setStyleSheet(QString());
+        StormDesign::ApplyDynamicProperty(m_status_badge, "stormBadge", QStringLiteral("success"));
     } else {
         m_status_badge->setText(tr("Статус: [Доступно для загрузки]"));
-        const auto abd_pal2 = StormTheme::GetThemePalette();
-        m_status_badge->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; padding: 2px 6px; background-color: %2; border-radius: 3px;").arg(abd_pal2.accent, abd_pal2.surface));
+        m_status_badge->setStyleSheet(QString());
+        StormDesign::ApplyDynamicProperty(m_status_badge, "stormBadge", QStringLiteral("accent"));
     }
 
     // Update target game specific reward card
