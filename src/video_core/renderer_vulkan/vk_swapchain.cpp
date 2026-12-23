@@ -773,14 +773,15 @@ u64 Swapchain::ComputeDesiredPresentTimeNs() {
 
     if (next_present_time_ns != 0 && now_ns >= next_present_time_ns) {
         next_present_time_ns = 0;
-        if (++consecutive_late_presents >= 3) {
+        if (++consecutive_late_presents >= 12) {
             display_timing_bypass_frames = 60;
             consecutive_late_presents = 0;
             LOG_WARNING(Render_Vulkan,
-                        "VK_GOOGLE_display_timing bypassed for 60 frames after repeated missed present deadlines");
+                        "VK_GOOGLE_display_timing bypassed for 60 frames after 12 consecutive missed present deadlines");
         }
         return 0ULL;
     }
+    consecutive_late_presents = 0;
 
     u64 latest_actual_present_ns = 0;
     if (get_past_presentation_timing) {

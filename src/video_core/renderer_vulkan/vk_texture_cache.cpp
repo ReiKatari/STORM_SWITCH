@@ -18,6 +18,7 @@
 #include "common/bit_util.h"
 #include "common/logging.h"
 #include "common/settings.h"
+#include "core/perf_bottleneck.h"
 
 #include "video_core/renderer_vulkan/vk_texture_cache.h"
 #include "video_core/nx2.h"
@@ -1360,12 +1361,93 @@ TextureCacheRuntime::TextureCacheRuntime(const Device& device_, Scheduler& sched
 
 TextureCacheRuntime::~TextureCacheRuntime() {
     void(device.GetLogical().WaitIdle());
+    for (auto& entry : deferred_scaled_images) {
+        entry.fb.reset();
+        entry.view.reset();
+        entry.image.reset();
+    }
+    deferred_scaled_images.clear();
     for (auto& entry : deferred_resolve_shadows) {
         entry.view.reset();
         entry.image.reset();
     }
     deferred_resolve_shadows.clear();
     resolve_shadows.clear();
+}
+
+void TextureCacheRuntime::BeginAsyncDownloadBatch() {
+    async_download_batch_active = true;
+    async_download_batch_images.clear();
+}
+
+void TextureCacheRuntime::EndAsyncDownloadBatch() {
+    if (!async_download_batch_active) {
+        return;
+    }
+    const auto batch_start = std::chrono::steady_clock::now();
+    async_download_batch_active = false;
+    if (async_download_batch_images.empty()) {
+        return;
+    }
+    auto images = std::move(async_download_batch_images);
+    async_download_batch_images.clear();
+    scheduler.RequestOutsideRenderPassOperationContext();
+    scheduler.Record([images = std::move(images)](vk::CommandBuffer cmdbuf) {
+        const VkMemoryBarrier memory_write_barrier{
+            .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+            .pNext = nullptr,
+            .srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT,
+            .dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
+        };
+        boost::container::small_vector<VkImageMemoryBarrier, 16> img_barriers;
+        img_barriers.reserve(images.size());
+        for (const auto& item : images) {
+            img_barriers.push_back(VkImageMemoryBarrier{
+                .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+                .pNext = nullptr,
+                .srcAccessMask = 0,
+                .dstAccessMask = VK_ACCESS_MEMORY_WRITE_BIT,
+                .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = item.image,
+                .subresourceRange{
+                    .aspectMask = item.aspect_mask,
+                    .baseMipLevel = 0,
+                    .levelCount = VK_REMAINING_MIP_LEVELS,
+                    .baseArrayLayer = 0,
+                    .layerCount = VK_REMAINING_ARRAY_LAYERS,
+                },
+            });
+        }
+        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT, vk::PIPELINE_STAGE_GRAPHICS_COMPUTE,
+                               0, vk::Span(&memory_write_barrier, 1), {},
+                               vk::Span(img_barriers.data(), img_barriers.size()));
+    });
+    const auto elapsed_us = static_cast<u64>(
+        std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - batch_start)
+            .count());
+    Core::PerfBottleneck::Instance().AddReadbackUs(elapsed_us);
+}
+
+void TextureCacheRuntime::DeferScaledImage(vk::Image&& image, std::unique_ptr<ImageView>&& view,
+                                           std::optional<Framebuffer>&& fb) {
+    if (!image && !view && !fb.has_value()) {
+        return;
+    }
+    std::unique_ptr<Framebuffer> fb_ptr;
+    if (fb.has_value()) {
+        fb_ptr = std::make_unique<Framebuffer>(std::move(*fb));
+        fb.reset();
+    }
+    deferred_scaled_images.push_back(DeferredScaledImage{
+        .tick = scheduler.CurrentTick(),
+        .image = std::move(image),
+        .view = std::move(view),
+        .fb = std::move(fb_ptr),
+    });
 }
 
 void TextureCacheRuntime::Finish() {
@@ -2772,6 +2854,15 @@ void TextureCacheRuntime::TickFrame() {
     std::erase_if(pending_msaa_images, [this](const auto& pending) {
         return scheduler.IsFree(pending.first);
     });
+    std::erase_if(deferred_scaled_images, [this](DeferredScaledImage& entry) {
+        if (!scheduler.IsFree(entry.tick)) {
+            return false;
+        }
+        entry.fb.reset();
+        entry.view.reset();
+        entry.image.reset();
+        return true;
+    });
     std::erase_if(deferred_resolve_shadows, [this](DeferredShadow& entry) {
         if (!scheduler.IsFree(entry.tick)) {
             return false;
@@ -3241,9 +3332,15 @@ void Image::DownloadMemory(std::span<VkBuffer> buffers_span, std::span<size_t> o
             vk_copies.emplace_back(
                 TransformBufferImageCopies(copies, offsets_span[index], aspect_mask));
         }
+        const bool defer_post_barrier = runtime->async_download_batch_active && !is_rescaled;
+        if (defer_post_barrier) {
+            runtime->async_download_batch_images.push_back(
+                TextureCacheRuntime::PendingDownloadBarrier{*original_image, aspect_mask});
+        }
         scheduler->RequestOutsideRenderPassOperationContext();
         scheduler->Record([buffers = std::move(buffers_vector), image = *original_image,
-                           aspect_mask_ = aspect_mask, vk_copies](vk::CommandBuffer cmdbuf) {
+                           aspect_mask_ = aspect_mask, vk_copies,
+                           defer_post_barrier](vk::CommandBuffer cmdbuf) {
             const VkImageMemoryBarrier read_barrier{
                 .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
                 .pNext = nullptr,
@@ -3273,6 +3370,9 @@ void Image::DownloadMemory(std::span<VkBuffer> buffers_span, std::span<size_t> o
                                          vk_copies[index]);
             }
 
+            if (defer_post_barrier) {
+                return;
+            }
             const VkMemoryBarrier memory_write_barrier{
                 .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
                 .pNext = nullptr,
@@ -3358,8 +3458,10 @@ VkImageView Image::StorageImageView(s32 level) noexcept {
 }
 
 u32 TextureCacheRuntime::GetMaxScaledExtent() const noexcept {
+    const auto& limits = device.GetPhysical().GetProperties().limits;
     return (std::min)({device.GetMaxImageDimension2D(), device.GetMaxFramebufferWidth(),
-                       device.GetMaxFramebufferHeight()});
+                       device.GetMaxFramebufferHeight(), limits.maxViewportDimensions[0],
+                       limits.maxViewportDimensions[1]});
 }
 
 bool Image::IsRescaled() const noexcept {
@@ -3369,10 +3471,11 @@ bool Image::IsRescaled() const noexcept {
 bool TextureCacheRuntime::CanScaleExtent(u32 width, u32 height, bool is_2d) const noexcept {
     const u32 scaled_w = resolution.ScaleUp(width);
     const u32 scaled_h = is_2d ? resolution.ScaleUp(height) : height;
+    const auto& limits = device.GetPhysical().GetProperties().limits;
     const u32 dim_cap = Settings::IsCurrentProgramSwitch2() ? 5120U : 16384U;
     const u32 max_img = (std::min)(device.GetMaxImageDimension2D(), dim_cap);
-    const u32 max_fb_w = (std::min)(device.GetMaxFramebufferWidth(), dim_cap);
-    const u32 max_fb_h = (std::min)(device.GetMaxFramebufferHeight(), dim_cap);
+    const u32 max_fb_w = (std::min)({device.GetMaxFramebufferWidth(), limits.maxViewportDimensions[0], dim_cap});
+    const u32 max_fb_h = (std::min)({device.GetMaxFramebufferHeight(), limits.maxViewportDimensions[1], dim_cap});
     if (scaled_w == 0 || scaled_h == 0 ||
         scaled_w > max_img || scaled_h > max_img ||
         scaled_w > max_fb_w || scaled_h > max_fb_h) {
@@ -3402,11 +3505,18 @@ void Image::ReleaseScaledImage() {
         flags &= ~ImageFlagBits::Rescaled;
         current_image = &Image::original_image;
     }
-    storage_image_views.clear();
+    for (auto& view : storage_image_views) {
+        view.reset();
+    }
     storage_image_views.resize(info.resources.levels);
-    scale_framebuffer.reset();
-    scale_view.reset();
-    scaled_image.reset();
+    if (runtime) {
+        runtime->DeferScaledImage(std::move(scaled_image), std::move(scale_view),
+                                  std::move(scale_framebuffer));
+    } else {
+        scale_framebuffer.reset();
+        scale_view.reset();
+        scaled_image.reset();
+    }
     scaled_extent = {};
     has_scaled = false;
 }
@@ -3434,7 +3544,6 @@ bool Image::ScaleUp(bool ignore) {
         return false;
     }
     if (scaled_image && (scaled_extent.width != scaled_width || scaled_extent.height != scaled_height)) {
-        scheduler->Finish();
         ReleaseScaledImage();
     }
     if (!scaled_image) {
@@ -3750,7 +3859,8 @@ ImageView::ImageView(TextureCacheRuntime& runtime, const VideoCommon::ImageViewI
 ImageView::ImageView(TextureCacheRuntime& runtime, const VideoCommon::ImageInfo& info,
                      const VideoCommon::ImageViewInfo& view_info, GPUVAddr gpu_addr_)
     : VideoCommon::ImageViewBase{info, view_info, gpu_addr_},
-      buffer_size{static_cast<u32>(VideoCommon::CalculateGuestSizeInBytes(info))} {}
+      buffer_size{static_cast<u32>((std::min<u64>)(VideoCommon::CalculateGuestSizeInBytes(info),
+                                                    std::numeric_limits<u32>::max()))} {}
 
 ImageView::ImageView(TextureCacheRuntime& runtime, const VideoCommon::NullImageViewParams& params)
     : VideoCommon::ImageViewBase{params}, device{&runtime.device} {
@@ -3972,6 +4082,12 @@ Sampler::Sampler(TextureCacheRuntime& runtime, const Tegra::Texture::TSCEntry& t
         min_lod = tsc.MinLod();
         max_lod = tsc.MaxLod();
     }
+    f32 effective_lod_bias = tsc.LodBias();
+    if (Settings::values.resolution_info.up_factor > 1.0f && tsc.mipmap_filter != TextureMipmapFilter::None) {
+        const f32 max_bias = device.GetPhysical().GetProperties().limits.maxSamplerLodBias;
+        const f32 scale_bias = -0.5f * std::log2(Settings::values.resolution_info.up_factor);
+        effective_lod_bias = std::clamp(effective_lod_bias + scale_bias, -max_bias, max_bias);
+    }
     base_ci = VkSamplerCreateInfo{
         .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
         .pNext = nullptr,
@@ -3982,7 +4098,7 @@ Sampler::Sampler(TextureCacheRuntime& runtime, const Tegra::Texture::TSCEntry& t
         .addressModeU = wrap_u,
         .addressModeV = wrap_v,
         .addressModeW = wrap_p,
-        .mipLodBias = tsc.LodBias(),
+        .mipLodBias = effective_lod_bias,
         .anisotropyEnable = static_cast<VkBool32>(device.IsSamplerAnisotropySupported() && max_anisotropy > 1.0f),
         .maxAnisotropy = max_anisotropy,
         .compareEnable = static_cast<VkBool32>(tsc.depth_compare_enabled),

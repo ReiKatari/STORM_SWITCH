@@ -2057,11 +2057,16 @@ typename BufferCache<P>::OverlapResult BufferCache<P>::ResolveOverlaps(DAddr dev
             // When this memory region has been joined a bunch of times, we assume it's being used
             // as a stream buffer. Increase the size to skip constantly recreating buffers.
             has_stream_leap = true;
+#ifdef __ANDROID__
+            constexpr u64 leap_pages = 128ULL;
+#else
+            constexpr u64 leap_pages = 256ULL;
+#endif
             if (expands_right) {
-                expand_begin(CACHING_PAGESIZE * 128);
+                expand_begin(CACHING_PAGESIZE * leap_pages);
             }
             if (expands_left) {
-                expand_end(CACHING_PAGESIZE * 128);
+                expand_end(CACHING_PAGESIZE * leap_pages);
             }
         }
     }
@@ -2107,7 +2112,15 @@ BufferId BufferCache<P>::CreateBuffer(DAddr device_addr, u32 wanted_size) {
     const BufferId new_buffer_id = slot_buffers.insert(runtime, overlap.begin, size);
     auto& new_buffer = slot_buffers[new_buffer_id];
     const size_t size_bytes = new_buffer.SizeBytes();
-    runtime.ClearBuffer(new_buffer, 0, size_bytes, 0);
+    bool fully_covered_by_overlap = false;
+    if (overlap.ids.size() == 1) {
+        const Buffer& ov = slot_buffers[overlap.ids.front()];
+        fully_covered_by_overlap =
+            ov.CpuAddr() == new_buffer.CpuAddr() && ov.SizeBytes() >= size_bytes;
+    }
+    if (!fully_covered_by_overlap) {
+        runtime.ClearBuffer(new_buffer, 0, size_bytes, 0);
+    }
     new_buffer.MarkUsage(0, size_bytes);
     for (const BufferId overlap_id : overlap.ids) {
         JoinOverlap(new_buffer_id, overlap_id, !overlap.has_stream_leap);

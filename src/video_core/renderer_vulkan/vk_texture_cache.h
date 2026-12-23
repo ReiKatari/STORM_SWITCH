@@ -155,6 +155,24 @@ public:
         bool up_to_date = false;
     };
 
+    struct DeferredScaledImage {
+        u64 tick{};
+        vk::Image image;
+        std::unique_ptr<ImageView> view;
+        std::unique_ptr<Framebuffer> fb;
+    };
+
+    struct PendingDownloadBarrier {
+        VkImage image{};
+        VkImageAspectFlags aspect_mask{};
+    };
+
+    void BeginAsyncDownloadBatch();
+    void EndAsyncDownloadBatch();
+
+    void DeferScaledImage(vk::Image&& image, std::unique_ptr<ImageView>&& view,
+                          std::optional<Framebuffer>&& fb);
+
     struct DeferredShadow {
         u64 tick;
         vk::ImageView view;
@@ -221,6 +239,9 @@ public:
     void DeferResolveShadow(ResolveShadow& shadow);
 
     std::vector<std::pair<u64, vk::Image>> pending_msaa_images;
+    std::vector<DeferredScaledImage> deferred_scaled_images;
+    bool async_download_batch_active{false};
+    std::vector<PendingDownloadBarrier> async_download_batch_images;
     ankerl::unordered_dense::map<VkImage, ResolveShadow> resolve_shadows;
     std::vector<DeferredShadow> deferred_resolve_shadows;
 };

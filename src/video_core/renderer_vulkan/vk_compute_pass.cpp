@@ -789,9 +789,14 @@ void ASTCDecoderPass::Assemble(Image& image, const StagingBufferRef& map,
     } else {
         static thread_local u32 batched_decodes = 0;
         static thread_local u64 batched_bytes = 0;
+        const bool high_vram_desktop =
+            !device.IsIntegrated() && device.GetDeviceLocalMemory() >= 4ULL * 1024ULL * 1024ULL * 1024ULL;
+        const u32 flush_decode_cap = high_vram_desktop ? 64U : 32U;
+        const u64 flush_byte_cap = high_vram_desktop ? (32ULL * 1024ULL * 1024ULL)
+                                                     : (16ULL * 1024ULL * 1024ULL);
         batched_decodes += 1;
         batched_bytes += image.guest_size_bytes;
-        if (batched_decodes >= 32 || batched_bytes >= 16ULL * 1024ULL * 1024ULL) {
+        if (batched_decodes >= flush_decode_cap || batched_bytes >= flush_byte_cap) {
             batched_decodes = 0;
             batched_bytes = 0;
             scheduler.Flush();

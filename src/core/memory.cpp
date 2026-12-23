@@ -470,6 +470,31 @@ struct Memory::Impl {
             return;
         }
 
+        // Pre-scan to skip redundant host Protect() syscalls when no page changes state,
+        // while keeping Protect() strictly before page-table mutation (matching upstream).
+        const u64 num_pages = ((vaddr + size - 1) >> YUZU_PAGEBITS) - (vaddr >> YUZU_PAGEBITS) + 1;
+        const u64 start_vaddr = vaddr;
+        bool any_page_changed = false;
+        for (u64 i = 0; i < num_pages; ++i) {
+            const u64 cur_vaddr = start_vaddr + (i << YUZU_PAGEBITS);
+            const Common::PageType page_type = current_page_table->entries[cur_vaddr >> YUZU_PAGEBITS].ptr.Type();
+            if (cached) {
+                if (page_type == Common::PageType::DebugMemory ||
+                    page_type == Common::PageType::Memory) {
+                    any_page_changed = true;
+                    break;
+                }
+            } else {
+                if (page_type == Common::PageType::RasterizerCachedMemory) {
+                    any_page_changed = true;
+                    break;
+                }
+            }
+        }
+        if (!any_page_changed) {
+            return;
+        }
+
         if (current_page_table->fastmem_arena) {
             Common::MemoryPermission perm{};
             if (!Settings::values.use_reactive_flushing.GetValue() || !cached) {
@@ -478,15 +503,9 @@ struct Memory::Impl {
             if (!cached) {
                 perm |= Common::MemoryPermission::Write;
             }
-            host_buffer->Protect(vaddr, size, perm);
+            host_buffer->Protect(start_vaddr, size, perm);
         }
 
-        // Iterate over a contiguous CPU address space, which corresponds to the specified GPU
-        // address space, marking the region as un/cached. The region is marked un/cached at a
-        // granularity of CPU pages, hence why we iterate on a CPU page basis (note: GPU page size
-        // is different). This assumes the specified GPU address region is contiguous as well.
-
-        const u64 num_pages = ((vaddr + size - 1) >> YUZU_PAGEBITS) - (vaddr >> YUZU_PAGEBITS) + 1;
         for (u64 i = 0; i < num_pages; ++i, vaddr += YUZU_PAGESIZE) {
             const Common::PageType page_type = current_page_table->entries[vaddr >> YUZU_PAGEBITS].ptr.Type();
             if (cached) {

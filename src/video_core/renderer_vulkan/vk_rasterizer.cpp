@@ -147,12 +147,16 @@ VkRect2D GetScissorState(const Maxwell& regs, size_t index, u32 up_scale = 1, u3
         if (value == 0) {
             return 0U;
         }
-        const s32 upset = value * up_scale;
+        const s32 upset = value * static_cast<s32>(up_scale);
         s32 acumm = 0;
-        if ((up_scale >> down_shift) == 0) {
-            acumm = upset % 2;
+        if ((up_scale >> down_shift) == 0 && down_shift > 0) {
+            const s32 denom = 1 << down_shift;
+            acumm = (upset < 0 ? -upset : upset) & (denom - 1);
+            if (acumm != 0) {
+                acumm = 1;
+            }
         }
-        const s32 converted_value = (value * up_scale) >> down_shift;
+        const s32 converted_value = upset >> down_shift;
         return value < 0 ? std::min<s32>(converted_value - acumm, -1)
                          : std::max<s32>(converted_value + acumm, 1);
     };
@@ -1869,12 +1873,16 @@ bool AccelerateDMA::DmaBufferImageCopy(const Tegra::DMA::ImageCopy& copy_info,
         !texture_cache.CanDmaBufferImageCopy(copy_info, buffer_operand, image_operand, image_id)) {
         return false;
     }
-    const u32 buffer_size = static_cast<u32>(buffer_operand.pitch * buffer_operand.height);
+    const u64 buffer_size =
+        static_cast<u64>(buffer_operand.pitch) * static_cast<u64>(buffer_operand.height);
+    if (buffer_size > std::numeric_limits<u32>::max()) {
+        return false;
+    }
     static constexpr auto sync_info = VideoCommon::ObtainBufferSynchronize::FullSynchronize;
     const auto post_op = IS_IMAGE_UPLOAD ? VideoCommon::ObtainBufferOperation::DoNothing
                                          : VideoCommon::ObtainBufferOperation::MarkAsWritten;
     const auto [buffer, offset] =
-        buffer_cache.ObtainBuffer(buffer_operand.address, buffer_size, sync_info, post_op);
+        buffer_cache.ObtainBuffer(buffer_operand.address, static_cast<u32>(buffer_size), sync_info, post_op);
     if (!texture_cache.CanDmaBufferImageCopy(copy_info, buffer_operand, image_operand, image_id,
                                              offset)) {
         return false;
@@ -2075,8 +2083,13 @@ void RasterizerVulkan::UpdateViewportsState(Tegra::Engines::Maxwell3D::Regs& reg
             .minDepth = 0.0f,
             .maxDepth = 1.0f,
         };
-        scheduler.Record([this, viewport](vk::CommandBuffer cmdbuf) {
-            const u32 num_viewports = std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
+        scheduler.Record([this, viewport, has_gs = regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)](vk::CommandBuffer cmdbuf) {
+            const u32 num_viewports =
+                has_gs ? std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports) : 1U;
+            if (num_viewports == 1U) {
+                cmdbuf.SetViewport(0, vk::Span<VkViewport>(&viewport, 1));
+                return;
+            }
             std::array<VkViewport, Maxwell::NumViewports> viewport_list{};
             viewport_list.fill(viewport);
             const vk::Span<VkViewport> viewports(viewport_list.data(), num_viewports);
@@ -2084,13 +2097,24 @@ void RasterizerVulkan::UpdateViewportsState(Tegra::Engines::Maxwell3D::Regs& reg
         });
         return;
     }
+    const u32 max_vp = std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
     std::array<VkViewport, Maxwell::NumViewports> viewport_list;
-    for (size_t i = 0; i < Maxwell::NumViewports; ++i) {
+    for (size_t i = 0; i < max_vp; ++i) {
         viewport_list[i] = GetViewportState(device, regs, i, scale, fb_height);
     }
-    scheduler.Record([this, viewport_list](vk::CommandBuffer cmdbuf) {
-        const u32 num_viewports = std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
-        const vk::Span<VkViewport> viewports(viewport_list.data(), num_viewports);
+    u32 active_vp = max_vp;
+    if (!regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)) {
+        active_vp = 1U;
+        for (u32 i = max_vp; i > 1U; --i) {
+            if (regs.viewport_transform[i - 1].scale_x != 0.0f ||
+                regs.viewport_transform[i - 1].scale_y != 0.0f) {
+                active_vp = i;
+                break;
+            }
+        }
+    }
+    scheduler.Record([viewport_list, active_vp](vk::CommandBuffer cmdbuf) {
+        const vk::Span<VkViewport> viewports(viewport_list.data(), active_vp);
         cmdbuf.SetViewport(0, viewports);
     });
 }
@@ -2113,8 +2137,8 @@ void RasterizerVulkan::UpdateScissorsState(Tegra::Engines::Maxwell3D::Regs& regs
             }
             const u32 upset = value * up_scale;
             u32 acumm{};
-            if ((up_scale >> down_shift) == 0) {
-                acumm = upset % 2;
+            if ((up_scale >> down_shift) == 0 && down_shift > 0) {
+                acumm = (upset & ((1U << down_shift) - 1U)) != 0U ? 1U : 0U;
             }
             const u32 converted_value = upset >> down_shift;
             return std::max<u32>(converted_value + acumm, 1U);
@@ -2135,8 +2159,13 @@ void RasterizerVulkan::UpdateScissorsState(Tegra::Engines::Maxwell3D::Regs& regs
         scissor.offset.y = static_cast<int32_t>(y);
         scissor.extent.width  = width;
         scissor.extent.height = height;
-        scheduler.Record([this, scissor](vk::CommandBuffer cmdbuf) {
-            const u32 num_scissors = std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
+        scheduler.Record([this, scissor, has_gs = regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)](vk::CommandBuffer cmdbuf) {
+            const u32 num_scissors =
+                has_gs ? std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports) : 1U;
+            if (num_scissors == 1U) {
+                cmdbuf.SetScissor(0, vk::Span<VkRect2D>(&scissor, 1));
+                return;
+            }
             std::array<VkRect2D, Maxwell::NumViewports> scissor_list{};
             scissor_list.fill(scissor);
             const vk::Span<VkRect2D> scissors(scissor_list.data(), num_scissors);
@@ -2150,13 +2179,25 @@ void RasterizerVulkan::UpdateScissorsState(Tegra::Engines::Maxwell3D::Regs& regs
         up_scale = Settings::values.resolution_info.up_scale;
         down_shift = Settings::values.resolution_info.down_shift;
     }
+    const u32 max_sc = std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
     std::array<VkRect2D, Maxwell::NumViewports> scissor_list;
-    for (size_t i = 0; i < Maxwell::NumViewports; ++i) {
+    for (size_t i = 0; i < max_sc; ++i) {
         scissor_list[i] = GetScissorState(regs, i, up_scale, down_shift, fb_height);
     }
-    scheduler.Record([this, scissor_list](vk::CommandBuffer cmdbuf) {
-        const u32 num_scissors = std::min<u32>(device.GetMaxViewports(), Maxwell::NumViewports);
-        const vk::Span<VkRect2D> scissors(scissor_list.data(), num_scissors);
+    u32 active_sc = max_sc;
+    if (!regs.IsShaderConfigEnabled(Maxwell::ShaderType::Geometry)) {
+        active_sc = 1U;
+        for (u32 i = max_sc; i > 1U; --i) {
+            if (regs.scissor_test[i - 1].enable != 0 ||
+                regs.viewport_transform[i - 1].scale_x != 0.0f ||
+                regs.viewport_transform[i - 1].scale_y != 0.0f) {
+                active_sc = i;
+                break;
+            }
+        }
+    }
+    scheduler.Record([scissor_list, active_sc](vk::CommandBuffer cmdbuf) {
+        const vk::Span<VkRect2D> scissors(scissor_list.data(), active_sc);
         cmdbuf.SetScissor(0, scissors);
     });
 }

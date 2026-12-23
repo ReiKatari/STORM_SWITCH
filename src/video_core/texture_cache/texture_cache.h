@@ -315,7 +315,6 @@ void TextureCache<P>::RunGarbageCollector() {
         }
         if (!aggressive_mode && image.generation < 2) {
             image.generation++;
-            lru_cache.Touch(image.lru_index, frame_tick);
             return false;
         }
         const bool must_download = image.IsSafeDownload() && False(image.flags & ImageFlagBits::BadOverlap);
@@ -1840,12 +1839,27 @@ void TextureCache<P>::CommitAsyncFlushes() {
                 async_buffers_death_ring.clear();
             }
             auto download_map = runtime.DownloadStagingBuffer(total_size_bytes, true);
+            const bool batch_barriers = download_ids.size() > 1;
+            constexpr bool has_batch_barriers = requires(Runtime& r) {
+                r.BeginAsyncDownloadBatch();
+                r.EndAsyncDownloadBatch();
+            };
+            if constexpr (has_batch_barriers) {
+                if (batch_barriers) {
+                    runtime.BeginAsyncDownloadBatch();
+                }
+            }
             for (const PendingDownload& download_info : download_ids) {
                 if (download_info.is_swizzle) {
                     Image& image = slot_images[download_info.object_id];
                     const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
                     image.DownloadMemory(download_map, copies);
                     download_map.offset += Common::AlignUp(image.unswizzled_size_bytes, 64);
+                }
+            }
+            if constexpr (has_batch_barriers) {
+                if (batch_barriers) {
+                    runtime.EndAsyncDownloadBatch();
                 }
             }
             uncommitted_async_buffers.emplace_back(download_map);
@@ -2138,6 +2152,22 @@ void TextureCache<P>::NoteHostOutOfMemory(std::string_view operation, GPUVAddr g
     unswizzle_data_buffer.release();
     host_oom_retry_frame = frame_tick + 60;
     ++host_oom_failures;
+    // Proactively reclaim VRAM from cold rescaled render targets under host/device OOM pressure.
+    if (IsRescaling() && frame_tick > 16) {
+        u32 scaled_down = 0;
+        lru_cache.ForEachItemBelow(frame_tick - 8ULL, [this, &scaled_down](ImageId image_id) {
+            if (scaled_down >= 8) {
+                return true;
+            }
+            Image& img = slot_images[image_id];
+            if (True(img.flags & ImageFlagBits::Rescaled)) {
+                if (img.ScaleDown(false)) {
+                    ++scaled_down;
+                }
+            }
+            return false;
+        });
+    }
     const auto now = std::chrono::steady_clock::now();
     if (host_oom_log_time == std::chrono::steady_clock::time_point{} ||
         now - host_oom_log_time >= std::chrono::seconds{10}) {
