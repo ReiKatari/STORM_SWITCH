@@ -190,13 +190,17 @@ public:
         const auto deadline = start + std::chrono::milliseconds{20};
         while (tick >= master_semaphore->CurrentTick()) {
             const auto now = std::chrono::steady_clock::now();
-            if (now >= deadline) {
+            if (now >= deadline || worker_stopped.load(std::memory_order_acquire)) {
                 return false;
             }
             if (now < spin_until) {
                 std::this_thread::yield();
             } else {
-                std::this_thread::sleep_for(std::chrono::microseconds{200});
+                std::unique_lock lk{tick_wait_mutex};
+                tick_wait_cv.wait_until(lk, deadline, [&] {
+                    return tick < master_semaphore->CurrentTick() ||
+                           worker_stopped.load(std::memory_order_acquire);
+                });
             }
         }
         return true;
@@ -388,6 +392,7 @@ private:
     State state;
 
     u32 num_renderpass_images = 0;
+    bool renderpass_discards_msaa_color = false;
     std::array<VkImage, 9> renderpass_images{};
     std::array<VkImageSubresourceRange, 9> renderpass_image_ranges{};
 
@@ -397,6 +402,8 @@ private:
     std::mutex reserve_mutex;
     std::mutex queue_mutex;
     std::condition_variable_any event_cv;
+    mutable std::mutex tick_wait_mutex;
+    mutable std::condition_variable tick_wait_cv;
     std::atomic<bool> is_lost{false};
     std::atomic<bool> is_shutting_down{false};
     std::atomic<bool> worker_stopped{false};

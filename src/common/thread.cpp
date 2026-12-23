@@ -294,12 +294,17 @@ void ComputeTopologyLocked(CpuTopologyState& state, bool is_switch2) {
     });
 
     const s64 fastest = cores.front().weight;
+    // On 1+X+Y big.LITTLE SoCs with >=4 high-capacity cores, prefer a 65% threshold so
+    // efficiency cores stay out of the performance mask; fall back to 50% otherwise.
+    const s64 perf_capacity_percent =
+        (!is_switch2 && cores.size() >= 6 && cores[3].weight * 100 >= fastest * 65)
+            ? 65
+            : ANDROID_PERFORMANCE_CAPACITY_PERCENT;
     const size_t min_perf_cores =
         is_switch2 ? ANDROID_SWITCH2_MINIMUM_PERFORMANCE_CORES : ANDROID_MINIMUM_PERFORMANCE_CORES;
     size_t taken = 0;
     for (const auto& core : cores) {
-        const bool fast_enough =
-            core.weight * 100 >= fastest * ANDROID_PERFORMANCE_CAPACITY_PERCENT;
+        const bool fast_enough = core.weight * 100 >= fastest * perf_capacity_percent;
         if (!fast_enough && taken >= min_perf_cores) {
             break;
         }

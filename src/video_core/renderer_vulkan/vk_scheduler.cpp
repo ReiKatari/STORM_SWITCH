@@ -71,6 +71,10 @@ void Scheduler::Shutdown() {
         worker_thread.join();
     }
     worker_stopped.store(true, std::memory_order_release);
+    {
+        std::scoped_lock lk{tick_wait_mutex};
+    }
+    tick_wait_cv.notify_all();
     chunk.reset();
 }
 
@@ -192,6 +196,7 @@ void Scheduler::BeginRenderPassImpl(const Framebuffer* framebuffer, VkRenderPass
         cmdbuf.BeginRenderPass(renderpass_bi, VK_SUBPASS_CONTENTS_INLINE);
     });
     num_renderpass_images = framebuffer->NumImages();
+    renderpass_discards_msaa_color = framebuffer->DiscardsMsaaColor();
     renderpass_images = framebuffer->Images();
     renderpass_image_ranges = framebuffer->ImageRanges();
 }
@@ -526,6 +531,10 @@ u64 Scheduler::SubmitExecution(VkSemaphore signal_semaphore, VkSemaphore wait_se
     InvalidateState();
 
     const u64 signal_value = master_semaphore->NextTick();
+    {
+        std::scoped_lock lk{tick_wait_mutex};
+    }
+    tick_wait_cv.notify_all();
     RecordWithUploadBuffer([signal_semaphore, wait_semaphore, signal_value,
                             this](vk::CommandBuffer cmdbuf, vk::CommandBuffer upload_cmdbuf) {
         static constexpr VkMemoryBarrier WRITE_BARRIER{
@@ -623,6 +632,7 @@ void Scheduler::EndRenderPass()
         state.has_xfb = false;
 
         Record([num_images = num_renderpass_images,
+                       discards_msaa_color = renderpass_discards_msaa_color,
                        images = renderpass_images,
                        ranges = renderpass_image_ranges,
                        emit_xfb_barrier](
@@ -635,6 +645,11 @@ void Scheduler::EndRenderPass()
                 }
                 const VkImageSubresourceRange& range = ranges[i];
                 const bool is_color = (range.aspectMask & VK_IMAGE_ASPECT_COLOR_BIT) != 0;
+                // Skip post-pass GENERAL->GENERAL barriers for MSAA color attachments discarded
+                // by VK_ATTACHMENT_STORE_OP_DONT_CARE inside the render pass.
+                if (discards_msaa_color && is_color) {
+                    continue;
+                }
                 const bool is_depth_stencil = (range.aspectMask
                                               & (VK_IMAGE_ASPECT_DEPTH_BIT
                                                  | VK_IMAGE_ASPECT_STENCIL_BIT)) !=0;

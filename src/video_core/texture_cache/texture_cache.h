@@ -22,6 +22,7 @@
 #include "common/alignment.h"
 #include "common/compat_registry.h"
 #include "common/logging.h"
+#include "common/memory_detect.h"
 #include "common/settings.h"
 #include "common/slot_vector.h"
 #include "video_core/memory_manager.h"
@@ -137,8 +138,18 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
             critical_memory = s2.critical;
             minimum_memory = s2.minimum;
         } else {
-            expected_memory = (std::min)(expected_memory, static_cast<u64>(768_MiB));
-            critical_memory = (std::min)(critical_memory, static_cast<u64>(1152_MiB));
+            const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+            u64 cap_expected = 768_MiB;
+            u64 cap_critical = 1152_MiB;
+            if (host_ram >= 12_GiB) {
+                cap_expected = 2048_MiB;
+                cap_critical = 3072_MiB;
+            } else if (host_ram >= 8_GiB) {
+                cap_expected = 1280_MiB;
+                cap_critical = 1792_MiB;
+            }
+            expected_memory = (std::min)(expected_memory, cap_expected);
+            critical_memory = (std::min)(critical_memory, cap_critical);
             minimum_memory = (std::min)(minimum_memory, expected_memory / 2);
         }
 #endif

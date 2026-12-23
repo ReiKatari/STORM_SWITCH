@@ -244,6 +244,14 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
         static const char* const thermal_nodes[] = {
             "/sys/class/kgsl/kgsl-3d0/temp",
             "/sys/class/power_supply/battery/temp",
+            "/sys/class/thermal/thermal_zone0/temp",
+            "/sys/class/thermal/thermal_zone1/temp",
+            "/sys/class/thermal/thermal_zone2/temp",
+            "/sys/class/thermal/thermal_zone3/temp",
+            "/sys/class/thermal/thermal_zone4/temp",
+            "/sys/class/thermal/thermal_zone5/temp",
+            "/sys/class/thermal/thermal_zone6/temp",
+            "/sys/class/thermal/thermal_zone7/temp",
         };
         int max_c = 0;
         char buf[32]{};
@@ -312,12 +320,24 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
                 write_node("/sys/class/kgsl/kgsl-3d0/force_clk_on", "0\n");
                 write_node("/sys/class/kgsl/kgsl-3d0/force_bus_on", "0\n");
                 write_node("/sys/class/kgsl/kgsl-3d0/force_rail_on", "0\n");
+                write_node("/sys/devices/platform/mali.0/power_policy", "coarse_demand\n");
+                write_node("/sys/devices/platform/13000000.mali/power_policy", "coarse_demand\n");
+                write_node("/sys/devices/platform/13040000.mali/power_policy", "coarse_demand\n");
+                write_node("/sys/class/devfreq/13000000.mali/governor", "simple_ondemand\n");
+                write_node("/sys/class/devfreq/13040000.mali/governor", "simple_ondemand\n");
+                write_node("/sys/class/devfreq/mali.0/governor", "simple_ondemand\n");
                 turbo_currently_enabled = false;
                 LOG_INFO(Render_Vulkan, "STORM Thermal Guard: Mobile GPU turbo stepped down ({}C) to prevent overheating", temp_c);
             } else if (!turbo_currently_enabled && temp_c > 0 && temp_c <= 62) {
 #if defined(ARCHITECTURE_arm64)
                 adrenotools_set_turbo(true);
 #endif
+                write_node("/sys/devices/platform/mali.0/power_policy", "always_on\n");
+                write_node("/sys/devices/platform/13000000.mali/power_policy", "always_on\n");
+                write_node("/sys/devices/platform/13040000.mali/power_policy", "always_on\n");
+                write_node("/sys/class/devfreq/13000000.mali/governor", "performance\n");
+                write_node("/sys/class/devfreq/13040000.mali/governor", "performance\n");
+                write_node("/sys/class/devfreq/mali.0/governor", "performance\n");
                 turbo_currently_enabled = true;
             }
         }

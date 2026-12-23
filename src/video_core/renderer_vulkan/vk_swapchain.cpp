@@ -454,43 +454,51 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
         present_info.pNext = &present_id_info;
     }
 #endif
-    std::scoped_lock lock{scheduler.submit_mutex};
-    switch (const VkResult result = present_queue.Present(present_info)) {
-    case VK_SUCCESS:
-        break;
-    case VK_SUBOPTIMAL_KHR:
-        LOG_DEBUG(Render_Vulkan, "Suboptimal swapchain");
-        break;
-    case VK_ERROR_OUT_OF_DATE_KHR:
-        is_outdated = true;
+    {
+        std::scoped_lock lock{scheduler.submit_mutex};
+        switch (const VkResult result = present_queue.Present(present_info)) {
+        case VK_SUCCESS:
+            break;
+        case VK_SUBOPTIMAL_KHR:
+            LOG_DEBUG(Render_Vulkan, "Suboptimal swapchain");
+            break;
+        case VK_ERROR_OUT_OF_DATE_KHR:
+            is_outdated = true;
 #ifdef VK_GOOGLE_display_timing
-        next_present_time_ns = 0;
-        consecutive_late_presents = 0;
-        display_timing_bypass_frames = 0;
-        last_checked_actual_present_ns = 0;
+            next_present_time_ns = 0;
+            consecutive_late_presents = 0;
+            display_timing_bypass_frames = 0;
+            last_checked_actual_present_ns = 0;
 #endif
-        break;
-    case VK_ERROR_SURFACE_LOST_KHR:
-        LOG_WARNING(Render_Vulkan, "Surface lost during present, recreating swapchain");
-        is_outdated = true;
+            break;
+        case VK_ERROR_SURFACE_LOST_KHR:
+            LOG_WARNING(Render_Vulkan, "Surface lost during present, recreating swapchain");
+            is_outdated = true;
 #ifdef VK_GOOGLE_display_timing
-        next_present_time_ns = 0;
-        consecutive_late_presents = 0;
-        display_timing_bypass_frames = 0;
-        last_checked_actual_present_ns = 0;
+            next_present_time_ns = 0;
+            consecutive_late_presents = 0;
+            display_timing_bypass_frames = 0;
+            last_checked_actual_present_ns = 0;
 #endif
-        break;
-    default:
-        LOG_CRITICAL(Render_Vulkan, "Failed to present with error {}", string_VkResult(result));
-        break;
-    }
-    ++frame_index;
-    if (frame_index >= image_count) {
-        frame_index = 0;
+            break;
+        default:
+            LOG_CRITICAL(Render_Vulkan, "Failed to present with error {}", string_VkResult(result));
+            break;
+        }
+        ++frame_index;
+        if (frame_index >= image_count) {
+            frame_index = 0;
+        }
     }
 #ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
+    const bool waitable_present_mode = present_mode == VK_PRESENT_MODE_FIFO_KHR ||
+                                       present_mode == VK_PRESENT_MODE_FIFO_RELAXED_KHR
+#ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
+                                       || present_mode == VK_PRESENT_MODE_FIFO_LATEST_READY_EXT
+#endif
+        ;
     if (wait_for_present && active_present_id > 1 && Settings::values.low_latency_display.GetValue() &&
-        present_mode == VK_PRESENT_MODE_FIFO_KHR) {
+        waitable_present_mode) {
         (void)wait_for_present(*device.GetLogical(), *swapchain, active_present_id - 1, 16'000'000ULL);
     }
 #endif
@@ -718,6 +726,13 @@ void Swapchain::QueryDisplayTiming() {
     display_timing_bypass_frames = 0;
     last_checked_actual_present_ns = 0;
     if (!swapchain || !device.IsGoogleDisplayTimingSupported() || !get_refresh_cycle_duration) {
+        return;
+    }
+    const std::string_view model_name = device.GetModelName();
+    if (model_name.find("Adreno (TM) 61") != std::string_view::npos ||
+        model_name.find("Adreno 61") != std::string_view::npos) {
+        LOG_INFO(Render_Vulkan, "Bypassing VK_GOOGLE_display_timing on {} to avoid FIFO stalls",
+                 model_name);
         return;
     }
     VkRefreshCycleDurationGOOGLE timing{};
