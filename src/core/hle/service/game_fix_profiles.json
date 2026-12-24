@@ -8805,7 +8805,7 @@
         "Renderer\\enable_frame_skipping": "false",
         "Renderer\\smart_shader_throttle": "false",
         "Renderer\\sync_memory_operations": "false",
-        "Renderer\\vram_garbage_collection": "true",
+        "Renderer\\vram_garbage_collection": "false",
         "Renderer\\vram_budget_governor": "false",
         "Renderer\\use_reactive_flushing": "false",
         "Renderer\\use_asynchronous_shaders": "true",
@@ -8816,7 +8816,8 @@
         "Cpu\\cpu_accuracy": "0",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
-        "Renderer\\shader_allow_async_screen_overlay_skip": "true"
+        "Renderer\\shader_allow_async_screen_overlay_skip": "false",
+        "Renderer\\nx2_sparse_texture_mode": "1"
       },
       "alt_title_ids": [
         "0x04007EF01F8AE800"

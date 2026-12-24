@@ -673,21 +673,25 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
         .has_broken_spirv_clamp = driver_id == VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS ||
                                   driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
                                   driver_id == VK_DRIVER_ID_MESA_TURNIP ||
-                                  driver_id == VK_DRIVER_ID_ARM_PROPRIETARY,
+                                  driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
+                                  driver_id == VK_DRIVER_ID_MESA_PANVK,
         .has_broken_spirv_position_input =
             driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
-            (driver_id == VK_DRIVER_ID_ARM_PROPRIETARY && !device.IsMalisx2()),
+            ((driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
+              driver_id == VK_DRIVER_ID_MESA_PANVK) && !device.IsMalisx2()),
         .has_broken_unsigned_image_offsets = false,
         .has_broken_signed_operations = false,
         .has_broken_fp16_float_controls = driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY ||
                                           driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
                                           driver_id == VK_DRIVER_ID_MESA_TURNIP ||
-                                          driver_id == VK_DRIVER_ID_ARM_PROPRIETARY,
+                                          driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
+                                          driver_id == VK_DRIVER_ID_MESA_PANVK,
         .has_broken_fp32_denorm_flush = driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY,
         .ignore_nan_fp_comparisons = false,
         .has_broken_spirv_subgroup_mask_vector_extract_dynamic =
             driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
-            (driver_id == VK_DRIVER_ID_ARM_PROPRIETARY && !device.IsMalisx2()),
+            ((driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
+              driver_id == VK_DRIVER_ID_MESA_PANVK) && !device.IsMalisx2()),
         .max_subgroup_size =
             device.GetMaxSubgroupSize() > 0U ? device.GetMaxSubgroupSize() : 32U,
         .has_broken_robust =
@@ -931,7 +935,7 @@ bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
     const s64 slice_cap =
         burst ? (has_graphics_pipeline_library ? 1800 : 2500) : native_wait_budget_us;
 #else
-    const s64 slice_cap = burst ? (small_burst ? 4000 : 1500) : native_wait_budget_us;
+    const s64 slice_cap = burst ? (small_burst ? 12000 : 6000) : native_wait_budget_us;
 #endif
     s64 step_budget =
         (std::min)({native_wait_budget_us, frame_mandatory_wait_budget_us, slice_cap});
@@ -1814,7 +1818,7 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline,
             const s64 slice_cap =
                 burst ? (has_graphics_pipeline_library ? 1800 : 2500) : native_wait_budget_us;
 #else
-            const s64 slice_cap = burst ? (small_burst ? 4000 : 1500) : native_wait_budget_us;
+            const s64 slice_cap = burst ? (small_burst ? 12000 : 6000) : native_wait_budget_us;
 #endif
             s64 step_budget =
                 (std::min)({native_wait_budget_us, frame_mandatory_wait_budget_us, slice_cap});

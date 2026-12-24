@@ -139,6 +139,7 @@ struct KernelCore::Impl {
         };
 
         CloseServices();
+        FinalizeDeferredServices();
         worker_task_manager.StopAndDrain();
 
         if (application_process) {
@@ -215,7 +216,9 @@ struct KernelCore::Impl {
     }
 
     void CloseServices() {
-        // Move managers out under lock, signal stop on all in parallel, then destroy outside lock.
+        // Move managers out under lock, signal stop on all in parallel, then wait cooperatively
+        // with a bounded deadline so a busy ServiceThreadCore cannot block ShutdownMainProcess
+        // before kernel.ShutdownCores() / cpu_manager.Shutdown() stop the CPU cores.
         std::vector<std::unique_ptr<Service::ServerManager>> managers_to_close;
         {
             std::scoped_lock lk{server_lock};
@@ -226,24 +229,87 @@ struct KernelCore::Impl {
                 mgr->RequestStop();
             }
         }
-        for (u32 i = 0; i < Core::Hardware::NUM_CPU_CORES; ++i) {
-            if (cores[i]) {
-                cores[i]->Interrupt();
+        const auto interrupt_active_cores = [&]() {
+            const u32 active_cores = system.Kernel().ActiveCoreCount();
+            for (u32 i = 0; i < active_cores; ++i) {
+                if (cores[i]) {
+                    cores[i]->Interrupt();
+                }
             }
+        };
+        interrupt_active_cores();
+
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds{2000};
+        while (true) {
+            Service::ServerManager* first_pending = nullptr;
+            for (auto& mgr : managers_to_close) {
+                if (!mgr) {
+                    continue;
+                }
+                if (mgr->IsStopped()) {
+                    const std::string name = mgr->DebugName();
+                    LOG_DEBUG(Core, "CloseServices: closing server '{}'...", name);
+                    mgr.reset();
+                    continue;
+                }
+                if (!first_pending) {
+                    first_pending = mgr.get();
+                }
+            }
+            if (!first_pending) {
+                break;
+            }
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= deadline) {
+                break;
+            }
+            for (auto& mgr : managers_to_close) {
+                if (mgr) {
+                    mgr->RequestStop();
+                }
+            }
+            interrupt_active_cores();
+            system.Kernel().NotifyCoreContextSwitch();
+            const auto remain_ms =
+                std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now);
+            const auto slice = (std::min)(std::chrono::milliseconds{100},
+                                          (std::max)(std::chrono::milliseconds{1}, remain_ms));
+            void(first_pending->WaitForStop(slice));
         }
+
+        std::vector<std::unique_ptr<Service::ServerManager>> deferred;
         for (auto& mgr : managers_to_close) {
             if (!mgr) {
                 continue;
             }
-            const std::string name = mgr->DebugName();
-            LOG_DEBUG(Core, "CloseServices: closing server '{}'...", name);
-            const auto t0 = std::chrono::steady_clock::now();
-            mgr.reset();
-            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                std::chrono::steady_clock::now() - t0)
-                                .count();
-            if (ms >= 250) {
-                LOG_WARNING(Core, "CloseServices: server '{}' took {} ms to close", name, ms);
+            if (mgr->IsStopped()) {
+                mgr.reset();
+                continue;
+            }
+            LOG_WARNING(Core, "CloseServices: deferring server '{}' until CPU cores stop",
+                        mgr->DebugName());
+            deferred.push_back(std::move(mgr));
+        }
+        if (!deferred.empty()) {
+            std::scoped_lock lk{server_lock};
+            for (auto& mgr : deferred) {
+                deferred_close_managers.push_back(std::move(mgr));
+            }
+        }
+    }
+
+    void FinalizeDeferredServices() {
+        std::vector<std::unique_ptr<Service::ServerManager>> to_destroy;
+        {
+            std::scoped_lock lk{server_lock};
+            to_destroy.swap(deferred_close_managers);
+        }
+        for (auto& mgr : to_destroy) {
+            if (mgr) {
+                const std::string name = mgr->DebugName();
+                LOG_INFO(Core, "FinalizeDeferredServices: closing deferred server '{}'", name);
+                mgr->MarkCoresStopped();
+                mgr.reset();
             }
         }
     }
@@ -827,6 +893,7 @@ struct KernelCore::Impl {
 
     std::mutex server_lock;
     std::vector<std::unique_ptr<Service::ServerManager>> server_managers;
+    std::vector<std::unique_ptr<Service::ServerManager>> deferred_close_managers;
 
     std::array<std::optional<Kernel::PhysicalCore>, Core::Hardware::NUM_CPU_CORES> cores;
 
@@ -900,6 +967,10 @@ void KernelCore::Shutdown() {
 
 void KernelCore::CloseServices() {
     impl->CloseServices();
+}
+
+void KernelCore::FinalizeDeferredServices() {
+    impl->FinalizeDeferredServices();
 }
 
 const KResourceLimit* KernelCore::GetSystemResourceLimit() const {

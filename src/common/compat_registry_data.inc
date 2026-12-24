@@ -117,7 +117,7 @@ inline constexpr std::array<ProfileEntry, 84> kCompatRegistryEntries = {{
     {0x04006000040C2000ULL, 0x0000000000000000ULL, "Yoshi and the Mysterious Book"},
     {0x040074A018F32000ULL, 0x0000000000840204ULL, "Donkey Kong Bananza"},
     {0x040074A01BF12000ULL, 0x0000000000840204ULL, "Donkey Kong Bananza"},
-    {0x04007EF01F8AE000ULL, 0x0000000000042000ULL, "Fire Emblem (Switch 2)"},
+    {0x04007EF01F8AE000ULL, 0x0000000000042800ULL, "Fire Emblem (Switch 2)"},
     {0x040089000C1B0000ULL, 0x0000000000000000ULL, "Yoshi and the Mysterious Book"},
     {0x0400A3A01EE4C000ULL, 0x0000000000000000ULL, "Pokémon Pokopia"},
     {0x0400C3F00006E000ULL, 0x0000000000880101ULL, "Mario Kart World"},

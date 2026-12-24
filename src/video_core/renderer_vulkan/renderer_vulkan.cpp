@@ -277,6 +277,7 @@ try
 }
 
 RendererVulkan::~RendererVulkan() {
+    rasterizer.CancelPendingAsyncWork();
     scheduler.RegisterOnSubmit([] {});
     present_manager.WaitPresent();
     scheduler.Finish();

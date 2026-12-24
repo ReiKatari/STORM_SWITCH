@@ -177,6 +177,10 @@ public:
     /// Notify the rasterizer to send all written commands to the host GPU.
     virtual void FlushCommands() = 0;
 
+    /// Cancel any in-flight async texture/sparse work safely before shutdown teardown.
+    virtual void SignalShutdownAsync() {}
+    virtual void CancelPendingAsyncWork() {}
+
     /// Notify rasterizer that a frame is about to finish
     virtual void TickFrame() = 0;
 

@@ -1658,6 +1658,14 @@ void RasterizerVulkan::TickFrame() {
     }
 }
 
+void RasterizerVulkan::SignalShutdownAsync() {
+    texture_cache.SignalShutdownAsync();
+}
+
+void RasterizerVulkan::CancelPendingAsyncWork() {
+    texture_cache.CancelPendingAsyncWork();
+}
+
 void RasterizerVulkan::FlushMemoryCaches() {
     const bool can_report = device.CanReportMemoryUsage();
     const u64 before_bytes = can_report ? device.GetDeviceMemoryUsage() : 0ULL;
@@ -1875,7 +1883,11 @@ AccelerateDMA::AccelerateDMA(BufferCache& buffer_cache_, TextureCache& texture_c
 
 bool AccelerateDMA::BufferClear(GPUVAddr src_address, u64 amount, u32 value) {
     std::scoped_lock lock{buffer_cache.mutex};
-    return buffer_cache.DMAClear(src_address, amount, value);
+    const bool ok = buffer_cache.DMAClear(src_address, amount, value);
+    if (ok && VideoCore::Nx2IsActive()) {
+        Tegra::Nx2SparseMarkWritten(src_address, amount);
+    }
+    return ok;
 }
 
 bool AccelerateDMA::BufferCopy(GPUVAddr src_address, GPUVAddr dest_address, u64 amount) {
@@ -1890,6 +1902,9 @@ bool AccelerateDMA::BufferCopy(GPUVAddr src_address, GPUVAddr dest_address, u64 
         }
     };
     const bool copied = buffer_cache.DMACopy(src_address, dest_address, amount);
+    if (copied && nx2_active) {
+        Tegra::Nx2SparseMarkWritten(dest_address, amount);
+    }
     if (copied && nx2_active && Tegra::g_nx2_has_command_list_pages.load(std::memory_order_relaxed) &&
         buffer_cache.Nx2CopyListPages(scheduler.CurrentTick())) {
         scheduler.Flush();
@@ -1942,6 +1957,9 @@ bool AccelerateDMA::DmaBufferImageCopy(const Tegra::DMA::ImageCopy& copy_info,
                              copy_info.length_x, copy_info.length_y, offset, buffer_size);
                 }
             }
+        }
+        if (VideoCore::Nx2IsActive()) {
+            Tegra::Nx2SparseMarkWritten(image->gpu_addr, image->guest_size_bytes);
         }
         texture_cache.PrepareImage(image_id, true, false);
         image->UploadMemory(buffer->Handle(), offset, copy_span);

@@ -1048,6 +1048,8 @@ void MainWindow::EnsureHIDInitialized() {
     }
 }
 
+extern void StormDetachFallbackTranslator(QTranslator* base_translator);
+
 MainWindow::~MainWindow() {
     m_addons_stop.store(true, std::memory_order_release);
     ++m_addons_scan_gen;
@@ -1075,6 +1077,7 @@ MainWindow::~MainWindow() {
     if (game_list) {
         game_list->CancelPopulate();
     }
+    StormDetachFallbackTranslator(&translator);
     ConfigurationShared::SetGlobalSettingChangeCallback(nullptr);
     if (s_main_window_instance == this) {
         s_main_window_instance = nullptr;

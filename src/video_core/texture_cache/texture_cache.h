@@ -188,21 +188,36 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
 }
 
 template <class P>
-TextureCache<P>::~TextureCache() {
-    for (auto& decode : async_decodes) {
-        if (decode) {
-            decode->retry_needed.store(false, std::memory_order_release);
-            decode->cancelled.store(true, std::memory_order_release);
+void TextureCache<P>::SignalShutdownAsync() noexcept {
+    shutting_down_async.store(true, std::memory_order_release);
+}
+
+template <class P>
+void TextureCache<P>::CancelPendingAsyncWork() {
+    shutting_down_async.store(true, std::memory_order_release);
+    {
+        std::scoped_lock lock{mutex};
+        for (auto& decode : async_decodes) {
+            if (decode) {
+                decode->retry_needed.store(false, std::memory_order_release);
+                decode->cancelled.store(true, std::memory_order_release);
+            }
         }
-    }
-    for (auto& sparse : sparse_upload_queue) {
-        if (sparse.inflight_slice) {
-            sparse.inflight_slice->cancelled.store(true, std::memory_order_release);
+        for (auto& sparse : sparse_upload_queue) {
+            if (sparse.inflight_slice) {
+                sparse.inflight_slice->cancelled.store(true, std::memory_order_release);
+                sparse.inflight_slice.reset();
+            }
         }
+        sparse_upload_queue.clear();
     }
     texture_decode_worker.SetMaxActiveWorkers(texture_decode_worker.TotalWorkers());
     texture_decode_worker.WaitForRequests();
-    sparse_upload_queue.clear();
+}
+
+template <class P>
+TextureCache<P>::~TextureCache() {
+    CancelPendingAsyncWork();
     if constexpr (requires { runtime.SupportsDeferredUploadStaging(); }) {
         for (auto& decode : async_decodes) {
             if (decode && decode->preallocated_staging.has_value()) {
@@ -578,6 +593,15 @@ void TextureCache<P>::TickFrame() {
     TickAsyncDecode();
     TickAsyncUnswizzle();
     TickAsyncSparseUpload();
+    // Shrink oversized swizzle scratch buffers once idle to curb Switch 2 host RAM growth.
+    if (async_decodes.empty() && sparse_upload_queue.empty() && (frame_tick % 120ULL == 0ULL)) {
+        if (swizzle_data_buffer.size() > 32_MiB) {
+            swizzle_data_buffer.release();
+        }
+        if (unswizzle_data_buffer.size() > 32_MiB) {
+            unswizzle_data_buffer.release();
+        }
+    }
 
     runtime.TickFrame();
     ++frame_tick;
@@ -2254,6 +2278,12 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
     }
     if (True(image.flags & ImageFlagBits::Unbacked)) {
         if (image.info.type != ImageType::Buffer && image.info.type != ImageType::Linear) {
+#ifndef __ANDROID__
+            if (image.guest_size_bytes <= 16_MiB) {
+                UploadLargeImage(image);
+                return;
+            }
+#endif
             runtime.TransitionImageLayout(image);
             QueueAsyncSparseUpload(image, image_id);
         } else {
@@ -2381,9 +2411,10 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         swizzle_data = {swizzle_data_buffer.data(), swizzle_data_buffer.size()};
     }
     if (True(image.flags & ImageFlagBits::Converted)) {
+        const auto recompression = EffectiveAstcRecompression(image.info);
         unswizzle_data_buffer.resize_destructive(image.unswizzled_size_bytes);
         auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, unswizzle_data_buffer));
-        ConvertImage(unswizzle_data_buffer, image.info, mapped_span, copies);
+        ConvertImage(unswizzle_data_buffer, image.info, mapped_span, copies, recompression);
         image.UploadMemory(staging, copies);
     } else {
         const auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, mapped_span));
@@ -2405,8 +2436,9 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
     const bool is_astc = VideoCore::Surface::IsPixelFormatASTC(info.format);
     const s32 num_levels = (std::min)(info.resources.levels, static_cast<s32>(MAX_MIP_LEVELS));
 
-    ImageInfo single_layer_info = info;
-    single_layer_info.resources.layers = 1;
+    const auto recompression = EffectiveAstcRecompression(info);
+    const bool align_bcn_row =
+        is_astc && recompression != Settings::AstcRecompression::Uncompressed;
 
     bool any_uploaded = false;
     u64 uploaded_since_flush = 0;
@@ -2415,6 +2447,9 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
     u32 skipped_zero = 0;
 
     for (s32 level = 0; level < num_levels; ++level) {
+        if (shutting_down_async.load(std::memory_order_acquire)) {
+            break;
+        }
         const u64 guest_level_size = level_sizes[level];
         if (guest_level_size == 0) {
             continue;
@@ -2423,10 +2458,14 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
         const size_t host_bytes_per_layer =
             static_cast<size_t>(CalculateSliceUnswizzledSizeBytes(info, level));
         const size_t out_bytes_per_layer =
-            is_converted ? static_cast<size_t>(CalculateSliceConvertedSizeBytes(info, level))
-                         : host_bytes_per_layer;
+            is_converted
+                ? static_cast<size_t>(CalculateSliceConvertedSizeBytes(info, level, recompression))
+                : host_bytes_per_layer;
 
         for (s32 layer = 0; layer < info.resources.layers; ++layer) {
+            if (shutting_down_async.load(std::memory_order_acquire)) {
+                break;
+            }
             const GPUVAddr slice_gpu =
                 image.gpu_addr + level_offsets[level] + u64{static_cast<u32>(layer)} * layer_stride;
             if (Tegra::Nx2SparseUnwritten(slice_gpu, guest_level_size) ||
@@ -2484,8 +2523,14 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
                 copy = is_converted ? BufferImageCopy{
                                           .buffer_offset = 0,
                                           .buffer_size = out_bytes_per_layer,
-                                          .buffer_row_length = level_size.width,
-                                          .buffer_image_height = level_size.height,
+                                          .buffer_row_length =
+                                              align_bcn_row
+                                                  ? Common::AlignUp(level_size.width, 4U)
+                                                  : level_size.width,
+                                          .buffer_image_height =
+                                              align_bcn_row
+                                                  ? Common::AlignUp(level_size.height, 4U)
+                                                  : level_size.height,
                                           .image_subresource =
                                               {
                                                   .base_level = level,
@@ -2499,7 +2544,8 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
             } else if (is_converted) {
                 unswizzle_data_buffer.resize_destructive(host_bytes_per_layer);
                 copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, unswizzle_data_buffer);
-                ConvertImage(unswizzle_data_buffer, single_layer_info, dst_span, std::span{&copy, 1});
+                ConvertImage(unswizzle_data_buffer, info, dst_span, std::span{&copy, 1},
+                             recompression);
                 copy.image_subresource.base_layer = layer;
             } else {
                 copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, dst_span);
@@ -2873,7 +2919,8 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id, u32 retry
     Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead> swizzle_data(*gpu_memory, image.gpu_addr, image.guest_size_bytes, &swizzle_data_buffer);
     auto copies = UnswizzleImage(*gpu_memory, image.gpu_addr, image.info, swizzle_data, local_unswizzle_data_buffer);
 
-    auto func = [out_size, copies, info = image.info,
+    const auto recompression = EffectiveAstcRecompression(image.info);
+    auto func = [out_size, copies, info = image.info, recompression,
                  input = std::move(local_unswizzle_data_buffer), preallocated_span,
                  async_decode = decode_ptr]() mutable {
         try {
@@ -2885,10 +2932,10 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id, u32 retry
             }
             std::span copies_span{copies.data(), copies.size()};
             if (!preallocated_span.empty()) {
-                ConvertImage(input, info, preallocated_span, copies_span);
+                ConvertImage(input, info, preallocated_span, copies_span, recompression);
             } else {
                 async_decode->decoded_data.resize_destructive(out_size);
-                ConvertImage(input, info, async_decode->decoded_data, copies_span);
+                ConvertImage(input, info, async_decode->decoded_data, copies_span, recompression);
             }
             // Release intermediate unswizzle copy immediately once conversion completes
             input = {};
@@ -3239,14 +3286,22 @@ void TextureCache<P>::TickAsyncSparseUpload() {
     if (sparse_upload_queue.empty()) {
         return;
     }
+#ifdef __ANDROID__
     static constexpr auto SLICE_BUDGET = std::chrono::milliseconds{4};
     static constexpr size_t MAX_SYNC_BYTES_PER_TICK = 16_MiB;
+#else
+    static constexpr auto SLICE_BUDGET = std::chrono::milliseconds{10};
+    static constexpr size_t MAX_SYNC_BYTES_PER_TICK = 48_MiB;
+#endif
     const auto start_time = std::chrono::steady_clock::now();
     size_t uploaded_bytes = 0;
     bool any_uploaded = false;
     u32 scan_steps = 0;
 
     while (!sparse_upload_queue.empty()) {
+        if (shutting_down_async.load(std::memory_order_acquire)) {
+            break;
+        }
         PendingSparseUpload& task = sparse_upload_queue.front();
         if (!slot_images.contains(task.image_id)) {
             if (task.inflight_slice) {
@@ -3292,7 +3347,10 @@ void TextureCache<P>::TickAsyncSparseUpload() {
                 sparse_upload_queue.pop_front();
                 continue;
             }
-            break;
+            if (uploaded_bytes >= MAX_SYNC_BYTES_PER_TICK ||
+                std::chrono::steady_clock::now() - start_time >= SLICE_BUDGET) {
+                break;
+            }
         }
 
         auto advance_slice = [&task, &info]() {
@@ -3305,6 +3363,10 @@ void TextureCache<P>::TickAsyncSparseUpload() {
 
         bool yielded = false;
         while (task.next_level < num_levels) {
+            if (shutting_down_async.load(std::memory_order_acquire)) {
+                yielded = true;
+                break;
+            }
             const s32 level = task.next_level;
             const s32 layer = task.next_layer;
             const u64 guest_level_size = task.level_sizes[level];
@@ -3364,11 +3426,13 @@ void TextureCache<P>::TickAsyncSparseUpload() {
             }
 
             const Extent3D level_size = MipSize(info.size, static_cast<u32>(level));
+            const auto recompression = EffectiveAstcRecompression(info);
             const size_t host_bytes_per_layer =
                 static_cast<size_t>(CalculateSliceUnswizzledSizeBytes(info, level));
             const size_t out_bytes_per_layer =
                 task.is_converted
-                    ? static_cast<size_t>(CalculateSliceConvertedSizeBytes(info, level))
+                    ? static_cast<size_t>(
+                          CalculateSliceConvertedSizeBytes(info, level, recompression))
                     : host_bytes_per_layer;
 
             if (task.is_converted && !all_zero) {
@@ -3383,17 +3447,16 @@ void TextureCache<P>::TickAsyncSparseUpload() {
                 }
                 slice->copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, slice->unswizzled);
                 slice->out_bytes = out_bytes_per_layer;
-                ImageInfo single_layer_info = info;
-                single_layer_info.resources.layers = 1;
                 task.inflight_slice = slice;
                 advance_slice();
                 texture_decode_worker.QueueWork(
-                    [slice = std::move(slice), single_layer_info, layer]() mutable {
+                    [slice = std::move(slice), info, recompression, layer]() mutable {
                         try {
                             if (!slice->cancelled.load(std::memory_order_acquire)) {
                                 slice->decoded_data.resize_destructive(slice->out_bytes);
-                                ConvertImage(slice->unswizzled, single_layer_info,
-                                             slice->decoded_data, std::span{&slice->copy, 1});
+                                ConvertImage(slice->unswizzled, info,
+                                             slice->decoded_data, std::span{&slice->copy, 1},
+                                             recompression);
                                 slice->copy.image_subresource.base_layer = layer;
                             }
                         } catch (const std::exception& e) {
@@ -3421,8 +3484,7 @@ void TextureCache<P>::TickAsyncSparseUpload() {
             if (all_zero) {
                 std::memset(dst_span.data(), 0, dst_span.size());
                 const bool align_bcn_row =
-                    task.is_astc &&
-                    EffectiveAstcRecompression(info) != Settings::AstcRecompression::Uncompressed;
+                    task.is_astc && recompression != Settings::AstcRecompression::Uncompressed;
                 copy = task.is_converted ? BufferImageCopy{
                                                .buffer_offset = 0,
                                                .buffer_size = out_bytes_per_layer,

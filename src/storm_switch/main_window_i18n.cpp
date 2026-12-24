@@ -141,6 +141,11 @@ public:
     }
 
 
+    void SetBase(QTranslator* next_base) {
+        std::unique_lock lock{base_mutex};
+        base = next_base;
+    }
+
     // Original lookup chain for plain text (no HTML markup).
     QString TranslatePlainUncached(const char* context, const char* sourceText,
                                    const char* disambiguation, int n,
@@ -157,6 +162,7 @@ public:
             if (!ru_trans.isEmpty()) {
                 return ru_trans;
             }
+            std::shared_lock base_lock{base_mutex};
             return base ? base->translate(context, sourceText, disambiguation, n) : QString();
         }
 
@@ -168,6 +174,7 @@ public:
             if (!ml.isEmpty()) {
                 return ml;
             }
+            std::shared_lock base_lock{base_mutex};
             if (base && !base->isEmpty()) {
                 static constexpr const char* kFallbackContexts[] = {
                     nullptr, "MainWindow", "ConfigurationShared", "ConfigureGeneral",
@@ -188,10 +195,13 @@ public:
         }
 
         if (!is_en) {
-            if (base && !base->isEmpty() && context) {
-                QString direct = base->translate(context, sourceText, disambiguation, n);
-                if (!direct.isEmpty()) {
-                    return direct;
+            {
+                std::shared_lock base_lock{base_mutex};
+                if (base && !base->isEmpty() && context) {
+                    QString direct = base->translate(context, sourceText, disambiguation, n);
+                    if (!direct.isEmpty()) {
+                        return direct;
+                    }
                 }
             }
             const QString ml = StormI18n::LookupMultiLangSv(src_sv, lang);
@@ -241,16 +251,35 @@ private:
     mutable u64 cache_generation{0};
     mutable std::string cache_language;
     mutable std::unordered_map<std::string, QString> cache;
+    mutable std::shared_mutex base_mutex;
     QTranslator* base{};
 };
+
+StormFallbackTranslator* g_fallback_translator = nullptr;
 } // namespace
 
-void MainWindow::LoadTranslation() {
-    static StormFallbackTranslator* fallback_translator = nullptr;
-    if (!fallback_translator) {
-        fallback_translator = new StormFallbackTranslator(&translator, qApp);
+void StormDetachFallbackTranslator(QTranslator* base_translator) {
+    if (qApp) {
+        if (g_fallback_translator) {
+            qApp->removeTranslator(g_fallback_translator);
+        }
+        if (base_translator) {
+            qApp->removeTranslator(base_translator);
+        }
     }
-    qApp->removeTranslator(fallback_translator);
+    if (g_fallback_translator) {
+        g_fallback_translator->SetBase(nullptr);
+    }
+    g_storm_translation_generation.fetch_add(1, std::memory_order_acq_rel);
+}
+
+void MainWindow::LoadTranslation() {
+    if (!g_fallback_translator) {
+        g_fallback_translator = new StormFallbackTranslator(&translator, qApp);
+    } else {
+        g_fallback_translator->SetBase(&translator);
+    }
+    qApp->removeTranslator(g_fallback_translator);
     qApp->removeTranslator(&translator);
     // A-08: translations are about to be reloaded, drop every memoized lookup.
     g_storm_translation_generation.fetch_add(1, std::memory_order_acq_rel);
@@ -290,7 +319,7 @@ void MainWindow::LoadTranslation() {
         qApp->installTranslator(&translator);
     }
     // Install fallback translator first/topmost so Russian source strings are translated in non-RU locales
-    qApp->installTranslator(fallback_translator);
+    qApp->installTranslator(g_fallback_translator);
 }
 
 void MainWindow::OnLanguageChanged(const QString& locale) {

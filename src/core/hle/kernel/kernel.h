@@ -114,6 +114,9 @@ public:
     /// Close all active services in use by the kernel instance.
     void CloseServices();
 
+    /// Finalize any server managers deferred by CloseServices() after CPU cores have stopped.
+    void FinalizeDeferredServices();
+
     /// Retrieves a shared pointer to the system resource limit instance.
     const KResourceLimit* GetSystemResourceLimit() const;
 

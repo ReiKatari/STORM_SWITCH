@@ -895,6 +895,7 @@ struct System::Impl {
         }
         LOG_INFO(Core, "ShutdownMainProcess: [4/10] cpu_manager.Shutdown (+{} ms)", elapsed_ms());
         cpu_manager.Shutdown();
+        kernel.FinalizeDeferredServices();
         core_timing.SyncPause(true);
         if (gpu_core) {
             gpu_core->NotifyShutdown();

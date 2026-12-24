@@ -139,6 +139,8 @@ public:
     /// Issue #115: Drains deferred deletions, trims texture/buffer caches and staging buffers.
     /// Must only be called on the GPU/present thread.
     void FlushMemoryCaches();
+    void SignalShutdownAsync() override;
+    void CancelPendingAsyncWork() override;
     /// True while frame skipping drops the current frame's present.
     [[nodiscard]] bool FramePresentSkipped() const noexcept {
         return frame_present_skipped;

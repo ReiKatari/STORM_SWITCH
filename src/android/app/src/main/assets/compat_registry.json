@@ -229,7 +229,8 @@
       "platform": "switch2",
       "quirks": [
         "FireEmblemDlssUpscaleStandIn",
-        "Nx2AutoFrameAheadOn"
+        "Nx2AutoFrameAheadOn",
+        "Protect2DRenderTargetsFromLru"
       ],
       "regression_notes": "18.8.x-18.9.x regression guard: Fire Emblem requires DLSS spatial stand-in and auto frame-ahead ON; must NEVER trigger DKB padded target widths or DKB baseline."
     },

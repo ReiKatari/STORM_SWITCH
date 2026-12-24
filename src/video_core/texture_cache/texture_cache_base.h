@@ -520,6 +520,14 @@ private:
     void QueueAsyncSparseUpload(Image& image, ImageId image_id);
     void TickAsyncSparseUpload();
 
+public:
+    /// Signal async texture uploads/decodes to stop without blocking on mutex or worker drain.
+    void SignalShutdownAsync() noexcept;
+    /// Cancel all in-flight async texture decodes and sparse uploads safely before shutdown.
+    void CancelPendingAsyncWork();
+
+private:
+
     void UploadLargeImage(Image& image);
     bool UploadInChunks(Image& image);
 
@@ -616,6 +624,7 @@ private:
     u64 astc_opaque_images{};
     u64 astc_alpha_images{};
 
+    std::atomic<bool> shutting_down_async{false};
     u64 modification_tick = 0;
     u64 frame_tick = 0;
     ImageViewId last_scene_depth_view_id{};

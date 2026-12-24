@@ -332,12 +332,22 @@ struct GPU::Impl {
         }
         gpu_thread.SignalShutdown();
         VideoCommon::GpuSplit::Get().SignalStop();
+        if (renderer) {
+            if (auto* rast = renderer->ReadRasterizer()) {
+                rast->SignalShutdownAsync();
+            }
+        }
     }
 
     void NotifyShutdown() {
         SignalShutdown();
         gpu_thread.NotifyShutdown();
         VideoCommon::GpuSplit::Get().Stop();
+        if (renderer) {
+            if (auto* rast = renderer->ReadRasterizer()) {
+                rast->CancelPendingAsyncWork();
+            }
+        }
         {
             std::scoped_lock lk{sync_mutex};
             sync_cv.notify_all();

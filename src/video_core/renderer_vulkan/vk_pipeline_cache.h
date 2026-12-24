@@ -137,7 +137,7 @@ public:
 #ifdef __ANDROID__
         native_wait_budget_us = has_graphics_pipeline_library ? 5000 : 6000;
 #else
-        native_wait_budget_us = 12000;
+        native_wait_budget_us = has_graphics_pipeline_library ? 24000 : 20000;
 #endif
         native_wait_used_us = 0;
         frame_mandatory_wait_budget_us = 2'000'000;

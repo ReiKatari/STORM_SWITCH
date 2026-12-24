@@ -690,11 +690,14 @@ u64 CalculateSliceUnswizzledSizeBytes(const ImageInfo& info, s32 level) noexcept
     return u64{NumBlocks(level_size, tile_size)} * BytesPerBlock(info.format);
 }
 
-u64 CalculateSliceConvertedSizeBytes(const ImageInfo& info, s32 level) noexcept {
+u64 CalculateSliceConvertedSizeBytes(
+    const ImageInfo& info, s32 level,
+    std::optional<Settings::AstcRecompression> recompression_override) noexcept {
     if (info.type == ImageType::Buffer) {
         return u64{info.size.width} * BytesPerBlock(info.format);
     }
-    const auto recompression_setting = EffectiveAstcRecompression(info);
+    const auto recompression_setting =
+        recompression_override.value_or(EffectiveAstcRecompression(info));
     const Extent3D mip_size = AdjustMipSize(info.size, level);
     if (IsPixelFormatASTC(info.format) &&
         recompression_setting != Settings::AstcRecompression::Uncompressed) {
@@ -1045,7 +1048,8 @@ BufferImageCopy UnswizzleSlice(const Tegra::MemoryManager& gpu_memory, const Ima
 }
 
 void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
-                  std::span<BufferImageCopy> copies) {
+                  std::span<BufferImageCopy> copies,
+                  std::optional<Settings::AstcRecompression> recompression_override) {
     size_t output_offset = 0;
     Common::ScratchBuffer<u8> decode_scratch;
 
@@ -1062,18 +1066,35 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
         const auto input_offset = input.subspan(copy.buffer_offset);
         copy.buffer_offset = output_offset;
 
-        const auto recompression_setting = EffectiveAstcRecompression(info);
+        const auto recompression_setting =
+            recompression_override.value_or(EffectiveAstcRecompression(info));
         const bool astc = IsPixelFormatASTC(info.format);
 
         if (astc && recompression_setting == Settings::AstcRecompression::Uncompressed) {
-            Tegra::Texture::ASTC::Decompress(
-                input_offset, copy.image_extent.width, copy.image_extent.height,
-                copy.image_subresource.num_layers * copy.image_extent.depth, tile_size.width,
-                tile_size.height, output.subspan(output_offset));
+            const u64 required_out_bytes =
+                u64{copy.image_extent.width} * copy.image_extent.height * copy.image_extent.depth *
+                static_cast<u64>(copy.image_subresource.num_layers) *
+                BytesPerBlock(PixelFormat::A8B8G8R8_UNORM);
+            if (output_offset > output.size() ||
+                required_out_bytes > static_cast<u64>(output.size() - output_offset)) {
+                LOG_ERROR(HW_GPU,
+                          "ConvertImage ASTC uncompressed output buffer too small ({} + {} > {}) for {}x{}x{} layers={}",
+                          output_offset, required_out_bytes, output.size(),
+                          copy.image_extent.width, copy.image_extent.height,
+                          copy.image_extent.depth, copy.image_subresource.num_layers);
+                if (output_offset < output.size()) {
+                    std::memset(output.data() + output_offset, 0, output.size() - output_offset);
+                }
+                output_offset = output.size();
+            } else {
+                const size_t out_bytes = static_cast<size_t>(required_out_bytes);
+                Tegra::Texture::ASTC::Decompress(
+                    input_offset, copy.image_extent.width, copy.image_extent.height,
+                    copy.image_subresource.num_layers * copy.image_extent.depth, tile_size.width,
+                    tile_size.height, output.subspan(output_offset, out_bytes));
 
-            output_offset += size_t{copy.image_extent.width} * copy.image_extent.height *
-                             copy.image_extent.depth * copy.image_subresource.num_layers *
-                             BytesPerBlock(PixelFormat::A8B8G8R8_UNORM);
+                output_offset += out_bytes;
+            }
         } else if (astc) {
             // BC1 uses 0.5 bytes per texel
             // BC3 and BC5 use 1 byte per texel
@@ -1141,10 +1162,27 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
             copy.buffer_size = static_cast<size_t>(slice_out_bytes * total_slices);
             output_offset += copy.buffer_size;
         } else {
-            DecompressBCn(input_offset, output.subspan(output_offset), copy, info.format);
-            output_offset += size_t{copy.image_extent.width} * copy.image_extent.height *
-                             copy.image_extent.depth * copy.image_subresource.num_layers *
-                             ConvertedBytesPerBlock(info.format);
+            const u64 required_out_bytes =
+                u64{copy.image_extent.width} * copy.image_extent.height * copy.image_extent.depth *
+                static_cast<u64>(copy.image_subresource.num_layers) *
+                ConvertedBytesPerBlock(info.format);
+            if (output_offset > output.size() ||
+                required_out_bytes > static_cast<u64>(output.size() - output_offset)) {
+                LOG_ERROR(HW_GPU,
+                          "ConvertImage BCn output buffer too small ({} + {} > {}) for {}x{}x{} layers={}",
+                          output_offset, required_out_bytes, output.size(),
+                          copy.image_extent.width, copy.image_extent.height,
+                          copy.image_extent.depth, copy.image_subresource.num_layers);
+                if (output_offset < output.size()) {
+                    std::memset(output.data() + output_offset, 0, output.size() - output_offset);
+                }
+                output_offset = output.size();
+            } else {
+                const size_t out_bytes = static_cast<size_t>(required_out_bytes);
+                DecompressBCn(input_offset, output.subspan(output_offset, out_bytes), copy,
+                              info.format);
+                output_offset += out_bytes;
+            }
         }
 
         if (astc && recompression_setting != Settings::AstcRecompression::Uncompressed) {

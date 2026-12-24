@@ -107,15 +107,20 @@ ServerManager::~ServerManager() {
     // Signal stop.
     RequestStop();
 
-    // Wait for processing to stop only if LoopProcess was scheduled/started.
-    if (m_will_loop.load(std::memory_order_acquire)) {
+    // Wait for processing to stop only if LoopProcess was scheduled/started and CPU cores are still live.
+    if (m_will_loop.load(std::memory_order_acquire) &&
+        !m_cores_stopped.load(std::memory_order_acquire)) {
         s64 waited_ms = 0;
-        while (!m_stopped.WaitFor(std::chrono::milliseconds{250})) {
+        while (!m_stopped.WaitFor(std::chrono::milliseconds{250}) &&
+               !m_cores_stopped.load(std::memory_order_acquire)) {
             waited_ms += 250;
             RequestStop();
-            if (waited_ms == 1000 || waited_ms == 3000) {
+            if (waited_ms == 1000 || waited_ms >= 1500) {
                 LOG_WARNING(Service, "ServerManager '{}' still stopping after {} ms",
                             m_debug_name, waited_ms);
+            }
+            if (waited_ms >= 1500) {
+                break;
             }
         }
     }
@@ -295,6 +300,7 @@ void ServerManager::StartAdditionalHostThreads(const char* name, size_t num_thre
 Result ServerManager::LoopProcess() {
     m_will_loop.store(true, std::memory_order_release);
     SCOPE_EXIT {
+        m_is_stopped.store(true, std::memory_order_release);
         m_stopped.Set();
     };
 

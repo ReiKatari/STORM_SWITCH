@@ -929,6 +929,7 @@ void MainWindow::PrepareForProcessExit() {
         play_time_manager->Stop();
     }
     if (QtCommon::emu_thread != nullptr || emulation_running) {
+        LOG_INFO(Frontend, "PrepareForProcessExit: stopping emulation");
         ShutdownGame();
     }
     if (QtCommon::system) {

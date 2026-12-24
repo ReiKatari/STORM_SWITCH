@@ -46,7 +46,9 @@ struct OverlapResult {
 
 [[nodiscard]] u64 CalculateSliceUnswizzledSizeBytes(const ImageInfo& info, s32 level) noexcept;
 
-[[nodiscard]] u64 CalculateSliceConvertedSizeBytes(const ImageInfo& info, s32 level) noexcept;
+[[nodiscard]] u64 CalculateSliceConvertedSizeBytes(
+    const ImageInfo& info, s32 level,
+    std::optional<Settings::AstcRecompression> recompression_override = std::nullopt) noexcept;
 
 [[nodiscard]] u32 CalculateLayerStride(const ImageInfo& info) noexcept;
 
@@ -115,8 +117,10 @@ void ExecuteUnswizzlePlan(Tegra::MemoryManager& gpu_memory, const UnswizzlePlan&
                                              const ImageInfo& info, s32 level,
                                              std::span<const u8> src, std::span<u8> dst);
 
-void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
-                  std::span<BufferImageCopy> copies);
+void ConvertImage(
+    std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
+    std::span<BufferImageCopy> copies,
+    std::optional<Settings::AstcRecompression> recompression_override = std::nullopt);
 
 void SetSelectiveAstcBc3Enabled(bool enabled) noexcept;
 

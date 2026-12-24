@@ -631,8 +631,10 @@ void Scheduler::EndRenderPass()
         const bool emit_xfb_barrier = device.IsExtTransformFeedbackSupported() && state.has_xfb;
         state.has_xfb = false;
 
+        const bool skip_discarded_msaa_barrier =
+            renderpass_discards_msaa_color && (!device.IsMali() || device.IsMalisx2());
         Record([num_images = num_renderpass_images,
-                       discards_msaa_color = renderpass_discards_msaa_color,
+                       discards_msaa_color = skip_discarded_msaa_barrier,
                        images = renderpass_images,
                        ranges = renderpass_image_ranges,
                        emit_xfb_barrier](
@@ -646,7 +648,7 @@ void Scheduler::EndRenderPass()
                 const VkImageSubresourceRange& range = ranges[i];
                 const bool is_color = (range.aspectMask & VK_IMAGE_ASPECT_COLOR_BIT) != 0;
                 // Skip post-pass GENERAL->GENERAL barriers for MSAA color attachments discarded
-                // by VK_ATTACHMENT_STORE_OP_DONT_CARE inside the render pass.
+                // by VK_ATTACHMENT_STORE_OP_DONT_CARE inside the render pass (kept on legacy Mali/PanVK).
                 if (discards_msaa_color && is_color) {
                     continue;
                 }

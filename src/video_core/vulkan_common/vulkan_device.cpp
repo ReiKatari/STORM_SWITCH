@@ -1852,14 +1852,23 @@ void Device::RemoveUnsuitableExtensions() {
     RemoveExtensionFeatureIfUnsuitable(extensions.ray_query, features.ray_query, VK_KHR_RAY_QUERY_EXTENSION_NAME);
     extensions.hdr_metadata = loaded_extensions.contains(VK_EXT_HDR_METADATA_EXTENSION_NAME);
     RemoveExtensionIfUnsuitable(extensions.hdr_metadata, VK_EXT_HDR_METADATA_EXTENSION_NAME);
-    extensions.present_id = extensions.swapchain && features.present_id.presentId;
+    const bool disable_wsi_wait_for_mali = IsMali() && !IsMalisx2();
+    extensions.present_id =
+        extensions.swapchain && features.present_id.presentId && !disable_wsi_wait_for_mali;
+    if (disable_wsi_wait_for_mali && features.present_id.presentId) {
+        LOG_INFO(Render_Vulkan,
+                 "Legacy Mali/PanVK driver detected: disabling VK_KHR_present_id/present_wait for stability");
+    }
     RemoveExtensionFeatureIfUnsuitable(extensions.present_id, features.present_id, VK_KHR_PRESENT_ID_EXTENSION_NAME);
 #ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
-    extensions.present_mode_fifo_latest_ready = extensions.swapchain && features.present_mode_fifo_latest_ready.presentModeFifoLatestReady;
+    extensions.present_mode_fifo_latest_ready =
+        extensions.swapchain && features.present_mode_fifo_latest_ready.presentModeFifoLatestReady &&
+        !disable_wsi_wait_for_mali;
     RemoveExtensionFeatureIfUnsuitable(extensions.present_mode_fifo_latest_ready, features.present_mode_fifo_latest_ready, VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME);
 #endif
 #ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
-    extensions.present_wait = extensions.present_id && features.present_wait.presentWait;
+    extensions.present_wait =
+        extensions.present_id && features.present_wait.presentWait && !disable_wsi_wait_for_mali;
     RemoveExtensionFeatureIfUnsuitable(extensions.present_wait, features.present_wait, VK_KHR_PRESENT_WAIT_EXTENSION_NAME);
 #endif
 

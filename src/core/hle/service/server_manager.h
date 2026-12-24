@@ -4,6 +4,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <list>
 #include <mutex>
 #include <optional>
@@ -52,6 +53,24 @@ public:
         m_will_loop.store(true, std::memory_order_release);
     }
     void RequestStop();
+    [[nodiscard]] bool IsStopped() const noexcept {
+        return !m_will_loop.load(std::memory_order_acquire) ||
+               m_is_stopped.load(std::memory_order_acquire) ||
+               m_cores_stopped.load(std::memory_order_acquire);
+    }
+    [[nodiscard]] bool WaitForStop(std::chrono::milliseconds timeout) {
+        RequestStop();
+        if (IsStopped()) {
+            return true;
+        }
+        void(m_stopped.WaitFor(timeout));
+        return IsStopped();
+    }
+    void MarkCoresStopped() noexcept {
+        m_cores_stopped.store(true, std::memory_order_release);
+        m_is_stopped.store(true, std::memory_order_release);
+        m_stopped.Set();
+    }
     const std::string& DebugName() const noexcept {
         return m_debug_name;
     }
@@ -99,6 +118,8 @@ private:
     // Host state tracking
     std::string m_debug_name{};
     std::atomic<bool> m_will_loop{false};
+    std::atomic<bool> m_is_stopped{false};
+    std::atomic<bool> m_cores_stopped{false};
     Common::Event m_stopped{};
     std::vector<std::jthread> m_threads{};
     std::stop_source m_stop_source{};

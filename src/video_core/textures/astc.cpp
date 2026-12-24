@@ -22,6 +22,7 @@
 
 #include "common/alignment.h"
 #include "common/common_types.h"
+#include "common/logging.h"
 #include "common/scope_exit.h"
 #include <ranges>
 #include "video_core/textures/astc.h"
@@ -2006,6 +2007,17 @@ static void DecompressBlock(std::span<const u8, 16> inBuf, const u32 blockWidth,
 
 void Decompress(std::span<const uint8_t> data, uint32_t width, uint32_t height, uint32_t depth,
                 uint32_t block_width, uint32_t block_height, std::span<uint8_t> output) {
+    if (width == 0 || height == 0 || depth == 0 || block_width == 0 || block_height == 0) {
+        return;
+    }
+    const u64 required_out_bytes = u64{depth} * u64{height} * u64{width} * 4ULL;
+    if (static_cast<u64>(output.size()) < required_out_bytes) {
+        LOG_ERROR(HW_GPU,
+                  "ASTC::Decompress output buffer too small ({} < {} bytes for {}x{}x{} block {}x{})",
+                  output.size(), required_out_bytes, width, height, depth, block_width,
+                  block_height);
+        return;
+    }
     const u32 rows = Common::DivideUp(height, block_height);
     const u32 cols = Common::DivideUp(width, block_width);
     const size_t total_rows = size_t{depth} * rows;
@@ -2022,20 +2034,27 @@ void Decompress(std::span<const uint8_t> data, uint32_t width, uint32_t height, 
                 (size_t{z} * rows * cols) + (size_t{y_index} * cols) + x_index;
             const u32 x = x_index * block_width;
 
-            const std::span<const u8, 16> blockPtr{data.subspan(block_index * 16, 16)};
+            const size_t block_offset = block_index * 16;
+            if (block_offset + 16 > data.size()) {
+                continue;
+            }
+            const std::span<const u8, 16> blockPtr{data.subspan(block_offset, 16)};
 
             // Blocks can be at most 12x12
-            std::array<u32, 12 * 12> uncompData;
+            std::array<u32, 12 * 12> uncompData{};
             DecompressBlock(blockPtr, block_width, block_height, uncompData);
 
             const u32 decompWidth = (std::min)(block_width, width - x);
             const u32 decompHeight = (std::min)(block_height, height - y);
 
-            const std::span<u8> outRow =
-                output.subspan(depth_offset + (size_t{y} * width + x) * 4);
+            const size_t base_row_offset = depth_offset + (size_t{y} * width + x) * 4;
+            const size_t copy_bytes = size_t{decompWidth} * 4;
             for (u32 h = 0; h < decompHeight; ++h) {
-                std::memcpy(outRow.data() + size_t{h} * width * 4,
-                            uncompData.data() + h * block_width, decompWidth * 4);
+                const size_t row_off = base_row_offset + size_t{h} * width * 4;
+                if (row_off + copy_bytes <= output.size()) {
+                    std::memcpy(output.data() + row_off, uncompData.data() + h * block_width,
+                                copy_bytes);
+                }
             }
         }
     };
