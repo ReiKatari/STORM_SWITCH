@@ -70,8 +70,8 @@ QString SessionSentinelPath() {
 CrashReportDialog::CrashReportDialog(QWidget* parent, const CrashReportInfo& info)
     : QDialog(parent), m_info{info} {
     setWindowTitle(tr("STORM SWITCH - Критический сбой игры"));
-    resize(780, 560);
-    setMinimumSize(680, 480);
+    resize(920, 620);
+    setMinimumSize(760, 500);
 
     setProperty("_stormDialogThemed", true);
     const auto cr_pal = StormTheme::GetThemePalette();

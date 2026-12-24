@@ -294,8 +294,8 @@ StormSaveConflictDialog::StormSaveConflictDialog(QWidget* parent, const StormSav
                                                  const QString& remote_path)
     : QDialog(parent) {
     setWindowTitle(tr("STORM SAVE SYNC - Разрешение конфликта сохранений"));
-    resize(840, 500);
-    setMinimumSize(780, 440);
+    resize(960, 560);
+    setMinimumSize(820, 480);
 
     const StormTheme::Palette pal = StormTheme::GetThemePalette();
     setProperty("_stormDialogThemed", true);
@@ -460,8 +460,8 @@ StormSaveConflictDialog::StormSaveConflictDialog(QWidget* parent, const StormSav
 StormSaveSyncDialog::StormSaveSyncDialog(QWidget* parent, u64 target_program_id)
     : QDialog(parent), m_target_program_id(target_program_id) {
     setWindowTitle(tr("STORM SAVE SYNC - Кроссплатформенная синхронизация сохранений"));
-    resize(1160, 700);
-    setMinimumSize(680, 460);
+    resize(1220, 740);
+    setMinimumSize(880, 560);
 
     m_network_mgr = StormNetwork::SharedManager();
 

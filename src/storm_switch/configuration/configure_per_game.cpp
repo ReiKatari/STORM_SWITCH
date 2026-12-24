@@ -290,7 +290,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
         const int icon_dim = (avail.height() <= 800) ? 112 : 144;
         ui->icon_view->setFixedSize(icon_dim, icon_dim);
 
-        int target_w = std::clamp(1120, min_w, max_w);
+        int target_w = std::clamp(1220, min_w, max_w);
         int target_h = (std::min)(620, max_h);
         if (QWidget* main_win = parentWidget() ? parentWidget()->window() : nullptr) {
             if (main_win->isVisible() && !main_win->isMinimized()) {
@@ -309,8 +309,8 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
         }
         resize(target_w, target_h);
     } else {
-        setMinimumSize(880, 500);
-        resize(1120, 680);
+        setMinimumSize(940, 560);
+        resize(1220, 740);
     }
 
     ui->display_name->setLineWrapMode(QTextEdit::WidgetWidth);

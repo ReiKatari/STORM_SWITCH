@@ -30,8 +30,8 @@ AboutDialog::AboutDialog(QWidget* parent)
     const auto yuzu_build_version = override_build.empty() ? yuzu_build : override_build;
 
     ui->setupUi(this);
-    resize(840, 580);
-    setMinimumSize(740, 500);
+    resize(960, 640);
+    setMinimumSize(800, 520);
 
     const QPixmap hi_logo(QStringLiteral(":/img/storm_switch.png"));
     if (!hi_logo.isNull()) {

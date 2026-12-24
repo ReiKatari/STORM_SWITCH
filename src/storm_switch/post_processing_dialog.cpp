@@ -179,12 +179,24 @@ PostProcessingDialog::PostProcessingDialog(QWidget* parent, bool per_game_mode)
     setObjectName(QStringLiteral("PostProcessingDialog"));
     setWindowTitle(tr("Post-Processing Effects Manager"));
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
-    resize(660, 700);
-    setMinimumSize(520, 480);
+    resize(960, 760);
+    setMinimumSize(860, 600);
 
     BuildUi();
     ApplyThemeStylesheet();
     SyncFromSettings();
+    int required_w = 960;
+    for (auto* btn : m_preset_buttons) {
+        if (btn) {
+            const int tw = btn->fontMetrics().horizontalAdvance(btn->text()) + 38;
+            btn->setMinimumWidth(std::max(btn->minimumWidth(), tw));
+        }
+    }
+    if (auto* bar = findChild<QFrame*>(QStringLiteral("StormPresetBar"))) {
+        required_w = std::max(required_w, bar->sizeHint().width() + 56);
+    }
+    setMinimumWidth(std::max(minimumWidth(), required_w - 60));
+    resize(std::max(width(), required_w), height());
     StormDesign::EnsureDialogButtonsFit(this);
 }
 
@@ -286,7 +298,8 @@ void PostProcessingDialog::BuildUi() {
     preset_vbox->addWidget(preset_header);
 
     auto* preset_row = new QHBoxLayout();
-    preset_row->setSpacing(6);
+    preset_row->setSpacing(8);
+    int min_preset_row_w = 0;
     for (int i = 0; i < kPresetCount; ++i) {
         auto* btn = new QPushButton(
             QCoreApplication::translate("PostProcessingDialog", kPresets[static_cast<size_t>(i)].title),
@@ -296,11 +309,16 @@ void PostProcessingDialog::BuildUi() {
         btn->setCheckable(true);
         btn->setAutoDefault(false);
         btn->setCursor(Qt::PointingHandCursor);
+        btn->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Fixed);
         StormDesign::ApplyDynamicProperty(btn, "stormVariant", QStringLiteral("chip"));
+        const int text_w = btn->fontMetrics().horizontalAdvance(btn->text()) + 34;
+        btn->setMinimumWidth(std::max(104, text_w));
+        min_preset_row_w += btn->minimumWidth() + 8;
         connect(btn, &QPushButton::clicked, this, [this, i]() { ApplyPreset(i); });
         m_preset_buttons[static_cast<size_t>(i)] = btn;
-        preset_row->addWidget(btn);
+        preset_row->addWidget(btn, 1);
     }
+    preset_card->setMinimumWidth(min_preset_row_w + 32);
     preset_vbox->addLayout(preset_row);
     root_layout->addWidget(preset_card);
 
@@ -456,6 +474,10 @@ void PostProcessingDialog::ApplyThemeStylesheet() {
                "QLabel#PostProcTitleLabel {"
                "  color: %4;"
                "  background: transparent;"
+               "}"
+               "QPushButton[stormVariant=\"chip\"] {"
+               "  padding: 7px 14px;"
+               "  min-height: 32px;"
                "}"
                "QLabel#PostProcSummaryLabel {"
                "  background: transparent;"

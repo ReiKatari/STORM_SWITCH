@@ -127,7 +127,8 @@ QtProfileSelectionDialog::QtProfileSelectionDialog(
 
     SetWindowTitle(parameters);
     SetDialogPurpose(parameters);
-    resize(550, 400);
+    resize(760, 500);
+    setMinimumSize(680, 440);
 }
 
 QtProfileSelectionDialog::~QtProfileSelectionDialog() {

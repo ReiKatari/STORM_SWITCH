@@ -235,8 +235,8 @@ AmiiboBrowserDialog::~AmiiboBrowserDialog() {
 }
 void AmiiboBrowserDialog::SetupUi() {
     setWindowTitle(tr("Онлайн-база и менеджер Amiibo - STORM SWITCH"));
-    resize(940, 620);
-    setMinimumSize(780, 520);
+    resize(1140, 720);
+    setMinimumSize(900, 580);
     // Apply dynamic theme styling
     const auto abd_pal = StormTheme::GetThemePalette();
     setProperty("_stormDialogThemed", true);

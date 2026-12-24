@@ -73,8 +73,8 @@ CheatsDialog::CheatsDialog(QWidget* parent, Core::System& system, u64 title_id, 
         QStringLiteral("Cheat Code Manager - STORM SWITCH")
     ));
 
-    resize(880, 600);
-    setMinimumSize(720, 500);
+    resize(1120, 720);
+    setMinimumSize(880, 560);
 
     const auto pal = StormTheme::GetThemePalette();
     setStyleSheet(StormDesign::BuildDialogStylesheet(pal));

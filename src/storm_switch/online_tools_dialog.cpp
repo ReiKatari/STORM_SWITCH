@@ -187,8 +187,8 @@ OnlineToolsDialog::~OnlineToolsDialog() {
 }
 
 void OnlineToolsDialog::SetupUI() {
-    resize(640, 560);
-    setMinimumSize(560, 480);
+    resize(1040, 680);
+    setMinimumSize(820, 540);
     setWindowTitle(m_type == OnlineToolType::Firmware
                        ? tr("STORM SWITCH - Онлайн-установка прошивки")
                        : tr("STORM SWITCH - Онлайн-установка ключей"));

@@ -179,8 +179,8 @@ ModManagerDialog::ModManagerDialog(QWidget* parent, Core::System& system_, u64 t
         ? QStringLiteral("0x%1").arg(title_id, 16, 16, QLatin1Char('0')).toUpper()
         : game_name;
     setWindowTitle(tr("STORM SWITCH - Менеджер модов: %1").arg(display_title));
-    resize(980, 640);
-    setMinimumSize(680, 460);
+    resize(1180, 720);
+    setMinimumSize(880, 560);
     setAcceptDrops(true);
 
     setProperty("_stormDialogThemed", true);
@@ -291,7 +291,8 @@ void ModManagerDialog::SetupPriorityTab(QWidget* tab) {
         StormLangStorm11(QStringLiteral("Конфликты файлов LayeredFS"), QStringLiteral("LayeredFS Conflicts"), QStringLiteral("LayeredFS-Dateikonflikte"), QStringLiteral("Conflits de fichiers LayeredFS"), QStringLiteral("LayeredFS 文件冲突"), QStringLiteral("LayeredFS 파일 충돌"), QStringLiteral("LayeredFS ファイル競合"), QStringLiteral("Conflictos de LayeredFS"), QStringLiteral("Conflitti LayeredFS"), QStringLiteral("Conflitos de LayeredFS"), QStringLiteral("LayeredFS फ़ाइल विरोध"))
     });
     mod_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    mod_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    mod_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
+    mod_table->horizontalHeader()->resizeSection(1, 96);
     mod_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Interactive);
     mod_table->horizontalHeader()->resizeSection(2, 240);
     mod_table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
@@ -455,12 +456,32 @@ void ModManagerDialog::RefreshModsList() {
         if (i == 0) item_prio->setForeground(QColor(0, 210, 255));
         mod_table->setItem(row, 0, item_prio);
 
-        // Checkbox
-        auto* item_check = new QTableWidgetItem();
-        item_check->setCheckState(m.enabled ? Qt::Checked : Qt::Unchecked);
-        item_check->setTextAlignment(Qt::AlignCenter);
-        item_check->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled | Qt::ItemIsSelectable);
-        mod_table->setItem(row, 1, item_check);
+        // Centered checkbox widget in column 1 ("Enabled")
+        auto* check_holder = new QWidget(mod_table);
+        check_holder->setAttribute(Qt::WA_TranslucentBackground, true);
+        check_holder->setStyleSheet(QStringLiteral("background: transparent;"));
+        auto* check_layout = new QHBoxLayout(check_holder);
+        check_layout->setContentsMargins(0, 0, 0, 0);
+        check_layout->setAlignment(Qt::AlignCenter);
+        auto* cb = new QCheckBox(check_holder);
+        cb->setChecked(m.enabled);
+        cb->setCursor(Qt::PointingHandCursor);
+        const size_t mod_idx = i;
+        connect(cb, &QCheckBox::toggled, this, [this, mod_idx](bool checked) {
+            if (mod_idx >= mods_list.size()) return;
+            mods_list[mod_idx].enabled = checked;
+            DetectConflicts();
+            for (size_t k = 0; k < mods_list.size(); ++k) {
+                if (auto* conf_item = mod_table->item(static_cast<int>(k), 5)) {
+                    conf_item->setText(mods_list[k].conflict_warning);
+                    const bool has_conflict = !mods_list[k].conflict_warning.startsWith(QLatin1String("Нет")) &&
+                                              !mods_list[k].conflict_warning.startsWith(QLatin1String("No"));
+                    conf_item->setForeground(has_conflict ? QColor(245, 158, 11) : QColor(52, 211, 153));
+                }
+            }
+        });
+        check_layout->addWidget(cb);
+        mod_table->setCellWidget(row, 1, check_holder);
 
         // Name
         auto* item_name = new QTableWidgetItem(m.name);

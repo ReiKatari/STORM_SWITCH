@@ -307,19 +307,26 @@ object StormUpdateDialogs {
         if (showClose) {
             val closeSize = dp(context, 32f)
             val closeBtn = TextView(context).apply {
-                text = "X"
+                text = "\u00D7"
                 gravity = Gravity.CENTER
                 setTextColor(palette.textSecondary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                includeFontPadding = false
                 isFocusable = true
                 isClickable = true
                 layoutParams = LinearLayout.LayoutParams(closeSize, closeSize)
-                background = makeRoundedBg(
-                    fill = palette.surfaceSecondary,
-                    cornerPx = dp(context, 9f).toFloat(),
-                    stroke = palette.btnBorder,
-                    strokeWidthPx = maxOf(1, dp(context, 1f))
+                val circleShape = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(android.graphics.Color.TRANSPARENT)
+                }
+                val rippleMask = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(0xFFFFFFFF.toInt())
+                }
+                background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(0x38EF4444.toInt()),
+                    circleShape,
+                    rippleMask
                 )
                 setOnClickListener { onClose() }
             }

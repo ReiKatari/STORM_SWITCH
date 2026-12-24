@@ -30,6 +30,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <QEnterEvent>
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
@@ -539,7 +540,11 @@ public:
     explicit CloseIconButton(QWidget* parent = nullptr) : QPushButton(parent) {
         setFixedSize(32, 32);
         setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::ClickFocus);
+        setAutoDefault(false);
+        setDefault(false);
         setFlat(true);
+        setAttribute(Qt::WA_Hover, true);
     }
 
     void SetIconColor(const QColor& fg) {
@@ -548,19 +553,42 @@ public:
     }
 
 protected:
-    void paintEvent(QPaintEvent* event) override {
-        QPushButton::paintEvent(event);
+    void enterEvent(QEnterEvent* event) override {
+        m_hovered = true;
+        update();
+        QPushButton::enterEvent(event);
+    }
+
+    void leaveEvent(QEvent* event) override {
+        m_hovered = false;
+        update();
+        QPushButton::leaveEvent(event);
+    }
+
+    void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, true);
-        p.setPen(QPen(m_fg, 1.8, Qt::SolidLine, Qt::RoundCap));
+        const QRectF circle = QRectF(rect()).adjusted(2.0, 2.0, -2.0, -2.0);
+        if (isDown()) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor(239, 68, 68, 72));
+            p.drawEllipse(circle);
+        } else if (m_hovered) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor(239, 68, 68, 42));
+            p.drawEllipse(circle);
+        }
+        const QColor icon_color = (m_hovered || isDown()) ? QColor(248, 113, 113) : m_fg;
+        p.setPen(QPen(icon_color, 1.75, Qt::SolidLine, Qt::RoundCap));
         const qreal cx = width() * 0.5;
         const qreal cy = height() * 0.5;
-        p.drawLine(QPointF(cx - 4.5, cy - 4.5), QPointF(cx + 4.5, cy + 4.5));
-        p.drawLine(QPointF(cx + 4.5, cy - 4.5), QPointF(cx - 4.5, cy + 4.5));
+        p.drawLine(QPointF(cx - 4.2, cy - 4.2), QPointF(cx + 4.2, cy + 4.2));
+        p.drawLine(QPointF(cx + 4.2, cy - 4.2), QPointF(cx - 4.2, cy + 4.2));
     }
 
 private:
     QColor m_fg{QColor(148, 163, 184)};
+    bool m_hovered{false};
 };
 
 StormUpdateInfo ConvertLegacyRelease(const Common::Net::Release& release) {
@@ -1314,20 +1342,13 @@ void UpdateDialog::ApplyThemeAndFont() {
         "  border-color: %20;"
         "}"
         "QPushButton#stormUpdateCloseBtn {"
-        "  background-color: %5;"
-        "  border: 1px solid %6;"
-        "  border-radius: 9px;"
-        "}"
-        "QPushButton#stormUpdateCloseBtn:hover {"
-        "  background-color: %17;"
-        "  border-color: %8;"
-        "}"
-        "QPushButton#stormUpdateCloseBtn:pressed {"
-        "  background-color: %11;"
-        "  border-color: %9;"
+        "  background: transparent;"
+        "  border: none;"
+        "  border-radius: 16px;"
+        "  outline: none;"
         "}"
         "QPushButton#stormUpdateCloseBtn:focus {"
-        "  border: 1.5px solid %20;"
+        "  border: none;"
         "  outline: none;"
         "}"
         "QPushButton#stormLinkBtn {"
@@ -1555,6 +1576,10 @@ void UpdateDialog::SetUpdateAvailable(const StormUpdateInfo& info) {
     UpdateSkipButtonState();
 
     ActivatePage(1);
+    if (m_update_btn) {
+        m_update_btn->setDefault(true);
+        m_update_btn->setFocus();
+    }
 }
 
 void UpdateDialog::UpdateSkipButtonState() {
@@ -1592,6 +1617,10 @@ void UpdateDialog::SetUpToDate(const QString& current_version, const QString& so
     }
 
     ActivatePage(2);
+    if (m_uptodate_ok_btn) {
+        m_uptodate_ok_btn->setDefault(true);
+        m_uptodate_ok_btn->setFocus();
+    }
 }
 
 void UpdateDialog::SetError(const QString& error_message, const QString& release_page_url) {
@@ -1613,6 +1642,10 @@ void UpdateDialog::SetError(const QString& error_message, const QString& release
         : clean_err);
 
     ActivatePage(3);
+    if (m_error_retry_btn) {
+        m_error_retry_btn->setDefault(true);
+        m_error_retry_btn->setFocus();
+    }
 }
 
 void UpdateDialog::PopulateReleaseNotes(const QString& markdown) {

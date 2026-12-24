@@ -171,8 +171,8 @@ SettingsProfilesDialog::SettingsProfilesDialog(QWidget* parent, Core::System* sy
         QStringLiteral("STORM SWITCH - Einstellungen-Profile"),
         QStringLiteral("STORM SWITCH - Profils des paramètres")));
 
-    resize(1060, 680);
-    setMinimumSize(920, 580);
+    resize(1160, 720);
+    setMinimumSize(940, 600);
     StormUI::StructureEngine::InstallEscDismiss(this);
 
     InitBuiltinPresets();
